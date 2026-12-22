@@ -8,7 +8,7 @@
  * Splicer, which only runs it as a subprocess.
  *
  * Usage: step_harness <firmware.elf> <mcu> <hz> <seconds> <script> <pins> [axes] [inputs] [reactions] [gates] [plant]
- *        [power_cuts] [rtc_start_s]
+ *        [power_cuts] [rtc_start_s] [usb]
  *   script: text file, one "<time_s> <command line>" per line (the line is sent followed by '\n')
  *   pins:   comma list of name=PORTpin, e.g. step0=D2,step1=D3,dir0=D5,en=B0
  *   axes:   ';' list of name:STEP:DIR:steps_per_mm:start_mm[:ENDSTOP:endstop_at_mm:active_level], e.g.
@@ -30,21 +30,37 @@
  *           exchange is at t = 0, before the firmware runs. VCC, AVCC and AREF are 5000 mV. On a hardware PWM pin
  *           (analogWrite) the duty is the timer's compare value over its top at the tick, since simavr does not drive
  *           that waveform onto the port.
+ *           The answer may carry a fourth field, "; <next_s>": how soon the next tick comes this once, for something faster
+ *           than dt_s (a contact bouncing).
+ *           It may carry a third field, "; <skip_s>": the seconds to jump ahead before the next tick. The firmware's
+ *           millis()/micros() counters, the DS3231 and the plant's time all move on together, with the outputs held, so a
+ *           six-hour interval can be run in minutes. It is honoured only for a firmware that has those counters (Arduino's
+ *           timer0_millis); "clock" in the output says whether it has them.
  *   rtc_start_s: attach a DS3231 clock at I2C 0x68 reading that many seconds after 2000-01-01 00:00:00 at power-on.
- * Output (stdout, JSON): {"uart": "...", "pins": {name: {"rises": [t_s...] (capped), "rise_count": n,
+ *   usb: "1" plugs the board into a USB host (ATmega32U4: Leonardo, Micro, Pro Micro). The host enumerates the device as
+ *           a computer or phone does, opens its serial port, and polls every HID interface each millisecond. The output
+ *           gains "usb": {"attached_s", "configured_s", "vid", "pid", "hid": [{"ep", "descriptor": hex}],
+ *           "reports": [[t_s, ep, hex]...]}, a report listed when it differs from the one before it; text the firmware
+ *           writes to its USB serial port goes to "uart" when the chip's own UART is silent.
+ * Output (stdout, JSON): {"uart_lines": [[t_s, "line"]...], "uart": "...", "pins": {name: {"rises": [t_s...] (capped), "rise_count": n,
  *                         "states": [[t_s, level]...] (capped)}}, "seconds": s}
  */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
 #include "sim_avr.h"
 #include "sim_elf.h"
+#include <fcntl.h>
+#include <unistd.h>
+#include <gelf.h>
 #include "sim_irq.h"
 #include "sim_cycle_timers.h"
 #include "avr_ioport.h"
 #include "avr_uart.h"
 #include "avr_adc.h"
 #include "avr_twi.h"
+#include "avr_usb.h"
 
 #define MAX_PINS 16
 #define MAX_RISES 200000
@@ -126,7 +142,7 @@ static gate_t gates[MAX_GATES];
 static int n_gates;
 static int n_inputs;
 
-#define MAX_PLANT 16
+#define MAX_PLANT 32
 typedef struct {
 	char port;
 	int bit, level;
@@ -145,6 +161,8 @@ static const pwm_pin_t PWM_PINS[] = {
 	{"atmega2560", 'E', 3, 0x90, 0, 1}, {"atmega2560", 'E', 4, 0x90, 1, 1}, {"atmega2560", 'E', 5, 0x90, 2, 1},
 	{"atmega2560", 'H', 3, 0xA0, 0, 1}, {"atmega2560", 'H', 4, 0xA0, 1, 1}, {"atmega2560", 'H', 5, 0xA0, 2, 1},
 	{"atmega2560", 'L', 3, 0x120, 0, 1}, {"atmega2560", 'L', 4, 0x120, 1, 1}, {"atmega2560", 'L', 5, 0x120, 2, 1},
+	{"atmega32u4", 'B', 7, 0x44, 0, 0}, {"atmega32u4", 'D', 0, 0x44, 1, 0}, {"atmega32u4", 'B', 5, 0x80, 0, 1},
+	{"atmega32u4", 'B', 6, 0x80, 1, 1}, {"atmega32u4", 'C', 6, 0x90, 0, 1},
 	{0, 0, 0, 0, 0, 0}};
 
 static unsigned rd16(int addr) { return avr->data[addr] | (avr->data[addr + 1] << 8); }
@@ -184,7 +202,53 @@ static avr_irq_t *plant_in_irqs[MAX_PLANT];
 static double plant_dt;
 
 static avr_cycle_count_t cycle_base;   /* cycles run before the last power cut: simavr's reset restarts its count */
-static double now_s(void) { return (double)(cycle_base + avr->cycle) / (double)avr->frequency; }
+static double warp;                    /* seconds jumped ahead so far (time-lapse) */
+static double now_s(void) { return (double)(cycle_base + avr->cycle) / (double)avr->frequency + warp; }
+
+/* Where the Arduino core keeps its clock in RAM: 32-bit timer0_millis and timer0_overflow_count (0 when absent). */
+static int millis_at, overflow_at;
+static void find_clock(const char *path)
+{
+	int fd = open(path, O_RDONLY);
+	if (fd < 0 || elf_version(EV_CURRENT) == EV_NONE)
+		return;
+	Elf *e = elf_begin(fd, ELF_C_READ, NULL);
+	Elf_Scn *sec = NULL;
+	while (e && (sec = elf_nextscn(e, sec))) {
+		GElf_Shdr h;
+		if (!gelf_getshdr(sec, &h) || h.sh_type != SHT_SYMTAB)
+			continue;
+		Elf_Data *d = elf_getdata(sec, NULL);
+		for (size_t i = 0; d && h.sh_entsize && i < h.sh_size / h.sh_entsize; i++) {
+			GElf_Sym y;
+			if (!gelf_getsym(d, i, &y)) continue;
+			const char *n = elf_strptr(e, h.sh_link, y.st_name);
+			if (n && !strcmp(n, "timer0_millis")) millis_at = y.st_value & 0xffff;
+			if (n && !strcmp(n, "timer0_overflow_count")) overflow_at = y.st_value & 0xffff;
+		}
+	}
+	if (e) elf_end(e);
+	close(fd);
+}
+
+static void add32(int at, uint32_t n)
+{
+	uint32_t v = 0;
+	for (int i = 0; i < 4; i++) v |= (uint32_t)avr->data[at + i] << (8 * i);
+	v += n;
+	for (int i = 0; i < 4; i++) avr->data[at + i] = v >> (8 * i);
+}
+
+static double overflow_part;           /* the fraction of a timer overflow the last jumps left over */
+static void jump(double seconds)
+{
+	double ms = floor(seconds * 1000.0 + 0.5);
+	add32(millis_at, (uint32_t)ms);
+	double ov = ms * (avr->frequency / 1000.0) / (64.0 * 256.0) + overflow_part;
+	overflow_part = ov - floor(ov);
+	add32(overflow_at, (uint32_t)floor(ov));
+	warp += ms / 1000.0;
+}
 
 static void pin_hook(struct avr_irq_t *irq, uint32_t value, void *param)
 {
@@ -204,10 +268,28 @@ static void pin_hook(struct avr_irq_t *irq, uint32_t value, void *param)
 	p->level = v;
 }
 
+#define MAX_ULINES 4000
+static double uline_t[MAX_ULINES];
+static int uline_at[MAX_ULINES], n_ulines, uline_start;
+
+/* Text the firmware sends, with the time each line ended. */
+static void uart_byte(char c)
+{
+	if (uart_len >= MAX_UART - 1)
+		return;
+	uart_out[uart_len++] = c;
+	if (c == '\n') {
+		if (n_ulines < MAX_ULINES) {
+			uline_t[n_ulines] = now_s();
+			uline_at[n_ulines++] = uline_start;
+		}
+		uline_start = uart_len;
+	}
+}
+
 static void uart_hook(struct avr_irq_t *irq, uint32_t value, void *param)
 {
-	if (uart_len < MAX_UART - 1)
-		uart_out[uart_len++] = (char)value;
+	uart_byte((char)value);
 }
 
 static void trace(axis_t *a, int force)
@@ -364,9 +446,14 @@ static void plant_out_hook(struct avr_irq_t *irq, uint32_t value, void *param)
 
 /* One lockstep exchange with the plant: report each output's duty over the last interval, then apply the sensor
    voltages and input levels the plant answers with. Returns 0 if the plant closed the link. */
+static double next_s;                  /* how soon the plant wants its next tick, 0 for dt_s */
+static double skip_s;                  /* the jump the plant asked for with its last answer */
+static double last_exchange;
 static int plant_exchange(double dt)
 {
 	double now = now_s();
+	if (dt > 0) dt = now - last_exchange;
+	last_exchange = now;
 	printf("P %.6f", now);
 	for (int i = 0; i < n_plant_outs; i++) {
 		plant_out_t *o = &plant_outs[i];
@@ -400,6 +487,12 @@ static int plant_exchange(double dt)
 			p = end;
 			drive_pin(plant_in_irqs[i], v ? 1 : 0);
 		}
+		char *more = strchr(semi + 1, ';');
+		skip_s = more ? strtod(more + 1, NULL) : 0;
+		more = more ? strchr(more + 1, ';') : NULL;
+		next_s = more ? strtod(more + 1, NULL) : 0;
+		if (!(next_s >= 0.0002 && next_s < plant_dt)) next_s = 0;
+		if (!millis_at || !overflow_at || !(skip_s > 0)) skip_s = 0;
 	}
 	return 1;
 }
@@ -407,11 +500,18 @@ static int plant_exchange(double dt)
 static int plant_closed;
 static avr_cycle_count_t plant_tick(struct avr_t *av, avr_cycle_count_t when, void *param)
 {
+	if (skip_s > 0) {
+		/* only between the firmware's own reads and writes of its clock, which it does with interrupts off */
+		if (!av->sreg[S_I])
+			return when + 40;
+		jump(skip_s);
+		skip_s = 0;
+	}
 	if (!plant_exchange(plant_dt)) {
 		plant_closed = 1;
 		return 0;
 	}
-	return when + (avr_cycle_count_t)(plant_dt * av->frequency);
+	return when + (avr_cycle_count_t)((next_s > 0 ? next_s : plant_dt) * av->frequency);
 }
 
 /* An axis that has not stepped for REST_S has stopped: record its resting position, so a pose held between moves is
@@ -460,6 +560,220 @@ static void json_str(const char *s)
 	putchar('"');
 }
 
+/* The USB host. A control transfer is SETUP, data and a status stage; every step is retried while the firmware is not
+ * ready (NAK), so the firmware's own USB interrupts do the work, as with a real host. */
+#define USB_EPS 8
+#define MAX_REPORTS 20000
+typedef struct { double t; int ep, n; uint8_t b[64]; } usb_report_t;
+static struct {
+	int on, attached, addressed, stage, phase, ready, stalls;
+	double attached_s, configured_s, since;
+	uint8_t setup[8], buf[1024];
+	int want, got, ep0, vid, pid, cfg_len;
+	int n_if, if_num[USB_EPS], if_hid[USB_EPS], if_cdc[USB_EPS], if_ep[USB_EPS], if_dlen[USB_EPS], if_got[USB_EPS];
+	uint8_t if_desc[USB_EPS][1024];
+	int cur;
+	int in_ep[USB_EPS], in_hid[USB_EPS], in_int[USB_EPS], n_in;
+	uint8_t last[USB_EPS][64];
+	int last_n[USB_EPS];
+	usb_report_t *rep;
+	int n_rep, capped;
+} usb;
+
+static int usb_io(uint32_t ctl, int ep, uint8_t *buf, uint32_t *n)
+{
+	struct avr_io_usb io = {.pipe = (uint8_t)ep, .sz = *n, .buf = buf};
+	int r = avr_ioctl(avr, ctl, &io);
+	*n = io.sz;
+	return r;
+}
+
+static void usb_setup(int type, int req, int value, int index, int len)
+{
+	uint8_t s[8] = {type, req, value & 255, value >> 8, index & 255, index >> 8, len & 255, len >> 8};
+	memcpy(usb.setup, s, 8);
+	usb.want = len; usb.got = 0; usb.phase = 0;
+}
+
+/* 1 done, 0 still going, -1 the device refused (STALL) */
+static int usb_control(void)
+{
+	uint32_t n;
+	int r;
+	int in = usb.setup[0] & 0x80;
+	if (usb.phase == 0) {
+		n = 8;
+		r = usb_io(AVR_IOCTL_USB_SETUP, 0, usb.setup, &n);
+		if (r == AVR_IOCTL_USB_OK) usb.phase = in && usb.want ? 1 : 2;
+		return r == AVR_IOCTL_USB_STALL ? -1 : 0;
+	}
+	if (usb.phase == 1) {
+		uint8_t pkt[256];
+		n = sizeof pkt;
+		r = usb_io(AVR_IOCTL_USB_READ, 0, pkt, &n);
+		if (r == AVR_IOCTL_USB_STALL) return -1;
+		if (r != AVR_IOCTL_USB_OK) return 0;
+		for (uint32_t i = 0; i < n && usb.got < (int)sizeof usb.buf; i++) usb.buf[usb.got++] = pkt[i];
+		if (usb.got >= usb.want || (int)n < (usb.ep0 ? usb.ep0 : 64)) usb.phase = 2;
+		return 0;
+	}
+	uint8_t none[64];
+	n = in ? 0 : sizeof none;
+	r = usb_io(in ? AVR_IOCTL_USB_WRITE : AVR_IOCTL_USB_READ, 0, none, &n);
+	return r == AVR_IOCTL_USB_OK ? 1 : r == AVR_IOCTL_USB_STALL ? -1 : 0;
+}
+
+static void usb_parse_config(void)
+{
+	int cur = -1;
+	usb.n_if = usb.n_in = 0;
+	for (int i = 0; i + 1 < usb.got && usb.buf[i] >= 2 && i + usb.buf[i] <= usb.got; i += usb.buf[i]) {
+		uint8_t *d = usb.buf + i;
+		if (d[1] == 4 && d[0] >= 9) {
+			cur = usb.n_if < USB_EPS ? usb.n_if++ : -1;
+			if (cur < 0) continue;
+			usb.if_num[cur] = d[2]; usb.if_hid[cur] = d[5] == 3; usb.if_cdc[cur] = d[5] == 2;
+			usb.if_ep[cur] = usb.if_dlen[cur] = usb.if_got[cur] = 0;
+		} else if (d[1] == 0x21 && d[0] >= 9 && cur >= 0 && usb.if_hid[cur]) {
+			usb.if_dlen[cur] = d[7] | (d[8] << 8);
+		} else if (d[1] == 5 && d[0] >= 7 && cur >= 0 && (d[2] & 0x80) && usb.n_in < USB_EPS) {
+			usb.in_ep[usb.n_in] = d[2] & 7; usb.in_hid[usb.n_in] = usb.if_hid[cur]; usb.in_int[usb.n_in++] = (d[3] & 3) == 3;
+			if (usb.if_hid[cur]) usb.if_ep[cur] = d[2] & 7;
+		}
+	}
+}
+
+enum { U_WAIT, U_ADDR, U_DEV, U_CFG9, U_CFG, U_SET, U_LINE, U_IDLE, U_DESC, U_RUN };
+
+static void usb_next(int stage)
+{
+	usb.stage = stage;
+	for (; usb.stage < U_RUN; usb.stage++, usb.cur = 0) {
+		switch (usb.stage) {
+		case U_ADDR: usb_setup(0x00, 5, 1, 0, 0); return;
+		case U_DEV: usb_setup(0x80, 6, 0x0100, 0, 18); return;
+		case U_CFG9: usb_setup(0x80, 6, 0x0200, 0, 9); return;
+		case U_CFG: usb_setup(0x80, 6, 0x0200, 0, usb.cfg_len); return;
+		case U_SET: usb_setup(0x00, 9, 1, 0, 0); return;
+		case U_LINE:
+			for (; usb.cur < usb.n_if; usb.cur++)
+				if (usb.if_cdc[usb.cur]) { usb_setup(0x21, 0x22, 3, usb.if_num[usb.cur], 0); return; }
+			break;
+		case U_IDLE:
+			for (; usb.cur < usb.n_if; usb.cur++)
+				if (usb.if_hid[usb.cur]) { usb_setup(0x21, 0x0a, 0, usb.if_num[usb.cur], 0); return; }
+			break;
+		case U_DESC:
+			for (; usb.cur < usb.n_if; usb.cur++)
+				if (usb.if_hid[usb.cur] && usb.if_dlen[usb.cur]) {
+					int len = usb.if_dlen[usb.cur] > 1024 ? 1024 : usb.if_dlen[usb.cur];
+					usb_setup(0x81, 6, 0x2200, usb.if_num[usb.cur], len);
+					return;
+				}
+			break;
+		}
+	}
+	usb.configured_s = now_s();
+}
+
+static void usb_poll(void)
+{
+	for (int i = 0; i < usb.n_in; i++) {
+		uint8_t b[256];
+		uint32_t n = sizeof b;
+		if (usb_io(AVR_IOCTL_USB_READ, usb.in_ep[i], b, &n) != AVR_IOCTL_USB_OK || n == 0)
+			continue;
+		if (!usb.in_hid[i]) {
+			if (!usb.in_int[i])
+				for (uint32_t k = 0; k < n; k++) uart_byte((char)b[k]);
+			continue;
+		}
+		if (n > 64) n = 64;
+		if ((int)n == usb.last_n[i] && !memcmp(b, usb.last[i], n))
+			continue;
+		usb.last_n[i] = n;
+		memcpy(usb.last[i], b, n);
+		if (usb.n_rep >= MAX_REPORTS) { usb.capped = 1; continue; }
+		usb_report_t *r = &usb.rep[usb.n_rep++];
+		r->t = now_s(); r->ep = usb.in_ep[i]; r->n = n;
+		memcpy(r->b, b, n);
+	}
+}
+
+static void usb_attach_hook(struct avr_irq_t *irq, uint32_t value, void *param)
+{
+	usb.attached = value ? 1 : 0;
+	usb.stage = U_WAIT;
+	usb.since = now_s();
+	if (value && !usb.attached_s) usb.attached_s = now_s();
+}
+
+static avr_cycle_count_t usb_tick(struct avr_t *av, avr_cycle_count_t when, void *param)
+{
+	avr_cycle_count_t soon = when + av->frequency / 10000;
+	if (!usb.attached)
+		return when + av->frequency / 1000;
+	if (usb.stage == U_WAIT) {
+		if (now_s() - usb.since < 0.05)
+			return soon;
+		avr_ioctl(avr, AVR_IOCTL_USB_RESET, NULL);
+		usb.cur = 0; usb.ep0 = 64;
+		memset(usb.last_n, 0, sizeof usb.last_n);
+		usb_next(U_ADDR);
+		return when + av->frequency / 200;
+	}
+	if (usb.stage == U_RUN) {
+		usb_poll();
+		return when + av->frequency / 1000;
+	}
+	int r = usb_control();
+	if (r == 0)
+		return soon;
+	if (r < 0) usb.stalls++;
+	switch (usb.stage) {
+	case U_DEV:
+		if (r > 0 && usb.got >= 12) {
+			usb.ep0 = usb.buf[7];
+			usb.vid = usb.buf[8] | (usb.buf[9] << 8); usb.pid = usb.buf[10] | (usb.buf[11] << 8);
+		}
+		break;
+	case U_CFG9: usb.cfg_len = r > 0 && usb.got >= 4 ? usb.buf[2] | (usb.buf[3] << 8) : 9; break;
+	case U_CFG: if (r > 0) usb_parse_config(); break;
+	case U_DESC:
+		if (r > 0) { memcpy(usb.if_desc[usb.cur], usb.buf, usb.got); usb.if_got[usb.cur] = usb.got; }
+		break;
+	}
+	if (usb.stage == U_LINE || usb.stage == U_IDLE || usb.stage == U_DESC) {
+		usb.cur++;
+		usb_next(usb.stage);
+	} else {
+		usb.cur = 0;
+		usb_next(usb.stage + 1);
+	}
+	return soon;
+}
+
+static void usb_json(void)
+{
+	printf(", \"usb\": {\"attached_s\": %.4f, \"configured_s\": %.4f, \"vid\": %d, \"pid\": %d, \"capped\": %s, \"hid\": [",
+	       usb.attached_s, usb.configured_s, usb.vid, usb.pid, usb.capped ? "true" : "false");
+	int first = 1;
+	for (int i = 0; i < usb.n_if; i++) {
+		if (!usb.if_hid[i]) continue;
+		printf("%s{\"ep\": %d, \"descriptor\": \"", first ? "" : ", ", usb.if_ep[i]);
+		for (int k = 0; k < usb.if_got[i]; k++) printf("%02x", usb.if_desc[i][k]);
+		printf("\"}");
+		first = 0;
+	}
+	printf("], \"reports\": [");
+	for (int i = 0; i < usb.n_rep; i++) {
+		printf("%s[%.5f, %d, \"", i ? "," : "", usb.rep[i].t, usb.rep[i].ep);
+		for (int k = 0; k < usb.rep[i].n; k++) printf("%02x", usb.rep[i].b[k]);
+		printf("\"]");
+	}
+	printf("]}");
+}
+
 /* Power cuts (argv[12], comma-separated seconds): the chip restarts from reset with its EEPROM kept, as after the
  * supply drops and returns. simavr's reset clears every cycle timer, so the harness arms its own again. */
 #define MAX_CUTS 16
@@ -474,14 +788,21 @@ static void arm_timers(void)
 	if (armed_rest) avr_cycle_timer_register(avr, 1, rest_tick, NULL);
 	if (armed_plant) avr_cycle_timer_register(avr, (avr_cycle_count_t)(plant_dt * avr->frequency), plant_tick, NULL);
 	avr_cycle_timer_register(avr, avr->frequency / 100, feed, NULL);
+	if (usb.on) {
+		usb.attached = 0; usb.stage = U_WAIT;
+		avr_ioctl(avr, AVR_IOCTL_USB_VBUS, (void *)1);
+		avr_cycle_timer_register(avr, avr->frequency / 1000, usb_tick, NULL);
+	}
 }
 
 static void uart_quiet(void)
 {
-	uint32_t flags = 0;
-	avr_ioctl(avr, AVR_IOCTL_UART_GET_FLAGS('0'), &flags);
-	flags &= ~AVR_UART_FLAG_STDIO;
-	avr_ioctl(avr, AVR_IOCTL_UART_SET_FLAGS('0'), &flags);
+	for (char port = '0'; port <= '1'; port++) {
+		uint32_t flags = 0;
+		avr_ioctl(avr, AVR_IOCTL_UART_GET_FLAGS(port), &flags);
+		flags &= ~AVR_UART_FLAG_STDIO;
+		avr_ioctl(avr, AVR_IOCTL_UART_SET_FLAGS(port), &flags);
+	}
 }
 
 /* A DS3231 real-time clock on the I2C bus at 0x68 (argv[13]: its time at power-on, in seconds since
@@ -613,6 +934,7 @@ int main(int argc, char **argv)
 	avr_load_firmware(avr, &f);
 	avr->frequency = f.frequency;
 	avr->log = LOG_NONE;
+	find_clock(argv[1]);
 
 	FILE *sf = fopen(argv[5], "r");
 	if (!sf) {
@@ -790,14 +1112,26 @@ int main(int argc, char **argv)
 	if (argc > 13 && argv[13][0])
 		rtc_attach(atof(argv[13]));
 
+	if (argc > 14 && argv[14][0] == '1') {
+		avr_irq_t *at = avr_io_getirq(avr, AVR_IOCTL_USB_GETIRQ(), USB_IRQ_ATTACH);
+		if (!at) {
+			fprintf(stderr, "%s has no USB port of its own\n", f.mmcu);
+			return 2;
+		}
+		usb.on = 1;
+		usb.rep = calloc(MAX_REPORTS, sizeof(usb_report_t));
+		avr_irq_register_notify(at, usb_attach_hook, NULL);
+	}
 	uart_quiet();
-	avr_irq_register_notify(avr_io_getirq(avr, AVR_IOCTL_UART_GETIRQ('0'), UART_IRQ_OUTPUT), uart_hook, NULL);
-	uart_in = avr_io_getirq(avr, AVR_IOCTL_UART_GETIRQ('0'), UART_IRQ_INPUT);
+	/* the 32U4's own UART is USART1; every other board here has USART0 */
+	char port = avr_io_getirq(avr, AVR_IOCTL_UART_GETIRQ('0'), UART_IRQ_OUTPUT) ? '0' : '1';
+	avr_irq_register_notify(avr_io_getirq(avr, AVR_IOCTL_UART_GETIRQ(port), UART_IRQ_OUTPUT), uart_hook, NULL);
+	uart_in = avr_io_getirq(avr, AVR_IOCTL_UART_GETIRQ(port), UART_IRQ_INPUT);
 	arm_timers();
 
 	avr_cycle_count_t end = (avr_cycle_count_t)(seconds * avr->frequency);
 	int state = cpu_Running;
-	while (cycle_base + avr->cycle < end && state != cpu_Done && state != cpu_Crashed && !plant_closed) {
+	while (cycle_base + avr->cycle < end && now_s() < seconds && state != cpu_Done && state != cpu_Crashed && !plant_closed) {
 		if (next_cut < n_cuts && cycle_base + avr->cycle >= (avr_cycle_count_t)(cut_t[next_cut] * avr->frequency)) {
 			avr_cycle_count_t before = avr->cycle;
 			next_cut++;
@@ -811,8 +1145,22 @@ int main(int argc, char **argv)
 	}
 
 	uart_out[uart_len] = 0;
-	printf("{\"seconds\": %.6f, \"state\": %d, \"uart\": ", now_s(), state);
+	printf("{\"seconds\": %.6f, \"skipped_s\": %.3f, \"clock\": %s, \"state\": %d, \"uart\": ", now_s(), warp,
+	       millis_at && overflow_at ? "true" : "false", state);
 	json_str(uart_out);
+	printf(", \"uart_lines\": [");
+	for (int i = 0; i < n_ulines; i++) {
+		char *start = uart_out + uline_at[i], *nl = strpbrk(start, "\r\n");
+		char keep = nl ? *nl : 0;
+		if (nl) *nl = 0;
+		printf("%s[%.5f, ", i ? "," : "", uline_t[i]);
+		json_str(start);
+		printf("]");
+		if (nl) *nl = keep;
+	}
+	printf("]");
+	if (usb.on)
+		usb_json();
 	printf(", \"pins\": {");
 	for (int i = 0; i < n_pins; i++) {
 		pin_t *p = &pins[i];

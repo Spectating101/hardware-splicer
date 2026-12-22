@@ -47,7 +47,8 @@ def lookup(needs: list[str], owned: list[str] | tuple[str, ...] = ()) -> dict[st
         return {"device": d["id"], "name": d["name"], "covers": sorted(covered),
                 "provides": d.get("provides", []), "hazards": d.get("hazards", []),
                 "first_tests": d.get("first_tests", []), "skip_if": d.get("skip_if", []),
-                "interfaces": d.get("interfaces", []), "reuse": d.get("reuse", []), "price_seen": d.get("price_seen"),
+                "interfaces": d.get("interfaces", []), "reuse": d.get("reuse", []),
+                **({"know": d["know"]} if d.get("know") else {}), "price_seen": d.get("price_seen"),
                 "search_tw": d.get("search_tw", []), **({"owned": True} if d["id"] in owned else {})}
 
     missing, plan = set(needs), []

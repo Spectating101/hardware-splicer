@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import BuildView from "./BuildView.jsx";
 import { didWhat, meaning, outcome } from "./buildWords.js";
@@ -110,6 +110,83 @@ describe("Build page", () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Change it and try again" }));
     await waitFor(() => expect(screen.getByLabelText("What it should do")).toHaveValue("Dry my frames at 40 C"));
+  });
+
+  it("fills the form from an example, and gives back what was written before it", async () => {
+    const user = userEvent.setup();
+    render(<BuildView engine="connected" />);
+    await user.type(screen.getByLabelText("What it should do"), "Dry my frames at 40 C");
+    await user.click(screen.getByRole("button", { name: /Two cracked phones/ }));
+    expect(screen.getByLabelText("What it should do").value).toContain("fold-up handheld");
+    expect(screen.getByLabelText("Thing 2")).toHaveValue("Android phone");
+    await user.click(screen.getByRole("button", { name: "Put back what I wrote" }));
+    expect(screen.getByLabelText("What it should do")).toHaveValue("Dry my frames at 40 C");
+    expect(screen.queryByLabelText("Thing 2")).toBeNull();
+    expect(screen.queryByText(/This is an example/)).toBeNull();
+  });
+
+  it("shows finished builds as pictures and keeps those that ended early apart", async () => {
+    answers["GET /v1/builds"].builds = [{ ...DONE, ok: true, picture: "design/box_open.step", have: ["phone", "phone"] },
+      { ...DONE, id: "b", title: "Curtain", result: { ok: false }, picture: null, pins: [{ pin: "5", what: "motor", way: "out" }], have: [] },
+      { ...DONE, id: "c", title: "Lamp", stage: "stopped", have: [] }];
+    const { container } = render(<BuildView engine="connected" />);
+    expect(await screen.findByRole("button", { name: /Frame dryer From 2 × phone Passed HS's tests/ })).toBeInTheDocument();
+    expect(container.querySelector(".bd-cards img").src).toContain("small=true");
+    expect(screen.getByRole("button", { name: /Curtain.*Did not pass/ }).querySelector(".bd-glance")).toHaveTextContent("5Motor");
+    const ended = screen.getByRole("heading", { name: "Did not finish" }).nextElementSibling;
+    expect(within(ended).getByRole("button", { name: /Lamp/ })).toBeInTheDocument();
+  });
+
+  it("shows the picture once it has come, and the model where there can be none", async () => {
+    const shots = [];
+    vi.stubGlobal("Image", class { constructor() { shots.push(this); } });
+    const open = { path: "design/case_open.step", bytes: 9, kind: "model", shows: true, edits: true };
+    answers[`GET /v1/builds/${DONE.id}/made`] = { ...MADE, files: [open] };
+    window.history.replaceState({}, "", `/?build=${DONE.id}`);
+    render(<BuildView engine="connected" />);
+    await screen.findByText("Opening the picture…");
+    act(() => shots[0].onload());
+    expect(screen.getByAltText(/Frame dryer, drawn from/)).toBeInTheDocument();
+    expect(screen.getByText(/Nothing has been built/)).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "3D" }));
+    expect(screen.queryByAltText(/Frame dryer, drawn from/)).toBeNull();
+    act(() => shots[0].onerror());
+    expect(screen.queryByRole("button", { name: "Picture" })).toBeNull();
+  });
+
+  it("draws the wiring from the design's pins, with the part and wire colour where the design names them", async () => {
+    const user = userEvent.setup();
+    const pin = (p) => ({ also: null, signal: p.what, to: null, way: "in", on: "low", ...p });
+    answers[`GET /v1/builds/${DONE.id}/made`] = { ...MADE, files: [], wiring: { controllers: [
+      { name: "top", board: "Arduino Leonardo", tells: ["gamepad A"], pins: [pin({ pin: "14", also: "MISO", what: "R button pressed" }), pin({ pin: "2", what: "lid is closed" })] },
+      { name: "bottom", board: "Arduino Uno", tells: [], pins: [pin({ pin: "5", what: "motor", way: "out", on: "high", to: { part: "motor driver", terminal: "IN1", colour: "green" } }), pin({ pin: "13", what: "status LED", way: null, on: null })] }],
+      wires: [{ from: { id: "a", part: "Uno", terminal: "D5" }, to: { id: "b", part: "motor driver", terminal: "IN1" }, colour: "green" }] } };
+    window.history.replaceState({}, "", `/?build=${DONE.id}`);
+    render(<BuildView engine="connected" />);
+    await user.click(await screen.findByRole("tab", { name: "Put it together" }));
+    const top = screen.getByRole("table", { name: "Top: Arduino Leonardo" });
+    expect(within(top).getAllByRole("rowheader").map((c) => c.textContent).filter((c) => c.length < 8)).toEqual(["2", "14MISO", "USB"]);
+    const bottom = screen.getByRole("table", { name: "Bottom: Arduino Uno" });
+    expect(within(bottom).getByText("motor driver, terminal IN1, green wire")).toBeInTheDocument();
+    expect(within(bottom).getByText("Also connected.")).toBeInTheDocument();
+    expect(screen.getByText("Every wire, one by one (1)")).toBeInTheDocument();
+  });
+
+  it("shows no wiring for a build that declares none", async () => {
+    window.history.replaceState({}, "", `/?build=${DONE.id}`);
+    render(<BuildView engine="connected" />);
+    await userEvent.setup().click(await screen.findByRole("tab", { name: "Put it together" }));
+    expect(screen.queryByRole("heading", { name: "Wiring" })).toBeNull();
+  });
+
+  it("asks for the measurements of two things of the same name apart", async () => {
+    const row = { thing: "Android phone", part: "P", what: "body thickness", unit: "mm", assumed: 8, works_from: 6, works_to: 10, how: "calipers" };
+    answers[`GET /v1/builds/${DONE.id}`] = { ...DONE, request: { ...DONE.request, have: [{ name: "Android phone", condition: "cracked back" }, { name: "Android phone", condition: "dead port" }] } };
+    answers[`GET /v1/builds/${DONE.id}/made`] = { ...MADE, measure_first: [{ ...row, owned: "own-1" }, { ...row, owned: "own-2" }] };
+    window.history.replaceState({}, "", `/?build=${DONE.id}`);
+    render(<BuildView engine="connected" />);
+    expect(await screen.findByText("Android phone, cracked back: 1 to measure")).toBeInTheDocument();
+    expect(screen.getByText("Android phone, dead port: 1 to measure")).toBeInTheDocument();
   });
 
   it("says when an address has no build", async () => {

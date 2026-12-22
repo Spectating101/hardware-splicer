@@ -9,7 +9,7 @@ import { canUseWebGL } from "./webgl.js";
 const partName = (o) => { for (let n = o; n; n = n.parent) if (n.userData.part) return n.userData.part; return null; };
 
 /** One model of a build, free to turn, with its parts named under the pointer and a slider that pulls them apart. */
-export default function ModelViewer3D({ url, zUp = true, title }) {
+export default function ModelViewer3D({ url, zUp = true, title, onTouch }) {
   const host = useRef(null);
   const api = useRef(null);
   const [state, setState] = useState("loading");
@@ -26,7 +26,7 @@ export default function ModelViewer3D({ url, zUp = true, title }) {
     const ctrl = new AbortController();
     const theme = sceneTheme(el);
     const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 2)); // drawn only when something moves, so smooth edges are cheap
     renderer.setClearColor(theme.bg, 1);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -41,9 +41,11 @@ export default function ModelViewer3D({ url, zUp = true, title }) {
     scene.environment = env;
     scene.environmentIntensity = 0.5;
     scene.add(new THREE.HemisphereLight(theme.hemiSky, theme.bg, 0.35));
+    const lamps = [];
     for (const [colour, power, x, y, z] of [[0xffffff, 2, 6, 12, 8], [0xa9bdd1, 0.9, -8, 5, -6], [0xffe6cc, 0.35, 2, 3, 10]]) {
       const light = new THREE.DirectionalLight(colour, power);
       light.position.set(x, y, z);
+      lamps.push(light);
       scene.add(light);
     }
     const grid = new THREE.GridHelper(16, 32, theme.grid, theme.grid2);
@@ -54,6 +56,7 @@ export default function ModelViewer3D({ url, zUp = true, title }) {
     scene.add(grid);
     const camera = new THREE.PerspectiveCamera(36, 1, 0.05, 200);
     const controls = new OrbitControls(camera, renderer.domElement);
+    controls.addEventListener("start", () => onTouch?.());
     controls.enableDamping = true;
     controls.dampingFactor = 0.1;
 
@@ -109,13 +112,19 @@ export default function ModelViewer3D({ url, zUp = true, title }) {
         return "";
       };
       const meshes = [];
+      let floor = null;
+      let painted = false;
       model.traverse((o) => { if (o.isMesh) meshes.push(o); });
       for (const mesh of meshes) {
         const name = named(mesh) || mesh.name;
-        const plain = !mesh.material.map && !mesh.geometry.attributes.color && zUp;
-        mesh.material = plain ? new THREE.MeshStandardMaterial({ color: theme.part, roughness: 0.6, metalness: 0 }) : mesh.material.clone();
+        const own = mesh.material.name.startsWith("hs-part"); // the CAD file's own colour for this part
+        const plain = !own && !mesh.material.map && !mesh.geometry.attributes.color && zUp;
+        const was = mesh.material;
+        mesh.material = plain ? new THREE.MeshStandardMaterial({ color: theme.part, roughness: 0.6, metalness: 0 })
+          : own && /glass|screen/.test(was.name) ? new THREE.MeshPhysicalMaterial({ color: was.color, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.03 }) : was.clone();
+        if (own) { mesh.castShadow = mesh.receiveShadow = true; painted = true; }
         mesh.userData.part = name.split("/").pop().replace(/_/g, " ");
-        if (mesh.geometry.index ? mesh.geometry.index.count < 240000 : true) {
+        if (!own && (mesh.geometry.index ? mesh.geometry.index.count < 240000 : true)) {
           const lines = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 32), new THREE.LineBasicMaterial({ color: theme.edge, transparent: true, opacity: 0.45 }));
           lines.raycast = () => {};
           mesh.add(lines);
@@ -129,17 +138,48 @@ export default function ModelViewer3D({ url, zUp = true, title }) {
       holder.scale.setScalar(7 / span);
       holder.position.copy(centre).multiplyScalar(-7 / span);
       grid.position.y = (box.min.y - centre.y) * (7 / span) - 0.01;
-      grid.visible = true;
+      grid.visible = !painted;
+      if (painted) { // a finished product: a soft room and a shadow on the floor, not a drawing on a grid
+        renderer.toneMapping = THREE.NeutralToneMapping; // keeps a part's own colour, as the picture does
+        scene.environmentIntensity = 0.55;
+        const [key, rim, fill] = lamps;
+        key.position.set(-6, 9, 3.5); // the picture's light: from the left, so the shadow falls where it can be seen
+        key.intensity = 1.7;
+        rim.position.set(8, 5, -6);
+        rim.intensity = 0.9;
+        fill.intensity = 0.5;
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFShadowMap;
+        key.castShadow = true;
+        key.shadow.mapSize.set(2048, 2048);
+        key.shadow.radius = 9;
+        key.shadow.normalBias = 0.03;
+        Object.assign(key.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 40 });
+        floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: 0.28 }));
+        floor.rotation.x = -Math.PI / 2;
+        floor.position.y = grid.position.y;
+        floor.receiveShadow = true;
+        scene.add(floor);
+      }
       const radius = box.getSize(new THREE.Vector3()).length() * (3.5 / span);
       const home = () => {
         const narrow = Math.min(1, camera.aspect);
-        camera.position.set(0.52, 0.42, 0.74).normalize().multiplyScalar((radius * 1.12) / Math.sin(THREE.MathUtils.degToRad(18)) / narrow);
+        camera.position.set(...(painted ? [-0.5, 0.62, 1] : [0.52, 0.42, 0.74])).normalize() // a finished thing starts where its picture was taken
+          .multiplyScalar((radius * 1.12) / Math.sin(THREE.MathUtils.degToRad(18)) / narrow);
       };
       home();
       controls.minDistance = 1.5;
       controls.maxDistance = 80;
-      api.current = { apart: (k) => { for (const p of pieces) p.mesh.position.copy(p.home).addScaledVector(p.away, k); draw(); },
-        reset: () => { controls.target.set(0, 0, 0); home(); draw(); } };
+      let spread = 1; // how much further back the camera stands so that the parts stay in view
+      api.current = { apart: (k) => {
+        for (const p of pieces) p.mesh.position.copy(p.home).addScaledVector(p.away, k);
+        const low = new THREE.Box3().setFromObject(holder).min.y - 0.01; // the floor goes down with the lowest part
+        grid.position.y = low;
+        if (floor) floor.position.y = low;
+        camera.position.sub(controls.target).multiplyScalar((1 + 0.75 * k) / spread).add(controls.target);
+        spread = 1 + 0.75 * k;
+        draw();
+      }, reset: () => { controls.target.set(0, 0, 0); home(); camera.position.multiplyScalar(spread); draw(); } };
       setParts(new Set(pieces.map((p) => p.name)).size);
       setState("shown");
       draw();
@@ -172,7 +212,7 @@ export default function ModelViewer3D({ url, zUp = true, title }) {
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [url, zUp, title]);
+  }, [url, zUp, title, onTouch]);
 
   return (
     <div className="bd-stage" data-model-state={state}>

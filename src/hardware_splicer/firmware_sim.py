@@ -53,6 +53,15 @@ board) reading that time at power-on and counting with simulated time; writing i
 counting through power cuts, as on its coin cell. Firmware that schedules by the time of day can then be run around the
 moment that matters instead of for a whole day.
 
+``answer["skip_s"]`` from the model jumps that many seconds ahead before the next step: the firmware's ``millis()``, the
+DS3231 and the plant's clock move together with the outputs held (time-lapse), so hours pass in minutes. A firmware
+without the Arduino clock ignores it. ``answer["next_s"]`` asks for the next step sooner than ``dt_s`` this once (a contact
+bouncing for a few milliseconds).
+
+``"usb": true`` plugs an ATmega32U4 board (Leonardo, Micro, Pro Micro) into a simulated USB host: the run carries
+``usb``, the HID descriptors and every report the firmware sent with its time (``usb_hid`` reads them), and text from its
+USB serial port appears in ``uart`` and ``uart_lines``.
+
 ``"power_cuts": [t, ...]`` restarts the chip from reset at each time with its EEPROM kept (the supply drops and comes
 back): settings the firmware keeps in EEPROM survive, anything it holds only in RAM starts over.
 
@@ -77,14 +86,19 @@ from . import firmware_compile
 
 SCHEMA = "hardware_splicer.firmware_sim.v1"
 BOARDS = {"arduino:avr:uno": ("atmega328p", 16_000_000), "arduino:avr:nano": ("atmega328p", 16_000_000),
-          "arduino:avr:mega": ("atmega2560", 16_000_000), "arduino:avr:leonardo": ("atmega32u4", 16_000_000)}
+          "arduino:avr:mega": ("atmega2560", 16_000_000), "arduino:avr:leonardo": ("atmega32u4", 16_000_000),
+          "arduino:avr:micro": ("atmega32u4", 16_000_000)}
 PIN_RE = re.compile(r"^[A-L][0-7]$")
 # Arduino pin numbers (and A0.. analog names) to the chip's PORTbit, for the boards in BOARDS
 _UNO = {**{n: f"D{n}" for n in range(8)}, **{n: f"B{n - 8}" for n in range(8, 14)}, **{n: f"C{n - 14}" for n in range(14, 20)}}
 _MEGA = dict(enumerate("E0 E1 E4 E5 G5 E3 H3 H4 H5 H6 B4 B5 B6 B7 J1 J0 H1 H0 D3 D2 D1 D0 A0 A1 A2 A3 A4 A5 A6 A7 "
                        "C7 C6 C5 C4 C3 C2 C1 C0 D7 G2 G1 G0 L7 L6 L5 L4 L3 L2 L1 L0 B3 B2 B1 B0".split()))
 _MEGA.update({54 + i: f"F{i}" for i in range(8)} | {62 + i: f"K{i}" for i in range(8)})
-ARDUINO_PINS = {"arduino:avr:uno": (_UNO, 14), "arduino:avr:nano": (_UNO, 14), "arduino:avr:mega": (_MEGA, 54)}
+# The ATmega32U4 boards (Leonardo, Micro, Pro Micro): digital pins 0-17, then A0.. from 18 (A6-A11 share digital pins)
+_LEO = dict(enumerate("D2 D3 D1 D0 D4 C6 D7 E6 B4 B5 B6 B7 D6 C7 B3 B1 B2 B0 F7 F6 F5 F4 F1 F0 D4 D7 B4 B5 B6 D6".split()))
+_LEO_ADC = (7, 6, 5, 4, 1, 0, 8, 10, 11, 12, 13, 9)  # A0.. -> the chip's ADC channel
+ARDUINO_PINS = {"arduino:avr:uno": (_UNO, 14), "arduino:avr:nano": (_UNO, 14), "arduino:avr:mega": (_MEGA, 54),
+                "arduino:avr:leonardo": (_LEO, 18), "arduino:avr:micro": (_LEO, 18)}
 
 
 def arduino_port(fqbn: str, pin: int | str) -> str | None:
@@ -96,6 +110,15 @@ def arduino_port(fqbn: str, pin: int | str) -> str | None:
     if re.fullmatch(r"D?\d{1,2}", text):  # boards and wiring notes print digital 4 as D4
         return table.get(int(text.lstrip("D")))
     return None
+
+
+def analog_channel(fqbn: str, pin: Any) -> int | None:
+    """The chip's ADC channel behind an Arduino analog pin ("A0"); they differ on the ATmega32U4 boards."""
+    m = re.fullmatch(r"A(\d{1,2})", str(pin).strip().upper())
+    if m is None or arduino_port(fqbn, pin) is None:
+        return None
+    n = int(m.group(1))
+    return _LEO_ADC[n] if BOARDS.get(fqbn, ("",))[0] == "atmega32u4" else n
 
 
 def harness_path() -> Path | None:
@@ -262,8 +285,8 @@ def _plant_spec(plant: dict[str, Any]) -> tuple[str | None, str | None]:
     bad = [p for p in list(outs.values()) + list(ins.values()) if not PIN_RE.match(str(p))]
     chans = {n: _adc_channel(c) for n, c in (plant.get("analog") or {}).items()}
     bad += [str(plant["analog"][n]) for n, c in chans.items() if c is None]
-    if bad or len(outs) > 16 or len(ins) > 16 or len(chans) > 16:
-        return None, f"plant pins must be like H3 and analog channels like A0, at most 16 each: {', '.join(bad)}"
+    if bad or len(outs) > 32 or len(ins) > 32 or len(chans) > 32:
+        return None, f"plant pins must be like H3 and analog channels like A0, at most 32 each: {', '.join(bad)}"
     return f"{dt}|{','.join(outs.values())}|{','.join(str(c) for c in chans.values())}|{','.join(ins.values())}", None
 
 
@@ -288,7 +311,9 @@ def _run_with_plant(cmd: list[str], plant: dict[str, Any], timeout: float) -> tu
                 mv = " ".join(f"{max(0.0, min(5.0, float(analog.get(n, 0.0)) * pin_per_terminal)) * 1000:.1f}"
                               for n in ana_names)
                 lv = " ".join(str(1 if digital.get(n) else 0) for n in in_names)
-                proc.stdin.write(f"{mv} ; {lv}\n")
+                skip = float(answer.get("skip_s") or 0.0)  # time-lapse: jump the firmware's clock and the plant on together
+                soon = float(answer.get("next_s") or 0.0)
+                proc.stdin.write(f"{mv} ; {lv}" + (f" ; {max(skip, 0.0):.3f} ; {soon:.4f}" if skip > 0 or soon > 0 else "") + "\n")
                 proc.stdin.flush()
             proc.wait(timeout=timeout)
         except BaseException:
@@ -395,7 +420,7 @@ def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
         cmd = [str(harness), str(elf), mcu, str(hz), f"{seconds}", str(script),
                ",".join(f"{n}={p}" for n, p in pins.items()), ";".join(axis_specs),
                ";".join(input_specs), ";".join(react_specs), ";".join(gate_specs), plant_arg,
-               ",".join(f"{float(t):.6f}" for t in spec.get("power_cuts") or []), rtc_arg]
+               ",".join(f"{float(t):.6f}" for t in spec.get("power_cuts") or []), rtc_arg, "1" if spec.get("usb") else ""]
         if plant_arg:
             code, stdout, stderr = _run_with_plant(cmd, spec["plant"], timeout=max(120, seconds * 60))
         else:

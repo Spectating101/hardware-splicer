@@ -33,4 +33,6 @@ export const getCad = (id, path, signal) => ask(`/${encodeURIComponent(id)}/cad?
 export const saveCad = (id, path, document) => post(`/${encodeURIComponent(id)}/cad`, { path, document });
 export const fileUrl = (id, path) => `${API_BASE}/v1/builds/${encodeURIComponent(id)}/file?path=${encodeURIComponent(path)}`;
 export const modelUrl = (id, path) => `${API_BASE}/v1/builds/${encodeURIComponent(id)}/model?path=${encodeURIComponent(path)}`;
+export const pictureUrl = (id, path) => `${API_BASE}/v1/builds/${encodeURIComponent(id)}/picture?path=${encodeURIComponent(path)}`;
+export const cardUrl = (id, path) => `${pictureUrl(id, path)}&small=true`;
 export const bundleUrl = (id) => `${API_BASE}/v1/builds/${encodeURIComponent(id)}/bundle`;

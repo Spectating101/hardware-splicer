@@ -28,7 +28,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from . import actuator_checks, energy_checks, firmware_sim, plant_models, stated_figures, tank_checks
+from . import actuator_checks, behaviour_checks, energy_checks, firmware_sim, plant_models, stated_figures, tank_checks
 
 SCHEMA = "hardware_splicer.function_spec.v1"
 ON = 0.05
@@ -161,6 +161,8 @@ def spec_from_facts(facts: list[dict[str, Any]], constraints: dict[str, Any] | N
 
 def brief_section(spec: dict[str, Any]) -> str:
     """What the designer must declare, and what HS will then run, in the job's brief."""
+    if spec.get("class") == behaviour_checks.CLASS:
+        return behaviour_checks.brief_section(spec)
     if spec.get("class") == tank_checks.CLASS:
         return tank_checks.brief_section(spec)
     if spec.get("class") == actuator_checks.CLASS:
@@ -510,6 +512,8 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list)
     """Run the design against the spec. Returns (failures naming the field to change, report)."""
     report: dict[str, Any] = {"schema": SCHEMA, "not_checked": spec.get("not_checked") or [],
                               "declared_only": spec.get("declared_only") or []}
+    if spec.get("class") == behaviour_checks.CLASS:
+        return behaviour_checks.check(spec, design_dir, mj, bom)
     if spec.get("class") == tank_checks.CLASS:
         return tank_checks.check(spec, design_dir, mj, bom)
     if spec.get("class") == actuator_checks.CLASS:

@@ -28,7 +28,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, Callable
 
-from . import buildability_gate, engineering_toolbelt as tb, function_checks
+from . import buildability_gate, engineering_toolbelt as tb, form_check, function_checks
 from .state_paths import repo_root
 
 
@@ -40,7 +40,7 @@ SCHEMA = "hardware_splicer.prompt_to_job.v1"
 _DOMAIN_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("power_battery", re.compile(r"\b(battery|lipo|18650|usb[- ]?c|pd\b|charger|boost|buck|5\s*v|12\s*v|24\s*v|power|ups)\b", re.I)),
     ("thermal", re.compile(r"\b(heat|thermal|cool|fan|blower|heatsink|throttl|\d+\s*°?\s*c\b|ambient)\b", re.I)),
-    ("clamshell_hinge", re.compile(r"\b(clamshell|foldable|hinge|3ds|flip|lid)\b", re.I)),
+    ("clamshell_hinge", re.compile(r"\b(clamshell|foldable|fold(?:ing)?\s+(?:phone|handheld)|hinge|3ds|flip|lid)\b", re.I)),
     ("mcad_enclosure", re.compile(r"\b(enclosure|case|shell|housing|3d[- ]?print|cad|step|stl|pocket|handheld|clamshell|frame|mount)\b", re.I)),
     ("ecad_pcb", re.compile(r"\b(pcb|carrier|board|kicad|schematic|gerber|mcu|rp2040|esp32|stm32|cm5)\b", re.I)),
     ("mcu_rp2040", re.compile(r"\b(rp2040|gp2040|pico)\b", re.I)),
@@ -95,6 +95,9 @@ _DIMS = (_NUM + r"\s*(?:" + _LEN + r"\b)?" + _SIDE + _BY + _NUM + r"\s*(?:" + _L
 
 # Words that say the client has a device to strip ("we have a scrapped car wiper motor on the shelf").
 _OWNED = re.compile(r"\b(have|has|own|owns|got|spare|broken|dead|old|scrapped|busted|retired|lying|shelf|junk|leftover)\b", re.I)
+
+
+SELF_CHECK_S = 300  # one small CAD step takes 2 s on a free machine and over 30 s on a busy one; a build must not die of that
 
 
 def _named_donors(text: str) -> list[str]:
@@ -438,7 +441,7 @@ def scope_prompt(
             "hs_salvage_fit",
             "hs_salvage_spec_check",
             "hs_buildability_gate",
-            *(["hs_clamshell_hinge"] if "clamshell_hinge" in domains else []),
+            *(["hs_clamshell_case", "hs_fold_case", "hs_fold_deck", "hs_clamshell_hinge"] if "clamshell_hinge" in domains else []),
             *(["hs_adapter_bracket", "hs_step_fit", "hs_print_check", "hs_printed_part_check", "hs_fem_screen"]
               if "mcad_enclosure" in domains else []),
             *(["hs_energy_budget", "hs_battery_runtime", "hs_circuit_acceptance", "hs_harness_check"]
@@ -557,7 +560,10 @@ def _render_brief(scope: dict[str, Any], title: str) -> str:
     if "clamshell_hinge" in scope["domains"]:
         lines.append(
             f"{idx}. **Clamshell Hinge:** `hinge.spec` in `machine.json` passes `clamshell_hinge` from 0 to >= "
-            f"{c['min_open_deg']['value']:g} deg with 0 overlap and valid rolling-loop FPC bend radius."
+            f"{c['min_open_deg']['value']:g} deg with 0 overlap and valid rolling-loop FPC bend radius (a two-axis hinge with no cable across it is judged on its swing). "
+            "For a foldable phone, or anything the size of two phones with no controls of its own, `hs_fold_case` makes the slim shells and the "
+            "two-axis hinge to print, and `hs_fold_deck` joins the opened phones themselves with bent brackets when nothing is to be printed; for one with physical controls (buttons, a D-pad, sticks), `hs_clamshell_case` makes the whole printed case. All three work from the two "
+            "devices' measurements and return this spec as `hinge`; copy their files to `design/mechanical/`."
         )
         idx += 1
     if any(d in scope["domains"] for d in ("ecad_pcb", "mcu_rp2040", "cm5_carrier")):
@@ -762,7 +768,7 @@ def run(design_dir: Path, generic_only: bool = False) -> dict[str, Any]:
 
         cir = design_dir / "electrical/power_path.cir"
         if cir.is_file():
-            proc = subprocess.run(["ngspice", "-b", str(cir)], capture_output=True, text=True, timeout=30)
+            proc = subprocess.run(["ngspice", "-b", str(cir)], capture_output=True, text=True, timeout=120)
             out = proc.stdout + "\\n" + proc.stderr
             meas = {{m.group(1): float(m.group(2)) for m in MEAS_RE.finditer(out)}}
             vmin = meas.get("vout_min", meas.get("v5_min_active"))
@@ -847,6 +853,12 @@ def run(design_dir: Path, generic_only: bool = False) -> dict[str, Any]:
         failures.extend(fn_fails)
     elif fn_spec_path.is_file():
         report["function"] = {{"ran": False, "why": "left out by --generic-only"}}
+
+    # 8. Form: size, mass, reach and edges beside real products of its kind. The self-check's synthetic candidate is no real object.
+    if SPEC.get("form") and not generic_only:
+        from hardware_splicer import form_check
+        form_fails, report["form"] = form_check.check(design_dir, mj, SPEC["form"])
+        failures.extend(form_fails)
 
     return {{"ok": not failures, "failures": failures, "report": report}}
 
@@ -955,7 +967,7 @@ def _write_reference_candidate(design_dir: Path, job_spec: dict[str, Any]) -> No
                 f"assy.add(cq.importers.importStep({str(b2_p)!r}), name='top_part')\n"
                 f"assy.save({str(step_out)!r})\n"
             )
-            subprocess.run([cad_py, "-c", code], check=False, capture_output=True, text=True, timeout=30)
+            subprocess.run([cad_py, "-c", code], check=False, capture_output=True, text=True, timeout=SELF_CHECK_S)
             b1_p.unlink(missing_ok=True)
             b2_p.unlink(missing_ok=True)
     if "clamshell_hinge" in domains:
@@ -987,7 +999,7 @@ def _write_reference_candidate(design_dir: Path, job_spec: dict[str, Any]) -> No
 def _run_acc(acc_path: Path, design_dir: Path) -> tuple[int, dict[str, Any]]:
     # The self-check's synthetic candidate carries no firmware, so it proves the generic gates only.
     proc = subprocess.run([sys.executable, str(acc_path), str(design_dir), "--generic-only"], capture_output=True,
-                          text=True, timeout=45)
+                          text=True, timeout=SELF_CHECK_S)
     try:
         data = json.loads(proc.stdout)
     except json.JSONDecodeError:
@@ -1239,6 +1251,7 @@ def scaffold_job(
     verify_mutants: bool = True,
     reader: Callable[[str], dict[str, Any]] | None = None,
     tiebreak: Callable[[str], dict[str, Any]] | None = None,
+    rule_reader: Callable[[str], dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Create a complete, self-verified HS job directory from a plain-English hardware prompt.
 
@@ -1254,7 +1267,11 @@ def scaffold_job(
     says so with both quotes. A figure two readers give that is looser than the patterns' changes nothing enforced:
     the row stays open and the brief puts it first for a person to confirm. Where the third reading gives the
     patterns' figure the row is closed with nothing changed. Where it gives neither, the row stays open. The supply
-    rail is never taken from a reader."""
+    rail is never taken from a reader.
+
+    ``rule_reader`` (``behaviour_reader.read``) writes down what the machine must do as rules HS runs on the design's
+    firmware, whatever kind of machine it is. Without it, or when it finds no rule, HS falls back to the four kinds of
+    machine it knows by name (``function_checks``)."""
     scope = scope_prompt(prompt, budget_ntd=budget_ntd, budget_usd=budget_usd)
     slug = _slug(name) if name else scope["slug"]
     job_dir = Path(out_dir).resolve()
@@ -1332,15 +1349,32 @@ def scaffold_job(
                   + [str(u.get("field") or (u.get("fact") or {}).get("kind")) for u in rec.get("unreadable", [])],
                   "beyond_patterns": {k: len(v) for k, v in (rec.get("beyond_patterns") or {}).items() if v}}
     job_spec = {**scope, "slug": slug, "title": title}
+    room = scope["constraints"].get("max_dims_mm") or {}
+    room = None if str(room.get("source", "default")).startswith(("default", "none")) else room["value"]  # only a size the client gave
+    if form := form_check.spec_for(prompt, scope["domains"], room):  # of a kind HS has real products of: the suite sets the design beside them
+        job_spec["form"] = form
     (job_dir / "job_spec.json").write_text(json.dumps(job_spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    brief = _render_brief(job_spec, title)
+    brief = _render_brief(job_spec, title) + (
+        form_check.brief_section(prompt, kinds=form["kinds"] if form else [], limit_mm=room) if "mcad_enclosure" in scope["domains"] else "")
     if rec is not None and rec.get("ran"):
         brief += _render_second_reading(rec)
     function = None
+    behaves = rule_reader(prompt) if rule_reader is not None else None
+    if behaves is not None and behaves.get("ran") and not (reading is not None and reading.get("ran")):
+        reading = {**(reading or {}), "ran": True, "facts": []}  # the rules stand on their own words, with or without the facts
     if reading is not None and reading.get("ran"):
         # What the machine must do, as checks HS writes from the facts whose words it found in the request.
         fn_spec = function_checks.spec_from_facts(reading.get("facts") or [], scope["constraints"], request=prompt)
-        function = {"class": fn_spec.get("class"), "not_checked": fn_spec.get("not_checked") or [],
+        if behaves is not None and behaves.get("ran"):
+            from . import behaviour_reader
+
+            again = behaviour_reader.verify(prompt, behaves)  # as with the facts, HS checks here whatever the reader says it checked
+            ruled = behaviour_reader.spec({**again, "aside": [*(behaves.get("aside") or []), *again["aside"]]}, reading.get("facts") or [], prompt)
+            if ruled["class"]:
+                fn_spec = {**ruled, "cannot": fn_spec.get("cannot") or []}
+        function = {"class": fn_spec.get("class"),
+                    **({"rules": [{k: r.get(k) for k in ("id", "says", "quote")} for r in fn_spec["rules"]]} if fn_spec.get("rules") else {}),
+                    **({"rules_not_read": behaves.get("why")} if behaves is not None and not behaves.get("ran") else {}), "not_checked": fn_spec.get("not_checked") or [],
                     "declared_only": len(fn_spec.get("declared_only") or []),
                     "cannot": fn_spec.get("cannot") or [],
                     "self_checked": False}  # no reference firmware is generated yet, so no seeded-fault proof per job
@@ -1394,6 +1428,7 @@ def run_orchestrated_job(
     reader: Callable[[str], dict[str, Any]] | None = None,
     tiebreak: Callable[[str], dict[str, Any]] | None = None,
     review: Callable[[Path, str], str] | None = None,
+    rule_reader: Callable[[str], dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """End-to-end Mode B orchestrator: prompt -> verified job/suite -> live tool-using agent loop -> buildability audit.
     With ``reader`` the request is also read by a model, so the job gets its second reading and the function checks HS
@@ -1402,7 +1437,7 @@ def run_orchestrated_job(
     from . import machine_loop as ml
 
     scaffold = scaffold_job(prompt, out_dir, name=name, budget_ntd=budget_ntd, budget_usd=budget_usd, verify_mutants=True,
-                            reader=reader, tiebreak=tiebreak)
+                            reader=reader, tiebreak=tiebreak, rule_reader=rule_reader)
     if not scaffold["ok"]:
         return {"ok": False, "stage": "scaffold_mutation_check", "scaffold": scaffold}
     cannot = (scaffold.get("function_checks") or {}).get("cannot") or []
@@ -1448,7 +1483,10 @@ def plain_result(res: dict[str, Any]) -> str:
     scaffold = res.get("scaffold") or res
     lines = [f"Job folder: {scaffold.get('job_dir', '')}"]
     checks = scaffold.get("function_checks") or {}
-    if checks.get("class"):
+    if checks.get("rules"):
+        lines.append("HS will test the design's firmware against these rules, read from the request:")
+        lines += [f"  {r['id']}: {r['says']}" for r in checks["rules"]]
+    elif checks.get("class"):
         lines.append(f"HS wrote function tests from the request (machine type: {checks['class']}).")
     elif "function_checks" in scaffold:
         reading = scaffold.get("request_reading") or {}
@@ -1474,6 +1512,9 @@ def plain_result(res: dict[str, Any]) -> str:
             gate = res.get("buildability_gate") or {}
             if gate and not gate.get("ok"):
                 lines.append("  the design is not buildable as described (see buildability_gate in --json)")
+        odd = (((loop.get("result") or {}).get("report") or {}).get("form") or {}).get("shown_to_person") or []
+        if odd:  # never hidden behind a pass
+            lines += ["Its size, weight or shape is unlike real products of its kind:", *(f"  {s}" for s in odd)]
         review = loop.get("review")
         if review:
             lines.append(f"A second model read the passing design: {review.get('blocking')} blocking claim(s) "
@@ -1526,6 +1567,12 @@ def main(argv: list[str] | None = None) -> int:
 
         def reader(text: str) -> dict[str, Any]:
             return request_reader.read(text, model=args.reader_model)
+    rule_reader = None
+    if args.second_reader:
+        from . import behaviour_reader
+
+        def rule_reader(text: str) -> dict[str, Any]:
+            return behaviour_reader.read(text, model=args.reader_model)
     tiebreak = None
     if reader is not None and args.tiebreak_model:
         if args.tiebreak_model == args.reader_model:
@@ -1539,12 +1586,12 @@ def main(argv: list[str] | None = None) -> int:
         res = run_orchestrated_job(
             args.prompt, args.out, name=args.name, budget_ntd=args.budget_ntd, budget_usd=args.budget_usd,
             model=args.model, account=args.account, judge_model=args.judge_model,
-            turns=args.turns, submissions=args.submissions, reader=reader, tiebreak=tiebreak,
+            turns=args.turns, submissions=args.submissions, reader=reader, tiebreak=tiebreak, rule_reader=rule_reader,
             review=machine_agent_loop.browser_judge(args.review_model) if args.review_model else None,
         )
     else:
         res = scaffold_job(args.prompt, args.out, name=args.name, budget_ntd=args.budget_ntd, budget_usd=args.budget_usd,
-                           reader=reader, tiebreak=tiebreak)
+                           reader=reader, tiebreak=tiebreak, rule_reader=rule_reader)
     print(json.dumps(res, indent=2, ensure_ascii=False) if args.json else plain_result(res))
     return 0 if res["ok"] else 1
 

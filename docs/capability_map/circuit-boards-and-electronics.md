@@ -35,9 +35,10 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `model3d` | 497 | 6 | product | TMRC | Server-side GLB views of retained PCB bytes. A rendered model is a view of retained bytes. It carries no engineering authority and never rewrites a snapshot, revision, pin, review, or thread. |
 | `electrical_design` | 495 | 4 | product | TMRC | Canonical pin/net/power-domain electrical design model and ERC. The electrical model is intentionally separate from the visual graph. A canvas edge is not an electrical connection until component pins... |
 | `kicad_level_check` | 489 | 1 | product | TMRC | Exact checks a model reading the netlist misses on one board and catches on the next. On the fourth blind board set (8 December 2026) the model read flagged a 3.3 V output driving a 5 V logic input on... |
-| `buildability_gate` | 482 | 3 | product | TMRC | Deterministic hardware buildability gate for ECAD PCBs, BOM-to-schematic coverage, MCAD assemblies, and SPICE fidelity. Prevents simulation-passing or ERC-only placeholders from being reported as buil... |
+| `buildability_gate` | 482 | 5 | product | TMRC | Deterministic hardware buildability gate for ECAD PCBs, BOM-to-schematic coverage, MCAD assemblies, and SPICE fidelity. Prevents simulation-passing or ERC-only placeholders from being reported as buil... |
 | `circuit_synthesis.power_rail_planner` | 478 | 0 | product | TMRC | Bounded power-rail conversion planner using structured electrical contracts. |
 | `circuit_synthesis.h_bridge_planner` | 471 | 0 | product | TMRC | Bounded bidirectional DC motor H-bridge topology planner. |
+| `fold_deck` | 454 | 1 | product | TMRC | Two opened phones joined into one folding machine, Nintendo DS style: two rigid screens on an ordinary friction hinge, nothing printed. python -m hardware_splicer.fold_deck --spec spec.json --out DIR ... |
 | `machine_project_compile_adapter` | 453 | 1 | product | MRC | Projection of existing HardwareCompileSpec-shaped payloads into MachineProject. The adapter preserves the full legacy compile payload and exposes its major cross-discipline objects for traceability. I... |
 | `circuit_synthesis.planner` | 450 | 2 | product | TMRC | Dispatcher for bounded circuit synthesis planners. Model-first routing uses the typed semantic planner registry and never falls back to natural-language keyword selection when semantic selection fails... |
 | `component_board_pipeline` | 449 | 4 | product | TMRC | Any component-level board, from a JSON design to checked KiCad files and fab outputs. The pipeline HS-BUS-A proved, for any design an agent writes: schematic symbols from the KiCad libraries, pin cove... |
@@ -55,7 +56,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `netlist.lower` | 361 | 10 | product | TMRC | Lower module build graphs to netlists and rebuild graphs from netlists. |
 | `commercial_value_routing` | 352 | 1 | product | TMRC | Evidence-gated commercial routing of a candidate asset. This does NOT authorize acquisition, fabrication, power-on, sales or investment. Production unit economics are distinct from derivative DEVELOPM... |
 | `integrations.schematic_export` | 352 | 6 | product | TMRC | Export CircuitNetlist → KiCad `.kicad_sch` with catalog-pin fidelity. Known module identities are emitted as embedded per-component symbols whose pin numbers, pin names, and electrical types come dire... |
-| `circuit_acceptance` | 348 | 2 | product | TMRC | Run a design's control and power circuit against acceptance scenarios in ngspice, and say whether it does its job. A machine's electrical behaviour (close the door and the fans start; plug a motor in ... |
+| `circuit_acceptance` | 348 | 3 | product | TMRC | Run a design's control and power circuit against acceptance scenarios in ngspice, and say whether it does its job. A machine's electrical behaviour (close the door and the fans start; plug a motor in ... |
 | `part_facts_index` | 345 | 1 | product | TMRC | Verified part-facts index for schematic review and part-rating checks. Stores manufacturer-verified electrical facts keyed by normalized part number so verified quotes from ``finding_evidence.settle()... |
 | `whole_product_sample` | 345 | 1 | research | - | Whole-device demonstrator synthesis from real HS function→component→assembly evidence. This is a complete *digital product-level demonstration* with all externally visible functional stations, operato... |
 | `_pcbnew_helpers.place_free_footprints` | 337 | 1 | product | TMRC | Constructive placement of a board's free footprints (pcbnew, KiCad 9/10), for HS's component-board pipeline. python3 place.py BOARD_IN BOARD_OUT --locked REF,REF,... [--hints hints.json] [--gap 0.5] [... |
@@ -92,6 +93,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `circuit_synthesis.candidate_bridge` | 196 | 0 | product | TMRC | Bridge synthesis candidates into the existing compose/build spine. |
 | `trace_capacity` | 191 | 2 | product | TMRC | Copper track width for a current, before routing, and the routed board's narrowest track checked against it after. The formula is IPC-2221's chart fit, I = k dT^0.44 A^0.725, with I in amperes, dT the... |
 | `mission_executor` | 190 | 7 | product | MRC | Software-only device checks for an accepted fabrication mission. The executor runs Hardware Splicer's own canonical device functions against a candidate's current spec and records what they returned. ... |
+| `step_fit` | 184 | 2 | product | TMRC | Fit check of any STEP assembly, from any CAD program: interference, clearance, loose parts, size and volumes. SolidWorks, Fusion 360, Onshape, FreeCAD and KiCad all export STEP. HS's own fit engine (`... |
 | `trust_report` | 177 | 2 | product | TMRC | Plain-language electrical trust report for CLI/chat consumers. |
 | `eagle_board_import` | 170 | 1 | product | TMRC | Draft a device-planner module entry from a maker's Eagle board file. Adafruit and others publish the Eagle board (.brd) for their breakouts. That file is the maker's own geometry: the board outline, w... |
 | `pcb.kicad_cli_drc` | 169 | 3 | product | TMRC | Run KiCad CLI DRC on emitted .kicad_pcb files (Flux-class fab gate). |
@@ -101,12 +103,11 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `copper_route` | 158 | 2 | product | TMRC | Route a placed KiCad board with Copper (copper-kicad-mcp, MIT), run as a separate program in KiCad 10's container. On HS-BUS-A's placement (2026-11-27) HS's own FreeRouting step finished 2 of 5 runs (... |
 | `netlist.compile` | 157 | 4 | product | TMRC | Netlist-first compile path (general engine entry). |
 | `pcb.kicad_cli_erc` | 157 | 3 | product | TMRC | KiCad CLI ERC on emitted schematics. |
-| `step_fit` | 156 | 0 | product | TMRC | Fit check of any STEP assembly, from any CAD program: interference, clearance, loose parts, size and volumes. SolidWorks, Fusion 360, Onshape, FreeCAD and KiCad all export STEP. HS's own fit engine (`... |
 | `integrations.tscircuit_autorouter_bridge` | 147 | 1 | product | MRC | tscircuit capacity-autorouter glue — opt-in MIT autoroute alternative. |
 | `esplabs_bridge` | 143 | 1 | product | MRC | The esp-labs lessons (MIT, agharsallah/esp-labs-web) as HS labs: their wiring checked against Espressif's datasheet. esp-labs is a 32-lesson ESP32-S3 course for the ESP32-S3-DevKitC-1 with an N16R8 mo... |
 | `netlist.import_kicad` | 142 | 3 | product | TMRC | Parse KiCad netlist (sexpr export) into CircuitNetlist. |
 | `board_geometry` | 139 | 2 | product | MRC | Geometry of a routed KiCad board, read straight from its .kicad_pcb: outline, tracks, vias, filled pours, parts. Used by the workbench to draw a board being built (parts placed, copper routed) from wh... |
-| `github_data_sources` | 138 | 1 | research | - | Find hardware data worth absorbing by GitHub's own signals, instead of a hand-picked list. It runs a fixed set of GitHub repository searches (pinouts, board definitions, component and footprint librar... |
+| `github_data_sources` | 138 | 1 | product | TMRC | Find hardware data worth absorbing by GitHub's own signals, instead of a hand-picked list. It runs a fixed set of GitHub repository searches (pinouts, board definitions, component and footprint librar... |
 | `netlist.quality_flags` | 137 | 1 | product | TMRC | Honest launch labels for compile quality (copper tier, fab guidance). |
 | `restoration_board_action_gate` | 133 | 4 | research | - | Authority gate: reference schematic pins != verified physical test points. A matching revision CLAIM from a video/article is never equivalent to independently inspecting the actual board marking. We p... |
 | `integrations.schematic_symbols` | 132 | 1 | product | TMRC | Embedded + module-aware schematic symbol selection. |
@@ -114,6 +115,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `integrations.qwen_jarvis_narrative` | 125 | 0 | product | TMRC | Qwen plain-language JARVIS summary over electrical trust artifacts. |
 | `pcb.kicad_cli_views` | 125 | 1 | product | MRC | Human-readable schematic/PCB exports via kicad-cli (on-demand, not compile-critical). |
 | `kicad_sidecar_recheck` | 121 | 1 | product | MRC | Re-run KiCad truth checks after human edits in KiCad (MCP sidecar workflow). |
+| `usb_hid` | 120 | 1 | product | TMRC | Read what a simulated USB device told its host: a HID report descriptor and its reports as named controls. ``firmware_sim`` with ``"usb": true`` records the descriptor and every report an ATmega32U4 b... |
 | `restoration_engineering_assist` | 119 | 1 | research | - | Real HS engineering source graph as an auditable, outcome-free LLM aide. No reverse engineered board schematics or fake manufacturer data. Every claim comes from native video-caption evidence, with DE... |
 | `firmware_coverage` | 115 | 1 | product | TMRC | Check that firmware names every microcontroller pin the design wires to a signal. A composed design can have two servos wired to GPIO15 and GPIO16 while its firmware only blinks the built-in LED, and ... |
 | `commercial_materials` | 111 | 1 | product | TMRC | Material and outsourcing cost reconciliation for HS commercial build routes. An itemized material plan is not a verified engineering BOM or proof of safe electrical compatibility. All planning costs s... |
@@ -141,7 +143,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `spice_runner` | 64 | 0 | product | TMRC | Batch ngspice runner for electrical simulation gates. |
 | `engineering_cad_carrier` | 63 | 1 | product | TMRC | Design a bounded editable board-envelope carrier from registered PCB geometry. |
 | `tool_workers.pcb_carrier_worker` | 59 | 0 | product | TMRC | Parametric board-only carrier: a fabricated-design CANDIDATE, not approved fit. |
-| `part_shapes` | 56 | 1 | product | MRC | The 3D shapes of the parts on one KiCad board, fetched one by one from KiCad's own library and kept. KiCad's full model library is several gigabytes; a board uses a few dozen files of it. They come fr... |
+| `part_shapes` | 56 | 1 | product | TMRC | The 3D shapes of the parts on one KiCad board, fetched one by one from KiCad's own library and kept. KiCad's full model library is several gigabytes; a board uses a few dozen files of it. They come fr... |
 | `restoration_board_action_correction` | 53 | 1 | research | - | One explicit source-preserving correction of unverified-board pin advice. |
 | `pcb.arbitrary_placement` | 52 | 0 | product | TMRC | Place components that are not in the module catalog (KiCad netlist / arbitrary IR). |
 | `_pcbnew_helpers.decoupling_report` | 50 | 0 | product | TMRC | Distance from each IC supply pad to its nearest small capacitor on the same net (KiCad's pcbnew; KiCad 9 or 10). <kicad python> decoupling_report.py board.kicad_pcb [--max-mm 5] Prints JSON: one row p... |
@@ -150,7 +152,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `pcb.footprint_sizes` | 38 | 0 | product | TMRC | Infer footprint body size from KiCad library name (minimal engine port). |
 | `_pcbnew_helpers.export_dsn` | 35 | 0 | product | TMRC | Export a KiCad board to Specctra DSN. Runs under a pcbnew-capable interpreter. |
 | `fixture_reference` | 34 | 0 | product | TMRC | Recover bare-board fixture dimensions from the retained, checked PCB layouts. |
-| `bench_api` (plumbing) | 809 | 6 | product | MRC | Read-only data for the workbench screen: HS's board pipeline (the spine), one recorded run through it, and the measured comparisons against outside tools. Everything here is read from tracked records;... |
+| `bench_api` (plumbing) | 814 | 6 | product | MRC | Read-only data for the workbench screen: HS's board pipeline (the spine), one recorded run through it, and the measured comparisons against outside tools. Everything here is read from tracked records;... |
 | `github_signal_task_router` (plumbing) | 644 | 4 | product | MRC | HS GitHub-source-native engineering task router, with three *reviewed* adapters. The deterministic selection is transparent capability matching, NOT an LLM or general-purpose automatic installation of... |
 | `bom_pricing_audit` (plumbing) | 431 | 4 | product | TMRC | Audit industrial BOMs and Design-Loop PCBs against distributor pricing, stock, and lifecycle data. For industrial machine/PLC jobs (NTD), checks each BOM line against the source-cited distributor refe... |
 | `catalog_recipe_pin_audit` (plumbing) | 227 | 1 | script | - | Deterministic catalog-recipe pin integrity audit. A catalog recipe is not electrically meaningful if a declared wire endpoint exists only in recipe prose/JSON but is absent from the module contract or... |

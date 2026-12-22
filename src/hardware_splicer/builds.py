@@ -40,6 +40,9 @@ DESIGNERS = ({"id": "gemini-helium-high:skip", "label": "Gemini Helium (skip)"},
              {"id": "gemini-helium-high:a", "label": "Gemini Helium (main)"})
 
 
+NTD_PER_USD = 32.0
+
+
 class BuildError(ValueError):
     """Something about the request or a file in the build that the caller can act on."""
 
@@ -144,9 +147,25 @@ def inventory(have: list[dict[str, str]]) -> list[dict[str, Any]]:
 def read_request(text: str, lanes: tuple = READERS) -> dict[str, Any]:
     from . import request_reader
 
+    return _first(request_reader.read, text, lanes)
+
+
+def read_rules(text: str, lanes: tuple = READERS) -> dict[str, Any]:
+    from . import behaviour_reader
+
+    return _first(behaviour_reader.read, text, lanes)
+
+
+def research_design(text: str, lanes: tuple = (("neon", "b"), ("neon", "a"), ("helium", "skip"))) -> dict[str, Any]:
+    from . import design_researcher
+
+    return _first(design_researcher.research, text, lanes)
+
+
+def _first(read: Callable[..., dict], text: str, lanes: tuple) -> dict[str, Any]:
     tried = []
     for model, account in lanes:
-        got = request_reader.read(text, model=model, account=account)
+        got = read(text, model=model, account=account)
         if got.get("ran"):
             return {**got, "read_by": f"{model}:{account}"}
         tried.append(f"{model}:{account}: {got.get('why')}")
@@ -154,7 +173,8 @@ def read_request(text: str, lanes: tuple = READERS) -> dict[str, Any]:
 
 
 def start(payload: dict[str, Any], *, reader: Callable[[str], dict] | None = None, designer: Callable | None = None,
-          wait: bool = False) -> dict[str, Any]:
+          wait: bool = False, rule_reader: Callable[[str], dict] | None = None, researcher: Callable[[str], dict] | None = None) -> dict[str, Any]:
+    """``rule_reader`` and ``researcher`` follow ``reader``: a caller that reads the facts itself and gives neither gets neither."""
     goal = str(payload.get("goal") or "").strip()
     if len(goal) < 12:
         raise BuildError("Say what you want it to do, in a sentence or two.")
@@ -180,7 +200,7 @@ def start(payload: dict[str, Any], *, reader: Callable[[str], dict] | None = Non
     journal = receipts()
     lease = journal.begin(state)
     (job / "inventory.json").write_text(json.dumps(inventory(have), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    worker = threading.Thread(target=_work, args=(state, journal, lease, reader or read_request, designer, who), daemon=True,
+    worker = threading.Thread(target=_work, args=(state, journal, lease, reader or read_request, rule_reader or (None if reader else read_rules), researcher or (None if reader else research_design), designer, who), daemon=True,
                               name=f"hs-build-{build_id}")
     first = json.loads(json.dumps(state))  # the worker changes ``state`` from here on
     try:
@@ -201,12 +221,32 @@ def _title(goal: str) -> str:
     return first if len(first) <= 72 else first[:72].rsplit(" ", 1)[0] + "..."
 
 
+def recheck(build_id: str) -> dict[str, Any]:
+    """Judge a finished design again with HS's tests as they are now. The design is not touched."""
+    from . import machine_agent_loop as al
+
+    journal = receipts()
+    state = journal.get(build_id)
+    job = Path(state["job_dir"])
+    if state.get("state") != "done" or not (job / "design/machine.json").is_file():
+        raise BuildError("Only a finished build with a design can be checked again.")
+    verdict = al.run_suite(job, job / "design")
+    failures = verdict.get("failures") or []
+    result = state.get("result") or {}
+    state["result"] = {**result, "ok": bool(verdict.get("ok")), "result": verdict,
+                       "summary": f"checked again: {'passes' if verdict.get('ok') else f'{len(failures)} failure(s)'}"}
+    state["rechecked_at"] = time.time()
+    journal.save(state)
+    return state
+
+
 def stop(build_id: str) -> None:
     receipts().get(build_id)
     (root() / build_id / ".stop").touch()
 
 
-def _work(state: dict, journal: AgentRunReceipts, lease: int, reader: Callable, designer: Callable | None, who: str) -> None:
+def _work(state: dict, journal: AgentRunReceipts, lease: int, reader: Callable, rule_reader: Callable | None, researcher: Callable | None, designer: Callable | None,
+          who: str) -> None:
     from . import buildability_gate, machine_agent_loop as al, machine_loop as ml, prompt_to_job as ptj
 
     job = Path(state["job_dir"])
@@ -229,8 +269,8 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, reader: Callable, 
         req = state["request"]
         text = request_text(req["goal"], req["have"], req["budget_ntd"])
         (job / "request.txt").write_text(text + "\n", encoding="utf-8")
-        scaffold = ptj.scaffold_job(text, job, name=state["title"], budget_ntd=req["budget_ntd"], reader=reader)
-        state["tests"] = {k: (scaffold.get("function_checks") or {}).get(k) for k in ("class", "not_checked", "cannot")}
+        scaffold = ptj.scaffold_job(text, job, name=state["title"], budget_ntd=req["budget_ntd"], reader=reader, rule_reader=rule_reader)
+        state["tests"] = {k: (scaffold.get("function_checks") or {}).get(k) for k in ("class", "not_checked", "cannot", "rules")}
         state["reading"] = {k: (scaffold.get("request_reading") or {}).get(k) for k in ("ran", "why", "open")}
         if not scaffold["ok"]:
             raise BuildError("HS could not prove its own tests catch faults for this request, so nothing was designed.")
@@ -245,6 +285,16 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, reader: Callable, 
             state.update(state="done", stage="question", finished_at=time.time())
             journal.save(state)
             return
+        if researcher is not None:
+            stage("researching")
+            # what the best designs of this kind do, before anything is drawn; a build without it goes on, and says so
+            found = researcher(text)
+            (job / "design_research.json").write_text(json.dumps(found, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            state["research"] = {k: found.get(k) for k in ("ran", "why", "kind")} | {"products": len(found.get("products") or [])}
+            from .design_researcher import brief_section
+
+            with (job / "brief.md").open("a", encoding="utf-8") as fh:
+                fh.write("\n" + brief_section(found))
         stage("designing")
         if designer is None:
             def make(lane: str) -> Callable:
@@ -258,6 +308,7 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, reader: Callable, 
         state.update(state="done", stage="finished", buildability_gate=gate, finished_at=time.time(),
                      result={k: res.get(k) for k in ("ok", "summary", "stopped", "turns", "submissions", "result")})
         journal.save(state)
+        _take_picture(state, journal)
     except Stopped:
         state.update(state="done", stage="stopped", error="You stopped this build.", finished_at=time.time())
         journal.save(state)
@@ -347,6 +398,9 @@ def _parts(machine: dict[str, Any], owned: set[str], names: dict[str, str]) -> d
             continue
         qty = line.get("qty") if isinstance(line.get("qty"), (int, float)) else 1
         price = line.get("unit_price_ntd")
+        usd = line.get("unit_usd")
+        if price is None and isinstance(usd, (int, float)) and not isinstance(usd, bool):
+            price = round(usd * NTD_PER_USD, 1)  # as the job's own budget check converts it
         price = float(price) if isinstance(price, (int, float)) and not isinstance(price, bool) else None
         source = str(line.get("source") or "")
         reused = str(line.get("origin") or "new").lower() == "salvaged"
@@ -374,6 +428,30 @@ def _scenarios(report: dict[str, Any]) -> list[dict[str, Any]]:
     return out
 
 
+def _rules(report: dict[str, Any]) -> list[dict[str, Any]]:
+    """What the machine was asked to do, in words, and what came of each: the rules of ``behaviour_checks``."""
+    fn = report.get("function") if isinstance(report.get("function"), dict) else {}
+    return [{"says": str(r.get("says") or ""), "quote": str(r.get("quote") or ""), "result": r.get("result"), "runs": r.get("runs") or 0,
+             "why": r.get("why") or "; ".join(map(str, (r.get("failed") or [])[:2]))} for r in fn.get("rules") or [] if isinstance(r, dict)]
+
+
+def _beside(report: dict[str, Any]) -> dict[str, Any] | None:
+    """How the design's shape and weight compare with real products, and the designer's reason wherever it stands out."""
+    form = report.get("form") if isinstance(report.get("form"), dict) else {}
+    if not form.get("ran"):
+        return None
+    mark = form.get("benchmark") if isinstance(form.get("benchmark"), dict) else {}
+    rows = [x for x in [*(form.get("lines") or []), *(mark.get("lines") or [])] if isinstance(x, dict)]
+    return {"follows": mark.get("name"), "why": mark.get("why"), "nearest": (form.get("nearest") or {}).get("name"),
+            "lines": [{"says": str(x.get("says") or ""), "verdict": str(x.get("verdict") or "unknown"), "reason": x.get("reason")} for x in rows]}
+
+
+def _untested(tests: dict[str, Any], report: dict[str, Any]) -> list[dict[str, Any]]:
+    """What the reading left out and, once the design has run, what could not be shown on it."""
+    fn = report.get("function") if isinstance(report.get("function"), dict) else {}
+    return fn.get("not_checked") or tests.get("not_checked") or []
+
+
 def deliverables(state: dict[str, Any]) -> dict[str, Any]:
     job = Path(state["job_dir"])
     machine = _json(job / "design/machine.json")
@@ -383,14 +461,116 @@ def deliverables(state: dict[str, Any]) -> dict[str, Any]:
     from .prompt_to_job import _named_donors
 
     request = state.get("request") or {}
-    names = {f"own-{i}": h["name"] for i, h in enumerate(request.get("have") or [], 1)}
+    names = {f"own-{i}": n for i, n in enumerate(owned_parts.labels(request.get("have") or []), 1)}
     owned = {m["id"] for h in request.get("have") or [] if (m := match_donor(h["name"]))} | set(_named_donors(request.get("goal") or ""))
     return {"id": state["id"], "files": files(job), "parts": _parts(machine, owned, names), "measure_first": measure_first(state, machine),
-            "assembly": _text(job / "design/assembly.md"), "test_first": _text(job / "design/test_procedure.md"),
-            "decisions": _text(job / "design/decisions.md"),
-            "tested": _scenarios(last.get("report") or {}), "failures": last.get("failures") or [],
-            "not_tested": tests.get("not_checked") or [], "machine_class": tests.get("class"),
+            "wiring": wiring(job, machine), "assembly": _text(job / "design/assembly.md"), "test_first": _text(job / "design/test_procedure.md"),
+            "decisions": _text(job / "design/decisions.md"), "research": _json(job / "design_research.json"), "form": _text(job / "design/form.md"),
+            "best_model": best_model(job), "tested": _scenarios(last.get("report") or {}), "failures": last.get("failures") or [],
+            "rules": _rules(last.get("report") or {}), "beside": _beside(last.get("report") or {}), "not_tested": _untested(tests, last.get("report") or {}), "machine_class": tests.get("class"),
             "gate_problems": (state.get("buildability_gate") or {}).get("problems") or [], "claim_boundary": BOUNDARY}
+
+
+_PIN = re.compile(r"^D?(\d{1,2}|A\d{1,2})(?![0-9A-Z])", re.I)
+# What the older checks call their pins. Only these were driven or read in simulation, so only these are given a direction
+# and a level; any other pin a design names is listed without either.
+_SWITCHED = {"heater", "cutoff", "alarm", "fill", "fwd", "rev", "load_enable"}
+_READ = {"low_switch", "high_switch", "dry_switch", "overflow_switch", "home_switch", "end_switch", "jam_switch", "start_button"}
+_VOLTAGE = {"temp_probe", "vbus"}
+_ROLES = {"fwd": "motor, one way", "rev": "motor, the other way", "fill": "fill pump or valve", "home_switch": "switch at the start of travel",
+          "end_switch": "switch at the end of travel", "jam_switch": "jam sensor", "low_switch": "low level switch", "high_switch": "high level switch",
+          "dry_switch": "supply empty switch", "overflow_switch": "overflow switch", "temp_probe": "temperature probe", "vbus": "supply voltage",
+          "load_enable": "switch for the load", "cutoff": "safety cut-off"}
+_ALSO = {"arduino:avr:leonardo": {"0": "RX", "1": "TX", "14": "MISO", "15": "SCK", "16": "MOSI"}, "arduino:avr:uno": {"0": "RX", "1": "TX"}}
+_ALSO |= {"arduino:avr:micro": _ALSO["arduino:avr:leonardo"], "arduino:avr:nano": _ALSO["arduino:avr:uno"], "arduino:avr:mega": _ALSO["arduino:avr:uno"]}
+_COLOURS = {"BK": "black", "BN": "brown", "RD": "red", "OG": "orange", "OR": "orange", "YE": "yellow", "GN": "green", "BU": "blue", "VT": "violet",
+            "GY": "grey", "WH": "white", "WT": "white", "PK": "pink", "TQ": "turquoise"}
+
+
+def _pin(value: Any) -> str | None:
+    """A pin as a board prints it: ``D5``, ``5`` and ``"5"`` are all 5; ``A3`` stays A3."""
+    found = _PIN.match(str(value).strip()) if isinstance(value, (int, str)) and not isinstance(value, bool) else None
+    return (found[1].upper().lstrip("0") or "0") if found else None
+
+
+def wiring(job: Path, machine: dict[str, Any]) -> dict[str, Any] | None:
+    """Which part goes to which pin, from the design's own declaration (the one its firmware was simulated with), and its
+    wire list where it has one. None where the design declares no pins."""
+    from . import firmware_sim
+
+    known = firmware_sim.controllers()
+    several = machine.get("controllers") if isinstance(machine.get("controllers"), dict) else None
+    boards = several or {"": machine.get("controller")}
+    out = {key: {"name": key.replace("_", " "), "board": (known.get(str(c.get("catalog_id"))) or {}).get("name", "Controller").split(" (")[0], "pins": [], "tells": [],
+                 "also": _ALSO.get(str(c.get("fqbn")), {})} for key, c in boards.items() if isinstance(c, dict)}
+    function = machine.get("function") if isinstance(machine.get("function"), dict) else {}
+    asked = (_json(job / "function_spec.json") or {}).get("signals") or {}
+    bound = (function.get("behaviour") or {}).get("signals") if isinstance(function.get("behaviour"), dict) else None
+
+    def add(key: Any, pin: Any, name: str, what: str, way: str | None, on: str | None) -> None:
+        if key in out and _pin(pin) is not None:
+            out[key]["pins"].append({"pin": _pin(pin), "also": out[key]["also"].get(_pin(pin)), "signal": name, "what": what, "way": way, "on": on, "to": None})
+
+    for name, row in bound.items() if isinstance(bound, dict) else []:
+        if not isinstance(row, dict):
+            continue
+        said = asked.get(name) if isinstance(asked.get(name), dict) else {}
+        what, kind = str(said.get("what") or name.replace("_", " ")), said.get("kind")
+        on = row.get("controller", next(iter(out), None))
+        for key in on if isinstance(on, list) else [on]:
+            pin = row["pin"].get(key) if isinstance(row.get("pin"), dict) else row.get("pin")
+            level = "low" if row.get("active_low") is True else "high"
+            add(key, pin, name, what, {"output": "out", "event": "in"}.get(kind), level if kind in ("output", "event") else None)
+            for s in row.get("sensors") or []:
+                if isinstance(s, dict):
+                    add(key, s.get("pin"), name, what, "in", "voltage" if s.get("points") is not None else "low" if s.get("active_low") is True else "high")
+            if key in out and any(str(k).startswith(("hid", "serial")) for k in row):
+                out[key]["tells"].append(what)
+    for key, c in boards.items():
+        low = next((f["active_low"] for f in function.values() if isinstance(f, dict) and isinstance(f.get("active_low"), list)), [])
+        pins = c.get("pins") if isinstance(c, dict) and not isinstance(bound, dict) else None
+        for name, pin in pins.items() if isinstance(pins, dict) else []:
+            way = "out" if name in _SWITCHED else "in" if name in _READ | _VOLTAGE else None
+            what = _ROLES.get(name) or re.sub(r"\bbtn\b", "button", re.sub(r"\bled\b", "LED", name.replace("_", " ")))
+            add(key, pin, name, what, way,
+                "voltage" if name in _VOLTAGE else ("low" if name in low else "high") if way == "in" else "high" if way else None)
+    wires = _wires(_json(job / "design/wiring/harness.json"), list(out.values()))
+    rows = [{k: v for k, v in c.items() if k != "also"} for c in out.values() if c["pins"]]
+    return {"controllers": rows, "wires": wires} if rows else None
+
+
+def glance(state: dict[str, Any]) -> list[dict[str, Any]]:
+    """A few pins of the first controller: what a card shows of a finished design that has no picture."""
+    job = Path(state["job_dir"])
+    machine = _json(job / "design/machine.json")
+    found = wiring(job, machine) if state.get("stage") == "finished" and isinstance(machine, dict) else None
+    return [{k: p[k] for k in ("pin", "what", "way")} for p in found["controllers"][0]["pins"][:6]] if found else []
+
+
+def _wires(harness: Any, controllers: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The design's wire list in words, and the part at the other end of each controller pin it names."""
+    ends = {e.get("endpoint_id"): e for e in (harness.get("endpoints") if isinstance(harness, dict) else None) or [] if isinstance(e, dict)}
+    out = []
+    for w in (harness.get("wires") if ends else None) or []:
+        a, b = (w.get(k) if isinstance(w, dict) and isinstance(w.get(k), dict) else {} for k in ("start", "end"))
+        if a.get("endpoint_id") not in ends or b.get("endpoint_id") not in ends:
+            continue
+        said = [{"id": str(e["endpoint_id"]), "part": str((ends[e["endpoint_id"]].get("contract") or {}).get("specification") or e["endpoint_id"]),
+                 "terminal": str(e.get("pin_id") or "")} for e in (a, b)]
+        out.append({"from": said[0], "to": said[1], "colour": _COLOURS.get(str(w.get("color") or "").upper())})
+    if len(controllers) != 1:
+        return out  # nothing in a wire list says which of several controllers an endpoint is
+    pins = {p["pin"]: p for p in controllers[0]["pins"]}
+    at = {i: {_pin(p.get("pin_id")) for p in (e.get("contract") or {}).get("pins") or [] if isinstance(p, dict)} & set(pins) for i, e in ends.items()}
+    board = max(at, key=lambda i: len(at[i]), default=None)
+    if board is None or len(at[board]) * 2 <= len(pins):
+        return out
+    for w in out:
+        for here, there in ((w["from"], w["to"]), (w["to"], w["from"])):
+            pin = pins.get(_pin(here["terminal"]) or "") if here["id"] == board else None
+            if pin is not None and pin["to"] is None:
+                pin["to"] = {"part": there["part"], "terminal": there["terminal"], "colour": w["colour"]}
+    return out
 
 
 def measure_first(state: dict[str, Any], machine: dict[str, Any] | None = None) -> list[dict[str, Any]]:
@@ -458,7 +638,7 @@ def bundle(state: dict[str, Any]) -> Path:
                     listed.append({"path": rel, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()})
             zf.writestr("BUILD.json", json.dumps({"title": state["title"], "id": state["id"], "tests_passed": (state.get("result") or {}).get("ok"),
                                                   "what_it_must_do_was_tested": bool((state.get("tests") or {}).get("class")),
-                                                  "not_tested": (state.get("tests") or {}).get("not_checked") or [],
+                                                  "not_tested": _untested(state.get("tests") or {}, ((state.get("result") or {}).get("result") or {}).get("report") or {}),
                                                   "claim_boundary": BOUNDARY, "files": listed}, indent=2, ensure_ascii=False))
         part.replace(out)
     return out
@@ -469,12 +649,14 @@ def bundle(state: dict[str, Any]) -> Path:
 _CONVERT = threading.Lock()  # one conversion at a time: they are short and each takes a whole core
 
 
-def _cached(job: Path, source: Path, suffix: str, make: Callable[[Path], None]) -> Path:
+def _cached(job: Path, source: Path, suffix: str, make: Callable[[Path], None], lock: threading.Lock = _CONVERT) -> Path:
     if source.stat().st_size > MAX_MODEL_BYTES:
         raise BuildError("The model is too large to show; take it from Files.")
     key = hashlib.sha256(source.read_bytes()).hexdigest()[:24]
     out = job / ".view" / f"{key}{suffix}"
-    with _CONVERT:
+    if out.is_file():  # what is there already does not wait for another build's
+        return out
+    with lock:
         if not out.is_file():
             out.parent.mkdir(exist_ok=True)
             with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
@@ -503,7 +685,71 @@ def model_glb(job: Path, rel: str) -> Path:
         from .engineering_toolbelt import _native_function
 
         _native_function("step_fit", "write_glb", {"source": str(source), "out": str(out)}, timeout=300)
-    return _cached(job, source, ".glb", convert)
+    return _cached(job, source, ".colour.glb", convert)
+
+
+_PICTURE = threading.Lock()  # a picture takes about a minute, and must not hold up opening a model
+
+
+def picture_png(job: Path, rel: str) -> Path:
+    """A studio picture of a STEP model's or a circuit board's real parts; FileNotFoundError where Blender is not installed."""
+    from . import product_render
+
+    source = file_path(job, rel)
+    board = source.suffix.lower() == ".kicad_pcb"
+    if not board and source.suffix.lower() not in CAD_SUFFIXES:
+        raise BuildError("Only STEP models and circuit boards can be pictured.")
+
+    def take(out: Path) -> None:  # a picture already taken needs no Blender
+        if product_render.blender() is None:
+            raise FileNotFoundError("Blender")
+        product_render.render(model_glb(job, rel), out, y_up=board)
+    out = _cached(job, source, ".picture.png", take, _PICTURE)
+    if rel == best_model(job):
+        (job / ".view" / "pictured").write_text(rel, encoding="utf-8")
+    return out
+
+
+def card_picture(job: Path, rel: str) -> Path:
+    """The same picture, small enough for a page of them."""
+    from PIL import Image
+
+    full = picture_png(job, rel)
+
+    def shrink(out: Path) -> None:
+        with Image.open(full) as image:
+            small = image.convert("RGB")
+            small.thumbnail((720, 720))
+            small.save(out, "JPEG", quality=86)
+    return _cached(job, full, ".card.jpg", shrink)
+
+
+def pictured(state: dict[str, Any]) -> str | None:
+    """The model a build's picture shows, if it has been taken: at the end of the build, or when somebody first looked."""
+    job = Path(state["job_dir"])
+    rel = state.get("picture") or _text(job / ".view" / "pictured")
+    return rel if rel and (job / rel).is_file() else None
+
+
+def best_model(job: Path) -> str | None:
+    """The model that shows a design best: opened up or assembled, if its parts have colours of their own; else its
+    circuit board; else the plain assembly, which is often no more than blocks."""
+    rows = [f["path"] for f in files(job) if f["shows"] and not f["edited"]]
+    whole = [p for pattern in (r"_open\.(step|stp)$", r"assembl[^/]*\.(step|stp)$") for p in rows if re.search(pattern, p, re.I)]
+    boards = [p for p in rows if p.endswith(".kicad_pcb")]
+    return next((p for p in whole if b"COLOUR_RGB" in (job / p).read_bytes()), (boards or whole or [None])[0])
+
+
+def _take_picture(state: dict[str, Any], journal: AgentRunReceipts) -> None:
+    """The build is over whether or not there is a picture of it."""
+    try:
+        rel = best_model(Path(state["job_dir"]))
+        if rel:
+            picture_png(Path(state["job_dir"]), rel)
+            state["picture"] = rel
+            journal.save(state)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def _solidcraft() -> str:

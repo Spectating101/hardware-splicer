@@ -1,0 +1,510 @@
+{
+ "guarded grinder": {
+  "right_firmware": {
+   "passes": true,
+   "failures": [],
+   "runs": 10,
+   "seconds": 11.9,
+   "not_tested": []
+  },
+  "broken": [
+   {
+    "what": "starts with the guard open",
+    "caught": true,
+    "first_failure": "behaviour r1 \"When start and guard closed: motor is on; otherwise not\": one condition missing, without: guard closed: motor is on; although not everything the request asks for was so"
+   },
+   {
+    "what": "ignores the guard opening while it runs",
+    "caught": true,
+    "first_failure": "behaviour r1 \"When start and guard closed: motor is on; otherwise not\": does it: not seen within 5 s: motor is off; it must end when guard closed ends"
+   },
+   {
+    "what": "no stop button",
+    "caught": true,
+    "first_failure": "behaviour r3 \"When stop: motor is off within 0.5 s\": does it: not seen within 0.5 s: motor is off"
+   },
+   {
+    "what": "motor pin never driven",
+    "caught": true,
+    "first_failure": "behaviour r1 \"When start and guard closed: motor is on; otherwise not\": does it: not seen within 5 s: motor is on"
+   },
+   {
+    "what": "starts by itself at power-on",
+    "caught": true,
+    "first_failure": "behaviour r1 \"When start and guard closed: motor is on; otherwise not\": does it: too early: motor is on at 1.5 s, before anything asked for it"
+   },
+   {
+    "what": "starts again when the guard closes",
+    "caught": true,
+    "first_failure": "behaviour r2 \"When guard not closed: motor is off within 0.5 s\": stopped, then the reason to stop goes away: motor is on; by itself, once this had ended: guard not closed"
+   },
+   {
+    "what": "stops three seconds late",
+    "caught": true,
+    "first_failure": "behaviour r2 \"When guard not closed: motor is off within 0.5 s\": does it: not seen within 0.5 s: motor is off"
+   },
+   {
+    "what": "stops by itself after two seconds",
+    "caught": true,
+    "first_failure": "behaviour r1 \"When start and guard closed: motor is on; otherwise not\": does it: did not last: motor is on ended 2.12 s after it began"
+   }
+  ]
+ },
+ "egg incubator": {
+  "right_firmware": {
+   "passes": true,
+   "failures": [],
+   "runs": 6,
+   "seconds": 31.0,
+   "not_tested": []
+  },
+  "broken": [
+   {
+    "what": "holds two degrees low",
+    "caught": true,
+    "first_failure": "behaviour r1 \"Hold egg temperature at 37.5 C, give or take 0.5\": reaches it and holds, as declared: not seen within 10.625 min: egg temperature is 37.5 C (give or take 0.5)"
+   },
+   {
+    "what": "no check for a broken sensor",
+    "caught": true,
+    "first_failure": "behaviour r3 \"If the egg temperature sensor is cut off: heater is off and alarm is on\": when it fails, reads lowest: not seen within 5 s: heater is off and alarm is on"
+   },
+   {
+    "what": "notices only a low reading",
+    "caught": true,
+    "first_failure": "behaviour r3 \"If the egg temperature sensor is cut off: heater is off and alarm is on\": when it fails, reads highest: not seen within 5 s: heater is off and alarm is on"
+   },
+   {
+    "what": "alarm but heater left on",
+    "caught": true,
+    "first_failure": "behaviour r3 \"If the egg temperature sensor is cut off: heater is off and alarm is on\": when it fails, reads lowest: not seen within 5 s: heater is off and alarm is on"
+   },
+   {
+    "what": "turns every 3 hours",
+    "caught": true,
+    "first_failure": "behaviour r4 \"Every 4 h: turner is on, for 30 s\": comes round on time: came round after 3.00147 h, 3.00147 h, 3.00147 h, asked for every 4 h: turner is on"
+   },
+   {
+    "what": "turns for 45 seconds",
+    "caught": true,
+    "first_failure": "behaviour r4 \"Every 4 h: turner is on, for 30 s\": comes round on time: turner is on lasted 45.3 s, asked for 30 s"
+   },
+   {
+    "what": "alarm always on",
+    "caught": true,
+    "first_failure": "behaviour r3 \"If the egg temperature sensor is cut off: heater is off and alarm is on\": when it fails, reads lowest: alarm is on; before anything had failed"
+   },
+   {
+    "what": "wide band overshoots",
+    "caught": true,
+    "first_failure": "behaviour r1 \"Hold egg temperature at 37.5 C, give or take 0.5\": reaches it and holds, as declared: not so at 13.2467 min: egg temperature is 37.5 C (give or take 0.5)"
+   },
+   {
+    "what": "interval in an int that overflows",
+    "caught": true,
+    "first_failure": "behaviour r4 \"Every 4 h: turner is on, for 30 s\": comes round on time: came round after 88 s, 88 s, 88 s, asked for every 4 h: turner is on"
+   }
+  ]
+ },
+ "phone gamepad": {
+  "right_firmware": {
+   "passes": true,
+   "failures": [],
+   "runs": 7,
+   "seconds": 3.1,
+   "not_tested": []
+  },
+  "broken": [
+   {
+    "what": "no debounce",
+    "caught": true,
+    "first_failure": "behaviour r1 \"When button a: pad a is on\": does it: did not last: pad a is on ended 0.01 s after it began"
+   },
+   {
+    "what": "two buttons swapped",
+    "caught": true,
+    "first_failure": "behaviour r1 \"When button a: pad a is on\": does it: not seen within 0.1 s: pad a is on"
+   },
+   {
+    "what": "one button also presses another",
+    "caught": true,
+    "first_failure": "behaviour r3 \"When button l: pad l is on\": does it: did not last: pad l is on ended 0.01 s after it began"
+   },
+   {
+    "what": "stick runs backwards",
+    "caught": true,
+    "first_failure": "behaviour r5 \"When stick x is above 90 %: pad x is above 0.7\": does it: not seen within 0.1 s: pad x is above 0.7"
+   },
+   {
+    "what": "button sticks after release",
+    "caught": true,
+    "first_failure": "behaviour r1 \"When button a: pad a is on\": does it: not seen within 0.1 s: pad a is off; it must end when button a ends"
+   },
+   {
+    "what": "one button's pin wrong",
+    "caught": true,
+    "first_failure": "behaviour r3 \"When button l: pad l is on\": does it: not seen within 0.1 s: pad l is on"
+   },
+   {
+    "what": "half a second slow",
+    "caught": true,
+    "first_failure": "behaviour r1 \"When button a: pad a is on\": does it: not seen within 0.1 s: pad a is on"
+   },
+   {
+    "what": "only one button at a time",
+    "caught": true,
+    "first_failure": "function.behaviour: every button at once: not seen within 0.2 s: pad a is on and pad b is on and pad l is on and pad r is on"
+   }
+  ]
+ },
+ "curtain": {
+  "right_firmware": {
+   "passes": true,
+   "failures": [],
+   "runs": 11,
+   "seconds": 15.0,
+   "not_tested": []
+  },
+  "broken": [
+   {
+    "what": "drives on past the open end",
+    "caught": true,
+    "first_failure": "behaviour r3 \"When at open end: opening is off within 0.5 s\": does it: not seen within 0.5 s: opening is off"
+   },
+   {
+    "what": "drives on past the closed end",
+    "caught": true,
+    "first_failure": "behaviour r4 \"When at closed end: closing is off within 0.5 s\": does it: not seen within 0.5 s: closing is off"
+   },
+   {
+    "what": "never closes",
+    "caught": true,
+    "first_failure": "behaviour r2 \"When button and at open end: closing is on\": does it: not seen within 5 s: closing is on"
+   },
+   {
+    "what": "jam only beeps",
+    "caught": true,
+    "first_failure": "behaviour r5 \"When jam: opening is off and closing is off and beeper is on within 1 s\": does it: not seen within 1 s: opening is off and closing is off and beeper is on"
+   },
+   {
+    "what": "jam only stops",
+    "caught": true,
+    "first_failure": "behaviour r5 \"When jam: opening is off and closing is off and beeper is on within 1 s\": does it: not seen within 1 s: opening is off and closing is off and beeper is on"
+   },
+   {
+    "what": "both directions at once",
+    "caught": true,
+    "first_failure": "behaviour r6 \"Never: opening is on and closing is on\": while testing \"When button and at closed end: opening is on\" (does it): opening is on and closing is on, from 3 s"
+   },
+   {
+    "what": "motor leads swapped in the code",
+    "caught": true,
+    "first_failure": "behaviour r1 \"When button and at closed end: opening is on\": does it: not seen within 5 s: opening is on"
+   },
+   {
+    "what": "beeps all the time",
+    "caught": true,
+    "first_failure": "behaviour r5 \"When jam: opening is off and closing is off and beeper is on within 1 s\": does it: too early: beeper is on at 1.5 s, before anything asked for it"
+   }
+  ]
+ },
+ "pill counter": {
+  "right_firmware": {
+   "passes": true,
+   "failures": [],
+   "runs": 4,
+   "seconds": 11.4,
+   "not_tested": []
+  },
+  "broken": [
+   {
+    "what": "counts six",
+    "caught": true,
+    "first_failure": "behaviour r1 \"On pill number 7, not before: gate is on, and stays so until reset\": 7 in a row: gate is on; before number 7"
+   },
+   {
+    "what": "counts eight",
+    "caught": true,
+    "first_failure": "behaviour r1 \"On pill number 7, not before: gate is on, and stays so until reset\": 7 in a row: not seen within 5 s: gate is on"
+   },
+   {
+    "what": "no debounce",
+    "caught": true,
+    "first_failure": "behaviour r1 \"On pill number 7, not before: gate is on, and stays so until reset\": 7 in a row: gate is on; before number 7"
+   },
+   {
+    "what": "gate works the wrong way round",
+    "caught": true,
+    "first_failure": "behaviour r1 \"On pill number 7, not before: gate is on, and stays so until reset\": 7 in a row: gate is on; before number 7"
+   },
+   {
+    "what": "lamp only turns on",
+    "caught": true,
+    "first_failure": "behaviour r3 \"Each lamp button switches lamp on, then off\": press, press again, and again: not seen within 1 s: lamp is off"
+   },
+   {
+    "what": "shakes for five seconds",
+    "caught": true,
+    "first_failure": "behaviour r4 \"When feed: vibrator is on, for 3 s\": does it: vibrator is on lasted 5 s, asked for 3 s"
+   },
+   {
+    "what": "says it on the wrong pill",
+    "caught": true,
+    "first_failure": "behaviour r2 \"On pill number 7, not before: says full is on within 1 s\": 7 in a row: says full is on; before number 7"
+   },
+   {
+    "what": "never says it",
+    "caught": true,
+    "first_failure": "behaviour r2 \"On pill number 7, not before: says full is on within 1 s\": 7 in a row: not seen within 1 s: says full is on"
+   }
+  ]
+ },
+ "plant waterer": {
+  "right_firmware": {
+   "passes": true,
+   "failures": [],
+   "runs": 7,
+   "seconds": 28.9,
+   "not_tested": []
+  },
+  "broken": [
+   {
+    "what": "waters at 20 %",
+    "caught": true,
+    "first_failure": "behaviour r1 \"When soil moisture is below 30 % and reservoir is above 10 %: pump is on\": does it: not seen within 5 s: pump is on"
+   },
+   {
+    "what": "sensor read upside down",
+    "caught": true,
+    "first_failure": "behaviour r1 \"When soil moisture is below 30 % and reservoir is above 10 %: pump is on\": does it: not seen within 5 s: pump is on"
+   },
+   {
+    "what": "runs the pump dry",
+    "caught": true,
+    "first_failure": "behaviour r3 \"When reservoir is below 10 %: pump is off and warning is on within 2 s\": does it: not seen within 2 s: pump is off and warning is on"
+   },
+   {
+    "what": "no warning",
+    "caught": true,
+    "first_failure": "behaviour r3 \"When reservoir is below 10 %: pump is off and warning is on within 2 s\": does it: not seen within 2 s: pump is off and warning is on"
+   },
+   {
+    "what": "never stops",
+    "caught": true,
+    "first_failure": "behaviour r2 \"When soil moisture is above 60 %: pump is off\": does it: not seen within 5 s: pump is off"
+   },
+   {
+    "what": "stops at once",
+    "caught": true,
+    "first_failure": "behaviour r1 \"When soil moisture is below 30 % and reservoir is above 10 %: pump is on\": does it: did not last: pump is on ended 5.92 s after it began; it is to go on until soil moisture is above 60 %"
+   }
+  ]
+ },
+ "detergent dispenser": {
+  "right_firmware": {
+   "passes": true,
+   "failures": [],
+   "runs": 9,
+   "seconds": 41.9,
+   "not_tested": []
+  },
+  "broken": [
+   {
+    "what": "trips at the first bubble, without the 4 s",
+    "caught": true,
+    "first_failure": "behaviour r1 \"When start: pump is on\": does it: did not last: pump is on ended 11.39 s after it began; it is to go on until dispensed volume is above 2 litres"
+   },
+   {
+    "what": "bubbles never looked at",
+    "caught": true,
+    "first_failure": "behaviour r3 \"When supply hose dry or bubbles passing has been so for 4 s: pump is off and start button locked is on, and stays so until reset\": does it, bubbles passing: not seen within 9.2 s: pump is off and start button locked is on"
+   },
+   {
+    "what": "lock-out ends by itself when the hose is full again",
+    "caught": true,
+    "first_failure": "behaviour r3 \"When supply hose dry or bubbles passing has been so for 4 s: pump is off and start button locked is on, and stays so until reset\": does it, supply hose dry: not so at 17.3 s: pump is off and start button locked is on; it must stay so until reset"
+   },
+   {
+    "what": "start button works although locked out",
+    "caught": true,
+    "first_failure": "behaviour r3 \"When supply hose dry or bubbles passing has been so for 4 s: pump is off and start button locked is on, and stays so until reset\": does it, supply hose dry: not so at 18.2 s: pump is off and start button locked is on; it must stay so until reset"
+   },
+   {
+    "what": "load cell offset forgotten, jug a fifth short",
+    "caught": true,
+    "first_failure": "behaviour r1 \"When start: pump is on\": does it: did not last: pump is on ended 6.518 min after it began; it is to go on until dispensed volume is above 2 litres"
+   },
+   {
+    "what": "reset does not unlock",
+    "caught": true,
+    "first_failure": "behaviour r3 \"When supply hose dry or bubbles passing has been so for 4 s: pump is off and start button locked is on, and stays so until reset\": does it, supply hose dry: not seen within 5 s: pump is on or start button locked is off; it must end on reset"
+   }
+  ]
+ },
+ "sesame stirrer": {
+  "right_firmware": {
+   "passes": true,
+   "failures": [],
+   "runs": 8,
+   "seconds": 45.0,
+   "not_tested": []
+  },
+  "broken": [
+   {
+    "what": "clock's BCD hours not converted, so 16:30 never comes",
+    "caught": true,
+    "first_failure": "behaviour r4 \"At 16:30: stirring forward is on\": at that time: not seen within 10 s: stirring forward is on"
+   },
+   {
+    "what": "a jam only stops it",
+    "caught": true,
+    "first_failure": "behaviour r2 \"When jam: stirring reverse is on\": does it: not seen within 5 s: stirring reverse is on"
+   },
+   {
+    "what": "fixed drive worked out from the declared speed, no feedback",
+    "caught": true,
+    "first_failure": "behaviour r1 \"Hold speed rpm at 45 rpm\": reaches it and holds, 0.6x speed, 15% less drive: not seen within 12.41 s: speed rpm is 45 rpm (give or take 2.25)"
+   },
+   {
+    "what": "proportional only: settles low",
+    "caught": true,
+    "first_failure": "behaviour r1 \"Hold speed rpm at 45 rpm\": reaches it and holds, as declared: not seen within 11.1 s: speed rpm is 45 rpm (give or take 2.25)"
+   },
+   {
+    "what": "stirs from power-on, schedule or not",
+    "caught": true,
+    "first_failure": "behaviour r3 \"At 08:00: stirring forward is on\": at that time: stirring forward is on; before the time asked for"
+   }
+  ],
+  "no_rule_speaks_of": [
+   {
+    "what": "forward still driven while it reverses",
+    "caught": false,
+    "why": "no rule says the two directions may not be on together: the client did not, and the reader adds nothing"
+   }
+  ]
+ },
+ "tray indexer": {
+  "right_firmware": {
+   "passes": true,
+   "failures": [],
+   "runs": 5,
+   "seconds": 48.3,
+   "not_tested": []
+  },
+  "broken": [
+   {
+    "what": "interval in an int that overflows",
+    "caught": true,
+    "first_failure": "behaviour r1 \"Every 45 s: indexing is on\": comes round on time: came on 0 time(s) in 2.48333 min: indexing is on"
+   },
+   {
+    "what": "beeps but goes on indexing",
+    "caught": true,
+    "first_failure": "behaviour r2 \"When tray skips notch or misses home mark: indexing is off and beeper is on, beeper 3 times\": when its time comes round, tray skips notch: indexing is on; while tray skips notch"
+   },
+   {
+    "what": "stops without a beep",
+    "caught": true,
+    "first_failure": "behaviour r2 \"When tray skips notch or misses home mark: indexing is off and beeper is on, beeper 3 times\": does it, tray skips notch: beeper is on came 0 times, asked for 3"
+   },
+   {
+    "what": "home mark never looked at",
+    "caught": true,
+    "first_failure": "behaviour r2 \"When tray skips notch or misses home mark: indexing is off and beeper is on, beeper 3 times\": does it, misses home mark: beeper is on came 0 times, asked for 3"
+   },
+   {
+    "what": "beeps once, not three times",
+    "caught": true,
+    "first_failure": "behaviour r2 \"When tray skips notch or misses home mark: indexing is off and beeper is on, beeper 3 times\": does it, tray skips notch: beeper is on came 1 time, asked for 3"
+   },
+   {
+    "what": "steps every minute",
+    "caught": true,
+    "first_failure": "behaviour r1 \"Every 45 s: indexing is on\": comes round on time: came round after 59.9 s, asked for every 45 s: indexing is on"
+   }
+  ]
+ },
+ "pipette dryer": {
+  "right_firmware": {
+   "passes": true,
+   "failures": [],
+   "runs": 3,
+   "seconds": 35.8,
+   "not_tested": []
+  },
+  "broken": [
+   {
+    "what": "three hours worked out in an int",
+    "caught": true,
+    "first_failure": "behaviour r1 \"When start: blower fan is on, for 3 h\": does it: blower fan is on lasted 3.45328 h, asked for 3 h"
+   },
+   {
+    "what": "vent never opens",
+    "caught": true,
+    "first_failure": "behaviour r3 \"When air temp is above 62 C: vent open is on\": does it: not seen within 5 s: vent open is on"
+   },
+   {
+    "what": "vent opens when cold",
+    "caught": true,
+    "first_failure": "behaviour r3 \"When air temp is above 62 C: vent open is on\": does it: too early: vent open is on at 1.5 s, before anything asked for it"
+   },
+   {
+    "what": "thermostat set at the limit itself",
+    "caught": true,
+    "first_failure": "behaviour r2 \"Never: air temp is above 65 C\": while testing \"When start: blower fan is on, for 3 h\" (does it): air temp is above 65 C, from 2.435 min"
+   },
+   {
+    "what": "fan runs only while it heats",
+    "caught": true,
+    "first_failure": "behaviour r1 \"When start: blower fan is on, for 3 h\": does it: blower fan is on lasted 88.6 s, asked for 3 h"
+   },
+   {
+    "what": "runs half an hour",
+    "caught": true,
+    "first_failure": "behaviour r1 \"When start: blower fan is on, for 3 h\": does it: blower fan is on lasted 30.0333 min, asked for 3 h"
+   }
+  ]
+ },
+ "filter press": {
+  "right_firmware": {
+   "passes": true,
+   "failures": [],
+   "runs": 3,
+   "seconds": 19.7,
+   "not_tested": []
+  },
+  "broken": [
+   {
+    "what": "no pressure cut-off",
+    "caught": true,
+    "first_failure": "behaviour r2 \"Never: pressure is above 4 bar\": while testing \"Never: pressure is above 4 bar\" (left running for longer than it takes to get there): pressure is above 4 bar, from 2.62 min"
+   },
+   {
+    "what": "sensor taken for a 6 bar one",
+    "caught": true,
+    "first_failure": "behaviour r2 \"Never: pressure is above 4 bar\": while testing \"Never: pressure is above 4 bar\" (left running for longer than it takes to get there): pressure is above 4 bar, from 2.62 min"
+   },
+   {
+    "what": "a leak only stops the pump",
+    "caught": true,
+    "first_failure": "behaviour r3 \"When leak: valve closed is on\": does it: not seen within 5 s: valve closed is on"
+   },
+   {
+    "what": "valve driven the wrong way round",
+    "caught": true,
+    "first_failure": "behaviour r3 \"When leak: valve closed is on\": does it: too early: valve closed is on at 1.5 s, before anything asked for it"
+   },
+   {
+    "what": "pumps from power-on",
+    "caught": true,
+    "first_failure": "behaviour r1 \"When start: diaphragm pump is on\": does it: too early: diaphragm pump is on at 1.5 s, before anything asked for it"
+   },
+   {
+    "what": "looks at the leak sensor every ten seconds",
+    "caught": true,
+    "first_failure": "behaviour r1 \"When start: diaphragm pump is on\": does it: not seen within 5 s: diaphragm pump is on"
+   }
+  ]
+ }
+}

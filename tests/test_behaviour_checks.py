@@ -1,0 +1,534 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from hardware_splicer import behaviour_checks as bc, behaviour_reader as br, builds, firmware_compile, firmware_sim, function_checks, usb_hid
+from tests.behaviour_cases import BOM, CASES, on, q, run
+
+needs_sim = pytest.mark.skipif(firmware_sim.harness_path() is None or firmware_compile.cli_path() is None, reason="simavr harness or arduino-cli missing")
+
+
+def hw(name):
+    c = CASES[name]
+    spec = bc.resolve(bc.make_spec(c["signals"], c["rules"]), c["machine"])[0]
+    got, fails = bc.hardware(spec, c["machine"], BOM)
+    assert not fails, fails
+    return spec, got
+
+
+# ------------------------------------------------------------------ the rules
+
+def test_every_case_becomes_rules_a_person_can_read():
+    for name, c in CASES.items():
+        spec = bc.make_spec(c["signals"], c["rules"])
+        assert spec["class"] == "behaviour" and not spec["not_checked"], name
+        assert all(r["says"] for r in spec["rules"])
+    says = [r["says"] for r in bc.make_spec(CASES["egg incubator"]["signals"], CASES["egg incubator"]["rules"])["rules"]]
+    assert says[0] == "Hold egg temperature at 37.5 C, give or take 0.5"
+    assert says[3] == "Every 4 h: turner is on, for 30 s"
+
+
+@pytest.mark.parametrize("rule,why", [
+    ({"type": "dance"}, "type must be"),
+    ({"type": "when", "when": on("lid"), "then": on("ghost")}, "no signal named 'ghost'"),
+    ({"type": "when", "when": on("fan"), "then": on("fan")}, "fan is output"),
+    ({"type": "never", "cond": {"all": [q("temp", "above", None)]}}, "needs a figure"),
+    ({"type": "count", "event": "lid", "n": 1, "then": on("fan")}, "n from 2 to 50"),
+    ({"type": "at", "time": "25:00", "then": on("fan")}, "HH:MM"),
+])
+def test_a_rule_hs_cannot_run_is_listed_with_why_and_never_counted(rule, why):
+    signals = {"lid": {"kind": "event"}, "fan": {"kind": "output"}, "temp": {"kind": "quantity", "unit": "C"}}
+    spec = bc.make_spec(signals, [{"quote": "x", **rule}])
+    assert spec["class"] is None and why in spec["not_checked"][0]["why"]
+
+
+# ------------------------------------------------------------------ the reader
+
+REQUEST = "If the hose runs dry for 4 seconds, shut the pump. Hold 37 C. Every half an hour stir for 10 seconds. When the battery is low, beep."
+
+
+def read(rules, signals=None):
+    signals = signals or {"hose_dry": {"kind": "event"}, "pump": {"kind": "output"}, "temp": {"kind": "quantity", "unit": "C"}, "stirrer": {"kind": "output"},
+                          "battery": {"kind": "quantity", "unit": "V"}, "beeper": {"kind": "output"}, "start": {"kind": "event", "momentary": True, "assumed": True}}
+    return br.verify(REQUEST, {"signals": signals, "rules": rules})
+
+
+def test_words_and_figures_that_are_not_in_the_request_are_set_aside():
+    got = read([{"type": "when", "quote": "shut the pump at once please", "when": on("hose_dry"), "then": on("!pump")},
+                {"type": "hold", "quote": "Hold 37 C", "signal": "temp", "value": 38},
+                {"type": "every", "quote": "Every half an hour stir for 10 seconds", "every_s": 3600, "for_s": 10, "then": on("stirrer")}])
+    assert got["rules"] == [] and len(got["aside"]) == 3
+
+
+def test_times_are_converted_and_a_lone_condition_is_understood():
+    got = read([{"type": "every", "quote": "Every half an hour stir for 10 seconds", "every_s": 1800, "for_s": 10, "then": {"signal": "stirrer", "op": "on"}},
+                {"type": "when", "quote": "If the hose runs dry for 4 seconds, shut the pump", "held_s": 4, "within_s": 2, "when": on("hose_dry"), "then": [{"signal": "pump", "op": "off"}]}])
+    assert len(got["rules"]) == 2
+    assert got["rules"][1]["held_s"] == 4 and "within_s" not in got["rules"][1]  # the client gave no reaction time, so HS's applies
+
+
+def test_a_limit_without_a_figure_is_left_for_the_designer_and_named():
+    got = read([{"type": "when", "quote": "When the battery is low, beep", "when": {"all": [{"signal": "battery", "op": "below", "value": None}]}, "then": on("beeper")}])
+    spec = br.spec(got)
+    assert "no figure" in spec["rules"][0]["says"]
+    _, fails, _ = bc.resolve(spec, {})
+    assert "function.behaviour.figures.r1.battery" in fails[0]
+    done, fails, chosen = bc.resolve(spec, {"function": {"behaviour": {"figures": {"r1.battery": {"value": 3.4, "basis": "cell datasheet"}}}}})
+    assert not fails and done["rules"][0]["says"] == "When battery is below 3.4 V: beeper is on" and chosen[0]["value"] == 3.4
+
+
+def test_a_limit_given_in_one_sentence_stands_where_another_relies_on_it():
+    text = "Jaw temp 140 C max. If overtemp then cut power."
+    signals = {"jaw": {"kind": "quantity", "unit": "C"}, "heater": {"kind": "output"}}
+    cut = {"type": "when", "quote": "If overtemp then cut power", "when": {"all": [q("jaw", "above", 140)]}, "then": on("!heater")}
+    top = {"type": "never", "quote": "Jaw temp 140 C max", "cond": {"all": [q("jaw", "above", 140)]}}
+    assert len(br.verify(text, {"signals": signals, "rules": [top, cut]})["rules"]) == 2
+    assert br.verify(text, {"signals": signals, "rules": [cut]})["rules"] == []
+
+
+def test_an_assumed_start_is_said_out_loud_and_dropped_where_something_else_starts_it():
+    alone = read([{"type": "when", "quote": "stir for 10 seconds", "when": on("start"), "then": on("stirrer")}])
+    assert any(n["kind"] == "assumed" for n in br.spec(alone)["not_checked"])
+    both = read([{"type": "when", "quote": "stir for 10 seconds", "when": on("start"), "then": on("stirrer")},
+                 {"type": "every", "quote": "Every half an hour stir for 10 seconds", "every_s": 1800, "for_s": 10, "then": on("stirrer")}])
+    assert [r["type"] for r in both["rules"]] == ["every"]
+
+
+def test_what_a_second_reading_found_and_no_rule_covers_is_listed():
+    got = read([{"type": "hold", "quote": "Hold 37 C", "signal": "temp", "value": 37}])
+    spec = br.spec(got, [{"kind": "setpoint", "quote": "Hold 37 C"}, {"kind": "fault", "quote": "If the hose runs dry for 4 seconds, shut the pump"}, {"kind": "budget", "quote": "x"}])
+    assert [n["quote"] for n in spec["not_checked"]] == ["If the hose runs dry for 4 seconds, shut the pump"]
+
+
+# ------------------------------------------------------------------ the declared world
+
+def test_a_missing_or_impossible_world_names_the_field():
+    c = CASES["plant waterer"]
+    spec = bc.make_spec(c["signals"], c["rules"])
+    mj = json.loads(json.dumps(c["machine"]))
+    b = mj["function"]["behaviour"]
+    del b["signals"]["warning"]
+    b["states"]["soil"].update(max=25, start=20)
+    b["flows"][0]["part_number"] = "NOPE"
+    fails = "\n".join(bc.hardware(spec, mj, BOM)[1])
+    assert "signals.warning: missing" in fails and "states.soil: must run past 30" in fails and "'NOPE' is not a part_number" in fails
+
+
+def test_a_bare_chip_with_no_board_to_solder_it_to_is_refused(tmp_path):
+    bom = [{"part_number": "ATMEGA32U4-AU"}, {"part_number": "ATMEGA328P-PU"}, {"part_number": "PRO-MICRO-5V"}]
+    assert [f.split(":")[0] for f in bc.bare_chips(tmp_path, bom)] == ["bom ATMEGA32U4-AU"]
+    (tmp_path / "main.kicad_pcb").write_text("")
+    assert bc.bare_chips(tmp_path, bom) == []
+
+
+def test_a_usb_report_needs_a_board_with_usb():
+    c = json.loads(json.dumps(CASES["phone gamepad"]))
+    c["machine"]["controller"] = CASES["curtain"]["machine"]["controller"]
+    assert any("no USB port" in f for f in bc.hardware(bc.make_spec(c["signals"], c["rules"]), c["machine"], BOM)[1])
+
+
+def test_on_an_android_phone_each_button_has_one_right_number():
+    c = CASES["phone gamepad"]
+    request = "The Android phone must see them as a USB gamepad: the a button"
+    spec = br.spec({"signals": c["signals"], "rules": c["rules"]}, request=request)
+    assert spec["gamepad_host"] == "android" and "a `button 1`" in bc.brief_section(spec)
+    fails = bc.hardware(spec, c["machine"], BOM)[1]
+    assert sorted(f.split("signals.")[1].split(".")[0] for f in fails) == ["pad_l", "pad_r"]  # it sends 5 and 6, which are Y and Z there
+    assert "`button 7`" in fails[0]
+
+
+# ------------------------------------------------------------------ the guards against an empty pass
+
+def test_no_firmware_at_all_passes_no_rule_of_any_case():
+    for name in CASES:
+        spec, got = hw(name)
+        runs, cannot = bc.plan(spec, got)
+        assert not cannot, (name, cannot)
+        assert not bc.vacuous(spec, got, runs), name
+
+
+LID = {"lid_open": {"kind": "event"}, "motor": {"kind": "output"}}
+LID_RULE = {"type": "when", "quote": "stop when the lid opens", "when": on("lid_open"), "then": on("!motor"), "within_s": 1}
+LID_MACHINE = {"controller": CASES["curtain"]["machine"]["controller"], "function": {"behaviour": {"signals": {"lid_open": {"pin": 2}, "motor": {"pin": 5}}}}}
+
+
+@needs_sim
+@pytest.mark.parametrize("body,result", [("digitalWrite(5, !digitalRead(2));", "passed"), ("digitalWrite(5, HIGH);", "failed"), ("digitalWrite(5, LOW);", "not tested")])
+def test_a_stop_is_tried_on_whatever_the_firmware_runs_by_itself_and_never_passed_on_nothing(tmp_path, body, result):
+    """No rule says when the motor must be on: a cut-off is still tested where the firmware has it on, and only there."""
+    fw = tmp_path / "firmware/fw/fw.ino"
+    fw.parent.mkdir(parents=True)
+    fw.write_text("void setup(){pinMode(2,INPUT);pinMode(5,OUTPUT);} void loop(){" + body + " delay(5);}")
+    fails, rep = bc.check(bc.make_spec(LID, [LID_RULE]), tmp_path, LID_MACHINE, BOM)
+    assert rep["rules"][0]["result"] == result and bool(fails) == (result != "passed")
+
+
+def test_a_limit_hs_itself_crossed_is_not_held_against_the_firmware_but_a_second_crossing_is():
+    spec, got = hw("egg incubator")
+    never = spec["rules"][1]
+    sc = {"start": {"box": 25}, "script": [(1.0, {"set": {"box": 45}})]}
+
+    def seen(path):
+        w = bc.World(got, {"script": []})
+        w.times = [i * 0.1 for i in range(len(path))]
+        w.rows = [({}, {"egg_temperature": v}, {}) for v in path]
+        return bc.Seen(spec, got, w, None)
+
+    assert bc.broke_never(spec, got, sc, seen([25] * 10 + [45] * 20 + [30] * 20), never) is None
+    assert bc.broke_never(spec, got, sc, seen([25] * 10 + [45] * 20 + [30] * 20 + [41] * 5), never)
+
+
+def test_a_hold_off_band_is_tried_inside_the_band_where_only_memory_helps():
+    signals = {"board_temp": {"kind": "quantity", "unit": "C"}, "charging": {"kind": "output"}}
+    spec = bc.make_spec(signals, [{"type": "always", "quote": "charge", "then": on("charging")},
+                                  {"type": "when", "quote": "above 45 cut until below 40", "when": {"all": [q("board_temp", "above", 45)]}, "then": on("!charging"),
+                                   "until": {"all": [q("board_temp", "below", 40)]}}])
+    got, fails = bc.hardware(spec, {"controller": CASES["curtain"]["machine"]["controller"], "function": {"behaviour": {
+        "signals": {"board_temp": {"state": "b", "sensors": [{"pin": "A0", "points": [[0, 0], [100, 5]]}]}, "charging": {"pin": 5}},
+        "states": {"b": {"start": 30, "min": 0, "max": 100, "basis": "x"}}}}}, BOM)
+    assert not fails
+    run_ = next(r for r in bc.plan(spec, got)[0] if r["rule"] == "r2" and r["name"] == "does it")
+    temps = [w["set"]["b"] for _, w in run_["script"] if "set" in w]
+    assert temps[0] > 45 and temps[1] == 42.5 and temps[2] < 40
+
+
+# ------------------------------------------------------------------ the runs, against stand-ins for firmware (no simulator needed)
+# A stand-in is a function of (seconds, events, quantities, time of day in s or None) that says which outputs are on. Each pair below is a
+# machine that does what was asked, which must pass, and one that does not; both came out wrong before 22 Dec 2026.
+
+def faults(case, make):
+    """What the engine finds wrong with a stand-in, by rule, what it could not try included."""
+    spec, _, _ = bc.resolve(bc.make_spec(case["signals"], case["rules"]), case["machine"])
+    got, fails = bc.hardware(spec, case["machine"], BOM)
+    assert not fails, fails
+    runs, cannot = bc.plan(spec, got)
+    out = [f"{r}: {why}" for r, why in [*cannot.items(), *bc.vacuous(spec, got, runs).items()]]
+    for sc in runs:
+        world, fw, t, outs = bc._world(got, sc), make(), 0.0, {}
+        h, m, s = map(int, sc["rtc"].split("T")[1].split(":")) if sc.get("rtc") else (0, 0, 0)
+        lines = {n: [] for n in got["reports"]}
+        while t <= sc["seconds"]:
+            ans = world.step(t, {n: float(outs.get(n, 0.0) > 0 if isinstance(outs.get(n), bool) else outs.get(n, 0.0)) for n in got["outputs"]})
+            outs = fw(t, {e: world.event(e) for e in got["events"]}, {q_: world.quantity(q_) for q_ in got["quantities"]}, h * 3600 + m * 60 + s + t if sc.get("rtc") else None)
+            for n in lines:
+                if outs.get(n):
+                    lines[n] += [(t, 1.0), (t + 1.0, 0.0)]
+            t += ans.get("next_s") or ans["skip_s"] + bc.DT
+        seen = bc.Seen(spec, got, world, None)
+        seen.lines.update(lines)
+        out += [f"{sc['rule']} {sc['name']}: {f}" for f in bc.judge(spec, sc, seen)]
+        out += [f"{r['id']} {sc['name']}: {hit}" for r in spec["rules"] if r["type"] == "never" and (hit := bc.broke_never(spec, got, sc, seen, r))]
+    return out
+
+
+def small(signals, rules, bind, states=None, flows=(), **more):
+    return {"signals": signals, "rules": [{"quote": "x", **r} for r in rules], "machine": {"controller": CASES["curtain"]["machine"]["controller"], "function": {"behaviour": {
+        "signals": bind, "states": {n: {"basis": "x", **s} for n, s in (states or {}).items()}, "flows": [{"part_number": "PART-1", "basis": "x", **f} for f in flows], **more}}}}
+
+
+def dispenser(lock=True, dose=2.0):
+    m = {"run": False, "locked": False, "ok": 0.0, "was": False}
+
+    def fw(t, e, q_, clock):
+        m["ok"] = m["ok"] if e["supply_hose_dry"] or e["bubbles_passing"] else t
+        m["locked"] = t - m["ok"] >= 4 or m["locked"] and not e["reset"]
+        m["run"] = (m["run"] or e["start"] and not m["was"] and not (lock and m["locked"])) and t - m["ok"] < 4 and q_["dispensed_volume"] < dose
+        m["was"] = e["start"]
+        return {"pump": m["run"], "start_button_locked": m["locked"]}
+    return fw
+
+
+def curtain(gives_up=99):
+    m = {"dir": 0, "since": 0.0, "was": False, "jam": False}
+
+    def fw(t, e, q_, clock):
+        if e["button"] and not m["was"]:
+            m.update(dir=m["dir"] or (-1 if e["at_open_end"] else 1), since=t, jam=False)
+        m["was"] = e["button"]
+        m["jam"] |= e["jam"]
+        if m["jam"] or t - m["since"] > gives_up or e["at_open_end"] and m["dir"] > 0 or e["at_closed_end"] and m["dir"] < 0:
+            m["dir"] = 0
+        return {"opening": m["dir"] > 0, "closing": m["dir"] < 0, "beeper": m["jam"]}
+    return fw
+
+
+def stirrer(drive=None):
+    m = {"run": False, "sum": 0.0, "jam": -9.0}
+
+    def fw(t, e, q_, clock):
+        m["run"] |= clock is not None and int(clock // 60) in (480, 990)
+        m["jam"] = t if e["jam"] else m["jam"]
+        if t - m["jam"] < 2 or not m["run"]:
+            return {"stirring_reverse": 0.5 * (t - m["jam"] < 2)}
+        m["sum"] = min(1.0, max(0.0, m["sum"] + (45 - q_["speed_rpm"]) * 0.0005))
+        return {"stirring_forward": drive or min(1.0, max(0.0, m["sum"] + (45 - q_["speed_rpm"]) * 0.005))}
+    return fw
+
+
+def indexer(beeps=3, halts=True):
+    m = {"halt": None, "step": 0.0}
+
+    def fw(t, e, q_, clock):
+        m["halt"] = t if m["halt"] is None and any(e.values()) else m["halt"]
+        m["step"] = t if t - m["step"] >= 45 else m["step"]
+        since = -1.0 if m["halt"] is None else t - m["halt"]
+        return {"indexing": (since < 0 or not halts) and m["step"] > 0 and t - m["step"] < 1.5, "beeper": 0 <= since < 0.4 * beeps and since % 0.4 < 0.2}
+    return fw
+
+
+def dryer(top=56, tied=False, runs_s=10800):
+    m = {"on": None, "heat": False}
+
+    def fw(t, e, q_, clock):
+        m["on"] = t if e["start"] and m["on"] is None else m["on"]
+        m["heat"] = q_["air_temp"] < top - 2 or m["heat"] and q_["air_temp"] < top
+        run_ = m["on"] is not None and t - m["on"] < runs_s
+        return {"blower_fan": run_ and (m["heat"] or not tied), "heater": run_ and m["heat"], "vent_open": q_["air_temp"] > 62}
+    return fw
+
+
+def press(cut=3.7):
+    m = {"run": False, "leak": False}
+
+    def fw(t, e, q_, clock):
+        m["leak"] |= e["leak"]
+        m["run"] = (m["run"] or e["start"]) and not m["leak"]
+        return {"diaphragm_pump": m["run"] and q_["pressure"] < cut, "valve_closed": m["leak"]}
+    return fw
+
+
+@pytest.mark.parametrize("name,right,wrong,says", [
+    ("detergent dispenser", dispenser, lambda: dispenser(lock=False), "it must stay so until reset"),  # a start asked for while it is locked out
+    ("detergent dispenser", dispenser, lambda: dispenser(dose=1.6), "it is to go on until dispensed volume is above 2 litres"),
+    ("curtain", curtain, lambda: curtain(gives_up=6), "it is to go on until at open end"),
+    ("sesame stirrer", stirrer, lambda: stirrer(0.5625), "reaches it and holds: not seen"),  # 45 rpm only once the clock starts it; and by feedback
+    ("tray indexer", indexer, lambda: indexer(beeps=1), "came 1 time, asked for 3"),
+    ("tray indexer", indexer, lambda: indexer(halts=False), "when its time comes round"),
+    ("pipette dryer", dryer, lambda: dryer(top=67), "air temp is above 65 C"),  # the vent, once open, itself ends the overheating
+    ("pipette dryer", dryer, lambda: dryer(tied=True), "asked for 3 h"),
+    ("pipette dryer", dryer, lambda: dryer(runs_s=1800), "asked for 3 h"),
+    ("filter press", press, lambda: press(cut=99), "left running for longer than it takes to get there: pressure is above 4 bar"),
+])
+def test_a_right_machine_passes_and_a_wrong_one_does_not(name, right, wrong, says):
+    assert faults(CASES[name], right) == []
+    assert any(says in f for f in faults(CASES[name], wrong)), faults(CASES[name], wrong)
+
+
+SEALER = small({"temp": {"kind": "quantity", "unit": "C"}, "heater": {"kind": "output"}, "red_led": {"kind": "output"}, "start": {"kind": "event", "momentary": True}},
+               [{"type": "when", "when": on("start"), "then": {"all": [q("temp", "within", 175)]}},
+                {"type": "when", "when": {"all": [q("temp", "above", 195)]}, "then": on("!heater", "red_led")}],
+               {"temp": {"state": "bar", "sensors": [{"pin": "A0", "points": [[0, 0.5], [250, 4.5]]}]}, "heater": {"pin": 5}, "red_led": {"pin": 6}, "start": {"pin": 2}},
+               {"bar": {"start": 25, "min": 0, "max": 300, "rest": 25, "leak_per_s": 0.01}}, [{"output": "heater", "state": "bar", "per_s": 4}])
+
+
+def sealer(top=176, lamp=True):
+    m = {"on": False, "trip": False}
+
+    def fw(t, e, q_, clock):
+        m["trip"] |= q_["temp"] > 195
+        m["on"] = (m["on"] or e["start"]) and not m["trip"]
+        return {"heater": m["on"] and q_["temp"] < top, "red_led": lamp and m["trip"]}
+    return fw
+
+
+def test_a_figure_a_button_asks_for_is_held_not_passed_through_and_says_what_heats():
+    assert faults(SEALER, sealer) == []
+    assert any("reaches it and holds" in f for f in faults(SEALER, lambda: sealer(top=999)))
+    # no rule names the heater as on: that the bar is to reach 175 C says so, and so the cut-off can be tried
+    assert any(f.startswith("r2 does it") for f in faults(SEALER, lambda: sealer(lamp=False)))
+
+
+def test_a_pause_may_end_by_itself_and_a_stop_may_not():
+    def box(words):
+        return small({"start": {"kind": "event", "momentary": True}, "wet": {"kind": "event"}, "fan": {"kind": "output"}},
+                     [{"type": "when", "when": on("start"), "then": on("fan")}, {"type": "when", "quote": words, "when": on("wet"), "then": on("!fan")}],
+                     {"start": {"pin": 2}, "wet": {"pin": 3}, "fan": {"pin": 5}})
+
+    def resumes():
+        m = {"on": False}
+
+        def fw(t, e, q_, clock):
+            m["on"] |= e["start"]
+            return {"fan": m["on"] and not e["wet"]}
+        return fw
+    assert faults(box("if condensation then pause fan"), resumes) == []
+    assert any("by itself" in f for f in faults(box("if condensation then stop fan"), resumes))
+
+
+def test_a_line_is_printed_once_beside_what_goes_on():
+    gate = small({"blocked": {"kind": "event"}, "gate_open": {"kind": "output"}, "logged": {"kind": "report"}},
+                 [{"type": "when", "held_s": 12, "when": on("blocked"), "then": on("gate_open", "logged")}], {"blocked": {"pin": 2}, "gate_open": {"pin": 5}, "logged": {"serial": "WARN"}})
+
+    def sorter(log=True):
+        m = {"ok": 0.0, "open": False}
+
+        def fw(t, e, q_, clock):
+            m["ok"] = t if not e["blocked"] else m["ok"]
+            was, m["open"] = m["open"], t - m["ok"] >= 12
+            return {"gate_open": m["open"], "logged": log and m["open"] and not was}
+        return fw
+    assert faults(gate, sorter) == []
+    assert any("logged" in f for f in faults(gate, lambda: sorter(log=False)))
+
+
+def test_a_press_must_reach_a_phone_at_once_and_a_printed_warning_need_not():
+    pad, logger = hw("phone gamepad"), small({"temp": {"kind": "quantity", "unit": "C"}, "logged": {"kind": "report"}},
+                                             [{"type": "fault", "fault": {"kind": "sensor_lost", "signal": "temp"}, "then": on("logged")}],
+                                             {"temp": {"state": "s", "sensors": [{"pin": "A0", "points": [[0, 0.5], [50, 2]]}]}, "logged": {"serial": "SENSOR"}}, {"s": {"start": 20, "min": 0, "max": 50}})
+    spec = bc.make_spec(logger["signals"], logger["rules"])
+    runs = bc.plan(spec, bc.hardware(spec, logger["machine"], BOM)[0])[0]
+    waits = [c["by"] - c["after"] for r in runs for c in r["checks"] if c["do"] == "becomes"]
+    assert waits and all(w == pytest.approx(bc.REACT_S) for w in waits)
+    press = next(r for r in bc.plan(*pad)[0] if r["rule"] == "r1")["checks"]
+    assert any(c["do"] == "becomes" and c["by"] - c["after"] == pytest.approx(bc.REPORT_S) for c in press)
+
+
+def test_no_jump_is_as_long_as_a_time_the_client_gave():
+    lid = small({"start": {"kind": "event", "momentary": True}, "open": {"kind": "event"}, "fan": {"kind": "output"}},
+                [{"type": "when", "for_s": 28800, "when": on("start"), "then": on("fan")}, {"type": "when", "held_s": 4, "when": on("open"), "then": on("!fan")}],
+                {"start": {"pin": 2}, "open": {"pin": 3}, "fan": {"pin": 5}})
+    spec = bc.make_spec(lid["signals"], lid["rules"])
+    runs = bc.plan(spec, bc.hardware(spec, lid["machine"], BOM)[0])[0]
+    assert max(r["seconds"] for r in runs) > 28800 and all((r.get("lapse") or 0) <= 3.2 for r in runs)
+
+
+def test_what_comes_round_may_begin_at_power_on_and_its_tank_is_a_guard_not_a_goal():
+    mister = small({"start": {"kind": "event", "momentary": True}, "pump": {"kind": "output"}, "tank": {"kind": "quantity", "unit": "mL"}},
+                   [{"type": "every", "every_s": 1200, "then": on("pump")}, {"type": "when", "when": on("start"), "then": on("pump")},
+                    {"type": "when", "quote": "If the tank drops below 500 mL, stop pumping", "when": {"all": [q("tank", "below", 500)]}, "then": on("!pump")}],
+                   {"start": {"pin": 2}, "pump": {"pin": 5}, "tank": {"state": "t", "sensors": [{"pin": "A0", "points": [[0, 0.5], [5000, 4.5]]}]}},
+                   {"t": {"start": 4000, "min": 0, "max": 5000}}, [{"output": "pump", "state": "t", "per_s": -20}])
+
+    def sprayer(button=True, first=0.0):
+        m = {"go": first, "round": first, "was": False}
+
+        def fw(t, e, q_, clock):
+            if t - m["round"] >= 1200:
+                m["go"] = m["round"] = t
+            if button and e["start"] and not m["was"]:
+                m["go"] = t
+            m["was"] = e["start"]
+            return {"pump": 0 <= t - m["go"] < 20 and q_["tank"] >= 500}
+        return fw
+    assert faults(mister, sprayer) == []
+    assert any(f.startswith("r2") for f in faults(mister, lambda: sprayer(button=False)))
+
+
+def test_nothing_has_passed_until_it_first_does():
+    """ "If nothing falls for 5 seconds": at power-on nothing has fallen yet, so the 5 seconds run from there."""
+    counter = small({"stick": {"kind": "event", "momentary": True}, "red_light": {"kind": "output"}},
+                    [{"type": "when", "after_s": 5, "quote": "if nothing falls for 5 seconds, flash a red light", "when": on("!stick"), "then": on("red_light")}], {"stick": {"pin": 2}, "red_light": {"pin": 5}})
+
+    def watch(wait=5):
+        m = {"last": 0.0}
+
+        def fw(t, e, q_, clock):
+            m["last"] = t if e["stick"] else m["last"]
+            return {"red_light": t - m["last"] > wait}
+        return fw
+    assert faults(counter, watch) == []
+    assert any("before the 5 s" in f for f in faults(counter, lambda: watch(1)))
+
+
+@pytest.mark.parametrize("words,n", [("beep three times", 3), ("then beep twice", 2), ("flash the red lamp 5 times", 5), ("beep once", 1), ("beep a few times", None), ("sound the buzzer", None), ("stirring three times a day", None)])
+def test_how_often_it_is_to_beep_is_read_from_the_words(words, n):
+    assert bc.times_said(words) == n
+
+
+# ------------------------------------------------------------------ USB
+
+PAD = bytes.fromhex("05010905a1018503050919012910150025017501951081020501093009311581257f750895028102c0")
+
+
+def test_a_gamepads_descriptor_and_reports_are_read_as_a_phone_reads_them():
+    f = usb_hid.fields(PAD)
+    assert usb_hid.decode(f, bytes.fromhex("0321007f81")) == {**{f"button {n}": float(n in (1, 6)) for n in range(1, 17)}, "x": 1.0, "y": -1.0}
+    line, declared = usb_hid.timeline({"hid": [{"ep": 4, "descriptor": PAD.hex()}], "reports": [[1.0, 4, "0301000000"], [1.1, 4, "0301000100"], [2.0, 4, "0300000000"]]})
+    assert line["button 1"] == [(1.0, 1.0), (2.0, 0.0)] and "button 16" in declared and "hat up" not in declared
+
+
+def test_hat_switch_and_sleep_keys():
+    flds = usb_hid.fields(bytes.fromhex("05010905a101" "0939150025077504950181427504950181" "01c0"))
+    assert usb_hid.decode(flds, b"\x01") == {"hat up": 1.0, "hat right": 1.0, "hat down": 0.0, "hat left": 0.0}
+    assert set(usb_hid.decode(flds, b"\x08").values()) == {0.0}
+    sysc = usb_hid.fields(bytes.fromhex("05010980a10185021981298315002501750195038102750595018101c0"))
+    assert usb_hid.decode(sysc, b"\x02\x02") == {"system power": 0.0, "system sleep": 1.0, "system wake": 0.0}
+
+
+# ------------------------------------------------------------------ on simulated chips
+
+@needs_sim
+@pytest.mark.parametrize("name", ["guarded grinder", "phone gamepad", "pill counter", "detergent dispenser", "sesame stirrer"])
+def test_the_right_firmware_passes(name):
+    fails, rep = run(name)
+    assert fails == [] and all(r["result"] == "passed" for r in rep["rules"])
+
+
+@needs_sim
+@pytest.mark.parametrize("name,what", [("guarded grinder", "starts again when the guard closes"), ("guarded grinder", "stops by itself after two seconds"),
+                                       ("phone gamepad", "no debounce"), ("phone gamepad", "one button also presses another"), ("pill counter", "counts six"),
+                                       ("detergent dispenser", "start button works although locked out"), ("tray indexer", "beeps but goes on indexing")])
+def test_a_broken_firmware_fails(name, what):
+    assert run(name, next(i for i, m in enumerate(CASES[name]["mutants"]) if m[0] == what))[0]
+
+
+@needs_sim
+def test_hours_pass_in_seconds_with_the_firmwares_clock_and_the_world_in_step(tmp_path):
+    (tmp_path / "six").mkdir()
+    (tmp_path / "six/six.ino").write_text("""unsigned long last=0; void setup(){pinMode(5,OUTPUT);}
+void loop(){ unsigned long n=millis(); if(n-last>=6UL*3600000UL){ last=n; digitalWrite(5,HIGH);} if(digitalRead(5)&&n-last>=10000UL) digitalWrite(5,LOW); delay(3);}""")
+    seen = []
+
+    class Clock:
+        def step(self, t, outs):
+            seen.append((t, outs["p"]))
+            return {"skip_s": 0.0 if 21590 < t < 21620 else 20.0}
+
+    r = firmware_sim.simulate({"sketch": str(tmp_path / "six"), "fqbn": "arduino:avr:uno", "seconds": 21700, "pins": {"p": "D5"}, "keep_run": True,
+                               "plant": {"dt_s": 0.02, "model": Clock(), "outputs": {"p": "D5"}}})
+    states = r["run"]["pins"]["p"]["states"]
+    assert r["run"]["clock"] and abs(states[0][0] - 21600) < 2 and abs(states[1][0] - states[0][0] - 10) < 0.1
+
+
+TWO = {"signals": {"lid_closed": {"kind": "event"}, "top_awake": {"kind": "output"}, "bottom_awake": {"kind": "output"}},
+       "rules": [{"type": "when", "quote": "close the lid, both sleep", "when": on("lid_closed"), "then": on("!top_awake", "!bottom_awake")},
+                 {"type": "when", "quote": "open it, wake", "when": on("!lid_closed"), "then": on("top_awake", "bottom_awake")}]}
+SLEEPER = """#include <HID.h>
+static const uint8_t D[] PROGMEM = {0x05,1,0x09,0x80,0xA1,1,0x85,2,0x19,0x81,0x29,0x83,0x15,0,0x25,1,0x75,1,0x95,3,0x81,2,0x75,5,0x95,1,0x81,1,0xC0};
+int was=-1; void say(uint8_t b){ HID().SendReport(2,&b,1); delay(30); b=0; HID().SendReport(2,&b,1); }
+void setup(){ static HIDSubDescriptor n(D,sizeof D); HID().AppendDescriptor(&n); pinMode(2,INPUT_PULLUP); delay(1500); was=digitalRead(2); }
+void loop(){ int l=digitalRead(2); if(l!=was){ delay(20); if(digitalRead(2)==l){ was=l; say(l==LOW ? 2 : 4); } } }"""
+
+
+@needs_sim
+@pytest.mark.parametrize("bottom,passes", [(SLEEPER, True), (SLEEPER.replace("? 2 : 4", "? 2 : 2"), False)])
+def test_two_controllers_run_in_one_world_each_on_its_own_usb(tmp_path, bottom, passes):
+    for n, text in (("top", SLEEPER), ("bottom", bottom)):
+        (tmp_path / n).mkdir()
+        (tmp_path / n / f"{n}.ino").write_text(text)
+    board = {"catalog_id": "arduino_leonardo", "fqbn": "arduino:avr:leonardo"}
+    mj = {"controllers": {n: {**board, "sketch": f"{n}/{n}.ino"} for n in ("top", "bottom")}, "function": {"behaviour": {"signals": {
+        "lid_closed": {"controller": ["top", "bottom"], "pin": {"top": 2, "bottom": 2}, "active_low": True},
+        **{f"{n}_awake": {"controller": n, "hid_on": "system wake", "hid_off": "system sleep", "start": True} for n in ("top", "bottom")}}}}}
+    fails, rep = function_checks.check(bc.make_spec(TWO["signals"], TWO["rules"]), tmp_path, mj, BOM)
+    assert (fails == []) is passes, fails
+    if passes:
+        assert [r["result"] for r in rep["rules"]] == ["passed", "passed"]
+
+
+# ------------------------------------------------------------------ what a person is shown
+
+def test_the_build_page_gets_each_rule_with_its_ruling():
+    report = {"function": {"rules": [{"says": "When lid: motor is off", "quote": "q", "result": "not tested", "why": "w", "runs": 0, "failed": []}],
+                           "not_checked": [{"quote": "q", "why": "w"}]}}
+    assert builds._rules(report) == [{"says": "When lid: motor is off", "quote": "q", "result": "not tested", "runs": 0, "why": "w"}]
+    assert builds._untested({"not_checked": [{"quote": "old"}]}, report) == [{"quote": "q", "why": "w"}]
+
+
+def test_the_recorded_proof_has_no_miss():
+    p = Path(__file__).resolve().parents[1] / "docs/status/generated/behaviour-checks-20261222/proof.json"
+    proof = json.loads(p.read_text(encoding="utf-8"))
+    assert set(proof) == set(CASES)
+    assert all(c["right_firmware"]["passes"] and all(b["caught"] for b in c["broken"]) for c in proof.values())
+    assert {n: len(c["broken"]) for n, c in proof.items()} == {n: len(c["mutants"]) for n, c in CASES.items()}

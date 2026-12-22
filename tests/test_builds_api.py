@@ -12,8 +12,9 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from hardware_splicer import builds
+from hardware_splicer import builds, product_render
 from hardware_splicer.builds_api import create_builds_router
+from hardware_splicer.junk_catalogue import catalogue
 
 DESIGN = Path(__file__).resolve().parents[1] / "docs/status/generated/hands-off-heaters-20261222/jobs/screen-frame-dry-box/design"
 STEP = "design/mechanical/assembly.step"
@@ -21,7 +22,10 @@ STEP = "design/mechanical/assembly.step"
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
+    from hardware_splicer import product_render
+
     monkeypatch.setenv("HARDWARE_SPLICER_STATE_DIR", str(tmp_path / "state"))
+    monkeypatch.setattr(product_render, "blender", lambda: None)  # a finished build has its picture taken, which takes minutes
     app = FastAPI()
     app.include_router(create_builds_router())
     return TestClient(app)
@@ -99,6 +103,47 @@ def test_a_request_no_machine_can_meet_comes_back_as_a_question(client, monkeypa
                           {"kind": "ambient", "quote": "The room is 30 C", "value": 30, "unit": "C"}])
     got = client.get(f"/v1/builds/{state['id']}").json()
     assert got["stage"] == "question" and "cannot do that" in got["tests"]["cannot"][0] and not called
+
+
+def test_a_finished_build_is_judged_again_by_the_tests_as_they_are_now_and_its_design_is_not_touched(client, monkeypatch):
+    from hardware_splicer import machine_agent_loop as al
+
+    state = _build(monkeypatch)
+    job = Path(state["job_dir"])
+    before = {p: p.read_bytes() for p in (job / "design").rglob("*") if p.is_file()}
+    monkeypatch.setattr(al, "run_suite", lambda job, design, only=None: {"ok": False, "failures": ["the lid rule fails"], "report": {
+        "function": {"rules": [{"says": "When lid: motor is off", "quote": "q", "result": "failed", "runs": 2, "failed": ["too late"]}]}}})
+    again = builds.recheck(state["id"])
+    assert again["result"]["ok"] is False and again["result"]["summary"] == "checked again: 1 failure(s)" and again["rechecked_at"]
+    assert before == {p: p.read_bytes() for p in (job / "design").rglob("*") if p.is_file()}
+    assert client.get("/v1/builds").json()["builds"][0]["ok"] is False  # and it is what the page now shows
+    made = client.get(f"/v1/builds/{state['id']}/made").json()
+    assert made["failures"] == ["the lid rule fails"] and made["rules"][0]["why"] == "too late"
+
+    monkeypatch.setattr(al, "run_suite", lambda job, design, only=None: {"ok": True, "failures": [], "report": {}})
+    assert builds.recheck(state["id"])["result"]["summary"] == "checked again: passes"
+
+
+def test_a_build_with_no_design_cannot_be_judged_again(client, monkeypatch):
+    state = _build(monkeypatch, goal="Hold my resin at 25 C. The room is 30 C.",
+                   facts=[{"kind": "setpoint", "quote": "Hold my resin at 25 C", "value": 25, "unit": "C", "role": "target"},
+                          {"kind": "ambient", "quote": "The room is 30 C", "value": 30, "unit": "C"}])
+    with pytest.raises(builds.BuildError, match="finished build with a design"):
+        builds.recheck(state["id"])
+
+
+def test_what_hs_knows_about_reusing_a_thing_reaches_the_designers_brief_with_its_source(client, monkeypatch):
+    seen = {}
+
+    def look(ws, prompt):
+        seen["brief"] = (ws / "brief.md").read_text()
+        return {"ok": True, "seconds": 1, "said": ""}
+
+    _build(monkeypatch, designer=look, have=[{"name": "cracked Android phone"}])
+    know = {d["id"]: d for d in catalogue()["devices"]}["phone-android-cracked"]["know"]
+    assert know and all(f"- {k['fact']} ({k['source']})" in seen["brief"] for k in know)
+    _build(monkeypatch, designer=look, have=[{"name": "old washing machine, top load"}])
+    assert "What HS knows about reusing these" not in seen["brief"]
 
 
 def test_a_build_can_be_stopped(client, monkeypatch):
@@ -224,3 +269,119 @@ def test_a_person_measures_their_own_part_and_hears_whether_the_design_holds(cli
     assert sent["measure_first"][0]["fits"] is False and "fits" not in sent["measure_first"][1]
     assert client.get(f"{at}/made").json()["measure_first"][0]["measured"] == 6.0
     assert client.post(f"{at}/measured", json={"values": [{"owned": "own-1", "what": "colour", "value": 1}]}).status_code == 422
+
+
+def test_a_picture_is_taken_once_shown_on_the_list_and_kept_without_blender(client, monkeypatch, tmp_path):
+    from PIL import Image
+
+    from hardware_splicer import product_render
+
+    state = _build(monkeypatch, have=[{"name": "broken Ender-3 3D printer"}])
+    at, best = f"/v1/builds/{state['id']}/picture", client.get(f"/v1/builds/{state['id']}/made").json()["best_model"]
+    assert best == STEP
+    assert client.get(at, params={"path": best}).status_code == 404  # no Blender: the page shows the model instead
+    row = client.get("/v1/builds").json()["builds"][0]
+    assert row["picture"] is None and row["have"] == ["broken Ender-3 3D printer"] and row["pins"]
+
+    taken = []
+
+    def render(glb, out, **how):
+        taken.append(how)
+        Image.new("RGB", (1600, 1100), "teal").save(out, "PNG")
+
+    monkeypatch.setattr(builds, "model_glb", lambda job, rel: job / rel)
+    monkeypatch.setattr(product_render, "render", render)
+    monkeypatch.setattr(product_render, "blender", lambda: Path("/blender"))
+    assert client.get(at, params={"path": best}).headers["content-type"] == "image/png"
+    monkeypatch.setattr(product_render, "blender", lambda: None)
+    assert builds._PICTURE.acquire(timeout=1)  # another build's picture is being taken: this one is not held up
+    try:
+        assert client.get(at, params={"path": best}).status_code == 200
+    finally:
+        builds._PICTURE.release()
+    small = client.get(at, params={"path": best, "small": True})
+    assert small.headers["content-type"] == "image/jpeg" and Image.open(io.BytesIO(small.content)).width == 720
+    assert taken == [{"y_up": False}] and client.get("/v1/builds").json()["builds"][0]["picture"] == best
+    assert client.get(at, params={"path": "design/machine.json"}).status_code == 422
+
+
+def test_a_plain_block_model_gives_way_to_the_circuit_board(tmp_path):
+    for rel, text in (("cad/assembly.step", "ISO-10303-21;"), ("boards/a/a.kicad_pcb", "(kicad_pcb)")):
+        (tmp_path / "design" / rel).parent.mkdir(parents=True)
+        (tmp_path / "design" / rel).write_text(text)
+    assert builds.best_model(tmp_path) == "design/boards/a/a.kicad_pcb"
+    (tmp_path / "design/cad/assembly.step").write_text("ISO-10303-21; #1=COLOUR_RGB('',1.,0.,0.);")
+    assert builds.best_model(tmp_path) == "design/cad/assembly.step"
+
+
+def test_wiring_says_which_part_goes_to_which_pin_of_each_controller(tmp_path):
+    (tmp_path / "function_spec.json").write_text(json.dumps({"signals": {
+        "lid": {"kind": "event", "what": "lid is closed"}, "temp": {"kind": "quantity", "what": "board temperature"},
+        "charge": {"kind": "output", "what": "charging"}, "a_report": {"kind": "report", "what": "gamepad A button"}}}))
+    machine = {"controllers": {"top": {"catalog_id": "arduino_leonardo", "fqbn": "arduino:avr:leonardo"}, "bottom": {"catalog_id": "arduino_uno", "fqbn": "arduino:avr:uno"}},
+               "function": {"behaviour": {"signals": {
+                   "lid": {"controller": ["top", "bottom"], "pin": {"top": "D14", "bottom": 2}, "active_low": True},
+                   "temp": {"controller": "top", "sensors": [{"pin": "A2", "points": [[0, 4], [100, 1]]}]},
+                   "charge": {"controller": "top", "pin": 1}, "a_report": {"controller": "top", "hid": "button 1"}, "odd": "x"}}}}
+    top, bottom = builds.wiring(tmp_path, machine)["controllers"]
+    said = [(p["pin"], p["also"], p["what"], p["way"], p["on"]) for p in top["pins"]]
+    assert said == [("14", "MISO", "lid is closed", "in", "low"), ("A2", None, "board temperature", "in", "voltage"), ("1", "TX", "charging", "out", "high")]
+    assert top["tells"] == ["gamepad A button"] and top["board"].startswith("Arduino Leonardo") and "(" not in top["board"]
+    assert [(p["pin"], p["on"]) for p in bottom["pins"]] == [("2", "low")]
+
+
+def test_wiring_of_an_older_build_names_the_part_and_the_colour_and_guesses_nothing(tmp_path):
+    machine = {"controller": {"catalog_id": "arduino_uno", "fqbn": "arduino:avr:uno", "pins": {"fwd": "D5", "home_switch": 2, "start_button": 7, "reset_btn": 9}},
+               "function": {"geared_actuator": {"active_low": ["start_button"]}}}
+    pins = lambda: {p["signal"]: p for p in builds.wiring(tmp_path, machine)["controllers"][0]["pins"]}  # noqa: E731
+    assert (pins()["fwd"]["way"], pins()["home_switch"]["on"], pins()["start_button"]["on"]) == ("out", "high", "low")
+    assert (pins()["reset_btn"]["what"], pins()["reset_btn"]["way"], pins()["reset_btn"]["on"]) == ("reset button", None, None)
+
+    def end(i, what, *terminals):
+        return {"endpoint_id": i, "contract": {"specification": what, "pins": [{"pin_id": t} for t in terminals]}}
+
+    (tmp_path / "design/wiring").mkdir(parents=True)
+    (tmp_path / "design/wiring/harness.json").write_text(json.dumps({
+        "endpoints": [end("UNO", "Uno", "V5", "D5_FWD", "D2_HOME", "D7_START"), end("DRV", "motor driver", "IN1", "VM")],
+        "wires": [{"start": {"endpoint_id": "DRV", "pin_id": "IN1"}, "end": {"endpoint_id": "UNO", "pin_id": "D5_FWD"}, "color": "GN"},
+                  {"start": {"endpoint_id": "GONE", "pin_id": "X"}, "end": {"endpoint_id": "UNO", "pin_id": "D2_HOME"}}]}))
+    assert pins()["fwd"]["to"] == {"part": "motor driver", "terminal": "IN1", "colour": "green"} and pins()["home_switch"]["to"] is None
+    assert len(builds.wiring(tmp_path, machine)["wires"]) == 1
+    for nothing in ({}, {"controller": {"catalog_id": "arduino_uno"}}, {"controllers": {"a": None}, "function": []}):
+        assert builds.wiring(tmp_path, nothing) is None
+
+
+@pytest.mark.skipif(not _native(), reason="needs the CAD interpreter")
+def test_a_single_part_opens_as_well_as_an_assembly(tmp_path):
+    from hardware_splicer.engineering_toolbelt import _native_function
+
+    bracket = DESIGN.parents[3] / "hands-off-herb-reservoir-20261222/design/cad/adapter_bracket/bracket.step"
+    assert _native_function("step_fit", "write_glb", {"source": str(bracket), "out": str(tmp_path / "b.glb")}) == {"parts": 1}
+    assert (tmp_path / "b.glb").read_bytes()[:4] == b"glTF"
+
+
+@pytest.mark.parametrize("found,told", [
+    ({"ran": True, "kind": "a curtain opener", "used": "On a rail.", "products": [{"name": "Rail One", "maker": "M", "why": "Hides behind the curtain.", "size_mm": None, "size_from": None, "seen_at": "https://m.example/one"}],
+      "lessons": [], "choices": [], "avoid": ["Bare boards under the rail"]}, True),
+    ({"ran": False, "why": "no model answered"}, False)])
+def test_the_designer_hears_of_the_best_designs_first_and_a_build_goes_on_without_them(client, monkeypatch, found, told):
+    from hardware_splicer import prompt_to_job as ptj
+
+    monkeypatch.setattr(ptj, "verify_suite_catches_faults", lambda *a: {"ok": True, "caught": 1, "total": 1})
+    briefs = []
+
+    def designer(ws, prompt):
+        briefs.append((ws / "brief.md").read_text(encoding="utf-8"))
+        return {"ok": False, "error": "enough"}
+
+    state = builds.start({"goal": "Open and close my bedroom curtain on a rail."}, reader=lambda text: {"ran": True, "facts": []}, researcher=lambda text: found, designer=designer, wait=True)
+    assert ("Rail One" in briefs[0]) is told and ("Bare boards under the rail" in briefs[0]) is told
+    assert state["research"]["ran"] is told
+    assert client.get(f"/v1/builds/{state['id']}/made").json()["research"]["ran"] is told
+
+
+def test_a_person_sees_where_the_design_stands_out_and_why():
+    line = {"id": "thick", "verdict": "outlier", "says": "21 mm thick, 1.4 times the Fold", "reason": "Two whole phones are 16 mm of it."}
+    got = builds._beside({"form": {"ran": True, "nearest": {"name": "Fold"}, "lines": [line], "benchmark": {"name": "Surface Duo", "why": "Two rigid screens.", "lines": []}}})
+    assert got["follows"] == "Surface Duo" and got["lines"] == [{"says": line["says"], "verdict": "outlier", "reason": line["reason"]}]
+    assert builds._beside({}) is None and builds._beside({"form": {"ran": False}}) is None

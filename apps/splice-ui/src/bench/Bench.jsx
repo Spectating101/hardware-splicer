@@ -294,9 +294,16 @@ export default function Bench({ onNavigate, onCreateProject, initialAiSeed, onCo
     "--wb-bottom": consoleOpen || pane === "console" ? `${sizes.bottom}px` : "34px" };
 
   const rightOpen = inspectorOpen || aiOpen;
+  // Build is for somebody with a question and a drawer of broken things, so the engineer's panels stand aside on it.
+  const calm = tab === "build" && !rightOpen;
+  const goTab = (key) => {
+    if (key === "build") { setInspectorOpen(false); setAiOpen(false); }
+    setTab(key);
+    setPane("view");
+  };
 
   return (
-    <div className="hs-bench" style={style} data-testid="bench" data-pane={pane} data-mode={mode}
+    <div className="hs-bench" style={style} data-testid="bench" data-pane={calm ? "view" : pane} data-mode={mode} data-calm={calm || undefined}
       data-inspector={rightOpen ? "open" : "closed"}>
       <header className="wb-top">
         <div className="wb-brand">
@@ -311,6 +318,7 @@ export default function Bench({ onNavigate, onCreateProject, initialAiSeed, onCo
             </button>
           ))}
         </div>}
+        {calm && <button type="button" className="wb-insp-toggle wb-to-workbench" onClick={() => goTab("overview")}>Engineering workbench</button>}
         <button type="button" className="wb-jump" onClick={() => setPaletteOpen(true)} aria-keyshortcuts="Control+K">
           <Icon name="search" size={14} />
           <span>Jump to a step, tool or outside tool</span>
@@ -371,7 +379,7 @@ export default function Bench({ onNavigate, onCreateProject, initialAiSeed, onCo
             <div className="wb-tabs" role="tablist" aria-label="View">
               {visibleTabs.map(([key, label, icon]) => (
                 <button key={key} type="button" role="tab" aria-selected={tab === key} className={tab === key ? "is-active" : ""}
-                  onClick={() => setTab(key)}>
+                  onClick={() => goTab(key)}>
                   <Icon name={icon} size={14} />{label}
                   {key === "result" && runs.some((r) => r.status === "running") && <span className="wb-tab-busy" aria-label="running" />}
                 </button>

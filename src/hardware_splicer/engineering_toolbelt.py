@@ -502,6 +502,34 @@ def _prior_art(args, _project):
                      sources=["https://boardrepo.com/browse?q=" + urllib.parse.quote(query)] + [g["url"] for g in result.get("github_repos", []) if g.get("url")] + seen[:10])
 
 
+def _model_search(args, project):
+    """Look for an existing 3D model, or take one the search found (see ``model_library`` for what each licence allows)."""
+    from . import model_library as ml
+
+    if args.get("take"):
+        out = _output_dir(project, "models")
+        try:
+            got = ml.take(str(args["take"]), out, str(args.get("use") or ml.ADAPT))
+        except (ml.Refused, OSError) as exc:
+            return _envelope(False, "not taken", {"take": args["take"]}, problems=[str(exc)], boundary=ml.BOUNDARY)
+        try:
+            got["measured"] = _native_function("model_library", "look", {"path": got["file"]}, timeout=300)
+        except (RuntimeError, OSError, subprocess.SubprocessError) as exc:
+            got["measured"] = {"opens": False, "why": str(exc)[:200]}
+        m = got["measured"]
+        problems = [] if m.get("valid") else [f"the file is not one HS could open as a valid closed solid: {m.get('why') or 'its surface has gaps or errors'}"]
+        if m.get("plain_block"):
+            problems.append("the file is a plain rectangular block, not the shape its name says")
+        size = " x ".join(map(str, m["size_mm"])) + " mm" if m.get("size_mm") else "size unknown"
+        return _envelope(True, f"took {got['title']} ({size}). Put this credit in the design's files: {got['credit']}", got, problems=problems,
+                         sources=[got["page"]], boundary=ml.BOUNDARY)
+    if not str(args.get("query") or "").strip():
+        raise ValueError("query is required (or take, with an id from an earlier search)")
+    res = ml.find(str(args["query"]), args.get("contents") or [], limit=int(args.get("limit") or 12))
+    return _envelope(True, f"{len(res['building_blocks'])} ready-made building blocks and {len(res['models'])} models ({res['usable']} HS may use)", res,
+                     sources=[m["page"] for m in res["building_blocks"] + res["models"]], boundary=res["claim_boundary"])
+
+
 def _read_board(args, _project):
     slug = str(args.get("board") or "")
     if not re.fullmatch(r"[a-z0-9_.-]+/[a-z0-9_.-]+", slug):
@@ -2003,6 +2031,101 @@ def _adapter_bracket(args, project):
                      sources=list(res["sources"].values()), boundary=res["claim_boundary"])
 
 
+from .clamshell_case import SPEC_HELP as _CLAMSHELL_SPEC  # noqa: E402 - beside its only user
+
+
+def _clamshell_case(args, project):
+    """A printable clamshell case round two flat devices, with controls, hinge and assembly."""
+    from . import clamshell_case as cc
+
+    out = _output_dir(project, "cad/clamshell_case")
+    given = json.loads(json.dumps(args.get("spec") or {}))
+    try:
+        cc.design(given)  # a bad spec is refused here, in plain words, before the CAD interpreter is started
+    except cc.CaseError as exc:
+        raise ValueError(f"{exc}. spec: {cc.SPEC_HELP}") from None
+    spec = out / "spec.json"
+    spec.write_text(json.dumps(given, indent=1))
+    res = _native_tool("clamshell_case", ["--spec", str(spec), "--out", str(out)])
+    res["files_in_project"] = _files_under(out, project)
+    size = " x ".join(f"{v:g}" for v in res.get("closed_mm") or [])
+    return _envelope(res["ok"], f"closed {size} mm, {(res.get('mass_g') or {}).get('total')} g; " + (f"{len(res['files'])} files" if res["files"] else "nothing written"),
+                     res, problems=res["problems"], boundary=res["claim_boundary"])
+
+
+def _form_check(args, project):
+    """A design's size, mass, grip, reach and edges beside real products of its kind; without a size, what to read before drawing."""
+    from . import form_check as fc
+
+    request, kind, limit, raw = str(args.get("request") or ""), args.get("kind"), args.get("limit_mm"), str(args.get("design_dir") or "").strip()
+    kinds = [str(kind)] if kind else fc.kinds_for(request, limit)
+    if raw:
+        base = _workspace() or REPO
+        root = (base / raw).resolve()
+        if not (root == base.resolve() or base.resolve() in root.parents) or not (root / "machine.json").is_file():
+            raise ValueError(f"design_dir: a folder with a machine.json inside {base}")
+        machine = json.loads((root / "machine.json").read_text(encoding="utf-8"))
+        named = machine.get("form") if isinstance(machine.get("form"), dict) else {}
+        fails, rep = fc.check(root, machine, {"kinds": kinds or [named.get("kind")], "limit_mm": limit})
+        summary = "; ".join(f"{x['id']} {x['verdict']}" for x in rep.get("lines") or []) or str(rep.get("why"))
+        return _envelope(not fails, summary, rep, problems=fails, sources=[rep["nearest"]["source"]] if rep.get("nearest") else [], boundary=fc.BOUNDARY)
+    if args.get("size_mm") is None:
+        text = fc.brief_section(request, args.get("contents"), kinds=kinds, limit_mm=limit)
+        return _envelope(True, f"form references for {', '.join(kinds)}" if kinds else "HS has no products of this kind: general guidance only", {"brief": text, "kinds": kinds}, boundary=fc.BOUNDARY)
+    rows = [{"item": c.get("name"), "owned": "stated", **c} for c in args.get("contents") or [] if isinstance(c, dict)]
+    inside, left = fc.contents(rows, None)
+    size = args["size_mm"]
+    rep = fc.compare(kinds[0] if kinds else None, size, mass_g=args.get("mass_g"), inside=inside, left_out=left, controls=args.get("controls"),
+                     stands=dict(zip("wdh", map(float, size))) if isinstance(size, list) and len(size) == 3 else None)
+    out = [f"{x['id']}: {x['says']}" for x in rep["lines"] if x["verdict"] == fc.OUT]
+    if args.get("benchmark"):
+        refused, beside = fc.follow(args["benchmark"], kinds, rep, inside, limit_mm=limit)
+        rep["benchmark"] = {"name": args["benchmark"], "refused": refused, "lines": [{k: x[k] for k in ("id", "verdict", "says")} for x in beside]}
+        out += [f"benchmark: {refused}"] if refused else []
+    return _envelope(not out, "; ".join(f"{x['id']} {x['verdict']}" for x in rep["lines"]), rep, problems=out,
+                     sources=[rep["nearest"]["source"]] if rep["nearest"] else [], boundary=fc.BOUNDARY + " The parts inside are as stated in the call, not checked in a model.")
+
+
+from .fold_case import SPEC_HELP as _FOLD_SPEC  # noqa: E402 - beside its only user
+from .fold_deck import SPEC_HELP as _DECK_SPEC  # noqa: E402 - beside its only user
+
+
+def _fold_case(args, project):
+    """A foldable phone from two whole phones: a frame and a back round each, a two-axis hinge and the assembly."""
+    from . import fold_case as fc
+
+    return _two_phones(args, project, fc, "fold_case", "folds_clear")
+
+
+def _fold_deck(args, project):
+    """Two opened phones joined by a friction hinge of bent sheet, with templates, parts and steps."""
+    from . import fold_deck as fd
+
+    return _two_phones(args, project, fd, "fold_deck", "opens_clear")
+
+
+def _two_phones(args, project, fc, name, swing):
+    out = _output_dir(project, f"cad/{name}")
+    given = json.loads(json.dumps(args.get("spec") or {}))
+    try:
+        planned = fc.design(given)  # a bad spec is refused here, in plain words, before the CAD interpreter is started
+    except fc.CaseError as exc:
+        raise ValueError(f"{exc}. spec: {fc.SPEC_HELP}") from None
+    spec = out / "spec.json"
+    spec.write_text(json.dumps(given, indent=1))
+    res = _native_tool(name, ["--spec", str(spec), "--out", str(out)])
+    # the CAD interpreter may lack shapely, which the hinge sweep needs: this one's answer stands
+    swept = {c["id"]: c for c in planned["checks"]}
+    res["checks"] = [swept[c["id"]] if c["id"] == swing else c for c in res.get("checks") or []]
+    res["hinge"] = planned["hinge"]
+    res["problems"] += [p for p in planned["problems"] if p not in res["problems"]]
+    res["ok"] = not res["problems"]
+    res["files_in_project"] = _files_under(out, project)
+    size = " x ".join(f"{v:g}" for v in res.get("closed_mm") or [])
+    return _envelope(res["ok"], f"closed {size} mm, {(res.get('mass_g') or {}).get('total')} g; " + (f"{len(res['files'])} files" if res["files"] else "nothing written"),
+                     res, problems=res["problems"], boundary=res["claim_boundary"])
+
+
 def _harness_check(args, project):
     """Standalone point-to-point wiring harness check, without a stored machine project or KiCad board."""
     from pydantic import ValidationError
@@ -2200,9 +2323,13 @@ def _prompt_to_job(args, _project):
     slug = prompt_to_job._slug(str(args.get("name") or prompt))
     out_raw = str(args.get("out_dir") or "").strip()
     out_dir = Path(out_raw) if out_raw else (Path.home() / ".cache" / "hs-agent-jobs" / slug)
-    reader = None
+    reader = rule_reader = None
     if args.get("second_reader"):
-        from . import request_reader
+        from . import behaviour_reader, request_reader
+
+        def rule_reader(text):
+            return behaviour_reader.read(text, model=str(args.get("reader_model") or "neon"),
+                                         account=str(args.get("reader_account") or ""))
 
         def reader(text):
             return request_reader.read(text, model=str(args.get("reader_model") or "neon"),
@@ -2215,6 +2342,7 @@ def _prompt_to_job(args, _project):
         budget_usd=args.get("budget_usd"),
         verify_mutants=bool(args.get("verify_mutants", True)),
         reader=reader,
+        rule_reader=rule_reader,
     )
     mc = res.get("mutation_check") or {}
     second = res.get("request_reading") or {}
@@ -2343,6 +2471,16 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "with licences.",
              _obj({"query": {"type": "string"}, "limit": {"type": "integer"}, "sources": {"type": "array", "items": {"type": "string"}},
                    "extension": {"type": "string"}}, ["query"]), _prior_art, category="research"),
+    ToolSpec("hs_model_search", "Look for an existing 3D model before drawing a part: ready-made parametric parts (screws, heat-set inserts, "
+             "bearings, threads, gears, hinges), open CAD libraries, KiCad's connectors and GitHub, each with its licence and what may be done with it "
+             "(adapt, use unchanged, look only). Then call again with take to download one, measured and recorded. When a model is used, its credit "
+             "line must stand in the design's files.",
+             _obj({"query": {"type": "string", "description": "what to look for; up to three names for the same thing with | between them, as in fan duct | fan shroud"},
+                   "contents": {"type": "array", "items": {"type": ["string", "object"]}, "description": "what the part has to hold or fit, by name; files naming one come first"},
+                   "limit": {"type": "integer"},
+                   "take": {"type": "string", "description": "the id of a model from an earlier search, to download it"},
+                   "use": {"type": "string", "enum": ["adapt", "use unchanged"], "description": "what you will do with the file taken; adapt when left out"}}),
+             _model_search, category="research"),
     ToolSpec("hs_read_board", "Read a public BoardRepo board (README, size, layers, contents) as markdown.",
              _obj({"board": {"type": "string"}, "max_chars": {"type": "integer"}}, ["board"]), _read_board, category="research"),
     ToolSpec("hs_capability_search", "Search HS's own 600+ modules before building anything: each match's status (shipped, "
@@ -2529,9 +2667,47 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              _obj({"design_dir": {"type": "string"}}, ["design_dir"]), _buildability_gate,
              check_key=lambda a: f"buildability:{a.get('design_dir')}"),
     ToolSpec("hs_clamshell_hinge", "Check clamshell lid swing clearance across opening angles and a flat display "
-             "cable's rolling-loop bend radius, slack, and slot travel.",
+             "cable's rolling-loop bend radius, slack, and slot travel. A foldable phone's two-axis hinge goes in as "
+             "{kind: 'two_axis', axes: {left, right}, rod_d_mm, open_deg, sections: [{name, left, right, link?}]}, outlines drawn open and flat.",
              _obj({"spec": {"type": "object"}}, ["spec"]), _clamshell_hinge,
              check_key=lambda a: "clamshell_hinge"),
+    ToolSpec("hs_clamshell_case", "Make a printable clamshell (3DS style, flip or laptop style) round two flat devices such as phones, from "
+             "their measurements: base, lid, both decks with screen windows, friction hinge on M3 screws, button, D-pad, stick and shoulder "
+             "caps, power-key rods, boards in place, as STEP and STL plus clamshell_assembly.step. Works out the closed size, mass, whether "
+             "it tips over open, how tight the hinge must be and the wires' path, and returns `hinge`, the spec hs_clamshell_hinge and "
+             "machine.json's hinge.spec take. Nothing is written until every check holds.",
+             _obj({"spec": {"type": "object", "description": _CLAMSHELL_SPEC}}, ["spec"]), _clamshell_case,
+             check_key=lambda a: "clamshell_case"),
+    ToolSpec("hs_form_check", "Is it the size, weight and shape people would put up with? Compares a design with real products of its kind (phones, "
+             "consoles, remotes, meters, keyboards, desk and countertop machines, lab, workshop, wall and garden devices) and with published guidance on hands, "
+             "lifting, worktops and walls. Each line is in line, an outlier or unknown; beside the one product the design follows it is matched or different. Call it with only "
+             "request (and contents) BEFORE drawing: it returns the products, what the good ones share, one to start from and what to write in design/form.md. "
+             "With size_mm it judges stated sizes; with design_dir it reads machine.json and the STEP assembly. A request of no known kind gets general guidance "
+             "only. It cannot judge beauty.",
+             _obj({"request": {"type": "string", "description": "the client's words, to know the kind of product"},
+                   "kind": {"type": "string", "enum": ["foldable_phone", "flip_phone", "slab_phone", "clamshell_console", "slab_console", "game_controller", "remote", "handheld_tool", "desk_box", "wearable", "countertop_appliance",
+                                                      "lab_bench", "workshop_bench", "wall_unit", "outdoor_unit", "speaker_display", "keyboard"]},
+                   "size_mm": {"type": "array", "description": "outside box [w, d, h], folded shut if it folds"}, "mass_g": {"type": "number"},
+                   "limit_mm": {"type": "array", "description": "the biggest box the client allows, if they gave one"},
+                   "benchmark": {"type": "string", "description": "with size_mm: the product the design follows, as named in the brief"},
+                   "contents": {"type": "array", "description": "what goes inside: [{name, size_mm: [w, d, h], mass_g?, qty?, display?: true for a screen, bendable?}]"},
+                   "controls": {"type": "array", "description": "[{name, x, y, size, use?: main or occasional}], mm along the long side and across from one corner"},
+                   "design_dir": {"type": "string"}}), _form_check,
+             check_key=lambda a: "form_check"),
+    ToolSpec("hs_fold_case", "Make a foldable phone out of two whole phones, from their measurements: a slim printed frame and snap-in back round each, "
+             "joined along the long edge by a two-axis hinge on M2 screws (short flush links near the ends as on the Surface Duo, or one bar as a visible spine) that turns from shut to flat. Sized by the phones, "
+             "with no controls: for buttons or sticks use hs_clamshell_case. Writes STEP and STL plus fold_assembly.step, and the same open, standing "
+             "like a book and flat. Works out the closed size, mass, the gap between the screens and the hinge's strength, sweeps the hinge, and "
+             "returns `hinge`, which hs_clamshell_hinge and machine.json's hinge.spec take. Nothing is written until every check holds.",
+             _obj({"spec": {"type": "object", "description": _FOLD_SPEC}}, ["spec"]), _fold_case,
+             check_key=lambda a: "fold_case"),
+    ToolSpec("hs_fold_deck", "Join two opened phones into one folding machine, Nintendo DS style, with nothing printed: the back covers come off, flat FR4 sheets "
+             "go on with room for the batteries to swell, and four small bent steel brackets on M3 screws make a friction hinge beside the fold. For a repair bench "
+             "without a printer. Writes the assembly in STEP shut and open, 1:1 cutting and bending templates (PDF and SVG), the parts list and the assembly steps with "
+             "battery, heat and glue safety. Works out thickness, how tight the hinge must be, when it tips over, the glue and the battery's room, and returns `hinge` "
+             "for hs_clamshell_hinge. Nothing is written until every check holds.",
+             _obj({"spec": {"type": "object", "description": _DECK_SPEC}}, ["spec"]), _fold_deck,
+             check_key=lambda a: "fold_deck"),
     ToolSpec("hs_salvage_spec_check", "Check salvaged BOM lines (origin: salvaged, donor, provides, requires) against "
              "the donor catalogue's worst-case ranges; returns worst-case parameters to design and simulate with and "
              "the donors' first tests (FT-... ids) the test procedure must include. A line may narrow a donor range "

@@ -35,11 +35,13 @@
   --b-scene-edge: #2b3038;
   --b-scene-part: #b4ada0;
   --b-scene-servo: #2b2f35;
+  --b-pad: #c9a24b;
   --b-fs-1: 12px;
   --b-fs-2: 13px;
   --b-fs-3: 14px;
   --b-fs-4: 16px;
   --b-fs-5: 20px;
+  --b-fs-6: 30px;
   --b-shadow-float: 0 1px 2px rgba(16, 18, 24, 0.06), 0 8px 24px rgba(16, 18, 24, 0.08);
 
   position: fixed;
@@ -181,6 +183,14 @@ body.wb-dragging { cursor: grabbing; user-select: none; }
 }
 .wb-insp-close:hover { background: var(--b-hover); color: var(--b-text); }
 .wb-cap-first::first-letter { text-transform: uppercase; }
+
+/* The Build tab: one question, no engineer's panels. They come back with any other tab. */
+.hs-bench[data-calm] :is(.wb-crumb, .wb-jump, .wb-links, .wb-workspace-switch, .wb-panes, .wb-tabs, .wb-col-left, .wb-split, .wb-col-console, .wb-insp-toggle:not(.wb-to-workbench)) { display: none; }
+.hs-bench[data-calm] .wb-engine.is-connected { display: none; }
+.hs-bench[data-calm] .wb-body { grid-template-columns: minmax(0, 1fr); }
+.hs-bench[data-calm] .wb-col-mid { grid-template-rows: minmax(0, 1fr); }
+.hs-bench[data-calm] .wb-brand { margin-right: auto; }
+.wb-to-workbench { padding: 5px 12px; }
 
 .wb-col { min-width: 0; min-height: 0; display: flex; }
 .wb-col > * { flex: 1; min-width: 0; }
@@ -744,6 +754,8 @@ button.wb-logrow:hover { background: var(--b-hover); }
   .hs-bench { grid-template-rows: 48px auto minmax(0, 1fr); }
   .wb-jump span, .wb-jump kbd, .wb-brand-name, .wb-crumb, .wb-insp-toggle { display: none; }
   .wb-top { gap: 6px; padding: 0 8px; }
+  .hs-bench[data-calm] .wb-brand-name, .wb-top .wb-to-workbench { display: block; }
+  .hs-bench[data-calm] .wb-top { padding: 0 12px; }
   .wb-jump { width: 32px; flex: 0 0 32px; padding: 0; justify-content: center; margin-left: auto; }
   .wb-workspace-switch { max-width: 108px; font-size: 12px; }
   .wb-engine { font-size: 11px; gap: 4px; }

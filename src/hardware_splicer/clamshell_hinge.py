@@ -22,6 +22,9 @@ Checks, each reported with the angle where it is worst:
   gives with its source: a flex maker's dynamic bend radius, or IPC-2223's guidance as the maker states it);
 * the slot is long enough for the loop's travel.
 
+A hinge with two axes (the foldable phones' kind: each half turns on its own rod, links join the rods) cannot be written
+as one axis. Give it as ``"kind": "two_axis"``; see ``check_two_axis``.
+
 It reports what the geometry implies under the numbers given. It does not show the hinge holds the lid, or that the
 cable survives its cycles: that is the flex maker's rating.
 """
@@ -71,7 +74,97 @@ def cable_path_mm(lower: tuple, upper: tuple, axis: tuple, r: float, ccw: bool =
     return (math.dist(lower, t1) + r * arc + math.dist(t2, upper)), math.degrees(arc)
 
 
+def _polygon(outline: Any, what: str):
+    from shapely.geometry import Polygon
+
+    try:
+        poly = Polygon([(float(x), float(y)) for x, y in outline])
+    except (TypeError, ValueError) as exc:
+        raise HingeSpecError(f"{what}: a list of [x, y] points, at least three") from exc
+    if not poly.is_valid or poly.area <= 0:
+        raise HingeSpecError(f"{what}: not a simple polygon")
+    return poly
+
+
+def check_two_axis(spec: dict[str, Any]) -> dict[str, Any]:
+    """Sweep a two-axis fold through its cross-sections.
+
+    Millimetres, drawn open and flat: ``x`` across the fold, ``y`` up out of the screens, the left half at the smaller
+    ``x``. ``axes`` is ``{"left": [x, y], "right": [x, y]}``, ``rod_d_mm`` the rods' diameter and ``open_deg`` the swing (0 is
+    shut, 180 flat). ``sections`` holds one cut for each different place along the hinge: ``{"name", "left": outline,
+    "right": outline, "link"?: outline}``, each half's outline with its device in it.
+
+    The right half stays put. A link turns on the right rod and the left half on the link, each by up to a quarter turn.
+    Nothing but a gear makes the two turn together, so every opening angle is tried with the turn shared evenly, all of it
+    on the right rod first, and all of it on the left rod first. In every section the halves must stay clear of each other and
+    of the link, and the rods must really be held: material round both in some section of the halves, and in a link.
+    """
+    try:
+        from shapely import affinity
+        from shapely.geometry import Point
+    except ImportError as exc:
+        raise HingeSpecError("shapely is required for clamshell hinge polygon checks (install the keyboard-splice extra)") from exc
+    try:
+        axes = {k: (float(spec["axes"][k][0]), float(spec["axes"][k][1])) for k in ("left", "right")}
+        rod = float(spec["rod_d_mm"]) / 2
+        lo, hi = (float(v) for v in spec.get("open_deg", [0, 180]))
+        step, tol = float(spec.get("step_deg", 2.0)), float(spec.get("overlap_tolerance_mm2", 0.05))
+        rows = list(spec["sections"])
+        sections = [{"name": str(r.get("name") or f"section {i + 1}"),
+                     **{k: _polygon(r[k], f"sections[{i}].{k}") for k in ("left", "right", "link") if k in ("left", "right") or r.get(k)}}
+                    for i, r in enumerate(rows)]
+    except (KeyError, IndexError, TypeError, AttributeError) as exc:
+        raise HingeSpecError(f"a two_axis hinge needs axes.left, axes.right, rod_d_mm, open_deg and sections with left and right outlines: {exc!r}") from exc
+    if not (0 <= lo < hi <= 180 and step > 0 and rod > 0 and axes["left"][0] < axes["right"][0] and sections):
+        raise HingeSpecError("a two_axis hinge needs open_deg within 0 to 180, a rod, the left axis left of the right one, and at least one section")
+    problems: list[str] = []
+    walls: dict[str, float] = {}
+    for who, side in (("left", "left"), ("right", "right"), ("link", "left"), ("link", "right")):
+        held = [s[who].exterior.distance(Point(axes[side])) - rod for s in sections if who in s and s[who].contains(Point(axes[side]))]
+        if not held or max(held) <= 0:
+            problems.append(f"nothing in the {who + ' half' if who != 'link' else 'links'} goes round the {side} rod: give the section where it is held")
+        else:
+            walls[who] = round(min(walls.get(who, math.inf), max(held)), 2)
+    count = max(1, math.ceil((hi - lo) / step))
+    worst: dict[str, Any] = {"mm2": 0.0}
+    gap, gap_at, table = math.inf, None, []
+    for i in range(count + 1):
+        opened = lo + (hi - lo) * i / count
+        fold = 180.0 - opened
+        most, least = 0.0, math.inf
+        for way, on_right in (("shared evenly", fold / 2), ("the right rod first", min(fold, 90.0)), ("the left rod first", max(fold - 90.0, 0.0))):
+            moved = affinity.rotate(Point(axes["left"]), -on_right, origin=axes["right"])
+            dx, dy = moved.x - axes["left"][0], moved.y - axes["left"][1]
+            for s in sections:
+                left = affinity.translate(affinity.rotate(s["left"], -fold, origin=axes["left"]), dx, dy)
+                pairs = [("the halves", left, s["right"])]
+                if "link" in s:
+                    bar = affinity.rotate(s["link"], -on_right, origin=axes["right"])
+                    pairs += [("a link and the left half", bar, left), ("a link and the right half", bar, s["right"])]
+                for what, a, b in pairs:
+                    over = a.intersection(b).area
+                    most = max(most, over)
+                    if over > worst["mm2"]:
+                        worst = {"mm2": over, "deg": opened, "what": what, "section": s["name"], "way": way}
+                    if what == "the halves":
+                        least = min(least, a.distance(b))
+        if least < gap:
+            gap, gap_at = least, opened
+        table.append({"deg": round(opened, 2), "overlap_mm2": round(most, 3), "gap_mm": round(least, 3)})
+    if worst["mm2"] > tol:
+        problems.append(f"{worst['what']} overlap by {worst['mm2']:.2f} mm2 at {worst['deg']:g} deg ({worst['section']}, turning on {worst['way']}): it cannot fold through"
+                        .replace("turning on shared evenly", "the turn shared evenly"))
+    marks = {round(lo + (hi - lo) * k / 6, 2) for k in range(7)}
+    return {"schema": SCHEMA, "kind": "two_axis", "angles_deg": [lo, hi], "max_overlap_mm2": round(worst["mm2"], 3), "max_overlap_at_deg": worst.get("deg"),
+            "min_gap_when_open_mm": round(gap, 3), "min_gap_at_deg": gap_at, "sections": [s["name"] for s in sections], "wall_round_rod_mm": walls,
+            "at_angles": [r for r in table if r["deg"] in marks], "problems": problems, "ok": not problems,
+            "authority": ("Geometry under the outlines given: it does not show that the hinge stays at an angle, or that it was made. "
+                          "Compare the outlines with the CAD, and check the solids with step_fit.")}
+
+
 def check(spec: dict[str, Any]) -> dict[str, Any]:
+    if spec.get("kind") == "two_axis":
+        return check_two_axis(spec)
     try:
         from shapely import affinity
         from shapely.geometry import Polygon

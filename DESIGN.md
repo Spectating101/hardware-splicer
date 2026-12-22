@@ -40,6 +40,8 @@ Every `--b-*` custom property defined on `.hs-bench` in `apps/splice-ui/src/benc
 | `--b-flow-data` | `#2550f5` | Board tour data flow colour |
 | `--b-flow-power` | `#c27c00` | Board tour power flow colour |
 | `--b-flow-usb` | `#0e7490` | Board tour USB flow colour |
+| `--b-fs-6` | `30px` | The Build page's one question; nowhere else |
+| `--b-pad` | `#c9a24b` | The contact edge of a controller in the wiring picture |
 | `--b-radius` | `6px` | Default radius for buttons, inputs, and inner blocks |
 | `--b-gap` | `0px` | Gutter between docked panes (splitters clamp to `max(1px, var(--b-gap))`) |
 | `--b-font` | `"IBM Plex Sans", system-ui, sans-serif` | Interface sans-serif stack |
@@ -63,13 +65,15 @@ Every `--b-*` custom property defined on `.hs-bench` in `apps/splice-ui/src/benc
 
 Interface prose, labels, and headings use IBM Plex Sans (`--b-font`). IBM Plex Mono (`--b-mono`, applied via `.mono`, `code`, `kbd`, and mono rules) is reserved for machine-facing text: figures and numeric cells, record paths, eyebrows, step numbers, tool and part ids, schema field names and types, timestamps, durations, and JSON.
 
-Tabular numerals (`font-variant-numeric: tabular-nums`) are enabled across `.hs-bench`. The five-step scale runs from `--b-fs-1` (12px) to `--b-fs-5` (20px), with nothing below 12px. Labels, eyebrows, table headers, and region heads stay in sentence case with no uppercase (`text-transform: none`).
+Tabular numerals (`font-variant-numeric: tabular-nums`) are enabled across `.hs-bench`. The scale runs from `--b-fs-1` (12px) to `--b-fs-5` (20px), with `--b-fs-6` (30px) for the Build page's question, with nothing below 12px. Labels, eyebrows, table headers, and region heads stay in sentence case with no uppercase (`text-transform: none`).
 
 ## 4. Layout
 
 The shell (`.hs-bench`) is a full-viewport grid: a 44px white top bar (`.wb-top`) with a 1px `--b-line-strong` bottom border, an optional phone pane switcher (`.wb-panes`), and the docked body (`.wb-body`).
 
-On desktop, `.wb-body` docks four regions with `--b-gap: 0px` and zero panel radius:
+The Build tab is the exception (`data-calm` on `.hs-bench`): it is for somebody with a question and a drawer of broken things, so the Explorer, tab strip, jump box, Inspector, Console and pane switcher are hidden and one `Engineering workbench` button brings them back. Opening the Inspector or the AI panel on it brings them back too.
+
+On other tabs, on desktop, `.wb-body` docks four regions with `--b-gap: 0px` and zero panel radius:
 
 - **Explorer** (`.wb-explorer`, default 248px, resizable 200–460px): filter input and collapsible trees for client jobs, design-loop boards, HS tools, and outside tools.
 - **View** (`.wb-viewport`, minimum 360px): tab strip over the active view (`Jobs`, the opening view, then `Preflight`, `Board`, `Machine`, `Layers`, `Measured`, and `Result` when live or a run exists), with `container-name: wbview` for responsive rails.
@@ -114,9 +118,11 @@ Opens with `.wb-result-head.wb-runbar`: mono eyebrow (`Result · <tool>`), 16px 
 
 The opening tab when the engine is live (`/?tab=build`, one build at `&build=<id>`); hidden in the static showcase. Three states:
 
-- **New build**: one form, 720px, goal first, then `What you already have`. Each named thing is looked up in the donor catalogue and answered beneath its row: what it usually gives, what to test first, and in `--b-failed` what can hurt someone. A thing that must not be opened says so before anything else.
+- **First screen**: the question at 30px over one white box (what it should do, `What do you have?`, budget, `Design it`), four example requests beside it that each start from something people throw away, and the finished builds below as picture cards. An example is a request, never a result, and what was typed before one can be put back. A card shows the design's picture, or its first pins where there is none; builds that ended early are plain rows under `Did not finish`. Each named thing is looked up in the donor catalogue and answered beneath its row: what it usually gives, what to test first, and in `--b-failed` what can hurt someone. A thing that must not be opened says so before anything else.
 - **Working**: the two stages and one plain sentence per designer turn (`didWhat`), never a percentage.
-- **Finished**: model on the left (`ModelViewer3D`, or `CadEditor` holding SolidCraft), and `Parts`, `Put it together`, `Tests`, `Files` on the right. A build that did not pass opens on `Tests`. The sentence under the title (`meaning`) says what a pass covers; `Passed HS's tests` is the strongest label used. An edit saved from SolidCraft is a new file beside the design, and the page says the tests did not run on it.
+- **Finished**: the picture or the 3D model on the left (or `CadEditor` holding SolidCraft; no left side at all for a design with no model), and `Parts`, `Put it together`, `Tests`, `Files` on the right. A build that did not pass opens on `Tests`. The sentence under the title (`meaning`) says what a pass covers; `Passed HS's tests` is the strongest label used. An edit saved from SolidCraft is a new file beside the design, and the page says the tests did not run on it.
+- **Picture and 3D** (`usePicture`, `product_render.py`): a picture is drawn by Blender from the design's own geometry the first time somebody looks, and the 3D view stands in until it comes or where there is no Blender. It is captioned as a computer picture of something not built. In 3D, parts with colours of their own (`hs-part-*` materials) get `NeutralToneMapping`, a soft floor shadow and the picture's viewpoint; plain CAD and boards keep the grid and edges.
+- **Wiring** (`Wiring.jsx`): a table drawn as a board. The dark column is the controller with its pin numbers, `--b-pad` its contact at each pin, and each wire leaves at its pin: `--b-flow-data` for what the board reads, `--b-flow-power` for what it switches, or the wire's real colour where the design has a wire list. Rows are grouped by what the pin does. It says only what the design declares, and is absent where it declares nothing.
 
 ### Client jobs (`.wb-job`)
 
