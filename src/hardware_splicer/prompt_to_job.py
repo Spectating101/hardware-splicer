@@ -441,6 +441,9 @@ def scope_prompt(
             "hs_salvage_fit",
             "hs_salvage_spec_check",
             "hs_buildability_gate",
+            "hs_part_model",
+            "hs_machine_model",
+            "hs_assembly_quality",
             *(["hs_clamshell_case", "hs_fold_case", "hs_fold_deck", "hs_clamshell_hinge"] if "clamshell_hinge" in domains else []),
             *(["hs_adapter_bracket", "hs_step_fit", "hs_print_check", "hs_printed_part_check", "hs_fem_screen"]
               if "mcad_enclosure" in domains else []),
@@ -573,6 +576,12 @@ def _render_brief(scope: dict[str, Any], title: str) -> str:
         )
         idx += 1
 
+    lines.append(
+        f"{idx}. **The 3D model:** `design/cad/assembly.step` shows the whole machine in use, with what it acts on (the tank, the curtain, the tray). Build it with `hs_machine_model`; do not write STEP "
+        "by hand. Take every bought or salvaged part from `hs_part_model`: one that is missing, or only a plain box or cylinder, fails, unless `plain` gives the reason it really is one. Give made parts "
+        "broken edges, seams, fixings and a colour for each material. Never draw a part as more finished than the design is."
+    )
+    idx += 1
     lines.extend([
         "",
         "## Deliverables under `design/`",
@@ -585,7 +594,7 @@ def _render_brief(scope: dict[str, Any], title: str) -> str:
         "You can call HS deterministic tools directly via `requests/NNN.json` using `{\"tool\": \"hs_tool\", \"name\": \"...\", \"args\": {...}}`:",
         ", ".join(f"`{t}`" for t in scope["recommended_tools"]),
         "Prefer real generated deliverables under `design/` when the brief calls for them: `hs_component_board` for KiCad schematics/PCBs, "
-        "`hs_adapter_bracket` for printable brackets (`.step`/`.stl`), `hs_check_board_parts` for LCSC distributor verification, "
+        "`hs_adapter_bracket` for printable brackets (`.step`/`.stl`), `hs_machine_model` for the assembly, `hs_check_board_parts` for LCSC distributor verification, "
         "`hs_harness_check` for point-to-point wiring, and `hs_prior_art_search` before designing custom parts from scratch.",
         "",
     ])
@@ -859,6 +868,14 @@ def run(design_dir: Path, generic_only: bool = False) -> dict[str, Any]:
         from hardware_splicer import form_check
         form_fails, report["form"] = form_check.check(design_dir, mj, SPEC["form"])
         failures.extend(form_fails)
+
+    # 9. The 3D model: the parts bought, what moves and what it acts on, not blocks in their place. As above, the synthetic candidate is no machine.
+    if not generic_only:
+        from hardware_splicer import assembly_quality
+        report["model"] = assembly_quality.check(design_dir, mj, SPEC.get("prompt", ""), must_declare=True)
+        failures.extend(f"model: {{q}}" for q in report["model"]["failures"])
+        if "mcad_enclosure" not in domains:  # section 4 has not looked at its overlaps and loose parts
+            failures.extend(buildability_gate.audit_cad(design_dir)["problems"])
 
     return {{"ok": not failures, "failures": failures, "report": report}}
 
