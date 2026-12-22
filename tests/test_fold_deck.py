@@ -11,6 +11,15 @@ PHONE = {"name": "thin phone", "w": 160.5, "h": 75.7, "t": 6.8, "mass_g": 159, "
 SPEC = {"lower": PHONE, "upper": PHONE, "assumed": ["back cover 0.85 mm"]}
 
 
+CAMERA = {"x": 121.5, "y": 4.5, "w": 34.5, "h": 33, "t": 1.8}
+SHUT_PHONE = {**{k: v for k, v in PHONE.items() if k not in ("back", "battery_t")}, "camera": CAMERA, "port": {"at": 37.9, "h": 6.3}, "case": {"back": 1.0, "wall": 1.1, "lip": 0.5, "mass_g": 20}}
+SHUT = {"opened": False, "lower": SHUT_PHONE, "upper": SHUT_PHONE}
+
+
+def shut(lower=None, **change):
+    return {**SHUT, "lower": {**SHUT_PHONE, **(lower or {})}, **change}
+
+
 def spec(both=None, **change):
     s = copy.deepcopy(SPEC)
     s.update(change)
@@ -100,20 +109,91 @@ def test_the_steps_put_the_battery_first():
         assert words in steps
 
 
-@pytest.fixture(scope="module")
-def made(tmp_path_factory):
-    out = tmp_path_factory.mktemp("deck")
+def test_opened_is_the_default_and_says_the_same_either_way():
+    a, b = fd.design(SPEC), fd.design({**SPEC, "opened": True})
+    assert a == b and a["dims"]["opened"] and "opened" not in a
+    with pytest.raises(fd.CaseError, match="spec.opened"):
+        fd.design({**SPEC, "opened": "no"})
+
+
+def test_phones_left_shut_are_counted_with_their_cases_brackets_and_cameras():
+    got = fd.design(SHUT)
+    assert got["ok"], got["problems"]
+    assert got["cases_only_mm"] == pytest.approx(2 * (0.5 + 6.8 + 1.0) + 0.3, abs=0.06)
+    assert got["over_cameras_mm"] == pytest.approx(2 * (0.5 + 6.8 + 1.8) + 0.3, abs=0.06)
+    assert got["closed_mm"][2] == pytest.approx(got["cases_only_mm"] + 2 * (fd.GLUE + fd.S), abs=0.06), "the brackets stand out furthest"
+    taller = fd.design(shut(upper={**SHUT_PHONE, "camera": {**CAMERA, "t": 3.0}}))
+    assert taller["ok"] and taller["closed_mm"][2] > got["closed_mm"][2] + 0.7
+    assert taller["dims"]["halves"]["upper"]["foot"] > taller["dims"]["halves"]["lower"]["foot"]
+    state = {c["id"]: c["status"] for c in got["checks"]}
+    assert state["case_glues"] == state["case_holds_phone"] == state["radio"] == state["heat"] == "unknown"
+
+
+@pytest.mark.parametrize("change,why", [
+    ({"camera": {**CAMERA, "y": 40}}, "would lie on the camera bump"),
+    ({"clear": [{"name": "the alert slider", "face": "fold", "x": 120, "w": 12}]}, "would lie on the alert slider"),
+    ({"clear": [{"name": "the charging coil", "face": "back", "x": 40, "y": 50, "w": 40, "h": 20}]}, "would lie on the charging coil"),
+    ({"camera": {**CAMERA, "t": 6}}, "feet to lie flat"),
+    ({"camera": {"x": 42, "y": 3, "w": 114, "h": 25, "t": 2}}, "it would rock"),
+    ({"port": {"at": 70}}, "would meet the hinge"),
+])
+def test_what_would_hit_or_rock_is_named(change, why):
+    got = fd.design(shut(change))
+    assert not got["ok"] and any(why in p and "lower" in p for p in got["problems"]), got["problems"]
+
+
+def test_a_camera_nobody_measured_stays_an_open_question():
+    got = fd.design(shut({"camera": None}))
+    assert got["ok"] and next(c for c in got["checks"] if c["id"] == "lies_flat")["status"] == "unknown"
+    with pytest.raises(fd.CaseError, match=r"lower.clear\[0\]"):
+        fd.design(shut({"clear": [{"face": "front", "x": 1, "w": 2}]}))
+    with pytest.raises(fd.CaseError, match="lower.case.back"):
+        fd.design(shut({"case": {"back": 9}}))
+
+
+def test_the_hinge_on_the_cases_swings_clear_and_stands_on_the_table():
+    got = fd.design(SHUT)
+    rep = clamshell_hinge.check(got["hinge"])
+    assert rep["ok"] and rep["angles_deg"][1] >= 160, rep["problems"]
+    ear = fd._tab(5.0, 0.15, 9.51)
+    assert min(z for _, z in ear) == pytest.approx(-9.51, abs=0.02), "the round tab reaches exactly to the brackets' level"
+    assert max(y for y, _ in ear) == pytest.approx(5 + fd.R_EYE, abs=0.02)
+
+
+def test_nothing_in_the_shut_job_opens_or_heats_a_phone():
+    got = fd.design(SHUT)
+    words = " ".join(got["steps"]).lower() + " ".join(p["part"] + p["what"] for p in got["parts"]).lower()
+    for no in ("heat mat", "suction", "unplug the battery", "fr4", "polyimide", "foam"):
+        assert no not in words
+    for yes in ("spare case", "puffed", "never acetone", "cling film", "threadlocker", "not soft tpu"):
+        assert yes in words
+    marks = {t["name"]: t for t in fd.templates(got["dims"])}
+    assert set(marks) == {"case_lower", "case_upper", "bracket_lower", "bracket_upper"}
+    assert all(kind == "mark" for kind, _, _ in marks["case_lower"]["lines"]) and "for marking only" in fd._svg(marks["case_lower"])
+
+
+def _make(out, given):
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(tb, "_output_dir", lambda project, sub: out)
         patch.setattr(tb, "_files_under", lambda folder, project: [])
         try:
-            env = tb._fold_deck({"spec": SPEC}, None)
+            env = tb._fold_deck({"spec": given}, None)
         except (RuntimeError, OSError) as exc:
             if isinstance(exc, OSError) or "No module named" in str(exc) or "no interpreter with cadquery" in str(exc):
                 pytest.skip("CAD tools missing")
             raise
     assert env["ok"], env["problems"]
     return out, env["result"]
+
+
+@pytest.fixture(scope="module")
+def made(tmp_path_factory):
+    return _make(tmp_path_factory.mktemp("deck"), SPEC)
+
+
+@pytest.fixture(scope="module")
+def made_shut(tmp_path_factory):
+    return _make(tmp_path_factory.mktemp("shut"), SHUT)
 
 
 @pytest.mark.parametrize("pose", ["deck_assembly", "deck_open", "deck_wide"])  # shut, 135 and 160 degrees
@@ -123,3 +203,13 @@ def test_nothing_overlaps_or_floats(made, pose):
     assert fit["summary"]["overlaps"] == 0 and fit["summary"]["loose"] == 0, fit["fit"]["pairs"]
     if pose == "deck_assembly":
         assert sorted(fit["summary"]["size_mm"])[0] == pytest.approx(res["closed_mm"][2], abs=0.1)
+
+
+@pytest.mark.parametrize("pose", ["deck_assembly", "deck_open", "deck_wide"])
+def test_nothing_overlaps_or_floats_with_the_phones_shut(made_shut, pose):
+    out, res = made_shut
+    fit = tb._native_tool("step_fit", [str(out / f"{pose}.step")])
+    assert fit["summary"]["overlaps"] == 0 and fit["summary"]["loose"] == 0, fit["fit"]["pairs"]
+    if pose == "deck_assembly":
+        size = sorted(fit["summary"]["size_mm"])
+        assert size[0] == pytest.approx(res["closed_mm"][2], abs=0.1) and size[2] == pytest.approx(res["closed_mm"][0], abs=0.2)
