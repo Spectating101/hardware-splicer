@@ -502,6 +502,32 @@ def _prior_art(args, _project):
                      sources=["https://boardrepo.com/browse?q=" + urllib.parse.quote(query)] + [g["url"] for g in result.get("github_repos", []) if g.get("url")] + seen[:10])
 
 
+def _model_search(args, project):
+    """Look for an existing 3D model, or take one the search found (see ``model_library`` for what each licence allows)."""
+    from . import model_library as ml
+
+    if args.get("take"):
+        out = _output_dir(project, "models")
+        try:
+            got = ml.take(str(args["take"]), out, str(args.get("use") or ml.ADAPT))
+        except (ml.Refused, OSError) as exc:
+            return _envelope(False, "not taken", {"take": args["take"]}, problems=[str(exc)], boundary=ml.BOUNDARY)
+        try:
+            got["measured"] = _native_function("model_library", "look", {"path": got["file"]}, timeout=300)
+        except (RuntimeError, OSError, subprocess.SubprocessError) as exc:
+            got["measured"] = {"opens": False, "why": str(exc)[:200]}
+        m = got["measured"]
+        problems = [] if m.get("valid") else [f"the file is not one HS could open as a valid closed solid: {m.get('why') or 'its surface has gaps or errors'}"]
+        size = " x ".join(map(str, m["size_mm"])) + " mm" if m.get("size_mm") else "size unknown"
+        return _envelope(True, f"took {got['title']} ({size}). Put this credit in the design's files: {got['credit']}", got, problems=problems,
+                         sources=[got["page"]], boundary=ml.BOUNDARY)
+    if not str(args.get("query") or "").strip():
+        raise ValueError("query is required (or take, with an id from an earlier search)")
+    res = ml.find(str(args["query"]), args.get("contents") or [], limit=int(args.get("limit") or 12))
+    return _envelope(True, f"{len(res['building_blocks'])} ready-made building blocks and {len(res['models'])} models ({res['usable']} HS may use)", res,
+                     sources=[m["page"] for m in res["building_blocks"] + res["models"]], boundary=res["claim_boundary"])
+
+
 def _read_board(args, _project):
     slug = str(args.get("board") or "")
     if not re.fullmatch(r"[a-z0-9_.-]+/[a-z0-9_.-]+", slug):
@@ -2370,6 +2396,16 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "with licences.",
              _obj({"query": {"type": "string"}, "limit": {"type": "integer"}, "sources": {"type": "array", "items": {"type": "string"}},
                    "extension": {"type": "string"}}, ["query"]), _prior_art, category="research"),
+    ToolSpec("hs_model_search", "Look for an existing 3D model before drawing a part: ready-made parametric parts (screws, heat-set inserts, "
+             "bearings, threads, gears, hinges), open CAD libraries, KiCad's connectors and GitHub, each with its licence and what may be done with it "
+             "(adapt, use unchanged, look only). Then call again with take to download one, measured and recorded. When a model is used, its credit "
+             "line must stand in the design's files.",
+             _obj({"query": {"type": "string", "description": "what to look for; up to three names for the same thing with | between them, as in fan duct | fan shroud"},
+                   "contents": {"type": "array", "items": {"type": ["string", "object"]}, "description": "what the part has to hold or fit, by name; files naming one come first"},
+                   "limit": {"type": "integer"},
+                   "take": {"type": "string", "description": "the id of a model from an earlier search, to download it"},
+                   "use": {"type": "string", "enum": ["adapt", "use unchanged"], "description": "what you will do with the file taken; adapt when left out"}}),
+             _model_search, category="research"),
     ToolSpec("hs_read_board", "Read a public BoardRepo board (README, size, layers, contents) as markdown.",
              _obj({"board": {"type": "string"}, "max_chars": {"type": "integer"}}, ["board"]), _read_board, category="research"),
     ToolSpec("hs_capability_search", "Search HS's own 600+ modules before building anything: each match's status (shipped, "
