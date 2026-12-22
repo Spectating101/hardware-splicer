@@ -152,7 +152,7 @@ def export_snapshot(
     if include_models:
         _copy_if_exists(paths["run"] / "renders" / bench_api.MODEL_FILE, out / "models" / "board.glb",
                         max_bytes=MAX_MODEL_BYTES)
-    for rname in bench_api.RENDER_FILES:
+    for rname in (*bench_api.RENDER_FILES, *bench_api.PICTURE_FILES):
         _copy_if_exists(bench_api._render(rname), out / "renders" / f"{rname}.png")
 
     # 3. Make-it-work client jobs (summaries, full details, traces, kit files, pricing audits)
