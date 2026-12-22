@@ -1,6 +1,6 @@
 """One assembly STEP of a whole machine, from a written list of what is in it and where.
 
-    python machine_model.py --spec spec.json --out design/cad/assembly.step --root design
+    python -m hardware_splicer.machine_model --spec spec.json --out design/cad/assembly.step --root design
 
 A designer that may only write files cannot run CadQuery, and used to type STEP by hand: that is why saved designs were made of boxes. Here each entry of
 ``parts`` is one thing in the machine: a bought or salvaged part from ``part_models``, a STEP file or a routed KiCad board already in
@@ -22,11 +22,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-if __package__:
-    from . import part_models as pm
-else:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-    from hardware_splicer import part_models as pm
+from . import part_models as pm
 
 SCHEMA = "hardware_splicer.machine_model.v1"
 BOUNDARY = pm.BOUNDARY + " Positions are the designer's: nothing was built or measured."

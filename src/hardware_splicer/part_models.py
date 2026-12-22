@@ -1,7 +1,7 @@
 """Believable solids of the parts machines are built from: motors, pumps, switches, boards, fans, extrusion, tanks and the rest.
 
-    python part_models.py list
-    python part_models.py make submersible_pump --params '{"outlet": 8}' --out pump.step
+    python -m hardware_splicer.part_models list
+    python -m hardware_splicer.part_models make submersible_pump --params '{"outlet": 8}' --out pump.step
 
 Each kind gives solids with real sizes, and named, coloured sub-parts. A shape comes from one of four places, and the result says which:
 
@@ -234,11 +234,8 @@ def licensed_file(key: str) -> Path | None:
 
 
 def _here(module: str) -> Any:
-    """A neighbour of this file, also when this file is run as a script."""
     import importlib
 
-    if not __package__ and str(Path(__file__).resolve().parents[1]) not in sys.path:
-        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     return importlib.import_module(f"hardware_splicer.{module}")
 
 

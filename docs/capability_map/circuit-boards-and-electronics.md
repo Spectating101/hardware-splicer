@@ -5,7 +5,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
-| `part_models` | 1476 | 1 | product | TMRC | Believable solids of the parts machines are built from: motors, pumps, switches, boards, fans, extrusion, tanks and the rest. python part_models.py list python part_models.py make submersible_pump --p... |
+| `part_models` | 1473 | 1 | product | TMRC | Believable solids of the parts machines are built from: motors, pumps, switches, boards, fans, extrusion, tanks and the rest. python -m hardware_splicer.part_models list python -m hardware_splicer.par... |
 | `project_candidates` | 1453 | 7 | product | TMRC | Candidate proposals: apply KiCad edits to a retained revision and open review. A candidate is a proposal. The service never writes a revision, pin, thread, or review decision. Authority is never impli... |
 | `kicad_diff` | 1403 | 8 | product | TMRC | Pure structural diff for KiCad schematic and PCB s-expression files. Read on a board: footprints, straight and curved tracks, vias, zones, free text, text boxes and drawn shapes. Read on a schematic: ... |
 | `part_lookup` | 979 | 7 | product | TMRC | Look a marking up in KiCad's own libraries, offline. KiCad ships about twenty thousand symbols with a description, a datasheet link, a default footprint and every pin's name and type, and thousands of... |
