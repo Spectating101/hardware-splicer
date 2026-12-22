@@ -223,13 +223,15 @@ def _title(goal: str) -> str:
 
 def recheck(build_id: str) -> dict[str, Any]:
     """Judge a finished design again with HS's tests as they are now. The design is not touched."""
-    from . import machine_agent_loop as al
+    from . import machine_agent_loop as al, prompt_to_job as ptj
 
     journal = receipts()
     state = journal.get(build_id)
     job = Path(state["job_dir"])
     if state.get("state") != "done" or not (job / "design/machine.json").is_file():
         raise BuildError("Only a finished build with a design can be checked again.")
+    ptj.refresh_suite(job)
+    al.ask_shops(job, job / "design")
     verdict = al.run_suite(job, job / "design")
     failures = verdict.get("failures") or []
     result = state.get("result") or {}

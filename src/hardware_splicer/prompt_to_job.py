@@ -907,6 +907,30 @@ if __name__ == "__main__":
 '''
 
 
+def refresh_suite(job_dir: Path | str) -> bool:
+    """Write a job's ``acceptance.py`` again as HS writes it today, so a finished design is judged by today's checks. A subject HS now sees in the
+    request (that it is an object at all) and the limits that come with it are added; nothing the job was held to is taken away."""
+    job = Path(job_dir)
+    try:
+        spec = json.loads((job / "job_spec.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    if not isinstance(spec, dict) or spec.get("schema") != SCHEMA or not (job / "acceptance.py").is_file():
+        return False
+    now = scope_prompt(spec["prompt"])
+    if added := [d for d in now["domains"] if d not in spec["domains"]]:
+        spec["domains"] = [*spec["domains"], *added]
+        spec["constraints"] = {**now["constraints"], **spec["constraints"]}
+    if not spec.get("form"):
+        room = spec["constraints"].get("max_dims_mm") or {}
+        room = None if str(room.get("source", "default")).startswith(("default", "none")) else room["value"]
+        if form := form_check.spec_for(spec["prompt"], spec["domains"], room):
+            spec["form"] = form
+    (job / "job_spec.json").write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    (job / "acceptance.py").write_text(_render_acceptance_py(spec), encoding="utf-8")
+    return True
+
+
 def _write_reference_candidate(design_dir: Path, job_spec: dict[str, Any]) -> None:
     """Build a minimal synthetic reference design solely to prove acceptance.py passes valid inputs and catches faults."""
     design_dir.mkdir(parents=True, exist_ok=True)
