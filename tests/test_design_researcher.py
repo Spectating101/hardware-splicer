@@ -58,3 +58,9 @@ def test_no_answer_or_nothing_confirmed_is_a_reported_state():
 @pytest.fixture(autouse=True)
 def no_network(monkeypatch):
     monkeypatch.setattr(dr, "_titles", lambda query: [])
+
+
+def test_the_owners_contact_goes_to_wikipedia_and_nowhere_else(monkeypatch):
+    monkeypatch.setenv("HARDWARE_SPLICER_CONTACT", "https://example.org/me")
+    assert "example.org/me" in dr._introduce("https://en.wikipedia.org/wiki/X")["User-Agent"]
+    assert dr._introduce("https://notwikipedia.org/") == {} and dr._introduce("https://maker.example/") == {}

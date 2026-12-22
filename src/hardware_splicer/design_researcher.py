@@ -71,6 +71,13 @@ def _public(url: str) -> bool:
     return bool(found) and all(ipaddress.ip_address(a.split("%")[0]).is_global for a in found)
 
 
+def _introduce(url: str) -> dict[str, str]:
+    """Wikipedia wants to know whom to reach about a reader; no other site is told."""
+    contact = os.environ.get("HARDWARE_SPLICER_CONTACT", "").strip()
+    host = urlsplit(url).hostname or ""
+    return {"User-Agent": f"design-research/1.0 ({contact})"} if contact and (host == "wikipedia.org" or host.endswith(".wikipedia.org")) else {}
+
+
 def fetch(url: str, timeout_s: float = 20.0) -> str | None:
     """A page's visible text, or None. Every redirect is held to the same rule as the first address."""
     import httpx
@@ -80,7 +87,7 @@ def fetch(url: str, timeout_s: float = 20.0) -> str | None:
             for _ in range(5):
                 if not _public(url):
                     return None
-                with client.stream("GET", url) as r:
+                with client.stream("GET", url, headers=_introduce(url)) as r:
                     if r.is_redirect:
                         url = urljoin(url, r.headers.get("location", ""))
                         continue
