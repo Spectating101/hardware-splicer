@@ -676,6 +676,29 @@ static void usb_next(int stage)
 	usb.configured_s = now_s();
 }
 
+/* simavr keeps one buffer for an endpoint that has two, so a report sent before the host has taken the last one is added to the
+ * same packet, where the chip would send it as the next. Each release is marked, and the packet is taken apart again there. */
+static int usb_mark[8][16], usb_marks[8];
+static void usb_release(struct avr_t *av, avr_io_addr_t addr, uint8_t v, void *param)
+{
+	int ep = avr->data[0xe9] & 7, io = AVR_DATA_TO_IO(0xf2);
+	if (v & 0x80 || !ep || !avr->io[io].r.c || usb_marks[ep] >= 16) return;      /* FIFOCON written 0: the buffer is handed over */
+	usb_mark[ep][usb_marks[ep]++] = avr->io[io].r.c(avr, 0xf2, avr->io[io].r.param);
+}
+
+static void usb_report(int i, const uint8_t *b, uint32_t n, double t)
+{
+	if (n > 64) n = 64;
+	if (!n || ((int)n == usb.last_n[i] && !memcmp(b, usb.last[i], n)))
+		return;
+	usb.last_n[i] = n;
+	memcpy(usb.last[i], b, n);
+	if (usb.n_rep >= MAX_REPORTS) { usb.capped = 1; return; }
+	usb_report_t *r = &usb.rep[usb.n_rep++];
+	r->t = t; r->ep = usb.in_ep[i]; r->n = n;
+	memcpy(r->b, b, n);
+}
+
 static void usb_poll(void)
 {
 	for (int i = 0; i < usb.n_in; i++) {
@@ -688,15 +711,14 @@ static void usb_poll(void)
 				for (uint32_t k = 0; k < n; k++) uart_byte((char)b[k]);
 			continue;
 		}
-		if (n > 64) n = 64;
-		if ((int)n == usb.last_n[i] && !memcmp(b, usb.last[i], n))
-			continue;
-		usb.last_n[i] = n;
-		memcpy(usb.last[i], b, n);
-		if (usb.n_rep >= MAX_REPORTS) { usb.capped = 1; continue; }
-		usb_report_t *r = &usb.rep[usb.n_rep++];
-		r->t = now_s(); r->ep = usb.in_ep[i]; r->n = n;
-		memcpy(r->b, b, n);
+		int ep = usb.in_ep[i], from = 0;
+		for (int k = 0; k < usb_marks[ep]; k++)
+			if (usb_mark[ep][k] > from && usb_mark[ep][k] < (int)n) {
+				usb_report(i, b + from, usb_mark[ep][k] - from, now_s() + k * 1e-3);
+				from = usb_mark[ep][k];
+			}
+		usb_report(i, b + from, n - from, now_s() + (from ? 1e-3 : 0));
+		usb_marks[ep] = 0;
 	}
 }
 
@@ -1121,6 +1143,7 @@ int main(int argc, char **argv)
 		usb.on = 1;
 		usb.rep = calloc(MAX_REPORTS, sizeof(usb_report_t));
 		avr_irq_register_notify(at, usb_attach_hook, NULL);
+		avr_register_io_write(avr, 0xe8, usb_release, NULL);
 	}
 	uart_quiet();
 	/* the 32U4's own UART is USART1; every other board here has USART0 */
