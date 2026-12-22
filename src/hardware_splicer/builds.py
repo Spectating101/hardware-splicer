@@ -305,7 +305,7 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, reader: Callable, 
                                        lambda lane: state.update(model=lane))
         res = al.run_agent_loop(job, designer, turns=10, submissions=3, on_turn=on_turn)
         gate = buildability_gate.audit_design(job / "design") if any((job / "design").iterdir()) else None
-        state.update(state="done", stage="finished", buildability_gate=gate, finished_at=time.time(),
+        state.update(state="done", stage="finished", buildability_gate=gate, finished_at=time.time(), picture_started=time.time(),
                      result={k: res.get(k) for k in ("ok", "summary", "stopped", "turns", "submissions", "result")})
         journal.save(state)
         _take_picture(state, journal)
@@ -746,6 +746,18 @@ def pictured(state: dict[str, Any]) -> str | None:
     return rel if rel and (job / rel).is_file() else None
 
 
+def picture_state(state: dict[str, Any]) -> dict[str, Any]:
+    """{state: ready, being_taken or none, why}. A build is finished before its picture is: that takes one to three minutes more, so a page
+    that looks once at the end sees none and should look again while this says ``being_taken``."""
+    if pictured(state):
+        return {"state": "ready", "why": None}
+    if state.get("picture_failed"):
+        return {"state": "none", "why": state["picture_failed"]}
+    if state.get("state") == "done" and time.time() - float(state.get("picture_started") or 0) < 1200:
+        return {"state": "being_taken", "why": None}
+    return {"state": "none", "why": None if state.get("state") == "running" else "no picture was taken when this build ended; opening its model's picture takes one"}
+
+
 def best_model(job: Path) -> str | None:
     """The model that shows a design best: opened up or assembled, if its parts have colours of their own; else its
     circuit board; else the plain assembly, which is often no more than blocks."""
@@ -762,7 +774,14 @@ def _take_picture(state: dict[str, Any], journal: AgentRunReceipts) -> None:
         if rel:
             picture_png(Path(state["job_dir"]), rel)
             state["picture"] = rel
-            journal.save(state)
+        else:
+            state["picture_failed"] = "the design has no model to picture"
+    except FileNotFoundError:
+        state["picture_failed"] = "Blender is not installed for Hardware Splicer"
+    except Exception as exc:  # noqa: BLE001
+        state["picture_failed"] = f"the picture could not be made: {str(exc)[:200]}"
+    try:
+        journal.save(state)
     except Exception:  # noqa: BLE001
         pass
 

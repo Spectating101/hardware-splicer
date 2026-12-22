@@ -385,3 +385,26 @@ def test_a_person_sees_where_the_design_stands_out_and_why():
     got = builds._beside({"form": {"ran": True, "nearest": {"name": "Fold"}, "lines": [line], "benchmark": {"name": "Surface Duo", "why": "Two rigid screens.", "lines": []}}})
     assert got["follows"] == "Surface Duo" and got["lines"] == [{"says": line["says"], "verdict": "outlier", "reason": line["reason"]}]
     assert builds._beside({}) is None and builds._beside({"form": {"ran": False}}) is None
+
+
+def test_a_picture_that_is_still_being_taken_is_said_to_be_and_one_that_failed_says_why(tmp_path, monkeypatch):
+    """A keyboard's picture came 2 min 49 s after its build was done, and every page that looked in between was told there was none."""
+    import time
+
+    (tmp_path / "design").mkdir()
+    (tmp_path / "design/assembly.step").write_text("COLOUR_RGB")
+    state = {"id": "x", "state": "done", "job_dir": str(tmp_path), "picture_started": time.time()}
+    assert builds.picture_state(state)["state"] == "being_taken"
+    saved = []
+    journal = type("J", (), {"save": lambda self, s: saved.append(dict(s))})()
+
+    def fails(job, rel):
+        raise RuntimeError("out of memory")
+    monkeypatch.setattr(builds, "picture_png", fails)
+    builds._take_picture(state, journal)
+    assert builds.picture_state(saved[-1]) == {"state": "none", "why": "the picture could not be made: out of memory"}
+    state.pop("picture_failed")
+    monkeypatch.setattr(builds, "picture_png", lambda job, rel: None)
+    builds._take_picture(state, journal)
+    assert builds.picture_state(saved[-1])["state"] == "ready"
+    assert builds.picture_state({"state": "done", "job_dir": str(tmp_path / "old")})["state"] == "none"
