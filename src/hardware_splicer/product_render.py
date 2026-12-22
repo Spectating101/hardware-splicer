@@ -39,6 +39,12 @@ root.scale = (k, k, k)
 root.location = (-(lo.x + hi.x) / 2 * k, -(lo.y + hi.y) / 2 * k, -lo.z * k)
 bpy.context.view_layer.update()
 tall = (hi.z - lo.z) * k
+def shade(o):  # how light a part looks, weighed by its size
+    m = o.active_material; b = m and m.use_nodes and m.node_tree.nodes.get("Principled BSDF")
+    c = b.inputs["Base Color"].default_value if b else (0.8, 0.8, 0.8)
+    s = o.dimensions; return 0.21 * c[0] + 0.72 * c[1] + 0.07 * c[2], s.x * s.y + s.y * s.z + s.x * s.z
+seen = [shade(o) for o in parts]
+light = sum(v * a for v, a in seen) / max(1e-9, sum(a for _, a in seen)) > 0.30
 def nodes(m):
     m.use_nodes = True
     return m.node_tree, m.node_tree.nodes.get("Principled BSDF")
@@ -62,21 +68,23 @@ for m in bpy.data.materials:
         b.inputs["Roughness"].default_value = 0.48
         n = t.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = 900.0
         bump = t.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.05; bump.inputs["Distance"].default_value = 0.002
+        edge = t.nodes.new("ShaderNodeBevel"); edge.samples = 6; edge.inputs["Radius"].default_value = 0.0035  # no made edge is perfectly sharp: it catches the light
+        t.links.new(edge.outputs["Normal"], bump.inputs["Normal"])
         t.links.new(n.outputs["Fac"], bump.inputs["Height"]); t.links.new(bump.outputs["Normal"], b.inputs["Normal"])
 for o in parts:
     bpy.context.view_layer.objects.active = o; o.select_set(True)
 try: bpy.ops.object.shade_smooth_by_angle(angle=math.radians(32))
 except Exception: pass
-# a seamless backdrop, a big soft key, a cool rim
+# a seamless backdrop, dark under a light thing and light under a dark one so its outline reads; a key from one side, a cool rim
 bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, 0)); floor = bpy.context.object
-fm = bpy.data.materials.new("floor"); t, b = nodes(fm); b.inputs["Base Color"].default_value = (0.62, 0.63, 0.65, 1); b.inputs["Roughness"].default_value = 0.6; floor.data.materials.append(fm)
+fm = bpy.data.materials.new("floor"); t, b = nodes(fm); b.inputs["Base Color"].default_value = (0.105, 0.125, 0.155, 1) if light else (0.72, 0.72, 0.71, 1); b.inputs["Roughness"].default_value = 0.55; floor.data.materials.append(fm)
 def lamp(at, size, power, colour, aim=(0, 0, 0.4)):
     d = bpy.data.lights.new("a", "AREA"); d.size = size; d.energy = power; d.color = colour
     o = bpy.data.objects.new("a", d); sc.collection.objects.link(o); o.location = at
     o.rotation_euler = (Vector(aim) - Vector(at)).to_track_quat("-Z", "Y").to_euler()
-lamp((-2.6, -1.6, 3.6), 2.6, 150, (1.0, 0.96, 0.90)); lamp((3.4, 1.8, 2.2), 1.6, 110, (0.80, 0.90, 1.0)); lamp((0.4, -4.2, 1.2), 2.0, 26, (1, 1, 1))
+lamp((-2.8, -0.6, 3.4), 1.5, 120 if light else 190, (1.0, 0.96, 0.91)); lamp((2.6, 2.8, 2.4), 1.2, 120, (0.82, 0.91, 1.0)); lamp((1.6, -4.2, 1.4), 2.4, 14 if light else 40, (1, 1, 1))
 world = bpy.data.worlds.new("w"); sc.world = world; world.use_nodes = True
-world.node_tree.nodes["Background"].inputs[0].default_value = (0.75, 0.80, 0.88, 1); world.node_tree.nodes["Background"].inputs[1].default_value = 0.35
+world.node_tree.nodes["Background"].inputs[0].default_value = (0.75, 0.80, 0.88, 1); world.node_tree.nodes["Background"].inputs[1].default_value = 0.16 if light else 0.42
 cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam); sc.camera = cam
 cam.data.lens = 70
 aim = Vector((0.0, 0.0, tall * 0.40)); d = Vector((-0.50, -1.0, 0.62 if tall > 0.6 else 0.85)).normalized()  # a flat thing is seen from higher up
@@ -90,10 +98,9 @@ for _ in range(60):  # step back until everything is in frame with a margin
     v = [see(sc, cam, p) for p in pts]
     if all(0.09 < p.x < 0.91 and 0.09 < p.y < 0.91 for p in v): break
     far *= 1.05
-cam.data.dof.use_dof = True; cam.data.dof.focus_distance = far * 0.96; cam.data.dof.aperture_fstop = 11
 sc.render.engine = "CYCLES"; sc.cycles.samples = int(samples); sc.cycles.use_denoising = True; sc.cycles.time_limit = 150; sc.cycles.device = "CPU"
 sc.view_settings.view_transform = "AgX"
-try: sc.view_settings.look = "AgX - Medium High Contrast"
+try: sc.view_settings.look = "AgX - High Contrast"
 except Exception: pass
 sc.render.image_settings.file_format = "PNG"; sc.render.filepath = out
 bpy.ops.render.render(write_still=True)
