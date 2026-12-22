@@ -44,23 +44,30 @@ def _scene_fit():
 def _solids(step: Path):
     """(path, solid) for every solid in the assembly, with its placement applied. A single-part file with several bodies
     gives each body its own name (part#1, part#2)."""
+    for name, solid, _ in _coloured(step):
+        yield name, solid
+
+
+def _coloured(step: Path):
+    """The same with the colour the file gives each part (r, g, b from 0 to 1), or None."""
     import cadquery as cq
 
     root = cq.Assembly.importStep(str(step))
 
-    def walk(node, loc, path):
+    def walk(node, loc, path, colour=None):
         loc = loc * node.loc
+        colour = tuple(node.color.toTuple()[:3]) if node.color is not None else colour
         here = path + [node.name]
         if node.obj is not None:
             shape = node.obj.val() if hasattr(node.obj, "val") else node.obj
             solids = shape.Solids() if hasattr(shape, "Solids") else []
             if not solids:
-                yield "/".join(here), None
+                yield "/".join(here), None, colour
             for i, solid in enumerate(solids):
                 name = "/".join(here) + (f"#{i + 1}" if len(solids) > 1 else "")
-                yield name, solid.moved(loc)
+                yield name, solid.moved(loc), colour
         for child in node.children:
-            yield from walk(child, loc, here)
+            yield from walk(child, loc, here, colour)
 
     yield from walk(root, cq.Location(), [])
 
@@ -114,6 +121,12 @@ def analyse(step: Path | str, near: float = 2.0, density: dict[str, float] | Non
     return result
 
 
+def _surface(name: str) -> str:
+    """How a part should shine, from its own name in the file."""
+    leaf = set(name.lower().split("/")[-1].replace("-", "_").split("_"))
+    return "screen" if "screen" in leaf else "glass" if leaf & {"glass", "lens", "lens1", "lens2"} else "metal" if leaf & {"screw", "washer", "washer1", "washer2", "bolt", "nut", "shaft", "switch", "rod", "link"} else "plastic"
+
+
 def write_glb(source: str, out: str) -> dict:
     """A STEP or STL model as a GLB for a browser, one named node per solid."""
     import numpy as np
@@ -124,14 +137,19 @@ def write_glb(source: str, out: str) -> dict:
         scene.add_geometry(trimesh.load(src, force="mesh"), node_name=src.stem, geom_name=src.stem)
     else:
         seen: dict[str, int] = {}
-        for name, solid in _solids(src):
+        for name, solid, colour in _coloured(src):
             if solid is None:
                 continue
             seen[name] = seen.get(name, 0) + 1
             node = name if seen[name] == 1 else f"{name}~{seen[name]}"
             vertices, triangles = solid.tessellate(TOLERANCE_MM, ANGULAR)
-            scene.add_geometry(trimesh.Trimesh(np.array([v.toTuple() for v in vertices]), np.array(triangles), process=True),
-                               node_name=node, geom_name=node)
+            mesh = trimesh.Trimesh(np.array([v.toTuple() for v in vertices]), np.array(triangles), process=True)
+            if colour is not None:  # the page keeps a colour only from a material of this name
+                what = _surface(name)
+                mesh.visual = trimesh.visual.TextureVisuals(material=trimesh.visual.material.PBRMaterial(
+                    name=f"hs-part-{what}", baseColorFactor=[*(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in colour), 1.0],
+                    metallicFactor=1.0 if what == "metal" else 0.0, roughnessFactor={"glass": 0.05, "screen": 0.05, "metal": 0.35}.get(what, 0.55)))
+            scene.add_geometry(mesh, node_name=node, geom_name=node)
     if not scene.geometry:
         raise ValueError("the model holds no solid body")
     scene.export(out)

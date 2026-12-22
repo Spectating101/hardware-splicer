@@ -77,7 +77,9 @@ FLANGE = 1.0
 KNUCKLE = 7.0
 WASHER = 0.5
 BOSS_R = 3.0
-RISE = 1.5          # a cap stands this far above the deck
+RISE = 1.8          # a cap stands this far above the deck
+CORNER = 11.0       # the case's corners, seen from above
+SOFT = 2.6          # and its outer edges
 
 
 def design(spec: dict[str, Any]) -> dict[str, Any]:
@@ -117,7 +119,8 @@ def design(spec: dict[str, Any]) -> dict[str, Any]:
 
     y_dev = wall + strip + CLEAR
     dev_b = {"x0": wall + plug + CLEAR, "y0": y_dev, "z0": zb - deck - low["t"]}
-    dev_l = {"x0": wall + plug + CLEAR, "y0": y_dev, "z0": zl + deck}
+    # the upper screen sits in the middle of its half; the lower one leaves the front to the controls
+    dev_l = {"x0": (L - up["w"]) / 2 if plug <= 2 * (L - wall - up["w"]) / 2 else wall + plug + CLEAR, "y0": (D - up["h"]) / 2, "z0": zl + deck}
 
     # -- the strip
     cx0, cy0 = wall, wall
@@ -194,7 +197,7 @@ def design(spec: dict[str, Any]) -> dict[str, Any]:
     m_base = print_base + low["mass_g"] + sum(_n(b, "mass_g", "boards", 8.0, 0, 500) for b in boards_in if b.get("half") != "lid") + (25.0 if pcb else 0.0)
     m_lid = print_lid + up["mass_g"] + sum(_n(b, "mass_g", "boards", 8.0, 0, 500) for b in boards_in if b.get("half") == "lid")
     base_y = (print_base * D / 2 + low["mass_g"] * (y_dev + low["h"] / 2) + (m_base - print_base - low["mass_g"]) * (wall + strip / 2)) / m_base
-    lid_r = ay - (print_lid * D / 2 + up["mass_g"] * (y_dev + up["h"] / 2)) / (print_lid + up["mass_g"])  # how far the lid's middle is from the axis
+    lid_r = ay - (print_lid * D / 2 + up["mass_g"] * D / 2) / (print_lid + up["mass_g"])  # how far the lid's middle is from the axis
     lid_z = (zl + top) / 2 - az
 
     def overhang(deg: float) -> float:
@@ -202,7 +205,11 @@ def design(spec: dict[str, Any]) -> dict[str, Any]:
         y_lid = ay - (lid_r * math.cos(a) - lid_z * math.sin(a))
         return (m_base * base_y + m_lid * y_lid) / (m_base + m_lid)
 
-    feet = D - 3.0
+    # feet under the hinges carry the open lid's weight, as low as the lid's own back edge lets them be at full swing
+    a = math.radians(swing)
+    heel = min(5.0, az + (rk + 0.5) * math.sin(a) + (top - az) * math.cos(a) - 1.0)
+    heel = round(heel, 1) if heel >= 2.0 else 0.0
+    feet = ay + rk - 2.0 if heel else D - 3.0
     tips = next((d for d in range(90, int(swing) + 1) if overhang(d) > feet), None)
     checks.append({"id": "stands_open", "status": "pass" if tips is None else "fail",
                    "detail": f"stands with the lid open to {swing:g} degrees" if tips is None else
@@ -225,8 +232,8 @@ def design(spec: dict[str, Any]) -> dict[str, Any]:
     la, ua = (D, zb - deck - 2.0), (D, zl + deck + 2.0)
     path = [clamshell_hinge.cable_path_mm(la, clamshell_hinge._rot(ua, (ay, az), -float(d)), (ay, az), rk) [0] for d in range(0, int(swing) + 1, 5)]
     length = math.ceil(max(path) + 2)
-    room = strip + max(low["h"], up["h"]) - up["h"] - 1.0
-    hinge = {"open_deg": [0, swing], "axis": [round(ay, 3), round(az, 3)], "lower": {"outline": [[0, 0], [D, 0], [D, zb], [0, zb]]},
+    room = dev_l["y0"] - wall - 1.0
+    hinge = {"open_deg": [0, swing], "axis": [round(ay, 3), round(az, 3)], "lower": {"outline": [[0, 0], [ay + rk, 0], [ay + rk, heel], [D, heel], [D, zb], [0, zb]] if heel else [[0, 0], [D, 0], [D, zb], [0, zb]]},
              "upper": {"outline": [[0, zl], [D, zl], [D, top], [0, top]]},
              "cable": {"lower_anchor": [round(v, 3) for v in la], "upper_anchor": [round(v, 3) for v in ua], "barrel_radius_mm": rk, "length_mm": length,
                        "min_bend_radius_mm": round(bend, 2), "bend_radius_source": f"5 x the wire's {od:g} mm outside diameter, a common rule for stranded silicone "
@@ -257,13 +264,26 @@ def design(spec: dict[str, Any]) -> dict[str, Any]:
             "inside_strip_mm": [round(inner_l, 1), round(strip, 1)], "mass_g": {"printed": round(print_base + print_lid), "total": round(total)},
             "hinge": hinge, "hinge_screw_n": round(clamp), "wire_length_mm": length, "wires": {"od_mm": od, "count": count},
             "claim_boundary": BOUNDARY,
-            "dims": {"L": L, "D": D, "wall": wall, "deck": deck, "gap": gap, "zb": zb, "zl": zl, "top": top, "cav_b": cav_b, "cav_l": cav_l, "rk": rk, "axis": [ay, az],
+            "dims": {"L": L, "D": D, "wall": wall, "deck": deck, "gap": gap, "heel": heel, "zb": zb, "zl": zl, "top": top, "cav_b": cav_b, "cav_l": cav_l, "rk": rk, "axis": [ay, az],
                      "strip": strip, "bosses": bosses, "hinges_x": xh, "low": low, "up": up, "dev_b": dev_b, "dev_l": dev_l, "controls": rows, "pcb": pcb,
                      "pcb_top": pcb_top, "boards": placed, "openings": opens}}
 
 
+PAINT = {"shell": (0.05, 0.30, 0.34), "deck": (0.10, 0.11, 0.13), "device": (0.16, 0.17, 0.19), "glass": (0.012, 0.014, 0.02), "board": (0.05, 0.33, 0.20),
+         "metal": (0.72, 0.73, 0.75), "stick": (0.20, 0.21, 0.23), "cap": (0.80, 0.80, 0.77), "a": (0.80, 0.20, 0.18), "b": (0.90, 0.68, 0.16), "x": (0.18, 0.42, 0.75),
+         "y": (0.20, 0.58, 0.36)}
+
+
+def _paint(name: str) -> tuple[float, float, float]:
+    head, last = name.split("_")[0], name.split("_")[-1]
+    if head == "cap" and last in "abxy":
+        return PAINT[last]
+    return PAINT[{"base": "deck" if name == "base_deck" else "shell", "lid": "deck" if name == "lid_deck" else "shell", "device": "device", "screen": "glass", "control": "board",
+                  "board": "board", "hinge1": "metal", "hinge2": "metal", "switch": "metal", "stick": "stick", "power": "shell"}.get(head, "cap")]
+
+
 def build(got: dict[str, Any], out_dir: Path | str) -> list[str]:
-    """Write the solids. Printed parts as STEP and STL, the whole machine as clamshell_assembly.step."""
+    """Write the solids. Printed parts as STEP and STL, the whole machine closed (clamshell_assembly.step) and open."""
     import cadquery as cq
 
     out = Path(out_dir)
@@ -272,8 +292,9 @@ def build(got: dict[str, Any], out_dir: Path | str) -> list[str]:
     L, D, W, deck, zb, zl, top, rk = (d[k] for k in ("L", "D", "wall", "deck", "zb", "zl", "top", "rk"))
     (ay, az), bosses = d["axis"], d["bosses"]
 
-    def box(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float) -> Any:
-        return cq.Workplane("XY").box(x1 - x0, y1 - y0, z1 - z0, centered=False).translate((x0, y0, z0))
+    def box(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float, r: float = 0.0) -> Any:
+        b = cq.Workplane("XY").box(x1 - x0, y1 - y0, z1 - z0, centered=False).translate((x0, y0, z0))
+        return b.edges("|Z").fillet(min(r, (x1 - x0) / 2 - 0.01, (y1 - y0) / 2 - 0.01)) if r else b
 
     def post(x: float, y: float, z0: float, z1: float, r: float) -> Any:
         return cq.Workplane("XY").circle(r).extrude(z1 - z0).translate((x, y, z0))
@@ -281,73 +302,93 @@ def build(got: dict[str, Any], out_dir: Path | str) -> list[str]:
     def rod(x0: float, x1: float, r: float) -> Any:
         return cq.Workplane("YZ").circle(r).extrude(x1 - x0).translate((x0, ay, az))
 
-    def rounded(solid: Any, r: float = 3.0) -> Any:
-        return solid.edges("|Z").fillet(r)
+    def soften(solid: Any, face: str, r: float) -> Any:
+        """Round one face's edges; a kernel that cannot do it at this size leaves a chamfer, or the edge as it was."""
+        for how in ("fillet", "chamfer"):
+            try:
+                made = getattr(solid.faces(face).edges(), how)(r)
+                if made.val().isValid():
+                    return made
+            except Exception:  # noqa: BLE001 - the geometry kernel raises its own types; looks must never stop a case
+                continue
+        return solid
+
+    def window(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float, outwards: int) -> Any:
+        """A screen opening that widens towards the person, so the glass does not sit at the bottom of a pit."""
+        depth = z1 - z0
+        rim = 1.2
+        face, back = (z1, z0) if outwards > 0 else (z0, z1)
+        flare = (cq.Workplane("XY").rect(x1 - x0, y1 - y0).workplane(offset=outwards * rim).rect(x1 - x0 + 2 * rim, y1 - y0 + 2 * rim).loft(combine=True)
+                 .translate(((x0 + x1) / 2, (y0 + y1) / 2, face - outwards * rim)))
+        return box(x0, x1, y0, y1, min(face, back) - 1, max(face, back) + 1, 4.0).union(flare) if depth > rim + 0.3 else box(x0, x1, y0, y1, z0 - 1, z1 + 1, 4.0)
 
     parts: dict[str, Any] = {}
-    # shells
-    base = rounded(box(0, L, 0, D, 0, zb - deck)).cut(box(W, L - W, W, D - W, W, zb))
-    lid = rounded(box(0, L, 0, D, zl + deck, top)).cut(box(W, L - W, W, D - W, zl, top - W))
-    base_deck, lid_deck = rounded(box(0, L, 0, D, zb - deck, zb)), rounded(box(0, L, 0, D, zl, zl + deck))
+    inner = CORNER - W
+    base = soften(box(0, L, 0, D, 0, zb - deck, CORNER), "<Z", SOFT).cut(box(W, L - W, W, D - W, W, zb, inner))
+    lid = soften(box(0, L, 0, D, zl + deck, top, CORNER), ">Z", SOFT).cut(box(W, L - W, W, D - W, zl, top - W, inner))
+    base_deck = soften(box(0, L, 0, D, zb - deck, zb, CORNER), ">Z", 1.0)
+    lid_deck = soften(box(0, L, 0, D, zl, zl + deck, CORNER), "<Z", 1.0)
+    for y in (D * 0.80, D * 0.80 + 3.2):  # two fine lines across the lid's back
+        lid = lid.cut(box(-1, L + 1, y, y + 0.8, top - 0.5, top + 1))
     for bx, by in bosses:
         base = base.union(post(bx, by, W, zb - deck, BOSS_R)).cut(post(bx, by, W + 1, zb, 1.05))
         lid = lid.union(post(bx, by, zl + deck, top - W, BOSS_R)).cut(post(bx, by, zl, top - W - 1, 1.05))
-        base_deck = base_deck.cut(post(bx, by, 0, zb + 1, 1.45))
-        lid_deck = lid_deck.cut(post(bx, by, zl - 1, zl + deck + 1, 1.45))
+        sink = lambda z, up: cq.Workplane("XY").circle(1.45).workplane(offset=up * 1.2).circle(2.6).loft(combine=True).translate((bx, by, z - up * 1.2))  # noqa: E731, B023
+        base_deck = base_deck.cut(post(bx, by, 0, zb + 1, 1.45)).cut(sink(zb, 1))
+        lid_deck = lid_deck.cut(post(bx, by, zl - 1, zl + deck + 1, 1.45)).cut(sink(zl, -1))
     # the devices, their windows and the pads that hold them against the deck
     for dev, at, name in ((d["low"], d["dev_b"], "lower"), (d["up"], d["dev_l"], "upper")):
         x0, y0, z0, e = at["x0"], at["y0"], at["z0"], dev["edge"]
-        body = box(x0, x0 + dev["w"], y0, y0 + dev["h"], z0, z0 + dev["t"])
-        win = box(x0 + e, x0 + dev["w"] - e, y0 + e, y0 + dev["h"] - e, (zb - deck if name == "lower" else zl) - 1, (zb if name == "lower" else zl + deck) + 1)
+        x1, y1, z1, lower = x0 + dev["w"], y0 + dev["h"], z0 + dev["t"], name == "lower"
+        body = box(x0, x1, y0, y1, z0, z1, 8.0)
+        opening = (x0 + e, x1 - e, y0 + e, y1 - e)
+        glass = box(*(v + g for v, g in zip(opening, (-0.8, 0.8, -0.8, 0.8))), *((z1 - 0.3, z1) if lower else (z0, z0 + 0.3)), 5.0)
+        body = body.cut(glass)
+        parts[f"screen_{name}"] = glass
         bump = dev["bump"]
-        if name == "lower":
-            base_deck, floor, under = base_deck.cut(win), W, z0
+        if lower:
+            base_deck, floor, under = base_deck.cut(window(*opening, zb - deck, zb, 1)), W, z0
         else:
-            lid_deck, floor, under = lid_deck.cut(win), top - W, z0 + dev["t"]
+            lid_deck, floor, under = lid_deck.cut(window(*opening, zl, zl + deck, -1)), top - W, z1
         if bump:
-            bz = (under - bump["t"], under) if name == "lower" else (under, under + bump["t"])
-            body = body.union(box(x0 + bump["x"], x0 + bump["x"] + bump["w"], y0 + bump["y"], y0 + bump["y"] + bump["h"], *bz))
+            bz = (under - bump["t"], under) if lower else (under, under + bump["t"])
+            body = body.union(box(x0 + bump["x"], x0 + bump["x"] + bump["w"], y0 + bump["y"], y0 + bump["y"] + bump["h"], *bz, 4.0))
         for fx in (0.08, 0.5, 0.92):
             for fy in (0.12, 0.88):
                 px, py = x0 + fx * dev["w"], y0 + fy * dev["h"]
                 if bump and _overlap((px - 5, px + 5, py - 5, py + 5), (x0 + bump["x"], x0 + bump["x"] + bump["w"], y0 + bump["y"], y0 + bump["y"] + bump["h"]), 0.5):
                     continue
                 pad = box(px - 5, px + 5, py - 5, py + 5, min(floor, under), max(floor, under))
-                if name == "lower":
-                    base = base.union(pad)
-                else:
-                    lid = lid.union(pad)
+                base, lid = (base.union(pad), lid) if lower else (base, lid.union(pad))
         # stops that keep it from sliding, clear of its edges
+        key = dev["power_key_x"]
         for sx, sy, sw, sh in ((x0 + dev["w"] * 0.25, y0 - CLEAR - 1.6, 14, 1.6), (x0 + dev["w"] * 0.75 - 14, y0 - CLEAR - 1.6, 14, 1.6),
-                               (x0 + dev["w"] * 0.35, y0 + dev["h"] + CLEAR, 14, 1.6), (x0 + dev["w"] * 0.65 - 14, y0 + dev["h"] + CLEAR, 14, 1.6),
-                               (x0 - CLEAR - 1.6, y0 + 6, 1.6, 10), (x0 - CLEAR - 1.6, y0 + dev["h"] - 16, 1.6, 10)):
-            z = (W, zb - deck) if name == "lower" else (zl + deck, top - W)
-            if name == "lower" and any(_overlap((sx, sx + sw, sy, sy + sh), b["box"], 0.2) for b in d["boards"] if not b["lid"]):
+                               (x0 + dev["w"] * 0.35, y1 + CLEAR, 14, 1.6), (x0 + dev["w"] * 0.65 - 14, y1 + CLEAR, 14, 1.6),
+                               (x0 - CLEAR - 1.6, y0 + 9, 1.6, 10), (x0 - CLEAR - 1.6, y1 - 19, 1.6, 10)):
+            if any(_overlap((sx, sx + sw, sy, sy + sh), b["box"], 0.2) for b in d["boards"] if b["lid"] != lower):
                 continue
-            key = dev["power_key_x"]
-            if key is not None and sy > y0 + dev["h"] and sx - 3.5 < x0 + key < sx + sw + 3.5:
+            if key is not None and sy > y1 and sx - 3.5 < x0 + key < sx + sw + 3.5:
                 continue
-            stop = box(sx, sx + sw, sy, sy + sh, *z)
-            if name == "lower":
-                base = base.union(stop)
-            else:
-                lid = lid.union(stop)
+            stop = box(sx, sx + sw, sy, sy + sh, *((W, zb - deck) if lower else (zl + deck, top - W)))
+            base, lid = (base.union(stop), lid) if lower else (base, lid.union(stop))
         parts[f"device_{name}"] = body
-        if dev["power_key_x"] is not None:  # a rod through the back wall onto the power key
-            px, pz = x0 + dev["power_key_x"], z0 + dev["t"] / 2
-            y1 = y0 + dev["h"]
+        if key is not None:  # a rod through the back wall onto the power key
+            px, pz = x0 + key, z0 + dev["t"] / 2
             hole = cq.Workplane("XZ").circle(2.3).extrude(-(W + 2)).translate((px, D - W - 1, pz))
             rod_ = cq.Workplane("XZ").circle(2.0).extrude(-(D + 1.0 - y1)).translate((px, y1, pz)).union(
                 cq.Workplane("XZ").circle(3.0).extrude(-1.2).translate((px, D - W - 1.4, pz)))
-            if name == "lower":
-                base = base.cut(hole)
-            else:
-                lid = lid.cut(hole)
+            base, lid = (base.cut(hole), lid) if lower else (base, lid.cut(hole))
             parts[f"power_key_rod_{name}"] = rod_
-    # bumpers that keep the closed halves apart
-    for bx in (12.0, L - 12.0):
-        lid_deck = lid_deck.union(box(bx - 4, bx + 4, D - 8, D - 4, zb, zl))
-        lid_deck = lid_deck.union(box(bx - 4, bx + 4, 0.5, 1.7, zb, zl))
+    # speaker slots above the upper screen, where a person looks for them
+    free = d["dev_l"]["y0"] - W
+    if free > 16:
+        for cx in (L * 0.24, L * 0.76):
+            for k in range(4):
+                y = W + free / 2 - 4.8 + 3.2 * k
+                lid_deck = lid_deck.cut(cq.Workplane("XY").slot2D(22, 1.5).extrude(deck + 2).translate((cx, y, zl - 1)))
+    # dots that keep the closed halves apart
+    for bx in (20.0, L - 20.0):
+        lid_deck = lid_deck.union(post(bx, D - 5.5, zb, zl + 0.5, 2.5)).union(box(bx - 5, bx + 5, 0.9, 2.1, zb, zl + 1.2, 0.55))
     # controls
     pcb = d["pcb"]
     if pcb:
@@ -360,35 +401,46 @@ def build(got: dict[str, Any], out_dir: Path | str) -> list[str]:
             for py in (pcb["y0"] + 1.5, pcb["y1"] - 1.5):
                 if not any(_overlap((px - 1.2, px + 1.2, py - 1.2, py + 1.2), (c["x"] - c["size"] / 2 - 1, c["x"] + c["size"] / 2 + 1, c["y"] - c["size"] / 2 - 1, c["y"] + c["size"] / 2 + 1), 0.2)
                            for c in d["controls"] if c["kind"] != "shoulder"):
-                    base_deck = base_deck.union(box(px - 1.2, px + 1.2, py - 1.2, py + 1.2, d["pcb_top"], zb - deck))
+                    base_deck = base_deck.union(box(px - 1.2, px + 1.2, py - 1.2, py + 1.2, d["pcb_top"], zb - deck + 0.2))
+    dish = lambda x, y, z, wide, deep: cq.Workplane("XY").sphere((wide * wide / 4 + deep * deep) / (2 * deep)).translate(  # noqa: E731
+        (x, y, z + (wide * wide / 4 + deep * deep) / (2 * deep) - deep))
     for c in d["controls"]:
         x = c["x"]
         if c["kind"] == "shoulder":
             z = W + (zb - deck - W) / 2
             w, inside = c["w"], D - W
             base = base.cut(box(x - w / 2 - CAP_GAP, x + w / 2 + CAP_GAP, inside - 1, D + 1, z - 3 - CAP_GAP, z + 3 + CAP_GAP))
-            cap = box(x - w / 2, x + w / 2, inside - 0.3, D + RISE, z - 3, z + 3).union(box(x - w / 2 - 1, x + w / 2 + 1, inside - 0.3 - FLANGE, inside - 0.3, z - 4, z + 4))
-            parts[f"cap_{c['name']}"] = cap
-            sw = box(x - SWITCH / 2, x + SWITCH / 2, inside - 0.3 - FLANGE - SWITCH_H, inside - 0.3 - FLANGE, z - SWITCH / 2, z + SWITCH / 2)
-            parts[f"switch_{c['name']}"] = sw
+            face = soften(box(x - w / 2, x + w / 2, inside - 0.3, D + RISE, z - 3, z + 3), ">Y", 1.0)
+            parts[f"cap_{c['name']}"] = face.union(box(x - w / 2 - 1, x + w / 2 + 1, inside - 0.3 - FLANGE, inside - 0.3, z - 4, z + 4))
+            parts[f"switch_{c['name']}"] = box(x - SWITCH / 2, x + SWITCH / 2, inside - 0.3 - FLANGE - SWITCH_H, inside - 0.3 - FLANGE, z - SWITCH / 2, z + SWITCH / 2)
             base = base.union(box(x - SWITCH / 2, x + SWITCH / 2, inside - 0.3 - FLANGE - SWITCH_H, inside - 1.6 - FLANGE, W, z - SWITCH / 2))
             continue
         y, s, zc = c["y"], c["size"], d["pcb_top"] + SWITCH_H
         if c["kind"] == "stick":
-            base_deck = base_deck.cut(post(x, y, zb - deck - 1, zb + 1, s / 2 + CAP_GAP))
-            stem = post(x, y, d["pcb_top"], zb - deck - 0.5, s / 2).union(post(x, y, zb - deck - 0.5, zb + 0.3, 3.0)).union(post(x, y, zb + 0.3, zb + 1.8, s / 2 - 2.5))
-            parts[f"stick_{c['name']}"] = stem
+            base_deck = base_deck.cut(post(x, y, zb - deck - 1, zb + 1, s / 2 + CAP_GAP)).cut(
+                cq.Workplane("XY").circle(s / 2 + CAP_GAP).workplane(offset=1.0).circle(s / 2 + CAP_GAP + 1.0).loft(combine=True).translate((x, y, zb - 1.0)))
+            cap = soften(post(x, y, zb + 0.2, zb + RISE + 0.4, s / 2 - 1.5), ">Z", 0.8).cut(dish(x, y, zb + RISE + 0.4, s - 6, 0.7))
+            parts[f"stick_{c['name']}"] = post(x, y, d["pcb_top"], zb - deck - 0.5, s / 2).union(post(x, y, zb - deck - 0.5, zb + 0.3, 3.0)).union(cap)
             continue
         if c["kind"] == "button":
             base_deck = base_deck.cut(post(x, y, zb - deck - 1, zb + 1, s / 2 + CAP_GAP))
-            cap = post(x, y, zc, zb + RISE, s / 2).union(post(x, y, zc, zc + FLANGE, s / 2 + FLANGE))
+            cap = soften(post(x, y, zc, zb + RISE, s / 2), ">Z", 0.8).union(post(x, y, zc, zc + FLANGE, s / 2 + FLANGE))
+            letter = str(c["name"]).split("_")[-1].upper()
+            if len(letter) == 1 and s >= 7:
+                try:
+                    cap = cap.cut(cq.Workplane("XY").text(letter, s * 0.58, -0.5, kind="bold").translate((x, y, zb + RISE)))
+                except Exception:  # noqa: BLE001 - no font on this machine: a plain cap
+                    pass
             spots = [(x, y)]
         else:
             arm = s / 3
-            cross = lambda g, z0, z1: box(x - s / 2 - g, x + s / 2 + g, y - arm / 2 - g, y + arm / 2 + g, z0, z1).union(  # noqa: E731
-                box(x - arm / 2 - g, x + arm / 2 + g, y - s / 2 - g, y + s / 2 + g, z0, z1))
-            base_deck = base_deck.cut(cross(CAP_GAP, zb - deck - 1, zb + 1))
-            cap = cross(0, zc, zb + RISE).union(cross(FLANGE, zc, zc + FLANGE))
+            cross = lambda g, z0, z1, r: box(x - s / 2 - g, x + s / 2 + g, y - arm / 2 - g, y + arm / 2 + g, z0, z1, r).union(  # noqa: E731, B023
+                box(x - arm / 2 - g, x + arm / 2 + g, y - s / 2 - g, y + s / 2 + g, z0, z1, r))
+            base_deck = base_deck.cut(cross(CAP_GAP, zb - deck - 1, zb + 1, 1.2))
+            cap = soften(cross(0, zc, zb + RISE, 1.0), ">Z", 0.6).cut(dish(x, y, zb + RISE, arm, 0.6)).union(cross(FLANGE, zc, zc + FLANGE, 1.0))
+            for ax, by_ in ((1, 0), (-1, 0), (0, 1), (0, -1)):  # a tick on each arm
+                cx, cy = x + ax * (s / 2 - 3), y + by_ * (s / 2 - 3)
+                cap = cap.cut(box(cx - (0.4 if ax else 1.4), cx + (0.4 if ax else 1.4), cy - (0.4 if by_ else 1.4), cy + (0.4 if by_ else 1.4), zb + RISE - 0.4, zb + RISE + 1))
             r = s / 2 - SWITCH / 2
             spots = [(x + r, y), (x - r, y), (x, y + r), (x, y - r)]
         parts[f"cap_{c['name']}"] = cap
@@ -430,23 +482,27 @@ def build(got: dict[str, Any], out_dir: Path | str) -> list[str]:
             parts[f"hinge{i}_washer{j}"] = rod(a, a + w, rk - 0.5).cut(rod(a - 1, a + w + 1, 1.6))
         end = x + 3 * k + 2 * w
         parts[f"hinge{i}_screw_m3"] = rod(x - 3, end + 3, 1.5).union(rod(x - 3, x, 2.75)).union(rod(end, end + 3, 2.75))
+        if d["heel"]:  # the foot this hinge stands on when the lid is back, joined to the knuckles above it
+            foot = soften(box(x, end, D - 6, ay + rk, 0, d["heel"], 2.0), "<Z", 0.8)
+            base = base.union(foot)
     # the wires' guide in the middle, and their way in and out
     gx = L / 2
-    half_w = max(4.0, d.get("wires_w", got["wires"]["count"] * got["wires"]["od_mm"] / 2 + 1))
-    guide = rod(gx - half_w, gx + half_w, rk).union(box(gx - half_w, gx + half_w, D, ay, max(1.0, az - rk - 4), az - rk * 0.6))
-    base = base.union(guide.intersect(box(gx - half_w, gx + half_w, D, ay + rk + 1, 0, top)))
+    half_w = max(4.0, got["wires"]["count"] * got["wires"]["od_mm"] / 2 + 1)
+    reach = 1.5 * k + w + 3.6  # one barrel from hinge to hinge: the wires turn round its middle, and the join looks like one
+    guide = rod(d["hinges_x"][0] + reach, d["hinges_x"][1] - reach, rk).union(box(gx - half_w, gx + half_w, D, ay, max(1.0, az - rk - 4), az - rk * 0.6))
+    base = base.union(guide.intersect(box(0, L, D, ay + rk + 1, 0, top)))
     slot = (gx - half_w, gx + half_w)
     base = base.cut(box(*slot, D - W - 1, D + 0.01, zb - deck - 4.0, zb - deck - 0.6))
     lid = lid.cut(box(*slot, D - W - 1, D + 0.01, zl + deck + 0.6, zl + deck + 4.0))
     printed = {"base": base, "base_deck": base_deck, "lid": lid, "lid_deck": lid_deck, **{n: p for n, p in parts.items() if n.startswith(("cap_", "power_key_rod"))}}
-    asm = cq.Assembly(name="clamshell")
-    colours = {"device": (0.12, 0.13, 0.16), "control": (0.1, 0.4, 0.2), "board": (0.1, 0.4, 0.2), "switch": (0.75, 0.75, 0.78), "cap": (0.85, 0.3, 0.25), "hinge1": (0.7, 0.7, 0.72),
-               "hinge2": (0.7, 0.7, 0.72), "stick": (0.2, 0.2, 0.22), "power": (0.85, 0.3, 0.25)}
-    for name, solid in {**printed, **{n: p for n, p in parts.items() if n not in printed}}.items():
-        r, g, b = colours.get(name.split("_")[0], (0.82, 0.83, 0.85))
-        asm.add(solid, name=name, color=cq.Color(r, g, b))
-    files = ["clamshell_assembly.step"]
-    asm.export(str(out / files[0])) if hasattr(asm, "export") else asm.save(str(out / files[0]))
+    every = {**printed, **{n: p for n, p in parts.items() if n not in printed}}
+    with_lid = {"lid", "lid_deck", "device_upper", "screen_upper", "power_key_rod_upper"} | {f"board_{b['name']}" for b in d["boards"] if b["lid"]}
+    files = ["clamshell_assembly.step", "clamshell_open.step"]
+    for f, swing in zip(files, (0.0, min(got["open_deg"], 125.0))):  # open, to look at: closed, a clamshell shows nothing of itself
+        asm = cq.Assembly(name=f[:-5])
+        for name, solid in every.items():
+            asm.add(solid.rotate((0, ay, az), (1, ay, az), -swing) if swing and name in with_lid else solid, name=name, color=cq.Color(*_paint(name)))
+        asm.export(str(out / f)) if hasattr(asm, "export") else asm.save(str(out / f))
     for name, solid in printed.items():
         if solid.solids().size() != 1:
             got["problems"].append(f"{name} came out in {solid.solids().size()} pieces")
