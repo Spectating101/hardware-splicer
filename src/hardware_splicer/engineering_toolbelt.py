@@ -811,7 +811,16 @@ def _energy(args, _project):
 
 
 def _price(args, _project):
-    from . import jlcparts_lookup
+    from . import jlcparts_lookup, price_evidence
+    shop = str(args.get("shop") or "lcsc").lower()
+    if shop != "lcsc":
+        try:
+            hits = price_evidence.search(shop, str(args.get("query") or ""), int(args.get("limit", 5)))
+        except OSError as exc:
+            return _envelope(False, f"{shop} did not answer", [], problems=[f"{shop} did not answer: {exc}. Declare the price an estimate if no shop can be asked."])
+        hits = [{**h, "page": h["url"]} for h in hits]
+        return _envelope(bool(hits), f"{len(hits)} products", hits, problems=[] if hits else [f"{shop} has nothing for these words; try fewer, or Chinese ones"],
+                         boundary="Prices in NT$ (ntd: lowest and highest variant), without delivery. " + price_evidence.BOUNDARY)
     if args.get("lines"):
         res = jlcparts_lookup.price_bom(list(args["lines"]), boards=int(args.get("boards", 1)))
         problems = [f"not found: {m.get('query') or m.get('lcsc')}" for m in res["not_found"]]
@@ -821,6 +830,7 @@ def _price(args, _project):
         return _envelope(True, f"US${res['per_board_usd']} per board ({res['boards']} boards), {len(res['not_found'])} not found", res,
                          problems=problems, sources=[jlcparts_lookup.SOURCE], boundary=res["claim_boundary"])
     hits = jlcparts_lookup.search(str(args["query"]), limit=int(args.get("limit", 5)), qty=int(args.get("qty", 1)))
+    hits = [{**h, "page": f"https://www.lcsc.com/product-detail/{h['lcsc']}.html"} for h in hits]
     return _envelope(bool(hits), f"{len(hits)} parts", hits, problems=[] if hits else ["no JLCPCB part matches"],
                      sources=[jlcparts_lookup.SOURCE])
 
@@ -2259,6 +2269,7 @@ def _bom_check(args, _project):
     budget = args.get("budget_usd")
     problems, rows, total = [], [], 0.0
     new_spend, salvaged, diverted_g, replaced_usd = 0.0, [], 0.0, 0.0
+    estimated: list[Any] = []
     for i, line in enumerate(lines):
         qty, unit = float(line.get("qty", 1)), line.get("unit_usd")
         origin = str(line.get("origin") or "new").lower()
@@ -2280,8 +2291,10 @@ def _bom_check(args, _project):
             replaced_usd += qty * float(line.get("new_equivalent_usd") or 0)
         else:
             new_spend += ext
-            if not source.startswith(("http://", "https://")):
-                problems.append(f"{line.get('item', i)}: price has no source URL (declared, not cited)")
+            if str(line.get("price_basis") or "").lower() == "estimate":
+                estimated.append(line.get("item", i))
+            elif not source.startswith(("http://", "https://")):
+                problems.append(f"{line.get('item', i)}: price has no source URL (declared, not cited); if it is an estimate, say price_basis: 'estimate'")
         rows.append({**line, "origin": origin, "extended_usd": round(ext, 2)})
     if budget is not None and total > float(budget):
         problems.append(f"total US${total:.2f} is over the US${float(budget):.2f} budget")
@@ -2294,7 +2307,7 @@ def _bom_check(args, _project):
                "mass_diverted_g": round(diverted_g, 1), "new_equivalent_replaced_usd": round(replaced_usd, 2),
                "salvage_rejected_because": reason or None}
     summary = (f"US${total:.2f} for {len(rows)} lines" + (f" against US${float(budget):.2f}" if budget is not None else "")
-               + f"; {len(salvaged)} salvaged, US${new_spend:.2f} new")
+               + f"; {len(salvaged)} salvaged, US${new_spend:.2f} new" + (f"; {len(estimated)} estimated" if estimated else ""))
     return _envelope(True, summary, {"lines": rows, "total_usd": round(total, 2), "budget_usd": budget, "salvage": salvage},
                      problems=problems,
                      sources=[str(l.get("source")) for l in lines if str(l.get("source") or "").startswith("http")],
@@ -2726,8 +2739,9 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              _obj({"spec": {"type": "object", "description": ("{session_hours, battery: {chemistry: 'lifepo4' | 'li_ion' | 'lead_acid', nominal_v, capacity_ah, max_continuous_a?, "
                              "usable_fraction?}, loads: [{name, watts, hours, quantity?, surge_watts?, ac? (default true: set false for a DC load)}], "
                              "inverter?: {continuous_w, surge_w, efficiency?, idle_w?, certified?} (needed for AC loads), fuse_a?}")}}, ["spec"]), _energy),
-    ToolSpec("hs_price_parts", "JLCPCB/LCSC parts, stock and price breaks (jlcparts), for one query or a whole parts list.",
-             _obj({"query": {"type": "string"}, "lines": {"type": "array", "description":
+    ToolSpec("hs_price_parts", "Real products with their page and price. JLCPCB/LCSC parts, stock and price breaks (jlcparts), for one query or a whole parts list; "
+             "or, with shop, anything sold on Ruten or PChome in Taiwan. A parts list takes its links and prices from these answers.",
+             _obj({"query": {"type": "string"}, "shop": {"type": "string", "enum": ["lcsc", "ruten", "pchome"], "description": "where to look for query; lcsc when left out. Chinese words find more on Ruten and PChome."}, "lines": {"type": "array", "description":
                    "[{part: 'part number or words', qty: how many per board} or {lcsc: 'C8690', qty}]"}, "boards": {"type": "integer"},
                    "qty": {"type": "integer"}, "limit": {"type": "integer"}}), _price),
     ToolSpec("hs_bom_check", "Total a parts list against a budget and report what was salvaged: every bought line needs a price "

@@ -469,7 +469,11 @@ def _render_brief(scope: dict[str, Any], title: str) -> str:
         "## Strategy (Salvage First)",
         "Follow Hardware Splicer's priority order: (1) salvage/adapt parts from discarded devices where safe and economical, "
         "(2) buy standard off-the-shelf modules when cheaper than custom builds, (3) build custom PCBs/CAD only where needed. "
-        "Every BOM line must cite a real `maker`, `part_number`, price (`unit_price_ntd` or `unit_usd`), and in `source` a shop URL (`https://...`), or `donor:<device>` for salvaged parts. "
+        "Every BOM line must cite a real `maker`, `part_number`, price (`unit_price_ntd` or `unit_usd`), and in `source` the product's own page at a shop, or `donor:<device>` for salvaged parts. "
+        "Take the link and the price from `hs_price_parts`: `{\"query\": \"...\"}` searches LCSC for electronic parts, and `\"shop\": \"ruten\"` or `\"pchome\"` searches those shops for anything else (Chinese words find more). "
+        "HS opens every link: one that leads to no product, to another product, to another price (more than a quarter off), or only to a shop's front page or a search, fails, and the client buys from this list, so "
+        "never write a link from memory. Where you find no real product, and for a share of a pack or work made to order, put `\"price_basis\": \"estimate\"` and `\"estimate_why\"` (what the figure rests on) and leave `source` out: "
+        "an estimate is allowed, and the client is told that it is one. "
         "For salvaged BOM lines (`\"origin\": \"salvaged\"`), specify `\"donor\"` (device ID from `data/junk_devices.json`), "
         "`\"provides\"` (the donor's `provides[].key`), and `\"requires\"` (a dict of relied-on ratings, e.g. "
         "`{\"v_out\": 24, \"i_out_a\": 10}`, mandatory for power/motion/thermal parts and checked against the worst end of "
@@ -639,7 +643,7 @@ if _SRC and str(_SRC) not in sys.path:
 
 from hardware_splicer import buildability_gate, clamshell_hinge
 from hardware_splicer.junk_catalogue import catalogue
-from hardware_splicer import owned_parts
+from hardware_splicer import owned_parts, price_evidence
 from hardware_splicer.salvage_fit import check_salvaged_geometry
 from hardware_splicer.salvage_spec import check_bought_lines, check_first_tests, check_salvaged_bom, salvage_labour
 
@@ -697,8 +701,6 @@ def run(design_dir: Path, generic_only: bool = False) -> dict[str, Any]:
                 salvaged += 1
                 if not src.startswith(("donor:", "http://", "https://")):
                     failures.append(f"bom: salvaged line #{{idx}} `source` must be donor:<device> or a URL")
-            elif not src.startswith(("http://", "https://")):
-                failures.append(f"bom: bought line #{{idx}} ({{line.get('part_number', '?')}}) needs its shop URL in `source` (https://...)")
             u_ntd = line.get("unit_price_ntd")
             u_usd = line.get("unit_usd")
             if any(u is not None and float(u) < 0 for u in (u_ntd, u_usd)):
@@ -730,6 +732,11 @@ def run(design_dir: Path, generic_only: bool = False) -> dict[str, Any]:
             "total_ntd": int(round(total_ntd)),
             "total_mass_g": round(total_mass_g, 1),
         }}
+
+        # Every price rests on a product a shop has, or says that it is an estimate. This reads what HS's own price answers and its visits to the
+        # shops recorded beside this file; it asks nobody, so the verdict is the same with and without a network.
+        report["prices"] = price_evidence.check(Path(__file__).resolve().parent, bom)
+        failures.extend(report["prices"]["failures"])
 
     if isinstance(bom, list):
         # Parts out of things the client owns are held to measurements the client can take, not to HS's donor drawings.
@@ -911,7 +918,7 @@ def _write_reference_candidate(design_dir: Path, job_spec: dict[str, Any]) -> No
                 "unit_price_ntd": int(round(unit_usd * 32)),
                 "origin": "new",
                 "mass_g": 45.0,
-                "source": "https://jlcpcb.com/parts",
+                "source": "https://www.lcsc.com/product-detail/C2040.html",
             },
             {
                 "item": "Salvaged keyboard switches",
@@ -1062,6 +1069,17 @@ def verify_suite_catches_faults(job_dir: Path, job_spec: dict[str, Any]) -> dict
             (d / "machine.json").write_text(json.dumps(mj))
 
         test_mutant("unsourced_bom_price", drop_url)
+
+        def price_from(source: str | None, **more: Any) -> Callable[[Path], None]:
+            def change(d: Path) -> None:
+                mj = json.loads((d / "machine.json").read_text())
+                mj["bom"][0] |= {"source": source, **more}
+                (d / "machine.json").write_text(json.dumps(mj))
+            return change
+
+        test_mutant("price_from_a_front_page", price_from("https://www.ruten.com.tw/"))
+        test_mutant("price_from_a_made_up_link", price_from("https://www.ruten.com.tw/item/show?22012345678901"))
+        test_mutant("estimate_with_a_link", price_from("https://www.lcsc.com/product-detail/C2040.html", price_basis="estimate", estimate_why="a usual price"))
 
         def drop_salvage(d: Path) -> None:
             mj = json.loads((d / "machine.json").read_text())

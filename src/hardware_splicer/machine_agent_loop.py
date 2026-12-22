@@ -202,7 +202,9 @@ get another turn. Calls:
       - hs_measurements_needed: {"substitution_report": {...}} (or parts/needs); no project_id. Lists missing evidence, not a pass.
       - hs_junk_lookup:       {"needs": ["battery_cells"|"charger_5v"|"display"|"cooling_blower"|"speaker_mic"|"linux_host"|"wifi_compute"|"stepper_linear"|"drive_motors"|"high_current_dc_12v"|"high_current_dc_24v"|"pump"|"camera"|"aluminum_frame"]}
       - hs_bom_check:         {"lines": [{"item","qty","unit_usd","source","origin":"new"|"used"|"salvaged"}], "budget_usd"?, "salvage_rejected_because"?}
-      - hs_price_parts:       {"query": "part text", "limit"?: 5}  OR  {"lines": [{"part","qty"}], "boards"?: 1}
+      - hs_price_parts:       {"query": "part text", "limit"?: 5}  OR  {"lines": [{"part","qty"}], "boards"?: 1}  (LCSC: electronic parts)
+                              {"query": "黑色 玻纖板 1.5mm", "shop": "ruten"|"pchome"}  real products of any kind in Taiwan, with
+                              page and price. Copy source and price from an answer; never write a shop link from memory
       - hs_identify_part:     {"marking": "chip/part string", "limit"?: 5}
       - hs_energy_budget:     {"spec": {"battery": {...}, "loads": [...]}}
       - hs_battery_runtime:   {"capacity_mah", "period_s", "phases": [...], "sleep_ua"}
@@ -239,6 +241,20 @@ Write the whole design into design/ as the brief asks, using only the parts and 
 NEXT_TURN = """Turn {turn}. {news}
 
 {tools}"""
+
+
+def ask_shops(job: Path, design: Path) -> None:
+    """Open the shop links of a design whose suite reads what the shops say, and record it for the suite. A shop that does not
+    answer is recorded as not checked; nothing here can stop a run."""
+    from . import price_evidence
+
+    try:
+        if "price_evidence" not in (job / "acceptance.py").read_text(encoding="utf-8"):
+            return
+        machine = json.loads((design / "machine.json").read_text(encoding="utf-8"))
+        price_evidence.refresh(job, machine.get("bom") or machine.get("bom_lines"))
+    except (OSError, ValueError, AttributeError, TypeError, KeyError):
+        return
 
 
 def run_suite(job: Path, design: Path, only: list[str] | None = None, timeout_s: int = 1800) -> dict:
@@ -516,6 +532,8 @@ class _Run:
             only = c.get("only") or None
             if only is not None and not (isinstance(only, list) and all(isinstance(x, str) for x in only)):
                 return {"error": "only must be a list of scenario names"}
+            if not only:
+                ask_shops(self.job, self.ws / "design")
             r = run_suite(self.job, self.ws / "design", only)
             return {"ok": bool(r.get("ok")), "partial": bool(only), "failures": group_failures(r.get("failures", []), 30),
                     "report": r.get("report", {}), "note": "a partial run is information, not a pass" if only else ""}
@@ -599,7 +617,12 @@ class _Run:
             os.environ["HARDWARE_SPLICER_WORKSPACE"] = str(ws_resolved)
             os.environ["HARDWARE_SPLICER_AGENT_DESIGN_OUTPUT"] = "1"
             try:
-                return tb.call(name, args)
+                answer = tb.call(name, args)
+                if name == "hs_price_parts" and answer.get("ok"):  # kept outside the workspace: the suite matches the design's prices with it
+                    from . import price_evidence
+
+                    price_evidence.remember(self.job, answer.get("result"))
+                return answer
             finally:
                 if prev_ws is None:
                     os.environ.pop("HARDWARE_SPLICER_WORKSPACE", None)
@@ -744,6 +767,7 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
                     submitted += 1
                     started = time.time()
                     _deliver(run.ws / "design", job)
+                    ask_shops(job, job / "design")
                     last = run_suite(job, job / "design")
                     row.update(kind="submission", submission=submitted, ok=bool(last.get("ok")),
                                failures=len(last.get("failures", [])), grouped=group_failures(last.get("failures", []), 15),
@@ -775,6 +799,7 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
                     break
             if not (last and last.get("ok")) and history and history[-1].get("kind") != "submission":
                 # turns ran out mid-exploration: judge the latest design too, and let it replace a submitted one only if it passes
+                ask_shops(job, run.ws / "design")
                 final = run_suite(job, run.ws / "design")
                 row = {"mode": "agent", "turn": len(history), "kind": "final_check", "ok": bool(final.get("ok")),
                        "failures": len(final.get("failures", [])), "grouped": group_failures(final.get("failures", []), 15),
