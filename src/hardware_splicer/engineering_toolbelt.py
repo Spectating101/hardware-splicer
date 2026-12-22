@@ -2701,10 +2701,10 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "returns `hinge`, which hs_clamshell_hinge and machine.json's hinge.spec take. Nothing is written until every check holds.",
              _obj({"spec": {"type": "object", "description": _FOLD_SPEC}}, ["spec"]), _fold_case,
              check_key=lambda a: "fold_case"),
-    ToolSpec("hs_fold_deck", "Join two opened phones into one folding machine, Nintendo DS style, with nothing printed: the back covers come off, flat FR4 sheets "
-             "go on with room for the batteries to swell, and four small bent steel brackets on M3 screws make a friction hinge beside the fold. For a repair bench "
-             "without a printer. Writes the assembly in STEP shut and open, 1:1 cutting and bending templates (PDF and SVG), the parts list and the assembly steps with "
-             "battery, heat and glue safety. Works out thickness, how tight the hinge must be, when it tips over, the glue and the battery's room, and returns `hinge` "
+    ToolSpec("hs_fold_deck", "Join two phones into one folding machine, Nintendo DS style, with nothing printed: four small bent steel brackets on an M3 rod make a friction "
+             "hinge beside the fold. With opened: false the phones stay shut and working, each in a bought hard case that carries the hinge: the simpler, reversible first build. "
+             "By default they are opened: the back covers come off and flat FR4 sheets go on with room for the batteries to swell, which is thinner. For a repair bench without a printer. Writes the assembly in STEP shut and open, 1:1 cutting and bending templates (PDF and SVG), the parts list and the assembly steps with "
+             "their safety. Works out thickness, whether the brackets hit the camera or port, how tight the hinge must be, when it tips over, the glue and the battery's room, and returns `hinge` "
              "for hs_clamshell_hinge. Nothing is written until every check holds.",
              _obj({"spec": {"type": "object", "description": _DECK_SPEC}}, ["spec"]), _fold_deck,
              check_key=lambda a: "fold_deck"),
