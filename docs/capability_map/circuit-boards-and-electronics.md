@@ -5,7 +5,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
-| `part_models` | 1473 | 1 | product | TMRC | Believable solids of the parts machines are built from: motors, pumps, switches, boards, fans, extrusion, tanks and the rest. python -m hardware_splicer.part_models list python -m hardware_splicer.par... |
+| `part_models` | 1482 | 1 | product | TMRC | Believable solids of the parts machines are built from: motors, pumps, switches, boards, fans, extrusion, tanks and the rest. python -m hardware_splicer.part_models list python -m hardware_splicer.par... |
 | `project_candidates` | 1453 | 7 | product | TMRC | Candidate proposals: apply KiCad edits to a retained revision and open review. A candidate is a proposal. The service never writes a revision, pin, thread, or review decision. Authority is never impli... |
 | `kicad_diff` | 1403 | 8 | product | TMRC | Pure structural diff for KiCad schematic and PCB s-expression files. Read on a board: footprints, straight and curved tracks, vias, zones, free text, text boxes and drawn shapes. Read on a schematic: ... |
 | `part_lookup` | 979 | 7 | product | TMRC | Look a marking up in KiCad's own libraries, offline. KiCad ships about twenty thousand symbols with a description, a datasheet link, a default footprint and every pin's name and type, and thousands of... |
@@ -107,7 +107,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `integrations.tscircuit_autorouter_bridge` | 147 | 1 | product | MRC | tscircuit capacity-autorouter glue — opt-in MIT autoroute alternative. |
 | `esplabs_bridge` | 143 | 1 | product | MRC | The esp-labs lessons (MIT, agharsallah/esp-labs-web) as HS labs: their wiring checked against Espressif's datasheet. esp-labs is a 32-lesson ESP32-S3 course for the ESP32-S3-DevKitC-1 with an N16R8 mo... |
 | `netlist.import_kicad` | 142 | 3 | product | TMRC | Parse KiCad netlist (sexpr export) into CircuitNetlist. |
-| `board_geometry` | 139 | 2 | product | MRC | Geometry of a routed KiCad board, read straight from its .kicad_pcb: outline, tracks, vias, filled pours, parts. Used by the workbench to draw a board being built (parts placed, copper routed) from wh... |
+| `board_geometry` | 139 | 2 | product | TMRC | Geometry of a routed KiCad board, read straight from its .kicad_pcb: outline, tracks, vias, filled pours, parts. Used by the workbench to draw a board being built (parts placed, copper routed) from wh... |
 | `github_data_sources` | 138 | 1 | product | TMRC | Find hardware data worth absorbing by GitHub's own signals, instead of a hand-picked list. It runs a fixed set of GitHub repository searches (pinouts, board definitions, component and footprint librar... |
 | `netlist.quality_flags` | 137 | 1 | product | TMRC | Honest launch labels for compile quality (copper tier, fab guidance). |
 | `restoration_board_action_gate` | 133 | 4 | research | - | Authority gate: reference schematic pins != verified physical test points. A matching revision CLAIM from a video/article is never equivalent to independently inspecting the actual board marking. We p... |
