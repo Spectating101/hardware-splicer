@@ -56,7 +56,7 @@ export function Wiring({ wiring, hasBoard }) {
   return (
     <section className="bd-wiring" id="bd-wiring" aria-labelledby="bd-wiring-title">
       <h3 id="bd-wiring-title">Wiring</h3>
-      <p className="bd-quiet">This is the pin the design gives each part. {hasBoard ? "The design has its own circuit board, so follow its schematic for what the board already joins."
+      <p className="bd-quiet">Which part goes to which pin, as the design declares it. {hasBoard ? "The design has its own circuit board, so follow its schematic for what the board already joins."
         : wires.length ? "Power and ground are in the full list of wires." : "Power and ground are in the steps below."}</p>
       {controllers.map((c) => <Board key={c.name} controller={c} several={controllers.length > 1} />)}
       {wires.length > 0 && <details className="bd-wires"><summary>Every wire, one by one ({wires.length})</summary>
