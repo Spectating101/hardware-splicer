@@ -97,6 +97,9 @@ _DIMS = (_NUM + r"\s*(?:" + _LEN + r"\b)?" + _SIDE + _BY + _NUM + r"\s*(?:" + _L
 _OWNED = re.compile(r"\b(have|has|own|owns|got|spare|broken|dead|old|scrapped|busted|retired|lying|shelf|junk|leftover)\b", re.I)
 
 
+SELF_CHECK_S = 300  # one small CAD step takes 2 s on a free machine and over 30 s on a busy one; a build must not die of that
+
+
 def _named_donors(text: str) -> list[str]:
     """Catalogued donor devices the client names in a sentence that says they have one (18 Dec 2026).
 
@@ -763,7 +766,7 @@ def run(design_dir: Path, generic_only: bool = False) -> dict[str, Any]:
 
         cir = design_dir / "electrical/power_path.cir"
         if cir.is_file():
-            proc = subprocess.run(["ngspice", "-b", str(cir)], capture_output=True, text=True, timeout=30)
+            proc = subprocess.run(["ngspice", "-b", str(cir)], capture_output=True, text=True, timeout=120)
             out = proc.stdout + "\\n" + proc.stderr
             meas = {{m.group(1): float(m.group(2)) for m in MEAS_RE.finditer(out)}}
             vmin = meas.get("vout_min", meas.get("v5_min_active"))
@@ -956,7 +959,7 @@ def _write_reference_candidate(design_dir: Path, job_spec: dict[str, Any]) -> No
                 f"assy.add(cq.importers.importStep({str(b2_p)!r}), name='top_part')\n"
                 f"assy.save({str(step_out)!r})\n"
             )
-            subprocess.run([cad_py, "-c", code], check=False, capture_output=True, text=True, timeout=30)
+            subprocess.run([cad_py, "-c", code], check=False, capture_output=True, text=True, timeout=SELF_CHECK_S)
             b1_p.unlink(missing_ok=True)
             b2_p.unlink(missing_ok=True)
     if "clamshell_hinge" in domains:
@@ -988,7 +991,7 @@ def _write_reference_candidate(design_dir: Path, job_spec: dict[str, Any]) -> No
 def _run_acc(acc_path: Path, design_dir: Path) -> tuple[int, dict[str, Any]]:
     # The self-check's synthetic candidate carries no firmware, so it proves the generic gates only.
     proc = subprocess.run([sys.executable, str(acc_path), str(design_dir), "--generic-only"], capture_output=True,
-                          text=True, timeout=45)
+                          text=True, timeout=SELF_CHECK_S)
     try:
         data = json.loads(proc.stdout)
     except json.JSONDecodeError:
