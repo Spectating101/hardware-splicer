@@ -99,8 +99,8 @@
 .bd-pins caption { text-align: left; font-weight: 600; padding-bottom: 6px; }
 .hs-bench .bd-pins :is(td, th) { border: 0; text-transform: none; letter-spacing: 0; font-size: var(--b-fs-2); color: inherit; background: none; }
 .bd-pins td, .bd-pins th { padding: 5px 0; text-align: left; vertical-align: middle; font-weight: 400; }
-.hs-bench .bd-pins tr > :first-child { width: 70px; background: linear-gradient(var(--b-pad), var(--b-pad)) right center / 9px 9px no-repeat var(--b-scene-servo); color: #fff; font: 500 var(--b-fs-2) var(--b-mono); text-align: right; padding: 5px 17px 5px 6px; }
-.hs-bench .bd-pins .bd-pins-group > :first-child { background: var(--b-scene-servo); }
+.hs-bench .bd-pins tr > :first-child { width: 70px; position: relative; background: var(--b-scene-servo); color: #fff; font: 500 var(--b-fs-2) var(--b-mono); text-align: right; padding: 5px 17px 5px 6px; }
+.bd-pins tr:not(.bd-pins-group) > :first-child::after, .bd-glance b::after { content: ""; position: absolute; right: 0; top: calc(50% - 4px); width: 8px; height: 8px; background: var(--b-pad); }
 .bd-pins tbody:nth-of-type(1) tr:first-child > :first-child { border-top-left-radius: 8px; }
 .bd-pins tbody:last-child tr:last-child > :first-child { border-bottom-left-radius: 8px; }
 .bd-pins tr > :first-child small { display: block; font-size: var(--b-fs-1); color: #c9ced6; }
@@ -114,7 +114,7 @@
 .bd-wire-name .bd-wire { width: 28px; flex: none; }
 .bd-glance { list-style: none; margin: 0; padding: 16px 0 16px 22px; height: 100%; display: grid; align-content: center; font-size: var(--b-fs-1); }
 .bd-glance li { display: flex; align-items: center; gap: 0; min-width: 0; color: var(--b-text-2); }
-.bd-glance b { width: 44px; flex: none; padding: 5px 14px 5px 4px; background: linear-gradient(var(--b-pad), var(--b-pad)) right center / 7px 7px no-repeat var(--b-scene-servo); color: #fff; font: 500 var(--b-fs-1) var(--b-mono); text-align: right; }
+.bd-glance b { width: 44px; flex: none; padding: 5px 14px 5px 4px; position: relative; background: var(--b-scene-servo); color: #fff; font: 500 var(--b-fs-1) var(--b-mono); text-align: right; }
 .bd-glance li:first-child b { border-top-left-radius: 6px; } .bd-glance li:last-child b { border-bottom-left-radius: 6px; }
 .bd-glance .bd-wire { width: 44px; flex: none; }
 .bd-glance span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 12px 0 8px; }
