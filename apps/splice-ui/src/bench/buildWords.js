@@ -19,6 +19,7 @@ export function didWhat(turn) {
   if (turn.kind === "submission") return turn.ok ? "Handed in the design. It passed every test." : `Handed in the design. ${turn.failures ?? "Some"} ${turn.failures === 1 ? "check" : "checks"} failed.`;
   if (turn.kind === "designer_failed") return `The designer stopped: ${turn.designer_error || "no reason given"}`;
   if (turn.kind === "review") return "A second model reviewed the design.";
+  if (turn.kind === "final_check") return "HS checked what was there at the end.";
   const said = [...new Set((turn.tools || []).map((t) => TOOLS[t] || `used ${t.replace(/^hs_/, "").replace(/_/g, " ")}`))];
   if (!said.length) return "Worked on the design.";
   const text = said.join(", ");
@@ -29,6 +30,24 @@ const MACHINES = {
   heated_mass: "heats and holds its temperature", liquid_tank: "keeps the level", geared_actuator: "drives its stroke and stops",
   energy_battery: "cuts and reconnects the battery's load",
 };
+
+/** The one line under each part of a project: what a person finds there. */
+export function glance(build, made) {
+  const n = (k, one, many = `${one}s`) => `${k.toLocaleString()} ${k === 1 ? one : many}`;
+  const { parts } = made;
+  const measure = (made.measure_first || []).filter((r) => r.measured == null).length;
+  const rules = made.rules || [];
+  const runs = rules.length ? rules.map((r) => r.result === "passed") : (made.tested || []).map((t) => t.passed === t.runs);
+  const passed = runs.filter(Boolean).length;
+  const open = made.not_tested?.length || 0;
+  const wrong = made.failures?.length || 0;
+  return {
+    parts: parts.rows.length ? `${n(parts.rows.length, "part")}, NT$${parts.total_ntd.toLocaleString()}${parts.unpriced ? ` and ${parts.unpriced} unpriced` : ""}` : "None listed yet",
+    steps: measure ? `${n(measure, "thing")} to measure first` : made.assembly ? "How to put it together" : "None written yet",
+    tests: wrong ? `${n(wrong, "thing")} still wrong` : runs.length ? `${passed} of ${runs.length} passed${open ? `, ${open} not tested` : ""}` : "Nothing was run",
+    files: made.files.length ? n(made.files.length, "file") : "None yet",
+  };
+}
 
 /** Rules in the order given, those from the same words together. */
 export function byQuote(rules) {
@@ -44,28 +63,45 @@ export function ruling(rule) {
   return `${rule.result === "passed" ? "Did it" : "Did not"}${runs}`;
 }
 
-export function outcome(build) {
+/** Where a project stands, in two or three words. A pass always carries what was left untested, and a machine HS had no
+    test for is never called passed. ``made`` is the opened project's own count; a card has it from the list. */
+export function outcome(build, made) {
   if (build.state === "running") return { tone: "running", label: "Working" };
-  if (build.state === "error" || build.state === "interrupted") return { tone: "error", label: "Stopped on an error" };
   if (build.stage === "question") return { tone: "problems", label: "HS has a question" };
-  if (build.stage === "stopped") return { tone: "problems", label: "Stopped" };
-  return (build.result?.ok ?? build.ok) ? { tone: "ok", label: "Passed HS's tests" } : { tone: "problems", label: "Did not pass" };
+  const ok = build.stage !== "stopped" && build.state === "done" && (build.result?.ok ?? build.ok);
+  if (!ok) return { tone: "problems", label: "Not finished" };
+  if (!(build.tested ?? Boolean(build.tests?.class))) return { tone: "unknown", label: "Not tested" };
+  const open = made?.not_tested?.length ?? build.untested ?? 0;
+  return { tone: "ok", label: open ? `Passed, ${open} untested` : "Passed" };
+}
+
+/** Why a project is not finished, in the order a person needs it. Empty for one that passed. */
+export function whatIsWrong(build, made) {
+  if (build.state === "running" || build.stage === "question" || outcome(build, made).label !== "Not finished") return [];
+  const result = build.result || {};
+  const last = [...(build.turns || [])].reverse().find((t) => t.kind === "designer_failed");
+  const said = [];
+  if (build.error) said.push(build.error);
+  else if (last && !result.ok) said.push(`The designer stopped: ${last.designer_error || "no reason given"}`);
+  else if (result.submissions === 0) said.push(`The designer used all ${result.turns ?? "its"} turns before it had a design to hand in.`);
+  return [...said, ...(made?.failures || []), ...(made?.gate_problems || []).map((p) => (typeof p === "string" ? p : JSON.stringify(p)))];
 }
 
 /** What a pass or a fail says about the machine, never more than was run. */
 export function meaning(build, made) {
   const rules = made?.rules || [];
   const did = rules.filter((r) => r.result === "passed").length;
-  const does = build.tests?.class === "behaviour" ? (did ? `did ${did === rules.length ? "all" : `${did} of the`} ${rules.length} things HS could turn into tests` : null) : MACHINES[build.tests?.class];
-  if (!build.result?.ok) return "The design below is unfinished. The failed checks say what is still wrong.";
-  if (!does) return "The parts, files and circuit checks hold. HS had no test for whether this machine does its job.";
+  const does = build.tests?.class === "behaviour" ? (did ? `it did ${did === rules.length ? "all" : `${did} of the`} ${rules.length} things HS could test` : null)
+    : MACHINES[build.tests?.class] && `it ${MACHINES[build.tests?.class]}`;
+  if (!build.result?.ok) return made?.files?.length ? "This is a draft. It has not passed HS's tests." : "It ended before there was a draft to show.";
+  if (!does) return "The parts and files check out. HS had no test for whether this machine does its job.";
   const open = made?.not_tested?.length || 0;
   const rows = made?.measure_first || [];
   const wrong = rows.filter((r) => r.fits === false).length;
   const left = rows.filter((r) => r.measured == null).length;
   const parts = wrong ? ` ${wrong} of your measurements ${wrong === 1 ? "is" : "are"} outside what it was designed for, so it does not hold as it is.`
     : left ? ` It relies on ${left} ${left === 1 ? "figure" : "figures"} only you can measure.` : rows.length ? " Your measurements are all within what it was designed for." : "";
-  return `In simulation, its firmware ${does}.${open ? ` ${open} ${open === 1 ? "thing" : "things"} you asked for ${open === 1 ? "was" : "were"} not tested.` : ""}${parts}`;
+  return `In simulation, ${does}.${open ? ` ${open} ${open === 1 ? "thing" : "things"} you asked for ${open === 1 ? "was" : "were"} not tested.` : ""}${parts}`;
 }
 
 export function ago(seconds, now = Date.now() / 1000) {

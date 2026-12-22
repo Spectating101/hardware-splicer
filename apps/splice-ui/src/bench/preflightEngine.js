@@ -403,7 +403,7 @@ function checkDesignJson(spec) {
   const summary = {
     format: "design_json",
     format_label: "HS board design JSON",
-    board_name: spec.name || "unnamed",
+    board_name: spec.name || spec.title || "unnamed",
     components: Object.keys(byRef).length,
     nets: Object.keys(normalizedNets).length,
     pours: pours.length,

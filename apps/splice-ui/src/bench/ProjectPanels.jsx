@@ -1,0 +1,174 @@
+import { useState } from "react";
+import { Icon } from "./icons.jsx";
+import { Markdown } from "./markdown.jsx";
+import { bundleUrl, fileUrl, sendMeasured } from "./buildsApi.js";
+import { byQuote, glance, meaning, outcome, ruling, size, thingNames, whatIsWrong } from "./buildWords.js";
+import { Wiring } from "./Wiring.jsx";
+
+const sentence = (t = "") => `${t[0]?.toUpperCase() ?? ""}${t.slice(1).replace(/\.$/, "")}.`;
+const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+export function Parts({ parts }) {
+  if (!parts.rows.length) return <p className="bd-quiet">There is no parts list yet.</p>;
+  return (
+    <>
+      <p>{count(parts.rows.length, "part")}, {parts.reused ? `${parts.reused} reused, ` : ""}NT${parts.total_ntd.toLocaleString()} in all{parts.unpriced ? `, not counting ${count(parts.unpriced, "part")} without a price` : ""}.{parts.to_find ? ` ${count(parts.to_find, "reused part")} ${parts.to_find === 1 ? "comes" : "come"} out of things you did not say you have.` : ""}</p>
+      <div className="wb-table-scroll"><table className="wb-table bd-parts">
+        <thead><tr><th scope="col">Part</th><th scope="col" className="num">Qty</th><th scope="col" className="num">NT$ each</th></tr></thead>
+        <tbody>{parts.rows.map((r, i) => (
+          <tr key={i}>
+            <th scope="row">{r.name}
+              <small>{r.says ?? (r.reused ? r.thing ? `Out of your ${r.thing}` : `${r.yours ? "Reused from yours" : "You would need to find one"}: ${r.donor_name || r.donor || "a donor HS does not name"}` : [r.maker, r.part_number].filter(Boolean).join(" "))}
+                {r.link && <> <a href={r.link} target="_blank" rel="noreferrer noopener">Shop page</a></>}</small></th>
+            <td className="num">{r.qty}</td><td className="num">{r.unit_ntd == null ? "unknown" : r.unit_ntd.toLocaleString()}</td>
+          </tr>))}</tbody></table></div>
+    </>
+  );
+}
+
+/** The figures the design assumed about the person's own parts: they measure, HS says whether the design still holds. */
+function Measure({ build, rows, onMeasured, onRedo }) {
+  const [typed, setTyped] = useState({});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const key = (r) => `${r.owned} ${r.what}`;
+  const values = rows.filter((r) => (typed[key(r)] ?? "").trim() !== "").map((r) => ({ owned: r.owned, what: r.what, value: Number(typed[key(r)].replace(",", ".")) }));
+  const wrong = rows.filter((r) => r.fits === false);
+  const names = thingNames(build.request.have);
+  const things = [...new Set(rows.map((r) => r.owned))].map((owned) => ({ owned, rows: rows.filter((r) => r.owned === owned),
+    name: names[Number(String(owned).split("-")[1]) - 1] || rows.find((r) => r.owned === owned).thing }));
+  async function check(e) {
+    e.preventDefault();
+    if (values.some((v) => !Number.isFinite(v.value))) { setError("Give each measurement as a number, for example 2.3."); return; }
+    setBusy(true); setError("");
+    try { await sendMeasured(build.id, values); setTyped({}); await onMeasured(); } catch (err) { setError(err.message); } finally { setBusy(false); }
+  }
+  return (
+    <form className="bd-measure" id="bd-measure" onSubmit={check}>
+      <h3>Measure these first</h3>
+      <p>The design uses parts of your own things. Nobody has measured them yet, so it assumed these figures.</p>
+      {things.map((t, i) => <details key={t.owned} open={i === 0 || t.rows.some((r) => r.fits === false) || undefined}>
+        <summary>{t.name}: {t.rows.every((r) => r.measured != null) ? "all measured" : `${t.rows.filter((r) => r.measured == null).length} to measure`}</summary>
+      <ul>{t.rows.map((r) => (
+        <li key={key(r)}>
+          <label htmlFor={`m-${key(r)}`}>{sentence(r.what).slice(0, -1)}</label>
+          <div className="bd-measure-row"><input id={`m-${key(r)}`} inputMode="decimal" value={typed[key(r)] ?? ""} placeholder={r.measured ?? ""} disabled={busy}
+            aria-describedby={`h-${key(r)}`} onChange={(e) => setTyped((t) => ({ ...t, [key(r)]: e.target.value }))} /><span>{r.unit}</span>
+            {r.measured != null && <strong className={r.fits ? "is-in" : "is-out"}>{r.fits ? `You measured ${r.measured}. It fits.` : `You measured ${r.measured}. The design cannot use that.`}</strong>}</div>
+          <p id={`h-${key(r)}`} className="bd-quiet">Works from {r.works_from} to {r.works_to} {r.unit}; assumed {r.assumed}. {sentence(r.how)}</p>
+        </li>))}</ul></details>)}
+      {error && <p className="bd-error" role="alert">{error}</p>}
+      <div className="bd-start"><button type="submit" className="wb-btn" disabled={busy || !values.length}>{busy ? "Checking…" : "Check my measurements"}</button>
+        {wrong.length > 0 && <button type="button" className="wb-btn is-primary" onClick={onRedo}>Redesign with my measurements</button>}</div>
+    </form>
+  );
+}
+
+/** What the machine must do, under the words it comes from. Words that gave many rules (thirteen buttons) are said once. */
+export function Rules({ rules, ruled = false }) {
+  return <ul className="bd-rules">{byQuote(rules).map((group) => (
+    <li key={group.quote}><q>{group.quote}</q>
+      <ul>{group.rules.map((r, i) => (
+        <li key={i} data-result={r.result}><span>{sentence(r.says)}</span>{ruled && <span className="bd-ruling">{ruling(r)}</span>}
+          {ruled && r.result !== "passed" && r.why && <span className="bd-quiet">{sentence(r.why)}</span>}</li>))}</ul></li>))}</ul>;
+}
+
+/** The design beside real products. Whatever stands out is shown with the designer's reason, first; what is in line folds away. */
+function Beside({ beside }) {
+  if (!beside) return null;
+  const odd = beside.lines.filter((x) => x.verdict !== "in line" && x.verdict !== "matched" && x.verdict !== "unknown");
+  const rest = beside.lines.filter((x) => !odd.includes(x));
+  return (
+    <>
+      <h3>Beside real products</h3>
+      {beside.follows && <p>It follows the {beside.follows}. {beside.why}</p>}
+      {odd.length > 0 && <ul className="bd-untested">{odd.map((x) => <li key={x.says}><span>{sentence(x.says)}</span>
+        <span className="bd-quiet">{x.reason ? `The designer's reason: ${x.reason}` : "No reason given."}</span></li>)}</ul>}
+      {rest.length > 0 && <details><summary>{count(rest.length, "other comparison")}</summary><ul>{rest.map((x) => <li key={x.says}>{sentence(x.says)}{x.verdict === "unknown" && " (not known)"}</li>)}</ul></details>}
+      <p className="bd-quiet">These are sizes and weights. Whether it looks good is yours to say.</p>
+    </>
+  );
+}
+
+export function Tests({ build, made }) {
+  return (
+    <>
+      {made.failures.length > 0 && <><h3>What is wrong</h3><ul className="wb-problems">{made.failures.slice(0, 40).map((f, i) => <li key={i}>{f}</li>)}</ul></>}
+      {made.gate_problems.length > 0 && <><h3>Checks on the files that failed</h3><ul className="wb-problems">{made.gate_problems.map((f, i) => <li key={i}>{typeof f === "string" ? f : JSON.stringify(f)}</li>)}</ul></>}
+      <h3>{made.rules?.length ? "What you asked it to do" : "Run in simulation"}</h3>
+      {made.rules?.length ? <Rules rules={made.rules} ruled />
+        : made.tested.length ? <div className="wb-table-scroll"><table className="wb-table"><thead><tr><th scope="col">Situation</th><th scope="col" className="num">Runs passed</th></tr></thead>
+        <tbody>{made.tested.map((t) => <tr key={t.name}><th scope="row">{sentence(t.name).slice(0, -1)}</th><td className={`num${t.passed < t.runs ? " is-bad" : ""}`}>{t.passed} of {t.runs}</td></tr>)}</tbody></table></div>
+        : <p>{build.tests?.class ? "Nothing has been run on this draft." : "HS had no test for this kind of machine."}</p>}
+      <h3>Not tested</h3>
+      {made.not_tested.length ? <ul className="bd-untested">{made.not_tested.map((n, i) => <li key={i}><q>{n.quote}</q><span>{n.why}</span></li>)}</ul>
+        : <p>{build.tests?.class ? "Nothing you asked for was left out." : "What the machine must do was not tested."}</p>}
+      <Beside beside={made.beside} />
+    </>
+  );
+}
+
+export function Files({ id, files }) {
+  const kinds = [["model", "3D models"], ["board", "Circuit board"], ["firmware", "Firmware"], ["circuit", "Circuit"], ["drawing", "Drawings"], ["document", "Documents"], ["data", "Data"]];
+  if (!files.length) return <p className="bd-quiet">There are no files yet.</p>;
+  return <><a className="wb-btn is-primary bd-all" href={bundleUrl(id)} download><Icon name="download" size={14} /> Download everything</a>{kinds.map(([kind, label]) => {
+    const rows = files.filter((f) => f.kind === kind);
+    return rows.length > 0 && <section key={kind}><h3>{label}</h3><ul className="bd-files">{rows.map((f) => (
+      <li key={f.path}><a href={fileUrl(id, f.path)} download>{f.path.replace(/^design\//, "")}</a><span className="mono">{size(f.bytes)}</span></li>))}</ul></section>;
+  })}</>;
+}
+
+/** Whom the design learned from: products HS found on their own pages, and what they do well. */
+function LearnedFrom({ research, form }) {
+  if (!research?.ran) return null;
+  return (
+    <details><summary>Designs it learned from</summary>
+      <ul className="bd-learned">{research.products.map((p) => (
+        <li key={p.name}><a href={p.size_from || p.seen_at} target="_blank" rel="noreferrer">{p.name}</a>
+          {p.size_mm && <span className="mono"> {p.size_mm.join(" x ")} mm</span>}<p>{p.why}</p></li>))}</ul>
+      {research.lessons.length > 0 && <><h3>What the good ones do</h3>
+        <ul>{research.lessons.map((q) => <li key={q.says}>{q.says}{q.basis === "opinion" && <span className="bd-quiet"> (the researcher's opinion)</span>}</li>)}</ul></>}
+      {form && <Markdown text={form} />}
+    </details>
+  );
+}
+
+/** The first thing a person reads: where it stands, what it was asked to be, and one line on each of the other parts. */
+export function Overview({ build, made, onPanel, onAgain }) {
+  const wrong = whatIsWrong(build, made);
+  const goes = glance(build, made);
+  const { goal, have } = build.request;
+  const rows = [["parts", "Parts and cost"], ["steps", "Build steps"], ["tests", "Tests"], ["files", "Files"]];
+  const failed = outcome(build, made).label === "Not finished";
+  return (
+    <>
+      <p className="bd-says">{meaning(build, made)}</p>
+      {wrong.length > 0 && <section className="bd-wrong"><h3>{build.stage === "stopped" ? "Why it ended" : "What is wrong"}</h3><ul>{wrong.slice(0, 5).map((w, i) => <li key={i}>{w}</li>)}</ul>
+        {wrong.length > 5 && <button type="button" className="bd-link" onClick={() => onPanel("tests")}>See all {wrong.length}</button>}</section>}
+      {failed && <button type="button" className="wb-btn is-primary" onClick={onAgain}>Change it and try again</button>}
+      {made.files.length > 0 && <ul className="bd-goes">{rows.map(([key, name]) => <li key={key}><button type="button" onClick={() => onPanel(key)}>
+        <strong>{name}</strong><span>{goes[key]}</span><Icon name="chevron" size={14} /></button></li>)}</ul>}
+      <section><h3>What you asked for</h3>
+        {goal.length > 260 ? <details className="bd-asked"><summary><span>{goal.slice(0, 220).replace(/\s+\S*$/, "")}…</span></summary><p>{goal}</p></details> : <p>{goal}</p>}
+        {have.length > 0 && <p className="bd-quiet">Starting from {thingNames(have).join("; ")}.</p>}</section>
+      {!failed && <button type="button" className="bd-link" onClick={onAgain}>Start a new version from this request</button>}
+    </>
+  );
+}
+
+/** How to put it together: what to measure, what goes to which pin, then the steps. */
+export function Steps({ build, made, reload, onRedo, drawn }) {
+  const measure = made.measure_first?.length > 0;
+  return (
+    <>
+      {measure && made.wiring && <nav className="bd-jump" aria-label="On this page">{[["bd-measure", "Measure first"], ["bd-wiring", "Wiring"], ["bd-steps", "Steps"]].map(([to, says]) => (
+        <button key={to} type="button" className="bd-link" onClick={() => document.getElementById(to)?.scrollIntoView({ block: "start" })}>{says}</button>))}</nav>}
+      {measure && <Measure build={build} rows={made.measure_first} onMeasured={reload} onRedo={() => onRedo(made.measure_first)} />}
+      {made.test_first && <details><summary>Test these before you power it</summary><Markdown text={made.test_first} /></details>}
+      {!drawn && <Wiring wiring={made.wiring} hasBoard={made.files.some((f) => f.path.endsWith(".kicad_pcb"))} />}
+      {made.assembly ? <div id="bd-steps"><Markdown text={made.assembly} /></div> : <p className="bd-quiet">There are no assembly steps yet.</p>}
+      <LearnedFrom research={made.research} form={made.form} />
+      {made.decisions && <details><summary>Why it reuses or buys each part</summary><Markdown text={made.decisions} /></details>}
+    </>
+  );
+}

@@ -1,0 +1,186 @@
+import { useEffect, useState } from "react";
+import { designBoardPreviewUrl, fetchDesignBoardFile, fetchDesignBoardPricing, fetchJobKitText, fetchSpine, fetchTour, jobKitUrl, renderUrl } from "./benchApi.js";
+import { Frame, Standing, Ways } from "./Frame.jsx";
+import { HeldoutDeliveryView } from "./HeldoutDeliveryView.jsx";
+import { ProcessPane, splitVerdict } from "./JobsView.jsx";
+import { Markdown } from "./markdown.jsx";
+import { Parts } from "./ProjectPanels.jsx";
+import { size } from "./buildWords.js";
+import { BoardView, MachineView, TourView } from "./views.jsx";
+
+const ntd = (v) => `NT$${Math.round(Number(v)).toLocaleString("en-US")}`;
+const cap = (t = "") => `${t[0]?.toUpperCase() ?? ""}${t.slice(1)}`;
+const words = (key) => cap(key.replace(/_/g, " "));
+const FOOT = "An example. Designed and tested on the computer; it has not been built, wired or measured.";
+
+/** A pass is what the job's own tests said, and when those tests have moved on since, that is said too. */
+function standingOf(job) {
+  if (job.ok == null) return { tone: "unknown", label: "Not designed yet" };
+  if (!job.ok) return { tone: "problems", label: "Not finished" };
+  return { tone: "ok", label: job.verdict_suite === "older" ? "Passed older tests" : "Passed" };
+}
+
+const FROM_KIT = [["assembly.md", "How to put it together"], ["frame.md", "The frame"], ["wiring.md", "Wiring"], ["test_procedure.md", "Test these before you power it"], ["sequence.md", "What it does, step by step"], ["params.md", "Its settings"]];
+
+function KitText({ job, path }) {
+  const [text, setText] = useState(null);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    fetchJobKitText(job, path, ctrl.signal).then(setText).catch((err) => { if (!ctrl.signal.aborted) setText(`This could not be opened: ${err.message}`); });
+    return () => ctrl.abort();
+  }, [job, path]);
+  return text == null ? <p className="bd-quiet" role="status">Opening…</p> : <Markdown text={text} />;
+}
+
+function JobSteps({ job }) {
+  const docs = FROM_KIT.filter(([path]) => job.kit.some((f) => f.path === path));
+  const [open, setOpen] = useState(() => new Set(docs.slice(0, 1).map(([p]) => p)));
+  if (!docs.length) return <p className="bd-quiet">There are no steps for this one.</p>;
+  return docs.map(([path, name]) => (
+    <details key={path} open={open.has(path)} onToggle={(e) => { const on = e.currentTarget.open; setOpen((s) => { if (s.has(path) === on) return s; const n = new Set(s); if (on) n.add(path); else n.delete(path); return n; }); }}>
+      <summary>{name}</summary>{open.has(path) && <KitText job={job.name} path={path} />}</details>));
+}
+
+function jobParts(job) {
+  const rows = job.bom.map((l) => ({ name: l.part || l.item || "Part", qty: l.qty ?? 1, unit_ntd: l.unit_price_ntd ?? null,
+    says: l.origin === "salvaged" ? `Reused from ${String(l.donor || "something thrown away").replace(/[-_]/g, " ")}` : [l.maker, l.part_number].filter(Boolean).join(" ") }));
+  return { rows, total_ntd: Math.round(rows.reduce((sum, r) => sum + (Number(r.qty) || 0) * (Number(r.unit_ntd) || 0), 0)),
+    unpriced: rows.filter((r) => r.unit_ntd == null).length, reused: job.bom.filter((l) => l.origin === "salvaged").length, to_find: 0 };
+}
+
+function JobTests({ job, onTools }) {
+  const groups = Object.entries(job.report || {}).filter(([k]) => job.tally?.[k]);
+  if (!groups.length) return <p>{job.ok == null ? "Nothing has been designed or run yet." : "What its tests measured is in the full record."}</p>;
+  return (
+    <>
+      {groups.map(([name, rows]) => <section key={name}><h3>{words(name)}: {job.tally[name].passed} of {job.tally[name].total} passed</h3>
+        <ul className="bd-runs">{Object.entries(rows).map(([what, said]) => { const ok = splitVerdict(said)[0] === "pass";
+          return <li key={what} data-result={ok ? "passed" : "failed"}><span>{cap(what.replace(/_/g, " "))}</span><span className="bd-ruling">{ok ? "Passed" : "Failed"}</span></li>; })}</ul></section>)}
+      {job.verdict_suite !== "current" && <p className="bd-quiet">{job.verdict_suite === "older" ? "HS's tests have grown since. This design has not been run against the new ones." : "HS did not record which version of its tests this passed."}</p>}
+      <button type="button" className="bd-link" onClick={onTools}>Every round, run and price check</button>
+    </>
+  );
+}
+
+/** The paragraphs of the request a reader can follow: the translation where the client wrote in Chinese. */
+function asked(job) {
+  const s = job.sections || [];
+  return (s.find((x) => /translat/i.test(x.heading)) ?? s.find((x) => /request/i.test(x.heading)) ?? s[0])?.text ?? "";
+}
+
+function JobOverview({ job, onPanel }) {
+  const runs = Object.values(job.tally || {}).reduce((a, t) => [a[0] + t.passed, a[1] + t.total], [0, 0]);
+  const rows = [["parts", "Parts and cost", job.quote_ntd ? `Quoted at ${ntd(job.quote_ntd)}` : `${job.bom.length} parts`],
+    ["steps", "Build steps", "How to put it together"], ["tests", "Tests", runs[1] ? `${runs[0]} of ${runs[1]} passed` : "In the full record"], ["files", "Files", `${job.kit.length} files`]];
+  const text = asked(job);
+  return (
+    <>
+      <p className="bd-says">{job.intro.split(/(?<=\.)\s/)[0]}</p>
+      {job.ok != null && <ul className="bd-goes">{rows.map(([k, name, line]) => <li key={k}><button type="button" onClick={() => onPanel(k)}><strong>{name}</strong><span>{line}</span></button></li>)}</ul>}
+      {text && <section><h3>What was asked for</h3><div className="bd-clip"><Markdown text={text} /></div></section>}
+    </>
+  );
+}
+
+function JobPage({ record, panel, onPanel, onTools }) {
+  const { job, traces, error } = record;
+  const [way, setWay] = useState(null);
+  const [which, setWhich] = useState(null);
+  if (error) return <div className="bd-page bd-one"><p className="bd-error" role="alert">There is no example at this address.</p></div>;
+  if (!job) return <div className="bd-page bd-one"><p className="bd-quiet" role="status">Opening the example…</p></div>;
+  const drawings = job.kit.filter((f) => f.type.startsWith("image/"));
+  const first = drawings.find((f) => f.path === job.picture) ?? drawings[0];
+  const drawing = drawings.find((f) => f.path === which) ?? first;
+  const at = way ?? (drawing ? "drawing" : job.traces ? "test" : "none");
+  const ways = [...(drawing ? [["drawing", drawing.type === "image/png" ? "Picture" : "Drawing"]] : []), ...(job.traces ? [["test", "Watch a test"]] : [])];
+  const look = <>
+    <div className="bd-view is-paper">{at === "drawing" ? <img className="bd-drawing" src={jobKitUrl(job.name, drawing.path)} alt={`Drawing of ${job.title}`} />
+      : at === "test" ? <ProcessPane job={job} traces={traces} /> : <div className="bd-nothing"><p>This one was never drawn.</p></div>}</div>
+    {(ways.length > 1 || drawings.length > 1) && <div className="bd-view-bar"><Ways ways={ways} at={at} onPick={setWay} />
+      <p>{at === "test" ? "Simulated, not measured." : "Drawn by HS. Nothing has been built."}</p>
+      {drawings.length > 1 && <select aria-label="Show another drawing" value={drawing.path} onChange={(e) => { setWhich(e.target.value); setWay("drawing"); }}>{drawings.map((f) => <option key={f.path} value={f.path}>{cap(f.path.split("/").pop().replace(/\.\w+$/, "").replace(/_/g, " "))}</option>)}</select>}</div>}
+  </>;
+  const tools = () => onTools("list");
+  const panels = [["overview", "Overview", <JobOverview job={job} onPanel={onPanel} />], ...(job.ok == null ? [] : [
+    ["parts", "Parts and cost", <><Parts parts={jobParts(job)} />{job.quote_ntd && <p>Quoted to the client at {ntd(job.quote_ntd)}{job.quote_ntd > jobParts(job).total_ntd ? ", with work and tax" : ""}.</p>}</>],
+    ["steps", "Build steps", <JobSteps job={job} />],
+    ["tests", "Tests", <JobTests job={job} onTools={() => onTools("record")} />],
+    ["files", "Files", <ul className="bd-files">{job.kit.map((f) => <li key={f.path}><a href={jobKitUrl(job.name, f.path)} download>{f.path}</a><span className="mono">{size(f.bytes)}</span></li>)}</ul>],
+  ])];
+  return <Frame title={cap(job.title)} standing={<Standing as={standingOf(job)} />} look={look} panels={panels} panel={panel} onPanel={onPanel} onTools={tools} foot={FOOT} />;
+}
+
+function BoardPage({ board, panel, onPanel, onTools }) {
+  const [text, setText] = useState(null);
+  const [prices, setPrices] = useState(null);
+  useEffect(() => {
+    if (!board) return undefined;
+    const ctrl = new AbortController();
+    if (board.has_result) fetchDesignBoardFile(board.name, "RESULT.md", ctrl.signal).then(setText).catch(() => setText(""));
+    fetchDesignBoardPricing(board.name, ctrl.signal).then(setPrices).catch(() => setPrices({ status: "none" }));
+    return () => ctrl.abort();
+  }, [board]);
+  if (!board) return <div className="bd-page bd-one"><p className="bd-error" role="alert">There is no example at this address.</p></div>;
+  const panels = [
+    ["overview", "Overview", <><p className="bd-says">A circuit board HS drew from a public project's description, then routed and checked in KiCad.</p>
+      <dl className="bd-facts"><div><dt>Parts</dt><dd>{board.parts_count}</dd></div><div><dt>Connections</dt><dd>{board.nets_count}</dd></div>
+        {board.size_mm && <div><dt>Size</dt><dd>{board.size_mm[0]} × {board.size_mm[1]} mm</dd></div>}</dl></>],
+    ["parts", "Parts and cost", <BoardPrices prices={prices} />],
+    ["tests", "Tests", board.has_result ? text == null ? <p className="bd-quiet" role="status">Opening…</p> : <Markdown text={text} /> : <p>What was checked on this board was not written down.</p>],
+  ];
+  return <Frame title={board.title} standing={<Standing as={{ tone: "unknown", label: "Example" }} />} panels={panels} panel={panel} onPanel={onPanel} onTools={() => onTools("list")} foot={FOOT}
+    look={<><div className="bd-view is-paper">{board.has_preview ? <img className="bd-drawing" src={designBoardPreviewUrl(board.name)} alt={`${board.title}, drawn by KiCad`} /> : <div className="bd-nothing"><p>This board has no picture.</p></div>}</div>
+      <div className="bd-view-bar"><p>Computer picture. Nothing has been built, and a part with no published shape shows as bare pads.</p></div></>} />;
+}
+
+function BoardPrices({ prices }) {
+  if (!prices) return <p className="bd-quiet" role="status">Looking up the parts…</p>;
+  if (prices.status !== "ok" || !prices.lines?.length) return <p>No prices were found for its parts.</p>;
+  const { summary } = prices;
+  return (
+    <div data-testid="board-pricing-audit">
+      <p>US${Number(summary.per_board_usd || 0).toFixed(2)} / board for the {summary.matched_groups} of {summary.total_groups} kinds of part HS could price{prices.prices_as_of ? `, ${prices.prices_as_of.slice(0, 10)}` : ""}.</p>
+      <div className="wb-table-scroll"><table className="wb-table bd-parts"><thead><tr><th scope="col">Part</th><th scope="col" className="num">Qty</th><th scope="col" className="num">US$ each</th></tr></thead>
+        <tbody>{prices.lines.map((r, i) => <tr key={i}><th scope="row">{r.mpn || r.value}<small>{(r.refs || []).join(", ")}{r.lcsc ? ` · LCSC ${r.lcsc}` : ""}{r.stock === 0 ? " · out of stock" : ""}</small></th>
+          <td className="num">{r.qty}</td><td className="num">{Number(r.unit_usd || 0).toFixed(4)}</td></tr>)}</tbody></table></div>
+      <p className="bd-quiet">{prices.claim_boundary}</p>
+    </div>
+  );
+}
+
+const STEP_SAYS = { clean: "Passed", failed: "Failed", recorded: "Done", not_run: "Not run", unknown: "Not written down" };
+
+/** The two designs with a guided 3D view: the view is the page, and the panel says what was checked. */
+function ShownPage({ id, look, panel, onPanel, onTools }) {
+  const [spine, setSpine] = useState(null);
+  const [tour, setTour] = useState(null);
+  const [way, setWay] = useState(look === "layers" ? "layers" : "tour");
+  const arm = id === "robot-arm";
+  useEffect(() => {
+    const ctrl = new AbortController();
+    fetchSpine(ctrl.signal).then(setSpine).catch(() => { if (!ctrl.signal.aborted) setSpine({ steps: [] }); });
+    if (!arm) fetchTour(ctrl.signal).then(setTour).catch(() => {});
+    return () => ctrl.abort();
+  }, [arm]);
+  if (!arm && id !== "servo-board") return <div className="bd-page bd-one"><p className="bd-error" role="alert">There is no example at this address.</p></div>;
+  const run = spine?.run;
+  const panels = arm ? [["overview", "Overview", <>
+    <p className="bd-says">A small robot arm in two versions. Step through what it had to do, how its motors were chosen, how it fits together, and what changed.</p>
+    <p>Version B uses cheaper motors. Where a figure fails or was never worked out, the view says so.</p></>]]
+    : [["overview", "Overview", <><p className="bd-says">{tour?.summary ?? "A circuit board that drives the motors of a robot arm."}</p>
+      {run?.not_checked?.length > 0 && <section><h3>Not checked</h3><ul>{run.not_checked.map((t) => <li key={t}>{t}</li>)}</ul></section>}</>],
+    ["tests", "Tests", <ul className="bd-runs">{(spine?.steps ?? []).map((s) => <li key={s.key} data-result={s.run.outcome === "failed" ? "failed" : s.run.outcome === "clean" ? "passed" : "not tested"}>
+      <span>{s.title}</span><span className="bd-ruling">{STEP_SAYS[s.run.outcome] ?? s.run.outcome}</span>{s.run.line && <span className="bd-quiet">{cap(s.run.line)}</span>}</li>)}</ul>]];
+  return <Frame wide title={arm ? "Desktop robot arm" : "Servo controller board"} standing={<Standing as={{ tone: "unknown", label: "Example" }} />} panels={panels} panel={panel} onPanel={onPanel}
+    onTools={() => onTools("list")} foot={FOOT} look={<><img className="bd-shown" src={renderUrl(arm ? "arm" : "board")} alt="" /><div className="bd-view is-stage">{arm ? <MachineView spine={spine} /> : way === "tour" ? <TourView spine={spine} /> : <BoardView spine={spine} />}</div>
+      {!arm && <div className="bd-view-bar"><Ways ways={[["tour", "How it works"], ["layers", "Layers"]]} at={way} onPick={setWay} /><p>Computer model. Nothing has been built.</p></div>}</>} />;
+}
+
+/** One example, on the page a project has. ``record`` is the opened job; ``onTools(tool)`` opens an expert tool on it. */
+export function ExamplePage({ kind, id, look, record, boards, archive, panel, onPanel, onTools, onOpen, onAll }) {
+  if (kind === "job") return <JobPage key={id} record={record} panel={panel} onPanel={onPanel} onTools={onTools} />;
+  if (kind === "heldout") return <HeldoutDeliveryView key={id} name={id} jobs={archive ?? []} onSelectJob={(name) => onOpen({ kind, id: name })} onBack={onAll} />;
+  if (kind === "board") return boards == null ? <div className="bd-page bd-one"><p className="bd-quiet" role="status">Opening the example…</p></div>
+    : <BoardPage key={id} board={boards.find((b) => b.name === id)} panel={panel} onPanel={onPanel} onTools={onTools} />;
+  return <ShownPage key={id} id={id} look={look} panel={panel} onPanel={onPanel} onTools={onTools} />;
+}

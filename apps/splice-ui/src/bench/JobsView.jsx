@@ -83,12 +83,14 @@ export function splitVerdict(value) {
   return at < 0 ? [s, ""] : [s.slice(0, at), s.slice(at + 1)];
 }
 
+const NO_RECORD = { job: null, traces: null, pricing: null, error: null };
+
 export function useJob(name) {
-  const [state, setState] = useState({ job: null, traces: null, pricing: null, error: null });
+  const [state, setState] = useState(NO_RECORD);
   useEffect(() => {
+    setState(NO_RECORD);
     if (!name) return undefined;
     const ctl = new AbortController();
-    setState({ job: null, traces: null, pricing: null, error: null });
     fetchJob(name, ctl.signal).then((job) => {
       setState((s) => ({ ...s, job }));
       if (job.traces) fetchJobTraces(name, ctl.signal).then((traces) => setState((s) => ({ ...s, traces }))).catch(() => {});
@@ -96,7 +98,7 @@ export function useJob(name) {
     }).catch((err) => { if (!ctl.signal.aborted) setState({ job: null, traces: null, pricing: null, error: err.message }); });
     return () => ctl.abort();
   }, [name]);
-  return state;
+  return state.job && state.job.name !== name ? NO_RECORD : state;
 }
 
 /**
@@ -104,8 +106,8 @@ export function useJob(name) {
  * process the acceptance suite ran, every check's verdict, and the parts, quote and documents the design ships.
  * Everything comes from the job's records; a scenario the records do not trace says so.
  */
-export function JobsView({ name, jobs, onSelectJob, mode = "audit", onAskAi, onJobChange }) {
-  const { job, traces, pricing, error } = useJob(name);
+export function JobsView({ record, onAskAi }) {
+  const { job, traces, pricing, error } = record;
   const [picked, setPicked] = useState(null);
   const [partsDriftPct, setPartsDriftPct] = useState(0);
   const [contingencyPct, setContingencyPct] = useState(0);
@@ -113,17 +115,12 @@ export function JobsView({ name, jobs, onSelectJob, mode = "audit", onAskAi, onJ
     setPicked(null);
     setPartsDriftPct(0);
     setContingencyPct(0);
-  }, [name]);
-  useEffect(() => {
-    onJobChange?.(job);
-  }, [job, onJobChange]);
+  }, [job?.name]);
   const step = picked ?? (job?.traces ? "process" : job?.ok == null ? "request" : "checks");
   const setStep = setPicked;
 
-  if (!jobs) return <div className="wb-empty">Loading jobs…</div>;
-  if (!jobs.length) return <div className="wb-empty">No client jobs are recorded under projects/make-it-work.</div>;
-  if (error) return <div className="wb-empty is-error">Could not read job {name}: {error}</div>;
-  if (!job) return <div className="wb-empty">Loading {name}…</div>;
+  if (error) return <div className="wb-empty is-error">Could not read this record: {error}</div>;
+  if (!job) return <div className="wb-empty">Opening the record…</div>;
 
   const last = job.rounds_detail[job.rounds_detail.length - 1];
   const tallyTotals = Object.values(job.tally || {}).reduce(
@@ -155,12 +152,6 @@ export function JobsView({ name, jobs, onSelectJob, mode = "audit", onAskAi, onJ
           {job.controller?.part && <div><dt>Controller</dt><dd>{job.controller.part}</dd></div>}
         </dl>
         <div className="wb-job-actions">
-          <label className="wb-job-pick">
-            <span className="wb-sr">Job</span>
-            <select value={name} onChange={(e) => onSelectJob?.(e.target.value)}>
-              {jobs.map((j) => <option key={j.name} value={j.name}>{j.title}</option>)}
-            </select>
-          </label>
           <button
             type="button"
             className="wb-btn"
@@ -178,7 +169,7 @@ export function JobsView({ name, jobs, onSelectJob, mode = "audit", onAskAi, onJ
                 action: "review_job",
                 question: `Review ${job.title}: summarize what simulation covers, what hardware/pricing/PLC gaps remain open, and what to check next.`,
               })}
-              title="Open this job in the AI Co-Engineer"
+              title="Ask an AI about this design"
             >
               <Icon name="spark" size={14} /> Ask AI
             </button>
@@ -196,14 +187,14 @@ export function JobsView({ name, jobs, onSelectJob, mode = "audit", onAskAi, onJ
       </nav>
       <div className="wb-job-body">
         {step === "request" && <RequestPane job={job} />}
-        {step === "rounds" && <RoundsPane job={job} mode={mode} />}
-        {step === "process" && <ProcessPane job={job} traces={traces} mode={mode} />}
-        {step === "checks" && <ChecksPane job={job} mode={mode} />}
+        {step === "rounds" && <RoundsPane job={job} />}
+        {step === "process" && <ProcessPane job={job} traces={traces} />}
+        {step === "checks" && <ChecksPane job={job} />}
         {step === "kit" && (
           <KitPane
             job={job}
             pricing={pricing}
-            mode={mode}
+           
             partsDriftPct={partsDriftPct}
             setPartsDriftPct={setPartsDriftPct}
             contingencyPct={contingencyPct}
@@ -249,16 +240,15 @@ function roundLabels(rows) {
   return rows.map((r) => (r.recheck ? "Re-check" : `Round ${(n += 1)}`));
 }
 
-function RoundsPane({ job, mode }) {
+function RoundsPane({ job }) {
   const [open, setOpen] = useState(() => new Set([job.rounds_detail.length - 1]));
   const toggle = (k) => setOpen((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
   const labels = roundLabels(job.rounds_detail);
   return (
     <div className="wb-job-doc">
       <p className="wb-note">
-        {mode === "learn"
-          ? "Watch how the closed-loop engineering cycle works: each round runs the design in simulation, catches concrete faults, and feeds only the measured failures back into the next revision."
-          : "Each round, the designer edits the design and the acceptance suite runs it. A round's failures are the next round's brief. A round judged by an earlier version of the suite is marked: its pass says nothing about the checks added since."}
+        Each round, the designer edits the design and HS's tests run it. What failed is the next round's brief. A round judged by an
+        earlier version of the tests is marked: its pass says nothing about the checks added since.
       </p>
       <ol className="wb-rounds">
         {job.rounds_detail.map((r, k) => (
@@ -298,7 +288,7 @@ function RoundsPane({ job, mode }) {
   );
 }
 
-function ProcessPane({ job, traces, mode }) {
+export function ProcessPane({ job, traces }) {
   const [pick, setPick] = useState(0);
   const [pin, setPin] = useState(null);
   if (!job.traces) {
@@ -326,11 +316,7 @@ function ProcessPane({ job, traces, mode }) {
         ))}
       </ul>
       <div className="wb-process-main">
-        {mode === "learn" && (
-          <p className="wb-learn-cue">
-            <strong>How to read this trace:</strong> The grey band is the safe operating target and dashed lines are hard limits. Move your pointer or arrow keys across the lanes to read every sensor and relay at the same second; click any timestamped failure line below to pin the cursor there.
-          </p>
-        )}
+        <p className="wb-note">The grey band is where it should stay and a dashed line is a hard limit. Move across it to read every sensor and relay at the same second.</p>
         {job.traces_suite === "older" && (
           <p className="wb-note is-stale">These traces were recorded with an older version of the acceptance suite.</p>
         )}
@@ -356,7 +342,7 @@ function ProcessPane({ job, traces, mode }) {
   );
 }
 
-function ChecksPane({ job, mode }) {
+function ChecksPane({ job }) {
   const [loadScale, setLoadScale] = useState(1.0);
   const marginPairs = useMemo(() => extractMarginPairs(job.report), [job.report]);
   const sections = Object.entries(job.report).filter(([, v]) => v && typeof v === "object");
@@ -381,9 +367,7 @@ function ChecksPane({ job, mode }) {
             <div>
               <h3>Load sensitivity (what-if)</h3>
               <p className="wb-note">
-                {mode === "learn"
-                  ? "Slide the load multiplier up to see which mechanical component reaches its allowable limit first."
-                  : "Linear first-order scaling of recorded stress, weld, and drive loads against handbook limits."}
+                Slide the load up to see which part reaches its limit first.
               </p>
             </div>
             <label className="wb-slider-label">
@@ -496,12 +480,12 @@ function formatMarketCell(row) {
   );
 }
 
-function KitPane({ job, pricing, mode, partsDriftPct, setPartsDriftPct, contingencyPct, setContingencyPct }) {
+function KitPane({ job, pricing, partsDriftPct, setPartsDriftPct, contingencyPct, setContingencyPct }) {
   const [open, setOpen] = useState("@parts");
   const [text, setText] = useState({ path: null, body: null, error: null });
   const file = job.kit.find((f) => f.path === open);
   useEffect(() => {
-    if (!file || file.type === "image/svg+xml") return undefined;
+    if (!file || file.type.startsWith("image/")) return undefined;
     const ctl = new AbortController();
     setText({ path: file.path, body: null, error: null });
     fetchJobKitText(job.name, file.path, ctl.signal).then((body) => setText({ path: file.path, body, error: null }))
@@ -537,9 +521,7 @@ function KitPane({ job, pricing, mode, partsDriftPct, setPartsDriftPct, continge
                   <div>
                     <h3>Quote sensitivity (unquoted parts risk)</h3>
                     <p className="wb-note">
-                      {mode === "learn"
-                        ? "AI-estimated part prices can drift when you call real distributors. Test how much price drift this quote can absorb."
-                        : "Stress-test estimated BOM prices and contingency margin against the client's stated budget."}
+                      The part prices are estimates. See how much they can move before the quote breaks.
                     </p>
                   </div>
                   <div className="wb-whatif-controls">
@@ -654,10 +636,10 @@ function KitPane({ job, pricing, mode, partsDriftPct, setPartsDriftPct, continge
             </section>
           </div>
         )}
-        {file && file.type === "image/svg+xml" && (
+        {file && file.type.startsWith("image/") && (
           <div className="wb-kit-drawing"><img src={jobKitUrl(job.name, file.path)} alt={`${file.path} from the design`} /></div>
         )}
-        {file && file.type !== "image/svg+xml" && (
+        {file && !file.type.startsWith("image/") && (
           text.error ? <div className="wb-empty is-error">{text.error}</div>
             : text.body == null || text.path !== file.path ? <div className="wb-empty">Loading {file.path}…</div>
               : file.type === "text/markdown" ? <div className="wb-job-doc"><Markdown text={text.body} /></div>
