@@ -77,7 +77,7 @@ def _run_smoke(base: str) -> None:
     print(f"    netlist fixtures ok count={len(fixtures['fixtures'])}")
 
     status, html = _fetch("GET", f"{base}/")
-    if status != 200 or "Splice Agent" not in html:
+    if status != 200 or "<title>Hardware Splicer</title>" not in html:
         raise RuntimeError(f"UI root failed: status={status}")
     print("    UI root ok")
 

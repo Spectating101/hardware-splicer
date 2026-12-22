@@ -1,0 +1,178 @@
+import { useEffect, useRef, useState } from "react";
+import { cardUrl, lookUpSalvage, startBuild } from "./buildsApi.js";
+import { ago, outcome } from "./buildWords.js";
+import { EXAMPLES } from "./buildExamples.js";
+import { Standing } from "./Frame.jsx";
+import { Icon } from "./icons.jsx";
+import { PinGlance } from "./Wiring.jsx";
+import { Card, ExampleGrid, exampleCards } from "./Examples.jsx";
+import { SavedProjects } from "../projectSession/SavedProjects.jsx";
+
+const DRAFT = "hs.build.draft.v1";
+const EMPTY = { goal: "", have: [{ name: "", condition: "" }], budget: "" };
+const GIVES = { drive_motors: "drive motors", drive_motors_encoded: "motors with encoders", battery_cells: "battery cells", battery_pack: "battery pack", wifi_compute: "Wi-Fi computer",
+  psu_24v: "24 V supply", psu_12v: "12 V supply", charger_5v: "5 V charger", speaker_mic: "speaker and mic", lidar_2d: "laser scanner", stepper_linear: "stepper motors" };
+const word = (key) => GIVES[key] || key.replace(/_/g, " ");
+const sentence = (t = "") => `${t[0]?.toUpperCase() ?? ""}${t.slice(1).replace(/\.$/, "")}.`;
+
+function loadDraft() {
+  try {
+    const d = JSON.parse(window.localStorage.getItem(DRAFT) || "null");
+    if (!d || typeof d.goal !== "string" || !Array.isArray(d.have)) return EMPTY;
+    const have = d.have.filter((h) => typeof h?.name === "string").map((h) => ({ name: h.name, condition: String(h.condition || ""), ...(h.measured && typeof h.measured === "object" ? { measured: h.measured } : {}) }));
+    return { goal: d.goal, have: have.length ? have : EMPTY.have, budget: String(d.budget ?? "") };
+  } catch { return EMPTY; }
+}
+
+function Salvaged({ found }) {
+  if (!found) return null;
+  if (!found.match) return <p className="bd-found">HS does not know this one. The designer is told its parts and ratings are unknown.</p>;
+  const { name, gives, first_tests: tests, hazards } = found.match;
+  const parts = Object.keys(gives);
+  if (!parts.length) return <p className="bd-found is-danger"><strong>Do not take this apart.</strong> {sentence(hazards[0])}</p>;
+  return (
+    <div className="bd-found">
+      <p>Usually gives {parts.map(word).join(", ")}.</p>
+      <details><summary>What to test first{hazards.length ? ", and what can hurt you" : ""}</summary>
+        <p className="bd-quiet">Matched to: {name}. Check it is really the same kind of thing.</p>
+        <ul>{tests.map((t) => <li key={t}>{t.replace(/^\[FT-[A-Z0-9-]+\]\s*/, "")}</li>)}</ul>
+        {hazards.map((h) => <p className="bd-hazard" key={h}>{sentence(h)}</p>)}
+      </details>
+    </div>
+  );
+}
+
+export function AskForm({ designers, seed, onStarted, live, focus }) {
+  const [draft, setDraft] = useState(loadDraft);
+  const [found, setFound] = useState({});
+  const [who, setWho] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [mine, setMine] = useState(null); // what the person had written when they picked an example
+  const goal = useRef(null);
+  useEffect(() => { if (seed) setDraft({ goal: seed.goal || "", have: seed.have?.length ? seed.have : EMPTY.have, budget: seed.budget ? String(seed.budget) : "" }); }, [seed]);
+  useEffect(() => { if (focus) { goal.current?.focus({ preventScroll: true }); goal.current?.closest("form").scrollIntoView?.({ block: "start" }); } }, [focus]);
+  useEffect(() => { try { window.localStorage.setItem(DRAFT, JSON.stringify(draft)); } catch { /* the draft is a convenience */ } }, [draft]);
+  const names = draft.have.map((h) => h.name.trim()).filter(Boolean).join("\n");
+  useEffect(() => {
+    if (!names || !live) return undefined;
+    const ctrl = new AbortController();
+    const wait = setTimeout(() => {
+      lookUpSalvage(names.split("\n"), ctrl.signal)
+        .then(({ items }) => setFound(Object.fromEntries(items.map((i) => [i.name, i]))))
+        .catch(() => { /* the lookup only helps; a design does not need it */ });
+    }, 400);
+    return () => { clearTimeout(wait); ctrl.abort(); };
+  }, [names, live]);
+  const setItem = (i, key, value) => setDraft((d) => ({ ...d, have: d.have.map((h, n) => (n === i ? { ...h, [key]: value } : h)) }));
+  const dropItem = (i) => setDraft((d) => ({ ...d, have: d.have.length > 1 ? d.have.filter((_, n) => n !== i) : EMPTY.have }));
+
+  async function go(e) {
+    e.preventDefault();
+    if (busy) return;
+    const budget = draft.budget.replace(/[,\s]/g, "");
+    if (budget && !(Number(budget) > 0)) { setError("Give the budget as an amount in NT$, for example 2500."); return; }
+    setBusy(true); setError("");
+    try {
+      const started = await startBuild({ goal: draft.goal.trim(), have: draft.have.filter((h) => h.name.trim()),
+        budget_ntd: budget ? Number(budget) : null, ...(who ? { designer: who } : {}) });
+      setDraft(EMPTY);
+      onStarted(started.id);
+    } catch (err) { setError(err.message); setBusy(false); }
+  }
+
+  const wrote = draft.goal.trim() || names;
+  const example = (x) => {
+    if (wrote && !EXAMPLES.some((o) => o.goal === draft.goal)) setMine(draft);
+    setDraft({ goal: x.goal, have: x.have.map((h) => ({ ...h })), budget: draft.budget });
+    setError("");
+    goal.current?.focus({ preventScroll: true });
+  };
+
+  return (
+    <form className="bd-form" onSubmit={go}>
+      <h1>What do you want to build?</h1>
+      <div className="bd-ask">
+        <div className="bd-field bd-ask-goal">
+          <textarea id="bd-goal" ref={goal} rows={4} value={draft.goal} disabled={busy} aria-label="What it should do" aria-describedby="bd-goal-help"
+            onChange={(e) => setDraft((d) => ({ ...d, goal: e.target.value }))}
+            placeholder="Keep my 12 L plant reservoir between 40% and 85% full. If the supply bucket runs dry, stop the pump and sound a buzzer." />
+          <p id="bd-goal-help" className="bd-quiet">Sizes, times, and what should happen when something goes wrong all help.</p>
+          {mine && <p className="bd-quiet">This is an example. <button type="button" className="bd-link" onClick={() => { setDraft(mine); setMine(null); }}>Put back what I wrote</button></p>}
+        </div>
+        <fieldset className="bd-field" disabled={busy}>
+          <legend>What do you have, broken or not?</legend>
+          <ul className="bd-have">
+            {draft.have.map((h, i) => (
+              <li key={i}>
+                <div className="bd-have-row">
+                  <input aria-label={`Thing ${i + 1}`} value={h.name} onChange={(e) => setItem(i, "name", e.target.value)} placeholder={i ? "Another thing" : "Broken inkjet printer"} maxLength={160} />
+                  <input aria-label={`Condition of thing ${i + 1}`} value={h.condition} onChange={(e) => setItem(i, "condition", e.target.value)} placeholder={i ? "What works, what does not" : "Powers on, paper feed jams"} maxLength={240} />
+                  {(draft.have.length > 1 || h.name || h.condition) && <button type="button" className="wb-btn" aria-label={`Remove ${h.name || `thing ${i + 1}`}`} onClick={() => dropItem(i)}><Icon name="close" size={14} /></button>}
+                </div>
+                {h.measured && Object.keys(h.measured).length > 0 && <p className="bd-found">You measured: {Object.entries(h.measured).map(([k, v]) => `${k} ${v}`).join(", ")}.</p>}
+                <Salvaged found={h.name.trim() ? found[h.name.trim()] : null} />
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="bd-link" onClick={() => setDraft((d) => ({ ...d, have: [...d.have, { name: "", condition: "" }] }))}>Add another thing</button>
+        </fieldset>
+        <div className="bd-ask-foot">
+          <div className="bd-inline"><label htmlFor="bd-budget">Budget, NT$ (optional)</label>
+            <input id="bd-budget" inputMode="numeric" value={draft.budget} disabled={busy} onChange={(e) => setDraft((d) => ({ ...d, budget: e.target.value }))} placeholder="2500" /></div>
+          {designers.length > 1 && <div className="bd-inline"><label htmlFor="bd-who">Designer</label>
+            <select id="bd-who" value={who || designers[0].id} disabled={busy} onChange={(e) => setWho(e.target.value)}>
+              {designers.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}</select></div>}
+          <p className="bd-quiet bd-ask-time">{live ? "Takes 20 to 60 minutes. You can leave this page." : "Start hs-serve to design something."}</p>
+          <button type="submit" className="wb-btn is-primary" disabled={busy || !live || draft.goal.trim().length < 12}>{busy ? "Starting…" : "Design it"}</button>
+        </div>
+      </div>
+      {error && <p className="bd-error" role="alert">{error}</p>}
+      <div className="bd-try" role="group" aria-label="Start from something people throw away"><span>Or start from</span>
+        {EXAMPLES.map((x) => <button key={x.from} type="button" disabled={busy} aria-pressed={draft.goal === x.goal} title={`${x.from} ${x.makes}`} onClick={() => example(x)}>{x.from}</button>)}</div>
+    </form>
+  );
+}
+
+const counted = (names) => [...new Set(names)].map((n) => { const k = names.filter((m) => m === n).length; return k > 1 ? `${k} × ${n}` : n; }).join(", ");
+const FIRST = 8;
+
+function MyProjects({ builds, saved, onOpen, onOpenSaved }) {
+  const [every, setEvery] = useState(false);
+  const shows = (b) => b.state === "running" || b.picture || b.pins?.length || outcome(b).tone !== "problems";
+  const cards = builds.filter(shows);
+  const rest = builds.filter((b) => !shows(b));
+  const listed = every ? cards : cards.slice(0, FIRST);
+  return (
+    <section className="bd-list" id="my-projects" aria-labelledby="bd-list-title">
+      <h2 id="bd-list-title">My projects</h2>
+      {!builds.length && !saved?.length && <p className="bd-quiet">What you design shows up here.</p>}
+      {listed.length > 0 && <ul className="bd-cards">{listed.map((b) => <li key={b.id}>
+        <Card title={b.title} picture={b.picture ? cardUrl(b.id, b.picture) : null}
+          look={b.pins?.length ? <PinGlance pins={b.pins} /> : <span className="bd-card-none">{b.state === "running" ? "Being designed now" : "No picture"}</span>}
+          line={b.have?.length > 0 ? `From ${counted(b.have)}` : null} foot={<><Standing of={b} /><time>{ago(b.started_at)}</time></>} onOpen={() => onOpen(b.id)} /></li>)}</ul>}
+      {cards.length > FIRST && !every && <button type="button" className="bd-link" onClick={() => setEvery(true)}>Show all {cards.length}</button>}
+      {rest.length > 0 && <><h3>Not finished, nothing drawn yet</h3><ul className="bd-rows">{rest.map((b) => <li key={b.id}><button type="button" onClick={() => onOpen(b.id)}>
+        <strong>{b.title}</strong><Standing of={b} /><time>{ago(b.started_at)}</time></button></li>)}</ul></>}
+      {saved?.length > 0 && <><h3>From the older project workspace</h3><SavedProjects projects={saved} onOpen={onOpenSaved} /></>}
+    </section>
+  );
+}
+
+/** The start page: one question, what was made before, and what others asked for. */
+export function Home({ engine, list, saved, error, seed, focus, jobs, boards, onStarted, onOpen, onOpenSaved, onExample, onExamples, onTools }) {
+  const live = engine === "connected";
+  const cards = exampleCards({ jobs, boards });
+  return (
+    <div className="bd-page bd-home" data-testid="home">
+      <AskForm designers={list.designers} seed={seed} focus={focus} live={live} onStarted={onStarted} />
+      {error && <p className="bd-error" role="alert">{error}</p>}
+      {live && <MyProjects builds={list.builds} saved={saved} onOpen={onOpen} onOpenSaved={onOpenSaved} />}
+      <section className="bd-list" aria-labelledby="bd-ex-title">
+        <div className="bd-list-head"><h2 id="bd-ex-title">Examples</h2><button type="button" className="bd-link" onClick={onExamples}>All {cards.length} examples</button></div>
+        <ExampleGrid cards={cards.slice(0, 4)} onOpen={onExample} />
+      </section>
+      <p className="bd-quiet bd-home-foot">Have a circuit file from somewhere else? <button type="button" className="bd-link" onClick={onTools}>Open it with the expert tools</button></p>
+    </div>
+  );
+}

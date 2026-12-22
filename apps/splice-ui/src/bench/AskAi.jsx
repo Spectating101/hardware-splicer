@@ -1,27 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
-import { agentRunBundleUrl, askBenchAi, auditBenchJob, forkAgentJob, listAgentRuns, judgeAgentDesign, launchAgentRun, pollAgentRun, scaffoldAgentJob } from "./benchApi.js";
-import { buildContextPrompt, scopeHardwareBrief } from "./aiBriefEngine.js";
-import { behaviourTestNote } from "./behaviourTestNote.js";
+import { agentRunBundleUrl, askBenchAi, auditBenchJob, forkAgentJob, listAgentRuns, judgeAgentDesign, launchAgentRun, pollAgentRun } from "./benchApi.js";
+import { buildContextPrompt } from "./askPrompt.js";
 import { Icon } from "./icons.jsx";
 import { Markdown } from "./markdown.jsx";
 
 /**
- * AI Co-Engineer drawer:
- * - When connected to local hs-serve with a flat-rate CLI provider (Claude Code / agy), runs live /v1/bench/ai-assist.
- * - In static showcase mode (or when no CLI provider is reachable), runs the local brief scoper and produces
- *   grounded, copyable handoff prompts for Claude Code, Gemini, Codex, or MCP.
+ * Ask an AI about the open project or example. With a flat-rate CLI account on this machine it answers here; without one it
+ * writes a prompt to paste into another assistant. It never starts a new project: that has one place, the start page.
  */
-export function AiCoEngineer({
-  open,
-  onClose,
-  engine,
-  aiStatus,
-  tab,
-  activeJob,
-  activePreflight,
-  selectedBoardName,
-  seed,
-}) {
+export function AskAi({ engine, aiStatus, tab, activeJob, activePreflight, project, selectedBoardName, seed }) {
   const [question, setQuestion] = useState("");
   const [action, setAction] = useState("ask");
   const [busy, setBusy] = useState(false);
@@ -29,17 +16,16 @@ export function AiCoEngineer({
   const [copied, setCopied] = useState(false);
   const [gateAudit, setGateAudit] = useState(null);
   const [scaffold, setScaffold] = useState(null);
-  const [secondReader, setSecondReader] = useState(true);
   const [agentRun, setAgentRun] = useState(null);
   const [agentErr, setAgentErr] = useState(null);
   const [recentRuns, setRecentRuns] = useState([]);
   const [historyError, setHistoryError] = useState(null);
   useEffect(() => {
-    if (!open || engine !== "connected") return;
+    if (engine !== "connected") return undefined;
     const ctl = new AbortController();
     listAgentRuns(ctl.signal).then(b => {if(!ctl.signal.aborted){setRecentRuns(b.runs || []);setHistoryError(null);}}).catch(err=>{if(!ctl.signal.aborted)setHistoryError(err.message);});
     return () => ctl.abort();
-  }, [open, engine, agentRun?.id, agentRun?.state]);
+  }, [engine, agentRun?.id, agentRun?.state]);
   const recoverRun = async (id) => {
     setAgentErr(null);
     try { setAgentRun(await pollAgentRun(id)); } catch(err) { setAgentErr(err.message); }
@@ -102,23 +88,12 @@ export function AiCoEngineer({
         tally: activeJob.tally,
       };
     }
+    if (project) return { tab, ...project };
     return { tab, selectedBoardName };
-  }, [tab, activePreflight, activeJob, selectedBoardName]);
+  }, [tab, activePreflight, activeJob, project, selectedBoardName]);
 
-  const localBrief = useMemo(() => scopeHardwareBrief(question), [question]);
-  const handoffPrompt = useMemo(() => (
-    action === "scope_brief" && question.trim()
-      ? localBrief.agentPrompt
-      : buildContextPrompt({
-        tab,
-        job: activeJob,
-        preflight: activePreflight,
-        boardName: selectedBoardName,
-        question: question.trim() || "Review the active artifact for missing checks, unverified prices, and physical risks.",
-      })
-  ), [action, question, localBrief.agentPrompt, tab, activeJob, activePreflight, selectedBoardName]);
-
-  if (!open) return null;
+  const handoffPrompt = useMemo(() => buildContextPrompt({ tab, job: activeJob, preflight: activePreflight, project, boardName: selectedBoardName,
+    question: question.trim() || "What is still missing, unproven or risky here?" }), [question, tab, activeJob, activePreflight, project, selectedBoardName]);
 
   const runLive = async (overrideQuestion, overrideAction) => {
     const q = (overrideQuestion ?? question).trim();
@@ -149,22 +124,6 @@ export function AiCoEngineer({
     try {
       const res = await auditBenchJob(activeJob.name);
       setGateAudit(res);
-    } catch (err) {
-      setAgentErr(err.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const runScaffold = async () => {
-    const q = question.trim();
-    if (!q) return;
-    setBusy(true);
-    setAgentErr(null);
-    setAgentRun(null);
-    try {
-      const res = await scaffoldAgentJob({ prompt: q, second_reader: secondReader });
-      setScaffold(res);
     } catch (err) {
       setAgentErr(err.message);
     } finally {
@@ -208,98 +167,29 @@ export function AiCoEngineer({
   };
 
   return (
-    <aside className="wb-inspector wb-ai-drawer" aria-label="AI Co-Engineer" data-testid="ai-coengineer">
-      <div className="wb-region-head">
-        <span className="wb-ai-head-title"><Icon name="spark" size={14} /> AI Co-Engineer</span>
-        <button type="button" className="wb-insp-close" aria-label="Close AI Co-Engineer" onClick={onClose}>×</button>
-      </div>
-      <div className="wb-insp-body">
-        <div className="wb-ai-status">
-          <span className={`wb-status is-${liveAvailable ? "ok" : "unknown"}`}>
-            {liveAvailable ? "Live CLI + HS Tools" : engine === "static" ? "Browser scoper + handoff" : "Local engine offline"}
-          </span>
-          <span className="mono wb-ai-cost">
-            {aiStatus?.cost_model || "flat-rate CLI / zero-upload scoper"}
-          </span>
-        </div>
-
-        <div className="wb-ai-chips" role="group" aria-label="Quick AI actions">
-          <button type="button" className="wb-chip is-link" onClick={() => applyPreset(
-            "scope_brief",
-            question.trim() || "Design a compact 5 V 1 A battery-backed RP2040 sensor node with USB-C charging, 4 hours runtime, 35 C thermal margin, and 3D-printed case under US$35.",
-          )}>
-            Scope a brief
-          </button>
-          <button type="button" className="wb-chip is-link" onClick={() => applyPreset(
-            "diagnose_findings",
-            activePreflight?.report?.findings?.length
-              ? `Explain the ${activePreflight.report.findings.length} preflight findings in ${activePreflight.sourceName} and give exact fixes.`
-              : "List the top schematic and PCB pitfalls deterministic rules do not catch yet.",
-          )}>
-            Diagnose findings
-          </button>
-          <button type="button" className="wb-chip is-link" onClick={() => applyPreset(
-            "review_job",
-            activeJob
-              ? `Audit ${activeJob.title}: which real-world hardware risks, distributor price risks, or salvage opportunities remain open?`
-              : "Audit the active design for salvage-first savings and unverified assumptions.",
-          )}>
-            Audit safety &amp; BOM
-          </button>
-          {engineConnected && activeJob?.name && (
-            <>
-              <button type="button" className="wb-chip is-link" disabled={busy} onClick={runGateAudit}>
-                Run HS Gate
-              </button>
-              <button
-                type="button"
-                className="wb-chip is-link"
-                disabled={busy}
-                onClick={() => runAdversarialJudge({ job: activeJob.name })}
-              >
-                Claude Judge Audit
-              </button>
-            </>
-          )}
+    <section className="wb-ask" aria-label="Ask an AI" data-testid="ask-ai">
+        <div className="wb-ai-chips" role="group" aria-label="Questions to start from">
+          <button type="button" className="wb-chip is-link" onClick={() => applyPreset("ask", "What is still missing or unproven in this design, and what should I check first?")}>What is still missing?</button>
+          <button type="button" className="wb-chip is-link" onClick={() => applyPreset("review_job", "What could hurt someone or break when this is built and powered for the first time?")}>What could go wrong?</button>
+          <button type="button" className="wb-chip is-link" onClick={() => applyPreset("review_job", "Which bought parts could come out of something people throw away, and what would I have to test?")}>What else could be reused?</button>
+          {activePreflight?.report?.findings?.length > 0 && <button type="button" className="wb-chip is-link" onClick={() => applyPreset("diagnose_findings",
+            `Explain the ${activePreflight.report.findings.length} findings in ${activePreflight.sourceName} and give exact fixes.`)}>Explain what the circuit check found</button>}
         </div>
 
         <label className="wb-ai-label">
-          <span>Ask or paste a hardware goal</span>
-          <textarea
-            className="wb-ai-input"
-            rows={4}
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-            placeholder="Describe a device to scaffold & verify, or ask about the active job / preflight findings…"
-          />
+          <span>Your question</span>
+          <textarea className="wb-ai-input" rows={4} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Why does it need a second power supply?" />
         </label>
 
-        {engineConnected && (
-          <label className="wb-note" style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6 }}>
-            <input
-              type="checkbox"
-              checked={secondReader}
-              onChange={(e) => setSecondReader(e.target.checked)}
-            />
-            <span>Have a model read the request too, so HS can test what the machine must do</span>
-          </label>
-        )}
-
         <div className="wb-ai-actions">
-          {engineConnected && (
-            <button type="button" className="wb-btn is-primary" disabled={busy || agentRun?.state === "running" || !question.trim()} onClick={runScaffold}>
-              {busy ? "Working…" : "Build Job & Suite"}
-            </button>
-          )}
-          {liveAvailable && (
-            <button type="button" className="wb-btn" disabled={busy || !question.trim()} onClick={() => runLive()}>
-              {busy ? "Asking…" : "Ask live AI"}
-            </button>
-          )}
-          <button type="button" className={`wb-btn${engineConnected ? "" : " is-primary"}`} onClick={copyPrompt}>
-            {copied ? "Copied prompt" : "Copy agent prompt"}
-          </button>
+          {liveAvailable && <button type="button" className="wb-btn is-primary" disabled={busy || !question.trim()} onClick={() => runLive()}>{busy ? "Asking…" : "Ask"}</button>}
+          <button type="button" className={`wb-btn${liveAvailable ? "" : " is-primary"}`} onClick={copyPrompt}>{copied ? "Copied" : "Copy as a prompt for another assistant"}</button>
         </div>
+        {!liveAvailable && <p className="wb-note">No AI account is set up on this machine, so HS writes the prompt and you paste it where you like.</p>}
+        {engineConnected && activeJob?.name && <div className="wb-ai-actions">
+          <button type="button" className="wb-btn" disabled={busy} onClick={runGateAudit}>Check its files again</button>
+          <button type="button" className="wb-btn" disabled={busy} title="Uses Claude API credit, at most US$0.35" onClick={() => runAdversarialJudge({ job: activeJob.name })}>Have Claude judge it (up to US$0.35)</button>
+        </div>}
 
         {engineConnected && activeJob?.name && <div className="wb-ai-actions">
           <button type="button" className="wb-btn" disabled={busy || agentRun?.state === "running"} onClick={forkCurrent}>Prepare independent trial from brief</button>
@@ -332,13 +222,11 @@ export function AiCoEngineer({
         {scaffold && (
           <div className={`wb-ai-reply${scaffold.ok ? "" : " is-error"}`}>
             <div className="wb-ai-reply-meta mono">
-              {scaffold.source_job ? `Independent trial · ${scaffold.source_job}` : `Prompt-to-Job · ${scaffold.slug} · mutants ${scaffold.mutation_check?.caught}/${scaffold.mutation_check?.total} caught`}
+              Independent trial · {scaffold.source_job}
             </div>
             <p className="wb-note">
-              Domains: <strong>{(scaffold.domains || []).join(", ")}</strong><br />
               Folder: <code className="mono">{scaffold.job_dir}</code>
             </p>
-            {!scaffold.source_job && <p className="wb-note">{behaviourTestNote(scaffold)}</p>}
             {scaffold.source_job && <p className="wb-note">{scaffold.claim_boundary} The agent loop is not the original independent salvage-judge run; its result is a candidate, not a release verdict.</p>}
             {liveAvailable && scaffold.ok && (
               <div className="wb-ai-actions" style={{ marginTop: 8 }}>
@@ -406,25 +294,14 @@ export function AiCoEngineer({
           </div>
         )}
 
-        {question.trim() && (
-          <div className="wb-ai-scoped">
-            <h3>Deterministic HS gate preview</h3>
-            <p className="wb-note">Detected domains: <strong>{localBrief.domains.join(", ")}</strong></p>
-            <ul className="wb-ai-checklist">
-              {localBrief.checks.slice(0, 5).map((c) => <li key={c}>{c}</li>)}
-            </ul>
-          </div>
-        )}
-
         <details className="wb-job-section is-fold" open={!liveAvailable}>
-          <summary><h3>Agent handoff prompt (Claude / Gemini / Codex)</h3></summary>
+          <summary><h3>The prompt, as written</h3></summary>
           <pre className="wb-ai-prompt mono">{handoffPrompt}</pre>
         </details>
 
         <p className="wb-boundary">
           {aiStatus?.claim_boundary || "AI replies are candidate engineering guidance only — never a substitute for simulation, rules, or physical bench proof."}
         </p>
-      </div>
-    </aside>
+    </section>
   );
 }

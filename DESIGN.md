@@ -1,10 +1,10 @@
-# Hardware Splicer Workbench design system
+# Hardware Splicer design system
 
-This document describes the workbench design system as shipped in `apps/splice-ui/src/bench/` (`.hs-bench`). The older screens outside `bench/` still use `apps/splice-ui/src/styles.css` and are not covered here.
+One product, in `apps/splice-ui/src/bench/` (`.hs-bench`): a start page, one page for a project or an example, and the expert tools inside it. The older project workspace, reference designs and developer screens (`/projects/<id>`, `/library`, `/advanced`) still use `apps/splice-ui/src/styles.css`; they carry the same top bar (`.hs-bar`) and accent and are otherwise not covered here.
 
 ## 1. Direction
 
-The workbench is a light "Studio" engineering tool in the manner of Onshape or Fusion's web app. The owner rejected an earlier dark theme as "dark and gaudy" because it hid the layout's structure behind dark panels and bright decoration.
+Hardware Splicer is a light "Studio" tool in the manner of Onshape or Fusion's web app, for a person who builds things and is not an engineer. The picture leads and words are few. The owner rejected an earlier dark theme as "dark and gaudy" because it hid the layout's structure behind dark panels and bright decoration.
 
 Colour and weight encode structure:
 
@@ -40,7 +40,7 @@ Every `--b-*` custom property defined on `.hs-bench` in `apps/splice-ui/src/benc
 | `--b-flow-data` | `#2550f5` | Board tour data flow colour |
 | `--b-flow-power` | `#c27c00` | Board tour power flow colour |
 | `--b-flow-usb` | `#0e7490` | Board tour USB flow colour |
-| `--b-fs-6` | `30px` | The Build page's one question; nowhere else |
+| `--b-fs-6` | `30px` | The start page's question and the Examples title; nowhere else |
 | `--b-pad` | `#c9a24b` | The contact edge of a controller in the wiring picture |
 | `--b-radius` | `6px` | Default radius for buttons, inputs, and inner blocks |
 | `--b-gap` | `0px` | Gutter between docked panes (splitters clamp to `max(1px, var(--b-gap))`) |
@@ -57,34 +57,26 @@ Every `--b-*` custom property defined on `.hs-bench` in `apps/splice-ui/src/benc
 | `--b-fs-1` | `12px` | Floor size: eyebrows, metadata, table heads, units, mono text, chips, tags, region heads |
 | `--b-fs-2` | `13px` | Base body (`line-height: 1.45`), tabs, rail steps, table cells, descriptions |
 | `--b-fs-3` | `14px` | Fact values, tour descriptions, command palette input, summary text |
-| `--b-fs-4` | `16px` | Inspector heading, Result heading, Measured section headings |
+| `--b-fs-4` | `16px` | Tool heading, Result heading, the project page's one sentence, Measured section headings |
 | `--b-fs-5` | `20px` | Measured page heading and headline figure, floating 3D card title |
 | `--b-shadow-float` | `0 1px 2px rgba(16, 18, 24, 0.06), 0 8px 24px rgba(16, 18, 24, 0.08)` | Shadow for floating cards, tooltips, 3D tags, and command palette |
 
 ## 3. Typography
 
-Interface prose, labels, and headings use IBM Plex Sans (`--b-font`). IBM Plex Mono (`--b-mono`, applied via `.mono`, `code`, `kbd`, and mono rules) is reserved for machine-facing text: figures and numeric cells, record paths, eyebrows, step numbers, tool and part ids, schema field names and types, timestamps, durations, and JSON.
+Interface prose, labels, and headings use IBM Plex Sans (`--b-font`). IBM Plex Mono (`--b-mono`, applied via `.mono`, `code`, `kbd`, and mono rules) is reserved for machine-facing text: figures and numeric cells, record paths, step numbers, tool and part ids, schema field names and types, timestamps, durations, and JSON.
 
-Tabular numerals (`font-variant-numeric: tabular-nums`) are enabled across `.hs-bench`. The scale runs from `--b-fs-1` (12px) to `--b-fs-5` (20px), with `--b-fs-6` (30px) for the Build page's question, with nothing below 12px. Labels, eyebrows, table headers, and region heads stay in sentence case with no uppercase (`text-transform: none`).
+Tabular numerals (`font-variant-numeric: tabular-nums`) are enabled across `.hs-bench`. The scale runs from `--b-fs-1` (12px) to `--b-fs-5` (20px), with `--b-fs-6` (30px) for the start page's question. The pages of the product are set at 14px (`--b-fs-3`); the expert tools at 13px (`--b-fs-2`), with nothing below 12px. Labels, eyebrows, table headers, and region heads stay in sentence case with no uppercase (`text-transform: none`).
 
 ## 4. Layout
 
-The shell (`.hs-bench`) is a full-viewport grid: a 44px white top bar (`.wb-top`) with a 1px `--b-line-strong` bottom border, an optional phone pane switcher (`.wb-panes`), and the docked body (`.wb-body`).
+`.hs-bench` is a 48px bar over one scrolling place (`.hs-main`, container `wbview`, which every responsive rule asks). `address.js` says which place an address means and rewrites addresses from when the workbench was a second app.
 
-The Build tab is the exception (`data-calm` on `.hs-bench`): it is for somebody with a question and a drawer of broken things, so the Explorer, tab strip, jump box, Inspector, Console and pane switcher are hidden and one `Engineering workbench` button brings them back. Opening the Inspector or the AI panel on it brings them back too.
+- **Bar** (`TopBar`, `.hs-bar`): the mark, `My projects`, `Examples`, `+ New`. Nothing else goes in it. It says something about the engine only when HS is not running.
+- **Start** (`Home`): the question at 30px over one white box with two halves, what it should do and what the person has; then `My projects` and four examples as 4:3 picture cards, four across. This is the only place a project is described.
+- **Project** (`Frame`): name and standing on one line; the look on the left, about two thirds; on the right five tabs (`Overview`, `Parts and cost`, `Build steps`, `Tests`, `Files`), and `Expert tools` standing under them. An example uses the same frame.
+- **Expert tools** (`ExpertTools`): a trail back to the project, then one tool over the whole width. The list offers only what can be opened on the project at hand, and names the file it opens on.
 
-On other tabs, on desktop, `.wb-body` docks four regions with `--b-gap: 0px` and zero panel radius:
-
-- **Explorer** (`.wb-explorer`, default 248px, resizable 200–460px): filter input and collapsible trees for client jobs, design-loop boards, HS tools, and outside tools.
-- **View** (`.wb-viewport`, minimum 360px): tab strip over the active view (`Jobs`, the opening view, then `Preflight`, `Board`, `Machine`, `Layers`, `Measured`, and `Result` when live or a run exists), with `container-name: wbview` for responsive rails.
-- **Inspector** (`.wb-inspector`, default 340px, resizable 280–560px): collapsible via the top-bar `Inspector` toggle (`data-inspector="open" | "closed"`); starts closed on `Jobs`/`Preflight` and auto-opens when selecting a tool, outside tool, or spine step.
-- **Console** (`.wb-console`): docked beneath the viewport as a 34px collapsed strip showing the latest line, or an open log (default 180px, resizable 96–480px).
-
-Regions are separated by 1px `--b-line-strong` rules inside `.wb-split` drag handles (no gutters). Handles expand their pointer target by 4px on each side and highlight in `--b-accent-line` on hover or keyboard focus. Pane sizes persist in `localStorage`.
-
-Explorer, Inspector, and Console each start with a 32px `.wb-region-head` (`12px` semibold `--b-text-3`, 1px `--b-line` bottom border). The viewport starts with `.wb-tabs`: 32px borderless buttons where `.is-active` gets `--b-text`, weight 500, and a 2px `--b-accent` bottom border; a pulsing 6px `--b-accent` dot (`.wb-tab-busy`) marks `Result` during a run.
-
-Below 1360px, `.wb-links` hides in the top bar (and `.wb-links` is also omitted in static showcase mode). At `max-width: 860px` (phone), the top bar grows to 48px, keeping the `Learn / Build / Audit` mode switcher visible in compact form while hiding the brand name, crumb, Inspector toggle, and jump-box label (shrinking `.wb-jump` to a 32px icon button), splitters hide, and `.wb-panes` provides a four-button pane switcher (`Browse`, `View`, `Inspector`, `Console`) driven by `data-pane` on `.hs-bench` so one panel shows at a time. On phones or without WebGL, 3D views fall back to text (`BoardTourText`, `MachineStoryText`) or KiCad render images (`BoardView`).
+Below 900px the frame stacks: look, then tabs that stick, then the panel; a design that was never drawn puts what is wrong first. Below 560px the segmented controls fill the width and inputs are 16px.
 
 ## 5. Patterns
 
@@ -108,25 +100,35 @@ Projected from 3D world points into `.wb-machine-tags` on each frame. Each tag u
 
 ### Measured page (`.wb-measures`)
 
-Starts with a sticky section index rail (`.wb-measures-rail`, `.wb-measures-rail-step.is-current`) jumping to `#measure-checkers`, `#measure-routers`, and `#measure-predictions`. Inside `.wb-measures-body` (`max-width: 960px`), `.wb-measures-head` carries a mono eyebrow, 20px `h1`, and description. Each `.wb-measure` section pairs a 16px `h2` with its mono `.wb-record` path, question, optional 20px mono HS headline figure (`.wb-measure-headline`), `.wb-table` (with `.wb-bars` share bars and `.is-bad` for nonzero errors), `.wb-says`, and optional `.wb-boundary`. Rows starting with `HS` or `Hardware Splicer` get `tr.is-hs`: medium weight, a 2px inset `--b-accent` bar on the first cell, and `--b-accent` bar fill.
+Starts with a sticky section index rail (`.wb-measures-rail`, `.wb-measures-rail-step.is-current`) jumping to `#measure-checkers`, `#measure-routers`, and `#measure-predictions`. Inside `.wb-measures-body` (`max-width: 960px`), `.wb-measures-head` carries a mono eyebrow, 20px `h1`, and description. Each `.wb-measure` section pairs a 16px `h2` with its mono `.wb-record` path, question, optional 20px mono HS headline figure (`.wb-measure-headline`), `.wb-table` (with `.wb-bars` share bars and `.is-bad` for nonzero errors), `.wb-says`, and optional `.wb-boundary`. Rows starting with `HS` or `Hardware Splicer` get `tr.is-hs`: medium weight and `--b-accent` bar fill.
 
 ### Result page (`.wb-result`)
 
 Opens with `.wb-result-head.wb-runbar`: mono eyebrow (`Result · <tool>`), 16px summary heading, `.wb-status` chip (`running`, `ok`, `problems reported`, `request failed`), mono duration, and an inline `JsonTree` when the summary is structured. `.wb-result-body` (`max-width: 960px`) stacks `.wb-block` sections with 12px `--b-text-3` `h3` labels and mono `.wb-count` totals for `Problems` (`.wb-problems`), auto-extracted `Result` tables (`.wb-result-tables`, up to 8 columns and 60 rows), `Sources` (`.wb-sources`), `Claim boundary` (`.wb-boundary`), and a collapsible `<details class="wb-raw">` containing the collapsible JSON `.wb-tree` and `.wb-args`.
 
-### Build page (`.bd-*`, `builds.css`)
+### Where a thing stands (`.bd-standing`)
 
-The opening tab when the engine is live (`/?tab=build`, one build at `&build=<id>`); hidden in the static showcase. Three states:
+A mark and two or three words from `outcome()`: a green dot for `Passed` (always with `, N untested` where something was), an amber square for `Not finished` and `HS has a question`, a hollow ring for `Not tested` and `Example`, a pulsing accent dot for `Working`. Failed, stopped and crashed designs are all `Not finished`; the panel says which. No other state is green.
 
-- **First screen**: the question at 30px over one white box (what it should do, `What do you have?`, budget, `Design it`), four example requests beside it that each start from something people throw away, and the finished builds below as picture cards. An example is a request, never a result, and what was typed before one can be put back. A card shows the design's picture, or its first pins where there is none; builds that ended early are plain rows under `Did not finish`. Each named thing is looked up in the donor catalogue and answered beneath its row: what it usually gives, what to test first, and in `--b-failed` what can hurt someone. A thing that must not be opened says so before anything else.
-- **Working**: the two stages and one plain sentence per designer turn (`didWhat`), never a percentage.
-- **Finished**: the picture or the 3D model on the left (or `CadEditor` holding SolidCraft; no left side at all for a design with no model), and `Parts`, `Put it together`, `Tests`, `Files` on the right. A build that did not pass opens on `Tests`. The sentence under the title (`meaning`) says what a pass covers; `Passed HS's tests` is the strongest label used. An edit saved from SolidCraft is a new file beside the design, and the page says the tests did not run on it.
-- **Picture and 3D** (`usePicture`, `product_render.py`): a picture is drawn by Blender from the design's own geometry the first time somebody looks, and the 3D view stands in until it comes or where there is no Blender. It is captioned as a computer picture of something not built. In 3D, parts with colours of their own (`hs-part-*` materials) get `NeutralToneMapping`, a soft floor shadow and the picture's viewpoint; plain CAD and boards keep the grid and edges.
-- **Wiring** (`Wiring.jsx`): a table drawn as a board. The dark column is the controller with its pin numbers, `--b-pad` its contact at each pin, and each wire leaves at its pin: `--b-flow-data` for what the board reads, `--b-flow-power` for what it switches, or the wire's real colour where the design has a wire list. Rows are grouped by what the pin does. It says only what the design declares, and is absent where it declares nothing.
+### The look (`Look`, `.bd-view`, `.bd-view-bar`)
 
-### Client jobs (`.wb-job`)
+`Picture`, `3D` and `Pull apart` are three ways to see the same model; the parts travel apart in 0.7s and a slider then sets how far. The picture is drawn by Blender from the design's own geometry the first time somebody looks (`usePicture`, `product_render.py`), and the 3D view stands in until it comes. The line beside the control says it is a computer picture and that nothing has been built. A design without a model shows its wiring there instead, and one that ended before anything was drawn shows how far it got (`HowFar`). In 3D, parts with colours of their own (`hs-part-*` materials) get `NeutralToneMapping`, a soft floor shadow and the picture's viewpoint; plain CAD and boards keep the grid and edges.
 
-The Jobs view shows one make-it-work job from its records (`/v1/bench/jobs/{name}`). The Explorer lists the jobs under `Client jobs`, each with a status dot (`.wb-mark-dot`: green circle for a passing last round, red square for a failing one); selecting one fills the Inspector with its verdict tallies, quote, controller and record path. The view opens with `.wb-job-head`: the record path as a mono eyebrow, a 20px title, the brief's opening paragraph, and facts (suite verdict as a `.wb-status` chip with its round, quote, parts). `.wb-suite-age` under the chip says when the verdict came from an older version of the suite (amber) or predates suite fingerprints (grey). A five-step `.wb-job-rail` follows (`Request`, `Design rounds`, `Process`, `Checks`, `Kit`), styled like the view tabs; it opens on `Process` when traces are recorded, otherwise on `Checks`.
+### Overview (`.bd-says`, `.bd-wrong`, `.bd-goes`)
+
+One sentence at 16px on what was shown and what was not (`meaning`), what is wrong if it is not finished (`whatIsWrong`), one row for each other tab with its key figure (`glance`), and what the person asked for. No jargon and no "evidence" or "authority" wording at this level.
+
+### Wiring (`Wiring.jsx`)
+
+A table drawn as a board. The dark column is the controller with its pin numbers, `--b-pad` its contact at each pin, and each wire leaves at its pin: `--b-flow-data` for what the board reads, `--b-flow-power` for what it switches, or the wire's real colour where the design has a wire list. Rows are grouped by what the pin does. It says only what the design declares, and is absent where it declares nothing.
+
+### Circuit check (`PreflightView`)
+
+Opens on the project's own circuit files. A `.kicad_sch` names its parts but not what each wire joins, so finding nothing in one reads `Wires not checked`, never a pass.
+
+### The full record of an example (`.wb-job`)
+
+An expert tool: one make-it-work job from its records (`/v1/bench/jobs/{name}`). The view opens with `.wb-job-head`: the record path as a mono eyebrow, a 20px title, the brief's opening paragraph, and facts (suite verdict as a `.wb-status` chip with its round, quote, parts). `.wb-suite-age` under the chip says when the verdict came from an older version of the suite (amber) or predates suite fingerprints (grey). A five-step `.wb-job-rail` follows (`Request`, `Design rounds`, `Process`, `Checks`, `Kit`), styled like the view tabs; it opens on `Process` when traces are recorded, otherwise on `Checks`.
 
 - **Request**: every brief section as folding Markdown (`<details class="wb-job-section is-fold">`), the client's words and translation open.
 - **Design rounds**: `.wb-rounds`, one row per logged round (number, status chip, time, designer and suite seconds), expanding to the grouped failures (`.wb-problems`) and the designer's reply (`.wb-md.is-quoted` on `--b-raised`). A restarted loop is marked with `.wb-round-resumed`.
@@ -159,4 +161,4 @@ Under `prefers-reduced-motion: reduce`, CSS disables all animations and transiti
 - Never add "verified", "ready", or "build-ready" badges. Statuses and labels come verbatim from the backend.
 - Every figure displayed must come from a record, with its source or record path kept alongside it.
 - Any new colour must be added as a `--b-*` token on `.hs-bench` (and mapped in `sceneTheme()` if used in 3D) rather than hardcoded in components.
-- Check every change at `1600×1000` (desktop docked layout) and on a phone (`<= 860px`, pane switcher and non-WebGL fallbacks).
+- Check every change at 1440 and 390 px wide, on a project with a picture, one without, and one that is not finished.

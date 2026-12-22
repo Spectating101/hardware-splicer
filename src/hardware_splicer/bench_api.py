@@ -27,6 +27,8 @@ from .machine_story import build_story
 from .state_paths import repo_root, state_dir
 
 RENDER_FILES = {"top": "HS_BUS_A_TOP.png", "iso": "HS_BUS_A_ISO.png"}
+# Blender pictures of the two shown designs' own models (product_render), for their cards. Not views of a run.
+PICTURE_FILES = {"arm": "projects/hs-arm-a/renders/HS_ARM_A_PICTURE.jpg", "board": "projects/hs-bus-a/renders/HS_BUS_A_PICTURE.jpg"}
 ARM_MODELS = {
     "A": "projects/hs-arm-a/cad/HS_ARM_A_ASSEMBLY.glb",
     "B": "projects/hs-arm-a/rev-b/cad/HS_ARM_A_REV_B_ASSEMBLY.glb",
@@ -49,6 +51,8 @@ def _paths() -> dict[str, Path]:
 
 
 def _render(name: str) -> Path | None:
+    if name in PICTURE_FILES:
+        return repo_root() / PICTURE_FILES[name]
     file = RENDER_FILES.get(name)
     return _paths()["run"] / "renders" / file if file else None
 
@@ -404,7 +408,7 @@ def create_bench_router() -> APIRouter:
         path = _render(name)
         if path is None or not path.is_file():
             raise HTTPException(status_code=404, detail=f"no render {name}")
-        return FileResponse(path, media_type="image/png")
+        return FileResponse(path, media_type="image/jpeg" if path.suffix == ".jpg" else "image/png")
 
     @router.get("/design-boards")
     def get_design_boards() -> dict[str, Any]:

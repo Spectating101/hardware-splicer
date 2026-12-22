@@ -3,7 +3,6 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Bench from "./Bench.jsx";
 import { PREFLIGHT_SAMPLES, runBrowserPreflight } from "./preflightEngine.js";
-import { scopeHardwareBrief } from "./aiBriefEngine.js";
 import { buildJobDossierHtml } from "./dossierExport.js";
 import { extractMarginPairs, parseBudgetNtd } from "./JobsView.jsx";
 import { setStaticSnapshot } from "./benchApi.js";
@@ -86,12 +85,6 @@ END_PROGRAM`;
     expect(res.ok).toBe(true);
     expect(res.counts.error).toBe(0);
   });
-
-  it("scopes Delta PLC briefs with latched-register and analog-scaling checks", () => {
-    const scoped = scopeHardwareBrief("Delta DVP20EX200R PLC and DOP HMI for hydrogen skid");
-    expect(scoped.domains).toContain("IEC 61131-3 PLC & HMI");
-    expect(scoped.cliCommands).toContain("PYTHONPATH=src python -m hardware_splicer.plc_sim --help");
-  });
 });
 
 describe("Dossier export and sensitivity helpers", () => {
@@ -153,14 +146,15 @@ describe("Dossier export and sensitivity helpers", () => {
   });
 });
 
-describe("Workbench audience modes, static fallback, and preflight tab", () => {
+describe("A recorded copy, where hs-serve is not running", () => {
   afterEach(() => {
     setStaticSnapshot(false);
     vi.unstubAllGlobals();
     window.localStorage.clear();
+    window.history.replaceState({}, "", "/");
   });
 
-  it("falls back cleanly to static snapshot when live API is unavailable and switches Learn / Build / Audit modes", async () => {
+  it("shows the examples and the checks that run in the browser, and offers nothing it cannot do", async () => {
     const snapJobs = {
       jobs: [{
         name: "electric-lift", title: "2-tonne electric lift", intro: "Tasker budget NT$1,500,000.",
@@ -275,63 +269,40 @@ describe("Workbench audience modes, static fallback, and preflight tab", () => {
 
     const user = userEvent.setup();
     render(<Bench />);
-    await screen.findByTestId("overview-view");
-    expect(screen.getByTestId("bench")).toHaveAttribute("data-inspector", "closed");
-    expect(screen.getByRole("status")).toHaveTextContent("Static showcase");
-    expect(screen.getByText("29 / 61")).toBeInTheDocument();
+    expect(await screen.findByText("Recorded copy: examples only")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Design it" })).toBeDisabled();
+    expect(screen.queryByRole("heading", { name: "My projects" })).toBeNull();
 
-    // Overview brief scoper + AI Co-Engineer drawer
-    expect(screen.getByText("1 / 1")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Delta PLC hydrogen & HMI panel" }));
-    expect(screen.getByText("IEC 61131-3 PLC & HMI")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "3-pump industrial booster panel" }));
-    expect(screen.getByText("Industrial Panel & Closed-Loop Control")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /Open in AI Co-Engineer/i }));
-    expect(await screen.findByTestId("ai-coengineer")).toBeInTheDocument();
-    expect(screen.getByText(/Agent handoff prompt/i)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Close AI Co-Engineer" }));
-    expect(screen.queryByTestId("ai-coengineer")).not.toBeInTheDocument();
-
-    // Open Jobs tab -> static showcase checks
-    await user.click(screen.getByRole("tab", { name: "Jobs" }));
+    // An example's record: distributor prices beside the parts, and the load it stands
+    await user.click(await screen.findByRole("button", { name: /2-tonne electric lift/ }));
+    await user.click(await screen.findByRole("button", { name: "Expert tools" }));
+    await user.click(screen.getByRole("button", { name: /The full record/ }));
     await screen.findByTestId("job-view");
     expect(screen.getByText(/not physically built/)).toBeInTheDocument();
-
-    // Legacy backend-only screen links and empty Result tab stay hidden in static showcase
-    expect(screen.queryByRole("button", { name: "Projects" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Library" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("tab", { name: "Result" })).not.toBeInTheDocument();
-
-    // Inspector toggle opens/closes the Inspector panel
-    await user.click(screen.getByRole("button", { name: "Inspector" }));
-    expect(screen.getByTestId("bench")).toHaveAttribute("data-inspector", "open");
-    await user.click(screen.getByRole("button", { name: "Close inspector" }));
-    expect(screen.getByTestId("bench")).toHaveAttribute("data-inspector", "closed");
-
-    // Switch to Kit step -> distributor pricing audit card appears alongside BOM sensitivity
     await user.click(screen.getByRole("button", { name: /Kit/i }));
     expect(await screen.findByTestId("job-pricing-audit")).toBeInTheDocument();
     expect(screen.getByText(/EOL at DigiKey/i)).toBeInTheDocument();
-
-    // Switch back to Checks -> load sensitivity slider
     await user.click(screen.getByRole("button", { name: /Checks/i }));
-    const loadSlider = screen.getByLabelText("Load multiplier");
-    fireEvent.change(loadSlider, { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText("Load multiplier"), { target: { value: "2" } });
     expect(screen.getByText("45.4 MPa")).toBeInTheDocument();
 
-    // Switch to Learn mode -> Explorer hides raw tool tree and shows Learn cue
-    await user.click(screen.getByRole("button", { name: "Learn" }));
-    expect(screen.getByText(/Learn mode keeps the full \d+-tool catalogue tucked away/)).toBeInTheDocument();
+    // What the checks missed is one expert tool away
+    await user.click(screen.getByRole("button", { name: "Expert tools" }));
+    await user.click(screen.getByRole("button", { name: /How good HS's checks are/ }));
+    expect((await screen.findAllByText("29 / 61")).length).toBeGreaterThan(0);
 
-    // Clicking a Design-loop board in Explorer opens Preflight with that board loaded, interactive diagram, and LCSC pricing
-    await user.click(screen.getByRole("listitem", { name: /Cat-Sink USB-C PD 3\.0 Sink/i }));
-    expect(await screen.findByTestId("preflight-view")).toBeInTheDocument();
+    // A board example: its prices, and the circuit check opened on its own design
+    await user.click(screen.getByRole("button", { name: "Examples" }));
+    await user.click(await screen.findByRole("button", { name: /Cat-Sink USB-C PD 3\.0 Sink/ }));
+    await user.click(await screen.findByRole("tab", { name: "Parts and cost" }));
+    expect(await screen.findByTestId("board-pricing-audit")).toHaveTextContent(/US\$1\.25 \/ board/);
+    await user.click(screen.getByRole("button", { name: "Expert tools" }));
+    await user.click(screen.getByRole("button", { name: /Check a circuit/ }));
     expect(await screen.findByRole("heading", { name: "Cat-Sink USB-C PD 3.0 Sink" })).toBeInTheDocument();
-    expect(await screen.findByTestId("board-pricing-audit")).toBeInTheDocument();
-    expect(screen.getByText(/US\$1\.25 \/ board/i)).toBeInTheDocument();
     expect(screen.getByTestId("preflight-diagram")).toBeInTheDocument();
 
-    // Built-in USB-C and Delta PLC fault samples run locally with zero upload and pin findings to diagram
+    // Built-in mistakes run in the browser and point at the circuit
+    await user.click(screen.getByText("See it catch mistakes"));
     await user.click(screen.getByRole("button", { name: /Delta PLC pump panel/i }));
     expect(screen.getByText(/PLC scan & I\/O block/i)).toBeInTheDocument();
     expect(screen.getByText(/volatile register D10/i)).toBeInTheDocument();
@@ -342,5 +313,5 @@ describe("Workbench audience modes, static fallback, and preflight tab", () => {
 
     // Epistemic copy invariant must hold across all new views too
     expect(document.body).not.toHaveTextContent(/build-ready|\bready\b|verified/i);
-  });
+  }, 20000); // one long walk through the recorded copy
 });

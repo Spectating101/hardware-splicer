@@ -2,8 +2,6 @@
 
 export const VIEWS = Object.freeze({
   bench: "bench",
-  home: "home",
-  newProject: "new-project",
   library: "library",
   showcase: "showcase",
   reference: "reference",

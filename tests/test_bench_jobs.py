@@ -51,7 +51,7 @@ def test_a_job_reads_its_brief_rounds_verdict_and_kit(tmp_path):
     _job(tmp_path)
     [summary] = bench_jobs.jobs(tmp_path)["jobs"]
     assert summary == {"name": "pumps", "title": "a pump panel", "intro": "A real request, budget NT$30,000.",
-                       "rounds": 2, "ok": True, "rechecked": False, "failures": 0, "quote_ntd": 28000, "parts_ntd": 17000, "traces": False,
+                       "rounds": 2, "ok": True, "rechecked": False, "failures": 0, "quote_ntd": 28000, "parts_ntd": 17000, "picture": None, "traces": False,
                        "verdict_suite": "unrecorded", "traces_suite": None}
     job = bench_jobs.job("pumps", tmp_path)
     assert [s["heading"] for s in job["sections"]] == ["The client's request (original)", "What to deliver"]
@@ -113,3 +113,11 @@ def test_brief_only_job_has_no_acceptance_verdict(tmp_path):
     assert summary["ok"] is None and summary["failures"] is None and summary["rounds"] == 0
     detail = bench_jobs.job("unrun", tmp_path)
     assert detail["rounds_detail"] == [] and detail["kit"] == [] and detail["report"] == {}
+
+
+def test_a_job_names_the_drawing_that_shows_it_best():
+    rows = {j["name"]: j["picture"] for j in bench_jobs.jobs()["jobs"]}
+    assert rows["electric-lift"] == "layout.svg" and rows["pump-alternation"] == "panel_layout.svg"
+    assert rows["fielddeck-fold"].endswith("_iso.png") and rows["planar-arm-salvage"] is None
+    for name, rel in rows.items():
+        assert rel is None or bench_jobs.kit_file(name, rel)[1].startswith("image/")

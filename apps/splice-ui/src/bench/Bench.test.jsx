@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Bench from "./Bench.jsx";
+import { readAddress } from "./address.js";
 
-const TOOLS = [{name: "hs_what_can_i_build", description: "Explore owned modules", input_schema: {type:"object",properties:{have:{type:"array"}},required:["have"]}}, {
+const TOOLS = [{
   name: "hs_trace_current",
   description: "Check a routed board's narrowest track per net against a current.",
   input_schema: { type: "object", properties: { pcb: { type: "string" }, net_currents_a: { type: "object" } }, required: ["pcb", "net_currents_a"] },
@@ -100,7 +101,7 @@ const JOB = { id: "j1", tool: "hs_trace_current", state: "done", seconds: 2.4, e
 
 const JOBS = { jobs: [{ name: "pump-alternation", title: "three-pump alternating pressure control panel",
   intro: "A real request posted on Tasker, budget NT$30,000.", rounds: 2, ok: true, failures: 0, quote_ntd: 28140,
-  parts_ntd: 17200, traces: true, verdict_suite: "older", traces_suite: "current" }] };
+  parts_ntd: 17200, traces: true, picture: null, verdict_suite: "older", traces_suite: "current" }] };
 const JOB_DETAIL = { ...JOBS.jobs[0],
   sections: [{ heading: "The client's request (original)", text: "三台泵浦交替運轉" }],
   report: { program: { "a working day": "pass {'pressure_bar': [3.4, 4.75]}", "transmitter fails high": "FAIL {}" },
@@ -126,9 +127,16 @@ function respond(body) {
   return Promise.resolve({ ok: true, status: 200, statusText: "OK", json: () => Promise.resolve(body) });
 }
 
-describe("Workbench", () => {
+const at = (address) => window.history.replaceState({}, "", address);
+
+describe("Examples and expert tools", () => {
   beforeEach(() => {
     vi.stubGlobal("fetch", vi.fn((url, init) => {
+      if (url.endsWith("/v1/builds")) return respond({ builds: [], designers: [] });
+      if (url.endsWith("/v1/projects")) return respond({ projects: [] });
+      if (url.endsWith("/v1/bench/agent/runs")) return respond({ runs: [] });
+      if (url.endsWith("/kit/wiring.md")) return Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve("Join L1 to the breaker.") });
+      if (url.endsWith("/pump-alternation/pricing")) return respond({});
       if (url.endsWith("/v1/toolbelt/tools")) return respond(TOOLS);
       if (url.endsWith("/v1/toolbelt/hs_external_tools")) return respond(REGISTRY);
       if (url.endsWith("/v1/bench/spine")) return respond(SPINE);
@@ -140,43 +148,74 @@ describe("Workbench", () => {
       if (url.endsWith("/v1/bench/jobs/pump-alternation/traces")) return respond(TRACES);
       if (url.endsWith("/v1/bench/design-boards")) return respond({ boards: [] });
       if (url.endsWith("/v1/bench/ai-status")) return respond({ mode: "live", configured: true, cost_model: "flat-rate CLI" });
-      if (url.endsWith("/v1/toolbelt/jobs/hs_what_can_i_build") && init?.method === "POST") return respond({state:"done",envelope:{tool:"hs_what_can_i_build",ok:true,summary:"One candidate",result:{ready:[{controller:"a",parts:["b"],missing:[]}],one_part_away:[]},claim_boundary:"Not physically built"}});
       if (url.endsWith("/v1/toolbelt/jobs/hs_trace_current") && init?.method === "POST") return respond(JOB);
       return Promise.reject(new Error(`unexpected ${url}`));
     }));
   });
-  afterEach(() => { vi.unstubAllGlobals(); window.localStorage.clear(); });
+  afterEach(() => { vi.unstubAllGlobals(); window.localStorage.clear(); at("/"); });
 
-  it("keeps workspace navigation in Build mode and preserves the AI draft when switching panels", async () => {
-    const nav=vi.fn(); const user=userEvent.setup();render(<Bench onNavigate={nav}/>);
-    await screen.findByText(/Engine connected/, {selector:".wb-log-text"});
-    await user.click(screen.getByRole("tab",{name:"Overview"}));
-    await user.click(screen.getByRole("button",{name:"Build"}));
-    await user.click(screen.getByRole("button",{name:"Projects"}));expect(nav).toHaveBeenCalledWith("home");
-    await user.click(screen.getByRole("button",{name:"AI Co-Engineer"}));
-    const input=screen.getByLabelText("Ask or paste a hardware goal");
-    await user.type(input,"Keep this engineering draft");
-    await user.click(screen.getByRole("button",{name:"Close AI Co-Engineer"}));
-    await user.click(screen.getByRole("button",{name:"AI Co-Engineer"}));
-    expect(screen.getByLabelText("Ask or paste a hardware goal")).toHaveValue("Keep this engineering draft");
-    expect(screen.getByTestId("bench")).toHaveAttribute("data-pane","inspector");
-  });
-
-  it("keeps the engineer's panels away from the Build tab until they are asked for", async () => {
+  it("has one start page and one bar, wherever a person is", async () => {
     const user = userEvent.setup();
-    render(<Bench onNavigate={vi.fn()} />);
-    const bench = screen.getByTestId("bench");
-    expect(bench).toHaveAttribute("data-calm", "true");
-    await user.click(screen.getByRole("button", { name: "Engineering workbench" }));
-    expect(bench).not.toHaveAttribute("data-calm");
-    expect(screen.queryByRole("button", { name: "Engineering workbench" })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Inspector" }));
-    await user.click(screen.getByRole("tab", { name: "Build" }));
-    expect(bench).toHaveAttribute("data-calm", "true");
-    expect(bench).toHaveAttribute("data-inspector", "closed");
+    render(<Bench />);
+    expect(await screen.findByRole("heading", { level: 1, name: "What do you want to build?" })).toBeInTheDocument();
+    for (const gone of ["Engineering workbench", "Learn", "Audit", "AI Co-Engineer", "Inspector"]) expect(screen.queryByRole("button", { name: gone })).toBeNull();
+    expect(screen.queryByText(/unavailable|not run/i)).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Examples" }));
+    expect(await screen.findByTestId("examples-page")).toBeInTheDocument();
+    expect(screen.queryByLabelText("What it should do")).toBeNull(); // a new idea is described in one place
+    await user.click(screen.getByRole("button", { name: "New" }));
+    expect(screen.getByLabelText("What it should do")).toHaveFocus();
+    expect(window.location.search).toBe("");
   });
 
-  it("prepares an isolated existing-job trial without launching it and recovers a server run", async () => {
+  it("opens an example on the page a project has, with its parts, steps, tests and files", async () => {
+    const user = userEvent.setup();
+    at("/?view=examples");
+    render(<Bench />);
+    await user.click(await screen.findByRole("button", { name: /Three-pump alternating pressure control panel/ }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Three-pump alternating pressure control panel" })).toBeInTheDocument();
+    expect(screen.getByText("Passed older tests")).toBeInTheDocument(); // its tests have grown since: not a plain pass
+    expect(window.location.search).toBe("?job=pump-alternation");
+    expect(await screen.findByRole("img", { name: "Header pressure over 0 to 2 s" })).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Parts and cost" }));
+    expect(screen.getByRole("rowheader", { name: /Contactor CHINT NC1/ })).toBeInTheDocument();
+    expect(screen.getByText(/Quoted to the client at NT\$28,140/)).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Build steps" }));
+    expect(await screen.findByText("Join L1 to the breaker.")).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Tests" }));
+    expect(screen.getByRole("heading", { name: "Program: 1 of 2 passed" })).toBeInTheDocument();
+    expect(screen.getByText("Transmitter fails high").closest("li")).toHaveTextContent("Failed");
+    expect(screen.getByText(/HS's tests have grown since/)).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/build-ready|\bready\b|verified/i);
+  });
+
+  it("goes back and forward between places", async () => {
+    const user = userEvent.setup();
+    render(<Bench />);
+    await user.click(await screen.findByRole("button", { name: "Examples" }));
+    await user.click(await screen.findByRole("button", { name: /Three-pump/ }));
+    await user.click(await screen.findByRole("button", { name: "Expert tools" }));
+    expect(screen.getByTestId("expert-tools")).toBeInTheDocument();
+    window.history.back();
+    expect(await screen.findByRole("tab", { name: "Overview" })).toBeInTheDocument();
+    window.history.back();
+    expect(await screen.findByTestId("examples-page")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["/?tab=overview&mode=learn", () => screen.findByLabelText("What it should do")], ["/?tab=splice", () => screen.findByLabelText("What it should do")],
+    ["/?tab=jobs", () => screen.findByTestId("examples-page")], ["/?tab=jobs&job=pump-alternation", () => screen.findByRole("heading", { level: 1, name: /Three-pump/ })],
+    ["/?tab=preflight", () => screen.findByTestId("preflight-view")], ["/?tab=measures", () => screen.findByRole("heading", { name: "How good HS's checks are" })],
+    ["/?tab=result", () => screen.findByLabelText("Find a tool")],
+  ])("an old link %s lands on what it showed, and the address says so", async (address, there) => {
+    at(address);
+    render(<Bench />);
+    expect(await there()).toBeInTheDocument();
+    expect(window.location.search).not.toContain("tab=");
+    expect(readAddress(window.location.search)).toEqual(readAddress(address.slice(1)));
+  });
+
+  it("prepares an isolated trial of an example without launching it, and recovers a server run", async () => {
     const original=fetch.getMockImplementation();
     fetch.mockImplementation((url,init)=>{
       if(url.endsWith("/v1/bench/agent/fork-job")) return respond({ok:true,job_dir:"/isolated/arm",slug:"arm",source_job:"pump-alternation",claim_boundary:"Fresh trial"});
@@ -184,72 +223,52 @@ describe("Workbench", () => {
       if(url.endsWith("/v1/bench/agent/runs/old-run")) return respond({id:"old-run",state:"done",result:{ok:false,summary:"Candidate did not pass"},buildability_gate:{ok:false,problems:["missing evidence"]},turns:[]});
       return original(url,init);
     });
+    at("/?job=pump-alternation&tool=record");
     const user=userEvent.setup();render(<Bench/>);
-    await user.click(await screen.findByRole("tab",{name:"Jobs"}));
     await user.click(within(await screen.findByTestId("job-view")).getByRole("button",{name:"Ask AI"}));
     await user.click(await screen.findByRole("button",{name:"Prepare independent trial from brief"}));
     expect(await screen.findByText(/Independent trial · pump-alternation/)).toBeInTheDocument();
     expect(fetch.mock.calls.some(([u])=>u.endsWith("/v1/bench/agent/run"))).toBe(false);
-    await user.click(screen.getByRole("button",{name:"Close AI Co-Engineer"}));
-    await user.click(screen.getByRole("button",{name:"Ask AI"}));
     await user.selectOptions(await screen.findByLabelText(/Recover server run/),"old-run");
     expect(await screen.findByText("Candidate did not pass")).toBeInTheDocument();
     expect(screen.getByText("missing evidence")).toBeInTheDocument();
   });
 
-  it("discovers held-out jobs separately and opens their read-only delivery pane", async () => {
+  it("keeps archived test runs apart from the examples, and opens them read-only", async () => {
     const original=fetch.getMockImplementation();
     fetch.mockImplementation((url,init)=>{
       if(url.endsWith("/v1/bench/jobs")) return respond({...JOBS,heldout_jobs:[{name:"new-mister",title:"New greenhouse mister"}]});
       if(url.endsWith("/v1/bench/heldout-jobs/new-mister/delivery")) return respond({name:"new-mister",title:"New greenhouse mister",brief_source:"projects/make-it-work/heldout/new-mister/brief.md",runs:[],unreadable_logs:0});
       return original(url,init);
     });
+    at("/?view=examples");
     const user=userEvent.setup(); render(<Bench/>);
-    await user.click(await screen.findByText("New greenhouse mister",{selector:".wb-row-label"}));
+    await user.click(await screen.findByRole("button",{name:"New greenhouse mister"}));
     const view=await screen.findByTestId("heldout-delivery-view");
     expect(await within(view).findByText("No round log recorded in the available archive.")).toBeVisible();
-    expect(within(view).queryByRole("button",{name:"Ask AI"})).toBeNull();
-    await user.click(screen.getByTitle("Show or hide the Inspector panel"));
-    const inspector=screen.getByRole("complementary",{name:"Inspector"});
-    expect(screen.getByTestId("bench")).toHaveAttribute("data-inspector","open");
-    expect(within(inspector).getByText("Archived delivery evidence. No live job selected.")).toBeVisible();
-    await user.click(within(inspector).getByRole("button",{name:"Close inspector"}));
-    expect(screen.getByTestId("bench")).toHaveAttribute("data-inspector","closed");
-    expect(screen.getByTestId("bench")).toHaveAttribute("data-pane","view");
-    expect(screen.getByTitle("Show or hide the Inspector panel")).toHaveAttribute("aria-pressed","false");
+    expect(screen.queryByRole("button",{name:"Expert tools"})).toBeNull();
     expect(fetch.mock.calls.some(([url])=>url.includes("/v1/bench/jobs/new-mister") || url.includes("/v1/bench/agent/"))).toBe(false);
-    await user.click(within(view).getByRole("button",{name:"Back to client jobs"}));
-    expect(await screen.findByTestId("job-view")).toBeVisible();
+    await user.click(within(view).getByRole("button",{name:"All examples"}));
+    expect(await screen.findByTestId("examples-page")).toBeVisible();
   });
 
   it("shows a brief-only machine job as not run rather than zero failures", async () => {
     const original=fetch.getMockImplementation();
     const unrun={name:"unrun",title:"Unrun arm",intro:"Brief",rounds:0,ok:null,failures:null,traces:false,verdict_suite:"unrecorded"};
     fetch.mockImplementation((url,init)=>url.endsWith("/v1/bench/jobs") ? respond({jobs:[unrun]}) : url.endsWith("/v1/bench/jobs/unrun") ? respond({...unrun,source:"projects/make-it-work/unrun",sections:[],rounds_detail:[],report:{},tally:{},kit:[],bom:[]}) : original(url,init));
-    const user=userEvent.setup();render(<Bench/>); await screen.findByText(/Engine connected/, {selector:".wb-log-text"});
-    await user.click(screen.getByRole("tab",{name:"Jobs"})); const view=await screen.findByTestId("job-view");
+    at("/?job=unrun"); const user=userEvent.setup();render(<Bench/>);
+    expect(await screen.findByText("Not designed yet")).toHaveClass("is-unknown");
+    await user.click(screen.getByRole("button",{name:"Expert tools"})); await user.click(screen.getByRole("button",{name:/The full record/}));
+    const view=await screen.findByTestId("job-view");
     expect(within(view).getByText("Not run")).toBeInTheDocument();
     expect(within(view).queryByText("0 failures")).toBeNull();
     expect(within(view).getByRole("button",{name:"Export dossier"})).toBeDisabled();
   });
 
-  it("opens the salvage workflow from Overview and logs its actual engine request", async () => {
-    const user = userEvent.setup(); render(<Bench />);
-    await screen.findByText(/Engine connected/, {selector:".wb-log-text"});
-    await user.click(screen.getByRole("tab",{name:"Overview"}));
-    await user.click(screen.getByRole("button",{name:"Start a salvage project"}));
-    await user.type(screen.getByLabelText("Exact device-planner module IDs"),"a, b");
-    await user.click(screen.getByRole("button",{name:"Find possible builds"}));
-    expect(await screen.findByText("1 software candidates · 0 one part away")).toBeInTheDocument();
-    expect(fetch).toHaveBeenCalledWith(expect.stringContaining("/v1/toolbelt/jobs/hs_what_can_i_build"),expect.objectContaining({method:"POST",body:JSON.stringify({have:["a","b"]})}));
-    await user.click(screen.getByRole("button",{name:"Inspect full result and evidence"}));
-    expect(await screen.findByRole("heading",{name:"One candidate"})).toBeInTheDocument();
-  });
-
-  it("opens on the client jobs: the request, its verdict, and the closed-loop process the suite ran", async () => {
+  it("keeps an example's full record: its verdict and the closed-loop process the suite ran", async () => {
     const user = userEvent.setup();
+    at("/?job=pump-alternation&tool=record");
     render(<Bench />);
-    await user.click(await screen.findByRole("tab", { name: "Jobs" }));
     const view = await screen.findByTestId("job-view");
     expect(within(view).getByRole("heading", { name: JOBS.jobs[0].title })).toBeInTheDocument();
     expect(within(view).getByText("CONTROLLINO MINI")).toBeInTheDocument();
@@ -260,18 +279,13 @@ describe("Workbench", () => {
     const failure = screen.getByRole("button", { name: "t=205.0s: the alarm output is off" });
     await user.click(failure);
     expect(failure).toHaveAttribute("aria-pressed", "true");
-    await user.click(screen.getByRole("button", { name: "Inspector" }));
-    const inspector = screen.getByRole("complementary", { name: "Inspector" });
-    expect(inspector).toHaveTextContent("CONTROLLINO MINI");
-    expect(inspector).toHaveTextContent("1 of 2 pass");
-    expect(inspector).not.toHaveTextContent("Scenarios scenarios");
     expect(document.body).not.toHaveTextContent(/build-ready|\bready\b|verified/i);
   });
 
   it("reads a job's checks, rounds and parts from its records", async () => {
     const user = userEvent.setup();
+    at("/?job=pump-alternation&tool=record");
     render(<Bench />);
-    await user.click(await screen.findByRole("tab", { name: "Jobs" }));
     await screen.findByTestId("job-view");
     await user.click(screen.getByRole("button", { name: /Checks/ }));
     expect(screen.getByText("1/2 pass")).toBeInTheDocument();
@@ -288,23 +302,26 @@ describe("Workbench", () => {
     expect(screen.getAllByText("NT$1,800").length).toBeGreaterThan(0);
   });
 
-  it("opens on the board itself: what it is and what each block does, with the reason", async () => {
+  it("shows the board example: what it is and what each block does, with the reason", async () => {
     const user = userEvent.setup();
+    at("/?example=servo-board");
     render(<Bench />);
-    await user.click(await screen.findByRole("tab", { name: "Board" }));
-    expect(await screen.findByText(TOUR.summary)).toBeInTheDocument();
+    expect((await screen.findAllByText(TOUR.summary)).length).toBeGreaterThan(0);
     expect(screen.getByText("Half-Duplex Bus Buffers")).toBeInTheDocument();
     expect(screen.getByText("The FT232R only guarantees 3.2 V high.")).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("Engine connected");
+    await user.click(screen.getByRole("tab", { name: "Tests" }));
+    expect(screen.getByText("DRC + parity").closest("li")).toHaveTextContent("Passed");
+    expect(screen.getByText("Route fallback").closest("li")).toHaveTextContent("Not run"); // never counted as a pass
   });
 
-  it("opens an outside tool from the palette with its licence and measurement", async () => {
+  it("finds an outside tool by its initials, with its licence and measurement", async () => {
     const user = userEvent.setup();
+    at("/?tool=all");
     render(<Bench />);
-    await screen.findByText(/Engine connected/, { selector: ".wb-log-text" });
-    await user.keyboard("{Control>}k{/Control}");
-    await user.keyboard("krt{Enter}");
-    const inspector = screen.getByRole("complementary", { name: "Inspector" });
+    await screen.findByRole("region", { name: "HS tools" });
+    await screen.findByRole("region", { name: "Outside tools HS uses" });
+    await user.type(screen.getByLabelText("Find a tool"), "krt{Enter}");
+    const inspector = await screen.findByRole("region", { name: "KiCadRoutingTools" });
     expect(inspector).toHaveTextContent("KiCadRoutingTools");
     expect(inspector).toHaveTextContent("MIT");
     expect(inspector).toHaveTextContent("3 of 3 boards connected");
@@ -312,11 +329,11 @@ describe("Workbench", () => {
 
   it("refuses to run with a required input missing, then shows the engine's problems verbatim", async () => {
     const user = userEvent.setup();
+    at("/?tool=all");
     render(<Bench />);
-    await screen.findByText(/Engine connected/, { selector: ".wb-log-text" });
-    await user.keyboard("{Control>}k{/Control}");
-    await user.keyboard("trace");
-    await user.keyboard("{Enter}");
+    await screen.findByRole("region", { name: "HS tools" });
+    await user.type(screen.getByLabelText("Find a tool"), "trace{Enter}");
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Run$/ })).toBeEnabled());
     await user.click(screen.getByRole("button", { name: /^Run$/ }));
     expect(screen.getAllByText("Required")).toHaveLength(2);
     await user.type(screen.getByLabelText(/^pcb/), "b.kicad_pcb");
@@ -325,17 +342,15 @@ describe("Workbench", () => {
     await user.click(screen.getByRole("button", { name: /^Run$/ }));
     expect(await screen.findByText("/VIN: 2.5 mm rises 30 C")).toBeInTheDocument();
     expect(screen.getByText("problems reported", { selector: ".wb-runbar .wb-status" })).toBeInTheDocument();
-    expect(within(screen.getByRole("region", { name: "Console" })).getByText(/hottest \/VIN/)).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Runs so far" })).getByText(/hottest \/VIN/)).toBeInTheDocument();
     expect(screen.getByText("2.5 mm mesh (1 of 1)")).toBeInTheDocument();
     expect(screen.getByText("peak 8.2 MPa · 41,000 nodes · 2 s")).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(/build-ready|\bready\b/i);
   });
 
-  it("renders the machine story text when clicking the Machine tab", async () => {
-    const user = userEvent.setup();
+  it("shows the robot arm example's story as text where there is no 3D", async () => {
+    at("/?example=robot-arm");
     render(<Bench />);
-    await screen.findByText(/Engine connected/, { selector: ".wb-log-text" });
-    await user.click(screen.getByRole("tab", { name: "Machine" }));
     expect(await screen.findByText("Actuator sizing")).toBeInTheDocument();
     expect(screen.getByText("Shoulder stall share")).toBeInTheDocument();
     expect(

@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ProjectBench, { summarizeRevision } from "./ProjectBench.jsx";
-import NewProject from "./NewProject.jsx";
 import * as api from "./digitalStudyApi";
 import * as sceneApi from "../api";
 import { listProjectReviews, listProjectRevisions, loadProjectReview } from "./projectReviewApi";
@@ -324,30 +323,6 @@ describe("Project bench truth", () => {
   });
 });
 
-it("offers four list entries and submits distinct owned units, without claiming a catalogue match", () => {
-  const complete = vi.fn();
-  render(<NewProject online onComplete={complete} onCancel={vi.fn()} />);
-  const choices = screen.getByRole("list", { name: "Project starting points" });
-  expect(within(choices).getAllByRole("listitem")).toHaveLength(4);
-  expect(within(choices).getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
-    "Start from a goal", "Start from parts you have", "Describe a design", "Start from a reference study",
-  ]);
-  fireEvent.click(screen.getByRole("button", { name: "Start from parts you have" }));
-  expect(screen.getByText(/A catalogue part describes a model/)).toBeInTheDocument();
-  expect(screen.getByText(/Not saved yet. Submit an intake/)).toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Printer stepper" } });
-  fireEvent.change(screen.getByLabelText("Source"), { target: { value: "salvaged" } });
-  fireEvent.change(screen.getByLabelText("Known facts"), { target: { value: "Current unknown" } });
-  fireEvent.click(screen.getByRole("button", { name: "Add owned unit" }));
-  fireEvent.change(screen.getAllByLabelText("Name")[1], { target: { value: "Second stepper" } });
-  expect(complete).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "Create project from parts" }));
-  expect(complete).toHaveBeenCalledWith({ intake: expect.objectContaining({ owned_units: [
-    { unit_id: "unit-1", name: "Printer stepper", source: "salvaged", known_facts: "Current unknown" },
-    { unit_id: "unit-2", name: "Second stepper", source: "owned", known_facts: "" },
-  ] }) });
-});
-
 describe("thresholdLabel", () => {
   it("states a minimum, a maximum, or a neutral threshold from unambiguous results only", async () => {
     const { thresholdLabel } = await import("./ProjectBench.jsx");
@@ -410,13 +385,3 @@ describe("Status language", () => {
   });
 });
 
-it("sends a written brief to the study starter and keeps the workshop's question on screen", async () => {
-  const start = vi.fn().mockResolvedValue({ ok: true, project: null,
-    interpretation: { status: "needs_detail", explanation: "Which board does the nest hold?" } });
-  render(<NewProject online onStartStudy={start} onComplete={vi.fn()} onCancel={vi.fn()} />);
-  fireEvent.click(screen.getByRole("button", { name: "Describe a design" }));
-  fireEvent.change(screen.getByLabelText(/Describe what you want to build/), { target: { value: "A nest for probing a board" } });
-  fireEvent.click(screen.getByRole("button", { name: "Build from description" }));
-  expect(start).toHaveBeenCalledWith(null, "A nest for probing a board", []);
-  expect(await screen.findByText("Which board does the nest hold?")).toBeInTheDocument();
-});

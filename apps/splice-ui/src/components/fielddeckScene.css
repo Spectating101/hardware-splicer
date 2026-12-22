@@ -1,9 +1,9 @@
 .app-shell.fielddeck-shell {
   min-height: 100svh;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   background: #0e1116;
 }
-.fielddeck-shell .sidebar { display: none; }
+.fielddeck-shell > .hs-bar { display: none; }
 .fielddeck-shell .content { display: flex; flex: 1; padding: 0; }
 
 .fd-scene {

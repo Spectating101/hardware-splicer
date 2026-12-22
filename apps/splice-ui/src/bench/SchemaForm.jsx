@@ -20,6 +20,27 @@ export function valuesFromArgs(schema, args = {}) {
   return out;
 }
 
+const FITS = {
+  pcb: /\.kicad_pcb$/i, board: /\.kicad_pcb$/i, schematic: /\.kicad_sch$/i, project: /\.kicad_pro$/i, step: /\.(step|stp)$/i, cad_file: /\.(step|stp)$/i,
+  geometry_path: /\.(step|stp)$/i, stl: /\.stl$/i, sketch: /\.ino$/i, urdf: /\.urdf$/i, brd: /\.brd$/i, specification_file: /harness\.json$/i,
+};
+
+/** Which of a project's files fit each of a tool's inputs. ``folder`` is the design itself, for tools that read all of it. */
+export function filesFor(tool, paths, folder) {
+  const out = {};
+  for (const name of Object.keys(tool.input_schema?.properties ?? {})) {
+    const fits = name === "design_dir" ? (folder ? [folder] : []) : FITS[name] ? paths.filter((p) => FITS[name].test(p)) : [];
+    if (fits.length) out[name] = fits;
+  }
+  return out;
+}
+
+/** The tool as it is used from inside a project: the project stands in for the record a tool can otherwise be told to keep. */
+export function insideProject(tool) {
+  const { project_id: _, ...properties } = tool.input_schema?.properties ?? {};
+  return { ...tool, input_schema: { ...tool.input_schema, properties, required: (tool.input_schema?.required ?? []).filter((r) => r !== "project_id") } };
+}
+
 /** Text values -> arguments. Returns { args, errors } with one message per field that cannot be read. */
 export function argsFromValues(schema, values = {}) {
   const args = {};
@@ -45,7 +66,8 @@ export function argsFromValues(schema, values = {}) {
   return { args, errors };
 }
 
-export function SchemaForm({ tool, values, errors, onChange, disabled }) {
+/** ``suggest`` maps an input to the open project's files that fit it: those are picked from a list. */
+export function SchemaForm({ tool, values, errors, suggest = {}, onChange, disabled }) {
   const props = Object.entries(tool.input_schema?.properties ?? {});
   const required = new Set(tool.input_schema?.required ?? []);
   if (!props.length) return <p className="wb-muted">This tool takes no inputs.</p>;
@@ -77,10 +99,16 @@ export function SchemaForm({ tool, values, errors, onChange, disabled }) {
                 {spec.enum.map((v) => <option key={String(v)} value={String(v)}>{String(v)}</option>)}
               </select>
             )}
-            {(kind === "string" || kind === "number") && (
+            {kind === "string" && suggest[name]?.length > 0 && (
+              <select {...common} value={values[name] ?? ""} onChange={(e) => onChange(name, e.target.value)}>
+                {!required.has(name) && <option value="">None</option>}
+                {suggest[name].map((path) => <option key={path} value={path}>{path.replace(/^design\//, "")}</option>)}
+              </select>
+            )}
+            {(kind === "number" || (kind === "string" && !suggest[name]?.length)) && (
               <input {...common} type="text" inputMode={kind === "number" ? "decimal" : undefined} spellCheck={false}
                 className={kind === "number" || PATHLIKE.test(name) ? "mono" : ""}
-                placeholder={PATHLIKE.test(name) ? "path inside the repository" : ""}
+                placeholder={PATHLIKE.test(name) ? "a file path" : ""}
                 value={values[name] ?? ""} onChange={(e) => onChange(name, e.target.value)} />
             )}
             {kind === "json" && (

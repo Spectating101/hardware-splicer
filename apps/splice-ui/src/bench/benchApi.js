@@ -148,22 +148,23 @@ const sleep = (ms, signal) => new Promise((resolve, reject) => {
 
 /**
  * Run a tool as a background job and report its progress events as they arrive, then resolve with its envelope.
- * An engine without the job routes answers 404 or 405 to the start call: the tool then runs the plain way.
+ * ``build`` runs it on that project's own files. An engine without the job routes answers 404 or 405 to the start call: the tool then runs the plain way.
  */
-export async function runToolJob(name, args, { onProgress, signal, pollMs = 1000 } = {}) {
+export async function runToolJob(name, args, { onProgress, signal, build = null, pollMs = 1000 } = {}) {
   if (isStaticSnapshot()) {
-    throw new Error("Static showcase mode: start hs-serve locally to execute Python/KiCad/SPICE tools, or use the in-browser Preflight tab.");
+    throw new Error("Static showcase mode: start hs-serve on this machine to run tools.");
   }
   let job;
+  const on = build ? `?build=${encodeURIComponent(build)}` : "";
   try {
-    job = await getJsonRaw(`${API_BASE}/v1/toolbelt/jobs/${encodeURIComponent(name)}`, {
+    job = await getJsonRaw(`${API_BASE}/v1/toolbelt/jobs/${encodeURIComponent(name)}${on}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(args ?? {}),
       signal,
     });
   } catch (err) {
-    if (/^40[45]\b/.test(err.message) || /Not Found|Method Not Allowed/.test(err.message)) return runTool(name, args, signal);
+    if (!build && (/^40[45]\b/.test(err.message) || /Not Found|Method Not Allowed/.test(err.message))) return runTool(name, args, signal);
     throw err;
   }
   for (;;) {
@@ -209,35 +210,6 @@ export async function auditBenchJob(job, signal) {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ job }),
-    signal,
-  });
-}
-
-export async function scaffoldAgentJob({
-  prompt,
-  name = null,
-  budget_ntd = null,
-  budget_usd = null,
-  second_reader = false,
-  reader_model = "neon",
-  tiebreak_model = "",
-}, signal) {
-  if (isStaticSnapshot()) {
-    throw new Error("Static showcase mode: live job/suite scaffolding requires hs-serve locally.");
-  }
-  return getJsonRaw(`${API_BASE}/v1/bench/agent/scaffold`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      prompt,
-      name,
-      budget_ntd,
-      budget_usd,
-      verify_mutants: true,
-      second_reader,
-      reader_model,
-      tiebreak_model,
-    }),
     signal,
   });
 }

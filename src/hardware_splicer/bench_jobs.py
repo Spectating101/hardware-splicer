@@ -18,7 +18,7 @@ from .acceptance_trace import suite_fingerprint
 from .state_paths import repo_root
 
 JOBS_DIR = Path("projects") / "make-it-work"
-KIT_SUFFIXES = {".md": "text/markdown", ".svg": "image/svg+xml", ".cir": "text/plain", ".ino": "text/plain",
+KIT_SUFFIXES = {".md": "text/markdown", ".svg": "image/svg+xml", ".png": "image/png", ".cir": "text/plain", ".ino": "text/plain",
                 ".st": "text/plain",   # an IEC 61131-3 structured-text PLC program
                 ".csv": "text/csv",    # vendor PLC symbol tables (e.g. Delta ISPSoft globals/locals)
                 ".json": "application/json"}
@@ -94,6 +94,12 @@ def _kit(design: Path) -> list[dict[str, Any]]:
     return files
 
 
+def _picture(design: Path) -> str | None:
+    """The kit file that shows the design best: its layout drawing, else a board seen at an angle."""
+    paths = [f["path"] for f in _kit(design) if f["type"].startswith("image/")]
+    return next((p for want in (r"[^/]*layout\.svg", r".*_iso\.png") for p in paths if re.fullmatch(want, p)), None)
+
+
 def _job_dirs(root: Path | None) -> list[Path]:
     base = _root(root)
     if not base.is_dir():
@@ -126,6 +132,7 @@ def _summary(d: Path) -> dict[str, Any]:
     return {"name": d.name, "title": title, "intro": intro, "rounds": len(designed), "ok": bool(last.get("ok")) if rounds else None,
             "rechecked": bool(last.get("recheck")),
             "failures": last.get("failures"), "quote_ntd": report.get("quote_ntd"), "parts_ntd": report.get("parts_ntd"),
+            "picture": _picture(d / "design"),
             "traces": traces_path.is_file(), "verdict_suite": _suite_state(last.get("suite"), current),
             "traces_suite": _suite_state(_traces_suite(traces_path), current) if traces_path.is_file() else None}
 

@@ -8,8 +8,11 @@ import { canUseWebGL } from "./webgl.js";
 
 const partName = (o) => { for (let n = o; n; n = n.parent) if (n.userData.part) return n.userData.part; return null; };
 
-/** One model of a build, free to turn, with its parts named under the pointer and a slider that pulls them apart. */
-export default function ModelViewer3D({ url, zUp = true, title, onTouch }) {
+const PULLED = 0.6;
+
+/** One model of a design, free to turn, with its parts named under the pointer. ``apart`` pulls the parts away from each
+    other, and a slider then sets how far. */
+export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: pulled = false, onParts }) {
   const host = useRef(null);
   const api = useRef(null);
   const [state, setState] = useState("loading");
@@ -17,10 +20,14 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch }) {
   const [apart, setApart] = useState(0);
   const [hover, setHover] = useState(null);
   const [parts, setParts] = useState(0);
+  const told = useRef(onParts);
+  told.current = onParts;
+  const at = useRef(0);
 
   useEffect(() => {
     const el = host.current;
     if (!el) return undefined;
+    at.current = 0;
     setState("loading"); setApart(0); setHover(null); setParts(0);
     if (!canUseWebGL()) { setState("nogl"); return undefined; }
     const ctrl = new AbortController();
@@ -180,7 +187,9 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch }) {
         spread = 1 + 0.75 * k;
         draw();
       }, reset: () => { controls.target.set(0, 0, 0); home(); camera.position.multiplyScalar(spread); draw(); } };
-      setParts(new Set(pieces.map((p) => p.name)).size);
+      const count = new Set(pieces.map((p) => p.name)).size;
+      setParts(count);
+      told.current?.(count);
       setState("shown");
       draw();
     }).catch((err) => { if (!ctrl.signal.aborted) { setError(err.message); setState("error"); } });
@@ -214,6 +223,23 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch }) {
     };
   }, [url, zUp, title, onTouch]);
 
+  // The parts travel to where they are asked to be, so a person sees which part went where.
+  useEffect(() => {
+    if (state !== "shown" || parts < 2) return undefined;
+    const from = at.current;
+    const to = pulled ? PULLED : 0;
+    if (from === to) return undefined;
+    const put = (k) => { at.current = k; setApart(k); api.current?.apart(k); };
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { put(to); return undefined; }
+    const began = performance.now();
+    let frame = requestAnimationFrame(function step(now) {
+      const t = Math.min(1, Math.max(0, (now - began) / 700));
+      put(from + (to - from) * (1 - (1 - t) ** 4));
+      if (t < 1) frame = requestAnimationFrame(step);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [pulled, state, parts]);
+
   return (
     <div className="bd-stage" data-model-state={state}>
       <div className="bd-canvas" ref={host} />
@@ -223,8 +249,8 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch }) {
       {hover && <span className="bd-tip" style={{ left: hover.x + 14, top: hover.y + 14 }}>{hover.name}</span>}
       {state === "shown" && (
         <div className="bd-stage-tools">
-          {parts > 1 && <label>Pull apart<input type="range" min="0" max="1" step="0.02" value={apart}
-            onChange={(e) => { const k = Number(e.target.value); setApart(k); api.current?.apart(k); }} /></label>}
+          {pulled && parts > 1 && <label>How far<input type="range" min="0" max="1" step="0.02" value={apart}
+            onChange={(e) => { const k = Number(e.target.value); at.current = k; setApart(k); api.current?.apart(k); }} /></label>}
           <button type="button" className="wb-btn" onClick={() => api.current?.reset()}>Reset view</button>
         </div>
       )}

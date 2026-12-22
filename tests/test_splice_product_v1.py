@@ -169,7 +169,7 @@ def test_serve_ui_mount_when_dist_exists(monkeypatch: pytest.MonkeyPatch) -> Non
     client = TestClient(create_app())
     root_response = client.get("/")
     assert root_response.status_code == 200
-    assert "Hardware-Splicer" in root_response.text or "Splice Agent" in root_response.text
+    assert "<title>Hardware Splicer</title>" in root_response.text
 
     assets_dir = dist / "assets"
     if assets_dir.is_dir():

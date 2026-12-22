@@ -1,6 +1,6 @@
 /* The device route is full bleed even when no 3D model (and so no scene stylesheet) is loaded. */
-.app-shell.fielddeck-shell { grid-template-columns: 1fr; }
-.fielddeck-shell .sidebar { display: none; }
+.app-shell.fielddeck-shell { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.fielddeck-shell > .hs-bar { display: none; }
 .fielddeck-shell .content { display: flex; flex: 1; padding: 0; }
 
 /* Device workspace: the assembled device fills the screen; questions about it sit on the left, the

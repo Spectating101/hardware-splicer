@@ -281,7 +281,7 @@ describe("held-out delivery evidence",()=>{
     fetchHeldoutDelivery.mockRejectedValueOnce(new Error("not found"));
     render(<HeldoutDeliveryView name="dryer" jobs={jobs} onSelectJob={select}/>);
     expect(await screen.findByRole("alert")).toHaveTextContent("not found");
-    fireEvent.change(screen.getByLabelText("Held-out job"),{target:{value:"sampler"}});
+    fireEvent.change(screen.getByLabelText("Test run of"),{target:{value:"sampler"}});
     expect(select).toHaveBeenCalledWith("sampler");
     expect(fetchHeldoutDelivery).toHaveBeenCalledTimes(1);
   });

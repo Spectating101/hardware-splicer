@@ -61,7 +61,10 @@ def test_a_finished_build_gives_a_person_everything_they_need_to_make_it(client,
     assert made["assembly"] and made["test_first"] and "Nothing here was built" in made["claim_boundary"]
     assert {"path": STEP, "kind": "model"}.items() <= next(f for f in made["files"] if f["path"] == STEP).items()
     assert made["tested"] == [{"name": "heat up", "runs": 2, "passed": 1}]
-    assert client.get("/v1/builds").json()["builds"][0]["ok"] is True
+    row = client.get("/v1/builds").json()["builds"][0]
+    assert row["ok"] is True
+    # a card says what a pass leaves out without opening the build
+    assert (row["tested"], row["untested"]) == (bool(made["machine_class"]), len(made["not_tested"]))
 
     pack = zipfile.ZipFile(io.BytesIO(client.get(f"/v1/builds/{state['id']}/bundle").content))
     assert {STEP, "BUILD.json", "brief.md"} <= set(pack.namelist())
@@ -385,3 +388,18 @@ def test_a_person_sees_where_the_design_stands_out_and_why():
     got = builds._beside({"form": {"ran": True, "nearest": {"name": "Fold"}, "lines": [line], "benchmark": {"name": "Surface Duo", "why": "Two rigid screens.", "lines": []}}})
     assert got["follows"] == "Surface Duo" and got["lines"] == [{"says": line["says"], "verdict": "outlier", "reason": line["reason"]}]
     assert builds._beside({}) is None and builds._beside({"form": {"ran": False}}) is None
+
+
+def test_a_board_of_the_build_can_be_taken_apart_layer_by_layer(client, monkeypatch):
+    board = Path(__file__).resolve().parents[1] / "projects/hs-bus-a/kicad/hs_bus_a.kicad_pcb"
+
+    def draws(ws, prompt):
+        shutil.copytree(DESIGN, ws / "design", dirs_exist_ok=True)
+        shutil.copy(board, ws / "design" / "board.kicad_pcb")
+        return {"ok": True, "seconds": 1, "said": ""}
+
+    state = _build(monkeypatch, designer=draws)
+    got = client.get(f"/v1/builds/{state['id']}/board", params={"path": "design/board.kicad_pcb"}).json()
+    assert got["parts"] and got["bbox"] and got["source"] == "design/board.kicad_pcb"
+    assert client.get(f"/v1/builds/{state['id']}/board", params={"path": STEP}).status_code == 422
+    assert client.get(f"/v1/builds/{state['id']}/board", params={"path": "../x.kicad_pcb"}).status_code == 404

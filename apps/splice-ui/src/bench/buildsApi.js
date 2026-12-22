@@ -31,6 +31,17 @@ export const stopBuild = (id) => post(`/${encodeURIComponent(id)}/stop`, {});
 export const lookUpSalvage = (names, signal) => post("/salvage", { names }, signal);
 export const getCad = (id, path, signal) => ask(`/${encodeURIComponent(id)}/cad?path=${encodeURIComponent(path)}`, { signal });
 export const saveCad = (id, path, document) => post(`/${encodeURIComponent(id)}/cad`, { path, document });
+export const getBoard = (id, path, signal) => ask(`/${encodeURIComponent(id)}/board?path=${encodeURIComponent(path)}`, { signal });
+export async function readText(id, path, signal) {
+  const res = await fetch(fileUrl(id, path), { signal });
+  if (!res.ok) throw new Error(`${path.split("/").pop()} could not be opened (${res.status}).`);
+  return res.text();
+}
+/** Projects kept by the older project workspace. */
+export async function listSaved(signal) {
+  const res = await fetch(`${API_BASE}/v1/projects`, { signal });
+  return res.ok ? (await res.json()).projects ?? [] : [];
+}
 export const fileUrl = (id, path) => `${API_BASE}/v1/builds/${encodeURIComponent(id)}/file?path=${encodeURIComponent(path)}`;
 export const modelUrl = (id, path) => `${API_BASE}/v1/builds/${encodeURIComponent(id)}/model?path=${encodeURIComponent(path)}`;
 export const pictureUrl = (id, path) => `${API_BASE}/v1/builds/${encodeURIComponent(id)}/picture?path=${encodeURIComponent(path)}`;

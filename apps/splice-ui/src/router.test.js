@@ -10,8 +10,6 @@ const at = (url) => {
 describe("router", () => {
   it.each([
     ["/", VIEWS.bench],
-    ["/projects", VIEWS.home],
-    ["/projects/new", VIEWS.newProject],
     ["/library", VIEWS.library],
     ["/library/", VIEWS.library],
     ["/library/sorting-workcell", VIEWS.sortcell],
@@ -24,6 +22,12 @@ describe("router", () => {
   ])("maps %s to %s and back", (path, view) => {
     expect(at(path)).toEqual({ view });
     expect(pathForRoute({ view })).toBe(path.replace(/(.)\/$/, "$1"));
+  });
+
+  it("leads the old project list and intake to the one start page", () => {
+    expect(at("/projects")).toEqual({ view: VIEWS.bench });
+    expect(at("/projects/new")).toEqual({ view: VIEWS.bench });
+    expect(pathForRoute({ view: VIEWS.bench, search: "?view=examples" })).toBe("/?view=examples");
   });
 
   it("reads a project id and an optional saved revision", () => {

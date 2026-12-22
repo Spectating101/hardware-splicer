@@ -221,19 +221,19 @@ export function HeldoutDeliveryView({ name, jobs, onSelectJob, onBack }) {
   const run = runs[index];
   return <div className="wb-job wb-delivery" data-testid="heldout-delivery-view">
     <header className="wb-job-head wb-delivery-head">
-      <div className="wb-job-title"><p className="wb-eyebrow">Held-out delivery evidence</p>
+      <div className="wb-job-title"><p className="wb-eyebrow">A kept test run</p>
         <h2 className="wb-cap-first">{data?.title ?? jobs.find(j=>j.name===name)?.title ?? name}</h2>
-        <p className="wb-job-intro">Archived simulations and declared hardware. Physical validation not recorded.</p>
+        <p className="wb-job-intro">Simulated, and kept as it was. Nothing was built or measured.</p>
       </div>
       <div className="wb-delivery-picker">
-        <label>Held-out job<select value={name} onChange={e=>onSelectJob(e.target.value)}>{jobs.map(j=><option key={j.name} value={j.name}>{j.title}</option>)}</select></label>
-        {onBack && <button className="wb-btn" type="button" onClick={onBack}>Back to client jobs</button>}
+        <label>Test run of<select value={name} onChange={e=>onSelectJob(e.target.value)}>{jobs.map(j=><option key={j.name} value={j.name}>{j.title}</option>)}</select></label>
+        {onBack && <button className="wb-btn" type="button" onClick={onBack}>All examples</button>}
       </div>
     </header>
-    <nav className="wb-job-rail" aria-label="Job sections"><span className="wb-job-step is-current" aria-current="page">Delivery checks</span></nav>
+    <nav className="wb-job-rail" aria-label="Job sections"><span className="wb-job-step is-current" aria-current="page">What passed and what did not</span></nav>
     <div className="wb-job-body"><div className="wb-job-doc wb-delivery-doc">
       {error || data?.error ? <p role="alert" className="wb-note">Could not read delivery archive: {error ?? data.error}</p>
-        : !data ? <p className="wb-note">Loading delivery evidence…</p> : <>
+        : !data ? <p className="wb-note">Opening the test run…</p> : <>
           {data.unreadable_archives > 0 && <p role="status" className="wb-note">{data.unreadable_archives} archive folder(s) could not be read.</p>}
           {data.oversized_logs > 0 && <p role="status" className="wb-note">{data.oversized_logs} archived log(s) skipped because they are too large (over 20 MB).</p>}
           {data.unreadable_logs > 0 && <p role="status" className="wb-note">{data.unreadable_logs} archived log(s) could not be read.</p>}
