@@ -1,0 +1,331 @@
+{
+ "about": "Real products kept out of form_references.json, to see whether form_check calls them outliers. `run` 1 was first tried against the hand-held kinds, 2 against the machines and desk things added later.",
+ "moved_in": "Microsoft Surface Duo 2 and AYN Thor were in run 1, unflagged, and then went into the reference file.",
+ "read_on": "2026-12-22",
+ "products": [
+  {
+   "kind": "foldable_phone",
+   "name": "Oppo Find N6",
+   "dims_mm": [
+    159.9,
+    74.1,
+    8.9
+   ],
+   "mass_g": 225,
+   "source": "https://www.gsmarena.com/oppo_find_n6_5g-14389.php",
+   "read": "Folded: 159.9 x 74.1 x 8.9 mm | 225 g",
+   "run": 1
+  },
+  {
+   "kind": "foldable_phone",
+   "name": "Samsung Galaxy Z Fold7",
+   "dims_mm": [
+    158.4,
+    72.8,
+    8.9
+   ],
+   "mass_g": 215,
+   "source": "https://www.gsmarena.com/samsung_galaxy_z_fold7-13826.php",
+   "read": "Folded: 158.4 x 72.8 x 8.9 mm | 215 g",
+   "run": 1
+  },
+  {
+   "kind": "slab_phone",
+   "name": "Asus ROG Phone 8",
+   "dims_mm": [
+    163.8,
+    76.8,
+    8.9
+   ],
+   "mass_g": 225,
+   "source": "https://www.gsmarena.com/asus_rog_phone_8-12780.php",
+   "read": "163.8 x 76.8 x 8.9 mm | 225 g",
+   "run": 1
+  },
+  {
+   "kind": "slab_phone",
+   "name": "Asus Zenfone 10",
+   "dims_mm": [
+    146.5,
+    68.1,
+    9.4
+   ],
+   "mass_g": 172,
+   "source": "https://www.gsmarena.com/asus_zenfone_10-12380.php",
+   "read": "146.5 x 68.1 x 9.4 mm | 172 g",
+   "run": 1
+  },
+  {
+   "kind": "clamshell_console",
+   "name": "New Nintendo 2DS XL",
+   "dims_mm": [
+    159,
+    86.4,
+    20.8
+   ],
+   "mass_g": 260,
+   "source": "https://www.nintendo.com/eu/media/downloads/support_1/new_nintendo_3ds/NewNintendo2DSXL_OperationsManual_UKV.pdf",
+   "read": "86.4mm high x 159mm wide x 20.8mm thick | Approx. 260g",
+   "run": 1
+  },
+  {
+   "kind": "clamshell_console",
+   "name": "Anbernic RG34XXSP",
+   "dims_mm": [
+    83,
+    82,
+    25
+   ],
+   "mass_g": 178,
+   "source": "https://retrocatalog.com/retro-handhelds/rg-34xxsp",
+   "read": "82 x 83 x 25 mm (closed) | 178 g",
+   "run": 1
+  },
+  {
+   "kind": "clamshell_console",
+   "name": "AYANEO Pocket DS",
+   "dims_mm": [
+    179.8,
+    101.8,
+    25
+   ],
+   "mass_g": 540,
+   "source": "https://liliputing.com/ayn-thor-is-dual-screen-android-handheld-game-console-with-oled-displays-and-qualcomm-snapdragon-inside/",
+   "read": "179.8 x 101.8 x 25mm and weighs 540 grams",
+   "run": 1
+  },
+  {
+   "kind": "slab_console",
+   "name": "Nintendo Switch 2",
+   "dims_mm": [
+    271.8,
+    114.3,
+    30.5
+   ],
+   "mass_g": 535,
+   "source": "https://www.nintendo.com/us/gaming-systems/switch-2/tech-specs/",
+   "read": "4.5 inches tall x 10.7 inches wide | ZL/ZR buttons is 1.2 inches | 1.18 lbs with Joy-Con 2",
+   "run": 1
+  },
+  {
+   "kind": "slab_console",
+   "name": "Asus ROG Ally",
+   "dims_mm": [
+    280,
+    111,
+    32.4
+   ],
+   "mass_g": 608,
+   "source": "https://rog.asus.com/gaming-handhelds/rog-ally/rog-ally-2023/spec/",
+   "read": "28.0 x 11.1 x 2.12 ~ 3.24 cm | 608 g",
+   "run": 1
+  },
+  {
+   "kind": "slab_console",
+   "name": "AYN Odin 2",
+   "dims_mm": [
+    225,
+    98,
+    17
+   ],
+   "mass_g": 420,
+   "source": "https://retrocatalog.com/retro-handhelds/odin-2",
+   "read": "225 x 98 x 17 mm | 420 g",
+   "run": 1
+  },
+  {
+   "kind": "game_controller",
+   "name": "Sony DualSense",
+   "dims_mm": [
+    160,
+    106,
+    66
+   ],
+   "mass_g": 280,
+   "source": "https://psu.com/news/dualsense-wireless-controller-specifications-guide",
+   "read": "160mm x 66mm x 106mm | 280g",
+   "run": 1
+  },
+  {
+   "kind": "game_controller",
+   "name": "Asus ROG Raikiri Pro",
+   "dims_mm": [
+    155,
+    103,
+    64
+   ],
+   "mass_g": 330,
+   "source": "https://rog.asus.com/controllers/rog-raikiri-pro-model/spec/",
+   "read": "103(W) x 64(H) x 155(L) mm | 330g",
+   "run": 1
+  },
+  {
+   "kind": "remote",
+   "name": "Google TV Streamer Voice Remote",
+   "dims_mm": [
+    137,
+    38,
+    16
+   ],
+   "mass_g": 63,
+   "source": "https://support.google.com/chromecast/answer/3046409?hl=en",
+   "read": "137 x 38 x 16 mm | With 2 AAA batteries: 63g",
+   "run": 1
+  },
+  {
+   "kind": "handheld_tool",
+   "name": "Fluke 87V multimeter, with holster",
+   "dims_mm": [
+    201,
+    98,
+    52
+   ],
+   "mass_g": 624,
+   "source": "https://www.fluke.com/en-us/product/electrical-testing/digital-multimeters/fluke-87v",
+   "read": "201 x 98 x 52 mm (with holster) | 624 g",
+   "run": 1
+  },
+  {
+   "kind": "handheld_tool",
+   "name": "Klein MM400 multimeter",
+   "dims_mm": [
+    153.4,
+    78,
+    45.2
+   ],
+   "mass_g": 230,
+   "source": "https://www.eoas.ubc.ca/courses/atsc303/Instruments/manuals/0_Klein-Tools-MultiMeter-MM400-UsersManual.pdf",
+   "read": "153.4 x 78.0 x 45.2 mm | 230 g",
+   "run": 1
+  },
+  {
+   "kind": "desk_box",
+   "name": "Ubiquiti Cloud Gateway Ultra",
+   "dims_mm": [
+    141.8,
+    127.6,
+    30
+   ],
+   "mass_g": 520,
+   "source": "https://techspecs.ui.com/unifi/cloud-gateways/ucg-ultra",
+   "read": "141.8 x 127.6 x 30 mm | 520 g",
+   "run": 1
+  },
+  {
+   "kind": "desk_box",
+   "name": "Amazon Echo Dot (5th generation)",
+   "dims_mm": [
+    100,
+    100,
+    89
+   ],
+   "mass_g": 304,
+   "source": "https://www.amazon.com/dp/B09B8V1LZ3",
+   "read": "100mm x 100mm x 89 mm | 304g",
+   "run": 1
+  },
+  {
+   "kind": "wearable",
+   "name": "Apple Watch Ultra 2",
+   "dims_mm": [
+    49,
+    44,
+    12
+   ],
+   "mass_g": 61.4,
+   "source": "https://support.apple.com/en-us/111832",
+   "read": "Height: 49mm | Width: 44mm | Depth: 12mm | 61.4 grams",
+   "run": 1
+  },
+  {
+   "kind": "countertop_appliance",
+   "name": "Breville Sous Chef 16 Pro food processor",
+   "stands_mm": [
+    327.7,
+    309.9,
+    165.1
+   ],
+   "dims_mm": [
+    327.7,
+    309.9,
+    165.1
+   ],
+   "mass_g": null,
+   "source": "https://www.breville.com/us/en/products/food-processors/bfp800.html",
+   "read": "Dimensions (WxDxH) 12.9\" x 12.2\" x 6.5\"",
+   "run": 2
+  },
+  {
+   "kind": "workshop_bench",
+   "name": "Bambu Lab P1S",
+   "stands_mm": [
+    389,
+    389,
+    458
+   ],
+   "dims_mm": [
+    458,
+    389,
+    389
+   ],
+   "mass_g": 12950,
+   "source": "https://uk.store.bambulab.com/products/p1s",
+   "read": "389 * 389 * 458 mm³, Package size 485 × 480 × 530 mm³, Net weight 12.95kg",
+   "run": 2
+  },
+  {
+   "kind": "wall_unit",
+   "name": "Dyson Airblade dB",
+   "stands_mm": [
+    303,
+    247,
+    661
+   ],
+   "dims_mm": [
+    661,
+    303,
+    247
+   ],
+   "mass_g": 8200,
+   "source": "https://www.dimensions.com/element/dyson-airblade-db",
+   "read": "height of 26” (66.1 cm), width of 11.875” (30.3 cm), and depth of 9.75” (24.7 cm)",
+   "run": 2
+  },
+  {
+   "kind": "outdoor_unit",
+   "name": "Rachio Smart Hose Timer",
+   "stands_mm": [
+    76.2,
+    47.6,
+    165.1
+   ],
+   "dims_mm": [
+    165.1,
+    76.2,
+    47.6
+   ],
+   "mass_g": null,
+   "source": "https://support.rachio.com/en_us/rachio-smart-hose-timer-quick-start-guide-SJHXCfel.md",
+   "read": "The Timer measures 3\" D x 1 ⅞” W x 6 ½\" H",
+   "run": 2
+  },
+  {
+   "kind": "speaker_display",
+   "name": "Google Nest Hub (2nd generation)",
+   "stands_mm": [
+    177.4,
+    69.5,
+    120.4
+   ],
+   "dims_mm": [
+    177.4,
+    120.4,
+    69.5
+   ],
+   "mass_g": 558,
+   "source": "https://support.google.com/googlenest/answer/7072284?hl=en",
+   "read": "Width: 7.0 in (177.4 mm)",
+   "run": 2
+  }
+ ]
+}
