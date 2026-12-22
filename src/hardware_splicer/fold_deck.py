@@ -163,6 +163,11 @@ def design(spec: dict[str, Any]) -> dict[str, Any]:
             "hinge": hinge, "assumed": [str(a) for a in spec.get("assumed") or []], "parts": _parts(dims), "steps": _steps(dims, clamp), "claim_boundary": BOUNDARY, "dims": dims}
 
 
+def _starts(d: dict[str, Any], side: str) -> float:
+    """Where a half's brackets begin, from the end of the longer phone: the upper ones sit inside the lower."""
+    return d["from_end"] + (0 if side == "lower" else S + WASHER)
+
+
 def tube_length(d: dict[str, Any]) -> float:
     return max(p["w"] for p in d["phones"].values()) - 2 * (d["from_end"] + 2 * S + 3 * WASHER)
 
@@ -223,7 +228,8 @@ def templates(d: dict[str, Any]) -> list[dict[str, Any]]:
     for side in ("lower", "upper"):
         p = d["phones"][side]
         w, h, r = p["w"] - 0.6, p["h"] - 0.6, max(p["corner"] - 0.3, 1)
-        a, b = d["from_end"] - 0.8, d["from_end"] + d["length"] + 2.6
+        a = _starts(d, side) - 0.3 - (max(q["w"] for q in d["phones"].values()) - p["w"]) / 2
+        a, b = a - 0.5, a + d["length"] + 0.5
         deep = LEG + 0.5
         # from the outer edge's port corner, round; seen from outside, the fold edge on top, a notch for each pair of brackets
         def arc(cx: float, cy: float, a0: int) -> list[list[float]]:
@@ -362,10 +368,10 @@ def build(got: dict[str, Any], out_dir: Path | str) -> list[str]:
         rim = box(x0 + 0.6, x1 - 0.6, -h + 0.6, -0.6, left - d["room"], left, p["corner"] - 0.6).cut(box(x0 + 2.6, x1 - 2.6, -h + 2.6, -2.6, left - 9, left + 9, p["corner"] - 2.6))
         cover = soft(box(x0 + 0.3, x1 - 0.3, -h + 0.3, -0.3, -T, -T + d["cover"], p["corner"] - 0.3), "<Z", 0.3)
         parts: dict[str, Any] = {}
-        inner = first if side == "lower" else first + S + WASHER
+        inner = _starts(d, side)
         for i, (a, flip) in enumerate(((inner, False), (inner, True)), 1):
             b = bracket(T, a)
-            room = box(first - 0.5, first + n + 2.3, -LEG - 0.5, 1, -T - 1, left + 0.001)
+            room = box(inner - 0.5, inner + n + 0.5, -LEG - 0.5, 1, -T - 1, left + 0.001)
             if flip:
                 b, room = (s.mirror("YZ").translate((LL, 0, 0)) for s in (b, room))
             cover, rim = cover.cut(room), rim.cut(room)
