@@ -316,3 +316,20 @@ def test_a_single_part_opens_as_well_as_an_assembly(tmp_path):
     bracket = DESIGN.parents[3] / "hands-off-herb-reservoir-20261222/design/cad/adapter_bracket/bracket.step"
     assert _native_function("step_fit", "write_glb", {"source": str(bracket), "out": str(tmp_path / "b.glb")}) == {"parts": 1}
     assert (tmp_path / "b.glb").read_bytes()[:4] == b"glTF"
+
+
+@pytest.mark.parametrize("found,told", [
+    ({"ran": True, "kind": "a curtain opener", "used": "On a rail.", "products": [{"name": "Rail One", "maker": "M", "why": "Hides behind the curtain.", "size_mm": None, "size_from": None, "seen_at": "https://m.example/one"}],
+      "lessons": [], "choices": [], "avoid": ["Bare boards under the rail"]}, True),
+    ({"ran": False, "why": "no model answered"}, False)])
+def test_the_designer_hears_of_the_best_designs_first_and_a_build_goes_on_without_them(client, found, told):
+    briefs = []
+
+    def designer(ws, prompt):
+        briefs.append((ws / "brief.md").read_text(encoding="utf-8"))
+        return {"ok": False, "error": "enough"}
+
+    state = builds.start({"goal": "Open and close my bedroom curtain on a rail."}, reader=lambda text: {"ran": True, "facts": []}, researcher=lambda text: found, designer=designer, wait=True)
+    assert ("Rail One" in briefs[0]) is told and ("Bare boards under the rail" in briefs[0]) is told
+    assert state["research"]["ran"] is told
+    assert client.get(f"/v1/builds/{state['id']}/made").json()["research"]["ran"] is told

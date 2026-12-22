@@ -156,6 +156,12 @@ def read_rules(text: str, lanes: tuple = READERS) -> dict[str, Any]:
     return _first(behaviour_reader.read, text, lanes)
 
 
+def research_design(text: str, lanes: tuple = (("neon", "b"), ("neon", "a"), ("helium", "skip"))) -> dict[str, Any]:
+    from . import design_researcher
+
+    return _first(design_researcher.research, text, lanes)
+
+
 def _first(read: Callable[..., dict], text: str, lanes: tuple) -> dict[str, Any]:
     tried = []
     for model, account in lanes:
@@ -167,8 +173,8 @@ def _first(read: Callable[..., dict], text: str, lanes: tuple) -> dict[str, Any]
 
 
 def start(payload: dict[str, Any], *, reader: Callable[[str], dict] | None = None, designer: Callable | None = None,
-          wait: bool = False, rule_reader: Callable[[str], dict] | None = None) -> dict[str, Any]:
-    """``rule_reader`` follows ``reader``: a caller that reads the facts itself and gives no rule reader gets no rules."""
+          wait: bool = False, rule_reader: Callable[[str], dict] | None = None, researcher: Callable[[str], dict] | None = None) -> dict[str, Any]:
+    """``rule_reader`` and ``researcher`` follow ``reader``: a caller that reads the facts itself and gives neither gets neither."""
     goal = str(payload.get("goal") or "").strip()
     if len(goal) < 12:
         raise BuildError("Say what you want it to do, in a sentence or two.")
@@ -194,7 +200,7 @@ def start(payload: dict[str, Any], *, reader: Callable[[str], dict] | None = Non
     journal = receipts()
     lease = journal.begin(state)
     (job / "inventory.json").write_text(json.dumps(inventory(have), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    worker = threading.Thread(target=_work, args=(state, journal, lease, reader or read_request, rule_reader or (None if reader else read_rules), designer, who), daemon=True,
+    worker = threading.Thread(target=_work, args=(state, journal, lease, reader or read_request, rule_reader or (None if reader else read_rules), researcher or (None if reader else research_design), designer, who), daemon=True,
                               name=f"hs-build-{build_id}")
     first = json.loads(json.dumps(state))  # the worker changes ``state`` from here on
     try:
@@ -239,7 +245,7 @@ def stop(build_id: str) -> None:
     (root() / build_id / ".stop").touch()
 
 
-def _work(state: dict, journal: AgentRunReceipts, lease: int, reader: Callable, rule_reader: Callable | None, designer: Callable | None,
+def _work(state: dict, journal: AgentRunReceipts, lease: int, reader: Callable, rule_reader: Callable | None, researcher: Callable | None, designer: Callable | None,
           who: str) -> None:
     from . import buildability_gate, machine_agent_loop as al, machine_loop as ml, prompt_to_job as ptj
 
@@ -279,6 +285,16 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, reader: Callable, 
             state.update(state="done", stage="question", finished_at=time.time())
             journal.save(state)
             return
+        if researcher is not None:
+            stage("researching")
+            # what the best designs of this kind do, before anything is drawn; a build without it goes on, and says so
+            found = researcher(text)
+            (job / "design_research.json").write_text(json.dumps(found, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            state["research"] = {k: found.get(k) for k in ("ran", "why", "kind")} | {"products": len(found.get("products") or [])}
+            from .design_researcher import brief_section
+
+            with (job / "brief.md").open("a", encoding="utf-8") as fh:
+                fh.write("\n" + brief_section(found))
         stage("designing")
         if designer is None:
             def make(lane: str) -> Callable:
@@ -438,7 +454,7 @@ def deliverables(state: dict[str, Any]) -> dict[str, Any]:
     owned = {m["id"] for h in request.get("have") or [] if (m := match_donor(h["name"]))} | set(_named_donors(request.get("goal") or ""))
     return {"id": state["id"], "files": files(job), "parts": _parts(machine, owned, names), "measure_first": measure_first(state, machine),
             "wiring": wiring(job, machine), "assembly": _text(job / "design/assembly.md"), "test_first": _text(job / "design/test_procedure.md"),
-            "decisions": _text(job / "design/decisions.md"),
+            "decisions": _text(job / "design/decisions.md"), "research": _json(job / "design_research.json"), "form": _text(job / "design/form.md"),
             "best_model": best_model(job), "tested": _scenarios(last.get("report") or {}), "failures": last.get("failures") or [],
             "rules": _rules(last.get("report") or {}), "not_tested": _untested(tests, last.get("report") or {}), "machine_class": tests.get("class"),
             "gate_problems": (state.get("buildability_gate") or {}).get("problems") or [], "claim_boundary": BOUNDARY}

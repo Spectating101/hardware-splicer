@@ -185,7 +185,7 @@ function BuildList({ builds, onOpen }) {
   );
 }
 
-const STAGES = [["reading", "Reading your request and writing its tests"], ["designing", "Designing, testing and correcting"]];
+const STAGES = [["reading", "Reading your request and writing its tests"], ["researching", "Looking at the best designs of this kind"], ["designing", "Designing, testing and correcting"]];
 
 function Working({ build, onStop }) {
   const [now, setNow] = useState(Date.now() / 1000);
@@ -325,6 +325,21 @@ function Picture({ src, title, board }) {
 
 const WHOLE = /_open\.(step|stp)$|assembl[^/]*\.(step|stp)$|\.kicad_pcb$/i; // what is worth a picture
 
+/** Whom the design learned from: products HS found on their own pages, and what they do well. */
+function LearnedFrom({ research, form }) {
+  if (!research?.ran) return null;
+  return (
+    <details><summary>Designs it learned from</summary>
+      <ul className="bd-learned">{research.products.map((p) => (
+        <li key={p.name}><a href={p.size_from || p.seen_at} target="_blank" rel="noreferrer">{p.name}</a>
+          {p.size_mm && <span className="mono"> {p.size_mm.join(" x ")} mm</span>}<p>{p.why}</p></li>))}</ul>
+      {research.lessons.length > 0 && <><h3>What the good ones do</h3>
+        <ul>{research.lessons.map((q) => <li key={q.says}>{q.says}{q.basis === "opinion" && <span className="bd-quiet"> (the researcher's opinion)</span>}</li>)}</ul></>}
+      {form && <Markdown text={form} />}
+    </details>
+  );
+}
+
 function Finished({ build, made, reload, onRedo }) {
   const models = made.files.filter((f) => f.shows);
   const best = models.find((f) => f.path === made.best_model) || models.find((f) => /_open\.step$/i.test(f.path)) || models.find((f) => /assembl/i.test(f.path) && f.edits) || models.find((f) => f.edits) || models[0];
@@ -382,6 +397,7 @@ function Finished({ build, made, reload, onRedo }) {
             {made.test_first && <details><summary>Test these before you power it</summary><Markdown text={made.test_first} /></details>}
             <Wiring wiring={made.wiring} hasBoard={made.files.some((f) => f.path.endsWith(".kicad_pcb"))} />
             {made.assembly ? <div id="bd-steps"><Markdown text={made.assembly} /></div> : <p className="bd-quiet">The design has no assembly steps yet.</p>}
+            <LearnedFrom research={made.research} form={made.form} />
             {made.decisions && <details><summary>Why it reuses or buys each part</summary><Markdown text={made.decisions} /></details>}</>}
           {tab === "tests" && <Tests build={build} made={made} />}
           {tab === "files" && <><a className="wb-btn is-primary bd-all" href={bundleUrl(build.id)} download><Icon name="download" size={14} /> Download everything</a><Files id={build.id} files={made.files} /></>}

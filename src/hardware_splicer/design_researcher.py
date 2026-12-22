@@ -19,6 +19,7 @@ import argparse
 import html
 import ipaddress
 import json
+import os
 import re
 import socket
 import sys
@@ -41,8 +42,8 @@ products to learn from. Search the web if you can.
 2. "products": 5 to 7 real products of that kind, or of the nearest kind that solves the same problem for the hand, the room or the eye. Choose
    ones known for good design: best sellers, award winners, ones reviewers praise. Mix makers. Look beyond the obvious category when another one
    solved the same problem better. For each: "name", "maker", "why" (what it does better than others, one sentence about the person using it),
-   "size_mm" [width, depth, height] or null, "mass_g" or null, and "pages": 1 to 3 full URLs most likely to state its size or describe its design
-   (Wikipedia, the maker's product page, a known review site).
+   "size_mm" [width, depth, height] or null, "mass_g" or null, and "pages": 2 or 3 full URLs most likely to state its size or describe its design: the
+   maker's own product, support or specification page first, then a known review or teardown. HS opens each one, so give pages you are sure exist.
 3. "lessons": 4 to 7 things the good ones do that this design should do too. Concrete and checkable ("the display tilts up to someone standing"),
    never "clean lines" or "user friendly". For each: "says", "products" (at least two of the names above), "why", and "page" and "quote" (words copied
    from that page) if you have them, else null.
@@ -102,10 +103,14 @@ _KEPT = Path(scratch_dir()) / "design_research" / "wikipedia.json"
 
 
 def _titles(query: str) -> list[str]:
-    """Wikipedia's page titles for a search: one question at a time, spaced out, and never the same one twice. When it says it has
+    """Wikipedia's page titles for a search. Wikipedia turns away automated readers that give no way to reach their owner, so HS asks
+    only where the owner has chosen to give one (``HARDWARE_SPLICER_CONTACT``, an address or a page): one question at a time, spaced out, and never the same one twice. When it says it has
     been asked too often HS stops asking for a while rather than trying again."""
     import httpx
 
+    contact = os.environ.get("HARDWARE_SPLICER_CONTACT", "").strip()
+    if not contact:
+        return []
     with _ASKING:
         try:
             kept = json.loads(_KEPT.read_text(encoding="utf-8"))
@@ -118,8 +123,8 @@ def _titles(query: str) -> list[str]:
         time.sleep(max(0.0, _NEXT[0] - time.time()))
         try:
             r = httpx.get("https://en.wikipedia.org/w/api.php", params={"action": "query", "list": "search", "srsearch": query, "srlimit": 3, "format": "json"},
-                          headers={"User-Agent": "design-research/1.0"}, timeout=15)
-            if r.status_code == 429:
+                          headers={"User-Agent": f"design-research/1.0 ({contact})"}, timeout=15)
+            if r.status_code in (403, 429):
                 wait = r.headers.get("retry-after", "")
                 _NEXT[0] = time.time() + (min(3600, int(wait)) if wait.isdigit() else 600)
                 return []

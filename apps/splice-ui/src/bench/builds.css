@@ -256,3 +256,6 @@
   .bd-stage-tools label input { width: 90px; }
 }
 @media (prefers-reduced-motion: reduce) { .bd-stages li.is-now::before { animation: none; } .bd-card-look { transition: none; } }
+
+.bd-learned { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 12px; }
+.bd-learned p { margin: 2px 0 0; color: var(--b-text-2); max-width: 68ch; }
