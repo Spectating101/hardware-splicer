@@ -2,8 +2,10 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 import "./builds.css";
 import { Icon } from "./icons.jsx";
 import { Markdown } from "./markdown.jsx";
-import { bundleUrl, fileUrl, getBuild, getMade, listBuilds, lookUpSalvage, modelUrl, pictureUrl, sendMeasured, startBuild, stopBuild } from "./buildsApi.js";
-import { ago, byQuote, didWhat, lasted, meaning, outcome, ruling, size } from "./buildWords.js";
+import { bundleUrl, cardUrl, fileUrl, getBuild, getMade, listBuilds, lookUpSalvage, modelUrl, pictureUrl, sendMeasured, startBuild, stopBuild } from "./buildsApi.js";
+import { ago, byQuote, didWhat, lasted, meaning, modelGroups, outcome, ruling, size, thingNames } from "./buildWords.js";
+import { EXAMPLES } from "./buildExamples.js";
+import { PinGlance, Wiring } from "./Wiring.jsx";
 
 const ModelViewer3D = lazy(() => import("./ModelViewer3D.jsx"));
 const CadEditor = lazy(() => import("./CadEditor.jsx"));
@@ -61,6 +63,8 @@ function NewBuild({ designers, seed, onStarted, live }) {
   const [who, setWho] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [mine, setMine] = useState(null); // what the person had written when they picked an example
+  const goal = useRef(null);
   useEffect(() => { if (seed) setDraft({ goal: seed.goal || "", have: seed.have?.length ? seed.have : EMPTY.have, budget: seed.budget ? String(seed.budget) : "" }); }, [seed]);
   useEffect(() => { try { window.localStorage.setItem(DRAFT, JSON.stringify(draft)); } catch { /* the draft is a convenience */ } }, [draft]);
   const names = draft.have.map((h) => h.name.trim()).filter(Boolean).join("\n");
@@ -91,60 +95,92 @@ function NewBuild({ designers, seed, onStarted, live }) {
     } catch (err) { setError(err.message); setBusy(false); }
   }
 
+  const wrote = draft.goal.trim() || names;
+  const example = (x) => {
+    if (wrote && !EXAMPLES.some((o) => o.goal === draft.goal)) setMine(draft);
+    setDraft({ goal: x.goal, have: x.have.map((h) => ({ ...h })), budget: draft.budget });
+    setError("");
+    goal.current?.focus({ preventScroll: true });
+    goal.current?.closest("form").scrollIntoView?.({ block: "start" });
+  };
+
   return (
-    <form className="bd-form" onSubmit={go}>
-      <h1>What do you want to build?</h1>
-      <div className="bd-field">
-        <label htmlFor="bd-goal">What it should do</label>
-        <textarea id="bd-goal" className="wb-ai-input" rows={6} value={draft.goal} disabled={busy} aria-describedby="bd-goal-help"
-          onChange={(e) => setDraft((d) => ({ ...d, goal: e.target.value }))}
-          placeholder="Keep my 12 L plant reservoir between 40% and 85% full. If the supply bucket runs dry, stop the pump and sound a buzzer." />
-        <p id="bd-goal-help" className="bd-quiet">Give figures where you have them: temperatures, sizes, times, limits, and what should happen when something goes wrong. HS tests the ones you give.</p>
-      </div>
-      <fieldset className="bd-field" disabled={busy}>
-        <legend>What you already have</legend>
-        <p className="bd-quiet">Broken things count. HS tells the designer what each one usually gives.</p>
-        <ul className="bd-have">
-          {draft.have.map((h, i) => (
-            <li key={i}>
-              <div className="bd-have-row">
-                <input aria-label={`Thing ${i + 1}`} value={h.name} onChange={(e) => setItem(i, "name", e.target.value)} placeholder={i ? "Another thing" : "Broken inkjet printer"} maxLength={160} />
-                <input aria-label={`Condition of thing ${i + 1}`} value={h.condition} onChange={(e) => setItem(i, "condition", e.target.value)} placeholder={i ? "Its condition (optional)" : "Powers on, paper feed jams"} maxLength={240} />
-                <button type="button" className="wb-btn" aria-label={`Remove ${h.name || `thing ${i + 1}`}`} onClick={() => dropItem(i)}><Icon name="close" size={14} /></button>
-              </div>
-              {h.measured && Object.keys(h.measured).length > 0 && <p className="bd-found">You measured: {Object.entries(h.measured).map(([k, v]) => `${k} ${v}`).join(", ")}.</p>}
-              <Salvaged found={h.name.trim() ? found[h.name.trim()] : null} />
-            </li>
-          ))}
-        </ul>
-        <button type="button" className="wb-btn" onClick={() => setDraft((d) => ({ ...d, have: [...d.have, { name: "", condition: "" }] }))}>Add another</button>
-      </fieldset>
-      <div className="bd-row">
-        <div className="bd-field"><label htmlFor="bd-budget">Budget, NT$ (optional)</label>
-          <input id="bd-budget" inputMode="numeric" value={draft.budget} disabled={busy} onChange={(e) => setDraft((d) => ({ ...d, budget: e.target.value }))} placeholder="2500" /></div>
-        {designers.length > 1 && <div className="bd-field"><label htmlFor="bd-who">Designer</label>
-          <select id="bd-who" value={who || designers[0].id} disabled={busy} onChange={(e) => setWho(e.target.value)}>
-            {designers.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}</select></div>}
-      </div>
-      {error && <p className="bd-error" role="alert">{error}</p>}
-      <div className="bd-start">
-        <button type="submit" className="wb-btn is-primary" disabled={busy || !live || draft.goal.trim().length < 12}>{busy ? "Starting…" : "Design it"}</button>
-        <p className="bd-quiet">{live ? "Usually 20 to 60 minutes. You can leave this page." : "Start hs-serve to design something."}</p>
-      </div>
-    </form>
+    <>
+      <form className="bd-form" onSubmit={go}>
+        <h1>What do you want to build?</h1>
+        <p className="bd-lead">Start from what you already have, broken or not. HS works out what can be reused, designs the rest and tests it in simulation.</p>
+        <div className="bd-ask">
+          <div className="bd-field">
+            <textarea id="bd-goal" ref={goal} rows={4} value={draft.goal} disabled={busy} aria-label="What it should do" aria-describedby="bd-goal-help"
+              onChange={(e) => setDraft((d) => ({ ...d, goal: e.target.value }))}
+              placeholder="Keep my 12 L plant reservoir between 40% and 85% full. If the supply bucket runs dry, stop the pump and sound a buzzer." />
+            <p id="bd-goal-help" className="bd-quiet">Figures help: sizes, times, temperatures, and what should happen when something goes wrong.</p>
+            {mine && <p className="bd-quiet">This is an example. <button type="button" className="bd-link" onClick={() => { setDraft(mine); setMine(null); }}>Put back what I wrote</button></p>}
+          </div>
+          <fieldset className="bd-field" disabled={busy}>
+            <legend>What do you have?</legend>
+            <ul className="bd-have">
+              {draft.have.map((h, i) => (
+                <li key={i}>
+                  <div className="bd-have-row">
+                    <input aria-label={`Thing ${i + 1}`} value={h.name} onChange={(e) => setItem(i, "name", e.target.value)} placeholder={i ? "Another thing" : "Broken inkjet printer"} maxLength={160} />
+                    <input aria-label={`Condition of thing ${i + 1}`} value={h.condition} onChange={(e) => setItem(i, "condition", e.target.value)} placeholder={i ? "What works, what does not" : "Powers on, paper feed jams"} maxLength={240} />
+                    {(draft.have.length > 1 || h.name || h.condition) && <button type="button" className="wb-btn" aria-label={`Remove ${h.name || `thing ${i + 1}`}`} onClick={() => dropItem(i)}><Icon name="close" size={14} /></button>}
+                  </div>
+                  {h.measured && Object.keys(h.measured).length > 0 && <p className="bd-found">You measured: {Object.entries(h.measured).map(([k, v]) => `${k} ${v}`).join(", ")}.</p>}
+                  <Salvaged found={h.name.trim() ? found[h.name.trim()] : null} />
+                </li>
+              ))}
+            </ul>
+            <button type="button" className="bd-link" onClick={() => setDraft((d) => ({ ...d, have: [...d.have, { name: "", condition: "" }] }))}>Add another thing</button>
+          </fieldset>
+          <div className="bd-ask-foot">
+            <div className="bd-inline"><label htmlFor="bd-budget">Budget, NT$ (optional)</label>
+              <input id="bd-budget" inputMode="numeric" value={draft.budget} disabled={busy} onChange={(e) => setDraft((d) => ({ ...d, budget: e.target.value }))} placeholder="2500" /></div>
+            <button type="submit" className="wb-btn is-primary" disabled={busy || !live || draft.goal.trim().length < 12}>{busy ? "Starting…" : "Design it"}</button>
+          </div>
+        </div>
+        {error && <p className="bd-error" role="alert">{error}</p>}
+        <div className="bd-after">
+          <p className="bd-quiet">{live ? "A design usually takes 20 to 60 minutes. You can leave this page." : "Start hs-serve to design something."}</p>
+          {designers.length > 1 && <div className="bd-inline"><label htmlFor="bd-who">Designer</label>
+            <select id="bd-who" value={who || designers[0].id} disabled={busy} onChange={(e) => setWho(e.target.value)}>
+              {designers.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}</select></div>}
+        </div>
+      </form>
+      <section className="bd-examples" aria-labelledby="bd-examples-title">
+        <h2 id="bd-examples-title">Or try one of these</h2>
+        <ul>{EXAMPLES.map((x) => <li key={x.from}><button type="button" disabled={busy} aria-pressed={draft.goal === x.goal} onClick={() => example(x)}>
+          <strong>{x.from}</strong> <span>{x.makes}</span></button></li>)}</ul>
+      </section>
+    </>
   );
 }
 
+const counted = (names) => [...new Set(names)].map((n) => { const k = names.filter((m) => m === n).length; return k > 1 ? `${k} × ${n}` : n; }).join(", ");
+const DRAWN = (b) => b.state === "done" && b.stage === "finished";
+
 function BuildList({ builds, onOpen }) {
   if (!builds?.length) return null;
+  const status = (b) => { const o = outcome(b); return <span className={`wb-status is-${o.tone}`}>{o.label}</span>; };
+  const made = builds.filter(DRAWN);
+  const rest = builds.filter((b) => !DRAWN(b));
+  const rows = (list) => <ul className="bd-rows">{list.map((b) => <li key={b.id}><button type="button" onClick={() => onOpen(b.id)}>
+    <strong>{b.title}</strong>{status(b)}<time>{ago(b.started_at)}</time></button></li>)}</ul>;
+  const working = rest.filter((b) => b.state === "running");
+  const ended = rest.filter((b) => b.state !== "running");
   return (
     <section className="bd-list" aria-labelledby="bd-list-title">
       <h2 id="bd-list-title">Your builds</h2>
-      <ul>{builds.map((b) => {
-        const o = outcome(b);
-        return <li key={b.id}><button type="button" className={b.picture ? "has-picture" : undefined} onClick={() => onOpen(b.id)}>
-          {b.picture && <img src={pictureUrl(b.id, b.picture)} alt="" loading="lazy" />}<strong>{b.title}</strong><span><span className={`wb-status is-${o.tone}`}>{o.label}</span><time>{ago(b.started_at)}</time></span></button></li>;
-      })}</ul>
+      {working.length > 0 && rows(working)}
+      {made.length > 0 && <ul className="bd-cards">{made.map((b) => (
+        <li key={b.id}><button type="button" onClick={() => onOpen(b.id)}>
+          <span className="bd-card-look">{b.picture ? <img src={cardUrl(b.id, b.picture)} alt="" loading="lazy" onError={(e) => { e.currentTarget.hidden = true; }} />
+            : b.pins?.length ? <PinGlance pins={b.pins} /> : null}</span>
+          <strong>{b.title}</strong>
+          {b.have?.length > 0 && <span className="bd-card-from">From {counted(b.have)}</span>}
+          <span className="bd-card-foot">{status(b)}<time>{ago(b.started_at)}</time></span></button></li>))}</ul>}
+      {ended.length > 0 && <><h3>Did not finish</h3>{rows(ended)}</>}
     </section>
   );
 }
@@ -198,6 +234,9 @@ function Measure({ build, rows, onMeasured, onRedo }) {
   const key = (r) => `${r.owned} ${r.what}`;
   const values = rows.filter((r) => (typed[key(r)] ?? "").trim() !== "").map((r) => ({ owned: r.owned, what: r.what, value: Number(typed[key(r)].replace(",", ".")) }));
   const wrong = rows.filter((r) => r.fits === false);
+  const names = thingNames(build.request.have);
+  const things = [...new Set(rows.map((r) => r.owned))].map((owned) => ({ owned, rows: rows.filter((r) => r.owned === owned),
+    name: names[Number(String(owned).split("-")[1]) - 1] || rows.find((r) => r.owned === owned).thing }));
   async function check(e) {
     e.preventDefault();
     if (values.some((v) => !Number.isFinite(v.value))) { setError("Give each measurement as a number, for example 2.3."); return; }
@@ -205,17 +244,19 @@ function Measure({ build, rows, onMeasured, onRedo }) {
     try { await sendMeasured(build.id, values); setTyped({}); await onMeasured(); } catch (err) { setError(err.message); } finally { setBusy(false); }
   }
   return (
-    <form className="bd-measure" onSubmit={check}>
+    <form className="bd-measure" id="bd-measure" onSubmit={check}>
       <h3>Measure these first</h3>
       <p>The design uses parts of your own things. Nobody has measured them yet, so it assumed these figures.</p>
-      <ul>{rows.map((r) => (
+      {things.map((t, i) => <details key={t.owned} open={i === 0 || t.rows.some((r) => r.fits === false) || undefined}>
+        <summary>{t.name}: {t.rows.every((r) => r.measured != null) ? "all measured" : `${t.rows.filter((r) => r.measured == null).length} to measure`}</summary>
+      <ul>{t.rows.map((r) => (
         <li key={key(r)}>
-          <label htmlFor={`m-${key(r)}`}>{sentence(r.what).slice(0, -1)} <span>({r.thing})</span></label>
+          <label htmlFor={`m-${key(r)}`}>{sentence(r.what).slice(0, -1)}</label>
           <div className="bd-measure-row"><input id={`m-${key(r)}`} inputMode="decimal" value={typed[key(r)] ?? ""} placeholder={r.measured ?? ""} disabled={busy}
             aria-describedby={`h-${key(r)}`} onChange={(e) => setTyped((t) => ({ ...t, [key(r)]: e.target.value }))} /><span>{r.unit}</span>
             {r.measured != null && <strong className={r.fits ? "is-in" : "is-out"}>{r.fits ? `You measured ${r.measured}. It fits.` : `You measured ${r.measured}. The design cannot use that.`}</strong>}</div>
           <p id={`h-${key(r)}`} className="bd-quiet">Works from {r.works_from} to {r.works_to} {r.unit}; assumed {r.assumed}. {sentence(r.how)}</p>
-        </li>))}</ul>
+        </li>))}</ul></details>)}
       {error && <p className="bd-error" role="alert">{error}</p>}
       <div className="bd-start"><button type="submit" className="wb-btn" disabled={busy || !values.length}>{busy ? "Checking…" : "Check my measurements"}</button>
         {wrong.length > 0 && <button type="button" className="wb-btn is-primary" onClick={onRedo}>Redesign with my measurements</button>}</div>
@@ -258,28 +299,44 @@ function Files({ id, files }) {
   });
 }
 
-/** A studio picture of the design's own parts. Without a renderer on this machine the 3D view stands in, with nothing said. */
-function Picture({ src, title, onNone }) {
-  const [ready, setReady] = useState(false);
+/** Whether a design's picture has come: it is asked for once, and the 3D view stands in until it is there. */
+function usePicture(src) {
+  const [state, setState] = useState({ src: null, is: "asking" });
+  useEffect(() => {
+    if (!src) return undefined;
+    const img = new Image();
+    const wait = setTimeout(() => setState((s) => (s.src === src && s.is !== "asking" ? s : { src, is: "waiting" })), 700);
+    img.onload = () => setState({ src, is: "ready" });
+    img.onerror = () => setState({ src, is: "none" });
+    img.src = src;
+    return () => { clearTimeout(wait); img.onload = img.onerror = null; };
+  }, [src]);
+  return !src ? "none" : state.src === src ? state.is : "asking";
+}
+
+function Picture({ src, title, board }) {
   return (
     <figure className="bd-picture">
-      {!ready && <p className="bd-stage-note">Taking its picture. The first time takes about a minute.</p>}
-      <img src={src} alt={`${title}, made of the design's own parts`} hidden={!ready} onLoad={() => setReady(true)} onError={onNone} />
-      {ready && <figcaption>Made from the design's real parts. What the screens show is a placeholder.</figcaption>}
+      <img src={src} alt={`${title}, drawn from the design's own parts`} />
+      <figcaption>A computer picture of the design's own parts. Nothing has been built{board ? ". A part with no published 3D shape shows as bare pads." : ", and what any screen shows is a placeholder."}</figcaption>
     </figure>
   );
 }
 
+const WHOLE = /_open\.(step|stp)$|assembl[^/]*\.(step|stp)$|\.kicad_pcb$/i; // what is worth a picture
+
 function Finished({ build, made, reload, onRedo }) {
   const models = made.files.filter((f) => f.shows);
-  const best = models.find((f) => /_open\.step$/i.test(f.path)) || models.find((f) => /assembl/i.test(f.path) && f.edits) || models.find((f) => f.edits) || models[0];
+  const best = models.find((f) => f.path === made.best_model) || models.find((f) => /_open\.step$/i.test(f.path)) || models.find((f) => /assembl/i.test(f.path) && f.edits) || models.find((f) => f.edits) || models[0];
   const [model, setModel] = useState(best?.path ?? null);
   const [cad, setCad] = useState(false);
   const [tab, setTab] = useState(!build.result?.ok ? "tests" : made.measure_first?.length ? "make" : "parts");
   const shown = models.find((f) => f.path === model) || best;
-  const [turn, setTurn] = useState(false);
-  const [noPicture, setNoPicture] = useState(false);
-  const canPicture = Boolean(shown?.edits) && !noPicture && /_open\.step$|assembl/i.test(shown.path);
+  const [look, setLook] = useState(null); // null until the person chooses: the picture once it has come
+  const src = shown && !shown.edited && WHOLE.test(shown.path) ? pictureUrl(build.id, shown.path) : null;
+  const picture = usePicture(src);
+  const showPicture = picture === "ready" && look !== "3d";
+  const touched = useCallback(() => setLook("3d"), []); // somebody turning the model keeps it when the picture comes
   const tabs = [["parts", "Parts"], ["make", "Put it together"], ["tests", "Tests"], ["files", "Files"]];
   const keys = (e) => {
     const i = tabs.findIndex(([k]) => k === tab);
@@ -290,26 +347,28 @@ function Finished({ build, made, reload, onRedo }) {
     e.currentTarget.children[next].focus();
   };
   return (
-    <div className={`bd-made${cad ? " is-cad" : ""}`}>
-      <section className="bd-model" aria-label="3D model">
-        {cad && shown ? <Suspense fallback={<p className="bd-stage-note">Opening it in SolidCraft…</p>}>
+    <div className={`bd-made${cad ? " is-cad" : ""}${shown ? "" : " is-plain"}`}>
+      {shown && <section className="bd-model" aria-label="3D model">
+        {cad ? <Suspense fallback={<p className="bd-stage-note">Opening it in SolidCraft…</p>}>
           <CadEditor buildId={build.id} path={shown.path} onClose={() => setCad(false)} onSaved={reload} /></Suspense>
-          : shown ? <>
+          : <>
             <div className="bd-model-bar">
-              {models.length > 1 ? <select aria-label="Model" value={shown.path} onChange={(e) => setModel(e.target.value)}>
-                {models.map((f) => <option key={f.path} value={f.path}>{f.path.replace(/^design\//, "")}</option>)}</select>
+              {models.length > 1 ? <select aria-label="Model" value={shown.path} title={shown.path} onChange={(e) => { setModel(e.target.value); setLook(null); }}>
+                {modelGroups(models).map((g) => <optgroup key={g.group} label={g.group}>{g.models.map((f) => <option key={f.path} value={f.path}>{f.name}</option>)}</optgroup>)}</select>
                 : <span className="mono">{shown.path.replace(/^design\//, "")}</span>}
               <span className="bd-grow" />
-              {canPicture && <div className="bd-look" role="group" aria-label="Show it as">
-                <button type="button" aria-pressed={!turn} onClick={() => setTurn(false)}>Picture</button>
-                <button type="button" aria-pressed={turn} onClick={() => setTurn(true)}>3D</button></div>}
+              {(picture === "ready" || picture === "waiting") && <div className="bd-look" role="group" aria-label="Show it as">
+                <button type="button" aria-pressed={showPicture} disabled={picture !== "ready"} onClick={() => setLook(null)}>Picture</button>
+                <button type="button" aria-pressed={!showPicture} onClick={() => setLook("3d")}>3D</button></div>}
               {shown.edits && <button type="button" className="wb-btn" onClick={() => setCad(true)}>Edit in SolidCraft</button>}
             </div>
-            {canPicture && !turn ? <Picture key={shown.path} src={pictureUrl(build.id, shown.path)} title={build.title} onNone={() => setNoPicture(true)} /> :
-            <Suspense fallback={<div className="bd-stage"><p className="bd-stage-note">Opening the model…</p></div>}>
-              <ModelViewer3D key={shown.path} url={modelUrl(build.id, shown.path)} zUp={!shown.path.endsWith(".kicad_pcb")} title={shown.path.split("/").pop()} /></Suspense>}
-          </> : <div className="bd-stage"><p className="bd-stage-note">This design has no 3D model. Its parts, wiring and firmware are on the right.</p></div>}
-      </section>
+            {picture === "waiting" && <p className="bd-taking" role="status">Drawing its picture. The first time takes a minute or two; turn the model meanwhile.</p>}
+            {showPicture ? <Picture key={src} src={src} title={build.title} board={shown.path.endsWith(".kicad_pcb")} />
+              : picture === "asking" ? <div className="bd-stage"><p className="bd-stage-note">Opening the picture…</p></div>
+              : <Suspense fallback={<div className="bd-stage"><p className="bd-stage-note">Opening the model…</p></div>}>
+                <ModelViewer3D key={shown.path} url={modelUrl(build.id, shown.path)} zUp={!shown.path.endsWith(".kicad_pcb")} title={shown.path.split("/").pop()} onTouch={touched} /></Suspense>}
+          </>}
+      </section>}
       <section className="bd-side">
         <div className="bd-side-tabs" role="tablist" aria-label="What it made" onKeyDown={keys}>{tabs.map(([k, l]) => (
           <button key={k} id={`bd-tab-${k}`} type="button" role="tab" aria-selected={tab === k} aria-controls="bd-side-panel" tabIndex={tab === k ? 0 : -1} onClick={() => setTab(k)}>{l}</button>))}</div>
@@ -317,9 +376,12 @@ function Finished({ build, made, reload, onRedo }) {
           <h2 className="sr-only">{tabs.find(([id]) => id === tab)[1]}</h2>
           {tab === "parts" && <Parts parts={made.parts} />}
           {tab === "make" && <>
+            {made.measure_first?.length > 0 && made.wiring && <nav className="bd-jump" aria-label="On this page">{[["bd-measure", "Measure first"], ["bd-wiring", "Wiring"], ["bd-steps", "Steps"]].map(([to, says]) => (
+              <button key={to} type="button" className="bd-link" onClick={() => document.getElementById(to)?.scrollIntoView({ block: "start" })}>{says}</button>))}</nav>}
             {made.measure_first?.length > 0 && <Measure build={build} rows={made.measure_first} onMeasured={reload} onRedo={() => onRedo(made.measure_first)} />}
             {made.test_first && <details><summary>Test these before you power it</summary><Markdown text={made.test_first} /></details>}
-            {made.assembly ? <Markdown text={made.assembly} /> : <p className="bd-quiet">The design has no assembly steps yet.</p>}
+            <Wiring wiring={made.wiring} hasBoard={made.files.some((f) => f.path.endsWith(".kicad_pcb"))} />
+            {made.assembly ? <div id="bd-steps"><Markdown text={made.assembly} /></div> : <p className="bd-quiet">The design has no assembly steps yet.</p>}
             {made.decisions && <details><summary>Why it reuses or buys each part</summary><Markdown text={made.decisions} /></details>}</>}
           {tab === "tests" && <Tests build={build} made={made} />}
           {tab === "files" && <><a className="wb-btn is-primary bd-all" href={bundleUrl(build.id)} download><Icon name="download" size={14} /> Download everything</a><Files id={build.id} files={made.files} /></>}

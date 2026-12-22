@@ -162,6 +162,20 @@ describe("Workbench", () => {
     expect(screen.getByTestId("bench")).toHaveAttribute("data-pane","inspector");
   });
 
+  it("keeps the engineer's panels away from the Build tab until they are asked for", async () => {
+    const user = userEvent.setup();
+    render(<Bench onNavigate={vi.fn()} />);
+    const bench = screen.getByTestId("bench");
+    expect(bench).toHaveAttribute("data-calm", "true");
+    await user.click(screen.getByRole("button", { name: "Engineering workbench" }));
+    expect(bench).not.toHaveAttribute("data-calm");
+    expect(screen.queryByRole("button", { name: "Engineering workbench" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Inspector" }));
+    await user.click(screen.getByRole("tab", { name: "Build" }));
+    expect(bench).toHaveAttribute("data-calm", "true");
+    expect(bench).toHaveAttribute("data-inspector", "closed");
+  });
+
   it("prepares an isolated existing-job trial without launching it and recovers a server run", async () => {
     const original=fetch.getMockImplementation();
     fetch.mockImplementation((url,init)=>{
