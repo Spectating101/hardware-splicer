@@ -210,6 +210,19 @@ def test_a_job_for_a_held_thing_puts_form_first_and_its_suite_holds_the_design_t
     assert not any(f.startswith("form") for f in run("--generic-only")["failures"])
 
 
+@pytest.mark.parametrize("words,kinds", [
+    ("Make me a fold-up handheld out of two old phones.", ["clamshell_console"]),  # the Build page's own example
+    ("a folding handheld game console from two phones", ["clamshell_console"]),
+    ("a dual screen handheld from phones", ["clamshell_console"]),
+    ("a handheld game console that folds", ["clamshell_console"]),
+    ("a handheld game console", ["slab_console"]),
+    ("a folding bracket for a handheld drill", []),
+])
+def test_a_console_that_folds_is_not_set_beside_one_piece_ones(words, kinds):
+    got = fc.kinds_for(words)
+    assert got == kinds if kinds else "clamshell_console" not in got
+
+
 def test_a_machine_of_no_known_kind_is_told_so_and_not_compared(tmp_path):
     job = Path(ptj.scaffold_job("A louver vent enclosure for my egg van, 12 V, no more than 60 W, under 8,000 g.", tmp_path / "job", verify_mutants=False)["job_dir"])
     brief = (job / "brief.md").read_text(encoding="utf-8")

@@ -57,7 +57,9 @@ FEATURES = {"edge_radius_mm": "edge radius", "corner_radius_mm": "corner radius"
 _KINDS = (
     ("foldable_phone", r"\b(?:fold(?:able|ing|s)?|dual[- ]screen|two[- ]screen)[\s-]+(?:smart)?phones?\b|\bphones?\s+(?:that|which)\s+folds?\b"),
     ("flip_phone", r"\b(?:flip[\s-]+(?:smart)?phones?|z\s?flip)\b"),
-    ("clamshell_console", r"\b(?:3ds|nintendo\s+ds|clam[- ]?shell|game\s?boy\s+advance\s+sp)\b"),
+    ("clamshell_console", r"\b(?:3ds|nintendo\s+ds|clam[- ]?shell|game\s?boy\s+advance\s+sp)\b"
+                          r"|\b(?:fold(?:able|ing|[- ]?up)|(?:dual|two)[- ]screen(?:ed)?)[\s-]+(?:\w+[\s-]+){0,2}(?:hand[- ]?held|console)\b"
+                          r"|\b(?:hand[- ]?held|console)\s+(?:that|which)\s+folds?\b"),
     ("slab_console", r"\b(?:hand[- ]?held|portable)\s+(?:retro\s+)?(?:games?|gaming|console|emulat\w+)|\bgame\s?boy\b(?!\s+advance\s+sp)|\bsteam\s+deck\b|\bpsp\b"),
     ("slab_phone", r"\b(?:smart)?phone\s+(?:case|cover|sleeve|shell)s?\b|\b(?:build|make)\s+(?:me\s+)?an?\s+(?:smart|mobile\s+|cell\s*)?phone\b"),
 )
@@ -100,6 +102,8 @@ def kinds_for(request: str, limit_mm: Any = None) -> list[str]:
     client allows to be far bigger than any product of a kind, or needs far smaller than any machine of it, is not of that kind."""
     text = _HAVE.sub(" ", request)
     found = [k for k, pat in _KINDS if re.search(pat, text, re.I)]
+    if "clamshell_console" in found:
+        found = [k for k in found if k != "slab_console"]  # "a folding handheld console" is not also a one-piece one
     if not found:
         found = [k for k, pat in _LATER if re.search(pat, text, re.I)]
         held = [k for k in found if references()["kinds"][k]["held"] in (*HANDS, "worn")]
