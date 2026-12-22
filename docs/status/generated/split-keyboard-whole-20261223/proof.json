@@ -1,0 +1,120 @@
+{
+ "as designed": {
+  "passes": true,
+  "failures": [],
+  "rules": {
+   "When shift left and letter right: capital letter is on": "passed",
+   "When key: key sent is on, once for each press": "passed",
+   "When no key: key sent is off within 0.05 s": "passed",
+   "Every key sends itself and nothing else; 10 held at the same time all register, and no others (you gave no number, so HS tries one for each finger)": "passed",
+   "If the cable is pulled out: key sent is off": "passed"
+  },
+  "not_checked": []
+ },
+ "rows and columns swapped on the right half": {
+  "caught": true,
+  "failures": [
+   "behaviour r1 \"When shift left and letter right: capital letter is on\": does it: not seen within 0.1 s: capital letter is on",
+   "behaviour r2 \"When key: key sent is on, once for each press\": does it: not seen within 0.1 s: key sent is on",
+   "behaviour r3 \"When no key: key sent is off within 0.05 s\": does it: could not get the machine running: not seen within 5 s: key sent is on",
+   "behaviour r4 \"Every key sends itself and nothing else; 10 held at the same time all register, and no others (you gave no number, so HS tries one for each finger)\": each key by itself, keys 1 to 32: pressed and never reported: 1 of 32 keys: key 28 (between 8 and 4)",
+   "behaviour r4 \"Every key sends itself and nothing else; 10 held at the same time all register, and no others (you gave no number, so HS tries one for each finger)\": each key by itself, keys 33 to 64: pressed and never reported: 29 of 32 keys: key 62 (between 8 and 2), key 63 (between 9 and 2), key 64 (between 10 and 2), key 65 (between 14 and 2) and 25 more",
+   "behaviour r4 \"Every key sends itself and nothing else; 10 held at the same time all register, and no others (you gave no number, so HS tries one for each finger)\": each key by itself, keys 65 to 75: pressed and never reported: 10 of 11 keys: key 17 (between 8 and 6), key 16 (between 9 and 6), key 54 (between 10 and 6), key 55 (between 14 and 6) and 6 more",
+   "behaviour r5 \"If the cable is pulled out: key sent is off\": when it fails: could not get the machine running: not seen within 1 s: key sent is on"
+  ]
+ },
+ "no pull-ups on the left half": {
+  "caught": true,
+  "failures": [
+   "behaviour r1 \"When shift left and letter right: capital letter is on\": does it: it also reported key 10, key 20, key 21, key 22 and 29 more, which no signal of this run asks for",
+   "behaviour r1 \"When shift left and letter right: capital letter is on\": one condition missing, without: shift left: capital letter is on; although not everything the request asks for was so",
+   "behaviour r2 \"When key: key sent is on, once for each press\": does it: it also reported capital letter",
+   "behaviour r2 \"When key: key sent is on, once for each press\": does it: it also reported key 10, key 20, key 21, key 22 and 29 more, which no signal of this run asks for",
+   "behaviour r3 \"When no key: key sent is off within 0.05 s\": does it: it also reported capital letter",
+   "behaviour r3 \"When no key: key sent is off within 0.05 s\": does it: it also reported key 10, key 20, key 21, key 22 and 29 more, which no signal of this run asks for",
+   "behaviour r4 \"Every key sends itself and nothing else; 10 held at the same time all register, and no others (you gave no number, so HS tries one for each finger)\": each key by itself, keys 1 to 32: sent something else: 32 of 32 keys: key 28 (between 8 and 4) gave key 10, key 20, key 21, key 22 and 31 more, key 41 (between 8 and 2) gave key 10, key 20, key 21, key 22 and 30 more, key 58 (between 9 and 2) gave key 10, key 20, key 21, key 22 and 30 more, key 59 (between 10 and 2) gave key 10, key 20, key 21, key 22 and 30 more and 28 more",
+   "behaviour r4 \"Every key sends itself and nothing else; 10 held at the same time all register, and no others (you gave no number, so HS tries one for each finger)\": each key by itself, keys 1 to 32: still reported 0.1 s after it was let go: 32 of 32 keys: key 28 (between 8 and 4) left key 20, key 21, key 224, key 225 and 14 more, key 41 (between 8 and 2) left key 10, key 20, key 227, key 23 and 7 more, key 58 (between 9 and 2) left key 10, key 20, key 227, key 23 and 7 more, key 59 (between 10 and 2) left key 21, key 224, key 225, key 25 and 13 more and 28 more",
+   "behaviour r4 \"Every key sends itself and nothing else; 10 held at the same time all register, and no others (you gave no number, so HS tries one for each finger)\": each key by itself, keys 33 to 64: sent something else: 32 of 32 keys: key 227 (between 9 and 7) gave key 10, key 20, key 21, key 22 and 30 more, key 226 (between 10 and 7) gave key 10, key 20, key 21, key 22 and 30 more, key 44 (between 14 and 7) gave key 10, key 20, key 21, key 22 and 30 more, key 62 (between 8 and 2) gave key 10, key 20, key 21, key 22 and 31 more and 28 more",
+   "behaviour r5 \"If the cable is pulled out: key sent is off\": when it fails: a key was reported that nobody pressed: key 10, key 20, key 21, key 22 and 30 more, after cable was cut"
+  ]
+ },
+ "no debounce": {
+  "caught": true,
+  "failures": [
+   "behaviour r1 \"When shift left and letter right: capital letter is on\": does it: did not last: capital letter is on ended 0 s after it began",
+   "behaviour r1 \"When shift left and letter right: capital letter is on\": does it: one press was reported 4 times: capital letter (contacts bounce for about 10 ms)",
+   "behaviour r2 \"When key: key sent is on, once for each press\": does it: one press was reported 3 times: key sent (contacts bounce for about 10 ms)",
+   "behaviour r4 \"Every key sends itself and nothing else; 10 held at the same time all register, and no others (you gave no number, so HS tries one for each finger)\": each key by itself, keys 1 to 32: one press was reported more than once (contacts bounce for about 10 ms): 32 of 32 keys: key 28 (between 8 and 4), key 41 (between 8 and 2), key 58 (between 9 and 2), key 59 (between 10 and 2) and 28 more",
+   "behaviour r4 \"Every key sends itself and nothing else; 10 held at the same time all register, and no others (you gave no number, so HS tries one for each finger)\": each key by itself, keys 33 to 64: one press was reported more than once (contacts bounce for about 10 ms): 23 of 32 keys: key 227 (between 9 and 7), key 226 (between 10 and 7), key 44 (between 14 and 7), key 62 (between 8 and 2) and 19 more",
+   "behaviour r4 \"Every key sends itself and nothing else; 10 held at the same time all register, and no others (you gave no number, so HS tries one for each finger)\": each key by itself, keys 65 to 75: one press was reported more than once (contacts bounce for about 10 ms): 10 of 11 keys: key 17 (between 8 and 6), key 16 (between 9 and 6), key 54 (between 10 and 6), key 55 (between 14 and 6) and 6 more"
+  ]
+ },
+ "the last state of the right half is kept when the cable is out": {
+  "caught": true,
+  "failures": [
+   "behaviour r5 \"If the cable is pulled out: key sent is off\": when it fails: not seen within 5 s: key sent is off"
+  ]
+ },
+ "six keys at most": {
+  "caught": true,
+  "failures": [
+   "behaviour r4 \"Every key sends itself and nothing else; 10 held at the same time all register, and no others (you gave no number, so HS tries one for each finger)\": 10 keys at once: with 10 keys held at once, these did not register: key 58, key 62, key 65, key 69",
+   "behaviour r4 \"Every key sends itself and nothing else; 10 held at the same time all register, and no others (you gave no number, so HS tries one for each finger)\": 10 keys at once: with 10 keys held at once, these did not register: key 35, key 38, key 42, key 57",
+   "behaviour r4 \"Every key sends itself and nothing else; 10 held at the same time all register, and no others (you gave no number, so HS tries one for each finger)\": 10 keys at once: with 10 keys held at once, these did not register: key 46, key 55, key 62, key 66"
+  ]
+ },
+ "the left half is not scanned": {
+  "caught": true,
+  "failures": [
+   "behaviour r1 \"When shift left and letter right: capital letter is on\": does it: not seen within 0.1 s: capital letter is on",
+   "behaviour r4 \"Every key sends itself and nothing else; 10 held at the same time all register, and no others (you gave no number, so HS tries one for each finger)\": each key by itself, keys 1 to 32: pressed and never reported: 31 of 32 keys: key 41 (between 8 and 2), key 58 (between 9 and 2), key 59 (between 10 and 2), key 60 (between 14 and 2) and 27 more",
+   "behaviour r4 \"Every key sends itself and nothing else; 10 held at the same time all register, and no others (you gave no number, so HS tries one for each finger)\": each key by itself, keys 33 to 64: pressed and never reported: 3 of 32 keys: key 227 (between 9 and 7), key 226 (between 10 and 7), key 44 (between 14 and 7)",
+   "behaviour r4 \"Every key sends itself and nothing else; 10 held at the same time all register, and no others (you gave no number, so HS tries one for each finger)\": 10 keys at once: with 10 keys held at once, these did not register: key 26, key 29, key 41, key 53 and 1 more"
+  ]
+ },
+ "left scanning behind a name nothing defines": {
+  "caught": true,
+  "failures": [
+   "controllers.left.sketch: left.ino lines 19-21: this code is switched off, because nothing in the sketch defines `LEFT_MATRIX`. HS tests what the client will flash: keep one version, the one that ships"
+  ]
+ },
+ "the two halves talk at different speeds": {
+  "caught": true,
+  "failures": [
+   "behaviour r1 \"When shift left and letter right: capital letter is on\": does it: not seen within 0.1 s: capital letter is on",
+   "behaviour r2 \"When key: key sent is on, once for each press\": does it: not seen within 0.1 s: key sent is on",
+   "behaviour r3 \"When no key: key sent is off within 0.05 s\": does it: could not get the machine running: not seen within 5 s: key sent is on",
+   "behaviour r4 \"Every key sends itself and nothing else; 10 held at the same time all register, and no others (you gave no number, so HS tries one for each finger)\": each key by itself, keys 1 to 32: pressed and never reported: 1 of 32 keys: key 28 (between 8 and 4)",
+   "behaviour r4 \"Every key sends itself and nothing else; 10 held at the same time all register, and no others (you gave no number, so HS tries one for each finger)\": each key by itself, keys 33 to 64: pressed and never reported: 29 of 32 keys: key 62 (between 8 and 2), key 63 (between 9 and 2), key 64 (between 10 and 2), key 65 (between 14 and 2) and 25 more",
+   "behaviour r4 \"Every key sends itself and nothing else; 10 held at the same time all register, and no others (you gave no number, so HS tries one for each finger)\": each key by itself, keys 65 to 75: pressed and never reported: 10 of 11 keys: key 17 (between 8 and 6), key 16 (between 9 and 6), key 54 (between 10 and 6), key 55 (between 14 and 6) and 6 more",
+   "behaviour r5 \"If the cable is pulled out: key sent is off\": when it fails: could not get the machine running: not seen within 1 s: key sent is on"
+  ]
+ },
+ "messages taken without a checksum": {
+  "caught": true,
+  "failures": [
+   "behaviour r5 \"If the cable is pulled out: key sent is off\": when it fails: did not last: key sent is off ended 0.72 s after it began",
+   "behaviour r5 \"If the cable is pulled out: key sent is off\": when it fails: a key was reported that nobody pressed: key 11, key 12, key 13, key 14 and 44 more, after cable was cut"
+  ]
+ },
+ "one column read twice": {
+  "caught": true,
+  "failures": [
+   "behaviour r4 \"Every key sends itself and nothing else; 10 held at the same time all register, and no others (you gave no number, so HS tries one for each finger)\": each key by itself, keys 33 to 64: sent something else: 4 of 32 keys: key 66 (between 15 and 2) gave key 66, key 67, key 45 (between 15 and 3) gave key 45, key 46, key 19 (between 15 and 4) gave key 19, key 47, key 51 (between 15 and 5) gave key 51, key 52",
+   "behaviour r4 \"Every key sends itself and nothing else; 10 held at the same time all register, and no others (you gave no number, so HS tries one for each finger)\": each key by itself, keys 33 to 64: pressed and never reported: 4 of 32 keys: key 67 (between 16 and 2), key 46 (between 16 and 3), key 47 (between 16 and 4), key 52 (between 16 and 5)",
+   "behaviour r4 \"Every key sends itself and nothing else; 10 held at the same time all register, and no others (you gave no number, so HS tries one for each finger)\": each key by itself, keys 65 to 75: sent something else: 1 of 11 keys: key 56 (between 15 and 6) gave key 229, key 56"
+  ]
+ },
+ "rows left driven HIGH between strobes, no diodes fitted": {
+  "caught": true,
+  "failures": [
+   "behaviour r4 \"Every key sends itself and nothing else; 10 held at the same time all register, and no others (you gave no number, so HS tries one for each finger)\": 10 keys at once: with 10 keys held at once, these did not register: key 28, key 62",
+   "behaviour r4 \"Every key sends itself and nothing else; 10 held at the same time all register, and no others (you gave no number, so HS tries one for each finger)\": 10 keys at once: with 10 keys held at once, these were reported although nobody pressed them: key 225, key 30",
+   "behaviour r4 \"Every key sends itself and nothing else; 10 held at the same time all register, and no others (you gave no number, so HS tries one for each finger)\": 10 keys at once: with 10 keys held at once, these did not register: key 14, key 38",
+   "function.behaviour: controllers.right: pins 4 and 2 drive against each other, one HIGH and one LOW, while keys are held together; make the strobes not in use inputs, or fit diodes",
+   "function.behaviour: controllers.right: pins 2 and 4 drive against each other, one HIGH and one LOW, while keys are held together; make the strobes not in use inputs, or fit diodes",
+   "function.behaviour: controllers.right: pins 5 and 3 drive against each other, one HIGH and one LOW, while keys are held together; make the strobes not in use inputs, or fit diodes",
+   "function.behaviour: controllers.right: pins 3 and 5 drive against each other, one HIGH and one LOW, while keys are held together; make the strobes not in use inputs, or fit diodes"
+  ]
+ }
+}
