@@ -438,7 +438,7 @@ def scope_prompt(
             "hs_salvage_fit",
             "hs_salvage_spec_check",
             "hs_buildability_gate",
-            *(["hs_clamshell_hinge"] if "clamshell_hinge" in domains else []),
+            *(["hs_clamshell_case", "hs_clamshell_hinge"] if "clamshell_hinge" in domains else []),
             *(["hs_adapter_bracket", "hs_step_fit", "hs_print_check", "hs_printed_part_check", "hs_fem_screen"]
               if "mcad_enclosure" in domains else []),
             *(["hs_energy_budget", "hs_battery_runtime", "hs_circuit_acceptance", "hs_harness_check"]
@@ -557,7 +557,8 @@ def _render_brief(scope: dict[str, Any], title: str) -> str:
     if "clamshell_hinge" in scope["domains"]:
         lines.append(
             f"{idx}. **Clamshell Hinge:** `hinge.spec` in `machine.json` passes `clamshell_hinge` from 0 to >= "
-            f"{c['min_open_deg']['value']:g} deg with 0 overlap and valid rolling-loop FPC bend radius."
+            f"{c['min_open_deg']['value']:g} deg with 0 overlap and valid rolling-loop FPC bend radius. `hs_clamshell_case` makes the whole printed case round two flat "
+            "devices from their measurements and returns this spec; copy its files to `design/mechanical/`."
         )
         idx += 1
     if any(d in scope["domains"] for d in ("ecad_pcb", "mcu_rp2040", "cm5_carrier")):
@@ -1239,6 +1240,7 @@ def scaffold_job(
     verify_mutants: bool = True,
     reader: Callable[[str], dict[str, Any]] | None = None,
     tiebreak: Callable[[str], dict[str, Any]] | None = None,
+    rule_reader: Callable[[str], dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Create a complete, self-verified HS job directory from a plain-English hardware prompt.
 
@@ -1254,7 +1256,11 @@ def scaffold_job(
     says so with both quotes. A figure two readers give that is looser than the patterns' changes nothing enforced:
     the row stays open and the brief puts it first for a person to confirm. Where the third reading gives the
     patterns' figure the row is closed with nothing changed. Where it gives neither, the row stays open. The supply
-    rail is never taken from a reader."""
+    rail is never taken from a reader.
+
+    ``rule_reader`` (``behaviour_reader.read``) writes down what the machine must do as rules HS runs on the design's
+    firmware, whatever kind of machine it is. Without it, or when it finds no rule, HS falls back to the four kinds of
+    machine it knows by name (``function_checks``)."""
     scope = scope_prompt(prompt, budget_ntd=budget_ntd, budget_usd=budget_usd)
     slug = _slug(name) if name else scope["slug"]
     job_dir = Path(out_dir).resolve()
@@ -1337,10 +1343,22 @@ def scaffold_job(
     if rec is not None and rec.get("ran"):
         brief += _render_second_reading(rec)
     function = None
+    behaves = rule_reader(prompt) if rule_reader is not None else None
+    if behaves is not None and behaves.get("ran") and not (reading is not None and reading.get("ran")):
+        reading = {**(reading or {}), "ran": True, "facts": []}  # the rules stand on their own words, with or without the facts
     if reading is not None and reading.get("ran"):
         # What the machine must do, as checks HS writes from the facts whose words it found in the request.
         fn_spec = function_checks.spec_from_facts(reading.get("facts") or [], scope["constraints"], request=prompt)
-        function = {"class": fn_spec.get("class"), "not_checked": fn_spec.get("not_checked") or [],
+        if behaves is not None and behaves.get("ran"):
+            from . import behaviour_reader
+
+            again = behaviour_reader.verify(prompt, behaves)  # as with the facts, HS checks here whatever the reader says it checked
+            ruled = behaviour_reader.spec({**again, "aside": [*(behaves.get("aside") or []), *again["aside"]]}, reading.get("facts") or [], prompt)
+            if ruled["class"]:
+                fn_spec = {**ruled, "cannot": fn_spec.get("cannot") or []}
+        function = {"class": fn_spec.get("class"),
+                    **({"rules": [{k: r.get(k) for k in ("id", "says", "quote")} for r in fn_spec["rules"]]} if fn_spec.get("rules") else {}),
+                    **({"rules_not_read": behaves.get("why")} if behaves is not None and not behaves.get("ran") else {}), "not_checked": fn_spec.get("not_checked") or [],
                     "declared_only": len(fn_spec.get("declared_only") or []),
                     "cannot": fn_spec.get("cannot") or [],
                     "self_checked": False}  # no reference firmware is generated yet, so no seeded-fault proof per job
@@ -1394,6 +1412,7 @@ def run_orchestrated_job(
     reader: Callable[[str], dict[str, Any]] | None = None,
     tiebreak: Callable[[str], dict[str, Any]] | None = None,
     review: Callable[[Path, str], str] | None = None,
+    rule_reader: Callable[[str], dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """End-to-end Mode B orchestrator: prompt -> verified job/suite -> live tool-using agent loop -> buildability audit.
     With ``reader`` the request is also read by a model, so the job gets its second reading and the function checks HS
@@ -1402,7 +1421,7 @@ def run_orchestrated_job(
     from . import machine_loop as ml
 
     scaffold = scaffold_job(prompt, out_dir, name=name, budget_ntd=budget_ntd, budget_usd=budget_usd, verify_mutants=True,
-                            reader=reader, tiebreak=tiebreak)
+                            reader=reader, tiebreak=tiebreak, rule_reader=rule_reader)
     if not scaffold["ok"]:
         return {"ok": False, "stage": "scaffold_mutation_check", "scaffold": scaffold}
     cannot = (scaffold.get("function_checks") or {}).get("cannot") or []
@@ -1448,7 +1467,10 @@ def plain_result(res: dict[str, Any]) -> str:
     scaffold = res.get("scaffold") or res
     lines = [f"Job folder: {scaffold.get('job_dir', '')}"]
     checks = scaffold.get("function_checks") or {}
-    if checks.get("class"):
+    if checks.get("rules"):
+        lines.append("HS will test the design's firmware against these rules, read from the request:")
+        lines += [f"  {r['id']}: {r['says']}" for r in checks["rules"]]
+    elif checks.get("class"):
         lines.append(f"HS wrote function tests from the request (machine type: {checks['class']}).")
     elif "function_checks" in scaffold:
         reading = scaffold.get("request_reading") or {}
@@ -1526,6 +1548,12 @@ def main(argv: list[str] | None = None) -> int:
 
         def reader(text: str) -> dict[str, Any]:
             return request_reader.read(text, model=args.reader_model)
+    rule_reader = None
+    if args.second_reader:
+        from . import behaviour_reader
+
+        def rule_reader(text: str) -> dict[str, Any]:
+            return behaviour_reader.read(text, model=args.reader_model)
     tiebreak = None
     if reader is not None and args.tiebreak_model:
         if args.tiebreak_model == args.reader_model:
@@ -1539,12 +1567,12 @@ def main(argv: list[str] | None = None) -> int:
         res = run_orchestrated_job(
             args.prompt, args.out, name=args.name, budget_ntd=args.budget_ntd, budget_usd=args.budget_usd,
             model=args.model, account=args.account, judge_model=args.judge_model,
-            turns=args.turns, submissions=args.submissions, reader=reader, tiebreak=tiebreak,
+            turns=args.turns, submissions=args.submissions, reader=reader, tiebreak=tiebreak, rule_reader=rule_reader,
             review=machine_agent_loop.browser_judge(args.review_model) if args.review_model else None,
         )
     else:
         res = scaffold_job(args.prompt, args.out, name=args.name, budget_ntd=args.budget_ntd, budget_usd=args.budget_usd,
-                           reader=reader, tiebreak=tiebreak)
+                           reader=reader, tiebreak=tiebreak, rule_reader=rule_reader)
     print(json.dumps(res, indent=2, ensure_ascii=False) if args.json else plain_result(res))
     return 0 if res["ok"] else 1
 

@@ -505,8 +505,12 @@ def create_bench_router() -> APIRouter:
         tiebreak_model = str((payload or {}).get("tiebreak_model") or "").strip()
         reader = None
         tiebreak = None
+        rule_reader = None
         if second_reader:
-            from . import request_reader
+            from . import behaviour_reader, request_reader
+
+            def rule_reader(text: str) -> dict[str, Any]:
+                return behaviour_reader.read(text, model=reader_model)
 
             def reader(text: str) -> dict[str, Any]:
                 return request_reader.read(text, model=reader_model)
@@ -529,6 +533,7 @@ def create_bench_router() -> APIRouter:
             verify_mutants=bool((payload or {}).get("verify_mutants", True)),
             reader=reader,
             tiebreak=tiebreak,
+            rule_reader=rule_reader,
         )
 
     @router.post("/agent/fork-job")
