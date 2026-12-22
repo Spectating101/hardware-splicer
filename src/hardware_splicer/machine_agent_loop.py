@@ -62,6 +62,7 @@ ALLOWED_HS_TOOLS = frozenset({
     "hs_clamshell_hinge",
     "hs_clamshell_case",
     "hs_step_fit",
+    "hs_form_check",
     "hs_buildability_gate",
     "hs_lint_board_design",
     "hs_trace_current",
