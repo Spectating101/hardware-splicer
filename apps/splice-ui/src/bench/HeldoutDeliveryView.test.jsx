@@ -185,9 +185,9 @@ describe("held-out delivery evidence",()=>{
     fetchHeldoutDelivery.mockResolvedValueOnce({...results,runs:[{...results.runs[0],rounds:[mixed,blocked,results.runs[0].rounds[2]]}]});
     render(<HeldoutDeliveryView name="dryer" jobs={jobs} onSelectJob={vi.fn()}/>);
     const history=await screen.findByRole("group",{name:"Choose recorded round"});
-    expect(screen.getByText("Delivery suite passed. Independent salvage review recorded no merged objections.")).toBeVisible();
+    expect(screen.getByText("Its tests ran clean. A separate review recorded no merged objections.")).toBeVisible();
     fireEvent.click(within(history).getByRole("button",{name:/Round 2/}));
-    expect(screen.getByText("Delivery suite passed. Independent salvage review blocked the round with 2 merged objections.")).toBeVisible();
+    expect(screen.getByText("Its tests ran clean. A separate review blocked the round with 2 merged objections.")).toBeVisible();
     const scenarios=screen.getByRole("list",{name:"Recorded firmware scenarios"});
     expect(within(scenarios).getAllByText("pass")).toHaveLength(2);
     expect(within(screen.getByRole("region",{name:"Independent salvage review"})).getAllByText("gemini-neon:b")).toHaveLength(2);

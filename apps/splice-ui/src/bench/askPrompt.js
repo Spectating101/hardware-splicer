@@ -11,7 +11,7 @@ export function buildContextPrompt({ tab, job, preflight, project, boardName, qu
     }
   } else if (tab === "jobs" && job) {
     parts.push(`Job: ${job.title} (${job.name})`);
-    parts.push(`Suite: ${job.ok ? "passed" : `${job.failures} failures`} at round ${job.rounds}; quote NT$${job.quote_ntd ?? "?"}; parts NT$${job.parts_ntd ?? "?"}`);
+    parts.push(`Suite: ${job.ok ? "worked in simulation" : `${job.failures} failures`} at round ${job.rounds}; quote NT$${job.quote_ntd ?? "?"}; parts NT$${job.parts_ntd ?? "?"}`);
     if (job.controller?.part) parts.push(`Controller: ${job.controller.part}`);
     const stFile = (job.kit || []).find((k) => k.path?.endsWith(".st"));
     if (stFile) parts.push(`PLC program: ${stFile.path}`);

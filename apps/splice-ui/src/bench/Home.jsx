@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { cardUrl, lookUpSalvage, startBuild } from "./buildsApi.js";
 import { ago, outcome } from "./buildWords.js";
+import { faceOf, families, isDrawn } from "./versions.js";
 import { EXAMPLES } from "./buildExamples.js";
 import { Standing } from "./Frame.jsx";
 import { Icon } from "./icons.jsx";
@@ -20,7 +21,7 @@ function loadDraft() {
     const d = JSON.parse(window.localStorage.getItem(DRAFT) || "null");
     if (!d || typeof d.goal !== "string" || !Array.isArray(d.have)) return EMPTY;
     const have = d.have.filter((h) => typeof h?.name === "string").map((h) => ({ name: h.name, condition: String(h.condition || ""), ...(h.measured && typeof h.measured === "object" ? { measured: h.measured } : {}) }));
-    return { goal: d.goal, have: have.length ? have : EMPTY.have, budget: String(d.budget ?? "") };
+    return { goal: d.goal, have: have.length ? have : EMPTY.have, budget: String(d.budget ?? ""), ...(typeof d.after === "string" ? { after: d.after } : {}) };
   } catch { return EMPTY; }
 }
 
@@ -42,6 +43,13 @@ function Salvaged({ found }) {
   );
 }
 
+/** The designers by the name a person knows. The same model on another account is not another choice. */
+export function plainNames(designers) {
+  const by = new Map();
+  for (const d of designers) { const name = d.label.replace(/\s*\([^)]*\)\s*$/, ""); if (!by.has(name)) by.set(name, { id: d.id, name }); }
+  return [...by.values()];
+}
+
 export function AskForm({ designers, seed, onStarted, live, focus }) {
   const [draft, setDraft] = useState(loadDraft);
   const [found, setFound] = useState({});
@@ -50,7 +58,7 @@ export function AskForm({ designers, seed, onStarted, live, focus }) {
   const [error, setError] = useState("");
   const [mine, setMine] = useState(null); // what the person had written when they picked an example
   const goal = useRef(null);
-  useEffect(() => { if (seed) setDraft({ goal: seed.goal || "", have: seed.have?.length ? seed.have : EMPTY.have, budget: seed.budget ? String(seed.budget) : "" }); }, [seed]);
+  useEffect(() => { if (seed) setDraft({ goal: seed.goal || "", have: seed.have?.length ? seed.have : EMPTY.have, budget: seed.budget ? String(seed.budget) : "", ...(seed.after ? { after: seed.after } : {}) }); }, [seed]);
   useEffect(() => { if (focus) { goal.current?.focus({ preventScroll: true }); goal.current?.closest("form").scrollIntoView?.({ block: "start" }); } }, [focus]);
   useEffect(() => { try { window.localStorage.setItem(DRAFT, JSON.stringify(draft)); } catch { /* the draft is a convenience */ } }, [draft]);
   const names = draft.have.map((h) => h.name.trim()).filter(Boolean).join("\n");
@@ -75,12 +83,13 @@ export function AskForm({ designers, seed, onStarted, live, focus }) {
     setBusy(true); setError("");
     try {
       const started = await startBuild({ goal: draft.goal.trim(), have: draft.have.filter((h) => h.name.trim()),
-        budget_ntd: budget ? Number(budget) : null, ...(who ? { designer: who } : {}) });
+        budget_ntd: budget ? Number(budget) : null, ...(who ? { designer: who } : {}), ...(draft.after ? { after: draft.after } : {}) });
       setDraft(EMPTY);
       onStarted(started.id);
     } catch (err) { setError(err.message); setBusy(false); }
   }
 
+  const named = plainNames(designers);
   const wrote = draft.goal.trim() || names;
   const example = (x) => {
     if (wrote && !EXAMPLES.some((o) => o.goal === draft.goal)) setMine(draft);
@@ -98,6 +107,7 @@ export function AskForm({ designers, seed, onStarted, live, focus }) {
             onChange={(e) => setDraft((d) => ({ ...d, goal: e.target.value }))}
             placeholder="Keep my 12 L plant reservoir between 40% and 85% full. If the supply bucket runs dry, stop the pump and sound a buzzer." />
           <p id="bd-goal-help" className="bd-quiet">Sizes, times, and what should happen when something goes wrong all help.</p>
+          {draft.after && <p className="bd-quiet">This becomes a new version of the same project. <button type="button" className="bd-link" onClick={() => setDraft(({ after: _, ...d }) => d)}>Make it a project of its own</button></p>}
           {mine && <p className="bd-quiet">This is an example. <button type="button" className="bd-link" onClick={() => { setDraft(mine); setMine(null); }}>Put back what I wrote</button></p>}
         </div>
         <fieldset className="bd-field" disabled={busy}>
@@ -120,9 +130,10 @@ export function AskForm({ designers, seed, onStarted, live, focus }) {
         <div className="bd-ask-foot">
           <div className="bd-inline"><label htmlFor="bd-budget">Budget, NT$ (optional)</label>
             <input id="bd-budget" inputMode="numeric" value={draft.budget} disabled={busy} onChange={(e) => setDraft((d) => ({ ...d, budget: e.target.value }))} placeholder="2500" /></div>
-          {designers.length > 1 && <div className="bd-inline"><label htmlFor="bd-who">Designer</label>
-            <select id="bd-who" value={who || designers[0].id} disabled={busy} onChange={(e) => setWho(e.target.value)}>
-              {designers.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}</select></div>}
+          {named.length > 0 && <details className="bd-settings"><summary aria-label="Settings"><Icon name="settings" size={16} /></summary>
+            <fieldset disabled={busy}><legend>Who designs it</legend>
+              {named.map((d, i) => <label key={d.name}><input type="radio" name="designer" checked={who ? who === d.id : i === 0} onChange={() => setWho(i ? d.id : "")} />{d.name}</label>)}
+              {designers.length > named.length && <p className="bd-quiet">HS goes on with another of your accounts when one is used up.</p>}</fieldset></details>}
           <p className="bd-quiet bd-ask-time">{live ? "Takes 20 to 60 minutes. You can leave this page." : "Start hs-serve to design something."}</p>
           <button type="submit" className="wb-btn is-primary" disabled={busy || !live || draft.goal.trim().length < 12}>{busy ? "Starting…" : "Design it"}</button>
         </div>
@@ -139,21 +150,24 @@ const FIRST = 8;
 
 function MyProjects({ builds, saved, onOpen, onOpenSaved }) {
   const [every, setEvery] = useState(false);
-  const shows = (b) => b.state === "running" || b.picture || b.pins?.length || outcome(b).tone !== "problems";
-  const cards = builds.filter(shows);
-  const rest = builds.filter((b) => !shows(b));
+  // one card a request, whatever number of designs it took; newest request first
+  const groups = families(builds).map((versions) => ({ versions, face: faceOf(versions), newest: versions[versions.length - 1] })).sort((a, b) => b.newest.started_at - a.newest.started_at);
+  const shows = ({ versions, face }) => versions.some((b) => b.state === "running") || isDrawn(face) || outcome(face).tone !== "problems";
+  const cards = groups.filter(shows);
+  const rest = groups.filter((g) => !shows(g));
   const listed = every ? cards : cards.slice(0, FIRST);
   return (
     <section className="bd-list" id="my-projects" aria-labelledby="bd-list-title">
       <h2 id="bd-list-title">My projects</h2>
       {!builds.length && !saved?.length && <p className="bd-quiet">What you design shows up here.</p>}
-      {listed.length > 0 && <ul className="bd-cards">{listed.map((b) => <li key={b.id}>
-        <Card title={b.title} picture={b.picture ? cardUrl(b.id, b.picture) : null}
-          look={b.pins?.length ? <PinGlance pins={b.pins} /> : <span className="bd-card-none">{b.state === "running" ? "Being designed now" : "No picture"}</span>}
-          line={b.have?.length > 0 ? `From ${counted(b.have)}` : null} foot={<><Standing of={b} /><time>{ago(b.started_at)}</time></>} onOpen={() => onOpen(b.id)} /></li>)}</ul>}
+      {listed.length > 0 && <ul className="bd-cards">{listed.map(({ versions, face, newest }) => { const making = versions.find((b) => b.state === "running"); return <li key={face.id}>
+        <Card title={face.title} picture={face.picture ? cardUrl(face.id, face.picture) : null} drawing={!face.picture && face.pins?.length > 0}
+          look={face.pins?.length ? <PinGlance pins={face.pins} /> : <span className="bd-card-none">{making ? "Being designed now" : "No picture"}</span>}
+          line={[face.have?.length > 0 && `From ${counted(face.have)}`, versions.length > 1 && `${versions.length} versions`].filter(Boolean).join(" · ") || null}
+          foot={<><Standing of={making ?? face} /><time>{ago(newest.started_at)}</time></>} onOpen={() => onOpen((making ?? face).id)} /></li>; })}</ul>}
       {cards.length > FIRST && !every && <button type="button" className="bd-link" onClick={() => setEvery(true)}>Show all {cards.length}</button>}
-      {rest.length > 0 && <><h3>Not finished, nothing drawn yet</h3><ul className="bd-rows">{rest.map((b) => <li key={b.id}><button type="button" onClick={() => onOpen(b.id)}>
-        <strong>{b.title}</strong><Standing of={b} /><time>{ago(b.started_at)}</time></button></li>)}</ul></>}
+      {rest.length > 0 && <><h3>Not finished, nothing drawn yet</h3><ul className="bd-rows">{rest.map(({ versions, face, newest }) => <li key={face.id}><button type="button" onClick={() => onOpen(newest.id)}>
+        <strong>{face.title}</strong>{versions.length > 1 && <span className="bd-row-goal">{versions.length} tries</span>}<Standing of={newest} /><time>{ago(newest.started_at)}</time></button></li>)}</ul></>}
       {saved?.length > 0 && <><h3>From the older project workspace</h3><SavedProjects projects={saved} onOpen={onOpenSaved} /></>}
     </section>
   );

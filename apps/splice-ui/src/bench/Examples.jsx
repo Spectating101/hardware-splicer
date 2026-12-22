@@ -50,7 +50,7 @@ export function ExamplesPage({ jobs, boards, archive, onOpen, onReferences }) {
         <p className="bd-lead">Designs HS made earlier, many for real requests. All were designed and tested on the computer; none has been built.</p></header>
       {jobs == null ? <p className="bd-quiet" role="status">Opening the examples…</p> : <ExampleGrid cards={exampleCards({ jobs, boards })} onOpen={onOpen} />}
       {(archive?.length > 0 || rest.length > 0) && <section className="bd-list" aria-labelledby="ex-archive"><h2 id="ex-archive">Kept test runs</h2>
-        <p className="bd-quiet">Small machines HS designed to test itself. There is no picture of these, only what passed and what did not.</p>
+        <p className="bd-quiet">Small machines HS designed to test itself. There is no picture of these, only what worked and what did not.</p>
         <ul className="bd-rows">{(archive ?? []).map((j) => <li key={j.name}><button type="button" onClick={() => onOpen({ kind: "heldout", id: j.name })}><strong>{j.title}</strong></button></li>)}
           {rest.map((j) => <li key={j.name}><button type="button" onClick={() => onOpen({ kind: "job", id: j.name })}><strong>{cap(j.title)}</strong><span className="bd-row-goal">A request with no design yet</span></button></li>)}</ul></section>}
       {onReferences && <p className="bd-quiet">There are also <button type="button" className="bd-link" onClick={onReferences}>reference designs you can change and run again</button>, such as a drone and a pen plotter.</p>}
