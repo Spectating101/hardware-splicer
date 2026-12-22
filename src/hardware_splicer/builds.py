@@ -144,9 +144,19 @@ def inventory(have: list[dict[str, str]]) -> list[dict[str, Any]]:
 def read_request(text: str, lanes: tuple = READERS) -> dict[str, Any]:
     from . import request_reader
 
+    return _first(request_reader.read, text, lanes)
+
+
+def read_rules(text: str, lanes: tuple = READERS) -> dict[str, Any]:
+    from . import behaviour_reader
+
+    return _first(behaviour_reader.read, text, lanes)
+
+
+def _first(read: Callable[..., dict], text: str, lanes: tuple) -> dict[str, Any]:
     tried = []
     for model, account in lanes:
-        got = request_reader.read(text, model=model, account=account)
+        got = read(text, model=model, account=account)
         if got.get("ran"):
             return {**got, "read_by": f"{model}:{account}"}
         tried.append(f"{model}:{account}: {got.get('why')}")
@@ -154,7 +164,8 @@ def read_request(text: str, lanes: tuple = READERS) -> dict[str, Any]:
 
 
 def start(payload: dict[str, Any], *, reader: Callable[[str], dict] | None = None, designer: Callable | None = None,
-          wait: bool = False) -> dict[str, Any]:
+          wait: bool = False, rule_reader: Callable[[str], dict] | None = None) -> dict[str, Any]:
+    """``rule_reader`` follows ``reader``: a caller that reads the facts itself and gives no rule reader gets no rules."""
     goal = str(payload.get("goal") or "").strip()
     if len(goal) < 12:
         raise BuildError("Say what you want it to do, in a sentence or two.")
@@ -180,7 +191,7 @@ def start(payload: dict[str, Any], *, reader: Callable[[str], dict] | None = Non
     journal = receipts()
     lease = journal.begin(state)
     (job / "inventory.json").write_text(json.dumps(inventory(have), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    worker = threading.Thread(target=_work, args=(state, journal, lease, reader or read_request, designer, who), daemon=True,
+    worker = threading.Thread(target=_work, args=(state, journal, lease, reader or read_request, rule_reader or (None if reader else read_rules), designer, who), daemon=True,
                               name=f"hs-build-{build_id}")
     first = json.loads(json.dumps(state))  # the worker changes ``state`` from here on
     try:
@@ -206,7 +217,8 @@ def stop(build_id: str) -> None:
     (root() / build_id / ".stop").touch()
 
 
-def _work(state: dict, journal: AgentRunReceipts, lease: int, reader: Callable, designer: Callable | None, who: str) -> None:
+def _work(state: dict, journal: AgentRunReceipts, lease: int, reader: Callable, rule_reader: Callable | None, designer: Callable | None,
+          who: str) -> None:
     from . import buildability_gate, machine_agent_loop as al, machine_loop as ml, prompt_to_job as ptj
 
     job = Path(state["job_dir"])
@@ -229,8 +241,8 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, reader: Callable, 
         req = state["request"]
         text = request_text(req["goal"], req["have"], req["budget_ntd"])
         (job / "request.txt").write_text(text + "\n", encoding="utf-8")
-        scaffold = ptj.scaffold_job(text, job, name=state["title"], budget_ntd=req["budget_ntd"], reader=reader)
-        state["tests"] = {k: (scaffold.get("function_checks") or {}).get(k) for k in ("class", "not_checked", "cannot")}
+        scaffold = ptj.scaffold_job(text, job, name=state["title"], budget_ntd=req["budget_ntd"], reader=reader, rule_reader=rule_reader)
+        state["tests"] = {k: (scaffold.get("function_checks") or {}).get(k) for k in ("class", "not_checked", "cannot", "rules")}
         state["reading"] = {k: (scaffold.get("request_reading") or {}).get(k) for k in ("ran", "why", "open")}
         if not scaffold["ok"]:
             raise BuildError("HS could not prove its own tests catch faults for this request, so nothing was designed.")
@@ -374,6 +386,19 @@ def _scenarios(report: dict[str, Any]) -> list[dict[str, Any]]:
     return out
 
 
+def _rules(report: dict[str, Any]) -> list[dict[str, Any]]:
+    """What the machine was asked to do, in words, and what came of each: the rules of ``behaviour_checks``."""
+    fn = report.get("function") if isinstance(report.get("function"), dict) else {}
+    return [{"says": str(r.get("says") or ""), "quote": str(r.get("quote") or ""), "result": r.get("result"), "runs": r.get("runs") or 0,
+             "why": r.get("why") or "; ".join(map(str, (r.get("failed") or [])[:2]))} for r in fn.get("rules") or [] if isinstance(r, dict)]
+
+
+def _untested(tests: dict[str, Any], report: dict[str, Any]) -> list[dict[str, Any]]:
+    """What the reading left out and, once the design has run, what could not be shown on it."""
+    fn = report.get("function") if isinstance(report.get("function"), dict) else {}
+    return fn.get("not_checked") or tests.get("not_checked") or []
+
+
 def deliverables(state: dict[str, Any]) -> dict[str, Any]:
     job = Path(state["job_dir"])
     machine = _json(job / "design/machine.json")
@@ -389,7 +414,7 @@ def deliverables(state: dict[str, Any]) -> dict[str, Any]:
             "assembly": _text(job / "design/assembly.md"), "test_first": _text(job / "design/test_procedure.md"),
             "decisions": _text(job / "design/decisions.md"),
             "tested": _scenarios(last.get("report") or {}), "failures": last.get("failures") or [],
-            "not_tested": tests.get("not_checked") or [], "machine_class": tests.get("class"),
+            "rules": _rules(last.get("report") or {}), "not_tested": _untested(tests, last.get("report") or {}), "machine_class": tests.get("class"),
             "gate_problems": (state.get("buildability_gate") or {}).get("problems") or [], "claim_boundary": BOUNDARY}
 
 
@@ -458,7 +483,7 @@ def bundle(state: dict[str, Any]) -> Path:
                     listed.append({"path": rel, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()})
             zf.writestr("BUILD.json", json.dumps({"title": state["title"], "id": state["id"], "tests_passed": (state.get("result") or {}).get("ok"),
                                                   "what_it_must_do_was_tested": bool((state.get("tests") or {}).get("class")),
-                                                  "not_tested": (state.get("tests") or {}).get("not_checked") or [],
+                                                  "not_tested": _untested(state.get("tests") or {}, ((state.get("result") or {}).get("result") or {}).get("report") or {}),
                                                   "claim_boundary": BOUNDARY, "files": listed}, indent=2, ensure_ascii=False))
         part.replace(out)
     return out

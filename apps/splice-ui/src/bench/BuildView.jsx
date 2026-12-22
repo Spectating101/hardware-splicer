@@ -3,7 +3,7 @@ import "./builds.css";
 import { Icon } from "./icons.jsx";
 import { Markdown } from "./markdown.jsx";
 import { bundleUrl, fileUrl, getBuild, getMade, listBuilds, lookUpSalvage, modelUrl, sendMeasured, startBuild, stopBuild } from "./buildsApi.js";
-import { ago, didWhat, lasted, meaning, outcome, size } from "./buildWords.js";
+import { ago, didWhat, lasted, meaning, outcome, ruling, size } from "./buildWords.js";
 
 const ModelViewer3D = lazy(() => import("./ModelViewer3D.jsx"));
 const CadEditor = lazy(() => import("./CadEditor.jsx"));
@@ -162,6 +162,8 @@ function Working({ build, onStop }) {
       <ol className="bd-stages">{STAGES.map(([key, label], i) => (
         <li key={key} className={i < at ? "is-done" : i === at ? "is-now" : ""} aria-current={i === at ? "step" : undefined}>{label}</li>))}</ol>
       <p className="bd-quiet">Running for <span className="mono">{lasted(build.started_at, now)}</span>. You can leave this page and come back.</p>
+      {build.tests?.rules?.length > 0 && <details className="bd-willtest"><summary>{build.tests.rules.length} {build.tests.rules.length === 1 ? "thing" : "things"} HS will test, from your words</summary>
+        <ul className="bd-rules">{build.tests.rules.map((r) => <li key={r.id}><p>{sentence(r.says)}</p><q>{r.quote}</q></li>)}</ul></details>}
       {build.reading && !build.reading.ran && at > 0 && <p className="bd-error">No model could read your request ({build.reading.why}), so HS has no tests for what it must do.</p>}
       {turns.length > 0 && <><h2>So far</h2>
         <ol className="bd-turns" aria-live="polite">{turns.map((t, i) => <li key={i}>{didWhat(t)}</li>)}</ol></>}
@@ -226,8 +228,11 @@ function Tests({ build, made }) {
     <>
       {made.failures.length > 0 && <><h3>Still wrong</h3><ul className="wb-problems">{made.failures.slice(0, 40).map((f, i) => <li key={i}>{f}</li>)}</ul></>}
       {made.gate_problems.length > 0 && <><h3>Buildability checks that failed</h3><ul className="wb-problems">{made.gate_problems.map((f, i) => <li key={i}>{typeof f === "string" ? f : JSON.stringify(f)}</li>)}</ul></>}
-      <h3>Run in simulation</h3>
-      {made.tested.length ? <div className="wb-table-scroll"><table className="wb-table"><thead><tr><th scope="col">Situation</th><th scope="col" className="num">Runs passed</th></tr></thead>
+      <h3>{made.rules?.length ? "What you asked it to do" : "Run in simulation"}</h3>
+      {made.rules?.length ? <ul className="bd-rules">{made.rules.map((r, i) => (
+        <li key={i} data-result={r.result}><p>{sentence(r.says)}</p><q>{r.quote}</q>
+          <span className="bd-ruling">{ruling(r)}</span>{r.result !== "passed" && r.why && <span className="bd-quiet">{sentence(r.why)}</span>}</li>))}</ul>
+        : made.tested.length ? <div className="wb-table-scroll"><table className="wb-table"><thead><tr><th scope="col">Situation</th><th scope="col" className="num">Runs passed</th></tr></thead>
         <tbody>{made.tested.map((t) => <tr key={t.name}><th scope="row">{sentence(t.name).slice(0, -1)}</th><td className={`num${t.passed < t.runs ? " is-bad" : ""}`}>{t.passed} of {t.runs}</td></tr>)}</tbody></table></div>
         : <p>{build.tests?.class ? "The firmware has not been run." : "HS had no test for this kind of machine."}</p>}
       <h3>Not tested</h3>

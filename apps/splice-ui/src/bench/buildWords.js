@@ -27,6 +27,13 @@ const MACHINES = {
   energy_battery: "cuts and reconnects the battery's load",
 };
 
+/** What came of one thing the person asked for. "Not tested" is never a pass. */
+export function ruling(rule) {
+  if (rule.result === "not tested") return "Not tested";
+  const runs = rule.runs ? `, ${rule.runs} ${rule.runs === 1 ? "run" : "runs"}` : ", watched in every run";
+  return `${rule.result === "passed" ? "Did it" : "Did not"}${runs}`;
+}
+
 export function outcome(build) {
   if (build.state === "running") return { tone: "running", label: "Working" };
   if (build.state === "error" || build.state === "interrupted") return { tone: "error", label: "Stopped on an error" };
@@ -37,7 +44,9 @@ export function outcome(build) {
 
 /** What a pass or a fail says about the machine, never more than was run. */
 export function meaning(build, made) {
-  const does = MACHINES[build.tests?.class];
+  const rules = made?.rules || [];
+  const did = rules.filter((r) => r.result === "passed").length;
+  const does = build.tests?.class === "behaviour" ? (did ? `did ${did === rules.length ? "all" : `${did} of the`} ${rules.length} things HS could turn into tests` : null) : MACHINES[build.tests?.class];
   if (!build.result?.ok) return "The design below is unfinished. The failed checks say what is still wrong.";
   if (!does) return "The parts, files and circuit checks hold. HS had no test for whether this machine does its job.";
   const open = made?.not_tested?.length || 0;

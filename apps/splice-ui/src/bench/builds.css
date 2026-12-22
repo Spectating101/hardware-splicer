@@ -95,6 +95,16 @@
 .bd-untested { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .bd-untested li { display: grid; gap: 2px; }
 .bd-untested span { color: var(--b-text-2); }
+.bd-rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.bd-rules li { display: grid; gap: 2px; max-width: 72ch; }
+.bd-rules p { margin: 0; }
+.bd-rules q { color: var(--b-text-2); }
+.bd-ruling { font-weight: 600; }
+.bd-rules li[data-result="failed"] .bd-ruling { color: var(--b-failed); }
+.bd-rules li[data-result="not tested"] .bd-ruling { color: var(--b-unknown); }
+.bd-willtest { padding: 0 20px 12px; }
+.bd-willtest summary { cursor: pointer; }
+.bd-willtest .bd-rules { margin-top: 12px; }
 .bd-files { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 5px; }
 .bd-files li { display: flex; justify-content: space-between; gap: 12px; }
 .bd-files a { overflow-wrap: anywhere; }
