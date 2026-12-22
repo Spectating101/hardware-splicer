@@ -572,3 +572,33 @@ def test_an_ordinary_keyboard_passes_and_one_that_lets_go_late_does_not(tmp_path
     fails, rep = function_checks.check(bc.make_spec(KEYBOARD["signals"], KEYBOARD["rules"]), tmp_path, mj, BOM)
     assert [r["id"] for r in rep["rules"] if r["result"] == "failed"] == wrong, fails
     assert all(r["result"] == "passed" for r in rep["rules"] if r["id"] not in wrong)
+
+
+# ------------------------------------------------------------------ another rule is an excuse only once it has been set off
+
+LAMP = {"signals": {"dark": {"kind": "event", "what": "it is dark"}, "home": {"kind": "event", "what": "somebody is home"}, "switch": {"kind": "event", "what": "wall switch", "momentary": True},
+                    "lamp": {"kind": "output", "what": "the lamp"}},
+        "rules": [{"type": "when", "quote": "When it is dark and only while I am home, the lamp comes on", "when": {"all": [{"signal": "dark", "op": "on"}, {"signal": "home", "op": "on"}]},
+                   "then": {"all": [{"signal": "lamp", "op": "on"}]}, "only": True},
+                  {"type": "toggle", "quote": "The wall switch turns the lamp on and off", "event": "switch", "output": "lamp"}]}
+LAMP_INO = """unsigned long since; bool seen;
+void setup() { pinMode(2, INPUT_PULLUP); pinMode(3, INPUT_PULLUP); pinMode(4, INPUT_PULLUP); pinMode(5, OUTPUT); }
+void loop() {
+  bool dark = !digitalRead(2), home = !digitalRead(3), sw = !digitalRead(4);
+  static bool base = false, flip = false, down = false;
+  if (sw != seen) { seen = sw; since = millis(); } else if (millis() - since > 20 && sw != down) { down = sw; if (down) flip = !flip; }
+  bool want = CONDITION; if (want != base) { base = want; flip = false; }
+  digitalWrite(5, base != flip);
+}
+"""
+
+
+@needs_sim
+@pytest.mark.parametrize("condition,wrong", [("dark && home", []), ("dark", ["r1"])])
+def test_a_switch_nobody_touched_does_not_excuse_the_lamp(tmp_path, condition, wrong):
+    (tmp_path / "l").mkdir()
+    (tmp_path / "l/l.ino").write_text(LAMP_INO.replace("CONDITION", condition))
+    mj = {"controller": {"catalog_id": "arduino_uno", "fqbn": "arduino:avr:uno", "sketch": "l/l.ino"}, "function": {"behaviour": {"signals": {
+        "dark": {"pin": 2, "active_low": True}, "home": {"pin": 3, "active_low": True}, "switch": {"pin": 4, "active_low": True}, "lamp": {"pin": 5}}}}}
+    fails, rep = function_checks.check(bc.make_spec(LAMP["signals"], LAMP["rules"]), tmp_path, mj, BOM)
+    assert [r["id"] for r in rep["rules"] if r["result"] == "failed"] == wrong, fails

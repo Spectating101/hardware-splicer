@@ -1925,8 +1925,8 @@ def judge(spec: dict[str, Any], sc: dict[str, Any], seen: Seen) -> list[str]:
                 return True
             if r["type"] == "always" and want & {(a["signal"], a["op"]) for a in atoms(r["then"])}:
                 return True
-            if r["type"] == "toggle" and r["output"] in {s for s, _ in want}:
-                return True
+            if r["type"] == "toggle" and r["output"] in {s for s, _ in want} and seen.first({"all": [{"signal": r["event"], "op": "on"}]}, 0.0, upto) is not None:
+                return True  # its button was pressed; one nobody touched excuses nothing
             if r["type"] == "every" and want & {(a["signal"], a["op"]) for a in atoms(r["then"])}:
                 return True  # what comes round by itself may come on in any run, the first time at power-on
         return False
