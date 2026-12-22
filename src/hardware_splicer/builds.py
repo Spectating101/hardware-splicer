@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .agent_run_receipts import AgentRunReceipts, RunUnavailable
-from . import owned_parts
+from . import owned_parts, price_evidence
 from .state_paths import state_dir
 
 BOUNDARY = ("Designed and checked in software. Nothing here was built, wired or measured: test every reused part first, and "
@@ -388,11 +388,19 @@ def files(job: Path) -> list[dict[str, Any]]:
     return out[:600]
 
 
-def _parts(machine: dict[str, Any], owned: set[str], names: dict[str, str]) -> dict[str, Any]:
+# What the person reads beside a price. A price HS found is a real product at a real shop on the day given; the others are said for what they are.
+PRICE_WORDS = {"found": "found at a shop", "estimate": "an estimate", "not_checked": "not checked", "wrong": "not to be trusted"}
+
+
+def _parts(machine: dict[str, Any], owned: set[str], names: dict[str, str], job: Path | None = None) -> dict[str, Any]:
+    """The parts list. Each bought row has ``price``: {state: found, estimate, not_checked or wrong; says; why; shop, shop_name, seen}, and a ``link``
+    only where it leads to a product or could not be checked: a link that was made up is not handed on. ``prices`` adds up the bill by state."""
     from .junk_catalogue import catalogue
 
     donors = {d["id"]: str(d.get("name") or "").split(" (")[0] for d in catalogue().get("devices") or []}
     rows, bought = [], 0.0
+    bills = {s: {"lines": 0, "ntd": 0.0} for s in PRICE_WORDS}
+    answers, checks = price_evidence.recorded(job)
     for line in machine.get("bom") or []:
         if not isinstance(line, dict):
             continue
@@ -406,14 +414,21 @@ def _parts(machine: dict[str, Any], owned: set[str], names: dict[str, str]) -> d
         reused = str(line.get("origin") or "new").lower() == "salvaged"
         if price is not None:
             bought += qty * price
+        proof = price_evidence.judge(line, answers, checks) if price_evidence.bought(line) else None
+        if proof is not None:
+            bills[proof["state"]]["lines"] += 1
+            bills[proof["state"]]["ntd"] += qty * (price or 0.0)
         rows.append({"name": str(line.get("item") or line.get("description") or line.get("part") or line.get("part_number") or "part"),
                      "maker": line.get("maker"), "part_number": line.get("part_number"), "qty": qty, "unit_ntd": price,
                      "reused": reused, "donor": line.get("donor"), "donor_name": donors.get(line.get("donor")),
                      "yours": reused and (owned_parts.is_owned(line) or line.get("donor") in owned),
                      "thing": names.get(str(line.get("owned"))),
-                     "link": source if source.startswith(("https://", "http://")) else None,
+                     "link": (source if source.startswith(("https://", "http://")) else None) if proof is None else
+                     proof["link"] if proof["state"] in ("found", "not_checked") else None,
+                     "price": None if proof is None else {"state": proof["state"], "says": PRICE_WORDS[proof["state"]],
+                                                          **{k: proof.get(k) for k in ("why", "shop", "shop_name", "seen")}},
                      "why_new": None if reused else line.get("why_not_salvaged")})
-    return {"rows": rows, "total_ntd": round(bought), "unpriced": sum(1 for r in rows if r["unit_ntd"] is None),
+    return {"rows": rows, "total_ntd": round(bought), "prices": {s: {"lines": b["lines"], "ntd": round(b["ntd"])} for s, b in bills.items()}, "unpriced": sum(1 for r in rows if r["unit_ntd"] is None),
             "reused": sum(1 for r in rows if r["reused"]), "to_find": sum(1 for r in rows if r["reused"] and not r["yours"])}
 
 
@@ -463,7 +478,7 @@ def deliverables(state: dict[str, Any]) -> dict[str, Any]:
     request = state.get("request") or {}
     names = {f"own-{i}": n for i, n in enumerate(owned_parts.labels(request.get("have") or []), 1)}
     owned = {m["id"] for h in request.get("have") or [] if (m := match_donor(h["name"]))} | set(_named_donors(request.get("goal") or ""))
-    return {"id": state["id"], "files": files(job), "parts": _parts(machine, owned, names), "measure_first": measure_first(state, machine),
+    return {"id": state["id"], "files": files(job), "parts": _parts(machine, owned, names, job), "measure_first": measure_first(state, machine),
             "wiring": wiring(job, machine), "assembly": _text(job / "design/assembly.md"), "test_first": _text(job / "design/test_procedure.md"),
             "decisions": _text(job / "design/decisions.md"), "research": _json(job / "design_research.json"), "form": _text(job / "design/form.md"),
             "best_model": best_model(job), "tested": _scenarios(last.get("report") or {}), "failures": last.get("failures") or [],
