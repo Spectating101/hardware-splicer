@@ -424,11 +424,17 @@ def agy_judge(model: str = "sonnet", account: str = "a", timeout_s: int = 900, e
 BROWSER_JUDGE_MAX_CHARS = 95_000   # the Gemini web box does not take much more; a cut file misleads a judge
 ATTACH_MAX_BYTES = 290_000         # and an attached file may be this big
 REVIEW_QUESTION = (
-    "This design passed HS's simulated checks of what the brief's function section lists. Find what those checks miss: "
-    "parts that do not fit each other, a part number that does not match its description or its link, wiring that "
-    "contradicts the firmware (switch polarity, contact type, pin), arithmetic in the design that is wrong, a behaviour "
-    "the client asked for that the firmware does not implement, firmware that does the job only in a part that is switched off "
-    "or that serves only the test, and a line of the parts list whose shop link does not look like a real product page. "
+    "This design passed HS's simulated checks of what the brief's function section lists. Find what those checks miss. Work "
+    "through it in this order and do not stop at the first findings:\n"
+    "1. Be the person who builds it, with only their tools. Take the build steps one at a time: is everything needed at hand and "
+    "still in reach, is each hole and opening made before it is used, does each screw, bond and fit hold with the sizes given, "
+    "what is left open or loose? Put the cuts, holes and parts at their real positions and work the clearances out in figures.\n"
+    "2. What does it assume of the used things they own that nobody has measured, and what happens when it is otherwise? Follow "
+    "each fallback through the firmware and the wiring.\n"
+    "3. Wiring against firmware: polarity, contact type, pin, direction, and what a power-up or a reconnection really takes.\n"
+    "4. Every behaviour and wish in the brief: is it done, in the part that ships, and not only for the test?\n"
+    "5. Every figure: work sums, ranges, lengths and quantities out again. Does each part number match its description, its "
+    "rating and the page it links to?\n"
     "Search the files before saying something is missing.")
 
 
