@@ -34,7 +34,7 @@ import sys
 from itertools import combinations
 from pathlib import Path
 
-VERSION = "scene-fit.v6"
+VERSION = "scene-fit.v7"
 NEAR_MM = 2.0          # pairs whose bounding boxes are farther apart than this are clear
 TIGHT_MM = 1.0         # a measured gap under this is reported as tight
 TOUCH_MM = 0.05        # below this, surfaces meet
@@ -44,6 +44,7 @@ OVERLAP_MM3 = 0.5      # below this intersection volume, a contact is tessellati
 STAND_IN = {"envelope", "unknown"}
 SAMPLE_SPACING_MM = 0.35
 MAX_SAMPLES = 60_000
+MAX_REFINED = 6_000  # of a part's samples, how many of the closest are measured to the other part's real triangles
 
 
 def _sha256(path: Path) -> str:
@@ -110,20 +111,30 @@ def _to_surface(points, body: dict) -> float:
     return best
 
 
+def _closest(points, distances):
+    import numpy as np
+
+    if len(points) <= MAX_REFINED:
+        return points
+    return points[np.argpartition(distances, MAX_REFINED)[:MAX_REFINED]]
+
+
 def _min_gap(a: dict, b: dict, spacing: float, near: float) -> tuple[float, float]:
     """Minimum distance between two parts' surfaces, from dense samples, and its precision."""
     pa, ta = _samples(a, spacing)
     pb, tb = _samples(b, spacing)
     qa = _near_points(pa, b["bounds"], near + spacing)
     qb = _near_points(pb, a["bounds"], near + spacing)
-    gaps = [float(tb.query(qa, k=1)[0].min()) if len(qa) else math.inf,
-            float(ta.query(qb, k=1)[0].min()) if len(qb) else math.inf]
-    gap = min(gaps)
+    reach = near + 2 * spacing  # nothing farther than this matters, and looking for it is what takes the time
+    da = tb.query(qa, k=1, distance_upper_bound=reach)[0] if len(qa) else None
+    db = ta.query(qb, k=1, distance_upper_bound=reach)[0] if len(qb) else None
+    gap = min(float(da.min()) if da is not None else math.inf, float(db.min()) if db is not None else math.inf)
     if gap < near:
         # Sample-to-sample distance cannot tell a seated contact from a gap under the sample spacing.
         # Refine with exact distances from each part's samples to the other part's real triangles:
         # a face resting on a face then measures 0. Still an upper bound, now a much tighter one.
-        gap = min(gap, _to_surface(qa, b), _to_surface(qb, a))
+        # Only the closest samples are refined: leaving the rest out can make the gap read larger, never smaller.
+        gap = min(gap, _to_surface(_closest(qa, da), b), _to_surface(_closest(qb, db), a))
     # Samples are about `spacing` apart on each surface, so the closest true points lie within
     # half a spacing of a sample on each side.
     return gap, spacing

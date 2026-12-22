@@ -1,0 +1,20 @@
+{
+ "schema": "hardware_splicer.part_model_files.v1",
+ "rule": "Other makers' CAD that part_models may fetch when a part is wanted. Taken and looked at through model_library, which read each licence. The files are not kept in this repository; a file whose SHA-256 differs is refused.",
+ "files": {
+  "28byj48": {
+   "url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/abe9eaf5243196137c68b25dda740b30dae6a423/Electrical%20Parts/Motors/Stepper/28BYJ-48/28BYJ-48_Stepper_Motor.step",
+   "sha256": "9cf32754d63e32069937430f6450995b796dd8d4cf4d0801bbe9e7350dd05783",
+   "licence": "CC-BY-3.0",
+   "changed": "coloured by HS",
+   "credit": "\"28BYJ-48_Stepper_Motor\" by Charles Fox (FreeCAD/FreeCAD-library), CC-BY-3.0, https://github.com/FreeCAD/FreeCAD-library/blob/abe9eaf5243196137c68b25dda740b30dae6a423/Electrical%20Parts/Motors/Stepper/28BYJ-48/28BYJ-48_Stepper_Motor.step. Coloured by Hardware Splicer."
+  },
+  "tt_gearmotor": {
+   "url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/abe9eaf5243196137c68b25dda740b30dae6a423/Electrical%20Parts/Motors/DC%20motor/Yellow_gearmotor/straight/Yellow_gearmotor_straight.step",
+   "sha256": "37d7fdea3520a5b04b353a24eb5ff844f1d1e19c77865a52ad26a415a8de59e9",
+   "licence": "CC-BY-3.0",
+   "changed": "coloured by HS",
+   "credit": "\"Yellow_gearmotor_straight\" by Charles Fox (FreeCAD/FreeCAD-library), CC-BY-3.0, https://github.com/FreeCAD/FreeCAD-library/blob/abe9eaf5243196137c68b25dda740b30dae6a423/Electrical%20Parts/Motors/DC%20motor/Yellow_gearmotor/straight/Yellow_gearmotor_straight.step. Coloured by Hardware Splicer."
+  }
+ }
+}

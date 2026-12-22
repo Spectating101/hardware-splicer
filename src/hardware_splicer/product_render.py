@@ -44,7 +44,8 @@ def shade(o):  # how light a part looks, weighed by its size
     c = b.inputs["Base Color"].default_value if b else (0.8, 0.8, 0.8)
     s = o.dimensions; return 0.21 * c[0] + 0.72 * c[1] + 0.07 * c[2], s.x * s.y + s.y * s.z + s.x * s.z
 seen = [shade(o) for o in parts]
-light = sum(v * a for v, a in seen) / max(1e-9, sum(a for _, a in seen)) > 0.30
+through = any(o.active_material and ("clear" in o.active_material.name or "water" in o.active_material.name) for o in parts)  # what is inside a clear tub needs a pale ground behind it
+light = not through and sum(v * a for v, a in seen) / max(1e-9, sum(a for _, a in seen)) > 0.30
 def nodes(m):
     m.use_nodes = True
     return m.node_tree, m.node_tree.nodes.get("Principled BSDF")
@@ -64,11 +65,18 @@ for m in bpy.data.materials:
         e[1].position, e[1].color = 0.72, (0.85, 0.22, 0.12, 1)
         mid = e.new(0.52); mid.color = (0.10, 0.10, 0.42, 1)
         t.links.new(ramp.outputs["Color"], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 0.9
+    elif "clear" in m.name or "water" in m.name:  # see-through without bending the view: more solid where the eye grazes it, as a tub or a glass is
+        for link in list(b.inputs["Alpha"].links): t.links.remove(link)
+        lo, up_ = (0.08, 0.70) if "clear" in m.name else (0.20, 0.55)
+        edge = t.nodes.new("ShaderNodeLayerWeight"); edge.inputs["Blend"].default_value = 0.30
+        span = t.nodes.new("ShaderNodeMapRange"); span.inputs["To Min"].default_value = lo; span.inputs["To Max"].default_value = up_
+        t.links.new(edge.outputs["Facing"], span.inputs["Value"]); t.links.new(span.outputs["Result"], b.inputs["Alpha"])
+        b.inputs["Roughness"].default_value = 0.06
     elif "plastic" in m.name:
         b.inputs["Roughness"].default_value = 0.48
         n = t.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = 900.0
         bump = t.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.05; bump.inputs["Distance"].default_value = 0.002
-        edge = t.nodes.new("ShaderNodeBevel"); edge.samples = 6; edge.inputs["Radius"].default_value = 0.0035  # no made edge is perfectly sharp: it catches the light
+        edge = t.nodes.new("ShaderNodeBevel"); edge.samples = 6; edge.inputs["Radius"].default_value = min(0.0035, 0.5 * k)  # no made edge is perfectly sharp: it catches the light
         t.links.new(edge.outputs["Normal"], bump.inputs["Normal"])
         t.links.new(n.outputs["Fac"], bump.inputs["Height"]); t.links.new(bump.outputs["Normal"], b.inputs["Normal"])
 for o in parts:
@@ -98,7 +106,7 @@ for _ in range(60):  # step back until everything is in frame with a margin
     v = [see(sc, cam, p) for p in pts]
     if all(0.09 < p.x < 0.91 and 0.09 < p.y < 0.91 for p in v): break
     far *= 1.05
-sc.render.engine = "CYCLES"; sc.cycles.samples = int(samples); sc.cycles.use_denoising = True; sc.cycles.time_limit = 150; sc.cycles.device = "CPU"
+sc.render.engine = "CYCLES"; sc.cycles.samples = int(samples); sc.cycles.use_denoising = True; sc.cycles.time_limit = 150; sc.cycles.transparent_max_bounces = 32; sc.cycles.device = "CPU"
 sc.view_settings.view_transform = "AgX"
 try: sc.view_settings.look = "AgX - High Contrast"
 except Exception: pass
