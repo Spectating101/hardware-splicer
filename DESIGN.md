@@ -100,7 +100,7 @@ Projected from 3D world points into `.wb-machine-tags` on each frame. Each tag u
 
 ### Measured page (`.wb-measures`)
 
-Starts with a sticky section index rail (`.wb-measures-rail`, `.wb-measures-rail-step.is-current`) jumping to `#measure-checkers`, `#measure-routers`, and `#measure-predictions`. Inside `.wb-measures-body` (`max-width: 960px`), `.wb-measures-head` carries a mono eyebrow, 20px `h1`, and description. Each `.wb-measure` section pairs a 16px `h2` with its mono `.wb-record` path, question, optional 20px mono HS headline figure (`.wb-measure-headline`), `.wb-table` (with `.wb-bars` share bars and `.is-bad` for nonzero errors), `.wb-says`, and optional `.wb-boundary`. Rows starting with `HS` or `Hardware Splicer` get `tr.is-hs`: medium weight, a 2px inset `--b-accent` bar on the first cell, and `--b-accent` bar fill.
+Starts with a sticky section index rail (`.wb-measures-rail`, `.wb-measures-rail-step.is-current`) jumping to `#measure-checkers`, `#measure-routers`, and `#measure-predictions`. Inside `.wb-measures-body` (`max-width: 960px`), `.wb-measures-head` carries a mono eyebrow, 20px `h1`, and description. Each `.wb-measure` section pairs a 16px `h2` with its mono `.wb-record` path, question, optional 20px mono HS headline figure (`.wb-measure-headline`), `.wb-table` (with `.wb-bars` share bars and `.is-bad` for nonzero errors), `.wb-says`, and optional `.wb-boundary`. Rows starting with `HS` or `Hardware Splicer` get `tr.is-hs`: medium weight and `--b-accent` bar fill.
 
 ### Result page (`.wb-result`)
 

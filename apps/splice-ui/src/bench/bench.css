@@ -287,7 +287,6 @@
 .wb-table thead th { color: var(--b-text-3); font-weight: 500; font-size: var(--b-fs-1); border-bottom-color: var(--b-line-strong); }
 .wb-table tbody th { font-weight: 400; }
 .wb-table tbody tr.is-hs th, .wb-table tbody tr.is-hs td { font-weight: 500; }
-.wb-table tbody tr.is-hs > :first-child { box-shadow: inset 2px 0 0 var(--b-accent); }
 .wb-table .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .hs-bench .wb-table .is-bad { color: var(--b-failed); }
 .wb-table.wb-bars .bar { width: 120px; vertical-align: middle; }
@@ -1388,3 +1387,5 @@
   .wb-delivery-scenarios > li, .wb-delivery-judges > li { grid-template-columns: minmax(0,1fr); gap: 7px; }
   .wb-delivery-scenario-title { flex-direction: row; align-items: baseline; justify-content: space-between; }
 }
+
+.wb-measures :is(.wb-says, .wb-boundary, .wb-question) { max-width: 62ch; }
