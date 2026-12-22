@@ -49,7 +49,7 @@ def create_builds_router() -> APIRouter:
         rows, unreadable = builds.every()
         pictures = {r["id"]: builds.pictured(r) for r in rows}
         return {"designers": list(builds.DESIGNERS), "unreadable": unreadable,
-                "builds": [{k: r.get(k) for k in ROW} | {"ok": (r.get("result") or {}).get("ok"), "picture": pictures[r["id"]],
+                "builds": [{k: r.get(k) for k in ROW} | {"ok": (r.get("result") or {}).get("ok"), **builds.coverage(r), "picture": pictures[r["id"]],
                             "pins": [] if pictures[r["id"]] else builds.glance(r),
                             "have": [h["name"] for h in (r.get("request") or {}).get("have") or []]} for r in rows]}
 
@@ -100,6 +100,11 @@ def create_builds_router() -> APIRouter:
     @router.get("/{build_id}/model")
     def get_model(build_id: str, path: str = Query(...)) -> FileResponse:
         return FileResponse(_made(builds.model_glb, _job(build_id), path), media_type="model/gltf-binary")
+
+    @router.get("/{build_id}/board")
+    def get_board(build_id: str, path: str = Query(...)) -> dict[str, Any]:
+        """A circuit board of the build as drawn geometry, for the view that lifts its layers apart."""
+        return _made(builds.board_geometry, _job(build_id), path)
 
     @router.get("/{build_id}/picture")
     def get_picture(build_id: str, path: str = Query(...), small: bool = Query(False)) -> FileResponse:

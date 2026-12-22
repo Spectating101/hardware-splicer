@@ -452,6 +452,13 @@ def _untested(tests: dict[str, Any], report: dict[str, Any]) -> list[dict[str, A
     return fn.get("not_checked") or tests.get("not_checked") or []
 
 
+def coverage(state: dict[str, Any]) -> dict[str, Any]:
+    """Whether HS had a test for what the machine must do, and how many things asked for it could not test."""
+    tests = state.get("tests") or {}
+    return {"tested": bool(tests.get("class")),
+            "untested": len(_untested(tests, ((state.get("result") or {}).get("result") or {}).get("report") or {}))}
+
+
 def deliverables(state: dict[str, Any]) -> dict[str, Any]:
     job = Path(state["job_dir"])
     machine = _json(job / "design/machine.json")
@@ -686,6 +693,15 @@ def model_glb(job: Path, rel: str) -> Path:
 
         _native_function("step_fit", "write_glb", {"source": str(source), "out": str(out)}, timeout=300)
     return _cached(job, source, ".colour.glb", convert)
+
+
+def board_geometry(job: Path, rel: str) -> dict[str, Any]:
+    from .board_geometry import read_board
+
+    source = file_path(job, rel)
+    if source.suffix.lower() != ".kicad_pcb":
+        raise BuildError("That file is not a circuit board.")
+    return {**read_board(source), "source": rel}
 
 
 _PICTURE = threading.Lock()  # a picture takes about a minute, and must not hold up opening a model
