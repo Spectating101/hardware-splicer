@@ -2003,6 +2003,28 @@ def _adapter_bracket(args, project):
                      sources=list(res["sources"].values()), boundary=res["claim_boundary"])
 
 
+from .clamshell_case import SPEC_HELP as _CLAMSHELL_SPEC  # noqa: E402 - beside its only user
+
+
+def _clamshell_case(args, project):
+    """A printable clamshell case round two flat devices, with controls, hinge and assembly."""
+    from . import clamshell_case as cc
+
+    out = _output_dir(project, "cad/clamshell_case")
+    given = json.loads(json.dumps(args.get("spec") or {}))
+    try:
+        cc.design(given)  # a bad spec is refused here, in plain words, before the CAD interpreter is started
+    except cc.CaseError as exc:
+        raise ValueError(f"{exc}. spec: {cc.SPEC_HELP}") from None
+    spec = out / "spec.json"
+    spec.write_text(json.dumps(given, indent=1))
+    res = _native_tool("clamshell_case", ["--spec", str(spec), "--out", str(out)])
+    res["files_in_project"] = _files_under(out, project)
+    size = " x ".join(f"{v:g}" for v in res.get("closed_mm") or [])
+    return _envelope(res["ok"], f"closed {size} mm, {(res.get('mass_g') or {}).get('total')} g; " + (f"{len(res['files'])} files" if res["files"] else "nothing written"),
+                     res, problems=res["problems"], boundary=res["claim_boundary"])
+
+
 def _harness_check(args, project):
     """Standalone point-to-point wiring harness check, without a stored machine project or KiCad board."""
     from pydantic import ValidationError
@@ -2200,9 +2222,13 @@ def _prompt_to_job(args, _project):
     slug = prompt_to_job._slug(str(args.get("name") or prompt))
     out_raw = str(args.get("out_dir") or "").strip()
     out_dir = Path(out_raw) if out_raw else (Path.home() / ".cache" / "hs-agent-jobs" / slug)
-    reader = None
+    reader = rule_reader = None
     if args.get("second_reader"):
-        from . import request_reader
+        from . import behaviour_reader, request_reader
+
+        def rule_reader(text):
+            return behaviour_reader.read(text, model=str(args.get("reader_model") or "neon"),
+                                         account=str(args.get("reader_account") or ""))
 
         def reader(text):
             return request_reader.read(text, model=str(args.get("reader_model") or "neon"),
@@ -2215,6 +2241,7 @@ def _prompt_to_job(args, _project):
         budget_usd=args.get("budget_usd"),
         verify_mutants=bool(args.get("verify_mutants", True)),
         reader=reader,
+        rule_reader=rule_reader,
     )
     mc = res.get("mutation_check") or {}
     second = res.get("request_reading") or {}
@@ -2532,6 +2559,13 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "cable's rolling-loop bend radius, slack, and slot travel.",
              _obj({"spec": {"type": "object"}}, ["spec"]), _clamshell_hinge,
              check_key=lambda a: "clamshell_hinge"),
+    ToolSpec("hs_clamshell_case", "Make a printable clamshell (3DS style, flip or laptop style) round two flat devices such as phones, from "
+             "their measurements: base, lid, both decks with screen windows, friction hinge on M3 screws, button, D-pad, stick and shoulder "
+             "caps, power-key rods, boards in place, as STEP and STL plus clamshell_assembly.step. Works out the closed size, mass, whether "
+             "it tips over open, how tight the hinge must be and the wires' path, and returns `hinge`, the spec hs_clamshell_hinge and "
+             "machine.json's hinge.spec take. Nothing is written until every check holds.",
+             _obj({"spec": {"type": "object", "description": _CLAMSHELL_SPEC}}, ["spec"]), _clamshell_case,
+             check_key=lambda a: "clamshell_case"),
     ToolSpec("hs_salvage_spec_check", "Check salvaged BOM lines (origin: salvaged, donor, provides, requires) against "
              "the donor catalogue's worst-case ranges; returns worst-case parameters to design and simulate with and "
              "the donors' first tests (FT-... ids) the test procedure must include. A line may narrow a donor range "
