@@ -3,7 +3,7 @@
 ``CASES[name]`` = signals, rules, machine (what the designer declares), sketch, and ``mutants``: (what is wrong, text to replace,
 replacement). ``unseen`` are faults no rule of the request speaks of, with why; they pass, and the record says so. ``run(name)``
 judges the right firmware, ``run(name, i)`` the i-th broken one, the unseen ones last. Used by the tests and by
-``python -m tests.behaviour_cases [name ...]`` (all of them, ten minutes on an idle machine) to write the proof record.
+``python -m tests.behaviour_cases [name ...]`` (all of them, half an hour on eight free cores) to write the proof record.
 """
 from __future__ import annotations
 

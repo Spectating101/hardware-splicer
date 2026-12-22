@@ -55,7 +55,7 @@ cannot bring about is *not tested*, with why. "Not tested" is never shown as a p
 
 `docs/status/generated/behaviour-checks-20261222/`: eleven unlike machines (`tests/behaviour_cases.py`), each with firmware that is right
 and copies broken on purpose; its README has the first-try result of the five the engine was not built with. Rerun with
-`PYTHONPATH=src:. python -m tests.behaviour_cases [name ...]` (needs the simavr harness; about twenty minutes on an idle machine).
+`PYTHONPATH=src:. python -m tests.behaviour_cases [name ...]` (needs the simavr harness; about half an hour on eight free cores).
 
 ## What a pass does not say
 
