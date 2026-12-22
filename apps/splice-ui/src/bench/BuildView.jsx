@@ -273,6 +273,23 @@ function Rules({ rules, ruled = false }) {
           {ruled && r.result !== "passed" && r.why && <span className="bd-quiet">{sentence(r.why)}</span>}</li>))}</ul></li>))}</ul>;
 }
 
+/** The design beside real products. Whatever stands out is shown with the designer's reason, first; what is in line folds away. */
+function Beside({ beside }) {
+  if (!beside) return null;
+  const odd = beside.lines.filter((x) => x.verdict !== "in line" && x.verdict !== "matched" && x.verdict !== "unknown");
+  const rest = beside.lines.filter((x) => !odd.includes(x));
+  return (
+    <>
+      <h3>Beside real products</h3>
+      {beside.follows && <p>It follows the {beside.follows}. {beside.why}</p>}
+      {odd.length > 0 && <ul className="bd-untested">{odd.map((x) => <li key={x.says}><span>{sentence(x.says)}</span>
+        <span className="bd-quiet">{x.reason ? `The designer's reason: ${x.reason}` : "No reason given."}</span></li>)}</ul>}
+      {rest.length > 0 && <details><summary>{count(rest.length, "other comparison")}</summary><ul>{rest.map((x) => <li key={x.says}>{sentence(x.says)}{x.verdict === "unknown" && " (not known)"}</li>)}</ul></details>}
+      <p className="bd-quiet">These are sizes and weights. Whether it looks good is yours to say.</p>
+    </>
+  );
+}
+
 function Tests({ build, made }) {
   return (
     <>
@@ -286,6 +303,7 @@ function Tests({ build, made }) {
       <h3>Not tested</h3>
       {made.not_tested.length ? <ul className="bd-untested">{made.not_tested.map((n, i) => <li key={i}><q>{n.quote}</q><span>{n.why}</span></li>)}</ul>
         : <p>{build.tests?.class ? "Nothing you asked for was left out." : "What the machine must do was not tested."}</p>}
+      <Beside beside={made.beside} />
     </>
   );
 }

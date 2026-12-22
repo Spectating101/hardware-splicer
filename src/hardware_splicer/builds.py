@@ -435,6 +435,17 @@ def _rules(report: dict[str, Any]) -> list[dict[str, Any]]:
              "why": r.get("why") or "; ".join(map(str, (r.get("failed") or [])[:2]))} for r in fn.get("rules") or [] if isinstance(r, dict)]
 
 
+def _beside(report: dict[str, Any]) -> dict[str, Any] | None:
+    """How the design's shape and weight compare with real products, and the designer's reason wherever it stands out."""
+    form = report.get("form") if isinstance(report.get("form"), dict) else {}
+    if not form.get("ran"):
+        return None
+    mark = form.get("benchmark") if isinstance(form.get("benchmark"), dict) else {}
+    rows = [x for x in [*(form.get("lines") or []), *(mark.get("lines") or [])] if isinstance(x, dict)]
+    return {"follows": mark.get("name"), "why": mark.get("why"), "nearest": (form.get("nearest") or {}).get("name"),
+            "lines": [{"says": str(x.get("says") or ""), "verdict": str(x.get("verdict") or "unknown"), "reason": x.get("reason")} for x in rows]}
+
+
 def _untested(tests: dict[str, Any], report: dict[str, Any]) -> list[dict[str, Any]]:
     """What the reading left out and, once the design has run, what could not be shown on it."""
     fn = report.get("function") if isinstance(report.get("function"), dict) else {}
@@ -456,7 +467,7 @@ def deliverables(state: dict[str, Any]) -> dict[str, Any]:
             "wiring": wiring(job, machine), "assembly": _text(job / "design/assembly.md"), "test_first": _text(job / "design/test_procedure.md"),
             "decisions": _text(job / "design/decisions.md"), "research": _json(job / "design_research.json"), "form": _text(job / "design/form.md"),
             "best_model": best_model(job), "tested": _scenarios(last.get("report") or {}), "failures": last.get("failures") or [],
-            "rules": _rules(last.get("report") or {}), "not_tested": _untested(tests, last.get("report") or {}), "machine_class": tests.get("class"),
+            "rules": _rules(last.get("report") or {}), "beside": _beside(last.get("report") or {}), "not_tested": _untested(tests, last.get("report") or {}), "machine_class": tests.get("class"),
             "gate_problems": (state.get("buildability_gate") or {}).get("problems") or [], "claim_boundary": BOUNDARY}
 
 

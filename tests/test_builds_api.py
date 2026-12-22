@@ -378,3 +378,10 @@ def test_the_designer_hears_of_the_best_designs_first_and_a_build_goes_on_withou
     assert ("Rail One" in briefs[0]) is told and ("Bare boards under the rail" in briefs[0]) is told
     assert state["research"]["ran"] is told
     assert client.get(f"/v1/builds/{state['id']}/made").json()["research"]["ran"] is told
+
+
+def test_a_person_sees_where_the_design_stands_out_and_why():
+    line = {"id": "thick", "verdict": "outlier", "says": "21 mm thick, 1.4 times the Fold", "reason": "Two whole phones are 16 mm of it."}
+    got = builds._beside({"form": {"ran": True, "nearest": {"name": "Fold"}, "lines": [line], "benchmark": {"name": "Surface Duo", "why": "Two rigid screens.", "lines": []}}})
+    assert got["follows"] == "Surface Duo" and got["lines"] == [{"says": line["says"], "verdict": "outlier", "reason": line["reason"]}]
+    assert builds._beside({}) is None and builds._beside({"form": {"ran": False}}) is None
