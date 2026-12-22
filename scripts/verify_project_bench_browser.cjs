@@ -27,28 +27,20 @@ async function main() {
         if (errors.length) throw new Error(errors.join('\n'));
         await page.screenshot({ path: path.join(outputDir, `${name}-${viewport.width}x${viewport.height}.png`), fullPage: true });
       }
-      async function projectsHome() {
+      async function startPage() {
         await page.goto(baseUrl, { waitUntil: 'networkidle' });
-        await page.getByTestId('home-start-project').waitFor();
-        await page.getByRole('heading', { name: 'Saved projects', exact: true }).waitFor();
-        await page.waitForFunction(() => !document.querySelector('[data-testid="home-start-project"]').disabled);
-        await page.getByText(/Loading saved projects/).waitFor({ state: 'hidden' });
+        await page.getByRole('heading', { name: 'What do you want to build?', exact: true }).waitFor();
+        await page.locator('#my-projects').waitFor();
       }
-      await projectsHome();
-      await capture('home');
-      await page.getByTestId('home-start-project').click();
-      await page.getByTestId('new-project').waitFor();
-      await capture('new-project');
-      // Exercise the unit editor and the reference picker as well as the default goal intake.
-      await page.getByRole('button', { name: 'Start from parts you have', exact: true }).click();
-      await capture('new-project-parts');
-      await page.getByRole('button', { name: 'Start from a reference study', exact: true }).click();
+      await startPage();
+      await capture('start');
+      await page.goto(new URL('/library', baseUrl).href, { waitUntil: 'networkidle' });
       await page.getByRole('button', { name: 'Start digital design', exact: true }).waitFor();
-      await capture('new-project-reference');
-      await projectsHome();
+      await capture('reference-designs');
+      await startPage();
       const project = projectId
         ? page.locator(`button[data-project-id=${JSON.stringify(projectId)}]`)
-        : page.locator('.project-rows button').first();
+        : page.locator('button[data-project-id]').first();
       if (!await project.count()) throw new Error('A real saved project is required for the bench capture; seed one or pass its id.');
       await project.click();
       await page.getByTestId('project-bench').waitFor({ timeout: 30000 });
@@ -60,7 +52,7 @@ async function main() {
           await page.getByRole('tab', { name, exact: true }).click();
           await capture(`bench-${name.toLowerCase()}`);
         }
-        const headerHeight = await page.locator('.sidebar').evaluate((element) => element.getBoundingClientRect().height);
+        const headerHeight = await page.locator('.hs-bar').evaluate((element) => element.getBoundingClientRect().height);
         if (headerHeight > 100) throw new Error(`Mobile header is too tall: ${headerHeight}px`);
       }
       await page.close();
