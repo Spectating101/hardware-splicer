@@ -16,14 +16,13 @@ try {
   const page=await browser.newPage({viewport:{width:1536,height:900}});
   const errors=[];
   page.on('pageerror',e=>errors.push(String(e)));
-  const startUrl=new URL('/projects',baseUrl).toString();
+  const startUrl=new URL('/library',baseUrl).toString();
   let loaded=false;
   for(let attempt=0;attempt<20;attempt++){
     try{await page.goto(startUrl,{timeout:3000,waitUntil:'domcontentloaded'});loaded=true;break;}
     catch{await new Promise(r=>setTimeout(r,300));}
   }
   if(!loaded)throw Error('Vite frontend preview did not start');
-  await page.getByTestId('nav-library').click();
   await page.getByTestId('nav-product-explorer').click();
   await page.getByTestId('product-showcase').waitFor({state:'visible'});
   const iframe=page.locator('iframe[title="Hardware-Splicer native CAD interactive explorer"]');

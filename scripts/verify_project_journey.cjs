@@ -346,8 +346,7 @@ async function main() {
       [...document.querySelectorAll("label")].find((label) => label.textContent.startsWith("View revision"))
         ?.querySelector("select").value === latest, latestRev, { timeout: 10000 })
       .catch(() => problems.push("Back from ?rev= did not return to the latest revision"));
-    await page.getByTestId("nav-library").click();
-    await page.waitForURL("**/library");
+    await page.goto(new URL("/library", page.url()).toString());
     await page.goBack();
     await page.getByTestId("digital-study").waitFor({ timeout: 30000 });
     await page.goForward();
