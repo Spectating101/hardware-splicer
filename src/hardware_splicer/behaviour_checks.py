@@ -28,14 +28,16 @@ import itertools
 import json
 import math
 import os
+import random
 import re
+import socket
 import tempfile
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from . import firmware_sim, usb_hid
+from . import firmware_compile, firmware_sim, usb_hid
 
 _SIGNALLING = re.compile(r"alarm|buzz|beep|siren|horn|chime|bell|warn|lamp|light|led|flash|blink|beacon|indicator", re.I)
 
@@ -50,6 +52,7 @@ STEADY_S = 2.0      # an alarm or a regulated heater on at least once in every s
 DROP_S = 0.1        # anything else may not drop out for longer than this while it is to be on
 WATCH_S = 5.0       # how long HS goes on watching that something stays so
 PRESS_S = 0.3
+FINGERS = 10        # how many keys HS holds down at once where the client only says "several"
 BOUNCE = ((0.0, 1), (0.002, 0), (0.004, 1), (0.007, 0), (0.009, 1))  # a contact closing; it bounces the same way when it opens
 MAX_SIM_S = 90.0    # firmware seconds one run may take; longer waits are run in time-lapse
 # What Linux and Android take each control of a HID Game Pad for: hid-input.c numbers button n as BTN_GAMEPAD + n - 1 and
@@ -120,7 +123,10 @@ def rule_problem(rule: Any, signals: dict[str, dict[str, Any]]) -> str | None:
             return "toggle: an event and an output"
     if kind == "count" and ((signals.get(rule.get("event")) or {}).get("kind") != "event" or not _finite(rule.get("n")) or not 2 <= rule["n"] <= 50):
         return "count: an event and n from 2 to 50"
-    if kind == "together" and (not isinstance(rule.get("events"), list) or len(set(map(str, rule["events"]))) < 2
+    if kind == "together" and rule.get("event") and not rule.get("events"):  # keys in general: all of them, and many at once
+        if (signals.get(rule["event"]) or {}).get("kind") != "event" or rule.get("n") is not None and not (_finite(rule["n"]) and 2 <= rule["n"] <= 50):
+            return "together: an event, and n from 2 to 50 where the client gives a number"
+    elif kind == "together" and (not isinstance(rule.get("events"), list) or len(set(map(str, rule["events"]))) < 2
                                or any((signals.get(e) or {}).get("kind") != "event" for e in rule["events"])):
         return "together: at least two events"
     if kind == "every" and not (_finite(rule.get("every_s")) and rule["every_s"] > 0):
@@ -173,7 +179,7 @@ def plain(rule: dict[str, Any], signals: dict[str, Any]) -> str:
     lead = f"after {_span(rule['after_s'])}, " if rule.get("after_s") else ""
     if k == "when":
         held = f" has been so for {_span(rule['held_s'])}" if rule.get("held_s") else ""
-        return f"When {_say(rule['when'], signals)}{held}: {lead}{_say(rule['then'], signals)}{tail}" + ("; otherwise not" if rule.get("only") else "")
+        return f"When {_say(rule['when'], signals)}{held}: {lead}{_say(rule['then'], signals)}{tail}" + (", once for each press" if rule.get("once") else "") + ("; otherwise not" if rule.get("only") else "")
     if k == "hold":
         sig = signals.get(rule["signal"]) or {}
         start = f"When {_say(rule['when'], signals)}: hold" if rule.get("when") else "Hold"
@@ -190,6 +196,9 @@ def plain(rule: dict[str, Any], signals: dict[str, Any]) -> str:
         return f"Each {rule['event'].replace('_', ' ')} switches {rule['output'].replace('_', ' ')} on, then off"
     if k == "count":
         return f"On {rule['event'].replace('_', ' ')} number {rule['n']:g}, not before: {_say(rule['then'], signals)}{tail}"
+    if k == "together" and rule.get("event"):
+        return f"Every {rule['event'].replace('_', ' ')} sends itself and nothing else; {rule.get('n') or FINGERS:g} held at the same time all register, and no others" + \
+            ("" if rule.get("n") else " (you gave no number, so HS tries one for each finger)")
     if k == "together":
         return f"These work pressed at the same time: {', '.join(e.replace('_', ' ') for e in rule['events'])}"
     if k == "always":
@@ -201,6 +210,8 @@ def plain(rule: dict[str, Any], signals: dict[str, Any]) -> str:
     f = rule["fault"]
     what = {"sensor_lost": f"the {str(f.get('signal')).replace('_', ' ')} sensor is cut off", "power_cut": "the power is cut and comes back",
             "output_dead": f"{str(f.get('signal')).replace('_', ' ')} stops working"}[f["kind"]]
+    if f["kind"] == "sensor_lost" and (cable := re.search(r"[a-z_]*?(?:cable|cord)", str(f.get("signal")))):
+        what = f"the {cable.group(0).replace('_', ' ')} is pulled out"
     return f"If {what}: {_say(rule['then'], signals)}{tail}"
 
 
@@ -255,9 +266,26 @@ def _renamed(x: Any, names: dict[str, str]) -> Any:
     return [_renamed(v, names) for v in x] if isinstance(x, list) else x
 
 
+_PRESSED = re.compile(r"\b(?:press|tap|push|stroke|click|hit)\w*\b", re.I)
+
+
+def once(rule: Any, signals: dict[str, dict[str, Any]]) -> Any:
+    """"One press must give one letter, never two" is no count of presses: it is a press and its report, once. A count of one is read as that."""
+    if not isinstance(rule, dict) or rule.get("type") != "count" or rule.get("n") not in (None, 1):
+        return rule
+    then = atoms(rule.get("then")) if isinstance(rule.get("then"), dict) else []
+    if (signals.get(rule.get("event")) or {}).get("kind") != "event" or not then or not _PRESSED.search(str(rule.get("quote") or "")) \
+            or not all(isinstance(a, dict) and a.get("op") == "on" and (signals.get(a.get("signal")) or {}).get("kind") == "report" for a in then):
+        return rule
+    signals[rule["event"]]["momentary"] = True  # it is pressed, so the words say
+    return {**{k: v for k, v in rule.items() if k not in ("event", "n")}, "type": "when", "when": {"all": [{"signal": rule["event"], "op": "on"}]}, "once": True}
+
+
 def make_spec(signals: dict[str, dict[str, Any]], rules: list[dict[str, Any]], not_checked: list[dict[str, Any]] | None = None,
               declared_only: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     good, left = [], list(not_checked or [])
+    signals = {k: dict(v) for k, v in signals.items()}
+    rules = [once(r, signals) for r in rules]
     if one := same_key(signals, rules):
         rules = _renamed(rules, one)
     for r in rules:
@@ -332,7 +360,11 @@ HOW = """`function.behaviour` in design/machine.json says how your machine meets
 - Bind EVERY signal listed above, by its exact name. You may add outputs of your own (a second relay, a lamp) under new names.
 - More than one controller: give `"controllers": {"top": {...}, "bottom": {...}}` in place of `"controller"`, and `"controller": "top"` on each
   signal; an event wired to several takes `"controller": ["top", "bottom"], "pin": {"top": 2, "bottom": 2}`. HS runs them together in one
-  world; a wire that carries messages between them is not simulated.
+  world. A serial wire between them: `"links": [{"from": "far", "tx": 1, "to": "near", "rx": 0, "cable": "<event>", "basis": "..."}]`, on the
+  hardware serial pins (`Serial1` on a Leonardo or Pro Micro), one row for each direction used. HS carries every byte, garbled when the speeds
+  differ. SoftwareSerial and I2C between two controllers are not simulated.
+- The firmware HS tests is the firmware the client flashes. HS refuses code that is switched off (`#ifdef` of a name nothing defines, `#if 0`,
+  a flag that never changes), code nothing calls, and a note that says to uncomment something. Bind the real keys, not pins added for the test.
 - An output that is something a phone or computer does when told, not a pin: `{"hid_on": "system wake", "hid_off": "system sleep", "start": true}`
   (or `serial_on` / `serial_off`: printed text). It stays as it was last told; `start` is how it is before anything is said.
 - event: a pin, or, where it follows from a state, `{"pin": 3, "state": "position", "above": 598}` (or `below`): an end switch.
@@ -347,6 +379,23 @@ HOW = """`function.behaviour` in design/machine.json says how your machine meets
   nothing once that one is at its `min`).
 - `active_low`: true for an input that reads LOW when it is so (a switch to ground with a pull-up), or an output driven LOW to switch on.
 - Every figure needs a `basis`: the part's datasheet, a calculation, or a measurement still to be made.
+"""
+
+# only for a machine with keys or a cable to pull: most have neither, and the brief is long enough
+HOW_KEYS = """Keys, and cables that may come out. Bind each as it is wired; HS presses it there.
+
+- event that is a key in a matrix: `{"key": {"read": 2, "strobe": 8}}`: the pin the firmware reads and the one it drives, on `"controller"`
+  if there are several. `"diode"`: `"to_strobe"` (the default: current goes from read to strobe, for strobes driven LOW), `"to_read"` (strobes
+  driven HIGH, reads pulled down) or false (none; then three keys make a fourth). A switch straight to ground: `"strobe": "gnd"`. A read pin
+  needs a pull-up, the firmware's own or a resistor, or it floats.
+- keys behind shift registers: `"chains": {"far": {"595": {"data": 16, "clock": 15, "latch": 10}, "165": {"data": 14, "clock": 15, "load": 10,
+  "tied": {"D6": 1, "D7": 0}}, "cable": "<event>", "basis": "..."}}`, then `{"key": {"read": "far.D3", "strobe": "far.Q0"}}`. `"chips": 2` for two
+  in a row: the second one's are D8 to D15, Q8 to Q15. Every 165 input needs a resistor or a tie.
+- `"resistors": [{"at": ["far.D0", "far.D1"], "to": "vcc", "basis": "10k each"}, {"at": 14, "to": "gnd", "basis": "..."}]`.
+- event that is a cable: `{"cable": "in"}` if the event means it is plugged in, `{"cable": "out"}` if it means it is out; add `pin` and
+  `active_low` if a pin senses it. Give `"cable": "<that event>"` to every chain, link and key it carries: pulled out, all of them are gone.
+- event that a "together" rule names for keys in general: `{"keys": [{"read": 2, "strobe": 8, "hid": "key 4"}, ...]}` with EVERY key there is;
+  the first is the one the other rules press. `"controller"`, `"diode"` and `"cable"` as for `key`; `"hid": null` for a key that sends nothing (Fn).
 """
 
 
@@ -398,15 +447,20 @@ def hardware(spec: dict[str, Any], mj: dict[str, Any], bom: list) -> tuple[dict[
 
     pins_used: dict[str, str] = {}
 
-    def port(pin: Any, at: str) -> str | None:
+    def port(pin: Any, at: str, ctl: str | None = None, of: str | None = None) -> str | None:
+        """The chip's port behind a pin, taken for ``of`` (or this one field): two things on one pin are a mistake, two keys are not."""
+        ctl, of = here if ctl is None else ctl, of or at
         p = firmware_sim.arduino_port(boards[ctl]["fqbn"], pin)
         if p is None:
             fails.append(f"{at}.pin: a pin of {boards[ctl]['name']} (e.g. 3 or 'A0'), not {pin!r}")
-        elif f"{ctl}/{p}" in pins_used and pins_used[f"{ctl}/{p}"] != at:
+        elif f"{ctl}/{p}" in pins_used and pins_used[f"{ctl}/{p}"] != of:
             fails.append(f"{at}.pin: {pin} is already used by {pins_used[f'{ctl}/{p}']}")
         else:
-            pins_used[f"{ctl}/{p}"] = at
+            pins_used[f"{ctl}/{p}"] = of
         return p
+
+    here = first
+    wiring = _Wiring(b, boards, bind, spec["signals"], port, fails)
 
     outputs: dict[str, dict[str, Any]] = {}
     inputs: list[dict[str, Any]] = []
@@ -427,7 +481,7 @@ def hardware(spec: dict[str, Any], mj: dict[str, Any], bom: list) -> tuple[dict[
         if any(o not in boards for o in ons):
             fails.append(f"{at}.controller: one of {', '.join(boards)}")
             continue
-        ctl = ons[0]
+        ctl = here = ons[0]
         if kind == "output" and any(k in row for k in ("hid_on", "hid_off", "serial_on", "serial_off")):
             way = "hid" if "hid_on" in row or "hid_off" in row else "serial"
             pair = [str(row.get(f"{way}_{k}") or "").strip() for k in ("on", "off")]
@@ -442,9 +496,18 @@ def hardware(spec: dict[str, Any], mj: dict[str, Any], bom: list) -> tuple[dict[
             outputs[name] = {"port": port(row.get("pin"), at), "low": row.get("active_low") is True, "ctl": ctl}
         elif kind == "event":
             src = {"wires": [], "low": row.get("active_low") is True}
+            if "key" in row or "keys" in row:
+                src["keys"] = wiring.keys_of(name, row, ctl, at)
+                events[name] = src
+                continue
+            if name in wiring.cables:
+                src["cable"] = row["cable"]
+                if row.get("pin") is None:
+                    events[name] = src
+                    continue
             for ctl in ons:  # one switch may be wired to several controllers, on a pin of each
                 pin = row.get("pin")
-                src["wires"].append((ctl, port(pin.get(ctl) if isinstance(pin, dict) else pin, at)))
+                src["wires"].append((ctl, port(pin.get(ctl) if isinstance(pin, dict) else pin, at, ctl)))
             if row.get("state") is not None:
                 side = [k for k in ("above", "below") if _finite(row.get(k))]
                 if row["state"] not in states or len(side) != 1:
@@ -523,12 +586,182 @@ def hardware(spec: dict[str, Any], mj: dict[str, Any], bom: list) -> tuple[dict[
                     st = states[q["state"]]
                     if a["signal"] == name and a["op"] != "within" and not st["min"] < a["value"] < st["max"]:
                         fails.append(f"{root}.states.{q['state']}: must run past {a['value']:g} on both sides for \"{r.get('quote')}\" to be tried")
+    wiring.finish(spec, events, reports)
     if fails:
         return None, list(dict.fromkeys(fails))
     for key, board in boards.items():
+        board["bound"] = {p.partition("/")[2] for p in pins_used if p.partition("/")[0] == key}
         board["usb"] = any(r["ctl"] == key and "hid" in r for r in reports.values()) or any(r["ctl"] == key and r["way"] == "hid" for r in told.values())
     return {"boards": boards, "outputs": outputs, "told": told, "events": events, "inputs": inputs, "quantities": quantities,
-            "reports": reports, "states": states, "flows": flows}, []
+            "reports": reports, "states": states, "flows": flows, "contacts": wiring.contacts, "chips": wiring.chips, "tied": wiring.tied,
+            "resistors": wiring.resistors, "links": wiring.links, "cables": wiring.cables}, []
+
+
+class _Wiring:
+    """Keys, shift registers, resistors, cables and the serial wires between controllers, as the designer declares them."""
+
+    def __init__(self, b: dict[str, Any], boards: dict[str, Any], bind: dict[str, Any], sigs: dict[str, Any], port: Any, fails: list[str]):
+        self.boards, self.port, self.fails, self.first = boards, port, fails, next(iter(boards))
+        self.contacts: list[dict[str, Any]] = []
+        self.chips: dict[str, list[dict[str, Any]]] = {k: [] for k in boards}
+        self.tied: dict[str, dict[str, int]] = {k: {} for k in boards}
+        self.resistors: dict[str, dict[str, int]] = {k: {} for k in boards}
+        self.links: list[dict[str, Any]] = []
+        self.cables: dict[str, str] = {}      # event -> whether it means the cable is in or out
+        self.chains: dict[str, dict[str, Any]] = {}
+        root = "function.behaviour"
+        for name, row in bind.items():
+            if isinstance(row, dict) and "cable" in row and "key" not in row and (sigs.get(name) or {}).get("kind") == "event":
+                if row["cable"] in ("in", "out") and len(self.cables) < 7:
+                    self.cables[name] = row["cable"]
+                else:
+                    fails.append(f"{root}.signals.{name}.cable: \"in\" when the event means it is plugged in, \"out\" when it means it is out")
+        for name, c in (b.get("chains") if isinstance(b.get("chains"), dict) else {}).items():
+            at, c = f"{root}.chains.{name}", c if isinstance(c, dict) else {}
+            ctl = c.get("controller", self.first)
+            if ctl not in boards or not re.fullmatch(r"\w+", str(name)) or not (isinstance(c.get("595"), dict) or isinstance(c.get("165"), dict)):
+                fails.append(f"{at}: `595` and/or `165` with their pins, and `controller`, one of {', '.join(boards)}")
+                continue
+            if not str(c.get("basis") or "").strip():
+                fails.append(f"{at}.basis: the wiring this follows")
+            chain = {"ctl": ctl, "cable": self._cable(c, at)}
+            for kind, last in (("595", "latch"), ("165", "load")):
+                row = c.get(kind)
+                if not isinstance(row, dict):
+                    continue
+                n = row.get("chips", 1)
+                if not isinstance(n, int) or not 1 <= n <= 4:
+                    fails.append(f"{at}.{kind}.chips: 1 to 4")
+                    continue
+                ports = [port(row.get(k), f"{at}.{kind}.{k}", ctl, "the keys' wiring") for k in ("data", "clock", last)]
+                chain[kind] = (len(self.chips[ctl]), 8 * n)
+                self.chips[ctl].append({"kind": kind, **dict(zip(("data", "clock", "latch"), ports)), "count": n, "cable": self.group(chain["cable"])})
+                for pin, level in (row.get("tied") if isinstance(row.get("tied"), dict) else {}).items():
+                    if (m := re.fullmatch(r"D(\d+)", str(pin))) and int(m.group(1)) < 8 * n and kind == "165" and level in (0, 1):
+                        self.tied[ctl][f"d{chain[kind][0]}.{m.group(1)}"] = int(level)
+                    else:
+                        fails.append(f"{at}.{kind}.tied: 165 inputs, as {{\"D7\": 0}}")
+            self.chains[str(name)] = chain
+        for i, r in enumerate(b.get("resistors") if isinstance(b.get("resistors"), list) else []):
+            at, r = f"{root}.resistors[{i}]", r if isinstance(r, dict) else {}
+            if r.get("to") not in ("vcc", "gnd") or r.get("controller", self.first) not in boards or not str(r.get("basis") or "").strip():
+                fails.append(f"{at}: `at` (a pin, \"far.D0\", or a list), `to` \"vcc\" or \"gnd\", and a `basis`")
+                continue
+            for spot in r["at"] if isinstance(r.get("at"), list) else [r.get("at")]:
+                ctl, node = self.node(spot, r.get("controller", self.first), at, taken=False)
+                if node:
+                    self.resistors[ctl][node] = int(r["to"] == "vcc")
+        for i, k in enumerate(b.get("links") if isinstance(b.get("links"), list) else []):
+            at, k = f"{root}.links[{i}]", k if isinstance(k, dict) else {}
+            a, z = k.get("from"), k.get("to")
+            if a not in boards or z not in boards or a == z:
+                fails.append(f"{at}: `from` and `to` are two of your controllers ({', '.join(boards)})")
+                continue
+            tx = {firmware_sim.arduino_port(boards[a]["fqbn"], t): (t, u) for t, _, u in firmware_sim.serial_pins(boards[a]["fqbn"])}
+            rx = {firmware_sim.arduino_port(boards[z]["fqbn"], r): (r, u) for _, r, u in firmware_sim.serial_pins(boards[z]["fqbn"])}
+            p, q = port(k.get("tx"), f"{at}.tx", a), port(k.get("rx"), f"{at}.rx", z)
+            if p not in tx or q not in rx:
+                fails.append(f"{at}: a serial wire goes from a transmit pin (`tx`: {', '.join(str(t) for t, _ in tx.values())} on {boards[a]['name']}) to a receive pin "
+                             f"(`rx`: {', '.join(str(r) for r, _ in rx.values())} on {boards[z]['name']})")
+                continue
+            if not str(k.get("basis") or "").strip():
+                fails.append(f"{at}.basis: the wiring this follows")
+            self.links.append({"from": a, "to": z, "tx": p, "rx": q, "tx_uart": tx[p][1], "rx_uart": rx[q][1], "cable": self._cable(k, at)})
+
+    def group(self, cable: str | None) -> int:
+        return list(self.cables).index(cable) if cable in self.cables else 7
+
+    def _cable(self, row: dict[str, Any], at: str) -> str | None:
+        name = row.get("cable")
+        if name is not None and name not in self.cables:
+            self.fails.append(f"{at}.cable: the event that is this cable, bound as `{{\"cable\": \"in\"}}` or `\"out\"`")
+        return name if name in self.cables else None
+
+    def node(self, spot: Any, ctl: str, at: str, taken: bool = True) -> tuple[str, str | None]:
+        """(controller, the harness's name) of a pin, a shift register's pin such as "far.D3", gnd or vcc."""
+        if str(spot).lower() in ("gnd", "vcc"):
+            return ctl, str(spot).lower()
+        if m := re.fullmatch(r"(\w+)\.([QD])(\d+)", str(spot)):
+            chain, kind = self.chains.get(m.group(1)) or {}, "595" if m.group(2) == "Q" else "165"
+            if kind not in chain or int(m.group(3)) >= chain[kind][1]:
+                self.fails.append(f"{at}: no {'output' if kind == '595' else 'input'} {spot!r}; name one of your chains and a pin of its {kind}")
+                return ctl, None
+            return chain["ctl"], f"{m.group(2).lower()}{chain[kind][0]}.{int(m.group(3))}"
+        if not taken:
+            p = firmware_sim.arduino_port(self.boards[ctl]["fqbn"], spot)
+            if p is None:
+                self.fails.append(f"{at}: a pin of {self.boards[ctl]['name']}, or a shift register's such as \"far.D0\", not {spot!r}")
+            return ctl, p
+        return ctl, self.port(spot, at, ctl, "the keys' wiring")
+
+    def _contact(self, k: Any, ctl: str, at: str, event: str | None) -> int | None:
+        k = k if isinstance(k, dict) else {}
+        ctl, way = k.get("controller", ctl), {"to_strobe": ">", True: ">", "to_read": "<", False: "-"}.get(k.get("diode", True))
+        if ctl not in self.boards or way is None:
+            self.fails.append(f"{at}: `read` and `strobe`, with `diode` \"to_strobe\", \"to_read\" or false, and `controller` one of {', '.join(self.boards)}")
+            return None
+        (c1, a), (c2, z) = self.node(k.get("read"), ctl, f"{at}.read"), self.node(k.get("strobe"), ctl, f"{at}.strobe")
+        if a is None or z is None:
+            return None
+        on = {c for c, n in ((c1, a), (c2, z)) if n not in ("gnd", "vcc")}
+        if len(on) != 1 or a == z:
+            self.fails.append(f"{at}: `read` and `strobe` are two different points on one controller")
+            return None
+        own = self._cable(k, at)
+        chained = {self.chains[m.group(1)]["cable"] for s in (k.get("read"), k.get("strobe")) if (m := re.match(r"(\w+)\.", str(s))) and m.group(1) in self.chains}
+        hid = " ".join(str(k["hid"]).lower().split()) if k.get("hid") else None
+        self.contacts.append({"ctl": on.pop(), "a": a, "b": z, "way": way, "opens": own, "behind": {own, *chained} - {None}, "event": event, "hid": hid, "at": f"{k.get('read')} and {k.get('strobe')}"})
+        return len(self.contacts) - 1
+
+    def keys_of(self, name: str, row: dict[str, Any], ctl: str, at: str) -> list[int]:
+        if "key" in row:
+            got = [self._contact({"cable": row.get("cable"), **row["key"]} if isinstance(row["key"], dict) else None, ctl, f"{at}.key", name)]
+        else:
+            rows = row["keys"] if isinstance(row["keys"], list) else []
+            if len(rows) < 2 or len(rows) > 140 or any(not isinstance(k, dict) or "hid" not in k for k in rows):
+                self.fails.append(f"{at}.keys: every key, 2 to 140 of them, each {{\"read\": .., \"strobe\": .., \"hid\": \"key 4\"}}")
+                return []
+            got = [self._contact(k, ctl, f"{at}.keys[{i}]", name if i == 0 else None) for i, k in enumerate(rows)]
+        return [i for i in got if i is not None]
+
+    def finish(self, spec: dict[str, Any], events: dict[str, Any], reports: dict[str, Any]) -> None:
+        """What only shows once everything is declared."""
+        for k in self.links:   # a controller at the far end of a cable is behind it, and so is all it has
+            for c in self.contacts:
+                if c["ctl"] == k["from"] and k["cable"] and not any(r["ctl"] == k["from"] for r in reports.values()):
+                    c["behind"] = c["behind"] | {k["cable"]}
+            if any("serial" in r and r["ctl"] == end and k[u] == "0" for r in reports.values() for end, u in ((k["from"], "tx_uart"), (k["to"], "rx_uart"))):
+                self.fails.append("function.behaviour.links: a controller cannot print a report on the serial port that carries the link")
+        for name, chain in self.chains.items():
+            if "165" in chain:
+                row, bits = chain["165"]
+                nodes = {f"d{row}.{i}": f"D{i}" for i in range(bits)}
+                used = {n for c in self.contacts if c["ctl"] == chain["ctl"] for n in (c["a"], c["b"])}
+                loose = [d for n, d in nodes.items() if n not in self.tied[chain["ctl"]] and n not in self.resistors[chain["ctl"]]]
+                if loose:
+                    self.fails.append(f"function.behaviour.chains.{name}: 74HC165 inputs {', '.join(loose)} read at random when nothing holds them: a key's needs a resistor "
+                                      f"(`resistors`), one with no key a tie (`\"tied\": {{\"{next((d for n, d in nodes.items() if n not in used and d in loose), loose[0])}\": 0}}`); wire it so too")
+        for r in spec["rules"]:
+            if r["type"] == "together" and r.get("event") in events and len(events[r["event"]].get("keys") or []) < 2:
+                self.fails.append(f"function.behaviour.signals.{r['event']}: the client speaks of keys in general (\"{r.get('quote')}\"), so list them all: "
+                                  "`{\"keys\": [{\"read\": 2, \"strobe\": 8, \"hid\": \"key 4\"}, ...]}`")
+            gone = {(r.get("fault") or {}).get("signal")} if r["type"] == "fault" else {a["signal"] for a in atoms(r.get("when"))} if r["type"] == "when" else set()
+            for cable in gone & set(self.cables):
+                for a in atoms(r.get("then")):
+                    key = key_of(spec["rules"], spec["signals"], a["signal"]) if a["op"] == "off" and a["signal"] in reports else None
+                    if key in events and not any(cable in self.contacts[i]["behind"] for i in (events[key].get("keys") or [])[:1]):
+                        self.fails.append(f"function.behaviour.signals.{key}: \"{r.get('quote')}\" is tried by holding this key and pulling {cable}, so bind it to a key on the "
+                                          f"far side of it (`key`, whose chain, link or `cable` is {cable})")
+
+
+def key_of(rules: list[dict[str, Any]], signals: dict[str, Any], report: str) -> str | None:
+    """The one key that brings a report about: a rule says so, or says that letting go of the key ends it."""
+    for r in rules:
+        when, then = atoms(r.get("when")), atoms(r.get("then"))
+        if r["type"] == "when" and len(when) == 1 and signals[when[0]["signal"]]["kind"] == "event" and any(a["signal"] == report and a["op"] == when[0]["op"] for a in then):
+            if signals[when[0]["signal"]].get("momentary"):
+                return when[0]["signal"]
+    return None
 
 
 # ---------------------------------------------------------------------------------------------------------- the world
@@ -544,6 +777,9 @@ class World:
         self.lost: set[str] = set()
         self.dead: set[str] = set()
         self.frozen: dict[str, float] = {}
+        self.down: set[int] = set()     # keys held that are no event of their own
+        spots = [(c["ctl"], c["a"], c["b"]) for c in hw["contacts"]]
+        self.same = [[j for j, z in enumerate(spots) if z == a] for a in spots]
         self.script = sorted(sc.get("script") or [], key=lambda e: e[0])
         self.next = 0
         self.jumped = False
@@ -581,7 +817,18 @@ class World:
         e = self.hw["events"][name]
         if e.get("state"):
             return self.x[e["state"]] >= e["at"] if e["side"] == "above" else self.x[e["state"]] <= e["at"]
+        if e.get("cable"):
+            return self.cut(name) == (e["cable"] == "out")
+        if e.get("keys"):  # two names for one switch are down together
+            return any(self._held(i) for i in self.same[e["keys"][0]])
         return self.said[name]
+
+    def _held(self, i: int) -> bool:
+        event = self.hw["contacts"][i]["event"]
+        return i in self.down or event is not None and self.said[event]
+
+    def cut(self, cable: str) -> bool:
+        return cable in self.lost or self.said[cable] == (self.hw["events"][cable]["cable"] == "out")
 
     def quantity(self, name: str) -> float:
         return self.x[self.hw["quantities"][name]["state"]]
@@ -590,6 +837,8 @@ class World:
         for k, v in (what.get("set") or {}).items():
             self.x[k] = float(v)
         self.said.update(what.get("events") or {})
+        for i, down in (what.get("keys") or {}).items():
+            (self.down.add if down else self.down.discard)(i)
         if what.get("lose"):
             self.lost.add(what["lose"])
         if what.get("kill"):
@@ -617,8 +866,12 @@ class World:
         dig: dict[str, bool] = {}
         ana: dict[str, float] = {}
         for n, e in self.hw["events"].items():
-            on = self.event(n) and n not in self.lost  # a cut wire reads as a switch that never closes
+            on = self.event(n) and (n not in self.lost or bool(e.get("cable")))  # a cut wire reads as a switch that never closes
             dig[f"e_{n}"] = on != e["low"]
+        for i, c in enumerate(self.hw["contacts"]):
+            dig[f"k{i}"] = self._held(i) and c["event"] not in self.lost and not (c["opens"] and self.cut(c["opens"]))
+        for i, n in enumerate(self.hw["cables"]):
+            dig[f"x{i}"] = self.cut(n)
         for s in self.hw["inputs"]:
             v, cut = self.quantity(s["signal"]), s["signal"] in self.lost
             if "points" in s:
@@ -690,6 +943,9 @@ def _along(points: list[list[float]], x: float) -> float:
 
 # -------------------------------------------------------------------------------------------------- what was observed
 
+_HELD = re.compile(r"key|button|consumer|system|hat")
+
+
 class Seen:
     """Everything one run showed, by signal and time."""
 
@@ -721,12 +977,33 @@ class Seen:
         def printed(ctl: str, what: str) -> list[float]:
             return [float(t) for t, text in ((runs or {}).get(ctl) or {}).get("uart_lines") or [] if what in text]
 
+        # every key and button the computer saw go down or up, whether or not a signal is bound to it
+        self.moves = sorted((t, what, v > 0.5) for controls, _ in host.values() for what, line in controls.items() if _HELD.match(what) for t, v in line)
+        self.bound = {w.strip() for r in hw["reports"].values() if "hid" in r for w in r["hid"].split(" + ")}
+        self.contacts = hw["contacts"]
         for name, r in hw["reports"].items():
             # a printed line counts as "on" for a second from when it was printed
             self.lines[name] = control(name, r["ctl"], r["hid"]) if "hid" in r else [e for t in printed(r["ctl"], r["serial"]) for e in ((t, 1.0), (t + 1.0, 0.0))]
         for name, r in hw["told"].items():  # something the host does when told: it stays as it was last told
             says = {k: [t for t, v in control(name, r["ctl"], r[k]) if v > 0.5] if r["way"] == "hid" else printed(r["ctl"], r[k]) for k in ("on", "off")}
             self.lines[name] = [(0.0, float(r["start"])), *sorted([(t, 1.0) for t in says["on"]] + [(t, 0.0) for t in says["off"]])]
+
+    def held(self, t: float) -> set[str]:
+        now: dict[str, bool] = {}
+        for at, what, down in self.moves:
+            if at > t + 1e-9:
+                break
+            now[what] = down
+        return {what for what, down in now.items() if down}
+
+    def went_down(self, a: float, b: float) -> list[str]:
+        up: set[str] = set()
+        out = []
+        for t, what, down in self.moves:
+            if down and what not in up and a <= t <= b:
+                out.append(what)
+            (up.add if down else up.discard)(what)
+        return out
 
     def _i(self, t: float) -> int:
         return max(0, min(len(self.t) - 1, bisect.bisect_right(self.t, t + 1e-9) - 1))
@@ -834,7 +1111,7 @@ class Planner:
         return (self.sig.get(name) or {"kind": "output"})["kind"]
 
     def momentary(self, name: str) -> bool:
-        return self.kind(name) == "event" and bool(self.sig[name].get("momentary"))
+        return self.kind(name) == "event" and bool(self.sig[name].get("momentary")) and name not in self.hw["cables"]
 
     def beyond(self, name: str, figure: float, side: str) -> float:
         """A value clearly past ``figure`` that crosses no other figure the request gives for this quantity."""
@@ -881,13 +1158,14 @@ class Planner:
         events, start = {}, {n: s["start"] for n, s in self.hw["states"].items()}
         whens = [r["when"] for r in self.rules if r.get("when")] + [r["cond"] for r in self.rules if r["type"] == "never"]
         used = [a for w in whens for a in atoms(w)]
-        free = [n for n, s in self.sig.items() if s["kind"] == "event" and not s.get("momentary")]
+        plugged = {n: way == "in" for n, way in self.hw["cables"].items()}
+        free = [n for n, s in self.sig.items() if s["kind"] == "event" and not s.get("momentary") and n not in plugged]
 
         def active(ev: dict[str, bool], q: dict[str, float]) -> int:
             def yes(a: dict[str, Any]) -> bool:
                 k = self.kind(a["signal"])
                 if k == "event":
-                    return ev.get(a["signal"], False) == (a["op"] == "on")
+                    return ev.get(a["signal"], plugged.get(a["signal"], False)) == (a["op"] == "on")
                 if k != "quantity":
                     return a["op"] == "on"  # assume the machine is running, so what forbids it is seen
                 v = q[a["signal"]]
@@ -922,7 +1200,7 @@ class Planner:
                         start[e["state"]] = (min([*others, st["max"]]) + max([st["min"], *others])) / 2 if len(others) > 1 else (e["at"] + (st["min"] if e["side"] == "above" else st["max"])) / 2
             else:
                 events[n] = v
-        return {"events": events, "start": start}
+        return {"events": {**events, **plugged}, "start": start}
 
     # -- how long the world takes
 
@@ -1045,6 +1323,16 @@ class Planner:
         """Get on whatever ``then`` says must go off, so that switching it off is seen; returns when that is done."""
         t = BOOT_S
         for a in atoms(then):
+            if a["op"] == "off" and self.kind(a["signal"]) == "report" and rule["type"] in ("when", "fault"):  # hold the key that brings it about, and keep holding it
+                key = key_of(self.rules, self.sig, a["signal"])
+                if key is None or any(w["signal"] == key for w in atoms(rule.get("when"))):
+                    continue
+                on = {"all": [{"signal": a["signal"], "op": "on"}]}
+                sc["script"] += self.press(key, t, 60.0)
+                sc["checks"] += [{"do": "becomes", "cond": on, "after": t, "by": t + 1.0, "setup": True}, {"do": "is", "cond": on, "at": t + 1.4, "setup": True}]
+                sc["holding"] = key
+                t += 1.5
+                continue
             if a["op"] != "off" or self.kind(a["signal"]) != "output":
                 continue
             on = {"signal": a["signal"], "op": "on"}
@@ -1129,7 +1417,7 @@ class Planner:
         if rule.get("for_s"):
             sc["checks"].append({"do": "lasts", "cond": then, "s": float(rule["for_s"])})
             return end + float(rule["for_s"]) * 1.15 + STEADY_S + 1.0
-        steady = 0.15 if all(self.kind(a["signal"]) == "report" for a in atoms(then)) else WATCH_S
+        steady = 0.15 if all(self.kind(a["signal"]) == "report" for a in atoms(then)) and not sc.get("holding") else WATCH_S
         until = self._until_stopped(rule, sc)
         if rule.get("times"):
             sc["checks"] += [{"do": "times", "cond": {"all": [a]}, "from": at, "to": end + steady, "n": rule["times"]} for a in few if a in counted(rule, self.sig)]
@@ -1218,7 +1506,9 @@ class Planner:
             sc["script"] += script
             sc["cause"] = at
             end = self._after(sc, rule, then, at, case)
-            if reports:
+            if reports and sc.get("holding"):
+                sc["checks"].append({"do": "quiet", "from": at, "to": end})
+            elif reports:
                 sc["checks"].append({"do": "alone", "cond": then, "from": t - 0.5, "to": end + 1.0, "once": bool(pressed)})
             if rule.get("until"):
                 back = [(end, self._between(a, atoms(rule["until"])) or self.undo(a)) for a in case if not self.momentary(a["signal"])]
@@ -1235,7 +1525,7 @@ class Planner:
                 sc["checks"].append({"do": "becomes", "cond": {"any": [_neg(a) for a in atoms(lasts) or atoms(then) if a["op"] != "within"]}, "after": at, "by": at + REACT_S,
                                      "why": "it must end on " + _say(rule["until"], self.sig)})
                 end = at + REACT_S
-            elif (rule.get("only") or reports) and not rule.get("for_s"):
+            elif (rule.get("only") or reports) and not rule.get("for_s") and not sc.get("holding"):
                 last = case[-1]
                 if self.momentary(last["signal"]) and last["op"] == "on":  # a press ends by itself; a key let go stays so until it is pressed again, below
                     off = at + 0.4 if reports else None
@@ -1533,14 +1823,68 @@ class Planner:
             elif f["kind"] == "power_cut":
                 sc["power_cuts"] = [t]
                 t += 1.5
-            out.append(self.finish(sc, self._after(sc, rule, then, t) + 0.3))
+            end = self._after(sc, rule, then, t)
+            if sc.get("holding"):
+                sc["checks"].append({"do": "quiet", "from": t, "to": end})
+            out.append(self.finish(sc, end + 0.3))
         return out
 
     def _always(self, rule: dict[str, Any]) -> list[dict[str, Any]]:
         sc = self.base(rule, "from power-on")
         return [self.finish(sc, self._after(sc, rule, rule["then"], 0.2))]
 
+    def _keyboard(self, rule: dict[str, Any]) -> list[dict[str, Any]]:
+        """Every key by itself, and then as many as the client asks held at once, in several sets."""
+        keys, out = self.hw["events"][rule["event"]]["keys"], []
+        hold, rest = 0.15, 0.15
+        for n in range(0, len(keys), 32):
+            sc = self.base(rule, "each key by itself", label=f"keys {n + 1} to {min(len(keys), n + 32)}")
+            turns, t = [], BOOT_S
+            for i in keys[n:n + 32]:
+                sc["script"] += [(t + d, {"keys": {i: bool(v)}}) for d, v in BOUNCE] + [(t + hold + d, {"keys": {i: not v}}) for d, v in BOUNCE]
+                turns.append([i, t, t + hold])
+                t += hold + rest
+            sc["checks"].append({"do": "turns", "turns": turns})
+            out.append(self.finish(sc, t + 0.2))
+        letters = [i for i in keys if re.fullmatch(r"(?:key|button) \d+", self.hw["contacts"][i]["hid"] or "") and not 224 <= int(self.hw["contacts"][i]["hid"].split()[1]) <= 231]
+        many = int(rule.get("n") or min(FINGERS, len(letters)))
+        if len({self.hw["contacts"][i]["hid"] for i in letters}) < max(many, 2):
+            raise Untestable(f"the design has {len(letters)} keys that send a letter, too few to hold {max(many, 2)} at once")
+        sc, t = self.base(rule, f"{many} keys at once"), BOOT_S
+        for hand in self._hands(letters, many):
+            sc["script"] += [(t + 0.004 * j + d, {"keys": {i: bool(v)}}) for j, i in enumerate(hand) for d, v in BOUNCE]
+            up = t + 0.7
+            sc["script"] += [(up + d, {"keys": {i: not v}}) for i in hand for d, v in BOUNCE]
+            sc["checks"].append({"do": "held", "keys": hand, "from": t, "by": t + 0.004 * many + 2 * REPORT_S, "to": up - 0.01, "gone": up + 2 * REPORT_S})
+            t = up + 0.4
+        return [*out, self.finish(sc, t)]
+
+    def _hands(self, keys: list[int], many: int) -> list[list[int]]:
+        """Sets of keys to hold: first with three corners of a square in each part of the matrix, where a missing diode shows the fourth key; then mixed."""
+        at = self.hw["contacts"]
+        sides: dict[Any, list[int]] = {}
+        for i in keys:
+            sides.setdefault((at[i]["ctl"], *sorted(at[i]["behind"])), []).append(i)
+        rng, out = random.Random(1), []
+        corners, fourth = [], set()
+        for side in sides.values():
+            spot = {(at[i]["a"], at[i]["b"]): i for i in side}
+            square = next(((spot[r, s], spot[r2, s], spot[r, s2], spot[r2, s2]) for (r, s), (r2, s2) in itertools.combinations(spot, 2)
+                           if r != r2 and s != s2 and (r2, s) in spot and (r, s2) in spot), None)
+            if square:
+                corners += square[:3]
+                fourth.add(square[3])
+        for start, never in ((corners, fourth), ([], set()), ([], set()), ([], set())):
+            hand, piles = [], [rng.sample(side, len(side)) for side in sides.values()]
+            for i in [*start, *(i for row in itertools.zip_longest(*piles) for i in row if i is not None)]:
+                if len(hand) < many and i not in never and at[i]["hid"] not in {at[j]["hid"] for j in hand} | {at[j]["hid"] for j in never}:
+                    hand.append(i)
+            out.append(hand)
+        return out
+
     def _together(self, rule: dict[str, Any]) -> list[dict[str, Any]]:
+        if rule.get("event"):
+            return self._keyboard(rule)
         sc = self.chord(set(rule["events"]))
         if sc is None:
             raise Untestable("no two of these have a rule of their own that says what each one does")
@@ -1635,6 +1979,37 @@ def judge(spec: dict[str, Any], sc: dict[str, Any], seen: Seen) -> list[str]:
                      and not demanded({"any": [{"signal": n, "op": "on"}]}, c["to"])]
             if stray:
                 fails.append(f"it also reported {', '.join(stray).replace('_', ' ')}")
+            if other := sorted(set(seen.went_down(c["from"], c["to"])) - seen.bound):
+                fails.append(f"it also reported {_some(other)}, which no signal of this run asks for")
+        elif c["do"] == "quiet":
+            if other := seen.went_down(c["from"] + 0.02, c["to"]):
+                fails.append(f"a key was reported that nobody pressed: {_some(sorted(set(other)))}, after {_say_event(sc, spec)}")
+        elif c["do"] == "turns":
+            wrong: dict[str, list[str]] = {}
+            for i, down, up in c["turns"]:
+                key = seen.contacts[i]
+                want = sorted(w.strip() for w in (key["hid"] or "").split(" + ") if w.strip())
+                got = sorted(seen.went_down(down, up + REPORT_S + 0.04))
+                late = sorted(set(want) - seen.held(down + REPORT_S))
+                name = f"{key['hid'] or 'a key that sends nothing'} (between {key['at']})"
+                if not got and want:
+                    wrong.setdefault("pressed and never reported", []).append(name)
+                elif sorted(set(got)) != want:
+                    wrong.setdefault("sent something else", []).append(f"{name} gave {_some(sorted(set(got)))}")
+                elif got != want:
+                    wrong.setdefault("one press was reported more than once (contacts bounce for about 10 ms)", []).append(name)
+                elif late:
+                    wrong.setdefault(f"not reported within {_span(REPORT_S)}", []).append(name)
+                if stuck := seen.held(up + REPORT_S + 0.01):
+                    wrong.setdefault(f"still reported {_span(REPORT_S)} after it was let go", []).append(f"{name} left {_some(sorted(stuck))}")
+            fails += [f"{what}: {len(names)} of {len(c['turns'])} keys: {_some(names)}" for what, names in wrong.items()]
+        elif c["do"] == "held":
+            want = {w.strip() for i in c["keys"] for w in seen.contacts[i]["hid"].split(" + ")}
+            missing = {w for t in [c["by"], *(t for t, _, _ in seen.moves if c["by"] < t < c["to"])] for w in want - seen.held(t)}
+            extra = set(seen.went_down(c["from"], c["gone"])) - want
+            left = seen.held(c["gone"])
+            fails += [f"with {len(c['keys'])} keys held at once, {what}: {_some(sorted(which))}" for what, which in
+                      (("these did not register", missing), ("these were reported although nobody pressed them", extra), ("these stayed down after all were let go", left)) if which]
         elif c["do"] == "period":
             spells = seen.spells(cond, 0.0, seen.t[-1], STEADY_S)
             gaps = [b[0] - a[0] for a, b in zip(spells, spells[1:])]
@@ -1646,6 +2021,15 @@ def judge(spec: dict[str, Any], sc: dict[str, Any], seen: Seen) -> list[str]:
             elif c["for"] and any(abs((b - a) - c["for"]) > 0.1 * c["for"] + 0.5 for a, b in spells[:-1]):
                 fails.append(f"{said} lasted {_span(round(spells[0][1] - spells[0][0], 1))}, asked for {_span(c['for'])}")
     return fails
+
+
+def _some(names: list[str]) -> str:
+    return ", ".join(names[:4]) + (f" and {len(names) - 4} more" if len(names) > 4 else "")
+
+
+def _say_event(sc: dict[str, Any], spec: dict[str, Any]) -> str:
+    rule = next((r for r in spec["rules"] if r["id"] == sc["rule"]), {})
+    return f"{str((rule.get('fault') or {}).get('signal')).replace('_', ' ')} was cut" if rule.get("fault") else _say(rule.get("when"), spec["signals"])
 
 
 def _grace(rule: dict[str, Any], kinds: dict[str, str]) -> float:
@@ -1792,6 +2176,10 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
             if not p.exists() or not p.resolve().is_relative_to(design_dir.resolve())]
     if gone:
         return gone, {**report, "ran": False}
+    # what is tested is what ships: nothing is run for a sketch that holds code the chip would not
+    stale = [f"{where[k]}.sketch: {w}" for n, (k, p) in enumerate(sketches.items()) for w in firmware_compile.stale(p, None if n else design_dir)]
+    if stale:
+        return list(dict.fromkeys(stale)), {**report, "ran": False, "why": firmware_compile.STALE}
     fails += bare_chips(design_dir, bom if isinstance(bom, list) else [])
     todo, cannot = plan(spec, hw)
     empty = {} if first_failure else vacuous(spec, hw, todo)
@@ -1806,11 +2194,15 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
                 return [f"{where[k]}.sketch: {'; '.join(built.get('problems') or ['does not build'])}"], {**report, "ran": False}
             elfs[k] = elf
 
-        def board(k: str, sc: dict[str, Any], model: Any) -> dict[str, Any]:
+        def board(k: str, sc: dict[str, Any], model: Any, links: list[dict[str, Any]]) -> dict[str, Any]:
             b = hw["boards"][k]
+            mine = [i for i, c in enumerate(hw["contacts"]) if c["ctl"] == k]
+            wiring = {"chips": hw["chips"][k], "keys": [[hw["contacts"][i][n] for n in ("a", "b", "way")] for i in mine], "tied": hw["tied"][k], "resistors": hw["resistors"][k]}
             dig = {f"e_{n}": p for n, e in hw["events"].items() for c, p in e["wires"] if c == k} | {s["id"]: s["port"] for s in hw["inputs"] if "port" in s and s["ctl"] == k}
+            dig |= {f"k{i}": f"Y{n}" for n, i in enumerate(mine)} | ({f"x{i}": f"X{i}" for i in range(len(hw["cables"]))} if hw["chips"][k] or links else {})
             return firmware_sim.simulate({
                 "sketch": str(sketches[k]), "elf": str(elfs[k]), "fqbn": b["fqbn"], "seconds": sc["seconds"], "pins": {}, "usb": b["usb"], "keep_run": True,
+                **({"wiring": wiring} if any(wiring.values()) else {}), **({"links": links} if links else {}),
                 **({"rtc": sc["rtc"]} if sc.get("rtc") else {}), **({"power_cuts": sc["power_cuts"]} if sc.get("power_cuts") else {}),
                 "plant": {"dt_s": DT, "model": model, "analog_full_scale_v": b["full"], "outputs": {n: o["port"] for n, o in hw["outputs"].items() if o["ctl"] == k},
                           "analog": {s["id"]: f"A{s['channel']}" for s in hw["inputs"] if "points" in s and s["ctl"] == k}, "digital": dig}}, design_dir)
@@ -1828,16 +2220,30 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
         def play(sc: dict[str, Any]):
             world = _world(hw, sc)
             if len(hw["boards"]) == 1:
-                return sc, world, {k: board(k, sc, world) for k in hw["boards"]}
-            table = Table(world, list(hw["boards"]))
+                return sc, world, {k: board(k, sc, world, []) for k in hw["boards"]}
+            table, ends = Table(world, list(hw["boards"])), {}
+            for pair in {tuple(sorted((k["from"], k["to"]))) for k in hw["links"]}:  # two controllers wired together share one socket, both ways
+                ends.update(zip((pair, pair[::-1]), socket.socketpair()))
+            cable = {None: 7, **{n: i for i, n in enumerate(hw["cables"])}}
+
+            def seat(k: str) -> dict[str, Any]:
+                mine = [{"socket": ends[k, w["to"]], "id": i, "way": "t", "uart": w["tx_uart"], "pin": w["tx"], "cable": cable[w["cable"]]} for i, w in enumerate(hw["links"]) if w["from"] == k]
+                mine += [{"socket": ends[k, w["from"]], "id": i, "way": "r", "uart": w["rx_uart"], "pin": w["rx"], "cable": cable[w["cable"]]} for i, w in enumerate(hw["links"]) if w["to"] == k]
+                try:
+                    return table.seated(k, lambda model: board(k, sc, model, mine))
+                finally:  # a board that never started must not leave the other waiting for it
+                    for w in mine:
+                        w["socket"].close()
+
             with ThreadPoolExecutor(max_workers=len(hw["boards"])) as seats:
-                return sc, world, dict(zip(hw["boards"], seats.map(lambda k: table.seated(k, lambda model: board(k, sc, model)), hw["boards"])))
+                return sc, world, dict(zip(hw["boards"], seats.map(seat, hw["boards"])))
 
         workers = max(1, min(len(todo), 2 if first_failure else 99, ((os.cpu_count() or 2) - 1) // len(hw["boards"]) or 1))
         with ThreadPoolExecutor(max_workers=workers) as pool:
             results = [got for got in pool.map(one, todo) if got is not None]
     rows: dict[str, dict[str, Any]] = {i: {"id": i, "says": s, "quote": next(r.get("quote") for r in spec["rules"] if r["id"] == i), "runs": 0, "failed": []} for i, s in says.items()}
     whole: list[str] = []
+    idle: dict[str, set[str]] = {k: set() for k in hw["boards"]}
     for sc, world, sims in results:
         label = sc["name"] + (f", {sc['label']}" if sc["label"] else "")
         dead = [k for k, sim in sims.items() if not sim.get("run")]
@@ -1846,6 +2252,11 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
             continue
         seen = Seen(spec, hw, world, {k: sim["run"] for k, sim in sims.items()})
         whole += [m for m in seen.missing if m not in whole]
+        for k, sim in sims.items():
+            idle[k] |= set(sim["run"].get("pins_used") or [])
+            for _, a, z in sim["run"].get("clashes") or []:
+                say = f"{where[k]}: pins {_pin(hw, k, a)} and {_pin(hw, k, z)} drive against each other, one HIGH and one LOW, while keys are held together; make the strobes not in use inputs, or fit diodes"
+                whole += [say] if say not in whole else []
         found = judge(spec, sc, seen)
         if sc["rule"] is None:
             whole += [f"{label}: {f}" for f in found]
@@ -1873,12 +2284,28 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
             row["result"] = "passed"
         if row["result"] == "not tested":
             report["not_checked"].append({"kind": "rule", "quote": row["quote"] or row["says"], "why": row["why"]})
+    for k, used in idle.items():  # what the firmware drives and nothing in the declared world is connected to was not tried
+        b = hw["boards"][k]
+        chip = firmware_sim.BOARDS[b["fqbn"]][0]
+        leave = b["bound"] | ({"B0", "D5"} if chip == "atmega32u4" else set())  # a Leonardo's own two traffic lights
+        leave |= {"atmega328p": {"C4", "C5"}}.get(chip, {"D0", "D1"}) if any(sc.get("rtc") for sc in todo) else set()
+        if loose := sorted(used - leave, key=lambda p: str(_pin(hw, k, p)).zfill(3)):
+            names = [str(_pin(hw, k, p)) for p in loose]
+            report["not_checked"].append({"kind": "pins", "quote": f"pin{'s' if len(names) > 1 else ''} {', '.join(names)}" + (f" of {k}" if k else ""),
+                                          "why": "the firmware uses this and the design does not say what is connected to it, so nothing there was tried"})
     fails += [f"function.behaviour: {w}" for w in whole]
     report.update({"ran": True, "runs": len(results), "rules": list(rows.values()),
                    "scenarios": {r["says"]: {f"{r['runs']} runs" if r["runs"] else "watched in every run": {"pass": r["result"] == "passed"}} for r in rows.values() if r["result"] != "not tested"}})
     if not any(r["result"] == "passed" for r in rows.values()) and not fails:
         fails.append("function.behaviour: none of the request's rules could be tried on this design; see report.function.not_checked")
     return fails, report
+
+
+def _pin(hw: dict[str, Any], k: str, port: str) -> Any:
+    """The Arduino's name for a chip port."""
+    table, analog = firmware_sim.ARDUINO_PINS[hw["boards"][k]["fqbn"]]
+    n = next((n for n, p in table.items() if p == port), port)
+    return f"A{n - analog}" if isinstance(n, int) and n >= analog else n
 
 
 def brief_section(spec: dict[str, Any]) -> str:
@@ -1890,6 +2317,8 @@ def brief_section(spec: dict[str, Any]) -> str:
     lines += [f"- `{n}`: {s['kind']}" + (f" in {s['unit']}" if s.get("unit") else "") + (", momentary" if s.get("momentary") else "") + (f". {s['what']}" if s.get("what") else "")
               for n, s in spec["signals"].items()]
     lines += ["", f"Where the client gives no time, HS allows {REACT_S:g} s to act and {REPORT_S:g} s for a press to reach a phone or computer over USB.", "", HOW]
+    if any(s["kind"] == "report" for s in spec["signals"].values()) or sum(bool(s.get("momentary")) for s in spec["signals"].values()) > 4 or any(re.search(r"cable|cord|plug|key", n) for n in spec["signals"]):
+        lines += [HOW_KEYS]
     if spec.get("gamepad_host") == "android":
         lines += ["The gamepad's host is an Android phone, so each control has one right binding: " + ", ".join(f"{k} `{v}`" for k, v in ANDROID_PAD.items()) + ". The left stick is `x` and `y`.", ""]
     if open_figures(spec):

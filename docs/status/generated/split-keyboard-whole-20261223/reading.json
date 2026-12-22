@@ -1,0 +1,254 @@
+{
+ "model": "Gemini Neon, 23 Dec 2026",
+ "model_reply": {
+  "signals": {
+   "key": {
+    "kind": "event",
+    "momentary": true,
+    "what": "a key press"
+   },
+   "key_sent": {
+    "kind": "report",
+    "what": "key sent to computer"
+   },
+   "shift_left": {
+    "kind": "event",
+    "momentary": true,
+    "what": "Shift on left half"
+   },
+   "letter_right": {
+    "kind": "event",
+    "momentary": true,
+    "what": "letter on right half"
+   },
+   "capital_letter_sent": {
+    "kind": "report",
+    "what": "capital letter sent to computer"
+   },
+   "cable_in": {
+    "kind": "event",
+    "what": "cable between halves plugged in"
+   }
+  },
+  "rules": [
+   {
+    "type": "when",
+    "quote": "Holding Shift on the left half while I press a letter on the right half must give a capital letter.",
+    "when": {
+     "all": [
+      {
+       "signal": "shift_left",
+       "op": "on"
+      },
+      {
+       "signal": "letter_right",
+       "op": "on"
+      }
+     ]
+    },
+    "then": {
+     "signal": "capital_letter_sent",
+     "op": "on"
+    }
+   },
+   {
+    "type": "together",
+    "quote": "Several keys held at the same time must all register, with no extra keys appearing.",
+    "event": "key"
+   },
+   {
+    "type": "when",
+    "quote": "One press must give one letter, never two.",
+    "when": {
+     "signal": "key",
+     "op": "on"
+    },
+    "then": {
+     "signal": "key_sent",
+     "op": "on"
+    },
+    "once": true
+   },
+   {
+    "type": "when",
+    "quote": "When I let go of a key it must stop within 50 ms.",
+    "when": {
+     "signal": "key",
+     "op": "off"
+    },
+    "then": {
+     "signal": "key_sent",
+     "op": "off"
+    },
+    "within_s": 0.05
+   },
+   {
+    "type": "fault",
+    "quote": "If the cable between the halves comes out, no key may stay stuck down.",
+    "fault": {
+     "kind": "sensor_lost",
+     "signal": "cable_in"
+    },
+    "then": {
+     "signal": "key_sent",
+     "op": "off"
+    }
+   }
+  ],
+  "not_testable": [
+   {
+    "quote": "It must work as one ordinary USB keyboard with no special software.",
+    "why": "Host USB HID compatibility and lack of special host software are outside firmware rule assertions."
+   },
+   {
+    "quote": "Every letter, number and punctuation key must be there once, with Shift, Ctrl, Alt, Enter, Backspace and Space where my hands expect them.",
+    "why": "Physical key layout and ergonomic hand expectations cannot be expressed as firmware rules."
+   }
+  ]
+ },
+ "spec": {
+  "schema": "hardware_splicer.function_spec.v1",
+  "class": "behaviour",
+  "signals": {
+   "key": {
+    "kind": "event",
+    "what": "a key press",
+    "momentary": true
+   },
+   "key_sent": {
+    "kind": "report",
+    "what": "key sent to computer"
+   },
+   "shift_left": {
+    "kind": "event",
+    "what": "Shift on left half",
+    "momentary": true
+   },
+   "letter_right": {
+    "kind": "event",
+    "what": "letter on right half",
+    "momentary": true
+   },
+   "capital_letter_sent": {
+    "kind": "report",
+    "what": "capital letter sent to computer"
+   },
+   "cable_in": {
+    "kind": "event",
+    "what": "cable between halves plugged in"
+   }
+  },
+  "rules": [
+   {
+    "type": "when",
+    "quote": "Holding Shift on the left half while I press a letter on the right half must give a capital letter.",
+    "when": {
+     "all": [
+      {
+       "signal": "shift_left",
+       "op": "on"
+      },
+      {
+       "signal": "letter_right",
+       "op": "on"
+      }
+     ]
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "capital_letter_sent",
+       "op": "on"
+      }
+     ]
+    },
+    "id": "r1",
+    "says": "When shift left and letter right: capital letter sent is on"
+   },
+   {
+    "type": "together",
+    "quote": "Several keys held at the same time must all register, with no extra keys appearing.",
+    "event": "key",
+    "id": "r2",
+    "says": "Every key sends itself and nothing else; 10 held at the same time all register, and no others (you gave no number, so HS tries one for each finger)"
+   },
+   {
+    "type": "when",
+    "quote": "One press must give one letter, never two.",
+    "when": {
+     "all": [
+      {
+       "signal": "key",
+       "op": "on"
+      }
+     ]
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "key_sent",
+       "op": "on"
+      }
+     ]
+    },
+    "once": true,
+    "id": "r3",
+    "says": "When key: key sent is on, once for each press"
+   },
+   {
+    "type": "when",
+    "quote": "When I let go of a key it must stop within 50 ms.",
+    "when": {
+     "all": [
+      {
+       "signal": "key",
+       "op": "off"
+      }
+     ]
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "key_sent",
+       "op": "off"
+      }
+     ]
+    },
+    "within_s": 0.05,
+    "id": "r4",
+    "says": "When no key: key sent is off within 0.05 s"
+   },
+   {
+    "type": "fault",
+    "quote": "If the cable between the halves comes out, no key may stay stuck down.",
+    "fault": {
+     "kind": "sensor_lost",
+     "signal": "cable_in"
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "key_sent",
+       "op": "off"
+      }
+     ]
+    },
+    "id": "r5",
+    "says": "If the cable is pulled out: key sent is off"
+   }
+  ],
+  "not_checked": [
+   {
+    "kind": "behaviour",
+    "quote": "It must work as one ordinary USB keyboard with no special software.",
+    "why": "Host USB HID compatibility and lack of special host software are outside firmware rule assertions."
+   },
+   {
+    "kind": "behaviour",
+    "quote": "Every letter, number and punctuation key must be there once, with Shift, Ctrl, Alt, Enter, Backspace and Space where my hands expect them.",
+    "why": "Physical key layout and ergonomic hand expectations cannot be expressed as firmware rules."
+   }
+  ],
+  "declared_only": []
+ }
+}
