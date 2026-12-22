@@ -109,7 +109,7 @@ def made(tmp_path_factory):
         try:
             env = tb._fold_deck({"spec": SPEC}, None)
         except (RuntimeError, OSError) as exc:
-            if isinstance(exc, OSError) or "No module named" in str(exc):
+            if isinstance(exc, OSError) or "No module named" in str(exc) or "no interpreter with cadquery" in str(exc):
                 pytest.skip("CAD tools missing")
             raise
     assert env["ok"], env["problems"]

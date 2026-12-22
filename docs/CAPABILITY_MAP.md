@@ -6,11 +6,11 @@ their reach and tests; `... show <module>` gives one module's importers, imports
 tables are in `docs/capability_map/`; the job-level map (which module is canonical for which job) is
 `docs/CAPABILITY_CONSOLIDATION.md`.
 
-**709 modules, 217,740 lines; 622 referenced by a test; 81 called by an engine tool.**
+**709 modules, 217,741 lines; 622 referenced by a test; 81 called by an engine tool.**
 
 | Status | Modules | Lines | Meaning |
 |---|---|---|---|
-| product | 556 | 178,826 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
+| product | 556 | 178,827 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
 | research | 144 | 36,599 | not shipped on purpose: part of a declared research line (RESEARCH_LINES) |
 | script | 5 | 1,475 | reached only from scripts/, projects/, eval/, experiments/, the Makefile or CI |
 | runnable | 1 | 566 | has its own `python -m` main, and nothing shipped imports it |
@@ -39,7 +39,7 @@ Reach codes in the area pages: **T** toolbelt, **M** MCP server, **R** REST prod
 | salvage, donors, repair | 123 | 111 | 32,974 | 117 | 60 | 9 | [salvage-donors-repair](capability_map/salvage-donors-repair.md) |
 | mechanical, CAD and FEM | 63 | 59 | 24,236 | 54 | 48 | 16 | [mechanical-cad-and-fem](capability_map/mechanical-cad-and-fem.md) |
 | AI, agents and models | 64 | 46 | 22,223 | 58 | 55 | 1 | [ai-agents-and-models](capability_map/ai-agents-and-models.md) |
-| other | 78 | 65 | 20,888 | 63 | 62 | 8 | [other](capability_map/other.md) |
+| other | 78 | 65 | 20,889 | 63 | 62 | 8 | [other](capability_map/other.md) |
 | parts, BOM and sourcing | 57 | 43 | 19,987 | 52 | 47 | 3 | [parts-bom-and-sourcing](capability_map/parts-bom-and-sourcing.md) |
 | projects, reviews and evidence | 70 | 42 | 17,648 | 59 | 62 | 3 | [projects-reviews-and-evidence](capability_map/projects-reviews-and-evidence.md) |
 | robots, arms and motion | 36 | 34 | 13,878 | 35 | 28 | 6 | [robots-arms-and-motion](capability_map/robots-arms-and-motion.md) |

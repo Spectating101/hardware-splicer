@@ -19,6 +19,7 @@ def spec(**change):
     return s
 
 
+@pytest.mark.requires_shapely
 def test_a_case_follows_from_two_phones_and_its_hinge_swings_clear():
     got = cc.design(SPEC)
     assert got["ok"], got["problems"]

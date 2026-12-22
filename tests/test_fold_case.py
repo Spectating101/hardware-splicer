@@ -135,7 +135,7 @@ def _native(module, *argv):
     try:
         return tb._native_tool(module, [str(a) for a in argv])
     except (RuntimeError, OSError) as exc:
-        if isinstance(exc, OSError) or "No module named" in str(exc):
+        if isinstance(exc, OSError) or "No module named" in str(exc) or "no interpreter with cadquery" in str(exc):
             pytest.skip("CAD tools missing")
         raise
 
@@ -149,7 +149,7 @@ def made(tmp_path_factory, request):
         try:
             env = tb._fold_case({"spec": {**SPEC, "hinge": request.param}}, None)
         except (RuntimeError, OSError) as exc:
-            if isinstance(exc, OSError) or "No module named" in str(exc):
+            if isinstance(exc, OSError) or "No module named" in str(exc) or "no interpreter with cadquery" in str(exc):
                 pytest.skip("CAD tools missing")
             raise
     assert env["ok"], env["problems"]

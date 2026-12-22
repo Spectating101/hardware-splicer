@@ -194,9 +194,10 @@ def contents(bom: list[Any], model: dict[str, Any] | None) -> tuple[list[dict[st
 def measure(step: Path | str) -> dict[str, Any]:
     """The outside box, every part's box, and the length of sharp outline, from a STEP assembly. Runs in the CAD interpreter."""
     from . import buildability_gate
+    from .engineering_toolbelt import PACKAGE_PARENT
 
     run = subprocess.run([buildability_gate._cad_python(), "-m", "hardware_splicer.form_check", "--measure", str(step)], capture_output=True, text=True,
-                         timeout=180, env={**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1])})
+                         timeout=180, env={**os.environ, "PYTHONPATH": str(PACKAGE_PARENT)})
     if run.returncode != 0 or "{" not in run.stdout:
         raise RuntimeError((run.stderr or run.stdout).strip()[-300:] or "the model could not be read")
     return json.loads(run.stdout[run.stdout.index("{"):])
