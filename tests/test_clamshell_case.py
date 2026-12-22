@@ -35,7 +35,10 @@ def test_a_bigger_phone_makes_a_bigger_case_and_nothing_else_has_to_change():
 
 
 def test_a_heavy_lid_opened_too_far_is_caught_before_anything_is_printed():
-    got = cc.design(spec(open_deg=175))
+    assert cc.design(spec(open_deg=175))["ok"]  # the feet under the hinges hold an ordinary phone
+    heavy = spec(open_deg=175)
+    heavy["lid"]["device"]["mass_g"] = 480
+    got = cc.design(heavy)
     assert not got["ok"] and any("tips over backwards from" in p for p in got["problems"])
 
 

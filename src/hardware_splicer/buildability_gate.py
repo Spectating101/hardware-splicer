@@ -325,7 +325,7 @@ def audit_cad(design_dir: Path) -> dict[str, Any]:
     for step in assemblies:
         proc = subprocess.run(
             [_cad_python(), str(repo_root / "src/hardware_splicer/step_fit.py"), str(step)],
-            capture_output=True, text=True, timeout=90,
+            capture_output=True, text=True, timeout=300,  # seconds on a free machine, over 90 s on a busy one
         )
         if proc.returncode != 0 or "{" not in proc.stdout:
             problems.append(f"{step.name}: step_fit failed (rc={proc.returncode})")

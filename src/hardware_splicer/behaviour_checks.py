@@ -62,7 +62,10 @@ TYPES = ("when", "hold", "never", "toggle", "count", "every", "at", "fault", "to
 OPS = {"event": ("on", "off"), "output": ("on", "off"), "report": ("on", "off", "above", "below"),
        "quantity": ("above", "below", "within")}
 FAULTS = ("sensor_lost", "output_dead", "power_cut")
-SPEEDS = (("as declared", 1.0), ("0.6x speed", 0.6), ("1.6x speed", 1.6))
+# how fast the world moves, and how hard the outputs push, against what was declared: a figure is held by looking at it, not by a drive worked out beforehand
+SPEEDS = (("as declared", 1.0, 1.0), ("0.6x speed, 15% less drive", 0.6, 0.85), ("1.6x speed, 15% more drive", 1.6, 1.15))
+_NUMBER = {w: n for n, w in enumerate("one two three four five six seven eight nine ten eleven twelve".split(), 1)}
+_TIMES_SAID = re.compile(r"\b(?:beep|blink|flash|buzz|chirp|chime|ring)\w*\W+(?:\w+\W+){0,4}?(?:(once|twice|thrice)|(\w+)\s+times)\b", re.I)
 
 
 # --------------------------------------------------------------------------------------------------------- the rules
@@ -164,6 +167,8 @@ def plain(rule: dict[str, Any], signals: dict[str, Any]) -> str:
     k = rule["type"]
     soon = f" within {_span(rule['within_s'])}" if rule.get("within_s") is not None else ""
     tail = soon + (f", for {_span(rule['for_s'])}" if rule.get("for_s") else "") + \
+        "".join(f", {a['signal'].replace('_', ' ')} {rule['times']} time{'s' if rule['times'] > 1 else ''}" for a in counted(rule, signals)) + \
+        (", briefly" if rule.get("brief") else "") + \
         (f", and stays so until {_say(rule['until'], signals)}" if rule.get("until") else "")
     lead = f"after {_span(rule['after_s'])}, " if rule.get("after_s") else ""
     if k == "when":
@@ -199,6 +204,29 @@ def plain(rule: dict[str, Any], signals: dict[str, Any]) -> str:
     return f"If {what}: {_say(rule['then'], signals)}{tail}"
 
 
+_BRIEF_SAID = re.compile(r"\b(?:briefly|momentarily|for a moment|a (?:short|quick|brief) \w+)\b", re.I)
+
+
+_GUARD_SAID = re.compile(r"\b(?:if|when|whenever|max|maximum|never|too|over\w*|exceed\w*)\b", re.I)
+_PAUSE_SAID = re.compile(r"\b(?:paus(?:e|es|ed|ing)|temporarily)\b", re.I)
+
+
+def times_said(quote: str) -> int | None:
+    """How often a signal is to sound or flash: "beep three times" is 3."""
+    m = _TIMES_SAID.search(quote or "")
+    if m is None:
+        return None
+    word = (m.group(1) or m.group(2)).lower()
+    return {"once": 1, "twice": 2, "thrice": 3}.get(word) or _NUMBER.get(word) or (int(word) if word.isdigit() and 1 <= int(word) <= 50 else None)
+
+
+def counted(rule: dict[str, Any], signals: dict[str, Any]) -> list[dict[str, Any]]:
+    """What a rule asks for a number of times, so that it must not go on."""
+    if not rule.get("times"):
+        return []
+    return [a for a in atoms(rule.get("then")) if a["op"] == "on" and (signals.get(a["signal"]) or {}).get("kind") == "output" and _SIGNALLING.search(a["signal"])]
+
+
 def make_spec(signals: dict[str, dict[str, Any]], rules: list[dict[str, Any]], not_checked: list[dict[str, Any]] | None = None,
               declared_only: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     good, left = [], list(not_checked or [])
@@ -207,7 +235,13 @@ def make_spec(signals: dict[str, dict[str, Any]], rules: list[dict[str, Any]], n
         if why:
             left.append({"kind": "rule", "quote": str(r.get("quote") or "") if isinstance(r, dict) else "", "why": f"HS cannot run this rule: {why}"})
         else:
-            good.append({**r, "id": r.get("id") or f"r{len(good) + 1}"})
+            r, words = {**r, "id": r.get("id") or f"r{len(good) + 1}"}, str(r.get("quote") or "")
+            if r["type"] in ("when", "count", "fault") and not r.get("for_s"):
+                if counted({**r, "times": 1}, signals) and (n := times_said(words)):
+                    r["times"] = n
+                elif _BRIEF_SAID.search(words):
+                    r["brief"] = True
+            good.append(r)
     used = {a["signal"] for r in good for k in ("when", "then", "cond", "until") for a in atoms(r.get(k))}
     used |= {e for r in good for e in r.get("events") or []}
     used |= {str(r.get(k)) for r in good for k in ("signal", "event", "output") if r.get(k)} | {str((r.get("fault") or {}).get("signal")) for r in good}
@@ -474,7 +508,7 @@ class World:
 
     def __init__(self, hw: dict[str, Any], sc: dict[str, Any]):
         self.hw, self.sc, self.t = hw, sc, 0.0
-        self.speed = float(sc.get("speed", 1.0))
+        self.speed, self.drive = float(sc.get("speed", 1.0)), float(sc.get("drive", 1.0))
         self.x = {n: float((sc.get("start") or {}).get(n, s["start"])) for n, s in hw["states"].items()}
         self.said: dict[str, bool] = {n: False for n in hw["events"]}
         self.lost: set[str] = set()
@@ -489,7 +523,7 @@ class World:
 
     def _rate(self, name: str, outs: dict[str, float]) -> float:
         s = self.hw["states"][name]
-        if name in self.sc.get("still", ()):
+        if name in self.sc.get("still", ()) and self.t >= self.sc.get("still_from", 0.0):
             return 0.0
         r = -s["drain"] - s["leak"] * (self.x[name] - s["rest"])
         for f in self.hw["flows"]:
@@ -499,9 +533,9 @@ class World:
             if f["from"] and self.x[f["from"]] <= self.hw["states"][f["from"]]["min"]:
                 duty = 0.0
             if f["state"] == name:
-                r += f["per_s"] * duty
+                r += f["per_s"] * self.drive * duty
             if f["from"] == name:
-                r -= abs(f["per_s"]) * duty
+                r -= abs(f["per_s"]) * self.drive * duty
         return r * self.speed
 
     def _move(self, dt: float, outs: dict[str, float]) -> None:
@@ -567,7 +601,7 @@ class World:
 
     def _skip(self, t: float) -> float:
         """How far to jump ahead: nothing near a moment the script or the judge cares about."""
-        lapse = float(self.sc.get("lapse") or 0.0)
+        lapse = float(self.sc["lapse_live"] if t < self.sc.get("still_from", 0.0) else self.sc.get("lapse") or 0.0)
         if lapse <= 0:
             return 0.0
         ahead = [a for a, _ in self.sc["slow"] if a > t]
@@ -706,12 +740,14 @@ class Seen:
     def spells(self, cond: dict[str, Any], a: float, b: float, join: float) -> list[tuple[float, float]]:
         """The stretches in which the condition held, gaps shorter than ``join`` closed."""
         out: list[list[float]] = []
+        last = -2
         for i in range(self._i(a), self._i(b) + 1):
             if self.t[i] >= a and self.holds(cond, i):
-                if out and self.t[i] - out[-1][1] <= join:
+                if out and (last == i - 1 or self.t[i] - out[-1][1] <= join):  # in time-lapse two looks may be further apart than ``join``
                     out[-1][1] = self.t[i]
                 else:
                     out.append([self.t[i], self.t[i]])
+                last = i
         return [(p, q) for p, q in out]
 
 
@@ -731,6 +767,16 @@ class Untestable(Exception):
 def _neg(a: dict[str, Any]) -> dict[str, Any]:
     flip = {"on": "off", "off": "on", "above": "below", "below": "above"}
     return {**a, "op": flip[a["op"]]}
+
+
+CLOCK_S = 19.0  # a run that waits for a time of day begins 20 s before it; from this moment the time has all but come
+
+
+def _before(clock: str) -> str:
+    """The clock module's reading at power-on, 20 s before "HH:MM"."""
+    h, m = map(int, clock.split(":"))
+    mins = (h * 60 + m - 1) % 1440
+    return f"2026-06-10T{mins // 60:02d}:{mins % 60:02d}:40"
 
 
 class Planner:
@@ -843,11 +889,11 @@ class Planner:
 
     # -- how long the world takes
 
-    def travel(self, state: str, a: float, b: float, hold: bool = False) -> float | None:
+    def travel(self, state: str, a: float, b: float, drive: float = 1.0) -> float | None:
         """Seconds for the state to get from a to b with every flow that helps fully on; None when it cannot."""
         s = self.hw["states"][state]
         up = b > a
-        push = sum(f["per_s"] for f in self.hw["flows"] if f["state"] == state and (f["per_s"] > 0) == up)
+        push = sum(f["per_s"] for f in self.hw["flows"] if f["state"] == state and (f["per_s"] > 0) == up) * drive
         x, t = a, 0.0
         dt = max(abs(b - a) / max(abs(push), 1e-9) / 400, 1e-3)
         for _ in range(40_000):
@@ -863,7 +909,9 @@ class Planner:
         """How long the machine has: the client's time, or HS's figure, longer where the world itself needs longer."""
         if rule.get("within_s") is not None:
             return max(float(rule["within_s"]), 0.05)
-        need = REPORT_S if all(self.kind(a["signal"]) == "report" for a in atoms(cond)) else REACT_S
+        # a press must reach a phone at once; a printed line, or word that a sensor has failed, is in time with everything else
+        pressed = rule["type"] != "fault" and not any(self.kind(a["signal"]) == "quantity" and not self.sig[a["signal"]].get("dial") for a in atoms(rule.get("when")))
+        need = REPORT_S if pressed and all("hid" in self.hw["reports"].get(a["signal"], {}) for a in atoms(cond)) else REACT_S
         if (rule.get("fault") or {}).get("kind") == "output_dead":
             need = 60.0
         for a in atoms(cond):
@@ -885,18 +933,30 @@ class Planner:
             if any(t["signal"] == a["signal"] and t["op"] == a["op"] for t in atoms(r["then"])):
                 need = atoms(r["when"]) if "all" in r["when"] else atoms(r["when"])[:1]
                 return need, float(r.get("after_s") or 0) + float(r.get("held_s") or 0) + min(self.window(r, {"all": [a]}, self.rest["start"]), 60.0)
+        for r in self.rules:  # "start: heat to 175 C" says when the heater must be on without naming it
+            for q in atoms(r["then"]) if r["type"] == "when" and r["id"] != but["id"] and a["op"] == "on" else []:
+                if self.kind(q["signal"]) != "quantity":
+                    continue
+                st = self.hw["quantities"][q["signal"]]["state"]
+                up = float(q["value"]) > self.rest["start"][st]
+                if any(f["state"] == st and (f["per_s"] > 0) == up and a["signal"] in (f["output"], *f["needs"]) for f in self.hw["flows"]):
+                    return atoms(r["when"]) if "all" in r["when"] else atoms(r["when"])[:1], REACT_S
         for r in self.rules:
             if r["type"] == "always" and r is not but and any(t["signal"] == a["signal"] and t["op"] == a["op"] for t in atoms(r["then"])):
                 return [], REACT_S
             if r["type"] == "toggle" and r is not but and r["output"] == a["signal"]:
                 return [{"signal": r["event"], "op": "on"}], REACT_S
-            if r["type"] == "hold" and r is not but:
+            if r["type"] == "hold" and r is not but and not self.clocked(a, but, "at"):
                 st = self.hw["quantities"][r["signal"]]["state"]
                 for f in self.hw["flows"]:
                     if f["state"] == st and a["signal"] in (f["output"], *f["needs"]):
                         side = "below" if f["per_s"] > 0 else "above"
                         return [*atoms(r.get("when")), {"signal": r["signal"], "op": side, "value": r["value"], "far": True}], REACT_S
         return None
+
+    def clocked(self, a: dict[str, Any], but: dict[str, Any], kind: str) -> dict[str, Any] | None:
+        """The "at" or "every" rule that switches an output on."""
+        return next((r for r in self.rules if r["type"] == kind and r["id"] != but["id"] and any(t["signal"] == a["signal"] and t["op"] == a["op"] for t in atoms(r["then"]))), None)
 
     def press(self, name: str, t: float, on_s: float = PRESS_S) -> list[tuple[float, dict[str, Any]]]:
         if self.hw["events"][name].get("state"):
@@ -914,7 +974,7 @@ class Planner:
             if self.kind(name) == "event":
                 return (v >= src["at"] if src["side"] == "above" else v <= src["at"]) == (a["op"] == "on")
             return a["op"] != "within" and (v > a["value"] if a["op"] == "above" else v < a["value"])
-        return self.rest["events"].get(name) == (a["op"] == "on") and not any(name in (w.get("events") or {}) for t, w in done if t > 0)
+        return self.rest["events"].get(name, False) == (a["op"] == "on") and not any(name in (w.get("events") or {}) for t, w in done if t > 0)
 
     def cause(self, conds: list[dict[str, Any]], t: float, keep: float | None = None,
               done: list[tuple[float, dict[str, Any]]] | None = None) -> tuple[list[tuple[float, dict[str, Any]]], float]:
@@ -952,6 +1012,15 @@ class Planner:
                 continue
             on = {"signal": a["signal"], "op": "on"}
             how = self.provider(on, rule)
+            timed = self.clocked(on, rule, "at") if how is None and not sc.get("rtc") else None
+            if timed:  # it starts at a time of day, so the run begins just before that
+                sc["rtc"] = _before(timed["time"])
+                sc["checks"].append({"do": "becomes", "cond": {"all": [on]}, "after": CLOCK_S, "by": CLOCK_S + 10.0, "setup": True})
+                t = max(t, CLOCK_S) + 10.0 + min(1.0, float(timed.get("for_s") or 99) / 2)
+                sc["checks"].append({"do": "is", "cond": {"all": [on]}, "at": t - 0.05, "setup": True})
+                continue
+            if how is None and self.clocked(on, rule, "every"):
+                continue  # it comes on for a moment now and then; that it no longer does is a run of its own
             if how is None:  # no rule says when it must be on; if the firmware has it on by itself, switching it off can still be seen
                 sc["checks"].append({"do": "needs", "cond": {"all": [on]}, "at": t + 0.9, "why": f"nothing the client says tells HS when {a['signal'].replace('_', ' ')} "
                                      "must be on, and this firmware did not have it on by itself, so switching it off could not be shown"})
@@ -972,9 +1041,21 @@ class Planner:
         marks = [t for t, _ in sc["script"]]
         for c in sc["checks"]:
             marks += [c[k] for k in ("after", "by", "at") if isinstance(c.get(k), (int, float))]
-        sc["slow"] = sorted((m - 0.5, m + 3.0) for m in marks if m <= end)
+        sc["slow"] = sorted((m - 0.5, m + WATCH_S + 1.0) for m in marks if m <= end)
         if sc.get("lapse") is None and sc["seconds"] > MAX_SIM_S * 0.6:
             sc["lapse"] = self.lapse(sc["seconds"], sc["speed"])
+        return sc
+
+    def _finish_long(self, sc: dict[str, Any], end: float, rule: dict[str, Any], at: float) -> dict[str, Any]:
+        """The same for a run of hours in a world that moves within seconds: the world plays on for as long as HS can afford, then stands still."""
+        try:
+            return self.finish(sc, end)
+        except Untestable:
+            if not rule.get("for_s") or any(self.kind(a["signal"]) == "quantity" for k in ("when", "then") for a in atoms(rule.get(k))):
+                raise
+        fine = min((self.hw["states"][f["state"]]["max"] - self.hw["states"][f["state"]]["min"]) * 0.004 / abs(f["per_s"]) for f in self.hw["flows"])
+        live = max(fine / sc["speed"], DT)
+        sc.update(still=list(self.hw["states"]), still_from=at + min(float(rule["for_s"]) / 2, live * 1000), lapse_live=live, lapse=self.calm(sc["seconds"], sc["seconds"] * 2 * DT / (MAX_SIM_S * 0.4)))
         return sc
 
     def lapse(self, seconds: float, speed: float = 1.0, fine: float | None = None) -> float:
@@ -986,54 +1067,97 @@ class Planner:
             fastest = min(moves, default=want)
         if want > 6 * max(fastest / speed, DT):
             raise Untestable(f"it takes {_span(round(seconds))} to play out while the machine moves within seconds; HS would need hours to run it")
-        return want
+        return self.calm(seconds, want)
+
+    def calm(self, seconds: float, want: float) -> float:
+        """A jump shorter than any time the client gives for a cause to last. A jump may land between the firmware noting the time and
+        comparing it, and "dry for 4 s" would then come true in a jump of 5."""
+        short = min((0.8 * float(r[k]) for r in self.rules for k in ("held_s", "after_s") if r.get(k)), default=want)
+        return want if want <= short else max(short, seconds * 2 * DT / (4 * MAX_SIM_S))
 
     # -- one maker per type of rule
 
     def runs(self, rule: dict[str, Any]) -> list[dict[str, Any]]:
         return getattr(self, f"_{rule['type']}")(rule)
 
-    def _after(self, sc: dict[str, Any], rule: dict[str, Any], then: dict[str, Any], at: float) -> float:
+    def _after(self, sc: dict[str, Any], rule: dict[str, Any], then: dict[str, Any], at: float, case: list[dict[str, Any]] | None = None) -> float:
         """The checks on ``then`` from the moment its cause came true; returns when the last one ends."""
         wait = float(rule.get("after_s") or 0.0) + float(rule.get("held_s") or 0.0)
         win = self.window(rule, then, sc["start"])
         if wait > 2:
             sc["checks"].append({"do": "not", "cond": then, "from": at + 0.3, "to": at + wait * 0.95 - 0.5, "why": f"before the {_span(wait)} asked for"})
-        sc["checks"].append({"do": "becomes", "cond": then, "after": at, "by": at + wait * 1.05 + win})
+        lasts, few = self._goes_on(rule, then)
+        sc["checks"].append({"do": "becomes", "cond": lasts if few and atoms(lasts) else then, "after": at, "by": at + wait * 1.05 + win})
         end = at + wait * 1.05 + win
         if rule.get("for_s"):
             sc["checks"].append({"do": "lasts", "cond": then, "s": float(rule["for_s"])})
             return end + float(rule["for_s"]) * 1.15 + STEADY_S + 1.0
         steady = 0.15 if all(self.kind(a["signal"]) == "report" for a in atoms(then)) else WATCH_S
         until = self._until_stopped(rule, sc)
+        if rule.get("times"):
+            sc["checks"] += [{"do": "times", "cond": {"all": [a]}, "from": at, "to": end + steady, "n": rule["times"]} for a in few if a in counted(rule, self.sig)]
+        if few:
+            then = lasts
+            sc["checks"] += [{"do": "becomes", "cond": {"all": [a]}, "after": at, "by": end, "keep": True} for a in few]
+        if not atoms(then):
+            return end + steady
         if until and until[0] > steady:  # "water below 30, stop at 60": it has to go on until then, not only start
             steady = until[0]
             sc["checks"].append({"do": "stays", "cond": then, "for": steady, "why": "it is to go on until " + until[1]})
         else:
-            sc["checks"].append({"do": "stays", "cond": then, "for": steady})
+            # what the machine does may itself end the cause (an open vent cools the air): it need go on only until then
+            ends = [a for a in case or [] if self.kind(a["signal"]) == "quantity"] if not rule.get("until") else []
+            sc["checks"].append({"do": "stays", "cond": then, "for": steady, **({"while": {"all": ends}} if ends else {})})
         return end + steady
+
+    def _goes_on(self, rule: dict[str, Any], then: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+        """What must stay so, and what is asked for only so many times, or briefly ("stop, and beep three times")."""
+        few = [a for a in atoms(then) if a["op"] == "on" and self.kind(a["signal"]) == "output"] if rule.get("brief") else counted(rule, self.sig)
+        few += [a for a in atoms(then) if "serial" in self.hw["reports"].get(a["signal"], {}) and a["op"] == "on"]  # a line is printed once
+        if len(few) == len(atoms(then)) and not (rule.get("brief") or rule.get("times")):
+            few = []
+        return ({"all": [a for a in atoms(then) if a not in few]}, few) if few else (then, [])
 
     def _until_stopped(self, rule: dict[str, Any], sc: dict[str, Any]) -> tuple[float, str] | None:
         """Where another rule stops what this one starts at a figure the machine itself moves towards: how long that takes."""
         if rule.get("only") or rule["type"] != "when":
             return None
         put = {k: v for _, w in sc["script"] for k, v in (w.get("set") or {}).items()}
+        at = {**sc["start"], **put}
         for a in atoms(rule["then"]):
             if a["op"] != "on" or self.kind(a["signal"]) != "output":
                 continue
             for r in self.rules:
                 w = atoms(r.get("when"))
-                if r["type"] != "when" or len(w) != 1 or self.kind(w[0]["signal"]) != "quantity" or w[0]["op"] == "within" \
-                        or not any(t["signal"] == a["signal"] and t["op"] == "off" for t in atoms(r["then"])):
+                if r["type"] != "when" or len(w) != 1 or w[0]["op"] == "within" or not any(t["signal"] == a["signal"] and t["op"] == "off" for t in atoms(r["then"])):
                     continue
-                st = self.hw["quantities"][w[0]["signal"]]["state"]
-                toward = [f["per_s"] for f in self.hw["flows"] if f["state"] == st and f["output"] == a["signal"] and (f["per_s"] > 0) == (w[0]["op"] == "above")]
-                if st in put and toward and (took := self.travel(st, put[st], float(w[0]["value"]))):
-                    return round(0.9 * took - 1.0, 2), _say_atom(w[0], self.sig)
+                if self.kind(w[0]["signal"]) == "quantity":
+                    st, figure, up = self.hw["quantities"][w[0]["signal"]]["state"], float(w[0]["value"]), w[0]["op"] == "above"
+                elif e := self.hw["events"][w[0]["signal"]].get("state") and self.hw["events"][w[0]["signal"]]:  # an end switch
+                    st, figure, up = e["state"], e["at"], (e["side"] == "above") == (w[0]["op"] == "on")
+                else:
+                    continue
+                toward = [f for f in self.hw["flows"] if f["state"] == st and f["output"] == a["signal"] and (f["per_s"] > 0) == up]
+                # "stops at 2 litres" is where it is going; "if the tank is under 500 mL, stop" is a guard it need never come to
+                if st not in put and _GUARD_SAID.search(str(r.get("quote") or "")):
+                    continue
+                if not toward or (at[st] >= figure) == up or not (took := self.travel(st, at[st], figure)):
+                    continue
+                try:
+                    self.lapse(took, sc["speed"])
+                except Untestable:
+                    continue  # too long to watch it all the way
+                return round(0.9 * took - 1.0, 2), _say_atom(w[0], self.sig)
         return None
 
     def _when(self, rule: dict[str, Any]) -> list[dict[str, Any]]:
         out = []
+        kept = [a for a in atoms(rule["then"]) if a["op"] == "within"] if "all" in rule["then"] and not rule.get("until") else []
+        for a in kept:  # "start: seal at 175 C" is a figure to reach and to hold, not one to pass through
+            out += self._hold({**rule, **a})
+        if kept and len(kept) == len(atoms(rule["then"])):
+            return out
+        rule = {**rule, "then": {**rule["then"], "all": [a for a in atoms(rule["then"]) if a not in kept]}} if kept else rule
         whole, then = rule["when"], rule["then"]
         reports = all(self.kind(a["signal"]) == "report" for a in atoms(then))
         for case in [atoms(whole)] if "all" in whole else [[a] for a in atoms(whole)]:
@@ -1041,7 +1165,10 @@ class Planner:
             t = self.prepare(sc, rule, then)
             from_start = all(self._already(a, sc["script"]) for a in case)
             for a in [a for a in atoms(then) if a["op"] != "off" and not from_start]:
-                sc["checks"].append({"do": "not_yet", "cond": {"all": [a]}, "from": BOOT_S - 0.5, "to": t - 0.05})
+                every = self.clocked(a, rule, "every")
+                if every:  # it may well begin with a round at power-on, so ask for one in the middle of the wait
+                    t = max(t, 0.5 * float(every["every_s"]))
+                sc["checks"].append({"do": "not_yet", "cond": {"all": [a]}, "from": t - 1.0 if every else BOOT_S - 0.5, "to": t - 0.05, "firm": bool(every)})
             pressed = [a for a in case if self.momentary(a["signal"]) and a["op"] == "on"]
             if from_start:
                 # it is so from the start ("when I open the lid, wake up"): end it first, and see that the opposite came
@@ -1053,16 +1180,22 @@ class Planner:
             script, at = self.cause(case, t, 0.4 if reports and pressed else (float(rule["held_s"]) + 2.0) if rule.get("held_s") else None, sc["script"])
             sc["script"] += script
             sc["cause"] = at
-            end = self._after(sc, rule, then, at)
+            end = self._after(sc, rule, then, at, case)
             if reports:
                 sc["checks"].append({"do": "alone", "cond": then, "from": t - 0.5, "to": end + 1.0, "once": bool(pressed)})
             if rule.get("until"):
                 back = [(end, self._between(a, atoms(rule["until"])) or self.undo(a)) for a in case if not self.momentary(a["signal"])]
                 sc["script"] += back
-                sc["checks"].append({"do": "stays", "cond": then, "from": end, "for": 3.0, "why": "it must stay so until " + _say(rule["until"], self.sig)})
-                script, at = self.cause(atoms(rule["until"]), end + 3.2)
+                lasts = self._goes_on(rule, then)[0]
+                tries = self._starts_again(rule, then)
+                for i, name in enumerate(tries):  # asking for a start does not end it either
+                    sc["script"] += self.press(name, end + 1.0 + i)
+                rest = 3.0 + len(tries)
+                if atoms(lasts):
+                    sc["checks"].append({"do": "stays", "cond": lasts, "from": end, "for": rest, "why": "it must stay so until " + _say(rule["until"], self.sig)})
+                script, at = self.cause(atoms(rule["until"]), end + rest + 0.2)
                 sc["script"] += script
-                sc["checks"].append({"do": "becomes", "cond": {"any": [_neg(a) for a in atoms(then) if a["op"] != "within"]}, "after": at, "by": at + REACT_S,
+                sc["checks"].append({"do": "becomes", "cond": {"any": [_neg(a) for a in atoms(lasts) or atoms(then) if a["op"] != "within"]}, "after": at, "by": at + REACT_S,
                                      "why": "it must end on " + _say(rule["until"], self.sig)})
                 end = at + REACT_S
             elif (rule.get("only") or reports) and not rule.get("for_s"):
@@ -1077,7 +1210,8 @@ class Planner:
                     sc["checks"].append({"do": "becomes", "cond": gone, "after": off, "by": off + self.window({**rule, "after_s": None}, then, sc["start"]),
                                          "why": "it must end when " + _say({"all": [last]}, self.sig) + " ends", "unless_demanded": then})
                     end = max(end, off + REACT_S if not reports else off + 0.6)
-            out.append(self.finish(sc, end + 0.3))
+            out.append(self._finish_long(sc, end + 0.3, rule, at))
+            out += self._stays_off(rule, then, case)
         starts = [a for a in atoms(then) if a["op"] != "off" or self.kind(a["signal"]) == "quantity"]
         if "all" in whole and len(atoms(whole)) > 1 and starts:
             # each condition missing in turn: the others alone must not do it. Without the button press always; without
@@ -1104,6 +1238,10 @@ class Planner:
                 sc["checks"].append({"do": "not", "cond": {"all": [a]}, "from": at + 0.1, "to": off + 0.8 * float(rule["held_s"]), "why": f"although it had not been so for {_span(rule['held_s'])}"})
             out.append(self.finish(sc, off + 0.8 * float(rule["held_s"]) + 0.2))
         stops = [a for a in atoms(then) if a["op"] == "off" and self.kind(a["signal"]) == "output"]
+        # a pause ends when its reason does, and what runs by the clock goes on by the clock; anything else that was stopped waits for a person
+        resumes = any(self.clocked({**a, "op": "on"}, rule, k) for a in stops for k in ("every", "at")) or bool(_PAUSE_SAID.search(str(rule.get("quote") or ""))) or bool(rule.get("until")) and not any(self.momentary(a["signal"]) for a in atoms(rule["until"]))
+        # how long the machine has from the moment the reason to stop is there: a start asked for sooner may still be followed
+        told = float(rule.get("after_s") or 0) + float(rule.get("held_s") or 0) * 1.05 + (self.window(rule, {"all": stops}, self.rest["start"]) if stops else 0.0)
         if stops and len(steady) == len(atoms(whole)) and not rule.get("for_s"):
             for a in stops:  # and with the reason to stop already there, asking for a start must not start it
                 how = self.provider({"signal": a["signal"], "op": "on"}, rule)
@@ -1113,21 +1251,63 @@ class Planner:
                     continue
                 sc = self.base(rule, "asked to start while it must not")
                 script, at = self.cause(steady if "all" in whole else steady[:1], BOOT_S)
-                more, go = self.cause(how[0], at + 1.0)
+                more, go = self.cause(how[0], at + max(1.0, told if rule.get("held_s") or rule.get("after_s") else 1.0))
                 sc["script"] += script + more
                 on = {"all": [{"signal": a["signal"], "op": "on"}]}
                 sc["checks"].append({"do": "not", "cond": on, "from": go, "to": go + 4.0, "firm": True, "why": "while " + _say(whole, self.sig)})
                 end = go + 4.0
-                if any(self.momentary(c["signal"]) for c in how[0]):  # the press is over; ending the reason to stop is not a start
+                if any(self.momentary(c["signal"]) for c in how[0]) and not resumes:  # the press is over; ending the reason to stop is not a start
                     sc["script"] += [(end, self.undo(c)) for c in steady]
                     sc["checks"].append({"do": "not", "cond": on, "from": end, "to": end + 3.0, "firm": True, "why": "by itself, once this had ended: " + _say(whole, self.sig)})
                     end += 3.0
                     two = self.base(rule, "stopped, then the reason to stop goes away")
                     t = self.prepare(two, rule, {"all": [a]})
                     script, at = self.cause(steady if "all" in whole else steady[:1], t)
-                    two["script"] += script + [(at + REACT_S, self.undo(c)) for c in steady]
-                    two["checks"].append({"do": "not", "cond": on, "from": at + REACT_S, "to": at + REACT_S + 3.0, "firm": True, "why": "by itself, once this had ended: " + _say(whole, self.sig)})
-                    out.append(self.finish(two, at + REACT_S + 3.2))
+                    gone = at + max(REACT_S, told)
+                    two["script"] += script + [(gone, self.undo(c)) for c in steady]
+                    two["checks"].append({"do": "not", "cond": on, "from": gone, "to": gone + 3.0, "firm": True, "why": "by itself, once this had ended: " + _say(whole, self.sig)})
+                    out.append(self.finish(two, gone + 3.2))
+                out.append(self.finish(sc, end + 0.2))
+        return out
+
+    def _starts_again(self, rule: dict[str, Any], then: dict[str, Any]) -> list[str]:
+        """The buttons that switch on what this rule switches off, other than the one that ends the rule."""
+        out: list[str] = []
+        for a in atoms(then):
+            how = self.provider({"signal": a["signal"], "op": "on"}, rule) if a["op"] == "off" and self.kind(a["signal"]) == "output" else None
+            out += [c["signal"] for c in (how[0] if how else []) if self.momentary(c["signal"]) and c["op"] == "on"]
+        ends = {a["signal"] for a in atoms(rule["until"])}
+        return [n for n in dict.fromkeys(out) if n not in ends]
+
+    def _stays_off(self, rule: dict[str, Any], then: dict[str, Any], case: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """What comes on by the clock ("a step every 45 s", "at 08:00") must not while there is a reason to have it off."""
+        out = []
+        if rule.get("for_s") or any(self.momentary(a["signal"]) for a in case):
+            return out
+        for a in atoms(then):
+            if a["op"] != "off" or self.kind(a["signal"]) != "output" or self.provider({**a, "op": "on"}, rule) is not None:
+                continue
+            on = {"signal": a["signal"], "op": "on"}
+            every, at_ = self.clocked(on, rule, "every"), self.clocked(on, rule, "at")
+            if every is None and at_ is None:
+                continue
+            sc = self.base(rule, "when its time comes round", label=_say({"all": case}, self.sig) if "any" in rule["when"] else "")
+            gap = float(every["every_s"]) if every else 0.0
+            if every:  # it comes round once, and then there is a reason for it not to
+                sc["checks"].append({"do": "becomes", "cond": {"all": [on]}, "after": 0.2, "by": 1.2 * gap + 2.0, "setup": True})
+            script, at = self.cause(case, max(BOOT_S, 1.5 * gap))
+            sc["script"] += script
+            ready = at + float(rule.get("after_s") or 0) + float(rule.get("held_s") or 0) * 1.05 + self.window(rule, {"all": [a]}, sc["start"])
+            why = "while " + _say({"all": case}, self.sig)
+            if at_ is not None and ready < CLOCK_S - 0.5:
+                sc["rtc"] = _before(at_["time"])
+                sc["checks"].append({"do": "not", "cond": {"all": [on]}, "from": ready, "to": CLOCK_S + 12.0, "firm": True, "why": why})
+                out.append(self.finish(sc, CLOCK_S + 12.2))
+            elif every is not None:
+                end = ready + 2.2 * gap
+                sc["checks"].append({"do": "not", "cond": {"all": [on]}, "from": ready, "to": end, "firm": True, "why": why})
+                sc["lapse"] = self.calm(end, end * 2 * DT / (MAX_SIM_S * 0.4)) if end > MAX_SIM_S * 0.5 else 0.0
+                sc["still"] = list(self.hw["states"])
                 out.append(self.finish(sc, end + 0.2))
         return out
 
@@ -1154,7 +1334,33 @@ class Planner:
             return [self.finish(sc, go + 1.7)]
         if "all" in rule["cond"] and len(outs) == 1 and rest and outs[0]["op"] == "on":
             return self._when({**rule, "type": "when", "when": {"all": rest}, "then": {"all": [_neg(outs[0])]}, "within_s": rule.get("within_s") or 1.0})
-        return []
+        return self._to_the_limit(rule, cs[0]) if len(cs) == 1 and cs[0] in rest and self.kind(cs[0]["signal"]) == "quantity" and cs[0]["op"] != "within" else []
+
+    def _to_the_limit(self, rule: dict[str, Any], a: dict[str, Any]) -> list[dict[str, Any]]:
+        """"Never above 4 bar": set going whatever drives it there, and let it run for longer than it takes to get there."""
+        if any(r["type"] == "hold" and r["signal"] == a["signal"] for r in self.rules):
+            return []  # holding it is run for long enough already
+        st = self.hw["quantities"][a["signal"]]["state"]
+        sc = self.base(rule, "left running for longer than it takes to get there")
+        took = self.travel(st, sc["start"][st], float(a["value"]))
+        if not took:
+            return []
+        starts: list[dict[str, Any]] = []
+        for f in self.hw["flows"]:
+            if f["state"] == st and (f["per_s"] > 0) == (a["op"] == "above"):
+                starts += next((how[0] for n in (f["output"], *f["needs"]) if (how := self.provider({"signal": n, "op": "on"}, rule))), [])
+        if not starts:  # the output is the designer's own (a heater behind "start"): begin everything that has a button to begin it
+            starts = [c for r in self.rules if r["type"] == "when" and any(t["op"] == "on" for t in atoms(r["then"])) for c in atoms(r["when"])
+                      if self.momentary(c["signal"]) and c["op"] == "on"]
+        starts = [c for i, c in enumerate(starts) if c not in starts[:i] and not self._same_state([c], [a])]
+        at = BOOT_S
+        if starts:
+            script, at = self.cause(starts, BOOT_S, done=sc["script"])
+            sc["script"] += script
+        try:
+            return [self.finish(sc, at + 1.5 * took + 10.0)]
+        except Untestable:
+            return []
 
     def _hold(self, rule: dict[str, Any]) -> list[dict[str, Any]]:
         name, want = rule["signal"], float(rule["value"])
@@ -1172,10 +1378,20 @@ class Planner:
         pushes = [abs(f["per_s"]) for f in self.hw["flows"] if f["state"] == st]
         fine = tol / 4 / max(pushes) if pushes else 1.0
         out = []
-        for label, k in SPEEDS:
-            sc = self.base(rule, "reaches it and holds", label=label, speed=k)
+        starter = None if rule.get("when") else self._started_by(rule, st, want > start)
+        for label, k, drive in SPEEDS:
+            took = self.travel(st, start, want, drive) if start != want else 0.0
+            if took is None or drive < 1 and self.travel(st, start, want + math.copysign(tol, want - start), drive * 0.95) is None:
+                label, drive, took = label.split(",")[0], 1.0, self.travel(st, start, want) or 0.0  # declared with no such margin
+            sc = self.base(rule, "reaches it and holds", label=label, speed=k, drive=drive)
             sc["start"][st] = start
             at = 0.5
+            if starter and starter["type"] == "at":
+                sc["rtc"], at = _before(starter["time"]), CLOCK_S + 10.0
+            elif starter:
+                script, at = self.cause([{"signal": starter["event"], "op": "on"}] if starter["type"] == "toggle" else atoms(starter["when"]), BOOT_S, done=sc["script"])
+                sc["script"] += script
+                at += float(starter.get("after_s") or 0) + float(starter.get("held_s") or 0)
             if rule.get("when"):
                 script, at = self.cause(atoms(rule["when"]) if "all" in rule["when"] else atoms(rule["when"])[:1], BOOT_S)
                 sc["script"] += script
@@ -1184,12 +1400,24 @@ class Planner:
             tail = max(20.0, 1.0 * took / k)
             if rule.get("for_s"):
                 tail = min(max(tail, float(rule["for_s"])), 40 * max(took / k, 30.0))
+            if starter and starter.get("for_s"):  # it runs for only so long, and is held for no longer than that
+                tail = min(tail, float(starter["for_s"]) * 0.9 - (by + settle - at))
+                if tail <= 0:
+                    raise Untestable(f"it runs for {_span(starter['for_s'])}, which is too short to reach {want:g} and hold it")
             sc["checks"] += [{"do": "becomes", "cond": cond, "after": at, "by": by}, {"do": "stays", "cond": cond, "from": by + settle, "for": tail}]
             end = by + settle + tail
             if end > MAX_SIM_S * 0.5:
                 sc["lapse"] = min(self.lapse(end, k, fine), 5.0)
             out.append(self.finish(sc, end))
         return out
+
+    def _started_by(self, rule: dict[str, Any], state: str, up: bool) -> dict[str, Any] | None:
+        """The rule that starts what holds a figure ("start runs it", "at 08:00"), where the client gave the figure and the start apart."""
+        drives = {n for f in self.hw["flows"] if f["state"] == state and (f["per_s"] > 0) == up for n in (f["output"], *f["needs"])}
+        found = [r for r in self.rules if (r["type"] in ("when", "at") and any(a["signal"] in drives and a["op"] == "on" for a in atoms(r["then"]))
+                                           and not any(self.kind(a["signal"]) == "quantity" for a in atoms(r.get("when"))) and "any" not in (r.get("when") or {}))
+                 or (r["type"] == "toggle" and r["output"] in drives)]
+        return min(found, key=lambda r: ("when", "toggle", "at").index(r["type"]), default=None)
 
     def _toggle(self, rule: dict[str, Any]) -> list[dict[str, Any]]:
         sc = self.base(rule, "press, press again, and again")
@@ -1220,7 +1448,7 @@ class Planner:
             raise Untestable("HS times an output that comes on at intervals; this one asks for something else")
         sc = self.base(rule, "comes round on time")
         sc["checks"].append({"do": "period", "cond": then, "every": e, "for": rule.get("for_s")})
-        sc["lapse"] = e * 0.004 if e > 20 else 0.0
+        sc["lapse"] = self.calm(3.3 * e, e * 0.004) if e > 20 else 0.0
         sc["lapse_on"] = float(rule["for_s"]) * 0.02 if (rule.get("for_s") or 0) > 20 else 0.0
         sc["watch"] = [a["signal"] for a in atoms(then)]
         # the jumps are far longer than a heater's or a pump's moment, so whatever else the machine regulates stands still
@@ -1232,15 +1460,15 @@ class Planner:
         h, m = map(int, rule["time"].split(":"))
         out = []
         for name, shift in (("at that time", 0), ("at another time of day", 5 * 60)):
-            mins = (h * 60 + m + shift - 1) % 1440
-            sc = self.base(rule, name, rtc=f"2026-06-10T{mins // 60:02d}:{mins % 60:02d}:40")
+            mins = (h * 60 + m + shift) % 1440
+            sc = self.base(rule, name, rtc=_before(f"{mins // 60}:{mins % 60}"))
             t = self.prepare(sc, rule, rule["then"]) if any(a["op"] == "off" for a in atoms(rule["then"])) else BOOT_S
             if shift:
                 sc["checks"].append({"do": "not", "cond": rule["then"], "from": t, "to": 35.0, "unless_demanded": rule["then"], "why": "although it is not the time asked for"})
                 out.append(self.finish(sc, 35.2))
                 continue
             sc["checks"].append({"do": "not", "cond": rule["then"], "from": t, "to": 18.5, "unless_demanded": rule["then"], "why": "before the time asked for"})
-            out.append(self.finish(sc, self._after(sc, {**rule, "within_s": rule.get("within_s") or 10.0}, rule["then"], 19.0)))
+            out.append(self.finish(sc, self._after(sc, {**rule, "within_s": rule.get("within_s") or 10.0}, rule["then"], CLOCK_S)))
         return out
 
     def _fault(self, rule: dict[str, Any]) -> list[dict[str, Any]]:
@@ -1316,8 +1544,10 @@ def judge(spec: dict[str, Any], sc: dict[str, Any], seen: Seen) -> list[str]:
                 return True
             if r["type"] == "always" and want & {(a["signal"], a["op"]) for a in atoms(r["then"])}:
                 return True
-            if r["type"] in ("hold", "toggle", "every", "at", "count") and r.get("output") in {s for s, _ in want}:
+            if r["type"] == "toggle" and r["output"] in {s for s, _ in want}:
                 return True
+            if r["type"] == "every" and want & {(a["signal"], a["op"]) for a in atoms(r["then"])}:
+                return True  # what comes round by itself may come on in any run, the first time at power-on
         return False
 
     for c in sc["checks"]:
@@ -1325,7 +1555,9 @@ def judge(spec: dict[str, Any], sc: dict[str, Any], seen: Seen) -> list[str]:
         why = f"; {c['why']}" if c.get("why") else ""
         said = _say(cond, sig) if cond else ""
         if c["do"] == "becomes":
-            found = seen.first(cond, c["after"], c["by"])
+            was, found = found, seen.first(cond, c["after"], c["by"])
+            if c.get("keep") and found is not None:
+                found = was  # what follows is about what came before this
             if found is None and not (c.get("unless_demanded") and demanded(c["unless_demanded"], c["by"])):
                 fails.append(("could not get the machine running: " if c.get("setup") else "") + f"not seen within {_span(round(c['by'] - c['after'], 2))}: {said}{why}")
                 break
@@ -1338,7 +1570,10 @@ def judge(spec: dict[str, Any], sc: dict[str, Any], seen: Seen) -> list[str]:
                 break
         elif c["do"] == "stays":
             a = c.get("from", found)
-            gone = seen.broken(cond, a, a + c["for"])
+            upto = a + c["for"]
+            if c.get("while"):
+                upto = next((seen.t[i] - DT for i in range(seen._i(a), seen._i(upto) + 1) if not seen.holds(c["while"], i)), upto)
+            gone = seen.broken(cond, a, upto) if upto > a else None
             if gone is not None:
                 fails.append(f"did not last: {said} ended {_span(round(gone - a, 2))} after it began{why}" if "from" not in c else f"not so at {_span(round(gone, 1))}: {said}{why}")
         elif c["do"] == "lasts":
@@ -1346,6 +1581,10 @@ def judge(spec: dict[str, Any], sc: dict[str, Any], seen: Seen) -> list[str]:
             got = spell[1] - spell[0]
             if abs(got - c["s"]) > 0.1 * c["s"] + 0.5:
                 fails.append(f"{said} lasted {_span(round(got, 1))}, asked for {_span(c['s'])}")
+        elif c["do"] == "times":
+            n = len([s for s in seen.spells(cond, c["from"], c["to"], 0.04)])
+            if n != c["n"]:
+                fails.append(f"{said} came {n} time{'' if n == 1 else 's'}, asked for {c['n']}")
         elif c["do"] in ("not", "not_yet"):
             t = seen.first(cond, c["from"], c["to"]) if c["to"] > c["from"] else None
             if t is not None and (c.get("firm") or not demanded(cond, c["to"])):
@@ -1497,8 +1736,9 @@ def bare_chips(design_dir: Path, bom: list) -> list[str]:
             for line in bom if isinstance(line, dict) and _BARE.fullmatch(str(line.get("part_number") or "").strip())]
 
 
-def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list) -> tuple[list[str], dict[str, Any]]:
-    """Run the design against its rules. Returns (failures naming what to change, report)."""
+def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list, first_failure: bool = False) -> tuple[list[str], dict[str, Any]]:
+    """Run the design against its rules. Returns (failures naming what to change, report). With ``first_failure`` the runs stop once one has
+    failed: enough to show that a broken copy is caught, and not a report on the design."""
     spec, open_, chosen = resolve(spec, mj if isinstance(mj, dict) else {})
     if open_:
         return open_, {"schema": SCHEMA, "class": CLASS, "ran": False, "not_checked": list(spec.get("not_checked") or [])}
@@ -1517,7 +1757,8 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list)
         return gone, {**report, "ran": False}
     fails += bare_chips(design_dir, bom if isinstance(bom, list) else [])
     todo, cannot = plan(spec, hw)
-    empty = vacuous(spec, hw, todo)
+    empty = {} if first_failure else vacuous(spec, hw, todo)
+    enough = threading.Event()
     results: list[tuple[dict[str, Any], World, dict[str, dict[str, Any]]]] = []
     with tempfile.TemporaryDirectory(prefix="hs_beh_") as tmp:
         elfs: dict[str, Path] = {}
@@ -1538,6 +1779,16 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list)
                           "analog": {s["id"]: f"A{s['channel']}" for s in hw["inputs"] if "points" in s and s["ctl"] == k}, "digital": dig}}, design_dir)
 
         def one(sc: dict[str, Any]):
+            if enough.is_set():
+                return None
+            got = play(sc)
+            if first_failure and got[1].times and all(sim.get("run") for sim in got[2].values()):
+                seen = Seen(spec, hw, got[1], {k: sim["run"] for k, sim in got[2].items()})
+                if any(not f.startswith(UNSHOWN) for f in judge(spec, sc, seen)) or any(r["type"] == "never" and broke_never(spec, hw, sc, seen, r) for r in spec["rules"]):
+                    enough.set()
+            return got
+
+        def play(sc: dict[str, Any]):
             world = _world(hw, sc)
             if len(hw["boards"]) == 1:
                 return sc, world, {k: board(k, sc, world) for k in hw["boards"]}
@@ -1545,9 +1796,9 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list)
             with ThreadPoolExecutor(max_workers=len(hw["boards"])) as seats:
                 return sc, world, dict(zip(hw["boards"], seats.map(lambda k: table.seated(k, lambda model: board(k, sc, model)), hw["boards"])))
 
-        workers = max(1, min(len(todo), ((os.cpu_count() or 2) - 1) // len(hw["boards"]) or 1))
+        workers = max(1, min(len(todo), 2 if first_failure else 99, ((os.cpu_count() or 2) - 1) // len(hw["boards"]) or 1))
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            results = list(pool.map(one, todo))
+            results = [got for got in pool.map(one, todo) if got is not None]
     rows: dict[str, dict[str, Any]] = {i: {"id": i, "says": s, "quote": next(r.get("quote") for r in spec["rules"] if r["id"] == i), "runs": 0, "failed": []} for i, s in says.items()}
     whole: list[str] = []
     for sc, world, sims in results:
@@ -1596,12 +1847,12 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list)
 def brief_section(spec: dict[str, Any]) -> str:
     """What HS will try, for the designer."""
     lines = ["## What it must do, and how HS will test it", "",
-             "HS wrote these rules from the client's words, before any design. It runs your compiled firmware against each one,", "with buttons that bounce and, where time or physics matters, a machine slower and faster than you declare.", ""]
+             "HS wrote these rules from the client's words, before any design. It runs your compiled firmware against each one,", "with buttons that bounce and, where time or physics matters, a machine slower and faster than you declare, its drives 15% weaker and stronger.", ""]
     lines += [f"- **{r['id']}** {r['says']}  \n  (\"{r.get('quote', '')}\")" for r in spec["rules"]]
     lines += ["", "Signals the rules use:", ""]
     lines += [f"- `{n}`: {s['kind']}" + (f" in {s['unit']}" if s.get("unit") else "") + (", momentary" if s.get("momentary") else "") + (f". {s['what']}" if s.get("what") else "")
               for n, s in spec["signals"].items()]
-    lines += ["", f"Where the client gives no time, HS allows {REACT_S:g} s to act and {REPORT_S:g} s for a press to reach the phone or computer.", "", HOW]
+    lines += ["", f"Where the client gives no time, HS allows {REACT_S:g} s to act and {REPORT_S:g} s for a press to reach a phone or computer over USB.", "", HOW]
     if spec.get("gamepad_host") == "android":
         lines += ["The gamepad's host is an Android phone, so each control has one right binding: " + ", ".join(f"{k} `{v}`" for k, v in ANDROID_PAD.items()) + ". The left stick is `x` and `y`.", ""]
     if open_figures(spec):

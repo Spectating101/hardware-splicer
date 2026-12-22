@@ -118,3 +118,10 @@ def test_a_device_the_client_owns_leads_the_plan_and_still_covers_its_needs():
     # Owned but matching no stated need: offered for what it gives.
     only = lookup([], owned=["flatbed-scanner"])["donor_plan"]
     assert [d["device"] for d in only] == ["flatbed-scanner"] and only[0]["covers"] == ["stepper_linear"]
+
+
+def test_what_is_known_about_reusing_a_device_comes_with_its_source():
+    known = {d["id"]: d["know"] for d in catalogue()["devices"] if d.get("know")}
+    assert "phone-android-cracked" in known and all(k["fact"].strip() and k["source"].strip() for rows in known.values() for k in rows)
+    plan = lookup([], owned=["phone-android-cracked", "laptop"])["donor_plan"]
+    assert plan[0]["know"] == known["phone-android-cracked"] and "know" not in plan[1]

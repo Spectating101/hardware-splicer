@@ -1,8 +1,9 @@
-"""Six machines with nothing in common, each with firmware that is right and copies of it broken on purpose.
+"""Eleven machines with nothing in common, each with firmware that is right and copies of it broken on purpose.
 
 ``CASES[name]`` = signals, rules, machine (what the designer declares), sketch, and ``mutants``: (what is wrong, text to replace,
-replacement). ``run(name)`` judges the right firmware, ``run(name, i)`` the i-th broken one. Used by the tests and by
-``python -m tests.behaviour_cases`` (all of them, a few minutes) to write the proof record.
+replacement). ``unseen`` are faults no rule of the request speaks of, with why; they pass, and the record says so. ``run(name)``
+judges the right firmware, ``run(name, i)`` the i-th broken one, the unseen ones last. Used by the tests and by
+``python -m tests.behaviour_cases [name ...]`` (all of them, half an hour on eight free cores) to write the proof record.
 """
 from __future__ import annotations
 
@@ -24,6 +25,10 @@ def on(*names: str) -> dict[str, Any]:
 
 def q(name: str, op: str, value: float) -> dict[str, Any]:
     return {"signal": name, "op": op, "value": value}
+
+
+def either(*names: str) -> dict[str, Any]:
+    return {"any": on(*names)["all"]}
 
 
 UNO = {"catalog_id": "arduino_uno", "fqbn": "arduino:avr:uno", "sketch": "firmware/fw/fw.ino"}
@@ -99,7 +104,7 @@ void loop(){
 
 CASES["phone gamepad"] = {
     "signals": {**{f"{b}": {"kind": "event", "momentary": True} for b in ("button_a", "button_b", "button_l", "button_r")},
-                **{f"pad_{b}": {"kind": "report"} for b in "ablr"}, "pad_x": {"kind": "report"}, "stick_x": {"kind": "quantity", "unit": "%"}},
+                **{f"pad_{b}": {"kind": "report"} for b in "ablr"}, "pad_x": {"kind": "report"}, "stick_x": {"kind": "quantity", "unit": "%", "dial": True}},
     "rules": [*({"type": "when", "quote": f"the {b} button", "when": on(f"button_{b}"), "then": on(f"pad_{b}")} for b in "ablr"),
               {"type": "when", "quote": "an analog stick", "when": {"all": [q("stick_x", "above", 90)]}, "then": {"all": [q("pad_x", "above", 0.7)]}},
               {"type": "when", "quote": "an analog stick", "when": {"all": [q("stick_x", "below", 10)]}, "then": {"all": [q("pad_x", "below", -0.7)]}}],
@@ -211,11 +216,151 @@ void loop(){
                 ("no warning", "digitalWrite(6, low)", "digitalWrite(6, LOW)"), ("never stops", "if (soil>60) pump=false;", ""), ("stops at once", "if (soil>60) pump=false;", "if (soil>31) pump=false;")]}
 
 
+# Five more from requests the engine's author had not built for (readings.json): the rules are as the reader wrote them, except that the
+# dispenser's 4 seconds are `held_s`, which the reader's prompt did not have yet when it read that one.
+CASES["detergent dispenser"] = {
+    "signals": {"start": {"kind": "event", "momentary": True}, "pump": {"kind": "output"}, "dispensed_volume": {"kind": "quantity", "unit": "litres"}, "supply_hose_dry": {"kind": "event"},
+                "bubbles_passing": {"kind": "event"}, "start_button_locked": {"kind": "output"}, "reset": {"kind": "event", "momentary": True}},
+    "rules": [
+        {"type": "when", "quote": "pumps liquid detergent into customer jugs", "when": on("start"), "then": on("pump")},
+        {"type": "when", "quote": "stops at 2 litres", "when": {"all": [q("dispensed_volume", "above", 2)]}, "then": on("!pump")},
+        {"type": "when", "quote": "If the supply hose runs dry or bubbles keep passing for 4 seconds, shut the pump and lock out the start button until I reset it.",
+         "when": either("supply_hose_dry", "bubbles_passing"), "held_s": 4, "then": on("!pump", "start_button_locked"), "until": on("reset")}],
+    "machine": {"controller": UNO, "function": {"behaviour": {
+        "signals": {"start": {"pin": 2, "active_low": True}, "reset": {"pin": 3, "active_low": True}, "supply_hose_dry": {"pin": 4, "active_low": True}, "bubbles_passing": {"pin": 5, "active_low": True},
+                    "pump": {"pin": 8}, "start_button_locked": {"pin": 9}, "dispensed_volume": {"state": "jug", "sensors": [{"pin": "A0", "points": [[0, 0.5], [3, 4.5]]}]}},
+        "states": {"jug": {"start": 0, "min": 0, "max": 3, "basis": "jug on a load cell"}},
+        "flows": [{"output": "pump", "state": "jug", "per_s": 0.004167, "part_number": "PART-1", "basis": "250 mL/min"}]}}},
+    "sketch": """
+struct Btn { uint8_t pin; bool s; unsigned long t; bool hit(){ bool v=digitalRead(pin)==LOW; if(v==s){ t=millis(); return false; } if(millis()-t<20) return false; s=v; return v; } };
+Btn start={2}, rst={3}; bool run=false, locked=false; unsigned long okAt=0;
+void setup(){ for(int p=2;p<=5;p++) pinMode(p,INPUT_PULLUP); pinMode(8,OUTPUT); pinMode(9,OUTPUT); }
+void loop(){
+  float litres=(analogRead(A0)*5.0/1023-0.5)*3.0/4.0;
+  bool bad=digitalRead(4)==LOW || digitalRead(5)==LOW;
+  if(!bad) okAt=millis();
+  if(rst.hit()) locked=false;
+  if(millis()-okAt>=4000){ run=false; locked=true; }
+  if(start.hit() && !locked && litres<2.0) run=true;
+  if(litres>=2.0) run=false;
+  digitalWrite(8,run); digitalWrite(9,locked);
+}""",
+    "mutants": [("trips at the first bubble, without the 4 s", "okAt>=4000", "okAt>=100"), ("bubbles never looked at", "digitalRead(4)==LOW || digitalRead(5)==LOW", "digitalRead(4)==LOW"),
+                ("lock-out ends by itself when the hose is full again", "if(!bad) okAt=millis();", "if(!bad){ okAt=millis(); locked=false; }"),
+                ("start button works although locked out", "&& !locked &&", "&&"), ("load cell offset forgotten, jug a fifth short", "*5.0/1023-0.5)", "*5.0/1023)"),
+                ("reset does not unlock", "if(rst.hit()) locked=false;", "")]}
+
+CASES["sesame stirrer"] = {
+    "signals": {"jam": {"kind": "event"}, "speed_rpm": {"kind": "quantity", "unit": "rpm"}, "stirring_forward": {"kind": "output"}, "stirring_reverse": {"kind": "output"}},
+    "rules": [
+        {"type": "hold", "quote": "Speed target 45 rpm", "signal": "speed_rpm", "value": 45},
+        {"type": "when", "quote": "if jam then reverse direction.", "when": on("jam"), "then": on("stirring_reverse")},
+        {"type": "at", "quote": "Scheduled 08:00 and 16:30.", "time": "08:00", "then": on("stirring_forward")},
+        {"type": "at", "quote": "Scheduled 08:00 and 16:30.", "time": "16:30", "then": on("stirring_forward")}],
+    "machine": {"controller": UNO, "function": {"behaviour": {
+        "signals": {"jam": {"pin": 3, "active_low": True}, "stirring_forward": {"pin": 9}, "stirring_reverse": {"pin": 10},
+                    "speed_rpm": {"state": "arm", "sensors": [{"pin": "A0", "points": [[-100, 0.5], [100, 4.5]]}]}},
+        "states": {"arm": {"start": 0, "min": -100, "max": 100, "rest": 0, "leak_per_s": 1.5, "basis": "paste drag, 0.7 s run-down"}},
+        "flows": [{"output": "stirring_forward", "state": "arm", "per_s": 120, "part_number": "PART-1", "basis": "80 rpm in paste at full drive"},
+                  {"output": "stirring_reverse", "state": "arm", "per_s": -120, "part_number": "PART-1", "basis": "as forward"}]}}},
+    "sketch": """
+#include <Wire.h>
+const unsigned long RUN_MS=20UL*60*1000; bool run=false; unsigned long began=0, look=0, jamAt=0; int lastMin=-1; float duty=0; bool jammed=false;
+int bcd(int v){ return (v>>4)*10+(v&15); }
+int minuteOfDay(){ Wire.beginTransmission(0x68); Wire.write(1); if(Wire.endTransmission()!=0) return -1; if(Wire.requestFrom(0x68,2)!=2) return -1; int m=bcd(Wire.read()), h=bcd(Wire.read()&0x3F); return h*60+m; }
+void setup(){ Wire.begin(); pinMode(3,INPUT_PULLUP); pinMode(9,OUTPUT); pinMode(10,OUTPUT); }
+void loop(){
+  unsigned long n=millis();
+  if(n-look>=500){ look=n; int m=minuteOfDay(); if(m!=lastMin){ if(m==8*60 || m==16*60+30){ run=true; began=n; duty=0; } lastMin=m; } }
+  if(run && n-began>=RUN_MS) run=false;
+  if(digitalRead(3)==LOW){ jammed=true; jamAt=n; } else if(jammed && n-jamAt>2000) jammed=false;
+  float rpm=(analogRead(A0)*5.0/1023-0.5)*50-100;
+  if(jammed){ analogWrite(9,0); analogWrite(10,140); duty=0; }
+  else { digitalWrite(10,LOW); if(run){ duty+=(45-rpm)*0.02; duty=constrain(duty,0,255); float d=constrain(duty+(45-rpm)*1.5,0,255); analogWrite(9,(int)d); } else analogWrite(9,0); }
+  delay(5);
+}""",
+    "mutants": [("clock's BCD hours not converted, so 16:30 never comes", "h=bcd(Wire.read()&0x3F)", "h=Wire.read()&0x3F"), ("a jam only stops it", "analogWrite(10,140)", "analogWrite(10,0)"),
+                ("fixed drive worked out from the declared speed, no feedback", "analogWrite(9,(int)d)", "analogWrite(9,143)"), ("proportional only: settles low", "constrain(duty+(45-rpm)*1.5,0,255)", "constrain((45-rpm)*6,0,255)"),
+                ("stirs from power-on, schedule or not", "bool run=false;", "bool run=true;")],
+    "unseen": [("forward still driven while it reverses", "analogWrite(9,0); analogWrite(10,140);", "analogWrite(10,140);", "no rule says the two directions may not be on together: the client did not, and the reader adds nothing")]}
+
+CASES["tray indexer"] = {
+    "signals": {"indexing": {"kind": "output"}, "tray_skips_notch": {"kind": "event"}, "misses_home_mark": {"kind": "event"}, "beeper": {"kind": "output"}},
+    "rules": [
+        {"type": "every", "quote": "rotates a 12-pocket tray one step every 45 seconds", "every_s": 45, "then": on("indexing")},
+        {"type": "when", "quote": "If the tray skips a notch or misses the home mark, stop indexing and beep three times.", "when": either("tray_skips_notch", "misses_home_mark"), "then": on("!indexing", "beeper")}],
+    "machine": {"controller": UNO, "function": {"behaviour": {"signals": {"indexing": {"pin": 5}, "tray_skips_notch": {"pin": 3, "active_low": True}, "misses_home_mark": {"pin": 4, "active_low": True}, "beeper": {"pin": 6}}}}},
+    "sketch": """
+bool halted=false; unsigned long step=0;
+void beep(int n){ for(int i=0;i<n;i++){ digitalWrite(6,HIGH); delay(200); digitalWrite(6,LOW); delay(200); } }
+void setup(){ pinMode(3,INPUT_PULLUP); pinMode(4,INPUT_PULLUP); pinMode(5,OUTPUT); pinMode(6,OUTPUT); }
+void loop(){
+  unsigned long n=millis();
+  bool fault = digitalRead(3)==LOW || digitalRead(4)==LOW;
+  if(fault && !halted){ halted=true; digitalWrite(5,LOW); beep(3); }
+  if(n-step>=45000UL) step=n;
+  digitalWrite(5, !halted && step>0 && n-step<1500);
+  delay(5);
+}""",
+    "mutants": [("interval in an int that overflows", "45000UL", "(int)45000"), ("beeps but goes on indexing", "!halted && step>0", "step>0"), ("stops without a beep", "beep(3);", ""),
+                ("home mark never looked at", "digitalRead(3)==LOW || digitalRead(4)==LOW", "digitalRead(3)==LOW"), ("beeps once, not three times", "beep(3);", "beep(1);"), ("steps every minute", "45000UL", "60000UL")]}
+
+CASES["pipette dryer"] = {
+    "signals": {"start": {"kind": "event", "momentary": True}, "air_temp": {"kind": "quantity", "unit": "C"}, "blower_fan": {"kind": "output"}, "vent_open": {"kind": "output"}},
+    "rules": [
+        {"type": "when", "quote": "Runs 3 hours a day on vehicle supply.", "when": on("start"), "for_s": 10800, "then": on("blower_fan")},
+        {"type": "never", "quote": "Air temp max 65 C", "cond": {"all": [q("air_temp", "above", 65)]}},
+        {"type": "when", "quote": "if overheat then open vent.", "when": {"all": [{"signal": "air_temp", "op": "above", "value": None, "open": True}]}, "then": on("vent_open")}],
+    "machine": {"controller": UNO, "function": {"behaviour": {
+        "signals": {"start": {"pin": 2, "active_low": True}, "air_temp": {"state": "air", "sensors": [{"pin": "A0", "points": [[0, 0.5], [100, 4.5]]}]}, "blower_fan": {"pin": 5}, "vent_open": {"pin": 6}, "heater": {"pin": 7}},
+        "states": {"air": {"start": 25, "min": 0, "max": 120, "rest": 25, "leak_per_s": 0.008, "basis": "rack of glass, 60 W heater"}},
+        "flows": [{"output": "heater", "state": "air", "per_s": 0.5, "part_number": "PART-1", "basis": "60 W into 120 J/K"}, {"output": "vent_open", "state": "air", "per_s": -0.1, "part_number": "PART-1", "basis": "cool air drawn in"}],
+        "figures": {"r3.air_temp": {"value": 62, "basis": "3 C under the client's 65 C"}}}}},
+    "sketch": """
+const unsigned long RUN_MS = 3UL*60*60*1000; bool run=false, heat=false; unsigned long began=0;
+void setup(){ pinMode(2,INPUT_PULLUP); pinMode(5,OUTPUT); pinMode(6,OUTPUT); pinMode(7,OUTPUT); }
+void loop(){
+  float c=(analogRead(A0)*5.0/1023-0.5)*25;
+  if(digitalRead(2)==LOW && !run){ run=true; began=millis(); }
+  if(run && millis()-began>=RUN_MS) run=false;
+  if(c<54) heat=true; if(c>56) heat=false;
+  digitalWrite(5,run); digitalWrite(7,run && heat); digitalWrite(6,c>62);
+  delay(10);
+}""",
+    "mutants": [("three hours worked out in an int", "3UL*60*60*1000", "3*60*60*1000"), ("vent never opens", "digitalWrite(6,c>62)", "digitalWrite(6,LOW)"), ("vent opens when cold", "c>62)", "c<62)"),
+                ("thermostat set at the limit itself", "if(c<54) heat=true; if(c>56) heat=false;", "if(c<64) heat=true; if(c>66) heat=false;"), ("fan runs only while it heats", "digitalWrite(5,run)", "digitalWrite(5,run && heat)"),
+                ("runs half an hour", "3UL*60*60*1000", "30UL*60*1000")]}
+
+CASES["filter press"] = {
+    "signals": {"start": {"kind": "event", "momentary": True}, "leak": {"kind": "event"}, "pressure": {"kind": "quantity", "unit": "bar"}, "diaphragm_pump": {"kind": "output"}, "valve_closed": {"kind": "output"}},
+    "rules": [
+        {"type": "when", "quote": "diaphragm pump", "when": on("start"), "then": on("diaphragm_pump")},
+        {"type": "never", "quote": "Pressure max 4 bar", "cond": {"all": [q("pressure", "above", 4)]}},
+        {"type": "when", "quote": "if leak then close valve", "when": on("leak"), "then": on("valve_closed")}],
+    "machine": {"controller": UNO, "function": {"behaviour": {
+        "signals": {"start": {"pin": 2, "active_low": True}, "leak": {"pin": 4}, "diaphragm_pump": {"pin": 8}, "valve_closed": {"pin": 6}, "pressure": {"state": "cake", "sensors": [{"pin": "A0", "points": [[0, 0.5], [10, 4.5]]}]}},
+        "states": {"cake": {"start": 0, "min": 0, "max": 10, "rest": 0, "leak_per_s": 0.002, "basis": "filters away over minutes"}},
+        "flows": [{"output": "diaphragm_pump", "state": "cake", "per_s": 0.03, "part_number": "PART-1", "basis": "2 bar a minute on a fresh cloth"}]}}},
+    "sketch": """
+bool run=false, leaked=false, full=false;
+void setup(){ pinMode(2,INPUT_PULLUP); pinMode(4,INPUT); pinMode(6,OUTPUT); pinMode(8,OUTPUT); }
+void loop(){
+  float bar=(analogRead(A0)*5.0/1023-0.5)*2.5;
+  if(digitalRead(4)==HIGH){ leaked=true; run=false; }
+  if(digitalRead(2)==LOW && !leaked) run=true;
+  if(bar>3.7) full=true; if(bar<3.2) full=false;
+  digitalWrite(8,run && !full); digitalWrite(6,leaked);
+  delay(20);
+}""",
+    "mutants": [("no pressure cut-off", "if(bar>3.7) full=true;", ""), ("sensor taken for a 6 bar one", "*5.0/1023-0.5)*2.5", "*5.0/1023-0.5)*1.5"), ("a leak only stops the pump", "digitalWrite(6,leaked)", "digitalWrite(6,LOW)"),
+                ("valve driven the wrong way round", "digitalWrite(6,leaked)", "digitalWrite(6,!leaked)"), ("pumps from power-on", "bool run=false,", "bool run=true,"), ("looks at the leak sensor every ten seconds", "delay(20);", "delay(10000);")]}
+
+
 def run(name: str, mutant: int | None = None) -> tuple[list[str], dict[str, Any]]:
     c = CASES[name]
     text = c["sketch"]
     if mutant is not None:
-        _, old, new = c["mutants"][mutant]
+        _, old, new = [*c["mutants"], *(u[:3] for u in c.get("unseen", []))][mutant]
         assert old in text, (name, old)
         text = text.replace(old, new)
     spec = bc.make_spec(c["signals"], c["rules"])
@@ -224,29 +369,39 @@ def run(name: str, mutant: int | None = None) -> tuple[list[str], dict[str, Any]
         fw = Path(tmp) / "firmware/fw/fw.ino"
         fw.parent.mkdir(parents=True)
         fw.write_text(text)
-        return bc.check(spec, Path(tmp), c["machine"], BOM)
+        return bc.check(spec, Path(tmp), c["machine"], BOM, first_failure=mutant is not None)
+
+
+def prove(name: str) -> tuple[dict[str, Any], int]:
+    """Judge one machine's right and broken firmware: (its row in the proof record, wrong verdicts)."""
+    c, t0 = CASES[name], time.time()
+    fails, rep = run(name)
+    idle = [r for r in rep.get("rules", []) if r["result"] == "not tested"]
+    row = {"right_firmware": {"passes": not fails, "failures": fails, "runs": rep.get("runs"), "seconds": round(time.time() - t0, 1),
+                              "not_tested": [f"{r['says']}: {r['why']}" for r in idle]}, "broken": []}
+    wrong = int(bool(fails))
+    print(f"{'ok  ' if not fails else 'BAD '} {name}: right firmware, {rep.get('runs')} runs, {time.time() - t0:.0f} s", *fails, *(f"  not tested: {r['says']} ({r['why']})" for r in idle), sep="\n     ", flush=True)
+    for i, (what, _, _) in enumerate(c["mutants"]):
+        fails, _ = run(name, i)
+        wrong += not fails
+        row["broken"].append({"what": what, "caught": bool(fails), "first_failure": fails[0] if fails else None})
+        print(f"{'ok  ' if fails else 'MISS'} {name}: {what}: {fails[0][:230] if fails else 'passed'}", flush=True)
+    for i, (what, _, _, why) in enumerate(c.get("unseen", []), len(c["mutants"])):
+        fails, _ = run(name, i)
+        row.setdefault("no_rule_speaks_of", []).append({"what": what, "caught": bool(fails), "why": why})
+        print(f"--   {name}: {what}: {'caught after all' if fails else 'passes'}, {why}", flush=True)
+    return row, wrong
 
 
 def main() -> int:
-    only = sys.argv[1:]
+    names = sys.argv[1:] or list(CASES)
+    out = Path(tempfile.gettempdir(), "hs_behaviour_proof.json")
     wrong, record = 0, {}
-    for name, c in CASES.items():
-        if only and name not in only:
-            continue
-        t0 = time.time()
-        fails, rep = run(name)
-        idle = [r for r in rep.get("rules", []) if r["result"] == "not tested"]
-        record[name] = {"right_firmware": {"passes": not fails, "failures": fails, "runs": rep.get("runs"), "seconds": round(time.time() - t0, 1),
-                                           "not_tested": [f"{r['says']}: {r['why']}" for r in idle]}, "broken": []}
-        wrong += bool(fails)
-        print(f"{'ok  ' if not fails else 'BAD '} {name}: right firmware, {rep.get('runs')} runs, {time.time() - t0:.0f} s", *fails, *(f"  not tested: {r['says']} ({r['why']})" for r in idle), sep="\n     ", flush=True)
-        for i, (what, _, _) in enumerate(c["mutants"]):
-            fails, _ = run(name, i)
-            wrong += not fails
-            record[name]["broken"].append({"what": what, "caught": bool(fails), "first_failure": fails[0] if fails else None})
-            print(f"{'ok  ' if fails else 'MISS'} {name}: {what}: {fails[0][:230] if fails else 'passed'}", flush=True)
-    print(f"{wrong} wrong")
-    Path(tempfile.gettempdir(), "hs_behaviour_proof.json").write_text(json.dumps(record, indent=1, ensure_ascii=False) + "\n")
+    for name in names:
+        record[name], bad = prove(name)
+        wrong += bad
+        out.write_text(json.dumps(record, indent=1, ensure_ascii=False) + "\n")
+    print(f"{wrong} wrong; record in {out}")
     return 1 if wrong else 0
 
 

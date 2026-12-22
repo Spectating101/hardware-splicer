@@ -1,0 +1,214 @@
+{
+ "engine_commit": "ce3985c64306008bc856d2025006c3ec0da34c63",
+ "note": "The five machines on the engine as it was before any fix. own_reason: the broken copy failed for something the right firmware did not fail for too.",
+ "machines": {
+  "filter press": {
+   "right_firmware": {
+    "passes": true,
+    "failures": [],
+    "not_tested": [
+     "r2: with the figures declared, no output could ever bring this about, so nothing was shown"
+    ]
+   },
+   "broken": [
+    {
+     "what": "no pressure cut-off",
+     "caught": false,
+     "own_reason": null
+    },
+    {
+     "what": "sensor taken for a 6 bar one",
+     "caught": false,
+     "own_reason": null
+    },
+    {
+     "what": "a leak only stops the pump",
+     "caught": true,
+     "own_reason": "behaviour r3 \"When leak: valve closed is on\": does it: not seen within 5 s: valve closed is on"
+    },
+    {
+     "what": "valve driven the wrong way round",
+     "caught": true,
+     "own_reason": "behaviour r3 \"When leak: valve closed is on\": does it: too early: valve closed is on at 1.5 s, before anything asked for it"
+    },
+    {
+     "what": "pumps from power-on",
+     "caught": true,
+     "own_reason": "behaviour r1 \"When start: diaphragm pump is on\": does it: too early: diaphragm pump is on at 1.5 s, before anything asked for it"
+    },
+    {
+     "what": "looks at the leak sensor every ten seconds",
+     "caught": true,
+     "own_reason": "behaviour r1 \"When start: diaphragm pump is on\": does it: not seen within 5 s: diaphragm pump is on"
+    }
+   ]
+  },
+  "detergent dispenser": {
+   "right_firmware": {
+    "passes": false,
+    "failures": [
+     "behaviour r3 \"When supply hose dry or bubbles passing has been so for 4 s: pump is off and start button locked is on, and stays so until reset\": asked to start while it must not: pump is on; while supply hose dry or bubbles passing"
+    ],
+    "not_tested": []
+   },
+   "broken": [
+    {
+     "what": "trips at the first bubble, without the 4 s",
+     "caught": true,
+     "own_reason": "behaviour r3 \"When supply hose dry or bubbles passing has been so for 4 s: pump is off and start button locked is on, and stays so until reset\": does it, supply hose dry: pump is off and start button locked is on; before the 4 s asked for"
+    },
+    {
+     "what": "bubbles never looked at",
+     "caught": true,
+     "own_reason": "behaviour r3 \"When supply hose dry or bubbles passing has been so for 4 s: pump is off and start button locked is on, and stays so until reset\": does it, bubbles passing: not seen within 9.2 s: pump is off and start button locked is on"
+    },
+    {
+     "what": "lock-out ends by itself when the hose is full again",
+     "caught": true,
+     "own_reason": "behaviour r3 \"When supply hose dry or bubbles passing has been so for 4 s: pump is off and start button locked is on, and stays so until reset\": does it, supply hose dry: not so at 17.3 s: pump is off and start button locked is on; it must stay so until reset"
+    },
+    {
+     "what": "start button works although locked out",
+     "caught": true,
+     "own_reason": null
+    },
+    {
+     "what": "load cell offset forgotten, jug a fifth short",
+     "caught": true,
+     "own_reason": null
+    },
+    {
+     "what": "reset does not unlock",
+     "caught": true,
+     "own_reason": "behaviour r3 \"When supply hose dry or bubbles passing has been so for 4 s: pump is off and start button locked is on, and stays so until reset\": does it, supply hose dry: not seen within 5 s: pump is on or start button locked is off; it must end on reset"
+    }
+   ]
+  },
+  "sesame stirrer": {
+   "right_firmware": {
+    "passes": false,
+    "failures": [
+     "behaviour r1 \"Hold speed rpm at 45 rpm\": reaches it and holds, as declared: not seen within 11.1 s: speed rpm is 45 rpm (give or take 2.25)",
+     "behaviour r1 \"Hold speed rpm at 45 rpm\": reaches it and holds, 0.6x speed: not seen within 11.84 s: speed rpm is 45 rpm (give or take 2.25)",
+     "behaviour r1 \"Hold speed rpm at 45 rpm\": reaches it and holds, 1.6x speed: not seen within 10.69 s: speed rpm is 45 rpm (give or take 2.25)"
+    ],
+    "not_tested": []
+   },
+   "broken": [
+    {
+     "what": "clock's BCD hours not converted, so 16:30 never comes",
+     "caught": true,
+     "own_reason": "behaviour r4 \"At 16:30: stirring forward is on\": at that time: not seen within 10 s: stirring forward is on"
+    },
+    {
+     "what": "a jam only stops it",
+     "caught": true,
+     "own_reason": "behaviour r2 \"When jam: stirring reverse is on\": does it: not seen within 5 s: stirring reverse is on"
+    },
+    {
+     "what": "fixed drive worked out from the declared speed, no feedback",
+     "caught": true,
+     "own_reason": null
+    },
+    {
+     "what": "proportional only: settles low",
+     "caught": true,
+     "own_reason": null
+    },
+    {
+     "what": "stirs from power-on, schedule or not",
+     "caught": true,
+     "own_reason": "behaviour r3 \"At 08:00: stirring forward is on\": at that time: stirring forward is on; before the time asked for"
+    },
+    {
+     "what": "forward still driven while it reverses",
+     "caught": true,
+     "own_reason": null
+    }
+   ]
+  },
+  "tray indexer": {
+   "right_firmware": {
+    "passes": true,
+    "failures": [],
+    "not_tested": [
+     "r2: nothing the client says tells HS when indexing must be on, and this firmware did not have it on by itself, so switching it off could not be shown"
+    ]
+   },
+   "broken": [
+    {
+     "what": "interval in an int that overflows",
+     "caught": true,
+     "own_reason": "behaviour r1 \"Every 45 s: indexing is on\": comes round on time: came on 0 time(s) in 2.48333 min: indexing is on"
+    },
+    {
+     "what": "beeps but goes on indexing",
+     "caught": false,
+     "own_reason": null
+    },
+    {
+     "what": "stops without a beep",
+     "caught": false,
+     "own_reason": null
+    },
+    {
+     "what": "home mark never looked at",
+     "caught": false,
+     "own_reason": null
+    },
+    {
+     "what": "beeps once, not three times",
+     "caught": false,
+     "own_reason": null
+    },
+    {
+     "what": "steps every minute",
+     "caught": true,
+     "own_reason": "behaviour r1 \"Every 45 s: indexing is on\": comes round on time: came round after 59.9 s, asked for every 45 s: indexing is on"
+    }
+   ]
+  },
+  "pipette dryer": {
+   "right_firmware": {
+    "passes": false,
+    "failures": [
+     "behaviour r1 \"When start: blower fan is on, for 3 h\": does it: blower fan is on lasted 8 s, asked for 3 h",
+     "behaviour r3 \"When air temp is above 62 C: vent open is on\": does it: did not last: vent open is on ended 3.19 s after it began"
+    ],
+    "not_tested": []
+   },
+   "broken": [
+    {
+     "what": "three hours worked out in an int",
+     "caught": true,
+     "own_reason": null
+    },
+    {
+     "what": "vent never opens",
+     "caught": true,
+     "own_reason": "behaviour r3 \"When air temp is above 62 C: vent open is on\": does it: not seen within 5 s: vent open is on"
+    },
+    {
+     "what": "vent opens when cold",
+     "caught": true,
+     "own_reason": "behaviour r3 \"When air temp is above 62 C: vent open is on\": does it: too early: vent open is on at 1.5 s, before anything asked for it"
+    },
+    {
+     "what": "thermostat set at the limit itself",
+     "caught": true,
+     "own_reason": null
+    },
+    {
+     "what": "fan runs only while it heats",
+     "caught": true,
+     "own_reason": null
+    },
+    {
+     "what": "runs half an hour",
+     "caught": true,
+     "own_reason": null
+    }
+   ]
+  }
+ }
+}
