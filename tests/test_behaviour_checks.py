@@ -532,3 +532,43 @@ def test_the_recorded_proof_has_no_miss():
     assert set(proof) == set(CASES)
     assert all(c["right_firmware"]["passes"] and all(b["caught"] for b in c["broken"]) for c in proof.values())
     assert {n: len(c["broken"]) for n, c in proof.items()} == {n: len(c["mutants"]) for n, c in CASES.items()}
+
+
+# ------------------------------------------------------------------ a request that speaks of keys in general
+
+KEYBOARD = {"signals": {"shift_left": {"kind": "event", "what": "Shift key on the left half", "momentary": True}, "letter_right": {"kind": "event", "what": "letter key on the right half", "momentary": True},
+                        "key_pressed": {"kind": "event", "what": "any pressed key", "momentary": True},
+                        "capital_letter_sent": {"kind": "report", "what": "capital letter"}, "key_sent": {"kind": "report", "what": "key reported to computer"}},
+            "rules": [{"type": "when", "quote": "Shift on the left with a letter on the right gives a capital", "when": {"all": [{"signal": "shift_left", "op": "on"}, {"signal": "letter_right", "op": "on"}]}, "then": {"all": [{"signal": "capital_letter_sent", "op": "on"}]}},
+                      {"type": "when", "quote": "One press gives one letter", "when": {"all": [{"signal": "letter_right", "op": "on"}]}, "then": {"all": [{"signal": "key_sent", "op": "on"}]}},
+                      {"type": "when", "quote": "When I let go of a key it must stop within 50 ms", "when": {"all": [{"signal": "key_pressed", "op": "off"}]}, "then": {"all": [{"signal": "key_sent", "op": "off"}]}, "within_s": 0.05}]}
+TWO_KEYS = """#include <HID.h>
+static const uint8_t D[] PROGMEM = {0x05,1,0x09,6,0xA1,1,0x85,1,0x05,7,0x19,0xE0,0x29,0xE7,0x15,0,0x25,1,0x75,1,0x95,8,0x81,2,0x19,0,0x29,0x77,0x95,0x78,0x81,2,0xC0};
+bool now[2], seen[2]; unsigned long since[2]; uint8_t last[16];
+void setup() { static HIDSubDescriptor n(D, sizeof D); HID().AppendDescriptor(&n); pinMode(2, INPUT_PULLUP); pinMode(3, INPUT_PULLUP); }
+void loop() {
+  for (int i = 0; i < 2; i++) { bool v = !digitalRead(2 + i); if (v != seen[i]) { seen[i] = v; since[i] = millis(); } else if (millis() - since[i] >= (v ? 5 : LET_GO)) now[i] = v; }
+  uint8_t o[16] = {0}; if (now[0]) o[0] = 2; if (now[1]) o[1 + 28 / 8] |= 1 << (28 % 8);
+  if (memcmp(o, last, 16) && HID().SendReport(1, o, 16) > 0) memcpy(last, o, 16);
+}
+"""
+
+
+def test_a_key_in_general_is_tried_on_the_key_the_request_names():
+    spec = bc.make_spec(KEYBOARD["signals"], KEYBOARD["rules"])
+    assert bc.same_key(KEYBOARD["signals"], KEYBOARD["rules"]) == {"key_pressed": "letter_right"}
+    assert "key_pressed" not in spec["signals"] and [a["signal"] for a in bc.atoms(spec["rules"][2]["when"])] == ["letter_right"]
+    named = {**KEYBOARD["signals"], "key_pressed": {"kind": "event", "what": "the stop key", "momentary": True}}
+    assert bc.same_key(named, KEYBOARD["rules"]) == {}, "two keys that are each named stay two"
+
+
+@needs_sim
+@pytest.mark.parametrize("let_go,wrong", [(5, []), (400, ["r1", "r2", "r3"])])  # a letter that lingers outlasts every press
+def test_an_ordinary_keyboard_passes_and_one_that_lets_go_late_does_not(tmp_path, let_go, wrong):
+    (tmp_path / "kb").mkdir()
+    (tmp_path / "kb/kb.ino").write_text(TWO_KEYS.replace("LET_GO", str(let_go)))
+    mj = {"controller": {"catalog_id": "arduino_leonardo", "fqbn": "arduino:avr:leonardo", "sketch": "kb/kb.ino"}, "function": {"behaviour": {"signals": {
+        "shift_left": {"pin": 2, "active_low": True}, "letter_right": {"pin": 3, "active_low": True}, "capital_letter_sent": {"hid": "key 225 + key 28"}, "key_sent": {"hid": "key 28"}}}}}
+    fails, rep = function_checks.check(bc.make_spec(KEYBOARD["signals"], KEYBOARD["rules"]), tmp_path, mj, BOM)
+    assert [r["id"] for r in rep["rules"] if r["result"] == "failed"] == wrong, fails
+    assert all(r["result"] == "passed" for r in rep["rules"] if r["id"] not in wrong)

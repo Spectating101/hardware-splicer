@@ -768,12 +768,12 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
                     stopped = "the designer did not run: " + " ".join(error.split())[:200]
                     break
             if not (last and last.get("ok")) and history and history[-1].get("kind") != "submission":
-                # turns ran out mid-exploration: judge the latest design too, and keep it only if it passes
+                # turns ran out mid-exploration: judge the latest design too, and let it replace a submitted one only if it passes
                 final = run_suite(job, run.ws / "design")
                 row = {"mode": "agent", "turn": len(history), "kind": "final_check", "ok": bool(final.get("ok")),
                        "failures": len(final.get("failures", [])), "grouped": group_failures(final.get("failures", []), 15),
                        "at": time.strftime("%Y-%m-%d %H:%M:%S"), "suite": suite_fingerprint(job / "acceptance.py")}
-                if final.get("ok"):
+                if final.get("ok") or last is None and design_files(run.ws / "design") and not design_files(job / "design"):  # nothing was ever handed in: a person still gets the draft and what is wrong with it
                     _deliver(run.ws / "design", job)
                     last = final
                 with log_path.open("a", encoding="utf-8") as fh:
