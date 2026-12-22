@@ -1736,8 +1736,9 @@ def bare_chips(design_dir: Path, bom: list) -> list[str]:
             for line in bom if isinstance(line, dict) and _BARE.fullmatch(str(line.get("part_number") or "").strip())]
 
 
-def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list) -> tuple[list[str], dict[str, Any]]:
-    """Run the design against its rules. Returns (failures naming what to change, report)."""
+def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list, first_failure: bool = False) -> tuple[list[str], dict[str, Any]]:
+    """Run the design against its rules. Returns (failures naming what to change, report). With ``first_failure`` the runs stop once one has
+    failed: enough to show that a broken copy is caught, and not a report on the design."""
     spec, open_, chosen = resolve(spec, mj if isinstance(mj, dict) else {})
     if open_:
         return open_, {"schema": SCHEMA, "class": CLASS, "ran": False, "not_checked": list(spec.get("not_checked") or [])}
@@ -1756,7 +1757,8 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list)
         return gone, {**report, "ran": False}
     fails += bare_chips(design_dir, bom if isinstance(bom, list) else [])
     todo, cannot = plan(spec, hw)
-    empty = vacuous(spec, hw, todo)
+    empty = {} if first_failure else vacuous(spec, hw, todo)
+    enough = threading.Event()
     results: list[tuple[dict[str, Any], World, dict[str, dict[str, Any]]]] = []
     with tempfile.TemporaryDirectory(prefix="hs_beh_") as tmp:
         elfs: dict[str, Path] = {}
@@ -1777,6 +1779,16 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list)
                           "analog": {s["id"]: f"A{s['channel']}" for s in hw["inputs"] if "points" in s and s["ctl"] == k}, "digital": dig}}, design_dir)
 
         def one(sc: dict[str, Any]):
+            if enough.is_set():
+                return None
+            got = play(sc)
+            if first_failure and got[1].times and all(sim.get("run") for sim in got[2].values()):
+                seen = Seen(spec, hw, got[1], {k: sim["run"] for k, sim in got[2].items()})
+                if any(not f.startswith(UNSHOWN) for f in judge(spec, sc, seen)) or any(r["type"] == "never" and broke_never(spec, hw, sc, seen, r) for r in spec["rules"]):
+                    enough.set()
+            return got
+
+        def play(sc: dict[str, Any]):
             world = _world(hw, sc)
             if len(hw["boards"]) == 1:
                 return sc, world, {k: board(k, sc, world) for k in hw["boards"]}
@@ -1784,9 +1796,9 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list)
             with ThreadPoolExecutor(max_workers=len(hw["boards"])) as seats:
                 return sc, world, dict(zip(hw["boards"], seats.map(lambda k: table.seated(k, lambda model: board(k, sc, model)), hw["boards"])))
 
-        workers = max(1, min(len(todo), ((os.cpu_count() or 2) - 1) // len(hw["boards"]) or 1))
+        workers = max(1, min(len(todo), 2 if first_failure else 99, ((os.cpu_count() or 2) - 1) // len(hw["boards"]) or 1))
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            results = list(pool.map(one, todo))
+            results = [got for got in pool.map(one, todo) if got is not None]
     rows: dict[str, dict[str, Any]] = {i: {"id": i, "says": s, "quote": next(r.get("quote") for r in spec["rules"] if r["id"] == i), "runs": 0, "failed": []} for i, s in says.items()}
     whole: list[str] = []
     for sc, world, sims in results:

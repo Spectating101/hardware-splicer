@@ -369,7 +369,7 @@ def run(name: str, mutant: int | None = None) -> tuple[list[str], dict[str, Any]
         fw = Path(tmp) / "firmware/fw/fw.ino"
         fw.parent.mkdir(parents=True)
         fw.write_text(text)
-        return bc.check(spec, Path(tmp), c["machine"], BOM)
+        return bc.check(spec, Path(tmp), c["machine"], BOM, first_failure=mutant is not None)
 
 
 def prove(name: str) -> tuple[dict[str, Any], int]:
