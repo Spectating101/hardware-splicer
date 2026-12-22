@@ -41,9 +41,11 @@ export default function ModelViewer3D({ url, zUp = true, title }) {
     scene.environment = env;
     scene.environmentIntensity = 0.5;
     scene.add(new THREE.HemisphereLight(theme.hemiSky, theme.bg, 0.35));
+    const lamps = [];
     for (const [colour, power, x, y, z] of [[0xffffff, 2, 6, 12, 8], [0xa9bdd1, 0.9, -8, 5, -6], [0xffe6cc, 0.35, 2, 3, 10]]) {
       const light = new THREE.DirectionalLight(colour, power);
       light.position.set(x, y, z);
+      lamps.push(light);
       scene.add(light);
     }
     const grid = new THREE.GridHelper(16, 32, theme.grid, theme.grid2);
@@ -109,13 +111,18 @@ export default function ModelViewer3D({ url, zUp = true, title }) {
         return "";
       };
       const meshes = [];
+      let painted = false;
       model.traverse((o) => { if (o.isMesh) meshes.push(o); });
       for (const mesh of meshes) {
         const name = named(mesh) || mesh.name;
-        const plain = !mesh.material.map && !mesh.geometry.attributes.color && zUp;
-        mesh.material = plain ? new THREE.MeshStandardMaterial({ color: theme.part, roughness: 0.6, metalness: 0 }) : mesh.material.clone();
+        const own = mesh.material.name.startsWith("hs-part"); // the CAD file's own colour for this part
+        const plain = !own && !mesh.material.map && !mesh.geometry.attributes.color && zUp;
+        const was = mesh.material;
+        mesh.material = plain ? new THREE.MeshStandardMaterial({ color: theme.part, roughness: 0.6, metalness: 0 })
+          : own && /glass|screen/.test(was.name) ? new THREE.MeshPhysicalMaterial({ color: was.color, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.03 }) : was.clone();
+        if (own) { mesh.castShadow = mesh.receiveShadow = true; painted = true; }
         mesh.userData.part = name.split("/").pop().replace(/_/g, " ");
-        if (mesh.geometry.index ? mesh.geometry.index.count < 240000 : true) {
+        if (!own && (mesh.geometry.index ? mesh.geometry.index.count < 240000 : true)) {
           const lines = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 32), new THREE.LineBasicMaterial({ color: theme.edge, transparent: true, opacity: 0.45 }));
           lines.raycast = () => {};
           mesh.add(lines);
@@ -129,7 +136,24 @@ export default function ModelViewer3D({ url, zUp = true, title }) {
       holder.scale.setScalar(7 / span);
       holder.position.copy(centre).multiplyScalar(-7 / span);
       grid.position.y = (box.min.y - centre.y) * (7 / span) - 0.01;
-      grid.visible = true;
+      grid.visible = !painted;
+      if (painted) { // a finished product: a soft room and a shadow on the floor, not a drawing on a grid
+        scene.environmentIntensity = 1.1;
+        for (const l of lamps) l.intensity *= 0.55;
+        const [key] = lamps;
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        key.castShadow = true;
+        key.shadow.mapSize.set(2048, 2048);
+        key.shadow.radius = 9;
+        key.shadow.normalBias = 0.03;
+        Object.assign(key.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 40 });
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: 0.28 }));
+        floor.rotation.x = -Math.PI / 2;
+        floor.position.y = grid.position.y;
+        floor.receiveShadow = true;
+        scene.add(floor);
+      }
       const radius = box.getSize(new THREE.Vector3()).length() * (3.5 / span);
       const home = () => {
         const narrow = Math.min(1, camera.aspect);

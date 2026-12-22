@@ -2,8 +2,8 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 import "./builds.css";
 import { Icon } from "./icons.jsx";
 import { Markdown } from "./markdown.jsx";
-import { bundleUrl, fileUrl, getBuild, getMade, listBuilds, lookUpSalvage, modelUrl, sendMeasured, startBuild, stopBuild } from "./buildsApi.js";
-import { ago, didWhat, lasted, meaning, outcome, ruling, size } from "./buildWords.js";
+import { bundleUrl, fileUrl, getBuild, getMade, listBuilds, lookUpSalvage, modelUrl, pictureUrl, sendMeasured, startBuild, stopBuild } from "./buildsApi.js";
+import { ago, byQuote, didWhat, lasted, meaning, outcome, ruling, size } from "./buildWords.js";
 
 const ModelViewer3D = lazy(() => import("./ModelViewer3D.jsx"));
 const CadEditor = lazy(() => import("./CadEditor.jsx"));
@@ -142,8 +142,8 @@ function BuildList({ builds, onOpen }) {
       <h2 id="bd-list-title">Your builds</h2>
       <ul>{builds.map((b) => {
         const o = outcome(b);
-        return <li key={b.id}><button type="button" onClick={() => onOpen(b.id)}>
-          <strong>{b.title}</strong><span><span className={`wb-status is-${o.tone}`}>{o.label}</span><time>{ago(b.started_at)}</time></span></button></li>;
+        return <li key={b.id}><button type="button" className={b.picture ? "has-picture" : undefined} onClick={() => onOpen(b.id)}>
+          {b.picture && <img src={pictureUrl(b.id, b.picture)} alt="" loading="lazy" />}<strong>{b.title}</strong><span><span className={`wb-status is-${o.tone}`}>{o.label}</span><time>{ago(b.started_at)}</time></span></button></li>;
       })}</ul>
     </section>
   );
@@ -163,7 +163,7 @@ function Working({ build, onStop }) {
         <li key={key} className={i < at ? "is-done" : i === at ? "is-now" : ""} aria-current={i === at ? "step" : undefined}>{label}</li>))}</ol>
       <p className="bd-quiet">Running for <span className="mono">{lasted(build.started_at, now)}</span>. You can leave this page and come back.</p>
       {build.tests?.rules?.length > 0 && <details className="bd-willtest"><summary>{build.tests.rules.length} {build.tests.rules.length === 1 ? "thing" : "things"} HS will test, from your words</summary>
-        <ul className="bd-rules">{build.tests.rules.map((r) => <li key={r.id}><p>{sentence(r.says)}</p><q>{r.quote}</q></li>)}</ul></details>}
+        <Rules rules={build.tests.rules} /></details>}
       {build.reading && !build.reading.ran && at > 0 && <p className="bd-error">No model could read your request ({build.reading.why}), so HS has no tests for what it must do.</p>}
       {turns.length > 0 && <><h2>So far</h2>
         <ol className="bd-turns" aria-live="polite">{turns.map((t, i) => <li key={i}>{didWhat(t)}</li>)}</ol></>}
@@ -223,15 +223,22 @@ function Measure({ build, rows, onMeasured, onRedo }) {
   );
 }
 
+/** What the machine must do, under the words it comes from. Words that gave many rules (thirteen buttons) are said once. */
+function Rules({ rules, ruled = false }) {
+  return <ul className="bd-rules">{byQuote(rules).map((group) => (
+    <li key={group.quote}><q>{group.quote}</q>
+      <ul>{group.rules.map((r, i) => (
+        <li key={i} data-result={r.result}><span>{sentence(r.says)}</span>{ruled && <span className="bd-ruling">{ruling(r)}</span>}
+          {ruled && r.result !== "passed" && r.why && <span className="bd-quiet">{sentence(r.why)}</span>}</li>))}</ul></li>))}</ul>;
+}
+
 function Tests({ build, made }) {
   return (
     <>
       {made.failures.length > 0 && <><h3>Still wrong</h3><ul className="wb-problems">{made.failures.slice(0, 40).map((f, i) => <li key={i}>{f}</li>)}</ul></>}
       {made.gate_problems.length > 0 && <><h3>Buildability checks that failed</h3><ul className="wb-problems">{made.gate_problems.map((f, i) => <li key={i}>{typeof f === "string" ? f : JSON.stringify(f)}</li>)}</ul></>}
       <h3>{made.rules?.length ? "What you asked it to do" : "Run in simulation"}</h3>
-      {made.rules?.length ? <ul className="bd-rules">{made.rules.map((r, i) => (
-        <li key={i} data-result={r.result}><p>{sentence(r.says)}</p><q>{r.quote}</q>
-          <span className="bd-ruling">{ruling(r)}</span>{r.result !== "passed" && r.why && <span className="bd-quiet">{sentence(r.why)}</span>}</li>))}</ul>
+      {made.rules?.length ? <Rules rules={made.rules} ruled />
         : made.tested.length ? <div className="wb-table-scroll"><table className="wb-table"><thead><tr><th scope="col">Situation</th><th scope="col" className="num">Runs passed</th></tr></thead>
         <tbody>{made.tested.map((t) => <tr key={t.name}><th scope="row">{sentence(t.name).slice(0, -1)}</th><td className={`num${t.passed < t.runs ? " is-bad" : ""}`}>{t.passed} of {t.runs}</td></tr>)}</tbody></table></div>
         : <p>{build.tests?.class ? "The firmware has not been run." : "HS had no test for this kind of machine."}</p>}
@@ -251,13 +258,28 @@ function Files({ id, files }) {
   });
 }
 
+/** A studio picture of the design's own parts. Without a renderer on this machine the 3D view stands in, with nothing said. */
+function Picture({ src, title, onNone }) {
+  const [ready, setReady] = useState(false);
+  return (
+    <figure className="bd-picture">
+      {!ready && <p className="bd-stage-note">Taking its picture. The first time takes about a minute.</p>}
+      <img src={src} alt={`${title}, made of the design's own parts`} hidden={!ready} onLoad={() => setReady(true)} onError={onNone} />
+      {ready && <figcaption>Made from the design's real parts. What the screens show is a placeholder.</figcaption>}
+    </figure>
+  );
+}
+
 function Finished({ build, made, reload, onRedo }) {
   const models = made.files.filter((f) => f.shows);
-  const best = models.find((f) => /assembl/i.test(f.path) && f.edits) || models.find((f) => f.edits) || models[0];
+  const best = models.find((f) => /_open\.step$/i.test(f.path)) || models.find((f) => /assembl/i.test(f.path) && f.edits) || models.find((f) => f.edits) || models[0];
   const [model, setModel] = useState(best?.path ?? null);
   const [cad, setCad] = useState(false);
   const [tab, setTab] = useState(!build.result?.ok ? "tests" : made.measure_first?.length ? "make" : "parts");
   const shown = models.find((f) => f.path === model) || best;
+  const [turn, setTurn] = useState(false);
+  const [noPicture, setNoPicture] = useState(false);
+  const canPicture = Boolean(shown?.edits) && !noPicture && /_open\.step$|assembl/i.test(shown.path);
   const tabs = [["parts", "Parts"], ["make", "Put it together"], ["tests", "Tests"], ["files", "Files"]];
   const keys = (e) => {
     const i = tabs.findIndex(([k]) => k === tab);
@@ -278,16 +300,21 @@ function Finished({ build, made, reload, onRedo }) {
                 {models.map((f) => <option key={f.path} value={f.path}>{f.path.replace(/^design\//, "")}</option>)}</select>
                 : <span className="mono">{shown.path.replace(/^design\//, "")}</span>}
               <span className="bd-grow" />
+              {canPicture && <div className="bd-look" role="group" aria-label="Show it as">
+                <button type="button" aria-pressed={!turn} onClick={() => setTurn(false)}>Picture</button>
+                <button type="button" aria-pressed={turn} onClick={() => setTurn(true)}>3D</button></div>}
               {shown.edits && <button type="button" className="wb-btn" onClick={() => setCad(true)}>Edit in SolidCraft</button>}
             </div>
+            {canPicture && !turn ? <Picture key={shown.path} src={pictureUrl(build.id, shown.path)} title={build.title} onNone={() => setNoPicture(true)} /> :
             <Suspense fallback={<div className="bd-stage"><p className="bd-stage-note">Opening the model…</p></div>}>
-              <ModelViewer3D key={shown.path} url={modelUrl(build.id, shown.path)} zUp={!shown.path.endsWith(".kicad_pcb")} title={shown.path.split("/").pop()} /></Suspense>
+              <ModelViewer3D key={shown.path} url={modelUrl(build.id, shown.path)} zUp={!shown.path.endsWith(".kicad_pcb")} title={shown.path.split("/").pop()} /></Suspense>}
           </> : <div className="bd-stage"><p className="bd-stage-note">This design has no 3D model. Its parts, wiring and firmware are on the right.</p></div>}
       </section>
       <section className="bd-side">
         <div className="bd-side-tabs" role="tablist" aria-label="What it made" onKeyDown={keys}>{tabs.map(([k, l]) => (
           <button key={k} id={`bd-tab-${k}`} type="button" role="tab" aria-selected={tab === k} aria-controls="bd-side-panel" tabIndex={tab === k ? 0 : -1} onClick={() => setTab(k)}>{l}</button>))}</div>
         <div className="bd-side-body" id="bd-side-panel" role="tabpanel" aria-labelledby={`bd-tab-${tab}`} tabIndex={0}>
+          <h2 className="sr-only">{tabs.find(([id]) => id === tab)[1]}</h2>
           {tab === "parts" && <Parts parts={made.parts} />}
           {tab === "make" && <>
             {made.measure_first?.length > 0 && <Measure build={build} rows={made.measure_first} onMeasured={reload} onRedo={() => onRedo(made.measure_first)} />}

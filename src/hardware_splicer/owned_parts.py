@@ -22,11 +22,17 @@ MOVES_OR_POWERS = frozenset({"motor", "motion", "servo", "pump", "psu", "battery
 JOINS = frozenset({"motor", "motion", "servo", "structure", "enclosure"})
 
 
+def labels(have: list[dict[str, Any]]) -> list[str]:
+    """What to call each thing: its name, and its state too where two have the same name (two phones on one bench)."""
+    names = [str(h["name"]) for h in have]
+    return [n if names.count(n) == 1 or not h.get("condition") else f"{n}, {re.split(r'[;.]', str(h['condition']))[0].strip()}" for n, h in zip(names, have)]
+
+
 def things(have: list[dict[str, Any]], donors: list[str | None]) -> dict[str, Any]:
     return {"schema": SCHEMA, "things": [
-        {"id": f"own-{i}", "name": h["name"], "condition": h.get("condition") or "", "donor": donor,
+        {"id": f"own-{i}", "name": h["name"], "label": label, "condition": h.get("condition") or "", "donor": donor,
          "measured": {str(k): v for k, v in (h.get("measured") or {}).items()}}
-        for i, (h, donor) in enumerate(zip(have, donors), 1)]}
+        for i, (h, donor, label) in enumerate(zip(have, donors, labels(have)), 1)]}
 
 
 def _key(what: Any) -> str:
@@ -81,7 +87,7 @@ def check(bom: list[Any], owned: dict[str, Any], catalogue: dict[str, Any]) -> t
                              "range must be wider than one value, since nobody has measured it")
                 continue
             units.add(unit.lower())
-            entry = {"owned": thing["id"], "thing": thing["name"], "part": part, "what": what, "unit": unit, "assumed": guess,
+            entry = {"owned": thing["id"], "thing": thing.get("label") or thing["name"], "part": part, "what": what, "unit": unit, "assumed": guess,
                      "works_from": low, "works_to": high, "how": str(row["how"]).strip()}
             given = next((_figure(v) for k, v in thing.get("measured", {}).items() if _key(k) in (_key(what), _key(f"{what} {unit}"))), None)
             if given is not None:

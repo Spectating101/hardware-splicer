@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse
 from . import builds
 from .agent_run_receipts import RunUnavailable
 
-ROW = ("id", "title", "state", "stage", "started_at", "finished_at", "error")
+ROW = ("id", "title", "state", "stage", "started_at", "finished_at", "error", "picture")
 
 
 def _state(build_id: str) -> dict[str, Any]:
@@ -97,6 +97,10 @@ def create_builds_router() -> APIRouter:
     @router.get("/{build_id}/model")
     def get_model(build_id: str, path: str = Query(...)) -> FileResponse:
         return FileResponse(_made(builds.model_glb, _job(build_id), path), media_type="model/gltf-binary")
+
+    @router.get("/{build_id}/picture")
+    def get_picture(build_id: str, path: str = Query(...)) -> FileResponse:
+        return FileResponse(_made(builds.picture_png, _job(build_id), path), media_type="image/png")
 
     @router.get("/{build_id}/cad")
     def get_cad(build_id: str, path: str = Query(...)) -> dict[str, Any]:

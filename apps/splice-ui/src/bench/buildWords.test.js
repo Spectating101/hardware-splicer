@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { meaning, ruling } from "./buildWords.js";
+import { byQuote, meaning, ruling } from "./buildWords.js";
+
+it("says the same words once, in the order they came", () => {
+  const groups = byQuote([{ quote: "a", says: 1 }, { quote: "b", says: 2 }, { quote: "a", says: 3 }]);
+  expect(groups.map((g) => [g.quote, g.rules.length])).toEqual([["a", 2], ["b", 1]]);
+});
 
 describe("ruling", () => {
   it("never calls an untested thing done, and counts what ran", () => {

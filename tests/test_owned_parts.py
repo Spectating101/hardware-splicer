@@ -92,3 +92,8 @@ def test_the_brief_says_time_is_not_a_cost_and_what_must_stay_shut():
     text = op.brief(_owned(**{"belt pitch": 2}), catalogue())
     assert "do not price labour" in text and "measured by the client: belt pitch = 2" in text
     assert "microwave" in text and "Do not open it" in text and "HS does not know this device" in text
+
+
+def test_two_things_of_one_name_are_told_apart_by_their_state():
+    have = [{"name": "Android phone", "condition": "cracked back; boots"}, {"name": "Android phone", "condition": "dead port"}, {"name": "fan"}]
+    assert op.labels(have) == ["Android phone, cracked back", "Android phone, dead port", "fan"]

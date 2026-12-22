@@ -27,6 +27,13 @@ const MACHINES = {
   energy_battery: "cuts and reconnects the battery's load",
 };
 
+/** Rules in the order given, those from the same words together. */
+export function byQuote(rules) {
+  const groups = new Map();
+  for (const r of rules) groups.set(r.quote, [...(groups.get(r.quote) || []), r]);
+  return [...groups].map(([quote, list]) => ({ quote, rules: list }));
+}
+
 /** What came of one thing the person asked for. "Not tested" is never a pass. */
 export function ruling(rule) {
   if (rule.result === "not tested") return "Not tested";

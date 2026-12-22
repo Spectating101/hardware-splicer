@@ -40,6 +40,9 @@ DESIGNERS = ({"id": "gemini-helium-high:skip", "label": "Gemini Helium (skip)"},
              {"id": "gemini-helium-high:a", "label": "Gemini Helium (main)"})
 
 
+NTD_PER_USD = 32.0
+
+
 class BuildError(ValueError):
     """Something about the request or a file in the build that the caller can act on."""
 
@@ -212,6 +215,25 @@ def _title(goal: str) -> str:
     return first if len(first) <= 72 else first[:72].rsplit(" ", 1)[0] + "..."
 
 
+def recheck(build_id: str) -> dict[str, Any]:
+    """Judge a finished design again with HS's tests as they are now. The design is not touched."""
+    from . import machine_agent_loop as al
+
+    journal = receipts()
+    state = journal.get(build_id)
+    job = Path(state["job_dir"])
+    if state.get("state") != "done" or not (job / "design/machine.json").is_file():
+        raise BuildError("Only a finished build with a design can be checked again.")
+    verdict = al.run_suite(job, job / "design")
+    failures = verdict.get("failures") or []
+    result = state.get("result") or {}
+    state["result"] = {**result, "ok": bool(verdict.get("ok")), "result": verdict,
+                       "summary": f"checked again: {'passes' if verdict.get('ok') else f'{len(failures)} failure(s)'}"}
+    state["rechecked_at"] = time.time()
+    journal.save(state)
+    return state
+
+
 def stop(build_id: str) -> None:
     receipts().get(build_id)
     (root() / build_id / ".stop").touch()
@@ -270,6 +292,7 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, reader: Callable, 
         state.update(state="done", stage="finished", buildability_gate=gate, finished_at=time.time(),
                      result={k: res.get(k) for k in ("ok", "summary", "stopped", "turns", "submissions", "result")})
         journal.save(state)
+        _take_picture(state, journal)
     except Stopped:
         state.update(state="done", stage="stopped", error="You stopped this build.", finished_at=time.time())
         journal.save(state)
@@ -359,6 +382,9 @@ def _parts(machine: dict[str, Any], owned: set[str], names: dict[str, str]) -> d
             continue
         qty = line.get("qty") if isinstance(line.get("qty"), (int, float)) else 1
         price = line.get("unit_price_ntd")
+        usd = line.get("unit_usd")
+        if price is None and isinstance(usd, (int, float)) and not isinstance(usd, bool):
+            price = round(usd * NTD_PER_USD, 1)  # as the job's own budget check converts it
         price = float(price) if isinstance(price, (int, float)) and not isinstance(price, bool) else None
         source = str(line.get("source") or "")
         reused = str(line.get("origin") or "new").lower() == "salvaged"
@@ -408,7 +434,7 @@ def deliverables(state: dict[str, Any]) -> dict[str, Any]:
     from .prompt_to_job import _named_donors
 
     request = state.get("request") or {}
-    names = {f"own-{i}": h["name"] for i, h in enumerate(request.get("have") or [], 1)}
+    names = {f"own-{i}": n for i, n in enumerate(owned_parts.labels(request.get("have") or []), 1)}
     owned = {m["id"] for h in request.get("have") or [] if (m := match_donor(h["name"]))} | set(_named_donors(request.get("goal") or ""))
     return {"id": state["id"], "files": files(job), "parts": _parts(machine, owned, names), "measure_first": measure_first(state, machine),
             "assembly": _text(job / "design/assembly.md"), "test_first": _text(job / "design/test_procedure.md"),
@@ -494,12 +520,12 @@ def bundle(state: dict[str, Any]) -> Path:
 _CONVERT = threading.Lock()  # one conversion at a time: they are short and each takes a whole core
 
 
-def _cached(job: Path, source: Path, suffix: str, make: Callable[[Path], None]) -> Path:
+def _cached(job: Path, source: Path, suffix: str, make: Callable[[Path], None], lock: threading.Lock = _CONVERT) -> Path:
     if source.stat().st_size > MAX_MODEL_BYTES:
         raise BuildError("The model is too large to show; take it from Files.")
     key = hashlib.sha256(source.read_bytes()).hexdigest()[:24]
     out = job / ".view" / f"{key}{suffix}"
-    with _CONVERT:
+    with lock:
         if not out.is_file():
             out.parent.mkdir(exist_ok=True)
             with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
@@ -528,7 +554,41 @@ def model_glb(job: Path, rel: str) -> Path:
         from .engineering_toolbelt import _native_function
 
         _native_function("step_fit", "write_glb", {"source": str(source), "out": str(out)}, timeout=300)
-    return _cached(job, source, ".glb", convert)
+    return _cached(job, source, ".colour.glb", convert)
+
+
+_PICTURE = threading.Lock()  # a picture takes about a minute, and must not hold up opening a model
+
+
+def picture_png(job: Path, rel: str) -> Path:
+    """A studio picture of a STEP model's real parts; FileNotFoundError where Blender is not installed."""
+    from . import product_render
+
+    source = file_path(job, rel)
+    if source.suffix.lower() not in CAD_SUFFIXES:
+        raise BuildError("Only STEP models can be pictured.")
+    if product_render.blender() is None:
+        raise FileNotFoundError("Blender")
+    glb = model_glb(job, rel)
+    return _cached(job, source, ".picture.png", lambda out: product_render.render(glb, out), _PICTURE)
+
+
+def best_model(job: Path) -> str | None:
+    """The model that shows a design best: opened up, else assembled."""
+    paths = [f["path"] for f in files(job) if f["edits"]]
+    return next((p for pattern in (r"_open\.step$", r"assembl") for p in paths if re.search(pattern, p, re.I)), None)
+
+
+def _take_picture(state: dict[str, Any], journal: AgentRunReceipts) -> None:
+    """The build is over whether or not there is a picture of it."""
+    try:
+        rel = best_model(Path(state["job_dir"]))
+        if rel:
+            picture_png(Path(state["job_dir"]), rel)
+            state["picture"] = rel
+            journal.save(state)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def _solidcraft() -> str:
