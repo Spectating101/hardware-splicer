@@ -28,7 +28,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from . import actuator_checks, behaviour_checks, energy_checks, firmware_sim, plant_models, stated_figures, tank_checks
+from . import actuator_checks, behaviour_checks, energy_checks, firmware_compile, firmware_sim, plant_models, stated_figures, tank_checks
 
 SCHEMA = "hardware_splicer.function_spec.v1"
 ON = 0.05
@@ -514,6 +514,10 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list)
                               "declared_only": spec.get("declared_only") or []}
     if spec.get("class") == behaviour_checks.CLASS:
         return behaviour_checks.check(spec, design_dir, mj, bom)
+    c = mj.get("controller") if isinstance(mj, dict) and isinstance(mj.get("controller"), dict) else {}
+    sketch = Path(design_dir) / c["sketch"] if spec.get("class") and isinstance(c.get("sketch"), str) and c["sketch"].strip() else None
+    if sketch and sketch.exists() and sketch.resolve().is_relative_to(Path(design_dir).resolve()) and (stale := firmware_compile.stale(sketch, Path(design_dir))):
+        return [f"controller.sketch: {w}" for w in stale], {**report, "ran": False, "why": firmware_compile.STALE}
     if spec.get("class") == tank_checks.CLASS:
         return tank_checks.check(spec, design_dir, mj, bom)
     if spec.get("class") == actuator_checks.CLASS:

@@ -35,7 +35,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from . import firmware_sim, usb_hid
+from . import firmware_compile, firmware_sim, usb_hid
 
 _SIGNALLING = re.compile(r"alarm|buzz|beep|siren|horn|chime|bell|warn|lamp|light|led|flash|blink|beacon|indicator", re.I)
 
@@ -1792,6 +1792,10 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
             if not p.exists() or not p.resolve().is_relative_to(design_dir.resolve())]
     if gone:
         return gone, {**report, "ran": False}
+    # what is tested is what ships: nothing is run for a sketch that holds code the chip would not
+    stale = [f"{where[k]}.sketch: {w}" for n, (k, p) in enumerate(sketches.items()) for w in firmware_compile.stale(p, None if n else design_dir)]
+    if stale:
+        return list(dict.fromkeys(stale)), {**report, "ran": False, "why": firmware_compile.STALE}
     fails += bare_chips(design_dir, bom if isinstance(bom, list) else [])
     todo, cannot = plan(spec, hw)
     empty = {} if first_failure else vacuous(spec, hw, todo)
