@@ -322,7 +322,10 @@ def test_a_single_part_opens_as_well_as_an_assembly(tmp_path):
     ({"ran": True, "kind": "a curtain opener", "used": "On a rail.", "products": [{"name": "Rail One", "maker": "M", "why": "Hides behind the curtain.", "size_mm": None, "size_from": None, "seen_at": "https://m.example/one"}],
       "lessons": [], "choices": [], "avoid": ["Bare boards under the rail"]}, True),
     ({"ran": False, "why": "no model answered"}, False)])
-def test_the_designer_hears_of_the_best_designs_first_and_a_build_goes_on_without_them(client, found, told):
+def test_the_designer_hears_of_the_best_designs_first_and_a_build_goes_on_without_them(client, monkeypatch, found, told):
+    from hardware_splicer import prompt_to_job as ptj
+
+    monkeypatch.setattr(ptj, "verify_suite_catches_faults", lambda *a: {"ok": True, "caught": 1, "total": 1})
     briefs = []
 
     def designer(ws, prompt):
