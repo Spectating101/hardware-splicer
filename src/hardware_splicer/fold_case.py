@@ -94,9 +94,10 @@ def _phone(p: Any, at: str) -> dict[str, Any]:
 
 def _outline(D: float, T: float, led: float, inner: float, lip: float, at_link: bool) -> list[list[float]]:
     """One half cut across the fold, its phone in place, sharp where the solid is rounded (so never smaller than it)."""
+    inner += 5.0 if at_link else 0.0  # a link lies by the phone's rounded corners, where the rim curves in on both sides
     front = [[-D, 0.0], [inner, 0.0], [inner, -lip]]
     if at_link:
-        fold = [[-led - FIT, -lip], [-led - FIT, -led], [0.0, -led]]
+        fold = [[-led - 5.0, -lip], [-led - 5.0, 0.0], [-led, 0.0], [-led, -led], [0.0, -led]]
     else:
         fold = [[-led, -lip], [-led, 0.0]] + [[-C + C * math.sin(math.radians(a)), -C + C * math.cos(math.radians(a))] for a in range(0, 91, 6)]
     return front + fold + [[0.0, -T], [-D, -T]]
