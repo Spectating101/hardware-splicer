@@ -213,3 +213,8 @@ def test_nothing_overlaps_or_floats_with_the_phones_shut(made_shut, pose):
     if pose == "deck_assembly":
         size = sorted(fit["summary"]["size_mm"])
         assert size[0] == pytest.approx(res["closed_mm"][2], abs=0.1) and size[2] == pytest.approx(res["closed_mm"][0], abs=0.2)
+
+
+def test_a_phone_may_have_a_chinese_name():
+    page = fd._pdf([{"name": "x", "title": "小米 11 Lite (5G)", "lines": [("mark", [[0, 0], [1, 1]], False)], "circles": [], "text": []}])
+    assert page.startswith(b"%PDF") and b"(?? 11 Lite \\(5G\\))" in page
