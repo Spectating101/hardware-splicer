@@ -50,6 +50,7 @@ subsystems for the same job** and an agent tool list that called only 9 modules.
 | Circuit topology from intent | `circuit_synthesis.planner.plan_circuit` (typed semantic selection over 8 bounded planners) | Served over REST (`api`, `semantic_circuit_api`), `sdk`, and `hs_plan_circuit`. |
 | Text LLM calls | `integrations.llm_text_client` (cache, usage ledger, provider chain) | `qwen_text_client`, `agy_text_client`, `copilot_cli_text_client` are its providers; the billing guard is `qwen_model_policy`. New code calls `llm_text_client` only. |
 | Benchmarks | `engine_benchmark` scores toolbelt runs on varied briefs | `robot_guidance_benchmark`, `robotics_benchmark`, `source_agnostic_benchmark`, `electronics_foundation_benchmark`, `robot_arm_reference_benchmark` are research instruments run from scripts; merge their scoring into `engine_benchmark` only when one is next used. |
+| Existing 3D models | `model_library` (`hs_model_search`; sources and licences in `docs/MODEL_LIBRARIES.md`) | `part_shapes` fetches KiCad shapes for one board; `salvage_fit` holds hash-checked donor CAD. |
 | Prior art | `hs_prior_art_search` (HS's own docs and modules, landscape register, GitHub, BoardRepo) | `landscape_watch` (weekly job) feeds it; `github_data_sources` is a runnable helper. |
 
 Research lines that are deliberately not shipped and should stay out of agents' way: `keyboard_splice*` and its pcbnew

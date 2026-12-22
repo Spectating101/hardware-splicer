@@ -1,0 +1,857 @@
+{
+ "schema": "hardware_splicer.model_sources.v1",
+ "read_on": "2026-12-22",
+ "note": "Verdicts: use = HS may search it and take files; link only = a person opens it; leave alone = of no use to HS or not allowed. This is HS's reading of the terms, not legal advice.",
+ "sources": [
+  {
+   "id": "printables",
+   "name": "Printables",
+   "holds": "Millions of printable models by hobbyists and makers",
+   "formats": "STL and 3MF mostly, some STEP and SCAD",
+   "by_program": "No official API was found. Its terms allow use only in the usual manner; robots.txt allows reading pages. The general Prusa terms they refer to could not be opened, so the rule on programs is unclear.",
+   "licence": "Per model, chosen by its author: Creative Commons, GNU, BSD, Apache, CERN-OHL, a Standard Digital File License and others",
+   "commercial_use": "Depends on the model",
+   "redistribution": "Depends on the model",
+   "terms": [
+    "https://www.prusa3d.com/page/terms-of-service-of-printables-com_231249/",
+    "https://www.printables.com/robots.txt"
+   ],
+   "how_read": "read in full or in the part that matters",
+   "verdict": "link only",
+   "why": "A person opens the page and reads that model's licence; HS does not search or download.",
+   "search_page": "https://www.printables.com/search/models?q={q}"
+  },
+  {
+   "id": "thingiverse",
+   "name": "Thingiverse",
+   "holds": "The oldest large collection of printable models",
+   "formats": "STL mostly, some SCAD",
+   "by_program": "An official API exists (api.thingiverse.com) and answers only with a registered app's token. Download addresses are closed in robots.txt. The terms page is drawn by a script and held no text HS could read, so its rule on programs is unclear.",
+   "licence": "Per model, usually Creative Commons",
+   "commercial_use": "Depends on the model",
+   "redistribution": "Depends on the model",
+   "terms": [
+    "https://www.thingiverse.com/legal",
+    "https://www.thingiverse.com/robots.txt",
+    "https://api.thingiverse.com/"
+   ],
+   "how_read": "the terms could not be read; robots.txt and the API's refusal without a token were",
+   "verdict": "link only",
+   "why": "Searching needs an account and a token. If the owner registers an app, read its agreement first.",
+   "search_page": "https://www.thingiverse.com/search?q={q}"
+  },
+  {
+   "id": "grabcad",
+   "name": "GrabCAD Library",
+   "holds": "Engineers' CAD, much of it copies of catalogue parts",
+   "formats": "STEP, SolidWorks, IGES and others",
+   "by_program": "No. Its terms bar bots, crawlers and scrapers.",
+   "licence": "Site terms: a member's own benefit and non-commercial, internal use",
+   "commercial_use": "No, unless the author agrees",
+   "redistribution": "No",
+   "terms": [
+    "https://grabcad.com/terms",
+    "https://help.grabcad.com/article/246-how-can-models-be-used-and-shared"
+   ],
+   "how_read": "only an excerpt was read, through a web search; the site turns away HS's plain client",
+   "verdict": "link only",
+   "why": "Good to look at for ideas. Nothing from it may go into a design a client pays for without the author's word.",
+   "search_page": "https://grabcad.com/library?query={q}"
+  },
+  {
+   "id": "makerworld",
+   "name": "MakerWorld",
+   "holds": "Bambu Lab's printable models",
+   "formats": "3MF and STL",
+   "by_program": "No API was found, robots.txt closes its policy pages, and the site turned HS's client away. Its rule on programs is unclear.",
+   "licence": "Per model: Creative Commons or its own Standard Digital File License",
+   "commercial_use": "Depends on the model; its own licence and paid memberships limit it",
+   "redistribution": "Depends on the model",
+   "terms": [
+    "https://makerworld.com/robots.txt",
+    "https://makerworld.com/en/exclusive-model-policy"
+   ],
+   "how_read": "robots.txt was read; the terms could not be opened",
+   "verdict": "link only",
+   "why": "A person opens it.",
+   "search_page": "https://makerworld.com/en/search/models?keyword={q}"
+  },
+  {
+   "id": "thangs",
+   "name": "Thangs",
+   "holds": "Printable models and a shape search across other sites",
+   "formats": "STL and 3MF mostly",
+   "by_program": "No. Its content policy prohibits automated scraping and bulk downloading.",
+   "licence": "Per model; authors keep full copyright",
+   "commercial_use": "Only with that designer's commercial licence",
+   "redistribution": "Depends on the model",
+   "terms": [
+    "https://thangs.com/content/legal/content-policy/",
+    "https://thangs.com/robots.txt"
+   ],
+   "how_read": "only an excerpt was read, through a web search; the site turns away HS's plain client",
+   "verdict": "link only",
+   "why": "A person opens it. Its search by shape is useful by hand.",
+   "search_page": "https://thangs.com/search/{q}"
+  },
+  {
+   "id": "onshape",
+   "name": "Onshape public documents",
+   "holds": "Parametric CAD made in Onshape",
+   "formats": "Parametric; exports STEP",
+   "by_program": "The terms bar robots and scrapers. The documented API needs an account's key and has a yearly limit of calls. HS uses no accounts.",
+   "licence": "Documents of free-plan users made since 7 August 2018 may be used, changed and sold by anyone who opens them. Others may carry a LICENSE tab that holds back more.",
+   "commercial_use": "Yes for those documents",
+   "redistribution": "Yes for those documents",
+   "terms": [
+    "https://www.onshape.com/en/legal/terms-of-use",
+    "https://onshape-public.github.io/docs/auth/limits/"
+   ],
+   "how_read": "read in full or in the part that matters",
+   "verdict": "link only",
+   "why": "The best licence of any large CAD collection, but behind a login. A person can export a STEP and hand it to HS with its link.",
+   "search_page": "https://cad.onshape.com/documents?nodeId=3&resourceType=filter&q={q}"
+  },
+  {
+   "id": "freecad_library",
+   "name": "FreeCAD-library",
+   "holds": "About 2,900 STEP files: fasteners, bearings, profiles, motors, connectors, boards",
+   "formats": "STEP, FCStd, STL",
+   "by_program": "Yes, a public repository",
+   "licence": "CC-BY 3.0 for every part (LICENSE-Assets); six folders carry a licence file of their own",
+   "commercial_use": "Yes, with credit",
+   "redistribution": "Yes, with credit",
+   "terms": [
+    "https://github.com/FreeCAD/FreeCAD-library/blob/master/LICENSE-Assets"
+   ],
+   "how_read": "read in full or in the part that matters",
+   "verdict": "use",
+   "why": "Each part has its own author, recorded in the git history: take() reads it for the credit line."
+  },
+  {
+   "id": "bolts",
+   "name": "BOLTS",
+   "holds": "Tables and generators for standard parts",
+   "formats": "OpenSCAD and FreeCAD generators",
+   "by_program": "Yes, a public repository; last changed in 2023",
+   "licence": "GPL-3.0 (parts of it LGPL)",
+   "commercial_use": "Yes, but a changed copy stays GPL",
+   "redistribution": "Yes, under the same licence",
+   "terms": [
+    "https://github.com/boltsparts/BOLTS_archive",
+    "https://github.com/boltsparts/boltsparts"
+   ],
+   "how_read": "read in full or in the part that matters",
+   "verdict": "leave alone",
+   "why": "cq_warehouse covers the same standard parts under a freer licence and in CadQuery."
+  },
+  {
+   "id": "step_parts",
+   "name": "step.parts",
+   "holds": "16,847 common bought parts: fasteners, extrusion, belts, pulleys and clamps, bearings, connectors, boards, motors",
+   "formats": "STEP",
+   "by_program": "Yes, a documented public API made for programs, with a SHA-256 for each file; no key. Its robots.txt bars training crawlers, which HS is not.",
+   "licence": "Its own files MIT; the rest from KiCad (CC-BY-SA 4.0), FreeCAD-library (CC-BY 3.0), SparkFun (CC-BY or CC-BY-SA 4.0) and Adafruit (MIT). Most records no longer say which, so HS treats those as CC-BY-SA",
+   "commercial_use": "Yes",
+   "redistribution": "Yes, with credit; share-alike where it applies",
+   "terms": [
+    "https://github.com/earthtojake/step.parts/blob/main/THIRD_PARTY_NOTICES.md",
+    "https://github.com/earthtojake/step.parts/blob/main/skills/step-parts/references/step-parts-api.md",
+    "https://api.step.parts/robots.txt"
+   ],
+   "how_read": "read in full or in the part that matters",
+   "verdict": "use",
+   "why": "The quickest way to a bought part's shape. Use files unchanged. Motors that name only a shop's page have no licence and are refused."
+  },
+  {
+   "id": "kicad_packages3d",
+   "name": "KiCad packages3D",
+   "holds": "Connectors, switches, modules and other electronic parts",
+   "formats": "STEP",
+   "by_program": "Yes, a public repository and GitLab's API",
+   "licence": "CC-BY-SA 4.0; KiCad waives share-alike and credit for designs made with it",
+   "commercial_use": "Yes",
+   "redistribution": "Yes; a collection of the models stays CC-BY-SA",
+   "terms": [
+    "https://www.kicad.org/libraries/license/"
+   ],
+   "how_read": "read in full or in the part that matters",
+   "verdict": "use",
+   "why": "HS already draws boards from it (part_shapes). Now also searchable, to cut openings for connectors and switches."
+  },
+  {
+   "id": "nopscadlib",
+   "name": "NopSCADlib",
+   "holds": "Parts and printed fittings for 3D printers and machines",
+   "formats": "OpenSCAD",
+   "by_program": "Yes, a public repository",
+   "licence": "GPL-3.0",
+   "commercial_use": "Yes, but a changed copy stays GPL",
+   "redistribution": "Yes, under the same licence",
+   "terms": [
+    "https://github.com/nophead/NopSCADlib/blob/master/COPYING"
+   ],
+   "how_read": "read in full or in the part that matters",
+   "verdict": "leave alone",
+   "why": "Good work, but GPL and OpenSCAD only; BOSL2 and cq_warehouse cover what HS needs. Look at it for ideas."
+  },
+  {
+   "id": "bosl2",
+   "name": "BOSL2",
+   "holds": "Hinges, living hinges, snap pins, rabbit clips, dovetails, knurls, gears, threads",
+   "formats": "OpenSCAD",
+   "by_program": "Yes, a public repository",
+   "licence": "BSD-2-Clause",
+   "commercial_use": "Yes, with its notice",
+   "redistribution": "Yes, with its notice",
+   "terms": [
+    "https://github.com/BelfrySCAD/BOSL2/blob/master/LICENSE"
+   ],
+   "how_read": "read in full or in the part that matters",
+   "verdict": "use",
+   "why": "The only proven free library found with hinges, snap fits and knurls. It needs OpenSCAD, which is not installed, and gives a mesh rather than a STEP."
+  },
+  {
+   "id": "cq_warehouse",
+   "name": "cq_warehouse",
+   "holds": "Screws, nuts, washers, heat-set inserts with their holes, bearings, threads, sprockets, chain",
+   "formats": "CadQuery (STEP)",
+   "by_program": "Yes, a public repository",
+   "licence": "Apache-2.0",
+   "commercial_use": "Yes, with its notice",
+   "redistribution": "Yes, with its notice",
+   "terms": [
+    "https://github.com/gumyr/cq_warehouse/blob/main/LICENSE"
+   ],
+   "how_read": "read in full or in the part that matters",
+   "verdict": "use",
+   "why": "Runs in HS's own CadQuery 2.8 with nothing else to install. The best source of standard parts for HS."
+  },
+  {
+   "id": "bd_warehouse",
+   "name": "bd_warehouse",
+   "holds": "As cq_warehouse, and gears, O-rings, retaining rings, keys, flanges, OpenBuilds rail",
+   "formats": "build123d (STEP)",
+   "by_program": "Yes, a public repository and PyPI",
+   "licence": "Apache-2.0",
+   "commercial_use": "Yes, with its notice",
+   "redistribution": "Yes, with its notice",
+   "terms": [
+    "https://github.com/build123d/bd_warehouse/blob/main/LICENSE"
+   ],
+   "how_read": "read in full or in the part that matters",
+   "verdict": "use",
+   "why": "Newer and wider, but needs build123d with another copy of the CAD kernel: give it an environment of its own and pass STEP across."
+  },
+  {
+   "id": "gridfinity",
+   "name": "Gridfinity generators",
+   "holds": "Parametric storage boxes and baseplates",
+   "formats": "CadQuery (cq-gridfinity) and OpenSCAD",
+   "by_program": "Yes, public repositories",
+   "licence": "MIT for cq-gridfinity and gridfinity-rebuilt-openscad; GPL-3.0 for gridfinity_extended",
+   "commercial_use": "Yes",
+   "redistribution": "Yes, with the notice",
+   "terms": [
+    "https://github.com/michaelgale/cq-gridfinity/blob/main/LICENSE",
+    "https://github.com/kennetek/gridfinity-rebuilt-openscad/blob/main/LICENSE"
+   ],
+   "how_read": "read in full or in the part that matters",
+   "verdict": "use",
+   "why": "cq-gridfinity runs in HS's CadQuery. Useful only when the job is storage."
+  },
+  {
+   "id": "voron",
+   "name": "Voron and other open machine CAD",
+   "holds": "Whole 3D printers and thousands of community parts: brackets, belt clamps, ducts, hinges",
+   "formats": "STEP and STL",
+   "by_program": "Yes, public repositories",
+   "licence": "GPL-3.0 for Voron-0, Voron-2, Voron-Hardware and VoronUsers; Voron-Trident states none; LumenPnP CERN-OHL-W for its CAD",
+   "commercial_use": "Yes, but a changed copy stays under the same licence",
+   "redistribution": "Yes, under the same licence",
+   "terms": [
+    "https://github.com/VoronDesign/Voron-0/blob/main/LICENSE",
+    "https://github.com/VoronDesign/VoronUsers",
+    "https://github.com/opulo-inc/lumenpnp/blob/main/LICENSE"
+   ],
+   "how_read": "read in full or in the part that matters",
+   "verdict": "use",
+   "why": "Proven parts, used unchanged as separate files. Do not adapt one for a client's closed design."
+  },
+  {
+   "id": "maker_boards",
+   "name": "Framework, Adafruit and SparkFun CAD",
+   "holds": "Makers' own CAD of their boards, modules, a laptop and its hinges",
+   "formats": "STEP, Fusion, STL",
+   "by_program": "Yes, public repositories",
+   "licence": "Framework CC-BY 4.0, Adafruit MIT, SparkFun CC-BY-SA 4.0",
+   "commercial_use": "Yes",
+   "redistribution": "Yes, with credit; SparkFun's under the same licence",
+   "terms": [
+    "https://github.com/FrameworkComputer/Framework-Laptop-13",
+    "https://github.com/adafruit/Adafruit_CAD_Parts/blob/main/LICENSE",
+    "https://github.com/sparkfun/3D_Models/blob/master/LICENSE.md"
+   ],
+   "how_read": "read in full or in the part that matters",
+   "verdict": "use",
+   "why": "Shapes from the maker itself, for cases and openings."
+  },
+  {
+   "id": "github_at_large",
+   "name": "All other GitHub repositories",
+   "holds": "CAD kept beside open hardware projects",
+   "formats": "STEP, STL, SCAD",
+   "by_program": "Yes, GitHub's API, ten code searches a minute",
+   "licence": "Per repository; many are GPL and many state none",
+   "commercial_use": "Depends on the repository",
+   "redistribution": "Depends on the repository",
+   "terms": [
+    "https://docs.github.com/en/rest/search/search"
+   ],
+   "how_read": "the API's documented limit; each licence is read when a file is taken",
+   "verdict": "use",
+   "why": "The widest search HS may do. HS reads each licence and refuses files that came out of a supplier's catalogue."
+  },
+  {
+   "id": "nih3d",
+   "name": "NIH 3D",
+   "holds": "Molecules, anatomy, lab and protective equipment",
+   "formats": "STL, GLB, X3D",
+   "by_program": "Visitors may browse and download; no API is documented and no rule on programs was found",
+   "licence": "Per entry, from public domain to restrictive",
+   "commercial_use": "Depends on the entry",
+   "redistribution": "Depends on the entry",
+   "terms": [
+    "https://3d.nih.gov/terms",
+    "https://3d.nih.gov/faqs"
+   ],
+   "how_read": "read in full or in the part that matters",
+   "verdict": "link only",
+   "why": "Biomedical shapes as meshes. Open it for a lab or medical job.",
+   "search_page": "https://3d.nih.gov/discover?q={q}"
+  },
+  {
+   "id": "smithsonian",
+   "name": "Smithsonian 3D",
+   "holds": "Scans of museum objects",
+   "formats": "GLB, OBJ",
+   "by_program": "Its 3D API answers without a key; the terms page turned HS's client away",
+   "licence": "CC0 for items marked so; others need permission for commercial use",
+   "commercial_use": "Yes for CC0 items",
+   "redistribution": "Yes for CC0 items",
+   "terms": [
+    "https://3d-api.si.edu/api-docs/",
+    "https://www.si.edu/openaccess"
+   ],
+   "how_read": "only an excerpt was read, through a web search; the site turns away HS's plain client",
+   "verdict": "leave alone",
+   "why": "Free, but scans of old objects are not parts."
+  },
+  {
+   "id": "objaverse_xl",
+   "name": "Objaverse-XL",
+   "holds": "Over ten million 3D objects gathered from GitHub, Thingiverse, Sketchfab and others",
+   "formats": "Meshes",
+   "by_program": "Yes, on Hugging Face",
+   "licence": "ODC-By for the collection; each object has its own licence",
+   "commercial_use": "Depends on the object",
+   "redistribution": "Depends on the object",
+   "terms": [
+    "https://huggingface.co/datasets/allenai/objaverse-xl"
+   ],
+   "how_read": "read in full or in the part that matters",
+   "verdict": "leave alone",
+   "why": "Made for training models: art and game meshes, no dimensions, licences to be traced one by one."
+  },
+  {
+   "id": "abc_dataset",
+   "name": "ABC dataset",
+   "holds": "A million CAD models taken from Onshape",
+   "formats": "STEP and meshes, in blocks of thousands",
+   "by_program": "Yes, by block",
+   "licence": "Its page says the models belong to their creators and points to Onshape's terms",
+   "commercial_use": "Unclear for any one model",
+   "redistribution": "Unclear for any one model",
+   "terms": [
+    "https://deep-geometry.github.io/abc-dataset/"
+   ],
+   "how_read": "read in full or in the part that matters",
+   "verdict": "leave alone",
+   "why": "Files carry numbers, not names, so nothing can be looked up."
+  },
+  {
+   "id": "fusion360_gallery",
+   "name": "Fusion 360 Gallery dataset",
+   "holds": "Design histories of Fusion users' models",
+   "formats": "STEP, JSON, SMT",
+   "by_program": "Yes, a public download",
+   "licence": "Autodesk's own: non-commercial research only",
+   "commercial_use": "No",
+   "redistribution": "Only parts of it, for non-commercial research",
+   "terms": [
+    "https://github.com/AutodeskAILab/Fusion360GalleryDataset/blob/master/LICENSE.md"
+   ],
+   "how_read": "read in full or in the part that matters",
+   "verdict": "leave alone",
+   "why": "HS does paid work."
+  },
+  {
+   "id": "misumi",
+   "name": "MISUMI",
+   "holds": "Configurable machine parts",
+   "formats": "STEP and many others",
+   "by_program": "No: a login is needed and getting data in bulk is prohibited",
+   "licence": "MISUMI's CAD terms: only for use of its products in your design; no changing it, no passing it to others",
+   "commercial_use": "Only to design with MISUMI's parts",
+   "redistribution": "No",
+   "terms": [
+    "https://us.misumi-ec.com/service/info/terms/"
+   ],
+   "how_read": "read in full or in the part that matters",
+   "verdict": "link only",
+   "why": "Take sizes from it for a part that will be bought. Never put the file in a client's package.",
+   "search_page": "https://us.misumi-ec.com/vona2/result/?Keyword={q}"
+  },
+  {
+   "id": "mcmaster",
+   "name": "McMaster-Carr",
+   "holds": "Over 700,000 catalogue parts, most with CAD",
+   "formats": "STEP and others",
+   "by_program": "The product API is for approved customers with a certificate, and limited. The site's content may not be used to train AI.",
+   "licence": "Its own terms limit what the CAD models may be used for",
+   "commercial_use": "Only as its terms permit; the exact words could not be read",
+   "redistribution": "Not without permission",
+   "terms": [
+    "https://www.mcmaster.com/help/api/",
+    "https://www.mcmaster.com/robots.txt",
+    "https://www.mcmaster.com/termsandconditions"
+   ],
+   "how_read": "the API page and robots.txt were read; the terms page is drawn by a script and was seen only as a search excerpt",
+   "verdict": "link only",
+   "why": "A person opens the product page for its sizes. HS refuses files that carry its name.",
+   "search_page": "https://www.mcmaster.com/products/{q}/"
+  },
+  {
+   "id": "igus",
+   "name": "igus",
+   "holds": "Plastic bearings, cable chains, linear guides",
+   "formats": "STEP and others",
+   "by_program": "No API was found. No terms for the CAD files were found.",
+   "licence": "Unclear",
+   "commercial_use": "Unclear",
+   "redistribution": "Unclear",
+   "terms": [
+    "https://www.igus.com/robots.txt"
+   ],
+   "how_read": "robots.txt was read; no terms for the CAD were found",
+   "verdict": "link only",
+   "why": "A person downloads what a design will buy.",
+   "search_page": "https://www.igus.com/search?q={q}"
+  },
+  {
+   "id": "apple_accessories",
+   "name": "Apple accessory design guidelines",
+   "holds": "Dimensional drawings with keep-out zones for every current iPhone, iPad, Watch and AirPods; rules for cases",
+   "formats": "PDF",
+   "by_program": "Pages and PDFs open without a login",
+   "licence": "Apple's: for information only, no licence given; whoever makes an accessory from it accepts Apple's conditions",
+   "commercial_use": "Making an accessory from it means accepting those conditions",
+   "redistribution": "No",
+   "terms": [
+    "https://developer.apple.com/accessories/Accessory-Design-Guidelines.pdf",
+    "https://developer.apple.com/accessories/dimensional-drawings/"
+   ],
+   "how_read": "read in full or in the part that matters",
+   "verdict": "link only",
+   "why": "The best published figures for a phone case. The owner should read the conditions on its last page before selling anything made from it; HS cites figures and never copies the drawings.",
+   "search_page": "https://developer.apple.com/accessories/dimensional-drawings/"
+  },
+  {
+   "id": "google_pixel",
+   "name": "Google Pixel accessory guidelines",
+   "holds": "Device data for accessory makers",
+   "formats": "Not public for phones; 2D drawings for the Fitbit Air band are",
+   "by_program": "No public phone drawings were found: Made for Google gives them to partners",
+   "licence": "Partner programme",
+   "commercial_use": "Through the programme",
+   "redistribution": "No",
+   "terms": [
+    "https://get.google.com/madefor/",
+    "https://store.google.com/us/magazine/google-fitbit-air-custom-bands"
+   ],
+   "how_read": "read in full or in the part that matters",
+   "verdict": "link only",
+   "why": "For a Pixel case, measure the phone.",
+   "search_page": "https://get.google.com/madefor/"
+  }
+ ],
+ "searched_otherwise": [
+  "earthtojake/step.parts",
+  "Spectating101/hardware-splicer"
+ ],
+ "repositories": [
+  {
+   "repo": "FreeCAD/FreeCAD-library",
+   "licence": "CC-BY-3.0",
+   "licence_from": "LICENSE-Assets at the repository's root",
+   "stars": 2145,
+   "author": "a FreeCAD-library contributor"
+  },
+  {
+   "repo": "FrameworkComputer/Framework-Laptop-13",
+   "licence": "CC-BY-4.0",
+   "licence_from": "the README",
+   "stars": 2030,
+   "author": "Framework Computer Inc"
+  },
+  {
+   "repo": "FrameworkComputer/ExpansionCards",
+   "licence": "CC-BY-4.0",
+   "licence_from": "the repository's licence file",
+   "stars": 1133,
+   "author": "Framework Computer Inc"
+  },
+  {
+   "repo": "adafruit/Adafruit_CAD_Parts",
+   "licence": "MIT",
+   "licence_from": "the repository's licence file",
+   "stars": 1576,
+   "author": "Adafruit Industries"
+  },
+  {
+   "repo": "sparkfun/3D_Models",
+   "licence": "CC-BY-SA-4.0",
+   "licence_from": "LICENSE.md, its hardware part",
+   "stars": 253,
+   "author": "SparkFun Electronics"
+  },
+  {
+   "repo": "opulo-inc/lumenpnp",
+   "under": "pnp/cad/",
+   "licence": "CERN-OHL-W-2.0",
+   "licence_from": "LICENSE, which names this folder",
+   "stars": 3801,
+   "author": "Opulo"
+  },
+  {
+   "repo": "VoronDesign/Voron-0",
+   "licence": "GPL-3.0",
+   "licence_from": "the repository's licence file",
+   "stars": 1692,
+   "author": "Voron Design"
+  },
+  {
+   "repo": "VoronDesign/Voron-Hardware",
+   "licence": "GPL-3.0",
+   "licence_from": "LICENSE.md",
+   "stars": 1061,
+   "author": "Voron Design"
+  }
+ ],
+ "building_blocks": [
+  {
+   "id": "cq_warehouse",
+   "name": "cq_warehouse",
+   "author": "Gumyr and contributors",
+   "licence": "Apache-2.0",
+   "page": "https://github.com/gumyr/cq_warehouse",
+   "format": "CadQuery",
+   "needs": "in the CAD environment: pip install --no-deps git+https://github.com/gumyr/cq_warehouse@a57bb7a24762d367d66369f280a24c38a64e73dd",
+   "parts": [
+    {
+     "names": [
+      "socket head cap screw",
+      "screw",
+      "bolt",
+      "machine screw"
+     ],
+     "call": "cq_warehouse.fastener.SocketHeadCapScrew(size='M3-0.5', length=10, fastener_type='iso4762')",
+     "good_for": "screws to the ISO tables; 14 head types in the same module",
+     "checked": "run in HS's CadQuery 2.8: one valid solid, 5.68 x 5.68 x 13.00 mm for M3 x 10"
+    },
+    {
+     "names": [
+      "heat set insert",
+      "heatset insert",
+      "threaded insert",
+      "brass insert"
+     ],
+     "call": "cq_warehouse.fastener.HeatSetNut(size='M3-0.5-Standard', fastener_type='McMaster-Carr')",
+     "good_for": "an insert to its maker's sizes",
+     "checked": "run in HS's CadQuery 2.8: one valid solid, 4.70 mm across, 5.70 mm long"
+    },
+    {
+     "names": [
+      "insert hole",
+      "heat set insert hole"
+     ],
+     "call": "cq.Workplane.insertHole(fastener=insert, depth=6)  # after import cq_warehouse.extensions",
+     "good_for": "the hole that insert needs in a printed part",
+     "checked": "run in HS's CadQuery 2.8: one valid solid"
+    },
+    {
+     "names": [
+      "clearance hole",
+      "screw hole",
+      "counterbore"
+     ],
+     "call": "cq.Workplane.clearanceHole(fastener=screw, fit='Normal')  # after import cq_warehouse.extensions",
+     "good_for": "a hole with room for the screw and its head",
+     "checked": "run in HS's CadQuery 2.8: one valid solid"
+    },
+    {
+     "names": [
+      "ball bearing",
+      "bearing",
+      "608 bearing"
+     ],
+     "call": "cq_warehouse.bearing.SingleRowDeepGrooveBallBearing(size='M8-22-7', bearing_type='SKT')",
+     "good_for": "bearings to the makers' tables, with pressFitHole for their seats",
+     "checked": "run in HS's CadQuery 2.8: valid, 22 x 22 x 7 mm"
+    },
+    {
+     "names": [
+      "thread",
+      "iso thread",
+      "screw thread"
+     ],
+     "call": "cq_warehouse.thread.IsoThread(major_diameter=20, pitch=2.5, length=20, external=True)",
+     "good_for": "a real thread to print or cut",
+     "checked": "run in HS's CadQuery 2.8: one valid solid"
+    },
+    {
+     "names": [
+      "bottle thread",
+      "bottle cap"
+     ],
+     "call": "cq_warehouse.thread.PlasticBottleThread(size='M38SP444', external=True)",
+     "good_for": "a cap or adapter for a standard plastic bottle"
+    },
+    {
+     "names": [
+      "sprocket",
+      "chain sprocket"
+     ],
+     "call": "cq_warehouse.sprocket.Sprocket(num_teeth=16)",
+     "good_for": "roller chain sprockets, with chain.Chain for the chain",
+     "checked": "run in HS's CadQuery 2.8: one valid solid"
+    }
+   ]
+  },
+  {
+   "id": "cq_gears",
+   "name": "cq_gears",
+   "author": "meadiode",
+   "licence": "Apache-2.0",
+   "page": "https://github.com/meadiode/cq_gears",
+   "format": "CadQuery",
+   "needs": "in the CAD environment: pip install --no-deps git+https://github.com/meadiode/cq_gears@e73874cf17a25447a99b1e7c22a4d5af38560e9c",
+   "parts": [
+    {
+     "names": [
+      "spur gear",
+      "gear"
+     ],
+     "call": "cq.Workplane().gear(cq_gears.SpurGear(module=1, teeth_number=20, width=5, bore_d=5))",
+     "good_for": "involute gears with a bore",
+     "checked": "run in HS's CadQuery 2.8: one valid solid, 22 mm across for module 1 and 20 teeth"
+    },
+    {
+     "names": [
+      "herringbone gear",
+      "helical gear"
+     ],
+     "call": "cq.Workplane().gear(cq_gears.HerringboneGear(module=1, teeth_number=20, width=8, helix_angle=30, bore_d=5))",
+     "good_for": "quiet printed gears",
+     "checked": "run in HS's CadQuery 2.8: one valid solid"
+    },
+    {
+     "names": [
+      "bevel gear"
+     ],
+     "call": "cq.Workplane().gear(cq_gears.BevelGear(module=1, teeth_number=20, cone_angle=45, face_width=5, bore_d=5))",
+     "good_for": "turning a drive through an angle",
+     "checked": "run in HS's CadQuery 2.8: one valid solid"
+    },
+    {
+     "names": [
+      "rack gear",
+      "rack and pinion"
+     ],
+     "call": "cq.Workplane().gear(cq_gears.RackGear(module=1, length=40, width=5, height=6))",
+     "good_for": "turning rotation into a slide",
+     "checked": "run in HS's CadQuery 2.8: one valid solid"
+    }
+   ]
+  },
+  {
+   "id": "cq_gridfinity",
+   "name": "cq-gridfinity",
+   "author": "Michael Gale",
+   "licence": "MIT",
+   "page": "https://github.com/michaelgale/cq-gridfinity",
+   "format": "CadQuery",
+   "needs": "in the CAD environment: pip install --no-deps cqkit cqgridfinity (check the versions first; HS ran commit d317286ec15dc52587fadbd4f4c1e13f9cd8a8b2)",
+   "parts": [
+    {
+     "names": [
+      "gridfinity box",
+      "gridfinity"
+     ],
+     "call": "cqgridfinity.GridfinityBox(2, 1, 3).render()",
+     "good_for": "a storage box that fits the 42 mm grid",
+     "checked": "run in HS's CadQuery 2.8: one valid solid, 83.5 x 41.5 x 24.8 mm"
+    },
+    {
+     "names": [
+      "gridfinity baseplate",
+      "gridfinity"
+     ],
+     "call": "cqgridfinity.GridfinityBaseplate(2, 2).render()",
+     "good_for": "the plate the boxes stand on",
+     "checked": "run in HS's CadQuery 2.8: one valid solid"
+    }
+   ]
+  },
+  {
+   "id": "bd_warehouse",
+   "name": "bd_warehouse",
+   "author": "Gumyr and contributors",
+   "licence": "Apache-2.0",
+   "page": "https://github.com/build123d/bd_warehouse",
+   "format": "build123d",
+   "needs": "an environment of its own: pip install bd_warehouse==0.4.0 (about 810 MB with build123d); it must not share the CadQuery environment, whose CAD kernel is another version. Pass parts across as STEP",
+   "parts": [
+    {
+     "names": [
+      "worm gear",
+      "worm wheel"
+     ],
+     "call": "bd_warehouse.gear.WormGear",
+     "good_for": "a worm drive"
+    },
+    {
+     "names": [
+      "trapezoidal thread",
+      "lead screw thread",
+      "acme thread"
+     ],
+     "call": "bd_warehouse.thread.MetricTrapezoidalThread(size='8x1.5', length=20)",
+     "good_for": "lead screws and their nuts",
+     "checked": "run with build123d 0.13: valid, but as 15 separate solids"
+    },
+    {
+     "names": [
+      "retaining ring",
+      "snap ring",
+      "circlip"
+     ],
+     "call": "bd_warehouse.retaining_ring.ExternalSnapRing",
+     "good_for": "rings and the groove they sit in"
+    },
+    {
+     "names": [
+      "o ring",
+      "o ring seal"
+     ],
+     "call": "bd_warehouse.o_rings.ORing",
+     "good_for": "seals"
+    },
+    {
+     "names": [
+      "shaft key",
+      "keyway"
+     ],
+     "call": "bd_warehouse.shaft_key.Keyway",
+     "good_for": "keys and keyways"
+    },
+    {
+     "names": [
+      "pipe flange",
+      "flange"
+     ],
+     "call": "bd_warehouse.flange.SlipOnFlange",
+     "good_for": "pipe flanges"
+    },
+    {
+     "names": [
+      "linear rail",
+      "v slot rail",
+      "aluminium extrusion"
+     ],
+     "call": "bd_warehouse.open_builds.VSlotLinearRail",
+     "good_for": "OpenBuilds rail and plates"
+    }
+   ]
+  },
+  {
+   "id": "bosl2",
+   "name": "BOSL2",
+   "author": "Belfry SCAD contributors",
+   "licence": "BSD-2-Clause",
+   "page": "https://github.com/BelfrySCAD/BOSL2",
+   "format": "OpenSCAD",
+   "needs": "the OpenSCAD program and a copy of BOSL2 in its library folder; neither is installed. OpenSCAD gives a mesh, so the result cannot be edited as a solid in CadQuery",
+   "parts": [
+    {
+     "names": [
+      "knuckle hinge",
+      "hinge",
+      "print in place hinge"
+     ],
+     "call": "knuckle_hinge(length=35, segs=9, offset=3, arm_height=1)",
+     "good_for": "a printed hinge on a pin or a screw"
+    },
+    {
+     "names": [
+      "living hinge",
+      "fold hinge"
+     ],
+     "call": "living_hinge_mask(l=100, thick=3, foldangle=60)",
+     "good_for": "the groove that lets one printed sheet fold; polypropylene lasts, PLA cracks"
+    },
+    {
+     "names": [
+      "snap fit",
+      "snap lock"
+     ],
+     "call": "snap_lock(thick=3, snaplen=5, snapdiam=5)  # with snap_socket",
+     "good_for": "a lid that closes with a click"
+    },
+    {
+     "names": [
+      "snap pin"
+     ],
+     "call": "snap_pin(\"standard\")  # with snap_pin_socket",
+     "good_for": "joining two prints with no screw"
+    },
+    {
+     "names": [
+      "rabbit clip",
+      "snap clip",
+      "clip"
+     ],
+     "call": "rabbit_clip(type=\"pin\", length=15, width=7, snap=1, thickness=0.8, depth=2)",
+     "good_for": "a two-leg clip and its socket"
+    },
+    {
+     "names": [
+      "dovetail",
+      "dovetail joint"
+     ],
+     "call": "dovetail(\"male\", width=15, height=8, slide=30)",
+     "good_for": "sliding two prints together"
+    },
+    {
+     "names": [
+      "knurl",
+      "knurled knob",
+      "knurling"
+     ],
+     "call": "cyl(d=20, l=15, texture=\"diamonds\", tex_size=[3, 3])",
+     "good_for": "a grip on a knob"
+    }
+   ]
+  }
+ ]
+}
