@@ -40,7 +40,9 @@ READERS = (("helium", "skip"), ("neon", "b"), ("neon", "a"))
 DESIGNERS = ({"id": "gemini-helium-high:skip", "label": "Gemini Helium (skip)"},
              {"id": "gemini-helium-high:b", "label": "Gemini Helium (cms)"},
              {"id": "gemini-helium-high:a", "label": "Gemini Helium (main)"},
-             {"id": "gemini-4-neon-high:a", "label": "Gemini Neon (main)"})
+             {"id": "gemini-4-neon-high:a", "label": "Gemini Neon (main)"},
+             {"id": "web-neon:b", "label": "Gemini Neon, whole files (cms)"},
+             {"id": "web-neon:a", "label": "Gemini Neon, whole files (main)"})
 
 
 NTD_PER_USD = 32.0
@@ -333,6 +335,10 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, reader: Callable, 
         if designer is None:
             def make(lane: str) -> Callable:
                 model, account = lane.rsplit(":", 1)
+                if model.startswith("web-"):  # one call a turn, through the browser
+                    from . import web_designer
+
+                    return web_designer.web_designer(model=model.removeprefix("web-"), account=account)
                 return ml.agy_designer(model=model, account=account, timeout_s=1500)
 
             designer = across_accounts([who, *(d["id"] for d in DESIGNERS if d["id"] != who and d["id"].split(":")[0] == who.split(":")[0])], make,
