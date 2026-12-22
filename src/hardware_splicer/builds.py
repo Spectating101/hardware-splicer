@@ -437,11 +437,113 @@ def deliverables(state: dict[str, Any]) -> dict[str, Any]:
     names = {f"own-{i}": n for i, n in enumerate(owned_parts.labels(request.get("have") or []), 1)}
     owned = {m["id"] for h in request.get("have") or [] if (m := match_donor(h["name"]))} | set(_named_donors(request.get("goal") or ""))
     return {"id": state["id"], "files": files(job), "parts": _parts(machine, owned, names), "measure_first": measure_first(state, machine),
-            "assembly": _text(job / "design/assembly.md"), "test_first": _text(job / "design/test_procedure.md"),
+            "wiring": wiring(job, machine), "assembly": _text(job / "design/assembly.md"), "test_first": _text(job / "design/test_procedure.md"),
             "decisions": _text(job / "design/decisions.md"),
-            "tested": _scenarios(last.get("report") or {}), "failures": last.get("failures") or [],
+            "best_model": best_model(job), "tested": _scenarios(last.get("report") or {}), "failures": last.get("failures") or [],
             "rules": _rules(last.get("report") or {}), "not_tested": _untested(tests, last.get("report") or {}), "machine_class": tests.get("class"),
             "gate_problems": (state.get("buildability_gate") or {}).get("problems") or [], "claim_boundary": BOUNDARY}
+
+
+_PIN = re.compile(r"^D?(\d{1,2}|A\d{1,2})(?![0-9A-Z])", re.I)
+# What the older checks call their pins. Only these were driven or read in simulation, so only these are given a direction
+# and a level; any other pin a design names is listed without either.
+_SWITCHED = {"heater", "cutoff", "alarm", "fill", "fwd", "rev", "load_enable"}
+_READ = {"low_switch", "high_switch", "dry_switch", "overflow_switch", "home_switch", "end_switch", "jam_switch", "start_button"}
+_VOLTAGE = {"temp_probe", "vbus"}
+_ROLES = {"fwd": "motor, one way", "rev": "motor, the other way", "fill": "fill pump or valve", "home_switch": "switch at the start of travel",
+          "end_switch": "switch at the end of travel", "jam_switch": "jam sensor", "low_switch": "low level switch", "high_switch": "high level switch",
+          "dry_switch": "supply empty switch", "overflow_switch": "overflow switch", "temp_probe": "temperature probe", "vbus": "supply voltage",
+          "load_enable": "switch for the load", "cutoff": "safety cut-off"}
+_ALSO = {"arduino:avr:leonardo": {"0": "RX", "1": "TX", "14": "MISO", "15": "SCK", "16": "MOSI"}, "arduino:avr:uno": {"0": "RX", "1": "TX"}}
+_ALSO |= {"arduino:avr:micro": _ALSO["arduino:avr:leonardo"], "arduino:avr:nano": _ALSO["arduino:avr:uno"], "arduino:avr:mega": _ALSO["arduino:avr:uno"]}
+_COLOURS = {"BK": "black", "BN": "brown", "RD": "red", "OG": "orange", "OR": "orange", "YE": "yellow", "GN": "green", "BU": "blue", "VT": "violet",
+            "GY": "grey", "WH": "white", "WT": "white", "PK": "pink", "TQ": "turquoise"}
+
+
+def _pin(value: Any) -> str | None:
+    """A pin as a board prints it: ``D5``, ``5`` and ``"5"`` are all 5; ``A3`` stays A3."""
+    found = _PIN.match(str(value).strip()) if isinstance(value, (int, str)) and not isinstance(value, bool) else None
+    return (found[1].upper().lstrip("0") or "0") if found else None
+
+
+def wiring(job: Path, machine: dict[str, Any]) -> dict[str, Any] | None:
+    """Which part goes to which pin, from the design's own declaration (the one its firmware was simulated with), and its
+    wire list where it has one. None where the design declares no pins."""
+    from . import firmware_sim
+
+    known = firmware_sim.controllers()
+    several = machine.get("controllers") if isinstance(machine.get("controllers"), dict) else None
+    boards = several or {"": machine.get("controller")}
+    out = {key: {"name": key.replace("_", " "), "board": (known.get(str(c.get("catalog_id"))) or {}).get("name", "Controller").split(" (")[0], "pins": [], "tells": [],
+                 "also": _ALSO.get(str(c.get("fqbn")), {})} for key, c in boards.items() if isinstance(c, dict)}
+    function = machine.get("function") if isinstance(machine.get("function"), dict) else {}
+    asked = (_json(job / "function_spec.json") or {}).get("signals") or {}
+    bound = (function.get("behaviour") or {}).get("signals") if isinstance(function.get("behaviour"), dict) else None
+
+    def add(key: Any, pin: Any, name: str, what: str, way: str | None, on: str | None) -> None:
+        if key in out and _pin(pin) is not None:
+            out[key]["pins"].append({"pin": _pin(pin), "also": out[key]["also"].get(_pin(pin)), "signal": name, "what": what, "way": way, "on": on, "to": None})
+
+    for name, row in bound.items() if isinstance(bound, dict) else []:
+        if not isinstance(row, dict):
+            continue
+        said = asked.get(name) if isinstance(asked.get(name), dict) else {}
+        what, kind = str(said.get("what") or name.replace("_", " ")), said.get("kind")
+        on = row.get("controller", next(iter(out), None))
+        for key in on if isinstance(on, list) else [on]:
+            pin = row["pin"].get(key) if isinstance(row.get("pin"), dict) else row.get("pin")
+            level = "low" if row.get("active_low") is True else "high"
+            add(key, pin, name, what, {"output": "out", "event": "in"}.get(kind), level if kind in ("output", "event") else None)
+            for s in row.get("sensors") or []:
+                if isinstance(s, dict):
+                    add(key, s.get("pin"), name, what, "in", "voltage" if s.get("points") is not None else "low" if s.get("active_low") is True else "high")
+            if key in out and any(str(k).startswith(("hid", "serial")) for k in row):
+                out[key]["tells"].append(what)
+    for key, c in boards.items():
+        low = next((f["active_low"] for f in function.values() if isinstance(f, dict) and isinstance(f.get("active_low"), list)), [])
+        pins = c.get("pins") if isinstance(c, dict) and not isinstance(bound, dict) else None
+        for name, pin in pins.items() if isinstance(pins, dict) else []:
+            way = "out" if name in _SWITCHED else "in" if name in _READ | _VOLTAGE else None
+            what = _ROLES.get(name) or re.sub(r"\bbtn\b", "button", re.sub(r"\bled\b", "LED", name.replace("_", " ")))
+            add(key, pin, name, what, way,
+                "voltage" if name in _VOLTAGE else ("low" if name in low else "high") if way == "in" else "high" if way else None)
+    wires = _wires(_json(job / "design/wiring/harness.json"), list(out.values()))
+    rows = [{k: v for k, v in c.items() if k != "also"} for c in out.values() if c["pins"]]
+    return {"controllers": rows, "wires": wires} if rows else None
+
+
+def glance(state: dict[str, Any]) -> list[dict[str, Any]]:
+    """A few pins of the first controller: what a card shows of a finished design that has no picture."""
+    job = Path(state["job_dir"])
+    machine = _json(job / "design/machine.json")
+    found = wiring(job, machine) if state.get("stage") == "finished" and isinstance(machine, dict) else None
+    return [{k: p[k] for k in ("pin", "what", "way")} for p in found["controllers"][0]["pins"][:6]] if found else []
+
+
+def _wires(harness: Any, controllers: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The design's wire list in words, and the part at the other end of each controller pin it names."""
+    ends = {e.get("endpoint_id"): e for e in (harness.get("endpoints") if isinstance(harness, dict) else None) or [] if isinstance(e, dict)}
+    out = []
+    for w in (harness.get("wires") if ends else None) or []:
+        a, b = (w.get(k) if isinstance(w, dict) and isinstance(w.get(k), dict) else {} for k in ("start", "end"))
+        if a.get("endpoint_id") not in ends or b.get("endpoint_id") not in ends:
+            continue
+        said = [{"id": str(e["endpoint_id"]), "part": str((ends[e["endpoint_id"]].get("contract") or {}).get("specification") or e["endpoint_id"]),
+                 "terminal": str(e.get("pin_id") or "")} for e in (a, b)]
+        out.append({"from": said[0], "to": said[1], "colour": _COLOURS.get(str(w.get("color") or "").upper())})
+    if len(controllers) != 1:
+        return out  # nothing in a wire list says which of several controllers an endpoint is
+    pins = {p["pin"]: p for p in controllers[0]["pins"]}
+    at = {i: {_pin(p.get("pin_id")) for p in (e.get("contract") or {}).get("pins") or [] if isinstance(p, dict)} & set(pins) for i, e in ends.items()}
+    board = max(at, key=lambda i: len(at[i]), default=None)
+    if board is None or len(at[board]) * 2 <= len(pins):
+        return out
+    for w in out:
+        for here, there in ((w["from"], w["to"]), (w["to"], w["from"])):
+            pin = pins.get(_pin(here["terminal"]) or "") if here["id"] == board else None
+            if pin is not None and pin["to"] is None:
+                pin["to"] = {"part": there["part"], "terminal": there["terminal"], "colour": w["colour"]}
+    return out
 
 
 def measure_first(state: dict[str, Any], machine: dict[str, Any] | None = None) -> list[dict[str, Any]]:
@@ -561,22 +663,52 @@ _PICTURE = threading.Lock()  # a picture takes about a minute, and must not hold
 
 
 def picture_png(job: Path, rel: str) -> Path:
-    """A studio picture of a STEP model's real parts; FileNotFoundError where Blender is not installed."""
+    """A studio picture of a STEP model's or a circuit board's real parts; FileNotFoundError where Blender is not installed."""
     from . import product_render
 
     source = file_path(job, rel)
-    if source.suffix.lower() not in CAD_SUFFIXES:
-        raise BuildError("Only STEP models can be pictured.")
-    if product_render.blender() is None:
-        raise FileNotFoundError("Blender")
-    glb = model_glb(job, rel)
-    return _cached(job, source, ".picture.png", lambda out: product_render.render(glb, out), _PICTURE)
+    board = source.suffix.lower() == ".kicad_pcb"
+    if not board and source.suffix.lower() not in CAD_SUFFIXES:
+        raise BuildError("Only STEP models and circuit boards can be pictured.")
+
+    def take(out: Path) -> None:  # a picture already taken needs no Blender
+        if product_render.blender() is None:
+            raise FileNotFoundError("Blender")
+        product_render.render(model_glb(job, rel), out, y_up=board)
+    out = _cached(job, source, ".picture.png", take, _PICTURE)
+    if rel == best_model(job):
+        (job / ".view" / "pictured").write_text(rel, encoding="utf-8")
+    return out
+
+
+def card_picture(job: Path, rel: str) -> Path:
+    """The same picture, small enough for a page of them."""
+    from PIL import Image
+
+    full = picture_png(job, rel)
+
+    def shrink(out: Path) -> None:
+        with Image.open(full) as image:
+            small = image.convert("RGB")
+            small.thumbnail((720, 720))
+            small.save(out, "JPEG", quality=86)
+    return _cached(job, full, ".card.jpg", shrink)
+
+
+def pictured(state: dict[str, Any]) -> str | None:
+    """The model a build's picture shows, if it has been taken: at the end of the build, or when somebody first looked."""
+    job = Path(state["job_dir"])
+    rel = state.get("picture") or _text(job / ".view" / "pictured")
+    return rel if rel and (job / rel).is_file() else None
 
 
 def best_model(job: Path) -> str | None:
-    """The model that shows a design best: opened up, else assembled."""
-    paths = [f["path"] for f in files(job) if f["edits"]]
-    return next((p for pattern in (r"_open\.step$", r"assembl") for p in paths if re.search(pattern, p, re.I)), None)
+    """The model that shows a design best: opened up or assembled, if its parts have colours of their own; else its
+    circuit board; else the plain assembly, which is often no more than blocks."""
+    rows = [f["path"] for f in files(job) if f["shows"] and not f["edited"]]
+    whole = [p for pattern in (r"_open\.(step|stp)$", r"assembl[^/]*\.(step|stp)$") for p in rows if re.search(pattern, p, re.I)]
+    boards = [p for p in rows if p.endswith(".kicad_pcb")]
+    return next((p for p in whole if b"COLOUR_RGB" in (job / p).read_bytes()), (boards or whole or [None])[0])
 
 
 def _take_picture(state: dict[str, Any], journal: AgentRunReceipts) -> None:

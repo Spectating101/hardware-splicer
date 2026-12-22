@@ -21,7 +21,10 @@ STEP = "design/mechanical/assembly.step"
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
+    from hardware_splicer import product_render
+
     monkeypatch.setenv("HARDWARE_SPLICER_STATE_DIR", str(tmp_path / "state"))
+    monkeypatch.setattr(product_render, "blender", lambda: None)  # a finished build has its picture taken, which takes minutes
     app = FastAPI()
     app.include_router(create_builds_router())
     return TestClient(app)
@@ -224,3 +227,87 @@ def test_a_person_measures_their_own_part_and_hears_whether_the_design_holds(cli
     assert sent["measure_first"][0]["fits"] is False and "fits" not in sent["measure_first"][1]
     assert client.get(f"{at}/made").json()["measure_first"][0]["measured"] == 6.0
     assert client.post(f"{at}/measured", json={"values": [{"owned": "own-1", "what": "colour", "value": 1}]}).status_code == 422
+
+
+def test_a_picture_is_taken_once_shown_on_the_list_and_kept_without_blender(client, monkeypatch, tmp_path):
+    from PIL import Image
+
+    from hardware_splicer import product_render
+
+    state = _build(monkeypatch, have=[{"name": "broken Ender-3 3D printer"}])
+    at, best = f"/v1/builds/{state['id']}/picture", client.get(f"/v1/builds/{state['id']}/made").json()["best_model"]
+    assert best == STEP
+    assert client.get(at, params={"path": best}).status_code == 404  # no Blender: the page shows the model instead
+    row = client.get("/v1/builds").json()["builds"][0]
+    assert row["picture"] is None and row["have"] == ["broken Ender-3 3D printer"] and row["pins"]
+
+    taken = []
+
+    def render(glb, out, **how):
+        taken.append(how)
+        Image.new("RGB", (1600, 1100), "teal").save(out, "PNG")
+
+    monkeypatch.setattr(builds, "model_glb", lambda job, rel: job / rel)
+    monkeypatch.setattr(product_render, "render", render)
+    monkeypatch.setattr(product_render, "blender", lambda: Path("/blender"))
+    assert client.get(at, params={"path": best}).headers["content-type"] == "image/png"
+    monkeypatch.setattr(product_render, "blender", lambda: None)
+    small = client.get(at, params={"path": best, "small": True})
+    assert small.headers["content-type"] == "image/jpeg" and Image.open(io.BytesIO(small.content)).width == 720
+    assert taken == [{"y_up": False}] and client.get("/v1/builds").json()["builds"][0]["picture"] == best
+    assert client.get(at, params={"path": "design/machine.json"}).status_code == 422
+
+
+def test_a_plain_block_model_gives_way_to_the_circuit_board(tmp_path):
+    for rel, text in (("cad/assembly.step", "ISO-10303-21;"), ("boards/a/a.kicad_pcb", "(kicad_pcb)")):
+        (tmp_path / "design" / rel).parent.mkdir(parents=True)
+        (tmp_path / "design" / rel).write_text(text)
+    assert builds.best_model(tmp_path) == "design/boards/a/a.kicad_pcb"
+    (tmp_path / "design/cad/assembly.step").write_text("ISO-10303-21; #1=COLOUR_RGB('',1.,0.,0.);")
+    assert builds.best_model(tmp_path) == "design/cad/assembly.step"
+
+
+def test_wiring_says_which_part_goes_to_which_pin_of_each_controller(tmp_path):
+    (tmp_path / "function_spec.json").write_text(json.dumps({"signals": {
+        "lid": {"kind": "event", "what": "lid is closed"}, "temp": {"kind": "quantity", "what": "board temperature"},
+        "charge": {"kind": "output", "what": "charging"}, "a_report": {"kind": "report", "what": "gamepad A button"}}}))
+    machine = {"controllers": {"top": {"catalog_id": "arduino_leonardo", "fqbn": "arduino:avr:leonardo"}, "bottom": {"catalog_id": "arduino_uno", "fqbn": "arduino:avr:uno"}},
+               "function": {"behaviour": {"signals": {
+                   "lid": {"controller": ["top", "bottom"], "pin": {"top": "D14", "bottom": 2}, "active_low": True},
+                   "temp": {"controller": "top", "sensors": [{"pin": "A2", "points": [[0, 4], [100, 1]]}]},
+                   "charge": {"controller": "top", "pin": 1}, "a_report": {"controller": "top", "hid": "button 1"}, "odd": "x"}}}}
+    top, bottom = builds.wiring(tmp_path, machine)["controllers"]
+    said = [(p["pin"], p["also"], p["what"], p["way"], p["on"]) for p in top["pins"]]
+    assert said == [("14", "MISO", "lid is closed", "in", "low"), ("A2", None, "board temperature", "in", "voltage"), ("1", "TX", "charging", "out", "high")]
+    assert top["tells"] == ["gamepad A button"] and top["board"].startswith("Arduino Leonardo") and "(" not in top["board"]
+    assert [(p["pin"], p["on"]) for p in bottom["pins"]] == [("2", "low")]
+
+
+def test_wiring_of_an_older_build_names_the_part_and_the_colour_and_guesses_nothing(tmp_path):
+    machine = {"controller": {"catalog_id": "arduino_uno", "fqbn": "arduino:avr:uno", "pins": {"fwd": "D5", "home_switch": 2, "start_button": 7, "reset_btn": 9}},
+               "function": {"geared_actuator": {"active_low": ["start_button"]}}}
+    pins = lambda: {p["signal"]: p for p in builds.wiring(tmp_path, machine)["controllers"][0]["pins"]}  # noqa: E731
+    assert (pins()["fwd"]["way"], pins()["home_switch"]["on"], pins()["start_button"]["on"]) == ("out", "high", "low")
+    assert (pins()["reset_btn"]["what"], pins()["reset_btn"]["way"], pins()["reset_btn"]["on"]) == ("reset button", None, None)
+
+    def end(i, what, *terminals):
+        return {"endpoint_id": i, "contract": {"specification": what, "pins": [{"pin_id": t} for t in terminals]}}
+
+    (tmp_path / "design/wiring").mkdir(parents=True)
+    (tmp_path / "design/wiring/harness.json").write_text(json.dumps({
+        "endpoints": [end("UNO", "Uno", "V5", "D5_FWD", "D2_HOME", "D7_START"), end("DRV", "motor driver", "IN1", "VM")],
+        "wires": [{"start": {"endpoint_id": "DRV", "pin_id": "IN1"}, "end": {"endpoint_id": "UNO", "pin_id": "D5_FWD"}, "color": "GN"},
+                  {"start": {"endpoint_id": "GONE", "pin_id": "X"}, "end": {"endpoint_id": "UNO", "pin_id": "D2_HOME"}}]}))
+    assert pins()["fwd"]["to"] == {"part": "motor driver", "terminal": "IN1", "colour": "green"} and pins()["home_switch"]["to"] is None
+    assert len(builds.wiring(tmp_path, machine)["wires"]) == 1
+    for nothing in ({}, {"controller": {"catalog_id": "arduino_uno"}}, {"controllers": {"a": None}, "function": []}):
+        assert builds.wiring(tmp_path, nothing) is None
+
+
+@pytest.mark.skipif(not _native(), reason="needs the CAD interpreter")
+def test_a_single_part_opens_as_well_as_an_assembly(tmp_path):
+    from hardware_splicer.engineering_toolbelt import _native_function
+
+    bracket = DESIGN.parents[3] / "hands-off-herb-reservoir-20261222/design/cad/adapter_bracket/bracket.step"
+    assert _native_function("step_fit", "write_glb", {"source": str(bracket), "out": str(tmp_path / "b.glb")}) == {"parts": 1}
+    assert (tmp_path / "b.glb").read_bytes()[:4] == b"glTF"

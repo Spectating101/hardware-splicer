@@ -1,10 +1,10 @@
 """A studio picture of a finished model: the parts as they will be made, path-traced in Blender.
 
-    python -m hardware_splicer.product_render model.glb out.png [--size 1600x1100] [--samples 96]
+    python -m hardware_splicer.product_render model.glb out.png [--size 1600x1100] [--samples 96] [--y-up]
 
 Blender (GPL, https://www.blender.org) runs as a separate program, found at ``HARDWARE_SPLICER_BLENDER`` or
 ``blender/blender`` in ``HARDWARE_SPLICER_TOOLS_DIR``; without it there is no picture and nothing else changes. The geometry is the
-GLB ``step_fit.write_glb`` makes from the design's STEP file, unaltered: this is a picture of the real parts, not an
+GLB HS makes from the design's STEP file or KiCad board, unaltered: this is a picture of the real parts, not an
 impression of them. What lights the screens is a placeholder pattern.
 """
 from __future__ import annotations
@@ -18,7 +18,7 @@ from pathlib import Path
 SCENE = r"""
 import bpy, math, sys
 from mathutils import Vector
-src, out, w, h, samples = sys.argv[sys.argv.index("--") + 1:]
+src, out, w, h, samples, y_up = sys.argv[sys.argv.index("--") + 1:]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=src)
 sc = bpy.context.scene
@@ -27,10 +27,10 @@ pts = [o.matrix_world @ Vector(c) for o in parts for c in o.bound_box]
 lo, hi = (Vector([f(p[i] for p in pts) for i in range(3)]) for f in (min, max))
 up = 2
 root = bpy.data.objects.new("root", None); sc.collection.objects.link(root)
-# the importer reads a GLB as Y up; HS writes Z up, so stand it up again, then put it on the floor at a handy size
+# the importer reads a GLB as Y up, as KiCad writes a board; HS writes a STEP model Z up, so stand that up again, then put it on the floor at a handy size
 tops = [o for o in sc.objects if o.parent is None and o is not root]
 for o in tops: o.parent = root
-root.rotation_euler = (-math.pi / 2, 0, 0)
+if y_up == "0": root.rotation_euler = (-math.pi / 2, 0, 0)
 bpy.context.view_layer.update()
 pts = [o.matrix_world @ Vector(c) for o in parts for c in o.bound_box]
 lo, hi = (Vector([f(p[i] for p in pts) for i in range(3)]) for f in (min, max))
@@ -79,7 +79,7 @@ world = bpy.data.worlds.new("w"); sc.world = world; world.use_nodes = True
 world.node_tree.nodes["Background"].inputs[0].default_value = (0.75, 0.80, 0.88, 1); world.node_tree.nodes["Background"].inputs[1].default_value = 0.35
 cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam); sc.camera = cam
 cam.data.lens = 70
-aim = Vector((0.0, 0.0, tall * 0.40)); d = Vector((-0.50, -1.0, 0.62)).normalized()
+aim = Vector((0.0, 0.0, tall * 0.40)); d = Vector((-0.50, -1.0, 0.62 if tall > 0.6 else 0.85)).normalized()  # a flat thing is seen from higher up
 bpy.context.view_layer.update()
 from bpy_extras.object_utils import world_to_camera_view as see
 sc.render.resolution_x, sc.render.resolution_y = int(w), int(h)
@@ -91,7 +91,7 @@ for _ in range(60):  # step back until everything is in frame with a margin
     if all(0.09 < p.x < 0.91 and 0.09 < p.y < 0.91 for p in v): break
     far *= 1.05
 cam.data.dof.use_dof = True; cam.data.dof.focus_distance = far * 0.96; cam.data.dof.aperture_fstop = 11
-sc.render.engine = "CYCLES"; sc.cycles.samples = int(samples); sc.cycles.use_denoising = True; sc.cycles.device = "CPU"
+sc.render.engine = "CYCLES"; sc.cycles.samples = int(samples); sc.cycles.use_denoising = True; sc.cycles.time_limit = 150; sc.cycles.device = "CPU"
 sc.view_settings.view_transform = "AgX"
 try: sc.view_settings.look = "AgX - Medium High Contrast"
 except Exception: pass
@@ -108,14 +108,14 @@ def blender() -> Path | None:
     return None
 
 
-def render(glb: Path, out: Path, size: tuple[int, int] = (1600, 1100), samples: int = 96, timeout_s: int = 900) -> None:
+def render(glb: Path, out: Path, size: tuple[int, int] = (1600, 1100), samples: int = 96, timeout_s: int = 900, y_up: bool = False) -> None:
     exe = blender()
     if exe is None:
         raise FileNotFoundError("Blender is not installed for Hardware Splicer")
     script = out.with_suffix(".scene.py")
     script.write_text(SCENE, encoding="utf-8")
     try:
-        run = subprocess.run(["nice", "-n", "12", str(exe), "-b", "--factory-startup", "--python-exit-code", "3", "-P", str(script), "--", str(glb), str(out), str(size[0]), str(size[1]), str(samples)],
+        run = subprocess.run(["nice", "-n", "12", str(exe), "-b", "--factory-startup", "--python-exit-code", "3", "-P", str(script), "--", str(glb), str(out), str(size[0]), str(size[1]), str(samples), str(int(y_up))],
                              capture_output=True, text=True, timeout=timeout_s)
     finally:
         script.unlink(missing_ok=True)
@@ -129,8 +129,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("out", type=Path)
     ap.add_argument("--size", default="1600x1100")
     ap.add_argument("--samples", type=int, default=96)
+    ap.add_argument("--y-up", action="store_true", help="the model stands on its Y axis, as a KiCad board's GLB does")
     ns = ap.parse_args(argv)
-    render(ns.glb.resolve(), ns.out.resolve(), tuple(int(v) for v in ns.size.split("x")), ns.samples)
+    render(ns.glb.resolve(), ns.out.resolve(), tuple(int(v) for v in ns.size.split("x")), ns.samples, y_up=ns.y_up)
     return 0
 
 

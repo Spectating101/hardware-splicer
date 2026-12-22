@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse
 from . import builds
 from .agent_run_receipts import RunUnavailable
 
-ROW = ("id", "title", "state", "stage", "started_at", "finished_at", "error", "picture")
+ROW = ("id", "title", "state", "stage", "started_at", "finished_at", "error")
 
 
 def _state(build_id: str) -> dict[str, Any]:
@@ -47,8 +47,11 @@ def create_builds_router() -> APIRouter:
     @router.get("")
     def list_builds() -> dict[str, Any]:
         rows, unreadable = builds.every()
+        pictures = {r["id"]: builds.pictured(r) for r in rows}
         return {"designers": list(builds.DESIGNERS), "unreadable": unreadable,
-                "builds": [{k: r.get(k) for k in ROW} | {"ok": (r.get("result") or {}).get("ok")} for r in rows]}
+                "builds": [{k: r.get(k) for k in ROW} | {"ok": (r.get("result") or {}).get("ok"), "picture": pictures[r["id"]],
+                            "pins": [] if pictures[r["id"]] else builds.glance(r),
+                            "have": [h["name"] for h in (r.get("request") or {}).get("have") or []]} for r in rows]}
 
     @router.post("")
     def post_build(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
@@ -99,7 +102,9 @@ def create_builds_router() -> APIRouter:
         return FileResponse(_made(builds.model_glb, _job(build_id), path), media_type="model/gltf-binary")
 
     @router.get("/{build_id}/picture")
-    def get_picture(build_id: str, path: str = Query(...)) -> FileResponse:
+    def get_picture(build_id: str, path: str = Query(...), small: bool = Query(False)) -> FileResponse:
+        if small:
+            return FileResponse(_made(builds.card_picture, _job(build_id), path), media_type="image/jpeg")
         return FileResponse(_made(builds.picture_png, _job(build_id), path), media_type="image/png")
 
     @router.get("/{build_id}/cad")
