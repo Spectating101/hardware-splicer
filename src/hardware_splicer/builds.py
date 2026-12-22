@@ -33,12 +33,13 @@ CAD_SUFFIXES = (".step", ".stp")
 MAX_MODEL_BYTES = 48 * 1024 * 1024
 KINDS = ((".step .stp .stl .3mf .f3d", "model"), (".kicad_pcb .kicad_sch .kicad_pro .gbr .drl", "board"),
          (".ino .cpp .c .h .py .st", "firmware"), (".cir .net", "circuit"), (".md .txt .pdf", "document"), (".svg .png .dxf", "drawing"))
+# Neon designs on the main account only: on the other it runs through the browser, which allows about 20 calls an hour, and a
+# design's file work needs far more; past the limit that route carries on with Helium without telling the caller (seen 2026-12-23).
 # Who reads the request, in the order tried, and who may design. Flat-rate accounts only; none of them bills per call.
 READERS = (("helium", "skip"), ("neon", "b"), ("neon", "a"))
 DESIGNERS = ({"id": "gemini-helium-high:skip", "label": "Gemini Helium (skip)"},
              {"id": "gemini-helium-high:b", "label": "Gemini Helium (cms)"},
              {"id": "gemini-helium-high:a", "label": "Gemini Helium (main)"},
-             {"id": "gemini-4-neon-high:b", "label": "Gemini Neon (cms)"},
              {"id": "gemini-4-neon-high:a", "label": "Gemini Neon (main)"})
 
 
