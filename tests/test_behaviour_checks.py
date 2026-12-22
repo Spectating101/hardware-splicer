@@ -115,6 +115,13 @@ def test_a_missing_or_impossible_world_names_the_field():
     assert "signals.warning: missing" in fails and "states.soil: must run past 30" in fails and "'NOPE' is not a part_number" in fails
 
 
+def test_a_bare_chip_with_no_board_to_solder_it_to_is_refused(tmp_path):
+    bom = [{"part_number": "ATMEGA32U4-AU"}, {"part_number": "ATMEGA328P-PU"}, {"part_number": "PRO-MICRO-5V"}]
+    assert [f.split(":")[0] for f in bc.bare_chips(tmp_path, bom)] == ["bom ATMEGA32U4-AU"]
+    (tmp_path / "main.kicad_pcb").write_text("")
+    assert bc.bare_chips(tmp_path, bom) == []
+
+
 def test_a_usb_report_needs_a_board_with_usb():
     c = json.loads(json.dumps(CASES["phone gamepad"]))
     c["machine"]["controller"] = CASES["curtain"]["machine"]["controller"]
@@ -141,11 +148,20 @@ def test_no_firmware_at_all_passes_no_rule_of_any_case():
         assert not bc.vacuous(spec, got, runs), name
 
 
-def test_a_rule_nothing_can_break_is_reported_not_tested():
-    signals = {"lid_open": {"kind": "event"}, "motor": {"kind": "output"}}
-    spec = bc.make_spec(signals, [{"type": "when", "quote": "stop when the lid opens", "when": on("lid_open"), "then": on("!motor")}])
-    got, _ = bc.hardware(spec, {"controller": CASES["curtain"]["machine"]["controller"], "function": {"behaviour": {"signals": {"lid_open": {"pin": 2}, "motor": {"pin": 5}}}}}, BOM)
-    assert "must be on" in bc.plan(spec, got)[1]["r1"]
+LID = {"lid_open": {"kind": "event"}, "motor": {"kind": "output"}}
+LID_RULE = {"type": "when", "quote": "stop when the lid opens", "when": on("lid_open"), "then": on("!motor"), "within_s": 1}
+LID_MACHINE = {"controller": CASES["curtain"]["machine"]["controller"], "function": {"behaviour": {"signals": {"lid_open": {"pin": 2}, "motor": {"pin": 5}}}}}
+
+
+@needs_sim
+@pytest.mark.parametrize("body,result", [("digitalWrite(5, !digitalRead(2));", "passed"), ("digitalWrite(5, HIGH);", "failed"), ("digitalWrite(5, LOW);", "not tested")])
+def test_a_stop_is_tried_on_whatever_the_firmware_runs_by_itself_and_never_passed_on_nothing(tmp_path, body, result):
+    """No rule says when the motor must be on: a cut-off is still tested where the firmware has it on, and only there."""
+    fw = tmp_path / "firmware/fw/fw.ino"
+    fw.parent.mkdir(parents=True)
+    fw.write_text("void setup(){pinMode(2,INPUT);pinMode(5,OUTPUT);} void loop(){" + body + " delay(5);}")
+    fails, rep = bc.check(bc.make_spec(LID, [LID_RULE]), tmp_path, LID_MACHINE, BOM)
+    assert rep["rules"][0]["result"] == result and bool(fails) == (result != "passed")
 
 
 def test_a_limit_hs_itself_crossed_is_not_held_against_the_firmware_but_a_second_crossing_is():

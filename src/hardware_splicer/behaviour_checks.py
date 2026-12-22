@@ -139,7 +139,10 @@ def _say_atom(a: dict[str, Any], signals: dict[str, Any]) -> str:
     name, unit = a["signal"].replace("_", " "), str(sig.get("unit") or "")
     if a["op"] in ("on", "off"):
         if sig.get("kind") == "event":
-            return name if a["op"] == "on" else f"not ({name})"
+            if a["op"] == "on":
+                return name
+            head, _, last = name.rpartition(" ")  # "lid closed" -> "lid not closed"
+            return f"{head} not {last}" if head and re.search(r"(ed|open|shut|on|off|empty|full|wet|dry|present|low|high)$", last) else f"no {name}"
         return f"{name} is {a['op']}"
     if a.get("open") and a.get("value") is None:
         return f"{name} is " + {"above": "too high", "below": "too low", "within": "right"}[a["op"]] + " (you gave no figure; the designer must choose one)"
@@ -173,6 +176,10 @@ def plain(rule: dict[str, Any], signals: dict[str, Any]) -> str:
         return f"{start} {rule['signal'].replace('_', ' ')} at {figure} {sig.get('unit') or ''}".rstrip() + \
             (f", give or take {rule['tol']:g}" if rule.get("tol") else "") + soon
     if k == "never":
+        given = [a for a in atoms(rule["cond"]) if signals.get(a["signal"], {}).get("kind") == "event"]
+        rest = [a for a in atoms(rule["cond"]) if a not in given]
+        if "all" in rule["cond"] and given and rest:
+            return f"Never while {_say({'all': given}, signals)}: {_say({'all': rest}, signals)}"
         return f"Never: {_say(rule['cond'], signals)}"
     if k == "toggle":
         return f"Each {rule['event'].replace('_', ' ')} switches {rule['output'].replace('_', ' ')} on, then off"
@@ -714,6 +721,9 @@ def _tol(a: dict[str, Any]) -> float:
 
 # ----------------------------------------------------------------------------------------------------------- the runs
 
+UNSHOWN = "not shown: "  # a run that could not show anything; it is neither a pass nor a failure
+
+
 class Untestable(Exception):
     """HS cannot bring this rule about; the message says why, in words for the client."""
 
@@ -942,8 +952,11 @@ class Planner:
                 continue
             on = {"signal": a["signal"], "op": "on"}
             how = self.provider(on, rule)
-            if how is None:
-                raise Untestable(f"nothing HS can run ever says when {a['signal'].replace('_', ' ')} must be on, so switching it off cannot be shown")
+            if how is None:  # no rule says when it must be on; if the firmware has it on by itself, switching it off can still be seen
+                sc["checks"].append({"do": "needs", "cond": {"all": [on]}, "at": t + 0.9, "why": f"nothing the client says tells HS when {a['signal'].replace('_', ' ')} "
+                                     "must be on, and this firmware did not have it on by itself, so switching it off could not be shown"})
+                t += 1.0
+                continue
             clash = [c for c in how[0] if any(c["signal"] == w["signal"] and c["op"] == w["op"] for w in atoms(rule.get("when")))]
             if clash:
                 raise Untestable(f"the request says both to start and to stop {a['signal'].replace('_', ' ')} on the same thing")
@@ -1316,6 +1329,9 @@ def judge(spec: dict[str, Any], sc: dict[str, Any], seen: Seen) -> list[str]:
             if found is None and not (c.get("unless_demanded") and demanded(c["unless_demanded"], c["by"])):
                 fails.append(("could not get the machine running: " if c.get("setup") else "") + f"not seen within {_span(round(c['by'] - c['after'], 2))}: {said}{why}")
                 break
+        elif c["do"] == "needs":
+            if seen.first(cond, c["at"] - 0.5, c["at"]) is None:
+                return [UNSHOWN + c["why"]]
         elif c["do"] == "is":
             if seen.first(cond, c["at"] - STEADY_S / 2, c["at"]) is None:
                 fails.append(f"stopped by itself before anything told it to: {said}")
@@ -1470,6 +1486,17 @@ def vacuous(spec: dict[str, Any], hw: dict[str, Any], runs: list[dict[str, Any]]
     return out
 
 
+_BARE = re.compile(r"ATMEGA\w+-[AM]\w*", re.I)  # surface-mount order codes (ATMEGA32U4-AU, -MU); a DIP part (-PU) can be wired by hand
+
+
+def bare_chips(design_dir: Path, bom: list) -> list[str]:
+    """A controller bought as a surface-mount chip by a design with no circuit board: nobody can wire that."""
+    if next(design_dir.rglob("*.kicad_pcb"), None) is not None:
+        return []
+    return [f"bom {line['part_number']}: a bare chip, and the design has no circuit board to solder it to; list and price the ready-made board the wiring uses"
+            for line in bom if isinstance(line, dict) and _BARE.fullmatch(str(line.get("part_number") or "").strip())]
+
+
 def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list) -> tuple[list[str], dict[str, Any]]:
     """Run the design against its rules. Returns (failures naming what to change, report)."""
     spec, open_, chosen = resolve(spec, mj if isinstance(mj, dict) else {})
@@ -1488,6 +1515,7 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list)
             if not p.exists() or not p.resolve().is_relative_to(design_dir.resolve())]
     if gone:
         return gone, {**report, "ran": False}
+    fails += bare_chips(design_dir, bom if isinstance(bom, list) else [])
     todo, cannot = plan(spec, hw)
     empty = vacuous(spec, hw, todo)
     results: list[tuple[dict[str, Any], World, dict[str, dict[str, Any]]]] = []
@@ -1535,7 +1563,11 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list)
             whole += [f"{label}: {f}" for f in found]
         else:
             rows[sc["rule"]]["runs"] += 1
-            rows[sc["rule"]]["failed"] += [f"{label}: {f}" for f in found]
+            for f in found:
+                if f.startswith(UNSHOWN):
+                    cannot.setdefault(sc["rule"], f[len(UNSHOWN):])
+                else:
+                    rows[sc["rule"]]["failed"].append(f"{label}: {f}")
         for r in spec["rules"]:
             if r["type"] == "never" and (hit := broke_never(spec, hw, sc, seen, r)):
                 rows[r["id"]]["failed"].append(f"while testing \"{says.get(sc['rule'], sc['name'])}\" ({label}): {hit}")

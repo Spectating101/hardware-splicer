@@ -1,0 +1,2155 @@
+{
+ "laundry-detergent-refill-pump": {
+  "read_by": "neon:a",
+  "prompt": "before held_s was added",
+  "signals": {
+   "start": {
+    "kind": "event",
+    "what": "start detergent dispensing",
+    "momentary": true,
+    "assumed": true
+   },
+   "pump": {
+    "kind": "output",
+    "what": "liquid detergent pump"
+   },
+   "flow_rate": {
+    "kind": "quantity",
+    "unit": "mL per minute",
+    "what": "detergent pump flow rate"
+   },
+   "dispensed_volume": {
+    "kind": "quantity",
+    "unit": "litres",
+    "what": "detergent volume pumped into jug"
+   },
+   "supply_hose_dry": {
+    "kind": "event",
+    "what": "supply hose is dry"
+   },
+   "bubbles_passing": {
+    "kind": "event",
+    "what": "bubbles are passing in hose"
+   },
+   "start_button_locked": {
+    "kind": "output",
+    "what": "start button lockout state"
+   },
+   "reset": {
+    "kind": "event",
+    "what": "operator reset",
+    "momentary": true
+   }
+  },
+  "rules": [
+   {
+    "type": "when",
+    "quote": "pumps liquid detergent into customer jugs at about 250 mL per minute",
+    "when": {
+     "all": [
+      {
+       "signal": "start",
+       "op": "on"
+      }
+     ]
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "pump",
+       "op": "on"
+      }
+     ]
+    }
+   },
+   {
+    "type": "when",
+    "quote": "stops at 2 litres",
+    "when": {
+     "all": [
+      {
+       "signal": "dispensed_volume",
+       "op": "above",
+       "value": 2
+      }
+     ]
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "pump",
+       "op": "off"
+      }
+     ]
+    }
+   },
+   {
+    "type": "when",
+    "quote": "If the supply hose runs dry or bubbles keep passing for 4 seconds, shut the pump and lock out the start button until I reset it.",
+    "when": {
+     "any": [
+      {
+       "signal": "supply_hose_dry",
+       "op": "on"
+      },
+      {
+       "signal": "bubbles_passing",
+       "op": "on"
+      }
+     ]
+    },
+    "for_s": 4,
+    "until": {
+     "all": [
+      {
+       "signal": "reset",
+       "op": "on"
+      }
+     ]
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "pump",
+       "op": "off"
+      },
+      {
+       "signal": "start_button_locked",
+       "op": "on"
+      }
+     ]
+    }
+   }
+  ],
+  "says": [
+   "When start: pump is on",
+   "When dispensed volume is above 2 litres: pump is off",
+   "When supply hose dry or bubbles passing: pump is off and start button locked is on, for 4 s, and stays so until reset"
+  ],
+  "not_checked": [
+   {
+    "kind": "rule",
+    "quote": "pumps liquid detergent into customer jugs at about 250 mL per minute",
+    "why": "HS set this rule aside: when: pump is output; this place takes event, quantity"
+   },
+   {
+    "kind": "behaviour",
+    "quote": "wall-mounted dispenser",
+    "why": "Physical mounting and placement, not firmware behaviour."
+   },
+   {
+    "kind": "behaviour",
+    "quote": "It hooks to 110 V wall power with a 10 amp limit",
+    "why": "Power supply specification."
+   },
+   {
+    "kind": "behaviour",
+    "quote": "I can spend around NT$6800.",
+    "why": "Budget/price constraint."
+   },
+   {
+    "kind": "behaviour",
+    "quote": "No strict size or weight box, just neat by the sink.",
+    "why": "Size, weight, and location constraints."
+   },
+   {
+    "kind": "behaviour",
+    "quote": "No spare parts on hand.",
+    "why": "Inventory/ownership detail, not firmware behaviour."
+   },
+   {
+    "kind": "assumed",
+    "quote": "start",
+    "why": "you did not say what starts it, so HS assumes a button; say so if it should start another way"
+   }
+  ]
+ },
+ "orchid-mist-cart-sprayer": {
+  "read_by": "helium:skip",
+  "prompt": "before held_s was added",
+  "signals": {
+   "start": {
+    "kind": "event",
+    "what": "assumed start trigger for misting cycle",
+    "momentary": true,
+    "assumed": true
+   },
+   "pump": {
+    "kind": "output",
+    "what": "diaphragm pump to spray water"
+   },
+   "tank_level": {
+    "kind": "quantity",
+    "unit": "mL",
+    "what": "water remaining in the tank"
+   }
+  },
+  "rules": [
+   {
+    "type": "every",
+    "quote": "I push a small cart between greenhouse benches to mist seedlings with plain water, and I need a battery rig that sprays 400 mL every 20 minutes while I work.",
+    "every_s": 1200,
+    "then": {
+     "all": [
+      {
+       "signal": "pump",
+       "op": "on"
+      }
+     ]
+    }
+   },
+   {
+    "type": "when",
+    "quote": "I push a small cart between greenhouse benches to mist seedlings with plain water, and I need a battery rig that sprays 400 mL every 20 minutes while I work.",
+    "when": {
+     "all": [
+      {
+       "signal": "start",
+       "op": "on"
+      }
+     ]
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "pump",
+       "op": "on"
+      }
+     ]
+    }
+   },
+   {
+    "type": "when",
+    "quote": "If the tank drops below 500 mL, stop pumping so the diaphragm does not burn out.",
+    "when": {
+     "all": [
+      {
+       "signal": "tank_level",
+       "op": "below",
+       "value": 500
+      }
+     ]
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "pump",
+       "op": "off"
+      }
+     ]
+    }
+   }
+  ],
+  "says": [
+   "Every 20 min: pump is on",
+   "When tank level is below 500 mL: pump is off"
+  ],
+  "not_checked": [
+   {
+    "kind": "behaviour",
+    "quote": "It should run all night, about 10 hours, without charging.",
+    "why": "Battery capacity and runtime duration rather than a firmware rule."
+   },
+   {
+    "kind": "behaviour",
+    "quote": "Keep it under 38 cm by 26 cm by 32 cm and under 7.5 kg.",
+    "why": "Physical dimensions and weight limits."
+   },
+   {
+    "kind": "behaviour",
+    "quote": "Budget is under NT$8200.",
+    "why": "Cost constraint."
+   },
+   {
+    "kind": "behaviour",
+    "quote": "I still have my son's broken e-scooter with a dead controller but decent cells if usable.",
+    "why": "Hardware reuse and power supply detail."
+   }
+  ]
+ },
+ "dragonfruit-uv-crate-sterilizer": {
+  "read_by": "neon:b",
+  "prompt": "final",
+  "signals": {
+   "lid_closed": {
+    "kind": "event",
+    "what": "door reed switch closed"
+   },
+   "uv_led": {
+    "kind": "output",
+    "what": "UV LED array"
+   },
+   "start": {
+    "kind": "event",
+    "what": "assumed start trigger for exposure",
+    "momentary": true,
+    "assumed": true
+   }
+  },
+  "rules": [
+   {
+    "type": "when",
+    "quote": "if lid open then cut UV",
+    "when": {
+     "all": [
+      {
+       "signal": "lid_closed",
+       "op": "off"
+      }
+     ]
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "uv_led",
+       "op": "off"
+      }
+     ]
+    }
+   },
+   {
+    "type": "when",
+    "quote": "Exposure time target 45 minutes",
+    "when": {
+     "all": [
+      {
+       "signal": "start",
+       "op": "on"
+      }
+     ]
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "uv_led",
+       "op": "on"
+      }
+     ]
+    },
+    "for_s": 2700
+   }
+  ],
+  "says": [
+   "When lid not closed: uv led is off",
+   "When start: uv led is on, for 45 min"
+  ],
+  "not_checked": [
+   {
+    "kind": "behaviour",
+    "quote": "solar-powered crate sterilizer tunnel",
+    "why": "power supply and machine type"
+   },
+   {
+    "kind": "behaviour",
+    "quote": "for our Hualien packing shed",
+    "why": "location"
+   },
+   {
+    "kind": "behaviour",
+    "quote": "24 V solar panel system, nominal 65 W, no wall breaker.",
+    "why": "power supply"
+   },
+   {
+    "kind": "behaviour",
+    "quote": "Crate size is 400 mm by 300 mm by 200 mm.",
+    "why": "size"
+   },
+   {
+    "kind": "behaviour",
+    "quote": "Outer enclosure must not exceed 700 mm by 500 mm by 450 mm.",
+    "why": "size"
+   },
+   {
+    "kind": "behaviour",
+    "quote": "Weight limit is 18 kg.",
+    "why": "weight"
+   },
+   {
+    "kind": "behaviour",
+    "quote": "Budget is NT$15,500, though the old UV lamp cost USD 90.",
+    "why": "prices and budget"
+   },
+   {
+    "kind": "behaviour",
+    "quote": "Donor: aluminum housing.",
+    "why": "donor hardware and housing"
+   },
+   {
+    "kind": "assumed",
+    "quote": "start",
+    "why": "you did not say what starts it, so HS assumes a button; say so if it should start another way"
+   }
+  ]
+ },
+ "aquarium-brine-shrimp-hatcher": {
+  "read_by": "neon:a",
+  "prompt": "final",
+  "signals": {
+   "stalled": {
+    "kind": "event",
+    "what": "DC gearmotor stalled"
+   },
+   "alarm": {
+    "kind": "output",
+    "what": "flash alarm"
+   },
+   "start": {
+    "kind": "event",
+    "what": "assumed start trigger",
+    "momentary": true,
+    "assumed": true
+   },
+   "rocker_running": {
+    "kind": "output",
+    "what": "DC gearmotor agitation"
+   }
+  },
+  "rules": [
+   {
+    "type": "when",
+    "quote": "if stalled then flash alarm",
+    "when": {
+     "all": [
+      {
+       "signal": "stalled",
+       "op": "on"
+      }
+     ]
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "alarm",
+       "op": "on"
+      }
+     ]
+    }
+   },
+   {
+    "type": "when",
+    "quote": "Runs 8 hours a day plugged into the battery",
+    "when": {
+     "all": [
+      {
+       "signal": "start",
+       "op": "on"
+      }
+     ]
+    },
+    "for_s": 28800,
+    "then": {
+     "all": [
+      {
+       "signal": "rocker_running",
+       "op": "on"
+      }
+     ]
+    }
+   }
+  ],
+  "says": [
+   "When stalled: alarm is on",
+   "When start: rocker running is on, for 8 h"
+  ],
+  "not_checked": [
+   {
+    "kind": "behaviour",
+    "quote": "compact brine shrimp aeration rocker for our biology lab in Tainan.",
+    "why": "Physical form factor, application, and location, not a firmware rule."
+   },
+   {
+    "kind": "behaviour",
+    "quote": "It runs off a 12 V battery pack, normal draw is around 18 W though the inverter peaks at 250 W.",
+    "why": "Power supply and electrical ratings."
+   },
+   {
+    "kind": "behaviour",
+    "quote": "No real limit on size or weight for the unit itself, though each tray holds about 400 g of cysts.",
+    "why": "Size, weight, and payload limits."
+   },
+   {
+    "kind": "behaviour",
+    "quote": "Spare parts from overseas were quoted at USD 120, while my local budget is NT＄9k.",
+    "why": "Pricing and budget constraints."
+   },
+   {
+    "kind": "behaviour",
+    "quote": "Target agitation is 30 rpm,",
+    "why": "No firmware control, tolerance, or sensor feedback behaviour is specified."
+   },
+   {
+    "kind": "behaviour",
+    "quote": "optical turbidity sensor,",
+    "why": "Sensor present with no specified firmware reaction or threshold."
+   },
+   {
+    "kind": "behaviour",
+    "quote": "Donor unit: discarded aquarium air pump.",
+    "why": "Hardware sourcing note with no specified switching behaviour."
+   },
+   {
+    "kind": "assumed",
+    "quote": "start",
+    "why": "you did not say what starts it, so HS assumes a button; say so if it should start another way"
+   }
+  ]
+ },
+ "temple-incense-sorter": {
+  "read_by": "helium:skip",
+  "prompt": "before held_s was added",
+  "signals": {
+   "start": {
+    "kind": "event",
+    "what": "assumed start trigger to run batch counting",
+    "momentary": true,
+    "assumed": true
+   },
+   "stick_dropped": {
+    "kind": "event",
+    "what": "incense stick falling",
+    "momentary": true
+   },
+   "dispensing": {
+    "kind": "output",
+    "what": "dropping bundle incense sticks into paper sleeves"
+   },
+   "vibrate_backward": {
+    "kind": "output",
+    "what": "vibrate backward briefly"
+   },
+   "red_light": {
+    "kind": "output",
+    "what": "flash a red light"
+   }
+  },
+  "rules": [
+   {
+    "type": "when",
+    "quote": "need a benchtop counter that drops bundle incense sticks into paper sleeves",
+    "when": {
+     "all": [
+      {
+       "signal": "start",
+       "op": "on"
+      }
+     ]
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "dispensing",
+       "op": "on"
+      }
+     ]
+    }
+   },
+   {
+    "type": "count",
+    "quote": "Each batch should be between 20 and 24 sticks",
+    "event": "stick_dropped",
+    "n": 20,
+    "then": {
+     "all": [
+      {
+       "signal": "dispensing",
+       "op": "off"
+      }
+     ]
+    }
+   },
+   {
+    "type": "when",
+    "quote": "If the sticks bridge and nothing falls for 5 seconds, it should vibrate backward briefly and flash a red light.",
+    "when": {
+     "all": [
+      {
+       "signal": "stick_dropped",
+       "op": "off"
+      }
+     ]
+    },
+    "after_s": 5,
+    "then": {
+     "all": [
+      {
+       "signal": "vibrate_backward",
+       "op": "on"
+      },
+      {
+       "signal": "red_light",
+       "op": "on"
+      }
+     ]
+    }
+   }
+  ],
+  "says": [
+   "When start: dispensing is on",
+   "On stick dropped number 20, not before: dispensing is off",
+   "When stick not dropped: after 5 s, vibrate backward is on and red light is on"
+  ],
+  "not_checked": [
+   {
+    "kind": "behaviour",
+    "quote": "and I want it done in about 15 seconds without jamming.",
+    "why": "Approximate batch duration target and general non-jamming expectation rather than a deterministic firmware signal rule."
+   },
+   {
+    "kind": "behaviour",
+    "quote": "It has to plug into our 110 V wall socket, which shares a 15 amp breaker with the lights.",
+    "why": "Electrical supply and circuit-breaker constraint, not testable as a firmware signal rule."
+   },
+   {
+    "kind": "behaviour",
+    "quote": "Keep it under 45 cm long, 30 cm wide, and 28 cm tall, and no heavier than 6 kg because I carry it in after rain.",
+    "why": "Physical dimensions and weight limits."
+   },
+   {
+    "kind": "behaviour",
+    "quote": "Budget is around NT$9500.",
+    "why": "Cost constraint."
+   },
+   {
+    "kind": "behaviour",
+    "quote": "I have an old cash drawer motor and a cracked barcode scanner in a drawer if any part helps.",
+    "why": "Existing hardware owned by the client."
+   },
+   {
+    "kind": "assumed",
+    "quote": "start",
+    "why": "you did not say what starts it, so HS assumes a button; say so if it should start another way"
+   }
+  ]
+ },
+ "sesame-paste-stirrer-arm": {
+  "read_by": "neon:a",
+  "prompt": "final",
+  "signals": {
+   "start": {
+    "kind": "event",
+    "what": "assumed start trigger for stirring arm",
+    "momentary": true,
+    "assumed": true
+   },
+   "jam": {
+    "kind": "event",
+    "what": "jam detected in sesame paste vat"
+   },
+   "speed_rpm": {
+    "kind": "quantity",
+    "unit": "rpm",
+    "what": "stirring arm rotational speed"
+   },
+   "torque": {
+    "kind": "quantity",
+    "what": "measured motor torque"
+   },
+   "stirring_forward": {
+    "kind": "output",
+    "what": "motor running forward to stir"
+   },
+   "stirring_reverse": {
+    "kind": "output",
+    "what": "motor running in reverse direction"
+   }
+  },
+  "rules": [
+   {
+    "type": "hold",
+    "quote": "Speed target 45 rpm",
+    "signal": "speed_rpm",
+    "value": 45
+   },
+   {
+    "type": "when",
+    "quote": "if jam then reverse direction.",
+    "when": {
+     "all": [
+      {
+       "signal": "jam",
+       "op": "on"
+      }
+     ]
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "stirring_reverse",
+       "op": "on"
+      }
+     ]
+    }
+   },
+   {
+    "type": "at",
+    "quote": "Scheduled 08:00 and 16:30.",
+    "time": "08:00",
+    "then": {
+     "all": [
+      {
+       "signal": "stirring_forward",
+       "op": "on"
+      }
+     ]
+    }
+   },
+   {
+    "type": "at",
+    "quote": "Scheduled 08:00 and 16:30.",
+    "time": "16:30",
+    "then": {
+     "all": [
+      {
+       "signal": "stirring_forward",
+       "op": "on"
+      }
+     ]
+    }
+   }
+  ],
+  "says": [
+   "Hold speed rpm at 45 rpm",
+   "When jam: stirring reverse is on",
+   "At 08:00: stirring forward is on",
+   "At 16:30: stirring forward is on"
+  ],
+  "not_checked": [
+   {
+    "kind": "behaviour",
+    "quote": "brushless motor",
+    "why": "Hardware motor type rather than testable runtime behaviour."
+   },
+   {
+    "kind": "behaviour",
+    "quote": "torque sensor",
+    "why": "Hardware sensor presence rather than a stated behavioural rule or threshold."
+   }
+  ]
+ },
+ "nori-sheet-humidity-box": {
+  "read_by": "neon:a",
+  "prompt": "final",
+  "signals": {
+   "relative_humidity": {
+    "kind": "quantity",
+    "unit": "percent",
+    "what": "relative humidity inside box"
+   },
+   "condensation": {
+    "kind": "event",
+    "what": "condensation present"
+   },
+   "peltier_dehumidifier": {
+    "kind": "output",
+    "what": "Peltier dehumidifier"
+   },
+   "fan": {
+    "kind": "output",
+    "what": "fan"
+   },
+   "start": {
+    "kind": "event",
+    "what": "assumed start trigger",
+    "momentary": true,
+    "assumed": true
+   }
+  },
+  "rules": [
+   {
+    "type": "when",
+    "quote": "Relative humidity max 25 percent, Peltier dehumidifier",
+    "when": {
+     "all": [
+      {
+       "signal": "relative_humidity",
+       "op": "above",
+       "value": 25
+      }
+     ]
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "peltier_dehumidifier",
+       "op": "on"
+      }
+     ]
+    }
+   },
+   {
+    "type": "when",
+    "quote": "if condensation then pause fan.",
+    "when": {
+     "all": [
+      {
+       "signal": "condensation",
+       "op": "on"
+      }
+     ]
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "fan",
+       "op": "off"
+      }
+     ]
+    }
+   },
+   {
+    "type": "when",
+    "quote": "Peltier dehumidifier, DHT sensor, if condensation then pause fan.",
+    "when": {
+     "all": [
+      {
+       "signal": "start",
+       "op": "on"
+      }
+     ]
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "fan",
+       "op": "on"
+      }
+     ]
+    }
+   }
+  ],
+  "says": [
+   "When relative humidity is above 25 percent: peltier dehumidifier is on",
+   "When condensation: fan is off",
+   "When start: fan is on"
+  ],
+  "not_checked": [
+   {
+    "kind": "behaviour",
+    "quote": "Operates 6 hours a day on wall power.",
+    "why": "Specifies a daily operating duration without a start time or exact schedule."
+   },
+   {
+    "kind": "assumed",
+    "quote": "start",
+    "why": "you did not say what starts it, so HS assumes a button; say so if it should start another way"
+   }
+  ]
+ },
+ "mangosteen-sorter-gate": {
+  "read_by": "neon:a",
+  "prompt": "before held_s was added",
+  "signals": {
+   "optical_sensor_blocked": {
+    "kind": "event",
+    "what": "optical sensor blocked"
+   },
+   "bypass_gate_open": {
+    "kind": "output",
+    "what": "bypass gate open"
+   },
+   "warning_logged": {
+    "kind": "report",
+    "what": "logged warning"
+   }
+  },
+  "rules": [
+   {
+    "type": "when",
+    "quote": "If the optical sensor stays blocked for twelve seconds, open the bypass gate and log a warning.",
+    "when": {
+     "all": [
+      {
+       "signal": "optical_sensor_blocked",
+       "op": "on"
+      }
+     ]
+    },
+    "for_s": 12,
+    "then": {
+     "all": [
+      {
+       "signal": "bypass_gate_open",
+       "op": "on"
+      },
+      {
+       "signal": "warning_logged",
+       "op": "on"
+      }
+     ]
+    }
+   }
+  ],
+  "says": [
+   "When optical sensor blocked: bypass gate open is on and warning logged is on, for 12 s"
+  ],
+  "not_checked": [
+   {
+    "kind": "behaviour",
+    "quote": "Set the gate timing for a target of 45 fruits per minute.",
+    "why": "Throughput timing target without a defined signal or condition in the rule schema."
+   }
+  ]
+ },
+ "puerh-cake-humidity-logger": {
+  "read_by": "neon:b",
+  "prompt": "final",
+  "signals": {
+   "start": {
+    "kind": "event",
+    "what": "assumed start trigger to run",
+    "momentary": true,
+    "assumed": true
+   },
+   "sht_sensor": {
+    "kind": "quantity",
+    "unit": "C",
+    "what": "temperature from SHT sensor"
+   },
+   "vent_flap": {
+    "kind": "output",
+    "what": "servo vent flap"
+   },
+   "warning_logged": {
+    "kind": "report",
+    "what": "logged sensor error warning"
+   }
+  },
+  "rules": [
+   {
+    "type": "when",
+    "quote": "Runs 24 hours a day on usb.",
+    "when": {
+     "all": [
+      {
+       "signal": "start",
+       "op": "on"
+      }
+     ]
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "vent_flap",
+       "op": "on"
+      }
+     ]
+    }
+   },
+   {
+    "type": "hold",
+    "quote": "Target temp 24 C",
+    "signal": "sht_sensor",
+    "value": 24
+   },
+   {
+    "type": "fault",
+    "quote": "if sensor error then log warning.",
+    "fault": {
+     "kind": "sensor_lost",
+     "signal": "sht_sensor"
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "warning_logged",
+       "op": "on"
+      }
+     ]
+    }
+   }
+  ],
+  "says": [
+   "When start: vent flap is on",
+   "Hold sht sensor at 24 C",
+   "If the sht sensor sensor is cut off: warning logged is on"
+  ],
+  "not_checked": [
+   {
+    "kind": "behaviour",
+    "quote": "need a compact logger with vent flap for pu-erh cakes.",
+    "why": "form factor and domain intent rather than firmware behaviour"
+   },
+   {
+    "kind": "behaviour",
+    "quote": "Donor: wooden caddy.",
+    "why": "enclosure donor material, not firmware behaviour"
+   },
+   {
+    "kind": "assumed",
+    "quote": "start",
+    "why": "you did not say what starts it, so HS assumes a button; say so if it should start another way"
+   }
+  ]
+ },
+ "herb-drying-tray-rotator": {
+  "read_by": "neon:a",
+  "prompt": "final",
+  "signals": {
+   "start": {
+    "kind": "event",
+    "what": "assumed start trigger for tray rotation",
+    "momentary": true,
+    "assumed": true
+   },
+   "tray_stalled": {
+    "kind": "event",
+    "what": "tray has stalled"
+   },
+   "rotating": {
+    "kind": "output",
+    "what": "tray rotation"
+   },
+   "reversing": {
+    "kind": "output",
+    "what": "tray reverse rotation"
+   }
+  },
+  "rules": [
+   {
+    "type": "at",
+    "quote": "runs 07:30 and 18:00",
+    "time": "07:30",
+    "then": {
+     "all": [
+      {
+       "signal": "rotating",
+       "op": "on"
+      }
+     ]
+    }
+   },
+   {
+    "type": "at",
+    "quote": "runs 07:30 and 18:00",
+    "time": "18:00",
+    "then": {
+     "all": [
+      {
+       "signal": "rotating",
+       "op": "on"
+      }
+     ]
+    }
+   },
+   {
+    "type": "when",
+    "quote": "if tray stalls reverse for 3 seconds",
+    "when": {
+     "all": [
+      {
+       "signal": "tray_stalled",
+       "op": "on"
+      }
+     ]
+    },
+    "for_s": 3,
+    "then": {
+     "all": [
+      {
+       "signal": "reversing",
+       "op": "on"
+      }
+     ]
+    }
+   }
+  ],
+  "says": [
+   "At 07:30: rotating is on",
+   "At 18:00: rotating is on",
+   "When tray stalled: reversing is on, for 3 s"
+  ],
+  "not_checked": [
+   {
+    "kind": "behaviour",
+    "quote": "needs ~9 hrs battery runtime without sun",
+    "why": "Battery runtime and power-source constraints are not expressible as firmware signal rules."
+   }
+  ]
+ },
+ "tofu-press-screw-jack": {
+  "read_by": "neon:b",
+  "prompt": "final",
+  "signals": {
+   "pressure": {
+    "kind": "quantity",
+    "unit": "kPa",
+    "what": "load cell pressure reading"
+   },
+   "retract_screw": {
+    "kind": "output",
+    "what": "retract screw via linear actuator"
+   },
+   "active": {
+    "kind": "output",
+    "what": "press active state"
+   }
+  },
+  "rules": [
+   {
+    "type": "hold",
+    "quote": "Pressure target 12 kPa, linear actuator, load cell, if overload then retract screw.",
+    "signal": "pressure",
+    "value": 12
+   },
+   {
+    "type": "when",
+    "quote": "Pressure target 12 kPa, linear actuator, load cell, if overload then retract screw.",
+    "when": {
+     "all": [
+      {
+       "signal": "pressure",
+       "op": "above",
+       "value": 12
+      }
+     ]
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "retract_screw",
+       "op": "on"
+      }
+     ]
+    }
+   },
+   {
+    "type": "at",
+    "quote": "Active 05:30 and 14:00.",
+    "time": "05:30",
+    "then": {
+     "all": [
+      {
+       "signal": "active",
+       "op": "on"
+      }
+     ]
+    }
+   },
+   {
+    "type": "at",
+    "quote": "Active 05:30 and 14:00.",
+    "time": "14:00",
+    "then": {
+     "all": [
+      {
+       "signal": "active",
+       "op": "on"
+      }
+     ]
+    }
+   }
+  ],
+  "says": [
+   "Hold pressure at 12 kPa",
+   "When pressure is above 12 kPa: retract screw is on",
+   "At 05:30: active is on",
+   "At 14:00: active is on"
+  ],
+  "not_checked": [
+   {
+    "kind": "behaviour",
+    "quote": "Powered from 220 V mains, breaker is 20 A.",
+    "why": "Power supply and breaker rating, not firmware behaviour."
+   },
+   {
+    "kind": "behaviour",
+    "quote": "Must not be heavier than the 14 kg press it replaces.",
+    "why": "Weight limit, not firmware behaviour."
+   },
+   {
+    "kind": "behaviour",
+    "quote": "Outer box under 60 cm by 45 cm by 40 cm, actually 45 cm wide was a typo, make it 50 cm.",
+    "why": "Outer dimensions, not firmware behaviour."
+   },
+   {
+    "kind": "behaviour",
+    "quote": "Tofu blocks are 1.5 catties each.",
+    "why": "Product weight/size, not firmware behaviour."
+   },
+   {
+    "kind": "behaviour",
+    "quote": "Consumables cost NT$600 a month; budget is USD 350.",
+    "why": "Costs and budget, not firmware behaviour."
+   },
+   {
+    "kind": "behaviour",
+    "quote": "Donor: scrap stainless frame.",
+    "why": "Donor material owned by client, not firmware behaviour."
+   }
+  ]
+ },
+ "workshop-screw-tray-indexer": {
+  "read_by": "neon:a",
+  "prompt": "final",
+  "signals": {
+   "start": {
+    "kind": "event",
+    "what": "start indexing",
+    "momentary": true,
+    "assumed": true
+   },
+   "indexing": {
+    "kind": "output",
+    "what": "rotate tray one step"
+   },
+   "tray_skips_notch": {
+    "kind": "event",
+    "what": "tray skips a notch"
+   },
+   "misses_home_mark": {
+    "kind": "event",
+    "what": "tray misses the home mark"
+   },
+   "beeper": {
+    "kind": "output",
+    "what": "beep"
+   }
+  },
+  "rules": [
+   {
+    "type": "every",
+    "quote": "rotates a 12-pocket tray one step every 45 seconds",
+    "every_s": 45,
+    "then": {
+     "all": [
+      {
+       "signal": "indexing",
+       "op": "on"
+      }
+     ]
+    }
+   },
+   {
+    "type": "when",
+    "quote": "rotates a 12-pocket tray one step every 45 seconds",
+    "when": {
+     "all": [
+      {
+       "signal": "start",
+       "op": "on"
+      }
+     ]
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "indexing",
+       "op": "on"
+      }
+     ]
+    }
+   },
+   {
+    "type": "when",
+    "quote": "If the tray skips a notch or misses the home mark, stop indexing and beep three times.",
+    "when": {
+     "any": [
+      {
+       "signal": "tray_skips_notch",
+       "op": "on"
+      },
+      {
+       "signal": "misses_home_mark",
+       "op": "on"
+      }
+     ]
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "indexing",
+       "op": "off"
+      },
+      {
+       "signal": "beeper",
+       "op": "on"
+      }
+     ]
+    }
+   }
+  ],
+  "says": [
+   "Every 45 s: indexing is on",
+   "When tray skips notch or misses home mark: indexing is off and beeper is on"
+  ],
+  "not_checked": [
+   {
+    "kind": "behaviour",
+    "quote": "so small bolts dry after degreasing",
+    "why": "purpose/outcome rather than a firmware-testable signal or rule"
+   },
+   {
+    "kind": "behaviour",
+    "quote": "Should last 16 hours without charging",
+    "why": "battery endurance requirement, not a firmware state rule"
+   },
+   {
+    "kind": "behaviour",
+    "quote": "If the tray skips a notch or misses the home mark, stop indexing and beep three times.",
+    "why": "exact repeat count of three beeps is not expressible by the rule schema"
+   }
+  ]
+ },
+ "boba-pearl-rinsing-spinner": {
+  "read_by": "neon:a",
+  "prompt": "final",
+  "signals": {
+   "start": {
+    "kind": "event",
+    "what": "assumed start trigger",
+    "momentary": true,
+    "assumed": true
+   },
+   "basket_jam": {
+    "kind": "event",
+    "what": "basket jam"
+   },
+   "motor": {
+    "kind": "output",
+    "what": "spinner motor"
+   },
+   "beeper": {
+    "kind": "output",
+    "what": "beeper"
+   }
+  },
+  "rules": [
+   {
+    "type": "when",
+    "quote": "need a lil spinner to rinse tapioca pearls after boiling",
+    "when": {
+     "all": [
+      {
+       "signal": "start",
+       "op": "on"
+      }
+     ]
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "motor",
+       "op": "on"
+      }
+     ]
+    }
+   },
+   {
+    "type": "when",
+    "quote": "if the basket jams just stop the motor and beep",
+    "when": {
+     "all": [
+      {
+       "signal": "basket_jam",
+       "op": "on"
+      }
+     ]
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "motor",
+       "op": "off"
+      },
+      {
+       "signal": "beeper",
+       "op": "on"
+      }
+     ]
+    }
+   }
+  ],
+  "says": [
+   "When start: motor is on",
+   "When basket jam: motor is off and beeper is on"
+  ],
+  "not_checked": [
+   {
+    "kind": "behaviour",
+    "quote": "keep it under 12 lb so she can move it to the sink",
+    "why": "weight limit"
+   },
+   {
+    "kind": "behaviour",
+    "quote": "we run off a 12v deep cycle battery from our food cart, no wall plug",
+    "why": "power supply"
+   },
+   {
+    "kind": "behaviour",
+    "quote": "batch is like 3 kg of pearls",
+    "why": "batch size"
+   },
+   {
+    "kind": "behaviour",
+    "quote": "rinsing water is 45 C",
+    "why": "water temperature, not a firmware rule"
+   },
+   {
+    "kind": "behaviour",
+    "quote": "cart gets to 39 C at noon",
+    "why": "ambient temperature, not a firmware rule"
+   },
+   {
+    "kind": "behaviour",
+    "quote": "oh old one was 4200 NTD and lasted 18 months",
+    "why": "price and lifespan"
+   },
+   {
+    "kind": "assumed",
+    "quote": "start",
+    "why": "you did not say what starts it, so HS assumes a button; say so if it should start another way"
+   }
+  ]
+ },
+ "guava-bag-heat-clipper": {
+  "read_by": "neon:a",
+  "prompt": "final",
+  "signals": {
+   "jaw_temp": {
+    "kind": "quantity",
+    "unit": "C",
+    "what": "jaw temperature from thermistor sensor"
+   },
+   "heater": {
+    "kind": "output",
+    "what": "heater power for sealing jaws"
+   },
+   "stepper_clamp": {
+    "kind": "output",
+    "what": "stepper clamp actuator"
+   },
+   "start": {
+    "kind": "event",
+    "what": "assumed start trigger to run heat clipper",
+    "momentary": true,
+    "assumed": true
+   }
+  },
+  "rules": [
+   {
+    "type": "when",
+    "quote": "need jaw temp 140 C max, stepper clamp, thermister sensor",
+    "when": {
+     "all": [
+      {
+       "signal": "start",
+       "op": "on"
+      }
+     ]
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "heater",
+       "op": "on"
+      },
+      {
+       "signal": "stepper_clamp",
+       "op": "on"
+      }
+     ]
+    }
+   },
+   {
+    "type": "never",
+    "quote": "need jaw temp 140 C max",
+    "cond": {
+     "all": [
+      {
+       "signal": "jaw_temp",
+       "op": "above",
+       "value": 140
+      }
+     ]
+    }
+   }
+  ],
+  "says": [
+   "When start: heater is on and stepper clamp is on",
+   "Never: jaw temp is above 140 C"
+  ],
+  "not_checked": [
+   {
+    "kind": "rule",
+    "quote": "if overtemp then cut power",
+    "why": "HS set this rule aside: the figure 140 for jaw temp is not in the client's words"
+   },
+   {
+    "kind": "behaviour",
+    "quote": "runs 5 hours a day on mains",
+    "why": "Daily operating duty schedule rather than a firmware-verifiable rule"
+   },
+   {
+    "kind": "assumed",
+    "quote": "start",
+    "why": "you did not say what starts it, so HS assumes a button; say so if it should start another way"
+   }
+  ]
+ },
+ "rice-bran-oil-filter-press": {
+  "read_by": "neon:a",
+  "prompt": "final",
+  "signals": {
+   "start": {
+    "kind": "event",
+    "what": "assumed start trigger",
+    "momentary": true,
+    "assumed": true
+   },
+   "pressure_switch": {
+    "kind": "event",
+    "what": "pressure switch state"
+   },
+   "leak": {
+    "kind": "event",
+    "what": "oil leak detected"
+   },
+   "pressure": {
+    "kind": "quantity",
+    "unit": "bar",
+    "what": "system pressure"
+   },
+   "diaphragm_pump": {
+    "kind": "output",
+    "what": "diaphragm pump"
+   },
+   "valve_closed": {
+    "kind": "output",
+    "what": "valve closed state"
+   }
+  },
+  "rules": [
+   {
+    "type": "when",
+    "quote": "diaphragm pump",
+    "when": {
+     "all": [
+      {
+       "signal": "start",
+       "op": "on"
+      }
+     ]
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "diaphragm_pump",
+       "op": "on"
+      }
+     ]
+    }
+   },
+   {
+    "type": "never",
+    "quote": "Pressure max 4 bar",
+    "cond": {
+     "all": [
+      {
+       "signal": "pressure",
+       "op": "above",
+       "value": 4
+      }
+     ]
+    }
+   },
+   {
+    "type": "when",
+    "quote": "if leak then close valve",
+    "when": {
+     "all": [
+      {
+       "signal": "leak",
+       "op": "on"
+      }
+     ]
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "valve_closed",
+       "op": "on"
+      }
+     ]
+    }
+   }
+  ],
+  "says": [
+   "When start: diaphragm pump is on",
+   "Never: pressure is above 4 bar",
+   "When leak: valve closed is on"
+  ],
+  "not_checked": [
+   {
+    "kind": "behaviour",
+    "quote": "oil exits at 70 C",
+    "why": "process temperature target without a stated firmware control or cutoff rule"
+   },
+   {
+    "kind": "assumed",
+    "quote": "start",
+    "why": "you did not say what starts it, so HS assumes a button; say so if it should start another way"
+   }
+  ]
+ },
+ "pineapple-crown-corer-press": {
+  "read_by": "neon:b",
+  "prompt": "final",
+  "signals": {
+   "guard_door_closed": {
+    "kind": "event",
+    "what": "guard door is closed"
+   },
+   "ram_running": {
+    "kind": "output",
+    "what": "coring ram is running"
+   }
+  },
+  "rules": [
+   {
+    "type": "when",
+    "quote": "If the guard door opens, stop the ram immediately.",
+    "when": {
+     "all": [
+      {
+       "signal": "guard_door_closed",
+       "op": "off"
+      }
+     ]
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "ram_running",
+       "op": "off"
+      }
+     ]
+    }
+   }
+  ],
+  "says": [
+   "When guard door not closed: ram running is off"
+  ],
+  "not_checked": [
+   {
+    "kind": "behaviour",
+    "quote": "automate crown coring on the packing line",
+    "why": "process goal without testable signal or behaviour rules"
+   },
+   {
+    "kind": "behaviour",
+    "quote": "USD 920",
+    "why": "price, not firmware behaviour"
+   },
+   {
+    "kind": "behaviour",
+    "quote": "55 cm long",
+    "why": "size, not firmware behaviour"
+   },
+   {
+    "kind": "behaviour",
+    "quote": "NT$6,000",
+    "why": "price, not firmware behaviour"
+   },
+   {
+    "kind": "behaviour",
+    "quote": "220 V wall socket with a 15 A breaker",
+    "why": "power supply specification, not firmware behaviour"
+   },
+   {
+    "kind": "behaviour",
+    "quote": "NT$11,000",
+    "why": "budget limit, not firmware behaviour"
+   },
+   {
+    "kind": "behaviour",
+    "quote": "under 18 catties total",
+    "why": "weight limit, not firmware behaviour"
+   }
+  ]
+ },
+ "mushroom-spawn-bag-sealer": {
+  "read_by": "neon:b",
+  "prompt": "final",
+  "signals": {
+   "heater_temp": {
+    "kind": "quantity",
+    "unit": "C",
+    "what": "heater temperature"
+   },
+   "heater_power": {
+    "kind": "output",
+    "what": "heater power"
+   },
+   "red_led": {
+    "kind": "output",
+    "what": "red LED"
+   },
+   "start": {
+    "kind": "event",
+    "what": "start sealing",
+    "momentary": true,
+    "assumed": true
+   }
+  },
+  "rules": [
+   {
+    "type": "when",
+    "quote": "we seal 500 g bags at 175 C",
+    "when": {
+     "all": [
+      {
+       "signal": "start",
+       "op": "on"
+      }
+     ]
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "heater_temp",
+       "op": "within",
+       "value": 175
+      }
+     ]
+    }
+   },
+   {
+    "type": "when",
+    "quote": "if heater overtemps cut power and flash the red LED",
+    "when": {
+     "all": [
+      {
+       "signal": "heater_temp",
+       "op": "above",
+       "value": null,
+       "open": true
+      }
+     ]
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "heater_power",
+       "op": "off"
+      },
+      {
+       "signal": "red_led",
+       "op": "on"
+      }
+     ]
+    }
+   }
+  ],
+  "says": [
+   "When start: heater temp is 175 C",
+   "When heater temp is too high (you gave no figure; the designer must choose one): heater power is off and red led is on"
+  ],
+  "not_checked": [
+   {
+    "kind": "behaviour",
+    "quote": "yo can u quote a heat-clamp bar for plastic mushroom spawn bags?",
+    "why": "Quote and product request, not testable firmware behaviour."
+   },
+   {
+    "kind": "behaviour",
+    "quote": "needs to fit thru a 60 cm hatchway and sit on a 35 cm deep bench",
+    "why": "Physical dimensions, not firmware behaviour."
+   },
+   {
+    "kind": "behaviour",
+    "quote": "probly around NT$8.5k max",
+    "why": "Budget constraint, not firmware behaviour."
+   },
+   {
+    "kind": "behaviour",
+    "quote": "runs on 110v outlet, shared circuit so max 10 A",
+    "why": "Power supply and circuit limits, not firmware behaviour."
+   },
+   {
+    "kind": "behaviour",
+    "quote": "no weight limit tbh, it can be bolted down",
+    "why": "Weight and mounting constraints, not firmware behaviour."
+   },
+   {
+    "kind": "assumed",
+    "quote": "start",
+    "why": "you did not say what starts it, so HS assumes a button; say so if it should start another way"
+   }
+  ]
+ },
+ "batik-wax-pen-warmer": {
+  "read_by": "neon:a",
+  "prompt": "final",
+  "signals": {
+   "wax_temperature": {
+    "kind": "quantity",
+    "unit": "C",
+    "what": "wax temperature from NTC probe"
+   },
+   "heater_active": {
+    "kind": "output",
+    "what": "PID heater cartridge"
+   },
+   "low_voltage": {
+    "kind": "event",
+    "what": "low supply voltage"
+   },
+   "beeper_active": {
+    "kind": "output",
+    "what": "beeper"
+   }
+  },
+  "rules": [
+   {
+    "type": "when",
+    "quote": "if low voltage then beep twice",
+    "when": {
+     "all": [
+      {
+       "signal": "low_voltage",
+       "op": "on"
+      }
+     ]
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "beeper_active",
+       "op": "on"
+      }
+     ]
+    }
+   }
+  ],
+  "says": [
+   "When low voltage: beeper active is on"
+  ],
+  "not_checked": [
+   {
+    "kind": "rule",
+    "quote": "Wax setpoint 92 C, PID heater cartridge, NTC probe",
+    "why": "HS set this rule aside: when: heater_active is output; this place takes event, quantity"
+   },
+   {
+    "kind": "behaviour",
+    "quote": "Runs on usb 5 V power bank, max draw 15 W.",
+    "why": "power supply and draw limit"
+   },
+   {
+    "kind": "behaviour",
+    "quote": "No budget limit stated by school, though replacement tips are USD 18.",
+    "why": "prices and budget"
+   },
+   {
+    "kind": "behaviour",
+    "quote": "Size must be under 8 inches long, 5 inches wide, and 3 inches tall.",
+    "why": "size limits"
+   },
+   {
+    "kind": "behaviour",
+    "quote": "Weight is unlimited.",
+    "why": "weight limit"
+   },
+   {
+    "kind": "behaviour",
+    "quote": "Ambient max 38 C.",
+    "why": "ambient environment"
+   },
+   {
+    "kind": "behaviour",
+    "quote": "Donor: old brass tip.",
+    "why": "owned donor hardware"
+   },
+   {
+    "kind": "behaviour",
+    "quote": "Works four hours a day on the wall adapter.",
+    "why": "daily duty cycle and wall adapter power supply"
+   }
+  ]
+ },
+ "lab-pipette-rack-dryer": {
+  "read_by": "neon:b",
+  "prompt": "final",
+  "signals": {
+   "start": {
+    "kind": "event",
+    "what": "assumed start trigger to run dryer",
+    "momentary": true,
+    "assumed": true
+   },
+   "air_temp": {
+    "kind": "quantity",
+    "unit": "C",
+    "what": "air temperature measured by thermocouple"
+   },
+   "blower_fan": {
+    "kind": "output",
+    "what": "blower fan output"
+   },
+   "vent_open": {
+    "kind": "output",
+    "what": "vent open state"
+   }
+  },
+  "rules": [
+   {
+    "type": "when",
+    "quote": "Runs 3 hours a day on vehicle supply.",
+    "when": {
+     "all": [
+      {
+       "signal": "start",
+       "op": "on"
+      }
+     ]
+    },
+    "for_s": 10800,
+    "then": {
+     "all": [
+      {
+       "signal": "blower_fan",
+       "op": "on"
+      }
+     ]
+    }
+   },
+   {
+    "type": "never",
+    "quote": "Air temp max 65 C",
+    "cond": {
+     "all": [
+      {
+       "signal": "air_temp",
+       "op": "above",
+       "value": 65
+      }
+     ]
+    }
+   },
+   {
+    "type": "when",
+    "quote": "if overheat then open vent.",
+    "when": {
+     "all": [
+      {
+       "signal": "air_temp",
+       "op": "above",
+       "value": null,
+       "open": true
+      }
+     ]
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "vent_open",
+       "op": "on"
+      }
+     ]
+    }
+   }
+  ],
+  "says": [
+   "When start: blower fan is on, for 3 h",
+   "Never: air temp is above 65 C",
+   "When air temp is too high (you gave no figure; the designer must choose one): vent open is on"
+  ],
+  "not_checked": [
+   {
+    "kind": "behaviour",
+    "quote": "Runs 3 hours a day on vehicle supply.",
+    "why": "Daily schedule across days is not expressed as a time-of-day rule."
+   },
+   {
+    "kind": "assumed",
+    "quote": "start",
+    "why": "you did not say what starts it, so HS assumes a button; say so if it should start another way"
+   }
+  ]
+ },
+ "sago-pearl-sieve-vibrator": {
+  "read_by": "neon:a",
+  "prompt": "final",
+  "signals": {
+   "start": {
+    "kind": "event",
+    "what": "assumed start trigger",
+    "momentary": true,
+    "assumed": true
+   },
+   "overcurrent": {
+    "kind": "event",
+    "what": "overcurrent detected"
+   },
+   "vibration_hz": {
+    "kind": "quantity",
+    "unit": "Hz",
+    "what": "vibration frequency"
+   },
+   "motor_running": {
+    "kind": "output",
+    "what": "eccentric motor"
+   }
+  },
+  "rules": [
+   {
+    "type": "when",
+    "quote": "Vibration target 60 Hz, eccentric motor",
+    "when": {
+     "all": [
+      {
+       "signal": "start",
+       "op": "on"
+      }
+     ]
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "motor_running",
+       "op": "on"
+      },
+      {
+       "signal": "vibration_hz",
+       "op": "within",
+       "value": 60
+      }
+     ]
+    }
+   },
+   {
+    "type": "when",
+    "quote": "if overcurrent then stop motor",
+    "when": {
+     "all": [
+      {
+       "signal": "overcurrent",
+       "op": "on"
+      }
+     ]
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "motor_running",
+       "op": "off"
+      }
+     ]
+    }
+   }
+  ],
+  "says": [
+   "When start: motor running is on and vibration hz is 60 Hz",
+   "When overcurrent: motor running is off"
+  ],
+  "not_checked": [
+   {
+    "kind": "behaviour",
+    "quote": "Runs 3 hours a day on battery pack.",
+    "why": "Battery runtime endurance rather than a single firmware rule."
+   },
+   {
+    "kind": "assumed",
+    "quote": "start",
+    "why": "you did not say what starts it, so HS assumes a button; say so if it should start another way"
+   }
+  ]
+ },
+ "cassava-starch-sifter-lid": {
+  "read_by": "neon:a",
+  "prompt": "final",
+  "signals": {
+   "start": {
+    "kind": "event",
+    "what": "assumed start trigger",
+    "momentary": true,
+    "assumed": true
+   },
+   "moisture_above_target": {
+    "kind": "event",
+    "what": "cassava starch above moisture target"
+   },
+   "moisture": {
+    "kind": "quantity",
+    "unit": "percent",
+    "what": "starch moisture level"
+   },
+   "linear_vibrator": {
+    "kind": "output",
+    "what": "linear vibrator"
+   },
+   "buzzer": {
+    "kind": "output",
+    "what": "buzzer"
+   }
+  },
+  "rules": [
+   {
+    "type": "when",
+    "quote": "linear vibrator",
+    "when": {
+     "all": [
+      {
+       "signal": "start",
+       "op": "on"
+      }
+     ]
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "linear_vibrator",
+       "op": "on"
+      }
+     ]
+    }
+   },
+   {
+    "type": "when",
+    "quote": "if damp then sound buzzer.",
+    "when": {
+     "all": [
+      {
+       "signal": "moisture_above_target",
+       "op": "on"
+      }
+     ]
+    },
+    "then": {
+     "all": [
+      {
+       "signal": "buzzer",
+       "op": "on"
+      }
+     ]
+    }
+   }
+  ],
+  "says": [
+   "When start: linear vibrator is on",
+   "When moisture above target: buzzer is on"
+  ],
+  "not_checked": [
+   {
+    "kind": "behaviour",
+    "quote": "Moisture target 12 percent,",
+    "why": "Target moisture level without a stated trigger condition or rule for what the machine must do relative to it."
+   },
+   {
+    "kind": "behaviour",
+    "quote": "capacitive sensor,",
+    "why": "Sensor hardware choice without stated behaviour."
+   },
+   {
+    "kind": "behaviour",
+    "quote": "Runs 5 hours a day on solar.",
+    "why": "Daily solar runtime requirement is not expressed as a firmware rule."
+   },
+   {
+    "kind": "assumed",
+    "quote": "start",
+    "why": "you did not say what starts it, so HS assumes a button; say so if it should start another way"
+   }
+  ]
+ }
+}
