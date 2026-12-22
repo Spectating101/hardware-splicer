@@ -12,7 +12,7 @@ web
 - **How they use it:** agent first, human reviews (owner, 2026-11-22).
   - AI agents (Claude Code, Codex and the HS agent through the API and MCP) drive the engineering work.
   - The owner sits at a desk on a large screen. They set the objective, follow what the agent researched and ran, inspect the evidence, make the strategy decision, and authorize anything with physical consequence.
-  - Phone use is for checking status only.
+  - Phone use is for checking status, and for opening a finished project.
 - **Next:** friends and early collaborators given access to the same workshop.
 - **Later:** the staff of a hardware business built on this, serving paying customers. Not yet built; nothing may imply customers exist today.
 
