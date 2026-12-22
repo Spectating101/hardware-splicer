@@ -2053,6 +2053,39 @@ def _clamshell_case(args, project):
                      res, problems=res["problems"], boundary=res["claim_boundary"])
 
 
+def _form_check(args, project):
+    """A design's size, mass, grip, reach and edges beside real products of its kind; without a size, what to read before drawing."""
+    from . import form_check as fc
+
+    request, kind, limit, raw = str(args.get("request") or ""), args.get("kind"), args.get("limit_mm"), str(args.get("design_dir") or "").strip()
+    kinds = [str(kind)] if kind else fc.kinds_for(request, limit)
+    if raw:
+        base = _workspace() or REPO
+        root = (base / raw).resolve()
+        if not (root == base.resolve() or base.resolve() in root.parents) or not (root / "machine.json").is_file():
+            raise ValueError(f"design_dir: a folder with a machine.json inside {base}")
+        machine = json.loads((root / "machine.json").read_text(encoding="utf-8"))
+        named = machine.get("form") if isinstance(machine.get("form"), dict) else {}
+        fails, rep = fc.check(root, machine, {"kinds": kinds or [named.get("kind")], "limit_mm": limit})
+        summary = "; ".join(f"{x['id']} {x['verdict']}" for x in rep.get("lines") or []) or str(rep.get("why"))
+        return _envelope(not fails, summary, rep, problems=fails, sources=[rep["nearest"]["source"]] if rep.get("nearest") else [], boundary=fc.BOUNDARY)
+    if args.get("size_mm") is None:
+        text = fc.brief_section(request, args.get("contents"), kinds=kinds, limit_mm=limit)
+        return _envelope(True, f"form references for {', '.join(kinds)}" if kinds else "HS has no products of this kind: general guidance only", {"brief": text, "kinds": kinds}, boundary=fc.BOUNDARY)
+    rows = [{"item": c.get("name"), "owned": "stated", **c} for c in args.get("contents") or [] if isinstance(c, dict)]
+    inside, left = fc.contents(rows, None)
+    size = args["size_mm"]
+    rep = fc.compare(kinds[0] if kinds else None, size, mass_g=args.get("mass_g"), inside=inside, left_out=left, controls=args.get("controls"),
+                     stands=dict(zip("wdh", map(float, size))) if isinstance(size, list) and len(size) == 3 else None)
+    out = [f"{x['id']}: {x['says']}" for x in rep["lines"] if x["verdict"] == fc.OUT]
+    if args.get("benchmark"):
+        refused, beside = fc.follow(args["benchmark"], kinds, rep, inside, limit_mm=limit)
+        rep["benchmark"] = {"name": args["benchmark"], "refused": refused, "lines": [{k: x[k] for k in ("id", "verdict", "says")} for x in beside]}
+        out += [f"benchmark: {refused}"] if refused else []
+    return _envelope(not out, "; ".join(f"{x['id']} {x['verdict']}" for x in rep["lines"]), rep, problems=out,
+                     sources=[rep["nearest"]["source"]] if rep["nearest"] else [], boundary=fc.BOUNDARY + " The parts inside are as stated in the call, not checked in a model.")
+
+
 def _harness_check(args, project):
     """Standalone point-to-point wiring harness check, without a stored machine project or KiCad board."""
     from pydantic import ValidationError
@@ -2604,6 +2637,22 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "machine.json's hinge.spec take. Nothing is written until every check holds.",
              _obj({"spec": {"type": "object", "description": _CLAMSHELL_SPEC}}, ["spec"]), _clamshell_case,
              check_key=lambda a: "clamshell_case"),
+    ToolSpec("hs_form_check", "Is it the size, weight and shape people would put up with? Compares a design with real products of its kind (phones, "
+             "consoles, remotes, meters, keyboards, desk and countertop machines, lab, workshop, wall and garden devices) and with published guidance on hands, "
+             "lifting, worktops and walls. Each line is in line, an outlier or unknown; beside the one product the design follows it is matched or different. Call it with only "
+             "request (and contents) BEFORE drawing: it returns the products, what the good ones share, one to start from and what to write in design/form.md. "
+             "With size_mm it judges stated sizes; with design_dir it reads machine.json and the STEP assembly. A request of no known kind gets general guidance "
+             "only. It cannot judge beauty.",
+             _obj({"request": {"type": "string", "description": "the client's words, to know the kind of product"},
+                   "kind": {"type": "string", "enum": ["foldable_phone", "flip_phone", "slab_phone", "clamshell_console", "slab_console", "game_controller", "remote", "handheld_tool", "desk_box", "wearable", "countertop_appliance",
+                                                      "lab_bench", "workshop_bench", "wall_unit", "outdoor_unit", "speaker_display", "keyboard"]},
+                   "size_mm": {"type": "array", "description": "outside box [w, d, h], folded shut if it folds"}, "mass_g": {"type": "number"},
+                   "limit_mm": {"type": "array", "description": "the biggest box the client allows, if they gave one"},
+                   "benchmark": {"type": "string", "description": "with size_mm: the product the design follows, as named in the brief"},
+                   "contents": {"type": "array", "description": "what goes inside: [{name, size_mm: [w, d, h], mass_g?, qty?, display?: true for a screen, bendable?}]"},
+                   "controls": {"type": "array", "description": "[{name, x, y, size, use?: main or occasional}], mm along the long side and across from one corner"},
+                   "design_dir": {"type": "string"}}), _form_check,
+             check_key=lambda a: "form_check"),
     ToolSpec("hs_salvage_spec_check", "Check salvaged BOM lines (origin: salvaged, donor, provides, requires) against "
              "the donor catalogue's worst-case ranges; returns worst-case parameters to design and simulate with and "
              "the donors' first tests (FT-... ids) the test procedure must include. A line may narrow a donor range "

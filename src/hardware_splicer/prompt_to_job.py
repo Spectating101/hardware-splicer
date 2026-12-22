@@ -28,7 +28,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, Callable
 
-from . import buildability_gate, engineering_toolbelt as tb, function_checks
+from . import buildability_gate, engineering_toolbelt as tb, form_check, function_checks
 from .state_paths import repo_root
 
 
@@ -852,6 +852,12 @@ def run(design_dir: Path, generic_only: bool = False) -> dict[str, Any]:
     elif fn_spec_path.is_file():
         report["function"] = {{"ran": False, "why": "left out by --generic-only"}}
 
+    # 8. Form: size, mass, reach and edges beside real products of its kind. The self-check's synthetic candidate is no real object.
+    if SPEC.get("form") and not generic_only:
+        from hardware_splicer import form_check
+        form_fails, report["form"] = form_check.check(design_dir, mj, SPEC["form"])
+        failures.extend(form_fails)
+
     return {{"ok": not failures, "failures": failures, "report": report}}
 
 
@@ -1341,8 +1347,13 @@ def scaffold_job(
                   + [str(u.get("field") or (u.get("fact") or {}).get("kind")) for u in rec.get("unreadable", [])],
                   "beyond_patterns": {k: len(v) for k, v in (rec.get("beyond_patterns") or {}).items() if v}}
     job_spec = {**scope, "slug": slug, "title": title}
+    room = scope["constraints"].get("max_dims_mm") or {}
+    room = None if str(room.get("source", "default")).startswith(("default", "none")) else room["value"]  # only a size the client gave
+    if form := form_check.spec_for(prompt, scope["domains"], room):  # of a kind HS has real products of: the suite sets the design beside them
+        job_spec["form"] = form
     (job_dir / "job_spec.json").write_text(json.dumps(job_spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    brief = _render_brief(job_spec, title)
+    brief = _render_brief(job_spec, title) + (
+        form_check.brief_section(prompt, kinds=form["kinds"] if form else [], limit_mm=room) if "mcad_enclosure" in scope["domains"] else "")
     if rec is not None and rec.get("ran"):
         brief += _render_second_reading(rec)
     function = None
@@ -1499,6 +1510,9 @@ def plain_result(res: dict[str, Any]) -> str:
             gate = res.get("buildability_gate") or {}
             if gate and not gate.get("ok"):
                 lines.append("  the design is not buildable as described (see buildability_gate in --json)")
+        odd = (((loop.get("result") or {}).get("report") or {}).get("form") or {}).get("shown_to_person") or []
+        if odd:  # never hidden behind a pass
+            lines += ["Its size, weight or shape is unlike real products of its kind:", *(f"  {s}" for s in odd)]
         review = loop.get("review")
         if review:
             lines.append(f"A second model read the passing design: {review.get('blocking')} blocking claim(s) "
