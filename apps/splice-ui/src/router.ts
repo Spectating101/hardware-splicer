@@ -3,8 +3,6 @@ import { VIEWS } from "./nav.js";
 
 export type StaticView =
   | "bench"
-  | "home"
-  | "new-project"
   | "library"
   | "sortcell"
   | "reference"
@@ -23,6 +21,8 @@ export interface LocationLike {
 
 export interface StaticRoute {
   view: StaticView;
+  /** Only the start view reads one: which place in the product to open (see bench/address.js). */
+  search?: string;
 }
 
 export interface WorkspaceRoute {
@@ -58,19 +58,16 @@ export type NavigateFn = (next: Route, options?: NavigateOptions) => void;
  * History-based routes for the served SPA. The backend answers every non-API path with
  * index.html, so each of these URLs can be reloaded, linked and reached with Back/Forward.
  *
- *   /                          Workbench: the spine, HS tools and outside tools
- *   /projects                  Projects
- *   /projects/new              intake
- *   /projects/<id>[?rev=N]     project bench (optionally a saved revision)
- *   /library[/<reference>]     design library and its reference projects
- *   /advanced[/<tool>]         developer tools
+ *   /                          the product: start page, projects, examples, expert tools (bench/address.js)
+ *   /projects, /projects/new   lead to the start page: it lists every project and is the one place to describe a new one
+ *   /projects/<id>[?rev=N]     a project of the older workspace (optionally a saved revision)
+ *   /library[/<reference>]     reference designs to change and run again
+ *   /advanced[/<tool>]         developer screens
  *   /scenes/<id>               a scene manifest opened full screen
  *   /devices/<id>              the device workspace for a scene: questions compose the model
  */
 const STATIC: ReadonlyArray<readonly [string, StaticView]> = [
   ["/", VIEWS.bench],
-  ["/projects", VIEWS.home],
-  ["/projects/new", VIEWS.newProject],
   ["/library", VIEWS.library],
   ["/library/sorting-workcell", VIEWS.sortcell],
   ["/library/cad-assembly", VIEWS.reference],
@@ -100,6 +97,7 @@ function parseRevision(search: string): number | null {
 /** Location → route. Unknown paths become the not-found view rather than a guess. */
 export function parseLocation({ pathname = "/", search = "" }: LocationLike = {}): Route {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  if (path === "/projects" || path === "/projects/new") return { view: VIEWS.bench };
   if (VIEW_OF.has(path)) return { view: VIEW_OF.get(path)! };
   const project = /^\/projects\/([^/]+)$/.exec(path);
   if (project) {
@@ -129,6 +127,7 @@ export function pathForRoute(route: Route): string | null {
   if (route.view === VIEWS.fielddeck) return route.sceneId ? `/scenes/${encodeURIComponent(route.sceneId)}` : null;
   if (route.view === VIEWS.device) return route.sceneId ? `/devices/${encodeURIComponent(route.sceneId)}` : null;
   if (route.view === VIEWS.notFound) return route.path || null;
+  if (route.view === VIEWS.bench) return `/${(route as StaticRoute).search ?? ""}`;
   return PATH_OF.get(route.view) ?? "/";
 }
 

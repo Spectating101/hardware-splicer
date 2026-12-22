@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 vi.mock("./api", () => ({
@@ -59,21 +59,14 @@ vi.mock("./components/PipelineVisual.jsx", () => ({
   },
 }));
 
-vi.mock("./components/ProjectWizard.jsx", () => ({
-  default: function MockWizard({ onCompleteIntake }) {
-    return <div data-testid="mock-home-intake">Project intake<button onClick={() => onCompleteIntake({
-      intake: { goal: "A pen plotter", project_name: "Plotter" },
-    })}>Submit goal</button></div>;
-  },
-}));
-
 import App from "./App.jsx";
 
 const SNAPSHOTS = {
   1: { projectId: "plotter", projectName: "Pen plotter", mode: "greenfield", goal: "Plot A4 pages",
     intake: { goal: "Plot A4 pages", project_name: "Pen plotter" } },
   2: { projectId: "plotter", projectName: "Pen plotter r2", mode: "greenfield", goal: "Plot A3 pages",
-    intake: { goal: "Plot A3 pages", project_name: "Pen plotter r2" } },
+    intake: { goal: "Plot A3 pages", project_name: "Pen plotter r2", owned_units: [
+      { unit_id: "unit-1", name: "Printer stepper", source: "owned", known_facts: "Declared type: motor" }, { unit_id: "unit-2", name: "Old fan", source: "owned", known_facts: "" }] } },
 };
 
 function respond(body, status = 200) {
@@ -91,6 +84,7 @@ describe("App URL routing", () => {
     vi.stubGlobal("fetch", vi.fn(async (url, options = {}) => {
       const text = String(url);
       if (text.endsWith("/health")) return respond({ ok: true });
+      if (text.endsWith("/v1/builds")) return respond({ builds: [], designers: [] });
       if (text.endsWith("/v1/toolbelt/tools")) return respond([]);
       if (text.endsWith("/v1/toolbelt/hs_external_tools")) return respond({ok:true,result:{tools:[]}});
       if (text.endsWith("/v1/bench/jobs")) return respond({jobs:[]});
@@ -114,35 +108,28 @@ describe("App URL routing", () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
-    window.history.replaceState(null, "", "/projects");
+    window.history.replaceState(null, "", "/");
   });
 
-  it("moves a Splice draft into the existing owned-unit project intake without inventing evidence", async () => {
-    window.localStorage.clear(); window.history.replaceState(null,"","/?tab=splice");
+  it("asks an AI about one of a saved project's parts, with the question written and nothing sent", async () => {
+    window.history.replaceState(null, "", "/projects/plotter");
     const user = userEvent.setup(); render(<App />);
-    await screen.findByText("Engine connected",{selector:".wb-engine"},{timeout:4000});
-    await user.click(screen.getByText("Paste or edit inventory as text"));
-    await user.type(screen.getByLabelText("Available donor devices or parts"),"Printer stepper | motor\nOld fan");
-    await user.type(screen.getByLabelText("What do you want to build?"),"Test fixture");
-    await user.click(screen.getByRole("button",{name:"Review and create project"}));
-    expect(await screen.findByTestId("new-project",{},{timeout:4000})).toBeInTheDocument();
-    expect(window.location.pathname).toBe("/projects/new");
-    expect(screen.getAllByLabelText("Name").map(e=>e.value)).toEqual(["Printer stepper","Old fan"]);
-    expect(screen.getAllByLabelText("Source").map(e=>e.value)).toEqual(["owned","owned"]);
-    expect(screen.getAllByLabelText("Known facts")[0]).toHaveValue("Declared type: motor");
-    expect(screen.getByLabelText("Goal or requirements (optional)")).toHaveValue("Test fixture");
-    expect(screen.getByText(/no catalogue match, measurement or check has been imported/)).toBeInTheDocument();
-    await user.click(screen.getByRole("button",{name:"Create project from parts"}));
-    expect(await screen.findByTestId("project-bench",{},{timeout:4000})).toBeInTheDocument();
-    expect(screen.getByRole("heading",{level:1,name:"Test fixture"})).toBeInTheDocument();
-    await waitFor(()=>expect(fetch.mock.calls.some(([,options])=>options?.method==="PUT" && String(options.body).includes("Printer stepper"))).toBe(true));
+    expect(await screen.findByTestId("project-bench",{},{timeout:8000})).toBeInTheDocument();
     await user.click(screen.getAllByRole("button",{name:"Select for review"})[0]);
     await user.click(screen.getByRole("button",{name:"Review with AI Co-Engineer"}));
-    expect(window.location.pathname).toBe("/");
+    expect(await screen.findByRole("heading",{name:"Ask an AI"},{timeout:4000})).toBeInTheDocument();
+    expect(window.location.pathname + window.location.search).toBe("/?tool=ask");
     await waitFor(()=>expect(screen.getAllByRole("textbox").some(el=>el.value.includes("Printer stepper") && el.value.includes("project_revision"))).toBe(true));
     expect(fetch.mock.calls.some(([url,opts])=>String(url).includes("/v1/bench/ai") && opts?.method==="POST")).toBe(false);
-    window.localStorage.clear();
-  }, 10000);
+  }, 15000); // the first test of the file also loads the workspace's code
+
+  it.each(["/projects", "/projects/new"])("the old address %s leads to the start page, with the saved projects on it", async (path) => {
+    window.history.replaceState(null, "", path);
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "What do you want to build?" }, { timeout: 4000 })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Pen plotter/ })).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/");
+  });
 
   it("reopens the project named in the URL on a fresh load", async () => {
     window.history.replaceState(null, "", "/projects/plotter");
@@ -169,12 +156,10 @@ describe("App URL routing", () => {
     render(<App />);
     expect(await screen.findByRole("heading", { name: "Project not found" })).toBeInTheDocument();
     expect(screen.getByText("no-such-project", { selector: "code" })).toBeInTheDocument();
-    // Nothing is open, so the sidebar does not claim a project is being resumed.
-    expect(screen.getByTestId("nav-project")).not.toHaveClass("active");
     expect(screen.queryByTestId("project-bench")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Back to projects" }));
-    expect(await screen.findByRole("heading", { name: "Saved projects" })).toBeInTheDocument();
-    expect(window.location.pathname).toBe("/projects");
+    expect(await screen.findByRole("heading", { name: "What do you want to build?" })).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/");
     cleanup();
 
     window.history.replaceState(null, "", "/projects/plotter?rev=9");
@@ -193,83 +178,31 @@ describe("App URL routing", () => {
 
   it("pushes history for in-app moves so Back and Forward work", async () => {
     const user = userEvent.setup();
+    window.history.replaceState(null, "", "/");
     render(<App />);
-    await user.click(await screen.findByRole("button", { name: /Pen plotter/ }));
+    await user.click(await screen.findByRole("button", { name: /Pen plotter/ }, { timeout: 4000 }));
     expect(await screen.findByTestId("project-bench")).toBeInTheDocument();
     expect(window.location.pathname).toBe("/projects/plotter");
 
-    await user.click(screen.getByTestId("nav-library"));
-    expect(window.location.pathname).toBe("/library");
+    await user.click(screen.getByRole("button", { name: "Examples" }));
+    expect(window.location.search).toBe("?view=examples");
     expect(screen.queryByTestId("project-bench")).toBeNull();
 
     window.history.back();
     expect(await screen.findByTestId("project-bench")).toBeInTheDocument();
-    expect(window.location.pathname).toBe("/projects/plotter");
     // Returning to the open project does not fetch it again.
     expect(projectRequests().filter((url) => url === "/v1/projects/plotter")).toHaveLength(1);
 
     window.history.back();
-    expect(await screen.findByRole("heading", { name: "Saved projects" })).toBeInTheDocument();
-
+    expect(await screen.findByRole("heading", { name: "What do you want to build?" })).toBeInTheDocument();
     window.history.forward();
     expect(await screen.findByTestId("project-bench")).toBeInTheDocument();
   });
 
-  it("gives a project started in the app its own URL", async () => {
-    const user = userEvent.setup();
-    render(<App />);
-    await waitFor(() => expect(screen.getByTestId("home-start-project")).toBeEnabled());
-    await user.click(screen.getByTestId("home-start-project"));
-    expect(window.location.pathname).toBe("/projects/new");
-    await user.click(await screen.findByRole("button", { name: "Submit goal" }));
-    expect(await screen.findByTestId("project-bench")).toBeInTheDocument();
-    await waitFor(() => expect(window.location.pathname).toMatch(/^\/projects\/(?!new$)[^/]+$/));
-    // The bench is already open, so its own URL does not trigger a load of an unsaved id.
-    expect(screen.queryByRole("heading", { name: "Project not found" })).toBeNull();
-    window.history.back();
-    expect(await screen.findByTestId("new-project")).toBeInTheDocument();
-  });
-
-  it("keeps at most five saved projects in the sidebar with a way to see them all", async () => {
-    const many = Array.from({ length: 7 }, (_, i) => ({ project_id: `p${i}`, name: "pen_plotter", latest_revision: 1,
-      saved_at: "2026-11-20", created_at: "2026-11-19", objective: i ? `Plot sheet ${i}` : "" }));
-    fetch.mockImplementation(async (url) => respond(String(url).endsWith("/health") ? { ok: true } : { projects: many }));
+  it("opens the reference designs and the developer screens from their URLs", async () => {
     window.history.replaceState(null, "", "/library");
     render(<App />);
-    const all = await screen.findByTestId("sidebar-view-all");
-    expect(all).toHaveTextContent("View all 7 projects");
-    const saved = screen.getByText("Saved projects", { selector: ".sidebar-label" }).parentElement;
-    expect(within(saved).getAllByRole("button").filter((b) => b.classList.contains("project-button"))).toHaveLength(5);
-    await userEvent.click(all);
-    expect(window.location.pathname).toBe("/projects");
-    // Repeated names read the same way and carry the id tail and objective that tell them apart.
-    const row = await screen.findByRole("button", { name: /^Pen plotter · p1 Plot sheet 1/ });
-    expect(row).toHaveTextContent("created");
-    expect(row).toHaveTextContent("Rev 1");
-  });
-
-  it("collapses the sidebar to its toggle and remembers it", async () => {
-    render(<App />);
-    const toggle = await screen.findByRole("button", { name: "Collapse sidebar" });
-    await userEvent.click(toggle);
-    expect(screen.getByTestId("app-shell")).toHaveClass("sidebar-collapsed");
-    expect(screen.getByRole("button", { name: "Expand sidebar" })).toHaveAttribute("aria-expanded", "false");
-    cleanup();
-    render(<App />);
-    expect(screen.getByTestId("app-shell")).toHaveClass("sidebar-collapsed");
-    await userEvent.click(screen.getByRole("button", { name: "Expand sidebar" }));
-    expect(screen.getByTestId("app-shell")).not.toHaveClass("sidebar-collapsed");
-  });
-
-  it("opens the intake, library and advanced tools from their URLs", async () => {
-    window.history.replaceState(null, "", "/projects/new");
-    render(<App />);
-    expect(await screen.findByTestId("new-project")).toBeInTheDocument();
-    cleanup();
-    window.history.replaceState(null, "", "/library");
-    render(<App />);
-    expect(await screen.findByRole("button", { name: "Start from a reference study" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("heading", { name: "Choose a design to study" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Choose a design to study" })).toBeInTheDocument();
     cleanup();
     window.history.replaceState(null, "", "/advanced/interface-lab");
     render(<App />);

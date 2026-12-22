@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { groupProjectsByName, ProjectsHome } from "./App.jsx";
+import { groupProjectsByName, SavedProjects } from "./projectSession/SavedProjects.jsx";
 
 const project = (id, name, saved) => ({ project_id: id, name, saved_at: saved, created_at: saved });
 
@@ -26,14 +26,19 @@ describe("groupProjectsByName", () => {
   });
 });
 
-describe("Projects list grouping", () => {
+it("falls back plainly where a project has no name, goal or date", () => {
+  render(<SavedProjects projects={[{ project_id: "untitled", saved_at: "invalid-date" }]} onOpen={() => {}} />);
+  expect(screen.getByRole("button", { name: "Untitled project Not saved" })).not.toHaveTextContent(/unknown|undefined|null|Invalid/);
+});
+
+describe("Projects of the older workspace", () => {
   it("shows the newest of a repeated name and folds the older copies, each still openable", async () => {
     const opened = [];
-    render(<ProjectsHome online projects={[
+    render(<SavedProjects projects={[
       project("aaaa1111-old", "Drone", "2026-11-01T10:00:00Z"),
       project("cccc3333-solo", "Pen plotter", "2026-11-03T10:00:00Z"),
       project("bbbb2222-new", "drone", "2026-11-02T10:00:00Z"),
-    ]} onOpen={(id) => opened.push(id)} onStart={() => {}} onLibrary={() => {}} onRetry={() => {}} />);
+    ]} onOpen={(id) => opened.push(id)} />);
     const group = screen.getByTestId("project-group");
     const fold = within(group).getByText("1 more named “Drone”");
     expect(within(group).getAllByRole("button")[0]).toHaveAttribute("data-project-id", "bbbb2222-new");
