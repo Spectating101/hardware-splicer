@@ -58,6 +58,16 @@ DS3231 and the plant's clock move together with the outputs held (time-lapse), s
 without the Arduino clock ignores it. ``answer["next_s"]`` asks for the next step sooner than ``dt_s`` this once (a contact
 bouncing for a few milliseconds).
 
+``"wiring"`` puts keys and shift registers between the chip's pins, worked out inside the simulator on every write to a port, so
+a matrix scan sees its keys within microseconds: ``{"chips": [{"kind": "595", "data": "B2", "clock": "B1", "latch": "B6",
+"count": 1, "cable": 0}, {"kind": "165", ...}], "keys": [["D1", "B4", ">"]], "tied": {"d1.7": 0}, "resistors": {"B3": 0}}``.
+A key joins two nodes (a pin like ``D1``, a 595's output ``q0.3``, a 165's input ``d1.5``, ``gnd``, ``vcc``; the number before
+the dot is the chip row's place in ``chips``); ``>`` is a diode that lets current go from the first node to the second, ``<``
+the other way, ``-`` none. The plant holds them: in ``plant.digital`` ``"Y0"`` is the first key (1: held down) and ``"X0"`` the
+cable numbered 0 (1: pulled out, its chips gone). An input nothing drives or pulls floats: it wanders. ``run["clashes"]`` lists
+outputs that drove against each other through closed keys, ``run["pins_used"]`` every pin the firmware drove or pulled up.
+``"links"`` are the ends of serial wires to other boards run at the same time (``serial_pins``; ``behaviour_checks`` sets them up).
+
 ``"usb": true`` plugs an ATmega32U4 board (Leonardo, Micro, Pro Micro) into a simulated USB host: the run carries
 ``usb``, the HID descriptors and every report the firmware sent with its time (``usb_hid`` reads them), and text from its
 USB serial port appears in ``uart`` and ``uart_lines``.
@@ -110,6 +120,15 @@ def arduino_port(fqbn: str, pin: int | str) -> str | None:
     if re.fullmatch(r"D?\d{1,2}", text):  # boards and wiring notes print digital 4 as D4
         return table.get(int(text.lstrip("D")))
     return None
+
+
+# (transmit pin, receive pin, the chip's UART) of each board's hardware serial ports
+_SERIAL = {"atmega328p": ((1, 0, "0"),), "atmega2560": ((1, 0, "0"), (18, 19, "1"), (16, 17, "2"), (14, 15, "3")), "atmega32u4": ((1, 0, "1"),)}
+
+
+def serial_pins(fqbn: str) -> tuple[tuple[int, int, str], ...]:
+    """The board's hardware serial ports as (TX pin, RX pin, UART number)."""
+    return _SERIAL.get(BOARDS.get(fqbn, ("",))[0], ())
 
 
 def analog_channel(fqbn: str, pin: Any) -> int | None:
@@ -272,6 +291,32 @@ def controllers() -> dict[str, dict[str, Any]]:
     return json.loads(CONTROLLERS.read_text(encoding="utf-8"))["controllers"]
 
 
+_NODE = re.compile(r"[A-L][0-7]|[qd]\d\.\d{1,2}|gnd|vcc")
+
+
+def _wiring_spec(w: dict[str, Any]) -> tuple[str, str | None]:
+    """The harness's wiring argument, or a problem."""
+    rows, nodes = [], []
+    for c in w.get("chips") or []:
+        nodes += [str(c.get(k)) for k in ("data", "clock", "latch")]
+        if str(c.get("kind")) not in ("595", "165") or not all(PIN_RE.match(n) for n in nodes[-3:]) or not 1 <= int(c.get("count", 1)) <= 4:
+            return "", "wiring.chips: kind 595 or 165, data, clock and latch as chip ports (like B2), count from 1 to 4"
+        rows.append(f"{'o' if str(c['kind']) == '595' else 'i'}:{int(c.get('cable', 7))}:{':'.join(nodes[-3:])}:{int(c.get('count', 1))}")
+    for a, b, way in w.get("keys") or []:
+        nodes += [a, b]
+        rows.append(f"k:{a}:{b}:{way}")
+        if way not in ("<", ">", "-"):
+            return "", "wiring.keys: [node, node, '>' or '<' or '-']"
+    for key, mark in (("tied", "t"), ("resistors", "r")):
+        for n, level in (w.get(key) or {}).items():
+            nodes.append(n)
+            rows.append(f"{mark}:{n}:{1 if level else 0}")
+    bad = [n for n in nodes if not _NODE.fullmatch(str(n))]
+    if bad or len(w.get("chips") or []) > 8 or len(w.get("keys") or []) + len(w.get("tied") or {}) > 160:
+        return "", f"wiring: nodes are like D2, q0.3, d1.7, gnd or vcc, with at most 8 chip rows and 160 keys: {', '.join(map(str, bad))}"
+    return ";".join(rows), None
+
+
 def _plant_spec(plant: dict[str, Any]) -> tuple[str | None, str | None]:
     """The harness's plant argument for ``plant``, or a problem."""
     if not callable(getattr(plant.get("model"), "step", None)):
@@ -282,21 +327,24 @@ def _plant_spec(plant: dict[str, Any]) -> tuple[str | None, str | None]:
     if not 0.0005 <= dt <= 1:
         return None, "plant.dt_s must be between 0.0005 and 1"
     outs, ins = dict(plant.get("outputs") or {}), dict(plant.get("digital") or {})
-    bad = [p for p in list(outs.values()) + list(ins.values()) if not PIN_RE.match(str(p))]
+    bad = [p for p in outs.values() if not PIN_RE.match(str(p))] + [p for p in ins.values() if not re.fullmatch(r"[A-L][0-7]|Y\d{1,3}|X[0-7]", str(p))]
     chans = {n: _adc_channel(c) for n, c in (plant.get("analog") or {}).items()}
     bad += [str(plant["analog"][n]) for n, c in chans.items() if c is None]
-    if bad or len(outs) > 32 or len(ins) > 32 or len(chans) > 32:
-        return None, f"plant pins must be like H3 and analog channels like A0, at most 32 each: {', '.join(bad)}"
+    if bad or len(outs) > 32 or len(ins) > 200 or len(chans) > 32:
+        return None, f"plant pins must be like H3 and analog channels like A0, at most 32 each (200 inputs, keys counted): {', '.join(bad)}"
     return f"{dt}|{','.join(outs.values())}|{','.join(str(c) for c in chans.values())}|{','.join(ins.values())}", None
 
 
-def _run_with_plant(cmd: list[str], plant: dict[str, Any], timeout: float) -> tuple[int, str, str]:
+def _run_with_plant(cmd: list[str], plant: dict[str, Any], timeout: float, links: list[dict[str, Any]] | None = None) -> tuple[int, str, str]:
     """Run the harness, answering each plant exchange with the model; returns (returncode, final JSON, stderr)."""
     model = plant["model"]
     pin_per_terminal = 5.0 / float(plant.get("analog_full_scale_v", 5.0))
     out_names, ana_names, in_names = list(plant.get("outputs") or {}), list(plant.get("analog") or {}), list(plant.get("digital") or {})
     with tempfile.TemporaryFile(mode="w+") as err:
-        proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err, text=True, bufsize=1)
+        socks = {k["socket"] for k in links or []}
+        proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err, text=True, bufsize=1, pass_fds=[s.fileno() for s in socks])
+        for s in socks:  # the harness holds this end now; ours would keep the other board waiting after it had gone
+            s.close()
         final = ""
         try:
             for line in proc.stdout:
@@ -404,6 +452,11 @@ def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
         if not 2000 <= start.year <= 2099:
             return {"schema": SCHEMA, "ok": False, "problems": ["rtc: the DS3231 counts years 2000-2099"]}
         rtc_arg = f"{(start.replace(tzinfo=None) - datetime(2000, 1, 1)).total_seconds():.0f}"
+    wiring_arg, problem = _wiring_spec(spec.get("wiring") or {})
+    if problem:
+        return {"schema": SCHEMA, "ok": False, "problems": [problem]}
+    links = spec.get("links") or []
+    links_arg = ";".join(f"{k['socket'].fileno()}:{k['id']}:{k['way']}:{k['uart']}:{k['pin']}:{k['cable']}" for k in links)
     plant_arg = ""
     if spec.get("plant"):
         plant_arg, problem = _plant_spec(spec["plant"])
@@ -420,15 +473,18 @@ def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
         cmd = [str(harness), str(elf), mcu, str(hz), f"{seconds}", str(script),
                ",".join(f"{n}={p}" for n, p in pins.items()), ";".join(axis_specs),
                ";".join(input_specs), ";".join(react_specs), ";".join(gate_specs), plant_arg,
-               ",".join(f"{float(t):.6f}" for t in spec.get("power_cuts") or []), rtc_arg, "1" if spec.get("usb") else ""]
+               ",".join(f"{float(t):.6f}" for t in spec.get("power_cuts") or []), rtc_arg, "1" if spec.get("usb") else "", wiring_arg, links_arg]
         if plant_arg:
-            code, stdout, stderr = _run_with_plant(cmd, spec["plant"], timeout=max(120, seconds * 60))
+            code, stdout, stderr = _run_with_plant(cmd, spec["plant"], timeout=max(120, seconds * 60), links=links)
         else:
             proc = subprocess.run(cmd, capture_output=True, text=True, timeout=max(120, int(seconds * 60)))
             code, stdout, stderr = proc.returncode, proc.stdout, proc.stderr
     if code != 0 or not stdout.strip():
         return {"schema": SCHEMA, "ok": False, "problems": [f"simulator failed: {stderr.strip()[-300:]}"]}
     run = json.loads(stdout)
+    if (wiring_arg or links_arg) and "clashes" not in run:
+        return {"schema": SCHEMA, "ok": False, "problems": ["this simavr step harness is older than keys, shift registers and serial links: "
+                "build third_party/simavr_step_harness again"]}
     rows = check(run, spec.get("expect", []), spec.get("min_high_us"))
     summary_pins = {n: {"rise_count": p["rise_count"], "final": p["final"]} for n, p in run["pins"].items()}
     summary_axes = {n: {"steps": a["steps"], "final_mm": a["final_mm"],

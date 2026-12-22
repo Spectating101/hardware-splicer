@@ -8,7 +8,7 @@
  * Splicer, which only runs it as a subprocess.
  *
  * Usage: step_harness <firmware.elf> <mcu> <hz> <seconds> <script> <pins> [axes] [inputs] [reactions] [gates] [plant]
- *        [power_cuts] [rtc_start_s] [usb]
+ *        [power_cuts] [rtc_start_s] [usb] [wiring] [links]
  *   script: text file, one "<time_s> <command line>" per line (the line is sent followed by '\n')
  *   pins:   comma list of name=PORTpin, e.g. step0=D2,step1=D3,dir0=D5,en=B0
  *   axes:   ';' list of name:STEP:DIR:steps_per_mm:start_mm[:ENDSTOP:endstop_at_mm:active_level], e.g.
@@ -26,7 +26,8 @@
  *           started the harness: every dt_s of simulated time the harness writes "P <t> <duty>..." on stdout, each duty
  *           the fraction of the interval that output pin (OUTS, comma list like H3,H4) was high, and reads back one
  *           line "<mv>... ; <level>...": millivolts for each ADC channel (ADCS, comma list like 0,1) and a level for
- *           each input pin (INS, comma list like C0,C1); the firmware reads them until the next tick. The first
+ *           each input pin (INS, comma list like C0,C1); the firmware reads them until the next tick. In INS, Y3 is the
+ *           fourth key of the wiring (1: held down) and X0 the cable of group 0 (1: pulled out). The first
  *           exchange is at t = 0, before the firmware runs. VCC, AVCC and AREF are 5000 mV. On a hardware PWM pin
  *           (analogWrite) the duty is the timer's compare value over its top at the tick, since simavr does not drive
  *           that waveform onto the port.
@@ -42,18 +43,34 @@
  *           gains "usb": {"attached_s", "configured_s", "vid", "pid", "hid": [{"ep", "descriptor": hex}],
  *           "reports": [[t_s, ep, hex]...]}, a report listed when it differs from the one before it; text the firmware
  *           writes to its USB serial port goes to "uart" when the chip's own UART is silent.
+ *   wiring: ';' list of what stands between the chip's pins, in this order. Nodes are pins (D2), 595 outputs (q0.3: chip row 0, Q3),
+ *           165 inputs (d1.7: chip row 1, D7), gnd and vcc; rows are numbered from 0 in the order given, o and i together.
+ *             o:<cable>:<DATA>:<CLOCK>:<LATCH>:<chips>   a row of 74HC595, its first chip nearest this one
+ *             i:<cable>:<DATA>:<CLOCK>:<LOAD>:<chips>    a row of 74HC165; its first chip's D7 comes out first
+ *             k:<node>:<node>:<way>    a key that joins two nodes; way '>' has a diode that lets current go from the first to
+ *                                      the second, '<' the other way, '-' no diode
+ *             t:<node>:<0|1>           an input tied to gnd or vcc
+ *             r:<node>:<0|1>           a resistor to gnd or vcc
+ *   links:  ';' list of <fd>:<id>:<t|r>:<UART>:<RXPIN>:<cable>, one end of a wire that carries serial bytes to another board:
+ *           fd an inherited socket whose other end the other board holds, id the same number at both ends, t sends or r
+ *           receives, on UART 0-3 (with t, RXPIN is the send pin and only named).
  * Output (stdout, JSON): {"uart_lines": [[t_s, "line"]...], "uart": "...", "pins": {name: {"rises": [t_s...] (capped), "rise_count": n,
- *                         "states": [[t_s, level]...] (capped)}}, "seconds": s}
+ *                         "states": [[t_s, level]...] (capped)}}, "seconds": s, "pins_used": ["D2"...] (every pin the
+ *                         firmware made an output or gave a pull-up), "clashes": [[t_s, "B4", "B5"]...] (outputs that drove
+ *                         against each other through closed keys), "wires": [{"wire", "sends", "bytes", "garbled"}...]}
  */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
+#include <ctype.h>
 #include "sim_avr.h"
 #include "sim_elf.h"
 #include <fcntl.h>
 #include <unistd.h>
 #include <gelf.h>
+#include <stdint.h>
+#include <sys/socket.h>
 #include "sim_irq.h"
 #include "sim_cycle_timers.h"
 #include "avr_ioport.h"
@@ -61,6 +78,7 @@
 #include "avr_adc.h"
 #include "avr_twi.h"
 #include "avr_usb.h"
+#include "avr_spi.h"
 
 #define MAX_PINS 16
 #define MAX_RISES 200000
@@ -143,6 +161,7 @@ static int n_gates;
 static int n_inputs;
 
 #define MAX_PLANT 32
+#define MAX_INS 200
 typedef struct {
 	char port;
 	int bit, level;
@@ -198,7 +217,9 @@ static plant_out_t plant_outs[MAX_PLANT];
 static int n_plant_outs, n_plant_adcs, n_plant_ins;
 static int plant_adcs[MAX_PLANT];
 static avr_irq_t *plant_adc_irqs[MAX_PLANT];
-static avr_irq_t *plant_in_irqs[MAX_PLANT];
+static avr_irq_t *plant_in_irqs[MAX_INS];
+static char plant_in_kind[MAX_INS];    /* 0 a pin, 'Y' a key, 'X' a cable */
+static int plant_in_no[MAX_INS];
 static double plant_dt;
 
 static avr_cycle_count_t cycle_base;   /* cycles run before the last power cut: simavr's reset restarts its count */
@@ -444,6 +465,420 @@ static void plant_out_hook(struct avr_irq_t *irq, uint32_t value, void *param)
 	o->level = v;
 }
 
+/* Keys, shift registers and the wires between boards (argv[15]), resolved on every write to a port or direction register,
+ * so a scan sees its keys within the instruction that strobes them.
+ *
+ * Every point of the circuit is a node: a pin of this chip, an output of a 74HC595, an input of a 74HC165, gnd or vcc. A key
+ * joins two nodes while it is closed; a diode lets current through one way only. A node nothing drives reads low when current
+ * can flow out of it to something held low, high when current can reach it from something held high, and otherwise follows a
+ * pull-up or pull-down, its own or one it is joined to. With none of those it floats: it keeps its last level for some
+ * milliseconds and then wanders, for stretches of 2 to 40 ms, long enough to get past a debounce as mains hum does. Two pins
+ * that drive against each other through closed keys are reported. Wire capacitance and the diode's drop are not modelled. */
+#define MAX_NODES 256
+#define MAX_KEYS 160
+#define MAX_CHIPS 8
+#define MAX_CASCADE 4
+#define MAX_CLASH 8
+typedef struct {
+	char kind, port;            /* 'p' pin of this chip, 'q' 595 output, 'd' 165 input, 'g' gnd, 'v' vcc */
+	int bit, chip, pull;        /* pull: 0 none, 1 up, 2 down (a resistor) */
+	int drive, weak, level;     /* drive and weak: -1 none, 0 or 1 */
+	int floats, wire_only;      /* wire_only: a pin that goes to a shift register or another board and to no key */
+	double flip;
+	avr_irq_t *irq;
+} node_t;
+static node_t nodes[MAX_NODES];
+static int n_nodes;
+typedef struct { int a, b, to_b, to_a, closed; } key_t_;
+static key_t_ keys[MAX_KEYS];
+static int n_keys, n_closed, closed[MAX_KEYS];       /* closed: the keys down now */
+typedef struct {
+	int out;                    /* 1: 74HC595, 0: 74HC165 */
+	int data, clock, latch;     /* pins of this chip */
+	int bits, group;            /* bits = 8 for each chip in the row; group: which cable takes it away */
+	int clock_was, latch_was, data_was;
+	uint32_t shift, hold;
+	int node[8 * MAX_CASCADE];
+} chip_t;
+static chip_t chips[MAX_CHIPS];
+static int n_chips;
+static int cable_cut[8];
+static uint8_t ddr_now[26];
+static uint8_t touched[26];         /* pins ever made an output, or given a pull-up */
+static uint32_t noise_seed = 0x2545F491;
+static struct { double t; int a, b; } clashes[MAX_CLASH];
+static int n_clash;
+
+static uint32_t noise(void)
+{
+	noise_seed ^= noise_seed << 13; noise_seed ^= noise_seed >> 17; noise_seed ^= noise_seed << 5;
+	return noise_seed;
+}
+
+/* Data-space address of PINx; DDRx and PORTx follow it on every AVR HS runs. */
+static int pin_reg(char port) { return port >= 'H' ? 0x100 + 3 * (port - 'H' - (port > 'I')) : 0x20 + 3 * (port - 'A'); }
+
+static int node_find(const char *s)
+{
+	node_t n = {0};
+	n.drive = n.weak = -1; n.level = 0; n.chip = -1;
+	if (!strcmp(s, "gnd") || !strcmp(s, "vcc")) {
+		n.kind = s[0]; n.drive = s[0] == 'v'; n.level = n.drive;
+	} else if ((s[0] == 'q' || s[0] == 'd') && sscanf(s + 1, "%d.%d", &n.chip, &n.bit) == 2) {
+		n.kind = s[0];
+		if (n.chip < 0 || n.chip >= n_chips || chips[n.chip].out != (s[0] == 'q') || n.bit < 0 || n.bit >= chips[n.chip].bits) return -1;
+	} else if (s[0] >= 'A' && s[0] <= 'L' && s[1] >= '0' && s[1] <= '7' && !s[2]) {
+		n.kind = 'p'; n.port = s[0]; n.bit = s[1] - '0';
+		n.irq = avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(n.port), n.bit);
+		if (!n.irq) return -1;
+	} else
+		return -1;
+	for (int i = 0; i < n_nodes; i++)
+		if (nodes[i].kind == n.kind && nodes[i].port == n.port && nodes[i].bit == n.bit && nodes[i].chip == n.chip) return i;
+	if (n_nodes >= MAX_NODES) return -1;
+	nodes[n_nodes] = n;
+	return n_nodes++;
+}
+
+/* What current can reach from a node through closed keys (out = 1), or what it can come from (out = 0): bit 0 something held
+ * low, bit 1 something held high, bit 2 a pull-down, bit 3 a pull-up. */
+static int reach(int from, int out, int *hit)
+{
+	static int queue[MAX_NODES];
+	static unsigned mark[MAX_NODES], round_;
+	int head = 0, tail = 0, seen = 0;
+	round_++;
+	mark[from] = round_; queue[tail++] = from;
+	while (head < tail) {
+		int at = queue[head++];
+		for (int k = 0; k < n_closed; k++) {
+			key_t_ *e = &keys[closed[k]];
+			int next = e->a == at && (out ? e->to_b : e->to_a) ? e->b : e->b == at && (out ? e->to_a : e->to_b) ? e->a : -1;
+			if (next < 0 || mark[next] == round_) continue;
+			mark[next] = round_;
+			node_t *n = &nodes[next];
+			if (n->drive >= 0) {   /* what is driven passes nothing on */
+				seen |= n->drive ? 2 : 1;
+				if (hit && n->drive == 0) *hit = next;
+				continue;
+			}
+			if (n->weak >= 0) seen |= n->weak ? 8 : 4;
+			queue[tail++] = next;
+		}
+	}
+	return seen;
+}
+
+static void drive_pin(avr_irq_t *irq, int level);
+
+static void put_level(node_t *n)
+{
+	int at = pin_reg(n->port), bit = 1 << n->bit;
+	if (((avr->data[at] >> n->bit) & 1) == n->level && (int)n->irq->value == n->level)
+		return;
+	drive_pin(n->irq, n->level);
+	/* a direction change is announced before the register holds it, and simavr would then work the level out for an output */
+	avr->data[at] = n->level ? avr->data[at] | bit : avr->data[at] & ~bit;
+}
+
+static int chip_there(const chip_t *c) { return !cable_cut[c->group]; }
+
+static int in_position(int i) { return (i / 8) * 8 + 7 - i % 8; }   /* D7 of the first chip leaves first */
+
+static void settle(void)
+{
+	double now = now_s();
+	for (int i = 0; i < n_nodes; i++) {
+		node_t *n = &nodes[i];
+		if (n->kind == 'g' || n->kind == 'v') continue;
+		n->weak = n->pull == 1 ? 1 : n->pull == 2 ? 0 : -1;
+		n->drive = -1;
+		if (n->kind == 'p') {
+			int high = (avr->data[pin_reg(n->port) + 2] >> n->bit) & 1;
+			if (ddr_now[n->port - 'A'] >> n->bit & 1) n->drive = high;
+			else if (high) n->weak = 1;
+		} else if (!chip_there(&chips[n->chip]))
+			n->weak = -1;
+		else if (n->kind == 'q')
+			n->drive = (chips[n->chip].hold >> n->bit) & 1;
+	}
+	for (int i = 0; i < n_chips; i++) {     /* a 74HC165 drives the data pin with the bit that is next */
+		node_t *n = &nodes[chips[i].data];
+		if (!chips[i].out && chip_there(&chips[i]) && n->drive < 0) n->drive = chips[i].shift & 1;
+	}
+	for (int i = 0; i < n_nodes; i++) {
+		node_t *n = &nodes[i];
+		if (n->drive >= 0) {
+			int low = -1;
+			n->level = n->drive; n->floats = 0;
+			if (n->drive && n_closed && (reach(i, 1, &low) & 1)) {
+				int known = 0;
+				for (int k = 0; k < n_clash; k++) known |= clashes[k].a == i && clashes[k].b == low;
+				if (!known && n_clash < MAX_CLASH) { clashes[n_clash].t = now; clashes[n_clash].a = i; clashes[n_clash++].b = low; }
+			}
+			continue;
+		}
+		int down = n_closed ? reach(i, 1, NULL) : 0, up = n_closed ? reach(i, 0, NULL) : 0;
+		int low = down & 1, high = up & 2;
+		if (!low && !high) { low = n->weak == 0 || (down & 4); high = n->weak == 1 || (up & 8); }
+		if (!low == !high) {
+			if (!n->floats) { n->floats = 1; n->flip = now + 0.001 + (noise() % 20000) * 1e-6; }
+			else if (now >= n->flip) { n->level = noise() >> 7 & 1; n->flip = now + 0.002 + (noise() % 38000) * 1e-6; }
+		} else { n->floats = 0; n->level = high ? 1 : 0; }
+	}
+	for (int i = 0; i < n_nodes; i++)
+		if (nodes[i].kind == 'p' && !(ddr_now[nodes[i].port - 'A'] >> nodes[i].bit & 1))
+			put_level(&nodes[i]);
+}
+
+static int wire_level(int node, int was)
+{
+	node_t *n = &nodes[node];
+	int high = (avr->data[pin_reg(n->port) + 2] >> n->bit) & 1;
+	return ddr_now[n->port - 'A'] >> n->bit & 1 ? high : high ? 1 : was;
+}
+
+static uint32_t inputs_of(const chip_t *c)
+{
+	uint32_t v = 0;
+	for (int i = 0; i < c->bits; i++)
+		if (nodes[c->node[i]].level) v |= 1u << in_position(i);
+	return v;
+}
+
+static void clock_chip(chip_t *c, int data)
+{
+	if (c->out) c->shift = c->shift << 1 | (data ? 1 : 0);
+	else if (c->latch_was) c->shift >>= 1;   /* the serial input of the last chip is tied low; while loading, a clock does nothing */
+}
+
+static int keys_moved = 1;              /* a key or a cable changed since the circuit was last worked out */
+static void press(int key, int down)
+{
+	if (key < 0 || key >= n_keys || keys[key].closed == down) return;
+	keys[key].closed = down;
+	keys_moved = 1;
+}
+
+/* Whether anything that holds a key's end changed; clocking a shift register along does not. */
+static int moved(void)
+{
+	static uint32_t was;
+	uint32_t is = 2166136261u;
+	for (int i = 0; i < n_nodes; i++) {
+		node_t *n = &nodes[i];
+		if (n->kind == 'p' && !n->wire_only) is = (is ^ ((avr->data[pin_reg(n->port) + 2] >> n->bit & 1) | (ddr_now[n->port - 'A'] >> n->bit & 1) << 1)) * 16777619u;
+	}
+	for (int i = 0; i < n_chips; i++) if (chips[i].out) is = (is ^ chips[i].hold) * 16777619u;
+	int yes = is != was || keys_moved;
+	was = is;
+	if (keys_moved) {
+		n_closed = keys_moved = 0;
+		for (int k = 0; k < n_keys; k++) if (keys[k].closed) closed[n_closed++] = k;
+	}
+	return yes;
+}
+
+static void net_step(void)
+{
+	if (!n_nodes) return;
+	for (int i = 0; i < n_chips; i++) {
+		chip_t *c = &chips[i];
+		int data = wire_level(c->data, c->data_was), clock = wire_level(c->clock, c->clock_was), latch = wire_level(c->latch, c->latch_was);
+		if (chip_there(c)) {
+			if (c->out && latch && !c->latch_was) c->hold = c->shift;
+			if (clock && !c->clock_was) clock_chip(c, c->data_was);   /* data that changes with the clock is too late */
+		}
+		c->data_was = data; c->clock_was = clock; c->latch_was = latch;
+	}
+	int all = moved(), again = 0;
+	if (all) settle();
+	for (int i = 0; i < n_chips; i++)
+		if (!chips[i].out && !chips[i].latch_was && chip_there(&chips[i])) {   /* SH/LD low: the inputs go straight in */
+			uint32_t v = inputs_of(&chips[i]);
+			if (v != chips[i].shift) { chips[i].shift = v; again = 1; }
+		}
+	if (all && again) settle();
+	else if (!all)
+		for (int i = 0; i < n_chips; i++) {     /* only the bit a 74HC165 holds out may have changed */
+			node_t *n = &nodes[chips[i].data];
+			if (chips[i].out || !chip_there(&chips[i]) || ddr_now[n->port - 'A'] >> n->bit & 1) continue;
+			n->drive = n->level = chips[i].shift & 1;
+			put_level(n);
+		}
+}
+
+static void port_hook(struct avr_irq_t *irq, uint32_t value, void *param)
+{
+	int p = (int)(intptr_t)param;
+	touched[p] |= value;            /* an output's level, or a pull-up: either way the firmware uses the pin */
+	net_step();
+}
+
+static void ddr_hook(struct avr_irq_t *irq, uint32_t value, void *param)
+{
+	int p = (int)(intptr_t)param;
+	ddr_now[p] = value;
+	touched[p] |= value;
+	net_step();
+}
+
+/* The SPI port moves its pins without writing the port. A byte is eight clocks on any row wired to SCK. */
+static uint8_t spi_byte(uint8_t value)
+{
+	int uno = !avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ('E'), 0);
+	int sck = uno ? 5 : 1, mosi = uno ? 3 : 2, miso = uno ? 4 : 3;
+	uint8_t spcr = avr->data[0x4c], got = 0;
+	int lsb = spcr >> 5 & 1, mode = spcr >> 2 & 3, late = mode == 1 || mode == 2;   /* modes in which data moves on the rising edge */
+	static int mosi_was;
+	for (int k = 0; k < 8; k++) {
+		int bit = value >> (lsb ? k : 7 - k) & 1, in = 0, wired = 0;
+		for (int pass = 0; pass < 2; pass++) {
+			if (pass == (mode == 1)) {
+				for (int i = 0; i < n_chips; i++) {
+					node_t *d = &nodes[chips[i].data];
+					if (!chips[i].out && chip_there(&chips[i]) && d->port == 'B' && d->bit == miso) { in = chips[i].shift & 1; wired = 1; }
+				}
+				if (!wired) in = avr->data[pin_reg('B')] >> miso & 1;
+			}
+			if (pass == 0)
+				for (int i = 0; i < n_chips; i++) {
+					node_t *c = &nodes[chips[i].clock], *d = &nodes[chips[i].data];
+					if (c->port != 'B' || c->bit != sck || !chip_there(&chips[i])) continue;
+					clock_chip(&chips[i], !chips[i].out || (d->port == 'B' && d->bit == mosi) ? (late ? mosi_was : bit) : chips[i].data_was);
+				}
+		}
+		mosi_was = bit;
+		if (in) got |= 1 << (lsb ? k : 7 - k);
+	}
+	return got;
+}
+
+static void spi_hook(struct avr_irq_t *irq, uint32_t value, void *param)
+{
+	uint8_t got = spi_byte(value);
+	net_step();
+	avr_raise_irq(avr_io_getirq(avr, AVR_IOCTL_SPI_GETIRQ('0'), SPI_IRQ_INPUT), got);
+}
+
+/* simavr's ATmega32U4 has no SPI port, and firmware would wait for it for ever: this answers a byte written to it. */
+static void spdr_write(struct avr_t *av, avr_io_addr_t addr, uint8_t v, void *param)
+{
+	if (avr->data[0x4c] & 0x40) { avr->data[addr] = spi_byte(v); avr->data[0x4d] |= 0x80; }
+	net_step();
+}
+
+static avr_cycle_count_t net_tick(struct avr_t *av, avr_cycle_count_t when, void *param)
+{
+	settle();       /* floating inputs wander while the firmware only waits */
+	return when + av->frequency / 2000;
+}
+
+static void net_watch(void)
+{
+	for (int p = 0; p < 26; p++) {
+		avr_irq_t *base = avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ('A' + p), 0);
+		if (!base) continue;
+		avr_irq_register_notify(base + IOPORT_IRQ_REG_PORT, port_hook, (void *)(intptr_t)p);
+		avr_irq_register_notify(base + IOPORT_IRQ_DIRECTION_ALL, ddr_hook, (void *)(intptr_t)p);
+	}
+}
+
+/* After a reset the registers are clear again, and the next write must be seen even when it writes what was there before. */
+static void net_reset(void)
+{
+	memset(ddr_now, 0, sizeof ddr_now);
+	for (int p = 0; p < 26; p++) {
+		avr_irq_t *base = avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ('A' + p), 0);
+		if (!base) continue;
+		base[IOPORT_IRQ_REG_PORT].flags |= IRQ_FLAG_INIT;
+		base[IOPORT_IRQ_DIRECTION_ALL].flags |= IRQ_FLAG_INIT;
+	}
+	net_step();
+}
+
+static int net_parse(const char *text)
+{
+	char *spec = strdup(text), *save = NULL;
+	int any_spi = 0;
+	for (char *tok = strtok_r(spec, ";", &save); tok; tok = strtok_r(NULL, ";", &save)) {
+		char a[12] = {0}, b[12] = {0}, c[12] = {0}, dir = 0;
+		int n = 0, g = 0, level = 0;
+		if ((tok[0] == 'o' || tok[0] == 'i') && sscanf(tok + 1, ":%d:%11[^:]:%11[^:]:%11[^:]:%d", &g, a, b, c, &n) == 5) {
+			if (n_chips >= MAX_CHIPS || n < 1 || n > MAX_CASCADE || g < 0 || g > 7) goto bad;
+			chip_t *h = &chips[n_chips];
+			h->out = tok[0] == 'o'; h->bits = 8 * n; h->group = g;
+			h->data = node_find(a); h->clock = node_find(b); h->latch = node_find(c);
+			if (h->data < 0 || h->clock < 0 || h->latch < 0) goto bad;
+			h->shift = h->hold = noise();       /* what a register holds at power-on is anyone's guess */
+			int k = n_chips++;
+			for (int i = 0; i < h->bits; i++) {
+				char name[16];
+				snprintf(name, sizeof name, "%c%d.%d", h->out ? 'q' : 'd', k, i);
+				if ((h->node[i] = node_find(name)) < 0) goto bad;
+			}
+			any_spi = 1;
+		} else if (sscanf(tok, "r:%11[^:]:%d", a, &level) == 2) {
+			int at = node_find(a);
+			if (at < 0) goto bad;
+			nodes[at].pull = level ? 1 : 2;
+		} else if (sscanf(tok, "k:%11[^:]:%11[^:]:%c", a, b, &dir) == 3) {
+			if (n_keys >= MAX_KEYS) goto bad;
+			key_t_ *e = &keys[n_keys];
+			e->a = node_find(a); e->b = node_find(b);
+			if (e->a < 0 || e->b < 0 || e->a == e->b) goto bad;
+			e->to_b = dir != '<'; e->to_a = dir != '>'; e->closed = 0;
+			n_keys++;
+		} else if (sscanf(tok, "t:%11[^:]:%d", a, &level) == 2) {      /* an input tied to a supply: a key that never opens */
+			if (n_keys >= MAX_KEYS) goto bad;
+			key_t_ *e = &keys[n_keys];
+			e->a = node_find(a); e->b = node_find(level ? "vcc" : "gnd");
+			if (e->a < 0 || e->b < 0) goto bad;
+			e->to_a = e->to_b = e->closed = 1;
+			n_keys++;
+		} else
+			goto bad;
+		continue;
+bad:
+		fprintf(stderr, "bad wiring spec %s\n", tok);
+		return 0;
+	}
+	for (int i = 0; i < n_nodes; i++) {
+		nodes[i].wire_only = 1;
+		for (int k = 0; k < n_keys; k++) if (keys[k].a == i || keys[k].b == i) nodes[i].wire_only = 0;
+	}
+	if (any_spi) {
+		avr_irq_t *spi = avr_io_getirq(avr, AVR_IOCTL_SPI_GETIRQ('0'), SPI_IRQ_OUTPUT);
+		if (spi) avr_irq_register_notify(spi, spi_hook, NULL);
+		else avr_register_io_write(avr, 0x4e, spdr_write, NULL);
+	}
+	return 1;
+}
+
+static void node_name(int i, char *out, size_t n)
+{
+	node_t *d = &nodes[i];
+	if (d->kind == 'p') snprintf(out, n, "%c%d", d->port, d->bit);
+	else if (d->kind == 'g' || d->kind == 'v') snprintf(out, n, "%s", d->kind == 'g' ? "gnd" : "vcc");
+	else snprintf(out, n, "%c%d.%d", d->kind, d->chip, d->bit);
+}
+
+static void net_json(void)
+{
+	printf(", \"pins_used\": [");
+	int first = 1;
+	for (int p = 0; p < 26; p++)
+		for (int b = 0; b < 8; b++)
+			if (touched[p] >> b & 1) { printf("%s\"%c%d\"", first ? "" : ", ", 'A' + p, b); first = 0; }
+	printf("], \"clashes\": [");
+	for (int i = 0; i < n_clash; i++) {
+		char a[16], b[16];
+		node_name(clashes[i].a, a, sizeof a); node_name(clashes[i].b, b, sizeof b);
+		printf("%s[%.5f, \"%s\", \"%s\"]", i ? ", " : "", clashes[i].t, a, b);
+	}
+	printf("]");
+}
+
 /* One lockstep exchange with the plant: report each output's duty over the last interval, then apply the sensor
    voltages and input levels the plant answers with. Returns 0 if the plant closed the link. */
 static double next_s;                  /* how soon the plant wants its next tick, 0 for dt_s */
@@ -485,8 +920,11 @@ static int plant_exchange(double dt)
 			long v = strtol(p, &end, 10);
 			if (end == p) break;
 			p = end;
-			drive_pin(plant_in_irqs[i], v ? 1 : 0);
+			if (plant_in_kind[i] == 'Y') press(plant_in_no[i], v ? 1 : 0);
+			else if (plant_in_kind[i] == 'X') { keys_moved |= cable_cut[plant_in_no[i]] != (v ? 1 : 0); cable_cut[plant_in_no[i]] = v ? 1 : 0; }
+			else drive_pin(plant_in_irqs[i], v ? 1 : 0);
 		}
+		net_step();
 		char *more = strchr(semi + 1, ';');
 		skip_s = more ? strtod(more + 1, NULL) : 0;
 		more = more ? strchr(more + 1, ';') : NULL;
@@ -497,7 +935,7 @@ static int plant_exchange(double dt)
 	return 1;
 }
 
-static int plant_closed;
+static int plant_closed, armed_plant;
 static avr_cycle_count_t plant_tick(struct avr_t *av, avr_cycle_count_t when, void *param)
 {
 	if (skip_s > 0) {
@@ -801,14 +1239,184 @@ static void usb_json(void)
 #define MAX_CUTS 16
 static double cut_t[MAX_CUTS];
 static int n_cuts, next_cut;
-static int armed_drive, armed_gate, armed_rest, armed_plant;
+static int armed_drive, armed_gate, armed_rest;
+
+/* Wires that carry serial bytes to another board (argv[16]). Each board of a machine is a process of its own; two that are
+ * wired together hold the ends of one socket and trade, every LINK_S of simulated time, the bytes finished since the last
+ * trade, each with the moment it was complete. Neither goes on without the other's, so a byte arrives at most LINK_S late and
+ * a run is the same every time. LINK_S is less than one byte at 115200 baud. The plant is asked at a trade, by count, so that
+ * two boards never wait for each other in turn.
+ *
+ * A byte sent at another speed or format than the receiver is set to arrives garbled. When the cable is out the byte under way
+ * is garbled, nothing more arrives, and a receive pin without a pull-up, its own or a resistor, picks up noise and passes it on
+ * as bytes. The receiver's buffer is simavr's 64 bytes, not the chip's two: bytes lost to slow firmware are not shown. */
+#define LINK_S 80e-6
+#define MAX_PEERS 4
+#define MAX_WIRES 8
+#define MAX_FLIGHT 256
+typedef struct { uint8_t wire, byte, format; float bit_s; double done; } sent_t;
+typedef struct { int fd, n, open; sent_t out[MAX_FLIGHT]; } peer_t;
+typedef struct {
+	int peer, id, sends, uart, node, group;   /* uart: '0'.., node: the receive pin */
+	double busy;                               /* when the byte being sent is complete */
+	long bytes, garbled;
+	int n; sent_t in[MAX_FLIGHT];
+	avr_irq_t *irq;
+	int was_cut;
+} wire_t;
+static peer_t peers[MAX_PEERS];
+static wire_t wires[MAX_WIRES];
+static int n_peers, n_wires;
+static long link_n, plant_due;
+
+static int uart_reg(int uart) { return uart == '3' ? 0x130 : 0xc0 + 8 * (uart - '0'); }   /* UCSRnA; B, C, UBRRL and UBRRH follow */
+
+static void uart_setting(int uart, double *bit_s, int *format, int *bits)
+{
+	int a = uart_reg(uart), ubrr = avr->data[a + 4] | (avr->data[a + 5] & 15) << 8;
+	*bit_s = (avr->data[a] & 2 ? 8.0 : 16.0) * (ubrr + 1) / avr->frequency;
+	*format = avr->data[a + 2] & 0x3e;
+	*bits = 1 + 5 + (avr->data[a + 2] >> 1 & 3) + (avr->data[a + 2] >> 5 & 1) + 1 + (avr->data[a + 2] >> 3 & 1);
+}
+
+static void wire_out_hook(struct avr_irq_t *irq, uint32_t value, void *param)
+{
+	wire_t *w = param;
+	peer_t *p = &peers[w->peer];
+	double bit_s, now = now_s() - warp;
+	int format, bits;
+	uart_setting(w->uart, &bit_s, &format, &bits);
+	w->busy = (w->busy > now ? w->busy : now) + bits * bit_s;
+	w->bytes++;
+	if (p->n < MAX_FLIGHT)
+		p->out[p->n++] = (sent_t){ .wire = w->id, .byte = value, .format = format, .bit_s = bit_s, .done = w->busy - link_n * LINK_S };
+}
+
+static avr_cycle_count_t wire_in(struct avr_t *av, avr_cycle_count_t when, void *param)
+{
+	wire_t *w = param;
+	double now = now_s() - warp;
+	if (w->n && w->in[0].done <= now + 1e-9) {
+		sent_t s = w->in[0];
+		double bit_s;
+		int format, bits, bad = cable_cut[w->group];
+		uart_setting(w->uart, &bit_s, &format, &bits);
+		if (fabs(bit_s - s.bit_s) > 0.04 * s.bit_s || format != s.format) bad = 1;
+		w->bytes++; w->garbled += bad;
+		memmove(w->in, w->in + 1, sizeof w->in[0] * --w->n);
+		avr_raise_irq(w->irq, bad ? noise() & 0xff : s.byte);
+	}
+	if (cable_cut[w->group]) {
+		if (!w->was_cut) { w->was_cut = 1; if (w->n > 1) w->n = 1; }
+		node_t *r = &nodes[w->node];
+		int held = r->pull || (avr->data[pin_reg(r->port) + 2] >> r->bit & 1);
+		if (!w->n && !held) { avr_raise_irq(w->irq, noise() & 0xff); w->garbled++; return when + av->frequency / 1000 * (1 + noise() % 4); }
+	}
+	else w->was_cut = 0;
+	double next = w->n ? w->in[0].done - now : LINK_S;
+	return when + 1 + (avr_cycle_count_t)((next > LINK_S ? LINK_S : next > 0 ? next : 0) * av->frequency);
+}
+
+static int whole(int fd, void *buf, size_t n, int out)
+{
+	for (size_t at = 0; at < n;) {
+		ssize_t k = out ? send(fd, (char *)buf + at, n - at, MSG_NOSIGNAL) : recv(fd, (char *)buf + at, n - at, 0);
+		if (k <= 0) return 0;
+		at += k;
+	}
+	return 1;
+}
+
+static void trade(void)
+{
+	int32_t n;
+	for (int i = 0; i < n_peers; i++) {
+		peer_t *p = &peers[i];
+		n = p->n;
+		if (p->open && !(whole(p->fd, &n, sizeof n, 1) && whole(p->fd, p->out, n * sizeof(sent_t), 1))) p->open = 0;
+		p->n = 0;
+	}
+	for (int i = 0; i < n_peers; i++) {
+		peer_t *p = &peers[i];
+		sent_t got[MAX_FLIGHT];
+		if (!p->open) continue;             /* the other board's run is over: its line stays quiet */
+		if (!whole(p->fd, &n, sizeof n, 0) || n < 0 || n > MAX_FLIGHT || !whole(p->fd, got, n * sizeof(sent_t), 0)) { p->open = 0; continue; }
+		for (int k = 0; k < n; k++)
+			for (int j = 0; j < n_wires; j++)
+				if (wires[j].peer == i && !wires[j].sends && wires[j].id == got[k].wire && !cable_cut[wires[j].group] && wires[j].n < MAX_FLIGHT) {
+					double in = (got[k].done += (link_n - 1) * LINK_S) - (now_s() - warp);
+					if (!wires[j].n) avr_cycle_timer_register(avr, 1 + (avr_cycle_count_t)((in > 0 ? in : 0) * avr->frequency), wire_in, &wires[j]);
+					wires[j].in[wires[j].n++] = got[k];
+				}
+	}
+}
+
+static int link_parse(const char *text)
+{
+	char *spec = strdup(text), *save = NULL;
+	for (char *tok = strtok_r(spec, ";", &save); tok; tok = strtok_r(NULL, ";", &save)) {
+		int fd, id, group;
+		char way, uart, pin[8] = {0};
+		if (sscanf(tok, "%d:%d:%c:%c:%7[^:]:%d", &fd, &id, &way, &uart, pin, &group) != 6 || n_wires >= MAX_WIRES || group < 0 || group > 7) goto bad;
+		int p = 0;
+		while (p < n_peers && peers[p].fd != fd) p++;
+		if (p == n_peers) {
+			if (n_peers >= MAX_PEERS) goto bad;
+			peers[n_peers++] = (peer_t){ .fd = fd, .open = 1 };
+		}
+		wire_t *w = &wires[n_wires];
+		*w = (wire_t){ .peer = p, .id = id, .sends = way == 't', .uart = uart, .group = group };
+		w->irq = avr_io_getirq(avr, AVR_IOCTL_UART_GETIRQ(uart), way == 't' ? UART_IRQ_OUTPUT : UART_IRQ_INPUT);
+		if (!w->irq || (w->node = node_find(pin)) < 0) goto bad;
+		if (w->sends) avr_irq_register_notify(w->irq, wire_out_hook, w);
+		n_wires++;
+		continue;
+bad:
+		fprintf(stderr, "bad link spec %s\n", tok);
+		return 0;
+	}
+	return 1;
+}
+
+static int wired_uart(int uart)
+{
+	for (int i = 0; i < n_wires; i++) if (wires[i].uart == uart) return 1;
+	return 0;
+}
+
+static avr_cycle_count_t link_tick(struct avr_t *av, avr_cycle_count_t when, void *param)
+{
+	int due = armed_plant && link_n + 1 >= plant_due;
+	if (due && skip_s > 0 && !av->sreg[S_I])
+		return when + 40;       /* as in plant_tick: only between the firmware's own uses of its clock */
+	link_n++;
+	trade();
+	if (due) {
+		if (skip_s > 0) { jump(skip_s); skip_s = 0; }
+		if (!plant_exchange(plant_dt)) { plant_closed = 1; return 0; }
+		plant_due = link_n + (long)ceil((next_s > 0 ? next_s : plant_dt) / LINK_S - 1e-6);
+	}
+	return when + (avr_cycle_count_t)(LINK_S * av->frequency + 0.5);
+}
+
+static void link_json(void)
+{
+	printf(", \"wires\": [");
+	for (int i = 0; i < n_wires; i++)
+		printf("%s{\"wire\": %d, \"sends\": %s, \"bytes\": %ld, \"garbled\": %ld}", i ? ", " : "", wires[i].id, wires[i].sends ? "true" : "false", wires[i].bytes, wires[i].garbled);
+	printf("]");
+}
 
 static void arm_timers(void)
 {
 	if (armed_drive) avr_cycle_timer_register(avr, 1, drive_inputs, NULL);
 	if (armed_gate) avr_cycle_timer_register(avr, 1, gate_tick, NULL);
 	if (armed_rest) avr_cycle_timer_register(avr, 1, rest_tick, NULL);
-	if (armed_plant) avr_cycle_timer_register(avr, (avr_cycle_count_t)(plant_dt * avr->frequency), plant_tick, NULL);
+	if (n_nodes) avr_cycle_timer_register(avr, avr->frequency / 2000, net_tick, NULL);
+	for (int i = 0; i < n_wires; i++)
+		if (!wires[i].sends) avr_cycle_timer_register(avr, avr->frequency / 2000, wire_in, &wires[i]);
+	if (n_wires) avr_cycle_timer_register(avr, (avr_cycle_count_t)(LINK_S * avr->frequency + 0.5), link_tick, NULL);
+	else if (armed_plant) avr_cycle_timer_register(avr, (avr_cycle_count_t)(plant_dt * avr->frequency), plant_tick, NULL);
 	avr_cycle_timer_register(avr, avr->frequency / 100, feed, NULL);
 	if (usb.on) {
 		usb.attached = 0; usb.stage = U_WAIT;
@@ -1086,6 +1694,8 @@ int main(int argc, char **argv)
 	if (n_axes)
 		armed_rest = 1;
 	avr->vcc = avr->avcc = avr->aref = 5000;
+	net_watch();
+	if ((argc > 15 && !net_parse(argv[15])) || (argc > 16 && !link_parse(argv[16]))) return 2;
 	if (argc > 11 && argv[11][0]) {
 		char *pspec = strdup(argv[11]);
 		char *parts[4] = {0};
@@ -1119,8 +1729,14 @@ int main(int argc, char **argv)
 			plant_adc_irqs[n_plant_adcs++] = avr_io_getirq(avr, AVR_IOCTL_ADC_GETIRQ, ADC_IRQ_ADC0 + ch);
 		}
 		save = NULL;
-		for (char *tok = strtok_r(parts[3], ",", &save); tok && n_plant_ins < MAX_PLANT; tok = strtok_r(NULL, ",", &save))
-			plant_in_irqs[n_plant_ins++] = avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(tok[0]), atoi(tok + 1));
+		for (char *tok = strtok_r(parts[3], ",", &save); tok && n_plant_ins < MAX_INS; tok = strtok_r(NULL, ",", &save)) {
+			int no = atoi(tok + 1);
+			if ((tok[0] == 'Y' && isdigit((unsigned char)tok[1]) && n_keys && no >= n_keys) || (tok[0] == 'X' && (no < 0 || no > 7))) { fprintf(stderr, "no such key or cable: %s\n", tok); return 2; }
+			plant_in_kind[n_plant_ins] = tok[0] == 'X' || (tok[0] == 'Y' && n_keys) ? tok[0] : 0;
+			plant_in_no[n_plant_ins] = no;
+			plant_in_irqs[n_plant_ins] = plant_in_kind[n_plant_ins] ? NULL : avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(tok[0]), no);
+			n_plant_ins++;
+		}
 		if (!plant_exchange(0))
 			plant_closed = 1;
 		armed_plant = 1;
@@ -1148,7 +1764,7 @@ int main(int argc, char **argv)
 	uart_quiet();
 	/* the 32U4's own UART is USART1; every other board here has USART0 */
 	char port = avr_io_getirq(avr, AVR_IOCTL_UART_GETIRQ('0'), UART_IRQ_OUTPUT) ? '0' : '1';
-	avr_irq_register_notify(avr_io_getirq(avr, AVR_IOCTL_UART_GETIRQ(port), UART_IRQ_OUTPUT), uart_hook, NULL);
+	if (!wired_uart(port)) avr_irq_register_notify(avr_io_getirq(avr, AVR_IOCTL_UART_GETIRQ(port), UART_IRQ_OUTPUT), uart_hook, NULL);
 	uart_in = avr_io_getirq(avr, AVR_IOCTL_UART_GETIRQ(port), UART_IRQ_INPUT);
 	arm_timers();
 
@@ -1161,6 +1777,7 @@ int main(int argc, char **argv)
 			avr_reset(avr);
 			if (avr->cycle < before)
 				cycle_base += before - avr->cycle;
+			net_reset();
 			uart_quiet();
 			arm_timers();
 		}
@@ -1184,6 +1801,8 @@ int main(int argc, char **argv)
 	printf("]");
 	if (usb.on)
 		usb_json();
+	net_json();
+	link_json();
 	printf(", \"pins\": {");
 	for (int i = 0; i < n_pins; i++) {
 		pin_t *p = &pins[i];
