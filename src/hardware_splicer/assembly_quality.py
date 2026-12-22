@@ -326,7 +326,7 @@ def judge(measured: list[dict[str, Any]], bom: list[dict[str, Any]], declared: d
         made = bool(re.search(r"\b(3d[- ]?print\w*|printed|in-house|custom|laser[- ]?cut|machined|bent|made)\b", f"{item} {line.get('maker')}", re.I))
         if not made and (needed or number in by_bom or _FIXINGS.search(" ".join(names[got[0]]))):
             bought.update(got)
-        if not needed or made:
+        if not needed or made and not moves:  # a bracket somebody cuts may be a plain block; a pump is not one, whoever makes it
             continue
         mine = [b for n in got for b in things[n]]
         qty = line.get("qty")

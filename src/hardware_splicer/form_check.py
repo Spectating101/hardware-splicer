@@ -509,7 +509,8 @@ def form_note(design_dir: Path, benchmark: str = "", kind: str | None = None) ->
         out.append(f"form: design/form.md does not name the product the design follows ({benchmark})")
     for lesson in references()["kinds"][kind]["lessons"] if kind else []:
         said = next((ln for ln in text.splitlines() if re.search(re.escape(lesson["id"]) + r"(?!\d)", ln)), "")
-        if not re.search(r"\bfollow", said, re.I) and not (re.search(r"\bbr(?:eak|oke)", said, re.I) and _reason(said)):
+        said_so = re.search(r"\bfollow", said, re.I) and not re.search(r"\b(?:not|never|cannot|can't|doesn't|don't)\s+(?:\w+\s+)?follow", said, re.I)
+        if not said_so and not (re.search(r"\bbr(?:eak|oke)", said, re.I) and _reason(said)):
             out.append(f"form: design/form.md does not say on one line whether it follows or breaks lesson {lesson['id']} ({lesson['lesson']}); breaking it needs the reason")
     return out
 

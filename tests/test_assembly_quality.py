@@ -155,3 +155,10 @@ def test_eight_blocks_in_place_of_a_part_are_no_better_than_one():
     assert "only a plain box (8 of them)" in got[0]
     heater = {"parts": [{"name": "heater", "label": "heater", "bom": "H-1", "from": "part"}], "acts_on": ["tray"]}
     assert judge([body(f"heater/{i}", "cylinder") for i in range(3)] + [body("tray")], [line("Heater cartridge", "H-1")], declared=heater)["ok"], "HS's own drawing of it is not a stand-in block"
+
+
+def test_a_pump_somebody_makes_is_still_not_a_box():
+    got = judge([body("feed_pump", "box")], [line("custom machined feed pump", "P1")])
+    assert any("only a plain box" in f for f in got["failures"]), got
+    cut = judge([body("base_block", "box")], [line("custom machined base block", "B1")])
+    assert not any("only a plain" in f for f in cut["failures"]), cut
