@@ -1,0 +1,3963 @@
+{
+ "schema": "hardware_splicer.form_references.v1",
+ "read_on": "2026-12-22",
+ "about": "Sizes of real products and published hand figures, each from the page named beside it; `read` holds that page's own words. Dimensions are the outside box, largest first. No figure is from memory.",
+ "not_covered": [
+  "how hard a machine is to tip over: the appliance standard that sets a tilt test could not be read",
+  "noise limits",
+  "where a cable should leave",
+  "access for refilling and repair",
+  "lamps",
+  "motorised curtains and vents",
+  "robot vacuums and other small robots",
+  "hand-held kitchen tools",
+  "fans, dryers and other air movers",
+  "large or floor-standing machines",
+  "vehicles and trailers",
+  "furniture",
+  "toys"
+ ],
+ "unknown": "A feature that is null was not found on the pages read: HS does not know it and does not compare it.",
+ "constructions": {
+  "two_rigid_halves": {
+   "what": "two stiff halves hinged along the long side, a flat rigid screen in each",
+   "screens": 2,
+   "bendable": false
+  },
+  "bendable_long": {
+   "what": "two halves hinged along the long side with one bendable screen across both",
+   "screens": 1,
+   "bendable": true
+  },
+  "bendable_short": {
+   "what": "one bendable screen that folds across its short side, so the thing halves in length",
+   "screens": 1,
+   "bendable": true
+  },
+  "clamshell_one_screen": {
+   "what": "two stiff halves hinged at the back, one rigid screen in the lid and controls below",
+   "screens": 1,
+   "bendable": false
+  },
+  "one_piece": {
+   "what": "one stiff body, with a screen on one face if it has one",
+   "screens": 1,
+   "bendable": false
+  }
+ },
+ "kinds": {
+  "foldable_phone": {
+   "what": "foldable and two-screen phones, folded shut",
+   "held": "one hand",
+   "products": [
+    {
+     "name": "Microsoft Surface Duo",
+     "dims_mm": [
+      145.2,
+      93.3,
+      9.9
+     ],
+     "mass_g": 250,
+     "source": "https://support.microsoft.com/en-au/help/4578043",
+     "source_kind": "maker",
+     "read": "Closed: 145.2 mm (H) x 93.3 mm (W) x 9.9 mm (T at hinge) | 250 g",
+     "screen_share_pct": 72,
+     "screen_basis": "both screens (GSMArena) over the two inner faces",
+     "construction": "two_rigid_halves",
+     "features": {
+      "hinge": {
+       "value": "a hinge that turns 360 degrees, so either screen can face out",
+       "source": "https://support.microsoft.com/en-au/help/4578043",
+       "read": "Surface Duo has a revolutionary 360° hinge"
+      },
+      "seam_mm": {
+       "value": 5.3,
+       "source": "https://learn.microsoft.com/en-us/dual-screen/android/surface-duo-dimensions",
+       "read": "Surface Duo: 1,114dp / 2,784px",
+       "note": "worked out: two screens 1350 pixels wide leave 84 of the 2784 pixels for the hinge, at 401 pixels to the inch"
+      },
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": {
+       "value": "glass outside, one plain colour",
+       "source": "https://support.microsoft.com/en-au/help/4578043",
+       "read": "Exterior Material: Corning® Gorilla® Glass"
+      }
+     }
+    },
+    {
+     "name": "Microsoft Surface Duo 2",
+     "dims_mm": [
+      145.2,
+      92.1,
+      11
+     ],
+     "mass_g": 284,
+     "source": "https://www.gsmarena.com/microsoft_surface_duo_2-11117.php",
+     "source_kind": "GSMArena",
+     "read": "Folded: 145.2 x 92.1 x 11 mm | 284 g | 204.0 cm 2",
+     "screen_share_pct": 76,
+     "screen_basis": "inner screen area over the two inner faces",
+     "construction": "two_rigid_halves",
+     "features": {
+      "hinge": null,
+      "seam_mm": null,
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": {
+       "value": "glass front (Gorilla Glass Victus), glass back (Gorilla Glass)",
+       "source": "https://www.gsmarena.com/microsoft_surface_duo_2-11117.php",
+       "read": "Glass front (Gorilla Glass Victus), glass back (Gorilla Glass)"
+      }
+     }
+    },
+    {
+     "name": "Google Pixel 9 Pro Fold",
+     "dims_mm": [
+      155.2,
+      77.1,
+      10.5
+     ],
+     "mass_g": 257,
+     "source": "https://www.gsmarena.com/google_pixel_9_pro_fold-13220.php",
+     "source_kind": "GSMArena",
+     "read": "Folded: 155.2 x 77.1 x 10.5 mm | 257 g",
+     "construction": "bendable_long",
+     "features": {
+      "hinge": null,
+      "seam_mm": null,
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": {
+       "value": "glass front (Gorilla Glass Victus 2) (folded), plastic front (unfolded), glass back (Gorilla Glass Victus 2), aluminum frame",
+       "source": "https://www.gsmarena.com/google_pixel_9_pro_fold-13220.php",
+       "read": "Glass front (Gorilla Glass Victus 2) (folded), plastic front (unfolded), glass back (Gorilla Glass Victus 2), aluminum frame"
+      }
+     }
+    },
+    {
+     "name": "Samsung Galaxy Z Fold5",
+     "dims_mm": [
+      154.9,
+      67.1,
+      13.4
+     ],
+     "mass_g": 253,
+     "source": "https://www.gsmarena.com/samsung_galaxy_z_fold5-12418.php",
+     "source_kind": "GSMArena",
+     "read": "Folded: 154.9 x 67.1 x 13.4 mm | 253 g (8.92 oz) | 183.2 cm 2",
+     "screen_share_pct": 88,
+     "screen_basis": "inner screen area over the two inner faces",
+     "construction": "bendable_long",
+     "features": {
+      "hinge": null,
+      "seam_mm": null,
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": {
+       "value": "glass front (Gorilla Glass Victus 2) (folded), plastic front (unfolded), glass back (Gorilla Glass Victus 2), aluminum frame",
+       "source": "https://www.gsmarena.com/samsung_galaxy_z_fold5-12418.php",
+       "read": "Glass front (Gorilla Glass Victus 2) (folded), plastic front (unfolded), glass back (Gorilla Glass Victus 2), aluminum frame"
+      }
+     }
+    },
+    {
+     "name": "ZTE Axon M",
+     "dims_mm": [
+      150.9,
+      71.6,
+      12.2
+     ],
+     "mass_g": 230,
+     "source": "https://www.gsmarena.com/zte_axon_m-8902.php",
+     "source_kind": "GSMArena",
+     "read": "150.9 x 71.6 x 12.2 mm | 230 g (8.11 oz) | 73.8 cm 2",
+     "screen_share_pct": 68,
+     "screen_basis": "one of its two equal screens over one face",
+     "construction": "two_rigid_halves",
+     "features": {
+      "hinge": null,
+      "seam_mm": null,
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Google Pixel Fold",
+     "dims_mm": [
+      139.7,
+      79.5,
+      12.1
+     ],
+     "mass_g": 283,
+     "source": "https://www.gsmarena.com/google_pixel_fold-12265.php",
+     "source_kind": "GSMArena",
+     "read": "Folded: 139.7 x 79.5 x 12.1 mm | 283 g (9.98 oz) | 183.3 cm 2",
+     "screen_share_pct": 83,
+     "screen_basis": "inner screen area over the two inner faces",
+     "construction": "bendable_long",
+     "features": {
+      "hinge": null,
+      "seam_mm": null,
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": {
+       "value": "glass front (Gorilla Glass Victus) (folded), plastic front (unfolded), glass back (Gorilla Glass Victus), aluminum frame",
+       "source": "https://www.gsmarena.com/google_pixel_fold-12265.php",
+       "read": "Glass front (Gorilla Glass Victus) (folded), plastic front (unfolded), glass back (Gorilla Glass Victus), aluminum frame"
+      }
+     }
+    },
+    {
+     "name": "Samsung Galaxy Fold",
+     "dims_mm": [
+      160.9,
+      62.9,
+      15.5
+     ],
+     "mass_g": 276,
+     "source": "https://www.gsmarena.com/samsung_galaxy_fold-9523.php",
+     "source_kind": "GSMArena",
+     "read": "Folded: 160.9 x 62.9 x 15.5 mm | 276 g (9.74 oz) | 162.6 cm 2",
+     "screen_share_pct": 80,
+     "screen_basis": "inner screen area over the two inner faces",
+     "construction": "bendable_long",
+     "features": {
+      "hinge": null,
+      "seam_mm": null,
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": {
+       "value": "glass front (folded), plastic front (unfolded), glass back, aluminum frame",
+       "source": "https://www.gsmarena.com/samsung_galaxy_fold-9523.php",
+       "read": "Glass front (folded), plastic front (unfolded), glass back, aluminum frame"
+      }
+     }
+    }
+   ],
+   "lessons": [
+    {
+     "id": "foldable_phone-1",
+     "lesson": "Each open half is 4.8 to 6.9 mm thick, thinner than an ordinary phone here (7.3 to 9.6 mm).",
+     "why": "HS's reading, not in the source: open is how it is used longest, so the half in the hand is kept thin and the thickness is only met shut, in a pocket.",
+     "basis": "measured",
+     "shown_by": [
+      {
+       "product": "Microsoft Surface Duo",
+       "source": "https://support.microsoft.com/en-au/help/4578043",
+       "read": "Open: 145.2 mm (H) x 186.9 mm (W) x 4.8 mm (T)"
+      },
+      {
+       "product": "Microsoft Surface Duo 2",
+       "source": "https://www.gsmarena.com/microsoft_surface_duo_2-11117.php",
+       "read": "Unfolded: 184.5 x 145.2 x 5.5 mm"
+      },
+      {
+       "product": "Google Pixel Fold",
+       "source": "https://www.gsmarena.com/google_pixel_fold-12265.php",
+       "read": "Unfolded: 139.7 x 158.7 x 5.8 mm"
+      },
+      {
+       "product": "Samsung Galaxy Fold",
+       "source": "https://www.gsmarena.com/samsung_galaxy_fold-9523.php",
+       "read": "Unfolded: 160.9 x 117.9 x 6.9 mm"
+      }
+     ]
+    },
+    {
+     "id": "foldable_phone-2",
+     "lesson": "The hinge holds the angle it is left at: any angle where the screens are rigid, about 75 to 115 degrees where one screen bends.",
+     "why": "The reviews tie this to propping it up and to how good it is to hold.",
+     "basis": "described",
+     "shown_by": [
+      {
+       "product": "Microsoft Surface Duo",
+       "source": "https://www.windowscentral.com/surface-duo-review",
+       "read": "it also holds its place wherever you stop. There is no wobble"
+      },
+      {
+       "product": "Microsoft Surface Duo 2",
+       "source": "https://www.androidpolice.com/microsoft-surface-duo-2-review/",
+       "read": "it stays in whatever posture you choose"
+      },
+      {
+       "product": "Samsung Galaxy Z Fold5",
+       "source": "https://www.samsung.com/uk/support/mobile-devices/discover-the-new-flex-hinge-for-the-samsung-galaxy-z-flip5-and-fold5/",
+       "read": "The Flex mode is designed to function within a standard range of 75 to 115 degrees"
+      }
+     ]
+    },
+    {
+     "id": "foldable_phone-3",
+     "lesson": "A border is left round the screens for fingers.",
+     "why": "So that the thing can be held and turned without touching the screen.",
+     "basis": "described",
+     "shown_by": [
+      {
+       "product": "Microsoft Surface Duo",
+       "source": "https://www.windowscentral.com/surface-duo-review",
+       "read": "Such bezels are necessary for rotating Surface Duo between its many positions without touching the display itself"
+      },
+      {
+       "product": "Google Pixel Fold",
+       "source": "https://9to5google.com/2023/09/08/google-pixel-fold-review/",
+       "read": "They provide extra room for grip, both on the sides and the top/bottom"
+      }
+     ]
+    },
+    {
+     "id": "foldable_phone-4",
+     "lesson": "Shut, the hinge does not stand out from the body, and the gap is as small as it can be made.",
+     "why": "Reviews praise the hinge that does not jut out and the shut phone that lies like a book.",
+     "basis": "described",
+     "shown_by": [
+      {
+       "product": "Google Pixel Fold",
+       "source": "https://www.androidcentral.com/phones/google-pixel-fold-review",
+       "read": "The hinge is tiny and doesn't protrude when folded"
+      },
+      {
+       "product": "Samsung Galaxy Z Fold5",
+       "source": "https://www.samsung.com/uk/support/mobile-devices/discover-the-new-flex-hinge-for-the-samsung-galaxy-z-flip5-and-fold5/",
+       "read": "The new hinge allows the screen to close completely while virtually removing the gap in-between"
+      },
+      {
+       "product": "Microsoft Surface Duo",
+       "source": "https://www.androidcentral.com/microsoft-surface-duo-review",
+       "read": "When closed the Duo resembles a book in the best way, with minimal branding and no bumps on either the front or back"
+      }
+     ]
+    },
+    {
+     "id": "foldable_phone-5",
+     "lesson": "Power and volume keys sit on the outer edge of the right-hand half.",
+     "why": "HS's reading, not in the source: the same hand finds them open or shut.",
+     "basis": "described",
+     "shown_by": [
+      {
+       "product": "Microsoft Surface Duo",
+       "source": "https://www.windowscentral.com/surface-duo-review",
+       "read": "The power button and volume rockers are placed on the right side of the display"
+      },
+      {
+       "product": "Microsoft Surface Duo 2",
+       "source": "https://www.androidpolice.com/microsoft-surface-duo-2-review/",
+       "read": "The power button and volume rocker are on the right edge"
+      }
+     ]
+    }
+   ],
+   "disagree": [
+    {
+     "about": "how wide it is when shut",
+     "choices": [
+      {
+       "choice": "wide, 92 to 93 mm, so each screen is a roomy page",
+       "gives_up": "one-handed use: reviewers call it awkward and say it stretches average hands",
+       "shown_by": [
+        {
+         "product": "Microsoft Surface Duo",
+         "source": "https://www.androidcentral.com/microsoft-surface-duo-review",
+         "read": "this is a very awkward phone to use in one hand"
+        },
+        {
+         "product": "Microsoft Surface Duo 2",
+         "source": "https://www.androidpolice.com/microsoft-surface-duo-2-review/",
+         "read": "it stretches average-sized hands"
+        }
+       ]
+      },
+      {
+       "choice": "narrow, 63 to 67 mm, so it sits in one hand",
+       "gives_up": "typing and some apps on the narrow outside",
+       "shown_by": [
+        {
+         "product": "Samsung Galaxy Z Fold5",
+         "source": "https://9to5google.com/2023/08/15/pixel-fold-vs-galaxy-z-fold-5/",
+         "read": "The tall and narrow outer display isn’t great for typing"
+        },
+        {
+         "product": "Samsung Galaxy Fold",
+         "source": "https://www.gsmarena.com/samsung_galaxy_fold-9523.php",
+         "read": "Folded: 160.9 x 62.9 x 15.5 mm | 276 g (9.74 oz) | 162.6 cm 2"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "about": "how far it opens",
+     "choices": [
+      {
+       "choice": "all the way round, 360 degrees, so one screen can be used alone",
+       "gives_up": "the outside has to be a face you can lay on a table, and a camera bump stops it lying flat",
+       "shown_by": [
+        {
+         "product": "Microsoft Surface Duo",
+         "source": "https://support.microsoft.com/en-au/help/4578043",
+         "read": "Surface Duo has a revolutionary 360° hinge"
+        },
+        {
+         "product": "LG V60 with Dual Screen",
+         "source": "https://www.gearbrain.com/amp/lg-v60-dual-screen-review-2645770727",
+         "read": "including flipping the entire screen open and back again, 360 degrees"
+        },
+        {
+         "product": "Microsoft Surface Duo 2",
+         "source": "https://www.androidpolice.com/microsoft-surface-duo-2-review/",
+         "read": "the Duo 2 doesn't close all the way when you want to use one screen"
+        }
+       ]
+      },
+      {
+       "choice": "flat, about 180 degrees, with another screen outside for use shut",
+       "gives_up": "a second outside screen to pay for, and the last few degrees can need a push",
+       "shown_by": [
+        {
+         "product": "Google Pixel Fold",
+         "source": "https://9to5google.com/2023/09/08/google-pixel-fold-review/",
+         "read": "it doesn’t always reach 180 degrees when you initially open it up"
+        },
+        {
+         "product": "Samsung Galaxy Z Fold5",
+         "source": "https://www.samsung.com/uk/support/mobile-devices/discover-the-new-flex-hinge-for-the-samsung-galaxy-z-flip5-and-fold5/",
+         "read": "allows the phone to lie perfectly flat when needed"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "flip_phone": {
+   "what": "phones that fold in half, shut",
+   "held": "one hand",
+   "products": [
+    {
+     "name": "Samsung Galaxy Z Flip6",
+     "dims_mm": [
+      85.1,
+      71.9,
+      14.9
+     ],
+     "mass_g": 187,
+     "source": "https://www.gsmarena.com/samsung_galaxy_z_flip6-13192.php",
+     "source_kind": "GSMArena",
+     "read": "Folded: 85.1 x 71.9 x 14.9 mm | 187 g | 101.5 cm 2",
+     "screen_share_pct": 83,
+     "screen_basis": "inner screen area over the two inner faces",
+     "construction": "bendable_short",
+     "features": {
+      "hinge": null,
+      "seam_mm": null,
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": {
+       "value": "plastic front (unfolded), glass back (Gorilla Glass Victus 2), aluminum frame",
+       "source": "https://www.gsmarena.com/samsung_galaxy_z_flip6-13192.php",
+       "read": "Plastic front (unfolded), glass back (Gorilla Glass Victus 2), aluminum frame"
+      }
+     }
+    },
+    {
+     "name": "Samsung Galaxy Z Flip7",
+     "dims_mm": [
+      85.5,
+      75.2,
+      13.7
+     ],
+     "mass_g": 188,
+     "source": "https://www.gsmarena.com/samsung_galaxy_z_flip7-13712.php",
+     "source_kind": "GSMArena",
+     "read": "Folded: 85.5 x 75.2 x 13.7 mm | 188 g | 111.2 cm 2",
+     "screen_share_pct": 86,
+     "screen_basis": "inner screen area over the two inner faces",
+     "construction": "bendable_short",
+     "features": {
+      "hinge": null,
+      "seam_mm": null,
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": {
+       "value": "plastic front (unfolded), glass back (Gorilla Glass Victus 2), aluminum frame",
+       "source": "https://www.gsmarena.com/samsung_galaxy_z_flip7-13712.php",
+       "read": "Plastic front (unfolded), glass back (Gorilla Glass Victus 2), aluminum frame"
+      }
+     }
+    },
+    {
+     "name": "Samsung Galaxy Z Flip5",
+     "dims_mm": [
+      85.1,
+      71.9,
+      15.1
+     ],
+     "mass_g": 187,
+     "source": "https://www.gsmarena.com/samsung_galaxy_z_flip5-12252.php",
+     "source_kind": "GSMArena",
+     "read": "Folded: 85.1 x 71.9 x 15.1 mm | 187 g | 102.0 cm 2",
+     "screen_share_pct": 83,
+     "screen_basis": "inner screen area over the two inner faces",
+     "construction": "bendable_short",
+     "features": {
+      "hinge": null,
+      "seam_mm": null,
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": {
+       "value": "plastic front (unfolded), glass back (Gorilla Glass Victus 2), aluminum frame",
+       "source": "https://www.gsmarena.com/samsung_galaxy_z_flip5-12252.php",
+       "read": "Plastic front (unfolded), glass back (Gorilla Glass Victus 2), aluminum frame"
+      }
+     }
+    },
+    {
+     "name": "ZTE nubia Flip2",
+     "dims_mm": [
+      87,
+      76,
+      15.8
+     ],
+     "mass_g": 193,
+     "source": "https://www.gsmarena.com/zte_nubia_flip2-13625.php",
+     "source_kind": "GSMArena",
+     "read": "Folded: 87 x 76 x 15.8 mm | 193 g | 108.7 cm 2",
+     "screen_share_pct": 82,
+     "screen_basis": "inner screen area over the two inner faces",
+     "construction": "bendable_short",
+     "features": {
+      "hinge": null,
+      "seam_mm": null,
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": {
+       "value": "aluminum frame, glass back",
+       "source": "https://www.gsmarena.com/zte_nubia_flip2-13625.php",
+       "read": "Aluminum frame, glass back"
+      }
+     }
+    }
+   ],
+   "lessons": [
+    {
+     "id": "flip_phone-1",
+     "lesson": "Shut, it is 85 to 87 mm by 72 to 76 mm and 13.7 to 15.8 mm thick.",
+     "why": "HS's reading, not in the source: about the height of a palm, so it goes in a small pocket; the price is twice a phone's thickness.",
+     "basis": "measured",
+     "shown_by": [
+      {
+       "product": "Samsung Galaxy Z Flip6",
+       "source": "https://www.gsmarena.com/samsung_galaxy_z_flip6-13192.php",
+       "read": "Folded: 85.1 x 71.9 x 14.9 mm | 187 g | 101.5 cm 2"
+      },
+      {
+       "product": "Samsung Galaxy Z Flip7",
+       "source": "https://www.gsmarena.com/samsung_galaxy_z_flip7-13712.php",
+       "read": "Folded: 85.5 x 75.2 x 13.7 mm | 188 g | 111.2 cm 2"
+      },
+      {
+       "product": "Samsung Galaxy Z Flip5",
+       "source": "https://www.gsmarena.com/samsung_galaxy_z_flip5-12252.php",
+       "read": "Folded: 85.1 x 71.9 x 15.1 mm | 187 g | 102.0 cm 2"
+      },
+      {
+       "product": "ZTE nubia Flip2",
+       "source": "https://www.gsmarena.com/zte_nubia_flip2-13625.php",
+       "read": "Folded: 87 x 76 x 15.8 mm | 193 g | 108.7 cm 2"
+      }
+     ]
+    },
+    {
+     "id": "flip_phone-2",
+     "lesson": "It weighs 187 to 193 g, no more than an ordinary large phone.",
+     "why": "HS's reading, not in the source: folding does not have to cost weight when the parts are shared between the halves.",
+     "basis": "measured",
+     "shown_by": [
+      {
+       "product": "Samsung Galaxy Z Flip6",
+       "source": "https://www.gsmarena.com/samsung_galaxy_z_flip6-13192.php",
+       "read": "Folded: 85.1 x 71.9 x 14.9 mm | 187 g | 101.5 cm 2"
+      },
+      {
+       "product": "Samsung Galaxy Z Flip7",
+       "source": "https://www.gsmarena.com/samsung_galaxy_z_flip7-13712.php",
+       "read": "Folded: 85.5 x 75.2 x 13.7 mm | 188 g | 111.2 cm 2"
+      },
+      {
+       "product": "ZTE nubia Flip2",
+       "source": "https://www.gsmarena.com/zte_nubia_flip2-13625.php",
+       "read": "Folded: 87 x 76 x 15.8 mm | 193 g | 108.7 cm 2"
+      }
+     ]
+    }
+   ],
+   "disagree": []
+  },
+  "slab_phone": {
+   "what": "ordinary one-piece phones",
+   "held": "one hand",
+   "products": [
+    {
+     "name": "Apple iPhone 15",
+     "dims_mm": [
+      147.6,
+      71.6,
+      7.8
+     ],
+     "mass_g": 171,
+     "source": "https://support.apple.com/en-us/111831",
+     "source_kind": "maker",
+     "read": "Width: 2.82 inches (71.6 mm) | Height: 5.81 inches (147.6 mm) | Depth: 0.31 inch (7.80 mm) | 171 grams",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": {
+       "value": "coloured glass back, aluminium frame",
+       "source": "https://support.apple.com/en-us/111831",
+       "read": "Aluminum design, Ceramic Shield front, Color-infused glass back"
+      }
+     }
+    },
+    {
+     "name": "Apple iPhone SE (3rd generation)",
+     "dims_mm": [
+      138.4,
+      67.3,
+      7.3
+     ],
+     "mass_g": 144,
+     "source": "https://support.apple.com/en-us/111866",
+     "source_kind": "maker",
+     "read": "(67.3 mm) | (138.4 mm) | (7.3 mm) | 144 grams",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Samsung Galaxy S24",
+     "dims_mm": [
+      147,
+      70.6,
+      7.6
+     ],
+     "mass_g": 167,
+     "source": "https://www.gsmarena.com/samsung_galaxy_s24-12773.php",
+     "source_kind": "GSMArena",
+     "read": "147 x 70.6 x 7.6 mm | 167 g | 94.4 cm 2",
+     "screen_share_pct": 91,
+     "screen_basis": "screen area over the front face",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": {
+       "value": "glass front (Gorilla Glass Victus 2), glass back (Gorilla Glass Victus 2), aluminum frame",
+       "source": "https://www.gsmarena.com/samsung_galaxy_s24-12773.php",
+       "read": "Glass front (Gorilla Glass Victus 2), glass back (Gorilla Glass Victus 2), aluminum frame"
+      }
+     }
+    },
+    {
+     "name": "Google Pixel 8a",
+     "dims_mm": [
+      152.1,
+      72.7,
+      8.9
+     ],
+     "mass_g": 188,
+     "source": "https://www.gsmarena.com/google_pixel_8a-12937.php",
+     "source_kind": "GSMArena",
+     "read": "152.1 x 72.7 x 8.9 mm | 188 g | 90.3 cm 2",
+     "screen_share_pct": 82,
+     "screen_basis": "screen area over the front face",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": {
+       "value": "glass front (Gorilla Glass 3), aluminum frame, plastic back",
+       "source": "https://www.gsmarena.com/google_pixel_8a-12937.php",
+       "read": "Glass front (Gorilla Glass 3), aluminum frame, plastic back"
+      }
+     }
+    },
+    {
+     "name": "Fairphone 5",
+     "dims_mm": [
+      161.6,
+      75.8,
+      9.6
+     ],
+     "mass_g": 212,
+     "source": "https://www.gsmarena.com/fairphone_5-12540.php",
+     "source_kind": "GSMArena",
+     "read": "161.6 x 75.8 x 9.6 mm | 212 g | 101.2 cm 2",
+     "screen_share_pct": 83,
+     "screen_basis": "screen area over the front face",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": {
+       "value": "glass front (Gorilla Glass 5), aluminum frame, plastic back",
+       "source": "https://www.gsmarena.com/fairphone_5-12540.php",
+       "read": "Glass front (Gorilla Glass 5), aluminum frame, plastic back"
+      }
+     }
+    }
+   ],
+   "lessons": [
+    {
+     "id": "slab_phone-1",
+     "lesson": "It is 67 to 76 mm wide and 7.3 to 9.6 mm thick.",
+     "why": "HS's reading, not in the source: width decides whether one hand can work it, and none here goes past 76 mm.",
+     "basis": "measured",
+     "shown_by": [
+      {
+       "product": "Apple iPhone 15",
+       "source": "https://support.apple.com/en-us/111831",
+       "read": "Width: 2.82 inches (71.6 mm) | Height: 5.81 inches (147.6 mm) | Depth: 0.31 inch (7.80 mm) | 171 grams"
+      },
+      {
+       "product": "Apple iPhone SE (3rd generation)",
+       "source": "https://support.apple.com/en-us/111866",
+       "read": "(67.3 mm) | (138.4 mm) | (7.3 mm) | 144 grams"
+      },
+      {
+       "product": "Samsung Galaxy S24",
+       "source": "https://www.gsmarena.com/samsung_galaxy_s24-12773.php",
+       "read": "147 x 70.6 x 7.6 mm | 167 g | 94.4 cm 2"
+      },
+      {
+       "product": "Fairphone 5",
+       "source": "https://www.gsmarena.com/fairphone_5-12540.php",
+       "read": "161.6 x 75.8 x 9.6 mm | 212 g | 101.2 cm 2"
+      }
+     ]
+    }
+   ],
+   "disagree": []
+  },
+  "clamshell_console": {
+   "what": "folding handheld game consoles, closed",
+   "held": "two hands",
+   "products": [
+    {
+     "name": "New Nintendo 3DS XL",
+     "dims_mm": [
+      160,
+      93.5,
+      21.5
+     ],
+     "mass_g": 329,
+     "source": "https://www.nintendo.com/eu/media/downloads/support_1/new_nintendo_3ds/NewNintendo3DS_NewNintendo3DSXL_OperationsManual_UKV.pdf",
+     "source_kind": "maker",
+     "read": "93.5mm high x 160mm wide x 21.5mm thick | Approx. 329g | 106.2mm wide x 63.72mm high | 84.96mm wide x 63.72mm high",
+     "screen_share_pct": 41,
+     "screen_basis": "both screens over the two inner faces",
+     "construction": "two_rigid_halves",
+     "features": {
+      "hinge": null,
+      "seam_mm": null,
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "control_layout": {
+       "value": "Circle Pad and a small C Stick; the rest was not read off the page",
+       "source": "https://www.nintendo.com/eu/media/downloads/support_1/new_nintendo_3ds/NewNintendo3DS_NewNintendo3DSXL_OperationsManual_UKV.pdf",
+       "read": "C Stick"
+      },
+      "control_pitch_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Nintendo 3DS XL",
+     "dims_mm": [
+      156,
+      93,
+      22
+     ],
+     "mass_g": 336,
+     "source": "https://www.nintendo.com/eu/media/downloads/support_1/nintendo_3ds_14/Nintendo3DSXL_OperationsManual_UK.pdf",
+     "source_kind": "maker",
+     "read": "93mm high x 156mm wide x 22mm thick (when closed) | Approx. 336g",
+     "construction": "two_rigid_halves",
+     "features": {
+      "hinge": null,
+      "seam_mm": null,
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "control_layout": {
+       "value": "Circle Pad for the left thumb; the rest was not read off the page",
+       "source": "https://www.nintendo.com/eu/media/downloads/support_1/nintendo_3ds_14/Nintendo3DSXL_OperationsManual_UK.pdf",
+       "read": "Circle Pad"
+      },
+      "control_pitch_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Nintendo 3DS",
+     "dims_mm": [
+      134,
+      74,
+      21
+     ],
+     "mass_g": 235,
+     "source": "https://csassets.nintendo.com/noaext/image/private/t_KA_PDF/manual-nintendo-3ds-operations-english",
+     "source_kind": "maker",
+     "read": "Height: 74 mm / width: 134 mm / thickness: 21 mm (when closed) | Approximately 235 g | 76.80 mm horizontal x 46.08 mm vertical | 61.44 mm horizontal x 46.08 mm vertical",
+     "screen_share_pct": 32,
+     "screen_basis": "both screens over the two inner faces",
+     "construction": "two_rigid_halves",
+     "features": {
+      "hinge": null,
+      "seam_mm": null,
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "control_layout": null,
+      "control_pitch_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Nintendo DSi XL",
+     "dims_mm": [
+      161,
+      91.4,
+      21.2
+     ],
+     "mass_g": 314,
+     "source": "https://assets.nintendo.eu/image/upload/v1631838757/NAL/Support/DSiXLOperationsManual.pdf",
+     "source_kind": "maker",
+     "read": "91.4 mm high x 161.0 mm wide x 21.2 mm thick (when closed) | Approx. 314 g | 85.25 mm wide x 63.94 mm high",
+     "screen_share_pct": 37,
+     "screen_basis": "both screens over the two inner faces",
+     "construction": "two_rigid_halves",
+     "features": {
+      "hinge": null,
+      "seam_mm": null,
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "control_layout": {
+       "value": "a cross pad, four face buttons A B X Y, Start and Select",
+       "source": "https://assets.nintendo.eu/image/upload/v1631838757/NAL/Support/DSiXLOperationsManual.pdf",
+       "read": "A, B, X and Y Buttons, and START and SELECT"
+      },
+      "control_pitch_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "AYN Thor",
+     "dims_mm": [
+      150,
+      94,
+      25.6
+     ],
+     "mass_g": 380,
+     "source": "https://liliputing.com/ayn-thor-is-dual-screen-android-handheld-game-console-with-oled-displays-and-qualcomm-snapdragon-inside/",
+     "source_kind": "review",
+     "read": "150 x 94 x 25.6mm while weighing 380 grams",
+     "construction": "two_rigid_halves",
+     "features": {
+      "hinge": null,
+      "seam_mm": null,
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "control_layout": null,
+      "control_pitch_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Nintendo DS Lite",
+     "dims_mm": [
+      133,
+      74,
+      21.5
+     ],
+     "mass_g": 218,
+     "source": "https://dimensions.com/element/nintendo-ds-lite",
+     "source_kind": "reference site",
+     "read": "closed height of 2.9” (74 mm) | width of 5.2” (133 mm) | depth of .85” (21.5 mm) | .218 kg",
+     "construction": "two_rigid_halves",
+     "features": {
+      "hinge": null,
+      "seam_mm": null,
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "control_layout": null,
+      "control_pitch_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Game Boy Advance SP",
+     "dims_mm": [
+      84.6,
+      82,
+      24.3
+     ],
+     "mass_g": 143,
+     "source": "https://www.nintendo.co.uk/Hardware/Nintendo-History/Game-Boy-Advance-SP/Game-Boy-Advance-SP-627141.html",
+     "source_kind": "maker",
+     "read": "Width 82mm / Depth 24.3mm / Height 84.6mm | 143g | 40.8mm x 61.2mm screen size",
+     "screen_share_pct": 18,
+     "screen_basis": "its one screen over the two inner faces",
+     "construction": "clamshell_one_screen",
+     "features": {
+      "hinge": null,
+      "seam_mm": null,
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "control_layout": null,
+      "control_pitch_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Anbernic RG35XXSP",
+     "dims_mm": [
+      89,
+      85,
+      27.3
+     ],
+     "mass_g": 197,
+     "source": "https://retrocatalog.com/retro-handhelds/rg-35xx-sp",
+     "source_kind": "review catalogue",
+     "read": "89 x 85 x 27.3 mm (closed) | 197 g",
+     "construction": "clamshell_one_screen",
+     "features": {
+      "hinge": null,
+      "seam_mm": null,
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "control_layout": {
+       "value": "cross pad above, shoulder buttons side by side, no sticks",
+       "source": "https://retrocatalog.com/retro-handhelds/rg-35xx-sp",
+       "read": "D-Pad Placement Top"
+      },
+      "control_pitch_mm": null,
+      "finish": {
+       "value": "plastic",
+       "source": "https://retrocatalog.com/retro-handhelds/rg-35xx-sp",
+       "read": "Material Plastic"
+      }
+     }
+    }
+   ],
+   "lessons": [
+    {
+     "id": "clamshell_console-1",
+     "lesson": "The lid clicks into set angles instead of staying anywhere.",
+     "why": "It holds the screen steady while buttons are pressed; reviews mark down the ones that wobble within a click.",
+     "basis": "described",
+     "shown_by": [
+      {
+       "product": "New Nintendo 2DS XL",
+       "source": "https://www.thesixthaxis.com/?p=291069",
+       "read": "There’s still the three angles that the screen clicks into"
+      },
+      {
+       "product": "AYN Thor",
+       "source": "https://droix.net/blogs/ayn-thor-review/",
+       "read": "It stops at the first position, while the second is a little further back. Finally, the third position is a 180-degree stop"
+      }
+     ]
+    },
+    {
+     "id": "clamshell_console-2",
+     "lesson": "Corners and edges are rounded where the palms sit.",
+     "why": "A review says it is what makes two hinged rectangles comfortable.",
+     "basis": "described",
+     "shown_by": [
+      {
+       "product": "Nintendo 3DS family",
+       "source": "https://retrohandhelds.gg/the-deal-with-the-ayn-thors-ergonomics/",
+       "read": "a generous use of rounded edges made what is essentially two hinged rectangles surprisingly comfortable"
+      },
+      {
+       "product": "AYN Thor",
+       "source": "https://retrohandhelds.gg/the-deal-with-the-ayn-thors-ergonomics/",
+       "read": "having generous curves on the bottom half where your palms sit"
+      }
+     ]
+    },
+    {
+     "id": "clamshell_console-3",
+     "lesson": "The upper screen is the larger one: 77 against 61 mm wide, or 106 against 85 mm.",
+     "why": "HS's reading, not in the source: the lower half has to leave room for two thumbs; the upper half does not.",
+     "basis": "measured",
+     "shown_by": [
+      {
+       "product": "Nintendo 3DS",
+       "source": "https://csassets.nintendo.com/noaext/image/private/t_KA_PDF/manual-nintendo-3ds-operations-english",
+       "read": "(76.80 mm horizontal x 46.08 mm vertical)"
+      },
+      {
+       "product": "New Nintendo 3DS XL",
+       "source": "https://www.nintendo.com/eu/media/downloads/support_1/new_nintendo_3ds/NewNintendo3DS_NewNintendo3DSXL_OperationsManual_UKV.pdf",
+       "read": "4.88 inches (106.2mm wide x 63.72mm high)"
+      },
+      {
+       "product": "AYN Thor",
+       "source": "https://droix.net/blogs/ayn-thor-review/",
+       "read": "Opening the device reveals the great-looking 6″ AMOLED screen"
+      }
+     ]
+    },
+    {
+     "id": "clamshell_console-4",
+     "lesson": "The controls used most are set high on the lower half.",
+     "why": "It balances the weight of the lid over the hands; a stick set too low tires the thumb.",
+     "basis": "described",
+     "shown_by": [
+      {
+       "product": "AYN Thor",
+       "source": "https://retrohandhelds.gg/the-deal-with-the-ayn-thors-ergonomics/",
+       "read": "so the most important controls have to be top-oriented in order to balance the top and bottom with your hand position"
+      },
+      {
+       "product": "New Nintendo 3DS XL",
+       "source": "https://retrohandhelds.gg/the-deal-with-the-ayn-thors-ergonomics/",
+       "read": "the C-nub makes it so you don’t have to move your thumb dramatically to access it"
+      }
+     ]
+    },
+    {
+     "id": "clamshell_console-5",
+     "lesson": "Shut, it is 21 to 27 mm thick, whatever its width.",
+     "why": "HS's reading, not in the source: about what a pocket takes; no product here goes past 28 mm.",
+     "basis": "measured",
+     "shown_by": [
+      {
+       "product": "Nintendo 3DS",
+       "source": "https://csassets.nintendo.com/noaext/image/private/t_KA_PDF/manual-nintendo-3ds-operations-english",
+       "read": "Height: 74 mm / width: 134 mm / thickness: 21 mm (when closed) | Approximately 235 g | 76.80 mm horizontal x 46.08 mm vertical | 61.44 mm horizontal x 46.08 mm vertical"
+      },
+      {
+       "product": "Nintendo 3DS XL",
+       "source": "https://www.nintendo.com/eu/media/downloads/support_1/nintendo_3ds_14/Nintendo3DSXL_OperationsManual_UK.pdf",
+       "read": "93mm high x 156mm wide x 22mm thick (when closed) | Approx. 336g"
+      },
+      {
+       "product": "New Nintendo 3DS XL",
+       "source": "https://www.nintendo.com/eu/media/downloads/support_1/new_nintendo_3ds/NewNintendo3DS_NewNintendo3DSXL_OperationsManual_UKV.pdf",
+       "read": "93.5mm high x 160mm wide x 21.5mm thick | Approx. 329g | 106.2mm wide x 63.72mm high | 84.96mm wide x 63.72mm high"
+      },
+      {
+       "product": "Nintendo DS Lite",
+       "source": "https://dimensions.com/element/nintendo-ds-lite",
+       "read": "closed height of 2.9” (74 mm) | width of 5.2” (133 mm) | depth of .85” (21.5 mm) | .218 kg"
+      },
+      {
+       "product": "AYN Thor",
+       "source": "https://liliputing.com/ayn-thor-is-dual-screen-android-handheld-game-console-with-oled-displays-and-qualcomm-snapdragon-inside/",
+       "read": "150 x 94 x 25.6mm while weighing 380 grams"
+      },
+      {
+       "product": "Anbernic RG35XXSP",
+       "source": "https://retrocatalog.com/retro-handhelds/rg-35xx-sp",
+       "read": "89 x 85 x 27.3 mm (closed) | 197 g"
+      }
+     ]
+    }
+   ],
+   "disagree": [
+    {
+     "about": "how wide",
+     "choices": [
+      {
+       "choice": "wide, 150 to 161 mm, with room for two hands and a large screen",
+       "gives_up": "a trouser pocket: 314 to 380 g and as long as a phone",
+       "shown_by": [
+        {
+         "product": "New Nintendo 3DS XL",
+         "source": "https://www.nintendo.com/eu/media/downloads/support_1/new_nintendo_3ds/NewNintendo3DS_NewNintendo3DSXL_OperationsManual_UKV.pdf",
+         "read": "93.5mm high x 160mm wide x 21.5mm thick | Approx. 329g | 106.2mm wide x 63.72mm high | 84.96mm wide x 63.72mm high"
+        },
+        {
+         "product": "Nintendo DSi XL",
+         "source": "https://assets.nintendo.eu/image/upload/v1631838757/NAL/Support/DSiXLOperationsManual.pdf",
+         "read": "91.4 mm high x 161.0 mm wide x 21.2 mm thick (when closed) | Approx. 314 g | 85.25 mm wide x 63.94 mm high"
+        },
+        {
+         "product": "AYN Thor",
+         "source": "https://liliputing.com/ayn-thor-is-dual-screen-android-handheld-game-console-with-oled-displays-and-qualcomm-snapdragon-inside/",
+         "read": "150 x 94 x 25.6mm while weighing 380 grams"
+        }
+       ]
+      },
+      {
+       "choice": "nearly square, 85 to 89 mm",
+       "gives_up": "hand room and screen size: one small screen",
+       "shown_by": [
+        {
+         "product": "Game Boy Advance SP",
+         "source": "https://www.nintendo.co.uk/Hardware/Nintendo-History/Game-Boy-Advance-SP/Game-Boy-Advance-SP-627141.html",
+         "read": "Width 82mm / Depth 24.3mm / Height 84.6mm | 143g | 40.8mm x 61.2mm screen size"
+        },
+        {
+         "product": "Anbernic RG35XXSP",
+         "source": "https://retrocatalog.com/retro-handhelds/rg-35xx-sp",
+         "read": "89 x 85 x 27.3 mm (closed) | 197 g"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "slab_console": {
+   "what": "one-piece handheld game consoles",
+   "held": "two hands",
+   "products": [
+    {
+     "name": "Nintendo Switch OLED",
+     "dims_mm": [
+      241.3,
+      101.6,
+      28.4
+     ],
+     "mass_g": 422,
+     "source": "https://www.nintendo.com/us/gaming-systems/switch/tech-specs/",
+     "source_kind": "maker",
+     "read": "4 inches high, 9.5 inches long, and 0.55 inches deep (with Joy-Con attached) | tip of the ZL/ZR buttons is 1.12 inches | .93 lbs with Joy-Con",
+     "note": "thickness over the sticks and triggers; the body is 14 mm",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "control_layout": null,
+      "control_pitch_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Nintendo Switch",
+     "dims_mm": [
+      238.8,
+      101.6,
+      28.4
+     ],
+     "mass_g": 399,
+     "source": "https://www.nintendo.com/us/gaming-systems/switch/tech-specs/",
+     "source_kind": "maker",
+     "read": "Approximately 4 inches high, 9.4 inches long, and 0.55 inches deep (with Joy-Con attached) | .88 lbs when Joy-Con",
+     "note": "thickness over the sticks and triggers; the body is 14 mm",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "control_layout": null,
+      "control_pitch_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Nintendo Switch Lite",
+     "dims_mm": [
+      208.3,
+      91.4,
+      28.4
+     ],
+     "mass_g": 277,
+     "source": "https://www.nintendo.com/us/gaming-systems/switch/tech-specs/",
+     "source_kind": "maker",
+     "read": "Approximately 3.6 inches high, 8.2 inches long, and .55 inches deep | Approx. .61 lbs",
+     "note": "thickness over the sticks and triggers; the body is 14 mm",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "control_layout": null,
+      "control_pitch_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Valve Steam Deck",
+     "dims_mm": [
+      298,
+      117,
+      49
+     ],
+     "mass_g": 669,
+     "source": "https://www.steamdeck.com/en/tech/deck",
+     "source_kind": "maker",
+     "read": "298mm x 117mm x 49mm | 669 grams",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "control_layout": {
+       "value": "two full-size sticks, cross pad and A B X Y level with them, two 32.5 mm trackpads below, bumpers, triggers and four grip buttons",
+       "source": "https://www.steamdeck.com/en/tech/deck",
+       "read": "2 x full-size analog sticks"
+      },
+      "control_pitch_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Retroid Pocket 5",
+     "dims_mm": [
+      199.2,
+      78.5,
+      15.6
+     ],
+     "mass_g": 280,
+     "source": "https://retrocatalog.com/retro-handhelds/retroid-pocket-5",
+     "source_kind": "review catalogue",
+     "read": "199.2 x 78.5 x 15.6 mm | 280 g",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "control_layout": {
+       "value": "two sticks, cross pad on top, stacked shoulder buttons",
+       "source": "https://retrocatalog.com/retro-handhelds/retroid-pocket-5",
+       "read": "Shoulder Button Layout Stacked D-Pad Placement Top"
+      },
+      "control_pitch_mm": null,
+      "finish": {
+       "value": "plastic",
+       "source": "https://retrocatalog.com/retro-handhelds/retroid-pocket-5",
+       "read": "Material Plastic"
+      }
+     }
+    },
+    {
+     "name": "Sony PSP-3000",
+     "dims_mm": [
+      169,
+      71,
+      19
+     ],
+     "mass_g": 189,
+     "source": "https://retrocatalog.com/retro-handhelds/psp-3000",
+     "source_kind": "review catalogue",
+     "read": "169 x 71 x 19 mm | 189 g",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "control_layout": {
+       "value": "one stick at the bottom, cross pad above it",
+       "source": "https://retrocatalog.com/retro-handhelds/psp-3000",
+       "read": "Single, bottom"
+      },
+      "control_pitch_mm": null,
+      "finish": {
+       "value": "plastic",
+       "source": "https://retrocatalog.com/retro-handhelds/psp-3000",
+       "read": "Material Plastic"
+      }
+     }
+    },
+    {
+     "name": "Anbernic RG35XX H",
+     "dims_mm": [
+      145,
+      69,
+      16
+     ],
+     "mass_g": 180,
+     "source": "https://retrocatalog.com/retro-handhelds/rg-35xx-h",
+     "source_kind": "review catalogue",
+     "read": "145 x 69 x 16 mm | 180 g",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "control_layout": {
+       "value": "two sticks, cross pad on top, shoulder buttons side by side",
+       "source": "https://retrocatalog.com/retro-handhelds/rg-35xx-h",
+       "read": "Double, symetrical"
+      },
+      "control_pitch_mm": null,
+      "finish": {
+       "value": "plastic",
+       "source": "https://retrocatalog.com/retro-handhelds/rg-35xx-h",
+       "read": "Material Plastic"
+      }
+     }
+    }
+   ],
+   "lessons": [
+    {
+     "id": "slab_console-1",
+     "lesson": "Each thumb has a stick of its own.",
+     "why": "HS's reading, not in the source: each hand works from the end it holds.",
+     "basis": "described",
+     "shown_by": [
+      {
+       "product": "Valve Steam Deck",
+       "source": "https://www.steamdeck.com/en/tech/deck",
+       "read": "2 x full-size analog sticks"
+      },
+      {
+       "product": "Anbernic RG35XX H",
+       "source": "https://retrocatalog.com/retro-handhelds/rg-35xx-h",
+       "read": "Double, symetrical"
+      },
+      {
+       "product": "Retroid Pocket 5",
+       "source": "https://retrocatalog.com/retro-handhelds/retroid-pocket-5",
+       "read": "Double, symetrical"
+      }
+     ]
+    },
+    {
+     "id": "slab_console-2",
+     "lesson": "The body is thin and only the sticks and triggers stand out of it: 14 mm against 28 mm.",
+     "why": "HS's reading, not in the source: it looks and packs thin while the fingers still get something to hook on.",
+     "basis": "measured",
+     "shown_by": [
+      {
+       "product": "Nintendo Switch OLED",
+       "source": "https://www.nintendo.com/us/gaming-systems/switch/tech-specs/",
+       "read": "4 inches high, 9.5 inches long, and 0.55 inches deep (with Joy-Con attached) | tip of the ZL/ZR buttons is 1.12 inches | .93 lbs with Joy-Con"
+      },
+      {
+       "product": "Nintendo Switch",
+       "source": "https://www.nintendo.com/us/gaming-systems/switch/tech-specs/",
+       "read": "Approximately 4 inches high, 9.4 inches long, and 0.55 inches deep (with Joy-Con attached) | .88 lbs when Joy-Con"
+      },
+      {
+       "product": "Nintendo Switch Lite",
+       "source": "https://www.nintendo.com/us/gaming-systems/switch/tech-specs/",
+       "read": "Approximately 3.6 inches high, 8.2 inches long, and .55 inches deep | Approx. .61 lbs"
+      }
+     ]
+    }
+   ],
+   "disagree": [
+    {
+     "about": "pocket or lap",
+     "choices": [
+      {
+       "choice": "pocket size, 145 to 169 mm long and 180 to 189 g",
+       "gives_up": "screen size, and full grips for the hands",
+       "shown_by": [
+        {
+         "product": "Sony PSP-3000",
+         "source": "https://retrocatalog.com/retro-handhelds/psp-3000",
+         "read": "169 x 71 x 19 mm | 189 g"
+        },
+        {
+         "product": "Anbernic RG35XX H",
+         "source": "https://retrocatalog.com/retro-handhelds/rg-35xx-h",
+         "read": "145 x 69 x 16 mm | 180 g"
+        }
+       ]
+      },
+      {
+       "choice": "large, 239 to 298 mm long and 399 to 669 g",
+       "gives_up": "a pocket, and long play held up in the air",
+       "shown_by": [
+        {
+         "product": "Nintendo Switch",
+         "source": "https://www.nintendo.com/us/gaming-systems/switch/tech-specs/",
+         "read": "Approximately 4 inches high, 9.4 inches long, and 0.55 inches deep (with Joy-Con attached) | .88 lbs when Joy-Con"
+        },
+        {
+         "product": "Valve Steam Deck",
+         "source": "https://www.steamdeck.com/en/tech/deck",
+         "read": "298mm x 117mm x 49mm | 669 grams"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "game_controller": {
+   "what": "game controllers",
+   "held": "two hands",
+   "products": [
+    {
+     "name": "8BitDo Pro 2",
+     "dims_mm": [
+      153.6,
+      100.6,
+      64.5
+     ],
+     "mass_g": 228,
+     "source": "https://www.8bitdo.com/pro2/",
+     "source_kind": "maker",
+     "read": "153.6*100.6*64.5mm | 228g",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "control_layout": {
+       "value": "cross pad, two sticks, two paddles on the back",
+       "source": "https://www.8bitdo.com/pro2/",
+       "read": "2 Pro back paddle buttons"
+      },
+      "control_pitch_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "8BitDo Ultimate Bluetooth",
+     "dims_mm": [
+      147,
+      104,
+      61.5
+     ],
+     "mass_g": 245,
+     "source": "https://www.8bitdo.com/ultimate-bluetooth-controller/",
+     "source_kind": "maker",
+     "read": "147.0*104.0*61.5mm | 245g",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "control_layout": {
+       "value": "two paddles on the back; the rest was not read off the page",
+       "source": "https://www.8bitdo.com/ultimate-bluetooth-controller/",
+       "read": "2 Pro back paddle buttons"
+      },
+      "control_pitch_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "8BitDo Lite 2",
+     "dims_mm": [
+      120,
+      65.95,
+      35.45
+     ],
+     "mass_g": 82.7,
+     "source": "https://www.8bitdo.com/lite2/",
+     "source_kind": "maker",
+     "read": "120*65.95*35.45mm | 82.73g",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "control_layout": null,
+      "control_pitch_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Nintendo Switch 2 Pro Controller",
+     "dims_mm": [
+      148,
+      105,
+      60.2
+     ],
+     "mass_g": 235,
+     "source": "https://www.nintendo.com/ph/hardware/switch2/accessories/controller.html",
+     "source_kind": "maker",
+     "read": "Approx. 105mm x 148mm x 60.2mm | Approx. 235g",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "control_layout": {
+       "value": "two sticks that press, A B X Y, L R ZL ZR, two grip buttons on the back",
+       "source": "https://www.nintendo.com/ph/hardware/switch2/accessories/controller.html",
+       "read": "GL/GR Buttons"
+      },
+      "control_pitch_mm": null,
+      "finish": null
+     }
+    }
+   ],
+   "lessons": [
+    {
+     "id": "game_controller-1",
+     "lesson": "Full-size controllers are all much the same box: 147 to 154 mm wide, 101 to 105 mm deep, 60 to 65 mm thick, 228 to 245 g.",
+     "why": "HS's reading, not in the source: two makers arriving at one size suggests it suits most adult hands.",
+     "basis": "measured",
+     "shown_by": [
+      {
+       "product": "8BitDo Pro 2",
+       "source": "https://www.8bitdo.com/pro2/",
+       "read": "153.6*100.6*64.5mm | 228g"
+      },
+      {
+       "product": "8BitDo Ultimate Bluetooth",
+       "source": "https://www.8bitdo.com/ultimate-bluetooth-controller/",
+       "read": "147.0*104.0*61.5mm | 245g"
+      },
+      {
+       "product": "Nintendo Switch 2 Pro Controller",
+       "source": "https://www.nintendo.com/ph/hardware/switch2/accessories/controller.html",
+       "read": "Approx. 105mm x 148mm x 60.2mm | Approx. 235g"
+      }
+     ]
+    },
+    {
+     "id": "game_controller-2",
+     "lesson": "Extra buttons go on the back, under the fingers that already hold it.",
+     "why": "HS's reading, not in the source: the thumbs stay on the sticks.",
+     "basis": "described",
+     "shown_by": [
+      {
+       "product": "8BitDo Pro 2",
+       "source": "https://www.8bitdo.com/pro2/",
+       "read": "2 Pro back paddle buttons"
+      },
+      {
+       "product": "8BitDo Ultimate Bluetooth",
+       "source": "https://www.8bitdo.com/ultimate-bluetooth-controller/",
+       "read": "2 Pro back paddle buttons"
+      }
+     ]
+    }
+   ],
+   "disagree": [
+    {
+     "about": "grips or no grips",
+     "choices": [
+      {
+       "choice": "full grips, 60 mm and more thick",
+       "gives_up": "a pocket",
+       "shown_by": [
+        {
+         "product": "8BitDo Pro 2",
+         "source": "https://www.8bitdo.com/pro2/",
+         "read": "153.6*100.6*64.5mm | 228g"
+        },
+        {
+         "product": "Nintendo Switch 2 Pro Controller",
+         "source": "https://www.nintendo.com/ph/hardware/switch2/accessories/controller.html",
+         "read": "Approx. 105mm x 148mm x 60.2mm | Approx. 235g"
+        }
+       ]
+      },
+      {
+       "choice": "a flat bar 35 mm thick and 83 g",
+       "gives_up": "somewhere for the palms",
+       "shown_by": [
+        {
+         "product": "8BitDo Lite 2",
+         "source": "https://www.8bitdo.com/lite2/",
+         "read": "120*65.95*35.45mm | 82.73g"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "remote": {
+   "what": "television remotes",
+   "held": "one hand",
+   "products": [
+    {
+     "name": "Apple Siri Remote (3rd generation)",
+     "dims_mm": [
+      136,
+      35,
+      9.25
+     ],
+     "mass_g": 66,
+     "source": "https://support.apple.com/en-us/111844",
+     "source_kind": "maker",
+     "read": "(136 mm) | (35 mm) | (9.25 mm) | (66 g)",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "control_layout": {
+       "value": "a touch clickpad inside a ring",
+       "source": "https://support.apple.com/en-us/111844",
+       "read": "touch-enabled clickpad"
+      },
+      "control_pitch_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Apple TV 4K 1st generation remote",
+     "dims_mm": [
+      124,
+      38,
+      6.3
+     ],
+     "mass_g": 45,
+     "source": "https://support.apple.com/en-us/111929",
+     "source_kind": "maker",
+     "read": "(124 mm) | (38 mm) | (6.3 mm) | (45 g)",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "control_layout": null,
+      "control_pitch_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Google Chromecast Voice Remote",
+     "dims_mm": [
+      122,
+      38,
+      18
+     ],
+     "mass_g": 63,
+     "source": "https://support.google.com/chromecast/answer/3046409?hl=en",
+     "source_kind": "maker",
+     "read": "122 x 38 x 18 mm | 63 g (2.2 oz)",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "control_layout": {
+       "value": "a direction pad with a middle button, then single buttons below",
+       "source": "https://support.google.com/chromecast/answer/3046409?hl=en",
+       "read": "D-pad (up, down, left, right, select)"
+      },
+      "control_pitch_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Roku Voice Remote",
+     "dims_mm": [
+      139.7,
+      41.9,
+      19.8
+     ],
+     "mass_g": null,
+     "source": "https://www.staples.com/roku-voice-remote-with-tv-controls-for-roku-tv-rca1r/product_24551895",
+     "source_kind": "shop",
+     "read": "0.78\"H x 1.65\"W x 5.5\"D",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "control_layout": null,
+      "control_pitch_mm": null,
+      "finish": null
+     }
+    }
+   ],
+   "lessons": [
+    {
+     "id": "remote-1",
+     "lesson": "It is a narrow bar, 35 to 42 mm wide and 122 to 140 mm long.",
+     "why": "HS's reading, not in the source: a hand closes right round it and the thumb runs along it.",
+     "basis": "measured",
+     "shown_by": [
+      {
+       "product": "Apple Siri Remote (3rd generation)",
+       "source": "https://support.apple.com/en-us/111844",
+       "read": "(136 mm) | (35 mm) | (9.25 mm) | (66 g)"
+      },
+      {
+       "product": "Google Chromecast Voice Remote",
+       "source": "https://support.google.com/chromecast/answer/3046409?hl=en",
+       "read": "122 x 38 x 18 mm | 63 g (2.2 oz)"
+      },
+      {
+       "product": "Roku Voice Remote",
+       "source": "https://www.staples.com/roku-voice-remote-with-tv-controls-for-roku-tv-rca1r/product_24551895",
+       "read": "0.78\"H x 1.65\"W x 5.5\"D"
+      }
+     ]
+    },
+    {
+     "id": "remote-2",
+     "lesson": "One round pad for the thumb does the moving about; everything else is a single button.",
+     "why": "HS's reading, not in the source: it can be used without looking.",
+     "basis": "described",
+     "shown_by": [
+      {
+       "product": "Apple Siri Remote (3rd generation)",
+       "source": "https://support.apple.com/en-us/111844",
+       "read": "touch-enabled clickpad"
+      },
+      {
+       "product": "Google Chromecast Voice Remote",
+       "source": "https://support.google.com/chromecast/answer/3046409?hl=en",
+       "read": "D-pad (up, down, left, right, select)"
+      }
+     ]
+    }
+   ],
+   "disagree": [
+    {
+     "about": "what powers it",
+     "choices": [
+      {
+       "choice": "a built-in rechargeable battery, 9 mm thick",
+       "gives_up": "swapping a flat battery in a second",
+       "shown_by": [
+        {
+         "product": "Apple Siri Remote (3rd generation)",
+         "source": "https://support.apple.com/en-us/111844",
+         "read": "(136 mm) | (35 mm) | (9.25 mm) | (66 g)"
+        }
+       ]
+      },
+      {
+       "choice": "two AAA cells, 18 mm thick",
+       "gives_up": "thinness",
+       "shown_by": [
+        {
+         "product": "Google Chromecast Voice Remote",
+         "source": "https://support.google.com/chromecast/answer/3046409?hl=en",
+         "read": "2 AAA batteries (included)"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "handheld_tool": {
+   "what": "handheld meters and tools",
+   "held": "one hand",
+   "products": [
+    {
+     "name": "Flipper Zero",
+     "dims_mm": [
+      100.3,
+      40.1,
+      25.6
+     ],
+     "mass_g": 102,
+     "source": "https://docs.flipper.net/zero/development/hardware/tech-specs",
+     "source_kind": "maker",
+     "read": "Height: 40.1 mm | Width: 100.3 mm | Depth: 25.6 mm | 102 grams",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "control_layout": null,
+      "control_pitch_mm": null,
+      "finish": {
+       "value": "plastic (PC, ABS, PMMA)",
+       "source": "https://docs.flipper.net/zero/development/hardware/tech-specs",
+       "read": "Materials: PC, ABS, PMMA"
+      }
+     }
+    },
+    {
+     "name": "Fluke 62 MAX+ thermometer",
+     "dims_mm": [
+      175,
+      85,
+      75
+     ],
+     "mass_g": 255,
+     "source": "https://www.fluke.com/en-us/product/temperature-measurement/ir-thermometers/fluke-62-max-plus",
+     "source_kind": "maker",
+     "read": "175 x 85 x 75 mm | 255 g",
+     "note": "pistol shape: the grip is narrower than the box round it",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "control_layout": null,
+      "control_pitch_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Fluke 414D laser distance meter",
+     "dims_mm": [
+      116,
+      53,
+      33
+     ],
+     "mass_g": 113,
+     "source": "https://www.fluke.com/en-us/product/temperature-measurement/ir-thermometers/fluke-414d-62-max-plus-kit",
+     "source_kind": "maker",
+     "read": "116 x 53 x 33 mm | 113 g",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "control_layout": null,
+      "control_pitch_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Fluke 117 multimeter",
+     "dims_mm": [
+      167,
+      84,
+      46
+     ],
+     "mass_g": 550,
+     "source": "https://www.fluke.com/en-us/product/electrical-testing/digital-multimeters/fluke-117",
+     "source_kind": "maker",
+     "read": "167 x 84 x 46 mm | 550 g",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "control_layout": null,
+      "control_pitch_mm": null,
+      "finish": null
+     }
+    }
+   ],
+   "lessons": [
+    {
+     "id": "handheld_tool-1",
+     "lesson": "What the hand closes on is 40 to 85 mm across.",
+     "why": "HS's reading, not in the source: inside the 89 mm that tool guidance gives as the widest useful grip.",
+     "basis": "measured",
+     "shown_by": [
+      {
+       "product": "Flipper Zero",
+       "source": "https://docs.flipper.net/zero/development/hardware/tech-specs",
+       "read": "Height: 40.1 mm | Width: 100.3 mm | Depth: 25.6 mm | 102 grams"
+      },
+      {
+       "product": "Fluke 414D laser distance meter",
+       "source": "https://www.fluke.com/en-us/product/temperature-measurement/ir-thermometers/fluke-414d-62-max-plus-kit",
+       "read": "116 x 53 x 33 mm | 113 g"
+      },
+      {
+       "product": "Fluke 117 multimeter",
+       "source": "https://www.fluke.com/en-us/product/electrical-testing/digital-multimeters/fluke-117",
+       "read": "167 x 84 x 46 mm | 550 g"
+      }
+     ]
+    }
+   ],
+   "disagree": [
+    {
+     "about": "pocket or tough",
+     "choices": [
+      {
+       "choice": "about 100 g and 116 mm or shorter",
+       "gives_up": "a large display and heavy protection",
+       "shown_by": [
+        {
+         "product": "Flipper Zero",
+         "source": "https://docs.flipper.net/zero/development/hardware/tech-specs",
+         "read": "Height: 40.1 mm | Width: 100.3 mm | Depth: 25.6 mm | 102 grams"
+        },
+        {
+         "product": "Fluke 414D laser distance meter",
+         "source": "https://www.fluke.com/en-us/product/temperature-measurement/ir-thermometers/fluke-414d-62-max-plus-kit",
+         "read": "116 x 53 x 33 mm | 113 g"
+        }
+       ]
+      },
+      {
+       "choice": "550 g with thick walls",
+       "gives_up": "a shirt pocket",
+       "shown_by": [
+        {
+         "product": "Fluke 117 multimeter",
+         "source": "https://www.fluke.com/en-us/product/electrical-testing/digital-multimeters/fluke-117",
+         "read": "167 x 84 x 46 mm | 550 g"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "desk_box": {
+   "what": "small boxes that stand on a desk or shelf",
+   "held": "desk",
+   "products": [
+    {
+     "name": "Apple TV 4K (3rd generation)",
+     "dims_mm": [
+      93,
+      93,
+      31
+     ],
+     "mass_g": 208,
+     "source": "https://support.apple.com/en-us/111839",
+     "source_kind": "maker",
+     "read": "Height: 1.2 inches (31 mm) | Width: 3.66 inches (93 mm) | (208 g)",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Apple TV 4K (1st generation)",
+     "dims_mm": [
+      98,
+      98,
+      35
+     ],
+     "mass_g": 425,
+     "source": "https://support.apple.com/en-us/111929",
+     "source_kind": "maker",
+     "read": "1.4 inches (35 mm) | 3.9 inches (98 mm) | (425 g)",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Home Assistant Green",
+     "dims_mm": [
+      112,
+      112,
+      32
+     ],
+     "mass_g": 340,
+     "source": "https://home-assistant.io/green",
+     "source_kind": "maker",
+     "read": "112 mm / 4.41 inches | 32 mm / 1.26 inches | 340 g",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": {
+       "value": "see-through polycarbonate over an anodized aluminium heatsink",
+       "source": "https://home-assistant.io/green",
+       "read": "Semi-transparent polycarbonate plastic"
+      }
+     }
+    },
+    {
+     "name": "Philips Hue Bridge",
+     "dims_mm": [
+      88.9,
+      88.9,
+      27
+     ],
+     "mass_g": null,
+     "source": "https://www.philips-hue.com/en-us/p/hue-bridge/046677458478",
+     "source_kind": "maker",
+     "read": "Overall product height 1-1/16 inch | Overall product length 3-1/2 inch | Overall product width 3-1/2 inch",
+     "note": "the page gives two different masses, so none is kept",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": {
+       "value": "white plastic",
+       "source": "https://www.philips-hue.com/en-us/p/hue-bridge/046677458478",
+       "read": "Synthetic"
+      }
+     }
+    },
+    {
+     "name": "Google Nest Mini (2nd generation)",
+     "dims_mm": [
+      98,
+      98,
+      42
+     ],
+     "mass_g": 181,
+     "source": "https://support.google.com/googlenest/answer/7072284?hl=en",
+     "source_kind": "maker",
+     "read": "Diameter: 3.85 in (98 mm) | Height: 1.65 in (42 mm) | Device: 181 g",
+     "note": "round, 98 mm across",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": {
+       "value": "fabric top, plastic body",
+       "source": "https://support.google.com/googlenest/answer/7072284?hl=en",
+       "read": "Durable fabric top"
+      }
+     }
+    },
+    {
+     "name": "Apple Mac mini (2024)",
+     "dims_mm": [
+      127,
+      127,
+      50
+     ],
+     "mass_g": 670,
+     "source": "https://support.apple.com/en-us/121555",
+     "source_kind": "maker",
+     "read": "Height: 2.0 inches (5.0 cm) | Width: 5.0 inches (12.7 cm) | (0.67 kg)",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": {
+       "value": "aluminium",
+       "source": "https://support.apple.com/en-us/121555",
+       "read": "100% recycled aluminum in the enclosure"
+      }
+     }
+    }
+   ],
+   "lessons": [
+    {
+     "id": "desk_box-1",
+     "lesson": "The base is square or round and the box is 29 to 43 % as tall as it is wide.",
+     "why": "HS's reading, not in the source: it sits still when a cable pulls on it and it does not stand up into view.",
+     "basis": "measured",
+     "shown_by": [
+      {
+       "product": "Apple TV 4K (3rd generation)",
+       "source": "https://support.apple.com/en-us/111839",
+       "read": "Height: 1.2 inches (31 mm) | Width: 3.66 inches (93 mm) | (208 g)"
+      },
+      {
+       "product": "Home Assistant Green",
+       "source": "https://home-assistant.io/green",
+       "read": "112 mm / 4.41 inches | 32 mm / 1.26 inches | 340 g"
+      },
+      {
+       "product": "Google Nest Mini (2nd generation)",
+       "source": "https://support.google.com/googlenest/answer/7072284?hl=en",
+       "read": "Diameter: 3.85 in (98 mm) | Height: 1.65 in (42 mm) | Device: 181 g"
+      },
+      {
+       "product": "Apple Mac mini (2024)",
+       "source": "https://support.apple.com/en-us/121555",
+       "read": "Height: 2.0 inches (5.0 cm) | Width: 5.0 inches (12.7 cm) | (0.67 kg)"
+      }
+     ]
+    }
+   ],
+   "disagree": []
+  },
+  "wearable": {
+   "what": "watches and other things worn on the wrist, without the strap",
+   "held": "worn",
+   "products": [
+    {
+     "name": "Apple Watch Series 10, 46 mm",
+     "dims_mm": [
+      46,
+      39,
+      9.7
+     ],
+     "mass_g": 36.4,
+     "source": "https://support.apple.com/en-us/121202",
+     "source_kind": "maker",
+     "read": "Height: 46mm | Width: 39mm | Depth: 9.7mm | 36.4 grams",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": {
+       "value": "aluminium or titanium case",
+       "source": "https://support.apple.com/en-us/121202",
+       "read": "Aluminum case"
+      }
+     }
+    },
+    {
+     "name": "Google Pixel Watch 3, 45 mm",
+     "dims_mm": [
+      45,
+      45,
+      12.3
+     ],
+     "mass_g": 37,
+     "source": "https://www.gsmarena.com/google_pixel_watch_3-13253.php",
+     "source_kind": "GSMArena",
+     "read": "45 x 45 x 12.3 mm | 37 g",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": {
+       "value": "glass front (Gorilla Glass 5), aluminum frame",
+       "source": "https://www.gsmarena.com/google_pixel_watch_3-13253.php",
+       "read": "Glass front (Gorilla Glass 5), aluminum frame"
+      }
+     }
+    },
+    {
+     "name": "OnePlus Watch 3",
+     "dims_mm": [
+      47.6,
+      46.6,
+      11.8
+     ],
+     "mass_g": 49.7,
+     "source": "https://www.gsmarena.com/oneplus_watch_3-13668.php",
+     "source_kind": "GSMArena",
+     "read": "47.6 x 46.6 x 11.8 mm | 49.7 g",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": {
+       "value": "sapphire crystal front, stainless steel frame, plastic back",
+       "source": "https://www.gsmarena.com/oneplus_watch_3-13668.php",
+       "read": "Sapphire crystal front, stainless steel frame, plastic back"
+      }
+     }
+    },
+    {
+     "name": "Samsung Galaxy Watch7, 44 mm",
+     "dims_mm": [
+      44.4,
+      44.4,
+      9.7
+     ],
+     "mass_g": 33.8,
+     "source": "https://www.gsmarena.com/samsung_galaxy_watch7-13128.php",
+     "source_kind": "GSMArena",
+     "read": "44.4 x 44.4 x 9.7 mm | 33.8 g (44mm)",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": {
+       "value": "glass front (Sapphire crystal), aluminum frame",
+       "source": "https://www.gsmarena.com/samsung_galaxy_watch7-13128.php",
+       "read": "Glass front (Sapphire crystal), aluminum frame"
+      }
+     }
+    }
+   ],
+   "lessons": [
+    {
+     "id": "wearable-1",
+     "lesson": "It is 9.7 to 12.3 mm thick and under 50 g.",
+     "why": "HS's reading, not in the source: thicker catches on a cuff.",
+     "basis": "measured",
+     "shown_by": [
+      {
+       "product": "Apple Watch Series 10, 46 mm",
+       "source": "https://support.apple.com/en-us/121202",
+       "read": "Height: 46mm | Width: 39mm | Depth: 9.7mm | 36.4 grams"
+      },
+      {
+       "product": "Google Pixel Watch 3, 45 mm",
+       "source": "https://www.gsmarena.com/google_pixel_watch_3-13253.php",
+       "read": "45 x 45 x 12.3 mm | 37 g"
+      },
+      {
+       "product": "OnePlus Watch 3",
+       "source": "https://www.gsmarena.com/oneplus_watch_3-13668.php",
+       "read": "47.6 x 46.6 x 11.8 mm | 49.7 g"
+      },
+      {
+       "product": "Samsung Galaxy Watch7, 44 mm",
+       "source": "https://www.gsmarena.com/samsung_galaxy_watch7-13128.php",
+       "read": "44.4 x 44.4 x 9.7 mm | 33.8 g (44mm)"
+      }
+     ]
+    }
+   ],
+   "disagree": [
+    {
+     "about": "round or oblong",
+     "choices": [
+      {
+       "choice": "as wide as it is tall, 44 to 47 mm",
+       "gives_up": "room for lines of text",
+       "shown_by": [
+        {
+         "product": "Google Pixel Watch 3, 45 mm",
+         "source": "https://www.gsmarena.com/google_pixel_watch_3-13253.php",
+         "read": "45 x 45 x 12.3 mm | 37 g"
+        },
+        {
+         "product": "Samsung Galaxy Watch7, 44 mm",
+         "source": "https://www.gsmarena.com/samsung_galaxy_watch7-13128.php",
+         "read": "44.4 x 44.4 x 9.7 mm | 33.8 g (44mm)"
+        }
+       ]
+      },
+      {
+       "choice": "taller than wide, 46 by 39 mm",
+       "gives_up": "the look of an ordinary watch",
+       "shown_by": [
+        {
+         "product": "Apple Watch Series 10, 46 mm",
+         "source": "https://support.apple.com/en-us/121202",
+         "read": "Height: 46mm | Width: 39mm | Depth: 9.7mm | 36.4 grams"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "countertop_appliance": {
+   "what": "countertop kitchen machines",
+   "held": "counter",
+   "products": [
+    {
+     "name": "Breville Smart Oven Compact",
+     "dims_mm": [
+      431.8,
+      393.7,
+      260.4
+     ],
+     "mass_g": null,
+     "source": "https://www.breville.com/us/en/products/ovens/bov650.html",
+     "source_kind": "maker",
+     "read": "Dimensions (WxDxH) W17 x D15.5 x H10.25 inches",
+     "stands_mm": {
+      "w": 431.8,
+      "d": 393.7,
+      "h": 260.4
+     },
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Breville Mini Smart Oven",
+     "dims_mm": [
+      406,
+      346,
+      222
+     ],
+     "mass_g": null,
+     "source": "https://breville.com/ca/en/products/ovens/bov450.html",
+     "source_kind": "maker",
+     "read": "Dimensions (WxDxH) 40.6 x 34.6 x 22.2 cm",
+     "stands_mm": {
+      "w": 406,
+      "d": 346,
+      "h": 222
+     },
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Breville Nespresso Essenza Mini",
+     "dims_mm": [
+      330.2,
+      203.2,
+      83.8
+     ],
+     "mass_g": null,
+     "source": "https://www.breville.com/us/en/products/coffee/bec220.html",
+     "source_kind": "maker",
+     "read": "Dimensions (WxDxH) 3.3\" x 13\" x 8\"",
+     "stands_mm": {
+      "w": 83.8,
+      "d": 330.2,
+      "h": 203.2
+     },
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Breville Juice Fountain Compact",
+     "dims_mm": [
+      398.8,
+      248.9,
+      231.1
+     ],
+     "mass_g": null,
+     "source": "https://www.breville.com/us/en/products/juicers/bje200.html",
+     "source_kind": "maker",
+     "read": "Dimensions (WxDxH) 9.1\" x 9.8\" x 15.7\"",
+     "stands_mm": {
+      "w": 231.1,
+      "d": 248.9,
+      "h": 398.8
+     },
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Breville Fast Slow Pro cooker",
+     "dims_mm": [
+      330.2,
+      304.8,
+      304.8
+     ],
+     "mass_g": null,
+     "source": "https://www.breville.com/us/en/products/multicooker/bpr700.html",
+     "source_kind": "maker",
+     "read": "Dimensions (WxDxH) 12\" x 12\" x 13\"",
+     "stands_mm": {
+      "w": 304.8,
+      "d": 304.8,
+      "h": 330.2
+     },
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Breville Die-Cast 2-Slice Smart Toaster",
+     "dims_mm": [
+      294.6,
+      218.4,
+      190.5
+     ],
+     "mass_g": null,
+     "source": "https://www.breville.com/us/en/products/toasters/bta820.html",
+     "source_kind": "maker",
+     "read": "Dimensions (WxDxH) 8.6\" x 11.6\" x 7.5\"",
+     "stands_mm": {
+      "w": 218.4,
+      "d": 294.6,
+      "h": 190.5
+     },
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "AmazonBasics Microwave",
+     "dims_mm": [
+      439,
+      358,
+      257
+     ],
+     "mass_g": 9900,
+     "source": "https://dimensions.com/element/amazonbasics-microwave",
+     "source_kind": "reference site",
+     "read": "height of 10.1” (25.7 cm), width of 17.3” (43.9 cm), depth of 14.1” (35.8 cm) | 9.9 kg",
+     "stands_mm": {
+      "w": 439,
+      "d": 358,
+      "h": 257
+     },
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    }
+   ],
+   "lessons": [
+    {
+     "id": "countertop_appliance-1",
+     "lesson": "All of them are under 400 mm tall, so they fit below a wall cupboard.",
+     "why": "Wall cupboards are usually hung 457 mm above the worktop.",
+     "basis": "measured",
+     "shown_by": [
+      {
+       "product": "Breville Smart Oven Compact",
+       "source": "https://www.breville.com/us/en/products/ovens/bov650.html",
+       "read": "Dimensions (WxDxH) W17 x D15.5 x H10.25 inches"
+      },
+      {
+       "product": "Breville Juice Fountain Compact",
+       "source": "https://www.breville.com/us/en/products/juicers/bje200.html",
+       "read": "Dimensions (WxDxH) 9.1\" x 9.8\" x 15.7\""
+      },
+      {
+       "product": "Breville Fast Slow Pro cooker",
+       "source": "https://www.breville.com/us/en/products/multicooker/bpr700.html",
+       "read": "Dimensions (WxDxH) 12\" x 12\" x 13\""
+      },
+      {
+       "product": "AmazonBasics Microwave",
+       "source": "https://dimensions.com/element/amazonbasics-microwave",
+       "read": "height of 10.1” (25.7 cm), width of 17.3” (43.9 cm), depth of 14.1” (35.8 cm) | 9.9 kg"
+      }
+     ]
+    },
+    {
+     "id": "countertop_appliance-2",
+     "lesson": "None is more than 394 mm deep, which leaves 240 mm of a 635 mm worktop free in front.",
+     "why": "HS's reading, not in the source: that strip is where a bowl or tray is put down.",
+     "basis": "measured",
+     "shown_by": [
+      {
+       "product": "Breville Smart Oven Compact",
+       "source": "https://www.breville.com/us/en/products/ovens/bov650.html",
+       "read": "Dimensions (WxDxH) W17 x D15.5 x H10.25 inches"
+      },
+      {
+       "product": "Breville Mini Smart Oven",
+       "source": "https://breville.com/ca/en/products/ovens/bov450.html",
+       "read": "Dimensions (WxDxH) 40.6 x 34.6 x 22.2 cm"
+      },
+      {
+       "product": "Breville Nespresso Essenza Mini",
+       "source": "https://www.breville.com/us/en/products/coffee/bec220.html",
+       "read": "Dimensions (WxDxH) 3.3\" x 13\" x 8\""
+      }
+     ]
+    },
+    {
+     "id": "countertop_appliance-3",
+     "lesson": "Time and temperature are read from a lit display on the machine.",
+     "why": "HS's reading, not in the source: it can be read across a kitchen.",
+     "basis": "described",
+     "shown_by": [
+      {
+       "product": "Breville Smart Oven Compact",
+       "source": "https://www.breville.com/us/en/products/ovens/bov650.html",
+       "read": "Backlit easy-read LCD"
+      },
+      {
+       "product": "Breville Mini Smart Oven",
+       "source": "https://breville.com/ca/en/products/ovens/bov450.html",
+       "read": "Backlit easy-read LCD"
+      }
+     ]
+    }
+   ],
+   "disagree": [
+    {
+     "about": "where the footprint goes",
+     "choices": [
+      {
+       "choice": "narrow and deep or tall, 84 to 231 mm wide",
+       "gives_up": "reach into it from the front, and steadiness if it is tall",
+       "shown_by": [
+        {
+         "product": "Breville Nespresso Essenza Mini",
+         "source": "https://www.breville.com/us/en/products/coffee/bec220.html",
+         "read": "Dimensions (WxDxH) 3.3\" x 13\" x 8\""
+        },
+        {
+         "product": "Breville Juice Fountain Compact",
+         "source": "https://www.breville.com/us/en/products/juicers/bje200.html",
+         "read": "Dimensions (WxDxH) 9.1\" x 9.8\" x 15.7\""
+        }
+       ]
+      },
+      {
+       "choice": "low and wide, 406 to 439 mm, loaded from the front",
+       "gives_up": "worktop space",
+       "shown_by": [
+        {
+         "product": "Breville Smart Oven Compact",
+         "source": "https://www.breville.com/us/en/products/ovens/bov650.html",
+         "read": "Dimensions (WxDxH) W17 x D15.5 x H10.25 inches"
+        },
+        {
+         "product": "AmazonBasics Microwave",
+         "source": "https://dimensions.com/element/amazonbasics-microwave",
+         "read": "height of 10.1” (25.7 cm), width of 17.3” (43.9 cm), depth of 14.1” (35.8 cm) | 9.9 kg"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "lab_bench": {
+   "what": "benchtop laboratory machines",
+   "held": "bench",
+   "products": [
+    {
+     "name": "Eppendorf ThermoMixer C",
+     "dims_mm": [
+      304,
+      206,
+      136
+     ],
+     "mass_g": 6300,
+     "source": "https://www.eppendorf.com/de-en/Products/Temperature-Control-and-Mixing/Instruments/Eppendorf-ThermoMixerC-p-5382000015",
+     "source_kind": "maker",
+     "read": "Dimensions (W × D × H) 20,6 × 30,4 × 13,6 cm | 6,3 kg",
+     "stands_mm": {
+      "w": 206,
+      "d": 304,
+      "h": 136
+     },
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Eppendorf Centrifuge 5425",
+     "dims_mm": [
+      390,
+      240,
+      240
+     ],
+     "mass_g": 15600,
+     "source": "https://www.eppendorf.com/rs-en/eShop-Products/-p-5405000310",
+     "source_kind": "maker",
+     "read": "24 × 39 × 24 cm | 15,6 kg",
+     "stands_mm": {
+      "w": 240,
+      "d": 390,
+      "h": 240
+     },
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Eppendorf Centrifuge 5425 R",
+     "dims_mm": [
+      480,
+      290,
+      260
+     ],
+     "mass_g": 21000,
+     "source": "https://www.eppendorf.com/nz-en/Products/Centrifugation/Microcentrifuges/Centrifuge-5425-5425R-p-5406000089",
+     "source_kind": "maker",
+     "read": "48 × 26 cm / 11.42 × 18.9 × 10.24 in | 21.0 kg",
+     "stands_mm": {
+      "w": 290,
+      "d": 480,
+      "h": 260
+     },
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "IKA C-MAG HS 7 digital",
+     "dims_mm": [
+      330,
+      215,
+      105
+     ],
+     "mass_g": 5000,
+     "source": "https://cdn.shopify.com/s/files/1/0755/2467/files/Data_Sheet_CMAG_HS_7_digital_3487001.pdf",
+     "source_kind": "maker",
+     "read": "215 x 105 x 330 | Weight [kg] 5",
+     "stands_mm": {
+      "w": 215,
+      "d": 330,
+      "h": 105
+     },
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    }
+   ],
+   "lessons": [
+    {
+     "id": "lab_bench-1",
+     "lesson": "It is deeper than it is wide: 206 to 290 mm of bench front for 304 to 480 mm of depth.",
+     "why": "HS's reading, not in the source: several machines stand side by side along one bench.",
+     "basis": "measured",
+     "shown_by": [
+      {
+       "product": "Eppendorf ThermoMixer C",
+       "source": "https://www.eppendorf.com/de-en/Products/Temperature-Control-and-Mixing/Instruments/Eppendorf-ThermoMixerC-p-5382000015",
+       "read": "Dimensions (W × D × H) 20,6 × 30,4 × 13,6 cm | 6,3 kg"
+      },
+      {
+       "product": "Eppendorf Centrifuge 5425",
+       "source": "https://www.eppendorf.com/rs-en/eShop-Products/-p-5405000310",
+       "read": "24 × 39 × 24 cm | 15,6 kg"
+      },
+      {
+       "product": "Eppendorf Centrifuge 5425 R",
+       "source": "https://www.eppendorf.com/nz-en/Products/Centrifugation/Microcentrifuges/Centrifuge-5425-5425R-p-5406000089",
+       "read": "48 × 26 cm / 11.42 × 18.9 × 10.24 in | 21.0 kg"
+      },
+      {
+       "product": "IKA C-MAG HS 7 digital",
+       "source": "https://cdn.shopify.com/s/files/1/0755/2467/files/Data_Sheet_CMAG_HS_7_digital_3487001.pdf",
+       "read": "215 x 105 x 330 | Weight [kg] 5"
+      }
+     ]
+    },
+    {
+     "id": "lab_bench-2",
+     "lesson": "The body is 105 to 260 mm tall and is loaded from above.",
+     "why": "HS's reading, not in the source: tubes and flasks go in with the work in view and the arms low.",
+     "basis": "measured",
+     "shown_by": [
+      {
+       "product": "Eppendorf ThermoMixer C",
+       "source": "https://www.eppendorf.com/de-en/Products/Temperature-Control-and-Mixing/Instruments/Eppendorf-ThermoMixerC-p-5382000015",
+       "read": "Dimensions (W × D × H) 20,6 × 30,4 × 13,6 cm | 6,3 kg"
+      },
+      {
+       "product": "Eppendorf Centrifuge 5425",
+       "source": "https://www.eppendorf.com/rs-en/eShop-Products/-p-5405000310",
+       "read": "24 × 39 × 24 cm | 15,6 kg"
+      },
+      {
+       "product": "IKA C-MAG HS 7 digital",
+       "source": "https://cdn.shopify.com/s/files/1/0755/2467/files/Data_Sheet_CMAG_HS_7_digital_3487001.pdf",
+       "read": "215 x 105 x 330 | Weight [kg] 5"
+      }
+     ]
+    }
+   ],
+   "disagree": [
+    {
+     "about": "buttons or knob",
+     "choices": [
+      {
+       "choice": "a flat keypad",
+       "gives_up": "quick changes of a setting",
+       "shown_by": [
+        {
+         "product": "Eppendorf Centrifuge 5425",
+         "source": "https://www.eppendorf.com/rs-en/eShop-Products/-p-5405000310",
+         "read": "with keypad control panel for easy cleaning"
+        }
+       ]
+      },
+      {
+       "choice": "a turning knob",
+       "gives_up": "a surface that wipes clean in one stroke",
+       "shown_by": [
+        {
+         "product": "Eppendorf Centrifuge 5425 (knob version)",
+         "source": "https://www.eppendorf.com/lt-en/Products/Centrifugation/Microcentrifuges/Centrifuge-5425-p-5405000516",
+         "read": "with rotary knob control panel for quick parameter changes"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "workshop_bench": {
+   "what": "benchtop workshop machines",
+   "held": "bench",
+   "products": [
+    {
+     "name": "Bambu Lab A1 mini",
+     "dims_mm": [
+      365,
+      347,
+      315
+     ],
+     "mass_g": 5500,
+     "source": "https://uk.store.bambulab.com/collections/a1-series/products/a1-mini",
+     "source_kind": "maker",
+     "read": "347*315*365 mm³ | Net weight 5.5 kg",
+     "stands_mm": {
+      "w": 347,
+      "d": 315,
+      "h": 365
+     },
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Original Prusa MINI+",
+     "dims_mm": [
+      380,
+      380,
+      330
+     ],
+     "mass_g": 4500,
+     "source": "https://www.prusa3d.com/en/3d-printers/994-original-prusa-mini.html",
+     "source_kind": "maker",
+     "read": "4.5 kg 380×330×380 mm",
+     "note": "without the spool holder and the power supply, which is a separate box",
+     "stands_mm": {
+      "w": 380,
+      "d": 330,
+      "h": 380
+     },
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Rigol DP832 power supply",
+     "dims_mm": [
+      418,
+      239,
+      157
+     ],
+     "mass_g": 10500,
+     "source": "https://www.manualsdir.com/manuals/841582/rigol-dp832.html?page=140",
+     "source_kind": "maker",
+     "read": "239mm(W) x 157mm(H) x 418mm(D) | DP832: 10.5kg",
+     "stands_mm": {
+      "w": 239,
+      "d": 418,
+      "h": 157
+     },
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Hakko FX-888D soldering station",
+     "dims_mm": [
+      120,
+      120,
+      100
+     ],
+     "mass_g": 1200,
+     "source": "https://www.hakko.com/english/products/hakko_fx888d_spec.html",
+     "source_kind": "maker",
+     "read": "100 (W) × 120 (H) × 120 (D) mm | 1.2 kg",
+     "stands_mm": {
+      "w": 100,
+      "d": 120,
+      "h": 120
+     },
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    }
+   ],
+   "lessons": [
+    {
+     "id": "workshop_bench-1",
+     "lesson": "The two printers are open frames of about 350 mm each way and 4.5 to 5.5 kg, light enough for one person to move.",
+     "why": "Under the 16 kg that lifting guidance gives for a woman at waist height.",
+     "basis": "measured",
+     "shown_by": [
+      {
+       "product": "Bambu Lab A1 mini",
+       "source": "https://uk.store.bambulab.com/collections/a1-series/products/a1-mini",
+       "read": "347*315*365 mm³ | Net weight 5.5 kg"
+      },
+      {
+       "product": "Original Prusa MINI+",
+       "source": "https://www.prusa3d.com/en/3d-printers/994-original-prusa-mini.html",
+       "read": "4.5 kg 380×330×380 mm"
+      }
+     ]
+    }
+   ],
+   "disagree": [
+    {
+     "about": "front or depth",
+     "choices": [
+      {
+       "choice": "narrow front and long body, 239 by 418 mm",
+       "gives_up": "depth of bench, and the back is hard to reach",
+       "shown_by": [
+        {
+         "product": "Rigol DP832 power supply",
+         "source": "https://www.manualsdir.com/manuals/841582/rigol-dp832.html?page=140",
+         "read": "239mm(W) x 157mm(H) x 418mm(D) | DP832: 10.5kg"
+        }
+       ]
+      },
+      {
+       "choice": "as wide as it is deep, 315 to 380 mm",
+       "gives_up": "bench front",
+       "shown_by": [
+        {
+         "product": "Bambu Lab A1 mini",
+         "source": "https://uk.store.bambulab.com/collections/a1-series/products/a1-mini",
+         "read": "347*315*365 mm³ | Net weight 5.5 kg"
+        },
+        {
+         "product": "Original Prusa MINI+",
+         "source": "https://www.prusa3d.com/en/3d-printers/994-original-prusa-mini.html",
+         "read": "4.5 kg 380×330×380 mm"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "wall_unit": {
+   "what": "wall-mounted dispensers and dryers",
+   "held": "wall",
+   "products": [
+    {
+     "name": "simplehuman wall-mount soap pump",
+     "dims_mm": [
+      243.8,
+      121.9,
+      94
+     ],
+     "mass_g": null,
+     "source": "https://www.dunelm.com/product/simplehuman-single-shower-soap-pump-1000078434",
+     "source_kind": "shop",
+     "read": "H24.38cm x W12.19cm x D9.4cm",
+     "stands_mm": {
+      "w": 121.9,
+      "d": 94,
+      "h": 243.8
+     },
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Dyson Airblade V",
+     "dims_mm": [
+      394,
+      234,
+      100
+     ],
+     "mass_g": 2900,
+     "source": "https://www.dimensions.com/element/dyson-airblade-v",
+     "source_kind": "reference site",
+     "read": "height of 15.5” (39.4 cm), width of 9.25” (23.4 cm), and depth of 4” (10 cm) | 2.9 kg",
+     "stands_mm": {
+      "w": 234,
+      "d": 100,
+      "h": 394
+     },
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Dyson Airblade 9kJ",
+     "dims_mm": [
+      500,
+      450,
+      100
+     ],
+     "mass_g": 4500,
+     "source": "https://www.dimensions.com/element/dyson-airblade-9kj",
+     "source_kind": "reference site",
+     "read": "height of 19.625” (50 cm), width of 17.75” (45 cm), and depth of 4” (10 cm) | 4.5 kg",
+     "stands_mm": {
+      "w": 450,
+      "d": 100,
+      "h": 500
+     },
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Excel Xlerator",
+     "dims_mm": [
+      322,
+      298,
+      170
+     ],
+     "mass_g": 6800,
+     "source": "https://www.dimensions.com/element/excel-xlerator-hand-dryer",
+     "source_kind": "reference site",
+     "read": "height of 12.6875” (32.2 cm), width of 11.75” (29.8 cm), and depth of 6.6875” (17 cm) | 6.8 kg",
+     "stands_mm": {
+      "w": 298,
+      "d": 170,
+      "h": 322
+     },
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    }
+   ],
+   "lessons": [
+    {
+     "id": "wall_unit-1",
+     "lesson": "It stands no more than about 100 mm out from the wall.",
+     "why": "Accessibility rules allow a wall object 100 mm into a walkway.",
+     "basis": "measured",
+     "shown_by": [
+      {
+       "product": "simplehuman wall-mount soap pump",
+       "source": "https://www.dunelm.com/product/simplehuman-single-shower-soap-pump-1000078434",
+       "read": "H24.38cm x W12.19cm x D9.4cm"
+      },
+      {
+       "product": "Dyson Airblade V",
+       "source": "https://www.dimensions.com/element/dyson-airblade-v",
+       "read": "height of 15.5” (39.4 cm), width of 9.25” (23.4 cm), and depth of 4” (10 cm) | 2.9 kg"
+      },
+      {
+       "product": "Dyson Airblade 9kJ",
+       "source": "https://www.dimensions.com/element/dyson-airblade-9kj",
+       "read": "height of 19.625” (50 cm), width of 17.75” (45 cm), and depth of 4” (10 cm) | 4.5 kg"
+      }
+     ]
+    },
+    {
+     "id": "wall_unit-2",
+     "lesson": "For standing adults its lower edge is hung 83 to 114 cm above the floor.",
+     "why": "HS's reading, not in the source: that puts the hands at about waist to elbow height.",
+     "basis": "measured",
+     "shown_by": [
+      {
+       "product": "Dyson Airblade V",
+       "source": "https://www.dimensions.com/element/dyson-airblade-v",
+       "read": "Mounted Height (Floor to Bottom): 35.25” | 89.5 cm"
+      },
+      {
+       "product": "Dyson Airblade 9kJ",
+       "source": "https://www.dimensions.com/element/dyson-airblade-9kj",
+       "read": "32.75” | 83.2 cm (Men)"
+      },
+      {
+       "product": "Excel Xlerator",
+       "source": "https://www.dimensions.com/element/excel-xlerator-hand-dryer",
+       "read": "45” | 114 cm (Men)"
+      }
+     ]
+    }
+   ],
+   "disagree": [
+    {
+     "about": "flat or compact",
+     "choices": [
+      {
+       "choice": "flat, 100 mm deep and up to 450 mm wide",
+       "gives_up": "wall area",
+       "shown_by": [
+        {
+         "product": "Dyson Airblade 9kJ",
+         "source": "https://www.dimensions.com/element/dyson-airblade-9kj",
+         "read": "height of 19.625” (50 cm), width of 17.75” (45 cm), and depth of 4” (10 cm) | 4.5 kg"
+        },
+        {
+         "product": "Dyson Airblade V",
+         "source": "https://www.dimensions.com/element/dyson-airblade-v",
+         "read": "height of 15.5” (39.4 cm), width of 9.25” (23.4 cm), and depth of 4” (10 cm) | 2.9 kg"
+        }
+       ]
+      },
+      {
+       "choice": "compact and 170 mm deep",
+       "gives_up": "clearance in a walkway",
+       "shown_by": [
+        {
+         "product": "Excel Xlerator",
+         "source": "https://www.dimensions.com/element/excel-xlerator-hand-dryer",
+         "read": "height of 12.6875” (32.2 cm), width of 11.75” (29.8 cm), and depth of 6.6875” (17 cm) | 6.8 kg"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "outdoor_unit": {
+   "what": "small outdoor garden devices",
+   "held": "outdoors",
+   "products": [
+    {
+     "name": "Birdfy camera bird feeder",
+     "dims_mm": [
+      270,
+      225,
+      220
+     ],
+     "mass_g": 1350,
+     "source": "https://support.birdfy.com/product/birdfy-feeder/specifications/",
+     "source_kind": "maker",
+     "read": "220 mm x 225 mm x 270 mm | 1.35 KG",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Eve Aqua watering timer",
+     "dims_mm": [
+      128,
+      95,
+      77
+     ],
+     "mass_g": null,
+     "source": "https://www.evehome.com/en-us/eve-aqua",
+     "source_kind": "maker",
+     "read": "77 x 95 x 128 mm",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Orbit B-hyve hose timer",
+     "dims_mm": [
+      260.4,
+      193.8,
+      76.2
+     ],
+     "mass_g": null,
+     "source": "https://www.zoro.com/orbit-b-hyve-programmable-1-zone-wifi-hose-faucet-timer-21204/i/G316173419/",
+     "source_kind": "shop",
+     "read": "Length 3 in Width 10.25 in Height 7.63 in",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Netatmo outdoor weather module",
+     "dims_mm": [
+      105,
+      45,
+      45
+     ],
+     "mass_g": null,
+     "source": "https://gowifi.co.nz/specs/EN_weatherstation_PS-US.pdf",
+     "source_kind": "maker",
+     "read": "Outdoor Module: 195x195x78 mm 45x45x105 mm",
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    }
+   ],
+   "lessons": [
+    {
+     "id": "outdoor_unit-1",
+     "lesson": "It is sealed against rain and says to what grade.",
+     "why": "HS's reading, not in the source: a buyer can check it.",
+     "basis": "described",
+     "shown_by": [
+      {
+       "product": "Eve Aqua watering timer",
+       "source": "https://www.evehome.com/en-us/eve-aqua",
+       "read": "IPX4 water resistance"
+      },
+      {
+       "product": "Birdfy camera bird feeder",
+       "source": "https://support.birdfy.com/product/birdfy-feeder/specifications/",
+       "read": "Waterproof Rating IP65"
+      }
+     ]
+    },
+    {
+     "id": "outdoor_unit-2",
+     "lesson": "It runs from its own cells, so no cable crosses the garden.",
+     "why": "HS's reading, not in the source: fitting it needs no tools or electrician.",
+     "basis": "described",
+     "shown_by": [
+      {
+       "product": "Eve Aqua watering timer",
+       "source": "https://www.evehome.com/en-us/eve-aqua",
+       "read": "2x AA Replaceable Batteries"
+      },
+      {
+       "product": "Orbit B-hyve hose timer",
+       "source": "https://www.zoro.com/orbit-b-hyve-programmable-1-zone-wifi-hose-faucet-timer-21204/i/G316173419/",
+       "read": "Power Source: Battery-Powered"
+      }
+     ]
+    }
+   ],
+   "disagree": []
+  },
+  "speaker_display": {
+   "what": "smart speakers and small desk displays",
+   "held": "desk",
+   "products": [
+    {
+     "name": "Google Nest Hub",
+     "dims_mm": [
+      178.5,
+      118,
+      67.3
+     ],
+     "mass_g": 480,
+     "source": "https://support.google.com/googlenest/answer/7072284?hl=en",
+     "source_kind": "maker",
+     "read": "Depth: 2.65 in (67.3 mm) Width: 7.02 in (178.5 mm) Height: 4.65 in (118 mm) | (480 g)",
+     "stands_mm": {
+      "w": 178.5,
+      "d": 67.3,
+      "h": 118
+     },
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Amazon Echo Show 5",
+     "dims_mm": [
+      147.3,
+      91.4,
+      81.3
+     ],
+     "mass_g": null,
+     "source": "https://www.amazon.com/dp/B09B2SBHQK",
+     "source_kind": "maker",
+     "read": "5.8”W x 3.6”D x 3.2”H",
+     "stands_mm": {
+      "w": 147.3,
+      "d": 91.4,
+      "h": 81.3
+     },
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Amazon Echo Show 8",
+     "dims_mm": [
+      200,
+      139,
+      106
+     ],
+     "mass_g": 1034,
+     "source": "https://www.amazon.com/dp/B0BLS3Y632",
+     "source_kind": "maker",
+     "read": "(200mm x 139mm x 106mm) | 1034 grams",
+     "stands_mm": {
+      "w": 200,
+      "d": 106,
+      "h": 139
+     },
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Google Nest Audio",
+     "dims_mm": [
+      175,
+      124,
+      78
+     ],
+     "mass_g": 1200,
+     "source": "https://support.google.com/googlenest/answer/7072284?hl=en",
+     "source_kind": "maker",
+     "read": "Height: 175 mm Width: 124 mm Depth: 78 mm | Device: 1.2 kg",
+     "stands_mm": {
+      "w": 124,
+      "d": 78,
+      "h": 175
+     },
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Apple HomePod mini",
+     "dims_mm": [
+      97.9,
+      97.9,
+      84.3
+     ],
+     "mass_g": 345,
+     "source": "https://support.apple.com/en-us/111914",
+     "source_kind": "maker",
+     "read": "3.3 inches high (84.3 mm) 3.9 inches wide (97.9 mm) | (345 grams)",
+     "stands_mm": {
+      "w": 97.9,
+      "d": 97.9,
+      "h": 84.3
+     },
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    }
+   ],
+   "lessons": [
+    {
+     "id": "speaker_display-1",
+     "lesson": "One with a screen is wider than it is tall, 147 to 200 mm by 81 to 139 mm.",
+     "why": "HS's reading, not in the source: it is read from across a room and does not tip when the screen is touched.",
+     "basis": "measured",
+     "shown_by": [
+      {
+       "product": "Google Nest Hub",
+       "source": "https://support.google.com/googlenest/answer/7072284?hl=en",
+       "read": "Depth: 2.65 in (67.3 mm) Width: 7.02 in (178.5 mm) Height: 4.65 in (118 mm) | (480 g)"
+      },
+      {
+       "product": "Amazon Echo Show 5",
+       "source": "https://www.amazon.com/dp/B09B2SBHQK",
+       "read": "5.8”W x 3.6”D x 3.2”H"
+      },
+      {
+       "product": "Amazon Echo Show 8",
+       "source": "https://www.amazon.com/dp/B0BLS3Y632",
+       "read": "(200mm x 139mm x 106mm) | 1034 grams"
+      }
+     ]
+    },
+    {
+     "id": "speaker_display-2",
+     "lesson": "The body is covered in fabric.",
+     "why": "HS's reading, not in the source: it has to live in a room, not on a bench.",
+     "basis": "described",
+     "shown_by": [
+      {
+       "product": "Google Nest Audio",
+       "source": "https://support.google.com/googlenest/answer/7072284?hl=en",
+       "read": "Enclosure consists of fabric, housing, foot and a few smaller parts"
+      },
+      {
+       "product": "Amazon Echo Show 5",
+       "source": "https://www.amazon.com/dp/B09B2SBHQK",
+       "read": "Fabric made from 100% post-consumer recycled"
+      }
+     ]
+    }
+   ],
+   "disagree": [
+    {
+     "about": "upright or round",
+     "choices": [
+      {
+       "choice": "upright and shallow, 175 mm tall and 78 mm deep",
+       "gives_up": "sound to the sides",
+       "shown_by": [
+        {
+         "product": "Google Nest Audio",
+         "source": "https://support.google.com/googlenest/answer/7072284?hl=en",
+         "read": "Height: 175 mm Width: 124 mm Depth: 78 mm | Device: 1.2 kg"
+        }
+       ]
+      },
+      {
+       "choice": "round, 98 mm across and 84 mm tall",
+       "gives_up": "one clear front",
+       "shown_by": [
+        {
+         "product": "Apple HomePod mini",
+         "source": "https://support.apple.com/en-us/111914",
+         "read": "3.3 inches high (84.3 mm) 3.9 inches wide (97.9 mm) | (345 grams)"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "keyboard": {
+   "what": "desk keyboards",
+   "held": "desk",
+   "products": [
+    {
+     "name": "Keychron K8",
+     "dims_mm": [
+      355,
+      125,
+      42
+     ],
+     "mass_g": 740,
+     "source": "https://switchandclick.com/keychron-k8-review-an-exclusive-first-look/",
+     "source_kind": "review",
+     "read": "Plastic Frame 355*125mm Height (front) 35mm Height (rear) 42mm | 740g",
+     "stands_mm": {
+      "w": 355,
+      "d": 125,
+      "h": 42
+     },
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Apple Magic Keyboard (USB-C)",
+     "dims_mm": [
+      278.9,
+      114.9,
+      10.9
+     ],
+     "mass_g": 239,
+     "source": "https://support.apple.com/en-gb/121955",
+     "source_kind": "maker",
+     "read": "Height: 0.41–1.09 cm | Width: 27.89 cm | Depth: 11.49 cm | 0.239 kg",
+     "stands_mm": {
+      "w": 278.9,
+      "d": 114.9,
+      "h": 10.9
+     },
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Logitech MX Keys Mini",
+     "dims_mm": [
+      296,
+      132,
+      21
+     ],
+     "mass_g": null,
+     "source": "https://hub.sync.logitech.com/mx-keys-mini/post/specifications---mx-keys-mini-for-business-AZ2NmSOwjILQMsA",
+     "source_kind": "maker",
+     "read": "Height: 0.83 in (21 mm) Width: 11.65 in (296 mm) Depth: 5.20 in (132 mm)",
+     "note": "the page gives 50 g, which cannot be right, so no mass is kept",
+     "stands_mm": {
+      "w": 296,
+      "d": 132,
+      "h": 21
+     },
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    },
+    {
+     "name": "Keychron K8 HE",
+     "dims_mm": [
+      363.3,
+      129.2,
+      41
+     ],
+     "mass_g": 1185,
+     "source": "https://the-gadgeteer.com/?p=473575",
+     "source_kind": "review",
+     "read": "363.3 mm wide, 129.2 mm deep, 34.4-41 mm height | 1185 g",
+     "stands_mm": {
+      "w": 363.3,
+      "d": 129.2,
+      "h": 41
+     },
+     "construction": "one_piece",
+     "features": {
+      "edge_radius_mm": null,
+      "corner_radius_mm": null,
+      "finish": null
+     }
+    }
+   ],
+   "lessons": [
+    {
+     "id": "keyboard-1",
+     "lesson": "The back stands about 7 mm higher than the front.",
+     "why": "HS's reading, not in the source: the rows step up towards the fingers.",
+     "basis": "measured",
+     "shown_by": [
+      {
+       "product": "Keychron K8",
+       "source": "https://switchandclick.com/keychron-k8-review-an-exclusive-first-look/",
+       "read": "Plastic Frame 355*125mm Height (front) 35mm Height (rear) 42mm | 740g"
+      },
+      {
+       "product": "Keychron K8 HE",
+       "source": "https://the-gadgeteer.com/?p=473575",
+       "read": "363.3 mm wide, 129.2 mm deep, 34.4-41 mm height | 1185 g"
+      },
+      {
+       "product": "Apple Magic Keyboard (USB-C)",
+       "source": "https://support.apple.com/en-gb/121955",
+       "read": "Height: 0.41–1.09 cm | Width: 27.89 cm | Depth: 11.49 cm | 0.239 kg"
+      }
+     ]
+    },
+    {
+     "id": "keyboard-2",
+     "lesson": "It is 115 to 132 mm from front to back.",
+     "why": "HS's reading, not in the source: the hands reach every row without moving.",
+     "basis": "measured",
+     "shown_by": [
+      {
+       "product": "Keychron K8",
+       "source": "https://switchandclick.com/keychron-k8-review-an-exclusive-first-look/",
+       "read": "Plastic Frame 355*125mm Height (front) 35mm Height (rear) 42mm | 740g"
+      },
+      {
+       "product": "Apple Magic Keyboard (USB-C)",
+       "source": "https://support.apple.com/en-gb/121955",
+       "read": "Height: 0.41–1.09 cm | Width: 27.89 cm | Depth: 11.49 cm | 0.239 kg"
+      },
+      {
+       "product": "Logitech MX Keys Mini",
+       "source": "https://hub.sync.logitech.com/mx-keys-mini/post/specifications---mx-keys-mini-for-business-AZ2NmSOwjILQMsA",
+       "read": "Height: 0.83 in (21 mm) Width: 11.65 in (296 mm) Depth: 5.20 in (132 mm)"
+      },
+      {
+       "product": "Keychron K8 HE",
+       "source": "https://the-gadgeteer.com/?p=473575",
+       "read": "363.3 mm wide, 129.2 mm deep, 34.4-41 mm height | 1185 g"
+      }
+     ]
+    }
+   ],
+   "disagree": [
+    {
+     "about": "low or tall",
+     "choices": [
+      {
+       "choice": "low, 11 to 21 mm at the back",
+       "gives_up": "deep key travel",
+       "shown_by": [
+        {
+         "product": "Apple Magic Keyboard (USB-C)",
+         "source": "https://support.apple.com/en-gb/121955",
+         "read": "Height: 0.41–1.09 cm | Width: 27.89 cm | Depth: 11.49 cm | 0.239 kg"
+        },
+        {
+         "product": "Logitech MX Keys Mini",
+         "source": "https://hub.sync.logitech.com/mx-keys-mini/post/specifications---mx-keys-mini-for-business-AZ2NmSOwjILQMsA",
+         "read": "Height: 0.83 in (21 mm) Width: 11.65 in (296 mm) Depth: 5.20 in (132 mm)"
+        }
+       ]
+      },
+      {
+       "choice": "tall mechanical keys, 41 to 42 mm",
+       "gives_up": "flat wrists, unless a rest is added",
+       "shown_by": [
+        {
+         "product": "Keychron K8",
+         "source": "https://switchandclick.com/keychron-k8-review-an-exclusive-first-look/",
+         "read": "Plastic Frame 355*125mm Height (front) 35mm Height (rear) 42mm | 740g"
+        },
+        {
+         "product": "Keychron K8 HE",
+         "source": "https://the-gadgeteer.com/?p=473575",
+         "read": "363.3 mm wide, 129.2 mm deep, 34.4-41 mm height | 1185 g"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "holders": [
+  {
+   "name": "OtterBox Defender Series for MagSafe",
+   "dims_mm": [
+    157.6,
+    84.2,
+    13.2
+   ],
+   "holds": "Apple iPhone 15",
+   "holds_mm": [
+    147.6,
+    71.6,
+    7.8
+   ],
+   "volume_over_contents": 2.12,
+   "mass_over_contents": null,
+   "source": "https://media.bechtle.com/asrc/180712/1c4b3d4ee288fc9434f5175bf56070570/c3/-/22501d3bd3384898ba88cdb81eb7701e/otterbox-defender-iphone-15-14-13-case-datablad-1",
+   "read": "15.76 x 8.42 x 1.32-cm"
+  },
+  {
+   "name": "OtterBox Defender Series XT",
+   "dims_mm": [
+    157.6,
+    83.3,
+    14.2
+   ],
+   "holds": "Apple iPhone 15 Pro",
+   "holds_mm": [
+    146.6,
+    70.6,
+    8.25
+   ],
+   "volume_over_contents": 2.18,
+   "mass_over_contents": 1.24,
+   "source": "https://d.otto.de/files/b2d86d47-abf7-50bb-821a-d11800aed804.pdf",
+   "read": "15.76 x 8.33 x 1.42 cm | 45.41 g"
+  }
+ ],
+ "guidance": [
+  {
+   "id": "hand_breadth",
+   "what": "breadth of the hand across the knuckles, 5th to 95th percentile",
+   "unit": "mm",
+   "range": [
+    60,
+    96
+   ],
+   "figures": [
+    {
+     "population": "US Army women, 1986 people measured in 2012",
+     "p5": 72,
+     "p50": 78,
+     "p95": 85,
+     "source": "https://tools.openlab.psu.edu/publicData/ANSUR_II_FEMALE_Public.csv",
+     "read": "percentiles computed from the handbreadth column"
+    },
+    {
+     "population": "US Army men, 4082 people measured in 2012",
+     "p5": 81,
+     "p50": 88,
+     "p95": 96,
+     "source": "https://tools.openlab.psu.edu/publicData/ANSUR_II_MALE_Public.csv",
+     "read": "percentiles computed from the handbreadth column"
+    },
+    {
+     "population": "Hong Kong adults, women",
+     "p5": 60,
+     "p50": 70,
+     "p95": 80,
+     "source": "https://personal.cityu.edu.hk/meachan/online%20anthropometry/Chapter2/Ch2-29.htm",
+     "read": "Hong Kong 70 80 90 5 60 70 80 5"
+    },
+    {
+     "population": "Hong Kong adults, men",
+     "p5": 70,
+     "p50": 80,
+     "p95": 90,
+     "source": "https://personal.cityu.edu.hk/meachan/online%20anthropometry/Chapter2/Ch2-29.htm",
+     "read": "the same row"
+    }
+   ],
+   "note": "No Taiwanese table was found that could be read; the Hong Kong figures are the nearest population here.",
+   "for": [
+    "one hand",
+    "two hands"
+   ]
+  },
+  {
+   "id": "one_hand_width",
+   "what": "width of a phone-shaped thing held in one hand",
+   "unit": "mm",
+   "best": [
+    65,
+    70
+   ],
+   "max": 88.9,
+   "figures": [
+    {
+     "population": "72 young adults",
+     "best": [
+      65,
+      70
+     ],
+     "source": "https://doi.org/10.1177/0018720818792758",
+     "read": "the dimensions of 140 × 65 (or 70) × 8 × 2.5 mm (height × width × thickness × edge roundness) provided high grip comfort and design attractiveness"
+    },
+    {
+     "population": "workers using plier-like hand tools",
+     "max": 88.9,
+     "source": "https://www.cdc.gov/niosh/docs/2004-164/pdfs/2004-164.pdf",
+     "read": "that is at least 2 inches when fully closed and no more than 3 1/2 inches when fully"
+    }
+   ],
+   "note": "The upper figure is the widest span advised for gripping a two-handled tool, borrowed here for want of a phone figure: a rule of thumb. Plenty of phones sold are wider than 70 mm.",
+   "for": [
+    "one hand",
+    "two hands"
+   ]
+  },
+  {
+   "id": "grip_round",
+   "what": "thickness a hand closes round, for a handle or the end of a console",
+   "unit": "mm",
+   "best": [
+    31.8,
+    50.8
+   ],
+   "figures": [
+    {
+     "population": "workers using single-handle power tools",
+     "best": [
+      31.8,
+      50.8
+     ],
+     "source": "https://www.cdc.gov/niosh/docs/2004-164/pdfs/2004-164.pdf",
+     "read": "handle diameter in the range of 1 1/4 inches to 2 inches"
+    }
+   ],
+   "note": "A tool handle, not a console. Thinner than this is normal for consoles, so only thicker is treated as a problem.",
+   "for": [
+    "one hand",
+    "two hands"
+   ]
+  },
+  {
+   "id": "thumb_reach",
+   "what": "how far the thumb reaches in from the edge the hand holds",
+   "unit": "mm",
+   "easy": 51.8,
+   "max": 73,
+   "figures": [
+    {
+     "population": "35 US mothers aged 25 to 43, a camera-shaped device in one hand",
+     "mean_max": 51.8,
+     "sd": 7.1,
+     "source": "https://ergoweb.com/thumb-reach-distances-and-envelopes-for-handheld-devices/",
+     "read": "young mothers had a significantly smaller thumb reach (Mean = 51.8 mm, SD = 7.1 mm)"
+    },
+    {
+     "population": "20 US fathers aged 25 to 43, same device",
+     "mean_max": 61.4,
+     "sd": 9.7,
+     "source": "https://ergoweb.com/thumb-reach-distances-and-envelopes-for-handheld-devices/",
+     "read": "young fathers (Mean = 61.4 mm, SD = 9.7 mm)"
+    },
+    {
+     "population": "16 right-handed people aged 19 to 30 at a German university, four phones",
+     "comfortable_edge": [
+      63,
+      73
+     ],
+     "source": "https://www.medien.informatik.uni-muenchen.de/pubdb/publications/pub/le2018fingersrange/le2018fingersrange.pdf",
+     "read": "read off figure 4a by eye: the thumb's comfortable area ends about 63 to 73 mm in from the held side"
+    }
+   ],
+   "note": "The first study is a summary of Otten, Karn and Parsons 2013 (doi 10.1177/0018720812470689); the paper itself was not read. Past 73 mm no source here has a thumb arriving without the hand moving.",
+   "for": [
+    "one hand",
+    "two hands"
+   ]
+  },
+  {
+   "id": "control_pitch",
+   "what": "middle to middle of two neighbouring controls",
+   "unit": "mm",
+   "min": 9.2,
+   "figures": [
+    {
+     "population": "20 adults, one thumb on a touch screen, targets with no gap",
+     "min": 9.2,
+     "source": "https://www.cs.umd.edu/hcil/trs/2006-11/2006-11.pdf",
+     "read": "found that target size of 9.2 mm for discrete tasks"
+    },
+    {
+     "population": "military equipment, bare fingertip, buttons 10 mm wide and 13 mm apart (6 mm when pressed in turn)",
+     "min": 16,
+     "source": "https://www.denix.osd.mil/soh/denix-files/sites/21/2016/03/02_MIL-STD-1472F-Human-Engineering.pdf",
+     "read": "MIN 10 mm 19 mm 19 mm | MIN 13 mm 25 mm 6 mm 6 mm 25 mm"
+    }
+   ],
+   "note": "The two disagree; closer than 9.2 mm fails both.",
+   "for": [
+    "one hand",
+    "two hands"
+   ]
+  },
+  {
+   "id": "control_size",
+   "what": "width of one button",
+   "unit": "mm",
+   "min": 10,
+   "figures": [
+    {
+     "population": "military equipment: fingertip 10 to 25 mm, thumb 19 to 25 mm, bare hand",
+     "min": 10,
+     "source": "https://www.denix.osd.mil/soh/denix-files/sites/21/2016/03/02_MIL-STD-1472F-Human-Engineering.pdf",
+     "read": "MIN 10 mm 19 mm 19 mm"
+    },
+    {
+     "population": "20 adults, thumb on a touch screen",
+     "min": 9.2,
+     "source": "https://www.cs.umd.edu/hcil/trs/2006-11/2006-11.pdf",
+     "read": "found that target size of 9.2 mm for discrete tasks"
+    }
+   ],
+   "note": "No published size for a game console's buttons was found, so a smaller button is reported as not known, never as wrong.",
+   "for": [
+    "one hand",
+    "two hands"
+   ]
+  },
+  {
+   "id": "held_mass",
+   "what": "mass held up for minutes at a time",
+   "unit": "g",
+   "good": 446,
+   "too_much": 2300,
+   "figures": [
+    {
+     "population": "30 people with small hands, a tablet in one hand",
+     "good": [
+      241,
+      446
+     ],
+     "worse": [
+      599,
+      694
+     ],
+     "source": "https://stacks.cdc.gov/view/cdc/200974/cdc_200974_DS1.pdf",
+     "read": "190x120 446 | 233x147 694"
+    },
+    {
+     "population": "US Department of Defense guidance of 1995 for handheld equipment, as quoted in the same paper",
+     "max": 2300,
+     "source": "https://stacks.cdc.gov/view/cdc/200974/cdc_200974_DS1.pdf",
+     "read": "hand-held equipment should not weigh more than 2.3 kg;"
+    },
+    {
+     "population": "72 young adults, phones",
+     "best": [
+      106,
+      137
+     ],
+     "source": "https://doi.org/10.1177/0018720818792758",
+     "read": "The selected dimensions were fit with a mass of 122 g, with masses in the range of 106-137 g being comparable"
+    }
+   ],
+   "note": "People held the 241 g and 446 g tablets more than twice as long as the 694 g one. Nothing between 446 g and 599 g was tried.",
+   "for": [
+    "one hand",
+    "two hands"
+   ]
+  },
+  {
+   "id": "edge_radius",
+   "what": "rounding of outer edges",
+   "unit": "mm",
+   "min": 0.75,
+   "figures": [
+    {
+     "population": "military equipment",
+     "min": 0.75,
+     "source": "https://www.denix.osd.mil/soh/denix-files/sites/21/2016/03/02_MIL-STD-1472F-Human-Engineering.pdf",
+     "read": "all exposed edges and corners shall be rounded to a radius not less than 0.75 mm"
+    },
+    {
+     "population": "72 young adults, phones",
+     "best": 2.5,
+     "source": "https://doi.org/10.1177/0018720818792758",
+     "read": "140 × 65 (or 70) × 8 × 2.5 mm (height × width × thickness × edge roundness)"
+    }
+   ],
+   "note": "0.75 mm stops an edge cutting; 2.5 mm is what people found comfortable on a phone.",
+   "for": [
+    "all"
+   ]
+  },
+  {
+   "id": "lift",
+   "what": "mass one person can lift, held close at waist height",
+   "unit": "kg",
+   "easy": 16,
+   "max": 25,
+   "figures": [
+    {
+     "population": "British safety guidance for working men (25 kg) and women (16 kg); 15 and 10 kg at arm's length",
+     "easy": 16,
+     "max": 25,
+     "source": "https://www.hse.gov.uk/pubns/indg143.pdf",
+     "read": "25 kg 15 kg 10 kg 16 kg Knuckle height"
+    }
+   ],
+   "note": "A guide to when to look closer, not a safe limit.",
+   "for": [
+    "counter",
+    "bench",
+    "outdoors",
+    "wall"
+   ]
+  },
+  {
+   "id": "under_cupboard",
+   "what": "height of a machine that stands under a wall cupboard",
+   "unit": "mm",
+   "max": 457,
+   "figures": [
+    {
+     "population": "usual US kitchens",
+     "max": 457,
+     "source": "https://bobvila.com/articles/standard-kitchen-cabinet-sizes",
+     "read": "generally about 18 inches above the standard base cabinet and countertop"
+    }
+   ],
+   "note": "A usual kitchen, not a rule; the client's own worktop decides.",
+   "for": [
+    "counter"
+   ]
+  },
+  {
+   "id": "worktop_depth",
+   "what": "depth of a kitchen worktop",
+   "unit": "mm",
+   "max": 635,
+   "figures": [
+    {
+     "population": "usual US kitchens",
+     "max": 635,
+     "source": "https://bobvila.com/articles/standard-kitchen-cabinet-sizes",
+     "read": "depth to around 25 inches"
+    }
+   ],
+   "note": "The machine, its plug at the back and room to work in front all share this.",
+   "for": [
+    "counter"
+   ]
+  },
+  {
+   "id": "clean_under",
+   "what": "gap under a food machine too heavy to move, so the worktop can be cleaned",
+   "unit": "mm",
+   "min": 100,
+   "figures": [
+    {
+     "population": "Washington State food rules, taken from the US FDA Food Code",
+     "min": 100,
+     "source": "https://lawfilesext.leg.wa.gov/Law/WACArchive/2024/htm/WAC%20246%20-215%20%20CHAPTER/WAC%20246%20-215%20-04410.htm",
+     "read": "counter-mounted equipment that is not easily movable must be elevated on legs that provide at least a four inch (10 cm) clearance"
+    }
+   ],
+   "note": "75 mm or 50 mm where the far side is easily reached. The other way is to make it light enough to lift aside.",
+   "for": [
+    "counter"
+   ]
+  },
+  {
+   "id": "standing_controls",
+   "what": "height of controls for someone standing",
+   "unit": "mm",
+   "range": [
+    860,
+    1780
+   ],
+   "figures": [
+    {
+     "population": "military equipment",
+     "range": [
+      860,
+      1780
+     ],
+     "often_or_urgent": [
+      860,
+      1350
+     ],
+     "source": "https://www.denix.osd.mil/soh/denix-files/sites/21/2016/03/02_MIL-STD-1472F-Human-Engineering.pdf",
+     "read": "normal equipment operation shall be mounted 86 - 178 cm (34 - 70 in) above the standing surface | emergency controls shall be mounted 86 - 135 cm"
+    }
+   ],
+   "note": "Controls used often, and any stop button, from 860 to 1350 mm.",
+   "for": [
+    "counter",
+    "bench",
+    "wall"
+   ]
+  },
+  {
+   "id": "standing_display",
+   "what": "height of a display for someone standing",
+   "unit": "mm",
+   "range": [
+    1040,
+    1780
+   ],
+   "figures": [
+    {
+     "population": "military equipment",
+     "range": [
+      1040,
+      1780
+     ],
+     "read_closely": [
+      1270,
+      1650
+     ],
+     "source": "https://www.denix.osd.mil/soh/denix-files/sites/21/2016/03/02_MIL-STD-1472F-Human-Engineering.pdf",
+     "read": "normal equipment operation shall be mounted 104 - 178 cm (41 - 70 in) above the standing surface"
+    }
+   ],
+   "note": "On a bench a display is below this, so tilt it up towards the face.",
+   "for": [
+    "counter",
+    "bench",
+    "wall"
+   ]
+  },
+  {
+   "id": "seated_reach",
+   "what": "height of controls that someone in a wheelchair can also reach",
+   "unit": "mm",
+   "range": [
+    380,
+    1220
+   ],
+   "figures": [
+    {
+     "population": "US accessibility standard",
+     "range": [
+      380,
+      1220
+     ],
+     "source": "https://www.law.cornell.edu/cfr/text/36/appendix-D_to_part_1191",
+     "read": "the high forward reach shall be 48 inches (1220 mm) maximum and the low forward reach shall be 15 inches (380 mm) minimum"
+    }
+   ],
+   "note": "1120 mm where the reach is over a counter deeper than 510 mm. No control should need more than 22 N, or a tight grip or twist.",
+   "for": [
+    "wall",
+    "counter"
+   ]
+  },
+  {
+   "id": "wall_depth",
+   "what": "how far a wall object may stand out into a walkway",
+   "unit": "mm",
+   "max": 100,
+   "figures": [
+    {
+     "population": "US accessibility standard",
+     "max": 100,
+     "source": "https://www.law.cornell.edu/cfr/text/36/appendix-D_to_part_1191",
+     "read": "shall protrude 4 inches (100 mm) maximum horizontally into the circulation path"
+    }
+   ],
+   "note": "For objects between 685 and 2030 mm above the floor in a walkway; inside a recess it does not apply.",
+   "for": [
+    "wall"
+   ]
+  }
+ ]
+}
