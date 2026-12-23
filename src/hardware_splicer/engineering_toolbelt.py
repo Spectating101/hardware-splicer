@@ -27,6 +27,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
+from . import bounded_process
 from .objective_project import ObjectiveProject
 from .state_paths import repo_root
 
@@ -1203,9 +1204,12 @@ def _native_function(module: str, function: str, kwargs: dict[str, Any], timeout
     import tempfile
     with tempfile.TemporaryDirectory(prefix="hs-native-") as tmp:
         out = Path(tmp) / "result.json"
-        run = subprocess.run([_native_python(), "-m", "hardware_splicer.native_call", f"hardware_splicer.{module}", function,
-                              "--out", str(out)], input=json.dumps(kwargs), capture_output=True, text=True, timeout=timeout,
-                             env={**os.environ, "PYTHONPATH": str(PACKAGE_PARENT)}, cwd=_native_cwd())
+        try:
+            run = subprocess.run([_native_python(), "-m", "hardware_splicer.native_call", f"hardware_splicer.{module}", function,
+                                  "--out", str(out)], input=json.dumps(kwargs), capture_output=True, text=True, timeout=timeout,
+                                 env={**os.environ, "PYTHONPATH": str(PACKAGE_PARENT)}, cwd=_native_cwd())
+        except subprocess.TimeoutExpired:
+            raise TimeoutError(bounded_process.too_slow(f"{module}.{function}", timeout)) from None
         if run.returncode != 0 or not out.is_file():
             # the exception line, not the whole traceback: that is what the agent can act on
             last = [line for line in run.stderr.strip().splitlines() if line.strip()][-1:] or ["no output"]
@@ -1976,8 +1980,11 @@ def _arm_kinematics(args, project):
 
 
 def _native_tool(module: str, argv: list[str], timeout: int = 900) -> dict[str, Any]:
-    run = subprocess.run([_native_python(), "-m", f"hardware_splicer.{module}", *argv], capture_output=True, text=True,
-                         timeout=timeout, env={**os.environ, "PYTHONPATH": str(PACKAGE_PARENT)}, cwd=_native_cwd())
+    try:
+        run = subprocess.run([_native_python(), "-m", f"hardware_splicer.{module}", *argv], capture_output=True, text=True,
+                             timeout=timeout, env={**os.environ, "PYTHONPATH": str(PACKAGE_PARENT)}, cwd=_native_cwd())
+    except subprocess.TimeoutExpired:
+        raise TimeoutError(bounded_process.too_slow(module, timeout)) from None
     if run.returncode != 0:
         raise RuntimeError(f"{module} failed: {run.stderr[-1200:]}")
     return json.loads(run.stdout)

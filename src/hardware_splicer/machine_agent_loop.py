@@ -39,7 +39,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-from . import build_draft
+from . import bounded_process, build_draft
 from .acceptance_trace import suite_fingerprint
 from .machine_loop import Designer, _has_symlink, _normalize_verdict, agy_designer, design_files, group_failures, load_agy_runner
 from .state_paths import repo_root
@@ -277,11 +277,13 @@ def run_suite(job: Path, design: Path, only: list[str] | None = None, timeout_s:
         proc = subprocess.run(argv, capture_output=True,
                               text=True, timeout=timeout_s, env=env, cwd=REPO, stdin=subprocess.DEVNULL)
     except subprocess.TimeoutExpired:
-        return {"ok": False, "failures": [f"the acceptance suite did not finish in {timeout_s} s"]}
+        return {"ok": False, "failures": [bounded_process.too_slow("the acceptance suite", timeout_s)]}
     try:
         data = json.loads(proc.stdout[proc.stdout.index("{"):])
     except (ValueError, json.JSONDecodeError):
         tail = (proc.stderr or proc.stdout or "").strip().splitlines()[-5:]
+        if tail and re.search(r"^(?:subprocess\.)?Timeout(?:Expired|Error)\b|still running after \d+ s", tail[-1]):  # a suite older than its own word for this, or one sent elsewhere
+            return {"ok": False, "failures": [bounded_process.too_slow("the acceptance suite")]}
         return {"ok": False, "failures": ["the acceptance suite crashed: " + " | ".join(tail)]}
     return _normalize_verdict(data, proc.returncode)
 

@@ -29,6 +29,7 @@ from collections import OrderedDict
 from pathlib import Path
 from typing import Any, Callable
 
+from . import bounded_process
 from .acceptance_trace import suite_fingerprint
 from .state_paths import repo_root
 
@@ -158,11 +159,13 @@ def run_acceptance(job: Path, timeout_s: int = 1800) -> dict:
         proc = subprocess.run([sys.executable, str(job / "acceptance.py"), str(job / "design")], capture_output=True,
                               text=True, timeout=timeout_s, env=env, cwd=REPO, stdin=subprocess.DEVNULL)
     except subprocess.TimeoutExpired:
-        return {"ok": False, "failures": [f"the acceptance suite did not finish in {timeout_s} s"]}
+        return {"ok": False, "failures": [bounded_process.too_slow("the acceptance suite", timeout_s)]}
     try:
         data = json.loads(proc.stdout)
     except json.JSONDecodeError:
         tail = (proc.stderr or proc.stdout or "").strip().splitlines()[-5:]
+        if tail and re.search(r"^(?:subprocess\.)?Timeout(?:Expired|Error)\b|still running after \d+ s", tail[-1]):  # a suite older than its own word for this, or one sent elsewhere
+            return {"ok": False, "failures": [bounded_process.too_slow("the acceptance suite")]}
         return {"ok": False, "failures": ["the acceptance suite crashed: " + " | ".join(tail)]}
     return _normalize_verdict(data, proc.returncode)
 

@@ -92,9 +92,10 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from . import firmware_compile
+from . import bounded_process, firmware_compile
 
 SCHEMA = "hardware_splicer.firmware_sim.v1"
+BUILD_S = 300
 BOARDS = {"arduino:avr:uno": ("atmega328p", 16_000_000), "arduino:avr:nano": ("atmega328p", 16_000_000),
           "arduino:avr:mega": ("atmega2560", 16_000_000), "arduino:avr:leonardo": ("atmega32u4", 16_000_000),
           "arduino:avr:micro": ("atmega32u4", 16_000_000)}
@@ -161,8 +162,11 @@ def build_elf(sketch: Path, fqbn: str, out_dir: Path) -> tuple[Path | None, dict
         return None, {"ok": False, "problems": [f"no .ino sketch at {sketch}"]}
     work = out_dir / "sketch" / ino.stem
     shutil.copytree(ino.parent, work)
-    proc = subprocess.run([str(cli), *firmware_compile._config(cli), "compile", "--fqbn", fqbn, "--output-dir",
-                           str(out_dir / "build"), str(work)], capture_output=True, text=True, timeout=300)
+    try:
+        proc = subprocess.run([str(cli), *firmware_compile._config(cli), "compile", "--fqbn", fqbn, "--output-dir",
+                               str(out_dir / "build"), str(work)], capture_output=True, text=True, timeout=BUILD_S)
+    except subprocess.TimeoutExpired:
+        return None, {"ok": False, "problems": [bounded_process.too_slow(f"compiling {ino.name}", BUILD_S)]}
     elf = out_dir / "build" / f"{ino.stem}.ino.elf"
     if proc.returncode != 0 or not elf.is_file():
         lines = (proc.stdout + proc.stderr).strip().splitlines()
@@ -374,6 +378,14 @@ def _run_with_plant(cmd: list[str], plant: dict[str, Any], timeout: float, links
 
 
 def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
+    """Run one simulation (``_simulate`` says what ``spec`` holds). One that runs out of time comes back not ok, saying so."""
+    try:
+        return _simulate(spec, base)
+    except (subprocess.TimeoutExpired, TimeoutError):
+        return {"schema": SCHEMA, "ok": False, "problems": [bounded_process.too_slow("the firmware's simulation")]}
+
+
+def _simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
     """``spec``: sketch, fqbn, seconds, script [[t_s, "line"], ...], pins {name: "D2"}, expect [...], min_high_us {},
     axes {name: {step, dir, steps_per_mm, start_mm, endstop?, endstop_at_mm?, endstop_active?}}, inputs {pin: [[t, level]]} or [{pin, at_s, level}]."""
     base = base or Path.cwd()

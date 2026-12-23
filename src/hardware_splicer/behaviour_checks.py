@@ -2527,13 +2527,16 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
             results = [got for got in pool.map(one, todo) if got is not None]
     rows: dict[str, dict[str, Any]] = {i: {"id": i, "says": s, "quote": next(r.get("quote") for r in spec["rules"] if r["id"] == i), "runs": 0, "failed": []} for i, s in says.items()}
     whole: list[str] = []
+    unrun: dict[str | None, str] = {}  # rules with a run that gave no result; that is no pass
     tried: dict[str, list[tuple[dict[str, Any], list[str], bool]]] = {}
     idle: dict[str, set[str]] = {k: set() for k in hw["boards"]}
     for sc, world, sims in results:
         name = label(sc)
         dead = [k for k, sim in sims.items() if not sim.get("run")]
         if not world.times or dead:
-            fails += [f"{where[k]}.sketch ({name}): did not run: {'; '.join(map(str, sims[k].get('problems') or ['no log']))[:300]}" for k in dead or sims]
+            lost = ["; ".join(map(str, sims[k].get("problems") or ["no log"]))[:300] for k in dead or sims]
+            fails += [f"{where[k]}.sketch ({name}): did not run: {why}" for k, why in zip(dead or sims, lost)]
+            unrun.setdefault(sc["rule"], f"a run of it did not finish: {lost[0]}")
             continue
         seen = Seen(spec, hw, world, {k: sim["run"] for k, sim in sims.items()})
         whole += [m for m in seen.missing if m not in whole]
@@ -2565,6 +2568,8 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
         if row["failed"]:
             row["result"] = "failed"
             fails += [f"behaviour {i} \"{row['says']}\": {f}" for f in row["failed"][:3]]
+        elif i in unrun or unrun and not row["runs"]:
+            row.update(result="not tested", why=unrun.get(i) or next(iter(unrun.values())))
         elif i in cannot:
             row.update(result="not tested", why=cannot[i])
         elif i in empty:

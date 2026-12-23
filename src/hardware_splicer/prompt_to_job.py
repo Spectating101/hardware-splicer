@@ -28,7 +28,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, Callable
 
-from . import asked_for, buildability_gate, engineering_toolbelt as tb, form_check, function_checks
+from . import asked_for, bounded_process, buildability_gate, engineering_toolbelt as tb, form_check, function_checks
 from .state_paths import repo_root
 
 
@@ -907,7 +907,11 @@ def run(design_dir: Path, generic_only: bool = False) -> dict[str, Any]:
 
 
 if __name__ == "__main__":
-    res = run(Path(sys.argv[1]), generic_only="--generic-only" in sys.argv[2:])
+    try:
+        res = run(Path(sys.argv[1]), generic_only="--generic-only" in sys.argv[2:])
+    except (subprocess.TimeoutExpired, TimeoutError) as exc:
+        from hardware_splicer import bounded_process
+        res = {{"ok": False, "failures": [bounded_process.out_of_time(exc)], "report": {{}}}}
     print(json.dumps(res, ensure_ascii=False, indent=1))
     raise SystemExit(0 if res["ok"] else 1)
 '''
@@ -1065,8 +1069,11 @@ def _write_reference_candidate(design_dir: Path, job_spec: dict[str, Any]) -> No
 
 def _run_acc(acc_path: Path, design_dir: Path) -> tuple[int, dict[str, Any]]:
     # The self-check's synthetic candidate carries no firmware, so it proves the generic gates only.
-    proc = subprocess.run([sys.executable, str(acc_path), str(design_dir), "--generic-only"], capture_output=True,
-                          text=True, timeout=SELF_CHECK_S)
+    try:
+        proc = subprocess.run([sys.executable, str(acc_path), str(design_dir), "--generic-only"], capture_output=True,
+                              text=True, timeout=SELF_CHECK_S)
+    except subprocess.TimeoutExpired:
+        return 1, {"ok": False, "failures": [bounded_process.too_slow("the suite's check of itself", SELF_CHECK_S)]}
     try:
         data = json.loads(proc.stdout)
     except json.JSONDecodeError:
@@ -1099,9 +1106,9 @@ def verify_suite_catches_faults(job_dir: Path, job_spec: dict[str, Any]) -> dict
             shutil.copytree(seed, m_dir)
             mutate(m_dir)
             rc, data = _run_acc(acc, m_dir)
-            # A crashing suite rejects everything; that is not a catch.
+            # A crashing suite rejects everything, and so does one that ran out of time; that is not a catch.
             caught = (rc != 0 and data.get("ok") is False and bool(data.get("failures"))
-                      and not data.get("crashed"))
+                      and not data.get("crashed") and not all(bounded_process.TOO_SLOW in f for f in data["failures"]))
             results.append({"fault": label, "caught": caught, "first_failure": (data.get("failures") or [""])[0][:140]})
 
         test_mutant("empty_design", lambda d: [p.unlink() for p in d.rglob("*") if p.is_file()])

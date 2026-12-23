@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from hardware_splicer import behaviour_checks as bc
+from hardware_splicer import behaviour_checks as bc, bounded_process
 
 BOM = [{"part_number": "PART-1"}]
 
@@ -384,7 +384,7 @@ def prove(name: str) -> tuple[dict[str, Any], int]:
     for i, (what, _, _) in enumerate(c["mutants"]):
         fails, _ = run(name, i)
         wrong += not fails
-        row["broken"].append({"what": what, "caught": bool(fails), "first_failure": fails[0] if fails else None})
+        row["broken"].append({"what": what, "caught": any(bounded_process.TOO_SLOW not in f for f in fails), "first_failure": fails[0] if fails else None})
         print(f"{'ok  ' if fails else 'MISS'} {name}: {what}: {fails[0][:230] if fails else 'passed'}", flush=True)
     for i, (what, _, _, why) in enumerate(c.get("unseen", []), len(c["mutants"])):
         fails, _ = run(name, i)

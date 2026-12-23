@@ -22,10 +22,12 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from . import bounded_process
 from . import kicad_component_board as kb
 from . import state_paths
 
 SCHEMA = "hardware_splicer.buildability_gate.v1"
+STEP_FIT_S = 300  # it takes seconds on a free machine, over 90 s on a busy one
 
 _RE_SEGMENT = re.compile(r"\(segment\s")
 _RE_VIA = re.compile(r"\(via\s")
@@ -365,10 +367,15 @@ def audit_cad(design_dir: Path) -> dict[str, Any]:
     problems: list[str] = []
     reports: list[dict[str, Any]] = []
     for step in assemblies:
-        proc = subprocess.run(
-            [_cad_python(), str(repo_root / "src/hardware_splicer/step_fit.py"), str(step)],
-            capture_output=True, text=True, timeout=300,  # seconds on a free machine, over 90 s on a busy one
-        )
+        try:
+            proc = subprocess.run(
+                [_cad_python(), str(repo_root / "src/hardware_splicer/step_fit.py"), str(step)],
+                capture_output=True, text=True, timeout=STEP_FIT_S,
+            )
+        except subprocess.TimeoutExpired:
+            problems.append(bounded_process.too_slow(f"{step.name}: step_fit", STEP_FIT_S))
+            reports.append({"step": step.name, "ok": False, "too_slow": True})
+            continue
         if proc.returncode != 0 or "{" not in proc.stdout:
             problems.append(f"{step.name}: step_fit failed (rc={proc.returncode})")
             reports.append({"step": step.name, "ok": False})
