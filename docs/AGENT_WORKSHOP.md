@@ -58,7 +58,7 @@ hs-job check r2                   # one rule in the simulator, with its moments:
 Never bend a good design to a wrong test, and never edit `acceptance.py` or `function_spec.json`: HS sees it.
 
 **6. Have it read.** `hs-job review` writes a pack and one line to give to a fresh sub-agent. Give it nothing else. Then
-`hs-job reading answer.md --by "who"`, and for each finding `hs-job answer R1-1 mended "what changed"` or `no-fault "why, with the figure"`.
+`hs-job reading answer.md --by "who"`, and for each finding `hs-job answer R1-1 mended "what changed"` or `no-fault "why, with the figure"`, or `left-open "what to do about it"`: true, not mended, and shown with the design.
 Run again, and `hs-job review` again: the second reader goes through your answers. This round finds what no test looks for; do not skip it.
 Without sub-agents, `--ask neon` has HS ask a model through the owner's browser.
 

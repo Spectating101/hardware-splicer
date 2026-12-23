@@ -50,7 +50,7 @@ REVIEW = """The reading by somebody who did not design it. Worth most of all HS'
 
 `hs-job review` writes `reviews/R1/pack/` and `prompt.md`. Give a fresh sub-agent the one line it prints. Do not tell it what you worry about, or what you think is fine. Save its whole answer and
 hand it in: `hs-job reading ANSWER.md --by "a fresh Claude sub-agent"`. For each finding: look in your files first; it can be wrong. Then `hs-job answer R1-2 mended "what changed"` or
-`hs-job answer R1-2 no-fault "why, with the figure"`. Run the suite again, then `hs-job review` once more: the second reader goes through your answers. Reviewed means: read as it is now, nothing blocking open.
+`hs-job answer R1-2 no-fault "why, with the figure"`, or `left-open "..."` where it is true and stays: it then goes with the design as an open point. Run the suite again, then `hs-job review` once more: the second reader goes through your answers. Reviewed means: read as it is now, nothing blocking open.
 """
 FORM_NONE = "HS has no figures of real products of this kind. Find two or three yourself, say in design/form.md which one the design follows, where its figures come from, and what it gives up. Then look at the picture.\n"
 

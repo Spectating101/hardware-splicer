@@ -7,7 +7,7 @@
   hs-job run                               the whole suite; repeats only what the changed files touch
   hs-job dispute r3 "why the test is wrong"      hs-job ruling D1 answer.json --by "who read it" | --ask neon
   hs-job change "new words" | --replace OLD NEW | --budget N | --rules FILE
-  hs-job review      hs-job reading answer.md --by "who read it"      hs-job answer R1-2 mended|no-fault "why"
+  hs-job review      hs-job reading answer.md --by "who read it"      hs-job answer R1-2 mended|no-fault|left-open "why"
   hs-job picture     hs-job status     hs-job keep --summary "what it is and does"
 
 Run it in the job folder, or give --job FOLDER. --json prints the whole answer. Start: docs/AGENT_WORKSHOP.md
@@ -248,7 +248,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--by", required=True, help="who read it")
     p = add("answer", "your answer to one finding")
     p.add_argument("finding")
-    p.add_argument("how", choices=("mended", "no-fault"))
+    p.add_argument("how", choices=("mended", "no-fault", "left-open"))
     p.add_argument("why")
     add("findings", "the findings of the last reading and your answers")
     add("picture", "a picture of the 3D model, to look at and for the app")

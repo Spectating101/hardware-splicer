@@ -481,6 +481,8 @@ def standing(path: Path | str) -> dict[str, Any]:
     aside = [r for r in ruled if r.get("ruling") == "test_wrong"]
     if aside:
         why.append(f"{len(aside)} of HS's tests set aside or corrected by a second reader")
+    if state == "reviewed" and review.get("smaller"):
+        why.append(f"{len(review['smaller'])} smaller point(s) are left open")
     says = {"reviewed": "Reviewed, not built", "design": "Passes HS's tests, not reviewed, not built", "unfinished": "Not finished"}[state]
     return {"state": state, "says": says, "why": "; ".join(w for w in why if w) or "the whole suite passes and a reader who did not design it has no open objection", "tests_pass": passed, "current": current,
             "last_run": {k: result.get(k) for k in ("at", "ok", "seconds", "kept", "done")} if result else None, "review": review, "set_aside": aside, "nothing_built": NOTHING_BUILT}

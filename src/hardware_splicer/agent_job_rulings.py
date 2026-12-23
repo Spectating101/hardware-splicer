@@ -392,7 +392,7 @@ def review(path: Path | str) -> dict[str, Any]:
         shutil.rmtree(job / "reviews" / r["id"], ignore_errors=True)  # nobody read it, and the design has moved on
         past = past[:-1]
     if left := unanswered(job):
-        raise aj.JobError(f"{len(left)} finding(s) have no answer yet: {', '.join(f['id'] for f in left)}. For each: hs-job answer {left[0]['id']} mended \"what changed\", or no-fault \"why\"")
+        raise aj.JobError(f"{len(left)} finding(s) have no answer yet: {', '.join(f['id'] for f in left)}. For each: hs-job answer {left[0]['id']} mended \"what changed\", no-fault \"why\", or left-open \"what to do about it\"")
     if not (job / "design/machine.json").is_file():
         raise aj.JobError("there is no design to read yet")
     n = len(past) + 1
@@ -499,8 +499,8 @@ def answer(path: Path | str, finding: str, how: str, why: str) -> dict[str, Any]
     """The designer's answer to one finding. "mended" is not taken while nothing under design/ has changed since the reading."""
     job = aj.folder(path)
     how, why = how.strip().lower().replace("-", "_").replace(" ", "_"), " ".join(why.split())
-    if how not in ("mended", "no_fault"):
-        raise aj.JobError("the answer is mended or no-fault")
+    if how not in ("mended", "no_fault", "left_open"):
+        raise aj.JobError("the answer is mended, no-fault, or left-open (true, and not mended: it goes with the design as an open point)")
     if len(why) < 15:
         raise aj.JobError("say what changed, or why it is no fault, in a sentence; the next reader checks it")
     past = rounds(job)
@@ -524,7 +524,8 @@ def review_state(job: Path, mark: str) -> dict[str, Any]:
         return {"done": False, "readings": 0, "why": "nobody who did not design it has read it"}
     last = read[-1]
     open_ = [f for f in last["findings"] if f["blocking"] and not (f.get("closed"))]
-    base = {"readings": len(read), "by": last["by"], "found": sum(len(r["findings"]) for r in read), "open_blocking": [f["id"] for f in open_]}
+    base = {"readings": len(read), "by": last["by"], "found": sum(len(r["findings"]) for r in read), "open_blocking": [f["id"] for f in open_],
+            "smaller": [f["id"] for f in last["findings"] if not f["blocking"] and not f.get("closed") and (f.get("answer") or {}).get("is") != "no_fault"]}
     if open_:
         return {**base, "done": False, "why": f"{len(open_)} blocking finding(s) are not closed by a reader: {', '.join(f['id'] for f in open_)}"}
     if last["design"] != mark:

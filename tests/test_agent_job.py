@@ -322,6 +322,7 @@ def test_a_review_goes_from_a_pack_to_answers_to_a_second_reading(job, monkeypat
     rl.reading(job, answer_of(job, [], earlier=[{"id": "R1-1", "closed": True, "why": "it is there"}, {"id": "R1-2", "closed": True, "why": "it is"}]), "another sub-agent")
     got = aj.standing(job)
     assert got["state"] == "reviewed" and got["says"] == "Reviewed, not built"
+    assert not any("relay's coil" in o["says"] for o in kp.document(job, "It stops an old bench grinder when its guard is open.")["open"]), "closed by a reader"
     (job / "design/assembly.md").write_text("## Wire it\n\nWithout the diode.\n")
     checks.run(job)
     assert aj.standing(job)["state"] == "design", "a reading is of the design that was read"
@@ -336,6 +337,9 @@ def test_a_claim_the_reader_does_not_close_comes_back(job, monkeypatch):
     rl.answer(job, "R1-1", "no-fault", "the module has its own diode, D1 on its board")
     rl.review(job)
     got = rl.reading(job, answer_of(job, [], earlier=[{"id": "R1-1", "closed": False, "why": "the data sheet shows none"}]), "another sub-agent")
+    rl.answer(job, "R2-1", "left-open", "it needs a diode, which the shop has")
+    said = [o for o in kp.document(job, "It stops an old bench grinder when its guard is open.")["open"] if "coil" in o["says"]]
+    assert said and said[0]["blocks"] and "left open" in said[0]["says"], "leaving a blocking point open does not make it go away"
     assert got["blocking"] == 1 and "still open from R1-1" in got["findings"][0]["claim"] and aj.standing(job)["state"] == "design"
 
 
