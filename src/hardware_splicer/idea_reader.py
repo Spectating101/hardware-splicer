@@ -55,8 +55,11 @@ The lines, 5 to 12 of them, together make a complete request:
   beeping and the light stop." "When it has beeped for 10 minutes and nobody has pressed, it beeps louder." Leave out what no one could
   see from outside (what it remembers, records or decides).
 - What it does when something ordinary goes wrong: jammed, empty, the power was cut.
-- Where it stands and what it acts on, with ordinary sizes ("The curtain is 1.5 m wide and light, on a rail."). Where it gets power: a
-  5 V or 12 V adapter or a battery. Never open or switch mains wiring; keep a mains thing whole and switch it with a bought, approved plug.
+- Where it stands and what it acts on, with ordinary sizes ("The curtain is 1.5 m wide and light, on a rail."). Where it gets power, in
+  one short line with one answer: "It runs from a bought 5 V USB adapter.", "It runs from a bought 12 V adapter." or, where there is no
+  socket or it moves about, "It runs from its own battery for 8 hours." Never both, and say nothing else about mains or batteries: HS makes a
+  test of every supply that is named. Never open or switch mains wiring. A thing that itself runs on mains (a kettle, a lamp, a big fan) stays
+  whole: "A bought, approved smart plug switches the kettle."
 - Which of the things they have is used, and for what. Do not say that any of them works: they are often broken. If they name no owned
   thing, say so plainly in one line: "I have no parts for it yet."
 - Never assume a budget, a weight limit or a largest size. Those are only theirs to give.
