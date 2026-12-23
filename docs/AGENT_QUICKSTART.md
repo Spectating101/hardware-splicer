@@ -245,7 +245,34 @@ Vision drafts are **not** evidence.
 
 ---
 
-## 6. Troubleshooting
+## 6. Put a finished design into the app
+
+A design made outside HS's own designers can sit in "My projects" beside the builds. Put `project.json` at the top of its folder:
+
+```json
+{"schema": "hs.project.v1", "slug": "desk-lamp", "title": "Desk lamp from a scanner", "summary": "A lamp that lights a desk.",
+ "standing": {"state": "design", "says": "Designed, not built", "why": "Nobody has reviewed it."},
+ "goal": "Make me a desk lamp from my old scanner.", "have": [{"name": "old scanner", "note": "glass cracked"}],
+ "pictures": [{"path": "pictures/lamp.png", "caption": "The lamp, lit", "kind": "picture"}],
+ "models": [{"path": "cad/lamp.step", "name": "The lamp"}],
+ "parts": [{"name": "Light bar", "qty": 1, "from": "salvage", "donor": "old scanner"},
+           {"name": "12 V adapter", "qty": 1, "from": "buy", "unit_ntd": 120, "price": "estimate"}],
+ "steps": [{"title": "Take out the light bar", "text": "Four screws.", "check": "It lights at 12 V."}],
+ "tests": [{"says": "Stays under 50 C", "result": "not_tested", "how": "by hand"}],
+ "reviews": [], "open": [{"says": "Which plug the adapter needs", "blocks": true}],
+ "docs": [{"path": "DESIGN.md", "name": "The design"}, {"path": "drawings", "name": "Drawings"}]}
+```
+
+```bash
+hs-project check FOLDER   # every problem at once, nothing kept
+hs-project keep FOLDER    # or: POST /v1/builds/keep {"folder": "/whole/path"}
+```
+
+`state` is `reviewed` (needs a row in `reviews`), `design` or `unfinished`. A price says whether it is `shop`, `used` (both with `link` and
+`seen_on`) or `estimate`; a test that passed or failed says how: `simulated`, `calculated`, `read` or `by hand`. Models may be STEP, STL, GLB or a KiCad
+board. Only files named in `project.json` are copied. The same `slug` again makes a new version. HS shows what the folder says and tests none of it.
+
+## 7. Troubleshooting
 
 | Symptom | Fix |
 |---------|-----|
@@ -254,7 +281,7 @@ Vision drafts are **not** evidence.
 | `hs_design_quality` ValueError on build_dir | Set `HARDWARE_SPLICER_ALLOW_ARBITRARY_OUT_DIR=1` or use path under output root |
 | DRC 0 but `cosmetic_preview` | Expected — review before fab; not a bug |
 
-## 7. Next
+## 8. Next
 
 - Alien one-shot: `bash scripts/deploy_alien_quickstart.sh`
 - Browser legibility: Design Studio → **AI phrase compose** or canvas compile
