@@ -502,7 +502,7 @@ def browser_judge(model: str = "neon", account: str = "", thinking: str = "high"
         proc = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=timeout_s + 600,
                               env={**os.environ, "HOME": home})
         if proc.returncode != 0:
-            raise RuntimeError(f"argon exited {proc.returncode}: {(proc.stderr or proc.stdout or '')[-300:]}")
+            raise RuntimeError(f"argon exited {proc.returncode}: {salvage_judge.argon_reason(proc.stderr or proc.stdout or '')}")
         return proc.stdout
 
     def judge(ws: Path, question: str) -> str:

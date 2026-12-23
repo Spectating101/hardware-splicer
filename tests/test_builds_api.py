@@ -418,8 +418,10 @@ def test_what_the_reviewer_says_is_about_the_design_that_was_delivered():
 
 
 def test_a_design_is_never_read_by_the_model_that_made_it(monkeypatch, tmp_path):
-    from hardware_splicer import machine_agent_loop as al
+    from hardware_splicer import allowance, build_flow, machine_agent_loop as al
 
+    monkeypatch.setenv("HARDWARE_SPLICER_STATE_DIR", str(tmp_path / "state"))
+    monkeypatch.setattr(allowance, "read", lambda fresh=False: {})
     asked, silent = [], {"opus", "opus46", "neon", "helium"}
 
     def judge(name):
@@ -434,6 +436,14 @@ def test_a_design_is_never_read_by_the_model_that_made_it(monkeypatch, tmp_path)
     assert builds.review_design(tmp_path, "q", "gemini-helium-high:skip")[0] == "Gemini Neon" and asked == ["opus", "opus46", "neon"]
     monkeypatch.setattr(al, "agy_judge", lambda model, account: (_ for _ in ()).throw(RuntimeError("no login")))
     assert builds.review_design(tmp_path, "q", "gemini-helium-high:skip")[0] == "Gemini Neon", "one that cannot be reached is passed over"
+
+    monkeypatch.setattr(allowance, "read", lambda fresh=False: {"agy:a": {"week": {"left": 1.0}}, "agy:b": {"week": {"left": 1.0}}})
+    monkeypatch.setattr(al, "agy_judge", lambda model, account: pytest.fail("asked an account with nothing left"))
+    busy = iter(["Not read: hourly cap reached; next slot in about 2 min. No verdict.", "Blocking: 0"])
+    monkeypatch.setattr(al, "browser_judge", lambda name: lambda view, question: next(busy))
+    slept = []
+    monkeypatch.setattr(builds.time, "sleep", slept.append)
+    assert builds.review_design(tmp_path, "q", "web-neon:b") == ("Gemini Helium", "Blocking: 0") and slept == [build_flow._slot("2")]
 
 
 
