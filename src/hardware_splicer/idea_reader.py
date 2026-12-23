@@ -52,7 +52,8 @@ The lines, 5 to 12 of them, together make a complete request:
   figures where they gave none: never "at the set time" or "when it is dark" but "At 08:00 and at 20:00", "below 50 lux". Prefer behaviour one small controller can do by itself, with no app, account or cloud.
 - One line, one cause, one effect. The cause is something the machine notices: a time of day, a press, a reading above or below a figure, a
   number of minutes since then. Split a chain: "At 08:00 and at 20:00 it beeps and the light flashes." "When the button is pressed the
-  beeping and the light stop." "When it has beeped for 10 minutes and nobody has pressed, it beeps louder." Leave out what no one could
+  beeping and the light stop." "When it has beeped for 10 minutes and nobody has pressed, it beeps louder." Say what it does, not how
+  often it may ("at most once every 2 minutes"). Leave out what no one could
   see from outside (what it remembers, records or decides).
 - What it does when something ordinary goes wrong: jammed, empty, the power was cut.
 - Where it stands and what it acts on, with ordinary sizes ("The curtain is 1.5 m wide and light, on a rail."). Where it gets power, in

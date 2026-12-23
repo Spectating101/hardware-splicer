@@ -52,6 +52,7 @@ Then write the RULES. Every rule has "quote": the client's own words, copied exa
 - "count": {{"type": "count", "quote": "...", "event": "<event>", "n": n, "then": COND}} on the n-th one, not before; n is 2 or more.
   "One press must give one letter, never two" is no count but a "when" rule from the press to its report; add "once": true.
 - "every": {{"type": "every", "quote": "...", "every_s": n, "for_s": n, "then": COND}}
+  "At most once every 2 minutes" is a limit and no such rule: leave it in "not_testable".
 - "at": {{"type": "at", "quote": "...", "time": "HH:MM", "then": COND, "for_s": n}}
 - "always": {{"type": "always", "quote": "...", "then": COND}} it simply runs whenever the machine has power (charging, a fan that never stops).
 - "together": {{"type": "together", "quote": "...", "events": ["<event>", ...]}} these buttons must work pressed at the same time.
@@ -91,6 +92,7 @@ Answer with JSON only:
 === REQUEST ===
 {request}"""
 
+_LIMITED = re.compile(r"\b(?:at most|no more than|not more (?:often )?than|maximum|max\.?|up to|at least [\d.]+ ?\w+ (?:between|apart))\b", re.I)
 _TIMES = ("within_s", "held_s", "after_s", "for_s", "every_s")
 _FACTORS = (1.0, 60.0, 3600.0, 86400.0, 0.001)
 _CONDS = ("when", "then", "cond", "until")
@@ -149,6 +151,8 @@ def verify(request: str, data: dict[str, Any]) -> dict[str, Any]:
                 rule.pop(k)
         if rule.get("type") == "count" and rule.get("n") not in figures:
             problem = "the count is not in the client's words"
+        if rule.get("type") == "every" and _LIMITED.search(quote):  # "at most once every 2 minutes" forbids, it asks for nothing on time
+            problem = "the client sets a limit on how often it may happen, not a rhythm it must keep"
         if rule.get("type") == "at":
             hh, _, mm = str(rule.get("time") or "").partition(":")
             hour = float(hh) if hh.isdigit() else -1.0

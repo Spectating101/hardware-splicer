@@ -342,7 +342,8 @@ def same_part(line: dict[str, Any], record: dict[str, Any]) -> tuple[bool | None
     does; elsewhere the kind of thing has to be the same."""
     flat = lambda t: re.sub(r"[^a-z0-9]", "", str(t or "").lower())  # noqa: E731
     item = str(line.get("item") or line.get("description") or line.get("name") or line.get("part") or "")
-    ours, name = f"{item} {line.get('part_number') or ''}", str(record.get("name") or "")
+    find = str(line.get("find") or "")  # what the designer would type into the shop's search: the same thing in the shop's language
+    ours, name = f"{item} {find} {line.get('part_number') or ''}", str(record.get("name") or "")
     number, mpn = flat(line.get("part_number")), flat(record.get("mpn"))
     head = re.split(r"\s*[(,;:]|\s+for\s+", item, maxsplit=1)[0]
     chips = record.get("shop") in ("LCSC", "JLCPCB")
@@ -360,7 +361,7 @@ def same_part(line: dict[str, Any], record: dict[str, Any]) -> tuple[bool | None
     shared = {w for w in (_words(ours) & _words(name)) - _FILLER if not re.fullmatch(r"[\d.]{1,2}", w)}
     if len(shared) >= 2:
         return True, "shared words: " + ", ".join(sorted(shared)[:3])
-    a, b = _things(head) or _things(item), _things(name)
+    a, b = _things(head) or _things(item) or _things(find), _things(name)
     if a & b:
         return True, "the same kind of thing"
     if a and b:

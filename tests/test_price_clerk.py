@@ -67,3 +67,8 @@ def test_a_line_is_looked_up_once_and_a_shop_that_is_down_is_asked_again(tmp_pat
     _, bom, _ = _settle(tmp_path, shop, odd)
     before = len(shop.asked)
     assert before and _settle(tmp_path, shop, bom[0])[1] == bom and len(shop.asked) == before
+
+
+def test_a_code_for_a_name_is_still_matched_by_the_search_words(tmp_path, shop):
+    did, (line,), check = _settle(tmp_path, shop, {"item": "BZ-05", "find": "5V 主動式 蜂鳴器", "qty": 1, "unit_price_ntd": 20, "origin": "new"})
+    assert did["found"] == 1 and check["count"]["found"] == 1 and check["count"]["not_checked"] == 0

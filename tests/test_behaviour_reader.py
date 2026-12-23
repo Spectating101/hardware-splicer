@@ -52,3 +52,15 @@ def test_a_sensor_nobody_bought_senses_nothing():
     assert "senses it" in ask({"pin": 3, "part_number": "HALL", "how": "latches on a missed pulse"}, [{"part_number": "BUZ"}])[0], "not in the parts list"
     assert "(how)" in ask({"pin": 3, "part_number": "HALL"}, [{"part_number": "BUZ"}, {"part_number": "HALL"}])[0]
     assert ask({"pin": 3, "part_number": "HALL", "how": "latches on a missed pulse"}, [{"part_number": "BUZ"}, {"part_number": "HALL"}]) == []
+
+
+def test_a_limit_on_how_often_is_no_rhythm_the_machine_must_keep():
+    """"At most once every 2 minutes" became "every 2 min: fan is on", and a design was failed for not blowing at nobody (24 Dec 2026)."""
+    from hardware_splicer import behaviour_reader as br
+
+    said = "A motion check triggers the fan at most once every 2 minutes. Every 6 hours it waters for 10 seconds."
+    data = {"signals": {"fan": {"kind": "output"}, "pump": {"kind": "output"}}, "rules": [
+        {"type": "every", "quote": "triggers the fan at most once every 2 minutes", "every_s": 120, "then": {"all": [{"signal": "fan", "op": "on"}]}},
+        {"type": "every", "quote": "Every 6 hours it waters for 10 seconds", "every_s": 21600, "for_s": 10, "then": {"all": [{"signal": "pump", "op": "on"}]}}]}
+    got = br.verify(said, data)
+    assert [r["every_s"] for r in got["rules"]] == [21600] and "not a rhythm" in got["aside"][0]["why"]
