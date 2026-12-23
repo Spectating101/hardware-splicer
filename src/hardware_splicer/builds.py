@@ -340,7 +340,8 @@ def _prepare(state: dict[str, Any], job: Path, roles: dict[str, Any], stage: Cal
     stage("reading")
     text = idea_reader.request_text(request_text(req["goal"], req["have"], req["budget_ntd"]), idea)
     (job / "request.txt").write_text(text + "\n", encoding="utf-8")
-    reader, rule_reader = _side_by_side(text, _kept(job, "facts", roles["reader"]), _kept(job, "rules", roles["rule_reader"]))
+    made = _side_by_side(text, {what: _kept(job, what, roles[role]) for what, role in (("facts", "reader"), ("rules", "rule_reader"), ("research", "researcher")) if roles[role] is not None})
+    reader, rule_reader = lambda _: made["facts"](), (lambda _: made["rules"]()) if "rules" in made else None
     scaffold = ptj.scaffold_job(text, job, name=state["title"], budget_ntd=req["budget_ntd"], reader=reader, rule_reader=rule_reader)
     state["tests"] = {k: (scaffold.get("function_checks") or {}).get(k) for k in ("class", "not_checked", "cannot", "rules", "rules_not_read")}
     for rule in state["tests"]["rules"] or []:
@@ -372,7 +373,7 @@ def _prepare(state: dict[str, Any], job: Path, roles: dict[str, Any], stage: Cal
     if roles["researcher"] is not None:
         stage("researching")
         # what the best designs of this kind do, before anything is drawn; a build without it goes on, and says so
-        found = _kept(job, "research", roles["researcher"])(text)
+        found = made["research"]()
         (job / "design_research.json").write_text(json.dumps(found, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         state["research"] = {k: found.get(k) for k in ("ran", "why", "kind")} | {"products": len(found.get("products") or [])}
         from .design_researcher import brief_section
@@ -399,14 +400,12 @@ def _kept(job: Path, what: str, read: Callable[[str], dict] | None) -> Callable[
     return again
 
 
-def _side_by_side(text: str, reader: Callable, rule_reader: Callable | None) -> tuple[Callable, Callable | None]:
-    """The two readings of a request at once: each waits a minute and more for its turn on its account."""
-    if rule_reader is None:
-        return reader, None
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        facts, rules = pool.submit(reader, text), pool.submit(rule_reader, text)
-        got = facts.result(), rules.result()
-    return lambda _: got[0], lambda _: got[1]
+def _side_by_side(text: str, reads: dict[str, Callable[[str], dict]]) -> dict[str, Callable[[], dict]]:
+    """The readings of a request at once: each waits minutes for its turn on its account. Each is waited for where it is used."""
+    pool = ThreadPoolExecutor(max_workers=len(reads))
+    out = {what: pool.submit(read, text).result for what, read in reads.items()}
+    pool.shutdown(wait=False)
+    return out
 
 
 def _designers(state: dict[str, Any]) -> list[str]:
