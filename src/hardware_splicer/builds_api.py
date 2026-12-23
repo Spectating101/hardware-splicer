@@ -5,9 +5,9 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Body, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 
-from . import build_draft, builds
+from . import build_draft, builds, kept_projects
 from .agent_run_receipts import RunUnavailable
 
 ROW = ("id", "title", "state", "stage", "started_at", "finished_at", "error")
@@ -46,12 +46,15 @@ def create_builds_router() -> APIRouter:
 
     @router.get("")
     def list_builds() -> dict[str, Any]:
+        """Every build and kept project in the order to show them; ``fold`` marks old drafts that came to nothing."""
         rows, unreadable = builds.every()
+        rows = kept_projects.in_order(rows)
         pictures = {r["id"]: builds.pictured(r) for r in rows}
         return {"designers": list(builds.DESIGNERS), "unreadable": unreadable,
                 "builds": [{k: r.get(k) for k in ROW} | {"ok": (r.get("result") or {}).get("ok"), **builds.coverage(r), "picture": pictures[r["id"]], "picture_state": builds.picture_state(r),
                             "pins": [] if pictures[r["id"]] else builds.glance(r),
-                            "have": [h["name"] for h in (r.get("request") or {}).get("have") or []]} for r in rows]}
+                            "have": [h["name"] for h in (r.get("request") or {}).get("have") or []],
+                            "fold": kept_projects.folded(r), **(kept_projects.row(r) if r.get("kept") else {})} for r in rows]}
 
     @router.post("")
     def post_build(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
@@ -61,6 +64,19 @@ def create_builds_router() -> APIRouter:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         except (RunUnavailable, RuntimeError, OSError) as exc:
             raise HTTPException(status_code=503, detail="The build could not start.") from exc
+
+    @router.post("/keep", response_model=None)
+    def post_keep(payload: dict[str, Any] = Body(...)) -> dict[str, Any] | JSONResponse:
+        """Keep a finished design made elsewhere: a folder on this machine with ``project.json`` at its top."""
+        folder = payload.get("folder")
+        if not isinstance(folder, str) or not Path(folder).expanduser().is_absolute():
+            raise HTTPException(status_code=422, detail="folder must be the whole path of a folder on this machine.")
+        try:
+            return _public(kept_projects.keep(folder))
+        except kept_projects.NotAProject as exc:
+            return JSONResponse({"detail": str(exc), "problems": exc.problems}, status_code=422)
+        except (RunUnavailable, OSError) as exc:
+            raise HTTPException(status_code=503, detail=f"The project could not be kept: {exc}") from exc
 
     @router.post("/salvage")
     def post_salvage(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
@@ -81,7 +97,8 @@ def create_builds_router() -> APIRouter:
 
     @router.get("/{build_id}/made")
     def get_made(build_id: str) -> dict[str, Any]:
-        return builds.deliverables(build_draft.with_last_tests(_state(build_id)))
+        state = _state(build_id)
+        return _made(kept_projects.made, state) if state.get("kept") else builds.deliverables(build_draft.with_last_tests(state))
 
     @router.get("/{build_id}/progress")
     def get_progress(build_id: str) -> dict[str, Any]:
@@ -116,7 +133,8 @@ def create_builds_router() -> APIRouter:
     def get_picture(build_id: str, path: str = Query(...), small: bool = Query(False)) -> FileResponse:
         if small:
             return FileResponse(_made(builds.card_picture, _job(build_id), path), media_type="image/jpeg")
-        return FileResponse(_made(builds.picture_png, _job(build_id), path), media_type="image/png")
+        found = _made(builds.picture_png, _job(build_id), path)
+        return FileResponse(found, media_type=builds.PICTURE_TYPES[found.suffix.lower()])
 
     @router.get("/{build_id}/cad")
     def get_cad(build_id: str, path: str = Query(...)) -> dict[str, Any]:
@@ -131,6 +149,7 @@ def create_builds_router() -> APIRouter:
 
     @router.get("/{build_id}/bundle")
     def get_bundle(build_id: str) -> FileResponse:
-        return FileResponse(_made(builds.bundle, _state(build_id)), media_type="application/zip", filename=f"hs-build-{build_id}.zip")
+        state = _state(build_id)
+        return FileResponse(_made(builds.bundle, state), media_type="application/zip", filename=f"hs-{state['slug'] if state.get('kept') else f'build-{build_id}'}.zip")
 
     return router
