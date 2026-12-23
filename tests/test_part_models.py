@@ -99,7 +99,7 @@ def test_sizes_come_from_the_sheets_they_name():
     assert size("solid_state_relay") == [62, 45, 22.5] and size("bearing") == [22, 22, 7]
 
 
-SPEC = {"name": "t", "acts_on": ["tub"], "moves": ["pump"], "parts": [
+SPEC = {"name": "t", "acts_on": ["tub"], "moves": ["pump"], "one_pose": {"pump": "its impeller turns inside it"}, "parts": [
     {"name": "tub", "part": "tank", "params": {"litres": 5, "level": 0.6}, "context": True},
     {"name": "pump", "part": "submersible_pump", "bom": "JT-160A", "at": [0, 0, 2.5]},
     {"name": "hose", "part": "tube", "params": {"od": 10, "id": 8.1, "points": [[-16.5, 0, 51], [-16.5, 0, 120.0]]}},

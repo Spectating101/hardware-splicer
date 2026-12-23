@@ -412,3 +412,28 @@ def test_polarized_capacitor_reverse_polarity_on_positive_negative_and_bipolar_r
 
     # Non-polarized MLCCs are never flagged as reversed.
     assert prc.check(pol_cap("GND", "+12V", part="C", fp="Capacitor_SMD:C_0805_2012Metric")) == []
+
+
+# --- a surge diode in a parts list with no schematic: one that clamped at 49.9 V was to guard parts for 36 V, and passed on 24 Dec 2026 ---
+
+def _vent(clamp=49.9, stands=(60, 75), **more):
+    from hardware_splicer.part_ratings_check import surge_diodes
+
+    said = lambda rail, v: {"rail": rail, "v_max": v, "basis": "data sheet"}  # noqa: E731
+    return surge_diodes([{"part_number": "1.5KE36A", "item": "1.5KE36A TVS surge diode, one-way", **({"clamp": said("24V", clamp)} if clamp else {})},
+                         *({"part_number": f"P{i}", "item": "driver", "rated": [said("24v", v), said("5V", 6)]} for i, v in enumerate(stands)), {"part_number": "R1", "item": "module with TVS protection"}, *more.get("extra", [])])
+
+
+def test_a_surge_diode_must_clamp_below_what_the_weakest_part_on_its_rail_stands():
+    assert _vent() == []
+    assert _vent(stands=(60, 36)) == ["surge: 1.5KE36A: it lets the rail 24V rise to 49.9 V, and P1 on that rail stands 36 V: choose one that clamps below 36 V, or parts that stand more than 49.9 V"]
+    assert _vent(clamp=60)[0].startswith("surge: 1.5KE36A: it lets the rail 24V rise to 60 V")  # equal is not below
+
+
+def test_missing_figures_are_asked_for_and_none_is_guessed():
+    asked = _vent(clamp=None)
+    assert len(asked) == 1 and '"clamp": {"rail": "24V", "v_max": 49.9' in asked[0] and '"rated": {"rail": "24V"' in asked[0]
+    assert "no line says what the parts on that rail stand" in _vent(stands=())[0] and '"rated"' in _vent(stands=())[0]
+    assert "needs a rail, v_max in volts and a basis" in _vent(extra=[{"part_number": "Q", "item": "x", "rated": {"rail": "24V", "v_max": "40"}}])[0]
+    from hardware_splicer.part_ratings_check import surge_diodes
+    assert surge_diodes([{"part_number": "1N4742A", "item": "Zener diode 12 V"}, {"part_number": "M", "item": "Buck module with TVS"}]) == [] == surge_diodes(None)

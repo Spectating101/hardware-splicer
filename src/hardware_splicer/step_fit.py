@@ -13,6 +13,8 @@ It prints JSON:
   name or ``*`` for all), its mass;
 * ``fit``: ``scene_fit``'s report on those parts: overlapping pairs with their exact intersection volume, touching, tight
   and near pairs, and loose parts that touch nothing;
+* ``poses``: where the ``.parts.json`` that ``machine_model`` writes beside the file gives the machine's other positions, the clashes and loose
+  parts in each. Only what moved is measured again. Hoses, cables and water give way in a real machine and are left out of these;
 * ``summary``: counts of overlaps, tight gaps and loose parts.
 
 What it measures is the CAD model as exported, meshed to about 0.05 mm: an overlap may be a deliberate press fit or a
@@ -25,6 +27,8 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import math
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -127,12 +131,72 @@ def _painted(step: Path):
     yield from walk(root, cq.Location(), [])
 
 
+def _in_poses(step: Path, bodies: dict[str, dict], fit: dict) -> list[dict]:
+    """The clashes and loose parts of each position ``machine_model`` recorded beside the file: [{name, moved, parts, fit}]."""
+    import cadquery as cq
+    import numpy as np
+    from OCP.gp import gp_Trsf
+
+    beside = step.with_suffix(".parts.json")
+    try:
+        said = json.loads(beside.read_text(encoding="utf-8")) if beside.is_file() else {}
+    except ValueError:
+        return []
+    poses = said.get("poses") if isinstance(said, dict) and said.get("model") == step.name else None
+    if not poses:
+        return []
+    sf = _scene_fit()
+    soft = {str(p.get("label")) for p in said.get("parts") or [] if p.get("part") in ("cable", "tube")}
+    thing = {n: (n.split("/") + [n])[1] for n in bodies}
+    bends = {n for n in bodies if n.split("/")[-1].startswith("water") or thing[n] in soft or re.sub(r"-\d+$", "", thing[n]) in soft}
+
+    def held(pairs: list[dict]) -> set[str]:
+        return {t for q in pairs if q["kind"] in ("overlap", "touching") and thing[q["a"]] != thing[q["b"]] for t in (thing[q["a"]], thing[q["b"]])}
+
+    out = []
+    for pose in poses:
+        moved = {n: tuple(pose["moved"][thing[n]]) for n in bodies if thing[n] in pose["moved"] and n not in bends}
+        there, solids = {}, {}
+        for n, m in moved.items():
+            mesh = bodies[n]["mesh"].copy()
+            mesh.apply_transform(np.vstack([np.array(m).reshape(3, 4), [0, 0, 0, 1]]))
+            t = gp_Trsf()
+            t.SetValues(*m)
+            there[n] = {**{k: bodies[n][k] for k in ("part", "solid")}, "mesh": mesh, "bounds": mesh.bounds.tolist()}
+            solids[n] = bodies[n]["shape"].moved(cq.Location(t))
+        # what stands as it stood, and what moved together, stands to each other as before
+        pairs = [q for q in fit["pairs"] if moved.get(q["a"]) == moved.get(q["b"])]
+        for i, a in enumerate(moved):
+            for b in bodies:
+                if b in bends or moved.get(b) == moved[a] or b in moved and list(moved).index(b) < i:
+                    continue
+                other = there.get(b) or bodies[b]
+                row = sf.pair(there[a], other, sf.TIGHT_MM)
+                if row and row["kind"] == "overlap":  # a round pin turned in its hole reads as an overlap of the two meshes' corners: ask the solids
+                    try:
+                        real = solids[a].intersect(solids.get(b) or bodies[b]["shape"]).Volume()
+                    except Exception:  # noqa: BLE001 - the kernel raises its own kinds; the meshes' answer stands
+                        real = row["overlap_mm3"]
+                    row = {**row, "overlap_mm3": round(real, 2)} if real > sf.OVERLAP_MM3 else {**row, "kind": "touching", "overlap_mm3": round(real, 2)}
+                if row:
+                    pairs.append(row)
+        # inside a thing nothing has changed (a switch's own roller), so ask only which things nothing else holds any more
+        _, seated = sf.loose_parts({n: (there.get(n) or b)["bounds"] for n, b in bodies.items()}, pairs)
+        lost = held(fit["pairs"]) - held(pairs) - {thing[q["part"]] for q in seated}
+        loose = [max((n for n in bodies if thing[n] == t), key=lambda n: math.prod(b - a for a, b in zip(*bodies[n]["bounds"]))) for t in sorted(lost) if not all(n in bends for n in bodies if thing[n] == t)]
+        out.append({"name": pose["name"], "moved": len(moved), "gone": sorted(set(pose["moved"]) - set(thing.values())),
+                    "parts": [{"part": n, "bbox_mm": [round(v, 2) for q in (there.get(n) or b)["bounds"] for v in q]} for n, b in bodies.items()],
+                    "fit": {"pairs": sorted((q for q in pairs if q["kind"] == "overlap"), key=lambda q: -q["overlap_mm3"]), "loose_parts": loose}})
+    return out
+
+
 def analyse(step: Path | str, near: float = 2.0, density: dict[str, float] | None = None) -> dict:
     import numpy as np
     import trimesh
 
     step, density = Path(step), density or {}
     parts, skipped, scene = [], [], trimesh.Scene()
+    bodies: dict[str, dict] = {}
     seen: dict[str, int] = {}
     for name, solid in _solids(step):
         if solid is None:
@@ -143,6 +207,7 @@ def analyse(step: Path | str, near: float = 2.0, density: dict[str, float] | Non
         vertices, triangles = solid.tessellate(TOLERANCE_MM, ANGULAR)
         mesh = trimesh.Trimesh(np.array([v.toTuple() for v in vertices]), np.array(triangles), process=True)
         scene.add_geometry(mesh, node_name=node, geom_name=node)
+        bodies[node] = {"part": {"part_id": node, "geometry_basis": "step_import"}, "mesh": mesh, "bounds": mesh.bounds.tolist(), "solid": bool(mesh.is_watertight), "shape": solid}
         bb = solid.BoundingBox()
         row = {"part": node, "volume_mm3": round(solid.Volume(), 1),
                "bbox_mm": [round(x, 2) for x in (bb.xmin, bb.ymin, bb.zmin, bb.xmax, bb.ymax, bb.zmax)]}
@@ -171,6 +236,9 @@ def analyse(step: Path | str, near: float = 2.0, density: dict[str, float] | Non
     kinds = [pair.get("kind") or pair.get("classification") for pair in fit.get("pairs", [])]
     result["summary"] = {"parts": len(parts), "overlaps": kinds.count("overlap"), "tight": kinds.count("tight"),
                          "loose": len(fit.get("loose_parts", [])), "size_mm": fit.get("size_mm")}
+    if poses := _in_poses(step, bodies, fit):
+        result["poses"] = poses
+        result["summary"]["poses"] = {q["name"]: {"overlaps": len(q["fit"]["pairs"]), "loose": len(q["fit"]["loose_parts"])} for q in poses}
     if "mass_g" in parts[0] or any("mass_g" in p for p in parts):
         result["summary"]["mass_g"] = round(sum(p.get("mass_g", 0) for p in parts), 1)
     return result

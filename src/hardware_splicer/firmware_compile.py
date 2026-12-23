@@ -384,7 +384,7 @@ def _never_runs(name: str, code: str, constants: dict[str, int], own: str) -> li
             if depth[m.start()] or fn in ("setup", "loop", "main", "yield", "if", "while", "for", "switch") or re.match(r"serialEvent|ISR", fn) or "ISR" in m.group(0):
                 continue
             used = [u for u in re.finditer(rf"\b{fn}\b", code) if not re.match(r"\s*\([^;{}()]*\)\s*\{", code[u.end():])
-                    and not re.search(rf"(?m)^[ \t]*(?:[A-Za-z_][\w<>*&]*\s+)+[*&]?{fn}\s*\([^;{{}}]*\)\s*;", code[code.rfind("\n", 0, u.start()) + 1:code.find("\n", u.end()) if "\n" in code[u.end():] else None])]
+                    and not re.search(rf"(?m)^[ \t]*(?:(?!(?:else|return|do)\b)[A-Za-z_][\w<>*&]*\s+)+[*&]?{fn}\s*\([^;{{}}]*\)\s*;", code[code.rfind("\n", 0, u.start()) + 1:code.find("\n", u.end()) if "\n" in code[u.end():] else None])]
             if not used:
                 out.append(f"{at(own.count(chr(10), 0, 0) + m.start(1))}: nothing calls `{fn}()`, so it never runs")
     return out

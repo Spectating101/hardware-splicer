@@ -74,6 +74,7 @@
     "[FT-PHONE-WIFI] joins Wi-Fi",
     "[FT-PHONE-SDK] Android version: 7.0 or newer runs OpenBot (MIT phone-robot app, minSdkVersion 24); older phones can only stream video"
    ],
+   "first_tests_of": {"FT-PHONE-CAM": ["camera"], "FT-PHONE-WIFI": ["wifi_compute", "camera"], "FT-PHONE-SDK": ["wifi_compute", "camera", "display"]},
    "reuse": [
     "https://github.com/ob-f/OpenBot"
    ],
@@ -136,6 +137,7 @@
     "[FT-VAC-SERIAL] on a Roomba, the Open Interface answers on the serial port",
     "[FT-VAC-PACK] pack voltage under load"
    ],
+   "first_tests_of": {"FT-VAC-WHEEL": ["drive_motors_encoded"], "FT-VAC-SERIAL": ["drive_motors_encoded", "bump_cliff_sensors"], "FT-VAC-PACK": ["battery_pack"]},
    "skip_if": [
     "wheel modules missing or seized",
     "main board burnt (smell, scorched area)"
@@ -197,6 +199,7 @@
     "[FT-ROBOROCK-WHEELS] each wheel turns and its encoder counts",
     "[FT-ROBOROCK-PACK] pack voltage under load"
    ],
+   "first_tests_of": {"FT-ROBOROCK-TURRET": ["lidar_2d"], "FT-ROBOROCK-LDS": ["lidar_2d"], "FT-ROBOROCK-WHEELS": ["drive_motors_encoded"], "FT-ROBOROCK-PACK": ["battery_pack"]},
    "skip_if": [
     "main board burnt (smell, scorched area) and the LDS also dead",
     "pack swollen"
@@ -297,6 +300,7 @@
     "[FT-CRL200S-LDS] the LDS spins",
     "[FT-CRL200S-PUMP] the tank pumps water when the mop mode is run"
    ],
+   "first_tests_of": {"FT-CRL200S-LDS": ["lidar_2d"], "FT-CRL200S-PUMP": ["pump"]},
    "skip_if": [
     "it is a viomi.vacuum.v8 and you meant to root it",
     "pack swollen"
@@ -409,6 +413,7 @@
     "[FT-POWERBANK-CELLS] cell voltages",
     "[FT-POWERBANK-5V] does the board still charge and give 5 V"
    ],
+   "first_tests_of": {"FT-POWERBANK-CELLS": ["battery_cells"], "FT-POWERBANK-5V": ["charger_5v"]},
    "skip_if": [
     "swollen",
     "burn marks"
@@ -447,6 +452,7 @@
     "[FT-HOVERBOARD-WHEEL] each wheel spins freely",
     "[FT-HOVERBOARD-CTRL] which controller board it has (supported by the open firmware or not)"
    ],
+   "first_tests_of": {"FT-HOVERBOARD-WHEEL": ["high_power_drive"], "FT-HOVERBOARD-CTRL": ["high_power_drive"], "FT-HOVERBOARD-PACK": ["battery_pack", "power_supply_mains"]},
    "skip_if": [
     "pack swollen or damaged",
     "controller board not supported and you cannot drive the motors otherwise"
@@ -548,6 +554,7 @@
     "[FT-ROUTER-OPENWRT] model is on OpenWrt's supported list",
     "[FT-ROUTER-PSU] adapter voltage and current from its label"
    ],
+   "first_tests_of": {"FT-ROUTER-OPENWRT": ["router_linux"]},
    "skip_if": [
     "not supported by OpenWrt and you need custom software"
    ],
@@ -583,6 +590,7 @@
     "[FT-LAPTOP-BOOT] boots with charger only",
     "[FT-LAPTOP-CAM] webcam module pinout read from the cable or board marking"
    ],
+   "first_tests_of": {"FT-LAPTOP-CAM": ["camera"]},
    "skip_if": [],
    "price_seen": null
   },
@@ -637,6 +645,7 @@
     "[FT-RCSERVO-GEARS] gears not stripped (no slipping under hand load)",
     "[FT-RCSERVO-BUS] bus servos answer on their serial bus"
    ],
+   "first_tests_of": {"FT-RCSERVO-SWEEP": ["servo_actuators"], "FT-RCSERVO-BUS": ["servo_actuators"]},
    "skip_if": [
     "stripped gears you cannot replace"
    ],
@@ -828,6 +837,7 @@
     "[FT-PRINTER3D-PSU] isolate 24 V PSU and measure 24.0 V output under dummy load",
     "[FT-PRINTER3D-STEPPER] check coil continuity across each NEMA 17 stepper pair and smooth gantry rolling"
    ],
+   "first_tests_of": {"FT-PRINTER3D-PSU": ["psu_24v"], "FT-PRINTER3D-STEPPER": ["stepper_linear", "aluminum_frame"]},
    "skip_if": [
     "bent aluminum extrusions",
     "missing PSU and missing stepper motors"
@@ -894,6 +904,7 @@
     "[FT-COPIER-BLOWER] measure 12 V / 24 V blower current and spin",
     "[FT-COPIER-STEPPER] measure stepper winding resistance (~2-30 ohm per phase)"
    ],
+   "first_tests_of": {"FT-COPIER-BLOWER": ["cooling_blower"], "FT-COPIER-STEPPER": ["stepper_linear"]},
    "skip_if": [
     "loose toner spilled inside motor housings"
    ],
@@ -1041,6 +1052,7 @@
     "[FT-DEHUM-FLOAT] float switch changes state between empty and lifted",
     "[FT-DEHUM-RH] humidity element and connector free of corrosion; resistance changes when breathed on"
    ],
+   "first_tests_of": {"FT-DEHUM-FAN": ["ac_motor"], "FT-DEHUM-FLOAT": ["level_switch"], "FT-DEHUM-RH": ["humidity_sensor"]},
    "skip_if": [
     "refrigerant oil leaks or crushed lines near the compressor",
     "water-damaged mains board with scorched traces"
@@ -1098,6 +1110,7 @@
     "[FT-WASH-LEVEL] blowing gently into the pressure tube clicks the switch",
     "[FT-WASH-MOTOR] motor winding resistance and insulation to frame; note whether it is AC or inverter BLDC"
    ],
+   "first_tests_of": {"FT-WASH-VALVE": ["solenoid_valve"], "FT-WASH-LEVEL": ["level_switch"], "FT-WASH-MOTOR": ["ac_motor"]},
    "skip_if": [
     "seized motor shaft or burnt winding insulation",
     "cracked valve body"
@@ -1145,6 +1158,7 @@
     "[FT-DRYER-COIL] coil continuity across its taps, no broken or touching turns",
     "[FT-DRYER-CUTOFF] thermal cutoff closed at room temperature"
    ],
+   "first_tests_of": {"FT-DRYER-COIL": ["heater_element"], "FT-DRYER-CUTOFF": ["thermal_cutoff"]},
    "skip_if": [
     "broken or fused nichrome coil",
     "cracked mica support letting a live wire touch the case"
@@ -1203,6 +1217,7 @@
     "[FT-KETTLE-STAT] thermostat and thermal fuse continuity",
     "[FT-KETTLE-PUMP] if fitted, the pump turns and moves clean water"
    ],
+   "first_tests_of": {"FT-KETTLE-HEAT": ["heater_element"], "FT-KETTLE-STAT": ["thermal_cutoff"], "FT-KETTLE-PUMP": ["pump"]},
    "skip_if": [
     "leaking tank seams or scale pitting through the heater plate",
     "blown one-shot thermal fuse with no matching replacement"
@@ -1250,6 +1265,7 @@
     "[FT-RICE-PLATE] heater plate resistance, open circuit to the outer shell",
     "[FT-RICE-STAT] thermostat actuates and its contacts close"
    ],
+   "first_tests_of": {"FT-RICE-PLATE": ["heater_element"], "FT-RICE-STAT": ["thermal_cutoff"]},
    "skip_if": [
     "warped heater plate",
     "corroded or melted lead wires"
@@ -1385,6 +1401,7 @@
     "[FT-ESCOOT-HUB] phase-to-phase resistance and hall sensor outputs",
     "[FT-ESCOOT-CTRL] controller MOSFETs not shorted; throttle and brake inputs read"
    ],
+   "first_tests_of": {"FT-ESCOOT-PACK": ["battery_pack"], "FT-ESCOOT-HUB": ["high_power_drive"], "FT-ESCOOT-CTRL": ["motor_controller"]},
    "skip_if": [
     "swollen, punctured or deeply over-discharged pack",
     "burnt hub stator or blown controller MOSFETs"

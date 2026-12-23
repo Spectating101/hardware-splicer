@@ -159,6 +159,57 @@ def _overlap_volume(a, b) -> float | None:
         return None
 
 
+def pair(a: dict, b: dict, near: float, manifold_available: bool = True) -> dict | None:
+    """How two parts stand to each other, or None when they are farther apart than ``near``."""
+    if _aabb_gap(a["bounds"], b["bounds"]) > near:
+        return None
+    overlap = None
+    if manifold_available and a["solid"] and b["solid"]:
+        overlap = _overlap_volume(a["mesh"], b["mesh"])
+    if overlap is not None and overlap > OVERLAP_MM3:
+        kind, gap, precision = "overlap", 0.0, 0.0
+    else:
+        gap, precision = _min_gap(a, b, SAMPLE_SPACING_MM, near)
+        if gap > near:
+            return None
+        kind = "touching" if gap < TOUCH_MM else "tight" if gap < TIGHT_MM else "near"
+    basis = [a["part"].get("geometry_basis") or "unknown", b["part"].get("geometry_basis") or "unknown"]
+    return {
+        "a": a["part"]["part_id"], "b": b["part"]["part_id"], "kind": kind,
+        "basis": basis, "stand_in": any(item in STAND_IN for item in basis),
+        "gap_mm": round(gap, 3), "precision_mm": round(precision, 3),
+        "overlap_mm3": round(overlap, 2) if overlap is not None else None,
+        "overlap_computed": overlap is not None,
+    }
+
+
+def loose_parts(bounds: dict, pairs: list[dict]) -> tuple[list[str], list[dict]]:
+    """(parts that nothing holds, parts seated in a clearance hole), from each part's bounds and the pairs."""
+    import numpy as np
+
+    # A part that touches nothing is held by nothing in the model (Replicator's "floating" check): a gusset 3 mm short of
+    # its plate, a board off its standoffs. A fastener left out of the model, or a part meant to be loose, shows here too.
+    held = {name for row in pairs if row["kind"] in ("overlap", "touching") for name in (row["a"], row["b"])}
+    loose = sorted(set(bounds) - held) if len(bounds) > 1 else []
+    # A screw or pin modelled as a bare shank in a clearance hole touches nothing, yet it is not floating: it passes
+    # through the part around it. A loose part with a tight gap to a body that encloses most of its bounding box is
+    # reported as seated in a clearance hole instead (held once its head or nut is modelled).
+    seated = []
+    for name in loose:
+        lo, hi = np.array(bounds[name][0]), np.array(bounds[name][1])
+        own = float(np.prod(np.maximum(hi - lo, 1e-9)))
+        for row in pairs:
+            if row["kind"] != "tight" or name not in (row["a"], row["b"]):
+                continue
+            other = row["b"] if row["a"] == name else row["a"]
+            olo, ohi = np.array(bounds[other][0]), np.array(bounds[other][1])
+            inside = float(np.prod(np.maximum(np.minimum(hi, ohi) - np.maximum(lo, olo), 0.0)))
+            if inside >= 0.5 * own:
+                seated.append({"part": name, "in": other, "gap_mm": row["gap_mm"]})
+                break
+    return [name for name in loose if name not in {s["part"] for s in seated}], seated
+
+
 def analyse(glb: Path, parts_path: Path, near: float = NEAR_MM) -> dict:
     import numpy as np
     import trimesh
@@ -234,55 +285,14 @@ def analyse(glb: Path, parts_path: Path, near: float = NEAR_MM) -> dict:
         manifold_available = False
         result["not_computed"].append({"what": "overlap volume", "parts": [], "why": "manifold3d not installed"})
 
-    for a, b in combinations(bodies, 2):
-        if _aabb_gap(a["bounds"], b["bounds"]) > near:
-            continue
-        overlap = None
-        if manifold_available and a["solid"] and b["solid"]:
-            overlap = _overlap_volume(a["mesh"], b["mesh"])
-        if overlap is not None and overlap > OVERLAP_MM3:
-            kind, gap, precision = "overlap", 0.0, 0.0
-        else:
-            gap, precision = _min_gap(a, b, SAMPLE_SPACING_MM, near)
-            if gap > near:
-                continue
-            kind = "touching" if gap < TOUCH_MM else "tight" if gap < TIGHT_MM else "near"
-        basis = [a["part"].get("geometry_basis") or "unknown", b["part"].get("geometry_basis") or "unknown"]
-        result["pairs"].append({
-            "a": a["part"]["part_id"], "b": b["part"]["part_id"], "kind": kind,
-            "basis": basis, "stand_in": any(item in STAND_IN for item in basis),
-            "gap_mm": round(gap, 3), "precision_mm": round(precision, 3),
-            "overlap_mm3": round(overlap, 2) if overlap is not None else None,
-            "overlap_computed": overlap is not None,
-        })
+    result["pairs"] = [row for a, b in combinations(bodies, 2) if (row := pair(a, b, near, manifold_available)) is not None]
     order = {"overlap": 0, "tight": 1, "near": 2, "touching": 3}
     result["pairs"].sort(key=lambda row: (order[row["kind"]], -(row["overlap_mm3"] or 0), row["gap_mm"], row["a"], row["b"]))
     result["counts"] = {kind: sum(row["kind"] == kind for row in result["pairs"]) for kind in order}
     result["counts"]["overlap_real"] = sum(row["kind"] == "overlap" and not row["stand_in"] for row in result["pairs"])
     result["counts"]["overlap_stand_in"] = sum(row["kind"] == "overlap" and row["stand_in"] for row in result["pairs"])
-    # A part that touches nothing is held by nothing in the model (Replicator's "floating" check): a gusset 3 mm short of
-    # its plate, a board off its standoffs. A fastener left out of the model, or a part meant to be loose, shows here too.
-    held = {name for row in result["pairs"] if row["kind"] in ("overlap", "touching") for name in (row["a"], row["b"])}
-    loose = sorted({b["part"]["part_id"] for b in bodies} - held) if len(bodies) > 1 else []
-    # A screw or pin modelled as a bare shank in a clearance hole touches nothing, yet it is not floating: it passes
-    # through the part around it. A loose part with a tight gap to a body that encloses most of its bounding box is
-    # reported as seated in a clearance hole instead (held once its head or nut is modelled).
-    bounds = {b["part"]["part_id"]: b["bounds"] for b in bodies}
-    seated = []
-    for name in loose:
-        lo, hi = np.array(bounds[name][0]), np.array(bounds[name][1])
-        own = float(np.prod(np.maximum(hi - lo, 1e-9)))
-        for row in result["pairs"]:
-            if row["kind"] != "tight" or name not in (row["a"], row["b"]):
-                continue
-            other = row["b"] if row["a"] == name else row["a"]
-            olo, ohi = np.array(bounds[other][0]), np.array(bounds[other][1])
-            inside = float(np.prod(np.maximum(np.minimum(hi, ohi) - np.maximum(lo, olo), 0.0)))
-            if inside >= 0.5 * own:
-                seated.append({"part": name, "in": other, "gap_mm": row["gap_mm"]})
-                break
+    result["loose_parts"], seated = loose_parts({b["part"]["part_id"]: b["bounds"] for b in bodies}, result["pairs"])
     result["seated_in_clearance"] = seated
-    result["loose_parts"] = [name for name in loose if name not in {s["part"] for s in seated}]
     result["counts"]["loose"] = len(result["loose_parts"])
     result["counts"]["seated_in_clearance"] = len(seated)
     return result

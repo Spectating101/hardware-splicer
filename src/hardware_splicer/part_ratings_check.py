@@ -15,6 +15,9 @@ ratings (preferred over the footprint size) are read from the record params, as 
   whose LCSC rated/saturation current (smaller of the two when both are present) is below the regulator's LCSC
   output current (warning).
 
+``surge_diodes`` asks the same of a parts list with no schematic: that a surge diode (TVS) clamps below what every part on its rail stands,
+from the figures the designer declares and no others.
+
 Only fitted parts whose rating can be read from the netlist or LCSC record are checked; each finding cites the
 connections it rests on, and gives the computed or rated figures in the message.
 """
@@ -586,3 +589,48 @@ def check(model: dict[str, Any], records: dict[str, dict[str, Any]] | None = Non
     findings.extend(_inductor_findings(comps, nets, records))
     findings.extend(_semiconductor_findings(comps, nets, records))
     return findings
+
+
+_TVS = re.compile(r"\bTVS\b|\btransient[- ]voltage[- ]suppress\w*|\bsurge (?:diode|suppress\w*)", re.I)
+_CLAMP = '"clamp": {"rail": "24V", "v_max": 49.9, "basis": "data sheet: greatest clamping voltage at its peak pulse current"}'
+_RATED = '"rated": {"rail": "24V", "v_max": 36, "basis": "data sheet: absolute maximum supply voltage"}'
+
+
+def _declared(line: dict[str, Any], key: str) -> tuple[list[tuple[str, float]], list[str]]:
+    """([(rail, volts)], what is wrong with them) under ``clamp`` or ``rated`` of a parts-list line; one entry, or a list for a part on several rails."""
+    rows, wrong, out = line.get(key), [], []
+    for row in rows if isinstance(rows, list) else [] if rows is None else [rows]:
+        v = row.get("v_max") if isinstance(row, dict) else None
+        if not isinstance(v, (int, float)) or isinstance(v, bool) or not v > 0 or not str(row.get("rail") or "").strip() or not str(row.get("basis") or "").strip():
+            wrong.append(f"{line.get('part_number') or line.get('item')}: {key} needs a rail, v_max in volts and a basis, as in {_CLAMP if key == 'clamp' else _RATED}")
+        else:
+            out.append((str(row["rail"]).strip(), float(v)))
+    return out, wrong
+
+
+def surge_diodes(bom: Any) -> list[str]:
+    """A surge diode lets the rail rise to its clamping voltage before it holds it; a part on that rail that stands less is not protected by it. Judged only
+    from ``clamp`` on the diode's line and ``rated`` on the lines of what is on the rail; where these are missing, says what to write."""
+    out: list[str] = []
+    stands: dict[str, list[tuple[float, str]]] = {}
+    lines = [b for b in bom if isinstance(b, dict)] if isinstance(bom, list) else []
+    for b in lines:
+        rows, wrong = _declared(b, "rated")
+        out += wrong
+        for rail, v in rows:
+            stands.setdefault(rail.lower(), []).append((v, str(b.get("part_number") or b.get("item"))))
+    for b in lines:
+        name = str(b.get("part_number") or b.get("item"))
+        what = re.split(r"[,(;:]|\s(?:with|for|and)\s", str(b.get("item") or b.get("part") or b.get("description") or ""), maxsplit=1)[0]
+        clamps, wrong = _declared(b, "clamp")
+        out += wrong
+        if not clamps and not wrong and _TVS.search(what):
+            out.append(f"{name}: a surge diode protects only what stands more than it clamps at, and the parts list does not say what that is. Write on its line {_CLAMP}, with its own rail and figures, "
+                       f"and on the line of every part joined to that rail {_RATED}")
+        for rail, v in clamps:
+            low = min(stands.get(rail.lower()) or [], default=None)
+            if low is None:
+                out.append(f"{name}: it clamps the rail {rail} at {v:g} V, and no line says what the parts on that rail stand. Write on the line of every part joined to it {_RATED.replace('24V', rail)}, with its own figures")
+            elif v >= low[0]:
+                out.append(f"{name}: it lets the rail {rail} rise to {v:g} V, and {low[1]} on that rail stands {low[0]:g} V: choose one that clamps below {low[0]:g} V, or parts that stand more than {v:g} V")
+    return [f"surge: {q}" for q in out]

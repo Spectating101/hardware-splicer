@@ -7,6 +7,7 @@
 * a physical machine with no ``*assembly*.step`` at all;
 * a bought or salvaged part that has no body in the model, or is only plain boxes or cylinders;
 * many of a thing drawn as one block: a row of keys, a bank of valves, or fewer than half of the keys, buttons or drawers the request counts;
+* what moves, shown in one position only (``step_fit`` looks for clashes in the others);
 * a motor, pump, belt or anything else that moves the machine and is not there; and the thing the machine acts on (the tank, the curtain);
 * made parts with no colour, and bodies with no name of their own.
 
@@ -26,7 +27,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from . import asked_for, part_models
+from . import asked_for, machine_model, part_models
 
 SCHEMA = "hardware_splicer.assembly_quality.v1"
 BOUNDARY = ("Compares the model with the parts list and the request, by name and by the kind of faces. It does not judge beauty, nor whether a shape is that of the real part, "
@@ -275,7 +276,7 @@ def physical(bom: list[dict[str, Any]], machine: dict[str, Any]) -> bool:
 
 def judge(measured: list[dict[str, Any]], bom: list[dict[str, Any]], declared: dict[str, Any], request: str = "", must_declare: bool = False) -> dict[str, Any]:
     """What is missing or only a block, from each assembly's bodies as ``measure`` gives them. ``declared``: parts (as machine_model writes them), shows, plain,
-    not_shown, acts_on or acts_on_nothing, moves."""
+    not_shown, acts_on or acts_on_nothing, moves, poses, one_pose."""
     failures, notes, not_asked, unsure = [], [], [], []
     bodies = [b for m in measured for b in m["bodies"] if b["solid"]]
     things: dict[str, list[dict]] = {}
@@ -368,6 +369,9 @@ def judge(measured: list[dict[str, Any]], bom: list[dict[str, Any]], declared: d
     still = [w for w in declared.get("moves") or [] if not (labels.get(str(w), str(w)) in things or any(_stem(_words(str(w))) <= n for n in names.values()))]
     if still:
         failures.append(f"the design says {_listed([str(w) for w in still])} moves, but the model does not show it")
+    elif idle := machine_model.one_position(declared):
+        (failures if must_declare else unsure).append(machine_model.ask_for_poses(idle))
+    notes += [f"{n} is tried in one position only, because {w}" for n, w in (declared.get("one_pose") or {}).items() if str(w).strip()]
 
     # names and colours of what is made
     nameless = [b["body"] for b in bodies if all(_NAMELESS.match(re.sub(r"[#~]\d+$", "", q)) for q in (b["body"].split("/")[1:] or [b["body"]]))]

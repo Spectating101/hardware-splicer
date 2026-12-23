@@ -210,6 +210,14 @@ _NO_LIMIT_DIMS_MM = (1500.0, 1500.0, 1500.0)
 _NO_LIMIT_MASS_G = 50000.0
 
 
+# "no mains wiring inside" is no wall outlet
+_NO_MAINS = re.compile(r"\b(?:no|without|avoid\w*|not?\s+(?:any|use|using|want))\s+(?:any\s+|the\s+|live\s+)?mains\b", re.I)
+# "it takes 12 V from an old laptop adapter": what the machine itself runs from; "charged from an adapter" is a battery machine
+_FROM_ADAPTER = re.compile(r"\b(?:takes?|runs?|running|powered|fed|supplied|works?|operates?|gets?|draws?)\b(?:(?!charg|batter)[^.;]){0,40}?\b(?:from|off|by|on|with|via|through)\b"
+                           r"(?:(?!charg|batter)[^.;]){0,40}?\b(?:adapt[eo]rs?|power\s+(?:brick|supply)|wall\s+wart)\b", re.I)
+_OWN_BATTERY = re.compile(r"\b(?:portable|handheld|cordless|rechargeable|ups|back-?up|power\s+(?:cuts?|failures?|outages?)|outages?|(?:its|built-in|internal|own)\s+batter(?:y|ies))\b", re.I)
+
+
 def _extract_constraints(
     prompt: str,
     domains: list[str],
@@ -234,7 +242,7 @@ def _extract_constraints(
     mains = re.search(r"\b(100|110|115|120|220|230|240)\s*V(?:\s*AC)?\b", prompt)
     if mains:
         c["mains_v"] = {"value": float(mains.group(1)), "source": "prompt"}
-    elif re.search(r"\b(wall\s+(?:outlet|socket|plug)|mains)\b", prompt, re.I):
+    elif re.search(r"\b(wall\s+(?:outlet|socket|plug)|mains)\b", _NO_MAINS.sub(" ", prompt), re.I):
         c["mains_v"] = {"value": 110.0, "source": "default (Taiwan mains)"}
     circuit_a = [_num(m.group(1)) for m in re.finditer(
         _NUM + r"\s*(?:A|amps?)\b(?:\s+[a-z]+){0,2}\s+(?:circuit|breaker|outlet|socket)", prompt)]
@@ -303,7 +311,8 @@ def _extract_constraints(
         c["run_h"] = {"value": _num(m.group(1)), "source": "prompt"}
     elif m:
         c["min_runtime_h"] = {"value": _num(m.group(1)), "source": "prompt"}
-    elif "power_battery" in domains and re.search(r"\b(battery|lipo|18650|portable|handheld|ups)\b", prompt, re.I):
+    elif "power_battery" in domains and re.search(r"\b(battery|lipo|18650|portable|handheld|ups)\b", prompt, re.I) and \
+            (not _FROM_ADAPTER.search(prompt) or _OWN_BATTERY.search(prompt)):  # a battery it tests or charges is not the one it runs from
         c["min_runtime_h"] = {"value": 2.0, "source": "default"}
 
     if dims := _outer_size(prompt):
@@ -491,7 +500,7 @@ def _render_brief(scope: dict[str, Any], title: str) -> str:
         "`\"provides\"` (the donor's `provides[].key`), and `\"requires\"` (a dict of relied-on ratings, e.g. "
         "`{\"v_out\": 24, \"i_out_a\": 10}`, mandatory for power/motion/thermal parts and checked against the worst end of "
         "the donor's expected range). Include each salvaged donor's `first_tests` IDs (e.g. `FT-...`) in "
-        "`design/test_procedure.md`. "
+        "`design/test_procedure.md`, but not those that `first_tests_of` gives only to parts you do not take. "
         "A donor you choose at pickup can be narrowed with `\"select\": {param: [lo, hi]}` (e.g. a 220 V unit); "
         "checks then use the narrowed range and its `PICKUP-<part>-<param>` check must appear in the test procedure. "
         "If no salvaged part is used, set `salvage_rejected_because` in `design/machine.json`. "
@@ -597,7 +606,8 @@ def _render_brief(scope: dict[str, Any], title: str) -> str:
 
     lines.append(
         f"{idx}. **The 3D model:** `design/cad/assembly.step` shows the whole machine in use, with what it acts on (the tank, the curtain, the tray). Build it with `hs_machine_model`; do not write STEP "
-        "by hand. Take every bought or salvaged part from `hs_part_model`: one that is missing, or only a plain box or cylinder, fails, unless `plain` gives the reason it really is one. Give made parts "
+        "by hand. Take every bought or salvaged part from `hs_part_model`: one that is missing, or only a plain box or cylinder, fails, unless `plain` gives the reason it really is one. Name in `moves` what moves, and give in `poses` where it is at the other "
+        "end of its travel and wherever parts come closest: HS looks for clashes in every one. Give made parts "
         "broken edges, seams, fixings and a colour for each material. Never draw a part as more finished than the design is."
     )
     idx += 1
@@ -606,6 +616,8 @@ def _render_brief(scope: dict[str, Any], title: str) -> str:
         "## Deliverables under `design/`",
         "- `design/machine.json`: `bom` (or `bom_lines`), `salvage_rejected_because` (if no salvaged line), `power_budget`, `thermal`, `enclosure`, `hinge` as applicable.",
         *(["- `design/electrical/power_path.cir`: ngspice power simulation deck with `vout_min` / `vout_max` measurements."] if "power_battery" in scope["domains"] else []),
+        *(["  Where the list has a surge diode (TVS), its line says what it clamps at, `\"clamp\": {\"rail\": \"24V\", \"v_max\": 49.9, \"basis\": \"...\"}`, and the line of every part on that rail what it stands, "
+           "`\"rated\": {\"rail\": \"24V\", \"v_max\": 60, \"basis\": \"...\"}`: the diode must clamp below the lowest of these."] if "power_battery" in scope["domains"] else []),
         "- `design/assembly.md`: step-by-step assembly, wiring, and first power-up notes.",
         "- `design/test_procedure.md`: first-unit bench measurements and pass thresholds.",
         "",
@@ -658,7 +670,7 @@ if _SRC and str(_SRC) not in sys.path:
 
 from hardware_splicer import buildability_gate, clamshell_hinge
 from hardware_splicer.junk_catalogue import catalogue
-from hardware_splicer import owned_parts, price_evidence
+from hardware_splicer import owned_parts, part_ratings_check, price_evidence
 from hardware_splicer.salvage_fit import check_salvaged_geometry
 from hardware_splicer.salvage_spec import check_bought_lines, check_first_tests, check_salvaged_bom, salvage_labour
 
@@ -752,6 +764,7 @@ def run(design_dir: Path, generic_only: bool = False) -> dict[str, Any]:
         # shops recorded beside this file; it asks nobody, so the verdict is the same with and without a network.
         report["prices"] = price_evidence.check(Path(__file__).resolve().parent, bom)
         failures.extend(report["prices"]["failures"])
+        failures.extend(part_ratings_check.surge_diodes(bom))
 
     if isinstance(bom, list):
         # Parts out of things the client owns are held to measurements the client can take, not to HS's donor drawings.
@@ -919,7 +932,8 @@ if __name__ == "__main__":
 
 def refresh_suite(job_dir: Path | str) -> bool:
     """Write a job's ``acceptance.py`` again as HS writes it today, so a finished design is judged by today's checks. A subject HS now sees in the
-    request (that it is an object at all) and the limits that come with it are added; nothing the job was held to is taken away."""
+    request (that it is an object at all) and the limits that come with it are added; nothing the client asked for is taken away, only a supply
+    or a runtime that HS itself had assumed and would no longer assume."""
     job = Path(job_dir)
     try:
         spec = json.loads((job / "job_spec.json").read_text(encoding="utf-8"))
@@ -931,6 +945,9 @@ def refresh_suite(job_dir: Path | str) -> bool:
     if added := [d for d in now["domains"] if d not in spec["domains"]]:
         spec["domains"] = [*spec["domains"], *added]
         spec["constraints"] = {**now["constraints"], **spec["constraints"]}
+    for k in ("mains_v", "min_runtime_h"):
+        if k not in now["constraints"] and str((spec["constraints"].get(k) or {}).get("source")).startswith("default"):
+            del spec["constraints"][k]
     if not spec.get("form"):
         room = spec["constraints"].get("max_dims_mm") or {}
         room = None if str(room.get("source", "default")).startswith(("default", "none")) else room["value"]

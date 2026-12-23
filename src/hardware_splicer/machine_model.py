@@ -27,8 +27,12 @@ from . import part_models as pm
 SCHEMA = "hardware_splicer.machine_model.v1"
 BOUNDARY = pm.BOUNDARY + " Positions are the designer's: nothing was built or measured."
 MAX_PARTS = 120
+MAX_POSES = 12
 SPEC_HELP = (
-    "{name, groups?: {name: {at, turn?}} (things that move together: a thing with in: name is placed in the group's own coordinates), parts: [THING, ...], acts_on: [names] (or acts_on_nothing: why there is no such thing), moves: [names], plain: {name: why it really is a plain box or cylinder}, not_shown: {part_number: why it is not drawn}}. THING is {name, bom?: part_number in machine.json, "
+    "{name, groups?: {name: {at, turn?}} (things that move together: a thing with in: name is placed in the group's own coordinates), parts: [THING, ...], acts_on: [names] (or acts_on_nothing: why there is no such thing), moves: [names], "
+    "poses?: {name: {group or thing: {at?, turn?}}} (the machine's other positions: where each group, or thing that moves on its own, is then, in place of its own at and turn; what is not named stays as drawn. "
+    "Everything in moves needs the two ends of its travel, one of them as drawn, and any position between where parts come closest; HS looks for clashes and loose parts in each), "
+    "one_pose?: {name: why one position shows all of it, such as a rotor inside its housing}, plain: {name: why it really is a plain box or cylinder}, not_shown: {part_number: why it is not drawn}}. THING is {name, bom?: part_number in machine.json, "
     "at?: [x, y, z], turn?: [[axis, degrees], ...] about its own origin, x, y or z, in that order, on?: 'other.point' (put it there: at then counts from that point), my?: 'point' (which of its own points goes there), in?: a group's name, copies?: [[x, y, z], ...] (more of the same, at these places), "
     "context?: true (the client's own thing or its surroundings, not part of the design)} and one of: "
     "part: a kind from hs_part_model, with params; step: a STEP file in the design, with material?; pcb: a .kicad_pcb in the design, shown with its real parts; made: [SHAPE, ...], with material (a colour or #rrggbb), "
@@ -214,6 +218,102 @@ def _inside(root: Path, rel: str) -> Path:
     raise pm.PartError(f"there is no file {rel} in the design")
 
 
+def _called(name: Any) -> str:
+    """A thing's name as it stands in the file."""
+    return re.sub(r"[^A-Za-z0-9_-]+", "_", str(name or "")).strip("_")
+
+
+def _groups(spec: dict[str, Any], pose: dict[str, Any]) -> dict[str, Any]:
+    out = {}
+    for g, v in (spec.get("groups") or {}).items():
+        v = {**v, **pose.get(g, {})}
+        out[g] = _place([], _turns(v, f"group {g}"), _num(v.get("at") or [0, 0, 0], 3, f"group {g}: at"))[1]
+    return out
+
+
+def _spots(t: dict[str, Any], who: str, own: dict[str, list[float]], groups: dict[str, Any], near: dict[str, dict[str, list[float]]]) -> list[tuple[Any, Any]]:
+    """Where a thing and its copies are, as (in its group, in the machine); its own points are added to ``near``."""
+    cq = pm._cq()
+    turn, group = _turns(t, who), str(t.get("in") or "")
+    if group not in near:
+        raise pm.PartError(f"{who}: there is no group called {group}")
+    at = _num(t.get("at") or [0, 0, 0], 3, f"{who}: at")
+    if t.get("my"):
+        if t["my"] not in own:
+            raise pm.PartError(f"{who} has no point called {t['my']}; it has {', '.join(own) or 'none'}")
+        _, only = _place([], turn, [0, 0, 0])
+        q = cq.Vertex.makeVertex(*own[t["my"]]).moved(only).toTuple()
+        at = [a - b for a, b in zip(at, q)]
+    if t.get("on"):
+        if t["on"] not in near[group]:
+            raise pm.PartError(f"{who}: there is no point {t['on']}" + (f" in {group}" if group else "") + f"; the points so far are {', '.join(sorted(near[group])) or 'none'}")
+        at = [a + b for a, b in zip(at, near[group][t["on"]])]
+    spots = [at] + [_num(c, 3, f"{who}: copies") for c in t.get("copies") or []]
+    if len(spots) > 60:
+        raise pm.PartError(f"{who}: at most 60 copies")
+    out = []
+    for i, spot in enumerate(spots):
+        _, loc = _place([], turn, spot)
+        wide = groups[group] * loc if group else loc
+        if i == 0:
+            for book, where in ((near[group], loc), (near[""], wide)):
+                book.update({f"{who}.{k}": [round(v, 3) for v in cq.Vertex.makeVertex(*q).moved(where).toTuple()] for k, q in own.items() if len(q) == 3 and k != "size"})
+        out.append((loc, wide))
+    return out
+
+
+def _numbers(loc: Any) -> list[float]:
+    """A placement as the 12 numbers of its matrix, row by row."""
+    t = loc.wrapped.Transformation()
+    return [round(t.Value(i, j), 9) for i in (1, 2, 3) for j in (1, 2, 3, 4)]
+
+
+def _poses(spec: dict[str, Any], named: list[tuple[dict[str, Any], str, str, dict[str, list[float]]]], drawn: dict[str, Any]) -> list[dict[str, Any]]:
+    """Each other position of the machine: how every thing that is then elsewhere got there from where it is drawn. ``named``: (thing, its name, its label, its
+    own points); ``drawn``: label -> placement."""
+    poses = spec.get("poses") or {}
+    if not isinstance(poses, dict) or len(poses) > MAX_POSES or not all(isinstance(v, dict) for v in poses.values()):
+        raise pm.PartError(f"poses is {{name of the position: {{group or thing: {{at?, turn?}}}}}}, at most {MAX_POSES} of them")
+    known, out = {*(spec.get("groups") or {}), *(who for _, who, _, _ in named)}, []
+    of_groups = set(spec.get("groups") or {})
+    for name, pose in poses.items():
+        pose = {k if k in of_groups else _called(k): v for k, v in pose.items()}
+        for k, v in pose.items():
+            if k not in known:
+                raise pm.PartError(f"poses, {name}: there is no group or thing called {k}")
+            if not isinstance(v, dict) or not v or set(v) - {"at", "turn"}:
+                raise pm.PartError(f"poses, {name}, {k}: give at, turn or both, as in groups")
+        groups, moved = _groups(spec, pose), {}
+        near: dict[str, dict[str, list[float]]] = {"": {}, **{g: {} for g in groups}}
+        for t, who, label, own in named:
+            for i, (_, wide) in enumerate(_spots({**t, **({} if who in of_groups else pose.get(who, {}))}, who, own, groups, near)):
+                part = label if i == 0 else f"{label}-{i + 1}"
+                step = _numbers(wide * drawn[part].inverse)
+                if any(abs(a - b) > (0.01 if n % 4 == 3 else 1e-5) for n, (a, b) in enumerate(zip(step, _STILL))):
+                    moved[part] = step
+        out.append({"name": str(name), "moved": moved})
+    return out
+
+
+_STILL = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]
+
+
+def one_position(declared: dict[str, Any]) -> list[str]:
+    """What the design says moves, and shows in one position only. ``declared``: moves, poses, one_pose and parts, as in the .parts.json."""
+    labels = {str(p.get("name")): str(p.get("label")) for p in declared.get("parts") or [] if isinstance(p, dict)}
+    seen = {re.sub(r"-\d+$", "", n) for p in declared.get("poses") or [] if isinstance(p, dict) for n in p.get("moved") or {}}
+    why = {k for k, v in (declared.get("one_pose") or {}).items() if str(v).strip()}
+    return [str(w) for w in declared.get("moves") or [] if str(w) not in why and re.sub(r"-\d+$", "", labels.get(str(w), str(w))) not in seen]
+
+
+def ask_for_poses(names: list[str]) -> str:
+    """What to tell a designer about ``one_position``."""
+    first = names[0]
+    return (f"{', '.join(names[:6])}{f' and {len(names) - 6} more' if len(names) > 6 else ''} {'moves' if len(names) == 1 else 'move'}, and the model shows only one position, so nobody has seen whether anything is hit at the other end. "
+            f"Give the other end of the travel in the spec of hs_machine_model and build again: \"poses\": {{\"<the other end>\": {{\"{first}\": {{\"at\": [x, y, z], \"turn\": [[\"x\", degrees]]}}, ...}}}}, naming each group or thing that is then elsewhere, "
+            f"with the positions between where parts come closest. Where one position shows all of it (a rotor inside its housing, a belt that runs round), say so: \"one_pose\": {{\"{first}\": \"why\"}}")
+
+
 SURFACES = ("plastic", "steel", "aluminium", "brass", "rubber", "wood", "fabric", "clear")
 
 
@@ -224,16 +324,16 @@ def build(spec: dict[str, Any], out: Path | str, root: Path | str) -> dict[str, 
         raise pm.PartError(f"parts must be a list of 1 to {MAX_PARTS} things. spec: {SPEC_HELP}")
     points: dict[str, list[float]] = {}  # in the machine's coordinates
     near: dict[str, dict[str, list[float]]] = {"": points}  # and in each group's own
-    groups: dict[str, Any] = {}
-    for g, v in (spec.get("groups") or {}).items():
-        groups[g] = _place([], _turns(v, f"group {g}"), _num(v.get("at") or [0, 0, 0], 3, f"group {g}: at"))[1]
-        near[g] = {}
+    groups = _groups(spec, {})
+    near.update({g: {} for g in groups})
+    named: list[tuple[dict[str, Any], str, str, dict[str, list[float]]]] = []
+    drawn: dict[str, Any] = {}
     top, rows, credits, problems = cq.Assembly(name=re.sub(r"[^A-Za-z0-9_-]+", "_", str(spec.get("name") or "machine"))), [], [], []
     placed: list[tuple[str, list[tuple], dict]] = []
     made: dict[str, tuple] = {}
     fat: dict[str, Any] = {}  # hoses and cables a little thicker, to keep water off them
     for t in things:
-        who = re.sub(r"[^A-Za-z0-9_-]+", "_", str(t.get("name") or "")).strip("_")
+        who = _called(t.get("name"))
         if not who or any(who == r["name"] for r in rows):
             raise pm.PartError("every thing in parts needs a name of its own" + (f"; {who} is used twice" if who else ""))
         how = [k for k in ("part", "step", "pcb", "made") if t.get(k)]
@@ -274,33 +374,12 @@ def build(spec: dict[str, Any], out: Path | str, root: Path | str) -> dict[str, 
         else:
             solid = _made(t, who)
             bodies = [(_surface_word(t, who) or "plastic", solid, pm._colour(t.get("material") or "light"), None)]
-        turn, group = _turns(t, who), str(t.get("in") or "")
-        if group not in near:
-            raise pm.PartError(f"{who}: there is no group called {group}")
-        at = _num(t.get("at") or [0, 0, 0], 3, f"{who}: at")
-        if t.get("my"):
-            if t["my"] not in own:
-                raise pm.PartError(f"{who} has no point called {t['my']}; it has {', '.join(own) or 'none'}")
-            _, only = _place([], turn, [0, 0, 0])
-            q = cq.Vertex.makeVertex(*own[t["my"]]).moved(only).toTuple()
-            at = [a - b for a, b in zip(at, q)]
-        if t.get("on"):
-            if t["on"] not in near[group]:
-                raise pm.PartError(f"{who}: there is no point {t['on']}" + (f" in {group}" if group else "") + f"; the points so far are {', '.join(sorted(near[group])) or 'none'}")
-            at = [a + b for a, b in zip(at, near[group][t["on"]])]
-        spots = [at] + [_num(c, 3, f"{who}: copies") for c in t.get("copies") or []]
-        if len(spots) > 60:
-            raise pm.PartError(f"{who}: at most 60 copies")
+        spots = _spots(t, who, own, groups, near)
         label = who + ("_stand-in" if row["stand_in"] else "")
-        for i, spot in enumerate(spots):
-            some, loc = _place(bodies, turn, spot)
-            wide = groups[group] * loc if group else loc
-            if group:
-                some = _place(bodies, turn, spot)[0]
-                some = [(n, s.moved(groups[group]), c, [(f.moved(groups[group]), k) for f, k in fs] if fs else None) for n, s, c, fs in some]
-            if i == 0:
-                for book, where in ((near[group], loc), (points, wide)):
-                    book.update({f"{who}.{k}": [round(v, 3) for v in cq.Vertex.makeVertex(*q).moved(where).toTuple()] for k, q in own.items() if len(q) == 3 and k != "size"})
+        named.append((t, who, label, own))
+        for i, (_, wide) in enumerate(spots):
+            some = [(n, s.moved(wide), c, [(f.moved(wide), k) for f, k in fs] if fs else None) for n, s, c, fs in bodies]
+            drawn[label if i == 0 else f"{label}-{i + 1}"] = wide
             placed.append((label if i == 0 else f"{label}-{i + 1}", some, row))
             if row.get("part") in ("cable", "tube"):
                 q = made[key][1]["sizes"]
@@ -313,12 +392,14 @@ def build(spec: dict[str, Any], out: Path | str, root: Path | str) -> dict[str, 
     out.parent.mkdir(parents=True, exist_ok=True)
     top.export(str(out))
     names = {r["name"] for r in rows}
-    for key in ("acts_on", "moves"):
+    for key in ("acts_on", "moves", "one_pose"):
         gone = [n for n in spec.get(key) or [] if n not in names]
         if gone:
             problems.append(f"{key} names {', '.join(map(str, gone))}, which is not in parts")
     side = {"schema": SCHEMA, "model": out.name, "parts": rows, "acts_on": list(spec.get("acts_on") or []), "acts_on_nothing": str(spec.get("acts_on_nothing") or ""), "moves": list(spec.get("moves") or []),
-            "plain": dict(spec.get("plain") or {}), "not_shown": dict(spec.get("not_shown") or {}), "credits": credits, "claim_boundary": BOUNDARY}
+            "poses": _poses(spec, named, drawn), "one_pose": dict(spec.get("one_pose") or {}), "plain": dict(spec.get("plain") or {}), "not_shown": dict(spec.get("not_shown") or {}), "credits": credits, "claim_boundary": BOUNDARY}
+    if still := one_position(side):
+        problems.append(ask_for_poses(still))
     beside = out.with_suffix(".parts.json")
     beside.write_text(json.dumps(side, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     return {**side, "file": str(out), "beside": str(beside), "points": points, "size_mm": [round(b - a, 1) for a, b in zip(*(lambda q: (q[:3], q[3:]))(pm._bounds([s for _, bs, _ in placed for _, s, _, _ in bs])))],
