@@ -34,8 +34,8 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `engineering_action` | 275 | 6 | product | MRC | Prepare one ranked engineering action without performing physical operations. |
 | `runtime` | 273 | 6 | product | TMRC | (no description) |
 | `codex_astra_proof_bundle` | 270 | 1 | research | - | Publish a sanitized, hash-accounted Codex/Astra observer proof bundle. |
+| `behaviour_reader` | 259 | 3 | product | TMRC | A model writes down what a request says the machine must do, as rules HS can run. HS keeps only what the request says. ``request_reader`` reads a request's facts (a budget, a size, a setpoint). This r... |
 | `codex_astra_case` | 257 | 3 | research | - | Build model-visible Codex/Astra case input without leaking outer evaluator labels. |
-| `behaviour_reader` | 252 | 3 | product | TMRC | A model writes down what a request says the machine must do, as rules HS can run. HS keeps only what the request says. ``request_reader`` reads a request's facts (a budget, a size, a setpoint). This r... |
 | `codex_astra_context_profile` | 232 | 1 | research | - | Offline context-material profiling for durable Codex/Astra JSONL traces. The Codex usage report is authoritative for billed/reported tokens. This module only attributes serialized prompt material by b... |
 | `design_quality` | 211 | 11 | product | TMRC | (no description) |
 | `integrations.qwen_intake_normalize` | 209 | 1 | product | TMRC | Model-first intake normalization with explicit legacy/offline provenance. Natural-language archetype interpretation is semantic reasoning. On model-first paths a failed or unresolved model proposal mu... |
@@ -49,7 +49,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `validation` | 153 | 1 | product | TMRC | (no description) |
 | `integrations.oss_export_bundle` | 150 | 1 | product | TMRC | Best-effort OSS export bundle for a compiled build directory. |
 | `integrations.kibot_reference` | 146 | 0 | product | MRC | KiBot-style fab artifact reference — compare build_compilation/ outputs. |
-| `rule_timeline` | 135 | 0 | product | MC | One run of a rule's test, laid out to be argued about: what HS did to the machine, what the machine did, what was asked by when. ``behaviour_checks`` says a rule failed. A designer who wants to mend i... |
+| `rule_timeline` | 141 | 0 | product | MC | One run of a rule's test, laid out to be argued about: what HS did to the machine, what the machine did, what was asked by when. ``behaviour_checks`` says a rule failed. A designer who wants to mend i... |
 | `engineering_execution_capability` | 126 | 2 | product | MRC | Runtime capability truth for bounded engineering execution adapters. |
 | `backends.base` | 120 | 0 | product | TMRC | (no description) |
 | `engineering_execution_plan_update` | 106 | 0 | product | MRC | Apply one bounded execution manifest to a guided engineering plan. |

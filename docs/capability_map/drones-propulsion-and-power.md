@@ -5,7 +5,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
-| `behaviour_checks` | 2877 | 6 | product | TMRC | Test what any machine is asked to do, from rules in the request's own words, on the design's compiled firmware. The four older checks (heated mass, tank, driven stroke, battery) each know one kind of ... |
+| `behaviour_checks` | 2968 | 6 | product | TMRC | Test what any machine is asked to do, from rules in the request's own words, on the design's compiled firmware. The four older checks (heated mass, tank, driven stroke, battery) each know one kind of ... |
 | `review_packet` | 708 | 1 | product | MRC | A review packet: what a reviewer was shown for one revision, in one hash-bound document. The packet reports. It is built only from what the project already holds (the revision, its findings and how ea... |
 | `propulsion_check` | 414 | 1 | product | TMRC | Multirotor propulsion check from a cited motor bench table. Given the all-up mass, a rotor count, a motor and propeller bench table and the battery and ESC ratings, this works out hover power and curr... |
 | `energy_checks` | 385 | 2 | product | TMRC | Function checks for a fourth machine class: battery / solar energy management. Reuses ``plant_models.EnergyBudget`` and ``firmware_sim`` with the same authority rule as ``function_checks``: only quote... |
@@ -23,5 +23,4 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `fet_switching_loss` | 78 | 1 | product | TMRC | First-order loss and junction temperature of a hard-switched power MOSFET from datasheet figures. The question it answers: a designer swaps a converter's switch for a part with the right voltage, curr... |
 | `drone_splicing` | 53 | 1 | research | - | Evidence-bound cross-design component splicing for a quadcopter. Splicing means making and validating substitutions across independently sourced component families. Unknown physical interfaces never b... |
 | `drone_assembly_readiness` | 48 | 1 | research | - | HS drone assembly readiness from a declared, never inferred parts inventory. |
-| `agent_job_cli` (plumbing) | 299 | 1 | product | MC | hs-job: a strong agent's workshop. From a sentence to a design that was tested, disputed and read by somebody else. hs-job new FOLDER "what is wanted" [--have "a dead router: adapter works"] [--budget... |
 | `capability_reuse_api` (plumbing) | 149 | 1 | product | MRC | Product API for capability freezing, derivative reuse and measured economics. These routes expose the same deterministic machinery used by CLI/CI. They never grant fabrication, power-on or field autho... |
