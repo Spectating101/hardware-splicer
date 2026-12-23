@@ -347,7 +347,7 @@ def main(argv: list[str] | None = None) -> int:
     elif isinstance(out, list):
         print("\n".join(f"{r['name']}: {r['does']}" if "does" in r else "\n".join(_plain(r)) + "\n" for r in out) or "nothing")
     else:
-        print(out if isinstance(out, str) else "\n".join(SAY.get(ns.do, _plain)(out)))
+        print(out if isinstance(out, str) else "\n".join((say_reading if "findings" in out else SAY.get(ns.do, _plain))(out)))
     if ns.do == "check":
         return 1 if out["wrong"] else 0
     return 0 if not isinstance(out, dict) or out.get("ok", True) else 1

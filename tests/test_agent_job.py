@@ -310,6 +310,9 @@ def test_a_review_goes_from_a_pack_to_answers_to_a_second_reading(job, monkeypat
     assert aj.standing(job)["state"] == "design", "answered is not closed: a reader has to look"
     rl.review(job)
     assert "a diode across the coil, step 4" in (job / "reviews/R2/pack/claims.md").read_text()
+    rl.answer(job, "R1-1", "mended", "a 1N4007 across the coil, step 4")  # put right before anybody has read it
+    rl.review(job)
+    assert "a 1N4007 across the coil" in (job / "reviews/R2/pack/claims.md").read_text()
     with pytest.raises(aj.JobError, match="did not go through R1-1"):
         rl.reading(job, answer_of(job, []), "another sub-agent")
     rl.reading(job, answer_of(job, [], earlier=[{"id": "R1-1", "closed": True, "why": "it is there"}, {"id": "R1-2", "closed": True, "why": "it is"}]), "another sub-agent")

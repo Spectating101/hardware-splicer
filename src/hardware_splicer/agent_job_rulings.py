@@ -504,6 +504,8 @@ def answer(path: Path | str, finding: str, how: str, why: str) -> dict[str, Any]
     if len(why) < 15:
         raise aj.JobError("say what changed, or why it is no fault, in a sentence; the next reader checks it")
     past = rounds(job)
+    if len(past) > 1 and past[-1].get("read") is None:  # an answer put right after the next pack was written: nobody has read that pack, so it is written again
+        shutil.rmtree(job / "reviews" / past.pop()["id"], ignore_errors=True)
     r = past[-1] if past else {}
     f = next((f for f in r.get("findings") or [] if f["id"].lower() == finding.strip().lower()), None)
     if f is None:
