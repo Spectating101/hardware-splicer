@@ -1,6 +1,7 @@
 """A check that runs out of time on a busy computer says so, is not called a crash, and is never a pass."""
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -21,9 +22,10 @@ def said(failures):
 
 
 @pytest.fixture
-def design(tmp_path):
+def design(tmp_path, monkeypatch):
     (tmp_path / "cad").mkdir()
     (tmp_path / "cad/assembly.step").write_text("x")
+    monkeypatch.setenv("HARDWARE_SPLICER_DIGITAL_PYTHON", sys.executable)  # no CAD tool is run here: it only has to be found
     return tmp_path
 
 
