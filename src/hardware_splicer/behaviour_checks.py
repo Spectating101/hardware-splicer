@@ -281,6 +281,52 @@ def once(rule: Any, signals: dict[str, dict[str, Any]]) -> Any:
     return {**{k: v for k, v in rule.items() if k not in ("event", "n")}, "type": "when", "when": {"all": [{"signal": rule["event"], "op": "on"}]}, "once": True}
 
 
+def does(signals: list[str], rules: list[dict[str, Any]]) -> list[str]:
+    """The rules in which one of these signals has to come on or be held: the ones that show the machine doing its job. A rule that
+    only tells it to stop, or never to do something, shows nothing of the kind."""
+    names = set(signals)
+    return [r["id"] for r in rules if (r["type"] == "hold" and r.get("signal") in names) or (r["type"] == "toggle" and r.get("output") in names)
+            or (r["type"] not in ("never", "together") and any(a.get("signal") in names and a.get("op") != "off" for a in atoms(r.get("then"))))]
+
+
+_STEPPER = re.compile(r"\bstepper\b|\bNEMA[ -]?\d\d|\b28BYJ", re.I)
+_NOT_A_MOTOR = re.compile(r"\b(?:bracket|mount|damper|(?<!lead[- ])screws?|bolts?|cable|coupl\w+|pulley|gear|heat ?sink|cover|belt)\b", re.I)
+_STEPS_IT = re.compile(r"\bdrivers?\b|\bA4988\b|\bDRV88\d\d|\bTMC\d{4}|\bTB6[56]\d\d|\bDM\d{3}\b|\bL29[38]|\bULN2003|\b(?:motor|CNC|stepper) shield\b|\bRAMPS\b"
+                       r"|\b(?:printer|motion|CNC|GRBL)\b.{0,24}\b(?:mainboard|control(?:ler)? board|controller)\b", re.I)
+
+
+def undriven(bom: list) -> list[str]:
+    """A stepper turns only when something switches its coils in order; a pin, a relay or a supply cannot."""
+    say = lambda b: " ".join(str(b.get(k) or "") for k in ("part_number", "item", "part", "description", "name", "function"))  # noqa: E731
+    lines = [say(b) for b in bom if isinstance(b, dict)]
+    motors = [b for b, text in zip([b for b in bom if isinstance(b, dict)], lines) if _STEPPER.search(text) and not _NOT_A_MOTOR.search(text) and not _STEPS_IT.search(text)]
+    if not motors or any(_STEPS_IT.search(t) for t in lines):
+        return []
+    return [f"{b.get('part_number') or b.get('item')}: a stepper motor with no stepper driver in the parts list; a pin or a relay cannot turn it. "
+            "Add a driver rated for its coil current, wire its STEP and DIR, and have the firmware send the steps" for b in motors[:3]]
+
+
+def unsourced(spec: dict[str, Any], mj: dict[str, Any], bom: list) -> list[str]:
+    """A signal on a pin needs a part that makes it or acts on it. The simulator moves the pin by itself, so firmware that reads
+    "fan_jammed" passes although nothing in the design can tell that a fan is jammed."""
+    fn = mj.get("function") if isinstance(mj, dict) else None
+    bound = ((fn or {}).get("behaviour") or {}).get("signals") if isinstance(fn, dict) and isinstance(fn.get("behaviour"), dict) else None
+    parts = {str(b.get("part_number")) for b in bom if isinstance(b, dict) and b.get("part_number")}
+    out = []
+    for name in spec.get("signals") or {}:
+        b = bound.get(name) if isinstance(bound, dict) else None
+        if not isinstance(b, dict) or not ({"pin", "sensors"} & set(b)):
+            continue
+        kind = spec["signals"][name].get("kind")
+        verb = "switches or drives" if kind == "output" else "senses"
+        at = f"function.behaviour.signals.{name}"
+        if str(b.get("part_number") or "") not in parts:
+            out.append(f"{at}: name the part that {verb} it (part_number, from your bom), and list it if it is not there; HS moves this pin itself, so a pass does not show the part exists")
+        elif len(str(b.get("how") or "").strip()) < 12:
+            out.append(f"{at}: say how {b['part_number']} {'acts on this pin' if kind == 'output' else 'puts this level on the pin'} (how), in a few words")
+    return out
+
+
 def make_spec(signals: dict[str, dict[str, Any]], rules: list[dict[str, Any]], not_checked: list[dict[str, Any]] | None = None,
               declared_only: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     good, left = [], list(not_checked or [])
@@ -345,7 +391,7 @@ HOW = """`function.behaviour` in design/machine.json says how your machine meets
 ```json
 "function": {"behaviour": {
   "signals": {
-    "<event>":    {"pin": 2, "active_low": true},
+    "<event>":    {"pin": 2, "active_low": true, "part_number": "<from your bom>", "how": "reed switch closes to GND when the door is shut"},
     "<quantity>": {"state": "<state>", "sensors": [{"pin": "A0", "points": [[0, 0.5], [100, 4.5]]},
                                                     {"pin": 3, "above": 80, "active_low": true}]},
     "<output>":   {"pin": 5, "active_low": false},
@@ -357,6 +403,8 @@ HOW = """`function.behaviour` in design/machine.json says how your machine meets
 "controller": {"catalog_id": "arduino_uno", "fqbn": "arduino:avr:uno", "sketch": "firmware/x/x.ino"}
 ```
 
+- Every signal on a pin names the part that senses it or that it drives (`part_number`, a line of your bom) and `how` that part makes the level
+  or acts on it. A fan's tach line gives pulses, not a level; a relay does not turn a stepper; a sensor that is not in the bom senses nothing.
 - Bind EVERY signal listed above, by its exact name. You may add outputs of your own (a second relay, a lamp) under new names.
 - More than one controller: give `"controllers": {"top": {...}, "bottom": {...}}` in place of `"controller"`, and `"controller": "top"` on each
   signal; an event wired to several takes `"controller": ["top", "bottom"], "pin": {"top": 2, "bottom": 2}`. HS runs them together in one
@@ -2181,6 +2229,7 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
     if stale:
         return list(dict.fromkeys(stale)), {**report, "ran": False, "why": firmware_compile.STALE}
     fails += bare_chips(design_dir, bom if isinstance(bom, list) else [])
+    fails += undriven(bom if isinstance(bom, list) else [])
     todo, cannot = plan(spec, hw)
     empty = {} if first_failure else vacuous(spec, hw, todo)
     enough = threading.Event()
@@ -2296,6 +2345,10 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
     fails += [f"function.behaviour: {w}" for w in whole]
     report.update({"ran": True, "runs": len(results), "rules": list(rows.values()),
                    "scenarios": {r["says"]: {f"{r['runs']} runs" if r["runs"] else "watched in every run": {"pass": r["result"] == "passed"}} for r in rows.values() if r["result"] != "not tested"}})
+    if job := spec.get("main_job"):
+        report["main_job"] = {"quote": job["quote"], "does": job.get("does"), "tested": any(rows[i]["result"] != "not tested" for i in job.get("rules") or [] if i in rows)}
+        if not report["main_job"]["tested"]:
+            report["not_checked"].insert(0, {"kind": "main_job", "quote": job["quote"], "why": f"This is what the machine is for ({job.get('does') or 'its main job'}), and no test shows it doing it"})
     if not any(r["result"] == "passed" for r in rows.values()) and not fails:
         fails.append("function.behaviour: none of the request's rules could be tried on this design; see report.function.not_checked")
     return fails, report
@@ -2313,6 +2366,9 @@ def brief_section(spec: dict[str, Any]) -> str:
     lines = ["## What it must do, and how HS will test it", "",
              "HS wrote these rules from the client's words, before any design. It runs your compiled firmware against each one,", "with buttons that bounce and, where time or physics matters, a machine slower and faster than you declare, its drives 15% weaker and stronger.", ""]
     lines += [f"- **{r['id']}** {r['says']}  \n  (\"{r.get('quote', '')}\")" for r in spec["rules"]]
+    if job := spec.get("main_job"):
+        lines += ["", f"**What the machine is for:** {job.get('does') or job['quote']} (\"{job['quote']}\"). The parts, the firmware, the model and the assembly steps must do this from start to finish; "
+                  "the rules are only the moments HS can try. " + (f"HS tries it in {', '.join(job['rules'])}." if job.get("rules") else "HS has no test for it: say in test_procedure.md how a person sees it work.")]
     lines += ["", "Signals the rules use:", ""]
     lines += [f"- `{n}`: {s['kind']}" + (f" in {s['unit']}" if s.get("unit") else "") + (", momentary" if s.get("momentary") else "") + (f". {s['what']}" if s.get("what") else "")
               for n, s in spec["signals"].items()]

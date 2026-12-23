@@ -115,6 +115,8 @@ export function outcome(build, made) {
   if (reviewed(build) === "problems") return { tone: "problems", label: "Reviewed: problems found" };
   if (!(build.tested ?? Boolean(build.tests?.class))) return { tone: "unknown", label: "Not tested" };
   const open = made?.not_tested?.length ?? build.untested ?? 0;
+  // the moments HS could try worked, but not the thing the machine is for: that is no "worked"
+  if (made?.not_tested?.some((n) => n?.kind === "main_job") ?? build.main_job_untested) return { tone: "unknown", label: "Main job not tested", open };
   return { tone: open ? "partly" : "ok", label: `Worked in simulation${reviewed(build) === "clear" ? " and reviewed" : ""}`, open };
 }
 

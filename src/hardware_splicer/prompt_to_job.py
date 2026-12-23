@@ -881,10 +881,11 @@ def run(design_dir: Path, generic_only: bool = False) -> dict[str, Any]:
     #    has no firmware; a design is never accepted without this step.
     fn_spec_path = Path(__file__).resolve().parent / "function_spec.json"
     if fn_spec_path.is_file() and not generic_only:
-        from hardware_splicer import function_checks
+        from hardware_splicer import behaviour_checks, function_checks
         fn_fails, report["function"] = function_checks.check(
             json.loads(fn_spec_path.read_text(encoding="utf-8")), design_dir, mj, bom if isinstance(bom, list) else [])
         failures.extend(fn_fails)
+        failures.extend(behaviour_checks.unsourced(json.loads(fn_spec_path.read_text(encoding="utf-8")), mj, bom if isinstance(bom, list) else []))
     elif fn_spec_path.is_file():
         report["function"] = {{"ran": False, "why": "left out by --generic-only"}}
 

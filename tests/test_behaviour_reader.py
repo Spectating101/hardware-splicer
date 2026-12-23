@@ -1,0 +1,54 @@
+
+
+PUSHER = "Can you quote a pusher-indexer for our cassava chips? If the pusher hits a stone, retract immediately and pause for ten seconds."
+
+
+def _pusher(started: bool) -> dict:
+    stone = {"type": "when", "quote": "If the pusher hits a stone, retract immediately and pause for ten seconds.", "when": {"all": [{"signal": "stone", "op": "on"}]},
+             "then": {"all": [{"signal": "retracting", "op": "on"}]}, "for_s": 10}
+    push = {"type": "when", "quote": "a pusher-indexer for our cassava chips", "when": {"all": [{"signal": "start", "op": "on"}]}, "then": {"all": [{"signal": "pushing", "op": "on"}]}}
+    return {"signals": {"stone": {"kind": "event"}, "start": {"kind": "event", "momentary": True, "assumed": True}, "retracting": {"kind": "output"}, "pushing": {"kind": "output"}},
+            "rules": [stone, *([push] if started else [])], "main_job": {"quote": "a pusher-indexer for our cassava chips", "does": "pushes the root forward a slice at a time", "signals": ["pushing"]}}
+
+
+def test_a_machine_named_only_by_its_exceptions_still_has_its_main_job():
+    from hardware_splicer import behaviour_checks as bc, behaviour_reader as br
+
+    only = br.spec(br.verify(PUSHER, _pusher(False)), request=PUSHER)
+    assert only["main_job"]["rules"] == [] and "HS has no test for it" in bc.brief_section(only)
+    both = br.spec(br.verify(PUSHER, _pusher(True)), request=PUSHER)
+    assert both["main_job"]["rules"] == ["r2"] and "HS tries it in r2" in bc.brief_section(both)
+    made_up = {**_pusher(True), "main_job": {"quote": "a robot that fries chips", "signals": ["pushing"]}}
+    assert "main_job" not in br.verify(PUSHER, made_up), "the main job is in the client's own words or is not kept"
+
+
+def test_a_rule_that_only_stops_the_machine_does_not_show_its_job():
+    from hardware_splicer import behaviour_checks as bc
+
+    off = {"id": "r1", "type": "when", "then": {"all": [{"signal": "pushing", "op": "off"}]}}
+    never = {"id": "r2", "type": "never", "cond": {"all": [{"signal": "pushing", "op": "on"}]}}
+    assert bc.does(["pushing"], [off, never]) == []
+    assert bc.does(["temp"], [{"id": "r3", "type": "hold", "signal": "temp"}]) == ["r3"]
+
+
+def test_a_stepper_needs_something_that_steps_it():
+    from hardware_splicer import behaviour_checks as bc
+
+    motor = {"part_number": "NEMA17-T8", "item": "42 NEMA 17 T8 lead-screw stepper linear actuator"}
+    assert "no stepper driver" in bc.undriven([motor, {"item": "24 V supply"}])[0]
+    for ok in ({"item": "A4988 module"}, {"item": "DM542 stepper driver"}, {"item": "Creality 3D printer mainboard"}):
+        assert bc.undriven([motor, ok]) == []
+    assert bc.undriven([{"item": "NEMA 17 steel mounting bracket"}, {"item": "DC gear motor"}]) == []
+
+
+def test_a_sensor_nobody_bought_senses_nothing():
+    from hardware_splicer import behaviour_checks as bc
+
+    spec = {"signals": {"fan_jammed": {"kind": "event"}, "warning": {"kind": "output"}, "key_sent": {"kind": "report"}}}
+    def ask(jam, bom):
+        return bc.unsourced(spec, {"function": {"behaviour": {"signals": {"fan_jammed": jam, "key_sent": {"hid": "a"},
+                            "warning": {"pin": 6, "part_number": "BUZ", "how": "the pin feeds the buzzer"}}}}}, bom)
+    assert "senses it" in ask({"pin": 3}, [{"part_number": "BUZ"}])[0]
+    assert "senses it" in ask({"pin": 3, "part_number": "HALL", "how": "latches on a missed pulse"}, [{"part_number": "BUZ"}])[0], "not in the parts list"
+    assert "(how)" in ask({"pin": 3, "part_number": "HALL"}, [{"part_number": "BUZ"}, {"part_number": "HALL"}])[0]
+    assert ask({"pin": 3, "part_number": "HALL", "how": "latches on a missed pulse"}, [{"part_number": "BUZ"}, {"part_number": "HALL"}]) == []

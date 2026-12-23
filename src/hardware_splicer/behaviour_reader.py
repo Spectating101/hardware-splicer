@@ -72,6 +72,12 @@ If the client wants something to run but does not say what starts it, add one mo
 from it that quotes the words saying it must run. Do this only when no other rule turns that output on, and not for something that runs
 whenever there is power ("always").
 
+Name the MAIN JOB: what the machine is for when nothing goes wrong ("a pusher-indexer for cassava chips" pushes the root forward, one
+slice at a time). Clients often name the machine and then describe only its exceptions ("if it hits a stone, retract"). The main job still
+needs a rule of its own: if no sentence says when it happens, use the assumed "start" above and quote the words that name the machine. Give
+"main_job": {{"quote": "...", "does": "<a few plain words>", "signals": ["<the outputs or reports that do it>"]}}. If no output of a
+controller could do it (a bracket, a case), leave "signals" empty.
+
 Write one rule per button and per direction when the client lists several; an ordinary part of a named thing counts as listed (a D-pad is
 four directions). What should happen at each end of a movement, and what stops something that was started, are rules too if the client says
 them. A condition in which nothing may be reported ("no button may reach the phone while the lid is closed") is one "never" rule per report.
@@ -80,7 +86,7 @@ leave out sizes, weights, prices, the power supply, the place, what the client o
 
 Answer with JSON only:
 {{"signals": {{"<name>": {{"kind": "...", "unit": "...", "momentary": true, "dial": true, "what": "<a few plain words>"}}}},
- "rules": [...], "not_testable": [{{"quote": "...", "why": "..."}}]}}
+ "rules": [...], "main_job": {{"quote": "...", "does": "...", "signals": ["..."]}}, "not_testable": [{{"quote": "...", "why": "..."}}]}}
 
 === REQUEST ===
 {request}"""
@@ -180,7 +186,13 @@ def verify(request: str, data: dict[str, Any]) -> dict[str, Any]:
     for row in data.get("not_testable") if isinstance(data.get("not_testable"), list) else []:
         if isinstance(row, dict) and _flat(str(row.get("quote") or "")) and _flat(str(row["quote"])) in text:
             aside.append({"kind": "behaviour", "quote": str(row["quote"]), "why": str(row.get("why") or "no rule can say this")[:300]})
-    return {"signals": signals, "rules": rules, "aside": aside}
+    job = data.get("main_job") if isinstance(data.get("main_job"), dict) else None
+    if job and _flat(str(job.get("quote") or "")) and _flat(str(job["quote"])) in text:
+        job = {"quote": str(job["quote"]).strip(), "does": str(job.get("does") or "")[:160],
+               "signals": [n for n in job.get("signals") or [] if isinstance(n, str) and (signals.get(n) or {}).get("kind") in ("output", "report", "quantity")]}
+    else:
+        job = None
+    return {"signals": signals, "rules": rules, "aside": aside, **({"main_job": job} if job else {})}
 
 
 def read(request: str, *, ask: Callable[[str], Any] | None = None, model: str = "neon", account: str = "") -> dict[str, Any]:
@@ -218,6 +230,8 @@ def spec(reading: dict[str, Any], facts: list[dict[str, Any]] | None = None, req
             left.append({"kind": f["kind"], "quote": f["quote"], "why": "another reading found this and no rule covers it"})
     out = bc.make_spec(reading.get("signals") or {}, reading.get("rules") or [], left,
                        [{"kind": f["kind"], "quote": f["quote"]} for f in facts or [] if f.get("kind") in ("actuator", "sensor")])
+    if job := reading.get("main_job"):
+        out["main_job"] = {**job, "rules": bc.does(job["signals"], out["rules"])}
     if re.search(r"\b(?:android|phones?)\b", request, re.I) and re.search(r"\bgame\s*-?(?:pad|controller)\b", request, re.I):
         out["gamepad_host"] = "android"  # which number means which button is then a matter of fact, and is checked
     return out

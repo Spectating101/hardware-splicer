@@ -23,6 +23,7 @@ describe("how far a design was shown to work", () => {
     ["HS had no test for the machine", done({ tests: { class: null } }), all, "unknown", "Not tested"],
     ["the reader disagrees and HS had no test", done({ tests: { class: null } }, { review: { blocking: 1 } }), all, "problems", "Reviewed: problems found"],
     ["its tests failed, whatever a reader said", done({}, { ok: false, review: { blocking: 0 } }), all, "problems", "Not finished"],
+    ["only the exceptions were tried", done(), { not_tested: [{ kind: "main_job" }] }, "unknown", "Main job not tested"],
     ["stopped", done({ stage: "stopped" }), all, "problems", "Not finished"], ["crashed", done({ state: "error" }), all, "problems", "Not finished"],
     ["interrupted", { state: "interrupted" }, undefined, "problems", "Not finished"],
   ])("%s", (_, build, made, tone, label) => expect(outcome(build, made)).toMatchObject({ tone, label }));
@@ -30,6 +31,7 @@ describe("how far a design was shown to work", () => {
   it("says the same on a card, from the list's own counts", () => {
     const row = { state: "done", stage: "finished", ok: true, tested: true };
     expect(outcome({ ...row, untested: 3, review: null })).toEqual({ tone: "partly", label: "Worked in simulation", open: 3 });
+    expect(outcome({ ...row, untested: 1, main_job_untested: true, review: null })).toEqual({ tone: "unknown", label: "Main job not tested", open: 1 });
     expect(outcome({ ...row, untested: 0, review: { blocking: 0 } })).toMatchObject({ tone: "ok", label: "Worked in simulation and reviewed" });
     expect(outcome({ ...row, untested: 0, review: { blocking: null } }).label).toBe("Worked in simulation");
   });
