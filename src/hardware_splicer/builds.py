@@ -28,11 +28,12 @@ from .state_paths import state_dir
 
 BOUNDARY = ("Designed and checked in software. Nothing here was built, wired or measured: test every reused part first, and "
             "have anything on mains checked by someone qualified before it is powered.")
-MODEL_SUFFIXES = (".step", ".stp", ".stl", ".kicad_pcb")
+MODEL_SUFFIXES = (".step", ".stp", ".stl", ".glb", ".kicad_pcb")
 CAD_SUFFIXES = (".step", ".stp")
+PICTURE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
 MAX_MODEL_BYTES = 48 * 1024 * 1024
-KINDS = ((".step .stp .stl .3mf .f3d", "model"), (".kicad_pcb .kicad_sch .kicad_pro .gbr .drl", "board"),
-         (".ino .cpp .c .h .py .st", "firmware"), (".cir .net", "circuit"), (".md .txt .pdf", "document"), (".svg .png .dxf", "drawing"))
+KINDS = ((".step .stp .stl .glb .3mf .f3d", "model"), (".kicad_pcb .kicad_sch .kicad_pro .gbr .drl", "board"),
+         (".ino .cpp .c .h .py .st", "firmware"), (".cir .net", "circuit"), (".md .txt .pdf", "document"), (".svg .png .jpg .jpeg .dxf", "drawing"))
 # Neon designs on the main account only: on the other it runs through the browser, which allows about 20 calls an hour, and a
 # design's file work needs far more; past the limit that route carries on with Helium without telling the caller (seen 2026-12-23).
 # Who reads the request, in the order tried, and who may design. Flat-rate accounts only; none of them bills per call.
@@ -225,6 +226,19 @@ def start(payload: dict[str, Any], *, reader: Callable[[str], dict] | None = Non
     return first
 
 
+def _go_on_from(build_id: str, brief: Path) -> None:
+    """A new version of a kept project starts from that project. A build's own earlier versions are not handed on."""
+    from . import kept_projects
+
+    try:
+        before = receipts().get(build_id)
+        said = kept_projects.brief_section(before) if before.get("kept") else ""
+    except (FileNotFoundError, RunUnavailable, BuildError, OSError):
+        return  # it is gone or was changed by hand; the request stands by itself
+    with brief.open("a", encoding="utf-8") as fh:
+        fh.write(said)
+
+
 def _title(goal: str) -> str:
     first = re.split(r"(?<=[.!?])\s|\n", goal, maxsplit=1)[0].strip().rstrip(".")
     return first if len(first) <= 72 else first[:72].rsplit(" ", 1)[0] + "..."
@@ -268,7 +282,7 @@ def recheck(build_id: str) -> dict[str, Any]:
     journal = receipts()
     state = journal.get(build_id)
     job = Path(state["job_dir"])
-    if state.get("state") != "done" or not (job / "design/machine.json").is_file():
+    if state.get("kept") or state.get("state") != "done" or not (job / "design/machine.json").is_file():
         raise BuildError("Only a finished build with a design can be checked again.")
     ptj.refresh_suite(job)
     al.ask_shops(job, job / "design")
@@ -323,6 +337,8 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, reader: Callable, 
             (job / owned_parts.FILE).write_text(json.dumps(owned, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
             with (job / "brief.md").open("a", encoding="utf-8") as fh:
                 fh.write(owned_parts.brief(owned, catalogue()))
+        if state.get("after"):
+            _go_on_from(state["after"], job / "brief.md")
         if state["tests"]["cannot"]:
             state.update(state="done", stage="question", finished_at=time.time())
             journal.save(state)
@@ -538,7 +554,7 @@ def coverage(state: dict[str, Any]) -> dict[str, Any]:
     second model read it (``blocking`` is None when it did not), and which designs answer the same request."""
     tests, result, request = state.get("tests") or {}, state.get("result") or {}, state.get("request") or {}
     review = result.get("review")
-    words = " ".join(re.findall(r"\w+", str(request.get("goal") or "").lower()))
+    words = f"kept {state['slug']}" if state.get("kept") else " ".join(re.findall(r"\w+", str(request.get("goal") or "").lower()))
     return {"tested": bool(tests.get("class")), "untested": len(left := _untested(tests, (result.get("result") or {}).get("report") or {})),
             "main_job_untested": any(n.get("kind") == "main_job" for n in left),
             "review": {"blocking": review.get("blocking")} if isinstance(review, dict) else None,
@@ -731,6 +747,7 @@ def bundle(state: dict[str, Any]) -> Path:
                     listed.append({"path": rel, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()})
             zf.writestr("BUILD.json", json.dumps({"title": state["title"], "id": state["id"], "tests_passed": (state.get("result") or {}).get("ok"),
                                                   "what_it_must_do_was_tested": bool((state.get("tests") or {}).get("class")),
+                                                  **({"standing": state.get("standing")} if state.get("kept") else {}),
                                                   "not_tested": _untested(state.get("tests") or {}, ((state.get("result") or {}).get("result") or {}).get("report") or {}),
                                                   "claim_boundary": BOUNDARY, "files": listed}, indent=2, ensure_ascii=False))
         part.replace(out)
@@ -774,11 +791,34 @@ def model_glb(job: Path, rel: str) -> Path:
         return _cached(job, source, f".{shapes['have']}of{shapes['wanted']}.glb", lambda out: out.write_bytes(model3d.generate_glb(
             text, timeout_s=180, max_bytes=MAX_MODEL_BYTES, variables={v: shapes["dir"] for v in shapes["variables"]})) and None)
 
+    if source.suffix.lower() == ".glb":
+        return _cached(job, source, ".up.glb", lambda out: _stand_up(source, out))
+
     def convert(out: Path) -> None:
         from .engineering_toolbelt import _native_function
 
         _native_function("step_fit", "write_glb", {"source": str(source), "out": str(out)}, timeout=300)
     return _cached(job, source, ".colour.glb", convert)
+
+
+def _stand_up(source: Path, out: Path) -> None:
+    """A GLB as published stands on its Y axis; HS's own, made from STEP, on Z. Turn it so that one view shows both."""
+    raw = source.read_bytes()
+    size = int.from_bytes(raw[12:16], "little")
+    try:
+        if raw[:4] != b"glTF" or raw[16:20] != b"JSON":
+            raise ValueError
+        doc = json.loads(raw[20:20 + size])
+        nodes = doc.setdefault("nodes", [])
+        for scene in doc["scenes"]:
+            nodes.append({"name": "world", "rotation": [math.sqrt(0.5), 0, 0, math.sqrt(0.5)], "children": scene["nodes"]})
+            scene["nodes"] = [len(nodes) - 1]
+    except (ValueError, KeyError, TypeError, AttributeError):
+        raise BuildError("That file is not a GLB model.") from None
+    text = json.dumps(doc, separators=(",", ":"), ensure_ascii=False).encode()
+    text += b" " * (-len(text) % 4)
+    body = len(text).to_bytes(4, "little") + b"JSON" + text + raw[20 + size:]
+    out.write_bytes(raw[:8] + (12 + len(body)).to_bytes(4, "little") + body)
 
 
 def board_geometry(job: Path, rel: str) -> dict[str, Any]:
@@ -794,13 +834,15 @@ _PICTURE = threading.Lock()  # a picture takes about a minute, and must not hold
 
 
 def picture_png(job: Path, rel: str) -> Path:
-    """A studio picture of a STEP model's or a circuit board's real parts; FileNotFoundError where Blender is not installed."""
+    """A studio picture of a model's or a circuit board's real parts, or a picture that is in the folder; FileNotFoundError where Blender is not installed."""
     from . import product_render
 
     source = file_path(job, rel)
+    if source.suffix.lower() in PICTURE_TYPES:
+        return source
     board = source.suffix.lower() == ".kicad_pcb"
-    if not board and source.suffix.lower() not in CAD_SUFFIXES:
-        raise BuildError("Only STEP models and circuit boards can be pictured.")
+    if not board and source.suffix.lower() not in (*CAD_SUFFIXES, ".glb"):
+        raise BuildError("Only STEP and GLB models and circuit boards can be pictured.")
 
     def take(out: Path) -> None:  # a picture already taken needs no Blender
         if product_render.blender() is None:
