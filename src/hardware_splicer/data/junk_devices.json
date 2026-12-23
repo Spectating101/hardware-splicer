@@ -738,6 +738,9 @@
    "hazards": [
     "its high-voltage capacitor and transformer can kill even when unplugged; not a salvage donor for HS projects"
    ],
+   "lifts_out": {
+    "turntable": "glass plate, roller ring and plate coupler: they come out through the open door by hand, with the cabinet shut and the plug out"
+   },
    "first_tests": [],
    "skip_if": [
     "always"
