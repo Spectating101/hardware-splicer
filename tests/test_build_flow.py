@@ -115,6 +115,9 @@ def test_an_account_that_is_signed_out_is_left_alone_and_said_to_be(client):
     asked.clear()
     busy = iter([{"ran": False, "why": "hourly cap reached; next slot in about 1 min."}, {"ran": True}])
     assert build_flow.first_answer(lambda text, model, account: asked.append(account) or next(busy), "x", lanes, sleep=lambda s: None)["ran"] and asked == ["a", "a"]
+    allowance.note("argon:skip", "no model answered (RuntimeError: argon exited 1: the page hung)")
+    allowance.note("argon:a", "no model answered (RuntimeError: argon exited -15: it gave no reason)")
+    assert allowance.troubles()["argon:skip"]["signed_out"] and "argon:a" not in allowance.troubles()
     allowance.note("argon:skip", None)
     assert "web-neon:skip" in allowance.order([d["id"] for d in builds.DESIGNERS])[0]
 

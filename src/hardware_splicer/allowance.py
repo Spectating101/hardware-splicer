@@ -81,6 +81,7 @@ def read(fresh: bool = False) -> dict[str, dict[str, Any]]:
 # ------------------------------------------------------------------ what trying a lane showed, which no meter says
 
 SIGNED_OUT = re.compile(r"not signed in|not logged in|unauthenticated|sign in again|verify your account|not eligible", re.I)
+_CUT = re.compile(r"exited -\d+")  # HS itself was stopped in the middle of the call: that says nothing about the account
 SIGNED_OUT_S, TROUBLE_S = 6 * 3600.0, 1800.0
 
 
@@ -101,8 +102,11 @@ def note(meter: str, why: str | None) -> None:
     first in line for each new request (24 Dec 2026)."""
     with _LOCK:
         known = troubles()
-        if why is None and meter not in known:
+        had = known.get(meter) or {}
+        if why is None and not had or why and _CUT.search(why):
             return
+        if why and had.get("signed_out") and not SIGNED_OUT.search(why) and time.time() - had["at"] < SIGNED_OUT_S:
+            return  # another way of not answering does not mean that it is signed in again
         known.pop(meter, None)
         if why is not None:
             known[meter] = {"at": time.time(), "signed_out": bool(SIGNED_OUT.search(why)), "why": re.sub(r"\S+@\S+", "(account)", why)[-300:]}
