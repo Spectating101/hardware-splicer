@@ -19,6 +19,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `compiler` | 505 | 2 | product | TMRC | (no description) |
 | `build_compiler` | 498 | 20 | product | TMRC | (no description) |
 | `bench_jobs` | 455 | 5 | product | TMRC | Client jobs for the workbench: what each make-it-work job asked for, how the design loop went, what the acceptance suite found, and the kit the design ships with. Everything is read from the job's tra... |
+| `build_flow` | 430 | 2 | product | TMRC | What happens to a request around the design itself: who designs it, what it waits for, how it goes on, and what a person is told. ``Relay`` hands the design from one designer to the next when an accou... |
 | `machine_loop` | 406 | 7 | product | TMRC | Drive a design to working: a designer writes it, the job's acceptance suite runs it, the failures go back, repeat. HS runs the loop itself. Each round the designer (a model with file tools and nothing... |
 | `codex_astra_preflight` | 402 | 1 | research | - | Zero-inference preflight and launch planning for Codex/Astra HS experiments. |
 | `fold_case` | 385 | 1 | product | TMRC | A foldable phone out of two whole phones: a slim shell round each, joined along the long edge by a two-axis hinge. python -m hardware_splicer.fold_case --spec spec.json --out DIR The phones set the si... |
@@ -74,8 +75,8 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `engineering_plan_store` (plumbing) | 358 | 5 | product | TMRC | Persistence helpers for enriched guided engineering plans. |
 | `cli_entry` (plumbing) | 289 | 6 | product | C | Console entrypoints for pip-installed Hardware-Splicer. |
 | `manufacturing_closure_compat` (plumbing) | 208 | 0 | product | TMRC | Compatibility corrections for manufacturing collection and identity collisions. Guided planning supplies both the raw intake and its normalized copy, so exact rows are deduplicated before evaluation. ... |
+| `builds_api` (plumbing) | 194 | 4 | product | MRC | ``/v1/builds``: start a build, follow it, and take away what it made. Logic lives in ``builds``. |
 | `engineering_execution_api` (plumbing) | 182 | 0 | product | MRC | Product API for bounded software-only engineering execution. |
-| `builds_api` (plumbing) | 136 | 2 | product | MRC | ``/v1/builds``: start a build, follow it, and take away what it made. Logic lives in ``builds``. |
 | `engineering_toolbelt_api` (plumbing) | 107 | 2 | product | MRC | REST surface for the engineering toolbelt: the same tools and envelope as the MCP server. ``POST /v1/toolbelt/{tool}`` runs a tool and answers when it is done. ``POST /v1/toolbelt/jobs/{tool}`` starts... |
 | `engineering_status_api` (plumbing) | 70 | 0 | product | MRC | Product API for unified engineering status and ranked next actions. |
 | `engineering_action_api` (plumbing) | 64 | 0 | product | MRC | Product API for preparing ranked engineering next actions. |
