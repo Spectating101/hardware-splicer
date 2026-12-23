@@ -320,6 +320,33 @@ def test_a_judges_claims_never_change_the_verdict_and_a_worse_revision_is_not_de
     assert "blocking_after" not in res["review"]
 
 
+def test_a_slip_in_a_mended_design_does_not_throw_the_repairs_away(tmp_path):
+    # passes with two faults, mended but with a slip, slip put right, read again: one left, mended, none
+    designer, prompts = _scripted(["42", "41", "42", "42"])
+    said = iter(["Blocking: 2\n1. no motor driver", "Blocking: 1\n1. the cover has no hinge", "Blocking: 0\nSound."])
+    res = al.run_agent_loop(_job(tmp_path), designer, turns=5, review=lambda view, q: next(said))
+    assert [h["kind"] for h in res["history"]] == ["submission", "review", "submission", "submission", "review", "submission", "review"]
+    assert res["ok"] and res["review"]["counts"] == [2, 1, 0] and res["review"]["blocking_after"] == 0
+    assert "the cover has no hinge" in prompts[3]
+
+
+def test_the_version_with_the_fewest_known_faults_is_delivered(tmp_path):
+    seen = []
+
+    def designer(ws: Path, prompt: str) -> dict:
+        seen.append(prompt)
+        (ws / "design").mkdir(exist_ok=True)
+        (ws / "design" / "value.txt").write_text("42")
+        (ws / "design" / "version.txt").write_text(str(len(seen)))
+        return {"ok": True, "said": "submitted"}
+
+    said = iter(["Blocking: 4", "Blocking: 1", "Blocking: 3", "Blocking: 2"])
+    job = _job(tmp_path)
+    res = al.run_agent_loop(job, designer, turns=5, review=lambda view, q: next(said))
+    assert res["review"]["counts"] == [4, 1, 3, 2] and res["review"]["blocking_after"] == 1
+    assert (job / "design" / "version.txt").read_text() == "2"
+
+
 def test_no_blocking_claim_or_no_verdict_from_the_judge_ends_the_run_as_before(tmp_path):
     for answer, count in (("Blocking: 0\nPolish: tidy the notes", 0), ("Not read: too long. No verdict.", None)):
         designer, prompts = _scripted(["42"])
