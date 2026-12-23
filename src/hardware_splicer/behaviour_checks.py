@@ -43,7 +43,10 @@ _SIGNALLING = re.compile(r"alarm|buzz|beep|siren|horn|chime|bell|warn|lamp|light
 
 SCHEMA = "hardware_splicer.function_spec.v1"
 CLASS = "behaviour"
-ON = 0.05
+ON = 0.05           # an output that feeds its load more than this share of the time is on
+LIT = 0.01          # a lamp is seen to be lit at far less than what turns a motor or warms a heater
+CYCLE_S = 0.05      # pulses at least this often are one level to what they feed (PWM); a blink is slower, and is seen as one
+FULL = 0.98         # a look in which the output was on throughout
 DT = 0.01           # seconds of real firmware time between two looks at the pins
 BOOT_S = 2.0
 REACT_S = 5.0       # HS's figure where the client gives no time: how soon the machine must act
@@ -68,6 +71,7 @@ FAULTS = ("sensor_lost", "output_dead", "power_cut")
 # how fast the world moves, and how hard the outputs push, against what was declared: a figure is held by looking at it, not by a drive worked out beforehand
 SPEEDS = (("as declared", 1.0, 1.0), ("0.6x speed, 15% less drive", 0.6, 0.85), ("1.6x speed, 15% more drive", 1.6, 1.15))
 _NUMBER = {w: n for n, w in enumerate("one two three four five six seven eight nine ten eleven twelve".split(), 1)}
+_LAMP = re.compile(r"(?:^|_)leds?(?:_|\d|$)|lamp|light|glow|beacon", re.I)
 _TIMES_SAID = re.compile(r"\b(?:beep|blink|flash|buzz|chirp|chime|ring)\w*\W+(?:\w+\W+){0,4}?(?:(once|twice|thrice)|(\w+)\s+times)\b", re.I)
 
 
@@ -447,6 +451,8 @@ HOW = """`function.behaviour` in design/machine.json says how your machine meets
 - flow: `per_s` is the change per second with the output fully on; negative takes away. `"needs": ["<other output>"]` when both must
   be on (a safety contactor in series). `"from": "<state>"` when it is taken from another state (a pump from a reservoir: it moves
   nothing once that one is at its `min`).
+- An output is judged by what its load feels. Pulses at least 20 times a second (PWM, by `analogWrite` or in your own code) are one level, their
+  average: on when that is above 5% (1% for a lamp that moves no state), off only when no pulse is left. Slower than that, it is a blink.
 - `active_low`: true for an input that reads LOW when it is so (a switch to ground with a pull-up), or an output driven LOW to switch on.
 - Every figure needs a `basis`: the part's datasheet, a calculation, or a measurement still to be made.
 """
@@ -836,6 +842,37 @@ def key_of(rules: list[dict[str, Any]], signals: dict[str, Any], report: str) ->
 
 # ---------------------------------------------------------------------------------------------------------- the world
 
+def on_level(hw: dict[str, Any], name: str) -> float:
+    """The share of the time above which an output is on: less for a lamp, unless it is there to warm or move something."""
+    return LIT if _LAMP.search(name) and not any(name in (f["output"], *f["needs"]) for f in hw["flows"]) else ON
+
+
+def felt(times: list[float], raw: list[float], level: float) -> tuple[list[float], list[float]]:
+    """What a load feels of an output at each look: (the average, the highest share of the time it was on), over the whole cycle where the
+    output pulses at least every ``CYCLE_S``. A look is as short as 10 ms or less, so the low half of a 30 Hz cycle fills some looks by itself.
+    Only what lies between two pulses is joined: from the end of the last pulse the output is off, at once. ``raw`` is the share of each look
+    that the output was on; a look that ends in a time-lapse jump counts for the moment the firmware really ran."""
+    mean, high = list(raw), list(raw)
+    if not raw or max(raw) <= level or min(raw) > level:
+        return mean, high
+    span = [DT, *(min(b - a, DT) for a, b in zip(times, times[1:]))]
+    at, last = list(itertools.accumulate(span)), None
+    for j, v in enumerate(raw):
+        if v <= level:
+            continue
+        if last is not None and last < j - 1:
+            k = last  # back to the look in which the last pulse began
+            if raw[k] < FULL and k and raw[k - 1] > level:
+                k -= 1
+            while k and raw[k] >= FULL and raw[k - 1] > level and at[j] - at[k] <= CYCLE_S + 1e-6:
+                k -= 1
+            if at[j] - at[k] <= CYCLE_S + 1e-6:
+                share = sum(x * w for x, w in zip(raw[k:j], span[k:j])) / max(sum(span[k:j]), 1e-9)
+                mean[k:j], high[k:j] = [share] * (j - k), [max(raw[k:j])] * (j - k)
+        last = j
+    return mean, high
+
+
 class World:
     """The declared states, moved by whatever the outputs do, with a script of what happens to the machine."""
 
@@ -1022,6 +1059,8 @@ class Seen:
     def __init__(self, spec: dict[str, Any], hw: dict[str, Any], world: World, runs: dict[str, dict[str, Any]] | None):
         self.kinds = {**{n: "output" for n in hw["outputs"]}, **{n: s["kind"] for n, s in spec["signals"].items()}}
         self.told = hw["told"]
+        self.level = {n: on_level(hw, n) for n in hw["outputs"]}
+        self._felt: dict[str, tuple[list[float], list[float]]] = {}
         kept = {hw["quantities"][r["signal"]]["state"] for r in spec["rules"] if r["type"] == "hold" and r["signal"] in hw["quantities"]}
         works = {f["output"] for f in hw["flows"] if f["state"] in kept} | {n for f in hw["flows"] if f["state"] in kept for n in f["needs"]}
         self.gap = {n: STEADY_S if n in works or _SIGNALLING.search(n) else DROP_S for n in self.kinds}
@@ -1083,17 +1122,27 @@ class Seen:
         i = bisect.bisect_right([e[0] for e in line], t + 1e-9) - 1
         return line[i][1] if i >= 0 else 0.0
 
+    def fed(self, name: str) -> tuple[list[float], list[float]]:
+        """An output over the run, as its load feels it (``felt``)."""
+        if name not in self._felt:
+            self._felt[name] = felt(self.t, [row[0].get(name, 0.0) for row in self.rows], self.level.get(name, ON))
+        return self._felt[name]
+
     def value(self, name: str, i: int) -> float:
         kind = self.kinds[name]
-        outs, qs, evs = self.rows[i]
+        _, qs, evs = self.rows[i]
         if name in self.told:
             return self.report(name, self.t[i])
-        return outs.get(name, 0.0) if kind == "output" else qs[name] if kind == "quantity" else float(evs[name]) if kind == "event" else self.report(name, self.t[i])
+        return self.fed(name)[0][i] if kind == "output" else qs[name] if kind == "quantity" else float(evs[name]) if kind == "event" else self.report(name, self.t[i])
 
     def true(self, a: dict[str, Any], i: int) -> bool:
         v, op = self.value(a["signal"], i), a["op"]
+        if self.kinds[a["signal"]] == "output" and a["signal"] not in self.told:
+            # pulses too short to do the work are not "on", and an output that still gives them is not "off" either
+            level = self.level.get(a["signal"], ON)
+            return v > level if op == "on" else self.fed(a["signal"])[1][i] <= level
         if op in ("on", "off"):
-            return (v > (ON if self.kinds[a["signal"]] == "output" else 0.5)) == (op == "on")
+            return (v > 0.5) == (op == "on")
         return v > a["value"] if op == "above" else v < a["value"] if op == "below" else abs(v - a["value"]) <= _tol(a)
 
     def holds(self, cond: dict[str, Any], i: int) -> bool:
@@ -2269,7 +2318,8 @@ class LapseWorld(World):
     def _skip(self, t: float) -> float:
         if t < 1.0:
             return 0.0
-        on = any(self.rows[-1][0].get(n, 0.0) > ON for n in self.sc["watch"])
+        # over the last whole cycle: the low half of a pulse is not the end of it
+        on = any(outs.get(n, 0.0) > on_level(self.hw, n) for outs, _, _ in self.rows[-round(CYCLE_S / DT):] for n in self.sc["watch"])
         return float(self.sc["lapse_on"] if on else self.sc["lapse"])
 
 
