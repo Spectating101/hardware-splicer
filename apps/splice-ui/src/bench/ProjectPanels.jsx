@@ -3,6 +3,7 @@ import { Icon } from "./icons.jsx";
 import { Markdown } from "./markdown.jsx";
 import { bundleUrl, fileUrl, sendMeasured } from "./buildsApi.js";
 import { billSays, byQuote, counts, glance, inTheirWords, meaning, outcome, priceSays, reviewed, ruling, sectionsOf, size, thingNames, whyNot } from "./buildWords.js";
+import { Actions, ChangeIdea } from "./Idea.jsx";
 import { obstacles, whyPrice } from "./obstacles.js";
 import { READS } from "./Reader.jsx";
 import { Wiring } from "./Wiring.jsx";
@@ -96,7 +97,7 @@ export function Rules({ rules, ruled = false }) {
   return <ul className="bd-rules">{byQuote(rules).map((group) => (
     <li key={group.quote}><q>{group.quote}</q>
       <ul>{group.rules.map((r, i) => (
-        <li key={i} data-result={r.result}><span>{sentence(r.says)}</span>{ruled && <span className="bd-ruling">{ruling(r)}</span>}
+        <li key={i} data-result={r.result}><span>{sentence(r.says)}{r.assumed && <small className="bd-n"> HS assumed this.</small>}</span>{ruled && <span className="bd-ruling">{ruling(r)}</span>}
           {ruled && r.result !== "passed" && r.why && <span className="bd-quiet">{sentence(r.why)}</span>}</li>))}</ul></li>))}</ul>;
 }
 
@@ -194,26 +195,29 @@ function LearnedFrom({ research, form }) {
 }
 
 /** The first thing a person reads: where it stands, what it was asked to be, and one line on each of the other parts. */
-export function Overview({ build, made, onPanel, onAgain }) {
+export function Overview({ build, made, onPanel, onAgain, onMoved, onOpen }) {
   const { ended, failures } = whyNot(build, made);
   const goes = glance(build, made);
   const { goal, have } = build.request;
   const rows = [["parts", "Parts and cost"], ["steps", "Build steps"], ["tests", "Tests"], ["files", "Files"]];
   const failed = outcome(build, made).label === "Not finished";
+  const waits = build.state === "waiting"; // it goes on by itself from the draft it has
+  const acts = build.status && (failed || waits);
   return (
     <>
-      <p className="bd-says">{meaning(build, made)}</p>
+      <p className="bd-says">{acts ? build.status.says : meaning(build, made)}</p>
       {reviewed(build) === "problems" && !failed && <section className="bd-wrong"><h3>The second reader found {count(build.result.review.blocking, "problem")}</h3><p>HS's own tests did not see {build.result.review.blocking === 1 ? "it" : "them"}.</p>
         <button type="button" className="bd-link" onClick={() => onPanel("tests")}>Read what it found</button></section>}
-      {ended.length > 0 && <section className="bd-wrong"><h3>Why it ended</h3>{ended.map((w) => <p key={w}>{w}</p>)}</section>}
+      {ended.length > 0 && !build.status && <section className="bd-wrong"><h3>Why it ended</h3>{ended.map((w) => <p key={w}>{w}</p>)}</section>}
       {failures.length > 0 && <section className="bd-stands"><h3>What stands in the way</h3><InTheWay failures={failures} /></section>}
-      {failed && <button type="button" className="wb-btn is-primary" onClick={onAgain}>Change it and try again</button>}
+      {acts ? <Actions build={build} onMoved={onMoved} onAgain={onAgain} /> : failed && <button type="button" className="wb-btn is-primary" onClick={onAgain}>Change it and try again</button>}
       {made.files.length > 0 && <ul className="bd-goes">{rows.map(([key, name]) => <li key={key}><button type="button" onClick={() => onPanel(key)}>
         <strong>{name}</strong><span>{goes[key]}</span><Icon name="chevron" size={14} /></button></li>)}</ul>}
       <section><h3>What you asked for</h3>
         {goal.length > 260 ? <details className="bd-asked"><summary><span>{goal.slice(0, 220).replace(/\s+\S*$/, "")}…</span></summary><p>{goal}</p></details> : <p>{goal}</p>}
         {have.length > 0 && <p className="bd-quiet">Starting from {thingNames(have).join("; ")}.</p>}</section>
-      {!failed && <button type="button" className="bd-link" onClick={onAgain}>Start a new version from this request</button>}
+      {build.idea?.lines?.length > 0 && <details className="bd-fold"><summary>What HS understood by it <span className="bd-n">{build.idea.lines.filter((l) => l.from !== "said").length} assumed</span></summary><div className="bd-inside"><ChangeIdea build={build} onOpen={onOpen} /></div></details>}
+      {!acts && !failed && <button type="button" className="bd-link" onClick={onAgain}>Start a new version from this request</button>}
     </>
   );
 }

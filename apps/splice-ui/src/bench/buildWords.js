@@ -124,6 +124,8 @@ export function outcome(build, made) {
   if (build.kept) return { tone: KEPT[build.standing?.state] ?? "unknown", label: build.standing?.says || "Not reviewed" };
   if (build.state === "running") return { tone: "running", label: "Working on it" };
   if (build.stage === "question") return { tone: "problems", label: "HS has a question" };
+  if (build.state === "waiting") return { tone: "unknown", label: build.stage === "own_agent" ? "With your own agent" : "Waiting" };
+  if (build.stage === "refused") return { tone: "unknown", label: "HS does not make this" };
   const ok = build.stage !== "stopped" && build.state === "done" && (build.result?.ok ?? build.ok);
   if (!ok) return { tone: "problems", label: "Not finished" };
   if (reviewed(build) === "problems") return { tone: "problems", label: "Reviewed: problems found" };
@@ -135,10 +137,11 @@ export function outcome(build, made) {
 }
 
 /** Whether a design is something to show: it worked as far as it was tried. The rest are drafts. */
-export const stands = (build) => build.kept || build.state === "done" && !["Not finished", "HS has a question"].includes(outcome(build).label);
+export const stands = (build) => build.kept || build.state === "done" && !["Not finished", "HS has a question", "HS does not make this"].includes(outcome(build).label);
 
 /** Where a draft was left, for the list of drafts. */
 export function draftSays(build) {
+  if (build.status?.says) return build.status.says;
   if (build.stage === "question") return "cannot be built as written";
   if (build.stage === "stopped") return "stopped early";
   return build.error ? "it broke off" : build.picture || build.pins?.length ? "drawn, does not work yet" : "nothing drawn yet";

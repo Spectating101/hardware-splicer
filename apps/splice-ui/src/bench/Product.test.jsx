@@ -160,8 +160,8 @@ describe("Start page and project page", () => {
     answers["GET /v1/builds"].builds = [{ ...DONE, id: "r", title: "Lamp", state: "running", stage: "designing" }, { ...DONE, id: "q", title: "Kettle", stage: "question", ok: null }];
     render(<Bench />);
     const now = within(await screen.findByRole("list", { name: "Going on now" }));
-    expect(now.getByRole("button", { name: /Lamp is being designed now/ })).toBeInTheDocument();
-    expect(now.getByRole("button", { name: /Kettle is waiting for you/ })).toBeInTheDocument();
+    expect(now.getByRole("button", { name: /Lamp ?It is being designed now/ })).toBeInTheDocument();
+    expect(now.getByRole("button", { name: /Kettle ?It is waiting for you/ })).toBeInTheDocument();
   });
 
   it("shows the picture once it has come, and the model where there can be none", async () => {
@@ -392,9 +392,10 @@ describe("Start page and project page", () => {
     const user = userEvent.setup();
     render(<Bench />);
     await screen.findByText(/Takes 20 to 60 minutes/);
-    expect(screen.getAllByRole("radio", { hidden: true }).map((r) => r.parentElement.textContent)).toEqual(["Gemini Helium", "Gemini Neon"]);
+    await user.click(screen.getByRole("button", { name: "Who designs it" }));
+    expect(screen.getAllByRole("radio").map((r) => r.parentElement.textContent)).toEqual([expect.stringMatching(/^HS picks/), "Gemini Helium", "Gemini Neon"]);
     expect(document.body).not.toHaveTextContent(/skip|cms/);
-    await user.click(screen.getByRole("radio", { name: "Gemini Neon", hidden: true }));
+    await user.click(screen.getByRole("radio", { name: "Gemini Neon" }));
     await user.type(screen.getByLabelText("What it should do"), "Dry my frames at 40 C");
     await user.click(screen.getByRole("button", { name: "Design it" }));
     expect(sent.find(([k]) => k === "POST /v1/builds")[1].designer).toBe("n:a");

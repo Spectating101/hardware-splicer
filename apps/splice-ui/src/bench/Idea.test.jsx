@@ -1,0 +1,101 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import Bench from "./Bench.jsx";
+
+const IDEA = { understood: "A motor from your printer opens the curtain.", verdict: "as_asked", verdict_why: "", later: [], questions: [],
+  lines: [{ id: "a1", says: "Open the curtains.", from: "said" }, { id: "a2", says: "At 07:00 it opens.", from: "assumed", why: "people want light" }, { id: "a3", says: "It beeps when it jams.", from: "assumed", why: "so you hear it" }] };
+const B = { id: "w1", title: "Curtain opener", started_at: 1, finished_at: null, error: null, turns: [], result: null, idea: IDEA, tests: null,
+  request: { goal: "make my old printer open the curtains", have: [{ name: "printer", condition: "" }], budget_ntd: null } };
+const EMPTY = { files: [], parts: { rows: [] }, failures: [], gate_problems: [], not_tested: [], tested: [], measure_first: [] };
+
+let answers;
+let sent;
+beforeEach(() => {
+  sent = [];
+  answers = { "GET /v1/builds": { designers: [{ id: "h:a", label: "Gemini Helium (main)", ready: false, left: 1, until: 9e9 }, { id: "n:b", label: "Gemini Neon (b)", ready: true, left: 97 }, { id: "n:a", label: "Gemini Neon (a)", ready: true, left: 40 }], can_start_at: null, builds: [] },
+    "GET /v1/bench/jobs": { jobs: [], heldout_jobs: [] }, "GET /v1/bench/design-boards": { boards: [] }, "GET /v1/builds/w1/made": EMPTY };
+  vi.stubGlobal("fetch", vi.fn(async (url, init = {}) => {
+    const key = `${init.method || "GET"} ${String(url).replace(/^\/api/, "").split("?")[0]}`;
+    if (init.body) sent.push([key, JSON.parse(init.body)]);
+    const body = typeof answers[key] === "function" ? answers[key]() : answers[key];
+    return { ok: Boolean(body) && !body.fail, status: body?.fail || (body ? 200 : 404), json: async () => body ?? {} };
+  }));
+  window.localStorage.clear();
+});
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+const open = async (build) => { answers["GET /v1/builds/w1"] = { ...B, ...build }; window.history.replaceState({}, "", "/?build=w1"); render(<Bench />); await screen.findByRole("heading", { name: "Curtain opener" }); return userEvent.setup(); };
+const last = (key) => sent.filter(([k]) => k === key).pop()?.[1];
+
+describe("a request on its way to a design", () => {
+  it("asks its questions with an answer ready, and sends the answers and the changed assumptions together", async () => {
+    const user = await open({ state: "waiting", stage: "question", status: { kind: "asking", says: "HS needs an answer before it starts.", next: "Answer.", do: ["answer", "accept", "stop"] },
+      idea: { ...IDEA, questions: [{ id: "q1", ask: "Do children sleep there?", why: "A cord can hurt a child.", suggest: "No", options: ["Yes"] }] } });
+    expect(screen.getByRole("radio", { name: /^No HS suggests this/ })).toBeChecked();
+    await user.type(screen.getByLabelText("Your own answer: Do children sleep there?"), "Only on Sundays");
+    await user.click(screen.getByRole("button", { name: "Change: At 07:00 it opens." }));
+    const box = screen.getByRole("textbox", { name: "Change: At 07:00 it opens." });
+    await user.clear(box);
+    await user.type(box, "At 08:00 it opens.");
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    expect(screen.getByText("Yours now")).toBeInTheDocument();
+    answers["POST /v1/builds/w1/answer"] = B;
+    answers["GET /v1/builds/w1"] = { ...B, state: "running", stage: "reading", status: { kind: "working", says: "HS is reading.", next: null, do: ["stop"] } };
+    await user.click(screen.getByRole("button", { name: "Start with my answers" }));
+    expect(last("POST /v1/builds/w1/answer")).toEqual({ answers: { q1: "Only on Sundays" }, lines: { a2: "At 08:00 it opens." } });
+    expect(await screen.findByRole("button", { name: "Stop designing" })).toBeInTheDocument();
+  });
+
+  it("says why it waits in the engine's words, and starts a new version from a changed line", async () => {
+    const user = await open({ state: "waiting", stage: "allowance", status: { kind: "waiting", says: "Waiting: the first designer is back at 14:00.", next: "Nothing to do.", do: ["now", "own_agent", "stop"] } });
+    expect(screen.getByText("Waiting: the first designer is back at 14:00.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Change: It beeps when it jams." }));
+    await user.click(screen.getByRole("button", { name: "Leave it out" }));
+    answers["POST /v1/builds/w1/change"] = { ...B, id: "w2" };
+    await user.click(screen.getByRole("button", { name: "Start again with 1 change" }));
+    expect(last("POST /v1/builds/w1/change")).toEqual({ lines: { a3: "" } });
+    await waitFor(() => expect(window.location.search).toContain("build=w2"));
+  });
+
+  it("gives the line for the person's own agent, and keeps the reason in view when a step is refused", async () => {
+    const user = await open({ state: "error", stage: "designing", error: "OSError", status: { kind: "failed", says: "The disk is full.", next: "Make room.", do: ["now", "own_agent", "again"] } });
+    answers["POST /v1/builds/w1/now"] = { fail: 409, detail: "This one is already going." };
+    await user.click(screen.getByRole("button", { name: "Go on with this one" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    answers["POST /v1/builds/w1/own-agent"] = { folder: "~/handoff/w1", paste: "cd ~/handoff/w1 && claude \"Read START.md and do what it says.\"" };
+    await user.click(screen.getByRole("button", { name: "Hand it to my own agent" }));
+    expect(await screen.findByText(/cd ~\/handoff\/w1 && claude/)).toBeInTheDocument();
+  });
+
+  it("says no to what it does not make, and offers nothing but another request", async () => {
+    await open({ state: "done", stage: "refused", idea: { ...IDEA, verdict: "no", lines: [] }, status: { kind: "refused", says: "HS does not make this.", next: null, do: ["again"] } });
+    expect(within(screen.getByTestId("project")).getAllByRole("button").map((b) => b.textContent)).toEqual(["Ask for something else"]);
+  });
+});
+
+describe("the question on the start page", () => {
+  it("starts from two letters, and says when no designer has anything left", async () => {
+    answers["GET /v1/builds"] = { ...answers["GET /v1/builds"], can_start_at: 9e9 };
+    window.history.replaceState({}, "", "/");
+    render(<Bench />);
+    expect(await screen.findByText(/Every designer is used up\. Your request is kept and starts by itself on/)).toBeInTheDocument();
+    await userEvent.setup().type(screen.getByLabelText("What it should do"), "风扇");
+    expect(screen.getByRole("button", { name: "Design it" })).toBeEnabled();
+  });
+
+  it("offers each designer once, with what it has left, and Claude only as the person's own choice", async () => {
+    answers["GET /v1/builds/designers/claude"] = { on: false, can: true, why: null, explain: "It uses your plan." };
+    answers["POST /v1/builds/designers/claude"] = { on: true, can: true, why: null, explain: "It uses your plan." };
+    window.history.replaceState({}, "", "/");
+    render(<Bench />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Who designs it" }));
+    expect(screen.getAllByRole("radio").map((r) => r.parentElement.textContent)).toEqual(["HS picksThe best one that has something left", expect.stringMatching(/^Gemini HeliumUsed up, back on/), "Gemini Neon97% of the week left"]);
+    const claude = await screen.findByRole("checkbox", { name: "Let Claude Code design too, on my own plan" });
+    expect(claude).not.toBeChecked();
+    await user.click(claude);
+    expect(last("POST /v1/builds/designers/claude")).toEqual({ on: true });
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("radio")).toBeNull();
+  });
+});
