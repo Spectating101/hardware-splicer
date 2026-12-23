@@ -8,6 +8,7 @@
 * a bought or salvaged part that has no body in the model, or is only plain boxes or cylinders;
 * many of a thing drawn as one block: a row of keys, a bank of valves, or fewer than half of the keys, buttons or drawers the request counts;
 * what moves, shown in one position only (``step_fit`` looks for clashes in the others);
+* a socket with no room for its plug, or a button nobody can reach (``part_access``);
 * a motor, pump, belt or anything else that moves the machine and is not there; and the thing the machine acts on (the tank, the curtain);
 * made parts with no colour, and bodies with no name of their own.
 
@@ -371,6 +372,8 @@ def judge(measured: list[dict[str, Any]], bom: list[dict[str, Any]], declared: d
         failures.append(f"the design says {_listed([str(w) for w in still])} moves, but the model does not show it")
     elif idle := machine_model.one_position(declared):
         (failures if must_declare else unsure).append(machine_model.ask_for_poses(idle))
+    failures += [str(f) for f in declared.get("no_room") or []]
+    notes += [str(n) for n in declared.get("room_notes") or []]
     notes += [f"{n} is tried in one position only, because {w}" for n, w in (declared.get("one_pose") or {}).items() if str(w).strip()]
 
     # names and colours of what is made
