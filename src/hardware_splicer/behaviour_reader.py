@@ -187,6 +187,14 @@ def verify(request: str, data: dict[str, Any]) -> dict[str, Any]:
     starts = {a["signal"] for r in rules if not guess & {x["signal"] for x in bc.atoms(r.get("when"))} for a in bc.atoms(r.get("then")) if a.get("op") == "on"}
     starts |= {r["output"] for r in rules if r["type"] == "toggle"}
     rules = [r for r in rules if not (guess & {x["signal"] for x in bc.atoms(r.get("when"))} and all(a["signal"] in starts for a in bc.atoms(r["then"])))]
+    # "everything stops": what no rule ever starts cannot be seen to stop, and must not keep the rest from being tried
+    begun = {a["signal"] for r in rules for a in bc.atoms(r.get("then")) if a.get("op") == "on"} | {r["output"] for r in rules if r["type"] == "toggle"}
+    for r in rules:
+        ends = bc.atoms(r.get("then"))
+        never = [a for a in ends if a.get("op") == "off" and a["signal"] not in begun and signals[a["signal"]]["kind"] == "output"]
+        if "all" in (r.get("then") or {}) and never and len(never) < len(ends):
+            r["then"] = {"all": [a for a in ends if a not in never]}
+            aside.append({"kind": "behaviour", "quote": r["quote"], "why": f"no rule says when {' or '.join(a['signal'].replace('_', ' ') for a in never)} comes on, so stopping it cannot be tried"})
     for row in data.get("not_testable") if isinstance(data.get("not_testable"), list) else []:
         if isinstance(row, dict) and _flat(str(row.get("quote") or "")) and _flat(str(row["quote"])) in text:
             aside.append({"kind": "behaviour", "quote": str(row["quote"]), "why": str(row.get("why") or "no rule can say this")[:300]})

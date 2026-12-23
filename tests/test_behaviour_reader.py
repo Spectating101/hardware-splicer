@@ -64,3 +64,18 @@ def test_a_limit_on_how_often_is_no_rhythm_the_machine_must_keep():
         {"type": "every", "quote": "Every 6 hours it waters for 10 seconds", "every_s": 21600, "for_s": 10, "then": {"all": [{"signal": "pump", "op": "on"}]}}]}
     got = br.verify(said, data)
     assert [r["every_s"] for r in got["rules"]] == [21600] and "not a rhythm" in got["aside"][0]["why"]
+
+
+def test_what_never_starts_does_not_keep_the_rest_of_a_stop_from_being_tried():
+    """A medicine alarm's stop button went untested because one of the four things it stops had no rule that starts it (24 Dec 2026)."""
+    from hardware_splicer import behaviour_reader as br
+
+    said = "At 08:00 it beeps. When the button is pressed, everything stops."
+    on, off = (lambda s: {"signal": s, "op": "on"}), (lambda s: {"signal": s, "op": "off"})
+    data = {"signals": {"button": {"kind": "event", "momentary": True}, "beeper": {"kind": "output"}, "siren": {"kind": "output"}}, "rules": [
+        {"type": "at", "quote": "At 08:00 it beeps", "time": "08:00", "then": {"all": [on("beeper")]}},
+        {"type": "when", "quote": "When the button is pressed, everything stops", "when": {"all": [on("button")]}, "then": {"all": [off("beeper"), off("siren")]}}]}
+    got = br.verify(said, data)
+    assert got["rules"][1]["then"] == {"all": [off("beeper")]} and "when siren comes on" in got["aside"][0]["why"]
+    again = br.verify(said, {**data, **{k: got[k] for k in ("signals", "rules")}})  # HS checks a kept reading once more
+    assert again["rules"] == got["rules"]
