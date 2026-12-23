@@ -27,7 +27,8 @@ def client(tmp_path, monkeypatch):
 
 
 def _glb() -> bytes:
-    text = json.dumps({"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"name": "lid"}]}).encode()
+    text = json.dumps({"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"name": "lid"}],
+                       "materials": [{"name": "graphite", "pbrMetallicRoughness": {"baseColorFactor": [0.05, 0.05, 0.06, 1]}}, {"name": "bare"}]}).encode()
     text += b" " * (-len(text) % 4)
     return b"glTF" + struct.pack("<II", 2, 20 + len(text)) + struct.pack("<I", len(text)) + b"JSON" + text
 
@@ -103,6 +104,8 @@ def test_a_kept_project_is_listed_opened_and_taken_away(client, folder):
     assert int.from_bytes(glb[8:12], "little") == len(glb)
     turned = doc["nodes"][doc["scenes"][0]["nodes"][0]]
     assert turned["children"] == [0] and turned["rotation"][0] == pytest.approx(0.7071, abs=1e-4)  # stands on Z, as HS's own models do
+
+    assert [m["name"] for m in doc["materials"]] == ["hs-part-graphite", "bare"]  # the viewer keeps a colour that is the part's own
 
     pack = client.get(f"{at}/bundle")
     assert "hs-desk-lamp.zip" in pack.headers["content-disposition"]

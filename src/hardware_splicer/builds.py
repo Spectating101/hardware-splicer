@@ -792,7 +792,7 @@ def model_glb(job: Path, rel: str) -> Path:
             text, timeout_s=180, max_bytes=MAX_MODEL_BYTES, variables={v: shapes["dir"] for v in shapes["variables"]})) and None)
 
     if source.suffix.lower() == ".glb":
-        return _cached(job, source, ".up.glb", lambda out: _stand_up(source, out))
+        return _cached(job, source, ".own.glb", lambda out: _stand_up(source, out))
 
     def convert(out: Path) -> None:
         from .engineering_toolbelt import _native_function
@@ -802,7 +802,8 @@ def model_glb(job: Path, rel: str) -> Path:
 
 
 def _stand_up(source: Path, out: Path) -> None:
-    """A GLB as published stands on its Y axis; HS's own, made from STEP, on Z. Turn it so that one view shows both."""
+    """A GLB as published stands on its Y axis; HS's own, made from STEP, on Z. Turn it, and mark its colours as the
+    parts' own as ``step_fit`` does, so that one view shows both."""
     raw = source.read_bytes()
     size = int.from_bytes(raw[12:16], "little")
     try:
@@ -813,6 +814,9 @@ def _stand_up(source: Path, out: Path) -> None:
         for scene in doc["scenes"]:
             nodes.append({"name": "world", "rotation": [math.sqrt(0.5), 0, 0, math.sqrt(0.5)], "children": scene["nodes"]})
             scene["nodes"] = [len(nodes) - 1]
+        for material in doc.get("materials") or []:
+            if {"baseColorFactor", "baseColorTexture"} & set(material.get("pbrMetallicRoughness") or {}):
+                material["name"] = f"hs-part-{material.get('name') or 'colour'}"
     except (ValueError, KeyError, TypeError, AttributeError):
         raise BuildError("That file is not a GLB model.") from None
     text = json.dumps(doc, separators=(",", ":"), ensure_ascii=False).encode()
