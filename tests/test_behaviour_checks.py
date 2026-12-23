@@ -198,6 +198,22 @@ def test_a_hold_off_band_is_tried_inside_the_band_where_only_memory_helps():
 # A stand-in is a function of (seconds, events, quantities, time of day in s or None) that says which outputs are on. Each pair below is a
 # machine that does what was asked, which must pass, and one that does not; both came out wrong before 22 Dec 2026.
 
+def stand_in(spec, got, sc, fw):
+    world, t, outs = bc._world(got, sc), 0.0, {}
+    h, m, s = map(int, sc["rtc"].split("T")[1].split(":")) if sc.get("rtc") else (0, 0, 0)
+    lines = {n: [] for n in got["reports"]}
+    while t <= sc["seconds"]:
+        ans = world.step(t, {n: float(outs.get(n, 0.0) > 0 if isinstance(outs.get(n), bool) else outs.get(n, 0.0)) for n in got["outputs"]})
+        outs = fw(t, {e: world.event(e) for e in got["events"]}, {q_: world.quantity(q_) for q_ in got["quantities"]}, h * 3600 + m * 60 + s + t if sc.get("rtc") else None)
+        for n in lines:
+            if outs.get(n):
+                lines[n] += [(t, 1.0), (t + 1.0, 0.0)]
+        t += ans.get("next_s") or ans["skip_s"] + bc.DT
+    seen = bc.Seen(spec, got, world, None)
+    seen.lines.update(lines)
+    return seen
+
+
 def faults(case, make, told=None):
     """What the engine finds wrong with a stand-in, by rule, what it could not try included. ``told`` collects what the client is told of a
     state that was not settled."""
@@ -205,22 +221,16 @@ def faults(case, make, told=None):
     got, fails = bc.hardware(spec, case["machine"], BOM)
     assert not fails, fails
     runs, cannot = bc.plan(spec, got)
-    out, tried = [f"{r}: {why}" for r, why in [*cannot.items(), *bc.vacuous(spec, got, runs).items()]], {}
-    for sc in runs:
-        world, fw, t, outs = bc._world(got, sc), make(), 0.0, {}
-        h, m, s = map(int, sc["rtc"].split("T")[1].split(":")) if sc.get("rtc") else (0, 0, 0)
-        lines = {n: [] for n in got["reports"]}
-        while t <= sc["seconds"]:
-            ans = world.step(t, {n: float(outs.get(n, 0.0) > 0 if isinstance(outs.get(n), bool) else outs.get(n, 0.0)) for n in got["outputs"]})
-            outs = fw(t, {e: world.event(e) for e in got["events"]}, {q_: world.quantity(q_) for q_ in got["quantities"]}, h * 3600 + m * 60 + s + t if sc.get("rtc") else None)
-            for n in lines:
-                if outs.get(n):
-                    lines[n] += [(t, 1.0), (t + 1.0, 0.0)]
-            t += ans.get("next_s") or ans["skip_s"] + bc.DT
-        seen = bc.Seen(spec, got, world, None)
-        seen.lines.update(lines)
+    empty = bc.vacuous(spec, got, runs)
+
+    def play(todo):
+        return [(sc, stand_in(spec, got, sc, make())) for sc in todo]
+
+    rows, old = play(runs), []
+    out, tried = [f"{r}: {why}" for r, why in [*cannot.items(), *empty.items()]], {}
+    for sc, seen in rows:
         tried.setdefault(sc["rule"], []).append((sc, bc.judge(spec, sc, seen), bool(sc.get("either")) and bc.stood_idle(spec, got, sc, seen)))
-        out += [f"{r['id']} {sc['name']}: {hit}" for r in spec["rules"] if r["type"] == "never" and (hit := bc.broke_never(spec, got, sc, seen, r))]
+    out += [f"{r['id']} {sc['name']}: {hit}" for sc, seen in rows + old for r in spec["rules"] if r["type"] == "never" and (hit := bc.broke_never(spec, got, sc, seen, r))]
     for rule, rows in tried.items():
         wrong, but = bc.settle(rows)
         out += [f"{rule} {sc['name']}{', with ' + sc['state'] if sc.get('state') else ''}: {f}" for sc, f in wrong]
@@ -932,3 +942,69 @@ def test_the_nanos_two_extra_pins_only_measure():
     uno = nano()
     uno["machine"]["controller"] = CASES["curtain"]["machine"]["controller"]
     assert "a pin of Arduino Uno" in said(uno)
+
+
+# ------------------------------------------------------------------ getting the machine going before it is stopped
+
+COMMODE = small({"step_out_of_bed": {"kind": "event", "momentary": True}, "lid_up": {"kind": "event"}, "base_tilted": {"kind": "event"},
+                 "floor_strip": {"kind": "output"}, "nurse_chime": {"kind": "output"}},
+                [{"type": "when", "when": on("step_out_of_bed"), "then": on("floor_strip"), "for_s": 20}, {"type": "when", "when": on("lid_up"), "held_s": 600, "then": on("nurse_chime")},
+                 {"type": "when", "when": on("base_tilted"), "then": on("!floor_strip", "!nurse_chime")}],
+                {"step_out_of_bed": {"pin": 2}, "lid_up": {"pin": 3}, "base_tilted": {"pin": 4}, "floor_strip": {"pin": 5}, "nurse_chime": {"pin": 6}})
+
+
+def commode(cuts=("floor_strip", "nurse_chime"), one_of_two=False):
+    m = {"strip": -99.0, "lid": None, "cut": None}
+
+    def fw(t, e, q_, clock):
+        m["strip"] = t if e["step_out_of_bed"] else m["strip"]
+        m["lid"] = (t if m["lid"] is None else m["lid"]) if e["lid_up"] else None
+        out = {"floor_strip": t - m["strip"] < 20, "nurse_chime": m["lid"] is not None and t - m["lid"] >= 600}
+        if e["base_tilted"] and m["cut"] is None:
+            m["cut"] = cuts[:1] if one_of_two and all(out.values()) else cuts
+        m["cut"] = m["cut"] if e["base_tilted"] else None
+        if "floor_strip" in (m["cut"] or ()):
+            m["strip"] = -99.0
+        return {n: v and n not in (m["cut"] or ()) for n, v in out.items()}
+    return fw
+
+
+def test_a_stop_of_a_light_of_20_s_and_a_chime_after_10_min_finds_both_on():
+    assert faults(COMMODE, commode) == []
+    for left in ("floor_strip", "nurse_chime"):
+        assert any(f.startswith("r3 does it: not seen within 5 s") for f in faults(COMMODE, lambda: commode(tuple({"floor_strip", "nurse_chime"} - {left})))), left
+    # cuts one of them when both are on, and either when it is alone: only a run with both on shows it
+    assert any(f.startswith("r3 does it") for f in faults(COMMODE, lambda: commode(one_of_two=True)))
+    spec, _, _ = bc.resolve(bc.make_spec(COMMODE["signals"], COMMODE["rules"]), COMMODE["machine"])
+    sc = next(r for r in bc.plan(spec, bc.hardware(spec, COMMODE["machine"], BOM)[0])[0] if r["rule"] == "r3" and r["name"] == "does it")
+    assert {q_["output"] for q_ in sc["asks"]} == {"floor_strip", "nurse_chime"} and 602 < sc["seconds"] < 640
+
+
+def test_a_light_that_is_over_before_the_other_can_be_on_is_tried_alone():
+    case = json.loads(json.dumps(COMMODE))
+    case["rules"][0]["for_s"], case["rules"][1]["when"] = 1.5, on("lid_up", "!step_out_of_bed")
+    spec, _, _ = bc.resolve(bc.make_spec(case["signals"], case["rules"]), case["machine"])
+    runs, cannot = bc.plan(spec, bc.hardware(spec, case["machine"], BOM)[0])
+    assert not cannot and {r["label"] for r in runs if r["rule"] == "r3" and r["name"] == "does it"} == {"with floor strip on", "with nurse chime on"}
+
+
+def test_a_set_up_hs_cannot_play_is_its_own_limit_and_what_it_can_is_still_tried():
+    case = json.loads(json.dumps(COMMODE))
+    b = case["machine"]["function"]["behaviour"]
+    b["states"], b["flows"] = {"x": {"start": 0, "min": 0, "max": 1, "basis": "x"}}, [{"output": "floor_strip", "state": "x", "per_s": 1.0, "part_number": "PART-1", "basis": "x"}]
+    spec, _, _ = bc.resolve(bc.make_spec(case["signals"], case["rules"]), case["machine"])
+    got = bc.hardware(spec, case["machine"], BOM)[0]
+    _, cannot = bc.plan(spec, got)
+    assert cannot["r3"].startswith("with nurse chime on: it takes 10.") and "HS would need hours" in cannot["r3"]
+    found = [f for f in faults(case, commode) if f.startswith("r3")]
+    assert found == [f"r3: {cannot['r3']}"]  # listed as not tested, and nothing held against the design
+    assert any(f.startswith("r3 does it: not seen") for f in faults(case, lambda: commode(("nurse_chime",))))
+
+
+def test_no_run_ends_or_stops_an_output_before_the_time_the_client_gave_it():
+    for name in CASES:
+        spec, got = hw(name)
+        for sc in bc.plan(spec, got)[0]:
+            for q_ in sc.get("asks") or []:
+                assert q_["asked"] + q_["wait"] < q_["at"] <= sc["seconds"], (name, sc["name"])
+            assert all(c[k] <= sc["seconds"] + 0.01 for c in sc["checks"] if not c.get("setup") for k in ("by", "at", "to") if k in c), (name, sc["name"])
