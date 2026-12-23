@@ -72,11 +72,11 @@ Tabular numerals (`font-variant-numeric: tabular-nums`) are enabled across `.hs-
 `.hs-bench` is a 48px bar over one scrolling place (`.hs-main`, container `wbview`, which every responsive rule asks). `address.js` says which place an address means and rewrites addresses from when the workbench was a second app.
 
 - **Bar** (`TopBar`, `.hs-bar`): the mark, `My projects`, `Examples`, `+ New`. Nothing else goes in it. It says something about the engine only when HS is not running.
-- **Start** (`Home`): the question at 30px over one white box with two halves, what it should do and what the person has; then `My projects` and four examples as 4:3 picture cards, four across. This is the only place a project is described.
+- **Start** (`Home`): the question at 30px over one white box with two halves, what it should do and what the person has; then what is being designed or waits for an answer (`Now`), `My projects` as 4:3 picture cards, three across, drafts that are not finished as a list with small pictures (older ones folded), and four examples. This is the only place a project is described.
 - **Project** (`Frame`): name and standing on one line; the look on the left, about two thirds; on the right five tabs (`Overview`, `Parts and cost`, `Build steps`, `Tests`, `Files`), and `Expert tools` standing under them. An example uses the same frame.
 - **Expert tools** (`ExpertTools`): a trail back to the project, then one tool over the whole width. The list offers only what can be opened on the project at hand, and names the file it opens on.
 
-Below 900px the frame stacks: look, then tabs that stick, then the panel; a design that was never drawn puts what is wrong first. Below 560px the segmented controls fill the width and inputs are 16px.
+Below 900px the frame is one column: the tabs come first and stay at the top, the look belongs to the overview, and every other tab has the whole width to itself. A design that was never drawn puts what it is before its wiring or how far it got. Below 560px the segmented controls fill the width and inputs are 16px.
 
 ## 5. Patterns
 
@@ -121,6 +121,10 @@ A mark and the words of `outcome()`. "Passed" is not used for a design anywhere,
 
 Green only where nothing that was asked for was left untested. Where something was, the mark is a half ring in grey and `, N not tested` follows. An example's record does not say what was left out, so an example is never green.
 
+### What stands in the way (`InTheWay`, `.bd-way`, `obstacles.js`)
+
+An unfinished design never shows HS's failure lines as they are. `obstacles()` sorts them into at most six groups (prices and parts list, the program, shape and 3D model, circuit and power, your own things, other checks), each a row with its count that opens on its points. A price says why it does not hold in one short sentence; instructions meant for the designer are left off; the same fault in five places is said once. The lines as HS wrote them are one fold further, under Tests. A new kind of failure lands in `Other checks` until it has a group.
+
 ### Tests (`Tests`, `.bd-counts`)
 
 Three counts first: ran and worked, not tested, figures assumed (and `did not work` before them when there is any). Then what is wrong, `Not tested` with why, `Check with your own hands before you power it` as folds, and what the second reader said. Everything that ran, one by one, is folded last.
@@ -139,7 +143,7 @@ Designs of one request share a card: those made from one another (`after`) and t
 
 ### The look (`Look`, `.bd-view`, `.bd-view-bar`)
 
-`Picture`, `3D` and `Pull apart` are three ways to see the same model; the parts travel apart in 0.7s and a slider then sets how far. The picture is drawn by Blender from the design's own geometry the first time somebody looks (`usePicture`, `product_render.py`), and the 3D view stands in until it comes. The line beside the control says it is a computer picture and that nothing has been built. A design without a model shows its wiring there instead, and one that ended before anything was drawn shows how far it got (`HowFar`). In 3D, parts with colours of their own (`hs-part-*` materials) get `NeutralToneMapping`, a soft floor shadow and the picture's viewpoint; plain CAD and boards keep the grid and edges.
+`Picture`, `3D` and `Pull apart` are three ways to see the same model; the parts travel apart in 0.7s and a slider then sets how far. The picture is drawn by Blender from the design's own geometry the first time somebody looks (`usePicture`, `product_render.py`), and the 3D view stands in until it comes. `FittedPicture` finds the thing in the picture and draws it to fill the space, never cropped (`fit.js`). The line beside the control says it is a computer picture and that nothing has been built. A design without a model shows its wiring there instead, and one that ended before anything was drawn shows how far it got (`HowFar`). In 3D, parts with colours of their own (`hs-part-*` materials) get `NeutralToneMapping`, a soft floor shadow and the picture's viewpoint; plain CAD and boards keep the grid and edges.
 
 ### Overview (`.bd-says`, `.bd-wrong`, `.bd-goes`)
 

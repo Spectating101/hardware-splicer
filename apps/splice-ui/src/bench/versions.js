@@ -21,5 +21,3 @@ export function faceOf(versions) {
   const worth = (b) => RANK[outcome(b).tone] * 2 + (drawn(b) ? 1 : 0);
   return versions.reduce((best, b) => (worth(b) >= worth(best) ? b : best));
 }
-
-export const isDrawn = drawn;
