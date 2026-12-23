@@ -317,11 +317,40 @@ def ask_for_poses(names: list[str]) -> str:
 SURFACES = ("plastic", "steel", "aluminium", "brass", "rubber", "wood", "fabric", "clear")
 
 
+def look_over(spec: dict[str, Any]) -> list[str]:
+    """Everything wrong with a spec that can be seen without drawing it. A designer that hears of one mistake at a time needs a turn for each."""
+    wrong, names = [], {_called(t.get("name")) for t in spec["parts"]}
+    for t in spec["parts"]:
+        who = _called(t.get("name")) or "a thing with no name"
+
+        def tried(check: Any) -> None:
+            try:
+                check()
+            except pm.PartError as exc:
+                wrong.append(str(exc) if str(exc).startswith(who) else f"{who}: {exc}")
+        if t.get("part"):
+            kind = str(t["part"]).strip().lower().replace("-", "_").replace(" ", "_")
+            if kind in pm.KINDS:
+                tried(lambda: pm._params(kind, t.get("params") or {}))
+            else:
+                guess = pm.match(str(t["part"]))
+                wrong.append(f"{who}: no part called {t['part']}; " + (f"did you mean {guess}?" if guess else "take one from the list, or draw it yourself with `made` shapes"))
+        tried(lambda: _surface_word(t, who))
+        tried(lambda: pm._colour(t["material"]) if t.get("material") else None)
+        tried(lambda: _turns(t, who))
+        tried(lambda: _num(t.get("at") or [0, 0, 0], 3, f"{who}: at"))
+        if t.get("on") and str(t["on"]).split(".")[0] not in names:
+            wrong.append(f"{who}: on is {t['on']}, but there is no thing called {str(t['on']).split('.')[0]}")
+    return wrong
+
+
 def build(spec: dict[str, Any], out: Path | str, root: Path | str) -> dict[str, Any]:
     cq, root, out = pm._cq(), Path(root), Path(out)
     things = spec.get("parts")
     if not isinstance(things, list) or not things or len(things) > MAX_PARTS or not all(isinstance(t, dict) for t in things):
         raise pm.PartError(f"parts must be a list of 1 to {MAX_PARTS} things. spec: {SPEC_HELP}")
+    if len(wrong := look_over(spec)) > 1:
+        raise pm.PartError(f"{len(wrong)} things to mend in the spec: " + "; ".join(wrong))
     points: dict[str, list[float]] = {}  # in the machine's coordinates
     near: dict[str, dict[str, list[float]]] = {"": points}  # and in each group's own
     groups = _groups(spec, {})
