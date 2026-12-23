@@ -1,0 +1,108 @@
+{
+ "opened": false,
+ "stop": {
+  "at": 140,
+  "foot": 16
+ },
+ "cable": {
+  "d": 3
+ },
+ "bracket": {
+  "length": 36,
+  "from_end": 14
+ },
+ "lower": {
+  "name": "Samsung Galaxy S22",
+  "w": 146,
+  "h": 70.6,
+  "t": 7.6,
+  "mass_g": 167,
+  "corner": 9,
+  "keys": [
+   [
+    72,
+    82.5
+   ],
+   [
+    90.2,
+    110.4
+   ]
+  ],
+  "glass_edge": 2,
+  "port": {
+   "at": 35.3,
+   "w": 13,
+   "h": 6.3
+  },
+  "camera": {
+   "x": 96.3,
+   "y": 0,
+   "w": 49.7,
+   "h": 20.6,
+   "t": 1.37
+  },
+  "case": {
+   "name": "hard polycarbonate case for the Galaxy S22, hard at the edges too",
+   "back": 1.0,
+   "wall": 1.1,
+   "lip": 0.5,
+   "mass_g": 20
+  },
+  "coil": {
+   "x": 73,
+   "y": 35.3,
+   "d": 50
+  }
+ },
+ "upper": {
+  "name": "Samsung Galaxy S22",
+  "w": 146,
+  "h": 70.6,
+  "t": 7.6,
+  "mass_g": 167,
+  "corner": 9,
+  "keys": [
+   [
+    72,
+    82.5
+   ],
+   [
+    90.2,
+    110.4
+   ]
+  ],
+  "glass_edge": 2,
+  "port": {
+   "at": 35.3,
+   "w": 13,
+   "h": 6.3
+  },
+  "camera": {
+   "x": 96.3,
+   "y": 0,
+   "w": 49.7,
+   "h": 20.6,
+   "t": 1.37
+  },
+  "case": {
+   "name": "hard polycarbonate case for the Galaxy S22, hard at the edges too",
+   "back": 1.0,
+   "wall": 1.1,
+   "lip": 0.5,
+   "mass_g": 20
+  }
+ },
+ "sources": [
+  "w, h, t and mass: Notebookcheck's review of the Galaxy S22 (SM-S901); PhoneArena gives the same size",
+  "camera height 1.37 mm: PhoneArena's 8.97 mm with the camera, less 7.6 mm; Notebookcheck says only that it stands out",
+  "keys, port, camera outline: read off Notebookcheck's side and back photos, scaled by the phone's length and width; both keys on one long side, nothing on the other, card tray beside the port",
+  "wireless charging and about NT$4,900 used (SOGI): the link study of 23 December 2026"
+ ],
+ "assumed": [
+  "keys, port and camera outline within about 1.5 mm, read off photos",
+  "corner radius 9 mm and black glass border 2 mm, read off photos",
+  "charging coil 50 mm across in the middle of the back: no drawing found",
+  "case 1 mm thick behind the phone, 1.1 mm at the side, rim 0.5 mm above the screen, 20 g, hard and flat-sided at the fold, no raised ring round the camera. No such S22 case was confirmed: Nillkin's Frosted Shield Pro and Spigen's Thin Fit have soft TPU in them",
+  "cable 3 mm thick"
+ ]
+}

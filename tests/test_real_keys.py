@@ -1,7 +1,9 @@
 """Keys in a matrix, behind shift registers and on a second controller, pressed as they are wired; and a sketch that is not what ships."""
 import importlib.util
 import json
+import shutil
 import socket
+import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -11,7 +13,8 @@ from hardware_splicer import behaviour_checks as bc, behaviour_reader as br, fir
 
 ROOT = Path(__file__).resolve().parents[1]
 needs_sim = pytest.mark.skipif(firmware_sim.harness_path() is None or firmware_compile.cli_path() is None, reason="simavr harness or arduino-cli missing")
-_at = importlib.util.spec_from_file_location("split_keyboard_whole", ROOT / "projects/split_keyboard_from_two/whole.py")
+SPLIT = ROOT / "projects/split_keyboard_from_two"
+_at = importlib.util.spec_from_file_location("split_keyboard_whole", SPLIT / "whole.py")
 whole = importlib.util.module_from_spec(_at)
 _at.loader.exec_module(whole)
 
@@ -281,15 +284,55 @@ def test_the_split_keyboard_runs_whole():
 
 @needs_sim
 @pytest.mark.parametrize("what,says", [("no pull-ups on the left half", "which no signal of this run asks for"), ("the last state of the right half is kept when the cable is out", "If the cable is pulled out"),
-                                       ("the left half is not scanned", "pressed and never reported"), ("left scanning behind a name nothing defines", "`LEFT_MATRIX`")])
+                                       ("the left half is not scanned", "pressed and never reported"), ("left scanning behind a name nothing defines", "`LEFT_MATRIX`"),
+                                       ("wrong table: two keys exchanged", "sent something else"), ("wrong table: one column read twice", "two keys on the same two pins"),
+                                       ("wrong table: a key on the cord's pin", "which is the cord's"), ("wrong table: the left half's in the right half", "is the left half's table")])
 def test_a_broken_split_keyboard_is_caught_for_its_own_reason(what, says):
     fails, _ = whole.run(next(i for i, b in enumerate(whole.BROKEN) if b[0] == what))
     assert any(says in f for f in fails), fails
 
 
 def test_the_recorded_run_of_the_split_keyboard_has_no_miss():
-    proof = json.loads((ROOT / "docs/status/generated/split-keyboard-whole-20261223/proof.json").read_text(encoding="utf-8"))
-    assert proof.pop("as designed")["passes"] and set(proof) == {b[0] for b in whole.BROKEN} and all(p["caught"] for p in proof.values())
+    proof = json.loads((SPLIT / "proof.json").read_text(encoding="utf-8"))
+    donors = {what + more for what in whole.DONORS for more in ("", ", with the hand-wired tables left in")}
+    assert set(proof) == {"as designed", *(b[0] for b in whole.BROKEN), *donors, "the finder after the cut: a broken track and a missing diode"}
+    assert all(p.get("passes") or p.get("caught") for p in proof.values())
+
+
+# ------------------------------------------------------------------ the split keyboard's finder
+
+def test_the_sketches_share_one_core_and_ask_for_the_keys_each_half_keeps():
+    for name in ("split_core.h", "split_pins.h"):
+        assert len({f.read_text(encoding="utf-8") for f in SPLIT.glob(f"firmware/**/{name}")}) == 1, f"{name}: the copies differ"
+    at = importlib.util.spec_from_file_location("split_keyboard_layout", SPLIT / "layout.py")
+    layout = importlib.util.module_from_spec(at)
+    at.loader.exec_module(layout)
+    core = (SPLIT / "firmware/split_core.h").read_text(encoding="utf-8")
+    for half in ("left", "right"):
+        line = core.partition(f"{half.upper()}_NAMES[ROWS] = ")[2].partition(";\n")[0]
+        assert [row.split() for row in json.loads(f"[{line[1:-1]}]")] == layout.report()[half]
+
+
+@pytest.mark.skipif(shutil.which("g++") is None, reason="g++ missing")
+def test_the_split_keyboards_logic_and_its_finder_on_made_up_keyboards(tmp_path):
+    subprocess.run(["g++", "-std=c++17", "-O2", "-o", str(tmp_path / "core"), str(SPLIT / "test_core.cpp")], check=True)
+    said = subprocess.run([str(tmp_path / "core")], capture_output=True, text=True)
+    assert said.returncode == 0 and "all passed" in said.stdout, said.stdout
+
+
+@needs_sim
+def test_the_finder_prints_the_wiring_of_a_keyboard_with_its_tracks_in_no_order():
+    wired = next(iter(whole.DONORS.values()))["left"]
+    said = whole.find("left", wired)
+    assert "34 of 34 keys on 17 tracks. READY." in said and whole.pairs(whole.table(said)) == wired
+
+
+@needs_sim
+def test_the_finder_names_the_keys_a_cut_track_lost():
+    said, lost = whole.after_the_cut()
+    last = said[said.rindex("----------"):]
+    assert len(lost) > 2 and [line.split(":")[0] for line in last.splitlines() if "lost in the cut" in line] == lost
+    assert "Q: no diode" in last and "NOT READY" in last
 
 
 def test_the_designer_is_told_how_to_bind_real_keys_and_that_what_is_tested_is_what_ships():
