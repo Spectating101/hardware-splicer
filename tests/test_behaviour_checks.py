@@ -893,3 +893,42 @@ def test_until_still_outlasts_its_cause_where_nothing_else_stops_it():
         assert any("it must stay so until box is below 20 C" in f for f in faults(case, vent))
     never = {**VENT, "rules": [VENT["rules"][0], {"type": "never", "quote": "never blow on a shut louver", "cond": on("fan", "!open")}]}
     assert faults(never, vent) == [] and any(f.startswith("r2") for f in faults(never, lambda: vent(lost_s=99)))
+
+
+# ------------------------------------------------------------------ an Arduino Nano: an Uno with two more analog inputs
+
+NANO_INO = """void setup() { pinMode(5, OUTPUT); pinMode(LED_BUILTIN, OUTPUT); }
+void loop() { digitalWrite(5, analogRead(PIN) > 614); }"""  # above 30 C on 0-5 V for 0-50 C
+
+
+def nano(pin="A7", fan=5):
+    case = small({"box": {"kind": "quantity", "unit": "C"}, "fan": {"kind": "output"}}, [{"type": "when", "quote": "fan above 30 C", "when": {"all": [q("box", "above", 30)]}, "then": on("fan"), "only": True}],
+                 {"box": {"state": "air", "sensors": [{"pin": pin, "points": [[0, 0], [50, 5]]}]}, "fan": {"pin": fan}}, {"air": {"start": 25, "min": 0, "max": 50}})
+    case["machine"]["controller"] = {"catalog_id": "arduino_nano", "fqbn": "arduino:avr:nano", "sketch": "firmware/fw/fw.ino"}
+    return case
+
+
+@needs_sim
+@pytest.mark.parametrize("read,passes", [("A7", True), ("A6", False)])
+def test_a_nano_reads_a_sensor_on_the_pins_an_uno_has_not(tmp_path, read, passes):
+    (tmp_path / "firmware/fw").mkdir(parents=True)
+    (tmp_path / "firmware/fw/fw.ino").write_text(NANO_INO.replace("PIN)", f"{read})"))
+    case = nano()
+    fails, rep = bc.check(bc.make_spec(case["signals"], case["rules"]), tmp_path, case["machine"], BOM)
+    assert (rep["rules"][0]["result"], fails == []) == (("passed", True) if passes else ("failed", False)), fails
+
+
+def test_the_nanos_two_extra_pins_only_measure():
+    def said(case):
+        return "\n".join(bc.hardware(bc.make_spec(case["signals"], case["rules"]), case["machine"], BOM)[1])
+    assert said(nano()) == "" and "'A8'" in said(nano("A8"))
+    assert "A6 of Arduino Nano is an analog input only" in said(nano(fan="A6"))
+    level = nano()
+    level["machine"]["function"]["behaviour"]["signals"]["box"]["sensors"] = [{"pin": "A6", "above": 30}]
+    assert "analog input only" in said(level)
+    twice = nano()
+    twice["machine"]["function"]["behaviour"]["signals"]["box"]["sensors"] *= 2
+    assert "A7 is already used" in said(twice)
+    uno = nano()
+    uno["machine"]["controller"] = CASES["curtain"]["machine"]["controller"]
+    assert "a pin of Arduino Uno" in said(uno)

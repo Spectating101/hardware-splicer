@@ -523,12 +523,17 @@ def hardware(spec: dict[str, Any], mj: dict[str, Any], bom: list) -> tuple[dict[
 
     pins_used: dict[str, str] = {}
 
-    def port(pin: Any, at: str, ctl: str | None = None, of: str | None = None) -> str | None:
-        """The chip's port behind a pin, taken for ``of`` (or this one field): two things on one pin are a mistake, two keys are not."""
+    def port(pin: Any, at: str, ctl: str | None = None, of: str | None = None, voltage: bool = False) -> str | None:
+        """The chip's port behind a pin, taken for ``of`` (or this one field): two things on one pin are a mistake, two keys are not.
+        ``voltage``: it is read as a voltage, which an analog input with no port can do too."""
         ctl, of = here if ctl is None else ctl, of or at
         p = firmware_sim.arduino_port(boards[ctl]["fqbn"], pin)
+        ch = firmware_sim.analog_channel(boards[ctl]["fqbn"], pin) if p is None else None
+        if ch is not None and voltage:
+            p = f"ADC{ch}"
         if p is None:
-            fails.append(f"{at}.pin: a pin of {boards[ctl]['name']} (e.g. 3 or 'A0'), not {pin!r}")
+            fails.append(f"{at}.pin: {pin} of {boards[ctl]['name']} is an analog input only: it takes a sensor's `points`, and cannot switch or be read as a level" if ch is not None
+                         else f"{at}.pin: a pin of {boards[ctl]['name']} (e.g. 3 or 'A0'), not {pin!r}")
         elif f"{ctl}/{p}" in pins_used and pins_used[f"{ctl}/{p}"] != of:
             fails.append(f"{at}.pin: {pin} is already used by {pins_used[f'{ctl}/{p}']}")
         else:
@@ -603,7 +608,7 @@ def hardware(spec: dict[str, Any], mj: dict[str, Any], bom: list) -> tuple[dict[
             for i, s in enumerate(sensors):
                 sat = f"{at}.sensors[{i}]"
                 s = s if isinstance(s, dict) else {}
-                p = port(s.get("pin"), sat)
+                p = port(s.get("pin"), sat, voltage=s.get("points") is not None)
                 if s.get("points") is not None:
                     pts = s["points"]
                     ch = firmware_sim.analog_channel(boards[ctl]["fqbn"], s.get("pin"))

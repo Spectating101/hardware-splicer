@@ -109,10 +109,12 @@ _LEO = dict(enumerate("D2 D3 D1 D0 D4 C6 D7 E6 B4 B5 B6 B7 D6 C7 B3 B1 B2 B0 F7 
 _LEO_ADC = (7, 6, 5, 4, 1, 0, 8, 10, 11, 12, 13, 9)  # A0.. -> the chip's ADC channel
 ARDUINO_PINS = {"arduino:avr:uno": (_UNO, 14), "arduino:avr:nano": (_UNO, 14), "arduino:avr:mega": (_MEGA, 54),
                 "arduino:avr:leonardo": (_LEO, 18), "arduino:avr:micro": (_LEO, 18)}
+_ANALOG_ONLY = {"arduino:avr:nano": ("A6", "A7")}  # wired to the ADC alone: no port, so no level, no pull-up and no output
 
 
 def arduino_port(fqbn: str, pin: int | str) -> str | None:
-    """The PORTbit (like "A0") behind an Arduino pin number (22, "D22") or analog name ("A3"); None when the board has no such pin."""
+    """The PORTbit (like "A0") behind an Arduino pin number (22, "D22") or analog name ("A3"); None when the board has no such pin,
+    or one that is an analog input and nothing else (A6 and A7 of a Nano: ``analog_channel`` knows those)."""
     table, analog0 = ARDUINO_PINS.get(fqbn, ({}, 0))
     text = str(pin).strip().upper()
     if re.fullmatch(r"A\d{1,2}", text):
@@ -134,7 +136,7 @@ def serial_pins(fqbn: str) -> tuple[tuple[int, int, str], ...]:
 def analog_channel(fqbn: str, pin: Any) -> int | None:
     """The chip's ADC channel behind an Arduino analog pin ("A0"); they differ on the ATmega32U4 boards."""
     m = re.fullmatch(r"A(\d{1,2})", str(pin).strip().upper())
-    if m is None or arduino_port(fqbn, pin) is None:
+    if m is None or arduino_port(fqbn, pin) is None and m.group(0) not in _ANALOG_ONLY.get(fqbn, ()):
         return None
     n = int(m.group(1))
     return _LEO_ADC[n] if BOARDS.get(fqbn, ("",))[0] == "atmega32u4" else n

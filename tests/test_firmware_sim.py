@@ -149,6 +149,9 @@ def test_arduino_pin_numbers_map_to_the_chip_ports():
     assert firmware_sim.arduino_port("arduino:avr:uno", 13) == "B5"
     assert firmware_sim.arduino_port("arduino:avr:uno", "A2") == "C2"
     assert firmware_sim.arduino_port("arduino:avr:uno", 20) is None
+    assert firmware_sim.arduino_port("arduino:avr:nano", "A5") == "C5"
+    assert firmware_sim.arduino_port("arduino:avr:nano", "A6") is None and firmware_sim.analog_channel("arduino:avr:nano", "A6") == 6
+    assert firmware_sim.analog_channel("arduino:avr:uno", "A6") is None and firmware_sim.analog_channel("arduino:avr:nano", "A8") is None
 
 
 ECHO = r"""
