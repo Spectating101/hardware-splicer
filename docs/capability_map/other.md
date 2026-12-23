@@ -29,8 +29,8 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `request_reader` | 346 | 6 | product | TMRC | A model reads a client's request into facts. HS keeps only the facts whose words and numbers are in the request. `prompt_to_job.scope_prompt` reads a request with patterns. It is exact where a pattern... |
 | `product_ecosystem_bridge` | 343 | 1 | research | - | Adapter layer from a verified HS product specimen to external engineering tools. Uses the existing product spec and SHA-256 receipt. Builds external-tool INPUTS only; verification levels are assigned ... |
 | `derivative_economics` | 324 | 2 | product | MRC | Fail-closed economics evaluator for HS platform-to-derivative experiments. |
+| `clamshell_hinge` | 302 | 4 | product | TMRC | Clamshell hinge check: the two halves through the whole swing, and a flat cable that crosses the hinge. A clamshell (a 3DS, a flip phone, a laptop) is judged here in its cross-section, the plane at ri... |
 | `engine_summaries` | 295 | 1 | product | TMRC | One-line summaries for the engine tools, in each tool's own terms. The engine tools (``sdk_tools``) return their SDK payloads unchanged, and the toolbelt used to label them all alike ("18 found"). Eac... |
-| `clamshell_hinge` | 277 | 4 | product | TMRC | Clamshell hinge check: the two halves through the whole swing, and a flat cable that crosses the hinge. A clamshell (a 3DS, a flip phone, a laptop) is judged here in its cross-section, the plane at ri... |
 | `engineering_action` | 275 | 6 | product | MRC | Prepare one ranked engineering action without performing physical operations. |
 | `runtime` | 273 | 6 | product | TMRC | (no description) |
 | `codex_astra_proof_bundle` | 270 | 1 | research | - | Publish a sanitized, hash-accounted Codex/Astra observer proof bundle. |

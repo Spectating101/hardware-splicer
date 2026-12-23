@@ -581,7 +581,7 @@ def _render_brief(scope: dict[str, Any], title: str) -> str:
         idx += 1
     if "clamshell_hinge" in scope["domains"]:
         lines.append(
-            f"{idx}. **Clamshell Hinge:** `hinge.spec` in `machine.json` passes `clamshell_hinge` from 0 to >= "
+            f"{idx}. **Clamshell Hinge:** `hinge.spec` in `machine.json` is a side view of the closed halves, x from the front edge (0) to the back edge where the hinge is, y up, so `axis` has the largest x; it passes `clamshell_hinge` from 0 to >= "
             f"{c['min_open_deg']['value']:g} deg with 0 overlap and valid rolling-loop FPC bend radius (a two-axis hinge with no cable across it is judged on its swing). "
             "For a foldable phone, or anything the size of two phones with no controls of its own, `hs_fold_case` makes the slim shells and the "
             "two-axis hinge to print, and `hs_fold_deck` joins the phones themselves with bent brackets when nothing is to be printed (`opened: false` leaves them shut, in bought cases); for one with physical controls (buttons, a D-pad, sticks), `hs_clamshell_case` makes the whole printed case. All three work from the two "

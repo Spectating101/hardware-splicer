@@ -6,11 +6,11 @@ their reach and tests; `... show <module>` gives one module's importers, imports
 tables are in `docs/capability_map/`; the job-level map (which module is canonical for which job) is
 `docs/CAPABILITY_CONSOLIDATION.md`.
 
-**716 modules, 222,679 lines; 629 referenced by a test; 85 called by an engine tool.**
+**716 modules, 222,723 lines; 629 referenced by a test; 85 called by an engine tool.**
 
 | Status | Modules | Lines | Meaning |
 |---|---|---|---|
-| product | 563 | 183,765 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
+| product | 563 | 183,809 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
 | research | 144 | 36,599 | not shipped on purpose: part of a declared research line (RESEARCH_LINES) |
 | script | 5 | 1,475 | reached only from scripts/, projects/, eval/, experiments/, the Makefile or CI |
 | runnable | 1 | 566 | has its own `python -m` main, and nothing shipped imports it |
@@ -38,8 +38,8 @@ Reach codes in the area pages: **T** toolbelt, **M** MCP server, **R** REST prod
 | circuit boards and electronics | 168 | 148 | 51,520 | 136 | 155 | 25 | [circuit-boards-and-electronics](capability_map/circuit-boards-and-electronics.md) |
 | salvage, donors, repair | 126 | 114 | 33,888 | 120 | 63 | 11 | [salvage-donors-repair](capability_map/salvage-donors-repair.md) |
 | mechanical, CAD and FEM | 63 | 59 | 24,303 | 54 | 48 | 16 | [mechanical-cad-and-fem](capability_map/mechanical-cad-and-fem.md) |
-| AI, agents and models | 65 | 47 | 22,506 | 59 | 56 | 1 | [ai-agents-and-models](capability_map/ai-agents-and-models.md) |
-| other | 79 | 66 | 21,018 | 64 | 63 | 8 | [other](capability_map/other.md) |
+| AI, agents and models | 65 | 47 | 22,525 | 59 | 56 | 1 | [ai-agents-and-models](capability_map/ai-agents-and-models.md) |
+| other | 79 | 66 | 21,043 | 64 | 63 | 8 | [other](capability_map/other.md) |
 | parts, BOM and sourcing | 58 | 44 | 20,796 | 53 | 48 | 4 | [parts-bom-and-sourcing](capability_map/parts-bom-and-sourcing.md) |
 | projects, reviews and evidence | 70 | 42 | 17,648 | 59 | 62 | 3 | [projects-reviews-and-evidence](capability_map/projects-reviews-and-evidence.md) |
 | robots, arms and motion | 36 | 34 | 13,878 | 35 | 28 | 6 | [robots-arms-and-motion](capability_map/robots-arms-and-motion.md) |
