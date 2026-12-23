@@ -116,3 +116,15 @@ def test_a_donor_part_nobody_has_drawn_may_be_measured_instead(tmp_path):
     (tmp_path / "machine.json").write_text(json.dumps({"salvage_interfaces": {}}))
     bare = {k: v for k, v in line.items() if k != "measure"}
     assert salvage_fit.check_salvaged_geometry(tmp_path, [bare], cat), "unmeasured and undrawn is still refused"
+
+
+def test_a_mains_motor_the_design_runs_from_a_low_voltage_fails_it():
+    """A pigeon scarer passed every test with a wall-socket fan motor on a 12 V rail (24 Dec 2026)."""
+    from hardware_splicer import household
+
+    fan = {"things": [{"id": "own-1", "name": "old desk fan", "condition": "", "donor": None, "measured": {}, "known": household.fact("old desk fan")}]}
+    amps = {"what": "running current at 12 V", "unit": "A", "assumed": 1.0, "works_from": 0.4, "works_to": 2.5, "how": "bench supply with a meter at 12.0 V"}
+    assert any("runs it from 12 V" in f for f in op.check([_line(measure=(SHAFT, amps))], fan, catalogue())[0])
+    assert any("runs it from 24 V" in f for f in op.check([_line()], fan, catalogue())[0])
+    guard = {"what": "outside diameter of the guard", "unit": "mm", "assumed": 300, "works_from": 250, "works_to": 350, "how": "tape across the widest place"}
+    assert not any("runs it from" in f for f in op.check([_line(measure=(guard,))], fan, catalogue())[0])

@@ -9,6 +9,7 @@ figure outside its range fails the design. Nothing about the part is taken as kn
 """
 from __future__ import annotations
 
+import json
 import math
 import re
 from pathlib import Path
@@ -33,6 +34,9 @@ def things(have: list[dict[str, Any]], donors: list[str | None]) -> dict[str, An
         {"id": f"own-{i}", "name": h["name"], "label": label, "condition": h.get("condition") or "", "donor": donor,
          "measured": {str(k): v for k, v in (h.get("measured") or {}).items()}}
         for i, (h, donor, label) in enumerate(zip(have, donors, labels(have)), 1)]}
+
+
+_LOW_VOLTS = re.compile(r"(?<![\d.])(?:3\.3|3\.7|5|6|7\.4|9|12|19|24|36|48)(?:\.0)? ?V\b")
 
 
 def _key(what: Any) -> str:
@@ -125,6 +129,11 @@ def check(bom: list[Any], owned: dict[str, Any], catalogue: dict[str, Any]) -> t
             fails.append(f"{at}: origin must be salvaged")
         if _figure(line.get("unit_price_ntd")) != 0.0:
             fails.append(f"{at}: unit_price_ntd is 0 for a part the client owns; what it takes to fit it goes on its own lines")
+        relied = json.dumps([line.get(k) for k in ("measure", "provides", "requires")], ensure_ascii=False)
+        low = next((f"{v:g} V" for r in line.get("measure") or [] if isinstance(r, dict) and str(r.get("unit")).lower() == "v" and (v := _figure(r.get("assumed"))) and v < 60), None)
+        low = low or ((m := _LOW_VOLTS.search(relied)) and m.group(0))
+        if "does not run from 12 V" in str(thing.get("known")) and low:
+            fails.append(f"{at}: the design runs it from {low}. {thing['known']}")
         bad, entries = _measure(line, at, part, thing, kinds.get((thing.get("donor"), line.get("provides")), ""))
         fails += bad
         figures += entries
@@ -134,8 +143,6 @@ def check(bom: list[Any], owned: dict[str, Any], catalogue: dict[str, Any]) -> t
 def for_acceptance(job_dir: Path, bom: list[Any], catalogue: dict[str, Any]) -> tuple[list[Any], dict[str, Any], list[str], list[dict[str, Any]]]:
     """What the generated suite needs: the lines the donor rules still apply to, the donors a bought line may be asked
     about, and this module's own failures and figures. A job with no owned things is judged exactly as before."""
-    import json
-
     path = Path(job_dir) / FILE
     if not path.is_file():
         stray = [f"owned part {line.get('part_number')}: this job lists nothing the client owns" for line in bom if is_owned(line)]
