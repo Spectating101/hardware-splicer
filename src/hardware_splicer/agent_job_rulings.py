@@ -402,7 +402,7 @@ def review(path: Path | str) -> dict[str, Any]:
     pack.mkdir(parents=True)
     shutil.copy2(job / aj.BRIEF, pack / "brief.md")
     for p in sorted((job / "design").rglob("*")):
-        if p.is_file() and not p.is_symlink() and not p.name.endswith((".parts.json", ".spec.json")) and p.stat().st_size < 400_000 and p.suffix.lower() in (
+        if p.is_file() and not p.is_symlink() and not p.name.endswith((".parts.json", ".spec.json")) and p.stat().st_size < (4_000_000 if p.suffix.lower() in (".png", ".jpg", ".pdf") else 400_000) and p.suffix.lower() in (
                 ".md", ".json", ".ino", ".h", ".c", ".cpp", ".cir", ".txt", ".csv", ".st", ".py", ".png", ".jpg", ".svg", ".pdf", ".kicad_sch"):
             to = pack / p.relative_to(job)
             to.parent.mkdir(parents=True, exist_ok=True)
@@ -537,7 +537,7 @@ def _reason(said: str) -> str:
     return re.sub(r"\S+@\S+", "(an account)", told)[:160]
 
 
-def ask(prompt: str, model: str, files: Path | None = None, wait_s: float = 900.0) -> str:
+def ask(prompt: str, model: str, files: Path | None = None, wait_s: float = 2700.0) -> str:
     """Let HS ask a model itself, one account after another: its answer or a JobError, never a made-up reading. ``opus`` goes through the
     agy runner, on a copy of what it may read; the others through the owner's signed-in browser, which takes about 20 calls an hour."""
     from . import machine_agent_loop as al, salvage_judge
@@ -553,10 +553,10 @@ def ask(prompt: str, model: str, files: Path | None = None, wait_s: float = 900.
         if not text.strip() or "{" not in text:
             raise aj.JobError(f"{model} gave no answer: {_reason(text)}. Give the file to a fresh sub-agent instead")
         return text
-    end = time.time() + wait_s
+    end, left, gone = time.time() + wait_s, list(ACCOUNTS), []
     while True:
         said = []
-        for account in ACCOUNTS:
+        for account in left:
             try:
                 if files is None:
                     return str(salvage_judge.gemini_ask(model, account)(prompt)["text"])
@@ -566,8 +566,11 @@ def ask(prompt: str, model: str, files: Path | None = None, wait_s: float = 900.
                 said.append(text)
             except Exception as exc:  # noqa: BLE001 - a model that does not answer is no ruling
                 said.append(str(exc))
-        free = [int(m.group(1)) for t in said if (m := re.search(r"next slot in about (\d+) min", t))]
+        slots = [re.search(r"next slot in about (\d+) min", t) for t in said]
+        gone += [t for t, m in zip(said, slots) if not m]
+        left = [a for a, m in zip(left, slots) if m]  # only one that is merely at its hourly limit is worth asking again
+        free = [int(m.group(1)) for m in slots if m]
         pause = 60.0 * (min(free) + 0.5) if free else 0.0
         if not free or time.time() + pause > end:
-            raise aj.JobError(f"{model} did not answer: " + "; ".join(f"account {n}: {_reason(t)}" for n, t in enumerate(said, 1)) + ". Give the file to a fresh sub-agent instead, or try --ask opus")
+            raise aj.JobError(f"{model} did not answer: " + "; ".join(_reason(t) for t in dict.fromkeys([*gone, *said])) + ". Give the file to a fresh sub-agent instead, or try --ask opus")
         time.sleep(pause)

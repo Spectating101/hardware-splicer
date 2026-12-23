@@ -397,7 +397,36 @@ def test_the_same_over_mcp_with_short_descriptions(job):
     assert mcp.call("hs_job_tools", {"find": "price"})[0]["name"] == "hs_price_parts"
     got = mcp.call("hs_job_review", {"job": str(job)})
     assert got["review"] == "R1"
-    asyncio = pytest.importorskip("asyncio")
-    server = pytest.importorskip("hardware_splicer.mcp_server")
-    names = {t.name for t in asyncio.run(server.list_tools())}
-    assert set(mcp.TOOLS) <= names
+
+
+def test_the_mcp_server_lists_the_workshop_and_can_list_nothing_else(monkeypatch):
+    pytest.importorskip("mcp.server")
+    import asyncio
+    import sys
+
+    from hardware_splicer import mcp_server
+
+    assert set(mcp.TOOLS) < {t.name for t in asyncio.run(mcp_server.list_tools())}
+    monkeypatch.setattr(sys, "argv", ["hs-mcp", "--workshop"])
+    assert {t.name for t in asyncio.run(mcp_server.list_tools())} == set(mcp.TOOLS)
+
+
+def test_a_reader_at_its_hourly_limit_is_asked_again_and_a_missing_one_is_not(monkeypatch):
+    from hardware_splicer import salvage_judge
+
+    asked, slept = [], []
+
+    def gemini(model, account):
+        def answer(prompt):
+            asked.append(account)
+            if account == "b" and len(asked) > 3:
+                return {"text": "{}"}
+            raise RuntimeError("Argon hourly cap reached; next slot in about 2 min." if account == "b" else "Account someone@example.com is not signed in")
+        return answer
+    monkeypatch.setattr(salvage_judge, "gemini_ask", gemini)
+    monkeypatch.setattr(rl.time, "sleep", slept.append)
+    assert rl.ask("?", "neon") == "{}" and asked == ["b", "a", "skip", "b"] and slept == [150.0]
+    asked.clear()
+    with pytest.raises(aj.JobError) as said:
+        rl.ask("?", "neon", wait_s=1)
+    assert "hourly cap" in str(said.value) and "not signed in" in str(said.value) and "someone@" not in str(said.value)
