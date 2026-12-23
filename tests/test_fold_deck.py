@@ -235,3 +235,97 @@ def test_no_cut_line_parts_the_hinge_ear_from_its_bracket():
             assert pieces[0].bounds[0] < hole[0] < pieces[0].bounds[2] and hole[0] < 0, "the piece holds the strip and the ear with its hole"
             bends = [line for kind, line, _ in t["lines"] if kind == "bend"]
             assert any(line[0][0] == line[1][0] == 0 and line[1][1] - line[0][1] > 3 for line in bends)
+
+
+EXAMPLES = Path(__file__).parents[1] / "examples/two_phone_fold"
+STOPPED = {**SHUT, "stop": {"at": 140, "foot": 16}}
+
+
+def _check(got, name):
+    return next(c for c in got["checks"] if c["id"] == name)
+
+
+def test_the_stop_ends_the_swing_and_lets_the_upper_screen_be_touched():
+    from shapely import affinity
+    from shapely.geometry import Polygon
+
+    got, bare = fd.design(STOPPED), fd.design(SHUT)
+    assert got["ok"], got["problems"]
+    d = got["dims"]
+    rest = next(r["spec"] for r in fd._sections(d) if r["name"] == "where the upper brackets rest")
+    low, up = Polygon(rest["lower"]["outline"]), Polygon(rest["upper"]["outline"])
+    hit = lambda deg: affinity.rotate(up, -deg, origin=tuple(rest["axis"])).intersection(low).area  # noqa: E731
+    assert hit(139.5) < 0.01 < 0.3 < hit(142), "the lid lands on the tube at 140 degrees, neither sooner nor later"
+    assert fd._tips(bare["dims"], 140) == pytest.approx(0.40, abs=0.01) and fd._tips(d, 140) >= fd.TOUCH
+    assert min(z for _, z in fd._ear(d, "lower")) == pytest.approx(-d["halves"]["lower"]["depth"]), "the foot stands on the table"
+    # the tipping sum again from moments about the foot, by hand
+    a, m = math.radians(40), got["dims"]["halves"]["lower"]["mass_g"] / 1000 * 9.81
+    arm = 5 + (75.7 + 2.2) / 2
+    push = (m * (arm + 16) - m * (arm * math.cos(a) - 16)) / (arm + d["halves"]["lower"]["depth"] * math.sin(a) - 16 * math.cos(a))
+    assert fd._tips(d, 140) == pytest.approx(push)
+
+
+@pytest.mark.parametrize("stop,why", [({"at": 140, "foot": 10}, "only with foot between"), ({"at": 160, "foot": 12}, "too near the table"), ({"at": 130, "foot": 14}, "stands: ")])
+def test_a_stop_that_would_not_work_is_refused(stop, why):
+    got = fd.design({**SHUT, "stop": stop})
+    assert not got["ok"] and any(why in p for p in got["problems"]), got["problems"]
+    with pytest.raises(fd.CaseError, match="spec.stop"):
+        fd.design({**SPEC, "stop": stop})
+
+
+def test_a_heavy_push_on_the_stop_loads_the_glue_in_shear():
+    got = fd.design(STOPPED)
+    said = _check(got, "stop_holds")["detail"]
+    slide = 10 * (5 + 77.9 / 2) / 2 / 12  # N on each bracket's upright
+    assert f"{slide / (45 * 7.3):.2f} MPa in shear" in said
+    assert "stop_holds" not in {c["id"] for c in fd.design(SHUT)["checks"]}
+
+
+def test_the_stitches_carry_the_hinge_without_the_glue_and_have_their_holes():
+    got = fd.design(SHUT)
+    assert _check(got, "stitches_hold")["status"] == _check(got, "glue_holds")["status"] == "pass"
+    assert "no peel figure" in _check(got, "glue_holds")["detail"]
+    heavy = fd.design({**SHUT, "upper": {**SHUT_PHONE, "mass_g": 330}})
+    assert any(p.startswith("glue_holds") for p in heavy["problems"])
+    t = next(t for t in fd.templates(got["dims"]) if t["name"] == "bracket_lower")
+    small = [c for c in t["circles"] if c[2] == fd.STITCH_HOLE]
+    assert len(small) == 8 and all(0 < x < 45 and 0 < y < 9 for x, y, _ in small), "all in the upright, above its bend"
+
+
+def test_a_cable_can_cross_and_its_length_is_worked_out():
+    ask = fd.design({**STOPPED, "cable": {"d": 3}})
+    c = ask["dims"]["cable"]
+    assert ask["ok"] and _check(ask, "cable_crosses")["status"] == "unknown"
+    assert c["length"] > 162.7 + 2 * (75.7 - 37.9) and c["slack"] == pytest.approx(math.radians(140) * 8, abs=0.6), "the loop unwinds by the angle times its radius"
+    assert _check(fd.design({**STOPPED, "cable": {"d": 3, "bend": 7}}), "cable_crosses")["status"] == "pass"
+    assert any(p.startswith("cable_crosses") for p in fd.design({**STOPPED, "cable": {"d": 3, "bend": 20}})["problems"])
+    assert ask["dims"]["halves"]["upper"]["foot"] == 3, "the upper half's feet are as high as the cable under them"
+
+
+@pytest.mark.parametrize("name", ["xiaomi_mi_11_lite_5g", "samsung_galaxy_s22"])
+def test_the_unopened_examples_pass_and_say_what_was_guessed(name):
+    spec = json.loads((EXAMPLES / f"{name}.unopened.json").read_text())
+    got = fd.design(spec)
+    assert got["ok"], got["problems"]
+    assert spec["sources"] and got["assumed"] and _check(got, "stands")["status"] == "pass"
+
+
+def test_steel_over_a_charging_coil_is_refused():
+    coil = lambda d: fd.design(shut({"coil": {"x": 80, "y": 37.9, "d": d}}))  # noqa: E731
+    assert _check(coil(50), "coil_clear_lower")["status"] == "unknown"
+    # nearest steel: the first bracket's end, 14 + 45 - 1.1 mm along, and 75.7 + 1.1 - 12 mm across
+    off = math.hypot(80 - 57.9, 64.8 - 37.9) - 25
+    assert f"{off:.1f} mm outside" in _check(coil(50), "coil_clear_lower")["detail"]
+    assert any(p.startswith("coil_clear_lower") for p in coil(72)["problems"])
+
+
+@pytest.fixture(scope="module")
+def made_stop(tmp_path_factory):
+    return _make(tmp_path_factory.mktemp("stop"), STOPPED)
+
+
+@pytest.mark.parametrize("pose", ["deck_assembly", "deck_wide"])
+def test_nothing_overlaps_or_floats_with_a_stop(made_stop, pose):
+    out, _ = made_stop
+    fit = tb._native_tool("step_fit", [str(out / f"{pose}.step")])
+    assert fit["summary"]["overlaps"] == 0 and fit["summary"]["loose"] == 0, fit["fit"]["pairs"]

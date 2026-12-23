@@ -48,6 +48,24 @@ const uint8_t LEFT_KEYS[ROWS][COLS] = {
 const uint8_t RIGHT_KEYS[ROWS][COLS] = {
   {0x3E, 0x3F, 0x40, 0x41, 0x42, 0x43, 0x44, 0x45}, {0x24, 0x25, 0x26, 0x27, 0x2D, 0x2E, 0x2A, __}, {0x1C, 0x18, 0x0C, 0x12, 0x13, 0x2F, 0x30, 0x31},
   {0x0B, 0x0D, 0x0E, 0x0F, 0x33, 0x34, 0x28, __}, {0x11, 0x10, 0x36, 0x37, 0x38, 0xE5, __, __}, {0x2C, 0xE6, 0xE7, FN, 0xE4, __, __, __}};
+// The names on the caps, in the same places: what the finder asks for.
+const char *const LEFT_NAMES[ROWS] = {"Esc F1 F2 F3 F4", "` 1 2 3 4 5 6", "Tab Q W E R T", "Caps A S D F G", "LShift Z X C V B", "LCtrl LWin LAlt Space"};
+const char *const RIGHT_NAMES[ROWS] = {"F5 F6 F7 F8 F9 F10 F11 F12", "7 8 9 0 - = Backspace", "Y U I O P [ ] \\", "H J K L ; ' Enter", "N M , . / RShift", "Space RAlt RWin Menu RCtrl"};
+// How the switches are wired is in wires.h: for each key the pin to pull low and the pin to read, which follows it while the key is down
+// (the diode's stripe is on `low`'s side). So it does not matter which tracks are rows, which are columns, or in what order they are soldered.
+struct Wire { uint8_t low, read; };
+const uint8_t NONE = 255; constexpr Wire NC = {NONE, NONE};
+const uint8_t PINS[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14, 15, 16, 18, 19, 20, 21}, N_PINS = sizeof PINS;   // all a Pro Micro has; 18 to 21 are A0 to A3
+const uint8_t LEFT_CORD = 0, RIGHT_CORD = 1;   // the cord's data wire: the left half listens on RX, the right half talks on TX. The other 17 are free for tracks
+// Tables that cannot be right do not compile: a pin the board or the cord has no room for, or two keys on one pair.
+typedef const Wire Table[ROWS][COLS];
+constexpr Wire at(Table &t, uint8_t i) { return t[i / COLS][i % COLS]; }
+constexpr bool usable(uint8_t p, uint8_t cord) { return p != cord && (p <= 10 || (p >= 14 && p <= 16) || (p >= 18 && p <= 21)); }
+constexpr bool pins_ok(Table &t, uint8_t cord, uint8_t i = 0) {
+  return i == ROWS * COLS || (((at(t, i).low == NONE && at(t, i).read == NONE) || (usable(at(t, i).low, cord) && usable(at(t, i).read, cord) && at(t, i).low != at(t, i).read)) && pins_ok(t, cord, i + 1));
+}
+constexpr bool alone(Table &t, uint8_t i, uint8_t j) { return j == ROWS * COLS || (!(at(t, i).low == at(t, j).low && at(t, i).read == at(t, j).read) && alone(t, i, j + 1)); }
+constexpr bool pairs_ok(Table &t, uint8_t i = 0) { return i == ROWS * COLS || ((at(t, i).low == NONE || alone(t, i, i + 1)) && pairs_ok(t, i + 1)); }
 inline uint8_t with_fn(uint8_t k) {
   switch (k) { case 0x0C: return 0x52; case 0x0D: return 0x50; case 0x0E: return 0x51; case 0x0F: return 0x4F;  // I J K L: up left down right
     case 0x18: return 0x4A; case 0x12: return 0x4D; case 0x13: return 0x4B; case 0x33: return 0x4E; case 0x2A: return 0x4C; }  // U O P ; Bksp: home end pgup pgdn delete
