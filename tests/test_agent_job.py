@@ -367,6 +367,22 @@ def test_the_project_says_what_was_shown_and_what_was_not(job, monkeypatch):
         kp.document(job)
 
 
+def test_a_kept_job_is_in_the_app_with_the_standing_hs_gave_it(job, tmp_path, monkeypatch):
+    from hardware_splicer import kept_projects
+
+    monkeypatch.setenv("HARDWARE_SPLICER_STATE_DIR", str(tmp_path / "state"))
+    design(job)
+    _fake_run(monkeypatch, rules=[("r1", "passed")])
+    checks.run(job)
+    got = kp.keep(job, "It stops an old bench grinder when its guard is open.")
+    assert got["version"] == 1 and got["standing"]["state"] == "design"
+    kept = kept_projects.kept()
+    assert [k["title"] for k in kept] == ["Grinder guard"] and kept[0]["standing"]["says"] == "Passes HS's tests, not reviewed, not built"
+    assert kp.keep(job).get("unchanged")
+    (job / "design/assembly.md").write_text("## Cut the box\n\nCut it twice.\n")
+    assert kp.keep(job)["version"] == 2 and kept_projects.kept() and aj.standing(job)["state"] == "unfinished"
+
+
 def test_tools_are_found_by_everyday_words():
     first = lambda words: [r["name"] for r in hlp.find(words)[:3]]  # noqa: E731
     assert "hs_price_parts" in first("price of a part") and "hs_step_fit" in first("two parts clash") and "hs_junk_lookup" in first("camera from an old phone")

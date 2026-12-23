@@ -63,7 +63,7 @@ Run again, and `hs-job review` again: the second reader goes through your answer
 Without sub-agents, `--ask neon` has HS ask a model through the owner's browser.
 
 **7. Keep it.** `hs-job picture` (look at it), then `hs-job keep --summary "what it is and does"`. The folder becomes a project in the app, with its
-true standing: *unfinished*, *passes HS's tests, not reviewed*, or *reviewed, not built*. You cannot set that yourself.
+true standing (a finished design made without `hs-job` goes in with `hs-project keep`, see AGENT_QUICKSTART.md): *unfinished*, *passes HS's tests, not reviewed*, or *reviewed, not built*. You cannot set that yourself.
 
 **When the request changes midway:** `hs-job change "It should also beep"`, or `--replace "30 minutes" "20 minutes"`, `--budget 800`, `--rules new.json`.
 It says which rules are new, changed or gone, which files speak of them, and which of the new words no rule covers yet.
