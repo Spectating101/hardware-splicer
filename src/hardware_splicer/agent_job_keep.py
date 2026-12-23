@@ -123,10 +123,9 @@ def _open(job: Path, standing: dict[str, Any], mj: dict[str, Any]) -> list[dict[
             rows.append({"says": f"Whether HS's test of \"{c['quote'] or c['what']}\" is right: " + (c.get("because") or "nobody has ruled yet"), "blocks": True})
     if standing["state"] != "reviewed":
         rows.append({"says": standing["why"], "blocks": True})
-    for line in aj.bom_of(mj):
-        for m in line.get("measure") or [] if isinstance(line, dict) else []:
-            if isinstance(m, dict) and m.get("what"):
-                rows.append({"says": f"Measure first: {m['what']} of the {line.get('item') or line.get('part_number')}; the design works from {m.get('works_from')} to {m.get('works_to')} {m.get('unit') or ''}".strip(), "blocks": False})
+    first = [str(m["what"]) for line in aj.bom_of(mj) if isinstance(line, dict) for m in line.get("measure") or [] if isinstance(m, dict) and m.get("what")]
+    if first:
+        rows.append({"says": f"{len(first)} figures of used and bought parts are assumed and have to be measured before anything is cut; test_procedure.md has each with its limits: {'; '.join(first)}", "blocks": False})
     rows.append({"says": "Nothing has been built or measured by hand", "blocks": False})
     return rows
 
