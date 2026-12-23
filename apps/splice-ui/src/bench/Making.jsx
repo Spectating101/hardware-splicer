@@ -2,11 +2,14 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { modelUrl } from "./buildsApi.js";
 import { byQuote, didWhat, lasted, priceSays, thingNames } from "./buildWords.js";
 import { Standing } from "./Frame.jsx";
+import { ChangeIdea } from "./Idea.jsx";
 import { Wiring } from "./Wiring.jsx";
 
 const ModelViewer3D = lazy(() => import("./ModelViewer3D.jsx"));
 
 const STAGES = [["reading", "Reading your request and writing its tests"], ["researching", "Looking at the best designs of this kind"], ["designing", "Designing, testing and correcting"]];
+const UNDERSTANDING = ["understanding", "Working out what you mean"];
+const CHECKING = [["checking", "Testing the design your agent made"]];
 const REVIEWING = ["reviewing", "Having a second model read it"];
 const sentence = (t = "") => `${t[0]?.toUpperCase() ?? ""}${t.slice(1).replace(/\.$/, "")}.`;
 const count = (n, one) => `${n} ${n === 1 ? one : `${one}s`}`;
@@ -20,7 +23,7 @@ function MustDo({ build, draft }) {
   return (
     <div className="bd-must">
       <ul className="bd-rules">{byQuote(rules).map((g) => <li key={g.quote}><q>{g.quote}</q>
-        <ul>{g.rules.map((r, i) => <li key={i} data-result={r.result ?? undefined}><span>{sentence(r.says)}</span>{r.result && <span className="bd-ruling">{SAYS[r.result]}</span>}</li>)}</ul></li>)}</ul>
+        <ul>{g.rules.map((r, i) => <li key={i} data-result={r.result ?? undefined}><span>{sentence(r.says)}{r.assumed && <small className="bd-n"> HS assumed this.</small>}</span>{r.result && <span className="bd-ruling">{SAYS[r.result]}</span>}</li>)}</ul></li>)}</ul>
       {cannot.length > 0 && <section><h3>HS cannot test this, so you will have to</h3><ul className="bd-untested">{cannot.map((n, i) => <li key={i}><q>{n.quote}</q><span>{n.why}</span></li>)}</ul></section>}
     </div>
   );
@@ -55,11 +58,12 @@ function LookedUp({ build, research }) {
 }
 
 /** A design while it is being made. Everything here has happened; nothing is a forecast, so there is no percentage and no end time. */
-export function Making({ build, progress, versions, onStop, error }) {
+export function Making({ build, progress, versions, onStop, onOpen, error }) {
   const [now, setNow] = useState(Date.now() / 1000);
   useEffect(() => { const t = setInterval(() => setNow(Date.now() / 1000), 1000); return () => clearInterval(t); }, []);
   const { draft, look, research, round = 0, tested_in_round: testedIn, stopping } = progress || {};
-  const stages = build.stage === "reviewing" || (build.turns || []).some((t) => t.kind === "review") ? [...STAGES, REVIEWING] : STAGES;
+  const base = build.idea || build.stage === "understanding" ? [UNDERSTANDING, ...STAGES] : STAGES;
+  const stages = build.stage === "checking" ? CHECKING : build.stage === "reviewing" || (build.turns || []).some((t) => t.kind === "review") ? [...base, REVIEWING] : base;
   const at = stages.findIndex(([k]) => k === build.stage);
   const turns = build.turns || [];
   const rules = (draft?.rules || []).filter((r) => r.result !== "not tested");
@@ -79,7 +83,7 @@ export function Making({ build, progress, versions, onStop, error }) {
             <ModelViewer3D key={`${look.path} ${look.version}`} url={`${modelUrl(build.id, look.path)}&draft=true`} zUp={!look.path.endsWith(".kicad_pcb")} title="the draft" /></Suspense></div>
             <div className="bd-view-bar"><p>The draft after round {round}. It can still change, and it has not worked in every test yet.</p></div></>
             : drawn ? <div className="bd-drawn"><Wiring wiring={draft.wiring} hasBoard={false} /></div>
-            : <div className="bd-drawn"><div className="bd-understood">{must ? <><h2>What HS understood it must do</h2><MustDo build={build} draft={draft} /></>
+            : <div className="bd-drawn"><div className="bd-understood">{build.idea?.lines?.length ? <ChangeIdea build={build} onOpen={onOpen} /> : must ? <><h2>What HS understood it must do</h2><MustDo build={build} draft={draft} /></>
               : <><h2>You asked for</h2><p className="bd-goal">{build.request.goal}</p></>}</div></div>}
         </section>
         <section className="bd-side" aria-label="Progress"><div className="bd-side-body"><h2 className="sr-only">How far it is</h2>
@@ -89,11 +93,12 @@ export function Making({ build, progress, versions, onStop, error }) {
           <Stop stopping={stopping} onStop={onStop} />
           {build.reading && !build.reading.ran && at > 0 && <p className="bd-error">No model could read your request ({build.reading.why}), so HS has no tests for what it must do.</p>}
           {ran.length > 0 && <section><h3>Works so far</h3><p>{works} of {ran.length} {ran.length === 1 ? "thing" : "things"}{testedIn ? `, when it was last tested in round ${testedIn}` : ""}.</p></section>}
-          {drawn && must && <details className="bd-fold" open><summary>What it must do <span className="bd-n">{build.tests.rules?.length || 0}</span></summary><MustDo build={build} draft={draft} /></details>}
+          {(drawn || build.idea?.lines?.length > 0) && must && <details className="bd-fold" open={drawn || undefined}><summary>What it must do <span className="bd-n">{build.tests.rules?.length || 0}</span></summary><MustDo build={build} draft={draft} /></details>}
           {parts.length > 0 && <section><h3>Parts so far</h3><p>{count(parts.length, "part")}, {parts.length - buy.length > 0 ? `${parts.length - buy.length} reused, ` : ""}NT${draft.parts.total_ntd.toLocaleString()} to buy.
             {" "}{checked ? `${checked} of ${buy.length} prices found at a shop.` : buy.length ? "No price checked at a shop yet." : ""}</p></section>}
           <LookedUp build={build} research={research} />
-          {(must || drawn) && <details className="bd-fold"><summary>What you asked for</summary><p>{build.request.goal}</p>{build.request.have.length > 0 && <p className="bd-quiet">Starting from {thingNames(build.request.have).join("; ")}.</p>}</details>}
+          {drawn && build.idea?.lines?.length > 0 && <details className="bd-fold"><summary>What HS understood</summary><div className="bd-inside"><ChangeIdea build={build} onOpen={onOpen} /></div></details>}
+          {(must || drawn || build.idea) && <details className="bd-fold"><summary>What you asked for</summary><p>{build.request.goal}</p>{build.request.have.length > 0 && <p className="bd-quiet">Starting from {thingNames(build.request.have).join("; ")}.</p>}</details>}
           {turns.length > 0 && <section><h3>Last thing it did</h3><p aria-live="polite">{didWhat(turns[turns.length - 1])}</p>
             {turns.length > 1 && <details className="bd-fold"><summary>Everything so far</summary><ol className="bd-turns">{turns.map((t, i) => <li key={i}>{didWhat(t)}</li>)}</ol></details>}</section>}
         </div></section>

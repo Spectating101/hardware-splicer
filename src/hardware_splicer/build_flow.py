@@ -160,6 +160,9 @@ def status(state: dict[str, Any], now: float | None = None) -> dict[str, Any]:
     def out(kind: str, says: str, next_: str | None, do: list[str], until: float | None = None) -> dict[str, Any]:
         return {"kind": kind, "says": says, "next": next_, "until": until, "do": do}
 
+    if state.get("kept"):
+        standing = state.get("standing") or {}
+        return out("finished", str(standing.get("says") or "Kept.").rstrip(".") + ".", standing.get("why"), ["open", "again"])
     if where == "running":
         if (job / ".stop").exists():
             return out("working", "Stopping when the step it is on ends.", None, [])

@@ -97,7 +97,7 @@ describe("Start page and project page", () => {
     expect(panel.getByText("Everything that ran, one by one").closest("details")).not.toHaveAttribute("open");
     expect(panel.getByText("3 of 3")).toBeInTheDocument();
     await user.click(screen.getByRole("tab", { name: "Files" }));
-    expect(screen.getByRole("link", { name: "box.step" })).toHaveAttribute("href", expect.stringContaining("path=design%2Fbox.step"));
+    expect(screen.getByRole("link", { name: "Download box.step" })).toHaveAttribute("href", expect.stringContaining("path=design%2Fbox.step"));
     expect(screen.getByText("Nothing here was built.")).toBeInTheDocument();
   });
 
@@ -142,16 +142,26 @@ describe("Start page and project page", () => {
     expect(screen.queryByText(/This is an example/)).toBeNull();
   });
 
-  it("shows finished builds as pictures and keeps those that ended early apart", async () => {
+  it("shows what worked as pictures, drafts as a list under them, and old drafts folded", async () => {
     answers["GET /v1/builds"].builds = [{ ...DONE, ok: true, tested: true, untested: 1, picture: "design/box_open.step", have: ["phone", "phone"] },
       { ...DONE, id: "b", title: "Curtain", result: { ok: false }, picture: null, pins: [{ pin: "5", what: "motor", way: "out" }], have: [] },
-      { ...DONE, id: "c", title: "Lamp", stage: "stopped", have: [] }];
+      { ...DONE, id: "c", title: "Lamp", stage: "stopped", have: [] }, { ...DONE, id: "d", title: "Old one", result: { ok: false }, have: [], fold: true }];
     const { container } = render(<Bench />);
     expect(await screen.findByRole("button", { name: /Frame dryer From 2 × phone Worked in simulation ?, 1 not tested/ })).toBeInTheDocument();
     expect(container.querySelector("#my-projects .bd-cards img").src).toContain("small=true");
-    expect(screen.getByRole("button", { name: /Curtain.*Not finished/ }).querySelector(".bd-glance")).toHaveTextContent("5Motor");
-    const ended = screen.getByRole("heading", { name: "Not finished, nothing drawn yet" }).nextElementSibling;
-    expect(within(ended).getByRole("button", { name: /Lamp/ })).toBeInTheDocument();
+    const drafts = screen.getByRole("heading", { name: "Drafts that are not finished" }).nextElementSibling;
+    expect(within(drafts).getByRole("button", { name: /Curtain.*drawn, does not work yet/ })).toBeInTheDocument();
+    expect(within(drafts).getByRole("button", { name: /Lamp.*stopped early/ })).toBeInTheDocument();
+    expect(container.querySelector(".bd-cards.is-mine")).not.toHaveTextContent(/Curtain|Lamp|Old one/);
+    expect(screen.getByText("1 older draft").closest("details")).not.toHaveAttribute("open");
+  });
+
+  it("says at the top what is being designed and what waits for an answer", async () => {
+    answers["GET /v1/builds"].builds = [{ ...DONE, id: "r", title: "Lamp", state: "running", stage: "designing" }, { ...DONE, id: "q", title: "Kettle", stage: "question", ok: null }];
+    render(<Bench />);
+    const now = within(await screen.findByRole("list", { name: "Going on now" }));
+    expect(now.getByRole("button", { name: /Lamp ?It is being designed now/ })).toBeInTheDocument();
+    expect(now.getByRole("button", { name: /Kettle ?It is waiting for you/ })).toBeInTheDocument();
   });
 
   it("shows the picture once it has come, and the model where there can be none", async () => {
@@ -215,10 +225,11 @@ describe("Start page and project page", () => {
     render(<Bench />);
     expect(await screen.findByText("Not finished")).toHaveClass("is-problems");
     expect(screen.getByText("This is a draft. It does not work in HS's tests yet.")).toBeInTheDocument();
-    expect(screen.getByText("The pump runs dry")).toBeInTheDocument();
+    await user.click(screen.getByText("Other checks"));
+    expect(screen.getByText("The pump runs dry.")).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(/passed|worked in simulation/i);
     await user.click(screen.getByRole("tab", { name: "Files" }));
-    expect(screen.getByRole("link", { name: "box.step" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Download box.step" })).toBeInTheDocument();
     await user.click(screen.getByRole("tab", { name: "Overview" }));
     await user.click(screen.getByRole("button", { name: "Change it and try again" }));
     expect(screen.getByLabelText("What it should do")).toHaveValue("Dry my frames at 40 C");
@@ -381,9 +392,10 @@ describe("Start page and project page", () => {
     const user = userEvent.setup();
     render(<Bench />);
     await screen.findByText(/Takes 20 to 60 minutes/);
-    expect(screen.getAllByRole("radio", { hidden: true }).map((r) => r.parentElement.textContent)).toEqual(["Gemini Helium", "Gemini Neon"]);
+    await user.click(screen.getByRole("button", { name: "Who designs it" }));
+    expect(screen.getAllByRole("radio").map((r) => r.parentElement.textContent)).toEqual([expect.stringMatching(/^HS picks/), "Gemini Helium", "Gemini Neon"]);
     expect(document.body).not.toHaveTextContent(/skip|cms/);
-    await user.click(screen.getByRole("radio", { name: "Gemini Neon", hidden: true }));
+    await user.click(screen.getByRole("radio", { name: "Gemini Neon" }));
     await user.type(screen.getByLabelText("What it should do"), "Dry my frames at 40 C");
     await user.click(screen.getByRole("button", { name: "Design it" }));
     expect(sent.find(([k]) => k === "POST /v1/builds")[1].designer).toBe("n:a");

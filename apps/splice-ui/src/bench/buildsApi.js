@@ -29,6 +29,14 @@ export const getMade = (id, signal) => ask(`/${encodeURIComponent(id)}/made`, { 
 export const getProgress = (id, signal) => ask(`/${encodeURIComponent(id)}/progress`, { signal });
 export const sendMeasured = (id, values) => post(`/${encodeURIComponent(id)}/measured`, { values });
 export const stopBuild = (id) => post(`/${encodeURIComponent(id)}/stop`, {});
+export const answerBuild = (id, answers, lines) => post(`/${encodeURIComponent(id)}/answer`, { answers, lines });
+export const changeBuild = (id, lines) => post(`/${encodeURIComponent(id)}/change`, { lines });
+export const goOnNow = (id) => post(`/${encodeURIComponent(id)}/now`, {});
+export const toOwnAgent = (id) => post(`/${encodeURIComponent(id)}/own-agent`, {});
+export const handBack = (id) => post(`/${encodeURIComponent(id)}/hand-back`, {});
+/** Claude Code on the owner's own plan as a designer: {on, can, why, explain}. */
+export const claudeDesigner = (signal) => ask("/designers/claude", { signal });
+export const letClaudeDesign = (on) => post("/designers/claude", { on });
 export const lookUpSalvage = (names, signal) => post("/salvage", { names }, signal);
 export const getCad = (id, path, signal) => ask(`/${encodeURIComponent(id)}/cad?path=${encodeURIComponent(path)}`, { signal });
 export const saveCad = (id, path, document) => post(`/${encodeURIComponent(id)}/cad`, { path, document });

@@ -71,9 +71,9 @@ describe("prices", () => {
   it("says what a price rests on, and that nothing was checked where nothing says it was", () => {
     expect(priceSays({ unit_ntd: 5 })).toBe("not checked");
     expect(priceSays({ unit_ntd: null })).toBe("no price");
-    expect(priceSays({ unit_ntd: 5, price: { state: "found", says: "found at a shop", shop_name: "Ruten", seen: "2026-12-23T01:00:00" } })).toBe("found at Ruten, 2026-12-23");
+    expect(priceSays({ unit_ntd: 5, price: { state: "found", says: "found at a shop", shop: "Ruten", shop_name: "TI SN74HC595N Shift Registers 2V~6V DIP-16", seen: "2025-12-23T01:00:00" } })).toBe("found at Ruten, 23 Dec 2025");
     expect(priceSays({ unit_ntd: 5, price: { state: "estimate", says: "an estimate" } })).toBe("an estimate");
-    expect(priceSays({ unit_ntd: 5, price: { state: "wrong", says: "not to be trusted" } })).toBe("not to be trusted");
+    expect(priceSays({ unit_ntd: 5, price: { state: "wrong", says: "not to be trusted" } })).toBe("look it up again");
     expect(billSays({})).toBe("None of these prices was checked at a shop.");
     expect(billSays({ prices: { found: { lines: 2, ntd: 800 }, estimate: { lines: 1, ntd: 300 }, not_checked: { lines: 0, ntd: 0 }, wrong: { lines: 0, ntd: 0 } } })).toBe("NT$800 found at shops, NT$300 estimated.");
   });

@@ -307,3 +307,12 @@ def test_a_page_that_is_in_use_is_passed_over_for_an_idle_one(client, tmp_path, 
         relay = build_flow.Relay(["web-neon:a", "web-neon:b"], lambda lane: lambda ws, p: asked.append(lane) or {"ok": True}, lambda lane: None)
         relay(Path("."), "x")
     assert asked == ["b", "web-neon:b"]
+
+
+def test_a_kept_project_says_where_it_stands_and_a_waiting_build_stays_on_top():
+    from hardware_splicer import kept_projects as kp
+
+    said = build_flow.status({"kept": True, "state": "done", "stage": "finished", "standing": {"state": "reviewed", "says": "Reviewed, not built", "why": "Nobody has made it."}})
+    assert (said["says"], said["next"], said["do"]) == ("Reviewed, not built.", "Nobody has made it.", ["open", "again"])
+    waits = {"id": "w", "state": "waiting", "started_at": 1.0}
+    assert not kp.folded(waits) and kp.in_order([{"id": "k", "kept": True, "state": "done", "started_at": time.time()}, waits])[0] is waits
