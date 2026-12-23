@@ -162,6 +162,26 @@ def check_two_axis(spec: dict[str, Any]) -> dict[str, Any]:
                           "Compare the outlines with the CAD, and check the solids with step_fit.")}
 
 
+def _clear_axis(lower: Any, upper: Any, axis: tuple[float, float], lo: float, hi: float, tol: float) -> tuple[float, float] | None:
+    """The point nearest both halves about which the lid swings clear, or None. A hint for the designer, not a verdict: the
+    hinge in the model has to go there too, and the check is run again on what comes back."""
+    from shapely import affinity
+    from shapely.geometry import Point
+
+    x0, y0, x1, y1 = lower.union(upper).bounds
+    out = 4.0
+    xs = sorted({x0 - out, x0, x1, x1 + out, *(x0 + (x1 - x0) * i / 24 for i in range(25))})
+    ys = sorted({y0 - out, y1 + out, lower.bounds[3], upper.bounds[1], (lower.bounds[3] + upper.bounds[1]) / 2, *(y0 + (y1 - y0) * i / 12 for i in range(13))})
+    near = sorted(((max(lower.distance(Point(x, y)), upper.distance(Point(x, y))), math.dist((x, y), axis), x, y) for x in xs for y in ys))
+    coarse = [lo + (hi - lo) * i / 10 for i in range(11)]
+    fine = [lo + (hi - lo) * i / 160 for i in range(161)]
+    for _, _, x, y in near:
+        if all(lower.intersection(affinity.rotate(upper, -th, origin=(x, y))).area <= tol for th in coarse) and \
+                all(lower.intersection(affinity.rotate(upper, -th, origin=(x, y))).area <= tol for th in fine):
+            return round(x, 2), round(y, 2)
+    return None
+
+
 def check(spec: dict[str, Any]) -> dict[str, Any]:
     if spec.get("kind") == "two_axis":
         return check_two_axis(spec)
@@ -197,7 +217,12 @@ def check(spec: dict[str, Any]) -> dict[str, Any]:
         rows.append({"deg": th, "overlap_mm2": round(ov, 3), "gap_mm": round(gap, 3)})
     if worst_overlap > tol:
         problems.append(f"the halves overlap by {worst_overlap:.2f} mm2 at {worst_overlap_at:g} deg: the lid cannot swing "
-                        f"through; move the axis or round the hinge edges")
+                        f"through; move the axis or round the hinge edges. In this side view the lid turns clockwise as it opens, so its "
+                        f"free end is to the left of the axis and the axis is at the right-hand end")
+        there = _clear_axis(lower, upper0, axis, lo, hi, tol)
+        problems[-1] += (f". With these outlines the axis [{there[0]:g}, {there[1]:g}] swings clear (yours is [{axis[0]:g}, {axis[1]:g}]): put the "
+                         "hinge there in the model as well" if there else
+                         ". No axis near these outlines swings clear: they are not a side view of two closed halves, or the halves need a gap or rounded edges at the hinge")
     report: dict[str, Any] = {"schema": SCHEMA, "angles_deg": [lo, hi], "max_overlap_mm2": round(worst_overlap, 3),
                               "max_overlap_at_deg": worst_overlap_at,
                               "min_gap_when_open_mm": None if min_gap is math.inf else round(min_gap, 3),

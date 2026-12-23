@@ -71,3 +71,29 @@ def test_the_workspace_goes_along_as_ten_files_at_most(tmp_path):
     assert len(names) == 10 and names[0] == "brief.md" and "results__004.json" in names and not any("step" in n for n in names)
     rest = (out / "other_files.txt").read_text()
     assert "design/f0.md" in rest and "results/003.json" in rest and "results/001.json" not in rest
+
+
+def test_refused_attachments_are_sent_again_as_one_text_file(tmp_path, monkeypatch):
+    import subprocess
+
+    from hardware_splicer import web_designer as wd
+
+    files = []
+    for name in ("brief.md", "design__machine.json"):
+        files.append(tmp_path / name)
+        files[-1].write_text(f"inside {name}")
+    calls = []
+
+    def run(cmd, **kw):
+        calls.append([a for a, b in zip(cmd[1:], cmd) if b == "--attach"])
+        ok = len(calls) > 1
+        return subprocess.CompletedProcess(cmd, 0 if ok else 1, "reply" if ok else "", "" if ok else "the message was typed but Gemini never accepted it (send did not register)")
+
+    monkeypatch.setattr(wd.subprocess, "run", run)
+    ask = wd.argon_ask("neon", "b")
+    assert ask("do it", files) == "reply"
+    assert len(calls[0]) == 2 and [a.rsplit("/", 1)[1] for a in calls[1]] == ["all_files_1.txt"]
+    sent = (tmp_path / "all_files_1.txt").read_text()
+    assert "inside brief.md" in sent and "attached file: design__machine.json" in sent
+    assert ask("next turn", files) == "reply" and len(calls) == 3, "the next turn is packed from the start"
+    assert [a.rsplit("/", 1)[1] for a in calls[2]] == ["all_files_1.txt"]

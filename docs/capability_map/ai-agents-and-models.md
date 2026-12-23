@@ -36,13 +36,13 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `project_wiring` | 201 | 1 | product | TMRC | Immutable, revision-bound harness assessments using the existing materials. |
 | `integrations.qwen_text_client` | 167 | 3 | product | TMRC | Shared Qwen compatible-mode text client (no vision). |
 | `text_usage_ledger` | 163 | 1 | product | TMRC | Local token ledger for text LLM calls (Qwen, agy/Gemini, etc.). |
+| `web_designer` | 141 | 1 | product | TMRC | A designer for ``machine_agent_loop`` that answers with whole files in one message. A model behind a web page has a small number of calls an hour and no file tools. Working through a bridge it spends ... |
 | `integrations.agy_text_client` | 136 | 1 | product | TMRC | Antigravity CLI (`agy`) text backend — separate quota from DashScope. |
 | `vision_usage_ledger` | 133 | 1 | product | TMRC | (no description) |
 | `derivative_reuse` | 129 | 1 | product | MRC | End-to-end deterministic derivative reuse prediction and adjudication. This module composes capability-manifest diffing with selective evidence impact. The prediction is content-hashed before any oute... |
 | `agent_run_receipts` | 127 | 1 | product | TMRC | Durable local agent receipts, not a resumable execution queue. A trial directory is single-use: a later attempt must fork a fresh brief. A POSIX lease distinguishes live workers from receipts left by ... |
 | `vision_targets` | 124 | 1 | product | TMRC | (no description) |
 | `integrations.llm_policy` | 122 | 15 | product | TMRC | Central LLM-first vs offline policy for Hardware-Splicer. |
-| `web_designer` | 122 | 1 | product | TMRC | A designer for ``machine_agent_loop`` that answers with whole files in one message. A model behind a web page has a small number of calls an hour and no file tools. Working through a bridge it spends ... |
 | `integrations.claude_cli_text_client` | 119 | 0 | product | TMRC | Claude as a text model through Claude Code's headless mode, on the owner's Claude plan (no API billing). ``claude -p`` signed in with a Pro or Max plan draws on the plan's usage limits. Two things kee... |
 | `captured_model_materialization` | 101 | 1 | research | - | Materialize one exact model member from a captured vendor payload in memory. No archive member is written by this layer. The outer payload and requested member must both match the immutable capture ma... |
 | `llm_response_cache` | 95 | 1 | product | TMRC | Disk cache for text LLM responses (repeat dev runs, benchmarks). |

@@ -79,18 +79,48 @@ def attachments(ws: Path, folder: Path) -> list[Path]:
     return out
 
 
+def bundled(files: list[Path], folder: Path) -> list[Path]:
+    """The same files as few plain text ones. On 2026-12-23 Gemini's page refused .md and .json uploads one after another (a red
+    mark on each, the send button grey) while it took .txt, and the same message was sent five times to no effect."""
+    out: list[Path] = []
+    text = ""
+    for i, p in enumerate(files):
+        text += f"\n=== attached file: {p.name} ===\n{p.read_text(encoding='utf-8', errors='replace')}\n=== end of {p.name} ===\n"
+        after = files[i + 1].stat().st_size if i + 1 < len(files) else 0
+        if i + 1 == len(files) or len(text.encode()) + after > MAX_BYTES - 4096:
+            out.append(folder / f"all_files_{len(out) + 1}.txt")
+            out[-1].write_text(text, encoding="utf-8")
+            text = ""
+    return out
+
+
 def argon_ask(model: str, account: str, timeout_s: int = 1150) -> Callable[[str, list[Path]], str]:
+    refused_here = [False]  # once this page has refused the files, the next turns pack them from the start
+
     def ask(prompt: str, files: list[Path]) -> str:
         from . import salvage_judge
 
         home = os.environ.get("HARDWARE_SPLICER_ARGON_HOME") or os.environ.get("HOME") or str(Path.home())
         path = os.environ.get("HARDWARE_SPLICER_ARGON") or str(Path(home) / ".local/share/argon/argon.py")
-        cmd = [salvage_judge.argon_python(os.environ), path, "--model", model, "--thinking", "high", "--account", account, "--timeout", str(timeout_s), "-q",
-               *(x for p in files for x in ("--attach", str(p)))]
+        cmd = [salvage_judge.argon_python(os.environ), path, "--model", model, "--thinking", "high", "--account", account, "--timeout", str(timeout_s), "-q"]
+        packed = False
+        bare = prompt
+
+        def pack() -> None:
+            nonlocal files, packed, prompt
+            files, packed = bundled(files, files[0].parent), True
+            prompt = "All the workspace's files are in all_files_1.txt" + (" and the ones after it" if len(files) > 1 else "") + ", each under its own name.\n\n" + bare
+
+        if refused_here[0] and files:
+            pack()
         for _ in range(40):  # the hour's calls may be used up: that is a wait, not a failure
-            run = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=timeout_s + 3000, env={**os.environ, "HOME": home})
+            run = subprocess.run([*cmd, *(x for p in files for x in ("--attach", str(p)))], input=prompt, capture_output=True, text=True, timeout=timeout_s + 3000, env={**os.environ, "HOME": home})
             if run.returncode == 0:
                 return run.stdout
+            if "never accepted it" in run.stderr and files and not packed:
+                refused_here[0] = True
+                pack()
+                continue
             if "hourly cap" not in run.stderr:
                 raise RuntimeError(f"argon exited {run.returncode}: {run.stderr.strip()[-300:]}")
             time.sleep(90)

@@ -90,3 +90,15 @@ def test_missing_shapely_raises_hinge_spec_error(monkeypatch):
     monkeypatch.setattr(builtins, "__import__", fail_shapely)
     with pytest.raises(HingeSpecError, match="shapely"):
         check(spec())
+
+
+def test_a_lid_hinged_at_the_wrong_end_is_told_where_the_hinge_goes():
+    pytest.importorskip("shapely")
+    import re
+
+    spec = {"open_deg": [0, 155], "axis": [0, 206], "lower": {"outline": [[0, 198], [236, 198], [236, 205], [0, 205]]},
+            "upper": {"outline": [[0, 232], [236, 232], [236, 244], [0, 244]]}}
+    said = check(spec)["problems"][0]
+    assert "turns clockwise" in said
+    x, y = re.search(r"the axis \[([-\d.]+), ([-\d.]+)\] swings clear", said).groups()
+    assert float(x) >= 236 and check({**spec, "axis": [float(x), float(y)]})["ok"]
