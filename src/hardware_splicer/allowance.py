@@ -8,6 +8,7 @@ simply tried.
 from __future__ import annotations
 
 import contextlib
+import fcntl
 import json
 import os
 import re
@@ -107,6 +108,19 @@ def note(meter: str, why: str | None) -> None:
             known[meter] = {"at": time.time(), "signed_out": bool(SIGNED_OUT.search(why)), "why": re.sub(r"\S+@\S+", "(account)", why)[-300:]}
         with contextlib.suppress(OSError):
             _atomic_write_json(_record(), known)
+
+
+def in_use(account: str) -> bool:
+    """Whether somebody's call is on this web account right now: calls on one account stand in line, so another that is idle answers sooner."""
+    home = Path(os.environ.get("HARDWARE_SPLICER_ARGON_HOME") or os.environ.get("HOME") or Path.home())
+    try:
+        with open(home / ".local/share/argon" / f"gate{'' if account == 'a' else '-' + account}.lock", "rb") as fh:
+            fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return False
+    except BlockingIOError:
+        return True
+    except OSError:
+        return False
 
 
 def clock(at: float, now: float | None = None) -> str:

@@ -64,6 +64,13 @@ class Relay:
     def __call__(self, ws: Path, prompt: str) -> dict:
         while self.left:
             lane = self.left[0]
+            if lane.startswith("web-") and allowance.in_use(lane.rpartition(":")[2]):  # the turns are whole, so the idle page takes this one
+                idle = next((x for x in self.left[1:] if x.startswith("web-") and self.free_at.get(x, 0) <= time.time() and not allowance.in_use(x.rpartition(":")[2])), None)
+                if idle:
+                    self.left.remove(idle)
+                    self.left.insert(0, idle)
+                    self._next()
+                    lane = idle
             if self.free_at.get(lane, 0) > time.time():
                 free = next((x for x in self.left if self.free_at.get(x, 0) <= time.time()), None)
                 if free is None:
@@ -106,7 +113,7 @@ def first_answer(read: Callable[..., dict], text: str, lanes: Any, patience_s: f
         tried, waits, got = [], [], {}
         known, now_ = allowance.troubles(), time.time()
         out = [lane for lane in lanes if (bad := known.get(f"argon:{lane[1]}")) and now_ - bad["at"] < (allowance.SIGNED_OUT_S if bad["signed_out"] else allowance.TROUBLE_S)]
-        for model, account in [*(lane for lane in lanes if lane not in out), *out]:  # one that did not answer lately is asked last,
+        for model, account in [*sorted((lane for lane in lanes if lane not in out), key=lambda lane: allowance.in_use(lane[1])), *out]:  # one that did not answer lately is asked last,
             if waits and (model, account) in out:  # and not at all while another only has to wait its turn: it can hang for minutes
                 break
             got = read(text, model=model, account=account)

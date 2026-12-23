@@ -288,3 +288,19 @@ def test_a_job_goes_to_the_persons_own_agent_and_its_design_comes_back_tested(cl
 def test_every_state_is_a_plain_sentence(state, kind, tmp_path):
     said = build_flow.status({"job_dir": str(tmp_path), **state})
     assert said["kind"] == kind and said["says"].endswith(".") and not any(w in said["says"] for w in ("Error", "None", "lane", "quota", "{"))
+
+
+def test_a_page_that_is_in_use_is_passed_over_for_an_idle_one(client, tmp_path, monkeypatch):
+    import fcntl
+
+    monkeypatch.setenv("HARDWARE_SPLICER_ARGON_HOME", str(tmp_path))
+    (tmp_path / ".local/share/argon").mkdir(parents=True)
+    asked = []
+    with open(tmp_path / ".local/share/argon/gate.lock", "w") as held:
+        (tmp_path / ".local/share/argon/gate-b.lock").touch()
+        fcntl.flock(held, fcntl.LOCK_EX)
+        assert allowance.in_use("a") and not allowance.in_use("b") and not allowance.in_use("nobody")
+        build_flow.first_answer(lambda text, model, account: asked.append(account) or {"ran": True}, "x", (("helium", "a"), ("helium", "b")))
+        relay = build_flow.Relay(["web-neon:a", "web-neon:b"], lambda lane: lambda ws, p: asked.append(lane) or {"ok": True}, lambda lane: None)
+        relay(Path("."), "x")
+    assert asked == ["b", "web-neon:b"]
