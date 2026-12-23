@@ -237,6 +237,7 @@ def test_no_cut_line_parts_the_hinge_ear_from_its_bracket():
             assert any(line[0][0] == line[1][0] == 0 and line[1][1] - line[0][1] > 3 for line in bends)
 
 
+EXAMPLES = Path(__file__).parents[1] / "examples/two_phone_fold"
 STOPPED = {**SHUT, "stop": {"at": 140, "foot": 16}}
 
 
@@ -299,6 +300,14 @@ def test_a_cable_can_cross_and_its_length_is_worked_out():
     assert _check(fd.design({**STOPPED, "cable": {"d": 3, "bend": 7}}), "cable_crosses")["status"] == "pass"
     assert any(p.startswith("cable_crosses") for p in fd.design({**STOPPED, "cable": {"d": 3, "bend": 20}})["problems"])
     assert ask["dims"]["halves"]["upper"]["foot"] == 3, "the upper half's feet are as high as the cable under them"
+
+
+@pytest.mark.parametrize("name", ["xiaomi_mi_11_lite_5g", "samsung_galaxy_s22"])
+def test_the_unopened_examples_pass_and_say_what_was_guessed(name):
+    spec = json.loads((EXAMPLES / f"{name}.unopened.json").read_text())
+    got = fd.design(spec)
+    assert got["ok"], got["problems"]
+    assert spec["sources"] and got["assumed"] and _check(got, "stands")["status"] == "pass"
 
 
 def test_steel_over_a_charging_coil_is_refused():

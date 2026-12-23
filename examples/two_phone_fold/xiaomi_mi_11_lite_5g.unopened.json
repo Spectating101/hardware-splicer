@@ -1,5 +1,12 @@
 {
  "opened": false,
+ "stop": {
+  "at": 140,
+  "foot": 16
+ },
+ "cable": {
+  "d": 3
+ },
  "lower": {
   "name": "Xiaomi Mi 11 Lite 5G",
   "w": 160.53,
@@ -88,6 +95,7 @@
   "keys and port within about 1 mm, read off photos",
   "black glass border 2.5 mm",
   "case 1 mm thick behind the phone, rim 0.5 mm above the screen, 20 g, flat-sided at the fold, no raised ring round the camera",
-  "the phone is as thick as Xiaomi says, 6.81 mm: Notebookcheck measured 7.1 mm on an NE with its screen film on"
+  "the phone is as thick as Xiaomi says, 6.81 mm: Notebookcheck measured 7.1 mm on an NE with its screen film on",
+  "cable 3 mm thick"
  ]
 }
