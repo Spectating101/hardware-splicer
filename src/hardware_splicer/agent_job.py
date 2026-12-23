@@ -64,8 +64,8 @@ def digest(files: list[Path], base: Path) -> str:
 
 
 def design_mark(job: Path) -> str:
-    """A mark of the design as it is now; every answer about it carries the mark it was given for."""
-    return digest([p for p in (job / "design").rglob("*") if p.is_file()], job)
+    """A mark of the design as it is now; every answer about it carries the mark it was given for. A picture of it changes nothing in it."""
+    return digest([p for p in (job / "design").rglob("*") if p.is_file() and job / "design/pictures" not in p.parents], job)
 
 
 def tests_mark(job: Path) -> str:
@@ -105,8 +105,7 @@ def new(path: Path | str, goal: str, *, have: Any = None, budget_ntd: float | No
         rules_by: str = "", reader: Callable[[str], dict[str, Any]] | None = None, self_check: bool = True) -> dict[str, Any]:
     """Write the job folder. ``rules``: what the machine must do, written by whoever reads the request (``hs-job help rules``); HS
     keeps only those whose words and figures are in it. ``reader``: ask a model for them instead. With neither, no rule is tested."""
-    from . import builds, owned_parts, prompt_to_job as ptj
-    from .junk_catalogue import catalogue
+    from . import builds, prompt_to_job as ptj
 
     goal = goal.strip()
     if len(goal) < 12:
@@ -124,16 +123,14 @@ def new(path: Path | str, goal: str, *, have: Any = None, budget_ntd: float | No
     job.mkdir(parents=True, exist_ok=True)
     made = ptj.scaffold_job(text, job, name=title or builds._title(goal), budget_ntd=budget_ntd, rule_reader=lambda _: said, verify_mutants=self_check)
     (job / REQUEST).write_text(text + "\n", encoding="utf-8")
-    if have_rows:
-        save(job / "inventory.json", builds.inventory(have_rows))
-        save(job / owned_parts.FILE, owned_parts.things(have_rows, [(builds.match_donor(h["name"]) or {}).get("id") for h in have_rows]))
+    owned = own(job, have_rows)
     if said.get("ran"):
         save(job / RULES, {k: v for k, v in said.items() if k in ("signals", "rules", "main_job", "not_testable", "aside", "read_by")})
     save(job / META, {"schema": SCHEMA, "title": made["title"], "goal": goal, "have": have_rows, "budget_ntd": budget_ntd, "made": time.strftime("%Y-%m-%d %H:%M:%S"),
                       "rules_by": rules_by if said.get("ran") else "", "self_check": (made["mutation_check"] or {}).get("ok") if self_check else None})
     if not (job / "notes.md").exists():
         (job / "notes.md").write_text("# Notes\n\nWhat was tried, what was learned, what somebody may want to change.\n", encoding="utf-8")
-    write_brief(job, owned_parts.brief(load(job / owned_parts.FILE), catalogue()) if have_rows else "")
+    write_brief(job, owned)
     save(job / "machine.example.json", example(job))
     seal(job)
     spec = load(job / SPEC) or {}
@@ -143,6 +140,21 @@ def new(path: Path | str, goal: str, *, have: Any = None, budget_ntd: float | No
             "limits": limits(job), "brief_words": len((job / BRIEF).read_text(encoding="utf-8").split()),
             **({"self_check": f"HS's tests caught {mutants.get('caught')} of {mutants.get('total')} planted faults"
                 + ("" if mutants.get("reference_passed") else f", and refused a sound example: {'; '.join(mutants.get('reference_failures') or [])[:300]}")} if mutants else {})}
+
+
+def own(job: Path, rows: list[dict[str, Any]]) -> str:
+    """What the person has, as the tests and the designer read it; returns the page about it."""
+    from . import builds, owned_parts
+    from .junk_catalogue import catalogue
+
+    if not rows:
+        for name in ("inventory.json", owned_parts.FILE, "owned.md"):
+            (job / name).unlink(missing_ok=True)
+        return ""
+    save(job / "inventory.json", builds.inventory(rows))
+    things = owned_parts.things(rows, [(builds.match_donor(h["name"]) or {}).get("id") for h in rows])
+    save(job / owned_parts.FILE, things)
+    return owned_parts.brief(things, catalogue())
 
 
 # --------------------------------------------------------------------------------------------------------------- the brief
@@ -257,7 +269,8 @@ def example(job: Path) -> dict[str, Any]:
     out: dict[str, Any] = {"name": spec.get("title"), "bom": [
         {"part_number": "BOUGHT-1", "item": "what it is, with its size", "maker": "", "qty": 1, "origin": "new", "unit_price_ntd": None, "source": "https://… the product's own page", "why_not_salvaged": "only if a common donor has one", "mass_g": None,
          "draws": {"rail": "5V", "a": None, "basis": ""}},
-        {"part_number": "SALVAGED-1", "item": "", "maker": "salvaged", "qty": 1, "origin": "salvaged", "unit_price_ntd": 0, "donor": "id from hs_junk_lookup", "source": "donor:<id>", "provides": "key from the donor", "requires": {},
+        {"part_number": "SALVAGED-1", "item": "", "maker": "salvaged", "qty": 1, "origin": "salvaged", "unit_price_ntd": 0,
+         **({"owned": "own-1", "source": "donor:own-1"} if (job / "owned.json").is_file() else {"donor": "id from hs_junk_lookup", "source": "donor:<id>", "provides": "key from the donor", "requires": {}}),
          "feeds": {"rail": "5V", "a": None, "basis": ""}, "measure": [{"what": "", "unit": "mm", "assumed": None, "works_from": None, "works_to": None, "how": ""}]},
         {"part_number": "MADE-UP-PRICE", "item": "a share of a pack, or made to order", "maker": "", "qty": 1, "unit_price_ntd": None, "price_basis": "estimate", "estimate_why": "what the figure rests on"}],
         "salvage_rejected_because": "only if nothing is salvaged"}
@@ -277,11 +290,12 @@ def example(job: Path) -> dict[str, Any]:
             elif s["kind"] == "output":
                 signals[name] = {"pin": None, "active_low": False, **of}
             elif s["kind"] == "report":
-                signals[name] = {"serial": "TEXT THE FIRMWARE PRINTS"}
+                signals[name] = {"hid": "what the phone or computer is sent: key 4, button 1, consumer 233 (needs a board with its own USB, as below)", "or serial": "text the firmware prints"}
             else:
                 signals[name] = {"state": name, "sensors": [{"pin": "A0", "points": [["<quantity>", "<volts>"], ["<quantity>", "<volts>"]]}], **of}
                 states[name] = {"start": None, "min": None, "max": None, "rest": None, "leak_per_s": 0, "drain_per_s": 0, "basis": "", "unit (not read)": s.get("unit")}
-        out["controller"] = {"catalog_id": "arduino_uno", "fqbn": "arduino:avr:uno", "sketch": "firmware/<name>/<name>.ino"}
+        own_usb = any(s["kind"] == "report" for s in fn["signals"].values())
+        out["controller"] = {**({"catalog_id": "arduino_leonardo", "fqbn": "arduino:avr:leonardo"} if own_usb else {"catalog_id": "arduino_uno", "fqbn": "arduino:avr:uno"}), "sketch": "firmware/<name>/<name>.ino"}
         out["function"] = {"behaviour": {"signals": signals, "states": states, "flows": [{"output": "<an output>", "state": "<a state it moves>", "per_s": None, "part_number": "<from your bom>", "basis": ""}] if states else [],
                                          **({"figures": {n: {"value": None, "basis": ""} for n, _ in bc.open_figures(fn)}} if bc.open_figures(fn) else {})}}
     return out
@@ -289,7 +303,7 @@ def example(job: Path) -> dict[str, Any]:
 
 # -------------------------------------------------------------------------------------------------- the request changes
 
-_SAME = ("type", "when", "then", "cond", "until", "signal", "value", "tol", "event", "events", "output", "n", "every_s", "time", "fault", "within_s", "held_s", "after_s", "for_s", "only", "once")
+_SAME = ("type", "when", "then", "cond", "until", "finally", "signal", "value", "tol", "event", "events", "output", "n", "every_s", "time", "fault", "within_s", "held_s", "after_s", "for_s", "only", "once")
 
 
 def _rule_key(r: dict[str, Any]) -> str:
@@ -308,14 +322,15 @@ def _mentions(job: Path, words: list[str]) -> list[str]:
     return hits
 
 
-def change(path: Path | str, *, add: str = "", replace: tuple[str, str] | None = None, budget_ntd: float | None = None, rules: dict[str, Any] | None = None,
-           rules_by: str = "", reader: Callable[[str], dict[str, Any]] | None = None) -> dict[str, Any]:
+def change(path: Path | str, *, add: str = "", replace: tuple[str, str] | None = None, budget_ntd: float | None = None, have: Any = None, rules: dict[str, Any] | None = None,
+           rules_by: str = "", reader: Callable[[str], dict[str, Any]] | None = None, title: str = "") -> dict[str, Any]:
     """The request changes midway. The tests are written again from the new words; what stayed the same keeps its number. Says which
     rules, figures and files the change touches. ``rules``: for the whole new request, or only for the words that are new."""
-    from . import behaviour_reader as br, prompt_to_job as ptj
+    from . import agent_job_rulings as rulings, behaviour_reader as br, prompt_to_job as ptj
 
     job = folder(path)
     meta = load(job / META) or {}
+    meta |= {"title": title} if title else {}
     old_text = (job / REQUEST).read_text(encoding="utf-8").strip() if (job / REQUEST).is_file() else str((load(job / "job_spec.json") or {}).get("prompt") or "")
     goal = str(meta.get("goal") or old_text)
     if replace:
@@ -324,12 +339,14 @@ def change(path: Path | str, *, add: str = "", replace: tuple[str, str] | None =
         goal = goal.replace(replace[0], replace[1])
     if add.strip():
         goal = goal.rstrip() + " " + add.strip()
-    if goal == meta.get("goal") and budget_ntd is None and rules is None and reader is None:
-        raise JobError("nothing to change: give new words, --replace, --budget or --rules")
+    if goal == meta.get("goal") and budget_ntd is None and have is None and rules is None and reader is None and not title:
+        raise JobError("nothing to change: give new words, --replace, --budget, --have or --rules")
     from . import builds
 
+    have_rows = builds._have(have) if have is not None else meta.get("have") or []
+
     budget = budget_ntd if budget_ntd is not None else meta.get("budget_ntd")
-    text = builds.request_text(goal, meta.get("have") or [], budget)
+    text = builds.request_text(goal, have_rows, budget)
     before = {"rules": (load(job / SPEC) or {}).get("rules") or [], "limits": {r["what"]: r["says"] for r in limits(job)}, "signals": (load(job / SPEC) or {}).get("signals") or {}}
     kept_rules = load(job / RULES) or {}
     reading = reader(text) if reader is not None else rules
@@ -343,7 +360,7 @@ def change(path: Path | str, *, add: str = "", replace: tuple[str, str] | None =
         fresh = Path(tmp) / "job"
         ptj.scaffold_job(text, fresh, name=str(meta.get("title") or ""), budget_ntd=budget, rule_reader=(lambda _: {**reading, "ran": True}) if reading.get("rules") else None, verify_mutants=False)
         spec = load(fresh / SPEC)
-        renumber(spec, before["rules"])
+        renumber(spec, rulings.as_first_read(job, before["rules"]))
         for name in ("acceptance.py", "job_spec.json"):
             shutil.copy2(fresh / name, job / name)
         if spec:
@@ -353,12 +370,11 @@ def change(path: Path | str, *, add: str = "", replace: tuple[str, str] | None =
     (job / REQUEST).write_text(text + "\n", encoding="utf-8")
     if reading.get("rules"):
         save(job / RULES, reading)
-    from . import agent_job_rulings as rulings
-
     stood = rulings.apply_again(job)
-    save(job / META, {**meta, "goal": goal, "budget_ntd": budget, **({"rules_by": rules_by} if rules_by else {}),
+    owned = own(job, have_rows)
+    save(job / META, {**meta, "goal": goal, "budget_ntd": budget, "have": have_rows, **({"rules_by": rules_by} if rules_by else {}),
                       "changes": [*(meta.get("changes") or []), {"at": time.strftime("%Y-%m-%d %H:%M:%S"), "from": old_text, "to": text}]})
-    write_brief(job)
+    write_brief(job, owned)
     save(job / "machine.example.json", example(job))
     seal(job)
     spec = load(job / SPEC) or {}
@@ -373,7 +389,7 @@ def change(path: Path | str, *, add: str = "", replace: tuple[str, str] | None =
     names = {n for r in [*new_rules, *(r for _, r in changed), *gone] for n in rule_timeline._signals(r)}
     bound = (((machine(job).get("function") or {}).get("behaviour") or {}).get("signals") or {})
     words = sorted(names | {str(bound[n].get("part_number")) for n in names if isinstance(bound.get(n), dict) and bound[n].get("part_number")})
-    unread = [q for q in sentences(goal) if q not in sentences(str(meta.get("goal") or "")) and not any(br._flat(str(x.get("quote") or "-")) in br._flat(q) for x in [*(spec.get("rules") or []), *(spec.get("not_checked") or [])])]
+    unread = _unread(sentences(goal), sentences(str(meta.get("goal") or "")), spec, before)
     return {"job": str(job), "request": text, "rules": {"new": [_said(r) for r in new_rules], "changed": [{"id": b["id"], "was": a["says"], "now": b["says"]} for a, b in changed], "gone": [_said(r) for r in gone],
                                                        "same": [i for i in now if i in was and _rule_key(was[i]) == _rule_key(now[i])]},
             "limits": {"changed": [{"what": k, "was": before["limits"].get(k), "now": said.get(k)} for k in sorted({*said, *before["limits"]}) if said.get(k) != before["limits"].get(k)]},
@@ -383,6 +399,26 @@ def change(path: Path | str, *, add: str = "", replace: tuple[str, str] | None =
 
 def sentences(text: str) -> list[str]:
     return [s.strip() for s in re.split(r"(?<=[.!?;])\s+|\n+", text) if s.strip()]
+
+
+def _unread(now: list[str], was: list[str], spec: dict[str, Any], before: dict[str, Any]) -> list[str]:
+    """The new or reworded sentences no rule quotes. One that no rule quoted before it was reworded is about something else than behaviour."""
+    from difflib import SequenceMatcher
+
+    from .request_reader import _flat
+
+    def covered(q: str, rules: list[dict[str, Any]]) -> bool:
+        return any(len(w := _flat(str(r.get("quote") or ""))) > 2 and w in _flat(q) for r in rules)
+
+    out = []
+    for q in now:
+        if q in was or covered(q, [*(spec.get("rules") or []), *(spec.get("not_checked") or [])]):
+            continue
+        near = max(was, key=lambda w: SequenceMatcher(None, w, q).ratio(), default="")
+        if near and near not in now and SequenceMatcher(None, near, q).ratio() > 0.6 and not covered(near, before["rules"]):
+            continue
+        out.append(q)
+    return out
 
 
 def _said(r: dict[str, Any]) -> dict[str, Any]:

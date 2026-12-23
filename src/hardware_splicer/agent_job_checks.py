@@ -178,11 +178,12 @@ def rule_row(job: Path, rule: dict[str, Any], failed: list[str], runs: list[dict
             "passes_when": rule["says"], "quote": rule.get("quote", "")}
 
 
-def check(path: Path | str, what: list[str] | None = None, moments: bool = True) -> dict[str, Any]:
+def check(path: Path | str, what: list[str] | None = None) -> dict[str, Any]:
     """Quick answers. ``what``: names from ``WHAT`` and rule numbers; nothing means every part that is not a rule. Never a verdict."""
     use_cache()
     job = aj.folder(path)
     asked = [w.strip().lower() for w in what or [] if w.strip()] or list(QUICK)
+    moments = "rules" not in asked  # of a rule that passes, only when it was asked for by its number
     if "rules" in asked:
         asked = [w for w in asked if w != "rules"] + [r["id"] for r in (aj.load(job / aj.SPEC) or {}).get("rules") or []]
     unknown = [w for w in asked if w not in WHAT and not _RULE.fullmatch(w)]

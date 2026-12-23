@@ -18,6 +18,7 @@ import hashlib
 import json
 import re
 import shutil
+import tempfile
 import time
 from pathlib import Path
 from typing import Any
@@ -26,6 +27,7 @@ from . import agent_job as aj
 
 RULED = ("test_wrong", "design_wrong", "cannot_tell")
 READINGS = 2
+ACCOUNTS = ("b", "a", "skip")  # the browser lanes, in the order tried
 _NUMBERS = re.compile(r"-?\d[\d,.]*")
 
 
@@ -65,6 +67,14 @@ That the design is hard to change, or safer in the designer's opinion, is no rea
 Answer with JSON only:
 {"case": "%(key)s", "ruling": "test_wrong" | "design_wrong" | "cannot_tell", "because": "<two or three sentences>", "quote": "<the client's words you rest on, copied exactly>"%(more)s}
 """
+FORMS = """## The forms a rule can take, and what HS makes of each
+
+- `when`: {"type": "when", "quote", "when": COND, "then": COND, "within_s"?, "for_s"?, "until"?}. Once "then" is so, it has to stay so for five seconds without a break, unless `for_s` or `until` says otherwise.
+- `repeats`: {"type": "repeats", "quote", "when": COND, "then": COND, "n": 5}. It comes on n times in a row, with breaks, and then no more. n stands in the quote.
+- `never`: {"type": "never", "quote", "cond": COND}. Watched in every run.
+- `toggle` (event, output), `count` (on the n-th event), `every` (every_s, for_s), `hold` (a quantity at a value), `always`, `fault`.
+COND is {"all": [{"signal": "<name>", "op": "on" | "off"}]}, for a quantity "above" or "below" with a "value". Names, figures and times only from the rule below and the client's words.
+"""
 CORRECTED = """,
  "corrected_rule": <only with "test_wrong", and only if the words do ask for something that can be tested: the rule as it should be, in the same form as HS's rule below, with its "quote">"""
 
@@ -95,7 +105,7 @@ def dispute(path: Path | str, what: str, why: str) -> dict[str, Any]:
             raise aj.JobError(f"{what} is {row['result']}; only a test that fails can be disputed")
         test, said = {"kind": "rule", "rule": {k: v for k, v in rule.items() if k != "says"}}, "; ".join(row["failed"])
         moments = ["\n".join(rule_timeline.lines(r)) for r in runs if r["wrong"]][:3]
-        body = ["## HS's rule", "", f"{what}: {rule['says']}", f"From the words: \"{rule.get('quote', '')}\"", "", "```json", json.dumps(test["rule"], ensure_ascii=False), "```",
+        body = [FORMS, "## HS's rule", "", f"{what}: {rule['says']}", f"From the words: \"{rule.get('quote', '')}\"", "", "```json", json.dumps(test["rule"], ensure_ascii=False), "```",
                 "Signals: " + "; ".join(f"{n} = {s.get('what') or s['kind']}" for n, s in spec["signals"].items()), "", "## The test, and what was measured", "", "Times in seconds of the machine's own time. \"machine\" is what its outputs did.", "",
                 *(x for m in moments for x in ("```", m, "```", "")), "HS says: " + said, ""]
     elif limit := _limit_case(job, what):
@@ -112,12 +122,11 @@ def dispute(path: Path | str, what: str, why: str) -> dict[str, Any]:
         body = ["## What HS says is wrong", "", hits[0], "", f"This comes from HS's \"{checks.group(hits[0])}\" checks: {checks.WHAT.get(checks.group(hits[0]), '')}.", ""]
     mark = json.dumps(test, sort_keys=True, ensure_ascii=False)
     earlier = [c for c in every(job) if c["mark"] == mark]
-    if any(c.get("ruling") is None for c in earlier):
-        case = next(c for c in earlier if c.get("ruling") is None)
-        return _open(job, case, "this case is open already")
+    waiting = next((c for c in earlier if c.get("ruling") is None), None)  # nobody has ruled: the case is written again, as the design is now
+    earlier = [c for c in earlier if c is not waiting]
     if len([c for c in earlier if c.get("ruling")]) >= READINGS:
         raise aj.JobError(f"two readers have ruled on this test ({', '.join(c['id'] + ': ' + c['ruling'] for c in earlier)}). It is settled: change the design, or ask the client and use hs-job change")
-    number = f"D{1 + max([int(c['id'][1:]) for c in every(job)] or [0])}"
+    number = waiting["id"] if waiting else f"D{1 + max([int(c['id'][1:]) for c in every(job)] or [0])}"
     key = hashlib.sha256((mark + aj.design_mark(job) + number).encode()).hexdigest()[:10]
     text = [ASK_RULING % {"key": key, "more": CORRECTED if test["kind"] == "rule" else ""}, "", f"# Case {number}", "", "## The client's request, whole", "", *("> " + line for line in request.splitlines()), "", *body, "## The designer says", "", why, ""]
     for c in earlier:
@@ -195,6 +204,7 @@ def _corrected(job: Path, case: dict[str, Any], rule: Any) -> dict[str, Any]:
     new = held["rules"][0]
     if new["type"] == case["test"]["rule"]["type"] and aj._rule_key(new) == aj._rule_key(case["test"]["rule"]):
         raise aj.JobError("the corrected rule is the rule that was disputed")
+    new = bc.filled(new, spec["signals"])
     return {**new, "id": case["what"], "says": bc.plain(new, spec["signals"])}
 
 
@@ -242,8 +252,16 @@ def _apply(job: Path, row: dict[str, Any]) -> str:
     return said + ". Run hs-job run again"
 
 
+def as_first_read(job: Path, rules: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The rules as they stood before any ruling, by number: what a changed request is compared with."""
+    was = {c["what"]: c["test"]["rule"] for c in every(job) if c.get("ruling") == "test_wrong" and c["test"]["kind"] == "rule" and not c.get("over")}
+    return [*(r for r in rules if r["id"] not in was), *({**r, "id": i} for i, r in was.items())]
+
+
 def apply_again(job: Path) -> list[str]:
     """After the tests were written again: rulings on tests that are still there count on, the others are dropped. Returns those."""
+    from . import behaviour_checks as bc
+
     spec = aj.load(job / aj.SPEC) or {}
     rows, dropped = every(job), []
     for row in rows:
@@ -257,7 +275,7 @@ def apply_again(job: Path) -> list[str]:
             if kind == "rule":
                 row["what"] = next(r["id"] for r in spec["rules"] if aj._rule_key(r) == aj._rule_key(row["test"]["rule"]))
                 if row.get("corrected_rule"):
-                    row["corrected_rule"]["id"] = row["what"]
+                    row["corrected_rule"] = {**bc.filled(row["corrected_rule"], spec["signals"]), "id": row["what"]}
             _apply(job, row)
             spec = aj.load(job / aj.SPEC) or {}
         else:
@@ -512,20 +530,44 @@ def review_state(job: Path, mark: str) -> dict[str, Any]:
     return {**base, "done": True, "why": ""}
 
 
-def ask(job: Path, prompt: str, model: str, account: str = "", files: Path | None = None) -> str:
-    """Let HS ask a model itself, through the owner's signed-in browser; its answer or a JobError, never a made-up reading."""
+def _reason(said: str) -> str:
+    """A browser or runner's complaint without its noise, and without an account's address."""
+    kept = [line.strip() for line in said.splitlines() if line.strip() and not re.search(r"trace-deprecation|url\.parse|DeprecationWarning|CVEs", line)]
+    told = next((line for line in kept if re.search(r"quota|cap reached|signed in|not available|unknown|refus|timed? ?out", line, re.I)), (kept or ["no reason given"])[-1])
+    return re.sub(r"\S+@\S+", "(an account)", told)[:160]
+
+
+def ask(prompt: str, model: str, files: Path | None = None, wait_s: float = 900.0) -> str:
+    """Let HS ask a model itself, one account after another: its answer or a JobError, never a made-up reading. ``opus`` goes through the
+    agy runner, on a copy of what it may read; the others through the owner's signed-in browser, which takes about 20 calls an hour."""
     from . import machine_agent_loop as al, salvage_judge
 
-    if files is not None:
-        def judge_ask(ws: Path) -> str:
-            return al.browser_judge(model, account)(ws, prompt)
-
-        text = judge_ask(files)
-        if text.startswith("Not read:"):
-            raise aj.JobError(text)
+    if model.startswith(("opus", "sonnet")):
+        with tempfile.TemporaryDirectory(prefix="hs-reader-") as tmp:
+            view = Path(tmp) / "view"
+            shutil.copytree(files, view) if files is not None else view.mkdir()
+            for name, account in ((model, "a"), (f"{model}46", "b")):
+                text = al.agy_judge(name, account, most_chars=al.JUDGE_ANSWER_CHARS)(view, prompt)
+                if "{" in text:
+                    break
+        if not text.strip() or "{" not in text:
+            raise aj.JobError(f"{model} gave no answer: {_reason(text)}. Give the file to a fresh sub-agent instead")
         return text
-    try:
-        return str(salvage_judge.gemini_ask(model, account)(prompt)["text"])
-    except Exception as exc:  # noqa: BLE001 - a model that does not answer is no ruling
-        raise aj.JobError(f"{model} did not answer: {str(exc)[:300]}") from exc
-
+    end = time.time() + wait_s
+    while True:
+        said = []
+        for account in ACCOUNTS:
+            try:
+                if files is None:
+                    return str(salvage_judge.gemini_ask(model, account)(prompt)["text"])
+                text = al.browser_judge(model, account)(files, prompt)
+                if not text.startswith("Not read:"):
+                    return text
+                said.append(text)
+            except Exception as exc:  # noqa: BLE001 - a model that does not answer is no ruling
+                said.append(str(exc))
+        free = [int(m.group(1)) for t in said if (m := re.search(r"next slot in about (\d+) min", t))]
+        pause = 60.0 * (min(free) + 0.5) if free else 0.0
+        if not free or time.time() + pause > end:
+            raise aj.JobError(f"{model} did not answer: " + "; ".join(f"account {n}: {_reason(t)}" for n, t in enumerate(said, 1)) + ". Give the file to a fresh sub-agent instead, or try --ask opus")
+        time.sleep(pause)

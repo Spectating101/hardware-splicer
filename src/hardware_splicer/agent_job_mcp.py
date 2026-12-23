@@ -66,7 +66,7 @@ def _dispute(a: dict[str, Any]) -> Any:
 
 def _change(a: dict[str, Any]) -> Any:
     pair = (a["old"], a.get("new") or "") if a.get("old") else None
-    return aj.change(a["job"], add=a.get("add") or "", replace=pair, budget_ntd=a.get("budget_ntd"), rules=a.get("rules"), rules_by=a.get("rules_by") or "")
+    return aj.change(a["job"], add=a.get("add") or "", replace=pair, budget_ntd=a.get("budget_ntd"), have=a.get("have"), rules=a.get("rules"), rules_by=a.get("rules_by") or "")
 
 
 def _review(a: dict[str, Any]) -> Any:
@@ -110,7 +110,7 @@ TOOLS: dict[str, tuple[str, dict[str, Any], Callable[[dict[str, Any]], Any]]] = 
     "hs_job_dispute": ("Say that a test of HS is wrong (what, why): returns a case for a reader who did not design this. Hand in the reader's JSON with case, answer, by. The failure stands until then; a test set aside is 'not tested', never passed.",
                        _obj({"job": JOB, "what": {"type": "string"}, "why": {"type": "string"}, "case": {"type": "string"}, "answer": {"type": ["string", "object"]}, "by": {"type": "string"}}, "job"), _dispute),
     "hs_job_change": ("The request changes midway (add words, or old and new). Shows which rules, limits and files that touches.",
-                      _obj({"job": JOB, "add": {"type": "string"}, "old": {"type": "string"}, "new": {"type": "string"}, "budget_ntd": {"type": "number"}, "rules": RULES, "rules_by": {"type": "string"}}, "job"), _change),
+                      _obj({"job": JOB, "add": {"type": "string"}, "old": {"type": "string"}, "new": {"type": "string"}, "budget_ntd": {"type": "number"}, "have": {"type": "array", "items": {"type": ["string", "object"]}}, "rules": RULES, "rules_by": {"type": "string"}}, "job"), _change),
     "hs_job_review": ("An independent reading. Alone: writes the pack and the prompt for a fresh sub-agent. With reading and by: takes its answer. With answers [{finding, is: mended|no-fault, why}]: yours to each finding. Then call it again for the second reading.",
                       _obj({"job": JOB, "reading": {"type": "string"}, "by": {"type": "string"}, "answers": {"type": "array", "items": {"type": "object"}}}, "job"), _review),
     "hs_job_keep": ("Turn the folder into a project in the app, with its true standing. picture: true makes a picture of the model first.", _obj({"job": JOB, "summary": {"type": "string"}, "title": {"type": "string"}, "picture": {"type": "boolean"}, "only_write": {"type": "boolean"}}, "job"), _keep)}

@@ -146,6 +146,9 @@ def test_a_verdict_counts_only_for_the_design_it_was_given_on(job, monkeypatch):
     design(job)
     _fake_run(monkeypatch)
     assert checks.run(job)["standing"]["state"] == "design"
+    (job / "design/pictures").mkdir()
+    (job / "design/pictures/picture.png").write_bytes(b"png")
+    assert aj.standing(job)["state"] == "design", "a picture changes nothing in the design"
     (job / "design/assembly.md").write_text("changed")
     got = aj.standing(job)
     assert got["state"] == "unfinished" and "changed after the last full run" in got["why"]
@@ -195,6 +198,9 @@ def test_a_corrected_rule_must_come_from_the_request_and_is_run(job):
     rule = next(r for r in aj.load(job / aj.SPEC)["rules"] if r["id"] == "r2")
     assert "within_s" not in rule and rule["corrected_in"] == "D1"
     assert checks.check(job, ["r2"])["rules"]["r2"]["result"] == "passed"
+    aj.change(job, add="It is painted blue.")
+    rule = next(r for r in aj.load(job / aj.SPEC)["rules"] if r["id"] == "r2")
+    assert rule["corrected_in"] == "D1" and "within_s" not in rule, "the ruling and the number outlast a change that is about something else"
 
 
 @needs_sim

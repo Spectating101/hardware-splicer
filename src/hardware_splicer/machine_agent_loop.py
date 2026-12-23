@@ -401,7 +401,7 @@ def claude_api_judge(
     return judge
 
 
-def agy_judge(model: str = "sonnet", account: str = "a", timeout_s: int = 900, effort: str = "high") -> Judge:
+def agy_judge(model: str = "sonnet", account: str = "a", timeout_s: int = 900, effort: str = "high", most_chars: int = 6000) -> Judge:
     """A second opinion from a model reading only the brief and the design (read-only, through the agy runner).
 
     ``model`` is an agy short name (``sonnet``, ``neon``, ``hydrogen``...) or a full agy model id; agy's own table
@@ -424,7 +424,7 @@ def agy_judge(model: str = "sonnet", account: str = "a", timeout_s: int = 900, e
                   "\n\n" + question)
         model_id = module.resolve_model(model, effort, account) if hasattr(module, "resolve_model") else model
         r = module.run_agy(prompt, model_id, ws, "read-only", account, timeout_s)
-        return str(r.get("text") or r.get("result") or r.get("error") or "")[:6000]
+        return str(r.get("text") or r.get("result") or r.get("error") or "")[:most_chars]
     return judge
 
 

@@ -2,6 +2,7 @@
 
   hs-job new FOLDER "what is wanted" [--have "a dead router: adapter works"] [--budget 1500] [--rules rules.json | --reader]
   hs-job tools find WORDS | show TOOL      hs-job help [TOPIC]      hs-job use TOOL '{"json": "arguments"}'
+  hs-job price "MOSFET 模組" "蜂鳴器 5V" [--shop ruten|pchome|lcsc]     products with price and page
   hs-job check [files parts power wiring firmware fit model rules r1 ...]     seconds; where, how far off, what would pass
   hs-job run                               the whole suite; repeats only what the changed files touch
   hs-job dispute r3 "why the test is wrong"      hs-job ruling D1 answer.json --by "who read it" | --ask neon
@@ -52,6 +53,10 @@ def _rules(path: str | None) -> dict[str, Any] | None:
 
 def _have(rows: list[str]) -> list[dict[str, str]]:
     return [{"name": name.strip(), "condition": rest.strip()} for name, _, rest in (r.partition(":") for r in rows)]
+
+
+def _reader_name(model: str) -> str:
+    return f"Claude {model.capitalize()}" if model.startswith(("opus", "sonnet")) else f"Gemini {model.capitalize()}"
 
 
 def _reader(wanted: bool) -> Any:
@@ -133,7 +138,52 @@ def _plain(o: Any) -> list[str]:
     return [str(o)]
 
 
-SAY = {"new": say_new, "check": say_check, "run": say_run, "status": say_status, "change": say_change, "reading": say_reading}
+MOST_CHARS = 9000
+
+
+def outline(value: Any, depth: int = 0) -> list[str]:
+    """Data as an indented list: what a row holds on one line where it fits, nothing for what is empty."""
+    pad = "  " * depth
+    if isinstance(value, dict):
+        out = []
+        for k, v in value.items():
+            if v in (None, "", [], {}) or k in ("schema", "schema_version", "claim_boundary"):
+                continue
+            flat = json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list)) else str(v)
+            out += [f"{pad}{k}: {flat}"] if not isinstance(v, (dict, list)) or len(flat) < 150 else [f"{pad}{k}:", *outline(v, depth + 1)]
+        return out
+    if isinstance(value, list):
+        return [line for v in value for line in ([f"{pad}- " + json.dumps(v, ensure_ascii=False)] if len(json.dumps(v, ensure_ascii=False)) < 150 or not isinstance(v, (dict, list)) else [f"{pad}-", *outline(v, depth + 1)])]
+    return [f"{pad}{value}"]
+
+
+def offer(r: Any) -> str | None:
+    """A shop's product on one line: price, name, page."""
+    if not isinstance(r, dict) or not isinstance(r.get("ntd"), list) or not r.get("page"):
+        return None
+    low, high = min(r["ntd"]), max(r["ntd"])
+    return f"NT${low:g}{f' to {high:g}' if high > low else ''}  {r.get('name')}  {r['page']}" + ("  SOLD OUT" if r.get("stock") == 0 else "")
+
+
+def say_price(o: dict[str, Any]) -> list[str]:
+    out = []
+    for words, got in o["asked"].items():
+        rows = got.get("result") if isinstance(got.get("result"), list) else (got.get("result") or {}).get("lines") if isinstance(got.get("result"), dict) else None
+        out += [f"{words}:" + ("" if rows else f" {got.get('error') or got.get('summary') or 'nothing found'}"), *(f"  {offer(r) or json.dumps(r, ensure_ascii=False)[:260]}" for r in rows or [])]
+    return [*out, "Copy a page into the line's `source` and its price into `unit_price_ntd`; a range is by variant. hs-job run opens the pages again."]
+
+
+def say_use(o: dict[str, Any]) -> list[str]:
+    if o.get("error"):
+        return [f"REFUSED: {o['error']}"]
+    out = [("ok: " if o.get("ok") else "NOT OK: ") + str(o.get("summary") or ""), *(f"  problem: {p}" for p in o.get("problems") or [])]
+    out += ["wrote: " + ", ".join(o["files_written"])] if o.get("files_written") else []
+    body = "\n".join(outline(o.get("result")))
+    out += [body if len(body) <= MOST_CHARS else body[:MOST_CHARS].rsplit("\n", 1)[0] + "\n... cut here; --json has all of it"] if body else []
+    return [*out, *([f"({o['claim_boundary']})"] if o.get("claim_boundary") else [])]
+
+
+SAY = {"price": say_price, "use": say_use, "new": say_new, "check": say_check, "run": say_run, "status": say_status, "change": say_change, "reading": say_reading}
 
 
 # -------------------------------------------------------------------------------------------------------- the command
@@ -166,6 +216,10 @@ def parser() -> argparse.ArgumentParser:
     p = add("use", "run one of HS's tools on this job")
     p.add_argument("tool")
     p.add_argument("args", nargs="?", default="{}", help="JSON, or @file.json")
+    p = add("price", "real products with price and page, for several things at once")
+    p.add_argument("words", nargs="+", help="each in quotes; Chinese words find more")
+    p.add_argument("--shop", default="ruten", choices=("ruten", "pchome", "lcsc"))
+    p.add_argument("--limit", type=int, default=4)
     p = add("check", "quick answers about the design; never a verdict")
     p.add_argument("what", nargs="*", help="files parts power heat wiring firmware fit model form board, rules, or r1 r2 ...")
     p = add("run", "the whole suite")
@@ -177,16 +231,18 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("case")
     p.add_argument("answer", nargs="?", help="a file with the reader's JSON ('-' reads the pipe)")
     p.add_argument("--by", default="", help="who read it")
-    p.add_argument("--ask", metavar="MODEL", help="have HS ask a model (neon, helium)")
+    p.add_argument("--ask", metavar="MODEL", help="have HS ask a model (opus, neon, helium)")
     p = add("change", "the request changes; shows what that touches")
     p.add_argument("words", nargs="?", default="", help="a sentence to add")
     p.add_argument("--replace", nargs=2, metavar=("OLD", "NEW"))
     p.add_argument("--budget", type=float)
+    p.add_argument("--title", default="")
+    p.add_argument("--have", action="append", metavar="NAME[: CONDITION]", help="what the person owns, the whole list anew")
     p.add_argument("--rules", metavar="FILE", help="rules for the whole new request, or for the new words only")
     p.add_argument("--rules-by", default="")
     p.add_argument("--reader", action="store_true", help="have a model read the new request")
     p = add("review", "write the pack for a reader who did not design this")
-    p.add_argument("--ask", metavar="MODEL", help="have HS ask a model instead (neon, helium)")
+    p.add_argument("--ask", metavar="MODEL", help="have HS ask a model instead (opus, neon, helium)")
     p = add("reading", "hand in the reader's answer")
     p.add_argument("answer", help="a file ('-' reads the pipe)")
     p.add_argument("--by", required=True, help="who read it")
@@ -224,6 +280,8 @@ def do(ns: argparse.Namespace) -> Any:
         return hlp.topic(ns.topic, job) if ns.topic else "\n".join(f"{n:<9} {says}" for n, (says, _) in hlp.TOPICS.items())
     if ns.do == "use":
         return hlp.use(ns.job, ns.tool, _json_arg(ns.args))
+    if ns.do == "price":
+        return {"asked": {w: hlp.use(ns.job, "hs_price_parts", {"query": w, "limit": ns.limit, **({"shop": ns.shop} if ns.shop != "lcsc" else {})}) for w in ns.words}}
     if ns.do == "check":
         return checks.check(ns.job, ns.what)
     if ns.do == "run":
@@ -233,17 +291,17 @@ def do(ns: argparse.Namespace) -> Any:
     if ns.do == "ruling":
         if ns.ask:
             job = aj.folder(ns.job)
-            text = rl.ask(job, (job / "disputes" / ns.case.upper() / "case.md").read_text(encoding="utf-8"), ns.ask)
-            return rl.ruling(job, ns.case, text, f"Gemini {ns.ask}", asked_by_hs=True)
+            text = rl.ask((job / "disputes" / ns.case.upper() / "case.md").read_text(encoding="utf-8"), ns.ask)
+            return rl.ruling(job, ns.case, text, _reader_name(ns.ask), asked_by_hs=True)
         return rl.ruling(ns.job, ns.case, _file(ns.answer or "-"), ns.by)
     if ns.do == "change":
-        return aj.change(ns.job, add=ns.words, replace=tuple(ns.replace) if ns.replace else None, budget_ntd=ns.budget, rules=_rules(ns.rules), rules_by=ns.rules_by, reader=_reader(ns.reader))
+        return aj.change(ns.job, add=ns.words, replace=tuple(ns.replace) if ns.replace else None, budget_ntd=ns.budget, have=_have(ns.have) if ns.have else None, rules=_rules(ns.rules), rules_by=ns.rules_by, reader=_reader(ns.reader), title=ns.title)
     if ns.do == "review":
         out = rl.review(ns.job)
         if ns.ask:
             home = Path(out["pack"])
             more = "".join(f"\n\n=== {n} ===\n{(home / n).read_text(encoding='utf-8')}" for n in ("tested.md", "claims.md") if (home / n).is_file())
-            return rl.reading(ns.job, rl.ask(aj.folder(ns.job), Path(out["prompt"]).read_text(encoding="utf-8") + more, ns.ask, files=home), f"Gemini {ns.ask}", asked_by_hs=True)
+            return rl.reading(ns.job, rl.ask(Path(out["prompt"]).read_text(encoding="utf-8") + more, ns.ask, files=home), _reader_name(ns.ask), asked_by_hs=True)
         return out
     if ns.do == "reading":
         return rl.reading(ns.job, _file(ns.answer), ns.by)

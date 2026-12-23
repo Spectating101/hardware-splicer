@@ -11,7 +11,7 @@ from typing import Any
 from . import behaviour_checks as bc
 
 SAME_MOMENT_S = 0.03   # a contact that bounces is one press
-MOST_CHANGES = 14
+MOST_CHANGES = 8
 
 
 def _done(sc: dict[str, Any], signals: dict[str, Any]) -> list[dict[str, Any]]:
@@ -70,6 +70,11 @@ def _asked(sc: dict[str, Any], seen: bc.Seen, signals: dict[str, Any]) -> list[d
             row = {"asked": f"not {said} between {c['from']:.2f} s and {c['to']:.2f} s", "seen": "it was not" if came is None else f"it was, at {came:.2f} s", "ok": came is None}
         elif c["do"] == "is":
             row = {"asked": f"{said} still so at {c['at']:.2f} s"}
+        elif c["do"] == "times":
+            n = len(seen.spells(cond, c["from"], c["to"], 0.04))
+            row = {"asked": f"{said} {c['n']} times between {c['from']:.2f} s and {c['to']:.2f} s", "seen": f"{n} times", "ok": n == c["n"]}
+        elif c["do"] == "finally":
+            row = {"asked": f"{said} after number {c['n']}"}
         else:
             continue
         if c.get("setup"):
@@ -79,7 +84,7 @@ def _asked(sc: dict[str, Any], seen: bc.Seen, signals: dict[str, Any]) -> list[d
 
 
 def _signals(rule: dict[str, Any]) -> list[str]:
-    names = [a["signal"] for k in ("when", "then", "cond", "until") for a in bc.atoms(rule.get(k))]
+    names = [a["signal"] for k in ("when", "then", "cond", "until", "finally") for a in bc.atoms(rule.get(k))]
     names += [str(rule[k]) for k in ("signal", "event", "output") if rule.get(k)] + [str(e) for e in rule.get("events") or []]
     return list(dict.fromkeys(names))
 
@@ -104,12 +109,13 @@ def runs_of(spec: dict[str, Any], design: Path, mj: dict[str, Any], bom: list, r
         if rule is None or not seen.t or sc.get("rule") != rule_id and rule["type"] != "never":
             return
         names = [n for n in _signals(rule) if n in seen.kinds]
+        mine = rule["type"] != "never"  # a "never" is watched in the other rules' runs; what those asked is not its business
         broke = bc.broke_never(resolved, hw, sc, seen, rule) if rule["type"] == "never" else None
         if rule["type"] == "never" and broke is None and runs:
             return
         saw = sorted((e for n in names if seen.kinds[n] in ("output", "report") for e in _changes(seen, n)), key=lambda e: e["t"])
         runs.append({"run": bc.label(sc), "seconds": round(seen.t[-1], 2), "hs_did": _done(sc, spec["signals"]), "machine_did": saw,
-                     "asked": _asked(sc, seen, spec["signals"]), "wrong": [*found, *([broke] if broke else [])]})
+                     "asked": _asked(sc, seen, spec["signals"]) if mine else [], "wrong": [*(found if mine else []), *([broke] if broke else [])]})
 
     fails, report = bc.check(spec, design, mj, bom, only=[rule_id], watch=watch)
     runs.sort(key=lambda r: not r["wrong"])
