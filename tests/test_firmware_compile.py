@@ -79,6 +79,7 @@ RUNS = "void setup(){ pinMode(8, OUTPUT); }\nvoid loop(){ scan(); }\n"
     ("const bool SIM = true;\nint real(){ return digitalRead(3); }\nvoid setup(){}\nvoid loop(){ int v = SIM ? 0 : real(); }", "the other never runs"),
     ("const uint8_t LEFT_COLS = 0;\n" + SCAN + "void setup(){}\nvoid loop(){ for (int c = 0; c < LEFT_COLS; c++) scan(); }", "which is 0, never runs"),
     (SCAN + "void setup(){}\nvoid loop(){ digitalRead(2);\n // scan();\n}", "nothing calls `scan()`"),
+    ("void scan();\n" + SCAN + "void setup(){}\nvoid loop(){ digitalRead(2); }", "nothing calls `scan()`"),  # announced is not called
     ("// Uncomment the next line before flashing the real keyboard\n" + SCAN + RUNS, "tells a person to change the firmware"),
 ])
 def test_code_that_would_not_be_in_the_chip_is_named_with_why(tmp_path, text, says):
@@ -87,6 +88,9 @@ def test_code_that_would_not_be_in_the_chip_is_named_with_why(tmp_path, text, sa
 
 
 @pytest.mark.parametrize("text", [
+    SCAN + "void setup(){}\nvoid loop(){\n  if (millis() > 5) digitalRead(2);\n  else scan();\n}",
+    "int level(){ return digitalRead(2); }\nint read(){\n  return level();\n}\nvoid setup(){}\nvoid loop(){ if (read()) digitalWrite(3, 1); }",
+    "void scan();\n" + SCAN + "void setup(){}\nvoid loop(){\n  do scan();\n  while (digitalRead(2));\n}",
     "#ifndef SETTLE_MS\n#define SETTLE_MS 5\n#endif\n" + SCAN + RUNS,
     "#define SETTLE_MS 8\n#ifndef SETTLE_MS\n#define SETTLE_MS 5\n#endif\n" + SCAN + RUNS,
     "#ifdef ARDUINO_ARCH_ESP32\nint x;\n#endif\n#if defined(__AVR_ATmega32U4__) || F_CPU > 8000000\nint y;\n#else\nint z;\n#endif\n" + SCAN + RUNS,
