@@ -337,8 +337,9 @@ def _extract_constraints(
         c["max_mass_g"] = {"value": _NO_LIMIT_MASS_G, "source": "none (the client set no weight limit)"}
     elif mass := (min(mass_caps) if mass_caps else next(iter(loose), None)):
         c["max_mass_g"] = {"value": round(mass, 1), "source": "prompt"}
-    elif "mcad_enclosure" in domains:
-        c["max_mass_g"] = {"value": 500.0, "source": "default"}
+    elif "mcad_enclosure" in domains:  # as for the size: only a thing the client calls a case or a handheld is held to a figure nobody gave
+        light = c["max_dims_mm"]["source"] != "none (the client gave no size)"
+        c["max_mass_g"] = {"value": 500.0, "source": "default"} if light else {"value": _NO_LIMIT_MASS_G, "source": "none (the client gave no weight)"}
 
     # The first temperature that is not a setpoint the machine must reach ("hold 48 C", "plus or minus 1.5 C",
     # "reads 0 C") is the room's.
@@ -387,7 +388,8 @@ def scope_prompt(
     if not text:
         raise ValueError("prompt must not be empty")
 
-    domains = [name for name, pat in _DOMAIN_PATTERNS if pat.search(text)]
+    # "a dead oven, it does not heat" says what is wrong with a thing they have, and nothing of the machine's own warmth
+    domains = [name for name, pat in _DOMAIN_PATTERNS if pat.search(asked_for.wanted(text) if name == "thermal" else text)]
     if not domains:
         domains = ["power_battery", "mcad_enclosure"]
     # What is asked for is an object, whatever words describe it, unless it is itself a board or a program. "Surface mount" and
@@ -836,7 +838,10 @@ def run(design_dir: Path, generic_only: bool = False, only: set[str] | None = No
             vmin = meas.get("vout_min", meas.get("v5_min_active"))
             vmax = meas.get("vout_max", meas.get("v5_max_active"))
             if proc.returncode != 0 or vmin is None or vmax is None:
-                failures.append(f"ngspice: simulation failed or missing vout_min/vout_max (rc={{proc.returncode}})")
+                absent = [n for n, v in (("vout_min", vmin), ("vout_max", vmax)) if v is None]
+                told = [line.strip() for line in out.splitlines() if re.search(r"\\b(error|failed|unknown|no such|singular)\\b", line, re.I)][:3]
+                failures.append(failure(f"ngspice: simulation failed or missing vout_min/vout_max (rc={{proc.returncode}}): " + ("; ".join(told) or f"no figure for {{' and '.join(absent)}}"), at="design/electrical/power_path.cir",
+                                        passes="the deck runs and prints both; .measure takes the voltage of one node, v(rail), not of a pair"))
             elif not (v_lo <= vmin <= v_hi and v_lo <= vmax <= v_hi):
                 failures.append(failure(
                     f"ngspice: rail [{{vmin:.3f}}, {{vmax:.3f}}] V outside [{{v_lo:.2f}}, {{v_hi:.2f}}] V (+/-5% of {{v_nom:g}} V)", at="design/electrical/power_path.cir",
