@@ -76,7 +76,8 @@ if not os.path.exists(job + "/started"):          # a second start, after a lost
     tarfile.open(job + ".tgz").extractall(job)
     env = dict(os.environ, PYTHONPATH="/content/hs/src", HARDWARE_SPLICER_ARDUINO_CLI="/content/tools/arduino-cli",
                HARDWARE_SPLICER_SIMAVR_HARNESS="/content/tools/step_harness",
-               HARDWARE_SPLICER_CAD_PYTHON="/content/tools/cad-venv/bin/python", PYTHONDONTWRITEBYTECODE="1")
+               HARDWARE_SPLICER_CAD_PYTHON="/content/tools/cad-venv/bin/python",
+               HARDWARE_SPLICER_DIGITAL_PYTHON="/content/tools/cad-venv/bin/python", PYTHONDONTWRITEBYTECODE="1")
     only = %(only)r
     if only: env["HS_ONLY_SCENARIOS"] = only
     open(job + "/started", "w").close()
