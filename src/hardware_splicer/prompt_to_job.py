@@ -481,6 +481,40 @@ def scope_prompt(
     }
 
 
+PARTS_HOW = (
+    "Follow Hardware Splicer's priority order: (1) salvage/adapt parts from discarded devices where safe and economical, "
+    "(2) buy standard off-the-shelf modules when cheaper than custom builds, (3) build custom PCBs/CAD only where needed. "
+    "Every BOM line must cite a real `maker`, `part_number`, price (`unit_price_ntd` or `unit_usd`), and in `source` the product's own page at a shop, or `donor:<device>` for salvaged parts. "
+    "Take the link and the price from `hs_price_parts`: `{\"query\": \"...\"}` searches LCSC for electronic parts, and `\"shop\": \"ruten\"` or `\"pchome\"` searches those shops for anything else (Chinese words find more). "
+    "HS opens every link: one that leads to no product, to another product, to another price (more than a quarter off), or only to a shop's front page or a search, fails, and the client buys from this list, so "
+    "never write a link from memory. Where you find no real product, and for a share of a pack or work made to order, put `\"price_basis\": \"estimate\"` and `\"estimate_why\"` (what the figure rests on) and leave `source` out: "
+    "an estimate is allowed, and the client is told that it is one. "
+    "For salvaged BOM lines (`\"origin\": \"salvaged\"`), specify `\"donor\"` (device ID from `data/junk_devices.json`), "
+    "`\"provides\"` (the donor's `provides[].key`), and `\"requires\"` (a dict of relied-on ratings, e.g. "
+    "`{\"v_out\": 24, \"i_out_a\": 10}`, mandatory for power/motion/thermal parts and checked against the worst end of "
+    "the donor's expected range). Include each salvaged donor's `first_tests` IDs (e.g. `FT-...`) in "
+    "`design/test_procedure.md`, but not those that `first_tests_of` gives only to parts you do not take. "
+    "A donor you choose at pickup can be narrowed with `\"select\": {param: [lo, hi]}` (e.g. a 220 V unit); "
+    "checks then use the narrowed range and its `PICKUP-<part>-<param>` check must appear in the test procedure. "
+    "If no salvaged part is used, set `salvage_rejected_because` in `design/machine.json`. "
+    "Mechanical salvage must declare `salvage_interfaces`: {part_number: [interface, ...]}, each interface naming `mates_with` (the BOM "
+    "part that engages it); a tapped feature (e.g. nema17.face_mount_m3, Ender extrusion end bores) also names its screw thread "
+    "(`\"fastener\": \"M3\"`) and a BOM line must supply those screws; see docs/SALVAGE_FIT.md. List each salvaged part on its own line, and salvage only "
+    "parts the brief needs. A bought part of a kind a catalogued donor provides needs `why_not_salvaged` (the "
+    "reason no donor was used). "
+    "Prefer a registered name from data/donor_geometry.json: e.g. "
+    '{"part_key":"aluminum_frame","interface":"extrusion2020.center_bore","mates_with":"<M5 screw line>","fastener":"M5","mate":{"diameter_mm":3,"length_mm":5,"required_clearance_mm":0.2,"insertion_travel_mm":5}}. '
+    "Match part_key to the BOM provides key, select a model-specific variant, and supply the actual mate diameter "
+    "(and engagement length, radial clearance and insertion travel if different from the registered defaults). "
+    "On a tapped feature the gauge is only a placement pin that must clear the threads: give the registered pin's "
+    "diameter (3 mm for the M5 bore above), never the screw's own; `fastener` and the screw's BOM line name the screw. "
+    "For a named mounting pattern the catalogue supplies all nominal hole centres; confirm the mate has that pitch. "
+    "Do not infer thread fit, precision bearing fit, or whole-assembly clearance from these axial gauges. "
+    "Where HS has no registered interface for the part (a toy's gear motor, a fan, a wiper motor), do not invent one: leave it out of "
+    "`salvage_interfaces` and give its line `measure`: [{what, unit, assumed, works_from, works_to, how}, ...], at least one of them in mm, "
+    "design for the whole range, and put those measurements first in `design/test_procedure.md`. With neither, it is a blocking HOLD.")
+
+
 def _render_brief(scope: dict[str, Any], title: str) -> str:
     c = scope["constraints"]
     lines = [
@@ -489,37 +523,7 @@ def _render_brief(scope: dict[str, Any], title: str) -> str:
         f"Owner request: {scope['prompt']}",
         "",
         "## Strategy (Salvage First)",
-        "Follow Hardware Splicer's priority order: (1) salvage/adapt parts from discarded devices where safe and economical, "
-        "(2) buy standard off-the-shelf modules when cheaper than custom builds, (3) build custom PCBs/CAD only where needed. "
-        "Every BOM line must cite a real `maker`, `part_number`, price (`unit_price_ntd` or `unit_usd`), and in `source` the product's own page at a shop, or `donor:<device>` for salvaged parts. "
-        "Take the link and the price from `hs_price_parts`: `{\"query\": \"...\"}` searches LCSC for electronic parts, and `\"shop\": \"ruten\"` or `\"pchome\"` searches those shops for anything else (Chinese words find more). "
-        "HS opens every link: one that leads to no product, to another product, to another price (more than a quarter off), or only to a shop's front page or a search, fails, and the client buys from this list, so "
-        "never write a link from memory. Where you find no real product, and for a share of a pack or work made to order, put `\"price_basis\": \"estimate\"` and `\"estimate_why\"` (what the figure rests on) and leave `source` out: "
-        "an estimate is allowed, and the client is told that it is one. "
-        "For salvaged BOM lines (`\"origin\": \"salvaged\"`), specify `\"donor\"` (device ID from `data/junk_devices.json`), "
-        "`\"provides\"` (the donor's `provides[].key`), and `\"requires\"` (a dict of relied-on ratings, e.g. "
-        "`{\"v_out\": 24, \"i_out_a\": 10}`, mandatory for power/motion/thermal parts and checked against the worst end of "
-        "the donor's expected range). Include each salvaged donor's `first_tests` IDs (e.g. `FT-...`) in "
-        "`design/test_procedure.md`, but not those that `first_tests_of` gives only to parts you do not take. "
-        "A donor you choose at pickup can be narrowed with `\"select\": {param: [lo, hi]}` (e.g. a 220 V unit); "
-        "checks then use the narrowed range and its `PICKUP-<part>-<param>` check must appear in the test procedure. "
-        "If no salvaged part is used, set `salvage_rejected_because` in `design/machine.json`. "
-        "Mechanical salvage must declare `salvage_interfaces`: {part_number: [interface, ...]}, each interface naming `mates_with` (the BOM "
-        "part that engages it); a tapped feature (e.g. nema17.face_mount_m3, Ender extrusion end bores) also names its screw thread "
-        "(`\"fastener\": \"M3\"`) and a BOM line must supply those screws; see docs/SALVAGE_FIT.md. List each salvaged part on its own line, and salvage only "
-        "parts the brief needs. A bought part of a kind a catalogued donor provides needs `why_not_salvaged` (the "
-        "reason no donor was used). "
-        "Prefer a registered name from data/donor_geometry.json: e.g. "
-        '{"part_key":"aluminum_frame","interface":"extrusion2020.center_bore","mates_with":"<M5 screw line>","fastener":"M5","mate":{"diameter_mm":3,"length_mm":5,"required_clearance_mm":0.2,"insertion_travel_mm":5}}. '
-        "Match part_key to the BOM provides key, select a model-specific variant, and supply the actual mate diameter "
-        "(and engagement length, radial clearance and insertion travel if different from the registered defaults). "
-        "On a tapped feature the gauge is only a placement pin that must clear the threads: give the registered pin's "
-        "diameter (3 mm for the M5 bore above), never the screw's own; `fastener` and the screw's BOM line name the screw. "
-        "For a named mounting pattern the catalogue supplies all nominal hole centres; confirm the mate has that pitch. "
-        "Do not infer thread fit, precision bearing fit, or whole-assembly clearance from these axial gauges. "
-        "Where HS has no registered interface for the part (a toy's gear motor, a fan, a wiper motor), do not invent one: leave it out of "
-        "`salvage_interfaces` and give its line `measure`: [{what, unit, assumed, works_from, works_to, how}, ...], at least one of them in mm, "
-        "design for the whole range, and put those measurements first in `design/test_procedure.md`. With neither, it is a blocking HOLD.",
+        PARTS_HOW,
         "",
     ]
     if scope["salvage_donors"]:
@@ -673,15 +677,21 @@ from hardware_splicer.junk_catalogue import catalogue
 from hardware_splicer import owned_parts, part_ratings_check, price_evidence
 from hardware_splicer.salvage_fit import check_salvaged_geometry
 from hardware_splicer.salvage_spec import check_bought_lines, check_first_tests, check_salvaged_bom, salvage_labour
+from hardware_splicer.suite_failure import failure
 
+SECTIONS = ("files", "parts", "power", "heat", "fit", "hinge", "board", "rules", "form", "model")
 MEAS_RE = re.compile(r"^\\s*([a-z0-9_]+)\\s*=\\s*([-+]?\\d+(?:\\.\\d+)?(?:[eE][-+]?\\d+)?)", re.M)
 
 
-def run(design_dir: Path, generic_only: bool = False) -> dict[str, Any]:
+def run(design_dir: Path, generic_only: bool = False, only: set[str] | None = None, rules: list[str] | None = None) -> dict[str, Any]:
+    """``only``: just these SECTIONS (and, of "rules", just ``rules``), for a designer who wants one answer now. That is never a verdict."""
     failures: list[str] = []
-    report: dict[str, Any] = {{"domains": SPEC["domains"]}}
+    report: dict[str, Any] = {{"domains": SPEC["domains"], **({{"only": sorted(only)}} if only is not None else {{}})}}
     domains = set(SPEC["domains"])
     c = SPEC["constraints"]
+
+    def want(section: str) -> bool:
+        return only is None or section in only
 
     if not design_dir.is_dir():
         return {{"ok": False, "failures": ["design/: directory does not exist"], "report": report}}
@@ -690,8 +700,8 @@ def run(design_dir: Path, generic_only: bool = False) -> dict[str, Any]:
     if "power_battery" in domains:
         required.append("electrical/power_path.cir")
     missing = [rel for rel in required if not (design_dir / rel).is_file()]
-    if missing:
-        failures.append("kit: missing required deliverables: " + ", ".join(missing))
+    if missing and want("files"):
+        failures.append(failure("kit: missing required deliverables: " + ", ".join(missing), at="design/", passes="these files exist"))
 
     mj_path = design_dir / "machine.json"
     if not mj_path.is_file():
@@ -701,9 +711,10 @@ def run(design_dir: Path, generic_only: bool = False) -> dict[str, Any]:
         if not isinstance(mj, dict):
             raise ValueError("machine.json must be a JSON object")
     except Exception as exc:
-        return {{"ok": False, "failures": [f"machine.json: invalid JSON ({{exc}})"], "report": report}}
+        return {{"ok": False, "failures": [failure(f"machine.json: invalid JSON ({{exc}})", at="design/machine.json")], "report": report}}
 
     # 1. BOM & Salvage-First Check
+    everything, failures = failures, failures if want("parts") else []  # the totals are wanted below whoever asked
     bom = mj.get("bom") or mj.get("bom_lines") or []
     if not isinstance(bom, list) or len(bom) < 2:
         failures.append(f"bom: expected >= 2 sourced part lines, got {{len(bom) if isinstance(bom, list) else 0}}")
@@ -747,9 +758,11 @@ def run(design_dir: Path, generic_only: bool = False) -> dict[str, Any]:
         # with no client quote to charge labour to, so the hours are reported as build time, not gated.
         report["salvage_labour"] = salvage_labour(bom)
         if "budget_ntd" in c and total_ntd > float(c["budget_ntd"]["value"]):
-            failures.append(f"bom: total NT${{total_ntd:,.0f}} exceeds budget NT${{c['budget_ntd']['value']:,.0f}}")
+            failures.append(failure(f"bom: total NT${{total_ntd:,.0f}} exceeds budget NT${{c['budget_ntd']['value']:,.0f}}", at="design/machine.json bom, the prices",
+                                    off=f"NT${{total_ntd - float(c['budget_ntd']['value']):,.0f}} too much", passes=f"the lines add up to NT${{c['budget_ntd']['value']:,.0f}} or less"))
         if "budget_usd" in c and total_usd > float(c["budget_usd"]["value"]):
-            failures.append(f"bom: total US${{total_usd:,.2f}} exceeds budget US${{c['budget_usd']['value']:,.2f}}")
+            failures.append(failure(f"bom: total US${{total_usd:,.2f}} exceeds budget US${{c['budget_usd']['value']:,.2f}}", at="design/machine.json bom, the prices",
+                                    off=f"US${{total_usd - float(c['budget_usd']['value']):,.2f}} too much", passes=f"the lines add up to US${{c['budget_usd']['value']:,.2f}} or less"))
         report["quote_ntd"] = int(round(total_ntd))
         report["parts_ntd"] = int(round(total_ntd))
         report["bom"] = {{
@@ -781,9 +794,10 @@ def run(design_dir: Path, generic_only: bool = False) -> dict[str, Any]:
         failures.extend(check_salvaged_bom(others, catalogue()))
         proc = design_dir / "test_procedure.md"
         failures.extend(check_first_tests(others, catalogue(), proc.read_text(encoding="utf-8") if proc.is_file() else ""))
+    failures = everything
 
     # 2. Power & ngspice Check
-    if "max_load_w" in c:
+    if "max_load_w" in c and want("power"):
         # The client's ceiling bounds what the design says it draws, whatever kind of machine it is; a missing or
         # non-positive sustained figure cannot pass it, and a declared peak may not exceed it either.
         pb_cap = mj.get("power_budget") if isinstance(mj.get("power_budget"), dict) else {{}}
@@ -799,7 +813,7 @@ def run(design_dir: Path, generic_only: bool = False) -> dict[str, Any]:
                             f"{{lw_max:g}} W limit")
         report["load_w"] = {{"declared": pb_cap.get("sustained_load_w"), "peak": pb_cap.get("peak_load_w"),
                             "limit": lw_max}}
-    if "power_battery" in domains:
+    if "power_battery" in domains and want("power"):
         v_nom = float(c["rail_v"]["value"])
         v_lo, v_hi = v_nom * 0.95, v_nom * 1.05
         pb = mj.get("power_budget") or {{}}
@@ -810,7 +824,8 @@ def run(design_dir: Path, generic_only: bool = False) -> dict[str, Any]:
             lw = float(pb.get("sustained_load_w") or pb.get("sustained_emulation_load_w") or 0)
             rt = round((wh * eta) / lw, 2) if lw > 0 else 0.0
             if rt < req_h:
-                failures.append(f"power: runtime {{rt:.2f}} h is below {{req_h:g}} h requirement")
+                failures.append(failure(f"power: runtime {{rt:.2f}} h is below {{req_h:g}} h requirement", at="design/machine.json power_budget", off=f"{{req_h - rt:.2f}} h short",
+                                        passes=f"usable_energy_wh x boost_efficiency / sustained_load_w is {{req_h:g}} or more; at {{lw:g}} W that is {{req_h * lw / eta:.1f}} Wh"))
             report["battery_runtime_h"] = rt
 
         cir = design_dir / "electrical/power_path.cir"
@@ -823,14 +838,15 @@ def run(design_dir: Path, generic_only: bool = False) -> dict[str, Any]:
             if proc.returncode != 0 or vmin is None or vmax is None:
                 failures.append(f"ngspice: simulation failed or missing vout_min/vout_max (rc={{proc.returncode}})")
             elif not (v_lo <= vmin <= v_hi and v_lo <= vmax <= v_hi):
-                failures.append(
-                    f"ngspice: rail [{{vmin:.3f}}, {{vmax:.3f}}] V outside [{{v_lo:.2f}}, {{v_hi:.2f}}] V (+/-5% of {{v_nom:g}} V)"
-                )
+                failures.append(failure(
+                    f"ngspice: rail [{{vmin:.3f}}, {{vmax:.3f}}] V outside [{{v_lo:.2f}}, {{v_hi:.2f}}] V (+/-5% of {{v_nom:g}} V)", at="design/electrical/power_path.cir",
+                    off=f"{{max(v_lo - vmin, vmax - v_hi):.3f}} V", passes=f"vout_min is {{v_lo:.2f}} V or more and vout_max {{v_hi:.2f}} V or less"
+                ))
             report["power_sim"] = {{"vout_min": vmin, "vout_max": vmax, "bounds_v": [round(v_lo, 2), round(v_hi, 2)]}}
             report["spice_fidelity"] = buildability_gate.audit_spice_fidelity(design_dir)["decks"]
 
     # 3. Thermal Check
-    if "thermal" in domains:
+    if "thermal" in domains and want("heat"):
         th = mj.get("thermal") or {{}}
         amb = float(th.get("ambient_c") or 0)
         p_w = float(th.get("sustained_power_w") or th.get("cm5_sustained_power_w") or 0)
@@ -839,11 +855,13 @@ def run(design_dir: Path, generic_only: bool = False) -> dict[str, Any]:
         req_amb = float(c["ambient_c"]["value"])
         pred = round(amb + p_w * r_th, 1)
         if amb < req_amb or p_w <= 0 or r_th <= 0 or pred >= lim:
-            failures.append(f"thermal: predicted {{pred}} C at {{amb}} C ambient fails < {{lim}} C (need ambient >= {{req_amb}} C)")
+            failures.append(failure(f"thermal: predicted {{pred}} C at {{amb}} C ambient fails < {{lim}} C (need ambient >= {{req_amb}} C)", at="design/machine.json thermal",
+                                    off=f"{{pred - lim:.1f}} C too hot" if pred >= lim else "a figure is missing, zero or below what is asked",
+                                    passes="ambient_c + sustained_power_w x effective_r_th_ja_k_per_w stays under the limit, all three given"))
         report["thermal"] = {{"ambient_c": amb, "predicted_c": pred, "limit_c": lim}}
 
     # 4. Enclosure / Mechanical & STEP Fit
-    if "mcad_enclosure" in domains:
+    if "mcad_enclosure" in domains and want("fit"):
         enc = mj.get("enclosure") or {{}}
         dims_d = enc.get("closed_dimensions_mm") or {{}}
         dims = sorted([float(v) for v in dims_d.values()], reverse=True) if isinstance(dims_d, dict) and len(dims_d) == 3 else []
@@ -851,13 +869,16 @@ def run(design_dir: Path, generic_only: bool = False) -> dict[str, Any]:
         wall = float(enc.get("min_wall_thickness_mm") or 0)
         mass = float(enc.get("total_mass_g") or (report.get("bom") or {{}}).get("total_mass_g") or 0)
         if len(dims) != 3 or any(a > b for a, b in zip(dims, lim_dims)) or min(dims) <= 0:
-            failures.append(f"enclosure.closed_dimensions_mm: {{dims or 'missing'}}; give w, d and h in mm, "
-                            f"within {{lim_dims}} mm")
+            failures.append(failure(f"enclosure.closed_dimensions_mm: {{dims or 'missing'}}; give w, d and h in mm, "
+                                    f"within {{lim_dims}} mm", at="design/machine.json enclosure.closed_dimensions_mm",
+                                    off=", ".join(f"{{a - b:g}} mm over" for a, b in zip(dims, lim_dims) if a > b), passes=f"the three sides, largest first, are within {{lim_dims}} mm"))
         if wall < 1.5:
-            failures.append(f"enclosure.min_wall_thickness_mm: {{wall or 'missing'}}; at least 1.5 mm")
+            failures.append(failure(f"enclosure.min_wall_thickness_mm: {{wall or 'missing'}}; at least 1.5 mm", at="design/machine.json enclosure.min_wall_thickness_mm",
+                                    off=f"{{1.5 - wall:g}} mm too thin" if wall else "", passes="1.5 mm or more"))
         if mass <= 0 or mass > float(c["max_mass_g"]["value"]):
-            failures.append(f"enclosure.total_mass_g: {{mass or 'missing'}}; must be above 0 and at most "
-                            f"{{c['max_mass_g']['value']}} g")
+            failures.append(failure(f"enclosure.total_mass_g: {{mass or 'missing'}}; must be above 0 and at most "
+                                    f"{{c['max_mass_g']['value']}} g", at="design/machine.json enclosure.total_mass_g",
+                                    off=f"{{mass - float(c['max_mass_g']['value']):g}} g too heavy" if mass > 0 else "", passes=f"above 0 and at most {{c['max_mass_g']['value']:g}} g"))
         cad_rep = buildability_gate.audit_cad(design_dir)
         if not cad_rep.get("assemblies"):
             failures.append("enclosure: missing *assembly*.step artifact (cannot verify 0-overlap / 0-loose fit vacuously)")
@@ -865,7 +886,7 @@ def run(design_dir: Path, generic_only: bool = False) -> dict[str, Any]:
         report["mechanical"] = {{"dims_mm": dims, "wall_mm": wall, "mass_g": mass, "cad": cad_rep["assemblies"]}}
 
     # 5. Clamshell Hinge Check
-    if "clamshell_hinge" in domains:
+    if "clamshell_hinge" in domains and want("hinge"):
         hspec = (mj.get("hinge") or {{}}).get("spec")
         if not hspec:
             failures.append("hinge: missing hinge.spec in machine.json")
@@ -880,9 +901,9 @@ def run(design_dir: Path, generic_only: bool = False) -> dict[str, Any]:
     # 6. ECAD Buildability Gate (whenever PCBs/schematics exist; required only when explicit PCB/schematic/layout is requested)
     pcbs = [p for p in sorted(design_dir.rglob("*.kicad_pcb")) if "copper" not in p.parts]
     explicit_pcb_req = bool(re.search(r"\\b(pcb|kicad|schematic|gerber|carrier\\s+board)\\b", SPEC.get("prompt", ""), re.I))
-    if explicit_pcb_req and not pcbs:
+    if explicit_pcb_req and not pcbs and want("board"):
         failures.append("ecad: expected at least one .kicad_pcb under design/ (cannot pass ECAD check vacuously)")
-    if pcbs:
+    if pcbs and want("board"):
         gate = buildability_gate.audit_design(design_dir)
         for r in gate["pcbs"]:
             failures.extend(r["problems"])
@@ -893,23 +914,23 @@ def run(design_dir: Path, generic_only: bool = False) -> dict[str, Any]:
     #    run on the design's compiled firmware. --generic-only is for the suite's self-check, whose synthetic candidate
     #    has no firmware; a design is never accepted without this step.
     fn_spec_path = Path(__file__).resolve().parent / "function_spec.json"
-    if fn_spec_path.is_file() and not generic_only:
+    if fn_spec_path.is_file() and not generic_only and want("rules"):
         from hardware_splicer import behaviour_checks, function_checks
         fn_fails, report["function"] = function_checks.check(
-            json.loads(fn_spec_path.read_text(encoding="utf-8")), design_dir, mj, bom if isinstance(bom, list) else [])
+            json.loads(fn_spec_path.read_text(encoding="utf-8")), design_dir, mj, bom if isinstance(bom, list) else [], **({{"only": rules}} if rules else {{}}))
         failures.extend(fn_fails)
         failures.extend(behaviour_checks.unsourced(json.loads(fn_spec_path.read_text(encoding="utf-8")), mj, bom if isinstance(bom, list) else []))
     elif fn_spec_path.is_file():
-        report["function"] = {{"ran": False, "why": "left out by --generic-only"}}
+        report["function"] = {{"ran": False, "why": "left out by --generic-only" if generic_only else "not asked for"}}
 
     # 8. Form: size, mass, reach and edges beside real products of its kind. The self-check's synthetic candidate is no real object.
-    if SPEC.get("form") and not generic_only:
+    if SPEC.get("form") and not generic_only and want("form"):
         from hardware_splicer import form_check
         form_fails, report["form"] = form_check.check(design_dir, mj, SPEC["form"])
         failures.extend(form_fails)
 
     # 9. The 3D model: the parts bought, what moves and what it acts on, not blocks in their place. As above, the synthetic candidate is no machine.
-    if not generic_only:
+    if not generic_only and want("model"):
         from hardware_splicer import assembly_quality
         report["model"] = assembly_quality.check(design_dir, mj, SPEC.get("prompt", ""), must_declare=True)
         failures.extend(f"model: {{q}}" for q in report["model"]["failures"])
