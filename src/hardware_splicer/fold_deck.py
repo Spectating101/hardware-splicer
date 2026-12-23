@@ -49,7 +49,7 @@ SPEC_HELP = (
     "with t measured over the case if the case has a ring round it; and cover, room, back and battery_t are not used, screens_apart is the gap between the cases' rims (0.3 when left out) "
     "and axis is measured from the case. "
     "stop?: {at: 140, foot: 16} (only with opened: false) ends the swing at that many degrees on a second rod, which also stands on the table foot mm behind the hinge, so that the upper screen can be "
-    "touched.")
+    "touched. A phone with coil: {x, y, d} is one to be charged wirelessly: the middle and the width of its charging coil. cable?: {d, bend?} is a round cable from one phone's port to the other's, bend the smallest radius its maker allows for repeated bending.")
 S = 1.0            # bracket sheet: 304 stainless
 GLUE = 0.2
 R_EYE = 3.6        # round the hinge screw
@@ -79,6 +79,8 @@ THREAD, KNOT = 0.3, 39.0   # mm braided polyethylene line; N, half the 8 kg of a
 STITCHES, STITCH_HOLE, STITCH_UP = 4, 0.5, 2.5  # to a bracket; the holes' radius; how far they lie from the case's back
 STOP_R, BOSS_R, BAR = 2.5, 3.4, 4.5  # the tube on the second rod, the metal round that rod, and the height of the arm that carries it
 TOUCH = 2.1        # N: a slide on a touchscreen, mean 1.18 and two deviations of 0.47; a tap is 0.50 (Asakawa 2017, doi 10.1016/j.jelekin.2017.02.007)
+PAD_GAP = 5.0      # mm: Samsung's US support page, the thickest case for wireless charging; it also says no metal between phone and charger
+CLIP = 10.0        # from the fold to where a cable is held on each case's short side
 SWELL = 0.10       # of a battery's thickness: the margin most phone makers leave
 
 
@@ -222,8 +224,9 @@ def design(spec: dict[str, Any]) -> dict[str, Any]:
     deep = max(h["h"] for h in halves.values()) + axis + max(R_EYE, R_FOOT * math.cos(math.radians(FOOT_FROM)))
     thick = sum(h["T"] for h in halves.values()) + apart
     dims: dict[str, Any] = {"phones": phones, "halves": halves, "cover": cover, "room": room, "apart": apart, "axis": axis, "L": L, "length": length, "from_end": from_end, "opens": 165, "opened": opened, "leg": leg}
-    if spec.get("stop") is not None and (opened or not isinstance(spec["stop"], dict)):
-        raise CaseError("spec.stop: an object, for phones that stay shut (opened: false)")
+    for k in ("stop", "cable"):
+        if spec.get(k) is not None and (opened or not isinstance(spec[k], dict)):
+            raise CaseError(f"spec.{k}: an object, for phones that stay shut (opened: false)")
     if spec.get("stop"):
         at, foot = _n(spec["stop"], "at", "spec.stop", 140, 110, 160), _n(spec["stop"], "foot", "spec.stop", 16, 8, 40)
         st = dims["stop"] = _stop(axis, apart / 2, halves["upper"]["depth"], at, foot)
@@ -235,6 +238,8 @@ def design(spec: dict[str, Any]) -> dict[str, Any]:
         elif st["z"] - STOP_R - 0.5 < -halves["lower"]["depth"]:
             problems.append("stop: the rod would lie too near the table: open the deck less far, or give more foot")
         deep = max(deep, max(h["h"] for h in halves.values()) + st["y"] + BOSS_R)
+    if spec.get("cable"):
+        dims["cable"] = {"d": _n(spec["cable"], "d", "spec.cable", None, 1, 6), "bend": _n(spec["cable"], "bend", "spec.cable", None, 1, 60) if spec["cable"].get("bend") is not None else None}
     lever = {k: axis + h["h"] / 2 for k, h in halves.items()}
     torque = halves["upper"]["mass_g"] / 1000 * 9.81 * lever["upper"] / 1000  # N m, the lid level
     each = 1.5 * torque / 2
@@ -299,6 +304,7 @@ def _shut_phone(p: dict[str, Any], given: dict[str, Any], at: str) -> None:
     c = given.get("case") if isinstance(given.get("case"), dict) else {}
     p["case"] = {"name": str(c.get("name") or f"hard polycarbonate case for the {p['name']}"), "back": _n(c, "back", f"{at}.case", 1.0, 0.5, 4), "wall": _n(c, "wall", f"{at}.case", 1.0, 0.5, 4),
                  "lip": _n(c, "lip", f"{at}.case", 0.5, 0, 3), "mass_g": _n(c, "mass_g", f"{at}.case", 20, 5, 200)}
+    p["coil"] = {k: _n(given["coil"], k, f"{at}.coil") for k in ("x", "y", "d")} if given.get("coil") is not None else None
     p["clear"] = []
     for i, z in enumerate(given.get("clear") or []):
         where = f"{at}.clear[{i}]"
@@ -342,6 +348,8 @@ def _shut(spec: dict[str, Any], d: dict[str, Any], swing: dict[str, Any], hinge:
         h["feet"] = [(x, yf) for x in spots]
         if spots[1] - spots[0] < h["w"] * 0.4:
             flat.append(f"{k}: the camera leaves no room for two feet far enough apart along the outer edge, so it would rock")
+        if d.get("cable") and k == "upper":  # it lies along the back of the upper half
+            h["foot"] = max(h["foot"], d["cable"]["d"])
         h["out"] = max(h["T"] + h["foot"], h["depth"], h["bump_at"])
     body, most = sum(h["T"] for h in halves.values()) + g, sum(h["out"] for h in halves.values()) + g
     bare = sum(p["t"] for p in phones.values())
@@ -367,6 +375,8 @@ def _shut(spec: dict[str, Any], d: dict[str, Any], swing: dict[str, Any], hinge:
          f"DP420's on steel, scaled by its shear on the two, comes to about {PEEL_CASE:.1f}, and a third of that is counted on. Tape will not do: a lid standing open pulls steadily with {steady * 1000:.0f} kPa, and 3M's 57 cm2 of VHB tape for each kg allows {TAPE_STEADY * 1000:.1f} kPa"},
         {"id": "stitches_hold", "status": "pass" if stitch <= KNOT / 3 else "fail", "detail": f"with the glue counted as nothing, the hinge's grip pulls each of a bracket's {STITCHES} stitches with {stitch:.1f} N; {THREAD:g} mm braided line holds about {KNOT:.0f} N at a knot"},
         *_stop_checks(d),
+        *_cable_checks(d),
+        *_coil_checks(d),
         {"id": "bracket_holds", "status": "pass" if n["ear"] <= 100 else "fail", "detail": f"a 10 N push along the fold bends the ears to {n['ear']:.0f} MPa; 304 stainless yields above 200"},
         {"id": "case_glues", "status": "unknown", "detail": f"what the case is really made of, and whether it is coated: glue one bracket to a spare case, and after the full cure hang {pushes:.1f} kg on it 50 mm out from the edge for a day, five times the hinge's grip. "
          "Soft TPU and silicone cases do not hold glue"},
@@ -399,6 +409,43 @@ def _stop_checks(d: dict[str, Any]) -> list[dict[str, Any]]:
     return [{"id": "stop_holds", "status": "pass" if ok else "fail", "detail": f"past {st['at']:g} degrees the upper brackets rest on the second rod. A 10 N push at the middle of the upper screen, the deck in the hand, puts {on_rod:.0f} N on the rod and {arm:.0f} MPa in the arms that carry it "
              f"(304 stainless yields above 200). It presses the brackets onto the cases and does not peel them: the glue on each case's side sees {glue:.2f} MPa in shear, against {SHEAR_CASE / 10:.2f} counted on, a tenth of 3M's {SHEAR_CASE:g} for DP420; "
              f"the stitches alone would press on their holes with {bear:.0f} MPa, against {PC_YIELD / 4:.0f}, a quarter of polycarbonate's yield"}]
+
+
+def _cable_checks(d: dict[str, Any]) -> list[dict[str, Any]]:
+    """A cable from port to port. The ports face opposite ways, because the upper phone is upside down: it crosses at the lower port's end and runs along the back of the upper half."""
+    c = d.get("cable")
+    if not c:
+        return []
+    from .clamshell_hinge import _rot, cable_path_mm
+
+    axis, g = d["axis"], d["apart"] / 2
+    low, up = d["halves"]["lower"], d["halves"]["upper"]
+    room = low["depth"] + g - c["d"] / 2 - 0.2  # round the hinge's end, above the table
+    at = (axis, g)
+    clip = {k: (-CLIP, -h["T"] / 2) for k, h in (("lower", low), ("upper", up))}
+    ways = [cable_path_mm(clip["lower"], _rot((clip["upper"][0], 2 * g - clip["upper"][1]), at, -a), at, room)[0] for a in range(0, int(d["opens"]) + 1, 5)]
+    c["loop"], c["slack"] = max(ways), max(ways) - min(ways)
+    ends = [d["halves"][k]["h"] - d["phones"][k]["case"]["wall"] - d["phones"][k]["port"]["at"] - CLIP for k in ("lower", "upper")]
+    c["length"] = sum(ends) + c["loop"] + up["T"] + up["w"]
+    status = "unknown" if c["bend"] is None else "pass" if c["bend"] <= room else "fail"
+    return [{"id": "cable_crosses", "status": status, "detail": f"the two ports face opposite ends. A {c['d']:g} mm cable crosses beside the hinge at the lower phone's port end in a loop of {room:.1f} mm radius, clipped {CLIP:g} mm from the fold on both cases with {c['loop']:.0f} mm between the clips, "
+             f"which is enough at every angle and {c['slack']:.0f} mm too much when open; then along the back of the upper half to its port: {c['length']:.0f} mm from port to port, plugs not counted. " +
+             ("Ask its maker for the smallest radius for repeated bending" if c["bend"] is None else f"Its maker allows {c['bend']:g} mm")}]
+
+
+def _coil_checks(d: dict[str, Any]) -> list[dict[str, Any]]:
+    """How far the brackets' steel stays from a wireless charging coil, and how far a pad under the half is from the phone."""
+    out = []
+    for k, p in d["phones"].items():
+        coil = p["coil"]
+        if not coil:
+            continue
+        wall, edge = p["case"]["wall"], p["h"] + p["case"]["wall"] - d["leg"]
+        off = min(math.hypot(max(a - wall - coil["x"], coil["x"] - (b - wall), 0), max(edge - coil["y"], 0)) for a, b in _spans(d, k)) - coil["d"] / 2
+        gap = d["halves"][k]["foot"] + p["case"]["back"]
+        out.append({"id": f"coil_clear_{k}", "status": "unknown" if off > 0 and gap <= PAD_GAP else "fail", "detail": f"the steel stays {off:.1f} mm outside the {k} phone's {coil['d']:g} mm coil, and a pad under that half lies {gap:.1f} mm from the phone "
+                    f"(Samsung allows a case up to {PAD_GAP:g} mm and no metal between phone and charger)" + ("; steel this near can still heat up or make the pad stop: charge for half an hour with the brackets taped on" if off > 0 else ": move or shorten the brackets")})
+    return out
 
 
 def _starts(d: dict[str, Any], side: str) -> float:
@@ -468,6 +515,7 @@ def _shut_parts(d: dict[str, Any]) -> list[dict[str, Any]]:
            {"part": "stop tube", "qty": 1, "what": f"{2 * STOP_R:g} mm outside, 3.2 to 4 mm inside, aluminium or brass, {max(h['w'] for h in d['halves'].values()) - 2 * (d['from_end'] + S):.1f} mm, ends square", "from": "hardware or model shop"}] if d.get("stop") else []),
         {"part": "two-part structural glue", "qty": 1, "what": "toughened acrylic for plastic and metal, such as 3M DP8425NS (in 3M's shear test the polycarbonate broke before the glue), or toughened epoxy such as DP420, about a third as strong on polycarbonate", "from": "industrial supply; both come in cartridges that need their own gun"},
         {"part": "braided fishing line", "qty": 1, "what": f"polyethylene, PE 2 or 3, about {THREAD:g} mm thick, 2 m", "from": "fishing shop"},
+        *([{"part": "USB-C cable", "qty": 1, "what": f"{d['cable']['d']:g} mm thick, right-angled plugs, {math.ceil((d['cable']['length'] + 20) / 50) * 50:g} mm or the next length up, with four small stick-on clips", "from": "phone accessory stock"}] if d.get("cable") else []),
         {"part": "rubber feet", "qty": 4, "what": f"stick-on, {2 * FOOT_R:g} mm across, {feet}", "from": "hardware shop"},
         same["matt black spray paint"],
         {"part": "cling film", "qty": 1, "what": "one layer round each phone while the glue cures", "from": "kitchen"},

@@ -291,6 +291,25 @@ def test_the_stitches_carry_the_hinge_without_the_glue_and_have_their_holes():
     assert len(small) == 8 and all(0 < x < 45 and 0 < y < 9 for x, y, _ in small), "all in the upright, above its bend"
 
 
+def test_a_cable_can_cross_and_its_length_is_worked_out():
+    ask = fd.design({**STOPPED, "cable": {"d": 3}})
+    c = ask["dims"]["cable"]
+    assert ask["ok"] and _check(ask, "cable_crosses")["status"] == "unknown"
+    assert c["length"] > 162.7 + 2 * (75.7 - 37.9) and c["slack"] == pytest.approx(math.radians(140) * 8, abs=0.6), "the loop unwinds by the angle times its radius"
+    assert _check(fd.design({**STOPPED, "cable": {"d": 3, "bend": 7}}), "cable_crosses")["status"] == "pass"
+    assert any(p.startswith("cable_crosses") for p in fd.design({**STOPPED, "cable": {"d": 3, "bend": 20}})["problems"])
+    assert ask["dims"]["halves"]["upper"]["foot"] == 3, "the upper half's feet are as high as the cable under them"
+
+
+def test_steel_over_a_charging_coil_is_refused():
+    coil = lambda d: fd.design(shut({"coil": {"x": 80, "y": 37.9, "d": d}}))  # noqa: E731
+    assert _check(coil(50), "coil_clear_lower")["status"] == "unknown"
+    # nearest steel: the first bracket's end, 14 + 45 - 1.1 mm along, and 75.7 + 1.1 - 12 mm across
+    off = math.hypot(80 - 57.9, 64.8 - 37.9) - 25
+    assert f"{off:.1f} mm outside" in _check(coil(50), "coil_clear_lower")["detail"]
+    assert any(p.startswith("coil_clear_lower") for p in coil(72)["problems"])
+
+
 @pytest.fixture(scope="module")
 def made_stop(tmp_path_factory):
     return _make(tmp_path_factory.mktemp("stop"), STOPPED)
