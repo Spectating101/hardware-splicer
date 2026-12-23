@@ -39,7 +39,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-from . import bounded_process, build_draft
+from . import bounded_process, build_draft, price_clerk
 from .acceptance_trace import suite_fingerprint
 from .machine_loop import Designer, _has_symlink, _normalize_verdict, agy_designer, design_files, group_failures, load_agy_runner
 from .state_paths import repo_root
@@ -580,13 +580,14 @@ class _Run:
             only = c.get("only") or None
             if only is not None and not (isinstance(only, list) and all(isinstance(x, str) for x in only)):
                 return {"error": "only must be a list of scenario names"}
+            bought = price_clerk.says(price_clerk.settle(self.job, self.ws / "design")) if not only else ""
             if not only:
                 ask_shops(self.job, self.ws / "design")
             r = run_suite(self.job, self.ws / "design", only)
             if not only:
                 self.verdict = r
             return {"ok": bool(r.get("ok")), "partial": bool(only), "failures": group_failures(r.get("failures", []), 30),
-                    "report": r.get("report", {}), "note": "a partial run is information, not a pass" if only else ""}
+                    "report": r.get("report", {}), "note": "a partial run is information, not a pass" if only else bought.strip()}
         if tool == "simulate":
             if self.tools is None or not hasattr(self.tools, "simulate"):
                 return {"error": "this job has no simulate tool; use suite"}
@@ -834,6 +835,7 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
                 else:
                     submitted += 1
                     started = time.time()
+                    bought = price_clerk.says(price_clerk.settle(job, run.ws / "design"))
                     _deliver(run.ws / "design", job)
                     ask_shops(job, job / "design")
                     last = run.verdict = run_suite(job, job / "design")
@@ -843,7 +845,7 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
                                suite=suite_fingerprint(job / "acceptance.py"))
                     news = ("You submitted design/. HS ran the full acceptance suite and it does not pass yet. What failed "
                             "(grouped):\n\n" + "\n".join(group_failures(last.get("failures", []))) +
-                            "\n\nWhat HS measured: " + json.dumps(last.get("report", {}), ensure_ascii=False) +
+                            (f"\n\n{bought.strip()}" if bought else "") + "\n\nWhat HS measured: " + json.dumps(last.get("report", {}), ensure_ascii=False) +
                             f"\n\nSubmissions left: {submissions - submitted}. Fix the design without weakening anything to "
                             "pass a check: every part must be one the client can buy and every number true.")
                 with log_path.open("a", encoding="utf-8") as fh:
@@ -868,6 +870,7 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
                     break
             if not (last and last.get("ok")) and history and history[-1].get("kind") != "submission":
                 # turns ran out mid-exploration: judge the latest design too, and let it replace a submitted one only if it passes
+                price_clerk.settle(job, run.ws / "design")
                 ask_shops(job, run.ws / "design")
                 final = run_suite(job, run.ws / "design")
                 row = {"mode": "agent", "turn": len(history), "kind": "final_check", "ok": bool(final.get("ok")),

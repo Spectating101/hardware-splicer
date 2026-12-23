@@ -1,0 +1,102 @@
+"""Look up the parts list for the designer: a real product and its price for every line whose link leads nowhere.
+
+A designer that answers in whole files cannot search a shop and use what it found in the same message, and one that can still wrote links from
+memory: of the failures left in the eight builds of 22 and 23 December 2026 the largest group was prices. So a designer may give a bought
+line ``find`` (a few words as a shop's search wants them, Chinese for Taiwan) and its own guess at the price, and HS does the shopping. Lines
+that already hold are never touched. Where no shop has a product HS can match with the line, the designer's figure stays and is called what
+it is, an estimate. What was changed is on the line itself (``priced_by``), and the price check judges it like any other.
+"""
+from __future__ import annotations
+
+import json
+import math
+import re
+from pathlib import Path
+from typing import Any
+
+from . import price_evidence as pe
+
+ASK = ("You need not look up shops. For every bought line give `find`: two to six words as the search of a Taiwanese shop wants them, in Traditional Chinese with the type or size "
+       "(\"5V 主動式 蜂鳴器\", \"MG996R 伺服馬達\"), and `unit_price_ntd`: your own guess. Leave `source` out. HS finds the product and puts its link and price in; where it finds none the "
+       "line stays with your guess as an estimate. One product on each line: two things in one line cannot be found.")
+SHOPS = ("ruten", "pchome")
+FAR = 3.0       # a product at more than three times the guess, or less than a third of it, is another size, a pack, or another thing
+MOST = 40       # lines looked up in one go; each is a request or two
+_PACK = re.compile(r"\d{2,}\s*(?:片|入|個|顆|只|枚|pcs)|整箱|批發|\d+\s*件組", re.I)
+
+
+def _own_price(line: dict[str, Any]) -> float | None:
+    return pe._price_ntd(line)
+
+
+def _best(line: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str, Any] | None:
+    guess, best, score = _own_price(line), None, math.inf
+    for row in rows:
+        asked = pe._shop_price(row, 1)
+        if not asked or _PACK.search(str(row.get("name") or "")) or row.get("stock") == 0:
+            continue
+        price = asked[0]
+        away = abs(math.log(price / guess)) if guess and price else 0.0
+        if away > math.log(FAR) or away >= score:
+            continue
+        if pe.same_part(line, row)[0] or pe.same_part({"item": str(line.get("find") or "")}, row)[0] and pe.same_part(line, row)[0] is not False:
+            best, score = row, away
+    return best
+
+
+def settle(job: Path, design: Path, get: pe.Get = pe.web_get) -> dict[str, int]:
+    """Mend the bought lines of ``design/machine.json`` that would fail the price check. {"found": n, "estimated": n}; never raises."""
+    did, before = {"found": 0, "estimated": 0}, ""
+    at = design / "machine.json"
+    try:
+        machine = json.loads(at.read_text(encoding="utf-8"))
+        bom, before = machine.get("bom") or machine.get("bom_lines"), json.dumps(machine)
+        if not isinstance(bom, list) or not pe.allowed():
+            return did
+        answers, checks = pe.recorded(job)
+        if any(isinstance(q, dict) and pe.bought(q) and pe.link_of(q) for q in bom):
+            pe.refresh(job, bom, get)
+            answers, checks = pe.recorded(job)
+        for line in [q for q in bom if isinstance(q, dict) and pe.bought(q)][:MOST]:
+            row = pe.judge(line, answers, checks)
+            guessed = row["state"] == pe.ESTIMATE and line.get("find") and not line.get("looked_up")
+            if row["state"] != pe.WRONG and not guessed:
+                continue
+            words = " ".join(str(line.get("find") or line.get("item") or line.get("name") or "").split())[:60]
+            got, answered = None, False
+            for shop in SHOPS if words else ():
+                try:
+                    got = _best(line, pe.search(shop, words, 8, get))
+                    answered = True
+                except (OSError, ValueError, KeyError, TypeError):
+                    continue
+                if got:
+                    break
+            if answered:
+                line["looked_up"] = words
+            if got:
+                price = pe._shop_price(got, 1)[0]
+                for key in ("price_basis", "estimate_why", "unit_usd", "price_usd", "lcsc"):
+                    line.pop(key, None)
+                line.update(source=got["url"], unit_price_ntd=round(price, 2), shop_name=str(got.get("name") or "")[:120], priced_by="HS")
+                pe.remember(job, [got])
+                did["found"] += 1
+            elif not guessed and _own_price(line) is not None:
+                line.pop("source", None)
+                line.pop("lcsc", None)
+                line.update(price_basis="estimate", priced_by="HS",
+                            estimate_why="The designer's own figure. " + (f"HS searched the shops for \"{words}\" and found no product it could match with this line." if answered else
+                                                                                     "The shops did not answer when HS looked for this part."))
+                did["estimated"] += 1
+        if json.dumps(machine) != before:
+            at.write_text(json.dumps(machine, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    except (OSError, ValueError, AttributeError, TypeError, KeyError):
+        pass
+    return did
+
+
+def says(did: dict[str, int]) -> str:
+    if not any(did.values()):
+        return ""
+    return (f" HS did the shopping in design/machine.json: {did['found']} line(s) now have a real product with its page and price, {did['estimated']} stand as estimates "
+            "(`priced_by`: \"HS\"). Keep those lines as they are; check that the total still fits the budget.")
