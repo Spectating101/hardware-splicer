@@ -5,7 +5,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
-| `behaviour_checks` | 2388 | 4 | product | TMRC | Test what any machine is asked to do, from rules in the request's own words, on the design's compiled firmware. The four older checks (heated mass, tank, driven stroke, battery) each know one kind of ... |
+| `behaviour_checks` | 2635 | 5 | product | TMRC | Test what any machine is asked to do, from rules in the request's own words, on the design's compiled firmware. The four older checks (heated mass, tank, driven stroke, battery) each know one kind of ... |
 | `review_packet` | 708 | 1 | product | MRC | A review packet: what a reviewer was shown for one revision, in one hash-bound document. The packet reports. It is built only from what the project already holds (the revision, its findings and how ea... |
 | `propulsion_check` | 414 | 1 | product | TMRC | Multirotor propulsion check from a cited motor bench table. Given the all-up mass, a rotor count, a motor and propeller bench table and the battery and ESC ratings, this works out hover power and curr... |
 | `energy_checks` | 385 | 2 | product | TMRC | Function checks for a fourth machine class: battery / solar energy management. Reuses ``plant_models.EnergyBudget`` and ``firmware_sim`` with the same authority rule as ``function_checks``: only quote... |

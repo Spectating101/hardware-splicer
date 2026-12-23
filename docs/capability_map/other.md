@@ -10,7 +10,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `module_resolver` | 823 | 5 | product | TMRC | (no description) |
 | `casefile` | 709 | 2 | product | TMRC | (no description) |
 | `scenario_runner` | 696 | 2 | product | TMRC | (no description) |
-| `form_check` | 683 | 2 | product | TMRC | Is it the size, weight and shape people would put up with? A design set beside real products and published guidance. python -m hardware_splicer.form_check DESIGN_DIR [--request "..."] HS tested that a... |
+| `form_check` | 685 | 3 | product | TMRC | Is it the size, weight and shape people would put up with? A design set beside real products and published guidance. python -m hardware_splicer.form_check DESIGN_DIR [--request "..."] HS tested that a... |
 | `jobs` | 664 | 9 | product | TMRC | (no description) |
 | `module_picker` | 584 | 8 | product | TMRC | Concrete module selection with an explicitly isolated legacy regex picker. ``MODULE_HINTS`` remains for offline/regression compatibility, but model-enabled product paths must not compute or prefer the... |
 | `codex_exec_trace` | 567 | 2 | research | - | Normalize Codex exec JSONL into Hardware-Splicer's external MCP audit shape. |
@@ -19,7 +19,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `compiler` | 505 | 2 | product | TMRC | (no description) |
 | `build_compiler` | 498 | 20 | product | TMRC | (no description) |
 | `bench_jobs` | 455 | 5 | product | TMRC | Client jobs for the workbench: what each make-it-work job asked for, how the design loop went, what the acceptance suite found, and the kit the design ships with. Everything is read from the job's tra... |
-| `machine_loop` | 403 | 6 | product | TMRC | Drive a design to working: a designer writes it, the job's acceptance suite runs it, the failures go back, repeat. HS runs the loop itself. Each round the designer (a model with file tools and nothing... |
+| `machine_loop` | 406 | 7 | product | TMRC | Drive a design to working: a designer writes it, the job's acceptance suite runs it, the failures go back, repeat. HS runs the loop itself. Each round the designer (a model with file tools and nothing... |
 | `codex_astra_preflight` | 402 | 1 | research | - | Zero-inference preflight and launch planning for Codex/Astra HS experiments. |
 | `fold_case` | 385 | 1 | product | TMRC | A foldable phone out of two whole phones: a slim shell round each, joined along the long edge by a two-axis hinge. python -m hardware_splicer.fold_case --spec spec.json --out DIR The phones set the si... |
 | `codex_astra_raw_document_adjudication` | 383 | 1 | research | - | Preregistered adjudication for the blinded raw-document Astra case. |
@@ -40,9 +40,9 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `design_quality` | 211 | 11 | product | TMRC | (no description) |
 | `integrations.qwen_intake_normalize` | 209 | 1 | product | TMRC | Model-first intake normalization with explicit legacy/offline provenance. Natural-language archetype interpretation is semantic reasoning. On model-first paths a failed or unresolved model proposal mu... |
 | `schemas` | 205 | 5 | product | TMRC | (no description) |
+| `bounded_process` | 196 | 5 | product | TMRC | Bounded subprocess runner: cap captured output and always reap the group. A flooding child must not fill RAM. stdout/stderr are drained on background threads that keep only a small tail. Timeouts and ... |
 | `codex_astra_identity_conflict_adjudication` | 196 | 1 | research | - | Observer-only structural adjudication for the blinded DUT identity conflict case. |
 | `splice_manifest` | 182 | 2 | research | - | Splice demo manifest loading, execution metrics, and pass/fail evaluation. |
-| `bounded_process` | 181 | 3 | product | TMRC | Bounded subprocess runner: cap captured output and always reap the group. A flooding child must not fill RAM. stdout/stderr are drained on background threads that keep only a small tail. Timeouts and ... |
 | `graph_pin_map` | 181 | 0 | product | TMRC | Extract MCU pin numbers from a build graph — mirrors frontend graph-pin-map.ts. |
 | `bench.model` | 173 | 0 | product | TMRC | (no description) |
 | `functional_delivery` | 163 | 3 | product | TMRC | (no description) |
