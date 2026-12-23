@@ -441,3 +441,15 @@ def test_valves_level_and_thermal_switches_and_traction_controllers_are_donor_pa
     assert kinds({"part": "PID heater controller"}) == set()
     assert kinds({"part": "BLDC motor controller"}) == {"driver"}
     assert kinds({"part": "solar charge controller"}) == set()
+
+
+def test_a_donors_first_test_is_asked_for_only_with_the_part_it_is_about():
+    line = {"part_number": "ADAPTER-12V", "origin": "salvaged", "donor": "wifi-router", "provides": "power_supply_mains"}
+    assert first_tests([line]) == ["FT-ROUTER-PSU"]
+    assert check_first_tests([line], None, "[FT-ROUTER-PSU] read the label") == []
+    assert any("FT-ROUTER-PSU" in f for f in check_first_tests([line], None, "nothing"))
+    both = [line, {**line, "part_number": "ROUTER", "provides": "router_linux"}]
+    assert sorted(first_tests(both)) == ["FT-ROUTER-OPENWRT", "FT-ROUTER-PSU"]
+    # a line that does not say what it takes, and a part no test is about, need all of the donor's tests
+    assert len(first_tests([{**line, "provides": None}])) == 2
+    assert len(first_tests([{**line, "donor": "robot-vacuum-lidar-xiaomi-roborock", "provides": "suction_fan"}])) == 4

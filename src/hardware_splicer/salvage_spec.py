@@ -330,7 +330,10 @@ def first_tests(
     bom: list[dict[str, Any]],
     catalogue: dict[str, Any] | None = None,
 ) -> list[str]:
-    """Return the deduplicated list of stable ``first_tests`` IDs required by salvaged donors in ``bom``."""
+    """Return the deduplicated list of stable ``first_tests`` IDs required by salvaged donors in ``bom``: those of the parts it takes.
+
+    A donor's ``first_tests_of`` says which of its parts a test is about ({test ID: [provides keys]}); a test it does not name is for every
+    part. A part that is left with no test of its own, or a line that does not say which part it takes, needs all of them."""
     devices = _resolve_catalogue(catalogue)
     seen: set[str] = set()
     ids: list[str] = []
@@ -341,8 +344,10 @@ def first_tests(
         donor = line.get("donor")
         if not isinstance(donor, str) or donor not in devices:
             continue
-        for entry in devices[donor].get("first_tests") or []:
-            tid = first_test_id(entry)
+        about, takes = devices[donor].get("first_tests_of") or {}, line.get("provides")
+        every = [first_test_id(entry) for entry in devices[donor].get("first_tests") or []]
+        mine = [t for t in every if t not in about or takes in about[t]] if isinstance(takes, str) and takes in _provides_map(devices[donor]) else []
+        for tid in mine or every:
             if tid and tid not in seen:
                 seen.add(tid)
                 ids.append(tid)

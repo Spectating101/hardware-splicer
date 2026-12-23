@@ -125,3 +125,9 @@ def test_what_is_known_about_reusing_a_device_comes_with_its_source():
     assert "phone-android-cracked" in known and all(k["fact"].strip() and k["source"].strip() for rows in known.values() for k in rows)
     plan = lookup([], owned=["phone-android-cracked", "laptop"])["donor_plan"]
     assert plan[0]["know"] == known["phone-android-cracked"] and "know" not in plan[1]
+
+
+def test_what_a_first_test_is_about_is_a_part_the_device_gives():
+    for dev in catalogue()["devices"]:
+        about, given = dev.get("first_tests_of") or {}, {p["key"] for p in dev.get("provides") or []}
+        assert all(any(t.startswith(f"[{i}]") for t in dev["first_tests"]) and keys and set(keys) <= given for i, keys in about.items()), dev["id"]
