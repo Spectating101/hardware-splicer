@@ -217,7 +217,7 @@ def hardware(spec: dict[str, Any], mj: dict[str, Any], bom: list) -> tuple[dict[
         if port is None:
             fails.append(f"controller.pins.{name}: a digital pin number (e.g. 3 or '3')")
     vbus_pin = str(pins.get("vbus") or "").strip().upper()
-    if not re.fullmatch(r"A\d{1,2}", vbus_pin) or firmware_sim.arduino_port(fqbn, vbus_pin) is None:
+    if firmware_sim.analog_channel(fqbn, vbus_pin) is None:
         fails.append("controller.pins.vbus: an analog pin (e.g. 'A0')")
     sketch_rel = c.get("sketch")
     if not isinstance(sketch_rel, str) or not sketch_rel.strip():

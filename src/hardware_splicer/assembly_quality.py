@@ -421,7 +421,7 @@ def check(design_dir: Path | str, machine: dict[str, Any] | None = None, request
     try:
         measured = [_native_function("assembly_quality", "measure", {"step": str(p)}, timeout=300) for p in steps]
     except (RuntimeError, OSError, ValueError) as exc:
-        return {"schema": SCHEMA, "ok": False, "failures": [f"the assembly could not be read: {str(exc)[:200]}"], "notes": [], "unsure": [], "not_asked": [], "stand_ins": [], "bodies": 0, "things": 0, "claim_boundary": BOUNDARY}
+        return {"schema": SCHEMA, "ok": False, "failures": [str(exc) if isinstance(exc, TimeoutError) else f"the assembly could not be read: {str(exc)[:200]}"], "notes": [], "unsure": [], "not_asked": [], "stand_ins": [], "bodies": 0, "things": 0, "claim_boundary": BOUNDARY}
     return {**judge(measured, bom, declared, request, must_declare), "files": [p.relative_to(design).as_posix() for p in steps]}
 
 

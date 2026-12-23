@@ -24,6 +24,8 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from . import bounded_process
+
 SCHEMA = "hardware_splicer.firmware_compile.v1"
 RAM_WARN = 0.75  # an AVR with globals over 75% of RAM leaves little for the stack; the IDE warns from about this point
 
@@ -465,8 +467,11 @@ def compile_sketch(sketch: Path | str, fqbn: str, *, timeout_s: int = 300) -> di
     with tempfile.TemporaryDirectory(prefix="hs_fw_") as tmp:
         work = Path(tmp) / ino.stem
         shutil.copytree(ino.parent, work)
-        proc = subprocess.run([str(cli), *_config(cli), "compile", "--fqbn", fqbn, str(work)],
-                              capture_output=True, text=True, timeout=timeout_s)
+        try:
+            proc = subprocess.run([str(cli), *_config(cli), "compile", "--fqbn", fqbn, str(work)],
+                                  capture_output=True, text=True, timeout=timeout_s)
+        except subprocess.TimeoutExpired:
+            return {"schema": SCHEMA, "ok": False, "compiled": False, "problems": [bounded_process.too_slow(f"compiling {ino.name}", timeout_s)]}
     text = proc.stdout + proc.stderr
     errors = [ln.replace(str(work), ino.stem) for ln in text.splitlines() if re.search(r"error:|Error|not found", ln)]
     result: dict[str, Any] = {"schema": SCHEMA, "fqbn": fqbn, "sketch": str(ino), "compiled": proc.returncode == 0,

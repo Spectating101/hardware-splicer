@@ -19,6 +19,21 @@ from typing import Any
 
 DEFAULT_TAIL_BYTES = 8192
 DEFAULT_READ_CHUNK = 65536
+TOO_SLOW = "this computer was too slow to finish it"
+
+
+def too_slow(what: str, seconds: float | None = None) -> str:
+    """The failure to report for a check that ran out of time. It is no pass, and no fault found in the design either."""
+    return (f"{what}: {TOO_SLOW}" + (f" within {seconds:g} s" if seconds else "") + ". That is not a pass, and it says nothing against the design: "
+            "try again with less running. If it happens on a free computer too, the file is too heavy to check")
+
+
+def out_of_time(exc: BaseException) -> str:
+    """The same for an exception that says so (``subprocess.TimeoutExpired`` or ``TimeoutError``)."""
+    if isinstance(exc, subprocess.TimeoutExpired):
+        cmd = exc.cmd if isinstance(exc.cmd, (list, tuple)) else str(exc.cmd).split()
+        return too_slow(Path(str(cmd[0])).name if cmd else "a check", exc.timeout)
+    return str(exc) if TOO_SLOW in str(exc) else too_slow("a check")
 
 
 class BoundedProcessError(RuntimeError):

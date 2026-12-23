@@ -43,7 +43,10 @@ _SIGNALLING = re.compile(r"alarm|buzz|beep|siren|horn|chime|bell|warn|lamp|light
 
 SCHEMA = "hardware_splicer.function_spec.v1"
 CLASS = "behaviour"
-ON = 0.05
+ON = 0.05           # an output that feeds its load more than this share of the time is on
+LIT = 0.01          # a lamp is seen to be lit at far less than what turns a motor or warms a heater
+CYCLE_S = 0.05      # pulses at least this often are one level to what they feed (PWM); a blink is slower, and is seen as one
+FULL = 0.98         # a look in which the output was on throughout
 DT = 0.01           # seconds of real firmware time between two looks at the pins
 BOOT_S = 2.0
 REACT_S = 5.0       # HS's figure where the client gives no time: how soon the machine must act
@@ -68,6 +71,7 @@ FAULTS = ("sensor_lost", "output_dead", "power_cut")
 # how fast the world moves, and how hard the outputs push, against what was declared: a figure is held by looking at it, not by a drive worked out beforehand
 SPEEDS = (("as declared", 1.0, 1.0), ("0.6x speed, 15% less drive", 0.6, 0.85), ("1.6x speed, 15% more drive", 1.6, 1.15))
 _NUMBER = {w: n for n, w in enumerate("one two three four five six seven eight nine ten eleven twelve".split(), 1)}
+_LAMP = re.compile(r"(?:^|_)leds?(?:_|\d|$)|lamp|light|glow|beacon", re.I)
 _TIMES_SAID = re.compile(r"\b(?:beep|blink|flash|buzz|chirp|chime|ring)\w*\W+(?:\w+\W+){0,4}?(?:(once|twice|thrice)|(\w+)\s+times)\b", re.I)
 
 
@@ -447,6 +451,8 @@ HOW = """`function.behaviour` in design/machine.json says how your machine meets
 - flow: `per_s` is the change per second with the output fully on; negative takes away. `"needs": ["<other output>"]` when both must
   be on (a safety contactor in series). `"from": "<state>"` when it is taken from another state (a pump from a reservoir: it moves
   nothing once that one is at its `min`).
+- An output is judged by what its load feels. Pulses at least 20 times a second (PWM, by `analogWrite` or in your own code) are one level, their
+  average: on when that is above 5% (1% for a lamp that moves no state), off only when no pulse is left. Slower than that, it is a blink.
 - `active_low`: true for an input that reads LOW when it is so (a switch to ground with a pull-up), or an output driven LOW to switch on.
 - Every figure needs a `basis`: the part's datasheet, a calculation, or a measurement still to be made.
 """
@@ -517,12 +523,17 @@ def hardware(spec: dict[str, Any], mj: dict[str, Any], bom: list) -> tuple[dict[
 
     pins_used: dict[str, str] = {}
 
-    def port(pin: Any, at: str, ctl: str | None = None, of: str | None = None) -> str | None:
-        """The chip's port behind a pin, taken for ``of`` (or this one field): two things on one pin are a mistake, two keys are not."""
+    def port(pin: Any, at: str, ctl: str | None = None, of: str | None = None, voltage: bool = False) -> str | None:
+        """The chip's port behind a pin, taken for ``of`` (or this one field): two things on one pin are a mistake, two keys are not.
+        ``voltage``: it is read as a voltage, which an analog input with no port can do too."""
         ctl, of = here if ctl is None else ctl, of or at
         p = firmware_sim.arduino_port(boards[ctl]["fqbn"], pin)
+        ch = firmware_sim.analog_channel(boards[ctl]["fqbn"], pin) if p is None else None
+        if ch is not None and voltage:
+            p = f"ADC{ch}"
         if p is None:
-            fails.append(f"{at}.pin: a pin of {boards[ctl]['name']} (e.g. 3 or 'A0'), not {pin!r}")
+            fails.append(f"{at}.pin: {pin} of {boards[ctl]['name']} is an analog input only: it takes a sensor's `points`, and cannot switch or be read as a level" if ch is not None
+                         else f"{at}.pin: a pin of {boards[ctl]['name']} (e.g. 3 or 'A0'), not {pin!r}")
         elif f"{ctl}/{p}" in pins_used and pins_used[f"{ctl}/{p}"] != of:
             fails.append(f"{at}.pin: {pin} is already used by {pins_used[f'{ctl}/{p}']}")
         else:
@@ -597,7 +608,7 @@ def hardware(spec: dict[str, Any], mj: dict[str, Any], bom: list) -> tuple[dict[
             for i, s in enumerate(sensors):
                 sat = f"{at}.sensors[{i}]"
                 s = s if isinstance(s, dict) else {}
-                p = port(s.get("pin"), sat)
+                p = port(s.get("pin"), sat, voltage=s.get("points") is not None)
                 if s.get("points") is not None:
                     pts = s["points"]
                     ch = firmware_sim.analog_channel(boards[ctl]["fqbn"], s.get("pin"))
@@ -836,6 +847,37 @@ def key_of(rules: list[dict[str, Any]], signals: dict[str, Any], report: str) ->
 
 # ---------------------------------------------------------------------------------------------------------- the world
 
+def on_level(hw: dict[str, Any], name: str) -> float:
+    """The share of the time above which an output is on: less for a lamp, unless it is there to warm or move something."""
+    return LIT if _LAMP.search(name) and not any(name in (f["output"], *f["needs"]) for f in hw["flows"]) else ON
+
+
+def felt(times: list[float], raw: list[float], level: float) -> tuple[list[float], list[float]]:
+    """What a load feels of an output at each look: (the average, the highest share of the time it was on), over the whole cycle where the
+    output pulses at least every ``CYCLE_S``. A look is as short as 10 ms or less, so the low half of a 30 Hz cycle fills some looks by itself.
+    Only what lies between two pulses is joined: from the end of the last pulse the output is off, at once. ``raw`` is the share of each look
+    that the output was on; a look that ends in a time-lapse jump counts for the moment the firmware really ran."""
+    mean, high = list(raw), list(raw)
+    if not raw or max(raw) <= level or min(raw) > level:
+        return mean, high
+    span = [DT, *(min(b - a, DT) for a, b in zip(times, times[1:]))]
+    at, last = list(itertools.accumulate(span)), None
+    for j, v in enumerate(raw):
+        if v <= level:
+            continue
+        if last is not None and last < j - 1:
+            k = last  # back to the look in which the last pulse began
+            if raw[k] < FULL and k and raw[k - 1] > level:
+                k -= 1
+            while k and raw[k] >= FULL and raw[k - 1] > level and at[j] - at[k] <= CYCLE_S + 1e-6:
+                k -= 1
+            if at[j] - at[k] <= CYCLE_S + 1e-6:
+                share = sum(x * w for x, w in zip(raw[k:j], span[k:j])) / max(sum(span[k:j]), 1e-9)
+                mean[k:j], high[k:j] = [share] * (j - k), [max(raw[k:j])] * (j - k)
+        last = j
+    return mean, high
+
+
 class World:
     """The declared states, moved by whatever the outputs do, with a script of what happens to the machine."""
 
@@ -1022,6 +1064,8 @@ class Seen:
     def __init__(self, spec: dict[str, Any], hw: dict[str, Any], world: World, runs: dict[str, dict[str, Any]] | None):
         self.kinds = {**{n: "output" for n in hw["outputs"]}, **{n: s["kind"] for n, s in spec["signals"].items()}}
         self.told = hw["told"]
+        self.level = {n: on_level(hw, n) for n in hw["outputs"]}
+        self._felt: dict[str, tuple[list[float], list[float]]] = {}
         kept = {hw["quantities"][r["signal"]]["state"] for r in spec["rules"] if r["type"] == "hold" and r["signal"] in hw["quantities"]}
         works = {f["output"] for f in hw["flows"] if f["state"] in kept} | {n for f in hw["flows"] if f["state"] in kept for n in f["needs"]}
         self.gap = {n: STEADY_S if n in works or _SIGNALLING.search(n) else DROP_S for n in self.kinds}
@@ -1083,17 +1127,27 @@ class Seen:
         i = bisect.bisect_right([e[0] for e in line], t + 1e-9) - 1
         return line[i][1] if i >= 0 else 0.0
 
+    def fed(self, name: str) -> tuple[list[float], list[float]]:
+        """An output over the run, as its load feels it (``felt``)."""
+        if name not in self._felt:
+            self._felt[name] = felt(self.t, [row[0].get(name, 0.0) for row in self.rows], self.level.get(name, ON))
+        return self._felt[name]
+
     def value(self, name: str, i: int) -> float:
         kind = self.kinds[name]
-        outs, qs, evs = self.rows[i]
+        _, qs, evs = self.rows[i]
         if name in self.told:
             return self.report(name, self.t[i])
-        return outs.get(name, 0.0) if kind == "output" else qs[name] if kind == "quantity" else float(evs[name]) if kind == "event" else self.report(name, self.t[i])
+        return self.fed(name)[0][i] if kind == "output" else qs[name] if kind == "quantity" else float(evs[name]) if kind == "event" else self.report(name, self.t[i])
 
     def true(self, a: dict[str, Any], i: int) -> bool:
         v, op = self.value(a["signal"], i), a["op"]
+        if self.kinds[a["signal"]] == "output" and a["signal"] not in self.told:
+            # pulses too short to do the work are not "on", and an output that still gives them is not "off" either
+            level = self.level.get(a["signal"], ON)
+            return v > level if op == "on" else self.fed(a["signal"])[1][i] <= level
         if op in ("on", "off"):
-            return (v > (ON if self.kinds[a["signal"]] == "output" else 0.5)) == (op == "on")
+            return (v > 0.5) == (op == "on")
         return v > a["value"] if op == "above" else v < a["value"] if op == "below" else abs(v - a["value"]) <= _tol(a)
 
     def holds(self, cond: dict[str, Any], i: int) -> bool:
@@ -1685,9 +1739,11 @@ class Planner:
                 sc["checks"].append({"do": "alone", "cond": then, "from": t - 0.5, "to": end + 1.0, "once": bool(pressed)})
             if rule.get("until"):
                 back = [(end, self._between(a, atoms(rule["until"])) or self.undo(a)) for a in case if not self.momentary(a["signal"])]
-                sc["script"] += back
                 lasts = self._goes_on(rule, then)[0]
                 tries = self._starts_again(rule, then)
+                # "until it is cool" outlasts its cause, but not a reason another rule gives to stop: what would be one stays as it is
+                back = [b for b in back if not self._told_to_stop(rule, lasts, sc, b, 3.0 + len(tries))]
+                sc["script"] += back
                 for i, name in enumerate(tries):  # asking for a start does not end it either
                     sc["script"] += self.press(name, end + 1.0 + i)
                 rest = 3.0 + len(tries)
@@ -1769,6 +1825,31 @@ class Planner:
                     out.append(self.finish(two, gone + 3.2))
                 out.append(self.finish(sc, end + 0.2))
         return out
+
+    def _told_to_stop(self, rule: dict[str, Any], then: dict[str, Any], sc: dict[str, Any], act: tuple[float, dict[str, Any]], within: float) -> bool:
+        """Whether another rule has an output of ``then`` off because of ``act``, and before ``within`` seconds have gone by: "if the louver
+        is not open, fan off" where "louver open: fan on until it is cool" has just had the louver shut. Its own run tries that it stops."""
+        runs_on = {a["signal"] for a in atoms(then) if a["op"] == "on" and self.kind(a["signal"]) == "output"}
+
+        def stopped(script: list[tuple[float, dict[str, Any]]]) -> set[str]:
+            x, said = dict(sc["start"]), {n: way == "in" for n, way in self.hw["cables"].items()}
+            for _, w in sorted(script, key=lambda e: e[0]):
+                x.update(w.get("set") or {})
+                said.update(w.get("events") or {})
+            for n, e in self.hw["events"].items():
+                if e.get("state"):
+                    said[n] = x[e["state"]] >= e["at"] if e["side"] == "above" else x[e["state"]] <= e["at"]
+            q = {n: x[row["state"]] for n, row in self.hw["quantities"].items()}
+            out = set()
+            for r in self.rules:
+                if r["id"] == rule["id"] or float(r.get("after_s") or 0) + float(r.get("held_s") or 0) >= within:
+                    continue
+                off = [a["signal"] for a in atoms(r.get("then")) if a["op"] == "off"] if r["type"] == "when" else \
+                    [a["signal"] for a in atoms(r["cond"]) if a["op"] == "on"] if r["type"] == "never" and "all" in r["cond"] else []
+                if runs_on & set(off) and self._so(r["when"] if r["type"] == "when" else r["cond"], said, q):
+                    out.add(r["id"])
+            return out
+        return bool(stopped([*sc["script"], act]) - stopped(sc["script"]))
 
     def _starts_again(self, rule: dict[str, Any], then: dict[str, Any]) -> list[str]:
         """The buttons that switch on what this rule switches off, other than the one that ends the rule."""
@@ -2269,7 +2350,8 @@ class LapseWorld(World):
     def _skip(self, t: float) -> float:
         if t < 1.0:
             return 0.0
-        on = any(self.rows[-1][0].get(n, 0.0) > ON for n in self.sc["watch"])
+        # over the last whole cycle: the low half of a pulse is not the end of it
+        on = any(outs.get(n, 0.0) > on_level(self.hw, n) for outs, _, _ in self.rows[-round(CYCLE_S / DT):] for n in self.sc["watch"])
         return float(self.sc["lapse_on"] if on else self.sc["lapse"])
 
 
@@ -2445,13 +2527,16 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
             results = [got for got in pool.map(one, todo) if got is not None]
     rows: dict[str, dict[str, Any]] = {i: {"id": i, "says": s, "quote": next(r.get("quote") for r in spec["rules"] if r["id"] == i), "runs": 0, "failed": []} for i, s in says.items()}
     whole: list[str] = []
+    unrun: dict[str | None, str] = {}  # rules with a run that gave no result; that is no pass
     tried: dict[str, list[tuple[dict[str, Any], list[str], bool]]] = {}
     idle: dict[str, set[str]] = {k: set() for k in hw["boards"]}
     for sc, world, sims in results:
         name = label(sc)
         dead = [k for k, sim in sims.items() if not sim.get("run")]
         if not world.times or dead:
-            fails += [f"{where[k]}.sketch ({name}): did not run: {'; '.join(map(str, sims[k].get('problems') or ['no log']))[:300]}" for k in dead or sims]
+            lost = ["; ".join(map(str, sims[k].get("problems") or ["no log"]))[:300] for k in dead or sims]
+            fails += [f"{where[k]}.sketch ({name}): did not run: {why}" for k, why in zip(dead or sims, lost)]
+            unrun.setdefault(sc["rule"], f"a run of it did not finish: {lost[0]}")
             continue
         seen = Seen(spec, hw, world, {k: sim["run"] for k, sim in sims.items()})
         whole += [m for m in seen.missing if m not in whole]
@@ -2483,6 +2568,8 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
         if row["failed"]:
             row["result"] = "failed"
             fails += [f"behaviour {i} \"{row['says']}\": {f}" for f in row["failed"][:3]]
+        elif i in unrun or unrun and not row["runs"]:
+            row.update(result="not tested", why=unrun.get(i) or next(iter(unrun.values())))
         elif i in cannot:
             row.update(result="not tested", why=cannot[i])
         elif i in empty:

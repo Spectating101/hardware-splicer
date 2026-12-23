@@ -276,9 +276,9 @@ def hardware(spec: dict[str, Any], mj: dict[str, Any], bom: list) -> tuple[dict[
         if port is None:
             fails.append(f"controller.pins.{name}: a digital output pin (3, '3', 'D3')")
     probe_pin = str(pins.get("temp_probe") or "").strip().upper()
-    if not re.fullmatch(r"A\d{1,2}", probe_pin) or firmware_sim.arduino_port(fqbn, probe_pin) is None:
+    if firmware_sim.analog_channel(fqbn, probe_pin) is None:
         fails.append("controller.pins.temp_probe: an analog input like 'A0'")
-    used = [*outputs.values(), firmware_sim.arduino_port(fqbn, probe_pin) if probe_pin else None]
+    used = [*outputs.values(), firmware_sim.arduino_port(fqbn, probe_pin) or probe_pin or None]
     if None not in used and len(set(used)) != len(used):
         fails.append("controller.pins: every pin must be different")
     if _needs_cutoff(spec) and "cutoff" not in outputs and trip is None:

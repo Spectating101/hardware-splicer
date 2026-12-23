@@ -33,7 +33,7 @@ from itertools import combinations
 from pathlib import Path
 from typing import Any
 
-from . import asked_for
+from . import asked_for, bounded_process
 
 SCHEMA = "hardware_splicer.form_check.v1"
 BOUNDARY = ("Sizes and masses set beside real products and published guidance. It catches an object that is oversized, heavy, sharp or out "
@@ -524,24 +524,26 @@ def check(design_dir: Path | str, machine: dict[str, Any], spec: dict[str, Any])
     bom = machine.get("bom") or machine.get("bom_lines") or []
     given_size = enclosure.get("closed_dimensions_mm")
     stated = _size(given_size)
-    models, trouble = [], ""
+    models, trouble, slow = [], "", []
     for step in sorted(root.rglob("*assembly*.step")):
         try:
             models.append(measure(step))
+        except subprocess.TimeoutExpired as exc:  # unlike a file that cannot be read, nothing else need fail this one
+            slow.append(bounded_process.too_slow(f"form: measuring {step.name}", exc.timeout))
         except Exception as exc:  # noqa: BLE001 - a model that cannot be read leaves its lines unknown; the fit check fails it
             trouble = f"{step.name}: {exc}"
     # Shut, if there are several: the model nearest the stated size, else the smallest.
     model = min(models, key=lambda m: sum(abs(a - b) for a, b in zip(m["size_mm"], stated)) if stated else math.prod(m["size_mm"])) if models else None
     size = stated if model is None or stated and math.prod(stated) >= math.prod(model["size_mm"]) else model["size_mm"]
     if size is None:
-        return ["form: no size: give enclosure.closed_dimensions_mm"], {"ran": False, "why": trouble or "no size and no model"}
+        return slow or ["form: no size: give enclosure.closed_dimensions_mm"], {"ran": False, "why": trouble or "no size and no model"}
     asked = [k for k in spec.get("kinds") or [] if k in references()["kinds"]]
     kind, limit = form.get("kind"), spec.get("limit_mm")
     foreign = kind is not None and kind not in asked
     if foreign or kind is None:
         like = find(chosen.get("name"))[0]
         kind = like if like in asked else min(asked, key=lambda k: sum(math.log(a / b) ** 2 for a, b in zip(size, _nearest(k, size)["dims_mm"]))) if asked else None
-    fails = form_note(root, str(chosen.get("name") or ""), kind)
+    fails = slow + form_note(root, str(chosen.get("name") or ""), kind)
     inside, left = contents(bom, model)
     said = {str(c.get("name")): c for c in form.get("controls") or [] if isinstance(c, dict)}
     seen = _model_controls(model) if model else []

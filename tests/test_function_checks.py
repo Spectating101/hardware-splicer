@@ -146,6 +146,16 @@ def test_a_declaration_that_is_missing_or_impossible_fails_naming_its_field(chan
     assert hw is None and any(names in f for f in fails), fails
 
 
+def test_a_nano_is_an_uno_with_two_more_inputs_for_a_probe():
+    design = _design()
+    design["controller"].update(catalog_id="arduino_nano", fqbn="arduino:avr:nano")
+    design["controller"]["pins"]["temp_probe"] = "A7"
+    hw, fails = fc.hardware(_spec(), design, design["bom"])
+    assert fails == [] and hw["probe_pin"] == "A7"
+    design["controller"]["pins"]["heater"] = "A6"
+    assert any("controller.pins.heater" in f for f in fc.hardware(_spec(), design, design["bom"])[1])
+
+
 def _plant(log, hw, toggles=4, partial=0):
     class Thermal:
         heater_toggles, partial_duty_steps, total_steps, elapsed_s = toggles, partial, len(log), log[-1][0]

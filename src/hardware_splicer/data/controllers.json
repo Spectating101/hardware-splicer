@@ -13,6 +13,12 @@
    "analog_full_scale_v": 5.0,
    "source": "https://docs.arduino.cc/language-reference/en/functions/analog-io/analogRead/"
   },
+  "arduino_nano": {
+   "name": "Arduino Nano (bare board, the same ATmega328P as the Uno; outputs are 5 V logic and need interposing relays or drivers for 24 V). A6 and A7 are analog inputs only: they cannot switch, be read as a level or pull up",
+   "fqbn": "arduino:avr:nano",
+   "analog_full_scale_v": 5.0,
+   "source": "https://docs.arduino.cc/resources/datasheets/A000005-datasheet.pdf"
+  },
   "arduino_leonardo": {
    "name": "Arduino Leonardo / Micro / Pro Micro 5 V (ATmega32U4: its own USB port, so it can be a gamepad, keyboard or mouse; 5 V logic). A Pro Micro brings out pins 0-10, 14-16 and A0-A3 only",
    "fqbn": "arduino:avr:leonardo",

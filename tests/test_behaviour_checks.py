@@ -1,3 +1,4 @@
+import itertools
 import json
 from pathlib import Path
 
@@ -784,3 +785,150 @@ def test_a_switch_nobody_touched_does_not_excuse_the_lamp(tmp_path, condition, w
         "dark": {"pin": 2, "active_low": True}, "home": {"pin": 3, "active_low": True}, "switch": {"pin": 4, "active_low": True}, "lamp": {"pin": 5}}}}}
     fails, rep = function_checks.check(bc.make_spec(LAMP["signals"], LAMP["rules"]), tmp_path, mj, BOM)
     assert [r["id"] for r in rep["rules"] if r["result"] == "failed"] == wrong, fails
+
+
+# ------------------------------------------------------------------ what an output feeds its load, over a whole cycle
+
+def looks(hz, duty, start, stop, end, phase=0.0):
+    """What the simulator reports of a pulsing output: the share of each look of ``DT`` that it was on."""
+    def until(x):
+        n, rest = divmod((min(max(x, start), stop) - start) * hz + phase, 1.0)
+        return (n * duty + min(rest, duty)) / hz
+    times = [i * bc.DT for i in range(round(end / bc.DT) + 1)]
+    return times, [0.0, *((until(b) - until(a)) / bc.DT for a, b in zip(times, times[1:]))]
+
+
+@pytest.mark.parametrize("hz", [25, 30, 41, 60, 90, 98, 103, 490, 980, 31000])
+def test_pulses_are_one_level_and_end_with_the_last_of_them(hz):
+    for duty, phase in itertools.product((0.1, 0.2, 0.5, 0.95), (0.0, 0.13, 0.5, 0.77)):
+        times, raw = looks(hz, duty, 0.2037, 1.2, 2.0, phase)
+        mean, high = bc.felt(times, raw, bc.ON)
+        on = [i for i, v in enumerate(raw) if v > bc.ON]
+        assert all(m > bc.ON and h > bc.ON for m, h in zip(mean[on[0]:on[-1]], high[on[0]:on[-1]])), (duty, phase)
+        assert max(high[on[-1] + 1:]) <= bc.ON, "off from the end of the last pulse, not a cycle later"
+
+
+@pytest.mark.parametrize("hz", [1, 2, 3, 5, 8])
+def test_a_blink_is_still_seen_as_one(hz):
+    for duty, phase in itertools.product((0.1, 0.5, 0.85), (0.0, 0.3)):
+        times, raw = looks(hz, duty, 0.2, 3.2, 4.0, phase)
+        assert bc.felt(times, raw, bc.ON) == (raw, raw)
+
+
+def test_a_lamp_is_lit_at_what_would_not_turn_a_motor_and_faint_pulses_are_neither_on_nor_off():
+    flows = {"flows": [{"output": "heat_lamp", "needs": []}]}
+    assert [bc.on_level(flows, n) for n in ("red_led", "night_light", "motor", "sealed_pump", "heat_lamp")] == [bc.LIT, bc.LIT, bc.ON, bc.ON, bc.ON]
+    mean, high = bc.felt(*looks(30, 0.03, 0.2, 1.2, 1.2), bc.ON)
+    assert max(mean[25:100]) <= bc.ON < min(high[25:100])
+
+
+SLOW_PWM = """bool on() { static unsigned long shut = 0; unsigned long n = millis(); if (!digitalRead(2)) shut = n; return CONDITION; }
+void setup() { pinMode(2, INPUT); pinMode(5, OUTPUT); }
+void loop() { bool go = on(); digitalWrite(5, micros() % 33333UL < (go ? 13000UL : IDLE)); }"""
+
+
+@needs_sim
+@pytest.mark.parametrize("condition,idle,wrong", [
+    ("n - shut < 500", "0UL", []),              # 30 Hz, and off half a second after the lid opens
+    ("true", "0UL", ["r1", "r2"]),              # never stops: the low half of each cycle is no stop
+    ("n - shut < 2500", "0UL", ["r1", "r2"]),   # too late
+    ("n - shut < 500", "4000UL", ["r1", "r2"]),  # goes on at an eighth of the time
+    ("n - shut < 500", "1000UL", ["r1", "r2"]),  # does no work any more, and is not off
+])
+def test_a_stop_is_judged_over_whole_cycles_of_a_slow_pwm(tmp_path, condition, idle, wrong):
+    (tmp_path / "firmware/fw").mkdir(parents=True)
+    (tmp_path / "firmware/fw/fw.ino").write_text(SLOW_PWM.replace("CONDITION", condition).replace("IDLE", idle))
+    never = {"type": "never", "quote": "never with the lid open", "cond": on("motor", "lid_open")}
+    fails, rep = bc.check(bc.make_spec(LID, [LID_RULE, never]), tmp_path, LID_MACHINE, BOM)
+    assert [r["id"] for r in rep["rules"] if r["result"] == "failed"] == wrong, fails
+    assert all(r["result"] == "passed" for r in rep["rules"] if r["id"] not in wrong)
+
+
+BEEPS = """void setup() { pinMode(2, INPUT); pinMode(5, OUTPUT); }
+void loop() { static unsigned long at = 0; static bool was = false; bool in = digitalRead(2); unsigned long n = millis();
+  if (in && !was && !at) at = n; was = in;
+  digitalWrite(5, at && n - at < TIMESUL * 400 && (n - at) % 400 < 200 && micros() % 25000UL < 10000UL); }"""
+
+
+@needs_sim
+@pytest.mark.parametrize("times,result", [("3", "passed"), ("2", "failed")])
+def test_beeps_made_of_slow_pulses_are_counted_as_beeps(tmp_path, times, result):
+    (tmp_path / "firmware/fw").mkdir(parents=True)
+    (tmp_path / "firmware/fw/fw.ino").write_text(BEEPS.replace("TIMES", times))
+    case = small({"jam": {"kind": "event"}, "beeper": {"kind": "output"}}, [{"type": "when", "quote": "on a jam, beep three times", "when": on("jam"), "then": on("beeper")}], {"jam": {"pin": 2}, "beeper": {"pin": 5}})
+    fails, rep = bc.check(bc.make_spec(case["signals"], case["rules"]), tmp_path, case["machine"], BOM)
+    assert rep["rules"][0]["result"] == result, fails
+
+
+# ------------------------------------------------------------------ "until" beside another rule that stops the same output
+
+VENT = small({"box": {"kind": "quantity", "unit": "C"}, "open": {"kind": "event"}, "fan": {"kind": "output"}},
+             [{"type": "when", "quote": "pushes air with a fan until it drops to 20 C", "when": on("open"), "then": on("fan"), "until": {"all": [q("box", "below", 20)]}},
+              {"type": "when", "quote": "if the louver is not open, fan off within 3 seconds", "when": on("!open"), "then": on("!fan"), "within_s": 3}],
+             {"box": {"state": "air", "sensors": [{"pin": "A0", "points": [[0, 0.5], [50, 4.5]]}]}, "open": {"pin": 2}, "fan": {"pin": 5}}, {"air": {"start": 25, "min": 0, "max": 50}})
+
+
+def vent(stop_at=20, lost_s=0.5, runs_s=99):
+    m = {"open": -999.0, "since": None}
+
+    def fw(t, e, q_, clock):
+        m["open"] = t if e["open"] else m["open"]
+        go = t - m["open"] < lost_s and q_["box"] >= stop_at
+        m["since"] = (t if m["since"] is None else m["since"]) if go else None
+        return {"fan": go and t - m["since"] < runs_s}
+    return fw
+
+
+def test_a_fan_that_runs_until_it_is_cool_may_stop_when_its_louver_shuts():
+    assert faults(VENT, vent) == [] and faults(VENT, lambda: vent(lost_s=2.5)) == []
+    for wrong, rule in ((lambda: vent(stop_at=0), "r1"), (lambda: vent(runs_s=8), "r1"), (lambda: vent(lost_s=99), "r2")):
+        got = faults(VENT, wrong)
+        assert got and all(f.startswith(rule) for f in got), got
+
+
+def test_until_still_outlasts_its_cause_where_nothing_else_stops_it():
+    alone = {**VENT, "rules": VENT["rules"][:1]}
+    slow = {**VENT, "rules": [VENT["rules"][0], {**VENT["rules"][1], "held_s": 60}]}  # nor where the other rule asks for the stop only much later
+    for case in (alone, slow):
+        assert any("it must stay so until box is below 20 C" in f for f in faults(case, vent))
+    never = {**VENT, "rules": [VENT["rules"][0], {"type": "never", "quote": "never blow on a shut louver", "cond": on("fan", "!open")}]}
+    assert faults(never, vent) == [] and any(f.startswith("r2") for f in faults(never, lambda: vent(lost_s=99)))
+
+
+# ------------------------------------------------------------------ an Arduino Nano: an Uno with two more analog inputs
+
+NANO_INO = """void setup() { pinMode(5, OUTPUT); pinMode(LED_BUILTIN, OUTPUT); }
+void loop() { digitalWrite(5, analogRead(PIN) > 614); }"""  # above 30 C on 0-5 V for 0-50 C
+
+
+def nano(pin="A7", fan=5):
+    case = small({"box": {"kind": "quantity", "unit": "C"}, "fan": {"kind": "output"}}, [{"type": "when", "quote": "fan above 30 C", "when": {"all": [q("box", "above", 30)]}, "then": on("fan"), "only": True}],
+                 {"box": {"state": "air", "sensors": [{"pin": pin, "points": [[0, 0], [50, 5]]}]}, "fan": {"pin": fan}}, {"air": {"start": 25, "min": 0, "max": 50}})
+    case["machine"]["controller"] = {"catalog_id": "arduino_nano", "fqbn": "arduino:avr:nano", "sketch": "firmware/fw/fw.ino"}
+    return case
+
+
+@needs_sim
+@pytest.mark.parametrize("read,passes", [("A7", True), ("A6", False)])
+def test_a_nano_reads_a_sensor_on_the_pins_an_uno_has_not(tmp_path, read, passes):
+    (tmp_path / "firmware/fw").mkdir(parents=True)
+    (tmp_path / "firmware/fw/fw.ino").write_text(NANO_INO.replace("PIN)", f"{read})"))
+    case = nano()
+    fails, rep = bc.check(bc.make_spec(case["signals"], case["rules"]), tmp_path, case["machine"], BOM)
+    assert (rep["rules"][0]["result"], fails == []) == (("passed", True) if passes else ("failed", False)), fails
+
+
+def test_the_nanos_two_extra_pins_only_measure():
+    def said(case):
+        return "\n".join(bc.hardware(bc.make_spec(case["signals"], case["rules"]), case["machine"], BOM)[1])
+    assert said(nano()) == "" and "'A8'" in said(nano("A8"))
+    assert "A6 of Arduino Nano is an analog input only" in said(nano(fan="A6"))
+    level = nano()
+    level["machine"]["function"]["behaviour"]["signals"]["box"]["sensors"] = [{"pin": "A6", "above": 30}]
+    assert "analog input only" in said(level)
+    twice = nano()
+    twice["machine"]["function"]["behaviour"]["signals"]["box"]["sensors"] *= 2
+    assert "A7 is already used" in said(twice)
+    uno = nano()
+    uno["machine"]["controller"] = CASES["curtain"]["machine"]["controller"]
+    assert "a pin of Arduino Uno" in said(uno)
