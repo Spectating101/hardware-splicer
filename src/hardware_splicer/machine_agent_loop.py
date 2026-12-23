@@ -26,6 +26,7 @@ fault catalogue (defects found on earlier jobs) is copied in as ``faults.md``. T
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import importlib.util
 import json
 import os
@@ -734,6 +735,16 @@ class _Run:
         return out
 
 
+def _content(design: Path) -> str:
+    return hashlib.sha256(b"".join(p.relative_to(design).as_posix().encode() + p.read_bytes() for p in sorted(design.rglob("*")) if p.is_file() and not p.is_symlink())).hexdigest()
+
+
+def _still_fails(verdict: dict | None) -> str:
+    """The last whole run's failures in the message itself: a designer that only got the name of a results file left them standing for turns."""
+    failures = [f for f in (verdict or {}).get("failures") or [] if not str(f).startswith("the acceptance suite exited")]
+    return "\n\nWhat failed when the suite last ran on design/ (grouped); mend all of it in this turn:\n\n" + "\n".join(group_failures(failures)) if failures else ""
+
+
 def _deliver(ws_design: Path, job: Path) -> None:
     if _has_symlink(ws_design):
         raise ValueError("designer created a symlink inside design/")
@@ -834,6 +845,7 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
                 if extra_files:
                     prompt += "\n\nReference files in this workspace (read them; do not copy them into design/): " + \
                               ", ".join(extra_files)
+                was = _content(run.ws / "design")
                 said = designer(run.ws, prompt)
                 row: dict[str, Any] = {"mode": "agent", "turn": turn, "at": time.strftime("%Y-%m-%d %H:%M:%S"),
                                        "designer_ok": said.get("ok"), "designer_seconds": said.get("seconds"),
@@ -844,7 +856,8 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
                     answered = {req.name: [a.get("name") or a.get("tool") for a in run.answer(req)] for req in new}
                     row.update(kind="tools", requests=answered, tool_seconds=int(time.time() - started))
                     news = ("HS answered " + ", ".join(f"requests/{n} in results/{n}" for n in answered) +
-                            ". Read them (and notes.md), then continue.")
+                            ". Read them (and notes.md), then continue." + _still_fails(run.verdict) +
+                            ("\n\nYour last turn changed no file in design/. Change what fails now; asking again gives the same answers." if turn > 1 and _content(run.ws / "design") == was else ""))
                 elif not said.get("ok"):
                     row.update(kind="designer_failed")
                     news = ("Your last turn ended with an error (" + str(said.get("error") or "")[:300] +

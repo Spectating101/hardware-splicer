@@ -556,3 +556,19 @@ def test_a_tool_asked_for_by_its_own_name_runs_with_its_inputs_beside_it_or_in_a
         assert "error" in run.call({"tool": "hs_project_open"})
     finally:
         run.close()
+
+
+def test_what_still_fails_stands_in_the_next_turns_message_and_so_does_a_turn_that_changed_nothing(tmp_path, monkeypatch):
+    monkeypatch.setattr(al, "run_suite", lambda job, design, only=None: {"ok": False, "failures": ["the jam rule fails", "the acceptance suite exited with code 1"], "report": {}})
+    told = []
+
+    def designer(ws, prompt):
+        told.append(prompt)
+        n = len(told)
+        if n == 1:
+            (ws / "design/a.md").write_text("x")
+        if n < 4:
+            (ws / f"requests/{n:03d}.json").write_text('{"calls": [{"tool": "suite"}]}')
+        return {"ok": True, "said": ""}
+    al.run_agent_loop(_job(tmp_path), designer, turns=4, submissions=1)
+    assert "the jam rule fails" in told[1] and "exited with code" not in told[1] and "changed no file" not in told[1] and "changed no file" in told[2]
