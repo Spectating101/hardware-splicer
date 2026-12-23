@@ -1734,9 +1734,11 @@ class Planner:
                 sc["checks"].append({"do": "alone", "cond": then, "from": t - 0.5, "to": end + 1.0, "once": bool(pressed)})
             if rule.get("until"):
                 back = [(end, self._between(a, atoms(rule["until"])) or self.undo(a)) for a in case if not self.momentary(a["signal"])]
-                sc["script"] += back
                 lasts = self._goes_on(rule, then)[0]
                 tries = self._starts_again(rule, then)
+                # "until it is cool" outlasts its cause, but not a reason another rule gives to stop: what would be one stays as it is
+                back = [b for b in back if not self._told_to_stop(rule, lasts, sc, b, 3.0 + len(tries))]
+                sc["script"] += back
                 for i, name in enumerate(tries):  # asking for a start does not end it either
                     sc["script"] += self.press(name, end + 1.0 + i)
                 rest = 3.0 + len(tries)
@@ -1818,6 +1820,31 @@ class Planner:
                     out.append(self.finish(two, gone + 3.2))
                 out.append(self.finish(sc, end + 0.2))
         return out
+
+    def _told_to_stop(self, rule: dict[str, Any], then: dict[str, Any], sc: dict[str, Any], act: tuple[float, dict[str, Any]], within: float) -> bool:
+        """Whether another rule has an output of ``then`` off because of ``act``, and before ``within`` seconds have gone by: "if the louver
+        is not open, fan off" where "louver open: fan on until it is cool" has just had the louver shut. Its own run tries that it stops."""
+        runs_on = {a["signal"] for a in atoms(then) if a["op"] == "on" and self.kind(a["signal"]) == "output"}
+
+        def stopped(script: list[tuple[float, dict[str, Any]]]) -> set[str]:
+            x, said = dict(sc["start"]), {n: way == "in" for n, way in self.hw["cables"].items()}
+            for _, w in sorted(script, key=lambda e: e[0]):
+                x.update(w.get("set") or {})
+                said.update(w.get("events") or {})
+            for n, e in self.hw["events"].items():
+                if e.get("state"):
+                    said[n] = x[e["state"]] >= e["at"] if e["side"] == "above" else x[e["state"]] <= e["at"]
+            q = {n: x[row["state"]] for n, row in self.hw["quantities"].items()}
+            out = set()
+            for r in self.rules:
+                if r["id"] == rule["id"] or float(r.get("after_s") or 0) + float(r.get("held_s") or 0) >= within:
+                    continue
+                off = [a["signal"] for a in atoms(r.get("then")) if a["op"] == "off"] if r["type"] == "when" else \
+                    [a["signal"] for a in atoms(r["cond"]) if a["op"] == "on"] if r["type"] == "never" and "all" in r["cond"] else []
+                if runs_on & set(off) and self._so(r["when"] if r["type"] == "when" else r["cond"], said, q):
+                    out.add(r["id"])
+            return out
+        return bool(stopped([*sc["script"], act]) - stopped(sc["script"]))
 
     def _starts_again(self, rule: dict[str, Any], then: dict[str, Any]) -> list[str]:
         """The buttons that switch on what this rule switches off, other than the one that ends the rule."""

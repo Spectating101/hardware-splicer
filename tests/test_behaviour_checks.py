@@ -858,3 +858,38 @@ def test_beeps_made_of_slow_pulses_are_counted_as_beeps(tmp_path, times, result)
     case = small({"jam": {"kind": "event"}, "beeper": {"kind": "output"}}, [{"type": "when", "quote": "on a jam, beep three times", "when": on("jam"), "then": on("beeper")}], {"jam": {"pin": 2}, "beeper": {"pin": 5}})
     fails, rep = bc.check(bc.make_spec(case["signals"], case["rules"]), tmp_path, case["machine"], BOM)
     assert rep["rules"][0]["result"] == result, fails
+
+
+# ------------------------------------------------------------------ "until" beside another rule that stops the same output
+
+VENT = small({"box": {"kind": "quantity", "unit": "C"}, "open": {"kind": "event"}, "fan": {"kind": "output"}},
+             [{"type": "when", "quote": "pushes air with a fan until it drops to 20 C", "when": on("open"), "then": on("fan"), "until": {"all": [q("box", "below", 20)]}},
+              {"type": "when", "quote": "if the louver is not open, fan off within 3 seconds", "when": on("!open"), "then": on("!fan"), "within_s": 3}],
+             {"box": {"state": "air", "sensors": [{"pin": "A0", "points": [[0, 0.5], [50, 4.5]]}]}, "open": {"pin": 2}, "fan": {"pin": 5}}, {"air": {"start": 25, "min": 0, "max": 50}})
+
+
+def vent(stop_at=20, lost_s=0.5, runs_s=99):
+    m = {"open": -999.0, "since": None}
+
+    def fw(t, e, q_, clock):
+        m["open"] = t if e["open"] else m["open"]
+        go = t - m["open"] < lost_s and q_["box"] >= stop_at
+        m["since"] = (t if m["since"] is None else m["since"]) if go else None
+        return {"fan": go and t - m["since"] < runs_s}
+    return fw
+
+
+def test_a_fan_that_runs_until_it_is_cool_may_stop_when_its_louver_shuts():
+    assert faults(VENT, vent) == [] and faults(VENT, lambda: vent(lost_s=2.5)) == []
+    for wrong, rule in ((lambda: vent(stop_at=0), "r1"), (lambda: vent(runs_s=8), "r1"), (lambda: vent(lost_s=99), "r2")):
+        got = faults(VENT, wrong)
+        assert got and all(f.startswith(rule) for f in got), got
+
+
+def test_until_still_outlasts_its_cause_where_nothing_else_stops_it():
+    alone = {**VENT, "rules": VENT["rules"][:1]}
+    slow = {**VENT, "rules": [VENT["rules"][0], {**VENT["rules"][1], "held_s": 60}]}  # nor where the other rule asks for the stop only much later
+    for case in (alone, slow):
+        assert any("it must stay so until box is below 20 C" in f for f in faults(case, vent))
+    never = {**VENT, "rules": [VENT["rules"][0], {"type": "never", "quote": "never blow on a shut louver", "cond": on("fan", "!open")}]}
+    assert faults(never, vent) == [] and any(f.startswith("r2") for f in faults(never, lambda: vent(lost_s=99)))
