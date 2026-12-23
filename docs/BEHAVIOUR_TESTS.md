@@ -63,6 +63,12 @@ stop going away (nothing may start by itself); a start asked for while something
 button or a clock is started that way before it is judged; what comes round at intervals must stop coming round while there is a reason to stop.
 Every `never` is watched in every run, and a limit on a quantity gets a run of its own, long enough to get there.
 
+**The state a rule is run in.** `every`, `at`, `hold`, `always` and `count` do not say what state the machine is to be in. Where other rules speak of
+one thing both ways round (in the dock it glows, out of it the cue is paused), HS drops the states in which another rule has this output off, then
+those another rule calls paused, stopped or at fault, by the name of what it switches or else by a quote about that alone. One state left: the rule is
+run there. Several left: it is run in each, must work in one and do nothing wrong in the others, and the report says which it was (`tried_with`, and an
+entry of kind `state` under `not_checked`). A thing only one rule waits for, such as a jam, stays as it is at rest. A failure names the state.
+
 - **USB.** The simulator has a USB host for ATmega32U4 boards, so HS reads the reports a phone would receive (`usb_hid`).
 - **Time-lapse.** Long waits are jumped by moving the firmware's `millis()`, the clock module and the world on together. Where hours are
   asked for in a world that moves within seconds, the world plays on for some minutes and then stands still while the clock runs.

@@ -220,6 +220,28 @@ _BRIEF_SAID = re.compile(r"\b(?:briefly|momentarily|for a moment|a (?:short|quic
 
 _GUARD_SAID = re.compile(r"\b(?:if|when|whenever|max|maximum|never|too|over\w*|exceed\w*)\b", re.I)
 _PAUSE_SAID = re.compile(r"\b(?:paus(?:e|es|ed|ing)|temporarily)\b", re.I)
+# how people say of any machine that it is not doing its work just now, and that it is
+_HALTED = re.compile(r"\b(?:paus(?:e|es|ed|ing)|suspend(?:s|ed)?|stop(?:s|ped|ping)?|halt(?:s|ed)?|disabled?|inhibit(?:s|ed)?|locked out|muted?|idle|standby|faults?|faulty|errors?|fail(?:s|ed|ure)?)\b", re.I)
+_RUNNING = re.compile(r"\b(?:running|active|enabled|armed)\b", re.I)
+_NOT_SO = re.compile(r"\b(?:not|never|no|without|don't|doesn't|must ?n[o']t|cannot|can't)\W+(?:\w+\W+)?$", re.I)
+ALL_DAY = ("every", "at", "hold", "always", "count")  # rules that say nothing of the state the machine is to be in for them
+
+
+def halts(rule: dict[str, Any]) -> bool | None:
+    """Whether what a rule switches says by its name that the machine is not at work ("cue_paused" on, "timer_running" off), or that it
+    is (the other way about); None where the names say neither."""
+    for a in atoms(rule.get("then")):
+        name = a["signal"].replace("_", " ")
+        if a["op"] in ("on", "off") and (_HALTED.search(name) or _RUNNING.search(name)):
+            return bool(_HALTED.search(name)) == (a["op"] == "on")
+    return None
+
+
+def halts_said(rule: dict[str, Any]) -> bool:
+    """The same from the client's words, where they are about this one thing only: "glows in the dock, pauses when I lift it" is about two."""
+    words = re.sub(r"^\W*(?:if|when|whenever|while|once|as long as)\b([^,;.]*),", r"\1", str(rule.get("quote") or ""), flags=re.I).strip(" .,;")
+    m = _HALTED.search(words)
+    return m is not None and not re.search(r"[,;.]|\b(?:and|but|or|unless|until|otherwise)\b", words, re.I) and not _NOT_SO.search(words[:m.start()])
 
 
 def times_said(quote: str) -> int | None:
@@ -1203,22 +1225,13 @@ class Planner:
 
     def _rest(self) -> dict[str, Any]:
         """Where nothing the rules wait for is happening: the state every run starts from."""
-        events, start = {}, {n: s["start"] for n, s in self.hw["states"].items()}
+        start = {n: s["start"] for n, s in self.hw["states"].items()}
         whens = [r["when"] for r in self.rules if r.get("when")] + [r["cond"] for r in self.rules if r["type"] == "never"]
-        used = [a for w in whens for a in atoms(w)]
         plugged = {n: way == "in" for n, way in self.hw["cables"].items()}
         free = [n for n, s in self.sig.items() if s["kind"] == "event" and not s.get("momentary") and n not in plugged]
 
         def active(ev: dict[str, bool], q: dict[str, float]) -> int:
-            def yes(a: dict[str, Any]) -> bool:
-                k = self.kind(a["signal"])
-                if k == "event":
-                    return ev.get(a["signal"], plugged.get(a["signal"], False)) == (a["op"] == "on")
-                if k != "quantity":
-                    return a["op"] == "on"  # assume the machine is running, so what forbids it is seen
-                v = q[a["signal"]]
-                return v > a["value"] if a["op"] == "above" else v < a["value"] if a["op"] == "below" else abs(v - a["value"]) <= _tol(a)
-            return sum((all if "all" in w else any)(yes(a) for a in atoms(w)) for w in whens)
+            return sum(self._so(w, {**plugged, **ev}, q) for w in whens)
 
         q = {n: start[self.hw["quantities"][n]["state"]] for n in self.hw["quantities"]}
         for n in self.hw["quantities"]:
@@ -1234,6 +1247,25 @@ class Planner:
         else:
             for n in free:
                 ev[n] = min((False, True), key=lambda v: (active({**ev, n: v}, q), v))
+        return self._place(ev, q)
+
+    def _so(self, cond: dict[str, Any], ev: dict[str, bool], q: dict[str, float]) -> bool:
+        """Whether a condition is so with the events and quantities like this, and nobody pressing anything."""
+        def yes(a: dict[str, Any]) -> bool:
+            k = self.kind(a["signal"])
+            if k == "event":
+                return ev.get(a["signal"], False) == (a["op"] == "on")
+            if k != "quantity":
+                return a["op"] == "on"  # assume the machine is running, so what forbids it is seen
+            v = q[a["signal"]]
+            return v > a["value"] if a["op"] == "above" else v < a["value"] if a["op"] == "below" else abs(v - a["value"]) <= _tol(a)
+        return (all if "all" in cond else any)(yes(a) for a in atoms(cond))
+
+    def _place(self, ev: dict[str, bool], q: dict[str, float]) -> dict[str, Any]:
+        """The state a run starts from, with the lasting events and the quantities like this."""
+        events, start = {}, {n: s["start"] for n, s in self.hw["states"].items()}
+        used = [a for r in self.rules for k in ("when", "cond") for a in atoms(r.get(k))]
+        plugged = {n: way == "in" for n, way in self.hw["cables"].items()}
         for n, v in q.items():
             start[self.hw["quantities"][n]["state"]] = v
         for n, v in ev.items():
@@ -1248,7 +1280,80 @@ class Planner:
                         start[e["state"]] = (min([*others, st["max"]]) + max([st["min"], *others])) / 2 if len(others) > 1 else (e["at"] + (st["min"] if e["side"] == "above" else st["max"])) / 2
             else:
                 events[n] = v
-        return {"events": {**events, **plugged}, "start": start}
+        return {"events": {**events, **plugged}, "start": start, "ev": ev, "q": q}
+
+    # -- the state the machine is meant to be working in
+
+    def _drivers(self, name: str) -> set[str]:
+        """The outputs that move a quantity."""
+        st = self.hw["quantities"][name]["state"]
+        return {n for f in self.hw["flows"] if f["state"] == st for n in (f["output"], *f["needs"])}
+
+    def wanted(self, rule: dict[str, Any]) -> set[str]:
+        """The outputs and reports that have to come on for a rule."""
+        asks = [a for a in atoms(rule.get("then")) if a["op"] != "off"] + ([{"signal": rule["signal"]}] if rule["type"] == "hold" else [])
+        return {n for a in asks for n in (self._drivers(a["signal"]) if self.kind(a["signal"]) == "quantity" else {a["signal"]})}
+
+    def _modes(self, rule: dict[str, Any]) -> list[tuple[str, list[Any]]]:
+        """What the other rules speak of both ways round ("in the dock it glows, out of it the cue is paused"): each with the values it can
+        have. Neither way is then "nothing is happening", and counting what is happening cannot say which is the ordinary one. What only one
+        rule waits for (a jam, a full tank) stays as it is at rest, and so does what the machine moves by itself."""
+        conds = [c for r in self.rules if r["id"] != rule["id"] for c in (r.get("when"), r.get("cond") if r["type"] == "never" else None) if c]
+        mine = {a["signal"] for a in atoms(rule.get("when"))}
+        moved = {st for f in self.hw["flows"] for st in (f["state"], f["from"]) if st}
+        ev, q, out = self.rest["ev"], self.rest["q"], []
+        plugged = {n: way == "in" for n, way in self.hw["cables"].items()}
+
+        def heard(n: str, v: Any) -> bool:
+            e, x = ({**plugged, **ev, n: v}, q) if n in ev else ({**plugged, **ev}, {**q, n: v})
+            return any(self._so(c, e, x) for c in conds if any(a["signal"] == n for a in atoms(c)))
+
+        for n in [*ev, *q]:
+            st = (self.hw["events"].get(n) or self.hw["quantities"].get(n) or {}).get("state")
+            if n in mine or st in moved or n in ev and st and sum(e.get("state") == st for e in self.hw["events"].values()) > 1:
+                continue
+            if n in ev:
+                values = [ev[n], not ev[n]]
+            else:
+                marks = sorted({self.hw["states"][st]["min"], *self.figures.get(n, ()), self.hw["states"][st]["max"]})
+                values = [q[n], *((a + b) / 2 for a, b in zip(marks, marks[1:]) if not a <= q[n] <= b)]
+            values = [v for v in values if heard(n, v)]
+            if len(values) > 1:
+                out.append((n, values))
+        return out
+
+    def grounds(self, rule: dict[str, Any]) -> list[dict[str, Any]]:
+        """The states to run a rule in that does not say its own. "Every 45 min" is meant for the machine at work, so what the other rules
+        make of a state decides: one in which they have this very output off is out, then one they call paused, stopped or at fault. Where
+        more than one is left the client has not said which is meant, and all of them are tried."""
+        modes, home = self._modes(rule), self.rest
+        if not modes:
+            return [home]
+        if len(modes) <= 3:
+            picks = [dict(zip([n for n, _ in modes], vs)) for vs in itertools.product(*(vs for _, vs in modes))]
+        else:
+            picks = [{}, *({n: v} for n, vs in modes for v in vs if v != {**home["ev"], **home["q"]}[n])]
+        want, names = self.wanted(rule), {n for n, _ in modes}
+        plugged = {n: way == "in" for n, way in self.hw["cables"].items()}
+        rows = []
+        for pick in picks:
+            ev, q = {**home["ev"], **{n: v for n, v in pick.items() if n in home["ev"]}}, {**home["q"], **{n: v for n, v in pick.items() if n in home["q"]}}
+            now = [r for r in self.rules if r["id"] != rule["id"] and (c := r.get("when") or (r.get("cond") if r["type"] == "never" else None)) and self._so(c, {**plugged, **ev}, q)]
+            off = any(a["signal"] in want and a["op"] == ("on" if r["type"] == "never" else "off") for r in now if not r.get("for_s")
+                      for a in atoms(r["cond"] if r["type"] == "never" else r.get("then")))
+            about = [r for r in now if names & {a["signal"] for a in atoms(r.get("when"))}]
+            rows.append((off, any(halts(r) for r in about), any(halts_said(r) and halts(r) is None for r in about), self._place(ev, q)))
+        for k in range(3):
+            rows = [r for r in rows if not r[k]] or rows
+        return [r[3] for r in rows]
+
+    def said(self, ground: dict[str, Any]) -> str:
+        """A state in words: how each lasting thing the rules speak of stands."""
+        used = {a["signal"] for r in self.rules for k in ("when", "cond") for a in atoms(r.get(k))}
+        told = [_say_atom({"signal": n, "op": "on" if v else "off"}, self.sig) for n, v in ground["ev"].items() if n in used]
+        moved = {f["state"] for f in self.hw["flows"]}
+        told += [f"{n.replace('_', ' ')} at {v:.4g} {self.sig[n].get('unit') or ''}".rstrip() for n, v in ground["q"].items() if n in used and self.hw["quantities"][n]["state"] not in moved]
+        return " and ".join(told)
 
     # -- how long the world takes
 
@@ -1451,7 +1556,27 @@ class Planner:
     # -- one maker per type of rule
 
     def runs(self, rule: dict[str, Any]) -> list[dict[str, Any]]:
-        return getattr(self, f"_{rule['type']}")(rule)
+        make, home = getattr(self, f"_{rule['type']}"), self.rest
+        grounds, out = [home], []
+        if rule["type"] in ALL_DAY:
+            grounds = self.grounds(rule)
+        elif by := self._by_the_clock(rule):  # what it stops has to be running first, so begin where that runs
+            grounds = self.grounds(by)
+            grounds = [home] if home in grounds else grounds[:1]
+        try:
+            for g in grounds:
+                self.rest = g
+                told = self.said(g) if rule["type"] in ALL_DAY or g is not home else ""
+                out += [{**sc, **({"state": told} if told else {}), **({"either": True} if len(grounds) > 1 else {})} for sc in make(rule)]
+        finally:
+            self.rest = home
+        return out
+
+    def _by_the_clock(self, rule: dict[str, Any]) -> dict[str, Any] | None:
+        """The "every" or "at" rule whose output this one switches off."""
+        stops = [a for a in atoms(rule.get("then")) if a["op"] == "off"] + [_neg(a) for a in atoms(rule.get("cond")) if a["op"] == "on"]
+        return next((by for a in stops if self.kind(a["signal"]) == "output" and self.provider({**a, "op": "on"}, rule) is None
+                     for k in ("every", "at") if (by := self.clocked({**a, "op": "on"}, rule, k))), None)
 
     def _after(self, sc: dict[str, Any], rule: dict[str, Any], then: dict[str, Any], at: float, case: list[dict[str, Any]] | None = None) -> float:
         """The checks on ``then`` from the moment its cause came true; returns when the last one ends."""
@@ -2071,6 +2196,31 @@ def judge(spec: dict[str, Any], sc: dict[str, Any], seen: Seen) -> list[str]:
     return fails
 
 
+def label(sc: dict[str, Any]) -> str:
+    """Which run this was, and the state the machine was in for it."""
+    return sc["name"] + (f", {sc['label']}" if sc["label"] else "") + (f", with {sc['state']}" if sc.get("state") else "")
+
+
+def stood_idle(spec: dict[str, Any], hw: dict[str, Any], sc: dict[str, Any], seen: Seen) -> bool:
+    """Whether nothing a rule asks for ever came on in a run, as in a machine that is paused."""
+    names = Planner(spec, hw).wanted(next(r for r in spec["rules"] if r["id"] == sc["rule"]))
+    return not any(seen.true({"signal": n, "op": "on"}, i) for i in range(len(seen.t)) if seen.t[i] >= 0.2 for n in names)
+
+
+def settle(tried: list[tuple[dict[str, Any], list[str], bool]]) -> tuple[list[tuple[dict[str, Any], str]], str]:
+    """One rule, tried in each state the client may have meant: (what is wrong, what to tell the client). ``tried`` is (run, what was
+    wrong in it, whether the machine stood idle). It has to do all of it in one of them, and in the others either that or nothing at all."""
+    states: dict[str, list[tuple[dict[str, Any], list[str], bool]]] = {}
+    for row in tried:
+        states.setdefault(row[0].get("state", ""), []).append(row)
+    good = [s for s, rows in states.items() if not any(found for _, found, _ in rows)]
+    wrong = [(sc, f) for rows in itertools.zip_longest(*states.values()) for row in rows if row for sc, found, idle in [row]  # one of each state first
+             for f in found if not good or not idle and not f.startswith(UNSHOWN)]
+    still = [s for s in states if s not in good]
+    return wrong, "" if wrong or not still else (f"It did this with {' and also with '.join(good)}, and nothing with {' or with '.join(still)}. You did not say which of these it is meant for, "
+                                                 "so say so if this is the wrong way round")
+
+
 def _some(names: list[str]) -> str:
     return ", ".join(names[:4]) + (f" and {len(names) - 4} more" if len(names) > 4 else "")
 
@@ -2172,16 +2322,19 @@ def vacuous(spec: dict[str, Any], hw: dict[str, Any], runs: list[dict[str, Any]]
     out: dict[str, str] = {}
     left = {r["id"] for r in spec["rules"]}
     broke: set[str] = set()
+    states = {i: {sc.get("state") for sc in runs if sc["rule"] == i} for i in left}
     nevers = [r for r in spec["rules"] if r["type"] == "never"]
     for name, outs in dummies(hw):
-        good = set(left)
+        good, bad = set(left), set()
         for sc in runs:
             # a rule already told apart from this dummy needs no more of its runs, but every run can still break a "never"
-            if sc["rule"] not in good and not (set(r["id"] for r in nevers) - broke):
+            if (sc["rule"] not in good or (sc["rule"], sc.get("state")) in bad) and not (set(r["id"] for r in nevers) - broke):
                 continue
             seen = play_dummy(spec, hw, sc, outs)
             if sc["rule"] in good and judge(spec, sc, seen):
-                good.discard(sc["rule"])
+                bad.add((sc["rule"], sc.get("state")))
+                if all((sc["rule"], s) in bad for s in states[sc["rule"]]):  # in none of the states it may be meant for
+                    good.discard(sc["rule"])
             for r in nevers:
                 if r["id"] not in broke and broke_never(spec, hw, sc, seen, r):
                     broke.add(r["id"])
@@ -2262,7 +2415,7 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
             got = play(sc)
             if first_failure and got[1].times and all(sim.get("run") for sim in got[2].values()):
                 seen = Seen(spec, hw, got[1], {k: sim["run"] for k, sim in got[2].items()})
-                if any(not f.startswith(UNSHOWN) for f in judge(spec, sc, seen)) or any(r["type"] == "never" and broke_never(spec, hw, sc, seen, r) for r in spec["rules"]):
+                if not sc.get("either") and any(not f.startswith(UNSHOWN) for f in judge(spec, sc, seen)) or any(r["type"] == "never" and broke_never(spec, hw, sc, seen, r) for r in spec["rules"]):
                     enough.set()
             return got
 
@@ -2292,12 +2445,13 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
             results = [got for got in pool.map(one, todo) if got is not None]
     rows: dict[str, dict[str, Any]] = {i: {"id": i, "says": s, "quote": next(r.get("quote") for r in spec["rules"] if r["id"] == i), "runs": 0, "failed": []} for i, s in says.items()}
     whole: list[str] = []
+    tried: dict[str, list[tuple[dict[str, Any], list[str], bool]]] = {}
     idle: dict[str, set[str]] = {k: set() for k in hw["boards"]}
     for sc, world, sims in results:
-        label = sc["name"] + (f", {sc['label']}" if sc["label"] else "")
+        name = label(sc)
         dead = [k for k, sim in sims.items() if not sim.get("run")]
         if not world.times or dead:
-            fails += [f"{where[k]}.sketch ({label}): did not run: {'; '.join(map(str, sims[k].get('problems') or ['no log']))[:300]}" for k in dead or sims]
+            fails += [f"{where[k]}.sketch ({name}): did not run: {'; '.join(map(str, sims[k].get('problems') or ['no log']))[:300]}" for k in dead or sims]
             continue
         seen = Seen(spec, hw, world, {k: sim["run"] for k, sim in sims.items()})
         whole += [m for m in seen.missing if m not in whole]
@@ -2308,18 +2462,24 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
                 whole += [say] if say not in whole else []
         found = judge(spec, sc, seen)
         if sc["rule"] is None:
-            whole += [f"{label}: {f}" for f in found]
+            whole += [f"{name}: {f}" for f in found]
         else:
             rows[sc["rule"]]["runs"] += 1
-            for f in found:
-                if f.startswith(UNSHOWN):
-                    cannot.setdefault(sc["rule"], f[len(UNSHOWN):])
-                else:
-                    rows[sc["rule"]]["failed"].append(f"{label}: {f}")
+            tried.setdefault(sc["rule"], []).append((sc, found, bool(sc.get("either")) and stood_idle(spec, hw, sc, seen)))
         for r in spec["rules"]:
             if r["type"] == "never" and (hit := broke_never(spec, hw, sc, seen, r)):
-                rows[r["id"]]["failed"].append(f"while testing \"{says.get(sc['rule'], sc['name'])}\" ({label}): {hit}")
+                rows[r["id"]]["failed"].append(f"while testing \"{says.get(sc['rule'], sc['name'])}\" ({name}): {hit}")
     for i, row in rows.items():
+        wrong, but = settle(tried.get(i, []))
+        for sc, f in wrong:
+            if f.startswith(UNSHOWN):
+                cannot.setdefault(i, f[len(UNSHOWN):])
+            else:
+                row["failed"].append(f"{label(sc)}: {f}")
+        if states := list(dict.fromkeys(sc["state"] for sc, _, _ in tried.get(i, []) if sc.get("state"))):
+            row["tried_with"] = states
+        if but and not row["failed"]:
+            report["not_checked"].append({"kind": "state", "quote": row["quote"] or row["says"], "why": but})
         if row["failed"]:
             row["result"] = "failed"
             fails += [f"behaviour {i} \"{row['says']}\": {f}" for f in row["failed"][:3]]

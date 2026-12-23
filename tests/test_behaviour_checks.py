@@ -197,13 +197,14 @@ def test_a_hold_off_band_is_tried_inside_the_band_where_only_memory_helps():
 # A stand-in is a function of (seconds, events, quantities, time of day in s or None) that says which outputs are on. Each pair below is a
 # machine that does what was asked, which must pass, and one that does not; both came out wrong before 22 Dec 2026.
 
-def faults(case, make):
-    """What the engine finds wrong with a stand-in, by rule, what it could not try included."""
+def faults(case, make, told=None):
+    """What the engine finds wrong with a stand-in, by rule, what it could not try included. ``told`` collects what the client is told of a
+    state that was not settled."""
     spec, _, _ = bc.resolve(bc.make_spec(case["signals"], case["rules"]), case["machine"])
     got, fails = bc.hardware(spec, case["machine"], BOM)
     assert not fails, fails
     runs, cannot = bc.plan(spec, got)
-    out = [f"{r}: {why}" for r, why in [*cannot.items(), *bc.vacuous(spec, got, runs).items()]]
+    out, tried = [f"{r}: {why}" for r, why in [*cannot.items(), *bc.vacuous(spec, got, runs).items()]], {}
     for sc in runs:
         world, fw, t, outs = bc._world(got, sc), make(), 0.0, {}
         h, m, s = map(int, sc["rtc"].split("T")[1].split(":")) if sc.get("rtc") else (0, 0, 0)
@@ -217,8 +218,13 @@ def faults(case, make):
             t += ans.get("next_s") or ans["skip_s"] + bc.DT
         seen = bc.Seen(spec, got, world, None)
         seen.lines.update(lines)
-        out += [f"{sc['rule']} {sc['name']}: {f}" for f in bc.judge(spec, sc, seen)]
+        tried.setdefault(sc["rule"], []).append((sc, bc.judge(spec, sc, seen), bool(sc.get("either")) and bc.stood_idle(spec, got, sc, seen)))
         out += [f"{r['id']} {sc['name']}: {hit}" for r in spec["rules"] if r["type"] == "never" and (hit := bc.broke_never(spec, got, sc, seen, r))]
+    for rule, rows in tried.items():
+        wrong, but = bc.settle(rows)
+        out += [f"{rule} {sc['name']}{', with ' + sc['state'] if sc.get('state') else ''}: {f}" for sc, f in wrong]
+        if told is not None and but:
+            told[rule] = but
     return out
 
 
@@ -302,7 +308,7 @@ def press(cut=3.7):
     ("detergent dispenser", dispenser, lambda: dispenser(lock=False), "it must stay so until reset"),  # a start asked for while it is locked out
     ("detergent dispenser", dispenser, lambda: dispenser(dose=1.6), "it is to go on until dispensed volume is above 2 litres"),
     ("curtain", curtain, lambda: curtain(gives_up=6), "it is to go on until at open end"),
-    ("sesame stirrer", stirrer, lambda: stirrer(0.5625), "reaches it and holds: not seen"),  # 45 rpm only once the clock starts it; and by feedback
+    ("sesame stirrer", stirrer, lambda: stirrer(0.5625), "reaches it and holds, with no jam: not seen"),  # 45 rpm only once the clock starts it; and by feedback
     ("tray indexer", indexer, lambda: indexer(beeps=1), "came 1 time, asked for 3"),
     ("tray indexer", indexer, lambda: indexer(halts=False), "when its time comes round"),
     ("pipette dryer", dryer, lambda: dryer(top=67), "air temp is above 65 C"),  # the vent, once open, itself ends the overheating
@@ -434,6 +440,182 @@ def test_nothing_has_passed_until_it_first_does():
 @pytest.mark.parametrize("words,n", [("beep three times", 3), ("then beep twice", 2), ("flash the red lamp 5 times", 5), ("beep once", 1), ("beep a few times", None), ("sound the buzzer", None), ("stirring three times a day", None)])
 def test_how_often_it_is_to_beep_is_read_from_the_words(words, n):
     assert bc.times_said(words) == n
+
+
+# ------------------------------------------------------------------ a rule that does not say which state it is meant for
+
+DOCK_SIGNALS = {"phone_in_dock": {"kind": "event"}, "lamp_glow": {"kind": "output"}, "buzzer": {"kind": "output"}, "break_cue_paused": {"kind": "output"}}
+DOCK_PINS = {"phone_in_dock": {"pin": 2, "active_low": True}, "lamp_glow": {"pin": 5}, "buzzer": {"pin": 6}, "break_cue_paused": {"pin": 7}}
+GLOWS = {"type": "when", "quote": "glows while the phone is docked", "when": on("phone_in_dock"), "then": on("lamp_glow"), "only": True}
+BUZZES = {"type": "every", "quote": "buzzes gently for 5 seconds every 45 minutes as a break cue", "every_s": 2700, "for_s": 5, "then": on("buzzer")}
+PAUSES = {"type": "when", "quote": "pauses if I lift the phone for quick 2FA", "when": on("!phone_in_dock"), "then": on("break_cue_paused"), "only": True}
+
+
+def dock(*rules, **signals):
+    return small({**DOCK_SIGNALS, **signals}, list(rules), {**DOCK_PINS, **{n: {"pin": 8 + i} for i, n in enumerate(signals)}})
+
+
+def cue(works=lambda e: e["phone_in_dock"], every=2700, for_s=5, sounds=True, more=lambda e, buzz: {}):
+    """Counts only while ``works``, and keeps its count while it does not."""
+    m = {"t": 0.0, "count": 0.0, "since": None}
+
+    def fw(t, e, q_, clock):
+        m["count"], m["t"] = m["count"] + (t - m["t"] if works(e) else 0.0), t
+        if m["count"] >= every:
+            m["count"], m["since"] = m["count"] - every, t
+        buzz = sounds and works(e) and m["since"] is not None and t - m["since"] < for_s
+        return {"lamp_glow": e["phone_in_dock"], "buzzer": buzz, "break_cue_paused": not e["phone_in_dock"], **more(e, buzz)}
+    return fw
+
+
+def test_a_timer_is_tried_with_the_machine_at_work_and_not_where_the_client_pauses_it():
+    case = dock(GLOWS, BUZZES, PAUSES)
+    told = {}
+    assert faults(case, cue, told) == [] and not told, "the words settle it, so there is nothing to ask"
+    for wrong, says in ((lambda: cue(sounds=False), "came on 0 time(s)"), (lambda: cue(every=1800), "asked for every 45 min"), (lambda: cue(for_s=20), "asked for 5 s"),
+                        (lambda: cue(works=lambda e: not e["phone_in_dock"]), "came on 0 time(s)")):
+        got = faults(case, wrong)
+        assert any(f.startswith("r2 comes round on time, with phone in dock: ") and says in f for f in got), got
+
+
+@pytest.mark.parametrize("rules", [
+    [GLOWS, BUZZES, {**PAUSES, "then": on("!buzzer")}],                                                     # the pause switches the cue itself off
+    [GLOWS, {**GLOWS, "then": on("fan")}, BUZZES, PAUSES],                                                  # more happens while it works than while it does not
+    [GLOWS, BUZZES, {**PAUSES, "then": on("fan")}],                                                         # only the client's words say "pauses"
+    [GLOWS, BUZZES, {**PAUSES, "quote": "x", "then": on("!cue_running")}],
+])
+def test_what_the_other_rules_make_of_a_state_decides(rules):
+    case = dock(*rules, fan={"kind": "output"}, cue_running={"kind": "output"})
+    spec = bc.make_spec(case["signals"], case["rules"])
+    bind = case["machine"]["function"]["behaviour"]["signals"]
+    got, fails = bc.hardware(spec, case["machine"], BOM)
+    assert not fails, (fails, bind)
+    timed = [r for r in bc.plan(spec, got)[0] if r["rule"] == next(r["id"] for r in spec["rules"] if r["type"] == "every")]
+    assert [r["state"] for r in timed] == ["phone in dock"] and timed[0]["script"][0][1]["events"] == {"phone_in_dock": True}
+
+
+def test_a_pause_is_tried_on_a_cue_that_was_coming_round():
+    case = dock(GLOWS, BUZZES, {**PAUSES, "then": on("!buzzer"), "only": False})
+    assert faults(case, cue) == []
+    got = faults(case, lambda: cue(works=lambda e: True))  # it never pauses
+    assert any(f.startswith("r3 when its time comes round") and "while no phone in dock" in f for f in got), got
+
+
+def test_where_nothing_settles_the_state_each_is_tried_and_the_client_is_told_which_it_was():
+    other = {"type": "when", "quote": "an amber light while it is out", "when": on("!phone_in_dock"), "then": on("break_cue_paused"), "only": True}
+    case = json.loads(json.dumps(dock(GLOWS, BUZZES, other)).replace("break_cue_paused", "amber_light"))
+    amber = lambda e, buzz: {"amber_light": not e["phone_in_dock"]}  # noqa: E731
+    told = {}
+    assert faults(case, lambda: cue(more=amber), told) == []
+    assert told["r2"].startswith("It did this with phone in dock, and nothing with no phone in dock.")
+    told = {}
+    assert faults(case, lambda: cue(works=lambda e: True, more=amber), told) == [] and not told
+    got = faults(case, lambda: cue(sounds=False, more=amber))
+    assert [f.split(":")[0] for f in got if f.startswith("r2 comes")] == ["r2 comes round on time, with no phone in dock", "r2 comes round on time, with phone in dock"], got
+
+    def two_paces():  # right in one state is no excuse for a wrong time in the other
+        docked, out = cue(more=amber), cue(works=lambda e: not e["phone_in_dock"], every=600, more=amber)
+        return lambda t, e, q_, clock: {**docked(t, e, q_, clock), **({} if e["phone_in_dock"] else {"buzzer": out(t, e, q_, clock)["buzzer"]})}
+    assert any("with no phone in dock: came round after 10" in f for f in faults(case, two_paces))
+
+
+def hourly(works, others):
+    m = {"hour": 0, "since": 0.0}
+
+    def fw(t, e, q_, clock):
+        if t // 3600 != m["hour"]:
+            m["hour"], m["since"] = t // 3600, t
+        return {"feed": works(e, q_) and t - m["since"] < 10, **others(e, q_)}
+    return fw
+
+
+def test_one_reaction_does_not_make_its_cause_a_state_to_work_in():
+    """Only a beep speaks of the jam, so the hourly feed is meant without one; a feeder that feeds only when jammed is wrong."""
+    feeder = small({"jam": {"kind": "event"}, "feed": {"kind": "output"}, "beeper": {"kind": "output"}},
+                   [{"type": "every", "every_s": 3600, "then": on("feed")}, {"type": "when", "when": on("jam"), "then": on("beeper")}], {"jam": {"pin": 2}, "feed": {"pin": 5}, "beeper": {"pin": 6}})
+
+    def fw(when):
+        return lambda: hourly(lambda e, q_: when(e), lambda e, q_: {"beeper": e["jam"]})
+    assert faults(feeder, fw(lambda e: True)) == [] and faults(feeder, fw(lambda e: not e["jam"])) == []
+    assert any("with no jam: came on 0 time(s)" in f for f in faults(feeder, fw(lambda e: e["jam"])))
+
+
+@pytest.mark.parametrize("rule,fw_on", [
+    ({"type": "at", "time": "08:00", "for_s": 5}, lambda t, n, clock: clock is not None and 28800 <= clock < 28805),
+    ({"type": "always"}, lambda t, n, clock: True),
+    ({"type": "count", "event": "knock", "n": 3}, lambda t, n, clock: n >= 3),
+])
+def test_the_other_rules_that_say_nothing_of_a_state_are_tried_at_work_too(rule, fw_on):
+    case = dock(GLOWS, {**rule, "quote": "x", "then": on("buzzer")}, PAUSES, knock={"kind": "event", "momentary": True})
+
+    def firmware(works):
+        def make():
+            m = {"n": 0, "was": False, "at": -1.0}
+
+            def fw(t, e, q_, clock):
+                if e.get("knock", False) and not m["was"] and t - m["at"] > 0.5 and works(e):
+                    m["n"], m["at"] = m["n"] + 1, t
+                m["was"] = e.get("knock", False)
+                return {"lamp_glow": e["phone_in_dock"], "break_cue_paused": not e["phone_in_dock"], "buzzer": works(e) and fw_on(t, m["n"], clock)}
+            return fw
+        return make
+    vacuous = [f for f in faults(case, firmware(lambda e: e["phone_in_dock"])) if "everything on" not in f]  # "always on" is what no firmware does too
+    assert vacuous == []
+    assert any(f.startswith("r2 ") and ", with phone in dock: not seen" in f for f in faults(case, firmware(lambda e: not e["phone_in_dock"])))
+
+
+def test_a_figure_is_held_with_the_machine_at_work():
+    case = small({"lid_closed": {"kind": "event"}, "temp": {"kind": "quantity", "unit": "C"}, "heater": {"kind": "output"}, "ready_lamp": {"kind": "output"}},
+                 [{"type": "hold", "signal": "temp", "value": 40, "tol": 2}, {"type": "when", "when": on("!lid_closed"), "then": on("!heater")}, {"type": "when", "when": on("lid_closed"), "then": on("ready_lamp")}],
+                 {"lid_closed": {"pin": 2}, "heater": {"pin": 5}, "ready_lamp": {"pin": 6}, "temp": {"state": "box", "sensors": [{"pin": "A0", "points": [[0, 0.5], [100, 4.5]]}]}},
+                 {"box": {"start": 20, "min": 0, "max": 100, "rest": 20, "leak_per_s": 0.01}}, [{"output": "heater", "state": "box", "per_s": 1}])
+
+    def box(works):
+        return lambda: lambda t, e, q_, clock: {"heater": works(e) and q_["temp"] < 40, "ready_lamp": e["lid_closed"]}
+    assert [f for f in faults(case, box(lambda e: e["lid_closed"])) if f.startswith("r1")] == []
+    assert any(f.startswith("r1 reaches it and holds, with lid closed: not seen") for f in faults(case, box(lambda e: not e["lid_closed"])))
+
+
+def test_daylight_is_a_state_as_much_as_a_switch_is():
+    case = small({"light": {"kind": "quantity", "unit": "lux"}, "feed": {"kind": "output"}, "green": {"kind": "output"}, "night_pause": {"kind": "output"}},
+                 [{"type": "every", "every_s": 3600, "for_s": 10, "then": on("feed")}, {"type": "when", "when": {"all": [q("light", "above", 50)]}, "then": on("green"), "only": True},
+                  {"type": "when", "quote": "it is paused below 50 lux", "when": {"all": [q("light", "below", 50)]}, "then": on("night_pause"), "only": True}],
+                 {"light": {"state": "sky", "sensors": [{"pin": "A0", "points": [[0, 0], [1000, 5]]}]}, "feed": {"pin": 5}, "green": {"pin": 6}, "night_pause": {"pin": 7}},
+                 {"sky": {"start": 10, "min": 0, "max": 1000}})
+
+    def garden(works):
+        return lambda: hourly(lambda e, q_: works(q_["light"]), lambda e, q_: {"green": q_["light"] > 50, "night_pause": q_["light"] < 50})
+    assert faults(case, garden(lambda lux: lux > 50)) == []
+    assert any("with light at 525 lux: came on 0" in f for f in faults(case, garden(lambda lux: lux < 50)))
+
+
+@pytest.mark.parametrize("words,halted", [("pauses if I lift the phone", True), ("If I lift the phone, pause the cue", True), ("glows in the dock, pauses if I lift the phone", False),
+                                          ("must never stop while docked", False), ("an amber light while it is out", False)])
+def test_words_about_two_things_or_the_opposite_do_not_say_a_state_is_a_pause(words, halted):
+    assert bc.halts_said({"quote": words}) is halted
+
+
+DOCK_INO = """unsigned long counted=0, last=0, began=0; bool buzz=false;
+void setup(){ pinMode(2,INPUT_PULLUP); pinMode(5,OUTPUT); pinMode(6,OUTPUT); pinMode(7,OUTPUT); }
+void loop(){
+  unsigned long n=millis(); bool in=digitalRead(2)==LOW;
+  if(WORKS) counted+=n-last; last=n;
+  if(counted>=EVERY){ counted-=EVERY; buzz=true; began=n; }
+  if(buzz && (n-began>=5000UL || !(WORKS))) buzz=false;
+  digitalWrite(5,in); digitalWrite(6,buzz); digitalWrite(7,!in); delay(5);
+}"""
+
+
+@needs_sim
+@pytest.mark.parametrize("works,every,says", [("in", "2700000UL", None), ("in", "1800000UL", "came round after 30."), ("!in", "2700000UL", "came on 0 time(s)"), ("in", "4000000000UL", "came on 0 time(s)")])
+def test_a_lamp_dock_that_pauses_passes_on_a_simulated_chip_and_broken_ones_do_not(tmp_path, works, every, says):
+    (tmp_path / "firmware/fw").mkdir(parents=True)
+    (tmp_path / "firmware/fw/fw.ino").write_text(DOCK_INO.replace("WORKS", works).replace("EVERY", every))
+    case = dock(GLOWS, BUZZES, PAUSES)
+    fails, rep = bc.check(bc.make_spec(case["signals"], case["rules"]), tmp_path, case["machine"], BOM)
+    assert [r["result"] for r in rep["rules"]] == ["passed", "failed" if says else "passed", "passed"], fails
+    assert rep["rules"][1]["tried_with"] == ["phone in dock"]
+    assert says is None and fails == [] or "comes round on time, with phone in dock: " + says in fails[0]
 
 
 # ------------------------------------------------------------------ USB
