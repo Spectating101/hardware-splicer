@@ -213,6 +213,8 @@ def start(payload: dict[str, Any], *, reader: Callable[[str], dict] | None = Non
     journal = receipts()
     if re.fullmatch(r"[0-9a-f]{12}", str(payload.get("after") or "")):
         state["after"] = payload["after"]  # the design this one is a new version of
+    if idea is None and len(goal) <= ROUGH_UP_TO and (idea_of or reader is None):
+        state["stage"] = "understanding"
     lease = journal.begin(state)
     (job / "inventory.json").write_text(json.dumps(inventory(have), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return _launch(state, journal, lease, {"reader": reader, "rule_reader": rule_reader, "researcher": researcher, "designer": designer,
