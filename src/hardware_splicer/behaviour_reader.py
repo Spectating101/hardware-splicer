@@ -51,6 +51,9 @@ Then write the RULES. Every rule has "quote": the client's own words, copied exa
 - "toggle": {{"type": "toggle", "quote": "...", "event": "<event>", "output": "<output>"}} one button that turns something on, then off.
 - "count": {{"type": "count", "quote": "...", "event": "<event>", "n": n, "then": COND}} on the n-th one, not before; n is 2 or more.
   "One press must give one letter, never two" is no count but a "when" rule from the press to its report; add "once": true.
+- "repeats": {{"type": "repeats", "quote": "...", "when": COND, "then": COND, "n": n}} the machine itself does it n times in a row, then no more ("takes 24
+  pictures", "stamps 5 bags, then stops"): "then" is the one report or output that comes on each time. "within_s" only if the client says how long. What it does when the last one is done
+  ("then it beeps") is a second such rule with the same "when", "then" and "n", and "finally": COND.
 - "every": {{"type": "every", "quote": "...", "every_s": n, "for_s": n, "then": COND}}
 - "at": {{"type": "at", "quote": "...", "time": "HH:MM", "then": COND, "for_s": n}}
 - "always": {{"type": "always", "quote": "...", "then": COND}} it simply runs whenever the machine has power (charging, a fan that never stops).
@@ -93,7 +96,7 @@ Answer with JSON only:
 
 _TIMES = ("within_s", "held_s", "after_s", "for_s", "every_s")
 _FACTORS = (1.0, 60.0, 3600.0, 86400.0, 0.001)
-_CONDS = ("when", "then", "cond", "until")
+_CONDS = ("when", "then", "cond", "until", "finally")
 
 
 def _cond(v: Any) -> Any:
@@ -149,6 +152,10 @@ def verify(request: str, data: dict[str, Any]) -> dict[str, Any]:
                 rule.pop(k)
         if rule.get("type") == "count" and rule.get("n") not in figures:
             problem = "the count is not in the client's words"
+        if rule.get("type") == "repeats" and rule.get("n") not in figures and not (rule.get("finally") and any(
+                isinstance(o, dict) and o.get("type") == "repeats" and not o.get("finally") and o.get("n") == rule.get("n") and _flat(str(o.get("quote") or "-")) in text and o["n"] in _figures(str(o["quote"]))
+                for o in data["rules"])):
+            problem = "how many times is not in the client's words"
         if rule.get("type") == "at":
             hh, _, mm = str(rule.get("time") or "").partition(":")
             hour = float(hh) if hh.isdigit() else -1.0
