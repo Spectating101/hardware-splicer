@@ -50,6 +50,10 @@ The lines, 5 to 12 of them, together make a complete request:
 - One behaviour in one sentence, in words a test can follow, with the figure in it: "At 07:00 it opens the curtain.", "When the soil is
   drier than 30 % it runs the pump for 10 seconds.", "When the curtain reaches the end switch the motor stops." Give ordinary household
   figures where they gave none: never "at the set time" or "when it is dark" but "At 08:00 and at 20:00", "below 50 lux". Prefer behaviour one small controller can do by itself, with no app, account or cloud.
+- One line, one cause, one effect. The cause is something the machine notices: a time of day, a press, a reading above or below a figure, a
+  number of minutes since then. Split a chain: "At 08:00 and at 20:00 it beeps and the light flashes." "When the button is pressed the
+  beeping and the light stop." "When it has beeped for 10 minutes and nobody has pressed, it beeps louder." Leave out what no one could
+  see from outside (what it remembers, records or decides).
 - What it does when something ordinary goes wrong: jammed, empty, the power was cut.
 - Where it stands and what it acts on, with ordinary sizes ("The curtain is 1.5 m wide and light, on a rail."). Where it gets power: a
   5 V or 12 V adapter or a battery. Never open or switch mains wiring; keep a mains thing whole and switch it with a bought, approved plug.
