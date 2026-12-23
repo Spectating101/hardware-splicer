@@ -1,0 +1,112 @@
+"""What is left of each designer's allowance, read before a build starts instead of found out by failing.
+
+The figures come from a command that prints them as JSON (``HARDWARE_SPLICER_ALLOWANCE``, by default ``ai-resources --json`` where it is
+installed): ``{"resources": [{"id": "agy:a", "meters": [{"label": "Week", "scope": "general", "remaining": 12, "limit": 100,
+"resets_at": 1798358798}]}]}``. Reading them costs no model call. Without such a command nothing is known, a lane counts as ready and is
+simply tried.
+"""
+from __future__ import annotations
+
+import json
+import os
+import shlex
+import shutil
+import subprocess
+import threading
+import time
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+KEEP_S = 60.0
+# The least a lane must have left to be worth starting a design on: (per cent of the week, per cent of the five hours).
+LEAST = {"agy": (8.0, 15.0), "argon": (3.0, 5.0), "claude": (5.0, 10.0)}
+_LOCK = threading.Lock()
+_LAST: list[Any] = [0.0, {}]
+
+
+def meter_of(lane: str) -> str:
+    """The meter a designer's lane draws on: ``web-neon:b`` and ``gemini-helium-high:b`` are one account with two allowances."""
+    model, _, account = lane.rpartition(":")
+    return f"{'claude' if model.startswith('claude') else 'argon' if model.startswith('web-') else 'agy'}:{account}"
+
+
+def _command() -> list[str] | None:
+    said = os.environ.get("HARDWARE_SPLICER_ALLOWANCE")
+    if said is not None:
+        return shlex.split(said) or None
+    home = Path(os.environ.get("HOME") or Path.home()) / ".local/bin/ai-resources"
+    found = shutil.which("ai-resources") or (str(home) if home.is_file() else None)
+    return [found, "--json"] if found else None
+
+
+def parse(data: Any) -> dict[str, dict[str, Any]]:
+    out: dict[str, dict[str, Any]] = {}
+    for row in data.get("resources") or [] if isinstance(data, dict) else []:
+        windows = {}
+        for m in row.get("meters") or [] if isinstance(row, dict) else []:
+            label = str(m.get("label") or "").lower()
+            left, limit = m.get("remaining"), m.get("limit")
+            if m.get("scope", "general") != "general" or label not in ("week", "session") or not isinstance(left, (int, float)) or not limit:
+                continue
+            windows[label] = {"left": 100.0 * left / limit, "resets_at": m.get("resets_at")}
+        if windows:
+            out[str(row.get("id"))] = windows
+    return out
+
+
+def read(fresh: bool = False) -> dict[str, dict[str, Any]]:
+    """{meter: {"week": {"left": per cent, "resets_at": epoch}, "session": {...}}}; empty when nothing can be known."""
+    with _LOCK:
+        if not fresh and time.time() - _LAST[0] < KEEP_S:
+            return _LAST[1]
+        meters: dict[str, dict[str, Any]] = {}
+        argv = _command()
+        if argv:
+            try:
+                done = subprocess.run(argv, capture_output=True, text=True, timeout=45, stdin=subprocess.DEVNULL)
+                meters = parse(json.loads(done.stdout))
+            except (OSError, ValueError, subprocess.TimeoutExpired):
+                meters = {}
+        _LAST[:] = [time.time(), meters]
+        return meters
+
+
+def clock(at: float, now: float | None = None) -> str:
+    """A time as a person says it: "14:00", or "Sunday 27 Dec, 16:06" when it is not within the next 18 hours."""
+    now = time.time() if now is None else now
+    t = datetime.fromtimestamp(at)
+    return t.strftime("%H:%M") if at - now < 18 * 3600 else f"{t.strftime('%A')} {t.day} {t.strftime('%b, %H:%M')}"
+
+
+def lane(lane_id: str, meters: dict[str, dict[str, Any]], now: float | None = None) -> dict[str, Any]:
+    """{"ready": bool, "left": per cent of the week or None, "until": when it is worth trying again, "says": one short sentence}"""
+    now = time.time() if now is None else now
+    meter = meter_of(lane_id)
+    windows = meters.get(meter)
+    if not windows:
+        return {"id": lane_id, "ready": True, "left": None, "until": None, "resets_at": None, "says": "HS cannot see how much is left here; it is tried."}
+    least = dict(zip(("week", "session"), LEAST[meter.split(":")[0]]))
+    left = {k: 100.0 if w.get("resets_at") and w["resets_at"] <= now else w["left"] for k, w in windows.items()}
+    short = [k for k in windows if left[k] < least[k]]
+    until = max((windows[k].get("resets_at") or now + 3600 for k in short), default=None)
+    week = round(left.get("week", left.get("session", 0.0)))
+    return {"id": lane_id, "ready": not short, "left": week, "until": until, "resets_at": (windows.get("week") or {}).get("resets_at"),
+            "says": f"{week}% of the week left." if not short else
+                    f"Only {round(left[short[0]])}% of the {'week' if short[0] == 'week' else 'five hours'} is left; full again {clock(until, now)}."}
+
+
+def _kind(lane_id: str) -> int:
+    """Who designs first when the person does not choose. Claude designers with HS did far better than Gemini ones (December 2026 trials);
+    a command-line designer works with files over many turns, a web page answers in whole files; Helium is the light model."""
+    return next(i for i, start in enumerate(("claude", "gemini-4-neon", "web-", "")) if lane_id.startswith(start))
+
+
+def order(lanes: list[str], first: str | None = None, meters: dict[str, dict[str, Any]] | None = None, now: float | None = None) -> tuple[list[str], float | None]:
+    """(the lanes worth trying now, best first; when none is, the time the first one is again). ``first`` is the person's choice and
+    leads if it has enough left. Among equals the one whose week ends soonest: what is left then is lost."""
+    meters = read() if meters is None else meters
+    rows = [lane(x, meters, now) for x in lanes]
+    ready = sorted((r for r in rows if r["ready"]), key=lambda r: (r["id"] != first, _kind(r["id"]), r["resets_at"] or 0, lanes.index(r["id"])))
+    waits = [r["until"] for r in rows if not r["ready"] and r["until"]]
+    return [r["id"] for r in ready], (None if ready else min(waits, default=None))
