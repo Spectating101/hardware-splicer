@@ -21,6 +21,7 @@ from typing import Any, Callable
 
 from . import allowance, idea_reader
 from .agent_run_receipts import RunConflict, RunUnavailable
+from .state_paths import repo_root
 
 SPENT = re.compile(r"quota|exhaust|rate.?limit|usage limit|(?:session|weekly|week) limit|limit reached|session pool|disabled (?:on this|right now)|too many requests|\b429\b"
                    r"|verif\w+ (?:your )?account|not signed in|not logged in|log ?in\b|unauthenticated|not eligible", re.I)
@@ -312,7 +313,7 @@ def _workshop(run: str) -> str:
     """The quick checks, the dispute of a wrong test and the review by somebody else, where this HS has them."""
     if importlib.util.find_spec("hardware_splicer.agent_job_cli") is None:
         return ""
-    guide = Path(__file__).resolve().parents[2] / "docs/AGENT_WORKSHOP.md"
+    guide = repo_root() / "docs/AGENT_WORKSHOP.md"
     return (f" Quicker: `alias hs-job='{run} -m hardware_splicer.agent_job_cli'`, then `hs-job refresh --job .` once, `hs-job check` in seconds, `hs-job run` for all of it, "
             "`hs-job dispute` where a test is wrong and `hs-job review` to have it read by an agent that did not design it" + (f" (all in {guide})." if guide.is_file() else "."))
 
@@ -343,7 +344,8 @@ def own_agent(build_id: str) -> dict[str, Any]:
         draft = next((d for d in (job / "draft/design", job / "design") if d.is_dir() and any(d.iterdir())), None)
         shutil.copytree(draft, folder / "design") if draft else (folder / "design").mkdir()
         shutil.copy2(job / "design_notes.md", folder / "notes.md") if (job / "design_notes.md").is_file() else (folder / "notes.md").write_text("# Notes\n", encoding="utf-8")
-        run = f"PYTHONPATH={shlex.quote(str(Path(__file__).resolve().parents[1]))} {shlex.quote(sys.executable)}"
+        src = shlex.quote(str(repo_root() / "src"))
+        run = f"PYTHONPATH={src} {shlex.quote(sys.executable)}"
         state_at = f"HARDWARE_SPLICER_STATE_DIR={shlex.quote(str(b.root().parent))}"
         (folder / "START.md").write_text(START.format(title=state["title"], workshop=_workshop(run), suite=f"{run} acceptance.py design",
                                                       done=f"{state_at} {run} -m hardware_splicer.build_flow back {build_id}",
