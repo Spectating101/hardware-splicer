@@ -39,7 +39,8 @@ Read these before changing engine or API code. Tests enforce them.
 ## Operating agents
 
 - [`../CLAUDE.md`](../CLAUDE.md): working notes for agents, including the authority rule.
-- [`AGENT_QUICKSTART.md`](AGENT_QUICKSTART.md): API and MCP quickstart.
+- [`AGENT_WORKSHOP.md`](AGENT_WORKSHOP.md): design something with HS as an agent (`hs-job`).
+- [`AGENT_QUICKSTART.md`](AGENT_QUICKSTART.md): the board compiler over HTTP and MCP.
 - [`AGENT_HANDOFF.md`](AGENT_HANDOFF.md): how an agent runs the system.
 - [`TESTING.md`](TESTING.md): test suites and focused test lists.
 - [`AGENT_DRY_RUN_CHECKLIST.md`](AGENT_DRY_RUN_CHECKLIST.md) and [`EXTERNAL_PROOF_CHECKLIST.md`](EXTERNAL_PROOF_CHECKLIST.md): external dry-run and proof checklists.

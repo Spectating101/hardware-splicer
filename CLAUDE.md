@@ -12,7 +12,8 @@ digest, which now includes the atlas's hardware products (`~/.local/share/hs-lan
 
 Orientation: [`docs/GITHUB_START_HERE.md`](docs/GITHUB_START_HERE.md).
 Setup: [`docs/SETUP.md`](docs/SETUP.md) · Tests: [`docs/TESTING.md`](docs/TESTING.md) ·
-API/MCP: [`docs/AGENT_QUICKSTART.md`](docs/AGENT_QUICKSTART.md).
+API/MCP: [`docs/AGENT_QUICKSTART.md`](docs/AGENT_QUICKSTART.md) ·
+Designing something with HS: [`docs/AGENT_WORKSHOP.md`](docs/AGENT_WORKSHOP.md) (`hs-job`).
 
 This file holds only what those don't cover.
 

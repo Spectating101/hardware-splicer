@@ -1,0 +1,450 @@
+"""A job a strong agent works on by itself: a folder, a short brief, and what has been shown of the design so far.
+
+``hs-job`` (``agent_job_cli``) and the MCP tools (``agent_job_mcp``) are the two doors to it. The folder is the one
+``prompt_to_job`` writes, with ``acceptance.py`` as the judge; this adds a brief that can be read in two minutes, the request
+that can change midway, and a record of what HS's tests, a second reader and a reviewer have said of the design as it is now.
+
+Nothing here raises a design's standing by itself. ``standing`` reads the last full run, the rulings and the reviews, and each
+counts only for the design files it was made on.
+"""
+from __future__ import annotations
+
+import contextlib
+import hashlib
+import json
+import os
+import re
+import shutil
+import tempfile
+import time
+from pathlib import Path
+from typing import Any, Callable
+
+from . import run_cache
+
+SCHEMA = "hardware_splicer.agent_job.v1"
+META, REQUEST, RULES, SPEC, BRIEF, LOG = ".hs-job.json", "request.txt", "rules.json", "function_spec.json", "brief.md", "job_log.jsonl"
+RESULT, RULINGS = "result.json", "rulings.json"
+OF_THE_TESTS = ("acceptance.py", SPEC, "job_spec.json", REQUEST)  # what HS wrote and the designer must not change by hand
+NOTHING_BUILT = "Checked in software. Nothing was built, wired or measured by hand."
+
+
+class JobError(ValueError):
+    """Something the caller can put right; the text says how."""
+
+
+def load(path: Path) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def save(path: Path, value: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".new-")
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        json.dump(value, fh, indent=1, ensure_ascii=False, default=str)
+        fh.write("\n")
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, path)
+
+
+def folder(path: Path | str | None) -> Path:
+    """The job folder at or above ``path``."""
+    start = Path(path or ".").expanduser().resolve()
+    for p in (start, *start.parents):
+        if (p / "acceptance.py").is_file() and (p / "job_spec.json").is_file():
+            return p
+    raise JobError(f"{start} is not in a job folder. Make one: hs-job new FOLDER \"what is wanted\"")
+
+
+def digest(files: list[Path], base: Path) -> str:
+    return hashlib.sha256(json.dumps(run_cache.of_files(files, base)).encode()).hexdigest()[:16]
+
+
+def design_mark(job: Path) -> str:
+    """A mark of the design as it is now; every answer about it carries the mark it was given for."""
+    return digest([p for p in (job / "design").rglob("*") if p.is_file()], job)
+
+
+def tests_mark(job: Path) -> str:
+    return digest([job / n for n in OF_THE_TESTS], job)
+
+
+def seal(job: Path) -> None:
+    """Record HS's own test files as HS wrote them."""
+    meta = load(job / META) or {"schema": SCHEMA}
+    save(job / META, {**meta, "tests": tests_mark(job)})
+
+
+def touched_by_hand(job: Path) -> bool:
+    sealed = (load(job / META) or {}).get("tests")
+    return bool(sealed) and sealed != tests_mark(job)
+
+
+def note(job: Path, did: str, seconds: float, **more: Any) -> None:
+    """One line in the job's log: what was asked of HS, how long it took, what came of it."""
+    with contextlib.suppress(OSError), (job / LOG).open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps({"at": time.strftime("%Y-%m-%d %H:%M:%S"), "did": did, "seconds": round(seconds, 1), **more}, ensure_ascii=False) + "\n")
+
+
+def machine(job: Path) -> dict[str, Any]:
+    got = load(job / "design/machine.json")
+    return got if isinstance(got, dict) else {}
+
+
+def bom_of(mj: dict[str, Any]) -> list[Any]:
+    got = mj.get("bom") or mj.get("bom_lines") or []
+    return got if isinstance(got, list) else []
+
+
+# --------------------------------------------------------------------------------------------------------------- a new job
+
+def new(path: Path | str, goal: str, *, have: Any = None, budget_ntd: float | None = None, title: str = "", rules: dict[str, Any] | None = None,
+        rules_by: str = "", reader: Callable[[str], dict[str, Any]] | None = None, self_check: bool = True) -> dict[str, Any]:
+    """Write the job folder. ``rules``: what the machine must do, written by whoever reads the request (``hs-job help rules``); HS
+    keeps only those whose words and figures are in it. ``reader``: ask a model for them instead. With neither, no rule is tested."""
+    from . import builds, owned_parts, prompt_to_job as ptj
+    from .junk_catalogue import catalogue
+
+    goal = goal.strip()
+    if len(goal) < 12:
+        raise JobError("say what is wanted in a sentence or two")
+    job = Path(path).expanduser().resolve()
+    if (job / "acceptance.py").exists():
+        raise JobError(f"{job} already holds a job; to change what is asked: hs-job change")
+    have_rows = builds._have(have)
+    text = builds.request_text(goal, have_rows, budget_ntd)
+    said: dict[str, Any] = {"ran": False, "why": "nobody has written the rules yet"}
+    if rules is not None:
+        said = {**rules, "ran": True}
+    elif reader is not None:
+        said, rules_by = reader(text), rules_by or "a model HS asked"
+    job.mkdir(parents=True, exist_ok=True)
+    made = ptj.scaffold_job(text, job, name=title or builds._title(goal), budget_ntd=budget_ntd, rule_reader=lambda _: said, verify_mutants=self_check)
+    (job / REQUEST).write_text(text + "\n", encoding="utf-8")
+    if have_rows:
+        save(job / "inventory.json", builds.inventory(have_rows))
+        save(job / owned_parts.FILE, owned_parts.things(have_rows, [(builds.match_donor(h["name"]) or {}).get("id") for h in have_rows]))
+    if said.get("ran"):
+        save(job / RULES, {k: v for k, v in said.items() if k in ("signals", "rules", "main_job", "not_testable", "aside", "read_by")})
+    save(job / META, {"schema": SCHEMA, "title": made["title"], "goal": goal, "have": have_rows, "budget_ntd": budget_ntd, "made": time.strftime("%Y-%m-%d %H:%M:%S"),
+                      "rules_by": rules_by if said.get("ran") else "", "self_check": (made["mutation_check"] or {}).get("ok") if self_check else None})
+    if not (job / "notes.md").exists():
+        (job / "notes.md").write_text("# Notes\n\nWhat was tried, what was learned, what somebody may want to change.\n", encoding="utf-8")
+    write_brief(job, owned_parts.brief(load(job / owned_parts.FILE), catalogue()) if have_rows else "")
+    save(job / "machine.example.json", example(job))
+    seal(job)
+    spec = load(job / SPEC) or {}
+    mutants = made["mutation_check"] or {}
+    return {"job": str(job), "title": made["title"], "ok": bool(made["ok"]), "rules": [{k: r[k] for k in ("id", "says", "quote")} for r in spec.get("rules") or []],
+            "not_tested": spec.get("not_checked") or [] if spec else [], "rules_missing": "" if spec.get("rules") else str(said.get("why") or "none of the rules could be used"),
+            "limits": limits(job), "brief_words": len((job / BRIEF).read_text(encoding="utf-8").split()),
+            **({"self_check": f"HS's tests caught {mutants.get('caught')} of {mutants.get('total')} planted faults"
+                + ("" if mutants.get("reference_passed") else f", and refused a sound example: {'; '.join(mutants.get('reference_failures') or [])[:300]}")} if mutants else {})}
+
+
+# --------------------------------------------------------------------------------------------------------------- the brief
+
+def limits(job: Path) -> list[dict[str, Any]]:
+    """Each figure the design is held to, in words, and whether the client said it."""
+    spec = load(job / "job_spec.json") or {}
+    c, domains = spec.get("constraints") or {}, set(spec.get("domains") or [])
+    out = []
+
+    def add(key: str, says: str) -> None:
+        source = str(c[key].get("source") or "")
+        out.append({"what": key, "says": says, "from": "the request" if source.startswith(("prompt", "argument", "second reader", "two readers")) else "HS's own assumption" if not source.startswith("none") else "",
+                    "source": source})
+
+    v = {k: row.get("value") for k, row in c.items() if isinstance(row, dict)}
+    if "budget_ntd" in v:
+        add("budget_ntd", f"parts cost at most NT${v['budget_ntd']:,.0f}")
+    if "budget_usd" in v:
+        add("budget_usd", f"parts cost at most US${v['budget_usd']:,.2f}")
+    if "max_load_w" in v:
+        add("max_load_w", f"it draws at most {v['max_load_w']:g} W")
+    if "power_battery" in domains and "rail_v" in v:
+        add("rail_v", f"the {v['rail_v']:g} V supply stays within 5 % at {v.get('load_w', 5.0):g} W")
+    if "min_runtime_h" in v and "power_battery" in domains:
+        add("min_runtime_h", f"it runs {v['min_runtime_h']:g} h on its battery")
+    if "thermal" in domains and "max_temp_c" in v:
+        add("max_temp_c", f"its electronics stay under {v['max_temp_c']:g} C in a room at {v['ambient_c']:g} C")
+    if "mcad_enclosure" in domains:
+        d = v.get("max_dims_mm") or []
+        if d and not str(c["max_dims_mm"].get("source")).startswith("none"):
+            add("max_dims_mm", f"it fits in {d[0]:g} x {d[1]:g} x {d[2]:g} mm")
+        if "max_mass_g" in v and not str(c["max_mass_g"].get("source")).startswith("none"):
+            add("max_mass_g", f"it weighs at most {v['max_mass_g']:g} g")
+    if "clamshell_hinge" in domains:
+        add("min_open_deg", f"it opens to {v['min_open_deg']:g} degrees with nothing overlapping")
+    return out
+
+
+def deliverables(job: Path) -> list[tuple[str, str, str]]:
+    """(file under design/, what it is, the help topic that says how)."""
+    spec = load(job / "job_spec.json") or {}
+    domains = set(spec.get("domains") or [])
+    rows = [("machine.json", "parts list, power, size, and how the firmware meets the world; start from machine.example.json", "parts, world"),
+            ("assembly.md", "how to build it: cutting, wiring pin by pin, first power-up", ""),
+            ("test_procedure.md", "what to measure on the first one, with the figures that pass", "")]
+    if (load(job / SPEC) or {}).get("rules"):
+        rows.insert(1, ("firmware/<name>/<name>.ino", "the firmware HS runs is the one that is flashed", "world"))
+    if "power_battery" in domains:
+        rows.append(("electrical/power_path.cir", "the supply as an ngspice deck that measures vout_min and vout_max", "power"))
+    if "mcad_enclosure" in domains:
+        rows.append(("cad/assembly.step", "the whole machine as a model, made with hs_machine_model", "model"))
+    if spec.get("form"):
+        rows.append(("form.md", "the real product it follows, and what it gives up", "form"))
+    if any(d in domains for d in ("ecad_pcb", "mcu_rp2040", "cm5_carrier")):
+        rows.append(("electrical/*.kicad_pcb", "a circuit board, only if the design needs one", "board"))
+    return rows
+
+
+def write_brief(job: Path, owned: str = "") -> None:
+    """``brief.md``: what is asked, what will be tested and how, what cannot be, and where things go. About two pages; the rest is help."""
+    from . import behaviour_checks as bc
+
+    spec, fn, meta = load(job / "job_spec.json") or {}, load(job / SPEC) or {}, load(job / META) or {}
+    out = [f"# {spec.get('title') or 'Job'}", "", "## What is asked", "", *("> " + line for line in str(spec.get("prompt") or "").splitlines() if line.strip()), ""]
+    if meta.get("have"):
+        out += ["What they own is used first, on figures they can measure (`hs-job help owned`).", ""]
+    out += ["## What HS will test", ""]
+    if fn.get("rules"):
+        out += [f"HS compiles the firmware and runs it in a simulated machine: it presses the buttons (with bounce), moves the quantities, and looks at the outputs. Rules read from the request by {meta.get('rules_by') or 'the designer'}:", ""]
+        for r in fn["rules"]:
+            out.append(f"- **{r['id']}** {r['says']}. \"{r.get('quote', '')}\"")
+            if (again := bc.starts_after(r, fn) if fn.get("class") == bc.CLASS else None):
+                out.append(f"  After {bc._say(r['until'], fn['signals'])} it may start by itself or wait for {' and '.join(n.replace('_', ' ') for n in again)}; say which in assembly.md.")
+        out += ["", "Signals, to be bound by these names in machine.json (`hs-job help world`): "
+                + "; ".join(f"`{n}` ({s['kind']}{', ' + s['unit'] if s.get('unit') else ''}{', a push' if s.get('momentary') else ''})" for n, s in (fn.get("signals") or {}).items()) + ".", ""]
+        if job_ := fn.get("main_job"):
+            out += [f"What it is for: {job_.get('does') or job_['quote']}. " + (f"Tried in {', '.join(job_['rules'])}." if job_.get("rules") else "**No rule shows it doing this.**"), ""]
+        if open_ := [n for n, _ in bc.open_figures(fn)] if fn.get("class") == bc.CLASS else []:
+            out += ["The request gives no figure for these; choose each and say why (`function.behaviour.figures`): " + ", ".join(f"`{n}`" for n in open_) + ".", ""]
+    elif fn.get("class"):
+        out += [f"The firmware, as a {fn['class'].replace('_', ' ')}: `hs-job help world` says what to declare.", ""]
+    else:
+        out += ["**No behaviour is tested yet.** Write the rules (`hs-job help rules`), then `hs-job change --rules rules.json`. Until then a pass says nothing about what the machine does.", ""]
+    out += ["The parts list, the power figures and the model are held to:", ""]
+    out += [f"- {row['says']}" + (f" ({row['from']}; say so if it is wrong: `hs-job dispute {row['what']} \"why\"`)" if row["from"].startswith("HS") else "") for row in limits(job)]
+    out += ["- every price is one a shop asks, with its page, or says that it is an estimate", "- salvaged parts name their donor, or the design says why nothing is reused",
+            *(["- no two parts of the model overlap, and nothing hangs loose, in every position"] if "mcad_enclosure" in (spec.get("domains") or []) else []), ""]
+    left = [n for n in fn.get("not_checked") or [] if n.get("quote")]
+    out += ["## What HS cannot test", "", "It is still asked for. Say in test_procedure.md how a person sees each one:" if left else "Nothing in the request was set aside; form, feel and noise are for a person and the review.", ""]
+    out += [f"- \"{n['quote']}\": {n.get('why', '')}" for n in left[:14]] + ([f"- and {len(left) - 14} more in {SPEC}"] if len(left) > 14 else []) + ([""] if left else [])
+    out += ["## Where things go", "", "Everything of the design goes under `design/`:", ""]
+    out += [f"- `{name}`: {what}" + (f" (`hs-job help {topic.split(',')[0]}`)" if topic else "") for name, what, topic in deliverables(job)]
+    out += ["", "## How to work", "",
+            "1. `hs-job tools find WORDS` finds a tool (parts and prices, part models, circuits, fits); `hs-job use TOOL '{...}'` runs it here.",
+            "2. `hs-job check` after each change takes seconds and says where, how far off and what would pass. `hs-job check r2` runs one rule and shows its moments.",
+            "3. `hs-job run` is the whole suite. Only it counts, and it repeats only what the changed files touch.",
+            "4. If a test is wrong, `hs-job dispute r2 \"why\"`: a reader who is not you decides. Do not bend the design to a wrong test, and do not edit HS's files.",
+            "5. `hs-job review` writes a pack for a reader who did not design this. Answer each finding, then have it read again.",
+            "6. `hs-job keep` turns the folder into a project in the app, with its true standing.", ""]
+    (job / BRIEF).write_text("\n".join(out), encoding="utf-8")
+    if owned:
+        (job / "owned.md").write_text(owned.strip() + "\n", encoding="utf-8")
+
+
+def example(job: Path) -> dict[str, Any]:
+    """machine.json with every field this job is asked for, to be filled in: a blank fails its check and says so."""
+    from . import behaviour_checks as bc
+
+    spec, fn = load(job / "job_spec.json") or {}, load(job / SPEC) or {}
+    domains, c = set(spec.get("domains") or []), spec.get("constraints") or {}
+    out: dict[str, Any] = {"name": spec.get("title"), "bom": [
+        {"part_number": "BOUGHT-1", "item": "what it is, with its size", "maker": "", "qty": 1, "origin": "new", "unit_price_ntd": None, "source": "https://… the product's own page", "why_not_salvaged": "only if a common donor has one", "mass_g": None,
+         "draws": {"rail": "5V", "a": None, "basis": ""}},
+        {"part_number": "SALVAGED-1", "item": "", "maker": "salvaged", "qty": 1, "origin": "salvaged", "unit_price_ntd": 0, "donor": "id from hs_junk_lookup", "source": "donor:<id>", "provides": "key from the donor", "requires": {},
+         "feeds": {"rail": "5V", "a": None, "basis": ""}, "measure": [{"what": "", "unit": "mm", "assumed": None, "works_from": None, "works_to": None, "how": ""}]},
+        {"part_number": "MADE-UP-PRICE", "item": "a share of a pack, or made to order", "maker": "", "qty": 1, "unit_price_ntd": None, "price_basis": "estimate", "estimate_why": "what the figure rests on"}],
+        "salvage_rejected_because": "only if nothing is salvaged"}
+    if "power_battery" in domains or "max_load_w" in c:
+        out["power_budget"] = {"sustained_load_w": None, "peak_load_w": None, **({"usable_energy_wh": None, "boost_efficiency": None} if "min_runtime_h" in c else {}), "basis": ""}
+    if "thermal" in domains:
+        out["thermal"] = {"ambient_c": (c.get("ambient_c") or {}).get("value"), "sustained_power_w": None, "effective_r_th_ja_k_per_w": None, "basis": ""}
+    if "mcad_enclosure" in domains:
+        out["enclosure"] = {"closed_dimensions_mm": {"w": None, "d": None, "h": None}, "min_wall_thickness_mm": None, "total_mass_g": None}
+    if fn.get("class") == bc.CLASS:
+        signals: dict[str, Any] = {}
+        states: dict[str, Any] = {}
+        for name, s in fn["signals"].items():
+            of = {"part_number": "<from your bom>", "how": "how that part makes the level, or acts on it"}
+            if s["kind"] == "event":
+                signals[name] = {"pin": None, "active_low": True, **of}
+            elif s["kind"] == "output":
+                signals[name] = {"pin": None, "active_low": False, **of}
+            elif s["kind"] == "report":
+                signals[name] = {"serial": "TEXT THE FIRMWARE PRINTS"}
+            else:
+                signals[name] = {"state": name, "sensors": [{"pin": "A0", "points": [["<quantity>", "<volts>"], ["<quantity>", "<volts>"]]}], **of}
+                states[name] = {"start": None, "min": None, "max": None, "rest": None, "leak_per_s": 0, "drain_per_s": 0, "basis": "", "unit (not read)": s.get("unit")}
+        out["controller"] = {"catalog_id": "arduino_uno", "fqbn": "arduino:avr:uno", "sketch": "firmware/<name>/<name>.ino"}
+        out["function"] = {"behaviour": {"signals": signals, "states": states, "flows": [{"output": "<an output>", "state": "<a state it moves>", "per_s": None, "part_number": "<from your bom>", "basis": ""}] if states else [],
+                                         **({"figures": {n: {"value": None, "basis": ""} for n, _ in bc.open_figures(fn)}} if bc.open_figures(fn) else {})}}
+    return out
+
+
+# -------------------------------------------------------------------------------------------------- the request changes
+
+_SAME = ("type", "when", "then", "cond", "until", "signal", "value", "tol", "event", "events", "output", "n", "every_s", "time", "fault", "within_s", "held_s", "after_s", "for_s", "only", "once")
+
+
+def _rule_key(r: dict[str, Any]) -> str:
+    return json.dumps({k: r[k] for k in _SAME if r.get(k) is not None}, sort_keys=True)
+
+
+def _mentions(job: Path, words: list[str]) -> list[str]:
+    """The design's own text files that speak of any of these."""
+    hits = []
+    pats = [re.compile(rf"(?<![\w]){re.escape(w)}(?![\w])", re.I) for w in words if len(w) > 2]
+    for p in sorted((job / "design").rglob("*")):
+        if p.is_file() and p.suffix.lower() in (".md", ".ino", ".h", ".cpp", ".c", ".cir", ".json") and not p.name.endswith((".parts.json", ".spec.json")):
+            text = p.read_text(encoding="utf-8", errors="replace")
+            if any(pat.search(text) for pat in pats):
+                hits.append(p.relative_to(job).as_posix())
+    return hits
+
+
+def change(path: Path | str, *, add: str = "", replace: tuple[str, str] | None = None, budget_ntd: float | None = None, rules: dict[str, Any] | None = None,
+           rules_by: str = "", reader: Callable[[str], dict[str, Any]] | None = None) -> dict[str, Any]:
+    """The request changes midway. The tests are written again from the new words; what stayed the same keeps its number. Says which
+    rules, figures and files the change touches. ``rules``: for the whole new request, or only for the words that are new."""
+    from . import behaviour_reader as br, prompt_to_job as ptj
+
+    job = folder(path)
+    meta = load(job / META) or {}
+    old_text = (job / REQUEST).read_text(encoding="utf-8").strip() if (job / REQUEST).is_file() else str((load(job / "job_spec.json") or {}).get("prompt") or "")
+    goal = str(meta.get("goal") or old_text)
+    if replace:
+        if goal.count(replace[0]) != 1:
+            raise JobError(f"the request says \"{replace[0]}\" {goal.count(replace[0])} times; give words that are in it once")
+        goal = goal.replace(replace[0], replace[1])
+    if add.strip():
+        goal = goal.rstrip() + " " + add.strip()
+    if goal == meta.get("goal") and budget_ntd is None and rules is None and reader is None:
+        raise JobError("nothing to change: give new words, --replace, --budget or --rules")
+    from . import builds
+
+    budget = budget_ntd if budget_ntd is not None else meta.get("budget_ntd")
+    text = builds.request_text(goal, meta.get("have") or [], budget)
+    before = {"rules": (load(job / SPEC) or {}).get("rules") or [], "limits": {r["what"]: r["says"] for r in limits(job)}, "signals": (load(job / SPEC) or {}).get("signals") or {}}
+    kept_rules = load(job / RULES) or {}
+    reading = reader(text) if reader is not None else rules
+    if reading is None:
+        reading = kept_rules
+    elif rules is not None and kept_rules and len({br._flat(str(r.get("quote"))) for r in rules.get("rules") or []} & {br._flat(str(r.get("quote"))) for r in kept_rules.get("rules") or []}) == 0 and goal != meta.get("goal"):
+        # rules for the new words only: they join those that were there
+        reading = {**kept_rules, "signals": {**(kept_rules.get("signals") or {}), **(rules.get("signals") or {})}, "rules": [*(kept_rules.get("rules") or []), *(rules.get("rules") or [])],
+                   "not_testable": [*(kept_rules.get("not_testable") or []), *(rules.get("not_testable") or [])], **({"main_job": rules["main_job"]} if rules.get("main_job") else {})}
+    with tempfile.TemporaryDirectory(prefix="hs-job-change-") as tmp:
+        fresh = Path(tmp) / "job"
+        ptj.scaffold_job(text, fresh, name=str(meta.get("title") or ""), budget_ntd=budget, rule_reader=(lambda _: {**reading, "ran": True}) if reading.get("rules") else None, verify_mutants=False)
+        spec = load(fresh / SPEC)
+        renumber(spec, before["rules"])
+        for name in ("acceptance.py", "job_spec.json"):
+            shutil.copy2(fresh / name, job / name)
+        if spec:
+            save(job / SPEC, spec)
+        else:
+            (job / SPEC).unlink(missing_ok=True)
+    (job / REQUEST).write_text(text + "\n", encoding="utf-8")
+    if reading.get("rules"):
+        save(job / RULES, reading)
+    from . import agent_job_rulings as rulings
+
+    stood = rulings.apply_again(job)
+    save(job / META, {**meta, "goal": goal, "budget_ntd": budget, **({"rules_by": rules_by} if rules_by else {}),
+                      "changes": [*(meta.get("changes") or []), {"at": time.strftime("%Y-%m-%d %H:%M:%S"), "from": old_text, "to": text}]})
+    write_brief(job)
+    save(job / "machine.example.json", example(job))
+    seal(job)
+    spec = load(job / SPEC) or {}
+    now = {r["id"]: r for r in spec.get("rules") or []}
+    was = {r["id"]: r for r in before["rules"]}
+    said = {r["what"]: r["says"] for r in limits(job)}
+    new_rules = [r for i, r in now.items() if i not in was]
+    changed = [(was[i], r) for i, r in now.items() if i in was and _rule_key(was[i]) != _rule_key(r)]
+    gone = [r for i, r in was.items() if i not in now]
+    from . import rule_timeline
+
+    names = {n for r in [*new_rules, *(r for _, r in changed), *gone] for n in rule_timeline._signals(r)}
+    bound = (((machine(job).get("function") or {}).get("behaviour") or {}).get("signals") or {})
+    words = sorted(names | {str(bound[n].get("part_number")) for n in names if isinstance(bound.get(n), dict) and bound[n].get("part_number")})
+    unread = [q for q in sentences(goal) if q not in sentences(str(meta.get("goal") or "")) and not any(br._flat(str(x.get("quote") or "-")) in br._flat(q) for x in [*(spec.get("rules") or []), *(spec.get("not_checked") or [])])]
+    return {"job": str(job), "request": text, "rules": {"new": [_said(r) for r in new_rules], "changed": [{"id": b["id"], "was": a["says"], "now": b["says"]} for a, b in changed], "gone": [_said(r) for r in gone],
+                                                       "same": [i for i in now if i in was and _rule_key(was[i]) == _rule_key(now[i])]},
+            "limits": {"changed": [{"what": k, "was": before["limits"].get(k), "now": said.get(k)} for k in sorted({*said, *before["limits"]}) if said.get(k) != before["limits"].get(k)]},
+            "files": _mentions(job, words) if words else [], "signals_to_bind": sorted(n for n in spec.get("signals") or {} if n not in bound), "rulings_dropped": stood,
+            "not_covered": unread, "next": "write rules for the words above and give them with --rules" if unread else "hs-job check"}
+
+
+def sentences(text: str) -> list[str]:
+    return [s.strip() for s in re.split(r"(?<=[.!?;])\s+|\n+", text) if s.strip()]
+
+
+def _said(r: dict[str, Any]) -> dict[str, Any]:
+    return {"id": r["id"], "says": r["says"], "quote": r.get("quote", "")}
+
+
+def renumber(spec: dict[str, Any] | None, old: list[dict[str, Any]]) -> None:
+    """A rule that is as it was, or comes from the same words, keeps its number, so notes and answers about r3 go on being about r3."""
+    if not spec or not spec.get("rules"):
+        return
+    names, free = {}, list(old)
+    for same in (lambda a, b: _rule_key(a) == _rule_key(b) and a.get("quote") == b.get("quote"), lambda a, b: _rule_key(a) == _rule_key(b), lambda a, b: a.get("quote") == b.get("quote") and a["type"] == b["type"]):
+        for r in spec["rules"]:
+            if r["id"] in names:
+                continue
+            if hit := next((o for o in free if same(r, o)), None):
+                names[r["id"]] = hit["id"]
+                free.remove(hit)
+    taken = max([int(m.group(1)) for r in old if (m := re.match(r"r(\d+)", r["id"]))] + [0])
+    for r in spec["rules"]:
+        if r["id"] not in names:
+            taken += 1
+            names[r["id"]] = f"r{taken}"
+    for r in spec["rules"]:
+        r["id"] = names[r["id"]]
+    if job := spec.get("main_job"):
+        job["rules"] = [names.get(i, i) for i in job.get("rules") or []]
+
+
+# --------------------------------------------------------------------------------------------------------------- the standing
+
+def standing(path: Path | str) -> dict[str, Any]:
+    """What has been shown of the design as it is now, in the words of the kept-project contract: reviewed, design or unfinished."""
+    from . import agent_job_rulings as rulings
+
+    job = folder(path)
+    mark, tests = design_mark(job), tests_mark(job)
+    result = load(job / RESULT) or {}
+    current = result.get("design") == mark and result.get("tests") == tests
+    ruled = rulings.every(job)
+    review = rulings.review_state(job, mark)
+    why = []
+    if not result:
+        why.append("the whole suite has not run")
+    elif not current:
+        why.append("the design or the tests changed after the last full run")
+    elif not result.get("ok"):
+        why.append(f"{len(result.get('failures') or [])} test(s) fail")
+    if touched_by_hand(job):
+        why.append("HS's own test files were changed by hand")
+    if not (load(job / SPEC) or {}).get("rules") and not (load(job / SPEC) or {}).get("class"):
+        why.append("no rule says what the machine must do, so nothing was tested of it")
+    passed = bool(result.get("ok")) and current and not touched_by_hand(job)
+    if passed and not why:
+        state = "reviewed" if review["done"] else "design"
+        if state == "design":
+            why.append(review["why"])
+    else:
+        state = "unfinished"
+    aside = [r for r in ruled if r.get("ruling") == "test_wrong"]
+    if aside:
+        why.append(f"{len(aside)} of HS's tests set aside or corrected by a second reader")
+    says = {"reviewed": "Reviewed, not built", "design": "Passes HS's tests, not reviewed, not built", "unfinished": "Not finished"}[state]
+    return {"state": state, "says": says, "why": "; ".join(w for w in why if w) or "the whole suite passes and a reader who did not design it has no open objection", "tests_pass": passed, "current": current,
+            "last_run": {k: result.get(k) for k in ("at", "ok", "seconds", "kept", "done")} if result else None, "review": review, "set_aside": aside, "nothing_built": NOTHING_BUILT}

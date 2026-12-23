@@ -49,16 +49,17 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `validation` | 153 | 1 | product | TMRC | (no description) |
 | `integrations.oss_export_bundle` | 150 | 1 | product | TMRC | Best-effort OSS export bundle for a compiled build directory. |
 | `integrations.kibot_reference` | 146 | 0 | product | MRC | KiBot-style fab artifact reference — compare build_compilation/ outputs. |
+| `rule_timeline` | 135 | 0 | product | MC | One run of a rule's test, laid out to be argued about: what HS did to the machine, what the machine did, what was asked by when. ``behaviour_checks`` says a rule failed. A designer who wants to mend i... |
 | `engineering_execution_capability` | 126 | 2 | product | MRC | Runtime capability truth for bounded engineering execution adapters. |
 | `backends.base` | 120 | 0 | product | TMRC | (no description) |
 | `engineering_execution_plan_update` | 106 | 0 | product | MRC | Apply one bounded execution manifest to a guided engineering plan. |
 | `integration_stack` | 97 | 1 | product | TMRC | (no description) |
 | `build_draft` | 83 | 1 | product | TMRC | What a design looks like while it is still being made, for the person following it. The designer works in a folder of its own that is gone when the run ends, so nothing of it could be seen before. Aft... |
 | `file_digest` | 78 | 1 | product | TMRC | SHA-256 of a file, remembered while the file is unchanged. Digital study reads re-verify every artifact against its sealed hash. The check itself never changes: a file's bytes must hash to the sealed ... |
+| `mcp_server` | 78 | 3 | product | MC | MCP server — expose Hardware-Splicer compile engine to any MCP client. Run: PYTHONPATH=src python -m hardware_splicer.mcp_server every tool PYTHONPATH=src python -m hardware_splicer.mcp_server --works... |
 | `integrations.wireviz` | 77 | 1 | product | TMRC | Optional offline WireViz CLI boundary; accepts only HS-generated documents. |
 | `build_files_security` | 75 | 1 | product | TMRC | Path and size guards for /v1/build-files/* (local file viewer boundary). |
 | `operator_hypothesis_cycle` | 73 | 1 | research | - | Two-stage advisory hypothesis evaluation over independent HS findings. |
-| `mcp_server` | 70 | 2 | product | MC | MCP server — expose Hardware-Splicer compile engine to any MCP client. Run: PYTHONPATH=src python -m hardware_splicer.mcp_server Requires: pip install mcp (see requirements-mcp.txt) |
 | `integrations.kikit_bridge` | 66 | 2 | product | MRC | KiKit glue — opt-in manufacturer fab preset export. |
 | `solidcraft_workspace` | 66 | 1 | product | MRC | Opt-in, local SolidCraft reference documents; no design mutation endpoint. |
 | `hypothesis_discrimination` | 57 | 1 | research | - | Quantify which proposed diagnostic inspection splits competing fault causes. Outcome matrices are authored ground truth for synthetic fixtures only. No physical observation is inferred from a test rec... |
@@ -70,6 +71,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `compile_casefile` | 43 | 1 | product | TMRC | Write compile failure casefiles for engine debugging. |
 | `golden_intakes` | 35 | 2 | research | - | Golden intake compile manifest for engine CI. |
 | `text_safety` | 26 | 0 | product | TMRC | Small checks on text a person types, shared by the planners that accept it. |
+| `suite_failure` | 25 | 0 | product | MC | A failure of a job's suite that also says where to look, how far off it is and what would pass. It is a plain string everywhere a failure was one before (a verdict, a log, a comparison); ``hs-job chec... |
 | `file_integrity` | 9 | 0 | product | TMRC | File digests for on-disk engineering artifacts. |
 | `engineering_plan_store` (plumbing) | 358 | 5 | product | TMRC | Persistence helpers for enriched guided engineering plans. |
 | `cli_entry` (plumbing) | 289 | 6 | product | C | Console entrypoints for pip-installed Hardware-Splicer. |
