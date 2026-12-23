@@ -170,8 +170,10 @@ function DraftRow({ face, newest, tries, onOpen }) {
 
 function MyProjects({ builds, saved, onOpen, onOpenSaved }) {
   const [every, setEvery] = useState(false);
-  // one card a request, whatever number of designs it took; newest request first
-  const groups = families(builds).map((versions) => ({ versions, face: faceOf(versions), newest: versions[versions.length - 1] })).sort((a, b) => b.newest.started_at - a.newest.started_at);
+  // one card a request, whatever number of designs it took, in the order the engine gives them
+  const order = new Map(builds.map((b, i) => [b.id, i]));
+  const first = (g) => Math.min(...g.versions.map((b) => order.get(b.id)));
+  const groups = families(builds).map((versions) => ({ versions, face: faceOf(versions), newest: versions[versions.length - 1] })).sort((a, b) => first(a) - first(b));
   const cards = groups.filter(({ face }) => stands(face));
   const drafts = groups.filter(({ face, versions }) => !stands(face) && !(versions.length === 1 && (face.state === "running" || face.stage === "question")));
   const fresh = drafts.filter(({ face }) => !face.fold);
@@ -183,9 +185,9 @@ function MyProjects({ builds, saved, onOpen, onOpenSaved }) {
       <h2 id="bd-list-title">My projects</h2>
       {!cards.length && <p className="bd-quiet">{drafts.length ? "None is finished yet. The drafts are below." : "What you design shows up here."}</p>}
       {listed.length > 0 && <ul className="bd-cards is-mine">{listed.map(({ versions, face, newest }) => <li key={face.id}>
-        <Card fitted title={face.title} picture={face.picture ? cardUrl(face.id, face.picture) : null} drawing={!face.picture && face.pins?.length > 0}
+        <Card fitted whole={Boolean(face.kept)} title={face.title} picture={face.picture ? cardUrl(face.id, face.picture) : null} drawing={!face.picture && face.pins?.length > 0}
           look={face.pins?.length ? <PinGlance pins={face.pins} /> : undefined}
-          line={[face.have?.length > 0 && `From ${counted(face.have)}`, versions.length > 1 && `${versions.length} versions`].filter(Boolean).join(" · ") || null}
+          line={face.kept ? face.summary : [face.have?.length > 0 && `From ${counted(face.have)}`, versions.length > 1 && `${versions.length} versions`].filter(Boolean).join(" · ") || null}
           foot={<><Standing of={face} /><time>{ago(newest.started_at)}</time></>} onOpen={() => onOpen(face.id)} /></li>)}</ul>}
       {cards.length > FIRST && !every && <button type="button" className="bd-link" onClick={() => setEvery(true)}>Show all {cards.length}</button>}
       {fresh.length > 0 && <div className="bd-drafts"><h3>Drafts that are not finished</h3>{rows(fresh)}</div>}

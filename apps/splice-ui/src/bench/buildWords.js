@@ -118,7 +118,10 @@ export function reviewed(build) {
  * Green is for a design with nothing that was asked for left untested. The last level, "Built and tested", is a person's to give
  * and is not given anywhere yet; when it is, it belongs first in this list.
  */
+const KEPT = { reviewed: "reviewed", design: "unknown", unfinished: "problems" };
+
 export function outcome(build, made) {
+  if (build.kept) return { tone: KEPT[build.standing?.state] ?? "unknown", label: build.standing?.says || "Not reviewed" };
   if (build.state === "running") return { tone: "running", label: "Working on it" };
   if (build.stage === "question") return { tone: "problems", label: "HS has a question" };
   const ok = build.stage !== "stopped" && build.state === "done" && (build.result?.ok ?? build.ok);
@@ -132,7 +135,7 @@ export function outcome(build, made) {
 }
 
 /** Whether a design is something to show: it worked as far as it was tried. The rest are drafts. */
-export const stands = (build) => build.state === "done" && !["Not finished", "HS has a question"].includes(outcome(build).label);
+export const stands = (build) => build.kept || build.state === "done" && !["Not finished", "HS has a question"].includes(outcome(build).label);
 
 /** Where a draft was left, for the list of drafts. */
 export function draftSays(build) {
@@ -143,7 +146,7 @@ export function draftSays(build) {
 
 /** Why a project is not finished: how it ended, where it ended early, and what its tests hold against it. Empty for one that worked. */
 export function whyNot(build, made) {
-  if (build.state === "running" || build.stage === "question" || outcome(build, made).label !== "Not finished") return { ended: [], failures: [] };
+  if (build.kept || build.state === "running" || build.stage === "question" || outcome(build, made).label !== "Not finished") return { ended: [], failures: [] };
   const result = build.result || {};
   const last = [...(build.turns || [])].reverse().find((t) => t.kind === "designer_failed");
   const ended = [];

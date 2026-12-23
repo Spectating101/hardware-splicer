@@ -18,6 +18,8 @@ const RANK = { ok: 3, partly: 3, unknown: 2, problems: 1, running: 0 };
 
 /** The version a card shows: the newest of those that got furthest, and among equals one with something to look at. */
 export function faceOf(versions) {
+  const kept = versions.filter((b) => b.kept || outcome(b).tone === "ok" || outcome(b).tone === "partly");
+  if (kept.some((b) => b.kept)) return kept[kept.length - 1]; // a kept project gives way only to a newer one that worked
   const worth = (b) => RANK[outcome(b).tone] * 2 + (drawn(b) ? 1 : 0);
   return versions.reduce((best, b) => (worth(b) >= worth(best) ? b : best));
 }

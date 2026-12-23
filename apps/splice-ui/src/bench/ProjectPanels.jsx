@@ -4,6 +4,7 @@ import { Markdown } from "./markdown.jsx";
 import { bundleUrl, fileUrl, sendMeasured } from "./buildsApi.js";
 import { billSays, byQuote, counts, glance, inTheirWords, meaning, outcome, priceSays, reviewed, ruling, sectionsOf, size, thingNames, whyNot } from "./buildWords.js";
 import { obstacles, whyPrice } from "./obstacles.js";
+import { READS } from "./Reader.jsx";
 import { Wiring } from "./Wiring.jsx";
 
 const sentence = (t = "") => `${t[0]?.toUpperCase() ?? ""}${t.slice(1).replace(/\.$/, "")}.`;
@@ -164,13 +165,16 @@ export function Tests({ build, made, onPanel }) {
   );
 }
 
-export function Files({ id, files }) {
-  const kinds = [["model", "3D models"], ["board", "Circuit board"], ["firmware", "Firmware"], ["circuit", "Circuit"], ["drawing", "Drawings"], ["document", "Documents"], ["data", "Data"]];
+/** Every file by what it is. A document is read here; the rest are taken away. */
+export function Files({ id, files, names, onRead }) {
+  const kinds = [["document", "Documents"], ["model", "3D models"], ["board", "Circuit board"], ["firmware", "Firmware"], ["circuit", "Circuit"], ["drawing", "Pictures and drawings"], ["data", "Data"]];
   if (!files.length) return <p className="bd-quiet">There are no files yet.</p>;
+  const short = (path) => path.replace(/^design\//, "");
   return <><a className="wb-btn is-primary bd-all" href={bundleUrl(id)} download><Icon name="download" size={14} /> Download everything</a>{kinds.map(([kind, label]) => {
     const rows = files.filter((f) => f.kind === kind);
-    return rows.length > 0 && <section key={kind}><h3>{label}</h3><ul className="bd-files">{rows.map((f) => (
-      <li key={f.path}><a href={fileUrl(id, f.path)} download>{f.path.replace(/^design\//, "")}</a><span className="mono">{size(f.bytes)}</span></li>))}</ul></section>;
+    return rows.length > 0 && <section key={kind}><h3>{label}</h3><ul className="bd-files">{rows.map((f) => { const name = names?.get(f.path);
+      return <li key={f.path}>{onRead && READS.test(f.path) ? <button type="button" className="bd-link" onClick={() => onRead(f.path)}>{name ?? short(f.path)}</button> : <span>{name ?? short(f.path)}</span>}
+        <span className="mono">{size(f.bytes)}</span><a href={fileUrl(id, f.path)} download aria-label={`Download ${short(f.path)}`}><Icon name="download" size={14} /></a></li>; })}</ul></section>;
   })}</>;
 }
 
