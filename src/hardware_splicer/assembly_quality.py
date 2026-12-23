@@ -292,7 +292,10 @@ def judge(measured: list[dict[str, Any]], bom: list[dict[str, Any]], declared: d
             by_bom.setdefault(str(row["bom"]), []).append(n)
     for number, where in (declared.get("shows") or {}).items():
         where = where if isinstance(where, list) else [where]
-        by_bom[str(number)] = [n for n in things if any(str(w) in (n, copy(n)) or str(w) in names[n] or any(str(w) == q["body"].split("/")[-1] for q in things[n]) for w in where)]
+        # the name the designer gave, with or without the "_stand-in" HS adds to it; a name that is not there undoes no link that is
+        found = [n for n in things if any(str(w) in (n, copy(n), copy(n).removesuffix("_stand-in")) or str(w) in names[n] or any(str(w) == q["body"].split("/")[-1] for q in things[n]) for w in where)]
+        if found:
+            by_bom[str(number)] = found
     plain_why = {str(k): str(v) for k, v in (declared.get("plain") or {}).items() if str(v).strip()}
     left_out = {str(k): str(v) for k, v in (declared.get("not_shown") or {}).items() if str(v).strip()}
     context = {n for n in things if (listed.get(copy(n)) or {}).get("context")}
