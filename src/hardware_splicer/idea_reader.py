@@ -41,7 +41,7 @@ Answer with JSON only:
  "lines": [{{"en": "<one sentence in English>", "says": "<the same sentence in their language>", "quote": "<their own words, copied exactly, if they
    say this whole line; null if you added anything>", "why": "<why this is the likely one, a few words, in their language>"}}],
  "questions": [{{"ask": "<short question in their language>", "why": "<what goes wrong if this is guessed wrongly, in their language>",
-   "suggest": "<the answer you would give for them, in their language>", "en": "<that answer as a full sentence in English>",
+   "suggest": "<the careful answer, the one that is safe if nobody thinks about it, in their language>", "en": "<that answer as a full sentence in English>",
    "options": ["<other likely answers, in their language>"]}}],
  "later": ["<for smaller: what could follow once this works, in their language>"]}}
 
@@ -69,7 +69,8 @@ The verdict:
   then the lines say what the mended thing must do, how the fault is found first, and what is replaced.
 - "smaller": far too big for one project. Pick the ONE piece that helps them most, make the lines about it, and put the rest in "later".
 - "safer": as they said it, it could badly hurt somebody (mains on something touched, fire, gas, a child, a blade). Keep the purpose, change
-  the means, and say what changed.
+  the means, and say what changed. Nothing made here gives anyone, person or animal, a shock however mild, or burns, cuts, traps or poisons:
+  use light, sound, air, water or a barrier instead.
 - "nearest": it cannot work (it would break physics, or it needs a thing nobody can make at home). Make the nearest thing that does work.
 - "no": only for a thing whose purpose is to hurt people or spy on somebody who does not know. No lines then.
 
