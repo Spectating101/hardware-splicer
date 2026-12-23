@@ -95,6 +95,8 @@ def bundled(files: list[Path], folder: Path) -> list[Path]:
 
 
 def argon_ask(model: str, account: str, timeout_s: int = 1150) -> Callable[[str, list[Path]], str]:
+    refused_here = [False]  # once this page has refused the files, the next turns pack them from the start
+
     def ask(prompt: str, files: list[Path]) -> str:
         from . import salvage_judge
 
@@ -102,13 +104,22 @@ def argon_ask(model: str, account: str, timeout_s: int = 1150) -> Callable[[str,
         path = os.environ.get("HARDWARE_SPLICER_ARGON") or str(Path(home) / ".local/share/argon/argon.py")
         cmd = [salvage_judge.argon_python(os.environ), path, "--model", model, "--thinking", "high", "--account", account, "--timeout", str(timeout_s), "-q"]
         packed = False
+        bare = prompt
+
+        def pack() -> None:
+            nonlocal files, packed, prompt
+            files, packed = bundled(files, files[0].parent), True
+            prompt = "All the workspace's files are in all_files_1.txt" + (" and the ones after it" if len(files) > 1 else "") + ", each under its own name.\n\n" + bare
+
+        if refused_here[0] and files:
+            pack()
         for _ in range(40):  # the hour's calls may be used up: that is a wait, not a failure
             run = subprocess.run([*cmd, *(x for p in files for x in ("--attach", str(p)))], input=prompt, capture_output=True, text=True, timeout=timeout_s + 3000, env={**os.environ, "HOME": home})
             if run.returncode == 0:
                 return run.stdout
             if "never accepted it" in run.stderr and files and not packed:
-                files, packed = bundled(files, files[0].parent), True
-                prompt = "All the workspace's files are in all_files_1.txt" + (" and the ones after it" if len(files) > 1 else "") + ", each under its own name.\n\n" + prompt
+                refused_here[0] = True
+                pack()
                 continue
             if "hourly cap" not in run.stderr:
                 raise RuntimeError(f"argon exited {run.returncode}: {run.stderr.strip()[-300:]}")

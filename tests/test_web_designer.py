@@ -90,7 +90,10 @@ def test_refused_attachments_are_sent_again_as_one_text_file(tmp_path, monkeypat
         return subprocess.CompletedProcess(cmd, 0 if ok else 1, "reply" if ok else "", "" if ok else "the message was typed but Gemini never accepted it (send did not register)")
 
     monkeypatch.setattr(wd.subprocess, "run", run)
-    assert wd.argon_ask("neon", "b")("do it", files) == "reply"
+    ask = wd.argon_ask("neon", "b")
+    assert ask("do it", files) == "reply"
     assert len(calls[0]) == 2 and [a.rsplit("/", 1)[1] for a in calls[1]] == ["all_files_1.txt"]
     sent = (tmp_path / "all_files_1.txt").read_text()
     assert "inside brief.md" in sent and "attached file: design__machine.json" in sent
+    assert ask("next turn", files) == "reply" and len(calls) == 3, "the next turn is packed from the start"
+    assert [a.rsplit("/", 1)[1] for a in calls[2]] == ["all_files_1.txt"]

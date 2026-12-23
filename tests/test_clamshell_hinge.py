@@ -93,6 +93,7 @@ def test_missing_shapely_raises_hinge_spec_error(monkeypatch):
 
 
 def test_a_lid_hinged_at_the_wrong_end_is_told_where_the_hinge_goes():
+    pytest.importorskip("shapely")
     import re
 
     spec = {"open_deg": [0, 155], "axis": [0, 206], "lower": {"outline": [[0, 198], [236, 198], [236, 205], [0, 205]]},
