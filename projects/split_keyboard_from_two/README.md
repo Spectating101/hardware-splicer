@@ -1,11 +1,12 @@
 # A split keyboard from two old keyboards
 
 Two full-size keyboards, one straight cut in each. The left half of one and the right half of the other are kept; a key the saw
-destroys on one half survives on the other, so nothing has to be reconnected across a cut. Each half gets a Pro Micro
+destroys on one half survives on the other. Tracks that cross the cut may still have to be joined by wire: see `BUILD.md`. Each half gets a Pro Micro
 (ATmega32U4); the right one sends its state down a 4-wire telephone handset cord and the left one is the USB keyboard.
 
 | File | What it does |
 |---|---|
+| [`BUILD.md`](BUILD.md) | parts, wiring, the three tests to do before cutting, and the build |
 | `layout.py` | where to cut, which keys stay on which half, how close the saw comes to a switch |
 | `donors.py` | five of the cheapest used keyboards on Ruten (22 Dec 2026), which are usable and which pairs work |
 | `firmware/` | both sketches and the shared `split_core.h` (copied into each sketch folder, as the Arduino tools need) |

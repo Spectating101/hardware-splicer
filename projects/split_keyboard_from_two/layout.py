@@ -9,9 +9,9 @@ import json
 from pathlib import Path
 
 U = 19.05
-SWITCH = 14.0          # mm, the hole in the plate
+SWITCH = 15.6          # mm, the switch's own body (its hole in the plate is 14.0): the saw has to miss the body
 KERF, SPARE = 1.2, 0.8  # mm: a hacksaw's cut, and what must be left beside a switch
-LEFT_CUT, RIGHT_CUT, RIGHT_END = 7.40, 6.42, 15.12  # in keys from the main block's left edge
+LEFT_CUT, RIGHT_CUT, RIGHT_END = 7.45, 6.30, 15.12  # in keys from the main block's left edge
 BODY = {"w": 440.0, "d": 140.0, "h": 45.0, "source": "Newegg listing for the CK350: 17.32 x 5.51 x 1.77 in; measure the real one"}
 
 # (y of the row, [(name, x, width), ...])
@@ -57,6 +57,8 @@ def report() -> dict:
             "right": min(min((x + w / 2) - half - RIGHT_CUT for _, x, _, w in right), min(RIGHT_END - (x + w / 2) - half for _, x, _, w in right)) * U}
     return {"left": rows(left), "right": rows(right), "count": [len(left), len(right)], "twice": twice, "lost": lost,
             "nearest_switch_to_cut_mm": {k: round(v, 2) for k, v in near.items()},
+            "cut_from_switch_centre_mm": {"left: to the right of the switch of " + (k := max(left, key=lambda q: q[1] + q[3] / 2))[0]: round((LEFT_CUT - k[1] - k[3] / 2) * U, 1),
+                                          "right: left of the switch of " + (k := min(right, key=lambda q: q[1] + q[3] / 2))[0]: round((k[1] + k[3] / 2 - RIGHT_CUT) * U, 1)},
             "width_mm": {"left": round((BODY["w"] - 22.5 * U) / 2 + LEFT_CUT * U, 1), "right": round((RIGHT_END - RIGHT_CUT) * U, 1)},
             "matrix": {s: [6, max(len(r) for r in rows(k))] for s, k in (("left", left), ("right", right))}}
 

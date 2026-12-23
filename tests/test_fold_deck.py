@@ -2,6 +2,7 @@ import copy
 import json
 import math
 import re
+from pathlib import Path
 
 import pytest
 
@@ -218,3 +219,19 @@ def test_nothing_overlaps_or_floats_with_the_phones_shut(made_shut, pose):
 def test_a_phone_may_have_a_chinese_name():
     page = fd._pdf([{"name": "x", "title": "小米 11 Lite (5G)", "lines": [("mark", [[0, 0], [1, 1]], False)], "circles": [], "text": []}])
     assert page.startswith(b"%PDF") and b"(?? 11 Lite \\(5G\\))" in page
+
+
+def test_no_cut_line_parts_the_hinge_ear_from_its_bracket():
+    from shapely.geometry import LineString
+    from shapely.ops import polygonize, unary_union
+
+    for name in ("deck", "unopened"):
+        spec = json.loads((Path(__file__).parents[1] / f"examples/two_phone_fold/xiaomi_mi_11_lite_5g.{name}.json").read_text())
+        for t in (t for t in fd.templates(fd.design(spec)["dims"]) if t["name"].startswith("bracket")):
+            cuts = [LineString(line + line[:1] if closed else line) for kind, line, closed in t["lines"] if kind == "cut"]
+            pieces = list(polygonize(unary_union(cuts)))
+            assert len(pieces) == 1, f"{name} {t['name']}: the cut lines leave {len(pieces)} pieces, not one"
+            hole = t["circles"][0]
+            assert pieces[0].bounds[0] < hole[0] < pieces[0].bounds[2] and hole[0] < 0, "the piece holds the strip and the ear with its hole"
+            bends = [line for kind, line, _ in t["lines"] if kind == "bend"]
+            assert any(line[0][0] == line[1][0] == 0 and line[1][1] - line[0][1] > 3 for line in bends)

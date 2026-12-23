@@ -442,9 +442,17 @@ def templates(d: dict[str, Any]) -> list[dict[str, Any]]:
         n, tall, foot = d["length"], T - 0.3 - bd / 2, d["leg"] + GLUE + S - bd / 2
         off = lambda y: -(y - GLUE - bd / 2)  # noqa: E731 - the ear lies to the left of its bend, its far side furthest
         ear = [[off(max(y, GLUE + bd / 2)), z + T - bd / 2] for y, z in _ear(d, side)]
+        # the ear stays joined to the strip along its bend: cut round it, never along x = 0 there (a closed outline had it cut off)
+        fold = [y for x, y in ear if abs(x) < 1e-6]
+        y0, y1 = min(fold), max(fold)
+        first = next(i for i in range(len(ear)) if abs(ear[i][0]) < 1e-6 and abs(ear[i - 1][0]) >= 1e-6)
+        turned = ear[first:] + ear[:first]
+        last = max(i for i, q in enumerate(turned[:len(fold)]) if abs(q[0]) < 1e-6)
+        round_ear = [*turned[last:], turned[0]]
+        side_cuts = [("cut", [[0.0, a], [0.0, b]], False) for a, b in (sorted((1.5, y0)), sorted((y1, tall))) if b - a > 0.005]
         t = {"name": f"bracket_{side}", "title": f"{side} hinge bracket, stainless {S:g} mm, 2 off: bend one as drawn and one mirrored",
-             "lines": [("cut", [[1.5, 0.0], [0.0, 1.5], *[]], False), ("cut", [[0.0, tall], [n - bd / 2, tall], [n - bd / 2, -foot], [1.5, -foot], [1.5, 0.0]], False), ("cut", ear, True),
-                       ("bend", [[1.5, 0.0], [n - bd / 2, 0.0]], False), ("bend", [[0.0, 1.5], [0.0, tall]], False)],
+             "lines": [("cut", [[1.5, 0.0], [0.0, 1.5], *[]], False), ("cut", [[0.0, tall], [n - bd / 2, tall], [n - bd / 2, -foot], [1.5, -foot], [1.5, 0.0]], False), ("cut", round_ear, False), *side_cuts,
+                       ("bend", [[1.5, 0.0], [n - bd / 2, 0.0]], False), ("bend", [[0.0, max(y0, 1.5)], [0.0, min(y1, tall)]], False)],
              "circles": [(off(d["axis"]), g + T - bd / 2, SCREW_R + 0.1)],
              "text": [(n / 2, tall / 2 - 1, "against the phone's side" if d["opened"] else "against the case's side"), (n / 2, -foot / 2 - 1, "bend 90 inwards: goes under the frame" if d["opened"] else "bend 90 inwards: glued to the case's back"), (4, tall + 9, "ear: bend 90 outwards")]}
         out.append(t)
