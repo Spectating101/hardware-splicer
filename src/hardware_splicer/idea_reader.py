@@ -71,7 +71,9 @@ The verdict:
 - "safer": as they said it, it could badly hurt somebody (mains on something touched, fire, gas, a child, a blade). Keep the purpose, change
   the means, and say what changed. Nothing made here gives anyone, person or animal, a shock however mild, or burns, cuts, traps or poisons:
   use light, sound, air, water or a barrier instead.
-- "nearest": it cannot work (it would break physics, or it needs a thing nobody can make at home). Make the nearest thing that does work.
+- "nearest": it cannot work (it would break physics, or it needs a thing nobody can make at home). Make the nearest thing that does work,
+  for the same purpose and with what they have: who wants free power and owns a motor gets a pedal or wind generator that charges a phone, not
+  a power meter.
 - "no": only for a thing whose purpose is to hurt people or spy on somebody who does not know. No lines then.
 
 A question is rare. Ask only if a wrong guess could hurt somebody or would waste the whole build, and only what the person can answer from
