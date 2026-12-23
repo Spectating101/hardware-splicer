@@ -495,7 +495,7 @@ def _render_brief(scope: dict[str, Any], title: str) -> str:
         "A donor you choose at pickup can be narrowed with `\"select\": {param: [lo, hi]}` (e.g. a 220 V unit); "
         "checks then use the narrowed range and its `PICKUP-<part>-<param>` check must appear in the test procedure. "
         "If no salvaged part is used, set `salvage_rejected_because` in `design/machine.json`. "
-        "Mechanical salvage must declare `salvage_interfaces` keyed by part_number, each naming `mates_with` (the BOM "
+        "Mechanical salvage must declare `salvage_interfaces`: {part_number: [interface, ...]}, each interface naming `mates_with` (the BOM "
         "part that engages it); a tapped feature (e.g. nema17.face_mount_m3, Ender extrusion end bores) also names its screw thread "
         "(`\"fastener\": \"M3\"`) and a BOM line must supply those screws; see docs/SALVAGE_FIT.md. List each salvaged part on its own line, and salvage only "
         "parts the brief needs. A bought part of a kind a catalogued donor provides needs `why_not_salvaged` (the "
@@ -508,7 +508,9 @@ def _render_brief(scope: dict[str, Any], title: str) -> str:
         "diameter (3 mm for the M5 bore above), never the screw's own; `fastener` and the screw's BOM line name the screw. "
         "For a named mounting pattern the catalogue supplies all nominal hole centres; confirm the mate has that pitch. "
         "Do not infer thread fit, precision bearing fit, or whole-assembly clearance from these axial gauges. "
-        "Missing geometry or interface is a blocking HOLD.",
+        "Where HS has no registered interface for the part (a toy's gear motor, a fan, a wiper motor), do not invent one: leave it out of "
+        "`salvage_interfaces` and give its line `measure`: [{what, unit, assumed, works_from, works_to, how}, ...], at least one of them in mm, "
+        "design for the whole range, and put those measurements first in `design/test_procedure.md`. With neither, it is a blocking HOLD.",
         "",
     ]
     if scope["salvage_donors"]:
@@ -755,8 +757,11 @@ def run(design_dir: Path, generic_only: bool = False) -> dict[str, Any]:
         # Parts out of things the client owns are held to measurements the client can take, not to HS's donor drawings.
         others, offered, owned_fails, figures = owned_parts.for_acceptance(Path(__file__).resolve().parent, bom, catalogue())
         failures.extend(owned_fails)
-        report["measure_first"] = figures
-        failures.extend(check_salvaged_geometry(design_dir, others, catalogue()))
+        donor_fails, donor_figures, by_hand = owned_parts.donor_lines(others, catalogue())
+        failures.extend(donor_fails)
+        report["measure_first"] = figures + donor_figures
+        # a donor part held to what the person will measure is not also held to a drawing HS does not have
+        failures.extend(check_salvaged_geometry(design_dir, [b for b in others if not (isinstance(b, dict) and str(b.get("part_number") or "") in by_hand)], catalogue(), by_hand))
         failures.extend(check_bought_lines(bom, offered))
         # Every salvaged line names a catalogued donor and part, rated within what that donor gives, and its donor's
         # first tests are in the test procedure: an unknown donor cannot hand over a free part.
