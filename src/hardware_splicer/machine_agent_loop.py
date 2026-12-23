@@ -549,6 +549,7 @@ class _Run:
         self.variants = Path(tempfile.mkdtemp(prefix="hs_agent_variants_"))
         self.tools = _job_tools(job)
         self.verdict: dict | None = None  # the last whole suite run on the design as it was then
+        self.judged = ""                  # and what the design was then
         shutil.copy2(job / "brief.md", self.ws / "brief.md")
         shutil.copy2(job / "acceptance.py", self.ws / "acceptance.py")
         if (job / "design").is_dir():
@@ -604,7 +605,7 @@ class _Run:
                 ask_shops(self.job, self.ws / "design")
             r = run_suite(self.job, self.ws / "design", only)
             if not only:
-                self.verdict = r
+                self.verdict, self.judged = r, _content(self.ws / "design")
             return {"ok": bool(r.get("ok")), "partial": bool(only), "failures": group_failures(r.get("failures", []), 30),
                     "report": r.get("report", {}), "note": "a partial run is information, not a pass" if only else bought.strip()}
         if tool == "simulate":
@@ -867,6 +868,12 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
                     news = ("HS answered " + ", ".join(f"requests/{n} in results/{n}" for n in answered) +
                             ". Read them (and notes.md), then continue." + _still_fails(run.verdict) +
                             ("\n\nYour last turn changed no file in design/. Change what fails now; asking again gives the same answers." if turn > 1 and _content(run.ws / "design") == was else ""))
+                    if run.verdict and run.verdict.get("ok") and run.judged == _content(run.ws / "design"):
+                        # the whole suite just passed on the design as it stands: another turn to say "I hand it in" adds nothing
+                        submitted += 1
+                        _deliver(run.ws / "design", job)
+                        last = run.verdict
+                        row.update(kind="submission", submission=submitted, ok=True, failures=0, grouped=[], report=last.get("report", {}), suite=suite_fingerprint(job / "acceptance.py"))
                 elif not said.get("ok"):
                     row.update(kind="designer_failed")
                     news = ("Your last turn ended with an error (" + str(said.get("error") or "")[:300] +

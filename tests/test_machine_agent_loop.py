@@ -587,3 +587,16 @@ def test_a_design_taken_up_again_starts_from_what_still_fails(tmp_path, monkeypa
         return {"ok": True, "said": ""}
     assert al.run_agent_loop(job, designer, turns=2, submissions=1, resume=True)["ok"]
     assert "cut short" in told[0] and "the lid is missing" in told[0]
+
+
+def test_a_design_that_just_passed_the_whole_suite_is_taken_without_another_turn(tmp_path, monkeypatch):
+    monkeypatch.setattr(al, "run_suite", lambda job, design, only=None: {"ok": not only and (design / "a.md").is_file(), "failures": [], "report": {}})
+    turns = []
+
+    def designer(ws, prompt):
+        turns.append(1)
+        (ws / "design/a.md").write_text("x")
+        (ws / f"requests/{len(turns):03d}.json").write_text('{"calls": [{"tool": "suite"}]}')
+        return {"ok": True, "said": ""}
+    got = al.run_agent_loop(_job(tmp_path), designer, turns=5, submissions=2)
+    assert got["ok"] and len(turns) == 1 and got["submissions"] == 1
