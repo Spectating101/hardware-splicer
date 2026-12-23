@@ -577,3 +577,35 @@ def test_hs_request_is_an_installed_command_and_its_help_states_the_limits(capsy
         ptj.main(["--help"])
     out = " ".join(capsys.readouterr().out.split())
     assert "Nothing was built" in out and "your own sign-ins" in out
+
+
+BENCH = ("A test box that takes 12 V from an old laptop or router adapter, so there is no mains wiring inside. "
+         "A second mode puts a load on an old charger or battery I plug in.")
+
+
+def test_a_battery_the_machine_tests_is_not_the_one_it_runs_from():
+    c = ptj.scope_prompt(BENCH)["constraints"]
+    assert "min_runtime_h" not in c and "mains_v" not in c and c["rail_v"]["value"] == 12.0
+
+
+@pytest.mark.parametrize("text", [
+    "A battery lamp for the shed.", "A portable tester that runs from a 12 V adapter or its battery.", "A handheld meter powered by an 18650, charged from a 5 V adapter.",
+    "A router box that runs from a 12 V adapter, with a battery for power cuts."])
+def test_a_machine_with_a_battery_of_its_own_is_still_held_to_a_runtime(text):
+    assert ptj.scope_prompt(text)["constraints"]["min_runtime_h"] == {"value": 2.0, "source": "default"}
+
+
+def test_mains_is_read_where_it_is_the_supply():
+    assert ptj.scope_prompt("A pump timer that runs on mains.")["constraints"]["mains_v"]["value"] == 110.0
+
+
+def test_an_old_job_loses_only_what_hs_had_assumed(tmp_path):
+    spec = ptj.scope_prompt(BENCH)
+    spec["constraints"].update(mains_v={"value": 110.0, "source": "default (Taiwan mains)"}, min_runtime_h={"value": 2.0, "source": "default"})
+    for kept in (False, True):
+        if kept:
+            spec["constraints"]["min_runtime_h"] = {"value": 3.0, "source": "second reading"}
+        (tmp_path / "job_spec.json").write_text(json.dumps(spec))
+        (tmp_path / "acceptance.py").write_text("")
+        assert ptj.refresh_suite(tmp_path)
+        assert ("min_runtime_h" in json.loads((tmp_path / "job_spec.json").read_text())["constraints"]) == kept

@@ -210,6 +210,14 @@ _NO_LIMIT_DIMS_MM = (1500.0, 1500.0, 1500.0)
 _NO_LIMIT_MASS_G = 50000.0
 
 
+# "no mains wiring inside" is no wall outlet
+_NO_MAINS = re.compile(r"\b(?:no|without|avoid\w*|not?\s+(?:any|use|using|want))\s+(?:any\s+|the\s+|live\s+)?mains\b", re.I)
+# "it takes 12 V from an old laptop adapter": what the machine itself runs from; "charged from an adapter" is a battery machine
+_FROM_ADAPTER = re.compile(r"\b(?:takes?|runs?|running|powered|fed|supplied|works?|operates?|gets?|draws?)\b(?:(?!charg|batter)[^.;]){0,40}?\b(?:from|off|by|on|with|via|through)\b"
+                           r"(?:(?!charg|batter)[^.;]){0,40}?\b(?:adapt[eo]rs?|power\s+(?:brick|supply)|wall\s+wart)\b", re.I)
+_OWN_BATTERY = re.compile(r"\b(?:portable|handheld|cordless|rechargeable|ups|back-?up|power\s+(?:cuts?|failures?|outages?)|outages?|(?:its|built-in|internal|own)\s+batter(?:y|ies))\b", re.I)
+
+
 def _extract_constraints(
     prompt: str,
     domains: list[str],
@@ -234,7 +242,7 @@ def _extract_constraints(
     mains = re.search(r"\b(100|110|115|120|220|230|240)\s*V(?:\s*AC)?\b", prompt)
     if mains:
         c["mains_v"] = {"value": float(mains.group(1)), "source": "prompt"}
-    elif re.search(r"\b(wall\s+(?:outlet|socket|plug)|mains)\b", prompt, re.I):
+    elif re.search(r"\b(wall\s+(?:outlet|socket|plug)|mains)\b", _NO_MAINS.sub(" ", prompt), re.I):
         c["mains_v"] = {"value": 110.0, "source": "default (Taiwan mains)"}
     circuit_a = [_num(m.group(1)) for m in re.finditer(
         _NUM + r"\s*(?:A|amps?)\b(?:\s+[a-z]+){0,2}\s+(?:circuit|breaker|outlet|socket)", prompt)]
@@ -303,7 +311,8 @@ def _extract_constraints(
         c["run_h"] = {"value": _num(m.group(1)), "source": "prompt"}
     elif m:
         c["min_runtime_h"] = {"value": _num(m.group(1)), "source": "prompt"}
-    elif "power_battery" in domains and re.search(r"\b(battery|lipo|18650|portable|handheld|ups)\b", prompt, re.I):
+    elif "power_battery" in domains and re.search(r"\b(battery|lipo|18650|portable|handheld|ups)\b", prompt, re.I) and \
+            (not _FROM_ADAPTER.search(prompt) or _OWN_BATTERY.search(prompt)):  # a battery it tests or charges is not the one it runs from
         c["min_runtime_h"] = {"value": 2.0, "source": "default"}
 
     if dims := _outer_size(prompt):
@@ -919,7 +928,8 @@ if __name__ == "__main__":
 
 def refresh_suite(job_dir: Path | str) -> bool:
     """Write a job's ``acceptance.py`` again as HS writes it today, so a finished design is judged by today's checks. A subject HS now sees in the
-    request (that it is an object at all) and the limits that come with it are added; nothing the job was held to is taken away."""
+    request (that it is an object at all) and the limits that come with it are added; nothing the client asked for is taken away, only a supply
+    or a runtime that HS itself had assumed and would no longer assume."""
     job = Path(job_dir)
     try:
         spec = json.loads((job / "job_spec.json").read_text(encoding="utf-8"))
@@ -931,6 +941,9 @@ def refresh_suite(job_dir: Path | str) -> bool:
     if added := [d for d in now["domains"] if d not in spec["domains"]]:
         spec["domains"] = [*spec["domains"], *added]
         spec["constraints"] = {**now["constraints"], **spec["constraints"]}
+    for k in ("mains_v", "min_runtime_h"):
+        if k not in now["constraints"] and str((spec["constraints"].get(k) or {}).get("source")).startswith("default"):
+            del spec["constraints"][k]
     if not spec.get("form"):
         room = spec["constraints"].get("max_dims_mm") or {}
         room = None if str(room.get("source", "default")).startswith(("default", "none")) else room["value"]
