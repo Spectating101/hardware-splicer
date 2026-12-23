@@ -327,7 +327,7 @@ def look_over(spec: dict[str, Any]) -> list[str]:
             try:
                 check()
             except pm.PartError as exc:
-                wrong.append(str(exc) if str(exc).startswith(who) else f"{who}: {exc}")
+                wrong.append(str(exc) if str(exc).startswith(f"{who}:") else f"{who}: {exc}")
         if t.get("part"):
             kind = str(t["part"]).strip().lower().replace("-", "_").replace(" ", "_")
             if kind in pm.KINDS:
