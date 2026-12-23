@@ -539,7 +539,8 @@ def coverage(state: dict[str, Any]) -> dict[str, Any]:
     tests, result, request = state.get("tests") or {}, state.get("result") or {}, state.get("request") or {}
     review = result.get("review")
     words = " ".join(re.findall(r"\w+", str(request.get("goal") or "").lower()))
-    return {"tested": bool(tests.get("class")), "untested": len(_untested(tests, (result.get("result") or {}).get("report") or {})),
+    return {"tested": bool(tests.get("class")), "untested": len(left := _untested(tests, (result.get("result") or {}).get("report") or {})),
+            "main_job_untested": any(n.get("kind") == "main_job" for n in left),
             "review": {"blocking": review.get("blocking")} if isinstance(review, dict) else None,
             "asks": hashlib.sha256(words.encode()).hexdigest()[:12], "after": state.get("after")}
 
