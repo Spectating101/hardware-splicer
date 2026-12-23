@@ -1238,7 +1238,7 @@ class Planner:
     """``lag``: how long an output of this design was seen to need, by (rule, output), where that is longer than HS reckoned with; ``apart``: the
     rules whose outputs were seen not to be on together. Both come from a first round of runs (``fair``)."""
 
-    def __init__(self, spec: dict[str, Any], hw: dict[str, Any], lag: Any = None, apart: Any = ()):
+    def __init__(self, spec: dict[str, Any], hw: dict[str, Any], lag: dict[tuple[str, str], float] | None = None, apart: Any = ()):
         self.spec, self.hw, self.sig = spec, hw, spec["signals"]
         self.lag, self.apart, self.only, self.partly = lag or {}, set(apart), None, {}
         self.rules = spec["rules"]
@@ -1616,6 +1616,17 @@ class Planner:
         def of(c: dict[str, Any]) -> Any:
             return (self.hw["events"].get(c["signal"]) or self.hw["quantities"].get(c["signal"]) or {}).get("state")
         return any(c["op"] != d["op"] if c["signal"] == d["signal"] else of(c) is not None and of(c) == of(d) for c in one for d in two)
+
+    def probe(self, sc: dict[str, Any], ask: dict[str, Any]) -> dict[str, Any]:
+        """A run that only asks for one output of a set-up and waits for as long as the client gives it, to see how long this design needs."""
+        early = [e for e in sc["script"] if e[0] <= 0.0]
+        shift = BOOT_S - min([t for t, _ in ask["script"]], default=BOOT_S)
+        at, by = ask["asked"] + shift, ask["by"] + shift
+        look = {**{k: v for k, v in sc.items() if k not in ("asks", "lapse", "slow", "still", "still_from", "lapse_live", "power_cuts", "holding", "either", "cause")},
+                "name": "how long it takes to come on", "script": early + [(t + shift, w) for t, w in ask["script"]],
+                "checks": [{"do": "becomes", "cond": {"all": [{"signal": ask["output"], "op": "on"}]}, "after": at, "by": by, "setup": True}],
+                "asks": [{**ask, "asked": at, "by": by, "at": by}]}
+        return self.finish(look, by + 0.5)
 
     def finish(self, sc: dict[str, Any], end: float) -> dict[str, Any]:
         sc["seconds"] = round(end + 0.1, 3)
@@ -2095,8 +2106,8 @@ class Planner:
         sc["checks"].append({"do": "not", "cond": on, "from": BOOT_S - 0.5, "to": t - 0.05, "why": "before the first press", "unless_demanded": on})
         for want in (on, off, on):
             sc["script"] += self.press(rule["event"], t)
-            sc["checks"] += [{"do": "becomes", "cond": want, "after": t, "by": t + 1.0}, {"do": "stays", "cond": want, "for": 1.5}]
-            t += 3.0
+            sc["checks"] += [{"do": "becomes", "cond": want, "after": t, "by": t + REACT_S}, {"do": "stays", "cond": want, "for": 1.5}]
+            t += REACT_S + 2.0
         return [self.finish(sc, t)]
 
     def _count(self, rule: dict[str, Any]) -> list[dict[str, Any]]:
@@ -2494,6 +2505,54 @@ def plan(spec: dict[str, Any], hw: dict[str, Any], lag: dict[tuple[str, str], fl
     return runs, cannot
 
 
+def unready(sc: dict[str, Any], seen: Seen) -> list[dict[str, Any]]:
+    """The outputs a run was to begin with, that were not on when it went on to switch them off."""
+    return [q for q in sc.get("asks") or [] if seen.first({"all": [{"signal": q["output"], "op": "on"}]}, q["at"] - STEADY_S / 2, q["at"]) is None]
+
+
+def fair(spec: dict[str, Any], hw: dict[str, Any], todo: list[dict[str, Any]], cannot: dict[str, str], play: Any, look: Any) -> tuple[list[Any], list[Any]]:
+    """Play the runs, and give a design all the time it has to get going: HS plans to switch an output off a second after asking for it, and the client
+    gives it five seconds or more. Where an output was not on by then, HS sees how long this design needs and runs the rule again with that; where
+    two outputs were never on together, it runs the rule with each of them. ``play`` runs a list and gives rows that begin with the run; ``look``
+    gives what a row showed, or None. Returns (the rows to judge, rows overtaken by those, of use only for what must never happen)."""
+    rows, old = play(todo), []
+    lag: dict[tuple[str, str], float] = {}
+    apart: set[str] = set()
+    asked: set[tuple[str, str]] = set()
+    for _ in range(3):
+        late: dict[str, dict[str, tuple[dict[str, Any], dict[str, Any]]]] = {}
+        many: set[str] = set()
+        for row in rows:
+            seen = look(row) if row[0].get("asks") else None
+            for q in unready(row[0], seen) if seen else []:
+                late.setdefault(row[0]["rule"], {})[q["output"]] = (row[0], q)
+                many |= {row[0]["rule"]} if len(row[0]["asks"]) > 1 else set()
+        probes = []
+        for i, outs in late.items():
+            for name, (sc, q) in outs.items():
+                if (i, name) not in asked:
+                    asked.add((i, name))
+                    probes.append(Planner(spec, hw).probe(sc, q))
+        slow: set[str] = set()
+        for row in play(probes) if probes else []:
+            q, seen = row[0]["asks"][0], look(row)
+            came = seen.first({"all": [{"signal": q["output"], "op": "on"}]}, q["asked"], q["by"]) if seen else None
+            if came is not None and came - q["asked"] - q["wait"] > 0.9:
+                lag[row[0]["rule"], q["output"]] = came - q["asked"] - q["wait"]
+                slow.add(row[0]["rule"])
+        apart |= (new := {i for i in late if i not in slow and i in many and i not in apart})
+        again = slow | new
+        if not again:
+            break
+        runs, why = plan(spec, hw, lag, apart, again)
+        for i in again:
+            cannot.pop(i, None)
+        cannot.update(why)
+        old += [r for r in rows if r[0]["rule"] in again]
+        rows = [r for r in rows if r[0]["rule"] not in again] + play(runs)
+    return rows, old
+
+
 def vacuous(spec: dict[str, Any], hw: dict[str, Any], runs: list[dict[str, Any]]) -> dict[str, str]:
     """The rules a machine with no firmware would also satisfy: rule id -> which dummy did."""
     out: dict[str, str] = {}
@@ -2590,7 +2649,7 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
             if enough.is_set():
                 return None
             got = perform(sc)
-            if first_failure and (seen := look(got)):
+            if first_failure and (seen := look(got)) and not unready(sc, seen):
                 if not sc.get("either") and any(not f.startswith(UNSHOWN) for f in judge(spec, sc, seen)) or any(r["type"] == "never" and broke_never(spec, hw, sc, seen, r) for r in spec["rules"]):
                     enough.set()
             return got
@@ -2624,7 +2683,7 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
             with ThreadPoolExecutor(max_workers=workers) as pool:
                 return [got for got in pool.map(one, runs) if got is not None]
 
-        results = play(todo)
+        results, overtaken = fair(spec, hw, todo, cannot, play, look)
     rows: dict[str, dict[str, Any]] = {i: {"id": i, "says": s, "quote": next(r.get("quote") for r in spec["rules"] if r["id"] == i), "runs": 0, "failed": []} for i, s in says.items()}
     whole: list[str] = []
     unrun: dict[str | None, str] = {}  # rules with a run that gave no result; that is no pass
@@ -2654,6 +2713,12 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
         for r in spec["rules"]:
             if r["type"] == "never" and (hit := broke_never(spec, hw, sc, seen, r)):
                 rows[r["id"]]["failed"].append(f"while testing \"{says.get(sc['rule'], sc['name'])}\" ({name}): {hit}")
+    for sc, world, sims in overtaken:  # what must never happen must not have happened in these either
+        if all(sim.get("run") for sim in sims.values()) and world.times:
+            seen = Seen(spec, hw, world, {k: sim["run"] for k, sim in sims.items()})
+            for r in spec["rules"]:
+                if r["type"] == "never" and not rows[r["id"]]["failed"] and (hit := broke_never(spec, hw, sc, seen, r)):
+                    rows[r["id"]]["failed"].append(f"while testing \"{says.get(sc['rule'], sc['name'])}\" ({label(sc)}): {hit}")
     for i, row in rows.items():
         wrong, but = settle(tried.get(i, []))
         for sc, f in wrong:

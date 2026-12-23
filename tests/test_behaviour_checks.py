@@ -226,7 +226,7 @@ def faults(case, make, told=None):
     def play(todo):
         return [(sc, stand_in(spec, got, sc, make())) for sc in todo]
 
-    rows, old = play(runs), []
+    rows, old = bc.fair(spec, got, runs, cannot, play, lambda row: row[1])
     out, tried = [f"{r}: {why}" for r, why in [*cannot.items(), *empty.items()]], {}
     for sc, seen in rows:
         tried.setdefault(sc["rule"], []).append((sc, bc.judge(spec, sc, seen), bool(sc.get("either")) and bc.stood_idle(spec, got, sc, seen)))
@@ -945,6 +945,44 @@ def test_the_nanos_two_extra_pins_only_measure():
 
 
 # ------------------------------------------------------------------ getting the machine going before it is stopped
+
+BENCH = small({"start": {"kind": "event", "momentary": True}, "second_mode": {"kind": "event"}, "source_in": {"kind": "event"}, "stop": {"kind": "event", "momentary": True},
+               "output": {"kind": "output"}, "load": {"kind": "output"}},
+              [{"type": "when", "when": on("start"), "then": on("output")}, {"type": "when", "when": on("second_mode", "source_in"), "then": on("load")},
+               {"type": "when", "when": on("stop"), "then": on("!output", "!load")}],
+              {"start": {"pin": 2}, "second_mode": {"pin": 3}, "source_in": {"pin": 4}, "stop": {"pin": 7}, "output": {"pin": 5}, "load": {"pin": 6}})
+
+
+def bench(settles=0.5, cuts=("output", "load")):
+    """A test box: one mode or the other, never both; the load comes on once it has looked at what was plugged in."""
+    m = {"output": False, "load": None, "stopped": False}
+
+    def fw(t, e, q_, clock):
+        if e["second_mode"]:
+            m["output"] = False
+        elif e["start"]:
+            m.update(output=True, stopped=False)
+        m["load"] = (m["load"] or t) if e["second_mode"] and e["source_in"] else None
+        m["stopped"] |= e["stop"]
+        if e["stop"] and "output" in cuts:
+            m["output"] = False
+        on_load = m["load"] is not None and t - m["load"] >= settles and not (m["stopped"] and "load" in cuts)
+        return {"output": m["output"], "load": on_load}
+    return fw
+
+
+@pytest.mark.parametrize("settles", [0.2, 1.5, 4.5])
+def test_a_stop_is_tried_once_the_machine_is_going_however_long_that_may_take(settles):
+    assert faults(BENCH, lambda: bench(settles)) == []
+    for left in ("output", "load"):  # what the button leaves on is found, though the two are never on together
+        wrong = faults(BENCH, lambda: bench(settles, tuple({"output", "load"} - {left})))
+        assert wrong and all(f.startswith("r3 does it: not seen within 5 s: output is off and load is off") for f in wrong), wrong
+
+
+def test_what_never_comes_on_is_said_as_it_is():
+    late = faults(BENCH, lambda: bench(9.0))
+    assert "r3 does it: could not get the machine running: not seen within 5 s: load is on" in late and not any("stopped by itself" in f for f in late), late
+
 
 COMMODE = small({"step_out_of_bed": {"kind": "event", "momentary": True}, "lid_up": {"kind": "event"}, "base_tilted": {"kind": "event"},
                  "floor_strip": {"kind": "output"}, "nurse_chime": {"kind": "output"}},
