@@ -42,9 +42,19 @@ export function glance(build, made) {
   return {
     parts: parts.rows.length ? `${ntd(parts.total_ntd)} to buy${own ? `, ${own} from your things` : ""}` : "None listed yet",
     steps: made.assembly ? `How to put it together${c.assumed ? `, ${c.assumed} to measure first` : ""}` : "None written yet",
-    tests: wrong ? `${things(wrong)} still wrong` : c.worked + c.failed ? `${c.worked} worked${c.failed ? `, ${c.failed} did not` : ""}${c.untested ? `, ${c.untested} not tested` : ""}` : "Nothing was run",
+    tests: wrong ? `${wrong} still to correct` : c.worked + c.failed ? `${c.worked} worked${c.failed ? `, ${c.failed} did not` : ""}${c.untested ? `, ${c.untested} not tested` : ""}` : "Nothing was run",
     files: made.files.length ? things(made.files.length, "file") : "None yet",
   };
+}
+
+const PRICES = { wrong: "look it up again", estimate: "an estimate", not_checked: "not checked" };
+
+/** A day as a person writes it: 23 Dec, and the year only where it is not this one. */
+export function day(text) {
+  const [y, m, d] = String(text ?? "").split(/[T ]/)[0].split("-").map(Number);
+  if (!y || !m || !d) return "";
+  const month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1];
+  return `${d} ${month}${y === new Date().getFullYear() ? "" : ` ${y}`}`;
 }
 
 /** What a price rests on. A design made before prices were looked up has none of this, and then nothing was checked. */
@@ -52,14 +62,15 @@ export function priceSays(row) {
   if (row.unit_ntd == null) return "no price";
   const p = row.price;
   if (!p) return "not checked";
-  return p.state === "found" ? `found${p.shop_name ? ` at ${p.shop_name}` : " at a shop"}${p.seen ? `, ${String(p.seen).slice(0, 10)}` : ""}` : p.says || "not checked";
+  // shop_name is the shop's own title for the product, a whole sentence; the shop is the word a person wants
+  return p.state === "found" ? `found at ${p.shop || "a shop"}${p.seen ? `, ${day(p.seen)}` : ""}` : PRICES[p.state] ?? p.says ?? "not checked";
 }
 
 /** What the bill rests on, in one sentence. */
 export function billSays(parts) {
   const { found, estimate, not_checked: unchecked, wrong } = parts.prices || {};
   if (!parts.prices) return "None of these prices was checked at a shop.";
-  const said = [[found, "found at shops"], [estimate, "estimated"], [unchecked, "not checked"], [wrong, "not to be trusted"]].filter(([b]) => b?.lines).map(([b, what]) => `${ntd(b.ntd)} ${what}`);
+  const said = [[found, "found at shops"], [estimate, "estimated"], [unchecked, "not checked"], [wrong, "to look up again"]].filter(([b]) => b?.lines).map(([b, what]) => `${ntd(b.ntd)} ${what}`);
   return said.length ? `${said.join(", ")}.` : "";
 }
 
@@ -120,16 +131,32 @@ export function outcome(build, made) {
   return { tone: open ? "partly" : "ok", label: `Worked in simulation${reviewed(build) === "clear" ? " and reviewed" : ""}`, open };
 }
 
-/** Why a project is not finished, in the order a person needs it. Empty for one that passed. */
-export function whatIsWrong(build, made) {
-  if (build.state === "running" || build.stage === "question" || outcome(build, made).label !== "Not finished") return [];
+/** Whether a design is something to show: it worked as far as it was tried. The rest are drafts. */
+export const stands = (build) => build.state === "done" && !["Not finished", "HS has a question"].includes(outcome(build).label);
+
+/** Where a draft was left, for the list of drafts. */
+export function draftSays(build) {
+  if (build.stage === "question") return "cannot be built as written";
+  if (build.stage === "stopped") return "stopped early";
+  return build.error ? "it broke off" : build.picture || build.pins?.length ? "drawn, does not work yet" : "nothing drawn yet";
+}
+
+/** Why a project is not finished: how it ended, where it ended early, and what its tests hold against it. Empty for one that worked. */
+export function whyNot(build, made) {
+  if (build.state === "running" || build.stage === "question" || outcome(build, made).label !== "Not finished") return { ended: [], failures: [] };
   const result = build.result || {};
   const last = [...(build.turns || [])].reverse().find((t) => t.kind === "designer_failed");
-  const said = [];
-  if (build.error) said.push(build.error);
-  else if (last && !result.ok) said.push(`The designer stopped: ${last.designer_error || "no reason given"}`);
-  else if (result.submissions === 0) said.push(`The designer used all ${result.turns ?? "its"} turns before it had a design to hand in.`);
-  return [...said, ...(made?.failures || []), ...(made?.gate_problems || []).map((p) => (typeof p === "string" ? p : JSON.stringify(p)))];
+  const ended = [];
+  if (build.error) ended.push(build.error);
+  else if (last && !result.ok) ended.push(`The designer stopped: ${last.designer_error || "no reason given"}`);
+  else if (result.submissions === 0) ended.push(`The designer used all ${result.turns ?? "its"} turns before it had a design to hand in.`);
+  return { ended, failures: [...(made?.failures || []), ...(made?.gate_problems || []).map((p) => (typeof p === "string" ? p : JSON.stringify(p)))] };
+}
+
+/** The same as one list, for a tool that reads it. */
+export function whatIsWrong(build, made) {
+  const { ended, failures } = whyNot(build, made);
+  return [...ended, ...failures];
 }
 
 const things = (n, one = "thing") => `${n} ${n === 1 ? one : `${one}s`}`;
@@ -166,7 +193,8 @@ export function ago(seconds, now = Date.now() / 1000) {
   if (s < 60) return "just now";
   if (s < 3600) return `${Math.floor(s / 60)} min ago`;
   if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
-  return new Date(seconds * 1000).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
+  const on = new Date(seconds * 1000);
+  return day(`${on.getFullYear()}-${on.getMonth() + 1}-${on.getDate()}`);
 }
 
 export function lasted(from, to) {
