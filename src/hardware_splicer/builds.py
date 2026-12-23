@@ -498,7 +498,7 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, roles: dict[str, A
             read_by[0], text = reviewer(view, question, str(state.get("model") or ""))
             stage("designing")
             return text
-        res = al.run_agent_loop(job, designer, turns=18 if str(state["model"]).startswith("web-") else 12, submissions=4, on_turn=on_turn, review=second_reader if reviewer is not None else None)
+        res = al.run_agent_loop(job, designer, turns=18 if str(state["model"]).startswith("web-") else 12, submissions=4, on_turn=on_turn, resume=bool(state["turns"]), review=second_reader if reviewer is not None else None)
         if relay is not None and relay.out and not res["ok"] and int(state.get("waits") or 0) < build_flow.MOST_WAITS:
             state["waits"] = int(state.get("waits") or 0) + 1  # every account ran dry in the middle: what there is stays, and it goes on when one is back
             _, until = allowance.order([d["id"] for d in designers()], None, allowance.read(fresh=True))

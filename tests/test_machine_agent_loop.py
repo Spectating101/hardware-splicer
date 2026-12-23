@@ -572,3 +572,18 @@ def test_what_still_fails_stands_in_the_next_turns_message_and_so_does_a_turn_th
         return {"ok": True, "said": ""}
     al.run_agent_loop(_job(tmp_path), designer, turns=4, submissions=1)
     assert "the jam rule fails" in told[1] and "exited with code" not in told[1] and "changed no file" not in told[1] and "changed no file" in told[2]
+
+
+def test_a_design_taken_up_again_starts_from_what_still_fails(tmp_path, monkeypatch):
+    monkeypatch.setattr(al, "run_suite", lambda job, design, only=None: {"ok": (ok := (design / "lid.md").is_file()), "failures": [] if ok else ["the lid is missing"], "report": {}})
+    job = _job(tmp_path)
+    (job / "design").mkdir(exist_ok=True)
+    (job / "design/box.md").write_text("x")
+    told = []
+
+    def designer(ws, prompt):
+        told.append(prompt)
+        (ws / "design/lid.md").write_text("x")
+        return {"ok": True, "said": ""}
+    assert al.run_agent_loop(job, designer, turns=2, submissions=1, resume=True)["ok"]
+    assert "cut short" in told[0] and "the lid is missing" in told[0]

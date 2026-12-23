@@ -782,7 +782,7 @@ SPARE_TURNS = 3       # a turn the designer's tool lost to an error did no desig
 def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_TURNS,
                    submissions: int = DEFAULT_SUBMISSIONS, extra_files: list[str] | None = None,
                    judge: Judge | None = None, on_turn: Callable[[dict], None] | None = None,
-                   review: Judge | None = None, review_turns: int = 6, review_rounds: int = 4, review_submissions: int = 3) -> dict:
+                   review: Judge | None = None, review_turns: int = 6, review_rounds: int = 4, review_submissions: int = 3, resume: bool = False) -> dict:
     """Let the designer explore with tools for up to ``turns`` turns; stop when a submission passes the full suite.
 
     With ``review``, a design that passes the suite is read by that judge. If it reports blocking defects the designer gets
@@ -838,6 +838,10 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
             last = best[1]
 
     try:
+        if resume and design_files(run.ws / "design"):  # taken up again: the designer hears where the design stands before it changes anything
+            price_clerk.settle(job, run.ws / "design")
+            ask_shops(job, run.ws / "design")
+            run.verdict = run_suite(job, run.ws / "design")
         while True:
             while turn < turns + spare:
                 turn += 1
@@ -845,6 +849,8 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
                 files = design_files(run.ws / "design")
                 if files:
                     prompt += "\n\nThe design's files now: " + ", ".join(files)
+                if turn == 1 and run.verdict is not None:
+                    prompt += "\n\nThis design was begun earlier and cut short; notes.md is from then. Go on with it." + (_still_fails(run.verdict) or " It passes the whole suite as it is: hand it in unless you see something wrong.")
                 if extra_files:
                     prompt += "\n\nReference files in this workspace (read them; do not copy them into design/): " + \
                               ", ".join(extra_files)
