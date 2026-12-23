@@ -155,7 +155,7 @@ def brief(owned: dict[str, Any], catalogue: dict[str, Any]) -> str:
         d = devices.get(t["donor"]) or {}
         out.append(f"- `{t['id']}`: {t['name']}" + (f" ({t['condition']})" if t["condition"] else "")
                    + (". Usually gives: " + "; ".join(f"`{k}` {v}" for k, v in (d.get("gives") or {}).items()) if d.get("gives") else
-                      ". HS does not know this device; say what you expect inside and have it measured.")
+                      f". {t['known']}" if t.get("known") else ". HS does not know this device; say what you expect inside and have it measured.")
                    + ("" if d.get("gives") or not d else " Do not open it: " + "; ".join(d.get("hazards") or [])))
         out += [f"  - measured by the client: {k} = {v:g}. Design for this figure, and keep these words in `what`" for k, v in t["measured"].items()]
     known = {f["fact"]: f["source"] for t in owned["things"] for f in (devices.get(t["donor"]) or {}).get("know") or []}

@@ -87,6 +87,8 @@ Use short everyday words. No jargon in "understood", "says", "why" and "ask".
 {goal}
 === WHAT THEY SAY THEY HAVE ===
 {have}
+=== WHAT HS KNOWS OF THOSE THINGS (true whatever they typed; plan with it, do not quote it) ===
+{known}
 === END ==="""
 
 _LIMIT = re.compile(r"\b(?:budget|cost|costs|spend|price|weigh\w*|no (?:bigger|larger|heavier) than|at most [\d.]+ ?(?:kg|g|mm|cm)\b|NT\$|US\$)", re.I)
@@ -150,7 +152,7 @@ def verify(said: str, data: dict[str, Any]) -> dict[str, Any]:
             "left_out": left_out}
 
 
-def read(goal: str, have: str = "", *, ask: Callable[[str], Any] | None = None, model: str = "helium", account: str = "") -> dict[str, Any]:
+def read(goal: str, have: str = "", *, known: list[str] | None = None, ask: Callable[[str], Any] | None = None, model: str = "helium", account: str = "") -> dict[str, Any]:
     if not goal.strip():
         raise ValueError("the idea must not be empty")
     if ask is None:
@@ -159,7 +161,7 @@ def read(goal: str, have: str = "", *, ask: Callable[[str], Any] | None = None, 
         ask = gemini_ask(model, account, thinking="medium", timeout_s=600)
     base = {"schema_version": SCHEMA}
     try:
-        reply = ask(PROMPT.format(goal=goal.strip(), have=have.strip() or "(nothing named)").replace("$", _DOLLAR))
+        reply = ask(PROMPT.format(goal=goal.strip(), have=have.strip() or "(nothing named)", known="\n".join(known or []) or "(nothing)").replace("$", _DOLLAR))
     except Exception as exc:  # no reading is a reported state; the request then goes on as it was typed
         return {**base, "ran": False, "why": f"no model answered ({type(exc).__name__}: {str(exc)[:200]})"}
     content = reply.get("text") or reply.get("content") or "" if isinstance(reply, dict) else str(reply or "")

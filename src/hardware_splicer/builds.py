@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .agent_run_receipts import AgentRunReceipts, RunConflict, RunUnavailable
-from . import allowance, build_flow, claude_designer, idea_reader, owned_parts, price_evidence
+from . import allowance, build_flow, claude_designer, household, idea_reader, owned_parts, price_evidence
 from .build_flow import first_answer as _first
 from .state_paths import state_dir
 
@@ -101,13 +101,13 @@ def match_donor(name: str) -> dict[str, Any] | None:
     """The catalogue's device for a thing named in a person's words, or None. A guess to be confirmed, never an identity."""
     from .junk_catalogue import catalogue
 
-    said, best, score = _words(name), None, 0.0
+    said, best, score = _words(household.english(name)), None, 0.0
     if not said:
         return None
     for device in catalogue().get("devices") or []:
         ids = _words(str(device["id"]).replace("-", " "))
         hits = len(said & ids) * 2 + len(said & _words(str(device.get("name")))) - 0.1 * len(ids)
-        if hits > score:
+        if hits > score and household.may_be(str(device["id"]), name):
             best, score = device, hits
     return best if best is not None and score >= 1.5 else None
 
@@ -155,7 +155,7 @@ def inventory(have: list[dict[str, str]]) -> list[dict[str, Any]]:
                      **({"catalogue_donor": m["id"], "catalogue_name": m["name"], "usually_gives": m["gives"],
                          "test_first": m["first_tests"], "hazards": m["hazards"],
                          "note": "HS matched this by name; the actual device is not confirmed"} if m else
-                        {"note": "not in HS's donor catalogue: its parts and ratings are unknown"})})
+                        {"note": household.fact(item["name"]) or "not in HS's donor catalogue: its parts and ratings are unknown"})})
     return rows
 
 
@@ -180,7 +180,17 @@ def research_design(text: str, lanes: tuple = (("neon", "b"), ("neon", "a"), ("h
 
 
 def read_idea(goal: str, have: str, lanes: tuple = tuple(("helium", account) for account in ("a", "skip", "b"))) -> dict[str, Any]:
-    return _first(lambda text, **lane: idea_reader.read(text, have, **lane), goal, lanes)
+    return _first(lambda text, **lane: idea_reader.read(text, have, known=known_of([h for h in have.split("; ") if h]), **lane), goal, lanes)
+
+
+def known_of(names: list[str]) -> list[str]:
+    """What HS knows of the things a person has, one line each, for whoever plans with them."""
+    out = []
+    for name in names:
+        d = match_donor(name)
+        if text := household.fact(name) if d is None else "; ".join([*(f"{k.replace('_', ' ')}: {v}" for k, v in (d.get("gives") or {}).items()), *(d.get("hazards") or [])[:2]]):
+            out.append(f"{name}: {text}")
+    return out
 
 
 def start(payload: dict[str, Any], *, reader: Callable[[str], dict] | None = None, designer: Callable | None = None,
@@ -373,6 +383,9 @@ def _prepare(state: dict[str, Any], job: Path, roles: dict[str, Any], stage: Cal
         from .junk_catalogue import catalogue
 
         owned = owned_parts.things(req["have"], [(match_donor(h["name"]) or {}).get("id") for h in req["have"]])
+        for thing in owned["things"]:
+            if not thing["donor"] and (text := household.fact(thing["name"])):
+                thing["known"] = text
         (job / owned_parts.FILE).write_text(json.dumps(owned, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         with (job / "brief.md").open("a", encoding="utf-8") as fh:
             fh.write(owned_parts.brief(owned, catalogue()))
