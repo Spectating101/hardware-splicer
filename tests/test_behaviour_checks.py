@@ -1046,3 +1046,34 @@ def test_no_run_ends_or_stops_an_output_before_the_time_the_client_gave_it():
             for q_ in sc.get("asks") or []:
                 assert q_["asked"] + q_["wait"] < q_["at"] <= sc["seconds"], (name, sc["name"])
             assert all(c[k] <= sc["seconds"] + 0.01 for c in sc["checks"] if not c.get("setup") for k in ("by", "at", "to") if k in c), (name, sc["name"])
+
+
+# ------------------------------------------------------------------ "off until I press reset"
+
+LATCH = small({"start": {"kind": "event", "momentary": True}, "reset": {"kind": "event", "momentary": True}, "amps": {"kind": "quantity", "unit": "A"}, "output": {"kind": "output"}},
+              [{"type": "when", "when": on("start"), "then": on("output")},
+               {"type": "when", "when": {"all": [q("amps", "above", 1)]}, "then": on("!output"), "until": on("reset")}],
+              {"start": {"pin": 2}, "reset": {"pin": 3}, "amps": {"state": "a", "sensors": [{"pin": "A0", "points": [[0, 0], [3, 3]]}]}, "output": {"pin": 5}},
+              {"a": {"start": 0, "min": 0, "max": 3}})
+
+
+def latch(reset="ready", locks=True):
+    m = {"on": False, "cut": False, "was": False}
+
+    def fw(t, e, q_, clock):
+        m["on"] |= e["start"] and not m["was"] and not (m["cut"] and locks)
+        m["was"] = e["start"]
+        if q_["amps"] > 1:
+            m.update(on=False, cut=True)
+        elif e["reset"] and m["cut"] and reset != "dead":
+            m.update(on=reset == "on", cut=False)
+        return {"output": m["on"]}
+    return fw
+
+
+def test_a_reset_may_switch_it_on_again_or_make_it_ready_to_start():
+    assert faults(LATCH, lambda: latch("on")) == [] and faults(LATCH, lambda: latch("ready")) == []
+    assert any("it must end on reset, by itself or once start is pressed after that" in f for f in faults(LATCH, lambda: latch("dead")))
+    assert any("it must stay so until reset" in f for f in faults(LATCH, lambda: latch(locks=False)))
+    brief = bc.brief_section(bc.make_spec(LATCH["signals"], LATCH["rules"]))
+    assert "After reset it may come on again by itself, or be ready and wait for start" in brief and brief.count("HS accepts both") == 1

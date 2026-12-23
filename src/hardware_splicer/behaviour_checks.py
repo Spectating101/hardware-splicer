@@ -1222,6 +1222,17 @@ def _before(clock: str) -> str:
     return f"2026-06-10T{mins // 60:02d}:{mins % 60:02d}:40"
 
 
+def starts_after(rule: dict[str, Any], spec: dict[str, Any]) -> list[str]:
+    """The buttons that start again what a rule keeps off until somebody presses another one ("off until I press reset"), in the order to press them."""
+    sig, ends = spec["signals"], atoms(rule.get("until"))
+    if not ends or not all(sig[a["signal"]].get("momentary") and a["op"] == "on" for a in ends):
+        return []
+    off = {a["signal"] for a in atoms(rule.get("then")) if a["op"] == "off"}
+    names = [a["signal"] for r in spec["rules"] if r["id"] != rule["id"] and r["type"] == "when" and any(t["signal"] in off and t["op"] == "on" for t in atoms(r["then"]))
+             for a in atoms(r["when"]) if a["op"] == "on" and sig[a["signal"]].get("momentary")]
+    return [n for n in dict.fromkeys(names) if n not in {a["signal"] for a in ends}]
+
+
 class Apart(Exception):
     """The outputs a rule stops cannot be on at one moment, so each needs a run of its own."""
 
@@ -1845,9 +1856,15 @@ class Planner:
                     sc["checks"].append({"do": "stays", "cond": lasts, "from": end, "for": rest, "why": "it must stay so until " + _say(rule["until"], self.sig)})
                 script, at = self.cause(atoms(rule["until"]), end + rest + 0.2)
                 sc["script"] += script
-                sc["checks"].append({"do": "becomes", "cond": {"any": [_neg(a) for a in atoms(lasts) or atoms(then) if a["op"] != "within"]}, "after": at, "by": at + REACT_S,
-                                     "why": "it must end on " + _say(rule["until"], self.sig)})
-                end = at + REACT_S
+                end, more = at + REACT_S, ""
+                if again := starts_after(rule, self.spec):  # a reset may put it on again, or only make it ready to be started: the client's words leave both open
+                    for i, name in enumerate(again):
+                        sc["script"] += self.press(name, end + i)
+                    hows = [how for a in atoms(then) if a["op"] == "off" and (how := self.provider(_neg(a), rule))]
+                    end += len(again) - 1 + max((how.by for how in hows), default=REACT_S)
+                    more = f", by itself or once {' and '.join(n.replace('_', ' ') for n in again)} is pressed after that"
+                sc["checks"].append({"do": "becomes", "cond": {"any": [_neg(a) for a in atoms(lasts) or atoms(then) if a["op"] != "within"]}, "after": at, "by": end,
+                                     "why": "it must end on " + _say(rule["until"], self.sig) + more})
             elif (rule.get("only") or reports) and not rule.get("for_s") and not sc.get("holding"):
                 last = case[-1]
                 if self.momentary(last["signal"]) and last["op"] == "on":  # a press ends by itself; a key let go stays so until it is pressed again, below
@@ -2777,7 +2794,12 @@ def brief_section(spec: dict[str, Any]) -> str:
     """What HS will try, for the designer."""
     lines = ["## What it must do, and how HS will test it", "",
              "HS wrote these rules from the client's words, before any design. It runs your compiled firmware against each one,", "with buttons that bounce and, where time or physics matters, a machine slower and faster than you declare, its drives 15% weaker and stronger.", ""]
-    lines += [f"- **{r['id']}** {r['says']}  \n  (\"{r.get('quote', '')}\")" for r in spec["rules"]]
+    for r in spec["rules"]:
+        lines += [f"- **{r['id']}** {r['says']}  \n  (\"{r.get('quote', '')}\")"]
+        if again := starts_after(r, spec):
+            ends, press = _say(r["until"], spec["signals"]), " and ".join(n.replace("_", " ") for n in again)
+            lines += [f"  After {ends} it may come on again by itself, or be ready and wait for {press}: the client did not say which, and HS accepts both. Before {ends}, {press} must do nothing. "
+                      "Say in assembly.md which one you built."]
     if job := spec.get("main_job"):
         lines += ["", f"**What the machine is for:** {job.get('does') or job['quote']} (\"{job['quote']}\"). The parts, the firmware, the model and the assembly steps must do this from start to finish; "
                   "the rules are only the moments HS can try. " + (f"HS tries it in {', '.join(job['rules'])}." if job.get("rules") else "HS has no test for it: say in test_procedure.md how a person sees it work.")]
