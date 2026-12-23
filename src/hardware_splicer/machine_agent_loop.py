@@ -173,6 +173,17 @@ def tool_reference() -> str:
     return "\n".join(out)
 
 
+def parts_reference() -> str:
+    """The parts ``hs_machine_model`` can show, with their sizes and how each is placed: read once here, not asked for in a turn of its own."""
+    from . import engineering_toolbelt as tb
+
+    said = tb.call("hs_part_model", {})
+    lines = ["# Parts for hs_machine_model", "", "`part` is the name to give; every size has the default shown and can be set; `at` puts the part's origin, which is where \"placed\" says.", ""]
+    for p in (said.get("result") or {}).get("parts") or []:
+        lines.append(f"- `{p['part']}`: {p.get('is') or ''}. Sizes {json.dumps(p.get('sizes') or {}, ensure_ascii=False)}. Placed: {p.get('placed') or 'centred on its base'}.")
+    return "\n".join(lines) + "\n"
+
+
 TOOLS = """How you work here
 - brief.md is the client's request: its sentences are the requirement. acceptance.py is HS's check of it. Your design
   must pass it, but it is a minimum: it may not stage every situation the brief describes. Use the tools to test the
@@ -223,7 +234,8 @@ get another turn. Calls:
       - Wiring/firmware:      hs_harness_check, hs_firmware_compile, hs_firmware_sim, hs_firmware_c3_check
       - hs_part_model:        {} lists real parts to show; {"find": ["parts-list line", ...]} names the kind for each
       - hs_machine_model:     {"spec": {"parts": [{"name": "pump", "part": "submersible_pump", "bom": "JT-160A", "at": [0,0,0]}, ...], "acts_on": [...]}}
-                              writes design/cad/assembly.step and checks it. Never type STEP text by hand
+                              writes design/cad/assembly.step and checks it. Never type STEP text by hand. PARTS_3D.md lists
+                              every part with its sizes and where its origin is, so you can ask for the model in your first turn
       - hs_model_search:      {"query": "fan duct | fan shroud"}, then {"take": "<id>", "use": "adapt"|"use unchanged"}. Look before you draw a
                               standard or common part; put the credit line it gives in design/decisions.md
       - Research/salvage:     hs_prior_art_search, hs_route_economics, hs_what_can_i_build,
@@ -547,6 +559,7 @@ class _Run:
         if (job / "design_notes.md").is_file():  # an earlier run on this job was cut short: its designer's notes go with its design
             shutil.copy2(job / "design_notes.md", self.ws / "notes.md")
         (self.ws / "HS_TOOLS.md").write_text(tool_reference(), encoding="utf-8")
+        (self.ws / "PARTS_3D.md").write_text(parts_reference(), encoding="utf-8")
         if FAULTS.is_file():
             shutil.copy2(FAULTS, self.ws / "faults.md")
         if (job / "owned.json").is_file():  # acceptance.py reads it from the folder it sits in
@@ -576,6 +589,10 @@ class _Run:
 
     def call(self, c: dict) -> Any:
         tool = c.get("tool")
+        if tool in ALLOWED_HS_TOOLS:  # asked for by its own name, with its inputs beside it or in args: what is meant is clear
+            inside = c.get("args") if isinstance(c.get("args"), dict) else {}
+            c = {"tool": "hs_tool", "name": tool, "args": {**{k: v for k, v in c.items() if k not in ("tool", "args", "name")}, **inside}}
+            tool = "hs_tool"
         if tool == "suite":
             only = c.get("only") or None
             if only is not None and not (isinstance(only, list) and all(isinstance(x, str) for x in only)):

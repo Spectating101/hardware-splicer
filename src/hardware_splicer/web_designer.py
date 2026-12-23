@@ -32,7 +32,8 @@ END FILE
 Then one line per thing you decided or are unsure of, and as the very last line: {DONE}
 Do not shorten a file with "..." or "unchanged": a file you do not send stays as it is, a file you send replaces the old one.
 Allowed paths: design/..., requests/NNN.json, notes.md. Inside machine.json a path starts within design/ ("firmware/x/x.ino"). Use plain code blocks in the reply itself, no canvas and no separate documents.
-Because turns are few, send a complete design from the first turn, and in requests/NNN.json ask for everything you want to know at once."""
+Because turns are few, send a complete design from the first turn, and in requests/NNN.json ask for everything you want to know at once.
+Your first reply already asks for hs_machine_model with the whole machine in it (PARTS_3D.md has the parts), and for suite after it: calls run in the order you give them."""
 _BLOCK = re.compile(r"^[ \t>*#`]*FILE:[ \t]*`?([^\n`]+?)`?[ \t*]*\n(.*?)^[ \t>*#`]*END FILE", re.S | re.M)
 
 
@@ -70,7 +71,7 @@ def attachments(ws: Path, folder: Path) -> list[Path]:
         return p.suffix.lower() in (".md", ".json", ".ino", ".h", ".c", ".cpp", ".cir", ".txt", ".csv", ".py", ".st") and rel.parts[0] != "requests"
     results = sorted((ws / "results").glob("*.json"))
     files = [p for p in sorted(ws.rglob("*")) if wanted(p) and (p.parent != ws / "results" or p in results[-2:])]
-    first = [p for p in files if p.name in ("brief.md", "acceptance.py", "HS_TOOLS.md") and p.parent == ws or p in results[-1:]]
+    first = [p for p in files if p.name in ("brief.md", "acceptance.py", "HS_TOOLS.md", "PARTS_3D.md") and p.parent == ws or p in results[-1:]]
     rest = sorted((p for p in files if p not in first), key=lambda p: -p.stat().st_size)
     alone, small, out = [*first, *rest[:MAX_FILES - 1 - len(first)]], rest[MAX_FILES - 1 - len(first):], []
     for p in alone:
