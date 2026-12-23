@@ -357,7 +357,7 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, reader: Callable, 
             read_by[0], text = reviewer(view, question, str(state.get("model") or who))
             stage("designing")
             return text
-        res = al.run_agent_loop(job, designer, turns=10, submissions=3, on_turn=on_turn, review=second_reader if reviewer is not None else None)
+        res = al.run_agent_loop(job, designer, turns=18 if who.startswith("web-") else 12, submissions=4, on_turn=on_turn, review=second_reader if reviewer is not None else None)
         gate = buildability_gate.audit_design(job / "design") if any((job / "design").iterdir()) else None
         state.update(state="done", stage="finished", buildability_gate=gate, finished_at=time.time(), picture_started=time.time(),
                      result={k: res.get(k) for k in ("ok", "summary", "stopped", "turns", "submissions", "result")} | {"review": _reviewed(res.get("review"), read_by[0])})
