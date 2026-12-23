@@ -27,6 +27,7 @@ QUICK = tuple(WHAT)
 AT = {"files": "design/", "parts": "design/machine.json bom", "power": "design/machine.json power_budget", "heat": "design/machine.json thermal", "fit": "design/cad/assembly.step", "hinge": "design/machine.json hinge",
       "board": "design/electrical", "form": "design/machine.json", "model": "design/cad/assembly.step", "wiring": "design/machine.json function.behaviour", "firmware": "design/firmware"}
 _RULE = re.compile(r"r\d+\w*")
+PACKAGE = Path(__file__).resolve().parent  # a run in a process of its own imports the HS this one does
 
 
 def use_cache() -> None:
@@ -300,7 +301,7 @@ def group(said: str) -> str:
 
 def run(path: Path | str, *, colab: bool = False) -> dict[str, Any]:
     """The whole suite on the design as it is now, written to ``result.json`` with the mark of the design it was run on."""
-    from . import agent_job_rulings as rulings, machine_agent_loop as al
+    from . import agent_job_rulings as rulings, machine_agent_loop as al, price_clerk
 
     use_cache()
     job = aj.folder(path)
@@ -308,6 +309,7 @@ def run(path: Path | str, *, colab: bool = False) -> dict[str, Any]:
     began = time.time()
     aj.save(lock, {"pid": os.getpid(), "since": began})
     try:
+        bought = price_clerk.says(price_clerk.settle(job, job / "design")).strip()  # what it puts in is part of the design that is tested
         mark, tests = aj.design_mark(job), aj.tests_mark(job)
         al.ask_shops(job, job / "design")
         before = _kept_files()
@@ -325,7 +327,7 @@ def run(path: Path | str, *, colab: bool = False) -> dict[str, Any]:
         fn = report.get("function") or {}
         out = {"schema": aj.SCHEMA, "at": time.strftime("%Y-%m-%d %H:%M:%S"), "seconds": round(time.time() - began, 1), "ok": not failures and (bool(verdict.get("ok")) or bool(set_aside)), "design": mark, "tests": tests,
                "failures": failures, "set_aside": set_aside, "rules": [{k: r.get(k) for k in ("id", "says", "quote", "result", "runs", "why") if r.get(k) is not None} for r in fn.get("rules") or []],
-               "not_tested": fn.get("not_checked") or [], "simulated_runs": fn.get("runs"), "new_steps": _kept_files() - before, "where": "Colab" if colab else "here", "report": report}
+               "not_tested": fn.get("not_checked") or [], "simulated_runs": fn.get("runs"), "new_steps": _kept_files() - before, "where": "Colab" if colab else "here", **({"prices_put_in": bought} if bought else {}), "report": report}
         aj.save(job / aj.RESULT, out)
         aj.note(job, "run", out["seconds"], ok=out["ok"], wrong=len(failures), new_steps=out["new_steps"])
         run_cache.trim()
@@ -358,7 +360,7 @@ def start(path: Path | str, wait_s: float = 45.0, colab: bool = False) -> dict[s
     if running(job) is None:
         with (job / ".hs-run.log").open("w", encoding="utf-8") as fh:
             subprocess.Popen([sys.executable, "-m", "hardware_splicer.agent_job_cli", "run", "--job", str(job), "--json", *(["--colab"] if colab else [])], stdin=subprocess.DEVNULL, stdout=fh, stderr=subprocess.STDOUT,
-                             start_new_session=True, env={**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1])}, cwd=job)
+                             start_new_session=True, env={**os.environ, "PYTHONPATH": str(PACKAGE.parent)}, cwd=job)
         time.sleep(0.5)
     end = time.time() + wait_s
     while time.time() < end:

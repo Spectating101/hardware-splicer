@@ -107,6 +107,7 @@ def say_run(o: dict[str, Any]) -> list[str]:
     if "standing" not in o:
         return ["; ".join(o.get("failures") or ["no result"])]
     out = [("PASSES" if o["ok"] else f"DOES NOT PASS: {len(o['failures'])} failure(s)") + f", in {o['seconds']:g} s ({o['where']}; {o['new_steps']} slow steps were new, the rest had not changed)", *(f"- {f}" for f in o["failures"])]
+    out += [o["prices_put_in"]] if o.get("prices_put_in") else []
     out += [f"  {r['id']} {r['result']}: {r['says']}" + (f" ({r['why']})" if r.get("why") else "") for r in o["rules"]]
     out += [f"  set aside, so not tested: {s['said'][:160]} ({s['case']}, {s['by']})" for s in o["set_aside"]]
     out += [f"  not tested: \"{n.get('quote', '')}\" ({n.get('why', '')})" for n in o["not_tested"]]

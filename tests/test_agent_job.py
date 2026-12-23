@@ -135,11 +135,12 @@ def test_a_rule_that_fails_shows_its_moments_and_how_late_it_was(job):
 
 def _fake_run(monkeypatch, failures=(), rules=()):
     """The suite's answer without running it, for what is done with an answer."""
-    from hardware_splicer import machine_agent_loop as al
+    from hardware_splicer import machine_agent_loop as al, price_clerk
 
     report = {"function": {"ran": True, "rules": [{"id": i, "says": i, "quote": "", "result": r, "runs": 1} for i, r in rules], "not_checked": []}}
     monkeypatch.setattr(al, "run_suite", lambda *a, **k: {"ok": not failures, "failures": list(failures), "report": report})
     monkeypatch.setattr(al, "ask_shops", lambda *a: None)
+    monkeypatch.setattr(price_clerk, "settle", lambda *a: {"found": 0, "estimated": 0})
 
 
 def test_a_verdict_counts_only_for_the_design_it_was_given_on(job, monkeypatch):
@@ -152,6 +153,22 @@ def test_a_verdict_counts_only_for_the_design_it_was_given_on(job, monkeypatch):
     (job / "design/assembly.md").write_text("changed")
     got = aj.standing(job)
     assert got["state"] == "unfinished" and "changed after the last full run" in got["why"]
+
+
+def test_the_price_hs_puts_in_belongs_to_the_design_it_tests(job, monkeypatch):
+    from hardware_splicer import price_clerk
+
+    design(job)
+    _fake_run(monkeypatch)
+
+    def settle(_, folder):
+        mj = aj.load(folder / "machine.json")
+        mj["bom"][0]["unit_price_ntd"] = 72
+        aj.save(folder / "machine.json", mj)
+        return {"found": 1, "estimated": 0}
+    monkeypatch.setattr(price_clerk, "settle", settle)
+    got = checks.run(job)
+    assert "1 line(s) now have a real product" in got["prices_put_in"] and got["standing"]["current"]
 
 
 def test_changing_hs_own_tests_by_hand_is_seen(job, monkeypatch):

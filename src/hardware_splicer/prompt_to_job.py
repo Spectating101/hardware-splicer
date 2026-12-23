@@ -28,7 +28,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, Callable
 
-from . import asked_for, bounded_process, buildability_gate, engineering_toolbelt as tb, form_check, function_checks
+from . import asked_for, bounded_process, buildability_gate, engineering_toolbelt as tb, form_check, function_checks, price_clerk
 from .state_paths import repo_root
 
 
@@ -489,7 +489,7 @@ PARTS_HOW = (
     "Every BOM line must cite a real `maker`, `part_number`, price (`unit_price_ntd` or `unit_usd`), and in `source` the product's own page at a shop, or `donor:<device>` for salvaged parts. "
     "Take the link and the price from `hs_price_parts`: `{\"query\": \"...\"}` searches LCSC for electronic parts, and `\"shop\": \"ruten\"` or `\"pchome\"` searches those shops for anything else (Chinese words find more). "
     "HS opens every link: one that leads to no product, to another product, to another price (more than a quarter off), or only to a shop's front page or a search, fails, and the client buys from this list, so "
-    "never write a link from memory. Where you find no real product, and for a share of a pack or work made to order, put `\"price_basis\": \"estimate\"` and `\"estimate_why\"` (what the figure rests on) and leave `source` out: "
+    "never write a link from memory. " + price_clerk.ASK + " Where you find no real product, and for a share of a pack or work made to order, put `\"price_basis\": \"estimate\"` and `\"estimate_why\"` (what the figure rests on) and leave `source` out: "
     "an estimate is allowed, and the client is told that it is one. "
     "For salvaged BOM lines (`\"origin\": \"salvaged\"`), specify `\"donor\"` (device ID from `data/junk_devices.json`), "
     "`\"provides\"` (the donor's `provides[].key`), and `\"requires\"` (a dict of relied-on ratings, e.g. "

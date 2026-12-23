@@ -352,15 +352,15 @@ def row(state: dict[str, Any]) -> dict[str, Any]:
 
 def folded(state: dict[str, Any], now: float | None = None) -> bool:
     """An old draft that came to nothing: kept, and not what a person opens the page for."""
-    if state.get("kept") or state.get("state") == "running" or (state.get("result") or {}).get("ok"):
+    if state.get("kept") or state.get("state") in ("running", "waiting") or (state.get("result") or {}).get("ok"):
         return False
     return (now or time.time()) - float(state.get("finished_at") or state.get("started_at") or 0) > OLD_S
 
 
 def in_order(states: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The order to show them in: what is running, then what is kept or recent, then old drafts that came to nothing. Newest first in each."""
+    """The order to show them in: what is running or waiting, then what is kept or recent, then old drafts that came to nothing. Newest first in each."""
     now = time.time()
-    return sorted(states, key=lambda s: (0 if s.get("state") == "running" else 2 if folded(s, now) else 1, -float(s.get("started_at") or 0)))
+    return sorted(states, key=lambda s: (0 if s.get("state") in ("running", "waiting") else 2 if folded(s, now) else 1, -float(s.get("started_at") or 0)))
 
 
 def brief_section(state: dict[str, Any]) -> str:

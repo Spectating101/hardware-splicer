@@ -26,6 +26,7 @@ fault catalogue (defects found on earlier jobs) is copied in as ``faults.md``. T
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import importlib.util
 import json
 import os
@@ -39,7 +40,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-from . import bounded_process, build_draft
+from . import bounded_process, build_draft, price_clerk
 from .acceptance_trace import suite_fingerprint
 from .machine_loop import Designer, _has_symlink, _normalize_verdict, agy_designer, design_files, group_failures, load_agy_runner
 from .state_paths import repo_root
@@ -178,6 +179,18 @@ def tool_reference() -> str:
     return "\n".join(out)
 
 
+def parts_reference() -> str:
+    """The parts ``hs_machine_model`` can show, with their sizes and how each is placed: read once here, not asked for in a turn of its own."""
+    from . import engineering_toolbelt as tb
+
+    said = tb.call("hs_part_model", {})
+    lines = ["# Parts for hs_machine_model", "", "`part` is the name to give; every size has the default shown and can be set; `at` puts the part's origin, which is where \"placed\" says.", ""]
+    listed = said.get("result")
+    for p in (listed.get("parts") or []) if isinstance(listed, dict) else []:
+        lines.append(f"- `{p['part']}`: {p.get('is') or ''}. Sizes {json.dumps(p.get('sizes') or {}, ensure_ascii=False)}. Placed: {p.get('placed') or 'centred on its base'}.")
+    return "\n".join(lines) + "\n"
+
+
 TOOLS = """How you work here
 - brief.md is the client's request: its sentences are the requirement. acceptance.py is HS's check of it. Your design
   must pass it, but it is a minimum: it may not stage every situation the brief describes. Use the tools to test the
@@ -228,7 +241,8 @@ get another turn. Calls:
       - Wiring/firmware:      hs_harness_check, hs_firmware_compile, hs_firmware_sim, hs_firmware_c3_check
       - hs_part_model:        {} lists real parts to show; {"find": ["parts-list line", ...]} names the kind for each
       - hs_machine_model:     {"spec": {"parts": [{"name": "pump", "part": "submersible_pump", "bom": "JT-160A", "at": [0,0,0]}, ...], "acts_on": [...]}}
-                              writes design/cad/assembly.step and checks it. Never type STEP text by hand
+                              writes design/cad/assembly.step and checks it. Never type STEP text by hand. PARTS_3D.md lists
+                              every part with its sizes and where its origin is, so you can ask for the model in your first turn
       - hs_model_search:      {"query": "fan duct | fan shroud"}, then {"take": "<id>", "use": "adapt"|"use unchanged"}. Look before you draw a
                               standard or common part; put the credit line it gives in design/decisions.md
       - Research/salvage:     hs_prior_art_search, hs_route_economics, hs_what_can_i_build,
@@ -495,7 +509,7 @@ def browser_judge(model: str = "neon", account: str = "", thinking: str = "high"
         proc = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=timeout_s + 600,
                               env={**os.environ, "HOME": home})
         if proc.returncode != 0:
-            raise RuntimeError(f"argon exited {proc.returncode}: {(proc.stderr or proc.stdout or '')[-300:]}")
+            raise RuntimeError(f"argon exited {proc.returncode}: {salvage_judge.argon_reason(proc.stderr or proc.stdout or '')}")
         return proc.stdout
 
     def judge(ws: Path, question: str) -> str:
@@ -550,7 +564,10 @@ class _Run:
         for name in ("requests", "results"):
             (self.ws / name).mkdir()
         (self.ws / "notes.md").write_text("# Notes (yours: read first, update before you stop)\n", encoding="utf-8")
+        if (job / "design_notes.md").is_file():  # an earlier run on this job was cut short: its designer's notes go with its design
+            shutil.copy2(job / "design_notes.md", self.ws / "notes.md")
         (self.ws / "HS_TOOLS.md").write_text(tool_reference(), encoding="utf-8")
+        (self.ws / "PARTS_3D.md").write_text(parts_reference(), encoding="utf-8")
         if FAULTS.is_file():
             shutil.copy2(FAULTS, self.ws / "faults.md")
         if (job / "owned.json").is_file():  # acceptance.py reads it from the folder it sits in
@@ -580,17 +597,22 @@ class _Run:
 
     def call(self, c: dict) -> Any:
         tool = c.get("tool")
+        if tool in ALLOWED_HS_TOOLS:  # asked for by its own name, with its inputs beside it or in args: what is meant is clear
+            inside = c.get("args") if isinstance(c.get("args"), dict) else {}
+            c = {"tool": "hs_tool", "name": tool, "args": {**{k: v for k, v in c.items() if k not in ("tool", "args", "name")}, **inside}}
+            tool = "hs_tool"
         if tool == "suite":
             only = c.get("only") or None
             if only is not None and not (isinstance(only, list) and all(isinstance(x, str) for x in only)):
                 return {"error": "only must be a list of scenario names"}
+            bought = price_clerk.says(price_clerk.settle(self.job, self.ws / "design")) if not only else ""
             if not only:
                 ask_shops(self.job, self.ws / "design")
             r = run_suite(self.job, self.ws / "design", only)
             if not only:
                 self.verdict = r
             return {"ok": bool(r.get("ok")), "partial": bool(only), "failures": group_failures(r.get("failures", []), 30),
-                    "report": r.get("report", {}), "note": "a partial run is information, not a pass" if only else ""}
+                    "report": r.get("report", {}), "note": "a partial run is information, not a pass" if only else bought.strip()}
         if tool == "simulate":
             if self.tools is None or not hasattr(self.tools, "simulate"):
                 return {"error": "this job has no simulate tool; use suite"}
@@ -720,6 +742,16 @@ class _Run:
         return out
 
 
+def _content(design: Path) -> str:
+    return hashlib.sha256(b"".join(p.relative_to(design).as_posix().encode() + p.read_bytes() for p in sorted(design.rglob("*")) if p.is_file() and not p.is_symlink())).hexdigest()
+
+
+def _still_fails(verdict: dict | None) -> str:
+    """The last whole run's failures in the message itself: a designer that only got the name of a results file left them standing for turns."""
+    failures = [f for f in (verdict or {}).get("failures") or [] if not str(f).startswith("the acceptance suite exited")]
+    return "\n\nWhat failed when the suite last ran on design/ (grouped); mend all of it in this turn:\n\n" + "\n".join(group_failures(failures)) if failures else ""
+
+
 def _deliver(ws_design: Path, job: Path) -> None:
     if _has_symlink(ws_design):
         raise ValueError("designer created a symlink inside design/")
@@ -820,6 +852,7 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
                 if extra_files:
                     prompt += "\n\nReference files in this workspace (read them; do not copy them into design/): " + \
                               ", ".join(extra_files)
+                was = _content(run.ws / "design")
                 said = designer(run.ws, prompt)
                 row: dict[str, Any] = {"mode": "agent", "turn": turn, "at": time.strftime("%Y-%m-%d %H:%M:%S"),
                                        "designer_ok": said.get("ok"), "designer_seconds": said.get("seconds"),
@@ -830,7 +863,8 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
                     answered = {req.name: [a.get("name") or a.get("tool") for a in run.answer(req)] for req in new}
                     row.update(kind="tools", requests=answered, tool_seconds=int(time.time() - started))
                     news = ("HS answered " + ", ".join(f"requests/{n} in results/{n}" for n in answered) +
-                            ". Read them (and notes.md), then continue.")
+                            ". Read them (and notes.md), then continue." + _still_fails(run.verdict) +
+                            ("\n\nYour last turn changed no file in design/. Change what fails now; asking again gives the same answers." if turn > 1 and _content(run.ws / "design") == was else ""))
                 elif not said.get("ok"):
                     row.update(kind="designer_failed")
                     news = ("Your last turn ended with an error (" + str(said.get("error") or "")[:300] +
@@ -838,6 +872,7 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
                 else:
                     submitted += 1
                     started = time.time()
+                    bought = price_clerk.says(price_clerk.settle(job, run.ws / "design"))
                     _deliver(run.ws / "design", job)
                     ask_shops(job, job / "design")
                     last = run.verdict = run_suite(job, job / "design")
@@ -847,7 +882,7 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
                                suite=suite_fingerprint(job / "acceptance.py"))
                     news = ("You submitted design/. HS ran the full acceptance suite and it does not pass yet. What failed "
                             "(grouped):\n\n" + "\n".join(group_failures(last.get("failures", []))) +
-                            "\n\nWhat HS measured: " + json.dumps(last.get("report", {}), ensure_ascii=False) +
+                            (f"\n\n{bought.strip()}" if bought else "") + "\n\nWhat HS measured: " + json.dumps(last.get("report", {}), ensure_ascii=False) +
                             f"\n\nSubmissions left: {submissions - submitted}. Fix the design without weakening anything to "
                             "pass a check: every part must be one the client can buy and every number true.")
                 with log_path.open("a", encoding="utf-8") as fh:
@@ -872,6 +907,7 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
                     break
             if not (last and last.get("ok")) and history and history[-1].get("kind") != "submission":
                 # turns ran out mid-exploration: judge the latest design too, and let it replace a submitted one only if it passes
+                price_clerk.settle(job, run.ws / "design")
                 ask_shops(job, run.ws / "design")
                 final = run_suite(job, run.ws / "design")
                 row = {"mode": "agent", "turn": len(history), "kind": "final_check", "ok": bool(final.get("ok")),
@@ -934,6 +970,8 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
         with contextlib.suppress(OSError, ValueError):
             if not design_files(job / "design") and design_files(run.ws / "design"):
                 _deliver(run.ws / "design", job)
+            if (run.ws / "notes.md").is_file():
+                shutil.copy2(run.ws / "notes.md", job / "design_notes.md")
         raise
     finally:
         run.close()
