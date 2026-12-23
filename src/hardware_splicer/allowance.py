@@ -7,8 +7,10 @@ simply tried.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -17,6 +19,9 @@ import time
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+
+from .project_store import _atomic_write_json
+from .state_paths import state_dir
 
 KEEP_S = 60.0
 # The least a lane must have left to be worth starting a design on: (per cent of the week, per cent of the five hours).
@@ -72,6 +77,38 @@ def read(fresh: bool = False) -> dict[str, dict[str, Any]]:
         return meters
 
 
+# ------------------------------------------------------------------ what trying a lane showed, which no meter says
+
+SIGNED_OUT = re.compile(r"not signed in|not logged in|unauthenticated|sign in again|verify your account|not eligible", re.I)
+SIGNED_OUT_S, TROUBLE_S = 6 * 3600.0, 1800.0
+
+
+def _record() -> Path:
+    return state_dir() / "lanes.json"
+
+
+def troubles() -> dict[str, dict[str, Any]]:
+    try:
+        data = json.loads(_record().read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def note(meter: str, why: str | None) -> None:
+    """Remember that a lane did not answer, or (None) that it did. An account that is signed out hung for ten minutes on every call and stood
+    first in line for each new request (24 Dec 2026)."""
+    with _LOCK:
+        known = troubles()
+        if why is None and meter not in known:
+            return
+        known.pop(meter, None)
+        if why is not None:
+            known[meter] = {"at": time.time(), "signed_out": bool(SIGNED_OUT.search(why)), "why": re.sub(r"\S+@\S+", "(account)", why)[-300:]}
+        with contextlib.suppress(OSError):
+            _atomic_write_json(_record(), known)
+
+
 def clock(at: float, now: float | None = None) -> str:
     """A time as a person says it: "14:00", or "Sunday 27 Dec, 16:06" when it is not within the next 18 hours."""
     now = time.time() if now is None else now
@@ -79,20 +116,25 @@ def clock(at: float, now: float | None = None) -> str:
     return t.strftime("%H:%M") if at - now < 18 * 3600 else f"{t.strftime('%A')} {t.day} {t.strftime('%b, %H:%M')}"
 
 
-def lane(lane_id: str, meters: dict[str, dict[str, Any]], now: float | None = None) -> dict[str, Any]:
+def lane(lane_id: str, meters: dict[str, dict[str, Any]], now: float | None = None, known: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
     """{"ready": bool, "left": per cent of the week or None, "until": when it is worth trying again, "says": one short sentence}"""
     now = time.time() if now is None else now
     meter = meter_of(lane_id)
     windows = meters.get(meter)
+    bad = (troubles() if known is None else known).get(meter) or {}
+    if bad.get("signed_out") and now - bad["at"] < SIGNED_OUT_S:
+        return {"id": lane_id, "ready": False, "left": None, "until": None, "resets_at": None,
+                "says": f"This account is signed out {'of the browser HS uses' if meter.startswith('argon') else 'on this machine'}. Sign in again and it can design."}
+    shaky = bool(bad) and now - bad["at"] < TROUBLE_S
     if not windows:
-        return {"id": lane_id, "ready": True, "left": None, "until": None, "resets_at": None, "says": "HS cannot see how much is left here; it is tried."}
+        return {"id": lane_id, "ready": True, "left": None, "until": None, "resets_at": None, "shaky": shaky, "says": "HS cannot see how much is left here; it is tried."}
     least = dict(zip(("week", "session"), LEAST[meter.split(":")[0]]))
     left = {k: 100.0 if w.get("resets_at") and w["resets_at"] <= now else w["left"] for k, w in windows.items()}
     short = [k for k in windows if left[k] < least[k]]
     until = max((windows[k].get("resets_at") or now + 3600 for k in short), default=None)
     week = round(left.get("week", left.get("session", 0.0)))
-    return {"id": lane_id, "ready": not short, "left": week, "until": until, "resets_at": (windows.get("week") or {}).get("resets_at"),
-            "says": f"{week}% of the week left." if not short else
+    return {"id": lane_id, "ready": not short, "left": week, "until": until, "resets_at": (windows.get("week") or {}).get("resets_at"), "shaky": shaky,
+            "says": f"{week}% of the week left." + (" It did not answer a short while ago." if shaky else "") if not short else
                     f"Only {round(left[short[0]])}% of the {'week' if short[0] == 'week' else 'five hours'} is left; full again {clock(until, now)}."}
 
 
@@ -106,7 +148,8 @@ def order(lanes: list[str], first: str | None = None, meters: dict[str, dict[str
     """(the lanes worth trying now, best first; when none is, the time the first one is again). ``first`` is the person's choice and
     leads if it has enough left. Among equals the one whose week ends soonest: what is left then is lost."""
     meters = read() if meters is None else meters
-    rows = [lane(x, meters, now) for x in lanes]
-    ready = sorted((r for r in rows if r["ready"]), key=lambda r: (r["id"] != first, _kind(r["id"]), r["resets_at"] or 0, lanes.index(r["id"])))
+    known = troubles()
+    rows = [lane(x, meters, now, known) for x in lanes]
+    ready = sorted((r for r in rows if r["ready"]), key=lambda r: (r["shaky"], r["id"] != first, _kind(r["id"]), r["resets_at"] or 0, lanes.index(r["id"])))
     waits = [r["until"] for r in rows if not r["ready"] and r["until"]]
     return [r["id"] for r in ready], (None if ready else min(waits, default=None))

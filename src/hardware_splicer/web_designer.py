@@ -126,7 +126,7 @@ def argon_ask(model: str, account: str, timeout_s: int = 1150) -> Callable[[str,
                 refused_here[0] = True
                 pack()
                 continue
-            raise RuntimeError(f"argon exited {run.returncode}: {run.stderr.strip()[-300:]}")  # the hour's calls used up is said here too; the relay waits or changes accounts
+            raise RuntimeError(f"argon exited {run.returncode}: {salvage_judge.argon_reason(run.stderr)}")  # the hour's calls used up is said here too; the relay waits or changes accounts
     return ask
 
 

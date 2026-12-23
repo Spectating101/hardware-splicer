@@ -70,6 +70,7 @@ class Relay:
             said = self.made[lane](ws, prompt)
             if said.get("ok"):
                 self.failed = 0
+                allowance.note(allowance.meter_of(lane), None)
                 return said
             words = str(said.get("error") or "") + " " + str(said.get("said") or "")[:400]
             if m := CAPPED.search(words):
@@ -77,6 +78,8 @@ class Relay:
                 continue
             self.failed += 1
             spent = bool(SPENT.search(words))
+            if self.failed >= 2 or allowance.SIGNED_OUT.search(words):
+                allowance.note(allowance.meter_of(lane), words)
             if not spent and (self.failed < 2 or len(self.left) == 1):
                 return said
             self.left.pop(0)
@@ -93,13 +96,20 @@ def first_answer(read: Callable[..., dict], text: str, lanes: Any, patience_s: f
     began = time.time()
     while True:
         tried, waits, got = [], [], {}
-        for model, account in lanes:
+        known, now_ = allowance.troubles(), time.time()
+        out = [lane for lane in lanes if (bad := known.get(f"argon:{lane[1]}")) and now_ - bad["at"] < (allowance.SIGNED_OUT_S if bad["signed_out"] else allowance.TROUBLE_S)]
+        for model, account in [*(lane for lane in lanes if lane not in out), *out]:  # one that did not answer lately is asked last
             got = read(text, model=model, account=account)
             if got.get("ran"):
+                allowance.note(f"argon:{account}", None)
                 return {**got, "read_by": f"{model}:{account}"}
             tried.append(f"{model}:{account}: {got.get('why')}")
             if m := CAPPED.search(str(got.get("why"))):
                 waits.append(60.0 * int(m[1]) + 5)
+            elif "no model answered" in str(got.get("why")):
+                allowance.note(f"argon:{account}", str(got["why"]))
+        if waits and out:
+            lanes = [lane for lane in lanes if lane not in out] or lanes  # waiting for a slot elsewhere is quicker than asking it again
         if not waits or time.time() - began + min(waits) > patience_s:
             return {**got, "why": "; ".join(tried)}
         sleep(min(waits))

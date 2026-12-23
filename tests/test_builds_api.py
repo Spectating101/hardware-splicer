@@ -214,7 +214,7 @@ def test_one_unreadable_record_does_not_hide_the_other_builds(client, monkeypatc
     assert [b["id"] for b in listed["builds"]] == [state["id"]] and listed["unreadable"] == 1
 
 
-def test_a_used_up_account_hands_the_build_to_the_next_one():
+def test_a_used_up_account_hands_the_build_to_the_next_one(client):
     tried = []
 
     def make(lane):

@@ -62,7 +62,7 @@ def _until(build_id, *states, most=20):
 
 # --------------------------------------------------------------------------------------------------------- who designs
 
-def test_the_lane_with_allowance_left_is_taken_before_anything_is_tried(monkeypatch):
+def test_the_lane_with_allowance_left_is_taken_before_anything_is_tried(client, monkeypatch):
     _meters(monkeypatch, agy=1, argon=90)
     lanes, until = allowance.order([d["id"] for d in builds.DESIGNERS], "gemini-helium-high:skip")
     assert lanes and all(x.startswith("web-") for x in lanes) and until is None
@@ -70,7 +70,7 @@ def test_the_lane_with_allowance_left_is_taken_before_anything_is_tried(monkeypa
     assert allowance.order([d["id"] for d in builds.DESIGNERS], "gemini-helium-high:skip")[0][0] == "gemini-helium-high:skip"  # the person's choice, when it can
 
 
-def test_a_window_that_has_reset_counts_as_full_and_an_unknown_one_is_tried():
+def test_a_window_that_has_reset_counts_as_full_and_an_unknown_one_is_tried(client):
     gone = {"argon:b": {"week": {"left": 0.0, "resets_at": time.time() - 5}}}
     assert allowance.lane("web-neon:b", gone)["ready"] and allowance.lane("web-neon:a", gone)["ready"]
 
@@ -80,7 +80,7 @@ def test_a_meter_command_that_fails_leaves_every_lane_to_be_tried(monkeypatch):
     assert allowance.read(fresh=True) == {}
 
 
-def test_a_designer_with_its_calls_for_the_hour_used_up_makes_way_and_comes_back():
+def test_a_designer_with_its_calls_for_the_hour_used_up_makes_way_and_comes_back(client):
     slept, tried = [], []
     capped = "argon exited 1: Argon hourly cap reached for account b (20 calls an hour); next slot in about 3 min."
 
@@ -94,10 +94,26 @@ def test_a_designer_with_its_calls_for_the_hour_used_up_makes_way_and_comes_back
     assert relay(Path("."), "x")["ok"] and tried == ["w:b", "w:a", "w:a"] and len(slept) == 1 and not relay.out
 
 
-def test_a_designer_that_fails_twice_running_makes_way_for_another_kind():
+def test_a_designer_that_fails_twice_running_makes_way_for_another_kind(client):
     moved = []
     relay = build_flow.Relay(["web-neon:a", "gemini-helium-high:b"], lambda lane: lambda ws, p: {"ok": lane.startswith("gemini"), "error": "the page hung", "said": ""}, moved.append)
     assert [relay(Path("."), "x")["ok"] for _ in range(3)] == [False, False, True] and moved == ["gemini-helium-high:b"]
+
+
+def test_an_account_that_is_signed_out_is_left_alone_and_said_to_be(client):
+    asked = []
+
+    def read(text, model, account):
+        asked.append(account)
+        return {"ran": True} if account == "a" else {"ran": False, "why": "no model answered (RuntimeError: argon exited 1: Account x@y.com is not signed in to the Chrome profile used here.)"}
+    lanes = (("helium", "skip"), ("helium", "a"))
+    assert build_flow.first_answer(read, "x", lanes)["ran"] and build_flow.first_answer(read, "x", lanes)["ran"]
+    assert asked == ["skip", "a", "a"]
+    row = next(d for d in client.get("/v1/builds").json()["designers"] if d["id"] == "web-neon:skip")
+    assert not row["ready"] and "Sign in again" in row["says"] and "x@y.com" not in json.dumps(allowance.troubles())
+    assert "web-neon:skip" not in allowance.order([d["id"] for d in builds.DESIGNERS])[0]
+    allowance.note("argon:skip", None)
+    assert "web-neon:skip" in allowance.order([d["id"] for d in builds.DESIGNERS])[0]
 
 
 # ------------------------------------------------------------------------------------------------------------- waiting
@@ -155,7 +171,7 @@ def test_a_request_nobody_could_read_is_not_designed_untested(client, monkeypatc
     assert state["state"] == "waiting" and "read your request" in build_flow.status(state)["says"]
 
 
-def test_readers_with_no_calls_left_this_hour_wait_for_the_first_slot():
+def test_readers_with_no_calls_left_this_hour_wait_for_the_first_slot(client):
     slept, asked = [], []
 
     def read(text, model, account):
