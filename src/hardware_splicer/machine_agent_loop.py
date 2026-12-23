@@ -678,6 +678,8 @@ class _Run:
                         return {"error": f"modules path escapes workspace: {mod}"}
                     resolved_mods.append(resolved)
                 args["modules"] = resolved_mods
+            if name == "hs_machine_model":
+                args.setdefault("settle", True)
             if name == "hs_buildability_gate" and "design_dir" not in args:
                 args["design_dir"] = str((self.ws / "design").resolve())
             from . import engineering_toolbelt as tb
