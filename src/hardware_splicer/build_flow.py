@@ -29,6 +29,12 @@ MOST_WAITS = 12
 INTERRUPTED_S = 6 * 3600.0
 
 
+def _slot(minutes: str) -> float:
+    """Seconds until it is worth asking again. The page says "about N min" for anything from N - 1 to N, others are after the same slot, and
+    a refusal costs no call: so be there early and ask often."""
+    return max(20.0, 60.0 * (int(minutes) - 1))
+
+
 class Wait(Exception):
     """The build cannot go on now. ``stage`` is ``question``, ``allowance`` or ``own_agent``."""
 
@@ -74,7 +80,7 @@ class Relay:
                 return said
             words = str(said.get("error") or "") + " " + str(said.get("said") or "")[:400]
             if m := CAPPED.search(words):
-                self.free_at[lane] = time.time() + 60.0 * int(m[1]) + 5
+                self.free_at[lane] = time.time() + _slot(m[1])
                 continue
             self.failed += 1
             spent = bool(SPENT.search(words))
@@ -105,7 +111,7 @@ def first_answer(read: Callable[..., dict], text: str, lanes: Any, patience_s: f
                 return {**got, "read_by": f"{model}:{account}"}
             tried.append(f"{model}:{account}: {got.get('why')}")
             if m := CAPPED.search(str(got.get("why"))):
-                waits.append(60.0 * int(m[1]) + 5)
+                waits.append(_slot(m[1]))
             elif "no model answered" in str(got.get("why")):
                 allowance.note(f"argon:{account}", str(got["why"]))
         if waits and out:

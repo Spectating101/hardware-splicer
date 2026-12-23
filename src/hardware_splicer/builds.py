@@ -336,7 +336,7 @@ def _prepare(state: dict[str, Any], job: Path, roles: dict[str, Any], stage: Cal
     stage("reading")
     text = idea_reader.request_text(request_text(req["goal"], req["have"], req["budget_ntd"]), idea)
     (job / "request.txt").write_text(text + "\n", encoding="utf-8")
-    reader, rule_reader = _side_by_side(text, roles["reader"], roles["rule_reader"])
+    reader, rule_reader = _side_by_side(text, _kept(job, "facts", roles["reader"]), _kept(job, "rules", roles["rule_reader"]))
     scaffold = ptj.scaffold_job(text, job, name=state["title"], budget_ntd=req["budget_ntd"], reader=reader, rule_reader=rule_reader)
     state["tests"] = {k: (scaffold.get("function_checks") or {}).get(k) for k in ("class", "not_checked", "cannot", "rules", "rules_not_read")}
     for rule in state["tests"]["rules"] or []:
@@ -368,7 +368,7 @@ def _prepare(state: dict[str, Any], job: Path, roles: dict[str, Any], stage: Cal
     if roles["researcher"] is not None:
         stage("researching")
         # what the best designs of this kind do, before anything is drawn; a build without it goes on, and says so
-        found = roles["researcher"](text)
+        found = _kept(job, "research", roles["researcher"])(text)
         (job / "design_research.json").write_text(json.dumps(found, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         state["research"] = {k: found.get(k) for k in ("ran", "why", "kind")} | {"products": len(found.get("products") or [])}
         from .design_researcher import brief_section
@@ -376,6 +376,23 @@ def _prepare(state: dict[str, Any], job: Path, roles: dict[str, Any], stage: Cal
         with (job / "brief.md").open("a", encoding="utf-8") as fh:
             fh.write("\n" + brief_section(found))
     state["prepared"] = True
+
+
+def _kept(job: Path, what: str, read: Callable[[str], dict] | None) -> Callable[[str], dict] | None:
+    """A reading that was made is not made again when the build is taken up after a wait or a restart: each takes a call and minutes in line."""
+    if read is None:
+        return None
+
+    def again(text: str) -> dict:
+        at = job / ".readings" / f"{what}-{hashlib.sha256(text.encode()).hexdigest()[:16]}.json"
+        if isinstance(had := _json(at), dict):
+            return had
+        got = read(text)
+        if got.get("ran"):
+            at.parent.mkdir(exist_ok=True)
+            at.write_text(json.dumps(got, ensure_ascii=False), encoding="utf-8")
+        return got
+    return again
 
 
 def _side_by_side(text: str, reader: Callable, rule_reader: Callable | None) -> tuple[Callable, Callable | None]:

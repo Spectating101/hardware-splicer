@@ -171,13 +171,35 @@ def test_a_request_nobody_could_read_is_not_designed_untested(client, monkeypatc
     assert state["state"] == "waiting" and "read your request" in build_flow.status(state)["says"]
 
 
+def test_what_was_read_before_a_break_is_not_read_again(client, monkeypatch):
+    _meters(monkeypatch, agy=1, argon=1)
+    asked, broken = [], [True]
+
+    def facts(text):
+        asked.append(text)
+        return {"ran": True, "facts": []}
+
+    def research(text):
+        if broken.pop() if broken else False:
+            raise RuntimeError("cut short")
+        return {"ran": False}
+    monkeypatch.setattr(builds, "read_request", facts)
+    monkeypatch.setattr(builds, "read_rules", lambda text: {"ran": False})
+    monkeypatch.setattr(builds, "research_design", research)
+    monkeypatch.setattr(builds, "read_idea", lambda goal, have: IDEA)
+    state = builds.start({"goal": "open my curtains"}, wait=True)
+    assert state["state"] == "error" and "broke" in build_flow.status(state)["says"]
+    build_flow.now(state["id"])
+    assert _until(state["id"], "waiting")["prepared"] and len(asked) == 1
+
+
 def test_readers_with_no_calls_left_this_hour_wait_for_the_first_slot(client):
     slept, asked = [], []
 
     def read(text, model, account):
         asked.append(account)
         return {"ran": True} if len(asked) > 2 else {"ran": False, "why": f"Argon hourly cap reached for account {account}; next slot in about {2 if account == 'b' else 9} min."}
-    assert build_flow.first_answer(read, "x", (("helium", "a"), ("helium", "b")), sleep=slept.append)["ran"] and slept == [125.0]
+    assert build_flow.first_answer(read, "x", (("helium", "a"), ("helium", "b")), sleep=slept.append)["ran"] and slept == [60.0]
 
 
 def test_a_build_cut_short_by_a_restart_goes_on_by_itself_once_or_twice(client, monkeypatch):
