@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { cardUrl, lookUpSalvage, startBuild } from "./buildsApi.js";
+import { cardUrl, claudeDesigner, letClaudeDesign, lookUpSalvage, startBuild } from "./buildsApi.js";
 import { ago, draftSays, stands } from "./buildWords.js";
 import { faceOf, families } from "./versions.js";
 import { EXAMPLES } from "./buildExamples.js";
@@ -44,14 +44,52 @@ function Salvaged({ found }) {
   );
 }
 
-/** The designers by the name a person knows. The same model on another account is not another choice. */
+/** The designers by the name a person knows, each with the account that has the most left. The same model on another account is not another choice. */
 export function plainNames(designers) {
   const by = new Map();
-  for (const d of designers) { const name = d.label.replace(/\s*\([^)]*\)\s*$/, ""); if (!by.has(name)) by.set(name, { id: d.id, name }); }
+  const better = (a, b) => (a.ready !== false) - (b.ready !== false) || (a.left ?? 50) - (b.left ?? 50);
+  for (const d of designers) {
+    const name = d.label.replace(/\s*\([^)]*\)\s*$/, "");
+    const known = by.get(name);
+    if (!known || better(d, known) > 0) by.set(name, { ...d, name });
+  }
   return [...by.values()];
 }
 
-export function AskForm({ designers, seed, onStarted, live, focus }) {
+const clock = (at) => { const t = new Date(at * 1000); const time = t.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }); return t.toDateString() === new Date().toDateString() ? `at ${time}` : `on ${t.toLocaleDateString("en-GB", { weekday: "long" })} at ${time}`; };
+
+/** Claude Code on the person's own plan as a designer: off until they turn it on, with what that means said first. */
+function OwnClaude() {
+  const [at, setAt] = useState(null);
+  const [error, setError] = useState("");
+  useEffect(() => { const ctrl = new AbortController(); claudeDesigner(ctrl.signal).then(setAt).catch(() => { /* an engine from before this has none */ }); return () => ctrl.abort(); }, []);
+  if (typeof at?.on !== "boolean") return null;
+  return <div className="bd-own-claude"><label><input type="checkbox" checked={at.on} disabled={!at.can && !at.on} onChange={(e) => { setError(""); letClaudeDesign(e.target.checked).then(setAt).catch((err) => setError(err.message)); }} />Let Claude Code design too, on my own plan</label>
+    <p className="bd-quiet">{at.can || at.on ? at.explain : at.why}</p>{error && <p className="bd-error" role="alert">{error}</p>}</div>;
+}
+
+function Settings({ named, who, setWho, busy, live }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const away = (e) => { if (e.type === "keydown" ? e.key === "Escape" : !box.current?.contains(e.target)) setOpen(false); };
+    document.addEventListener("pointerdown", away); document.addEventListener("keydown", away);
+    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", away); };
+  }, [open]);
+  const says = (d) => (d.ready === false && d.until ? `Used up, back ${clock(d.until)}` : d.left != null ? `${d.left}% of the week left` : null);
+  return (
+    <div className="bd-settings" ref={box}>
+      <button type="button" aria-label="Who designs it" aria-expanded={open} onClick={() => setOpen((o) => !o)}><Icon name="settings" size={16} /></button>
+      {open && <div className="bd-settings-box"><fieldset disabled={busy}><legend>Who designs it</legend>
+        <label><input type="radio" name="designer" checked={!who} onChange={() => setWho("")} /><span>HS picks<small>The best one that has something left</small></span></label>
+        {named.map((d) => <label key={d.name}><input type="radio" name="designer" checked={who === d.id} onChange={() => setWho(d.id)} /><span>{d.name}{says(d) && <small>{says(d)}</small>}</span></label>)}</fieldset>
+        {live && <OwnClaude />}</div>}
+    </div>
+  );
+}
+
+export function AskForm({ designers, startAt, seed, onStarted, live, focus }) {
   const [draft, setDraft] = useState(loadDraft);
   const [found, setFound] = useState({});
   const [who, setWho] = useState("");
@@ -107,7 +145,7 @@ export function AskForm({ designers, seed, onStarted, live, focus }) {
           <textarea id="bd-goal" ref={goal} rows={4} value={draft.goal} disabled={busy} aria-label="What it should do" aria-describedby="bd-goal-help"
             onChange={(e) => setDraft((d) => ({ ...d, goal: e.target.value }))}
             placeholder="Keep my 12 L plant reservoir between 40% and 85% full. If the supply bucket runs dry, stop the pump and sound a buzzer." />
-          <p id="bd-goal-help" className="bd-quiet">Sizes, times, and what should happen when something goes wrong all help.</p>
+          <p id="bd-goal-help" className="bd-quiet">A rough sentence is enough. HS shows what it understood, and you can change it.</p>
           {draft.after && <p className="bd-quiet">This becomes a new version of the same project. <button type="button" className="bd-link" onClick={() => setDraft(({ after: _, ...d }) => d)}>Make it a project of its own</button></p>}
           {mine && <p className="bd-quiet">This is an example. <button type="button" className="bd-link" onClick={() => { setDraft(mine); setMine(null); }}>Put back what I wrote</button></p>}
         </div>
@@ -131,12 +169,9 @@ export function AskForm({ designers, seed, onStarted, live, focus }) {
         <div className="bd-ask-foot">
           <div className="bd-inline"><label htmlFor="bd-budget">Budget, NT$ (optional)</label>
             <input id="bd-budget" inputMode="numeric" value={draft.budget} disabled={busy} onChange={(e) => setDraft((d) => ({ ...d, budget: e.target.value }))} placeholder="2500" /></div>
-          {named.length > 0 && <details className="bd-settings"><summary aria-label="Settings"><Icon name="settings" size={16} /></summary>
-            <fieldset disabled={busy}><legend>Who designs it</legend>
-              {named.map((d, i) => <label key={d.name}><input type="radio" name="designer" checked={who ? who === d.id : i === 0} onChange={() => setWho(i ? d.id : "")} />{d.name}</label>)}
-              {designers.length > named.length && <p className="bd-quiet">HS goes on with another of your accounts when one is used up.</p>}</fieldset></details>}
-          <p className="bd-quiet bd-ask-time">{live ? "Takes 20 to 60 minutes. You can leave this page." : "Start hs-serve to design something."}</p>
-          <button type="submit" className="wb-btn is-primary" disabled={busy || !live || draft.goal.trim().length < 12}>{busy ? "Starting…" : "Design it"}</button>
+          {named.length > 0 && <Settings named={named} who={who} setWho={setWho} busy={busy} live={live} />}
+          <p className="bd-quiet bd-ask-time">{!live ? "Start hs-serve to design something." : startAt ? `Every designer is used up. Your request is kept and starts by itself ${clock(startAt)}.` : "Takes 20 to 60 minutes. You can leave this page."}</p>
+          <button type="submit" className="wb-btn is-primary" disabled={busy || !live || draft.goal.trim().length < 2}>{busy ? "Starting…" : "Design it"}</button>
         </div>
       </div>
       {error && <p className="bd-error" role="alert">{error}</p>}
@@ -148,15 +183,18 @@ export function AskForm({ designers, seed, onStarted, live, focus }) {
 
 const counted = (names) => [...new Set(names)].map((n) => { const k = names.filter((m) => m === n).length; return k > 1 ? `${k} × ${n}` : n; }).join(", ");
 const FIRST = 6;
-const SAYS = { running: "is being designed now.", question: "is waiting for you: it cannot be built as it was written." };
+const SAYS = { working: "It is being designed now.", asking: "It is waiting for you: it cannot be built as it was written." };
+const kindOf = (b) => (b.kept ? null : b.status?.kind ?? (b.state === "running" ? "working" : b.stage === "question" ? "asking" : null));
+const LIVE = ["asking", "working", "waiting"];
 
-/** What is going on right now, and what waits for the person. Absent when there is nothing to say. */
+/** What is going on right now, and what waits for the person, their part first. Absent when there is nothing to say. */
 function Now({ builds, onOpen }) {
-  const rows = builds.filter((b) => b.state === "running" || (b.stage === "question" && !builds.some((o) => o.after === b.id)));
+  const rows = builds.map((b) => [kindOf(b), b]).filter(([k, b]) => LIVE.includes(k) && !(k === "asking" && builds.some((o) => o.after === b.id)))
+    .sort((a, b) => LIVE.indexOf(a[0]) - LIVE.indexOf(b[0]));
   if (!rows.length) return null;
-  return <ul className="bd-now" aria-label="Going on now">{rows.map((b) => <li key={b.id}><button type="button" onClick={() => onOpen(b.id)}>
-    <span className={`bd-standing is-${b.state === "running" ? "running" : "problems"}`} /><span><strong>{b.title}</strong> {SAYS[b.state === "running" ? "running" : "question"]}</span>
-    {b.state === "running" && <time>{`Started ${ago(b.started_at)}`}</time>}<Icon name="chevron" size={14} /></button></li>)}</ul>;
+  return <ul className="bd-now" aria-label="Going on now">{rows.map(([kind, b]) => <li key={b.id}><button type="button" onClick={() => onOpen(b.id)}>
+    <span className={`bd-standing is-${{ working: "running", asking: "problems", waiting: "unknown" }[kind]}`} /><span><strong>{b.title}</strong><span>{b.status?.says ?? SAYS[kind]}</span></span>
+    <time>{ago(b.started_at)}</time><Icon name="chevron" size={14} /></button></li>)}</ul>;
 }
 
 function DraftRow({ face, newest, tries, onOpen }) {
@@ -175,7 +213,7 @@ function MyProjects({ builds, saved, onOpen, onOpenSaved }) {
   const first = (g) => Math.min(...g.versions.map((b) => order.get(b.id)));
   const groups = families(builds).map((versions) => ({ versions, face: faceOf(versions), newest: versions[versions.length - 1] })).sort((a, b) => first(a) - first(b));
   const cards = groups.filter(({ face }) => stands(face));
-  const drafts = groups.filter(({ face, versions }) => !stands(face) && !(versions.length === 1 && (face.state === "running" || face.stage === "question")));
+  const drafts = groups.filter(({ face, versions }) => !stands(face) && !(versions.length === 1 && LIVE.includes(kindOf(face))));
   const fresh = drafts.filter(({ face }) => !face.fold);
   const older = drafts.filter(({ face }) => face.fold);
   const rows = (list) => <ul>{list.map(({ versions, face, newest }) => <DraftRow key={face.id} face={face} newest={newest} tries={versions.length} onOpen={onOpen} />)}</ul>;
@@ -203,7 +241,7 @@ export function Home({ engine, list, saved, error, seed, focus, jobs, boards, on
   const cards = exampleCards({ jobs, boards });
   return (
     <div className="bd-page bd-home" data-testid="home">
-      <AskForm designers={list.designers} seed={seed} focus={focus} live={live} onStarted={onStarted} />
+      <AskForm designers={list.designers} startAt={list.can_start_at} seed={seed} focus={focus} live={live} onStarted={onStarted} />
       {error && <p className="bd-error" role="alert">{error}</p>}
       {live && <Now builds={list.builds} onOpen={onOpen} />}
       {live && <MyProjects builds={list.builds} saved={saved} onOpen={onOpen} onOpenSaved={onOpenSaved} />}

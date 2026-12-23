@@ -130,6 +130,10 @@ An unfinished design never shows HS's failure lines as they are. `obstacles()` s
 
 Three counts first: ran and worked, not tested, figures assumed (and `did not work` before them when there is any). Then what is wrong, `Not tested` with why, `Check with your own hands before you power it` as folds, and what the second reader said. Everything that ran, one by one, is folded last.
 
+### A request before there is a design (`Between`, `Questions`, `Understood`, `Actions` in `Idea.jsx`)
+
+One column of 680px. The engine's own sentence first (`status.says`, then `status.next`), never words made here from its state. The buttons are those in `status.do`; one of them is primary, or none while HS only waits. A question shows its suggested answer chosen, the others under it, and a place for the person's own. `Understood` keeps the person's lines (medium weight) apart from what HS assumed (each with its reason and `Change`). A changed line says `Yours now` or `Left out`, and starts a new version where the design is already on its way. The start page lists the same requests above the projects: what waits for the person first, then what is being made, then what waits by itself.
+
 ### A design being made (`Making`, `.bd-must`)
 
 The frame of a finished project, holding only what has happened: the rules under the person's own words with `Works` or `Not yet` from the last test run, the round, the parts so far, what it looked up, and the draft's 3D model once there is one (`build_draft.py`). No percentage, no end time. Stopping asks once and says it can take a few minutes.

@@ -1,8 +1,9 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { getBuild, getMade, getProgress, modelUrl, pictureUrl, stopBuild } from "./buildsApi.js";
 import { ago, didWhat, modelGroups, outcome } from "./buildWords.js";
 import { FittedPicture } from "./FittedPicture.jsx";
 import { Frame, Standing, Ways } from "./Frame.jsx";
+import { Between } from "./Idea.jsx";
 import { KeptPage } from "./Kept.jsx";
 import { Making } from "./Making.jsx";
 import { Reader } from "./Reader.jsx";
@@ -83,9 +84,13 @@ export function useBuild(id, live) {
   const [made, setMade] = useState(null);
   const [progress, setProgress] = useState(null);
   const [error, setError] = useState("");
+  const [turn, setTurn] = useState(0); // goes up when a person moved the build on, so it is looked at again at once
+  const moved = useCallback(() => setTurn((n) => n + 1), []);
+  const shown = useRef(null);
   const reload = useCallback((signal) => getMade(id, signal).then((m) => { if (!signal?.aborted) setMade(m); }), [id]);
   useEffect(() => {
-    setBuild(null); setMade(null); setProgress(null); setError("");
+    if (shown.current !== id) { setBuild(null); setMade(null); setProgress(null); shown.current = id; }
+    setError("");
     if (!live || !id) return undefined;
     const ctrl = new AbortController();
     let timer;
@@ -100,7 +105,10 @@ export function useBuild(id, live) {
           setProgress(seen);
           timer = setTimeout(look, 4000);
         }
-        else if (next.stage !== "question") await reload(ctrl.signal);
+        else {
+          if (next.stage !== "question" && next.stage !== "refused") await reload(ctrl.signal);
+          if (next.state === "waiting" && next.stage !== "question") timer = setTimeout(look, 15000); // it starts by itself
+        }
       } catch (err) {
         if (ctrl.signal.aborted) return;
         setError(err.status === 404 ? "There is no project at this address. It may have been removed." : err.message);
@@ -109,9 +117,9 @@ export function useBuild(id, live) {
     };
     look();
     return () => { ctrl.abort(); clearTimeout(timer); };
-  }, [live, id, reload]);
+  }, [live, id, reload, turn]);
   const here = build?.id === id; // another project's, for the moment before this one has come
-  return { build: here ? build : null, made: here ? made : null, progress: here ? progress : null, error, setError, reload };
+  return { build: here ? build : null, made: here ? made : null, progress: here ? progress : null, error, setError, reload, moved };
 }
 
 /** The other designs of the same request. The newest is not always the best, so each says where it stands. */
@@ -123,9 +131,14 @@ function Versions({ build, versions, onOpen }) {
 }
 
 export function ProjectPage({ project, versions = [], panel, doc, onPanel, onTools, onAgain, onOpen, onRead }) {
-  const { build, made, progress, error, setError, reload } = project;
+  const { build, made, progress, error, setError, reload, moved } = project;
   const other = build && <Versions build={build} versions={versions} onOpen={onOpen} />;
-  if (build?.state === "running") return <Making key={build.id} build={build} progress={progress} error={error} versions={other} onStop={() => stopBuild(build.id).catch((err) => { setError(err.message); throw err; })} />;
+  if (build?.state === "running") return <Making key={build.id} build={build} progress={progress} error={error} versions={other} onOpen={onOpen} onStop={() => stopBuild(build.id).catch((err) => { setError(err.message); throw err; })} />;
+  // an engine that says in words where a request stands; without a design there is nothing else to show
+  if (build?.status && !build.kept && (["asking", "refused"].includes(build.status.kind) || made && !made.files.length)) {
+    return <Between key={build.id} build={build} versions={other} onMoved={moved} onAgain={() => onAgain()} onOpen={onOpen}>
+      {build.turns?.length > 0 && <details className="bd-fold"><summary>How far it got</summary><ol className="bd-turns">{build.turns.map((t, i) => <li key={i}>{didWhat(t)}</li>)}</ol></details>}</Between>;
+  }
   if (!build || build.stage === "question" || !made) {
     return (
       <div className="bd-page bd-one" data-testid="project">
@@ -143,7 +156,7 @@ export function ProjectPage({ project, versions = [], panel, doc, onPanel, onToo
   const drawn = !made.files.some((f) => f.shows) && Boolean(made.wiring?.controllers?.length);
   const again = () => reload().catch((err) => setError(err.message));
   const panels = [
-    ["overview", "Overview", <Overview build={build} made={made} onPanel={onPanel} onAgain={() => onAgain()} />],
+    ["overview", "Overview", <Overview build={build} made={made} onPanel={onPanel} onAgain={() => onAgain()} onMoved={moved} onOpen={onOpen} />],
     ["parts", "Parts and cost", <Parts parts={made.parts} />],
     ["steps", "Build steps", <Steps build={build} made={made} reload={again} onRedo={onAgain} drawn={drawn} />],
     ["tests", "Tests", <Tests build={build} made={made} onPanel={onPanel} />],
