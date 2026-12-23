@@ -118,6 +118,7 @@ A mark and the words of `outcome()`. "Passed" is not used for a design anywhere,
 | `Reviewed: problems found` | the tests ran clean and the reader disagrees | amber square |
 | `Not tested` | HS had no test for what this machine does | hollow ring |
 | `Built and tested` | a person's to give; not built yet | reserved |
+| a kept project's own words (`Reviewed, not built`) | what its `project.json` says; HS adds no verdict | dark dot when reviewed, hollow ring when only designed, amber square when unfinished |
 
 Green only where nothing that was asked for was left untested. Where something was, the mark is a half ring in grey and `, N not tested` follows. An example's record does not say what was left out, so an example is never green.
 
@@ -132,6 +133,16 @@ Three counts first: ran and worked, not tested, figures assumed (and `did not wo
 ### A design being made (`Making`, `.bd-must`)
 
 The frame of a finished project, holding only what has happened: the rules under the person's own words with `Works` or `Not yet` from the last test run, the round, the parts so far, what it looked up, and the draft's 3D model once there is one (`build_draft.py`). No percentage, no end time. Stopping asks once and says it can take a few minutes.
+
+### A kept project (`KeptPage`, `Gallery`, `Guide`, `Reader`)
+
+A design made outside HS's own designers. The same frame, filled from its `project.json`:
+
+- **Pictures** (`Gallery`): one large, whole, never cropped (they carry words and sizes); its caption and a strip of the others under it; arrows, swipe, and a view over the whole window with `Full size` for drawings. `3D` and `Pull apart` stand beside it where there is a model.
+- **Overview**: what it is, why it stands where it does, `Still open` with what blocks first, one row for each other tab, what was asked.
+- **Build steps** (`Guide`): one step open at a time, its picture, its text, `It is right when`, one button. What is done is kept on the device under the project's slug, so a new version goes on from there. On a wide screen the large view follows the step; on a phone the picture is in the step and the button is 48px high.
+- **Tests**: `check out`, `do not`, `not tested`, counted first and listed with failures first and what checks out last, each with how it was found (calculated, simulated, read, by hand). Then who read it, what they found and what is still open of that.
+- **Documents** are read in the app at `?build=ID&doc=PATH`: 72ch text, tables at full width, the sections beside it. A link or a file name in the text opens when the project has that file.
 
 ### Parts and cost (`Parts`)
 

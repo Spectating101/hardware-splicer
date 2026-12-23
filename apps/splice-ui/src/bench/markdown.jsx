@@ -1,28 +1,44 @@
 /**
  * A small Markdown reader for the kit documents a design ships (wiring, parameters, sequences, test procedures).
- * It builds React elements, never HTML strings: headings, paragraphs, lists, tables, fenced code, `code` and **bold**.
+ * It builds React elements, never HTML strings: headings, paragraphs, lists, tables, fenced code, `code`, **bold**, *slanted*,
+ * links and pictures.
  * Anything else stays as its text.
  */
 
-function inline(text, keyBase) {
+const MARKS = /(\*\*(?:[^*]|\*(?!\*))+\*\*|`[^`]+`|!?\[[^\]]*\]\((?:[^()\s]|\([^()\s]*\))+(?:\s+"[^"]*")?\)|(?<![\w*])\*[^\s*](?:[^*]*[^\s*])?\*(?![\w*]))/g;
+const LINK = /^(!?)\[([^\]]*)\]\((\S+?)(?:\s+"[^"]*")?\)$/;
+
+/** The words of a line without its marks. */
+export const plainText = (text) => text.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*`]/g, "");
+
+/** ``links(href)`` gives the attributes of a link, or null where there is nothing to open; without it only web links are links. */
+const web = (href) => (/^https?:\/\//i.test(href) ? { href, target: "_blank", rel: "noreferrer noopener" } : null);
+
+function inline(text, keyBase, links = web) {
   const out = [];
-  const re = /(\*\*(?:[^*]|\*(?!\*))+\*\*|`[^`]+`)/g;
   let last = 0;
-  let m;
   let k = 0;
-  while ((m = re.exec(text)) !== null) {
+  for (const m of text.matchAll(MARKS)) {
     if (m.index > last) out.push(text.slice(last, m.index));
     const tok = m[0];
-    out.push(tok.startsWith("`")
-      ? <code key={`${keyBase}-${k++}`}>{tok.slice(1, -1)}</code>
-      : <strong key={`${keyBase}-${k++}`}>{inline(tok.slice(2, -2), `${keyBase}-${k}b`)}</strong>);
+    const key = `${keyBase}-${k++}`;
+    const link = LINK.exec(tok);
+    if (link) {
+      const { picture, ...to } = links(link[3]) ?? {};
+      if (link[1]) out.push(picture ? <a key={key} className="wb-md-picture" {...to}><img src={picture} alt={link[2]} loading="lazy" /></a> : link[2]);
+      else out.push(to.href ? <a key={key} {...to}>{inline(link[2], `${key}l`, links)}</a> : <span key={key}>{inline(link[2], `${key}l`, links)}</span>);
+    } else if (tok.startsWith("`")) {
+      const { picture: _picture, ...to } = (/^[\w./-]+\.\w+$/.test(tok.slice(1, -1)) && links !== web && links(tok.slice(1, -1))) || {};
+      out.push(to.href ? <a key={key} {...to}><code>{tok.slice(1, -1)}</code></a> : <code key={key}>{tok.slice(1, -1)}</code>);
+    } else if (tok.startsWith("**")) out.push(<strong key={key}>{inline(tok.slice(2, -2), `${key}b`, links)}</strong>);
+    else out.push(<em key={key}>{inline(tok.slice(1, -1), `${key}e`, links)}</em>);
     last = m.index + tok.length;
   }
   if (last < text.length) out.push(text.slice(last));
   return out;
 }
 
-const cells = (line) => line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+const cells = (line) => line.trim().replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, "|"));
 const isRule = (line) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(line);
 
 export function parseMarkdown(src) {
@@ -55,13 +71,23 @@ export function parseMarkdown(src) {
     if (li.test(line)) {
       const ordered = /^\s*\d/.test(line);
       const items = [];
-      // an item runs on over indented lines; an unindented line that is not an item ends the list
+      const deep = line.search(/\S/);
+      // an item runs on over indented lines; an unindented line that is not an item ends the list. A list set further in belongs to its item
       while (i < lines.length && lines[i].trim() && (li.test(lines[i]) || /^\s/.test(lines[i]))) {
+        const at = lines[i].search(/\S/);
+        if (li.test(lines[i]) && items.length && at > deep + 1) {
+          const inner = [];
+          while (i < lines.length && lines[i].trim() && lines[i].search(/\S/) > deep + 1) inner.push(lines[i++].slice(at));
+          const last = items[items.length - 1];
+          items[items.length - 1] = { text: last.text ?? last, inside: [...(last.inside ?? []), ...parseMarkdown(inner.join("\n"))] };
+          continue;
+        }
         if (li.test(lines[i])) items.push(lines[i].replace(li, ""));
+        else if (items[items.length - 1].inside) items[items.length - 1].inside.push({ type: "para", text: lines[i].trim() });
         else items[items.length - 1] += ` ${lines[i].trim()}`;
         i += 1;
       }
-      blocks.push({ type: "list", ordered, items });
+      blocks.push({ type: "list", ordered, ...(ordered ? { start: Number(/\d+/.exec(line)[0]) } : {}), items });
       continue;
     }
     const para = [];
@@ -72,33 +98,35 @@ export function parseMarkdown(src) {
   return blocks;
 }
 
-export function Markdown({ text, className = "" }) {
-  const blocks = parseMarkdown(text);
-  return (
-    <div className={`wb-md ${className}`}>
-      {blocks.map((b, n) => {
-        if (b.type === "heading") {
-          const Tag = `h${Math.min(6, b.level + 2)}`;
-          return <Tag key={n}>{inline(b.text, n)}</Tag>;
-        }
-        if (b.type === "rule") return <hr key={n} />;
-        if (b.type === "code") return <pre key={n} className="wb-md-code"><code>{b.text}</code></pre>;
-        if (b.type === "table") {
-          return (
-            <div key={n} className="wb-md-table">
-              <table className="wb-table">
-                <thead><tr>{b.head.map((c, k) => <th key={k}>{inline(c, `${n}h${k}`)}</th>)}</tr></thead>
-                <tbody>{b.rows.map((r, rk) => <tr key={rk}>{r.map((c, k) => <td key={k}>{inline(c, `${n}r${rk}c${k}`)}</td>)}</tr>)}</tbody>
-              </table>
-            </div>
-          );
-        }
-        if (b.type === "list") {
-          const Tag = b.ordered ? "ol" : "ul";
-          return <Tag key={n}>{b.items.map((it, k) => <li key={k}>{inline(it, `${n}i${k}`)}</li>)}</Tag>;
-        }
-        return <p key={n}>{inline(b.text, n)}</p>;
-      })}
-    </div>
-  );
+function Blocks({ blocks, links, top }) {
+  const inside = (t, key) => inline(t, key, links);
+  return blocks.map((b, n) => {
+    if (b.type === "heading") {
+      const Tag = `h${Math.min(6, b.level + top)}`;
+      return <Tag key={n} data-block={n}>{inside(b.text, n)}</Tag>;
+    }
+    if (b.type === "rule") return <hr key={n} />;
+    if (b.type === "code") return <pre key={n} className="wb-md-code"><code>{b.text}</code></pre>;
+    if (b.type === "table") {
+      return (
+        <div key={n} className="wb-md-table">
+          <table className="wb-table">
+            <thead><tr>{b.head.map((c, k) => <th key={k}>{inside(c, `${n}h${k}`)}</th>)}</tr></thead>
+            <tbody>{b.rows.map((r, rk) => <tr key={rk}>{r.map((c, k) => <td key={k}>{inside(c, `${n}r${rk}c${k}`)}</td>)}</tr>)}</tbody>
+          </table>
+        </div>
+      );
+    }
+    if (b.type === "list") {
+      const Tag = b.ordered ? "ol" : "ul";
+      return <Tag key={n} start={b.ordered && b.start !== 1 ? b.start : undefined}>{b.items.map((it, k) => <li key={k}>{inside(it.text ?? it, `${n}i${k}`)}
+        {it.inside && <Blocks blocks={it.inside} links={links} top={top} />}</li>)}</Tag>;
+    }
+    return <p key={n}>{inside(b.text, n)}</p>;
+  });
+}
+
+/** ``top`` is how many levels a document's own headings go down by, to sit under those of the page it is read on. */
+export function Markdown({ text, className = "", links, top = 2 }) {
+  return <div className={`wb-md ${className}`}><Blocks blocks={parseMarkdown(text)} links={links} top={top} /></div>;
 }

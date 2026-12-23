@@ -97,7 +97,7 @@ describe("Start page and project page", () => {
     expect(panel.getByText("Everything that ran, one by one").closest("details")).not.toHaveAttribute("open");
     expect(panel.getByText("3 of 3")).toBeInTheDocument();
     await user.click(screen.getByRole("tab", { name: "Files" }));
-    expect(screen.getByRole("link", { name: "box.step" })).toHaveAttribute("href", expect.stringContaining("path=design%2Fbox.step"));
+    expect(screen.getByRole("link", { name: "Download box.step" })).toHaveAttribute("href", expect.stringContaining("path=design%2Fbox.step"));
     expect(screen.getByText("Nothing here was built.")).toBeInTheDocument();
   });
 
@@ -229,7 +229,7 @@ describe("Start page and project page", () => {
     expect(screen.getByText("The pump runs dry.")).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(/passed|worked in simulation/i);
     await user.click(screen.getByRole("tab", { name: "Files" }));
-    expect(screen.getByRole("link", { name: "box.step" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Download box.step" })).toBeInTheDocument();
     await user.click(screen.getByRole("tab", { name: "Overview" }));
     await user.click(screen.getByRole("button", { name: "Change it and try again" }));
     expect(screen.getByLabelText("What it should do")).toHaveValue("Dry my frames at 40 C");

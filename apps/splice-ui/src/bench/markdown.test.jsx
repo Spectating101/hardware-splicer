@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseMarkdown } from "./markdown.jsx";
+import { render, screen, within } from "@testing-library/react";
+import { Markdown, parseMarkdown } from "./markdown.jsx";
 import { flat, readMeasured, splitVerdict } from "./JobsView.jsx";
 
 describe("kit markdown", () => {
@@ -8,6 +9,25 @@ describe("kit markdown", () => {
     expect(blocks.map((b) => b.type)).toEqual(["heading", "para", "rule", "list", "table", "code"]);
     expect(blocks[3].items).toEqual(["**Q0** (`BREAKER_3P_40A`) rated 40 A", "Q1"]);
     expect(blocks[4]).toEqual({ type: "table", head: ["a", "b"], rows: [["1", "2"]] });
+  });
+});
+
+describe("what a document says, on the page", () => {
+  it("keeps a list inside its numbered step, and the numbers after it", () => {
+    render(<Markdown text={"1. Mark the cut\n   - left half\n   - right half\n2. Cut it\n\n3. Sand it"} />);
+    const [first, , second] = screen.getAllByRole("list");
+    expect([...first.children].map((li) => li.firstChild.textContent)).toEqual(["Mark the cut", "Cut it"]);
+    expect(within(first).getAllByRole("listitem")).toHaveLength(4);
+    expect(second).toHaveAttribute("start", "3");
+  });
+
+  it("opens web links apart, asks for the others, and leaves words alone that only look like marks", () => {
+    const { container } = render(<Markdown text={"See [the shop](https://shop.example/a_(b)) and [the rules](rules.md) or `look.png`; 2 * 3 * 4 is *not* slanted at 5*6."}
+      links={(href) => (href === "rules.md" ? { href: "#rules" } : href.startsWith("http") ? { href } : null)} />);
+    expect(screen.getByRole("link", { name: "the shop" })).toHaveAttribute("href", "https://shop.example/a_(b)");
+    expect(screen.getByRole("link", { name: "the rules" })).toHaveAttribute("href", "#rules");
+    expect(screen.queryByRole("link", { name: "look.png" })).toBeNull();
+    expect([...container.querySelectorAll("em")].map((e) => e.textContent)).toEqual(["not"]);
   });
 });
 

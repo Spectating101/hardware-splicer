@@ -4,6 +4,7 @@
  *   /                              start: the question, my projects, examples
  *   /?view=examples                every example
  *   /?build=ID[&panel=tests]       one project
+ *   /?build=ID&doc=PATH            one of its documents, to read
  *   /?job=NAME | ?board= | ?heldout= | ?example=    one example, on the same page as a project
  *   ...&tool=check[&run=hs_x]      an expert tool, on that project's own files
  *   /?tool=check                   the same tool with no project open
@@ -25,7 +26,7 @@ export function readAddress(search = "") {
   const q = new URLSearchParams(search);
   const tool = TOOLS.includes(q.get("tool")) ? q.get("tool") : null;
   const inside = { ...(PANELS.includes(q.get("panel")) ? { panel: q.get("panel") } : {}), ...(tool ? { tool } : {}), ...(tool && q.get("run") ? { run: q.get("run") } : {}) };
-  if (q.get("build")) return { at: "project", id: q.get("build"), ...inside };
+  if (q.get("build")) return { at: "project", id: q.get("build"), ...inside, ...(q.get("doc") && !tool ? { doc: q.get("doc") } : {}) };
   // ?tab=jobs&heldout=X carried both; the archive is the more particular of the two
   const kind = q.get("heldout") ? "heldout" : KINDS.find((k) => q.get(k));
   if (kind) return { at: "example", kind, id: q.get(kind), ...(q.get("look") ? { look: q.get("look") } : {}), ...inside };
@@ -42,6 +43,7 @@ export function addressOf(place, search = "") {
   if (place.at === "project") q.set("build", place.id);
   if (place.at === "example") { q.set(place.kind, place.id); if (place.look) q.set("look", place.look); }
   if (place.panel && place.panel !== "overview") q.set("panel", place.panel);
+  if (place.doc) q.set("doc", place.doc);
   if (place.tool) q.set("tool", place.tool);
   if (place.tool && place.run) q.set("run", place.run);
   const text = q.toString();
