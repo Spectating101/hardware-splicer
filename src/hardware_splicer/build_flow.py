@@ -104,7 +104,9 @@ def first_answer(read: Callable[..., dict], text: str, lanes: Any, patience_s: f
         tried, waits, got = [], [], {}
         known, now_ = allowance.troubles(), time.time()
         out = [lane for lane in lanes if (bad := known.get(f"argon:{lane[1]}")) and now_ - bad["at"] < (allowance.SIGNED_OUT_S if bad["signed_out"] else allowance.TROUBLE_S)]
-        for model, account in [*(lane for lane in lanes if lane not in out), *out]:  # one that did not answer lately is asked last
+        for model, account in [*(lane for lane in lanes if lane not in out), *out]:  # one that did not answer lately is asked last,
+            if waits and (model, account) in out:  # and not at all while another only has to wait its turn: it can hang for minutes
+                break
             got = read(text, model=model, account=account)
             if got.get("ran"):
                 allowance.note(f"argon:{account}", None)
@@ -114,8 +116,6 @@ def first_answer(read: Callable[..., dict], text: str, lanes: Any, patience_s: f
                 waits.append(_slot(m[1]))
             elif "no model answered" in str(got.get("why")):
                 allowance.note(f"argon:{account}", str(got["why"]))
-        if waits and out:
-            lanes = [lane for lane in lanes if lane not in out] or lanes  # waiting for a slot elsewhere is quicker than asking it again
         if not waits or time.time() - began + min(waits) > patience_s:
             return {**got, "why": "; ".join(tried)}
         sleep(min(waits))
@@ -180,6 +180,8 @@ def status(state: dict[str, Any], now: float | None = None) -> dict[str, Any]:
         return out("refused", idea.get("verdict_why") or "HS does not make this.", "Ask for something else.", ["again"])
     if stage == "stopped":
         return out("stopped", "You stopped this. What was designed so far is kept." if has_design else "You stopped this before there was a design.", "Go on where it stopped, or start it again.", ["now", "own_agent", "again"])
+    if _cut_short(state, now):
+        return out("waiting", "HS was restarted while this was being made. It goes on by itself within a minute or two.", None, ["now", "stop"])
     if where == "interrupted":
         return out("stopped", "HS was restarted while this was being made. What was made so far is kept.", "Go on where it stopped.", ["now", "own_agent", "again"])
     if where == "error":
@@ -251,7 +253,7 @@ def change(build_id: str, lines: Any, **how: Any) -> dict[str, Any]:
 def stop(build_id: str) -> None:
     b = _builds()
     state = _get(build_id)
-    if state["state"] == "waiting":
+    if state["state"] in ("waiting", "interrupted"):
         state.update(state="done", stage="stopped", error="You stopped this build.", finished_at=time.time(), wait=None)
         b.receipts().save(state)
         return
@@ -377,13 +379,18 @@ def _check(state: dict[str, Any], journal: Any, lease: int, folder: Path) -> Non
 
 # --------------------------------------------------------------------------------------------------------- builds that wait
 
+def _cut_short(state: dict[str, Any], now_: float) -> bool:
+    """Whether a restart of HS ended this and HS goes on with it: lately, and not for the third time."""
+    return state.get("state") == "interrupted" and state.get("kind") == "build" and now_ - float(state.get("updated_at") or 0) < INTERRUPTED_S and int(state.get("restarts") or 0) < 2
+
+
 def look(now_: float | None = None) -> list[str]:
     """Take up every build that waited for an allowance and can go on, and those a restart of HS cut short. Returns their ids."""
     b = _builds()
     now_ = time.time() if now_ is None else now_
     due, meters = [], None
     for state in b.every()[0]:
-        short = state["state"] == "interrupted" and now_ - float(state.get("updated_at") or 0) < INTERRUPTED_S and int(state.get("restarts") or 0) < 2 and state.get("kind") == "build"
+        short = _cut_short(state, now_)
         if not short and not (state["state"] == "waiting" and state.get("stage") == "allowance"):
             continue
         meters = allowance.read() if meters is None else meters

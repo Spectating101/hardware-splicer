@@ -112,6 +112,9 @@ def test_an_account_that_is_signed_out_is_left_alone_and_said_to_be(client):
     row = next(d for d in client.get("/v1/builds").json()["designers"] if d["id"] == "web-neon:skip")
     assert not row["ready"] and "Sign in again" in row["says"] and "x@y.com" not in json.dumps(allowance.troubles())
     assert "web-neon:skip" not in allowance.order([d["id"] for d in builds.DESIGNERS])[0]
+    asked.clear()
+    busy = iter([{"ran": False, "why": "hourly cap reached; next slot in about 1 min."}, {"ran": True}])
+    assert build_flow.first_answer(lambda text, model, account: asked.append(account) or next(busy), "x", lanes, sleep=lambda s: None)["ran"] and asked == ["a", "a"]
     allowance.note("argon:skip", None)
     assert "web-neon:skip" in allowance.order([d["id"] for d in builds.DESIGNERS])[0]
 
