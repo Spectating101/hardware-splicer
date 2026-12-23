@@ -290,10 +290,14 @@ BAD = {"blocking": True, "where": "design/assembly.md", "claim": "The relay's co
 def test_a_review_goes_from_a_pack_to_answers_to_a_second_reading(job, monkeypatch):
     design(job)
     (job / "notes.md").write_text("I am unsure about the relay.")
+    (job / "design/cad").mkdir()
+    (job / "design/cad/assembly.step").write_text("ISO-10303-21;")
+    aj.save(job / "design/cad/assembly.parts.json", {"model": "assembly.step", "parts": [{"name": "relay", "box_mm": [0, -5, 3, 40, 15, 20]}]})
     _fake_run(monkeypatch)
     checks.run(job)
     got = rl.review(job)
     names = {p.name for p in (job / "reviews/R1/pack").rglob("*") if p.is_file()}
+    assert "- relay: 0 to 40, -5 to 15, 3 to 20" in (job / "reviews/R1/pack/tested.md").read_text(), "a reader cannot open the model, so it is given in figures"
     assert {"brief.md", "tested.md", "machine.json", "fw.ino"} <= names and "notes.md" not in names
     with pytest.raises(aj.JobError, match="must be somebody who did not design"):
         rl.reading(job, answer_of(job, [BAD]), "myself")

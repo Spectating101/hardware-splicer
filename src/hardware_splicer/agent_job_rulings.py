@@ -358,31 +358,31 @@ def _tested(job: Path) -> str:
 
 
 def _bodies(job: Path, most: int = 160) -> list[str]:
-    """Each body of the 3D model with its box, from the fit check that already ran."""
+    """The size and place of every part of the 3D model: as ``hs_machine_model`` listed them, or as the fit check that already ran measured them."""
     from . import buildability_gate as gate, run_cache
 
     rows: list[str] = []
     for step in sorted((job / "design").rglob("*assembly*.step")):
+        beside = aj.load(step.with_suffix(".parts.json"))
+        parts = [(p.get("name"), p.get("box_mm")) for p in beside.get("parts") or [] if isinstance(p, dict)] if isinstance(beside, dict) and beside.get("model") == step.name else []
         data = run_cache.get_bytes(run_cache.key("step_fit", gate.FIT_SOURCE, run_cache.of_files([step, step.with_suffix(".parts.json")])))
-        parts = (json.loads(data).get("parts") if data else None) or []
-        if not parts:
-            continue
-        rows += [f"The 3D model `{step.relative_to(job).as_posix()}`, millimetres, each body's box as x, y, z from low to high:", ""]
-        for p in parts[:most]:
-            b = p.get("bbox_mm") or p.get("bounds") or []
-            flat = [v for q in b for v in (q if isinstance(q, list) else [q])] if isinstance(b, list) else []
-            if len(flat) == 6:
-                rows.append(f"- {p.get('part') or p.get('name')}: " + ", ".join(f"{lo:g} to {hi:g}" for lo, hi in zip(flat[:3], flat[3:])))
-            else:
-                rows.append(f"- {p.get('part') or p.get('name')}")
+        fit = json.loads(data) if data else {}
+        parts = parts or [(p.get("part"), p.get("bbox_mm")) for p in fit.get("parts") or []]
+        name = step.relative_to(job).as_posix()
+        rows += [f"The 3D model `{name}` is too large for this folder. " + (f"HS measured it: {fit['summary'].get('overlaps')} pairs of parts overlap, {fit['summary'].get('loose')} hang loose"
+                 + "".join(f"; in the position \"{n}\", {q.get('overlaps')} and {q.get('loose')}" for n, q in (fit["summary"].get("poses") or {}).items()) + "." if fit.get("summary") else "HS has not measured it as it is now."), ""]
+        rows += ["Each part's box in millimetres, x, y, z from low to high; the model's own zero:", ""] if parts else []
+        for what, box in parts[:most]:
+            rows.append(f"- {what}" + (": " + ", ".join(f"{lo:g} to {hi:g}" for lo, hi in zip(box[:3], box[3:])) if isinstance(box, list) and len(box) == 6 else ""))
         rows += ([f"- and {len(parts) - most} more"] if len(parts) > most else []) + [""]
     return rows
 
 
 def review(path: Path | str) -> dict[str, Any]:
     """Write the next pack and its question. Refused while a finding of the last reading has no answer."""
-    from . import machine_agent_loop as al
+    from . import agent_job_checks as checks, machine_agent_loop as al
 
+    checks.use_cache()
     job = aj.folder(path)
     past = rounds(job)
     if past and past[-1].get("read") is None:
