@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { getBuild, getMade, getProgress, modelUrl, pictureUrl, stopBuild } from "./buildsApi.js";
 import { ago, didWhat, modelGroups, outcome } from "./buildWords.js";
+import { FittedPicture } from "./FittedPicture.jsx";
 import { Frame, Standing, Ways } from "./Frame.jsx";
 import { Making } from "./Making.jsx";
 import { Files, Overview, Parts, Steps, Tests } from "./ProjectPanels.jsx";
@@ -58,7 +59,7 @@ function Look({ build, made }) {
   return (
     <>
       <div className="bd-view">
-        {at === "picture" ? <img className="bd-picture" src={src} alt={`${build.title}, drawn from the design's own parts`} />
+        {at === "picture" ? <FittedPicture src={src} alt={`${build.title}, drawn from the design's own parts`} />
           : picture === "asking" && !way ? <p className="bd-stage-note">Opening the picture…</p>
           : <Suspense fallback={<p className="bd-stage-note">Opening the model…</p>}>
             <ModelViewer3D key={shown.path} url={modelUrl(build.id, shown.path)} zUp={!board} title={shown.path.split("/").pop()} onTouch={touched} apart={at === "apart"} onParts={setPieces} /></Suspense>}

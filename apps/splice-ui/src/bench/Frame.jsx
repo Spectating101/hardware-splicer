@@ -24,7 +24,7 @@ export function Frame({ title, standing, action, look, panels, panel, onPanel, o
   return (
     <div className="bd-page bd-one" data-testid="project">
       <header className="bd-head"><h1>{title}</h1>{action}{standing}</header>
-      <div className={`bd-made${wide ? " is-wide" : ""}`}>
+      <div className={`bd-made${wide ? " is-wide" : ""}`} data-panel={at[0]}>
         <section className="bd-look" aria-label="What it looks like">{look}</section>
         <section className="bd-side" aria-label="About this project">
           {panels.length > 1 && <div className="bd-side-tabs" role="tablist" aria-label="About this project" onKeyDown={keys}>{panels.map(([k, name]) => (

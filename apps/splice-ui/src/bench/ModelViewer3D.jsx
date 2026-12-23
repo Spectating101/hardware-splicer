@@ -168,11 +168,15 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
         floor.receiveShadow = true;
         scene.add(floor);
       }
-      const radius = box.getSize(new THREE.Vector3()).length() * (3.5 / span);
-      const home = () => {
-        const narrow = Math.min(1, camera.aspect);
-        camera.position.set(...(painted ? [-0.5, 0.62, 1] : [0.52, 0.42, 0.74])).normalize() // a finished thing starts where its picture was taken
-          .multiplyScalar((radius * 1.12) / Math.sin(THREE.MathUtils.degToRad(18)) / narrow);
+      const half = box.getSize(new THREE.Vector3()).multiplyScalar(3.5 / span);
+      const corners = [-1, 1].flatMap((x) => [-1, 1].flatMap((y) => [-1, 1].map((z) => new THREE.Vector3(x * half.x, y * half.y, z * half.z))));
+      const home = () => { // as close as the whole of it still shows, whatever its shape and the shape of the window
+        const from = new THREE.Vector3(...(painted ? [-0.5, 0.62, 1] : [0.52, 0.42, 0.74])).normalize(); // a finished thing starts where its picture was taken
+        const right = new THREE.Vector3(0, 1, 0).cross(from).normalize();
+        const up = from.clone().cross(right);
+        const tall = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+        const far = Math.max(...corners.map((p) => p.dot(from) + Math.max(Math.abs(p.dot(up)) / tall, Math.abs(p.dot(right)) / (tall * camera.aspect))));
+        camera.position.copy(from).multiplyScalar(far * 1.1);
       };
       home();
       controls.minDistance = 1.5;

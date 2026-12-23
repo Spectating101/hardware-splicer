@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { cardUrl, lookUpSalvage, startBuild } from "./buildsApi.js";
-import { ago, outcome } from "./buildWords.js";
-import { faceOf, families, isDrawn } from "./versions.js";
+import { ago, draftSays, stands } from "./buildWords.js";
+import { faceOf, families } from "./versions.js";
 import { EXAMPLES } from "./buildExamples.js";
+import { FittedPicture } from "./FittedPicture.jsx";
 import { Standing } from "./Frame.jsx";
 import { Icon } from "./icons.jsx";
 import { PinGlance } from "./Wiring.jsx";
@@ -146,28 +147,49 @@ export function AskForm({ designers, seed, onStarted, live, focus }) {
 }
 
 const counted = (names) => [...new Set(names)].map((n) => { const k = names.filter((m) => m === n).length; return k > 1 ? `${k} × ${n}` : n; }).join(", ");
-const FIRST = 8;
+const FIRST = 6;
+const SAYS = { running: "is being designed now.", question: "is waiting for you: it cannot be built as it was written." };
+
+/** What is going on right now, and what waits for the person. Absent when there is nothing to say. */
+function Now({ builds, onOpen }) {
+  const rows = builds.filter((b) => b.state === "running" || (b.stage === "question" && !builds.some((o) => o.after === b.id)));
+  if (!rows.length) return null;
+  return <ul className="bd-now" aria-label="Going on now">{rows.map((b) => <li key={b.id}><button type="button" onClick={() => onOpen(b.id)}>
+    <span className={`bd-standing is-${b.state === "running" ? "running" : "problems"}`} /><span><strong>{b.title}</strong> {SAYS[b.state === "running" ? "running" : "question"]}</span>
+    {b.state === "running" && <time>{`Started ${ago(b.started_at)}`}</time>}<Icon name="chevron" size={14} /></button></li>)}</ul>;
+}
+
+function DraftRow({ face, newest, tries, onOpen }) {
+  return (
+    <li><button type="button" onClick={() => onOpen(face.id)}>
+      <span className="bd-draft-look">{face.picture ? <FittedPicture src={cardUrl(face.id, face.picture)} alt="" /> : <Icon name="file" size={16} />}</span>
+      <span className="bd-draft-name"><strong>{face.title}</strong><span>{[tries > 1 && `${tries} tries`, draftSays(face)].filter(Boolean).join(", ")}</span></span>
+      <time>{ago(newest.started_at)}</time></button></li>
+  );
+}
 
 function MyProjects({ builds, saved, onOpen, onOpenSaved }) {
   const [every, setEvery] = useState(false);
   // one card a request, whatever number of designs it took; newest request first
   const groups = families(builds).map((versions) => ({ versions, face: faceOf(versions), newest: versions[versions.length - 1] })).sort((a, b) => b.newest.started_at - a.newest.started_at);
-  const shows = ({ versions, face }) => versions.some((b) => b.state === "running") || isDrawn(face) || outcome(face).tone !== "problems";
-  const cards = groups.filter(shows);
-  const rest = groups.filter((g) => !shows(g));
+  const cards = groups.filter(({ face }) => stands(face));
+  const drafts = groups.filter(({ face, versions }) => !stands(face) && !(versions.length === 1 && (face.state === "running" || face.stage === "question")));
+  const fresh = drafts.filter(({ face }) => !face.fold);
+  const older = drafts.filter(({ face }) => face.fold);
+  const rows = (list) => <ul>{list.map(({ versions, face, newest }) => <DraftRow key={face.id} face={face} newest={newest} tries={versions.length} onOpen={onOpen} />)}</ul>;
   const listed = every ? cards : cards.slice(0, FIRST);
   return (
     <section className="bd-list" id="my-projects" aria-labelledby="bd-list-title">
       <h2 id="bd-list-title">My projects</h2>
-      {!builds.length && !saved?.length && <p className="bd-quiet">What you design shows up here.</p>}
-      {listed.length > 0 && <ul className="bd-cards">{listed.map(({ versions, face, newest }) => { const making = versions.find((b) => b.state === "running"); return <li key={face.id}>
-        <Card title={face.title} picture={face.picture ? cardUrl(face.id, face.picture) : null} drawing={!face.picture && face.pins?.length > 0}
-          look={face.pins?.length ? <PinGlance pins={face.pins} /> : <span className="bd-card-none">{making ? "Being designed now" : "No picture"}</span>}
+      {!cards.length && <p className="bd-quiet">{drafts.length ? "None is finished yet. The drafts are below." : "What you design shows up here."}</p>}
+      {listed.length > 0 && <ul className="bd-cards is-mine">{listed.map(({ versions, face, newest }) => <li key={face.id}>
+        <Card fitted title={face.title} picture={face.picture ? cardUrl(face.id, face.picture) : null} drawing={!face.picture && face.pins?.length > 0}
+          look={face.pins?.length ? <PinGlance pins={face.pins} /> : undefined}
           line={[face.have?.length > 0 && `From ${counted(face.have)}`, versions.length > 1 && `${versions.length} versions`].filter(Boolean).join(" · ") || null}
-          foot={<><Standing of={making ?? face} /><time>{ago(newest.started_at)}</time></>} onOpen={() => onOpen((making ?? face).id)} /></li>; })}</ul>}
+          foot={<><Standing of={face} /><time>{ago(newest.started_at)}</time></>} onOpen={() => onOpen(face.id)} /></li>)}</ul>}
       {cards.length > FIRST && !every && <button type="button" className="bd-link" onClick={() => setEvery(true)}>Show all {cards.length}</button>}
-      {rest.length > 0 && <><h3>Not finished, nothing drawn yet</h3><ul className="bd-rows">{rest.map(({ versions, face, newest }) => <li key={face.id}><button type="button" onClick={() => onOpen(newest.id)}>
-        <strong>{face.title}</strong>{versions.length > 1 && <span className="bd-row-goal">{versions.length} tries</span>}<Standing of={newest} /><time>{ago(newest.started_at)}</time></button></li>)}</ul></>}
+      {fresh.length > 0 && <div className="bd-drafts"><h3>Drafts that are not finished</h3>{rows(fresh)}</div>}
+      {older.length > 0 && <details className="bd-drafts" open={!cards.length && !fresh.length || undefined}><summary>{older.length === 1 ? "1 older draft" : `${older.length} older drafts`}</summary>{rows(older)}</details>}
       {saved?.length > 0 && <><h3>From the older project workspace</h3><SavedProjects projects={saved} onOpen={onOpenSaved} /></>}
     </section>
   );
@@ -181,6 +203,7 @@ export function Home({ engine, list, saved, error, seed, focus, jobs, boards, on
     <div className="bd-page bd-home" data-testid="home">
       <AskForm designers={list.designers} seed={seed} focus={focus} live={live} onStarted={onStarted} />
       {error && <p className="bd-error" role="alert">{error}</p>}
+      {live && <Now builds={list.builds} onOpen={onOpen} />}
       {live && <MyProjects builds={list.builds} saved={saved} onOpen={onOpen} onOpenSaved={onOpenSaved} />}
       <section className="bd-list" aria-labelledby="bd-ex-title">
         <div className="bd-list-head"><h2 id="bd-ex-title">Examples</h2><button type="button" className="bd-link" onClick={onExamples}>All {cards.length} examples</button></div>

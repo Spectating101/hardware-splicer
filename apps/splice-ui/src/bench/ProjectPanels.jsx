@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Icon } from "./icons.jsx";
 import { Markdown } from "./markdown.jsx";
 import { bundleUrl, fileUrl, sendMeasured } from "./buildsApi.js";
-import { billSays, byQuote, counts, glance, inTheirWords, meaning, outcome, priceSays, reviewed, ruling, sectionsOf, size, thingNames, whatIsWrong } from "./buildWords.js";
+import { billSays, byQuote, counts, glance, inTheirWords, meaning, outcome, priceSays, reviewed, ruling, sectionsOf, size, thingNames, whyNot } from "./buildWords.js";
+import { obstacles, whyPrice } from "./obstacles.js";
 import { Wiring } from "./Wiring.jsx";
 
 const sentence = (t = "") => `${t[0]?.toUpperCase() ?? ""}${t.slice(1).replace(/\.$/, "")}.`;
@@ -11,18 +12,29 @@ const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 function PartRows({ rows, own }) {
   return (
     <div className="wb-table-scroll"><table className="wb-table bd-parts">
+      <colgroup><col /><col className="is-qty" /><col className="is-cost" /></colgroup>
       <thead><tr><th scope="col">Part</th><th scope="col" className="num">Qty</th><th scope="col" className="num">{own ? "Cost" : "NT$ each"}</th></tr></thead>
       <tbody>{rows.map((r, i) => (
         <tr key={i}>
           <th scope="row">{r.name}
             <small>{r.says ?? (r.reused ? r.thing ? `Out of your ${r.thing}` : r.donor_name || r.donor || "a donor HS does not name" : [r.maker, r.part_number].filter(Boolean).join(" "))}
               {r.link && <> <a href={r.link} target="_blank" rel="noreferrer noopener">Shop page</a></>}</small>
-            {r.price?.why && r.price.state !== "found" && <small>{sentence(r.price.why)}</small>}</th>
+            {r.price?.why && r.price.state !== "found" && <small>{whyPrice(r.price.why)}</small>}</th>
           <td className="num">{r.qty}</td>
           {own ? <td className="bd-own">{r.yours ? "yours, test it first" : "find one, test it first"}</td>
             : <td className="num">{r.unit_ntd == null ? "unknown" : r.unit_ntd.toLocaleString()}<small className={`bd-price is-${r.price?.state ?? "not_checked"}`}>{priceSays(r)}</small></td>}
         </tr>))}</tbody></table></div>
   );
+}
+
+/** What stands between a draft and a finished design: a few plain groups, each opening on its own points. */
+export function InTheWay({ failures, open = false }) {
+  return <div className="bd-way">{obstacles(failures).map((g) => (
+    <details key={g.key} open={open || undefined}>
+      <summary><strong>{g.title}</strong><span>{g.count} {g.todo}</span></summary>
+      <ul>{g.items.map((x, i) => <li key={i}>{x.name && <strong>{x.name}</strong>}<span>{x.says}{x.more > 0 && ` ${x.more} more like it.`}
+        {x.link && <> <a href={x.link} target="_blank" rel="noreferrer noopener">Shop page</a></>}</span></li>)}</ul>
+    </details>))}</div>;
 }
 
 /** What comes out of things people already have, and what has to be bought. A reused part has no price; it has a test to pass. */
@@ -134,7 +146,8 @@ export function Tests({ build, made, onPanel }) {
         <div data-is={c.untested ? "open" : undefined}><dt>not tested</dt><dd>{c.untested}</dd></div>
         <div data-is={c.assumed ? "open" : undefined}><dt>{c.assumed === 1 ? "figure" : "figures"} assumed</dt><dd>{c.assumed}</dd></div>
       </dl>
-      {failures.length > 0 && <section><h3>What is wrong</h3><ul className="wb-problems">{failures.slice(0, 40).map((f, i) => <li key={i}>{f}</li>)}</ul></section>}
+      {failures.length > 0 && <section><h3>What stands in the way</h3><InTheWay failures={failures} />
+        <details className="bd-raw"><summary>As HS wrote it for the designer</summary><ul className="wb-problems">{failures.map((f, i) => <li key={i}>{f}</li>)}</ul></details></section>}
       <section><h3>Not tested</h3>
         {made.not_tested.length ? <ul className="bd-untested">{made.not_tested.map((n, i) => <li key={i}><q>{n.quote}</q><span>{n.why}</span></li>)}</ul>
           : <p>{build.tests?.class && ran ? "Nothing you asked for was left out." : "What the machine must do was not tested."}</p>}</section>
@@ -178,7 +191,7 @@ function LearnedFrom({ research, form }) {
 
 /** The first thing a person reads: where it stands, what it was asked to be, and one line on each of the other parts. */
 export function Overview({ build, made, onPanel, onAgain }) {
-  const wrong = whatIsWrong(build, made);
+  const { ended, failures } = whyNot(build, made);
   const goes = glance(build, made);
   const { goal, have } = build.request;
   const rows = [["parts", "Parts and cost"], ["steps", "Build steps"], ["tests", "Tests"], ["files", "Files"]];
@@ -188,8 +201,8 @@ export function Overview({ build, made, onPanel, onAgain }) {
       <p className="bd-says">{meaning(build, made)}</p>
       {reviewed(build) === "problems" && !failed && <section className="bd-wrong"><h3>The second reader found {count(build.result.review.blocking, "problem")}</h3><p>HS's own tests did not see {build.result.review.blocking === 1 ? "it" : "them"}.</p>
         <button type="button" className="bd-link" onClick={() => onPanel("tests")}>Read what it found</button></section>}
-      {wrong.length > 0 && <section className="bd-wrong"><h3>{build.stage === "stopped" ? "Why it ended" : "What is wrong"}</h3><ul>{wrong.slice(0, 5).map((w, i) => <li key={i}>{w}</li>)}</ul>
-        {wrong.length > 5 && <button type="button" className="bd-link" onClick={() => onPanel("tests")}>See all {wrong.length}</button>}</section>}
+      {ended.length > 0 && <section className="bd-wrong"><h3>Why it ended</h3>{ended.map((w) => <p key={w}>{w}</p>)}</section>}
+      {failures.length > 0 && <section className="bd-stands"><h3>What stands in the way</h3><InTheWay failures={failures} /></section>}
       {failed && <button type="button" className="wb-btn is-primary" onClick={onAgain}>Change it and try again</button>}
       {made.files.length > 0 && <ul className="bd-goes">{rows.map(([key, name]) => <li key={key}><button type="button" onClick={() => onPanel(key)}>
         <strong>{name}</strong><span>{goes[key]}</span><Icon name="chevron" size={14} /></button></li>)}</ul>}
