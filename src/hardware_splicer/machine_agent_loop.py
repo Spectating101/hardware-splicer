@@ -801,6 +801,7 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
     news = ""
     stopped = ""
     failed_in_a_row = spare = 0
+    passes = False  # a design taken up again may need no designer, only its second reader
     turn = 0
     reviewed: dict[str, Any] | None = None
     best: tuple[int, dict, Path] | None = None  # (blocking claims, the suite's result, a copy of the design)
@@ -843,15 +844,18 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
             price_clerk.settle(job, run.ws / "design")
             ask_shops(job, run.ws / "design")
             run.verdict = run_suite(job, run.ws / "design")
+            if passes := bool(run.verdict.get("ok")):
+                submitted, last = 1, run.verdict
+                _deliver(run.ws / "design", job)
         while True:
-            while turn < turns + spare:
+            while not passes and turn < turns + spare:
                 turn += 1
                 prompt = FIRST_TURN.format(tools=TOOLS) if turn == 1 else NEXT_TURN.format(turn=turn, news=news, tools=TOOLS)
                 files = design_files(run.ws / "design")
                 if files:
                     prompt += "\n\nThe design's files now: " + ", ".join(files)
                 if turn == 1 and run.verdict is not None:
-                    prompt += "\n\nThis design was begun earlier and cut short; notes.md is from then. Go on with it." + (_still_fails(run.verdict) or " It passes the whole suite as it is: hand it in unless you see something wrong.")
+                    prompt += "\n\nThis design was begun earlier and cut short; notes.md is from then. Go on with it." + (f"\n\n{news}" if news else _still_fails(run.verdict))
                 if extra_files:
                     prompt += "\n\nReference files in this workspace (read them; do not copy them into design/): " + \
                               ", ".join(extra_files)
@@ -914,6 +918,7 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
                 if NO_DESIGNER.search(error) or failed_in_a_row >= FAILED_IN_A_ROW:
                     stopped = "the designer did not run: " + " ".join(error.split())[:200]
                     break
+            passes = False
             if not (last and last.get("ok")) and history and history[-1].get("kind") != "submission":
                 # turns ran out mid-exploration: judge the latest design too, and let it replace a submitted one only if it passes
                 price_clerk.settle(job, run.ws / "design")

@@ -600,3 +600,19 @@ def test_a_design_that_just_passed_the_whole_suite_is_taken_without_another_turn
         return {"ok": True, "said": ""}
     got = al.run_agent_loop(_job(tmp_path), designer, turns=5, submissions=2)
     assert got["ok"] and len(turns) == 1 and got["submissions"] == 1
+
+
+def test_a_design_taken_up_again_that_passes_goes_straight_to_its_second_reader(tmp_path, monkeypatch):
+    monkeypatch.setattr(al, "run_suite", lambda job, design, only=None: {"ok": True, "failures": [], "report": {}})
+    job = _job(tmp_path)
+    (job / "design").mkdir(exist_ok=True)
+    (job / "design/box.md").write_text("x")
+    said = iter(["Blocking: 1\n1. the fan's motor is for the wall socket", "Blocking: 0"])
+    told = []
+
+    def designer(ws, prompt):
+        told.append(prompt)
+        (ws / "design/box.md").write_text("mended")
+        return {"ok": True, "said": ""}
+    got = al.run_agent_loop(job, designer, turns=3, submissions=2, resume=True, review=lambda view, q: next(said))
+    assert got["ok"] and len(told) == 1 and "wall socket" in told[0] and got["review"]["counts"] == [1, 0] and (job / "design/box.md").read_text() == "mended"
