@@ -474,6 +474,11 @@ def _svg(t: dict[str, Any]) -> str:
     return "\n".join(s)
 
 
+def _plain(text: str) -> str:
+    """Words as the PDF's one built-in font can set them: a letter it lacks becomes "?", and brackets are escaped."""
+    return text.encode("latin-1", "replace").decode("latin-1").replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+
+
 def _pdf(ts: list[dict[str, Any]]) -> bytes:
     """The same templates on A4 pages, one to a page, true size."""
     k = 72 / 25.4
@@ -490,9 +495,9 @@ def _pdf(ts: list[dict[str, Any]]) -> bytes:
             ring = [[a + r * math.cos(math.radians(i * 10)), b + r * math.sin(math.radians(i * 10))] for i in range(36)]
             c.append(f"{INK[(kind or ['cut'])[0]][1]}{P(*ring[0])} m " + " ".join(f"{P(*q)} l" for q in ring[1:]) + " s")
         words = [(a - len(w) * 0.6, b, w) for a, b, w in t["text"]]
-        c += [f"BT /F 7 Tf {P(a, b)} Td ({w}) Tj ET" for a, b, w in words]
-        c.append(f"BT /F 11 Tf {15 * k:.2f} {195 * k:.2f} Td ({t['title']}) Tj ET 0 0 0 RG [] 0 d 1 w {15 * k:.3f} {12 * k:.3f} m {65 * k:.3f} {12 * k:.3f} l S "
-                 f"BT /F 9 Tf {68 * k:.2f} {11 * k:.2f} Td (50 mm: check this with a ruler. Print at 100 %, not fit to page. {_key(t)}.) Tj ET")
+        c += [f"BT /F 7 Tf {P(a, b)} Td ({_plain(w)}) Tj ET" for a, b, w in words]
+        c.append(f"BT /F 11 Tf {15 * k:.2f} {195 * k:.2f} Td ({_plain(t['title'])}) Tj ET 0 0 0 RG [] 0 d 1 w {15 * k:.3f} {12 * k:.3f} m {65 * k:.3f} {12 * k:.3f} l S "
+                 f"BT /F 9 Tf {68 * k:.2f} {11 * k:.2f} Td (50 mm: check this with a ruler. Print at 100 %, not fit to page. {_plain(_key(t))}.) Tj ET")
         body = "\n".join(c).encode("latin-1")
         n = len(objs) + 1
         objs += [b"<< /Length %d >>\nstream\n%s\nendstream" % (len(body), body),

@@ -598,7 +598,7 @@ def _names_screw(line, thread):
     return False
 
 
-def check_salvaged_geometry(design_dir, bom, catalogue) -> list[str]:
+def check_salvaged_geometry(design_dir, bom, catalogue, measured=frozenset()) -> list[str]:
     """Return failure lines for HOLD/FAIL. machine.json keys are BOM part numbers.
 
     `catalogue` is the existing junk catalogue dict. Geometry metadata is kept
@@ -640,8 +640,10 @@ def check_salvaged_geometry(design_dir, bom, catalogue) -> list[str]:
             failures.append(f"{label} HOLD: donor or part identity missing from junk catalogue")
             continue
         try:
+            if isinstance(declared, dict):  # one interface, written without a list round it
+                declared = declared["interfaces"] if isinstance(declared.get("interfaces"), list) else [declared]
             if not isinstance(declared, list) or not declared:
-                raise ValueError("expected nonempty interface list")
+                raise ValueError(f'salvage_interfaces["{part}"] must be a list of interfaces: [{{"part_key": ..., "interface": ..., "mates_with": ...}}]')
             for interface in declared:
                 key = interface["part_key"]
                 # The mate must be a part the design actually uses, not a gauge invented to pass.
@@ -689,7 +691,7 @@ def check_salvaged_geometry(design_dir, bom, catalogue) -> list[str]:
             failures.append(f"{label} HOLD: missing or invalid donor geometry/interface evidence ({exc})")
     salvaged_numbers = {str(line.get("part_number") or "") for line in bom
                         if isinstance(line, dict) and str(line.get("origin", "")).lower() == "salvaged"}
-    for key in sorted(set(interfaces) - salvaged_numbers):
+    for key in sorted(set(interfaces) - salvaged_numbers - set(measured)):
         failures.append(f"salvage geometry {key} HOLD: interface has no matching salvaged BOM line")
     return failures
 

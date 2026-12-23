@@ -97,3 +97,22 @@ def test_the_brief_says_time_is_not_a_cost_and_what_must_stay_shut():
 def test_two_things_of_one_name_are_told_apart_by_their_state():
     have = [{"name": "Android phone", "condition": "cracked back; boots"}, {"name": "Android phone", "condition": "dead port"}, {"name": "fan"}]
     assert op.labels(have) == ["Android phone, cracked back", "Android phone, dead port", "fan"]
+
+
+def test_a_donor_part_nobody_has_drawn_may_be_measured_instead(tmp_path):
+    import json
+
+    from hardware_splicer import owned_parts as op, salvage_fit
+
+    cat = {"devices": [{"id": "rc-toy", "gives": {"motor": "x"}, "provides": [{"key": "motor", "kind": "motor"}]}]}
+    row = {"what": "shaft diameter", "unit": "mm", "assumed": 2.0, "works_from": 1.8, "works_to": 2.4, "how": "calipers on the bare shaft"}
+    volts = {"what": "running voltage", "unit": "V", "assumed": 6, "works_from": 3, "works_to": 7, "how": "the toy's own battery box"}
+    line = {"part_number": "M1", "origin": "salvaged", "donor": "rc-toy", "provides": "motor", "item": "gear motor", "measure": [row, volts]}
+    fails, figures, covered = op.donor_lines([line], cat)
+    assert not fails and covered == {"M1"} and [f["what"] for f in figures] == ["shaft diameter", "running voltage"]
+    assert "in mm" in op.donor_lines([{**line, "measure": [volts]}], cat)[0][0], "something must say how it is fixed"
+    assert op.donor_lines([{**line, "measure": [{**row, "works_from": 2.0, "works_to": 2.0}]}], cat)[0], "a range of one value is a guess"
+    assert op.donor_lines([{k: v for k, v in line.items() if k != "measure"}], cat) == ([], [], set())
+    (tmp_path / "machine.json").write_text(json.dumps({"salvage_interfaces": {}}))
+    bare = {k: v for k, v in line.items() if k != "measure"}
+    assert salvage_fit.check_salvaged_geometry(tmp_path, [bare], cat), "unmeasured and undrawn is still refused"

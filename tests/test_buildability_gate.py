@@ -164,3 +164,12 @@ def test_cm5_carrier_accepts_valid_pinout_and_distinct_stereo_sd_mode():
     assert out["cm5_carrier_pinout_ok"] is True
     assert out["stereo_max98357_ok"] is True
     assert problems == []
+
+
+def test_a_clash_and_a_loose_part_come_with_where_and_how_far():
+    from hardware_splicer import buildability_gate as gate
+
+    parts = [{"part": "m/case/plastic", "bbox_mm": [0, 0, 0, 100, 100, 50]}, {"part": "m/lamp/lens", "bbox_mm": [40, 40, 53.5, 60, 60, 70]}, {"part": "m/pump/head", "bbox_mm": [98, 10, 10, 120, 30, 30]}]
+    clash, loose = gate.fit_advice({"parts": parts, "fit": {"pairs": [{"a": "m/case/plastic", "b": "m/pump/head", "kind": "overlap", "overlap_mm3": 800.0}], "loose_parts": ["m/lamp/lens"]}})
+    assert clash == ["case/plastic and pump/head share 800 mm3 around (99.0, 20.0, 20.0): move the whole pump 2.2 mm to +x, or cut an opening for it"]
+    assert "the nearest thing is case/plastic, 3.5 mm away: move it by (0.0, 0.0, -3.5)" in loose[0]

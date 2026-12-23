@@ -47,6 +47,61 @@ def is_owned(line: Any) -> bool:
     return isinstance(line, dict) and bool(line.get("owned"))
 
 
+def _measure(line: dict[str, Any], at: str, part: str, thing: dict[str, Any], kind: str) -> tuple[list[str], list[dict[str, Any]]]:
+    """(failures, the figures to measure) of one line's ``measure`` rows."""
+    fails: list[str] = []
+    figures: list[dict[str, Any]] = []
+    rows = line.get("measure")
+    if not isinstance(rows, list) or not rows:
+        fails.append(f"{at}: measure is a list of the figures the design relies on and nobody has measured yet")
+        return fails, figures
+    units = set()
+    for row in rows:
+        row = row if isinstance(row, dict) else {}
+        what, unit = str(row.get("what") or "").strip(), str(row.get("unit") or "").strip()
+        low, guess, high = (_figure(row.get(k)) for k in ("works_from", "assumed", "works_to"))
+        if len(what) < 4 or not unit or None in (low, guess, high) or len(str(row.get("how") or "").strip()) < 12:
+            fails.append(f"{at}: each measure row needs what, unit, assumed, works_from, works_to (numbers) and how (how the client measures it)")
+            continue
+        if not low <= guess <= high or low == high:
+            fails.append(f"{at}: {what}: assumed {guess:g} {unit} must be inside works_from {low:g} to works_to {high:g}, and the "
+                         "range must be wider than one value, since nobody has measured it")
+            continue
+        units.add(unit.lower())
+        entry = {"owned": thing["id"], "thing": thing.get("label") or thing["name"], "part": part, "what": what, "unit": unit, "assumed": guess,
+                 "works_from": low, "works_to": high, "how": str(row["how"]).strip()}
+        given = next((_figure(v) for k, v in thing.get("measured", {}).items() if _key(k) in (_key(what), _key(f"{what} {unit}"))), None)
+        if given is not None:
+            entry.update(measured=given, fits=low <= given <= high)
+            if not entry["fits"]:
+                fails.append(f"{at}: {what}: the client measured {given:g} {unit}; the design works from {low:g} to {high:g} {unit}")
+        figures.append(entry)
+    if kind in JOINS and not units & FITS:
+        fails.append(f"{at}: it has to be joined to something: give at least one dimension to measure, in mm")
+    if kind in MOVES_OR_POWERS and not units & ELECTRICAL:
+        fails.append(f"{at}: it moves or powers something: give at least one electrical or motion figure to measure (V, A, rpm)")
+    return fails, figures
+
+
+def donor_lines(bom: list[Any], catalogue: dict[str, Any]) -> tuple[list[str], list[dict[str, Any]], set[str]]:
+    """The same for a part out of a donor still to be found, where the line gives ``measure`` rows: (failures, the figures to
+    measure, the part numbers whose fit rests on them). HS has a drawing of few donors; the person will have the thing in hand."""
+    kinds = {(d["id"], p.get("key")): str(p.get("kind") or "") for d in catalogue.get("devices") or [] for p in d.get("provides") or []}
+    fails, figures, covered = [], [], set()
+    for line in bom:
+        if not isinstance(line, dict) or is_owned(line) or str(line.get("origin") or "").lower() != "salvaged" or not line.get("measure"):
+            continue
+        part, donor = str(line.get("part_number") or ""), str(line.get("donor") or str(line.get("source") or "").removeprefix("donor:"))
+        bad, rows = _measure(line, f"salvaged part {part}", part, {"id": donor, "name": donor}, kinds.get((donor, line.get("provides")), ""))
+        if not bad and not {r["unit"].lower() for r in rows} & FITS:
+            bad = [f"salvaged part {part}: give at least one dimension to measure, in mm, that says how it is fixed or what it drives"]
+        fails += bad
+        figures += rows
+        if part and not bad:
+            covered.add(part)
+    return fails, figures, covered
+
+
 def check(bom: list[Any], owned: dict[str, Any], catalogue: dict[str, Any]) -> tuple[list[str], list[dict[str, Any]]]:
     """(failures, measure_first). ``measure_first`` holds every figure the design relies on, with the person's own
     figure and whether it is in range when they have given one."""
@@ -70,36 +125,9 @@ def check(bom: list[Any], owned: dict[str, Any], catalogue: dict[str, Any]) -> t
             fails.append(f"{at}: origin must be salvaged")
         if _figure(line.get("unit_price_ntd")) != 0.0:
             fails.append(f"{at}: unit_price_ntd is 0 for a part the client owns; what it takes to fit it goes on its own lines")
-        rows = line.get("measure")
-        if not isinstance(rows, list) or not rows:
-            fails.append(f"{at}: measure is a list of the figures the design relies on and nobody has measured yet")
-            continue
-        units = set()
-        for row in rows:
-            row = row if isinstance(row, dict) else {}
-            what, unit = str(row.get("what") or "").strip(), str(row.get("unit") or "").strip()
-            low, guess, high = (_figure(row.get(k)) for k in ("works_from", "assumed", "works_to"))
-            if len(what) < 4 or not unit or None in (low, guess, high) or len(str(row.get("how") or "").strip()) < 12:
-                fails.append(f"{at}: each measure row needs what, unit, assumed, works_from, works_to (numbers) and how (how the client measures it)")
-                continue
-            if not low <= guess <= high or low == high:
-                fails.append(f"{at}: {what}: assumed {guess:g} {unit} must be inside works_from {low:g} to works_to {high:g}, and the "
-                             "range must be wider than one value, since nobody has measured it")
-                continue
-            units.add(unit.lower())
-            entry = {"owned": thing["id"], "thing": thing.get("label") or thing["name"], "part": part, "what": what, "unit": unit, "assumed": guess,
-                     "works_from": low, "works_to": high, "how": str(row["how"]).strip()}
-            given = next((_figure(v) for k, v in thing.get("measured", {}).items() if _key(k) in (_key(what), _key(f"{what} {unit}"))), None)
-            if given is not None:
-                entry.update(measured=given, fits=low <= given <= high)
-                if not entry["fits"]:
-                    fails.append(f"{at}: {what}: the client measured {given:g} {unit}; the design works from {low:g} to {high:g} {unit}")
-            figures.append(entry)
-        kind = kinds.get((thing.get("donor"), line.get("provides")), "")
-        if kind in JOINS and not units & FITS:
-            fails.append(f"{at}: it has to be joined to something: give at least one dimension to measure, in mm")
-        if kind in MOVES_OR_POWERS and not units & ELECTRICAL:
-            fails.append(f"{at}: it moves or powers something: give at least one electrical or motion figure to measure (V, A, rpm)")
+        bad, entries = _measure(line, at, part, thing, kinds.get((thing.get("donor"), line.get("provides")), ""))
+        fails += bad
+        figures += entries
     return fails, figures
 
 

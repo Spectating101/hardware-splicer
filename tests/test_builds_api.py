@@ -418,18 +418,21 @@ def test_what_the_reviewer_says_is_about_the_design_that_was_delivered():
 def test_a_design_is_never_read_by_the_model_that_made_it(monkeypatch, tmp_path):
     from hardware_splicer import machine_agent_loop as al
 
-    asked = []
+    asked, silent = [], {"opus", "opus46", "neon", "helium"}
 
-    def judge(name, answer):
-        return lambda view, question: (asked.append(name), answer)[1]
-    monkeypatch.setattr(al, "browser_judge", lambda model: judge(model, "Not read: no answer. No verdict."))
-    monkeypatch.setattr(al, "agy_judge", lambda model, account: judge(model, "Blocking: 1\n1. the pump runs dry"))
-    assert builds.review_design(tmp_path, "q", "gemini-helium-high:skip") == ("Claude Opus", "Blocking: 1\n1. the pump runs dry") and asked == ["neon", "neon", "opus"]
+    def judge(name):
+        return lambda view, question: (asked.append(name), "Not read: no answer. No verdict." if name in silent else "Blocking: 1\n1. the pump runs dry")[1]
+    monkeypatch.setattr(al, "browser_judge", judge)
+    monkeypatch.setattr(al, "agy_judge", lambda model, account: judge(model))
+    for designer, others in (("gemini-helium-high:skip", ["opus", "opus46", "neon"]), ("web-neon:b", ["opus", "opus46", "helium"]), ("gemini-4-neon-high:a", ["opus", "opus46", "helium"])):
+        asked.clear()
+        assert al.blocking_count(builds.review_design(tmp_path, "q", designer)[1]) is None and asked == others, "nobody read it, and that is what it says"
     asked.clear()
-    assert builds.review_design(tmp_path, "q", "gemini-4-neon-high:b")[0] == "Claude Opus" and asked == ["opus"]
+    silent.remove("neon")
+    assert builds.review_design(tmp_path, "q", "gemini-helium-high:skip")[0] == "Gemini Neon" and asked == ["opus", "opus46", "neon"]
     monkeypatch.setattr(al, "agy_judge", lambda model, account: (_ for _ in ()).throw(RuntimeError("no login")))
-    who, text = builds.review_design(tmp_path, "q", "gemini-4-neon-high:b")
-    assert al.blocking_count(text) is None and "neon" not in asked[1:], "nobody read it, and that is what it says"
+    assert builds.review_design(tmp_path, "q", "gemini-helium-high:skip")[0] == "Gemini Neon", "one that cannot be reached is passed over"
+
 
 
 def test_a_picture_that_is_still_being_taken_is_said_to_be_and_one_that_failed_says_why(tmp_path, monkeypatch):

@@ -13,6 +13,7 @@ Prevents simulation-passing or ERC-only placeholders from being reported as buil
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import subprocess
@@ -313,6 +314,47 @@ def audit_bom_coverage(design_dir: Path, mj: dict[str, Any]) -> dict[str, Any]:
     return {"checked": checked, "problems": problems, "ok": not problems}
 
 
+def _short(part: str) -> str:
+    """The thing and its body, as a designer named them: red_strobe/case_plastic."""
+    return "/".join(part.split("/")[-2:])
+
+
+def fit_advice(data: dict[str, Any], most: int = 10) -> tuple[list[str], list[str]]:
+    """(one line for each overlap, one for each loose part): which parts, where, and how far to move one of them. From the
+    boxes round the parts, so a hint for the designer; the count that decides is the solids' own."""
+    boxes = {p["part"]: p["bbox_mm"] for p in data.get("parts") or [] if p.get("bbox_mm")}
+    fit, clash, loose = data.get("fit") or {}, [], []
+    for q in sorted((q for q in fit.get("pairs") or [] if q.get("kind") == "overlap"), key=lambda q: -(q.get("overlap_mm3") or 0))[:most]:
+        a, b = q["a"], q["b"]
+        line = f"{_short(a)} and {_short(b)} share {q.get('overlap_mm3') or 0:.0f} mm3"
+        if a in boxes and b in boxes:
+            A, B = boxes[a], boxes[b]
+            if math.prod(A[i + 3] - A[i] for i in range(3)) > math.prod(B[i + 3] - B[i] for i in range(3)):
+                a, b, A, B = b, a, B, A
+            low, high = [max(A[i], B[i]) for i in range(3)], [min(A[i + 3], B[i + 3]) for i in range(3)]
+            line += " around (" + ", ".join(f"{(low[i] + high[i]) / 2:.1f}" for i in range(3)) + ")"
+            ways = [(B[i + 3] - A[i], f"+{'xyz'[i]}") for i in range(3)] + [(A[i + 3] - B[i], f"-{'xyz'[i]}") for i in range(3)]
+            by, way = min(ways)
+            line += f": move the whole {(a.split('/')[-2:-1] or [a])[0]} {by + 0.2:.1f} mm to {way}, or cut an opening for it" if by < 15 else f": {_short(a)} goes through it, so cut an opening for it or move it clear"
+        clash.append(line)
+    for a in (fit.get("loose_parts") or [])[:most]:
+        A, found = boxes.get(a), []
+        for b, B in boxes.items():
+            if A and b != a:
+                gap = [max(B[i] - A[i + 3], 0.0) - max(A[i] - B[i + 3], 0.0) for i in range(3)]
+                found.append((math.dist(gap, (0, 0, 0)), b, gap))
+        apart = [f for f in found if f[0] > 0.05]
+        around = [b for d, b, _ in found if d <= 0.05]
+        line = f"{_short(a)} touches nothing"
+        if apart:
+            far, b, gap = min(apart)
+            line += f"; the nearest thing is {_short(b)}, {far:.1f} mm away: move it by (" + ", ".join(f"{g:.1f}" for g in gap) + ") or add what holds it"
+        if around:
+            line += f"; it lies within the outline of {', '.join(_short(b) for b in around[:3])} without meeting a surface"
+        loose.append(line)
+    return clash, loose
+
+
 def audit_cad(design_dir: Path) -> dict[str, Any]:
     """Check STEP assemblies with step_fit.py — fails on overlaps OR loose/floating parts."""
     repo_root = state_paths.repo_root()
@@ -336,12 +378,12 @@ def audit_cad(design_dir: Path) -> dict[str, Any]:
         overlaps = int(summary.get("overlaps", 0))
         loose = int(summary.get("loose", 0))
         loose_names = (data.get("fit") or {}).get("loose_parts") or []
+        clash, adrift = fit_advice(data)
         if overlaps > 0:
-            problems.append(f"{step.name}: {overlaps} overlapping solid pair(s)")
+            problems.append(f"{step.name}: {overlaps} overlapping solid pair(s): " + "; ".join(clash))
         if loose > 0:
-            short = ", ".join(p.split("/")[-1] for p in loose_names[:6])
             problems.append(
-                f"{step.name}: {loose} loose/floating part(s) with no physical mount/standoff contact ({short})"
+                f"{step.name}: {loose} loose/floating part(s) with no physical mount/standoff contact: " + "; ".join(adrift)
             )
         reports.append({
             "step": step.name,

@@ -272,3 +272,15 @@ def test_sharp_outer_edges_are_measured_from_the_model(tmp_path):
     subprocess.run([cad, "-c", code, str(tmp_path)], check=True, capture_output=True, timeout=120)
     sharp, eased = fc.measure(tmp_path / "sharp_assembly.step"), fc.measure(tmp_path / "round_assembly.step")
     assert sharp["size_mm"] == [100, 60, 20] and sharp["sharp_mm"] == sharp["outline_mm"] == 720 and eased["sharp_mm"] == 0
+
+
+def test_not_following_a_lesson_is_not_following_it(tmp_path):
+    kind = next(k for k, v in fc.references()["kinds"].items() if v["lessons"])
+    ids = [x["id"] for x in fc.references()["kinds"][kind]["lessons"]]
+
+    def missing(words):
+        (tmp_path / "design").mkdir(exist_ok=True)
+        for p in (tmp_path / "form.md", tmp_path / "design/form.md"):
+            p.write_text("\n".join(f"{i}: {words}" for i in ids))
+        return [x for x in fc.form_note(tmp_path, "", kind) if "follows or breaks" in x]
+    assert not missing("follows it") and len(missing("does not follow")) == len(ids)

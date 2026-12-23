@@ -40,7 +40,10 @@ READERS = (("helium", "skip"), ("neon", "b"), ("neon", "a"))
 DESIGNERS = ({"id": "gemini-helium-high:skip", "label": "Gemini Helium (skip)"},
              {"id": "gemini-helium-high:b", "label": "Gemini Helium (cms)"},
              {"id": "gemini-helium-high:a", "label": "Gemini Helium (main)"},
-             {"id": "gemini-4-neon-high:a", "label": "Gemini Neon (main)"})
+             {"id": "gemini-4-neon-high:a", "label": "Gemini Neon (main)"},
+             {"id": "web-neon:b", "label": "Gemini Neon, whole files (cms)"},
+             {"id": "web-neon:a", "label": "Gemini Neon, whole files (main)"},
+             {"id": "web-neon:skip", "label": "Gemini Neon, whole files (skip)"})
 
 
 NTD_PER_USD = 32.0
@@ -232,9 +235,14 @@ def review_design(view: Path, question: str, designed_by: str = "") -> tuple[str
     reader gives no verdict another is asked; if none does, that is what is reported."""
     from . import machine_agent_loop as al
 
-    neon, opus = ("Gemini Neon", lambda: al.browser_judge("neon")), ("Claude Opus", lambda: al.agy_judge("opus", "a"))
+    # Opus first: given two keyboards that passed the suite it found ten faults a builder would meet, where Neon found prices
+    # (2026-12-23). The others stand in when it does not answer, and never read their own design.
+    readers = [("Claude Opus", "opus", lambda: al.agy_judge("opus", "a")), ("Claude Opus 4.6", "opus", lambda: al.agy_judge("opus46", "b")),
+               ("Gemini Neon", "neon", lambda: al.browser_judge("neon")), ("Gemini Helium", "helium", lambda: al.browser_judge("helium"))]
     who, text = "", ""
-    for who, judge in ((opus, ("Gemini Helium", lambda: al.browser_judge("helium"))) if "neon" in designed_by else (neon, neon, opus)):
+    for who, model, judge in readers:
+        if model in designed_by:
+            continue
         try:
             text = judge()(view, question)
         except Exception as exc:  # noqa: BLE001 - a reader that cannot be reached is no verdict, and must not end the build
@@ -333,6 +341,10 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, reader: Callable, 
         if designer is None:
             def make(lane: str) -> Callable:
                 model, account = lane.rsplit(":", 1)
+                if model.startswith("web-"):  # one call a turn, through the browser
+                    from . import web_designer
+
+                    return web_designer.web_designer(model=model.removeprefix("web-"), account=account)
                 return ml.agy_designer(model=model, account=account, timeout_s=1500)
 
             designer = across_accounts([who, *(d["id"] for d in DESIGNERS if d["id"] != who and d["id"].split(":")[0] == who.split(":")[0])], make,
@@ -345,7 +357,7 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, reader: Callable, 
             read_by[0], text = reviewer(view, question, str(state.get("model") or who))
             stage("designing")
             return text
-        res = al.run_agent_loop(job, designer, turns=10, submissions=3, on_turn=on_turn, review=second_reader if reviewer is not None else None)
+        res = al.run_agent_loop(job, designer, turns=18 if who.startswith("web-") else 12, submissions=4, on_turn=on_turn, review=second_reader if reviewer is not None else None)
         gate = buildability_gate.audit_design(job / "design") if any((job / "design").iterdir()) else None
         state.update(state="done", stage="finished", buildability_gate=gate, finished_at=time.time(), picture_started=time.time(),
                      result={k: res.get(k) for k in ("ok", "summary", "stopped", "turns", "submissions", "result")} | {"review": _reviewed(res.get("review"), read_by[0])})
