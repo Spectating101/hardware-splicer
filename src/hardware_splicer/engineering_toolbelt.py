@@ -2184,6 +2184,7 @@ def _part_model(args, project):
 def _machine_model(args, project):
     """The whole machine as one assembly, then its fit and what it leaves out (see ``machine_model``, ``step_fit``, ``assembly_quality``)."""
     from . import assembly_quality as aq
+    from .buildability_gate import pose_problems
 
     out = _output_dir(project, "cad")
     name = re.sub(r"[^A-Za-z0-9_-]+", "_", str(args.get("name") or "assembly"))
@@ -2196,13 +2197,14 @@ def _machine_model(args, project):
     fit = _native_function("step_fit", "analyse", {"step": str(out / f"{name}.step")}, timeout=900)
     clash = [f"{q['a'].split('/', 1)[-1]} runs into {q['b'].split('/', 1)[-1]} by {q['overlap_mm3']} mm3" for q in fit["fit"]["pairs"] if q["kind"] == "overlap"]
     loose = [q.split("/", 1)[-1] for q in fit["fit"]["loose_parts"]]
+    elsewhere = pose_problems(fit, f"{name}.step")
     shown = aq.check(out.parent) if (out.parent / "machine.json").is_file() else None
-    problems = clash[:20] + ([f"{len(clash) - 20} more overlaps"] if len(clash) > 20 else []) + ([f"nothing holds: {', '.join(loose[:12])}"] if loose else [])
+    problems = clash[:20] + ([f"{len(clash) - 20} more overlaps"] if len(clash) > 20 else []) + ([f"nothing holds: {', '.join(loose[:12])}"] if loose else []) + elsewhere
     left_out = [q for q in res["problems"] if "left out" in q or "not shown" in q]  # shapes KiCad's library lacks: nothing a designer can mend
     problems += [q for q in res["problems"] if q not in left_out] + ((shown or {}).get("failures") or [])
-    result = {"file": _shown(Path(res["file"]), project), "size_mm": res["size_mm"], "fit": {"parts": fit["summary"]["parts"], "overlaps": len(clash), "loose": loose}, "stand_ins": res["stand_ins"],
+    result = {"file": _shown(Path(res["file"]), project), "size_mm": res["size_mm"], "fit": {"parts": fit["summary"]["parts"], "overlaps": len(clash), "loose": loose, **({"poses": fit["summary"]["poses"]} if fit["summary"].get("poses") else {})}, "stand_ins": res["stand_ins"],
               "points": res["points"], "parts": [{k: r.get(k) for k in ("name", "bom", "from", "count", "box_mm")} for r in res["parts"]], "credits": res["credits"], "shows": shown, "left_out": left_out}
-    return _envelope(not clash and not loose and (shown is None or shown["ok"]), f"{len(res['parts'])} things in {fit['summary']['parts']} bodies, {len(clash)} overlaps, {len(loose)} loose, {len(res['stand_ins'])} stand-ins",
+    return _envelope(not clash and not loose and not elsewhere and (shown is None or shown["ok"]), f"{len(res['parts'])} things in {fit['summary']['parts']} bodies, {len(clash)} overlaps, {len(loose)} loose, {len(res['stand_ins'])} stand-ins",
                      result, problems=problems, sources=res["credits"], boundary=res["claim_boundary"])
 
 

@@ -606,7 +606,8 @@ def _render_brief(scope: dict[str, Any], title: str) -> str:
 
     lines.append(
         f"{idx}. **The 3D model:** `design/cad/assembly.step` shows the whole machine in use, with what it acts on (the tank, the curtain, the tray). Build it with `hs_machine_model`; do not write STEP "
-        "by hand. Take every bought or salvaged part from `hs_part_model`: one that is missing, or only a plain box or cylinder, fails, unless `plain` gives the reason it really is one. Give made parts "
+        "by hand. Take every bought or salvaged part from `hs_part_model`: one that is missing, or only a plain box or cylinder, fails, unless `plain` gives the reason it really is one. Name in `moves` what moves, and give in `poses` where it is at the other "
+        "end of its travel and wherever parts come closest: HS looks for clashes in every one. Give made parts "
         "broken edges, seams, fixings and a colour for each material. Never draw a part as more finished than the design is."
     )
     idx += 1

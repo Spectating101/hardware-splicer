@@ -28,6 +28,7 @@ from . import state_paths
 
 SCHEMA = "hardware_splicer.buildability_gate.v1"
 STEP_FIT_S = 300  # it takes seconds on a free machine, over 90 s on a busy one
+POSE_FIT_S = 30  # for each other position of the machine: 5 s on a free one
 
 _RE_SEGMENT = re.compile(r"\(segment\s")
 _RE_VIA = re.compile(r"\(via\s")
@@ -357,6 +358,28 @@ def fit_advice(data: dict[str, Any], most: int = 10) -> tuple[list[str], list[st
     return clash, loose
 
 
+def _poses_beside(step: Path) -> int:
+    try:
+        return len(json.loads(step.with_suffix(".parts.json").read_text(encoding="utf-8")).get("poses") or [])
+    except (OSError, ValueError, AttributeError):
+        return 0
+
+
+def pose_problems(data: dict[str, Any], name: str) -> list[str]:
+    """What is wrong in the machine's other positions, each with the position it is wrong in."""
+    out = []
+    for q in data.get("poses") or []:
+        clash, adrift = fit_advice(q)
+        where = f"{name}, in the position \"{q['name']}\""
+        if q.get("gone"):
+            out.append(f"{where}: {', '.join(q['gone'][:4])} is not in the model; build it again with hs_machine_model")
+        if clash:
+            out.append(f"{where}: {len(q['fit']['pairs'])} overlapping solid pair(s): " + "; ".join(clash))
+        if adrift:
+            out.append(f"{where}: {len(q['fit']['loose_parts'])} loose/floating part(s), held where it is drawn and not here: " + "; ".join(adrift))
+    return out
+
+
 def audit_cad(design_dir: Path) -> dict[str, Any]:
     """Check STEP assemblies with step_fit.py — fails on overlaps OR loose/floating parts."""
     repo_root = state_paths.repo_root()
@@ -367,13 +390,14 @@ def audit_cad(design_dir: Path) -> dict[str, Any]:
     problems: list[str] = []
     reports: list[dict[str, Any]] = []
     for step in assemblies:
+        within = STEP_FIT_S + POSE_FIT_S * _poses_beside(step)
         try:
             proc = subprocess.run(
                 [_cad_python(), str(repo_root / "src/hardware_splicer/step_fit.py"), str(step)],
-                capture_output=True, text=True, timeout=STEP_FIT_S,
+                capture_output=True, text=True, timeout=within,
             )
         except subprocess.TimeoutExpired:
-            problems.append(bounded_process.too_slow(f"{step.name}: step_fit", STEP_FIT_S))
+            problems.append(bounded_process.too_slow(f"{step.name}: step_fit", within))
             reports.append({"step": step.name, "ok": False, "too_slow": True})
             continue
         if proc.returncode != 0 or "{" not in proc.stdout:
@@ -392,14 +416,17 @@ def audit_cad(design_dir: Path) -> dict[str, Any]:
             problems.append(
                 f"{step.name}: {loose} loose/floating part(s) with no physical mount/standoff contact: " + "; ".join(adrift)
             )
+        elsewhere = pose_problems(data, step.name)
+        problems.extend(elsewhere)
         reports.append({
             "step": step.name,
+            **({"poses": summary["poses"]} if summary.get("poses") else {}),
             "parts": summary.get("parts"),
             "overlaps": overlaps,
             "loose": loose,
             "loose_parts": loose_names,
             "size_mm": summary.get("size_mm"),
-            "ok": overlaps == 0 and loose == 0,
+            "ok": overlaps == 0 and loose == 0 and not elsewhere,
         })
     return {"assemblies": reports, "problems": problems, "ok": not problems}
 
