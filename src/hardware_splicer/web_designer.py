@@ -18,6 +18,7 @@ from typing import Any, Callable
 
 MAX_FILES, MAX_BYTES = 10, 290_000
 DONE = "ALL FILES SENT"
+NO_FENCE = {".ino", ".h", ".c", ".cpp", ".cir", ".json", ".py", ".csv", ".st"}
 HOW = f"""You cannot open or save files here. The workspace's files are attached (a name such as design__machine.json is
 design/machine.json; other_files.txt holds the smaller ones). Do the whole turn in this one reply:
 write every file you add or change, complete, in this form and nothing else around it:
@@ -30,7 +31,7 @@ END FILE
 
 Then one line per thing you decided or are unsure of, and as the very last line: {DONE}
 Do not shorten a file with "..." or "unchanged": a file you do not send stays as it is, a file you send replaces the old one.
-Allowed paths: design/..., requests/NNN.json, notes.md. Use plain code blocks in the reply itself, no canvas and no separate documents.
+Allowed paths: design/..., requests/NNN.json, notes.md. Inside machine.json a path starts within design/ ("firmware/x/x.ino"). Use plain code blocks in the reply itself, no canvas and no separate documents.
 Because turns are few, send a complete design from the first turn, and in requests/NNN.json ask for everything you want to know at once."""
 _BLOCK = re.compile(r"^[ \t>*#`]*FILE:[ \t]*`?([^\n`]+?)`?[ \t*]*\n(.*?)^[ \t>*#`]*END FILE", re.S | re.M)
 
@@ -52,6 +53,10 @@ def parse(reply: str) -> tuple[dict[str, str], list[str]]:
             lines.pop()
         if lines and re.fullmatch(r"\s*`{3,}\s*", lines[-1]):
             lines.pop()
+        if Path(path).suffix.lower() in NO_FENCE:  # a fence left inside breaks the file and is never part of one
+            lines = [line for line in lines if not re.fullmatch(r"\s*`{3,}[\w.+-]*\s*", line)]
+        if path == "design/machine.json":  # files are sent as design/..., but machine.json names them from inside design/
+            lines = [re.sub(r'("sketch"\s*:\s*")(?:\./)?design/', r"\1", line) for line in lines]
         files[path] = "\n".join(lines) + "\n"
     return files, refused
 

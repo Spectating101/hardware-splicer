@@ -97,3 +97,34 @@ def test_refused_attachments_are_sent_again_as_one_text_file(tmp_path, monkeypat
     assert "inside brief.md" in sent and "attached file: design__machine.json" in sent
     assert ask("next turn", files) == "reply" and len(calls) == 3, "the next turn is packed from the start"
     assert [a.rsplit("/", 1)[1] for a in calls[2]] == ["all_files_1.txt"]
+
+
+def test_a_stray_fence_or_a_path_from_outside_the_design_costs_no_try():
+    from hardware_splicer import web_designer as wd
+
+    files, refused = wd.parse("""FILE: design/electrical/power_path.cir
+```
+```spice
+V1 in 0 12
+```
+.end
+```
+END FILE
+FILE: design/machine.json
+```json
+{"controller": {"sketch": "design/firmware/a/a.ino"}}
+```
+END FILE
+FILE: design/assembly.md
+```
+Wire it like this:
+```text
+D2 to the switch
+```
+Done.
+```
+END FILE
+""")
+    assert not refused and files["design/electrical/power_path.cir"] == "V1 in 0 12\n.end\n"
+    assert '"sketch": "firmware/a/a.ino"' in files["design/machine.json"]
+    assert "```text" in files["design/assembly.md"], "a document may hold a code block"

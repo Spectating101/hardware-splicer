@@ -746,12 +746,14 @@ SPARE_TURNS = 3       # a turn the designer's tool lost to an error did no desig
 def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_TURNS,
                    submissions: int = DEFAULT_SUBMISSIONS, extra_files: list[str] | None = None,
                    judge: Judge | None = None, on_turn: Callable[[dict], None] | None = None,
-                   review: Judge | None = None, review_turns: int = 4) -> dict:
+                   review: Judge | None = None, review_turns: int = 6, review_rounds: int = 4, review_submissions: int = 3) -> dict:
     """Let the designer explore with tools for up to ``turns`` turns; stop when a submission passes the full suite.
 
-    With ``review``, a design that passes the suite is read once by that judge. If it reports blocking defects the
-    designer gets them as claims to check and ``review_turns`` more turns; the revised design must pass the whole suite
-    again or the earlier passing design is the one delivered. The suite alone decides ``ok``: a judge can be wrong, so
+    With ``review``, a design that passes the suite is read by that judge. If it reports blocking defects the designer gets
+    them as claims to check, with ``review_turns`` more turns and ``review_submissions`` tries; a revised design that passes the
+    whole suite again is read again, up to ``review_rounds`` readings in all. What is delivered passes the suite and has the
+    fewest blocking claims of those read. (There was one try: on 2026-12-23 two designs went back to versions with 11 and 8
+    known faults because the mended ones had a wrong path and a stray code fence.) The suite alone decides ``ok``: a judge can be wrong, so
     its claims are reported beside the verdict (``review``), never turned into one."""
     job = Path(job).resolve()
     log_path = job / "loop_log.jsonl"
@@ -764,7 +766,8 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
     failed_in_a_row = spare = 0
     turn = 0
     reviewed: dict[str, Any] | None = None
-    best: dict | None = None
+    best: tuple[int, dict, Path] | None = None  # (blocking claims, the suite's result, a copy of the design)
+    rounds = 0
 
     def log(row: dict) -> None:
         with log_path.open("a", encoding="utf-8") as fh:
@@ -782,6 +785,21 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
         finally:
             shutil.rmtree(view, ignore_errors=True)
         return blocking_count(text), text
+
+    def keep(blocking: int | None) -> None:
+        nonlocal best
+        copy = Path(tempfile.mkdtemp(prefix="hs_agent_passed_")) / "design"
+        shutil.copytree(job / "design", copy)
+        if best:
+            shutil.rmtree(best[2].parent, ignore_errors=True)
+        best = (blocking if blocking is not None else 10**6, last, copy)
+
+    def put_back() -> None:
+        nonlocal last
+        if best:
+            shutil.rmtree(job / "design", ignore_errors=True)
+            shutil.copytree(best[2], job / "design")
+            last = best[1]
 
     try:
         while True:
@@ -860,38 +878,42 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
                 if on_turn:
                     on_turn(row)
             passed = bool(last and last.get("ok"))
-            if reviewed is not None:
-                # the revised design: delivered only if it passes the whole suite again, else the earlier one stands
-                reviewed["revised_passes"] = passed
-                if passed:
-                    again, text = read_by_judge()
-                    reviewed.update(blocking_after=again, text_after=text)
-                    log({"mode": "agent", "turn": len(history), "kind": "review", "round": 2, "blocking": again,
-                         "at": time.strftime("%Y-%m-%d %H:%M:%S"), "judge_said": text})
-                else:
-                    shutil.rmtree(job / "design", ignore_errors=True)
-                    shutil.copytree(kept_design, job / "design")
-                    last = best
+            if review is None or not passed and reviewed is None:
                 break
-            if not passed or review is None or stopped:
+            if not passed:  # the mended design never passed the suite: the best one that did stands
+                reviewed.setdefault("revised_passes", False)
+                put_back()
+                break
+            if stopped and reviewed is None:
                 break
             blocking, text = read_by_judge()
-            reviewed = {"blocking": blocking, "text": text, "revised": False}
-            log({"mode": "agent", "turn": len(history), "kind": "review", "round": 1, "blocking": blocking,
+            rounds += 1
+            log({"mode": "agent", "turn": len(history), "kind": "review", "round": rounds, "blocking": blocking,
                  "at": time.strftime("%Y-%m-%d %H:%M:%S"), "judge_said": text})
-            if not blocking:
+            if reviewed is None:
+                reviewed = {"blocking": blocking, "text": text, "revised": False, "counts": [blocking]}
+            else:
+                reviewed["revised_passes"] = True
+                reviewed["counts"].append(blocking)
+            if best is None or blocking is None or blocking <= best[0]:
+                if rounds > 1:
+                    reviewed.update(blocking_after=blocking, text_after=text)
+                keep(blocking)
+            else:  # more claims than an earlier one had: that one is still what is delivered
+                reviewed.setdefault("blocking_after", reviewed["blocking"])
+                reviewed.setdefault("text_after", reviewed["text"])
+            if not blocking or stopped or rounds >= review_rounds:
+                put_back()
                 break
-            best = last
-            kept_design = Path(tempfile.mkdtemp(prefix="hs_agent_passed_")) / "design"
-            shutil.copytree(job / "design", kept_design)
             reviewed["revised"] = True
             last = None
-            turns, submissions = turn - spare + review_turns, submitted + 1
+            turns, submissions = turn - spare + review_turns, submitted + review_submissions
             news = ("Your design passes HS's whole acceptance suite. A second model then read brief.md and design/ and "
                     f"reports {blocking} blocking defect(s) the suite does not test. It can be wrong. Check each claim "
                     "against your files: fix the ones that are true, and for each one that is false write in notes.md "
-                    "why. Do not weaken anything the suite checks; the revised design must pass the whole suite "
-                    "again.\n\nWhat it said:\n\n" + text)
+                    "why. A true claim about a missing part is fixed by adding the part, not by leaving it out to save money within the budget. "
+                    "Do not weaken anything the suite checks; the revised design must pass the whole suite "
+                    f"again, so ask for `suite` before you submit. You have {review_turns} turns and {review_submissions} submissions for this.\n\nWhat it said:\n\n" + text)
         if (run.ws / "notes.md").is_file():
             shutil.copy2(run.ws / "notes.md", job / "design_notes.md")
         kept = job / "agent_run"                        # what the designer asked and what HS answered, for audit
@@ -907,6 +929,8 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
         raise
     finally:
         run.close()
+        if best:
+            shutil.rmtree(best[2].parent, ignore_errors=True)
     ok = bool(last and last.get("ok"))
     tools_used = sum(len(r.get("requests", {})) for r in history)
     summary = (f"passes after {len(history)} turn(s), {submitted} submission(s), {tools_used} tool request(s)"
