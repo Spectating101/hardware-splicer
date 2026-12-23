@@ -37,7 +37,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from . import firmware_compile, firmware_sim, usb_hid
+from . import firmware_compile, firmware_sim, run_cache, usb_hid
 
 _SIGNALLING = re.compile(r"alarm|buzz|beep|siren|horn|chime|bell|warn|lamp|light|led|flash|blink|beacon|indicator", re.I)
 
@@ -2611,9 +2611,54 @@ def bare_chips(design_dir: Path, bom: list) -> list[str]:
             for line in bom if isinstance(line, dict) and _BARE.fullmatch(str(line.get("part_number") or "").strip())]
 
 
-def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list, first_failure: bool = False) -> tuple[list[str], dict[str, Any]]:
+# what of a run only its judging reads; the simulation is the same without it
+_JUDGED = ("checks", "rule", "name", "label", "state", "either", "asks")
+_SIM_SOURCE = ("behaviour_checks.py", "firmware_sim.py", "firmware_compile.py")
+
+
+def _sources(sketch: Path) -> list[list[str]]:
+    home = sketch if sketch.is_dir() else sketch.parent
+    return run_cache.of_files(home.rglob("*"), home)
+
+
+def _build(sketch: Path, fqbn: str, out: Path) -> tuple[Path | None, dict[str, Any]]:
+    """``firmware_sim.build_elf``, or the ELF it made of the same sources."""
+    k = run_cache.key("elf", ("firmware_sim.py", "firmware_compile.py"), str(firmware_compile.cli_path()), fqbn, sketch.name, _sources(sketch))
+    if data := run_cache.get_bytes(k, ".elf"):
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "kept.elf").write_bytes(data)
+        return out / "kept.elf", {"ok": True}
+    elf, built = firmware_sim.build_elf(sketch, fqbn, out)
+    if elf is not None:
+        run_cache.put_bytes(k, elf.read_bytes(), ".elf")
+    return elf, built
+
+
+def _kept_run(hw: dict[str, Any], firmware: list[Any], sc: dict[str, Any], work: Any) -> tuple[dict[str, Any], Any, dict[str, Any]]:
+    """One run, from ``run_cache`` when the same firmware met the same world before."""
+    if run_cache.folder() is None:
+        return work(sc)
+    made: list[Any] = []
+
+    def do() -> dict[str, Any]:
+        made.append(work(sc))
+        _, world, sims = made[0]
+        return {"times": world.times, "rows": world.rows, "sims": {k: {n: sim.get(n) for n in ("run", "problems", "ok")} for k, sim in sims.items()}}
+
+    k = run_cache.key("run", _SIM_SOURCE, firmware, hw, {n: v for n, v in sc.items() if n not in _JUDGED})
+    kept = run_cache.through(k, do, lambda got: bool(got["times"]) and all(sim.get("run") for sim in got["sims"].values()))
+    if made:
+        return made[0]
+    world = _world(hw, sc)
+    world.times, world.rows = kept["times"], kept["rows"]
+    return sc, world, kept["sims"]
+
+
+def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list, first_failure: bool = False, only: list[str] | None = None,
+          watch: Any = None) -> tuple[list[str], dict[str, Any]]:
     """Run the design against its rules. Returns (failures naming what to change, report). With ``first_failure`` the runs stop once one has
-    failed: enough to show that a broken copy is caught, and not a report on the design."""
+    failed: enough to show that a broken copy is caught, and not a report on the design. ``only``: just these rules, for the designer to look at;
+    the others come back as not tested. ``watch`` is given each run as it was played: (run, what was seen in it, what was wrong)."""
     spec, open_, chosen = resolve(spec, mj if isinstance(mj, dict) else {})
     if open_:
         return open_, {"schema": SCHEMA, "class": CLASS, "ran": False, "not_checked": list(spec.get("not_checked") or [])}
@@ -2636,7 +2681,12 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
         return list(dict.fromkeys(stale)), {**report, "ran": False, "why": firmware_compile.STALE}
     fails += bare_chips(design_dir, bom if isinstance(bom, list) else [])
     fails += undriven(bom if isinstance(bom, list) else [])
-    todo, cannot = plan(spec, hw)
+    if only is not None:
+        if unknown := [i for i in only if i not in says]:
+            return [f"there is no rule {', '.join(unknown)}; the rules are {', '.join(says)}"], {**report, "ran": False}
+    # a "never" has no run of its own: it is watched in all of them
+    run_for = None if only is None or any(r["type"] == "never" and r["id"] in only for r in spec["rules"]) else only
+    todo, cannot = plan(spec, hw, only=run_for)
     empty = {} if first_failure else vacuous(spec, hw, todo)
     enough = threading.Event()
     results: list[tuple[dict[str, Any], World, dict[str, dict[str, Any]]]] = []
@@ -2644,10 +2694,11 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
         elfs: dict[str, Path] = {}
         for k, b in hw["boards"].items():
             same = next((d for d in elfs if (hw["boards"][d]["sketch"], hw["boards"][d]["fqbn"]) == (b["sketch"], b["fqbn"])), None)
-            elf, built = (elfs[same], {}) if same is not None else firmware_sim.build_elf(sketches[k], b["fqbn"], Path(tmp) / f"b{len(elfs)}")
+            elf, built = (elfs[same], {}) if same is not None else _build(sketches[k], b["fqbn"], Path(tmp) / f"b{len(elfs)}")
             if elf is None:
                 return [f"{where[k]}.sketch: {'; '.join(built.get('problems') or ['does not build'])}"], {**report, "ran": False}
             elfs[k] = elf
+        firmware = [[k, hw["boards"][k]["fqbn"], _sources(sketches[k])] for k in hw["boards"]] + [str(firmware_sim.harness_path())] if run_cache.folder() else []
 
         def board(k: str, sc: dict[str, Any], model: Any, links: list[dict[str, Any]]) -> dict[str, Any]:
             b = hw["boards"][k]
@@ -2665,7 +2716,7 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
         def one(sc: dict[str, Any]):
             if enough.is_set():
                 return None
-            got = perform(sc)
+            got = _kept_run(hw, firmware, sc, perform)
             if first_failure and (seen := look(got)) and not unready(sc, seen):
                 if not sc.get("either") and any(not f.startswith(UNSHOWN) for f in judge(spec, sc, seen)) or any(r["type"] == "never" and broke_never(spec, hw, sc, seen, r) for r in spec["rules"]):
                     enough.set()
@@ -2701,7 +2752,7 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
                 return [got for got in pool.map(one, runs) if got is not None]
 
         results, overtaken = fair(spec, hw, todo, cannot, play, look)
-    rows: dict[str, dict[str, Any]] = {i: {"id": i, "says": s, "quote": next(r.get("quote") for r in spec["rules"] if r["id"] == i), "runs": 0, "failed": []} for i, s in says.items()}
+    rows: dict[str, dict[str, Any]] = {i: {"id": i, "says": s, "quote": next(r.get("quote") for r in spec["rules"] if r["id"] == i), "runs": 0, "failed": []} for i, s in says.items() if only is None or i in only}
     whole: list[str] = []
     unrun: dict[str | None, str] = {}  # rules with a run that gave no result; that is no pass
     tried: dict[str, list[tuple[dict[str, Any], list[str], bool]]] = {}
@@ -2722,19 +2773,21 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
                 say = f"{where[k]}: pins {_pin(hw, k, a)} and {_pin(hw, k, z)} drive against each other, one HIGH and one LOW, while keys are held together; make the strobes not in use inputs, or fit diodes"
                 whole += [say] if say not in whole else []
         found = judge(spec, sc, seen)
+        if watch is not None:
+            watch(sc, seen, found)
         if sc["rule"] is None:
             whole += [f"{name}: {f}" for f in found]
-        else:
+        elif sc["rule"] in rows:
             rows[sc["rule"]]["runs"] += 1
             tried.setdefault(sc["rule"], []).append((sc, found, bool(sc.get("either")) and stood_idle(spec, hw, sc, seen)))
         for r in spec["rules"]:
-            if r["type"] == "never" and (hit := broke_never(spec, hw, sc, seen, r)):
+            if r["type"] == "never" and r["id"] in rows and (hit := broke_never(spec, hw, sc, seen, r)):
                 rows[r["id"]]["failed"].append(f"while testing \"{says.get(sc['rule'], sc['name'])}\" ({name}): {hit}")
     for sc, world, sims in overtaken:  # what must never happen must not have happened in these either
         if all(sim.get("run") for sim in sims.values()) and world.times:
             seen = Seen(spec, hw, world, {k: sim["run"] for k, sim in sims.items()})
             for r in spec["rules"]:
-                if r["type"] == "never" and not rows[r["id"]]["failed"] and (hit := broke_never(spec, hw, sc, seen, r)):
+                if r["type"] == "never" and r["id"] in rows and not rows[r["id"]]["failed"] and (hit := broke_never(spec, hw, sc, seen, r)):
                     rows[r["id"]]["failed"].append(f"while testing \"{says.get(sc['rule'], sc['name'])}\" ({label(sc)}): {hit}")
     for i, row in rows.items():
         wrong, but = settle(tried.get(i, []))
@@ -2774,7 +2827,9 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
     fails += [f"function.behaviour: {w}" for w in whole]
     report.update({"ran": True, "runs": len(results), "rules": list(rows.values()),
                    "scenarios": {r["says"]: {f"{r['runs']} runs" if r["runs"] else "watched in every run": {"pass": r["result"] == "passed"}} for r in rows.values() if r["result"] != "not tested"}})
-    if job := spec.get("main_job"):
+    if only is not None:
+        report["only"] = list(rows)
+    elif job := spec.get("main_job"):
         report["main_job"] = {"quote": job["quote"], "does": job.get("does"), "tested": any(rows[i]["result"] != "not tested" for i in job.get("rules") or [] if i in rows)}
         if not report["main_job"]["tested"]:
             report["not_checked"].insert(0, {"kind": "main_job", "quote": job["quote"], "why": f"This is what the machine is for ({job.get('does') or 'its main job'}), and no test shows it doing it"})

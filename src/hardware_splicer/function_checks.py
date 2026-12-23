@@ -508,12 +508,12 @@ def judge(spec: dict[str, Any], hw: dict[str, Any], sc: dict[str, Any], plant: H
     return fails, measured
 
 
-def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list) -> tuple[list[str], dict[str, Any]]:
-    """Run the design against the spec. Returns (failures naming the field to change, report)."""
+def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list, only: list[str] | None = None) -> tuple[list[str], dict[str, Any]]:
+    """Run the design against the spec. Returns (failures naming the field to change, report). ``only``: just these rules, where the spec has rules."""
     report: dict[str, Any] = {"schema": SCHEMA, "not_checked": spec.get("not_checked") or [],
                               "declared_only": spec.get("declared_only") or []}
     if spec.get("class") == behaviour_checks.CLASS:
-        return behaviour_checks.check(spec, design_dir, mj, bom)
+        return behaviour_checks.check(spec, design_dir, mj, bom, only=only)
     c = mj.get("controller") if isinstance(mj, dict) and isinstance(mj.get("controller"), dict) else {}
     sketch = Path(design_dir) / c["sketch"] if spec.get("class") and isinstance(c.get("sketch"), str) and c["sketch"].strip() else None
     if sketch and sketch.exists() and sketch.resolve().is_relative_to(Path(design_dir).resolve()) and (stale := firmware_compile.stale(sketch, Path(design_dir))):
