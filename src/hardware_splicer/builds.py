@@ -19,11 +19,13 @@ import tempfile
 import threading
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable
 
-from .agent_run_receipts import AgentRunReceipts, RunUnavailable
-from . import owned_parts, price_evidence
+from .agent_run_receipts import AgentRunReceipts, RunConflict, RunUnavailable
+from . import allowance, build_flow, claude_designer, idea_reader, owned_parts, price_evidence
+from .build_flow import first_answer as _first
 from .state_paths import state_dir
 
 BOUNDARY = ("Designed and checked in software. Nothing here was built, wired or measured: test every reused part first, and "
@@ -46,6 +48,14 @@ DESIGNERS = ({"id": "gemini-helium-high:skip", "label": "Gemini Helium (skip)"},
              {"id": "web-neon:skip", "label": "Gemini Neon, whole files (skip)"})
 
 
+def designers() -> list[dict[str, str]]:
+    """Who may design now: the owner's Claude plan is among them only after he turned it on."""
+    return [*([{"id": claude_designer.LANE, "label": "Claude (your plan)"}] if claude_designer.is_on() else []), *DESIGNERS]
+
+
+# A request longer than this has been thought about and is taken as it stands.
+ROUGH_UP_TO = 700
+CANNOT = "Keep the figures as I wrote them and find another way to reach them, for example by cooling instead of heating."
 NTD_PER_USD = 32.0
 
 
@@ -156,7 +166,7 @@ def read_request(text: str, lanes: tuple = READERS) -> dict[str, Any]:
     return _first(request_reader.read, text, lanes)
 
 
-def read_rules(text: str, lanes: tuple = READERS) -> dict[str, Any]:
+def read_rules(text: str, lanes: tuple = (("helium", "b"), ("neon", "a"), ("helium", "skip"))) -> dict[str, Any]:
     from . import behaviour_reader
 
     return _first(behaviour_reader.read, text, lanes)
@@ -168,23 +178,19 @@ def research_design(text: str, lanes: tuple = (("neon", "b"), ("neon", "a"), ("h
     return _first(design_researcher.research, text, lanes)
 
 
-def _first(read: Callable[..., dict], text: str, lanes: tuple) -> dict[str, Any]:
-    tried = []
-    for model, account in lanes:
-        got = read(text, model=model, account=account)
-        if got.get("ran"):
-            return {**got, "read_by": f"{model}:{account}"}
-        tried.append(f"{model}:{account}: {got.get('why')}")
-    return {**got, "why": "; ".join(tried)}
+def read_idea(goal: str, have: str, lanes: tuple = tuple(("helium", account) for account in ("a", "skip", "b"))) -> dict[str, Any]:
+    return _first(lambda text, **lane: idea_reader.read(text, have, **lane), goal, lanes)
 
 
 def start(payload: dict[str, Any], *, reader: Callable[[str], dict] | None = None, designer: Callable | None = None,
           wait: bool = False, rule_reader: Callable[[str], dict] | None = None, researcher: Callable[[str], dict] | None = None,
-          reviewer: Callable[[Path, str, str], tuple[str, str]] | None = None) -> dict[str, Any]:
-    """``rule_reader``, ``researcher`` and ``reviewer`` follow ``reader``: a caller that reads the facts itself and gives none gets none."""
+          reviewer: Callable[[Path, str, str], tuple[str, str]] | None = None, idea_of: Callable[[str, str], dict] | None = None,
+          idea: dict[str, Any] | None = None) -> dict[str, Any]:
+    """``rule_reader``, ``researcher``, ``reviewer`` and ``idea_of`` follow ``reader``: a caller that reads the facts itself and gives none gets none.
+    ``idea`` is a reading of the request that stands (an earlier version's, with what the person changed in it)."""
     goal = str(payload.get("goal") or "").strip()
-    if len(goal) < 12:
-        raise BuildError("Say what you want it to do, in a sentence or two.")
+    if len(re.findall(r"\w", goal)) < 2:
+        raise BuildError("Say in a few words what you want it to do.")
     if len(goal) > 6000:
         raise BuildError("Keep the goal under 6,000 characters.")
     have = _have(payload.get("have"))
@@ -193,24 +199,48 @@ def start(payload: dict[str, Any], *, reader: Callable[[str], dict] | None = Non
         budget = None
     elif isinstance(budget, bool) or not isinstance(budget, (int, float)) or not 0 < budget < 1e8:
         raise BuildError("The budget must be an amount in NT$.")
-    who = str(payload.get("designer") or DESIGNERS[0]["id"])
-    if designer is None and who not in {d["id"] for d in DESIGNERS}:
-        raise BuildError(f"Unknown designer {who!r}.")
+    who = str(payload.get("designer") or "")  # none chosen: HS takes the one with allowance left when the design starts
+    if designer is None and who and who not in {d["id"] for d in designers()}:
+        raise BuildError("HS does not know that designer. Leave the choice to HS, or pick one from the list.")
     build_id = uuid.uuid4().hex[:12]
     job = root() / build_id
     job.mkdir(parents=True, mode=0o700)
     title = " ".join(str(payload.get("title") or "").split())[:80] or _title(goal)
     state: dict[str, Any] = {
         "id": build_id, "kind": "build", "state": "running", "stage": "reading", "title": title, "job_dir": str(job),
-        "request": {"goal": goal, "have": have, "budget_ntd": budget}, "model": who, "started_at": time.time(), "turns": [],
+        "request": {"goal": goal, "have": have, "budget_ntd": budget}, "model": who, "chosen": who, "idea": idea, "titled": bool(payload.get("title")), "started_at": time.time(), "turns": [],
         "result": None, "buildability_gate": None, "error": None}
     journal = receipts()
     if re.fullmatch(r"[0-9a-f]{12}", str(payload.get("after") or "")):
         state["after"] = payload["after"]  # the design this one is a new version of
     lease = journal.begin(state)
     (job / "inventory.json").write_text(json.dumps(inventory(have), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    worker = threading.Thread(target=_work, args=(state, journal, lease, reader or read_request, rule_reader or (None if reader else read_rules), researcher or (None if reader else research_design), designer, who, reviewer or (None if reader else review_design)), daemon=True,
-                              name=f"hs-build-{build_id}")
+    return _launch(state, journal, lease, {"reader": reader, "rule_reader": rule_reader, "researcher": researcher, "designer": designer,
+                                           "reviewer": reviewer, "idea_of": idea_of}, wait)
+
+
+def go_on(build_id: str, wait: bool = False, **roles: Callable | None) -> dict[str, Any]:
+    """Take up a waiting build again, in its own folder and from where it was."""
+    journal = receipts()
+    try:
+        state, lease = journal.resume(build_id)
+    except RunConflict as exc:
+        raise BuildError("This one is already going.") from exc
+    (Path(state["job_dir"]) / ".stop").unlink(missing_ok=True)
+    state.update(error=None, finished_at=None)
+    return _launch(state, journal, lease, {**_GIVEN.get(build_id, {}), **roles}, wait)
+
+
+_GIVEN: dict[str, dict[str, Any]] = {}  # the readers and the designer a caller gave a build, for when it goes on in this same program
+
+
+def _launch(state: dict[str, Any], journal: AgentRunReceipts, lease: int, given: dict[str, Any], wait: bool) -> dict[str, Any]:
+    own = given.get("reader") is not None
+    if own or given.get("designer"):
+        _GIVEN[state["id"]] = given
+    roles = {"reader": given.get("reader") or read_request, "designer": given.get("designer"),
+             **{k: given.get(k) or (None if own else default) for k, default in (("rule_reader", read_rules), ("researcher", research_design), ("reviewer", review_design), ("idea_of", read_idea))}}
+    worker = threading.Thread(target=_work, args=(state, journal, lease, roles), daemon=True, name=f"hs-build-{state['id']}")
     first = json.loads(json.dumps(state))  # the worker changes ``state`` from here on
     try:
         worker.start()
@@ -282,14 +312,98 @@ def recheck(build_id: str) -> dict[str, Any]:
     return state
 
 
-def stop(build_id: str) -> None:
-    receipts().get(build_id)
-    (root() / build_id / ".stop").touch()
+stop = build_flow.stop
 
 
-def _work(state: dict, journal: AgentRunReceipts, lease: int, reader: Callable, rule_reader: Callable | None, researcher: Callable | None, designer: Callable | None,
-          who: str, reviewer: Callable | None = None) -> None:
-    from . import buildability_gate, machine_agent_loop as al, machine_loop as ml, prompt_to_job as ptj
+def _understand(state: dict[str, Any], idea_of: Callable | None) -> None:
+    """A rough request completed by stated assumptions, and the questions that have to be answered first."""
+    idea, req = state.get("idea"), state["request"]
+    if idea is None and idea_of is not None and len(req["goal"]) <= ROUGH_UP_TO:
+        idea = state["idea"] = idea_of(req["goal"], "; ".join(h["name"] + (f" ({h['condition']})" if h["condition"] else "") for h in req["have"]))
+        if idea.get("title") and not state.get("titled"):
+            state["title"] = idea["title"]
+    if (idea or {}).get("questions"):
+        raise build_flow.Wait("question")
+
+
+def _prepare(state: dict[str, Any], job: Path, roles: dict[str, Any], stage: Callable[[str], None]) -> None:
+    """The brief, the tests and what the best designs of the kind do: everything a designer starts from."""
+    from . import prompt_to_job as ptj
+
+    req, idea = state["request"], state.get("idea")
+    stage("reading")
+    text = idea_reader.request_text(request_text(req["goal"], req["have"], req["budget_ntd"]), idea)
+    (job / "request.txt").write_text(text + "\n", encoding="utf-8")
+    reader, rule_reader = _side_by_side(text, roles["reader"], roles["rule_reader"])
+    scaffold = ptj.scaffold_job(text, job, name=state["title"], budget_ntd=req["budget_ntd"], reader=reader, rule_reader=rule_reader)
+    state["tests"] = {k: (scaffold.get("function_checks") or {}).get(k) for k in ("class", "not_checked", "cannot", "rules", "rules_not_read")}
+    for rule in state["tests"]["rules"] or []:
+        rule["assumed"] = idea_reader.assumed(str(rule.get("quote") or ""), idea)
+    state["reading"] = {k: (scaffold.get("request_reading") or {}).get(k) for k in ("ran", "why", "open")}
+    if roles["reader"] is read_request and not state["reading"]["ran"] and int(state.get("unread") or 0) < 2:
+        state["unread"] = int(state.get("unread") or 0) + 1  # designed unread, it would have nothing to be tested against
+        raise build_flow.Wait("allowance", time.time() + build_flow.TRY_AGAIN_S, "nobody could read the request")
+    if not scaffold["ok"]:
+        raise BuildError("HS could not prove its own tests catch faults for this request, so nothing was designed.")
+    if idea and idea.get("lines"):
+        with (job / "brief.md").open("a", encoding="utf-8") as fh:
+            fh.write(idea_reader.brief_section(idea))
+    if req["have"]:
+        from .junk_catalogue import catalogue
+
+        owned = owned_parts.things(req["have"], [(match_donor(h["name"]) or {}).get("id") for h in req["have"]])
+        (job / owned_parts.FILE).write_text(json.dumps(owned, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        with (job / "brief.md").open("a", encoding="utf-8") as fh:
+            fh.write(owned_parts.brief(owned, catalogue()))
+    if state["tests"]["cannot"]:
+        if not any(str(row["id"]).startswith("c") for row in (idea or {}).get("lines") or []):
+            state["idea"] = {"ran": True, "lines": [], **(idea or {}), "questions": [
+                {"id": f"c{i}", "ask": f"This cannot be built as written: {why}.", "why": "Two things in the request rule each other out.",
+                 "suggest": CANNOT, "en": CANNOT, "options": []} for i, why in enumerate(state["tests"]["cannot"], 1)]}
+            raise build_flow.Wait("question")
+        state["tests"].update(cannot=[], not_checked=[*(state["tests"]["not_checked"] or []), *(
+            {"kind": "setpoint", "quote": why, "why": "The person was told and answered; HS has no test for how it is solved."} for why in state["tests"]["cannot"])])
+    if roles["researcher"] is not None:
+        stage("researching")
+        # what the best designs of this kind do, before anything is drawn; a build without it goes on, and says so
+        found = roles["researcher"](text)
+        (job / "design_research.json").write_text(json.dumps(found, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        state["research"] = {k: found.get(k) for k in ("ran", "why", "kind")} | {"products": len(found.get("products") or [])}
+        from .design_researcher import brief_section
+
+        with (job / "brief.md").open("a", encoding="utf-8") as fh:
+            fh.write("\n" + brief_section(found))
+    state["prepared"] = True
+
+
+def _side_by_side(text: str, reader: Callable, rule_reader: Callable | None) -> tuple[Callable, Callable | None]:
+    """The two readings of a request at once: each waits a minute and more for its turn on its account."""
+    if rule_reader is None:
+        return reader, None
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        facts, rules = pool.submit(reader, text), pool.submit(rule_reader, text)
+        got = facts.result(), rules.result()
+    return lambda _: got[0], lambda _: got[1]
+
+
+def _designers(state: dict[str, Any]) -> list[str]:
+    """Who designs, best first, by what each has left now; when none has anything left the build waits."""
+    ids = [d["id"] for d in designers()]
+    first = state.get("chosen") or None
+    meters = allowance.read()
+    lanes, until = allowance.order(ids, first, meters)
+    if not lanes:
+        raise build_flow.Wait("allowance", until)
+    state["model"] = lanes[0]
+    if first and lanes[0] != first:
+        state["instead_of"] = {"id": first, "why": allowance.lane(first, meters)["says"]}
+    return lanes
+
+
+def _work(state: dict, journal: AgentRunReceipts, lease: int, roles: dict[str, Any]) -> None:
+    from . import buildability_gate, machine_agent_loop as al, machine_loop as ml
+
+    designer, reviewer = roles["designer"], roles["reviewer"]
 
     job = Path(state["job_dir"])
 
@@ -298,6 +412,13 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, reader: Callable, 
             raise Stopped
         state["stage"] = name
         journal.save(state)
+
+    def nap(seconds: float) -> None:
+        until = time.time() + seconds
+        while (left := until - time.time()) > 0:
+            if (job / ".stop").exists():
+                raise Stopped
+            time.sleep(min(left, 5.0))
 
     def on_turn(row: dict[str, Any]) -> None:
         state["turns"].append({k: row.get(k) for k in ("turn", "kind", "ok", "failures", "designer_ok", "designer_seconds",
@@ -308,36 +429,16 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, reader: Callable, 
             raise Stopped
 
     try:
-        req = state["request"]
-        text = request_text(req["goal"], req["have"], req["budget_ntd"])
-        (job / "request.txt").write_text(text + "\n", encoding="utf-8")
-        scaffold = ptj.scaffold_job(text, job, name=state["title"], budget_ntd=req["budget_ntd"], reader=reader, rule_reader=rule_reader)
-        state["tests"] = {k: (scaffold.get("function_checks") or {}).get(k) for k in ("class", "not_checked", "cannot", "rules")}
-        state["reading"] = {k: (scaffold.get("request_reading") or {}).get(k) for k in ("ran", "why", "open")}
-        if not scaffold["ok"]:
-            raise BuildError("HS could not prove its own tests catch faults for this request, so nothing was designed.")
-        if req["have"]:
-            from .junk_catalogue import catalogue
-
-            owned = owned_parts.things(req["have"], [(match_donor(h["name"]) or {}).get("id") for h in req["have"]])
-            (job / owned_parts.FILE).write_text(json.dumps(owned, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-            with (job / "brief.md").open("a", encoding="utf-8") as fh:
-                fh.write(owned_parts.brief(owned, catalogue()))
-        if state["tests"]["cannot"]:
-            state.update(state="done", stage="question", finished_at=time.time())
-            journal.save(state)
-            return
-        if researcher is not None:
-            stage("researching")
-            # what the best designs of this kind do, before anything is drawn; a build without it goes on, and says so
-            found = researcher(text)
-            (job / "design_research.json").write_text(json.dumps(found, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-            state["research"] = {k: found.get(k) for k in ("ran", "why", "kind")} | {"products": len(found.get("products") or [])}
-            from .design_researcher import brief_section
-
-            with (job / "brief.md").open("a", encoding="utf-8") as fh:
-                fh.write("\n" + brief_section(found))
-        stage("designing")
+        if not state.get("prepared"):
+            if state.get("idea") is None and roles["idea_of"] is not None:
+                stage("understanding")
+            _understand(state, roles["idea_of"])
+            if (state.get("idea") or {}).get("verdict") == "no":
+                state.update(state="done", stage="refused", finished_at=time.time())
+                journal.save(state)
+                return
+            _prepare(state, job, roles, stage)
+        relay = None
         if designer is None:
             def make(lane: str) -> Callable:
                 model, account = lane.rsplit(":", 1)
@@ -345,24 +446,33 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, reader: Callable, 
                     from . import web_designer
 
                     return web_designer.web_designer(model=model.removeprefix("web-"), account=account)
+                if lane == claude_designer.LANE:
+                    return claude_designer.claude_designer()
                 return ml.agy_designer(model=model, account=account, timeout_s=1500)
 
-            designer = across_accounts([who, *(d["id"] for d in DESIGNERS if d["id"] != who and d["id"].split(":")[0] == who.split(":")[0])], make,
-                                       lambda lane: state.update(model=lane))
+            designer = relay = build_flow.Relay(_designers(state), make, lambda lane: state.update(model=lane), sleep=nap)
+        stage("designing")
 
         read_by = [""]
 
         def second_reader(view: Path, question: str) -> str:
             stage("reviewing")
-            read_by[0], text = reviewer(view, question, str(state.get("model") or who))
+            read_by[0], text = reviewer(view, question, str(state.get("model") or ""))
             stage("designing")
             return text
-        res = al.run_agent_loop(job, designer, turns=18 if who.startswith("web-") else 12, submissions=4, on_turn=on_turn, review=second_reader if reviewer is not None else None)
+        res = al.run_agent_loop(job, designer, turns=18 if str(state["model"]).startswith("web-") else 12, submissions=4, on_turn=on_turn, review=second_reader if reviewer is not None else None)
+        if relay is not None and relay.out and not res["ok"] and int(state.get("waits") or 0) < build_flow.MOST_WAITS:
+            state["waits"] = int(state.get("waits") or 0) + 1  # every account ran dry in the middle: what there is stays, and it goes on when one is back
+            _, until = allowance.order([d["id"] for d in designers()], None, allowance.read(fresh=True))
+            raise build_flow.Wait("allowance", until or time.time() + build_flow.TRY_AGAIN_S)
         gate = buildability_gate.audit_design(job / "design") if any((job / "design").iterdir()) else None
         state.update(state="done", stage="finished", buildability_gate=gate, finished_at=time.time(), picture_started=time.time(),
                      result={k: res.get(k) for k in ("ok", "summary", "stopped", "turns", "submissions", "result")} | {"review": _reviewed(res.get("review"), read_by[0])})
         journal.save(state)
         _take_picture(state, journal)
+    except build_flow.Wait as exc:
+        state.update(state="waiting", stage=exc.stage, wait={"since": time.time(), "until": exc.until, "why": exc.why})
+        journal.save(state)
     except Stopped:
         state.update(state="done", stage="stopped", error="You stopped this build.", finished_at=time.time())
         journal.save(state)
@@ -374,28 +484,6 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, reader: Callable, 
         journal.save(state)
     finally:
         os.close(lease)
-
-
-_SPENT = re.compile(r"quota|exhaust|rate.?limit|usage limit|too many requests|\b429\b|verif\w+ (?:your )?account|not signed in|unauthenticated", re.I)
-
-
-def across_accounts(lanes: list[str], make: Callable[[str], Callable], moved: Callable[[str], None]) -> Callable[[Path, str], dict]:
-    """A designer that carries on with the next account when one is used up. The workspace holds everything it needs, so
-    the next one picks up where the last stopped. Any other failure is the designer's own and is returned as it is."""
-    left = list(lanes)
-    current: list[Callable] = []
-
-    def design(ws: Path, prompt: str) -> dict:
-        while True:
-            if not current:
-                current.append(make(left[0]))
-            said = current[0](ws, prompt)
-            if said.get("ok") or len(left) == 1 or not _SPENT.search(str(said.get("error") or "") + str(said.get("said") or "")[:400]):
-                return said
-            left.pop(0)
-            current.clear()
-            moved(left[0])
-    return design
 
 
 def _asked(requests: Any) -> list[str]:

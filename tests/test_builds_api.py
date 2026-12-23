@@ -12,7 +12,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from hardware_splicer import builds, product_render
+from hardware_splicer import build_flow, builds, product_render
 from hardware_splicer.builds_api import create_builds_router
 from hardware_splicer.junk_catalogue import catalogue
 
@@ -25,6 +25,8 @@ def client(tmp_path, monkeypatch):
     from hardware_splicer import product_render
 
     monkeypatch.setenv("HARDWARE_SPLICER_STATE_DIR", str(tmp_path / "state"))
+    monkeypatch.setenv("HARDWARE_SPLICER_ALLOWANCE", "")
+    monkeypatch.setenv("HARDWARE_SPLICER_AUTOSTART", "0")
     monkeypatch.setattr(product_render, "blender", lambda: None)  # a finished build has its picture taken, which takes minutes
     app = FastAPI()
     app.include_router(create_builds_router())
@@ -158,7 +160,7 @@ def test_a_build_can_be_stopped(client, monkeypatch):
     assert client.get(f"/v1/builds/{state['id']}").json()["stage"] == "stopped"
 
 
-@pytest.mark.parametrize("payload", [{"goal": "lamp"}, {"goal": "A lamp for my desk please", "budget_ntd": -5},
+@pytest.mark.parametrize("payload", [{"goal": " ? "}, {"goal": "A lamp for my desk please", "budget_ntd": -5},
                                      {"goal": "A lamp for my desk please", "designer": "gpt:x"}])
 def test_a_request_that_cannot_start_says_why(client, payload):
     answer = client.post("/v1/builds", json=payload)
@@ -222,14 +224,14 @@ def test_a_used_up_account_hands_the_build_to_the_next_one():
         return design
 
     moved = []
-    design = builds.across_accounts(["m:skip", "m:b", "m:a"], make, moved.append)
+    design = build_flow.Relay(["m:skip", "m:b", "m:a"], make, moved.append)
     assert design(Path("."), "x")["ok"] and design(Path("."), "x")["ok"]
     assert tried == ["m:skip", "m:b", "m:b"] and moved == ["m:b"]
 
     def broken(lane):
         return lambda ws, prompt: {"ok": False, "error": "read outside the folder refused", "said": ""}
 
-    assert "refused" in builds.across_accounts(["m:skip", "m:b"], broken, moved.append)(Path("."), "x")["error"] and moved == ["m:b"]
+    assert "refused" in build_flow.Relay(["m:skip", "m:b"], broken, moved.append)(Path("."), "x")["error"] and moved == ["m:b"]
 
 
 def test_a_boards_part_shapes_are_fetched_once_from_kicads_library_only(tmp_path, monkeypatch):

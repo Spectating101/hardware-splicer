@@ -118,7 +118,7 @@ def argon_ask(model: str, account: str, timeout_s: int = 1150) -> Callable[[str,
 
         if refused_here[0] and files:
             pack()
-        for _ in range(40):  # the hour's calls may be used up: that is a wait, not a failure
+        while True:
             run = subprocess.run([*cmd, *(x for p in files for x in ("--attach", str(p)))], input=prompt, capture_output=True, text=True, timeout=timeout_s + 3000, env={**os.environ, "HOME": home})
             if run.returncode == 0:
                 return run.stdout
@@ -126,10 +126,7 @@ def argon_ask(model: str, account: str, timeout_s: int = 1150) -> Callable[[str,
                 refused_here[0] = True
                 pack()
                 continue
-            if "hourly cap" not in run.stderr:
-                raise RuntimeError(f"argon exited {run.returncode}: {run.stderr.strip()[-300:]}")
-            time.sleep(90)
-        raise RuntimeError("the hourly limit did not free up")
+            raise RuntimeError(f"argon exited {run.returncode}: {run.stderr.strip()[-300:]}")  # the hour's calls used up is said here too; the relay waits or changes accounts
     return ask
 
 

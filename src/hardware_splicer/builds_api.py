@@ -7,8 +7,8 @@ from typing import Any
 from fastapi import APIRouter, Body, HTTPException, Query
 from fastapi.responses import FileResponse
 
-from . import build_draft, builds
-from .agent_run_receipts import RunUnavailable
+from . import allowance, build_draft, build_flow, builds, claude_designer
+from .agent_run_receipts import RunConflict, RunUnavailable
 
 ROW = ("id", "title", "state", "stage", "started_at", "finished_at", "error")
 
@@ -38,18 +38,26 @@ def _made(call, *args):
 
 
 def _public(state: dict[str, Any]) -> dict[str, Any]:
-    return {k: v for k, v in state.items() if k != "job_dir"} | {"folder": state["job_dir"], "picture": builds.pictured(state), "picture_state": builds.picture_state(state)}
+    return {k: v for k, v in state.items() if k != "job_dir"} | {"folder": state["job_dir"], "picture": builds.pictured(state), "picture_state": builds.picture_state(state), "status": build_flow.status(state)}
+
+
+def _designers() -> tuple[list[dict[str, Any]], float | None]:
+    meters = allowance.read()
+    rows = [{**d, **{k: v for k, v in allowance.lane(d["id"], meters).items() if k != "id"}} for d in builds.designers()]
+    return rows, allowance.order([d["id"] for d in rows], None, meters)[1]
 
 
 def create_builds_router() -> APIRouter:
     router = APIRouter(prefix="/v1/builds", tags=["builds"])
+    build_flow.watch()
 
     @router.get("")
     def list_builds() -> dict[str, Any]:
         rows, unreadable = builds.every()
         pictures = {r["id"]: builds.pictured(r) for r in rows}
-        return {"designers": list(builds.DESIGNERS), "unreadable": unreadable,
-                "builds": [{k: r.get(k) for k in ROW} | {"ok": (r.get("result") or {}).get("ok"), **builds.coverage(r), "picture": pictures[r["id"]], "picture_state": builds.picture_state(r),
+        designers, can_start_at = _designers()
+        return {"designers": designers, "can_start_at": can_start_at, "unreadable": unreadable,
+                "builds": [{k: r.get(k) for k in ROW} | {"ok": (r.get("result") or {}).get("ok"), **builds.coverage(r), "picture": pictures[r["id"]], "picture_state": builds.picture_state(r), "status": build_flow.status(r),
                             "pins": [] if pictures[r["id"]] else builds.glance(r),
                             "have": [h["name"] for h in (r.get("request") or {}).get("have") or []]} for r in rows]}
 
@@ -69,6 +77,20 @@ def create_builds_router() -> APIRouter:
             raise HTTPException(status_code=422, detail="names must be a list of up to 40 short names")
         return {"items": builds.salvage(names)}
 
+    @router.get("/designers/claude")
+    def about_claude() -> dict[str, Any]:
+        """Whether Claude Code on the owner's plan may design, whether it can without costing anything, and what turning it on means."""
+        return claude_designer.about()
+
+    @router.post("/designers/claude")
+    def turn_claude(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        if not isinstance(payload.get("on"), bool):
+            raise HTTPException(status_code=422, detail="on must be true or false")
+        if payload["on"] and not (about := claude_designer.about())["can"]:
+            raise HTTPException(status_code=409, detail=about["why"])
+        claude_designer.turn(payload["on"])
+        return claude_designer.about()
+
     @router.get("/{build_id}")
     def get_build(build_id: str) -> dict[str, Any]:
         return _public(_state(build_id))
@@ -78,6 +100,42 @@ def create_builds_router() -> APIRouter:
         _state(build_id)
         builds.stop(build_id)
         return {"ok": True, "note": "It stops when the step it is on ends."}
+
+    def acted(call, *args, **how) -> dict[str, Any]:
+        try:
+            return call(*args, **how)
+        except builds.BuildError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except RunConflict as exc:
+            raise HTTPException(status_code=409, detail="This one is already going.") from exc
+        except (RunUnavailable, RuntimeError, OSError) as exc:
+            raise HTTPException(status_code=503, detail="HS could not do that just now. Try it again.") from exc
+
+    @router.post("/{build_id}/answer")
+    def answer_build(build_id: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        _state(build_id)
+        return _public(acted(build_flow.answer, build_id, payload.get("answers"), payload.get("lines")))
+
+    @router.post("/{build_id}/change")
+    def change_build(build_id: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        _state(build_id)
+        return _public(acted(build_flow.change, build_id, payload.get("lines")))
+
+    @router.post("/{build_id}/now")
+    def go_on_now(build_id: str) -> dict[str, Any]:
+        """Go on with a build that waits, was stopped or cut short, or does not pass yet, from where it is."""
+        _state(build_id)
+        return _public(acted(build_flow.now, build_id))
+
+    @router.post("/{build_id}/own-agent")
+    def to_own_agent(build_id: str) -> dict[str, Any]:
+        _state(build_id)
+        return acted(build_flow.own_agent, build_id)
+
+    @router.post("/{build_id}/hand-back")
+    def from_own_agent(build_id: str) -> dict[str, Any]:
+        _state(build_id)
+        return _public(acted(build_flow.hand_back, build_id, wait=False))
 
     @router.get("/{build_id}/made")
     def get_made(build_id: str) -> dict[str, Any]:

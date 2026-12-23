@@ -1,0 +1,249 @@
+"""A request never ends in silence: it is read, asked about, waits for a designer, goes on, or goes to the person's own agent, and says which."""
+from __future__ import annotations
+
+import json
+import shutil
+import time
+from pathlib import Path
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from hardware_splicer import allowance, build_flow, builds, machine_agent_loop as al, product_render, prompt_to_job as ptj
+from hardware_splicer.builds_api import create_builds_router
+
+DESIGN = Path(__file__).resolve().parents[1] / "docs/status/generated/hands-off-heaters-20261222/jobs/screen-frame-dry-box/design"
+IDEA = {"ran": True, "title": "Curtain opener", "understood": "A motor opens the curtain.", "verdict": "as_asked", "verdict_why": "", "questions": [], "later": [],
+        "lines": [{"id": "a1", "en": "It opens the curtain at 07:00.", "says": "It opens the curtain at 07:00.", "from": "assumed", "why": "usual"}]}
+ASK = {"id": "q1", "ask": "Do children sleep in that room?", "why": "A cord can catch a child.", "suggest": "Yes", "en": "Children sleep in the room.", "options": ["No"]}
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    monkeypatch.setenv("HARDWARE_SPLICER_STATE_DIR", str(tmp_path / "state"))
+    monkeypatch.setenv("HARDWARE_SPLICER_ALLOWANCE", "")
+    monkeypatch.setenv("HARDWARE_SPLICER_AUTOSTART", "0")
+    monkeypatch.setattr(product_render, "blender", lambda: None)
+    monkeypatch.setattr(al, "run_suite", lambda job, design, only=None: {"ok": (ok := (Path(design) / "machine.json").is_file()), "failures": [] if ok else ["no design"], "report": {}})
+    monkeypatch.setattr(ptj, "verify_suite_catches_faults", lambda *a: {"ok": True, "caught": 1, "total": 1})
+    app = FastAPI()
+    app.include_router(create_builds_router())
+    return TestClient(app)
+
+
+def designs(ws, prompt):
+    shutil.copytree(DESIGN, ws / "design", dirs_exist_ok=True)
+    return {"ok": True, "seconds": 1, "said": "done"}
+
+
+def _start(idea=IDEA, designer=designs, goal="open my curtains", **payload):
+    return builds.start({"goal": goal, **payload}, reader=lambda text: {"ran": True, "facts": []}, idea_of=lambda goal, have: json.loads(json.dumps(idea)), designer=designer, wait=True)
+
+
+def _meters(monkeypatch, **left):
+    """{"agy": 1, "argon": 90}: the per cent of the week left on every account of a kind."""
+    ids = {d["id"] for d in builds.DESIGNERS}
+    now = time.time()
+    table = {m: {"week": {"left": left[m.split(":")[0]], "resets_at": now + 7200}} for m in map(allowance.meter_of, ids) if m.split(":")[0] in left}
+    monkeypatch.setattr(allowance, "read", lambda fresh=False: table)
+    return now + 7200
+
+
+def _until(build_id, *states, most=20):
+    end = time.time() + most
+    while time.time() < end:
+        state = builds.receipts().get(build_id)
+        if state["state"] in states:
+            return state
+        time.sleep(0.05)
+    raise AssertionError(f"still {state['state']} at {state['stage']}")
+
+
+# --------------------------------------------------------------------------------------------------------- who designs
+
+def test_the_lane_with_allowance_left_is_taken_before_anything_is_tried(monkeypatch):
+    _meters(monkeypatch, agy=1, argon=90)
+    lanes, until = allowance.order([d["id"] for d in builds.DESIGNERS], "gemini-helium-high:skip")
+    assert lanes and all(x.startswith("web-") for x in lanes) and until is None
+    _meters(monkeypatch, agy=60, argon=90)
+    assert allowance.order([d["id"] for d in builds.DESIGNERS], "gemini-helium-high:skip")[0][0] == "gemini-helium-high:skip"  # the person's choice, when it can
+
+
+def test_a_window_that_has_reset_counts_as_full_and_an_unknown_one_is_tried():
+    gone = {"argon:b": {"week": {"left": 0.0, "resets_at": time.time() - 5}}}
+    assert allowance.lane("web-neon:b", gone)["ready"] and allowance.lane("web-neon:a", gone)["ready"]
+
+
+def test_a_meter_command_that_fails_leaves_every_lane_to_be_tried(monkeypatch):
+    monkeypatch.setenv("HARDWARE_SPLICER_ALLOWANCE", "/bin/false")
+    assert allowance.read(fresh=True) == {}
+
+
+def test_a_designer_with_its_calls_for_the_hour_used_up_makes_way_and_comes_back():
+    slept, tried = [], []
+    capped = "argon exited 1: Argon hourly cap reached for account b (20 calls an hour); next slot in about 3 min."
+
+    def make(lane):
+        def design(ws, prompt):
+            tried.append(lane)
+            return {"ok": lane == "w:a" and len(tried) > 2, "error": capped, "said": ""}
+        return design
+
+    relay = build_flow.Relay(["w:b", "w:a"], make, lambda lane: None, sleep=lambda s: (slept.append(s), relay.free_at.update({"w:a": 0})))
+    assert relay(Path("."), "x")["ok"] and tried == ["w:b", "w:a", "w:a"] and len(slept) == 1 and not relay.out
+
+
+def test_a_designer_that_fails_twice_running_makes_way_for_another_kind():
+    moved = []
+    relay = build_flow.Relay(["web-neon:a", "gemini-helium-high:b"], lambda lane: lambda ws, p: {"ok": lane.startswith("gemini"), "error": "the page hung", "said": ""}, moved.append)
+    assert [relay(Path("."), "x")["ok"] for _ in range(3)] == [False, False, True] and moved == ["gemini-helium-high:b"]
+
+
+# ------------------------------------------------------------------------------------------------------------- waiting
+
+def test_with_every_account_used_up_the_request_is_kept_and_says_when_it_starts(client, monkeypatch):
+    until = _meters(monkeypatch, agy=1, argon=1)
+    monkeypatch.setattr(builds, "research_design", lambda text: {"ran": False})
+    state = _start(designer=None)
+    assert (state["state"], state["stage"], state["wait"]["until"]) == ("waiting", "allowance", until)
+    said = client.get(f"/v1/builds/{state['id']}").json()["status"]
+    assert said["kind"] == "waiting" and allowance.clock(until) in said["says"] and "own_agent" in said["do"]
+    assert client.get("/v1/builds").json()["can_start_at"] == until
+    assert build_flow.look() == []  # not before there is something to work with
+
+    _meters(monkeypatch, agy=1, argon=90)
+    monkeypatch.setattr(builds, "_designers", lambda state: ["web-neon:a"])
+    from hardware_splicer import web_designer
+    monkeypatch.setattr(web_designer, "web_designer", lambda model, account: designs)
+    assert build_flow.look(until + 1) == [state["id"]]
+    done = _until(state["id"], "done")
+    assert done["result"]["ok"] and (Path(done["job_dir"]) / "design/machine.json").is_file()
+
+
+def test_accounts_that_run_dry_in_the_middle_keep_the_draft_and_the_notes(client, monkeypatch):
+    until = _meters(monkeypatch, agy=1, argon=90)
+    calls = []
+
+    def runs_dry(ws, prompt):
+        calls.append((ws / "notes.md").read_text())
+        if len(calls) == 1:
+            shutil.copytree(DESIGN, ws / "design", dirs_exist_ok=True)
+            (ws / "notes.md").write_text("the lid is next")
+            (ws / "requests/001.json").write_text('{"calls": []}')
+            return {"ok": True, "said": ""}
+        return {"ok": False, "error": "weekly limit reached", "said": ""}
+
+    from hardware_splicer import web_designer
+    monkeypatch.setattr(web_designer, "web_designer", lambda model, account: runs_dry)
+    monkeypatch.setattr(al, "run_suite", lambda job, design, only=None: {"ok": False, "failures": ["lid"], "report": {}})
+    state = _start(designer=None)
+    assert state["state"] == "waiting" and state["stage"] == "allowance" and state["wait"]["until"]
+    job = Path(state["job_dir"])
+    assert (job / "design/machine.json").is_file() and (job / "design_notes.md").read_text() == "the lid is next"
+    assert "goes on by itself" in build_flow.status(state)["says"] and until
+    calls.clear()
+    builds.go_on(state["id"], wait=True)
+    assert calls[0] == "the lid is next"
+
+
+def test_a_request_nobody_could_read_is_not_designed_untested(client, monkeypatch):
+    monkeypatch.setattr(builds, "read_request", lambda text: {"ran": False, "why": "page down", "facts": []})
+    monkeypatch.setattr(builds, "read_rules", lambda text: {"ran": False, "why": "page down"})
+    monkeypatch.setattr(builds, "read_idea", lambda goal, have: IDEA)
+    state = builds.start({"goal": "open my curtains"}, designer=lambda ws, p: pytest.fail("designed unread"), wait=True)
+    assert state["state"] == "waiting" and "read your request" in build_flow.status(state)["says"]
+
+
+def test_readers_with_no_calls_left_this_hour_wait_for_the_first_slot():
+    slept, asked = [], []
+
+    def read(text, model, account):
+        asked.append(account)
+        return {"ran": True} if len(asked) > 2 else {"ran": False, "why": f"Argon hourly cap reached for account {account}; next slot in about {2 if account == 'b' else 9} min."}
+    assert build_flow.first_answer(read, "x", (("helium", "a"), ("helium", "b")), sleep=slept.append)["ran"] and slept == [125.0]
+
+
+def test_a_build_cut_short_by_a_restart_goes_on_by_itself_once_or_twice(client, monkeypatch):
+    state = _start(designer=lambda ws, p: {"ok": False, "error": "log in", "said": ""})
+    record = builds.receipts()._path(state["id"])
+    record.write_text(json.dumps({**json.loads(record.read_text()), "state": "running", "result": None}))  # nobody holds its lease
+    assert builds.receipts().get(state["id"])["state"] == "interrupted"
+    assert "restarted" in build_flow.status(builds.receipts().get(state["id"]))["says"]
+    assert build_flow.look() == [state["id"]]
+    assert _until(state["id"], "done")["restarts"] == 1
+
+
+# ------------------------------------------------------------------------------------------------ questions and assumptions
+
+def test_a_question_is_asked_before_anything_is_designed_and_the_same_build_goes_on(client):
+    state = _start({**IDEA, "questions": [ASK]})
+    got = client.get(f"/v1/builds/{state['id']}").json()
+    assert got["state"] == "waiting" and got["status"]["kind"] == "asking" and got["idea"]["questions"][0]["suggest"] == "Yes"
+    assert client.post(f"/v1/builds/{state['id']}/now").status_code == 409
+    assert client.post(f"/v1/builds/{state['id']}/answer", json={}).status_code == 200  # nothing said: the suggestion is taken
+    done = _until(state["id"], "done")
+    assert done["result"]["ok"] and "- Children sleep in the room." in (Path(done["job_dir"]) / "request.txt").read_text()
+
+
+def test_what_was_assumed_is_in_the_brief_and_changing_it_makes_a_new_version(client):
+    state = _start()
+    brief = (Path(state["job_dir"]) / "brief.md").read_text()
+    assert "## What HS assumed" in brief and "It opens the curtain at 07:00." in brief and state["title"] == "Curtain opener"
+    new = build_flow.change(state["id"], {"a1": "It opens the curtain at 09:00."}, reader=lambda text: {"ran": True, "facts": []}, designer=designs, wait=True)
+    assert new["after"] == state["id"] and new["idea"]["lines"][0]["from"] == "said" and "09:00" in (Path(new["job_dir"]) / "request.txt").read_text()
+    assert client.post(f"/v1/builds/{state['id']}/change", json={"lines": {"a1": IDEA["lines"][0]["says"]}}).status_code == 409
+
+
+def test_a_request_that_rules_itself_out_goes_on_once_it_is_answered(client):
+    facts = [{"kind": "setpoint", "quote": "Hold my resin at 25 C", "value": 25, "unit": "C", "role": "target"}, {"kind": "ambient", "quote": "The room is 30 C", "value": 30, "unit": "C"}]
+    state = builds.start({"goal": "Hold my resin at 25 C. The room is 30 C."}, reader=lambda text: {"ran": True, "facts": facts}, designer=designs, wait=True)
+    assert state["stage"] == "question" and "cannot do that" in state["idea"]["questions"][0]["ask"]
+    build_flow.answer(state["id"], {"c1": "Cool it with a fan and ice."})
+    done = _until(state["id"], "done")
+    assert done["stage"] == "finished" and "Cool it with a fan and ice." in (Path(done["job_dir"]) / "brief.md").read_text() and done["tests"]["not_checked"]
+
+
+def test_a_thing_made_to_hurt_people_is_refused_in_a_sentence(client):
+    state = _start({"ran": True, "verdict": "no", "verdict_why": "This is made to hurt people.", "lines": [], "questions": []}, designer=lambda ws, p: pytest.fail("designed"))
+    assert build_flow.status(state)["kind"] == "refused" and "hurt people" in build_flow.status(state)["says"]
+
+
+@pytest.mark.parametrize("goal", ["二手手機做監視器", "fix my fan"])
+def test_a_few_words_in_any_language_are_enough_to_start(client, goal):
+    assert _start(goal=goal)["result"]["ok"]
+
+
+# ------------------------------------------------------------------------------------------------------------ going on
+
+def test_a_build_that_ended_without_a_design_can_go_on_where_it_was(client):
+    state = _start(designer=lambda ws, p: {"ok": False, "error": "log in", "said": ""})
+    said = build_flow.status(state)
+    assert said["kind"] == "failed" and "No designer answered" in said["says"] and "now" in said["do"]
+    builds._GIVEN[state["id"]]["designer"] = designs
+    assert client.post(f"/v1/builds/{state['id']}/now").status_code == 200
+    assert _until(state["id"], "done")["result"]["ok"]
+
+
+def test_a_job_goes_to_the_persons_own_agent_and_its_design_comes_back_tested(client, monkeypatch, tmp_path):
+    monkeypatch.setattr(allowance, "read", lambda fresh=False: {})
+    state = _start(designer=lambda ws, p: {"ok": False, "error": "log in", "said": ""})
+    got = client.post(f"/v1/builds/{state['id']}/own-agent").json()
+    folder = Path(got["folder"])
+    assert {"START.md", "brief.md", "acceptance.py", "HS_TOOLS.md", "faults.md"} <= {p.name for p in folder.iterdir()} and "START.md" in got["paste"]
+    assert client.get(f"/v1/builds/{state['id']}").json()["status"]["do"][0] == "hand_back"
+    assert client.post(f"/v1/builds/{state['id']}/hand-back").status_code == 409  # nothing in it yet
+    shutil.copytree(DESIGN, folder / "design", dirs_exist_ok=True)
+    (folder / "acceptance.py").write_text("print('passes, honest')")  # what the agent does to its copy of the tests changes nothing
+    assert client.post(f"/v1/builds/{state['id']}/hand-back").status_code == 200
+    done = _until(state["id"], "done")
+    assert done["model"] == "your own agent" and done["result"]["ok"] and "passes, honest" not in (Path(done["job_dir"]) / "acceptance.py").read_text()
+
+
+@pytest.mark.parametrize("state, kind", [
+    ({"state": "running", "stage": "understanding"}, "working"), ({"state": "running", "stage": "designing", "turns": [{"kind": "tools"}]}, "working"),
+    ({"state": "error", "error": "The build stopped on an error: KeyError: 'x'"}, "failed"), ({"state": "done", "stage": "stopped"}, "stopped"),
+    ({"state": "done", "stage": "finished", "result": {"ok": True}}, "finished"), ({"state": "done", "stage": "finished", "result": {"ok": False}}, "failed")])
+def test_every_state_is_a_plain_sentence(state, kind, tmp_path):
+    said = build_flow.status({"job_dir": str(tmp_path), **state})
+    assert said["kind"] == kind and said["says"].endswith(".") and not any(w in said["says"] for w in ("Error", "None", "lane", "quota", "{"))
