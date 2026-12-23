@@ -180,7 +180,8 @@ def parts_reference() -> str:
 
     said = tb.call("hs_part_model", {})
     lines = ["# Parts for hs_machine_model", "", "`part` is the name to give; every size has the default shown and can be set; `at` puts the part's origin, which is where \"placed\" says.", ""]
-    for p in (said.get("result") or {}).get("parts") or []:
+    listed = said.get("result")
+    for p in (listed.get("parts") or []) if isinstance(listed, dict) else []:
         lines.append(f"- `{p['part']}`: {p.get('is') or ''}. Sizes {json.dumps(p.get('sizes') or {}, ensure_ascii=False)}. Placed: {p.get('placed') or 'centred on its base'}.")
     return "\n".join(lines) + "\n"
 
