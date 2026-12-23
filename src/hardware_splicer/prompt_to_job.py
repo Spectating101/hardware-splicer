@@ -616,6 +616,8 @@ def _render_brief(scope: dict[str, Any], title: str) -> str:
         "## Deliverables under `design/`",
         "- `design/machine.json`: `bom` (or `bom_lines`), `salvage_rejected_because` (if no salvaged line), `power_budget`, `thermal`, `enclosure`, `hinge` as applicable.",
         *(["- `design/electrical/power_path.cir`: ngspice power simulation deck with `vout_min` / `vout_max` measurements."] if "power_battery" in scope["domains"] else []),
+        *(["  Where the list has a surge diode (TVS), its line says what it clamps at, `\"clamp\": {\"rail\": \"24V\", \"v_max\": 49.9, \"basis\": \"...\"}`, and the line of every part on that rail what it stands, "
+           "`\"rated\": {\"rail\": \"24V\", \"v_max\": 60, \"basis\": \"...\"}`: the diode must clamp below the lowest of these."] if "power_battery" in scope["domains"] else []),
         "- `design/assembly.md`: step-by-step assembly, wiring, and first power-up notes.",
         "- `design/test_procedure.md`: first-unit bench measurements and pass thresholds.",
         "",
@@ -668,7 +670,7 @@ if _SRC and str(_SRC) not in sys.path:
 
 from hardware_splicer import buildability_gate, clamshell_hinge
 from hardware_splicer.junk_catalogue import catalogue
-from hardware_splicer import owned_parts, price_evidence
+from hardware_splicer import owned_parts, part_ratings_check, price_evidence
 from hardware_splicer.salvage_fit import check_salvaged_geometry
 from hardware_splicer.salvage_spec import check_bought_lines, check_first_tests, check_salvaged_bom, salvage_labour
 
@@ -762,6 +764,7 @@ def run(design_dir: Path, generic_only: bool = False) -> dict[str, Any]:
         # shops recorded beside this file; it asks nobody, so the verdict is the same with and without a network.
         report["prices"] = price_evidence.check(Path(__file__).resolve().parent, bom)
         failures.extend(report["prices"]["failures"])
+        failures.extend(part_ratings_check.surge_diodes(bom))
 
     if isinstance(bom, list):
         # Parts out of things the client owns are held to measurements the client can take, not to HS's donor drawings.
