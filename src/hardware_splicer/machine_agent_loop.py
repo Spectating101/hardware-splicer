@@ -544,6 +544,8 @@ class _Run:
         for name in ("requests", "results"):
             (self.ws / name).mkdir()
         (self.ws / "notes.md").write_text("# Notes (yours: read first, update before you stop)\n", encoding="utf-8")
+        if (job / "design_notes.md").is_file():  # an earlier run on this job was cut short: its designer's notes go with its design
+            shutil.copy2(job / "design_notes.md", self.ws / "notes.md")
         (self.ws / "HS_TOOLS.md").write_text(tool_reference(), encoding="utf-8")
         if FAULTS.is_file():
             shutil.copy2(FAULTS, self.ws / "faults.md")
@@ -928,6 +930,8 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
         with contextlib.suppress(OSError, ValueError):
             if not design_files(job / "design") and design_files(run.ws / "design"):
                 _deliver(run.ws / "design", job)
+            if (run.ws / "notes.md").is_file():
+                shutil.copy2(run.ws / "notes.md", job / "design_notes.md")
         raise
     finally:
         run.close()

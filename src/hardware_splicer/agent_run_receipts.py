@@ -19,7 +19,7 @@ except ImportError:
     fcntl = None
 
 _ID = re.compile(r"[a-f0-9]{12}\Z")
-_STATES = {"running", "done", "error", "interrupted"}
+_STATES = {"running", "waiting", "done", "error", "interrupted"}  # waiting: nothing runs and no lease is held; ``resume`` goes on
 
 
 class RunConflict(Exception):
@@ -74,6 +74,27 @@ class AgentRunReceipts:
                 finally:
                     if not published:
                         marker.unlink(missing_ok=True)
+            raise
+
+    def resume(self, run_id):
+        """Take a waiting run up again in its own folder: (its state, now running, and the lease). Of two that try, one gets it."""
+        if fcntl is None:
+            raise RunUnavailable("Agent execution requires POSIX file locking.")
+        self._load(run_id)
+        fd = os.open(self._path(run_id, ".lock"), os.O_RDWR | os.O_NOFOLLOW)
+        try:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as exc:
+                raise RunConflict("This run is already going.") from exc
+            state = self._load(run_id)
+            if state["state"] != "waiting":
+                raise RunConflict("This run is not waiting.")
+            state["state"] = "running"
+            self.save(state)
+            return state, fd
+        except BaseException:
+            os.close(fd)
             raise
 
     def save(self, state, *, exclusive=False):
