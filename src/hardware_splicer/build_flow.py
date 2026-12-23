@@ -7,11 +7,13 @@ build's state becomes a sentence a person reads. ``answer``, ``change``, ``now``
 from __future__ import annotations
 
 import contextlib
+import importlib.util
 import json
 import os
 import re
 import shlex
 import shutil
+import sys
 import threading
 import time
 from pathlib import Path
@@ -290,10 +292,19 @@ You are designing this for the person who owns this folder, with Hardware Splice
 
 1. Read `brief.md` (what is asked, and which lines HS only assumed), `inventory.json` (what the person has) and `faults.md` (mistakes made before).
 2. Put the whole design in `design/`. `HS_TOOLS.md` lists HS's checks and makers.{draft}
-3. Test as you go, from this folder: `{suite}`. It prints every failure. It is a minimum: also try what the brief says and the suite does not.
+3. Test as you go, from this folder: `{suite}`. It prints every failure. It is a minimum: also try what the brief says and the suite does not.{workshop}
 4. Never weaken a check, never write a shop link from memory, never call something tested that was not. Nothing has been built by hand: say so.
 5. When it passes, or when you cannot get further, write what is left in `notes.md` and run: `{done}`. HS tests it again itself and shows it in the app.
 """
+
+
+def _workshop(run: str) -> str:
+    """The quick checks, the dispute of a wrong test and the review by somebody else, where this HS has them."""
+    if importlib.util.find_spec("hardware_splicer.agent_job_cli") is None:
+        return ""
+    guide = Path(__file__).resolve().parents[2] / "docs/AGENT_WORKSHOP.md"
+    return (f" Quicker: `alias hs-job='{run} -m hardware_splicer.agent_job_cli'`, then `hs-job refresh --job .` once, `hs-job check` in seconds, `hs-job run` for all of it, "
+            "`hs-job dispute` where a test is wrong and `hs-job review` to have it read by an agent that did not design it" + (f" (all in {guide})." if guide.is_file() else "."))
 
 
 def own_agent(build_id: str) -> dict[str, Any]:
@@ -322,9 +333,9 @@ def own_agent(build_id: str) -> dict[str, Any]:
         draft = next((d for d in (job / "draft/design", job / "design") if d.is_dir() and any(d.iterdir())), None)
         shutil.copytree(draft, folder / "design") if draft else (folder / "design").mkdir()
         shutil.copy2(job / "design_notes.md", folder / "notes.md") if (job / "design_notes.md").is_file() else (folder / "notes.md").write_text("# Notes\n", encoding="utf-8")
-        run = f"PYTHONPATH={shlex.quote(str(Path(__file__).resolve().parents[1]))} {shlex.quote(__import__('sys').executable)}"
+        run = f"PYTHONPATH={shlex.quote(str(Path(__file__).resolve().parents[1]))} {shlex.quote(sys.executable)}"
         state_at = f"HARDWARE_SPLICER_STATE_DIR={shlex.quote(str(b.root().parent))}"
-        (folder / "START.md").write_text(START.format(title=state["title"], suite=f"{run} acceptance.py design",
+        (folder / "START.md").write_text(START.format(title=state["title"], workshop=_workshop(run), suite=f"{run} acceptance.py design",
                                                       done=f"{state_at} {run} -m hardware_splicer.build_flow back {build_id}",
                                                       draft=" There is an unfinished design in it already; keep what is good." if draft else ""), encoding="utf-8")
     _keep_waiting(state, "own_agent")
