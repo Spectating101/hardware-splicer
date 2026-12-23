@@ -378,8 +378,9 @@ def _bodies(job: Path, most: int = 160) -> list[str]:
     return rows
 
 
-def review(path: Path | str) -> dict[str, Any]:
-    """Write the next pack and its question. Refused while a finding of the last reading has no answer."""
+def review(path: Path | str, anyway: bool = False) -> dict[str, Any]:
+    """Write the next pack and its question. Refused while a finding of the last reading has no answer, and while the design as it is
+    now fails HS's own suite: that reading would be void as soon as the failure is mended (``anyway`` writes it all the same)."""
     from . import agent_job_checks as checks, machine_agent_loop as al
 
     checks.use_cache()
@@ -395,6 +396,9 @@ def review(path: Path | str) -> dict[str, Any]:
         raise aj.JobError(f"{len(left)} finding(s) have no answer yet: {', '.join(f['id'] for f in left)}. For each: hs-job answer {left[0]['id']} mended \"what changed\", no-fault \"why\", or left-open \"what to do about it\"")
     if not (job / "design/machine.json").is_file():
         raise aj.JobError("there is no design to read yet")
+    ran = aj.load(job / aj.RESULT) or {}
+    if not anyway and ran.get("design") == aj.design_mark(job) and not ran.get("ok"):
+        raise aj.JobError(f"the design fails {len(ran.get('failures') or [])} of HS's tests, and mending that would void the reading. Mend it first, or --anyway: {'; '.join(ran.get('failures') or [])[:300]}")
     n = len(past) + 1
     home = job / "reviews" / f"R{n}"
     pack = home / "pack"

@@ -243,6 +243,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--reader", action="store_true", help="have a model read the new request")
     p = add("review", "write the pack for a reader who did not design this")
     p.add_argument("--ask", metavar="MODEL", help="have HS ask a model instead (opus, neon, helium)")
+    p.add_argument("--anyway", action="store_true", help="although the design fails its suite")
     p = add("reading", "hand in the reader's answer")
     p.add_argument("answer", help="a file ('-' reads the pipe)")
     p.add_argument("--by", required=True, help="who read it")
@@ -297,7 +298,7 @@ def do(ns: argparse.Namespace) -> Any:
     if ns.do == "change":
         return aj.change(ns.job, add=ns.words, replace=tuple(ns.replace) if ns.replace else None, budget_ntd=ns.budget, have=_have(ns.have) if ns.have else None, rules=_rules(ns.rules), rules_by=ns.rules_by, reader=_reader(ns.reader), title=ns.title)
     if ns.do == "review":
-        out = rl.review(ns.job)
+        out = rl.review(ns.job, ns.anyway)
         if ns.ask:
             home = Path(out["pack"])
             more = "".join(f"\n\n=== {n} ===\n{(home / n).read_text(encoding='utf-8')}" for n in ("tested.md", "claims.md") if (home / n).is_file())

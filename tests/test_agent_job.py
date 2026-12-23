@@ -328,6 +328,15 @@ def test_a_review_goes_from_a_pack_to_answers_to_a_second_reading(job, monkeypat
     assert aj.standing(job)["state"] == "design", "a reading is of the design that was read"
 
 
+def test_a_design_that_fails_its_suite_is_not_sent_out(job, monkeypatch):
+    design(job)
+    _fake_run(monkeypatch, ["bom: total NT$1,000 exceeds budget NT$900"])
+    checks.run(job)
+    with pytest.raises(aj.JobError, match="void the reading.*exceeds budget"):
+        rl.review(job)
+    assert rl.review(job, anyway=True)["review"] == "R1" and "exceeds budget" in (job / "reviews/R1/pack/tested.md").read_text()
+
+
 def test_a_claim_the_reader_does_not_close_comes_back(job, monkeypatch):
     design(job)
     _fake_run(monkeypatch)

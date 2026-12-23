@@ -77,7 +77,7 @@ def _review(a: dict[str, Any]) -> Any:
     if a.get("answers"):
         done = [rl.answer(a["job"], str(x.get("finding")), str(x.get("is")), str(x.get("why") or "")) for x in a["answers"]]
         return done[-1]
-    return rl.review(a["job"])
+    return rl.review(a["job"], bool(a.get("anyway")))
 
 
 def _status(a: dict[str, Any]) -> Any:
@@ -112,7 +112,7 @@ TOOLS: dict[str, tuple[str, dict[str, Any], Callable[[dict[str, Any]], Any]]] = 
     "hs_job_change": ("The request changes midway (add words, or old and new). Shows which rules, limits and files that touches.",
                       _obj({"job": JOB, "add": {"type": "string"}, "old": {"type": "string"}, "new": {"type": "string"}, "budget_ntd": {"type": "number"}, "have": {"type": "array", "items": {"type": ["string", "object"]}}, "rules": RULES, "rules_by": {"type": "string"}}, "job"), _change),
     "hs_job_review": ("An independent reading. Alone: writes the pack and the prompt for a fresh sub-agent. With reading and by: takes its answer. With answers [{finding, is: mended|no-fault|left-open, why}]: yours to each finding. Then call it again for the second reading.",
-                      _obj({"job": JOB, "reading": {"type": "string"}, "by": {"type": "string"}, "answers": {"type": "array", "items": {"type": "object"}}}, "job"), _review),
+                      _obj({"job": JOB, "reading": {"type": "string"}, "by": {"type": "string"}, "answers": {"type": "array", "items": {"type": "object"}}, "anyway": {"type": "boolean"}}, "job"), _review),
     "hs_job_keep": ("Turn the folder into a project in the app, with its true standing. picture: true makes a picture of the model first.", _obj({"job": JOB, "summary": {"type": "string"}, "title": {"type": "string"}, "picture": {"type": "boolean"}, "only_write": {"type": "boolean"}}, "job"), _keep)}
 
 
