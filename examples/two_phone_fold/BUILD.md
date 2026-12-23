@@ -1,22 +1,30 @@
 # The two-phone cyberdeck: what to do first
 
 Two used phones on an ordinary hinge. Leave both phones unopened: opening them saves about 4 mm and adds the risk of a damaged battery.
-Nothing here has been built, and **the link between the two screens has never been tried**. Without the link this is two phones on a hinge, so the link comes first.
+Nothing here has been built. Without a link between the screens this is only two phones on a hinge, so the link comes first.
 
 ## Test 1: do the two screens work as one? (NT$0, about an hour)
 
-Use any two working shop phones. The **main** phone runs everything; the **second** phone shows a second screen of the main one.
+**Link them by cable, not Wi-Fi.** It is faster, needs no pairing, and comes back after a restart. In 2025 a user [played 3DS games across a OnePlus 8T and a Pixel 3](https://github.com/azahar-emu/azahar/issues/351#issuecomment-2809708957) this way, with some crashes. Sources, other apps, delay figures and phone models: [LINK.md](LINK.md).
 
-1. Second phone: turn on its Wi-Fi hotspot. Main phone: join that hotspot. (Android offers wireless debugging only on a phone that has joined a Wi-Fi network.)
-2. Main phone: Settings, About, tap the build number seven times. In Developer options turn on **Wireless debugging**. On Xiaomi also turn on **USB debugging (Security settings)**, or touch will not work.
-3. Second phone: install [ScrcpyForAndroid](https://github.com/Miuzarte/ScrcpyForAndroid/releases) (Android 8 or newer; the `arm64-v8a` file suits most phones). It pairs by QR code or by the code the main phone shows. Set its battery saving to "no restrictions", or it drops the link in the background.
-4. First mirror the main phone's screen and try touch. Then start a **new virtual display** in its scrcpy options and open an app on it.
-5. Use it for 30 minutes.
+The **main** phone runs everything. The **second** phone shows and touches an extra screen of it. Use shop phones with **no personal accounts**: the app gets full control of the main phone.
 
-- **Go on:** the second screen shows its own app, answers touch, stays connected, and the delay does not bother you.
-- **Stop:** it keeps dropping, or the delay is annoying. A better hinge will not help.
+**You need:** two phones, a USB-C OTG adapter, and a USB-A to USB-C cable that carries data. The main phone should have Android 13, 14 or 16 (10 to 12, and a Pixel on 15, are known to be trouble).
 
-Write down: the two models, Android versions, the delay you see (film both screens with a third phone in slow motion), battery used, and how hot they get. The link has to be switched on again after the main phone restarts.
+1. **Main phone:** Settings, About, tap **Build number** seven times (Xiaomi: the OS version). In Developer options turn on **USB debugging**. Samsung: also turn **Auto Blocker** off. Xiaomi: also turn on **USB debugging (Security settings)** and restart. Set the screen timeout to its longest.
+2. **Second phone:** install [ScrcpyForAndroid](https://github.com/Miuzarte/ScrcpyForAndroid/releases), the `arm64-v8a` file. Set its battery use to **Unrestricted**.
+3. Put the OTG adapter in the **second** phone and run the cable to the **main** one. On the second phone tap the entry under **USB Connection**. Allow it on both phones, ticking "always".
+4. Tap **Start**. You should see the main phone's screen and be able to touch it.
+5. Stop. Open **All parameters** and set `--new-display` to `1920x1080` and `--start-app` to an app such as VLC. Start again: now the second phone shows its own app while the main phone shows something else.
+6. Use both for 30 minutes, then restart the main phone and see what it takes to get the link back.
+
+- **Go on:** its own app on the second screen, touch works, no drop in 30 minutes, and the delay does not bother you.
+- **If the delay bothers you, or for DS and 3DS games:** try [Pantalla Dual](https://github.com/ISoledadSS/pantalla-dual), made for exactly this. It is only weeks old, in Spanish, and almost nobody has used it. The steps are in LINK.md.
+- **Stop:** it keeps dropping on two different pairs of phones. A better hinge will not help.
+
+Write down the two models, their Android versions, battery before and after, which one gets hot, and the delay (film both screens in slow motion with a third phone while tapping).
+
+**The cost of a cable:** the second phone feeds the main one through its only port, so charging both needs a USB-C hub with pass-through charging, or phones with wireless charging. That has not been tried either.
 
 ## Test 2: does the glue hold?
 
