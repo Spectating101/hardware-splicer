@@ -907,13 +907,15 @@ def _review_schematic(args, project):
     also = tuple(a for a in (wanted or []) if a in kicad_design_review.ALSO)
     schematic = _readable(str(args["schematic"]), project)
     res = kicad_design_review.review_schematic(schematic, args.get("mates"), also)
-    short = None
-    if also:
-        from . import circuit_check
-        short = circuit_check.check(schematic, done=res.get("also"))
-        res["circuit_check"] = short
+    short = ask = None
     settle = "settle" in (wanted or [])
-    if "model_read" in (wanted or []) or settle:
+    reading = "model_read" in (wanted or []) and not settle
+    if also or reading:
+        from . import circuit_check
+        ask, why = circuit_check.fresh_claude() if reading else (None, "not asked for: put model_read in also")
+        short = circuit_check.check(schematic, done=res.get("also"), ask=ask, not_asked=why)
+        res["circuit_check"] = short
+    if settle or (reading and ask is None):
         # Asked for by name only: it spends model usage, and its findings are a model's judgement on verified connections.
         from . import kicad_model_review
         pcb = schematic.with_suffix(".kicad_pcb")
@@ -2962,9 +2964,9 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "wrong rail, I2C pull-ups and SDA/SCL names, MOSFET and BJT orientation, diodes across rails, USB-C CC, datasheet "
              "pull-ups, pinouts against KiCad's library). circuit_check in the result is the short list to read first: what HS "
              "confirms in the netlist, with the names of every checker that saw it (KiCad ERC, kicad-happy, akcli, pcbkit). also: [\"kicad_erc\", \"kicad_happy\"] adds their findings beside HS's "
-             "(the default); adding \"model_read\" has a language model read the whole netlist for defects no rule lists, "
-             "reports only findings whose cited connections HS found in the netlist, and checks each against the .kicad_pcb "
-             "beside the schematic. \"settle\" adds, for every upheld or disputed finding, datasheet and project sources that "
+             "(the default); adding \"model_read\" has a language model read the whole netlist for defects no rule lists (wrong pinouts, swapped signals, reversed parts: ask once the circuit is whole) "
+             "and reports only findings whose cited connections HS found in the netlist: a fresh Claude on the owner's plan where the owner allows it, merged into circuit_check; otherwise "
+             "another model, which also checks each against the .kicad_pcb beside the schematic. \"settle\" adds, for every upheld or disputed finding, datasheet and project sources that "
              "HS fetches and checks itself, and a verdict per finding, sorted by margin rather than strict compliance: a defect "
              "(an absolute limit or a requirement missed), 'reduced margin' (only a recommendation missed, which HS must "
              "prove), or 'decide on the bench', each open finding with a proposed bench check. Every settled finding stays "
