@@ -10,6 +10,7 @@ import { ExpertTools, subjectOf } from "./ExpertTools.jsx";
 import { DeviceMap } from "./DeviceMap.jsx";
 import { Help } from "./Help.jsx";
 import { Home } from "./Home.jsx";
+import { NewProject } from "./NewProject.jsx";
 import { useJob } from "./JobsView.jsx";
 import { ProjectPage, requestOf, useBuild } from "./Project.jsx";
 import { families } from "./versions.js";
@@ -124,7 +125,7 @@ export default function Bench({ onNavigate, onOpenSaved, initialAiSeed, onConsum
   useEffect(() => { document.title = [place.tool && "Expert tools", subject?.title, "Hardware Splicer"].filter(Boolean).join(" · "); }, [place.tool, subject?.title]);
 
   const versions = useMemo(() => families(list.builds).find((v) => v.some((b) => b.id === place.id)) ?? [], [list.builds, place.id]);
-  const describe = (seed = null) => { setForm((f) => ({ seed: seed ? { ...seed, nonce: Date.now() } : f.seed, focus: f.focus + 1 })); go(HOME); };
+  const describe = (seed = null) => { setForm((f) => ({ seed: seed ? { ...seed, nonce: Date.now() } : f.seed, focus: f.focus + 1 })); go({ at: "new" }); };
   const toProjects = () => {
     if (place.at === "home") { const el = document.getElementById("my-projects"); el?.scrollIntoView?.({ block: "start", behavior: "smooth" }); }
     else go(HOME);
@@ -160,6 +161,7 @@ export default function Bench({ onNavigate, onOpenSaved, initialAiSeed, onConsum
           : place.at === "project" ? engine === "static" || engine === "offline" ? <div className="bd-page bd-one"><p className="bd-error" role="alert">{engine === "static" ? "Projects open where HS is running. This is a recorded copy." : error}</p></div>
             : <ProjectPage project={project} versions={versions} onOpen={(id) => go({ at: "project", id })} panel={place.panel} doc={place.doc} onRead={onRead} onPanel={onPanel} onTools={() => onTools()} onAgain={(rows) => describe(requestOf(project.build, rows))} />
           : place.at === "example" ? <ExamplePage kind={place.kind} id={place.id} look={place.look} record={record} boards={records.boards} archive={records.archive} panel={place.panel} doc={place.doc} onRead={onRead} onPanel={onPanel} onTools={onTools} onOpen={openExample} onAll={() => go({ at: "examples" })} />
+          : place.at === "new" ? <NewProject designers={list.designers} takes={list.takes} startAt={list.can_start_at} seed={form.seed} live={live} maps={maps} onStarted={(id) => go({ at: "project", id })} />
           : place.at === "map" ? <DeviceMap id={place.id} onStart={live ? describe : undefined} />
           : place.at === "help" ? <Help maps={maps} />
           : place.at === "examples" ? <ExamplesPage {...records} onOpen={openExample} onReferences={live && onNavigate ? () => onNavigate("library") : undefined} />

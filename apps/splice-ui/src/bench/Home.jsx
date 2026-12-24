@@ -43,7 +43,7 @@ function WhatItIs({ is, kinds, picked, onKind }) {
     <div role="group" aria-label="What is it?">{is.choices.filter((c) => c !== OTHER).map((c) => <button key={c} type="button" onClick={() => onKind(c)}>{capital(say(c))}</button>)}{list}</div></div>;
 }
 
-function Salvaged({ found, kinds, picked, onKind }) {
+export function Salvaged({ found, kinds, picked, onKind }) {
   if (!found) return null;
   const what = <WhatItIs is={found.is} kinds={kinds} picked={picked} onKind={onKind} />;
   if (!found.match) return <div className="bd-found">{what}{found.is?.note ? <p>{found.is.note}</p> : (!found.is || found.is.sure || !found.is.choices.length) && <p>{found.is?.sure && found.is.kind !== OTHER ? "HS has nothing on the inside of this one." : "HS does not know this one."} The designer is told its parts and ratings are unknown.</p>}
@@ -116,21 +116,17 @@ function Settings({ named, who, setWho, busy, live }) {
   );
 }
 
-const OWN = "own"; // the person's own agent, in place of a designer of HS
+export const OWN = "own"; // the person's own agent, in place of a designer of HS
 
-export function AskForm({ designers, takes, startAt, seed, onStarted, live, focus, small = false }) {
+/** What is being asked for: the words, the things and what HS takes them for, kept in this browser until it is sent. */
+export function useAsk({ seed, live, onStarted }) {
   const [draft, setDraft] = useState(loadDraft);
   const [found, setFound] = useState({});
   const [kinds, setKinds] = useState([]);
   const [who, setWho] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [mine, setMine] = useState(null); // what the person had written when they picked an example
-  const [opened, setOpened] = useState(false);
-  const goal = useRef(null);
-  useEffect(() => { if (seed?.map && (draft.goal.trim() || draft.have.some((h) => h.name.trim()))) setMine(draft); }, [seed]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (seed) setDraft({ goal: seed.goal || "", have: seed.have?.length ? seed.have : EMPTY.have, budget: seed.budget ? String(seed.budget) : "", ...(seed.after ? { after: seed.after } : {}) }); }, [seed]);
-  useEffect(() => { if (focus) { goal.current?.focus({ preventScroll: true }); goal.current?.closest("form").scrollIntoView?.({ block: "start" }); } }, [focus]);
   useEffect(() => { try { window.localStorage.setItem(DRAFT, JSON.stringify(draft)); } catch { /* the draft is a convenience */ } }, [draft]);
   const names = draft.have.map((h) => `${h.name.trim()}\t${h.kind || ""}`).filter((n) => n.trim()).join("\n");
   useEffect(() => {
@@ -151,20 +147,42 @@ export function AskForm({ designers, takes, startAt, seed, onStarted, live, focu
   }) }));
   const dropItem = (i) => setDraft((d) => ({ ...d, have: d.have.length > 1 ? d.have.filter((_, n) => n !== i) : EMPTY.have }));
 
-  async function go(e) {
+  async function go(e, splice = null) {
     e.preventDefault();
-    if (busy) return;
+    if (busy) return false;
     const budget = draft.budget.replace(/[,\s]/g, "");
-    if (budget && !(Number(budget) > 0)) { setError("Give the budget as an amount in NT$, for example 2500."); return; }
+    if (budget && !(Number(budget) > 0)) { setError("Give the budget as an amount in NT$, for example 2500."); return false; }
     setBusy(true); setError("");
     try {
       const started = await startBuild({ goal: draft.goal.trim(), have: draft.have.filter((h) => h.name.trim()),
-        budget_ntd: budget ? Number(budget) : null, ...(who ? { designer: who } : {}), ...(draft.after ? { after: draft.after } : {}) });
+        budget_ntd: budget ? Number(budget) : null, ...(who ? { designer: who } : {}), ...(draft.after ? { after: draft.after } : {}), ...(splice ? { splice } : {}) });
       setDraft(EMPTY);
       onStarted(started.id);
-    } catch (err) { setError(err.message); setBusy(false); }
+      return true;
+    } catch (err) { setError(err.message); setBusy(false); return false; }
   }
+  const foundOf = (h) => found[`${h.name.trim()}\t${h.kind || ""}`] ?? null;
+  return { draft, setDraft, names, foundOf, kinds, who, setWho, busy, error, setError, setItem, dropItem, go };
+}
 
+/** Budget and who does the work. */
+export function AskSettings({ draft, setDraft, designers, who, setWho, busy, live }) {
+  const named = plainNames(designers);
+  return <div className="dk-ask-set"><div className="bd-inline"><label htmlFor="bd-budget">Budget, NT$ (optional)</label>
+    <input id="bd-budget" inputMode="numeric" value={draft.budget} disabled={busy} onChange={(e) => setDraft((d) => ({ ...d, budget: e.target.value }))} placeholder="2500" /></div>
+    <fieldset className="bd-by" disabled={busy}><legend className="sr-only">Who does the work</legend>
+      <label><input type="radio" name="by" checked={who !== OWN} onChange={() => setWho("")} />HS designs it</label>
+      <label><input type="radio" name="by" checked={who === OWN} onChange={() => setWho(OWN)} />My own agent does</label></fieldset>
+    {named.length > 0 && who !== OWN && <Settings named={named} who={who} setWho={setWho} busy={busy} live={live} />}</div>;
+}
+
+export function AskForm({ designers, takes, startAt, seed, onStarted, live, focus, small = false }) {
+  const { draft, setDraft, names, foundOf, kinds, who, setWho, busy, error, setError, setItem, dropItem, go } = useAsk({ seed, live, onStarted });
+  const [mine, setMine] = useState(null); // what the person had written when they picked an example
+  const [opened, setOpened] = useState(false);
+  const goal = useRef(null);
+  useEffect(() => { if (seed?.map && (draft.goal.trim() || draft.have.some((h) => h.name.trim()))) setMine(draft); }, [seed]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (focus) { goal.current?.focus({ preventScroll: true }); goal.current?.closest("form").scrollIntoView?.({ block: "start" }); } }, [focus]);
   const named = plainNames(designers);
   const wrote = draft.goal.trim() || names;
   const open = !small || opened || Boolean(wrote); // with projects to show, the question is one line until somebody goes to it
@@ -176,7 +194,7 @@ export function AskForm({ designers, takes, startAt, seed, onStarted, live, focu
   };
 
   return (
-    <form className="bd-form" data-small={open ? undefined : ""} onSubmit={go} onFocus={() => setOpened(true)}>
+    <form className="bd-form" data-small={open ? undefined : ""} onSubmit={(e) => go(e)} onFocus={() => setOpened(true)}>
       <h1>What do you want to build?</h1>
       <div className="bd-ask">
         <div className="bd-field bd-ask-goal">
@@ -198,7 +216,7 @@ export function AskForm({ designers, takes, startAt, seed, onStarted, live, focu
                   {(draft.have.length > 1 || h.name || h.condition) && <button type="button" className="wb-btn" aria-label={`Remove ${h.name || `thing ${i + 1}`}`} onClick={() => dropItem(i)}><Icon name="close" size={14} /></button>}
                 </div>
                 {h.measured && Object.keys(h.measured).length > 0 && <p className="bd-found">You measured: {Object.entries(h.measured).map(([k, v]) => `${k} ${v}`).join(", ")}.</p>}
-                <Salvaged found={h.name.trim() ? found[`${h.name.trim()}\t${h.kind || ""}`] : null} kinds={kinds} picked={h.kind} onKind={(kind) => setItem(i, "kind", kind)} />
+                <Salvaged found={h.name.trim() ? foundOf(h) : null} kinds={kinds} picked={h.kind} onKind={(kind) => setItem(i, "kind", kind)} />
               </li>
             ))}
           </ul>

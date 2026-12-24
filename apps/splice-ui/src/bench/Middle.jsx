@@ -11,12 +11,14 @@ const CadEditor = lazy(() => import("./CadEditor.jsx"));
 const EXPLODED = /explode|pulled.?apart/i;
 
 /** The work itself: the model in the colours of where its parts come from, pulled apart, its pictures, its wiring, or SolidCraft on it. */
-export function Middle({ build, made, pictures, show, paint, onPick, onUnits, onSaved, howFar, devices, want }) {
+export function Middle({ build, made, pictures, show, paint, onPick, onUnits, onSaved, howFar, devices, want, look }) {
   const models = made.project ? made.project.models : made.files.filter((f) => f.shows).map((f) => ({ path: f.path, name: f.path.split("/").pop() }));
   const best = models.find((m) => m.path === made.best_model && !EXPLODED.test(m.path)) ?? models.find((m) => /_open\.|assembl/i.test(m.path)) ?? models[0];
   const wired = made.wiring?.controllers?.length > 0;
   const [path, setPath] = useState(best?.path ?? null);
   const [way, setWay] = useState(models.length ? "3d" : wired ? "wiring" : pictures.length ? "pictures" : "none");
+  const first = models.length ? "3d" : wired ? "wiring" : pictures.length ? "pictures" : "none";
+  useEffect(() => { setWay((w) => (w === "none" || look && w === "wiring" ? first : w)); }, [first]); // eslint-disable-line react-hooks/exhaustive-deps
   const [small] = useState(() => window.matchMedia?.("(max-width: 900px)").matches ?? false); // the editor needs a wide screen and a mouse
   const [plain, setPlain] = useState(false);
   const [at, setAt] = useState(0);
@@ -44,12 +46,12 @@ export function Middle({ build, made, pictures, show, paint, onPick, onUnits, on
         : <div className="bd-view">
           {way === "wiring" ? <div className="bd-drawn"><Wiring wiring={made.wiring} hasBoard={false} /></div>
             : way === "pictures" ? <button type="button" className="bd-enlarge" aria-label={`Enlarge: ${now.caption || build.title}`} onClick={() => setLarge(true)}><FittedPicture whole src={pictureUrl(build.id, now.path)} alt={now.caption || build.title} /></button>
-            : <Suspense fallback={<p className="bd-stage-note">Opening the model…</p>}><ModelViewer3D key={model.path} url={modelUrl(build.id, model.path)} zUp={!model.path.endsWith(".kicad_pcb")} title={build.title} apart={way === "apart"} still={EXPLODED.test(model.path)}
+            : <Suspense fallback={<p className="bd-stage-note">Opening the model…</p>}><ModelViewer3D key={`${model.path} ${look?.version ?? ""}`} url={`${modelUrl(build.id, model.path)}${look ? "&draft=true" : ""}`} zUp={!model.path.endsWith(".kicad_pcb")} title={build.title} apart={way === "apart"} still={EXPLODED.test(model.path)}
               onParts={setPieces} onUnits={onUnits} onPick={onPick} paint={plain ? { ...paint, colourOf: null } : paint} /></Suspense>}
         </div>}
       {way === "pictures" && <div className="bd-caption"><p aria-live="polite">{now.caption}</p>{pictures.length > 1 && <span>{at + 1} of {pictures.length}</span>}</div>}
       {way === "pictures" && pictures.length > 1 && <ul className="bd-strip" aria-label="Pictures">{pictures.map((p, i) => <li key={p.path}><button type="button" aria-label={p.caption || `Picture ${i + 1}`} aria-current={i === at ? "true" : undefined} onClick={() => setAt(i)}><img src={cardUrl(build.id, p.path)} alt="" loading="lazy" /></button></li>)}</ul>}
-      {way !== "edit" && <p className="dk-says">{says} Nothing has been built.</p>}
+      {way !== "edit" && <p className="dk-says">{says} Nothing has been built.{look ? ` The draft after round ${look.round}; it can still change.` : ""}</p>}
       {large && <Enlarged src={pictureUrl(build.id, now.path)} caption={now.caption} onClose={() => setLarge(false)} onStep={pictures.length > 1 ? step : undefined} count={`${at + 1} of ${pictures.length}`} />}
     </>
   );

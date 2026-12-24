@@ -1,12 +1,9 @@
-import { lazy, Suspense, useEffect, useState } from "react";
-import { modelUrl } from "./buildsApi.js";
+import { useEffect, useState } from "react";
+import { Desk } from "./Desk.jsx";
 import { byQuote, didWhat, lasted, priceSays, thingNames } from "./buildWords.js";
 import { Standing } from "./Frame.jsx";
 import { Faults } from "./Reading.jsx";
 import { ChangeIdea, HandOver } from "./Idea.jsx";
-import { Wiring } from "./Wiring.jsx";
-
-const ModelViewer3D = lazy(() => import("./ModelViewer3D.jsx"));
 
 const STAGES = [["reading", "Reading your request and writing its tests"], ["researching", "Looking at the best designs of this kind"], ["designing", "Designing, testing and correcting"]];
 const UNDERSTANDING = ["understanding", "Working out what you mean"];
@@ -59,7 +56,8 @@ function LookedUp({ build, research }) {
 }
 
 /** A design while it is being made. Everything here has happened: the time is the time so far, beside what past designs took, so there is no percentage and no end time. */
-export function Making({ build, progress, versions, onStop, onMoved, onOpen, error }) {
+const NONE = [];
+export function Making({ build, progress, versions, onStop, onMoved, onOpen, error, panel, onPanel }) {
   const [now, setNow] = useState(Date.now() / 1000);
   useEffect(() => { const t = setInterval(() => setNow(Date.now() / 1000), 1000); return () => clearInterval(t); }, []);
   const { draft, look, research, round = 0, tested_in_round: testedIn, stopping } = progress || {};
@@ -75,20 +73,9 @@ export function Making({ build, progress, versions, onStop, onMoved, onOpen, err
   const checked = buy.filter((r) => priceSays(r).startsWith("found")).length;
   const drawn = look || draft?.wiring?.controllers?.length;
   const must = build.tests?.rules?.length > 0 || build.tests?.not_checked?.length > 0;
-  return (
-    <div className="bd-page bd-one" data-testid="project">
-      <header className="bd-head"><h1>{build.title}</h1>{versions}<Standing of={build} /></header>
-      <div className="bd-made">
-        <section className="bd-look" aria-label={drawn ? "The draft so far" : "What it must do"}>
-          {look ? <><div className="bd-view"><Suspense fallback={<p className="bd-stage-note">Opening the draft…</p>}>
-            <ModelViewer3D key={`${look.path} ${look.version}`} url={`${modelUrl(build.id, look.path)}&draft=true`} zUp={!look.path.endsWith(".kicad_pcb")} title="the draft" /></Suspense></div>
-            <div className="bd-view-bar"><p>The draft after round {round}. It can still change, and it has not worked in every test yet.</p></div></>
-            : drawn ? <div className="bd-drawn"><Wiring wiring={draft.wiring} hasBoard={false} /></div>
-            : <div className="bd-drawn"><div className="bd-understood">{build.idea?.lines?.length ? <ChangeIdea build={build} onOpen={onOpen} /> : must ? <><h2>What HS understood it must do</h2><MustDo build={build} draft={draft} /></>
-              : <><h2>You asked for</h2><p className="bd-goal">{build.request.goal}</p></>}</div></div>}
-        </section>
-        <section className="bd-side" aria-label="Progress"><div className="bd-side-body"><h2 className="sr-only">How far it is</h2>
-          {error && <p className="bd-error" role="alert">{error}</p>}
+  const made = { files: look ? [{ path: look.path, shows: true }] : [], best_model: look?.path ?? null, parts: draft?.parts ?? { rows: [] }, wiring: draft?.wiring ?? null, tested: draft?.tested ?? [],
+    not_tested: draft?.not_tested ?? [], failures: draft?.failures ?? [], gate_problems: [], rules: draft?.rules ?? [] };
+  const going = <div className="dk-going">{error && <p className="bd-error" role="alert">{error}</p>}
           <ol className="bd-stages">{stages.map(([key, label], i) => <li key={key} className={i < at ? "is-done" : i === at ? "is-now" : ""} aria-current={i === at ? "step" : undefined}>{label}</li>)}</ol>
           {build.status?.line && <p role="status"><strong>{build.status.line}</strong></p>}
           {build.stage === "understanding" && build.idea?.plain && <p>What you see is a plain draft: your own words and HS&apos;s usual defaults. It is replaced when the reader answers. You can change a line now.</p>}
@@ -108,9 +95,8 @@ export function Making({ build, progress, versions, onStop, onMoved, onOpen, err
           {drawn && build.idea?.lines?.length > 0 && <details className="bd-fold"><summary>What HS understood</summary><div className="bd-inside"><ChangeIdea build={build} onOpen={onOpen} /></div></details>}
           {(must || drawn || build.idea) && <details className="bd-fold"><summary>What you asked for</summary><p>{build.request.goal}</p>{build.request.have.length > 0 && <p className="bd-quiet">Starting from {thingNames(build.request.have).join("; ")}.</p>}</details>}
           {turns.length > 0 && <section><h3>Last thing it did</h3><p aria-live="polite">{didWhat(turns[turns.length - 1])}</p>
-            {turns.length > 1 && <details className="bd-fold"><summary>Everything so far</summary><ol className="bd-turns">{turns.map((t, i) => <li key={i}>{didWhat(t)}</li>)}</ol></details>}</section>}
-        </div></section>
-      </div>
-    </div>
-  );
+            {turns.length > 1 && <details className="bd-fold"><summary>Everything so far</summary><ol className="bd-turns">{turns.map((t, i) => <li key={i}>{didWhat(t)}</li>)}</ol></details>}</section>}</div>;
+  return <Desk key={build.id} build={build} made={made} title={build.title} action={versions} standing={<Standing of={build} />} live={round + (look?.version ?? "")} look={look ? { ...look, round } : null}
+    panels={[["overview", "Being made", going]]} panel={panel} onPanel={onPanel} pictures={NONE} howFar={<div className="bd-drawn"><div className="bd-understood">{build.idea?.lines?.length ? <ChangeIdea build={build} onOpen={onOpen} /> : must ? <><h2>What HS understood it must do</h2><MustDo build={build} draft={draft} /></>
+              : <><h2>You asked for</h2><p className="bd-goal">{build.request.goal}</p></>}</div></div>} />;
 }

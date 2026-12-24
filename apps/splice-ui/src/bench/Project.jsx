@@ -97,7 +97,7 @@ export function ProjectPage({ project, versions = [], panel, doc, onPanel, onToo
   const whole = !made || made.project || build?.state === "running" ? null : (shown.find((f) => f.path === made.best_model && WHOLE.test(f.path)) ?? shown.find((f) => WHOLE.test(f.path)))?.path;
   const drawnYet = usePicture(whole ? pictureUrl(build.id, whole) : null);
   const other = build && <Versions build={build} versions={versions} onOpen={onOpen} />;
-  if (build?.state === "running") return <Making key={build.id} build={build} progress={progress} error={error} versions={other} onOpen={onOpen} onStop={() => stopBuild(build.id).catch((err) => { setError(err.message); throw err; })} />;
+  if (build?.state === "running") return <Making key={build.id} panel={panel} onPanel={onPanel} build={build} progress={progress} error={error} versions={other} onOpen={onOpen} onStop={() => stopBuild(build.id).catch((err) => { setError(err.message); throw err; })} />;
   // an engine that says in words where a request stands; without a design there is nothing else to show
   if (build?.status && !build.kept && (["asking", "refused"].includes(build.status.kind) || made && !made.files.length)) {
     return <Between key={build.id} build={build} versions={other} onMoved={moved} onAgain={() => onAgain()} onOpen={onOpen}>

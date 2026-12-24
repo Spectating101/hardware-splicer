@@ -3,6 +3,7 @@
  *
  *   /                              start: the question, my projects, examples
  *   /?view=examples                every example
+ *   /?view=new                     a new project, on the project screen
  *   /?view=help                    how to use HS
  *   /?build=ID[&panel=tests]       one project
  *   /?build=ID&doc=PATH            one of its documents, to read
@@ -34,7 +35,7 @@ export function readAddress(search = "") {
   if (kind) return { at: "example", kind, id: q.get(kind), ...(q.get("look") ? { look: q.get("look") } : {}), ...inside, ...(q.get("doc") && !tool ? { doc: q.get("doc") } : {}) };
   if (tool) return { at: "tools", ...inside };
   if (q.get("map")) return { at: "map", id: q.get("map") };
-  if (["examples", "help"].includes(q.get("view"))) return { at: q.get("view") };
+  if (["examples", "help", "new"].includes(q.get("view"))) return { at: q.get("view") };
   return OLD_TABS[q.get("tab")] ?? HOME;
 }
 
@@ -42,7 +43,7 @@ export function addressOf(place, search = "") {
   const q = new URLSearchParams();
   const now = new URLSearchParams(search);
   for (const keep of ["snapshot", "static"]) if (now.has(keep)) q.set(keep, now.get(keep));
-  if (place.at === "examples" || place.at === "help") q.set("view", place.at);
+  if (["examples", "help", "new"].includes(place.at)) q.set("view", place.at);
   if (place.at === "map") q.set("map", place.id);
   if (place.at === "project") q.set("build", place.id);
   if (place.at === "example") { q.set(place.kind, place.id); if (place.look) q.set("look", place.look); }
