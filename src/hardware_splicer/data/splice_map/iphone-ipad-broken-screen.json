@@ -1,0 +1,2128 @@
+{
+ "schema": "hs.splice_map.v1",
+ "id": "iphone-ipad-broken-screen",
+ "name": "iPhone or iPad with a broken screen",
+ "covers": "iPhone 7 to 14 and the SE of 2020 and 2022; iPad 5th to 10th generation, mini 4 to 6, Air 1 to 5, as far as a source is named. Screen cracked, touch dead or picture dead, main board alive. iPhone 15 and later and iPads with M chips follow other rules for used parts and are mentioned only for contrast. What is said of one model is not said of all. A device locked to somebody's Apple Account, or whose passcode nobody knows, is not a computer any more: see the first hazard; only passive parts are left, and it may be stolen. Not for Android phones, iPod or Watch.",
+ "examined": [
+  {
+   "model": "iPhone 8",
+   "why": "Cheapest iPhone that still runs useful programs: charges, starts, screen broken, NT$199 on Ruten on 25 Dec 2026. The one with a long published run as a server.",
+   "sources": [
+    "p2",
+    "e36",
+    "e65",
+    "e30"
+   ]
+  },
+  {
+   "model": "iPhone 7",
+   "why": "NT$199 with broken screen. First with a home button that dies when changed.",
+   "sources": [
+    "p1",
+    "e58",
+    "e66"
+   ]
+  },
+  {
+   "model": "iPhone XR",
+   "why": "NT$399 with broken screen; oldest that works as a Mac's camera.",
+   "sources": [
+    "p3",
+    "e21",
+    "e5"
+   ]
+  },
+  {
+   "model": "iPhone 11 and 11 Pro",
+   "why": "Swap test published; often sold locked, NT$599.",
+   "sources": [
+    "p4",
+    "e56"
+   ]
+  },
+  {
+   "model": "iPhone 13 and 13 Pro",
+   "why": "Swap test and sensor table published.",
+   "sources": [
+    "e55",
+    "e57",
+    "e28"
+   ]
+  },
+  {
+   "model": "iPhone 14",
+   "why": "The strictest of this map: coil and front camera are matched too.",
+   "sources": [
+    "e6",
+    "e28",
+    "e29"
+   ]
+  },
+  {
+   "model": "iPad 5",
+   "why": "Glass and LCD separate, parts as in the Air 1.",
+   "sources": [
+    "e49",
+    "e44"
+   ]
+  },
+  {
+   "model": "iPad 6",
+   "why": "Seven or more on Ruten with broken screen, starting and charging, at NT$699. Same LCD, and the oldest plain iPad that a Mac takes as second display.",
+   "sources": [
+    "p5",
+    "e43",
+    "e52",
+    "e23"
+   ]
+  },
+  {
+   "model": "iPad 7",
+   "why": "NT$799 to 999 with broken screen, NT$399 to 499 dead. Guides for LCD and glass opened. Its LCD number was not found.",
+   "sources": [
+    "p6",
+    "e50",
+    "e51",
+    "e67"
+   ]
+  },
+  {
+   "model": "iPad 3 and 4 (LG LP097QX1)",
+   "why": "Older than this map, looked at because its LCD is the best documented one.",
+   "sources": [
+    "e40",
+    "e41",
+    "p8"
+   ]
+  }
+ ],
+ "modules": [
+  {
+   "id": "main_board",
+   "name": "Main board: processor, memory, radios, charger",
+   "function": "A fast small computer with Wi-Fi, Bluetooth, good cameras and Apple's programs, as long as its owner's account and passcode are known",
+   "gives": [
+    "computer",
+    "wifi",
+    "bluetooth",
+    "mobile network",
+    "storage",
+    "motion sensor",
+    "battery charger"
+   ],
+   "joined": {
+    "how": [
+     "screws",
+     "press connector"
+    ],
+    "to": [
+     "phone_screen",
+     "ipad_lcd",
+     "ipad_glass",
+     "battery",
+     "charging_port",
+     "front_sensors",
+     "home_button",
+     "rear_cameras",
+     "speakers",
+     "taptic_engine",
+     "charging_coil"
+    ],
+    "say": "In iPhones a small board under metal covers; in iPads glued, with the battery pressing on bare springs beneath it (iPad 7)."
+   },
+   "needs": [
+    {
+     "what": "firmware",
+     "say": "It must be signed out of the former owner's Apple Account, and the passcode must be known. With Activation Lock the set-up stops and no program ever runs; erasing does not help. No way round is described here: such a board is waste. Settings, General, About shows on an open phone which parts were changed: battery only on XR, XS and SE, also display on 11, also cameras and board from 12 on.",
+     "evidence": [
+      "e9",
+      "e10",
+      "e1"
+     ]
+    },
+    {
+     "what": "power",
+     "by": "battery socket",
+     "say": "At the battery socket 3.8 to 4.2 V, as a repair bench gives it; 5 V there can kill it. How much current it draws at its peak was not found. In normal use leave the pack in and feed the charging socket.",
+     "figures": {
+      "v": [
+       3.8,
+       4.2
+      ]
+     },
+     "evidence": [
+      "e31"
+     ]
+    },
+    {
+     "what": "signal",
+     "by": "battery socket, data pins",
+     "say": "Two pins of the battery socket carry data. Without them, and without the other parts that hold necessary sensors, phones after the iPhone X start again every three minutes.",
+     "figures": {
+      "restart_min": 3
+     },
+     "evidence": [
+      "e33",
+      "e27",
+      "e26"
+     ]
+    },
+    {
+     "what": "its own board",
+     "say": "The small parts round it that hold sensors: battery, charging port, power-button cable, from iPhone 13 on the front sensor part, on 14 the charging coil. Which ones, differs by model.",
+     "evidence": [
+      "e27",
+      "e28"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "network",
+     "by": "Wi-Fi",
+     "say": "Hotspot from a data card, or a page and pictures served to the same network by a program in front.",
+     "evidence": [
+      "e24",
+      "e36"
+     ]
+    },
+    {
+     "what": "picture",
+     "by": "HDMI adapter",
+     "say": "Mirrors its picture through Apple's Digital AV adapter, Lightning or USB-C, to a television or monitor, after one unlock.",
+     "evidence": [
+      "e13",
+      "e12"
+     ]
+    },
+    {
+     "what": "data",
+     "by": "Wi-Fi",
+     "say": "Text read from photographs, camera pictures and the like, through a program that answers over the network.",
+     "evidence": [
+      "e36"
+     ]
+    }
+   ],
+   "alone": "with its own board",
+   "say": "Not as a bare board: keep it in its case with battery, screen and port plugged in, and use it by Wi-Fi, HDMI or cable. iOS runs only one program in front, and only programs from the store or your own signed ones.",
+   "how_out": "Do not. Every plug that comes off is a possible restart loop.",
+   "models": [
+    "iPhone 8",
+    "general"
+   ],
+   "evidence": [
+    "e36",
+    "e26",
+    "e27",
+    "e9"
+   ]
+  },
+  {
+   "id": "phone_screen",
+   "name": "iPhone screen: front glass, touch and picture in one glued part",
+   "function": "A bright touch screen, only on its own iPhone",
+   "gives": [
+    "screen",
+    "touch"
+   ],
+   "joined": {
+    "how": [
+     "clips",
+     "glue",
+     "press connector"
+    ],
+    "to": [
+     "main_board",
+     "front_sensors",
+     "home_button"
+    ],
+    "say": "Screws beside the port, glue round the edge, two to four plugs. Earpiece and light sensors ride on it in the X and later, the home button in 7, 8 and SE."
+   },
+   "needs": [
+    {
+     "what": "its own board",
+     "say": "The picture comes over fast MIPI pairs with start-up commands for this panel. Boards from HDMI exist for a few phone panels, each with its own code; none was found for iPhone 7 to 14.",
+     "evidence": [
+      "e69"
+     ]
+    }
+   ],
+   "alone": "with its own board",
+   "say": "Look first at what is broken. Cracked glass, picture and touch fine: film over it and use the phone as it is. Picture but no touch: keyboard or Voice Control. Touch but no picture: Siri, VoiceOver and a mirrored picture. A foreign screen works on all these models: True Tone goes, from iPhone 11 on Settings may name the part Unknown, and the phone's own Face ID camera must stay with it. On iPhone 13 a new screen ended Face ID up to iOS 15.1; Apple promised to change that, and later lists name iOS 15.2 as the turn.",
+   "how_out": "Only to replace it: two screws at the port, warm the edge, suction cup, open like a book, battery plug off first.",
+   "models": [
+    "iPhone 13 and 13 Pro",
+    "iPhone 11 and 11 Pro",
+    "general"
+   ],
+   "evidence": [
+    "e4",
+    "e56",
+    "e57",
+    "e28",
+    "e69"
+   ]
+  },
+  {
+   "id": "ipad_lcd",
+   "name": "iPad LCD panel (the picture part alone)",
+   "function": "A very sharp 9.7 inch picture for a computer, Raspberry Pi or HDMI source",
+   "gives": [
+    "screen"
+   ],
+   "joined": {
+    "how": [
+     "screws",
+     "glue",
+     "press connector"
+    ],
+    "to": [
+     "main_board",
+     "ipad_glass"
+    ],
+    "say": "Glass and LCD are separate sheets in iPad 5, 6, 7, 8, 9 and 10. In mini 4, Air 4 and 5 the shops sell them only as one glued part."
+   },
+   "needs": [
+    {
+     "what": "its own board",
+     "by": "panel connector",
+     "say": "A bought driver board made for the panel number on its back: LP097QX2 for Air 1, iPad 5 and 6, LP097QX1 for iPad 3 and 4 (other plug). It turns HDMI or DisplayPort into embedded DisplayPort, makes 3.0 to 4.8 V for the panel (3.3 V suits both) and drives 12 strings of LEDs at 17.5 mA each, about 17 V by our reckoning.",
+     "figures": {
+      "panel_supply_v": [
+       3.0,
+       4.8
+      ],
+      "panel_supply_a": 0.32,
+      "string_ma": 17.5,
+      "strings_count": 12,
+      "light_w": 3.53,
+      "lanes": 4
+     },
+     "evidence": [
+      "e39",
+      "e40",
+      "e41",
+      "e43",
+      "i1"
+     ]
+    },
+    {
+     "what": "power",
+     "by": "socket of a 5 V driver board",
+     "say": "One kind of driver board: 5 V, 1.35 A in all. Read the voltage on the board you have.",
+     "figures": {
+      "v": 5,
+      "a_min": 1.35
+     },
+     "evidence": [
+      "e41"
+     ]
+    },
+    {
+     "what": "power",
+     "by": "socket of a 12 V driver board",
+     "instead_of": "socket of a 5 V driver board",
+     "say": "Other kinds want 12 V. No current was given. The power of the 5 V kind would make about 0.6 A, but this is another board: measure it, or take a 2 A brick.",
+     "figures": {
+      "v": 12
+     },
+     "evidence": [
+      "e47",
+      "e41"
+     ]
+    },
+    {
+     "what": "mechanical",
+     "say": "A flat stiff back on its whole area. Loose it is 2 mm thin and breaks at a twist; one builder broke a panel and then left the next on its glass.",
+     "evidence": [
+      "e39",
+      "e47"
+     ]
+    }
+   ],
+   "alone": "with a bought driver",
+   "say": "The best part of a cracked iPad. It is not matched to its board: Apple's list of iPad parts that need matching begins with the M2, A16 and A17 Pro models. A set for LP097QX2 costs from about NT$3,100 in Taiwan, one for the iPad 3 and 4 panel from about NT$740.",
+   "size_mm": [
+    208.9,
+    160.3,
+    2.1
+   ],
+   "how_out": "iPad off and flat, tape over broken glass, warm the edge, lift the glass like a door, take out the LCD's few screws, fold it out, block or unplug the battery before its plug.",
+   "models": [
+    "iPad 5",
+    "iPad 6",
+    "iPad 7",
+    "iPad Air 1, iPad 5 and iPad 6 (LG LP097QX2)",
+    "iPad 3 and 4 (LG LP097QX1)"
+   ],
+   "evidence": [
+    "e39",
+    "e43",
+    "e49",
+    "e50",
+    "e52",
+    "e53",
+    "e54",
+    "e2",
+    "p7",
+    "p8"
+   ]
+  },
+  {
+   "id": "ipad_glass",
+   "name": "iPad front glass with its touch layer",
+   "function": "A clear touch surface of the size of the LCD",
+   "gives": [
+    "touch"
+   ],
+   "joined": {
+    "how": [
+     "glue",
+     "press connector"
+    ],
+    "to": [
+     "main_board",
+     "ipad_lcd",
+     "home_button"
+    ],
+    "say": "Glued round the edge; in iPad 5 to 9 the home button sits in it."
+   },
+   "needs": [
+    {
+     "what": "its own board",
+     "by": "glass connector",
+     "say": "The glass is a bare net of lines. An adapter with a GT9110 touch chip plus a CH554 board makes it an ordinary USB touch screen. Published for iPad 3, 4, Air 1, 5, Air 2, mini 2 to 4. The iPad 6 glass has too many lines for that chip.",
+     "evidence": [
+      "e46",
+      "e42",
+      "e43"
+     ]
+    }
+   ],
+   "alone": "with a bought driver",
+   "say": "Only if whole. Cracked, it is a cover at best; a new glass for the iPad 9 costs about NT$420. The boards have to be ordered from published files: no ready set for the original glass was found.",
+   "how_out": "Clear tape over cracks, heat, thin picks pushed in shallowly, extra care at the front camera, the antennas and the cables. Safety glasses and gloves.",
+   "models": [
+    "iPad 3 and 4 (LG LP097QX1)",
+    "iPad Air 2",
+    "iPad 6"
+   ],
+   "evidence": [
+    "e46",
+    "e45",
+    "e43",
+    "e51",
+    "p12"
+   ]
+  },
+  {
+   "id": "battery",
+   "name": "Battery pack",
+   "function": "Feeds its own phone or iPad: 7 to 12 Wh in the iPhones looked at, about 33 Wh in an iPad 7 to 9",
+   "gives": [
+    "battery"
+   ],
+   "joined": {
+    "how": [
+     "glue",
+     "press connector"
+    ],
+    "to": [
+     "main_board"
+    ],
+    "say": "iPhone: pull strips and a plug. iPad 7 to 9: glued, with bare contact springs under the board."
+   },
+   "needs": [
+    {
+     "what": "its own board",
+     "say": "Charged only in its own phone or iPad.",
+     "evidence": [
+      "e5",
+      "e25"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "power",
+     "by": "battery plug",
+     "say": "One lithium cell, 3.73 to 3.83 V on the label. The highest and lowest voltage and the safe current were not found, and it talks to its board by data pins. Take power from no iPhone pack on its own.",
+     "figures": {
+      "label_v": [
+       3.73,
+       3.83
+      ]
+     },
+     "evidence": [
+      "e65",
+      "e66",
+      "e67",
+      "e33"
+     ]
+    }
+   ],
+   "alone": "with its own board",
+   "say": "Leave it in. Apple itself warns against gluing a taken-out pack in again. Another make works, with a message from XR and XS on and without honest health figures. Repair Assistant can match a new Apple pack from iPhone 12 on; used ones only from iPhone 15 on, and not if they are locked to a former owner.",
+   "how_out": "Only a worn or swollen one, to recycling: below 25 per cent, strips pulled slowly and flat, no metal lever.",
+   "models": [
+    "iPhone 7",
+    "iPhone 8",
+    "iPad 7"
+   ],
+   "evidence": [
+    "e65",
+    "e66",
+    "e67",
+    "e3",
+    "e5",
+    "e2",
+    "e8"
+   ]
+  },
+  {
+   "id": "charging_port",
+   "name": "Charging socket with bottom microphone",
+   "function": "The wired way in and out: charging, keyboard, HDMI, computer",
+   "gives": [
+    "usb ports",
+    "microphone"
+   ],
+   "joined": {
+    "how": [
+     "screws",
+     "press connector"
+    ],
+    "to": [
+     "main_board",
+     "speakers"
+    ],
+    "say": "One flex. On newer iPhones it also carries sensors the phone insists on."
+   },
+   "needs": [
+    {
+     "what": "power",
+     "by": "Lightning",
+     "say": "5 V from any USB charger. iPhones before the 11 came with 5 W, iPads with 10 or 12 W. The one measured phone took at most 5 W, so about 1 A; an iPad with its light on needs a 2.4 A charger.",
+     "figures": {
+      "v": 5,
+      "a": 1.0,
+      "a_max": 2.4,
+      "charger_w": [
+       5,
+       12
+      ]
+     },
+     "evidence": [
+      "e68",
+      "e36",
+      "i2"
+     ]
+    },
+    {
+     "what": "power",
+     "by": "USB-C",
+     "instead_of": "Lightning",
+     "say": "The same through USB-C on iPad 10, mini 6, Air 4 and 5.",
+     "figures": {
+      "v": 5,
+      "a": 1.0,
+      "a_max": 2.4,
+      "charger_w": [
+       5,
+       12
+      ]
+     },
+     "evidence": [
+      "e68",
+      "i2"
+     ]
+    },
+    {
+     "what": "firmware",
+     "say": "A new accessory or computer is accepted only after the device was unlocked once with it connected; a charger always works.",
+     "evidence": [
+      "e12"
+     ]
+    },
+    {
+     "what": "its own board",
+     "say": "Charging and data electronics are on the main board; this part carries socket, microphone and sensors.",
+     "evidence": [
+      "e27"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "picture",
+     "by": "HDMI adapter",
+     "say": "Through Apple's Digital AV adapter, with sound.",
+     "evidence": [
+      "e13"
+     ]
+    },
+    {
+     "what": "data",
+     "by": "Lightning",
+     "say": "Backup, camera and microphone for a trusted Mac.",
+     "evidence": [
+      "e21",
+      "e12"
+     ]
+    }
+   ],
+   "alone": "with its own board",
+   "say": "Useful only in its phone. An order that should work, by our reasoning: HDMI adapter with its second socket on a charger, then a Bluetooth keyboard, because the one socket is then taken.",
+   "how_out": "Do not; a missing one means a restart every three minutes on newer phones.",
+   "models": [
+    "iPhone 13 and 13 Pro",
+    "iPhone 14",
+    "general"
+   ],
+   "evidence": [
+    "e12",
+    "e13",
+    "e14",
+    "e27",
+    "e28"
+   ]
+  },
+  {
+   "id": "front_sensors",
+   "name": "Front camera, Face ID parts, light and distance sensors with the earpiece",
+   "function": "Face unlock and self portraits, only on the board it was born with",
+   "gives": [
+    "camera",
+    "light sensor"
+   ],
+   "joined": {
+    "how": [
+     "press connector",
+     "glue"
+    ],
+    "to": [
+     "main_board",
+     "phone_screen"
+    ],
+    "say": "Part in the frame, part on the back of the screen. When a screen is changed this part moves over."
+   },
+   "needs": [
+    {
+     "what": "its own board",
+     "say": "Matched one to one with its board since the iPhone X. On another phone the camera works without Face ID, on iPhone 14 and later not even the camera until Apple's Repair Assistant has finished, and phones up to the 15 do not accept used ones.",
+     "evidence": [
+      "e6",
+      "e56",
+      "e28",
+      "e2",
+      "i6"
+     ]
+    }
+   ],
+   "alone": "no",
+   "say": "Keep every original piece with its phone. No use elsewhere.",
+   "how_out": "Only along with a screen change; two screws and warm air at the earpiece.",
+   "models": [
+    "iPhone 11 and 11 Pro",
+    "iPhone 13 and 13 Pro",
+    "general"
+   ],
+   "evidence": [
+    "e6",
+    "e56",
+    "e55"
+   ]
+  },
+  {
+   "id": "home_button",
+   "name": "Home button with fingerprint reader (iPhone 7, 8, SE, iPad 5 to 9)",
+   "function": "Way back to the menu and unlocking, on its own board only",
+   "gives": [
+    "buttons"
+   ],
+   "joined": {
+    "how": [
+     "press connector",
+     "glue"
+    ],
+    "to": [
+     "main_board",
+     "phone_screen",
+     "ipad_glass"
+    ],
+    "say": "In the glass, on a thin flex that tears easily."
+   },
+   "needs": [
+    {
+     "what": "its own board",
+     "say": "Matched to the board. iPhone 7: another button does nothing at all. iPad: another button may click but reads no finger.",
+     "evidence": [
+      "e58",
+      "e51",
+      "i6"
+     ]
+    }
+   ],
+   "alone": "no",
+   "say": "Move the old one to the new glass. If it is torn, switch on the on-screen button.",
+   "how_out": "Warm it, peel slowly, never pull the flex.",
+   "models": [
+    "iPhone 7",
+    "iPad 7"
+   ],
+   "evidence": [
+    "e58",
+    "e51"
+   ]
+  },
+  {
+   "id": "rear_cameras",
+   "name": "Rear cameras",
+   "function": "Very good pictures and video through their own phone",
+   "gives": [
+    "camera"
+   ],
+   "joined": {
+    "how": [
+     "press connector"
+    ],
+    "to": [
+     "main_board"
+    ],
+    "say": "One plug each, under a metal cover."
+   },
+   "needs": [
+    {
+     "what": "its own board",
+     "say": "MIPI link, unpublished pins, supplies and start-up tables. People who tried to use one alone stopped at the pin plan.",
+     "evidence": [
+      "e63",
+      "i3"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "picture",
+     "by": "Wi-Fi",
+     "say": "Network camera with an RTSP address through a store app.",
+     "evidence": [
+      "e38"
+     ]
+    },
+    {
+     "what": "picture",
+     "by": "cable to a Mac",
+     "say": "Camera and microphone of a Mac from iPhone XR on, cable or wireless.",
+     "evidence": [
+      "e21"
+     ]
+    }
+   ],
+   "alone": "with its own board",
+   "say": "Use the whole phone as the camera. Between two phones of the same model a camera can be moved: free on iPhone 11, a message from 12 on.",
+   "how_out": "After the screen and its covers, plug straight up.",
+   "models": [
+    "iPhone 11 and 11 Pro",
+    "iPhone 13 and 13 Pro",
+    "general"
+   ],
+   "evidence": [
+    "e63",
+    "e56",
+    "e55",
+    "e7"
+   ]
+  },
+  {
+   "id": "speakers",
+   "name": "Loudspeaker boxes and earpiece",
+   "function": "Small speakers; the pair from an iPad is the more useful one",
+   "gives": [
+    "speaker"
+   ],
+   "joined": {
+    "how": [
+     "screws",
+     "spring contacts",
+     "press connector"
+    ],
+    "to": [
+     "main_board",
+     "charging_port"
+    ],
+    "say": "Bottom box in an iPhone; two boxes along the lower edge of an iPad."
+   },
+   "needs": [
+    {
+     "what": "signal",
+     "by": "two speaker contacts",
+     "say": "A small amplifier board, such as a 3 W class-D one that takes digital sound from an ESP32. Coil resistance and power for these models were not found: measure the ohms and start quietly.",
+     "evidence": [
+      "e59",
+      "i4"
+     ]
+    }
+   ],
+   "alone": "with a bought driver",
+   "say": "Two wires and an amplifier. Shown with the speakers of a first iPad. Not matched to the board. A new one costs little, so only when the device is open anyway.",
+   "how_out": "Two or three screws, lift the box whole; its walls are part of the sound.",
+   "models": [
+    "iPad 1",
+    "iPhone 13 and 13 Pro"
+   ],
+   "evidence": [
+    "e59",
+    "e55",
+    "i4"
+   ]
+  },
+  {
+   "id": "taptic_engine",
+   "name": "Taptic Engine, the vibration part",
+   "function": "A strong, exact knock or buzz from a flat metal box",
+   "gives": [
+    "vibration"
+   ],
+   "joined": {
+    "how": [
+     "screws",
+     "press connector"
+    ],
+    "to": [
+     "main_board"
+    ],
+    "say": "Beside the battery at the bottom, two or three screws, one flex."
+   },
+   "needs": [
+    {
+     "what": "signal",
+     "by": "flex",
+     "say": "Alternating current near its own frequency, not plain DC. The usual way for such linear parts is a class-D audio amplifier or a haptic driver chip fed with a sine of 50 to 200 Hz. Voltage, coil resistance and frequency of the Apple parts were not found.",
+     "figures": {
+      "hz": [
+       50,
+       200
+      ]
+     },
+     "evidence": [
+      "e61",
+      "e60"
+     ]
+    }
+   ],
+   "alone": "with a bought driver",
+   "say": "Reasoned, not shown: nobody was found who drives one out of its phone. It also holds a small memory on two wires, which a coil test does not disturb if you find the two coil contacts first. Works in another phone of the same model.",
+   "how_out": "Screws out, flex up. The iPhone 7 needs it for its home-button click.",
+   "models": [
+    "iPhone 13 and 13 Pro",
+    "iPhone 11",
+    "general"
+   ],
+   "evidence": [
+    "e60",
+    "e61",
+    "e62",
+    "e70",
+    "e55"
+   ]
+  },
+  {
+   "id": "charging_coil",
+   "name": "Wireless charging coil (iPhone 8 and later)",
+   "function": "Nothing useful by itself",
+   "gives": [
+    "wires and connectors"
+   ],
+   "joined": {
+    "how": [
+     "glue",
+     "press connector"
+    ],
+    "to": [
+     "main_board"
+    ],
+    "say": "Glued to the back glass; the cable is thin and tears when a back glass is changed."
+   },
+   "needs": [
+    {
+     "what": "its own board",
+     "say": "The charging chip is on the phone's board. On iPhone 14 and 15 a sensor on this cable is matched to the phone.",
+     "evidence": [
+      "e28",
+      "i5"
+     ]
+    }
+   ],
+   "alone": "no",
+   "say": "Leave it. A bought receiver pad with coil and chip is cheaper than any work with this one.",
+   "how_out": "Comes off with the back glass; tears easily.",
+   "models": [
+    "iPhone 8",
+    "iPhone 14"
+   ],
+   "evidence": [
+    "e28",
+    "e29",
+    "e30",
+    "i5"
+   ]
+  }
+ ],
+ "without": [
+  {
+   "remove": [
+    "battery"
+   ],
+   "then": "stops",
+   "say": "Phones of these series ask the battery's sensors: without an answer they start again after about three minutes. A charger alone, or a bare 4 V supply without data pins, is good for a repair test, not for use.",
+   "models": [
+    "iPhone 13 and 13 Pro",
+    "iPhone 14",
+    "iPhone 6s Plus"
+   ],
+   "evidence": [
+    "e28",
+    "e33",
+    "e26"
+   ]
+  },
+  {
+   "remove": [
+    "battery"
+   ],
+   "then": "not known",
+   "say": "iPhone 7, 8 and X fed for days at the battery socket: not found. Apple lets repairers start a phone from the wall charger with the pack unplugged and expects an Apple logo; repair benches run boards at 3.8 to 4.2 V through a lead that carries the battery's data. Both are tests of minutes. A lead with data costs about NT$400 to 600.",
+   "models": [
+    "iPhone 7",
+    "iPhone 8"
+   ],
+   "evidence": [
+    "e25",
+    "e31",
+    "e32",
+    "p10"
+   ]
+  },
+  {
+   "remove": [
+    "battery",
+    "charging_port"
+   ],
+   "then": "stops",
+   "say": "Nothing left to feed it in the ordinary way, and both hold sensors that newer phones insist on.",
+   "models": [
+    "iPhone 13 and 13 Pro",
+    "iPhone 14"
+   ],
+   "evidence": [
+    "e27",
+    "e28"
+   ]
+  },
+  {
+   "remove": [
+    "battery"
+   ],
+   "then": "stops",
+   "say": "Two owners failed: iPad 3 on its charger alone, mini 4 with 5 V on the pack's small board. Both are single reports.",
+   "models": [
+    "iPad 3",
+    "iPad mini 4"
+   ],
+   "evidence": [
+    "e34",
+    "e35"
+   ]
+  },
+  {
+   "remove": [
+    "battery"
+   ],
+   "then": "not known",
+   "say": "iPad 5 to 10 without the pack, for a wall panel: not found. The two reports on other iPads point to no.",
+   "models": [
+    "iPad 5",
+    "iPad 6",
+    "iPad 7"
+   ],
+   "evidence": [
+    "e34",
+    "e35"
+   ]
+  },
+  {
+   "remove": [
+    "phone_screen"
+   ],
+   "then": "not known",
+   "say": "A guide needs a screen plugged in only to see that the phone starts, which suggests it starts without. From iPhone 13 on the front sensor part on the screen is one of those whose silence restarts the phone. A dead screen that stays plugged in is the safe case.",
+   "models": [
+    "iPhone 8",
+    "iPhone 13 and 13 Pro"
+   ],
+   "evidence": [
+    "e26",
+    "e28"
+   ]
+  },
+  {
+   "remove": [
+    "ipad_lcd"
+   ],
+   "then": "not known",
+   "say": "iFixit's wiki suspects that iPads have necessary sensors on the display. Nobody was found who runs one with the LCD unplugged.",
+   "models": [
+    "iPad 7"
+   ],
+   "evidence": [
+    "e27"
+   ]
+  },
+  {
+   "remove": [
+    "charging_port"
+   ],
+   "then": "stops",
+   "say": "The port part holds the air-pressure sensor. Unplugged, the phone starts again every three minutes; it can still be switched on and copied in between.",
+   "models": [
+    "iPhone 11 and 11 Pro",
+    "iPhone 13 and 13 Pro",
+    "iPhone 14"
+   ],
+   "evidence": [
+    "e27",
+    "e28"
+   ]
+  },
+  {
+   "remove": [
+    "charging_coil"
+   ],
+   "then": "works",
+   "say": "With a damaged coil a phone would not start; with the coil unplugged it did. An answer to another owner says it can stay so for good, without wireless charging. No long test was found.",
+   "models": [
+    "iPhone 8"
+   ],
+   "evidence": [
+    "e72",
+    "e30"
+   ]
+  },
+  {
+   "remove": [
+    "charging_coil"
+   ],
+   "then": "stops",
+   "say": "Crash every 4 to 5 minutes until a new coil part was in.",
+   "models": [
+    "iPhone 14",
+    "iPhone 14 Plus"
+   ],
+   "evidence": [
+    "e29",
+    "e71",
+    "e28"
+   ]
+  },
+  {
+   "remove": [
+    "front_sensors"
+   ],
+   "then": "stops",
+   "say": "The table for these series lists this part among those that restart the phone when silent. What a part from another phone does there was not settled; the front camera of another phone gives no Face ID in any case.",
+   "models": [
+    "iPhone 13 and 13 Pro",
+    "iPhone 14"
+   ],
+   "evidence": [
+    "e28",
+    "e6"
+   ]
+  },
+  {
+   "remove": [
+    "home_button"
+   ],
+   "then": "works less well",
+   "say": "No fingerprint and, on iPhone 7, no home key; the on-screen button replaces it.",
+   "models": [
+    "iPhone 7",
+    "iPad 7"
+   ],
+   "evidence": [
+    "e58",
+    "e51"
+   ]
+  },
+  {
+   "remove": [
+    "rear_cameras"
+   ],
+   "then": "not known",
+   "say": "Expected to run: the fault-finding method starts phones without cameras, and no table of necessary sensors names them. Nobody was found who ran one so for long.",
+   "models": [
+    "iPhone 11",
+    "iPhone 13 and 13 Pro"
+   ],
+   "evidence": [
+    "e26",
+    "e28",
+    "i8"
+   ]
+  },
+  {
+   "remove": [
+    "speakers",
+    "taptic_engine"
+   ],
+   "then": "not known",
+   "say": "The same reasoning; but faults of the sound chain at the port part are known to restart phones when the volume is turned up.",
+   "models": [
+    "iPhone 11"
+   ],
+   "evidence": [
+    "e27",
+    "i8"
+   ]
+  }
+ ],
+ "splices": [
+  {
+   "function": "9.7 inch HDMI or DisplayPort monitor from an iPad's LCD",
+   "keep": [
+    "ipad_lcd"
+   ],
+   "leave_out": [
+    "main_board",
+    "phone_screen",
+    "ipad_glass",
+    "battery",
+    "charging_port",
+    "front_sensors",
+    "home_button",
+    "rear_cameras",
+    "speakers",
+    "taptic_engine",
+    "charging_coil"
+   ],
+   "supply": "From the bought board: 5 V 1.35 A in one measured set, 12 V in another. A power bank with 2 A runs the 5 V kind.",
+   "control": "HDMI, DisplayPort or USB-C into the bought board. The LP097QX2 stands upright by nature (1536 x 2048): choose a board that turns the picture, or turn it in the computer.",
+   "limits": "Buy the board for the number printed on the panel. One of two cheap boards was dead on arrival. No touch. A cheap new portable monitor may cost no more than iPad and board together: worth it when the iPad is already there.",
+   "done_before": "MakeCycle (iPad 6, Air 1, Air 2), Matt Ray (iPad 1), two builds shown on Hackaday",
+   "effort": "2 to 4 hours; heat, picks, small screwdrivers, a frame; NT$700 for a cracked iPad 6 plus a board from about NT$3,100",
+   "evidence": [
+    "e43",
+    "e39",
+    "e41",
+    "e47",
+    "e48",
+    "p5",
+    "p7"
+   ]
+  },
+  {
+   "function": "USB touch monitor with the iPad's own glass",
+   "keep": [
+    "ipad_lcd",
+    "ipad_glass"
+   ],
+   "leave_out": [
+    "main_board",
+    "phone_screen",
+    "battery",
+    "charging_port",
+    "front_sensors",
+    "home_button",
+    "rear_cameras",
+    "speakers",
+    "taptic_engine",
+    "charging_coil"
+   ],
+   "supply": "5 V for screen board and touch board together, from the board's own socket.",
+   "control": "Picture by DisplayPort; touch by USB as an ordinary touch device through a GT9110 adapter and a CH554 board.",
+   "limits": "Glass must be whole, so this is for iPads whose main board is dead, not for cracked ones. Shown finished with Air 2; files for Air 1 and 5. Not iPad 6. Boards must be ordered and soldered. No licence is stated: ask before selling any.",
+   "done_before": "MakeCycle, iPad Air 2, with photographs",
+   "effort": "Two weekends; fine soldering, board order, printed case or a wooden frame",
+   "evidence": [
+    "e42",
+    "e45",
+    "e46",
+    "e44"
+   ]
+  },
+  {
+   "function": "text-reading or picture server on the shelf",
+   "keep": [
+    "main_board",
+    "battery",
+    "charging_port",
+    "phone_screen",
+    "front_sensors",
+    "home_button",
+    "rear_cameras",
+    "speakers",
+    "taptic_engine",
+    "charging_coil"
+   ],
+   "leave_out": [
+    "ipad_lcd",
+    "ipad_glass"
+   ],
+   "supply": "USB charger; 0.5 to 1 W idle, 2 to 5 W at work.",
+   "control": "A program in front that answers over Wi-Fi: his OCR server is in the App Store. iOS must be kept from stopping it: the builder uses background refresh, a little location service and steady requests; we would add automatic lock off and the charger always in.",
+   "limits": "Nothing says that the builder's phone had a broken screen. With a broken one do the settings first by keyboard and mirrored picture. Battery fell to 76 per cent in the years up to then: look at it monthly. ",
+   "done_before": "Hemant Kumar, iPhone 8, more than a year and 83,418 requests",
+   "effort": "1 to 2 hours, no opening",
+   "evidence": [
+    "e36",
+    "e37",
+    "e12"
+   ]
+  },
+  {
+   "function": "network camera",
+   "keep": [
+    "main_board",
+    "battery",
+    "charging_port",
+    "phone_screen",
+    "front_sensors",
+    "home_button",
+    "rear_cameras",
+    "speakers",
+    "taptic_engine",
+    "charging_coil"
+   ],
+   "leave_out": [
+    "ipad_lcd",
+    "ipad_glass"
+   ],
+   "supply": "USB charger of 5 V 1 A or more.",
+   "control": "A store app gives an RTSP address; any player or recorder opens it.",
+   "limits": "Shown on an iPhone 6; the phones of this map are newer and do the same, which we did not test. The app must stay in front. Tell people that they are filmed.",
+   "done_before": "OpenVPN's writer with an iPhone 6 on iOS 12",
+   "effort": "30 minutes with working touch",
+   "evidence": [
+    "e38"
+   ]
+  },
+  {
+   "function": "webcam and microphone for a Mac",
+   "keep": [
+    "main_board",
+    "battery",
+    "charging_port",
+    "phone_screen",
+    "front_sensors",
+    "home_button",
+    "rear_cameras",
+    "speakers",
+    "taptic_engine",
+    "charging_coil"
+   ],
+   "leave_out": [
+    "ipad_lcd",
+    "ipad_glass"
+   ],
+   "supply": "Charged by the Mac through the same cable.",
+   "control": "Built in: Continuity Camera. The phone stays locked, its own screen is not needed once account and trust are set.",
+   "limits": "iPhone XR or later, iOS 16, macOS 13, same Apple Account. Cracked back over the lens shows in the picture.",
+   "done_before": "Apple, as a function of its own",
+   "effort": "10 minutes; with a dead screen first the trust question",
+   "evidence": [
+    "e21",
+    "e12"
+   ]
+  },
+  {
+   "function": "computer on a television, its own screen dark",
+   "keep": [
+    "main_board",
+    "battery",
+    "charging_port",
+    "phone_screen",
+    "front_sensors",
+    "home_button",
+    "rear_cameras",
+    "speakers",
+    "taptic_engine",
+    "charging_coil"
+   ],
+   "leave_out": [
+    "ipad_lcd",
+    "ipad_glass"
+   ],
+   "supply": "Charger in the second socket of the HDMI adapter.",
+   "control": "1 passcode or finger, 2 'Siri, turn on VoiceOver' to hear where you are, 3 HDMI adapter for the picture, 4 Bluetooth keyboard with Full Keyboard Access. On a Mac with the same account iPhone Mirroring does it without any cable (iOS 18 or later), and AirPlay shows the picture on a television.",
+   "limits": "Works only for its owner with the passcode. The socket stays shut until the phone was unlocked once with the thing connected, so a phone with no touch at all, no working finger or face and no paired keyboard cannot be entered: change the screen, even a cheap one (NT$556 for an iPhone 7). Cheap HDMI leads may want the trust question answered as well; not checked.",
+   "done_before": "A MacRumors user on a phone without picture (keyboard, passcode, trust), before iOS 11.4",
+   "effort": "1 hour of patience; practise on a whole phone",
+   "evidence": [
+    "e18",
+    "e19",
+    "e12",
+    "e13",
+    "e14",
+    "e15",
+    "e16",
+    "e17",
+    "e20",
+    "e22",
+    "p9",
+    "p13"
+   ]
+  },
+  {
+   "function": "second display of a Mac from a cracked iPad that still shows",
+   "keep": [
+    "main_board",
+    "battery",
+    "charging_port",
+    "ipad_lcd",
+    "ipad_glass",
+    "home_button",
+    "front_sensors",
+    "rear_cameras",
+    "speakers"
+   ],
+   "leave_out": [
+    "phone_screen",
+    "taptic_engine",
+    "charging_coil"
+   ],
+   "supply": "USB charger or the Mac's cable.",
+   "control": "Sidecar: built in, wireless or by cable.",
+   "limits": "iPad 6, mini 5, Air 3 or later; not iPad 5. Same Apple Account on both. Film over the cracks. For Windows a store app is needed.",
+   "done_before": "Apple, as a function of its own",
+   "effort": "10 minutes, no opening; this is the best use of a NT$700 iPad 6 whose touch or glass is bad",
+   "evidence": [
+    "e23",
+    "p5"
+   ]
+  },
+  {
+   "function": "small Bluetooth loudspeaker",
+   "keep": [
+    "speakers"
+   ],
+   "leave_out": [
+    "main_board",
+    "phone_screen",
+    "ipad_lcd",
+    "ipad_glass",
+    "battery",
+    "charging_port",
+    "front_sensors",
+    "home_button",
+    "rear_cameras",
+    "taptic_engine",
+    "charging_coil"
+   ],
+   "supply": "5 V USB for ESP32 and amplifier.",
+   "control": "ESP32 receives Bluetooth sound and passes it digitally to a class-D board.",
+   "limits": "Shown with speakers of the first iPad, which this map does not otherwise cover. Thin sound; the box counts.",
+   "done_before": "atomic14",
+   "effort": "2 hours, soldering",
+   "evidence": [
+    "e59",
+    "i4"
+   ]
+  }
+ ],
+ "hazards": [
+  {
+   "say": "A device locked to somebody's Apple Account may be stolen or lost. Ruten lists such phones openly as locked, from NT$199.",
+   "rule": "Never buy one, whatever the price, and never pay before you have seen the Hello screen or the seller has signed out in front of you. Apple extends the lock to parts as well: a battery, screen, front camera or finger sensor from a locked device can stay marked. Nothing is offered here to get round a lock. One that is found goes to the police or its owner.",
+   "evidence": [
+    "e10",
+    "e11",
+    "e8",
+    "p4",
+    "p11",
+    "i7"
+   ]
+  },
+  {
+   "say": "Lithium pack under the board or beside it: a pick, a screwdriver or a bent iPad can pierce it. Packs in phones that hang on a charger for years swell.",
+   "rule": "Never open, bend, cut or solder a pack, never glue an old one in again. Screen lifting or back bulging: switch off, do not charge, recycling. A phone on the shelf is looked at every month.",
+   "evidence": [
+    "e3",
+    "e50",
+    "e64"
+   ]
+  },
+  {
+   "say": "Broken front glass sheds needles into fingers, eyes and the battery bay.",
+   "rule": "Clear tape over the whole glass before any heat; safety glasses and gloves; vacuum splinters out of the case before closing.",
+   "evidence": [
+    "e51",
+    "i9"
+   ]
+  },
+  {
+   "say": "Repair guides show how to take the small board off a pack to feed a phone.",
+   "rule": "Not done here. A ready boot lead does the same without touching a pack.",
+   "evidence": [
+    "e32",
+    "p10"
+   ]
+  },
+  {
+   "say": "5 V or 12 V on the battery socket kills the phone's power chip.",
+   "rule": "Set and measure 4.0 V and a current limit before the plug goes in; check plus and minus twice.",
+   "evidence": [
+    "e31"
+   ]
+  },
+  {
+   "say": "The light of a bare iPad panel needs more than 12 V with a steady current per string.",
+   "rule": "Never put a supply straight on the light pins; use the board made for the panel, connect everything before power, and do not touch the light plug while it runs.",
+   "evidence": [
+    "e39",
+    "i1"
+   ]
+  },
+  {
+   "say": "The microphone and camera of a used phone may still be tied to somebody's data.",
+   "rule": "The owner erases it himself. Do not look through a phone that was not erased; send it back.",
+   "evidence": [
+    "e10"
+   ]
+  }
+ ],
+ "open": [
+  {
+   "question": "Is it locked, and what is really broken?",
+   "matters_for": [
+    "main_board",
+    "phone_screen"
+   ],
+   "cheapest_test": "Before paying: charge it, press the key. Hello screen: free. Passcode: the seller unlocks and erases it. Locked to Owner, or no answer from the seller: leave it. Then slide a finger along icons for dead touch, and call it or ask Siri for the date if the picture is dead.",
+   "minutes": 5,
+   "ntd": 0,
+   "if_yes": "Free and only the picture or touch is gone: use one of the whole-phone splices.",
+   "if_no": "Locked or unknown: leave it. Only from an owner who can show that it is his are the unmatched parts (iPad LCD and glass, speakers) worth taking."
+  },
+  {
+   "question": "What number is on the back of the iPad's panel?",
+   "matters_for": [
+    "ipad_lcd",
+    "9.7 inch HDMI or DisplayPort monitor from an iPad's LCD"
+   ],
+   "cheapest_test": "Lift the glass, four screws, turn the LCD over, photograph the label. Order the board only then.",
+   "minutes": 40,
+   "ntd": 0,
+   "if_yes": "LP097QX2: the sets for Air 1, 5 and 6 fit.",
+   "if_no": "Another number: search for that number with the word for driver board; iPad 7 to 9 panels are 10.2 inch and need their own."
+  },
+  {
+   "question": "Does an iPhone 8 keep running for a day at the battery socket without its pack?",
+   "matters_for": [
+    "battery",
+    "main_board"
+   ],
+   "cheapest_test": "Pack out of the room. Ready boot lead with data lines, bench supply 4.0 V with 2 A limit. Start, note the current peak, leave it 24 hours with a clock program in front, look at the list of restarts in Settings, Privacy, Analytics.",
+   "minutes": 45,
+   "ntd": 600,
+   "if_yes": "A server without a battery is possible; write down peak current.",
+   "if_no": "Restarts every three minutes: the lead does not carry the data. Keep the pack."
+  },
+  {
+   "question": "Does an iPad 7 start without its LCD, and without glass or battery?",
+   "matters_for": [
+    "ipad_lcd",
+    "ipad_glass",
+    "battery"
+   ],
+   "cheapest_test": "On a junk iPad that is signed out: LCD plug off, start, see whether a mirrored picture or its Wi-Fi name appears and stays longer than five minutes. Battery only last, with a lead made for it if one exists; none was found.",
+   "minutes": 40,
+   "ntd": 500,
+   "if_yes": "A flat computer without a screen.",
+   "if_no": "Leave the cracked screen plugged in and folded behind."
+  },
+  {
+   "question": "Does an iPhone stay calm without screen, cameras, speaker and Taptic Engine?",
+   "matters_for": [
+    "phone_screen",
+    "rear_cameras",
+    "speakers",
+    "taptic_engine"
+   ],
+   "cheapest_test": "Junk phone, signed out. Battery plug off, one part off, battery on, start. Wait ten minutes each time, since faults show at three. Watch it from the router's list of devices.",
+   "minutes": 60,
+   "ntd": 200,
+   "if_yes": "Write down which parts may go for that model: nobody has published it.",
+   "if_no": "Put the last part back; that one is needed."
+  },
+  {
+   "question": "Does a Lightning HDMI lead show a picture on a phone whose own screen is black?",
+   "matters_for": [
+    "computer on a television, its own screen dark",
+    "charging_port"
+   ],
+   "cheapest_test": "In the shop: a phone with dead picture and its owner's finger or passcode. Unlock with the lead plugged in, wait a minute, then with a cheap lead and with Apple's.",
+   "minutes": 15,
+   "ntd": 330,
+   "if_yes": "NT$330 brings the phone back to its owner's use.",
+   "if_no": "If only Apple's adapter works, say so; if none, change the screen."
+  },
+  {
+   "question": "How does a Taptic Engine answer to an amplifier?",
+   "matters_for": [
+    "taptic_engine"
+   ],
+   "cheapest_test": "Find the two contacts with a few ohms between them. Phone generator app, small class-D board, volume low, 60 to 250 Hz in steps, part clamped lightly; note the loudest frequency and that it stays cool.",
+   "minutes": 30,
+   "ntd": 60,
+   "if_yes": "A strong, silent knocker for a button or an alarm; publish the numbers.",
+   "if_no": "A new coin motor or linear one is cheap."
+  },
+  {
+   "question": "What are ohms and loudness of the iPad's speakers?",
+   "matters_for": [
+    "speakers",
+    "small Bluetooth loudspeaker"
+   ],
+   "cheapest_test": "Ohmmeter on the two contacts, then a 3 W board at a quarter volume for ten minutes, feel for warmth.",
+   "minutes": 10,
+   "ntd": 50,
+   "if_yes": "Right amplifier known.",
+   "if_no": "Under 3 ohm: use a series resistor or leave it."
+  }
+ ],
+ "evidence": {
+  "e1": {
+   "kind": "maker",
+   "says": "Apple's page on parts and service history: iPhone 12 and later name battery, display, main board, front and rear cameras; iPhone 11 battery and display; XR, XS and the newer SE only the battery. An Unknown part does not stop the phone, but Face ID or Touch ID stay off until the part is calibrated.",
+   "model": "general",
+   "url": "https://support.apple.com/en-us/102658",
+   "seen_on": "2026-12-25"
+  },
+  "e2": {
+   "kind": "maker",
+   "says": "Apple's table for Repair Assistant: iPhone 12 to 15 battery, display, front and rear camera (14 and 15 also the back glass); SE of 2022 battery and Touch ID; no phone before the 12 except that SE. Among iPads only those with M2, M3, M4, M5, A16, A17 Pro and A20 Pro chips. Reusing parts from another device of the same model is supported from iPhone 15 and those iPads on.",
+   "model": "general",
+   "url": "https://support.apple.com/en-us/120579",
+   "seen_on": "2026-12-25"
+  },
+  "e3": {
+   "kind": "maker",
+   "says": "Apple's list of phones that accept used Apple parts begins at the iPhone 15. The page also says that Apple does not switch off third-party parts unless they touch security, and advises against fitting a glued battery a second time, because taking it out can damage the cell.",
+   "model": "general",
+   "url": "https://support.apple.com/en-us/120555",
+   "seen_on": "2026-12-25"
+  },
+  "e4": {
+   "kind": "maker",
+   "says": "Displays: message in Settings from iPhone 11 on (not the SE models). With a non-genuine screen True Tone, automatic brightness and touch may suffer; the phone stays usable.",
+   "model": "general",
+   "url": "https://support.apple.com/en-us/103256",
+   "seen_on": "2026-12-25"
+  },
+  "e5": {
+   "kind": "maker",
+   "says": "Batteries: from iPhone XR and XS on the phone tells whether the pack is known. An unknown pack works, but the battery-health figures may be wrong or missing.",
+   "model": "general",
+   "url": "https://support.apple.com/en-us/103269",
+   "seen_on": "2026-12-25"
+  },
+  "e6": {
+   "kind": "maker",
+   "says": "Front camera with Face ID: shown from iPhone 12 on. Without finished calibration no Face ID. On iPhone 14 and later a replaced front camera does not work at all until the repair is finished or the phone is restored. Parts from another phone are accepted only from iPhone 16 on.",
+   "model": "general",
+   "url": "https://support.apple.com/en-us/120567",
+   "seen_on": "2026-12-25"
+  },
+  "e7": {
+   "kind": "maker",
+   "says": "Rear cameras: message from iPhone 12 on; an unknown camera keeps working on the models of this map. Only iPhone 18 Pro and Duo refuse it.",
+   "model": "general",
+   "url": "https://support.apple.com/en-us/103259",
+   "seen_on": "2026-12-25"
+  },
+  "e8": {
+   "kind": "maker",
+   "says": "A used part, for example battery, built-in display, front camera or Touch ID sensor, can itself be locked to the Apple Account of its former owner. Apple will not remove that lock. A locked part may be used, but stays uncalibrated and marked.",
+   "model": "general",
+   "url": "https://support.apple.com/en-us/120610",
+   "seen_on": "2026-12-25"
+  },
+  "e9": {
+   "kind": "maker",
+   "says": "Apple's security guide: Activation Lock stays on after erasing; set-up does not go on without a certificate from Apple's server; calibration is refused for a supported part that came from a locked or lost iPhone.",
+   "model": "general",
+   "url": "https://support.apple.com/guide/security/activation-lock-security-sec0f8dfd030/web",
+   "seen_on": "2026-12-25"
+  },
+  "e10": {
+   "kind": "maker",
+   "says": "What a buyer checks: a screen reading iPhone Locked to Owner means do not take it; the same if set-up asks for the former owner's account. A cleared device shows the Hello screen. A passcode screen means it has not been erased: the seller erases it first.",
+   "model": "general",
+   "url": "https://support.apple.com/en-us/108794",
+   "seen_on": "2026-12-25"
+  },
+  "e11": {
+   "kind": "maker",
+   "says": "Apple's advice on second-hand iPhones: do not buy one with Activation Lock, look at parts and service history and battery health, try to charge it.",
+   "model": "general",
+   "url": "https://support.apple.com/en-us/104999",
+   "seen_on": "2026-12-25"
+  },
+  "e12": {
+   "kind": "maker",
+   "says": "iPhone and iPad must be unlocked before a new accessory or computer is accepted; after that the accessory stays connected although the device locks again. A USB charger always charges. A setting can allow all accessories; storage always wants an unlocked device.",
+   "model": "general",
+   "url": "https://support.apple.com/en-us/111806",
+   "seen_on": "2026-12-25"
+  },
+  "e13": {
+   "kind": "maker",
+   "says": "Apple's help for its Digital AV adapters: mirrors iPhone or iPad to a television or monitor; the adapter must fit the device's socket, USB-C or Lightning; protected films need an HDCP-capable screen; converters behind the adapter are not supported.",
+   "model": "general",
+   "url": "https://support.apple.com/en-us/108399",
+   "seen_on": "2026-12-25"
+  },
+  "e14": {
+   "kind": "reported",
+   "says": "Search extract of Apple's iPhone guide for iOS 14 (the page forwards elsewhere now): the Lightning adapters for HDMI and VGA have a second socket, so that the phone charges while a monitor is connected.",
+   "model": "general",
+   "url": "https://support.apple.com/en-euro/guide/iphone/iph93af723b9/14.0/ios",
+   "seen_on": "2026-12-25"
+  },
+  "e15": {
+   "kind": "maker",
+   "says": "VoiceOver, the screen reader, can be switched on by asking Siri, or by a triple press if that was set up before. It also speaks what is on the lock screen.",
+   "model": "general",
+   "url": "https://support.apple.com/guide/iphone/turn-on-and-practice-voiceover-iph3e2e415f/ios",
+   "seen_on": "2026-12-25"
+  },
+  "e16": {
+   "kind": "maker",
+   "says": "Full Keyboard Access: with a physical keyboard Tab moves, space presses, so that the touch screen is not needed. It has to be switched on in Settings first.",
+   "model": "general",
+   "url": "https://support.apple.com/guide/iphone/control-iphone-with-an-external-keyboard-ipha4375873f/ios",
+   "seen_on": "2026-12-25"
+  },
+  "e17": {
+   "kind": "maker",
+   "says": "Voice Control lets a person work the whole device by speech. First set-up is done in Settings and downloads a file; afterwards Siri can switch it on.",
+   "model": "general",
+   "url": "https://support.apple.com/en-us/111778",
+   "seen_on": "2026-12-25"
+  },
+  "e18": {
+   "kind": "reported",
+   "says": "Forum, phone without a picture: home button, passcode typed on a USB keyboard at the camera adapter, then the cable to the computer and Enter on the trust question. The writer says it works after patient trying, and advises to practise on a working phone. Written before iOS closed the socket on locked phones.",
+   "model": "iPhone 6",
+   "url": "https://forums.macrumors.com/threads/reviving-data-from-iphone-6-with-no-display.2109049/",
+   "seen_on": "2026-12-25"
+  },
+  "e19": {
+   "kind": "reported",
+   "says": "Owner of a phone with a black, dead screen: since iOS 11 the keyboard on the cable is refused until the phone is unlocked, and the Mac must be trusted first. The answer: put a screen on it.",
+   "model": "iPhone 8 Plus",
+   "url": "https://tr.ifixit.com/Answers/View/644341/Black+and+unresponsive+screen.+How+do+I+recover+the+data",
+   "seen_on": "2026-12-25"
+  },
+  "e20": {
+   "kind": "maker",
+   "says": "iPhone Mirroring shows and controls an iPhone on a Mac while the phone stays locked: iOS 18 or later, macOS 15 or later on a Mac with Apple chip or T2, same Apple Account, passcode set. The Mac may ask once to unlock on the phone. Not offered in the European Union.",
+   "model": "general",
+   "url": "https://support.apple.com/en-us/120421",
+   "seen_on": "2026-12-25"
+  },
+  "e21": {
+   "kind": "maker",
+   "says": "Continuity Camera: iPhone XR or later with iOS 16 or later is camera and microphone of a Mac with macOS 13 or later, by cable or wireless; same Apple Account; for the cable the Mac must be trusted. Rear cameras are used and the phone stays locked.",
+   "model": "general",
+   "url": "https://support.apple.com/en-us/102546",
+   "seen_on": "2026-12-25"
+  },
+  "e22": {
+   "kind": "maker",
+   "says": "AirPlay: the screen of an iPhone or iPad is mirrored to an Apple TV, a suitable television or a Mac on the same Wi-Fi; started from Control Center on the device, sometimes with a code to type there.",
+   "model": "general",
+   "url": "https://support.apple.com/en-us/102661",
+   "seen_on": "2026-12-25"
+  },
+  "e23": {
+   "kind": "maker",
+   "says": "Sidecar makes an iPad the second display of a Mac: iPad 6th generation, mini 5th, Air 3rd generation or later, any iPad Pro, iPadOS 13 or later; wireless or by cable with the Mac trusted; same Apple Account.",
+   "model": "general",
+   "url": "https://support.apple.com/en-us/102597",
+   "seen_on": "2026-12-25"
+  },
+  "e24": {
+   "kind": "maker",
+   "says": "Personal Hotspot is switched on in Settings by letting others join; sometimes a compatibility switch as well.",
+   "model": "general",
+   "url": "https://support.apple.com/en-us/119837",
+   "seen_on": "2026-12-25"
+  },
+  "e25": {
+   "kind": "maker",
+   "says": "Apple's own fault search for people repairing an iPhone: with the battery unplugged, connect a wall charger, not a computer or wireless pad, and try to switch on. An Apple logo then means that the battery was bad. It is used only as a test of starting. An unknown battery may stop charging above 1 per cent.",
+   "model": "general",
+   "url": "https://support.apple.com/en-us/101969",
+   "seen_on": "2026-12-25"
+  },
+  "e26": {
+   "kind": "teardown",
+   "says": "iFixit's method for finding the bad part: unplug everything, then join only screen, battery and either power-button cable or charging-port part; that starts most iPhones. Phones newer than the X start again after 3 minutes unless certain parts with sensors are connected.",
+   "model": "general",
+   "url": "https://www.ifixit.com/Guide/iPhone+Hardware+Isolation/154139",
+   "seen_on": "2026-12-25"
+  },
+  "e27": {
+   "kind": "reported",
+   "says": "iFixit wiki on restarts: iOS asks its sensors regularly and restarts the phone if one is silent for three minutes. Named are the air-pressure sensor on the charging-port part, the second microphone on the power-button or flash cable, and two battery sensors (on 11 Pro also through the charging port). iPads seem to have necessary sensors on the display.",
+   "model": "general",
+   "url": "https://www.ifixit.com/Wiki/iPhone_Kernel_Panics",
+   "seen_on": "2026-12-25"
+  },
+  "e28": {
+   "kind": "reported",
+   "says": "Table of sensor faults that restart the phone. iPhone 13: front sensor part, charging port, battery. iPhone 14 and 14 Plus: the same and the wireless charging coil. 14 Pro: power-button cable as well. The sensor on the coil cable is matched to its phone. Changing the front sensor part costs True Tone and automatic brightness, and Face ID as well unless the phone has iOS 15.2 or later.",
+   "model": "general",
+   "url": "https://www.ifixit.com/Wiki/iPhone_SMC_Panic_Assertion_Failed",
+   "seen_on": "2026-12-25"
+  },
+  "e29": {
+   "kind": "reported",
+   "says": "Owner: after a new back glass the phone crashed every 4 to 5 minutes; answer: the sensor on the coil part must be there. A new coil part cured it, he wrote in 2026.",
+   "model": "iPhone 14",
+   "url": "https://www.ifixit.com/Answers/View/884638/Does+iPhone+14+work+without+the+charging+coil+assembly+connected",
+   "seen_on": "2026-12-25"
+  },
+  "e30": {
+   "kind": "reported",
+   "says": "Answer to an owner with a torn coil: it can stay unplugged and the phone works as normal.",
+   "model": "iPhone 8",
+   "url": "https://www.ifixit.com/Answers/View/664138/Will+the+iPhone+function+properly",
+   "seen_on": "2026-12-25"
+  },
+  "e31": {
+   "kind": "reported",
+   "says": "Tool seller's guide to boot leads: supply set to 3.8 to 4.2 V, usually 4.2 V, with a current limit; the lead has to carry or imitate the battery's data or the board may refuse to start or loop; 5 V or 12 V can kill the power chip or the processor.",
+   "model": "general",
+   "url": "https://www.diyfixtool.com/blogs/news/how-to-use-a-dc-power-boot-cable-to-diagnose-an-iphone",
+   "seen_on": "2026-12-25"
+  },
+  "e32": {
+   "kind": "teardown",
+   "says": "Home-made bench supply for iPhone boards: a lead with the battery's data wires stops the restart every few minutes. The guide also takes the small board off a broken pack, which this map does not follow.",
+   "model": "general",
+   "url": "https://www.ifixit.com/Guide/How+to+Create+a+DCPS+for+Cheap/133181",
+   "seen_on": "2026-12-25"
+  },
+  "e33": {
+   "kind": "reported",
+   "says": "Answer: buy a ready adapter lead for about US$4; two pins of the battery socket are only for talking with the battery; without the pack's own board expect a restart every 3 minutes.",
+   "model": "iPhone 6s Plus",
+   "url": "https://ts.ifixit.com/Answers/View/826154/How+to+run+phone+with+power+supply",
+   "seen_on": "2026-12-25"
+  },
+  "e34": {
+   "kind": "reported",
+   "says": "Battery taken out, charger only: does not work. The chosen answer says some chips are fed by the battery itself and the iPad keeps asking for its state.",
+   "model": "iPad 3",
+   "url": "https://www.ifixit.com/Answers/View/335353/using+iPad+with+external+power+supply+only",
+   "seen_on": "2026-12-25"
+  },
+  "e35": {
+   "kind": "reported",
+   "says": "Owner fed the pack's small board with 5 V from a USB charger, as he had done with other tablets: no power at all. No answer was given.",
+   "model": "iPad mini 4",
+   "url": "https://www.ifixit.com/Answers/View/652978/Running+iPad+Mini+4+Without+Battery",
+   "seen_on": "2026-12-25"
+  },
+  "e36": {
+   "kind": "measured",
+   "says": "An iPhone 8 has read text in pictures for his web site for more than a year: 83,418 requests, 0.5 to 1 W idle and 2 to 5 W at work, battery still at 76 per cent. His own app answers over the network; the hard part was to keep iOS from stopping it, done with background refresh, a little location service and steady requests.",
+   "model": "iPhone 8",
+   "url": "https://terminalbytes.com/iphone-8-solar-powered-vision-ocr-server/",
+   "seen_on": "2026-12-25"
+  },
+  "e37": {
+   "kind": "reported",
+   "says": "Report on the same server: the phone keeps its own battery and is charged by a power bank with a solar panel; keeping iOS awake was the true difficulty.",
+   "model": "iPhone 8",
+   "url": "https://hackaday.com/2026/05/31/off-grid-ocr-server-powered-by-iphone/",
+   "seen_on": "2026-12-25"
+  },
+  "e38": {
+   "kind": "reported",
+   "says": "Step by step with an iPhone 6 on iOS 12.5.6: a free app from the store makes the phone a network camera with an RTSP address that any player opens.",
+   "model": "iPhone 6",
+   "url": "https://blog.openvpn.net/live-ip-streaming-camera-with-cloud-connexa/",
+   "seen_on": "2026-12-25"
+  },
+  "e39": {
+   "kind": "maker",
+   "says": "LG's data sheet, version 0.1 of 2014: 9.7 inch, 1536 x 2048, embedded DisplayPort with 4 lanes; logic 3.0 to 4.8 V, usually 3.7, at most 237 mA; light 12 strings of LEDs at 17.5 mA each, 3.5 W, with no driver in the panel; the driver's own input must stay under 12 V; 160.3 x 208.9 x 2.1 mm, 112 g; one 42-pin connector.",
+   "model": "iPad Air 1, iPad 5 and iPad 6 (LG LP097QX2)",
+   "url": "https://community.nxp.com/pwmxy87654/attachments/pwmxy87654/imx-processors/157837/1/LP097QX2-SPAV_Ver0.1_20140121_201406253707.pdf",
+   "seen_on": "2026-12-25"
+  },
+  "e40": {
+   "kind": "reported",
+   "says": "Panel seller's table: embedded DisplayPort 4 lanes, 3.3 V at 0.32 A, about 1.1 W for the picture; two groups of 6 LED strings, no lamp driver included; at most 134 g.",
+   "model": "iPad 3 and 4 (LG LP097QX1)",
+   "url": "https://www.lcds-screen.com/products/LP097QX1-SPA1_LG-Display_LCM_9.7-inch_2048x1536_parameter.html",
+   "seen_on": "2026-12-25"
+  },
+  "e41": {
+   "kind": "measured",
+   "says": "A DisplayPort board for this panel, shown connected: fed with 5 V, 1.35 A in total; it holds two LED drivers and the supply for the panel; 51-pin connector of 0.3 mm pitch.",
+   "model": "iPad 3 and 4 (LG LP097QX1)",
+   "url": "https://www.cnx-software.com/2015/03/31/connect-a-9-7-retina-display-ipad-34-to-your-computer-via-a-displayport-adapter/",
+   "seen_on": "2026-12-25"
+  },
+  "e42": {
+   "kind": "maker",
+   "says": "Open project map: boards that make monitors out of taken-out iPad screens, one repository a model. With the original touch glass: iPad 2, 3, 4, Air 1, 5, Air 2, mini 2, 3 and 4 (7, 8, 9 announced); picture only: iPad 6, mini 5, Pro 9.7. No licence is stated.",
+   "model": "general",
+   "url": "https://github.com/MakeCycle-lab/edp-monitor-diy",
+   "seen_on": "2026-12-25"
+  },
+  "e43": {
+   "kind": "measured",
+   "says": "The iPad 6 panel has the outline and pins of the Air 1 and showed a picture from a DisplayPort source. Its touch glass has more lines than the bought touch chip can read, so it stays as a mere cover. Whether a panel lights depends on whether source and panel agree.",
+   "model": "iPad 6",
+   "url": "https://github.com/MakeCycle-lab/ipad6-diy-monitor",
+   "seen_on": "2026-12-25"
+  },
+  "e44": {
+   "kind": "teardown",
+   "says": "Says that Air 1 and iPad 5 use the same LCD and the same touch glass; adapter board with circuit plan and production files.",
+   "model": "iPad Air 1, iPad 5",
+   "url": "https://github.com/MakeCycle-lab/ipad-air1-ipad5-diy-touchscreen-monitor",
+   "seen_on": "2026-12-25"
+  },
+  "e45": {
+   "kind": "measured",
+   "says": "Finished monitor from an iPad Air 2 screen with its own touch, with photographs, case model, screen and touch adapter boards.",
+   "model": "iPad Air 2",
+   "url": "https://github.com/MakeCycle-lab/ipad-air2-diy-touchscreen-monitor",
+   "seen_on": "2026-12-25"
+  },
+  "e46": {
+   "kind": "maker",
+   "says": "How the glass becomes a USB touch screen: an adapter with a Goodix GT9110 reads the bare lines of the glass, a CH554 turns that into an ordinary USB touch device. The example is the iPad 3.",
+   "model": "general",
+   "url": "https://github.com/MakeCycle-lab/touch-controllers/blob/main/ch554/VER251224/readme.md",
+   "seen_on": "2026-12-25"
+  },
+  "e47": {
+   "kind": "reported",
+   "says": "Builder with photographs: a US$19 board from one shop did not work, a US$21 one from another did; 12 V supply, HDMI, seen by the laptop as 1024 x 768. He left the LCD on its glass after breaking a loose laptop panel.",
+   "model": "iPad 1",
+   "url": "https://mattray.github.io/2021/03/02/building-an-external-monitor-from-an-ipad.html",
+   "seen_on": "2026-12-25"
+  },
+  "e48": {
+   "kind": "reported",
+   "says": "Two old iPad screens made into neat monitors with bought driver boards and printed cases, one with its own battery and speaker. A reader distrusts the backlight part of such boards.",
+   "model": "general",
+   "url": "https://hackaday.com/2025/02/24/old-ipad-to-new-screen/",
+   "seen_on": "2026-12-25"
+  },
+  "e49": {
+   "kind": "teardown",
+   "says": "Glass and LCD are not glued together and are changed separately; the Air 1 parts plug in. The home button with Touch ID sits in the glass.",
+   "model": "iPad 5",
+   "url": "https://www.ifixit.com/Teardown/iPad+5+Teardown/85098",
+   "seen_on": "2026-12-25"
+  },
+  "e50": {
+   "kind": "teardown",
+   "says": "Glass and LCD are not fused, unlike newer iPads and most phones. The battery presses on the board with bare springs that are easily ruined when a blocker is pushed in.",
+   "model": "iPad 7",
+   "url": "https://www.ifixit.com/Guide/iPad+7+LCD+Replacement/150970",
+   "seen_on": "2026-12-25"
+  },
+  "e51": {
+   "kind": "teardown",
+   "says": "The home button's Touch ID is matched to the main board: it must be moved to the new glass to keep the fingerprint. The guide tapes the whole glass against splinters, asks for safety glasses, and warns of the front camera, antennas and cables.",
+   "model": "iPad 7",
+   "url": "https://www.ifixit.com/Guide/iPad+7+Screen+Digitizer+Replacement/150980",
+   "seen_on": "2026-12-25"
+  },
+  "e52": {
+   "kind": "teardown",
+   "says": "Parts shop: the glass of the iPad 6 is sold without LCD; one LCD fits iPad 5 (A1822, A1823) and iPad 6 (A1893, A1954).",
+   "model": "iPad 6",
+   "url": "https://www.ifixit.com/Parts/iPad_6/Screens",
+   "seen_on": "2026-12-25"
+  },
+  "e53": {
+   "kind": "teardown",
+   "says": "The front glass of iPad 10 and 11 is sold alone, without the LCD: so they are separate parts.",
+   "model": "iPad 10",
+   "url": "https://www.ifixit.com/Parts/iPad_10/Screens",
+   "seen_on": "2026-12-25"
+  },
+  "e54": {
+   "kind": "teardown",
+   "says": "The screen is sold only as glass and LCD together.",
+   "model": "iPad mini 4",
+   "url": "https://www.ifixit.com/Parts/iPad_mini_4/Screens",
+   "seen_on": "2026-12-25"
+  },
+  "e55": {
+   "kind": "teardown",
+   "says": "Parts swapped between phones of the same model in 2021: battery and cameras work with a warning; loudspeaker and Taptic Engine work; front camera works without Face ID; a screen cost Face ID then.",
+   "model": "iPhone 13 and 13 Pro",
+   "url": "https://www.ifixit.com/News/52924/the-parts-you-can-and-cant-swap-between-iphone-13-models",
+   "seen_on": "2026-12-25"
+  },
+  "e56": {
+   "kind": "teardown",
+   "says": "Swap test: True Tone and Face ID are lost with a foreign screen; the light for Face ID sits on the earpiece part, and it and the front camera belong to their board. Rear cameras are free.",
+   "model": "iPhone 11 and 11 Pro",
+   "url": "https://www.ifixit.com/News/33089/which-iphone-11-parts-are-replaceable",
+   "seen_on": "2026-12-25"
+  },
+  "e57": {
+   "kind": "teardown",
+   "says": "Up to iOS 15.1 a new screen stopped Face ID; a note at the top says Apple promised to change it by an update.",
+   "model": "iPhone 13",
+   "url": "https://www.ifixit.com/News/54829/apples-new-screen-repair-trap-could-change-the-repair-industry-forever",
+   "seen_on": "2026-12-25"
+  },
+  "e58": {
+   "kind": "teardown",
+   "says": "The home button of iPhone 7 is matched to its board: another one gives neither fingerprint nor the way back to the menu. The phone still runs with the on-screen button. From iPhone 5s to 6s only the fingerprint is lost.",
+   "model": "iPhone 7",
+   "url": "https://www.ifixit.com/News/9020/no-fix-iphone-7-home-button",
+   "seen_on": "2026-12-25"
+  },
+  "e59": {
+   "kind": "reported",
+   "says": "Loudspeakers from a broken first iPad play on an ESP32 with a small digital amplifier board as a Bluetooth speaker. Bare they do not sound great, and his printed boxes did not help.",
+   "model": "iPad 1",
+   "url": "https://atomic14.com/videos/posts/2ZdfMJNfCWg",
+   "seen_on": "2026-12-25"
+  },
+  "e60": {
+   "kind": "teardown",
+   "says": "Apple's vibration part is a linear one, tuned to one frequency per product; in iPhone 7 and 8 it plays the click of the home button.",
+   "model": "general",
+   "url": "https://www.ifixit.com/News/16768/apple-taptic-engine-haptic-feedback",
+   "seen_on": "2026-12-25"
+  },
+  "e61": {
+   "kind": "maker",
+   "says": "Texas Instruments: linear vibration parts can be driven by an ordinary class-D audio amplifier with a prepared waveform; about 50 Hz feels like a rumble, about 200 Hz like a buzz. No Apple part is named.",
+   "model": "general",
+   "url": "https://www.ti.com/document-viewer/lit/html/SSZT841/GUID-C2AF7C29-292A-48FF-8523-0C6C25372AB7",
+   "seen_on": "2026-12-25"
+  },
+  "e62": {
+   "kind": "measured",
+   "says": "University study with a laser: the vibration part inside a whole iPhone 11, played by Apple's software, reproduced chosen frequencies more truly than two Android devices with coin motors.",
+   "model": "iPhone 11",
+   "url": "https://par.nsf.gov/servlets/purl/10301927",
+   "seen_on": "2026-12-25"
+  },
+  "e63": {
+   "kind": "reported",
+   "says": "Thread of 2020 to 2022 on using iPhone cameras alone: the link is MIPI, a pin plan would have to come from board drawings; nobody there got a picture.",
+   "model": "general",
+   "url": "https://www.eevblog.com/forum/projects/reuse-iphone-image-sensors-(camera-only-without-the-whole-phone)/msg3090082/",
+   "seen_on": "2026-12-25"
+  },
+  "e64": {
+   "kind": "reported",
+   "says": "One reader replaced the pack of an iPhone that is always plugged in three times in ten years because it swelled. Others tell of swollen phones too.",
+   "model": "general",
+   "url": "https://news.ycombinator.com/item?id=46016902",
+   "seen_on": "2026-12-25"
+  },
+  "e65": {
+   "kind": "teardown",
+   "says": "Battery label: 3.82 V, 1821 mAh, 6.96 Wh.",
+   "model": "iPhone 8",
+   "url": "https://www.ifixit.com/Teardown/iPhone+8+Teardown/97481",
+   "seen_on": "2026-12-25"
+  },
+  "e66": {
+   "kind": "teardown",
+   "says": "Battery label: 3.8 V, 1960 mAh, 7.45 Wh.",
+   "model": "iPhone 7",
+   "url": "https://www.ifixit.com/Teardown/iPhone+7+Teardown/67382",
+   "seen_on": "2026-12-25"
+  },
+  "e67": {
+   "kind": "reported",
+   "says": "Shop entry: one pack for iPad 7, 8 and 9, 8827 mAh at 3.73 V.",
+   "model": "iPad 7",
+   "url": "https://www.ifixit.com/Parts/iPad_7/Batteries",
+   "seen_on": "2026-12-25"
+  },
+  "e68": {
+   "kind": "maker",
+   "says": "Apple's chargers: most iPhones before the 11 came with 5 W, the iPad Air and mini of 2 to 4 with 10 W, others with 12 W; iPhone 8 and later can charge faster with 18 W.",
+   "model": "general",
+   "url": "https://support.apple.com/en-us/120548",
+   "seen_on": "2026-12-25"
+  },
+  "e69": {
+   "kind": "reported",
+   "says": "Bare phone screens on HDMI: possible with a Toshiba or Longxun chip and code made for each panel; earlier work on an iPhone 4 screen is mentioned, none on the phones of this map.",
+   "model": "general",
+   "url": "https://hackaday.com/2021/07/05/how-to-drive-smartphone-screens-over-hdmi/",
+   "seen_on": "2026-12-25"
+  },
+  "e70": {
+   "kind": "teardown",
+   "says": "Arduino program that reads the small memory inside iPhone Taptic Engines over the two-wire bus: so the part carries data, not only a coil.",
+   "model": "general",
+   "url": "https://github.com/S-LABc/taptic-engine-rewrite",
+   "seen_on": "2026-12-25"
+  },
+  "p1": {
+   "kind": "reported",
+   "says": "Ruten's search service: iPhone 7, charges, starts, screen broken, sold for parts without return, NT$199.",
+   "model": "iPhone 7",
+   "url": "https://www.ruten.com.tw/item/show?22645124442196",
+   "seen_on": "2026-12-25"
+  },
+  "p2": {
+   "kind": "reported",
+   "says": "Ruten's search service: iPhone 8, charges, starts, screen broken, NT$199; the title says nothing about the account.",
+   "model": "iPhone 8",
+   "url": "https://www.ruten.com.tw/item/show?22649296174530",
+   "seen_on": "2026-12-25"
+  },
+  "p3": {
+   "kind": "reported",
+   "says": "Ruten's search service: iPhone XR, charges, starts, screen broken, NT$399.",
+   "model": "iPhone XR",
+   "url": "https://www.ruten.com.tw/item/show?22651424970002",
+   "seen_on": "2026-12-25"
+  },
+  "p4": {
+   "kind": "reported",
+   "says": "Ruten's search service: iPhone 11, starts, screen broken, stated as locked, NT$599.",
+   "model": "iPhone 11",
+   "url": "https://www.ruten.com.tw/item/show?22651425855218",
+   "seen_on": "2026-12-25"
+  },
+  "p5": {
+   "kind": "reported",
+   "says": "Ruten's search service: iPad 6 (A1893), charges, starts, screen broken, NT$699; at least seven such items from one search.",
+   "model": "iPad 6",
+   "url": "https://www.ruten.com.tw/item/show?22603983038611",
+   "seen_on": "2026-12-25"
+  },
+  "p6": {
+   "kind": "reported",
+   "says": "Ruten's search service: iPad 7 (A2197), charges, starts, screen broken, NT$799; dead ones NT$399 to 499.",
+   "model": "iPad 7",
+   "url": "https://www.ruten.com.tw/item/show?22538961396611",
+   "seen_on": "2026-12-25"
+  },
+  "p7": {
+   "kind": "reported",
+   "says": "Ruten's search service: driver board set for LP097QX2, named for A1474, A1822, A1893 and A1954, from NT$3,128.",
+   "model": "iPad 5, iPad 6",
+   "url": "https://www.ruten.com.tw/item/show?22620692591790",
+   "seen_on": "2026-12-25"
+  },
+  "p8": {
+   "kind": "reported",
+   "says": "Ruten's search service: HDMI and USB-C driver board with case for the iPad 3 and 4 screen, NT$738.",
+   "model": "iPad 3 and 4",
+   "url": "https://www.ruten.com.tw/item/show?22636559417077",
+   "seen_on": "2026-12-25"
+  },
+  "p9": {
+   "kind": "reported",
+   "says": "Ruten's search service: Lightning to HDMI lead of no known make, NT$330.",
+   "model": "general",
+   "url": "https://www.ruten.com.tw/item/show?22641820672752",
+   "seen_on": "2026-12-25"
+  },
+  "p10": {
+   "kind": "reported",
+   "says": "Ruten's search service: boot lead for iPhone 7 to 16, NT$595; others from NT$376.",
+   "model": "general",
+   "url": "https://www.ruten.com.tw/item/show?22648277837725",
+   "seen_on": "2026-12-25"
+  },
+  "p11": {
+   "kind": "reported",
+   "says": "Ruten's search service: iPhone 7 Plus, starts, screen broken, stated as locked, NT$199.",
+   "model": "iPhone 7 Plus",
+   "url": "https://www.ruten.com.tw/item/show?22651397300558",
+   "seen_on": "2026-12-25"
+  },
+  "p12": {
+   "kind": "reported",
+   "says": "Ruten's search service: new touch glass for iPad 9 (A2602 to A2605), NT$420.",
+   "model": "iPad 9",
+   "url": "https://www.ruten.com.tw/item/show?22451451391221",
+   "seen_on": "2026-12-25"
+  },
+  "p13": {
+   "kind": "reported",
+   "says": "Ruten's search service: new screen part with LCD for iPhone 7 and 7 Plus, NT$556 to 722, tools included.",
+   "model": "iPhone 7",
+   "url": "https://www.ruten.com.tw/item/show?22504691780497",
+   "seen_on": "2026-12-25"
+  },
+  "e71": {
+   "kind": "reported",
+   "says": "Owner with a restart every 3 minutes because of the charging-coil flex; the answer says it restarts as long as that flex is missing.",
+   "model": "iPhone 14 Plus",
+   "url": "https://ts.ifixit.com/Answers/View/825825/Can+I+remove+wireless+charging+flex+and+prevent+rebooting",
+   "seen_on": "2026-12-25"
+  },
+  "e72": {
+   "kind": "reported",
+   "says": "A phone with a damaged coil would not switch on; with the coil's flex unplugged it started again.",
+   "model": "iPhone 8",
+   "url": "https://ts.ifixit.com/Answers/View/527386/phone+no+longer+start+after+wireless+charging+coil+damage.",
+   "seen_on": "2026-12-25"
+  },
+  "i1": {
+   "kind": "inferred",
+   "says": "LG gives 3.53 W of light at 12 strings of 17.5 mA, which makes about 16.8 V along each string; a driver that raises 5 to 12 V to that level with an even current is therefore needed, and a plain supply on the strings is not."
+  },
+  "i2": {
+   "kind": "inferred",
+   "says": "A phone or iPad that is charged and trusted runs from any 5 V USB charger; the 1 A comes from the 5 W measured at full work on the iPhone 8, and an iPad with its light on will want more than that."
+  },
+  "i3": {
+   "kind": "inferred",
+   "says": "The camera's supply voltages, pins and start-up tables are unpublished, and people who tried stopped at the pin plan, so a taken-out iPhone camera is worth nothing to a small computer."
+  },
+  "i4": {
+   "kind": "inferred",
+   "says": "Loudspeaker and earpiece are coils on spring contacts or a flex; any small amplifier can move them. Neither their resistance nor their power was found for these models, so begin quietly and measure first."
+  },
+  "i5": {
+   "kind": "inferred",
+   "says": "The coil alone is only copper; the chip that turns the field into charge sits on the phone's board, seen as a Broadcom part in the iPhone X teardown, so the coil would need a bought receiver tuned to it, and bought receivers bring their own coil for little money."
+  },
+  "i6": {
+   "kind": "inferred",
+   "says": "Face ID and Touch ID parts talk only to the secure part of their own processor, which is the reason Apple and iFixit give for the matching, so other machines cannot use them."
+  },
+  "i7": {
+   "kind": "inferred",
+   "says": "A locked device whose set-up cannot be finished runs no program, gives no hotspot and no camera, so only what needs no main board is left; and parts sold off a stolen phone are stolen goods as much as the phone is."
+  },
+  "i8": {
+   "kind": "inferred",
+   "says": "Of the parts named in the tables of necessary sensors none is a rear camera, a loudspeaker or the Taptic Engine, and the isolation method starts phones without them; that points to calm running without them, but nobody was found who ran one so for days."
+  },
+  "i9": {
+   "kind": "inferred",
+   "says": "Splinters that fall between battery and case can press into the pack later, so the bay is cleaned before closing; the guides do not say this."
+  }
+ }
+}
