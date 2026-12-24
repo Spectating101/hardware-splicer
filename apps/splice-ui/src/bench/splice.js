@@ -153,9 +153,15 @@ export function spliceOf({ build, made, splice = {}, units = [], maps = {} }) {
   return { devices, parts: all, groups, of: (unit) => by.get(unit) ?? null, colourOf, find, listed: parts };
 }
 
+/** What a line of the list is, short enough to stand in a list: up to the first comma, cut at a word. */
+export function shortName(name = "", most = 40) {
+  const head = name.split(/[,(]/)[0].trim();
+  return head.length <= most ? head : `${head.slice(0, most).replace(/\s+\S*$/, "")}…`;
+}
+
 /** A text with the numbers a design gives its lines ("SW-1") said as what they are. Only whole numbers of this very list are changed. */
 export function inWords(text = "", parts = []) {
-  const names = new Map(parts.filter((p) => p.number).map((p) => [p.number, p.name.split(/[,(]/)[0].trim()]));
+  const names = new Map(parts.filter((p) => p.number).map((p) => [p.number, shortName(p.name)]));
   return text.split(/(\s+)/).map((w) => { const [, bare, tail] = /^(.*?)([.,;:)?!]*)$/.exec(w); return names.has(bare) ? names.get(bare) + tail : w; }).join("");
 }
 
