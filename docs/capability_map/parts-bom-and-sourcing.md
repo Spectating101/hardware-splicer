@@ -17,7 +17,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `github_signal_pipeline` | 485 | 6 | product | TMRC | Source-pinned GitHub-signal discovery -> sandboxed HS capability proof. An external repository is never executed merely because GitHub discovery returned it. Unknown repositories enter the *discovered... |
 | `scratch_pipeline` | 483 | 5 | product | TMRC | Scratch compose pipeline: NL/parts → module merge → auto-wire → prove (+ retries). |
 | `cleanroom_replay` | 468 | 6 | research | - | Adversarial replay harness for the dual-agent cleanroom. This is an outer-engineer evaluation tool, not a product authority surface. It runs independently prepared project revisions through the same s... |
-| `kept_projects` | 451 | 3 | product | TMRC | A finished design made outside HS's own designers, kept beside the builds: ``hs-project keep FOLDER``. The folder has ``project.json`` at its top (schema ``hs.project.v1``): what the thing is, its pic... |
+| `kept_projects` | 451 | 4 | product | TMRC | A finished design made outside HS's own designers, kept beside the builds: ``hs-project keep FOLDER``. The folder has ``project.json`` at its top (schema ``hs.project.v1``): what the thing is, its pic... |
 | `source_storage_operations` | 441 | 1 | product | MRC | Project-scoped audit and explicit cleanup for source blobs and upload sessions. |
 | `stored_source_parser` | 436 | 3 | product | TMRC | Execute bounded parsers against registered project source blobs. The parser boundary re-opens only content-addressed bytes already registered by Hardware Splicer, verifies their SHA-256 identity again... |
 | `engineering_artifact_projection` | 429 | 1 | product | TMRC | Project structured engineering sources into canonical MachineProject artifacts. |
@@ -62,7 +62,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `source_revision_impact` | 69 | 1 | product | TMRC | Invalidate inherited outputs when a native design source changes. |
 | `integrations.catalog_context` | 55 | 1 | product | TMRC | Structured module catalog context for model prompts. Catalog visibility must not be semantically pre-decided by keyword scoring. Product selection should be narrowed through typed capability requireme... |
 | `source_upload_session_api` (plumbing) | 457 | 1 | product | MRC | HTTP surface for bounded resumable engineering source uploads. |
-| `agent_job_cli` (plumbing) | 398 | 3 | product | TMRC | hs-job: a strong agent's workshop. From a sentence to a design that was tested, disputed and read by somebody else. hs-job new FOLDER "what is wanted" [--have "a dead router: adapter works"] [--budget... |
+| `agent_job_cli` (plumbing) | 425 | 4 | product | TMRC | hs-job: a strong agent's workshop. From a sentence to a design that was tested, disputed and read by somebody else. hs-job new FOLDER "what is wanted" [--have "a dead router: adapter works"] [--budget... |
 | `engineering_source_multipart_api` (plumbing) | 362 | 2 | product | MRC | Multipart transport for bounded project engineering source ingestion. |
 | `engineering_status_compat` (plumbing) | 329 | 0 | product | TMRC | Compatibility corrections for unified engineering status. Besides message deduplication and the clean-candidate release action, this layer makes persisted physical-evidence state part of every fresh s... |
 | `project_engineering_plan_api` (plumbing) | 289 | 3 | product | MRC | Generate and persist a guided plan from one revisioned project source boundary. |
