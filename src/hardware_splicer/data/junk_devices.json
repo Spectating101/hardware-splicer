@@ -38,7 +38,8 @@
   "ac_motor": "a mains AC induction or shaded-pole motor (110 V AC 60 Hz in Taiwan)",
   "worm_gear_motor_12v": "a high-torque 12 V DC worm-gear motor whose output holds when unpowered",
   "brushed_gearmotor_tool": "a 12-20 V DC brushed gearmotor with chuck and trigger speed control from a power tool",
-  "motor_controller": "a BLDC traction motor controller (hall or sensorless) for a hub motor"
+  "motor_controller": "a BLDC traction motor controller (hall or sensorless) for a hub motor",
+  "hand_control": "a finished hand control with two sticks, triggers and buttons, read whole by Bluetooth or USB"
  },
  "devices": [
   {
@@ -107,7 +108,7 @@
     "charger_5v": "no; it comes with its own dock"
    },
    "provides": [
-    {"key": "drive_motors_encoded", "kind": "motor", "params": {"v_nom": [12, 16.8], "i_stall_a": [1.5, 3.0]}, "basis": "catalogue text"},
+    {"key": "drive_motors_encoded", "kind": "motor", "params": {"v_nom": [12, 16.8], "i_stall_a": [0.7, 0.85]}, "basis": "iRobot service manual for the Roomba 500 series, see the splice map; other makes not measured"},
     {"key": "bump_cliff_sensors", "kind": "sensor", "params": {}, "basis": "catalogue text"},
     {"key": "battery_pack", "kind": "battery", "params": {"v_nom": [14.4, 14.8], "capacity_ah": [1.5, 3.0]}, "basis": "catalogue text"}
    ],
@@ -159,7 +160,7 @@
     "bump_cliff_sensors": "front bumper switches and downward cliff sensors"
    },
    "provides": [
-    {"key": "lidar_2d", "kind": "sensor", "params": {"v_nom": [5, 5]}, "basis": "https://github.com/makerspet/oomwoo/blob/b7e37f61bfe62e18c69b6ae4a01a5dbd63d55a04/BOM.md"},
+    {"key": "lidar_2d", "kind": "sensor", "params": {"v_nom": [3.3, 5]}, "basis": "3.3 V and 5 V boards exist under nearly the same name: test at 3.3 V first (splice map robot-vacuum)"},
     {"key": "drive_motors_encoded", "kind": "motor", "params": {"v_nom": [14.4, 14.4], "i_stall_a": [2.46, 2.46], "gear_ratio": [65.36, 65.36]}, "basis": "https://github.com/makerspet/oomwoo/blob/b7e37f61bfe62e18c69b6ae4a01a5dbd63d55a04/BOM.md"},
     {"key": "suction_fan", "kind": "fan", "params": {"v_nom": [14.4, 14.4], "pressure_kpa": [2.0, 2.5]}, "basis": "https://github.com/makerspet/oomwoo/blob/b7e37f61bfe62e18c69b6ae4a01a5dbd63d55a04/BOM.md"},
     {"key": "battery_pack", "kind": "battery", "params": {"v_nom": [14.4, 14.4], "capacity_ah": [5.2, 5.2], "energy_wh": [75, 75]}, "basis": "https://github.com/makerspet/oomwoo/blob/b7e37f61bfe62e18c69b6ae4a01a5dbd63d55a04/BOM.md"},
@@ -179,7 +180,7 @@
     "https://github.com/remakeai/vacuum_ros2_bridge"
    ],
    "hazards": [
-    "Li-ion pack: check for swelling; charge only at 16.8 V CC/CV with the pack's NTC connected (OOMWOO's safety note); the 4-pin connector pinout is unverified",
+    "Li-ion pack: check for swelling; charge it only in its own robot, never on a bench supply. Red is plus, black minus, yellow the identity and white the temperature contact, by a pack maker's sheet (splice map robot-vacuum)",
     "the laser scanner is a Class 1 laser product in its housing; do not open the turret while it runs",
     "suction fan and brush motors draw high current; leave them disconnected while testing the drive"
    ],
@@ -219,7 +220,7 @@
     "bump_cliff_sensors": "front bumper switches and cliff sensors"
    },
    "provides": [
-    {"key": "lidar_2d", "kind": "sensor", "params": {"v_nom": [5, 5]}, "basis": "catalogue text"},
+    {"key": "lidar_2d", "kind": "sensor", "params": {"v_nom": [3.3, 5]}, "basis": "XV-11 3.3 V, Botvac 5 V (splice map robot-vacuum)"},
     {"key": "bump_cliff_sensors", "kind": "sensor", "params": {}, "basis": "catalogue text"}
    ],
    "interfaces": [
@@ -1367,6 +1368,102 @@
     "burnt hub stator or blown controller MOSFETs"
    ],
    "price_seen": null
+  },
+  {
+   "id": "lcd-monitor-tv",
+   "name": "LCD monitor or small flat TV, broken or left over (look at the power socket first: a round DC socket with an outside adapter, or a mains cord)",
+   "search_tw": ["液晶螢幕 零件機", "螢幕 故障品", "22吋 螢幕 故障品", "AOC 螢幕 零件機", "電視 面板破 零件"],
+   "gives": {
+    "display": "a whole screen by HDMI if it still works, on both kinds with the case shut; from an adapter-fed set also the bare panel, with its own board or a bought one chosen by the panel's type number",
+    "power_supply_mains": "adapter-fed sets only: the closed brick, 12, 14, 19 or 24 V; read its label"
+   },
+   "provides": [
+    {"key": "display", "kind": "display", "params": {}, "basis": "splice map of the monitor"},
+    {"key": "power_supply_mains", "kind": "psu", "params": {"v_out": [12, 24], "i_out_a": [1.3, 2.5]}, "basis": "splice map of the monitor: LG 19 V 1.3 to 1.7 A, Samsung 14 V 2.5 A"}
+   ],
+   "hazards": [
+    "a mains cord straight into the set means a live supply board inside: never opened, dead or cracked; used shut or recycled whole",
+    "adapter-fed sets: the LED plug carries 25 to 68 V while a picture comes in",
+    "older lamp-type sets: over 1,000 V at the lamp and mercury in the tubes; inverter and tubes stay shut",
+    "cracked panel: thin glass splinters"
+   ],
+   "first_tests": [
+    "[FT-LCD-SOCKET] the power socket is a round DC one with 12, 14, 19 or 24 V printed beside it",
+    "[FT-LCD-PICTURE] with a picture coming in, a torch held at a slant shows whether light, board or glass has failed",
+    "[FT-LCD-BRICK] voltage and polarity at the adapter's plug"
+   ],
+   "first_tests_of": {"FT-LCD-PICTURE": ["display"], "FT-LCD-BRICK": ["power_supply_mains"]},
+   "skip_if": [
+    "mains cord into the set and no picture: only stand and remote are left",
+    "adapter missing and no voltage printed at the socket"
+   ],
+   "price_seen": {"ntd": [110, 1200], "where": "Ruten", "date": "2026-12-25", "note": "faulty: LG 23MP65HQ NT$110, ASUS VZ249H NT$200, BenQ GW2780 NT$499 to 990 (mains inside), AOC E2351Fh NT$790 without its adapter"}
+  },
+  {
+   "id": "iphone-ipad-broken-screen",
+   "name": "iPhone or iPad with a broken screen, signed out of its owner's account",
+   "search_tw": ["iPhone 零件機 可開機 螢幕破", "iPad 零件機 可開機 螢幕破"],
+   "gives": {
+    "camera": "through a store app or as a Mac's camera; not the bare camera module",
+    "wifi_compute": "the whole device, one program in front, programs from the store only",
+    "display": "iPad 5, 6 and older: the loose LCD on a bought driver board; else only the whole device",
+    "speaker_mic": "through the whole device"
+   },
+   "provides": [
+    {"key": "camera", "kind": "sensor", "params": {}, "basis": "splice map of the iPhone and iPad"},
+    {"key": "wifi_compute", "kind": "compute", "params": {}, "basis": "splice map of the iPhone and iPad"},
+    {"key": "display", "kind": "display", "params": {"diag_in": [9.7, 9.7]}, "basis": "splice map: LG data sheet LP097QX2"},
+    {"key": "speaker_mic", "kind": "audio", "params": {}, "basis": "splice map of the iPhone and iPad"}
+   ],
+   "hazards": [
+    "locked to somebody's Apple Account: useless as a device and possibly stolen; do not buy it",
+    "battery stays whole and in the device; swollen: battery recycling",
+    "glass splinters: tape over the glass before warming it"
+   ],
+   "first_tests": [
+    "[FT-IPHONE-LOCK] Hello screen, or the seller signs out in front of you",
+    "[FT-IPHONE-SCREEN] which is broken: glass, touch or picture",
+    "[FT-IPAD-PANEL] the number on the back of the LCD, before a board is ordered"
+   ],
+   "first_tests_of": {"FT-IPHONE-LOCK": ["camera", "wifi_compute", "speaker_mic"], "FT-IPHONE-SCREEN": ["camera", "wifi_compute"], "FT-IPAD-PANEL": ["display"]},
+   "skip_if": [
+    "locked, or nobody knows the passcode",
+    "the seller cannot say whose it was",
+    "it must run without a battery"
+   ],
+   "price_seen": {"ntd": [199, 1290], "where": "Ruten", "date": "2026-12-25", "note": "starts, screen broken: iPhone 7 and 8 NT$199, XR NT$399, iPad 6 NT$699, iPad 7 NT$799 to 999; many are locked, titles do not always say so"}
+  },
+  {
+   "id": "game-controller",
+   "name": "Wireless game controller (DualShock 4, DualSense, Xbox, Joy-Con, Switch Pro) with drift or a worn battery",
+   "search_tw": ["PS4 手把 二手", "PS5 手把 飄移", "Joy-Con 二手"],
+   "gives": {
+    "hand_control": "the whole pad, unopened: read by a first-generation ESP32 or Pico W over Bluetooth, by a PC or Raspberry Pi over USB",
+    "speaker_mic": "DualSense only, by cable"
+   },
+   "provides": [
+    {"key": "hand_control", "kind": "input", "params": {}, "basis": "splice map of the controller"},
+    {"key": "speaker_mic", "kind": "audio", "params": {}, "basis": "splice map of the controller"}
+   ],
+   "interfaces": [
+    "Bluepad32 reads Sony, Switch, Wii and Xbox pads on an ESP32 or Pico W; the ESP32-S3, C3 and C6 hear only Xbox pads with firmware 5 or newer",
+    "Linux has drivers for all of them"
+   ],
+   "reuse": ["https://github.com/ricardoquesada/bluepad32"],
+   "hazards": [
+    "battery pack stays whole, on its own plug; swollen: battery recycling",
+    "leaked AA cells in Xbox pads: gloves"
+   ],
+   "first_tests": [
+    "[FT-PAD-LINK] seen by a PC on the cable, and by Bluetooth",
+    "[FT-PAD-DRIFT] stick values at rest in a browser's test page"
+   ],
+   "first_tests_of": {"FT-PAD-LINK": ["hand_control", "speaker_mic"], "FT-PAD-DRIFT": ["hand_control"]},
+   "skip_if": [
+    "it must run without its battery and is not an Xbox pad",
+    "the machine's chip is an ESP32-S3 or C3 and the pad is from Sony or Nintendo"
+   ],
+   "price_seen": {"ntd": [700, 1490], "where": "Ruten", "date": "2026-12-25", "note": "broken original pads are hardly listed; used Switch Pro NT$700, DualShock 4 NT$950 to 1,050, DualSense with drift NT$1,490"}
   }
  ]
 }
