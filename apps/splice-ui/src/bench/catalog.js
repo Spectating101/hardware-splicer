@@ -69,7 +69,7 @@ export const EXAMPLES = {
   },
   // Slice the cheaper arm's jaw six ways and pick the way up that holds with least support, from the stall record.
   hs_print_check: { stl: "projects/hs-arm-a/rev-b/print", parts: ["gripper_jaw"], strength: "projects/hs-arm-a/fea/build_stall_cases.json", revision: "B" },
-  hs_junk_lookup: { needs: ["drive_motors", "camera", "wifi_compute", "battery_cells"] },
+  hs_junk_lookup: { needs: ["drive_motors", "camera", "wifi_compute", "battery_pack"] },
   hs_what_can_i_build: { have: ["esp32-devkitc-v4", "adafruit-bh1750-stemma-qt"] },
   hs_identify_part: { marking: "AMS1117" },
   hs_size_arm_actuators: { links_mm: [150, 150], payload_kg: 0.2, supply_v: 12, max_stall_share: 0.5 },

@@ -15,6 +15,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from .salvage_spec import loose_cells, moved
+
 SCHEMA = "hardware_splicer.owned_parts.v1"
 FILE = "owned.json"
 FITS = frozenset({"mm", "cm", "m"})
@@ -146,6 +148,12 @@ def check(bom: list[Any], owned: dict[str, Any], catalogue: dict[str, Any]) -> t
             fails.append(f"{at}: nothing may be taken from this thing: {'; '.join(device.get('hazards') or ['it is dangerous to open'])}"
                          + (f". What lifts out without opening it: {'; '.join(f'{k} ({v})' for k, v in device['lifts_out'].items())}; say so with `provides`" if device.get("lifts_out") else ""))
             continue
+        if cells := loose_cells(line):
+            fails.append(f"{at}: {cells}")
+            continue
+        if instead := moved(thing.get("donor"), line.get("provides")):
+            fails.append(f"{at}: {line['provides']} is not in this thing. Instead: {instead}")
+            continue
         if str(line.get("origin") or "").lower() != "salvaged":
             fails.append(f"{at}: origin must be salvaged")
         if _figure(line.get("unit_price_ntd")) != 0.0:
@@ -206,4 +214,4 @@ def brief(owned: dict[str, Any], catalogue: dict[str, Any]) -> str:
         "least one dimension in mm and one electrical or motion figure; a supply needs its volts and amps.", "",
         "Make the ranges wide by design: slotted holes, a clamp instead of a bore, an adjustable current limit, a driver and supply "
         "rated above the assumption, firmware that finds its own end stops. The client measures first, and any figure outside its range "
-        "means the design does not hold. Put these measurements first in `design/test_procedure.md`.", ""])
+        "means the design does not hold. A battery is used whole and closed, through its own contacts and its own protection: nobody opens it, cuts it or solders to its cells. Put these measurements first in `design/test_procedure.md`.", ""])

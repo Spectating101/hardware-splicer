@@ -105,6 +105,8 @@ def match_donor(name: str) -> dict[str, Any] | None:
     said, best, score = _words(household.english(name)), None, 0.0
     if not said:
         return None
+    if own := household.battery(name):
+        return next((d for d in catalogue().get("devices") or [] if d["id"] == own), None)
     for device in catalogue().get("devices") or []:
         ids = _words(str(device["id"]).replace("-", " "))
         hits = len(said & ids) * 2 + len(said & _words(str(device.get("name")))) - 0.1 * len(ids)

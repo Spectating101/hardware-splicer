@@ -66,7 +66,7 @@ _PART_WORDS = {
     "stepper_linear": r"\bsteppers?\b",
     "psu_24v": _PSU, "psu_12v": _PSU, "psu_atx_12v": _PSU, "psu_atx_5v": _PSU, "psu_atx_3v3": _PSU,
     "power_supply_mains": _PSU,
-    "battery_cells": r"\b(battery|batteries|cells?)\b", "battery_pack": r"\b(battery|batteries|cells?)\b",
+    "battery_pack": r"\b(battery|batteries|cells?)\b",
 }
 _CONDITION = re.compile(r"\b(dead|cracked|broken|swollen|missing|removed|failed|bad|no|without)[- ]+[a-z0-9]+")
 
@@ -151,6 +151,30 @@ def first_test_id(entry: str | dict[str, Any]) -> str:
     return m.group(1) if m else text
 
 
+_CELL = re.compile(r"\b(?:18650|21700|26650|14500)s?\b|\b(?:battery|lithium|li-?ion|lipo|pouch|loose|bare|round|cylindrical|flat|harvested|reclaimed|recovered)[\w ,-]{0,20}\bcells?\b|\bcells?\b[^.;]{0,30}\b(?:battery|batteries|packs?|power bank)\b", re.I)
+_CLOSED = re.compile(r"\b(?:whole|closed|unopened|complete)\b", re.I)
+WHOLE_PACK = "battery cells are never opened, cut out or soldered: take the whole closed pack through its own contacts and its own protection, or buy a new one"
+
+
+def moved(donor: Any, key: Any) -> str:
+    """What to use instead of an entry the catalogue had until 24 Dec 2026, for a design made with it."""
+    if key == "battery_cells":
+        return {"phone-android-cracked": "the battery stays in the phone: take 5 V from the phone's own socket (`provides`: charger_5v), or another donor's whole pack",
+                "laptop": "use the whole pack: `donor`: laptop-battery-pack (or `provides`: battery_pack where the laptop is owned)"}.get(str(donor), "use the whole pack: `provides`: battery_pack, with its volts in `requires`")
+    if key == "stepper_linear" and donor == "inkjet-printer":
+        return "a printer's carriage has a DC motor and an encoder strip, no stepper: `provides`: dc_motor_axis, with an H-bridge and a program that counts the encoder"
+    return ""
+
+
+def loose_cells(line: dict[str, Any]) -> str:
+    """What is wrong with a reused line that takes cells out of a battery, or nothing. HS once told people to do that (until 24 Dec 2026)."""
+    said = " ".join(str(line.get(k) or "") for k in ("part", "item", "description", "part_number"))
+    if line.get("provides") == "battery_cells" or _CELL.search(said) and not _CLOSED.search(said):
+        instead = moved(line.get("donor") or str(line.get("source") or "").removeprefix("donor:"), "battery_cells")
+        return f"{line.get('part_number') or line.get('item') or 'a salvaged line'}: {WHOLE_PACK}. Instead: {instead}"
+    return ""
+
+
 def check_salvaged_bom(
     bom: list[dict[str, Any]],
     catalogue: dict[str, Any] | None = None,
@@ -164,6 +188,9 @@ def check_salvaged_bom(
             failures.append(f"bom line {idx}: entry must be a JSON object")
             continue
         if str(line.get("origin") or "").lower() != "salvaged":
+            continue
+        if cells := loose_cells(line):
+            failures.append(f"bom line {idx}: {cells}")
             continue
 
         donor = line.get("donor")
@@ -179,7 +206,7 @@ def check_salvaged_bom(
         if not isinstance(provides_key, str) or provides_key not in pmap:
             failures.append(
                 f"bom line {idx} ({donor}): missing or unknown 'provides' key {provides_key!r} "
-                f"(valid keys: {sorted(pmap)})"
+                f"(valid keys: {sorted(pmap)})" + (f". Instead: {instead}" if (instead := moved(donor, provides_key)) else "")
             )
             continue
 

@@ -134,9 +134,9 @@ def test_a_parts_list_reports_salvage_and_needs_a_reason_when_nothing_is_reused(
 
 
 def test_junk_lookup_names_donors_for_a_rover_and_flags_what_junk_cannot_give():
-    env = tb.call("hs_junk_lookup", {"needs": ["drive_motors", "camera", "wifi_compute", "battery_cells"]})
+    env = tb.call("hs_junk_lookup", {"needs": ["drive_motors", "camera", "wifi_compute", "battery_pack"]})
     plan = env["result"]["donor_plan"]
-    assert {c for d in plan for c in d["covers"]} == {"drive_motors", "camera", "wifi_compute", "battery_cells"}
+    assert {c for d in plan for c in d["covers"]} == {"drive_motors", "camera", "wifi_compute", "battery_pack"}
     assert plan[0]["device"] == "phone-android-cracked" and len(plan) <= 3
     assert all(d["device"] != "microwave-oven" for d in plan)
     assert env["ok"] and env["claim_boundary"]

@@ -51,7 +51,7 @@ _DOMAIN_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 )
 
 _JUNK_CAPABILITY_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
-    ("battery_cells", re.compile(r"\b(battery|lipo|18650|portable|handheld|ups)\b", re.I)),
+    ("battery_pack", re.compile(r"\b(battery|lipo|18650|portable|handheld|ups)\b", re.I)),
     ("charger_5v", re.compile(r"\b(usb[- ]?c|charger|5\s*v|handheld|sensor|esp32|rp2040)\b", re.I)),
     ("display", re.compile(r"\b(display|screen|lcd|oled|touch|handheld|clamshell|hmi)\b", re.I)),
     ("cooling_blower", re.compile(r"\b(fan|blower|cool|thermal|heat|cm5|reflow|cabinet)\b", re.I)),
@@ -59,6 +59,7 @@ _JUNK_CAPABILITY_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("linux_host", re.compile(r"\b(linux|cm5|raspberry|homelab|server|edge)\b", re.I)),
     ("wifi_compute", re.compile(r"\b(wifi|wi-fi|esp32|iot|sensor\s+node|wireless)\b", re.I)),
     ("stepper_linear", re.compile(r"\b(stepper|gantry|plotter|cnc|3d[- ]?print|linear|axis|rail|slides?|sliding|shuttles?|carriage)\b", re.I)),
+    ("dc_motor_axis", re.compile(r"\b(slides?|sliding|shuttles?|carriage|curtain)\b", re.I)),
     ("drive_motors", re.compile(r"\b(motor|rover|robot|wheel|drive)\b", re.I)),
     # a lab bench, a solar panel, a panel-mounted button and a label printer need no such supply
     ("high_current_dc_12v", re.compile(r"\b(12\s*v|psu|bench\s+(?:power\s+)?supply|cabinet)\b", re.I)),
@@ -491,7 +492,7 @@ PARTS_HOW = (
     "HS opens every link: one that leads to no product, to another product, to another price (more than a quarter off), or only to a shop's front page or a search, fails, and the client buys from this list, so "
     "never write a link from memory. " + price_clerk.ASK + " Where you find no real product, and for a share of a pack or work made to order, put `\"price_basis\": \"estimate\"` and `\"estimate_why\"` (what the figure rests on) and leave `source` out: "
     "an estimate is allowed, and the client is told that it is one. "
-    "For salvaged BOM lines (`\"origin\": \"salvaged\"`), specify `\"donor\"` (device ID from `data/junk_devices.json`), "
+    "Battery cells are never taken out, cut or soldered: a used battery serves as a whole closed pack, through its own contacts and its own protection, or a new one is bought. For salvaged BOM lines (`\"origin\": \"salvaged\"`), specify `\"donor\"` (device ID from `data/junk_devices.json`), "
     "`\"provides\"` (the donor's `provides[].key`), and `\"requires\"` (a dict of relied-on ratings, e.g. "
     "`{\"v_out\": 24, \"i_out_a\": 10}`, mandatory for power/motion/thermal parts and checked against the worst end of "
     "the donor's expected range). Include each salvaged donor's `first_tests` IDs (e.g. `FT-...`) in "

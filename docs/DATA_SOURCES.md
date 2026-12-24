@@ -165,7 +165,7 @@ Mounts, holders, brackets, enclosures and real component STEP files, for fit che
 1. **Logic levels:** IBIS and the MCU pin databases (STM32, Microchip, modm, ESP-IDF) for thresholds, 5 V tolerance and output types.
 2. **Ratings:** jlcparts, bulk and open, in place of live LCSC lookups.
 3. **Pins:** KiCad and LibrePCB libraries for pin types by part.
-4. **Salvage:** SMD marking-code sites and iFixit to identify pulled parts; cell test data for reused cells.
+4. **Salvage:** SMD marking-code sites and iFixit to identify pulled parts; cell data to read what a closed pack holds (cells are never taken out).
 5. **Mechanical:** Thingiverse through its API, and the KiCad 3D packages for component STEP files.
 
 Every datasheet quote that evidence settling verifies should be stored with its source, so HS builds its own checked facts over time.

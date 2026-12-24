@@ -59,7 +59,7 @@
 "Bitsavers": "vintage IC databooks PDF, 1970s and 1980s TTL CMOS manuals, classic computer schematics, retro test equipment service manuals, historical semiconductor datasheets, bulk PDF archive",
 "Elektrotanya": "consumer electronics service manuals, audio amplifier and TV schematics, appliance control board diagrams, European service manual PDFs, oscilloscope and instrument repair manuals",
 "Lygte-info": "18650 and 21700 battery discharge curves, lithium cell internal resistance tests, genuine vs fake cell capacity benchmarks, Li-ion charger safety reviews, battery load test graphs",
-"Second Life Storage": "salvaged 18650 cell identification, battery wrapper color and ring lookup, laptop battery pack cell database, recycled lithium cell specs, cell manufacturer and capacity chart",
+"Second Life Storage": "what a cell printed on a data sheet or seen in a teardown photograph is: maker, type and capacity by wrapper colour; for reading only, a pack is never opened to look",
 "s-manuals SMD codes; AllTransistors; Hotenda; Turuta": "identify SMD part from top marking, SOT-23 and SOT-89 code lookup, what is this tiny 3-pin transistor, marking code to part number, salvaged board unknown chip, SMD diode and regulator marking lookup, cross-reference burned SMD component",
 "pinout.xyz": "Raspberry Pi 40-pin GPIO header pinout, I2C SPI UART pin locations on Pi, Raspberry Pi HAT pin conflicts, BCM vs physical pin numbering, Pi power and ground pin map",
 "AllPinouts; pinouts.ru": "legacy cable and connector pinouts, automotive OBD and radio wiring pinouts, DB9 DB25 VGA SCART pin diagrams, ATX power supply connector pinout, serial and audio jack wiring",

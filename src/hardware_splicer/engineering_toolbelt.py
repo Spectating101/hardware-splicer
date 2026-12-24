@@ -475,7 +475,7 @@ def _junk_lookup(args, _project):
     needs = [str(n) for n in (args.get("needs") or [])]
     owned = [str(n) for n in (args.get("owned") or [])]
     if not needs and not owned:
-        raise ValueError("needs is required: capabilities such as drive_motors, camera, wifi_compute, battery_cells")
+        raise ValueError("needs is required: capabilities such as drive_motors, camera, wifi_compute, battery_pack")
     res = junk_catalogue.lookup(needs, owned)
     plan = ", ".join(f"{d['device']} ({'/'.join(d['covers'])})" for d in res["donor_plan"]) or "none"
     problems = [f"no junk in the catalogue gives {n}: buy or build it" for n in res["not_covered_by_junk"]]
