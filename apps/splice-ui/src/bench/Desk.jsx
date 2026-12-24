@@ -68,7 +68,8 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
   const take = (p, on) => { const d = model.devices.find((x) => x.key === p.device); const rest = (splice.taken ?? []).filter((t) => !(t.module === p.module && t.device === d.name)); write({ taken: on ? [...rest, { name: p.name, map: p.map, module: p.module, device: d.name }] : rest }).then(() => setChosen(on ? null : p.device)).then(() => on && setChosen(p.device)); };
   const maps = useMaps([...(splice?.devices ?? []).map((d) => d.map), ...(build.maps ?? [])]);
   const model = useMemo(() => spliceOf({ build, made, splice: splice ?? {}, units, maps }), [build, made, splice, units, maps]);
-  const faults = useMemo(() => faultsOf({ build, made, splice: splice ?? {}, model, check, wiring }), [build, made, splice, model, check, wiring]);
+  const faults = useMemo(() => faultsOf({ build, made, splice: splice ?? {}, model, check, wiring, judged: session?.judged }), [build, made, splice, model, check, wiring, session?.judged?.at]) // eslint-disable-line react-hooks/exhaustive-deps
+ ;
   const mounts = useMemo(() => stepsOf({ steps, splice: splice ?? {}, model }), [steps, splice, model]);
   const start = session?.since ?? (session?.says ?? []).filter((x) => x.kind === "state").at(-1)?.at;
   const began = start ? new Date(start * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }) : null;
@@ -94,7 +95,7 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
     return { colourOf: model.colourOf, chosen: one.size || now == null ? one : mounted((k) => k === now), bad: wrong, later: now == null ? null : mounted((k) => k > now) };
   }, [model, units, chosen, join, fault, step, at, open, mounts, faults]);
 
-  const panels = [["have", "Old devices", <Have model={model} onPick={setChosen} chip={Chip} />], ["joins", "Joins", <Joins found={found} rows={rows} />], ["checks", "Checks", <Checks faults={faults} check={check} wiring={wiring} bill={made.parts?.bill} made={made} rows={rows} onPanel={goTo} onStep={(k) => goTo(FIRST[k])} onPick={setChosen} onMend={session?.who && session.state !== "working" && toMend(faults) ? () => sayTo(build.id, toMend(faults)).then(() => look_()).catch((err) => setError(err.message)) : null} />], ...given, ...(sizes ? [["sizes", "Sizes", <Sizes key="s" id={build.id} found={sizes} onVersion={onOpen} />]] : [])];
+  const panels = [["have", "Old devices", <Have model={model} onPick={setChosen} chip={Chip} />], ["joins", "Joins", <Joins found={found} rows={rows} />], ["checks", "Checks", <Checks judged={session?.judged} faults={faults} check={check} wiring={wiring} bill={made.parts?.bill} made={made} rows={rows} onPanel={goTo} onStep={(k) => goTo(FIRST[k])} onPick={setChosen} onMend={session?.who && session.state !== "working" && toMend(faults) ? () => sayTo(build.id, toMend(faults)).then(() => look_()).catch((err) => setError(err.message)) : null} />], ...given, ...(sizes ? [["sizes", "Sizes", <Sizes key="s" id={build.id} found={sizes} onVersion={onOpen} />]] : [])];
   const side = useRef(null);
   useEffect(() => { if (chosen && window.matchMedia?.("(max-width: 900px)").matches) side.current?.scrollIntoView?.({ block: "start", behavior: "smooth" }); }, [chosen]); // on a phone it stands under the model
   const mine = panels.filter(([k]) => STEP_OF[k] === step);

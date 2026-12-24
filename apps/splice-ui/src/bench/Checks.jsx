@@ -36,7 +36,7 @@ export function FaultSheet({ fault, model, onPick, onClose, onPanel }) {
 const MARK = { fault: "refused", open: "open", done: "fits", none: "none" };
 
 /** The checks of this design, each with where it stands and the way to it. A check that did not run says so. */
-export function Checks({ faults, check, wiring, bill, made, rows, onPanel, onStep, onPick, onMend }) {
+export function Checks({ faults, check, wiring, bill, made, rows, onPanel, onStep, onPick, onMend, judged }) {
   const n = (by, stops) => faults.filter((f) => f.by === by && (stops == null || f.stops === stops)).length;
   const pins = n("Wiring, by the makers' figures", true);
   const held = (wiring?.parts ?? []).filter((p) => p.wired).length; // connections at parts HS knows nothing of are no check
@@ -50,6 +50,8 @@ export function Checks({ faults, check, wiring, bill, made, rows, onPanel, onSte
     ...(main ? [["What you asked for", "fault", "the main thing was not tested", () => onPick(main.key)]] : []),
     ["Joins", !rows.length ? "none" : rows.some((r) => r.state === "refused") ? "fault" : rows.every((r) => r.state === "fits") ? "done" : "open", rows.length ? [rows.filter((r) => r.state === "reckoned").length && `${rows.filter((r) => r.state === "reckoned").length} hold by the figures`, `${rows.filter((r) => !["fits", "reckoned"].includes(r.state)).length} of ${rows.length} not shown to fit`].filter(Boolean).join(", ") : "nothing written down", () => onStep("joins")],
     ["Wiring", !wiring ? "none" : pins ? "fault" : wiring.connections && held || wiring.ask ? "open" : "none", !wiring ? "not checked here" : !wiring.connections ? "no connections are written down, so no pin was checked" : !held ? `${wiring.connections} connections are written down; HS knows the pins of none of these parts, so nothing was checked` : `${wiring.connections} connections. HS knows the pins of ${held} ${held === 1 ? "part" : "parts"} in them: ${wiring.wrong} wrong there${wiring.ask ? `, ${wiring.ask} to find out` : ""}. The others it cannot judge`, null],
+    // what HS measured or ran itself after the last change: solids against each other, each circuit and board
+    ...(judged?.checks ?? []).filter((c) => !["Tests", "Wiring", "Joins"].includes(c.what)).map((c) => [c.what, { clear: "done", faults: "fault" }[c.state] ?? "open", c.says, null]),
     ["Tests", faults.some((f) => f.stops && f.step === "tests" && f.by !== "Second reader") ? "fault" : worked ? "open" : "none", worked ? `${worked} worked in simulation or by figures` : "nothing was tested", () => onPanel("tests")],
     ["Second reader", reader ? "fault" : check?.read_by ? check.wrong.length ? "fault" : "open" : reviews ? "open" : "none", !reader && check?.read_by ? `read it before buying, ${check.wrong.length} found` : reader ? `${reader} known and not mended` : reviews ? `read ${reviews === 1 ? "once" : `${reviews} times`}` : "nobody, as far as this page knows", () => onPanel("tests")],
     ["Cost with delivery", bill ? bill.over_ntd > 0 ? "fault" : "open" : "none", bill ? `${money(bill.total_ntd)}${bill.over_ntd > 0 ? `, ${money(bill.over_ntd)} over your budget` : ""}` : made.project ? `${money(made.project.cost.total_ntd)}, as its own list counts it` : "delivery is not counted", () => onPanel("parts")],
