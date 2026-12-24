@@ -348,6 +348,8 @@ def run(target: Path | str | None, *, model_read: bool = False, settle: bool = F
         headline = "The checks that ran found nothing. That is not a statement that the board is right"
     else:
         headline = "No checks ran. That is not a statement that the board or harness is right"
+    if known := str(((raw.get("schematic") or {}).get("voltage_limits") or {}).get("says") or ""):
+        headline += ". " + known[0].upper() + known[1:]
     report = {"schema_version": SCHEMA, "claim_boundary": BOUNDARY, "schematic": sch.name if sch else None,
               "board": pcb.name if pcb else None, "harness": Path(harness).name if harness is not None else None,
               "headline": headline, "stop_and_look": stop, "worth_a_look": look, "ran": ran, "not_run": not_run,

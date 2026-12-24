@@ -1,0 +1,480 @@
+{
+ "schema": "hardware_splicer.part_limits.v1",
+ "note": "The highest supply a part may be run at (work_v) and what its maker says it never survives (abs_v), one maker's document each, its words quoted. `pin_v`: the most a signal pin takes. `pin_ma`: what one output pin gives, [advised, absolute]. `board`: words that tell a ready-made board from the bare chip; `board_what` says why the chip's figure does not hold for it. Add a part only from its data sheet.",
+ "parts": [
+  {
+   "id": "LM2596",
+   "match": "LM2596\\w*",
+   "what": "step-down converter",
+   "kind": "converter",
+   "supply": {
+    "work_v": 40,
+    "abs_v": 45
+   },
+   "turns": "down",
+   "source": {
+    "url": "https://www.ti.com/lit/ds/symlink/lm2596.pdf",
+    "quote": "Maximum supply voltage (VIN) 45 V; Supply voltage 4.5 40 V",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "MT3608",
+   "match": "MT3608\\w*",
+   "what": "step-up converter",
+   "kind": "converter",
+   "supply": {
+    "work_v": 24,
+    "abs_v": 26
+   },
+   "turns": "up",
+   "source": {
+    "url": "https://www.olimex.com/Products/Breadboarding/BB-PWR-3608/resources/MT3608.pdf",
+    "quote": "Operating Input Voltage 2 24 V; IN, EN voltages -0.3V to 26V",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "XL4015",
+   "match": "XL4015\\w*",
+   "what": "step-down converter",
+   "kind": "converter",
+   "supply": {
+    "work_v": 36,
+    "abs_v": 40
+   },
+   "turns": "down",
+   "source": {
+    "url": "http://www.xlsemi.com/datasheet/XL4015-EN.pdf",
+    "quote": "Wide 8V to 36V Input Voltage Range; Input Voltage Vin -0.3 to 40 V",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "MP2307",
+   "match": "MP2307\\w*|mini-?360",
+   "what": "step-down converter",
+   "kind": "converter",
+   "supply": {
+    "work_v": 23,
+    "abs_v": 26
+   },
+   "turns": "down",
+   "source": {
+    "url": "https://cdn-shop.adafruit.com/datasheets/MP2307_r1.9.pdf",
+    "quote": "Input Voltage VIN 4.75V to 23V; Supply Voltage VIN -0.3V to +26V",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "TPS5430",
+   "match": "TPS5430\\w*",
+   "what": "step-down converter",
+   "kind": "converter",
+   "supply": {
+    "work_v": 36
+   },
+   "turns": "down",
+   "source": {
+    "url": "https://www.ti.com/lit/ds/symlink/tps5430.pdf",
+    "quote": "Input voltage range, TPS5430 5.5 36 V",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "AMS1117",
+   "match": "(?:AMS|LM|LD|NCP)?1117(?:[-_ ]?\\w+)?",
+   "what": "linear regulator",
+   "kind": "converter",
+   "supply": {
+    "work_v": 12,
+    "abs_v": 15
+   },
+   "turns": "down",
+   "say": "its makers differ between 12 and 20 V at the input; this is the AMS1117 most boards carry",
+   "source": {
+    "url": "http://www.advanced-monolithic.com/pdf/ds1117.pdf",
+    "quote": "Input Voltage 15V (absolute maximum ratings)",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "LM7805",
+   "match": "(?:LM|L|UA|KA|MC)?78[01]\\d\\w*",
+   "what": "linear regulator",
+   "kind": "converter",
+   "supply": {
+    "work_v": 35,
+    "abs_v": 35
+   },
+   "turns": "down",
+   "source": {
+    "url": "https://www.ti.com/lit/ds/symlink/lm7800.pdf",
+    "quote": "DC input voltage 35 V",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "TP4056",
+   "match": "TP4056\\w*|TC4056\\w*",
+   "what": "lithium cell charger",
+   "kind": "converter",
+   "supply": {
+    "work_v": 8,
+    "abs_v": 8
+   },
+   "turns": "down",
+   "source": {
+    "url": "https://dlnmh9ip6v2uc.cloudfront.net/datasheets/Prototyping/TP4056.pdf",
+    "quote": "Input Supply Voltage(VCC): -0.3V~8V",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "L298",
+   "match": "L298[NP]?\\w*",
+   "what": "double motor bridge",
+   "kind": "driver",
+   "supply": {
+    "work_v": 46,
+    "abs_v": 50
+   },
+   "pins": "VS|VM\\w*",
+   "logic": {
+    "pins": "VSS|VCC",
+    "work_v": 7,
+    "abs_v": 7
+   },
+   "source": {
+    "url": "https://www.sparkfun.com/datasheets/Robotics/L298_H_Bridge.pdf",
+    "quote": "VS Power Supply 50 V; VS Supply Voltage (pin 4) Operative Condition 46 V",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "DRV8833",
+   "match": "DRV8833\\w*",
+   "what": "double motor bridge",
+   "kind": "driver",
+   "supply": {
+    "work_v": 10.8,
+    "abs_v": 11.8
+   },
+   "pins": "VM\\w*|VCC",
+   "source": {
+    "url": "https://www.ti.com/lit/ds/symlink/drv8833.pdf",
+    "quote": "VM Motor power supply voltage range 2.7 10.8 V; VM Power supply voltage -0.3 11.8 V",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "DRV8825",
+   "match": "DRV8825\\w*",
+   "what": "stepper driver",
+   "kind": "driver",
+   "supply": {
+    "work_v": 45,
+    "abs_v": 47
+   },
+   "pins": "VM\\w*",
+   "source": {
+    "url": "https://www.ti.com/lit/ds/symlink/drv8825.pdf",
+    "quote": "V(VMx) Motor power supply voltage range 8.2 45 V; Power supply voltage -0.3 47 V",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "A4988",
+   "match": "A4988\\w*",
+   "what": "stepper driver",
+   "kind": "driver",
+   "supply": {
+    "work_v": 35,
+    "abs_v": 35
+   },
+   "pins": "VBB\\d?|VMOT",
+   "logic": {
+    "pins": "VDD",
+    "work_v": 5.5,
+    "abs_v": 5.5
+   },
+   "source": {
+    "url": "https://www.pololu.com/file/0J450/a4988_DMOS_microstepping_driver_with_translator.pdf",
+    "quote": "Load Supply Voltage VBB 35 V; Logic Supply Voltage VDD -0.3 to 5.5 V",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "TB6612",
+   "match": "TB6612\\w*",
+   "what": "double motor bridge",
+   "kind": "driver",
+   "supply": {
+    "work_v": 13.5,
+    "abs_v": 15
+   },
+   "pins": "VM\\d?",
+   "logic": {
+    "pins": "VCC",
+    "work_v": 5.5,
+    "abs_v": 6
+   },
+   "source": {
+    "url": "https://cdn.sparkfun.com/datasheets/Robotics/TB6612FNG.pdf",
+    "quote": "Motor supply (2.5V~13.5V); Supply voltage VM 15, Vcc 6 V",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "ESP32",
+   "match": "ESP32(?:-WROOM\\S*|-WROVER\\S*|-S\\d\\S*|-C\\d\\S*|-H\\d\\S*|-PICO\\S*|-D0\\S*|-SOLO\\S*)?",
+   "what": "ESP32 chip or module",
+   "kind": "chip",
+   "supply": {
+    "work_v": 3.6,
+    "abs_v": 3.6
+   },
+   "pin_v": 3.6,
+   "pin_ma": [
+    20,
+    40
+   ],
+   "board": "devkit|dev ?board|nodemcu|development|wemos|lolin|mini ?d1|esp32-?cam|xiao|super ?mini|qt ?py|feather",
+   "board_what": "its own regulator makes 3.3 V from the 5 V pin",
+   "source": {
+    "url": "https://documentation.espressif.com/esp32-wroom-32e_esp32-wroom-32ue_datasheet_en.pdf",
+    "quote": "VDD33 Power supply voltage -0.3 3.6 V",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "ESP8266",
+   "match": "ESP8266\\w*|ESP-?(?:01|07|12)\\w?",
+   "what": "ESP8266 chip or module",
+   "kind": "chip",
+   "supply": {
+    "work_v": 3.6,
+    "abs_v": 3.6
+   },
+   "pin_v": 3.6,
+   "pin_ma": [
+    12,
+    12
+   ],
+   "board": "nodemcu|wemos|d1 ?mini|development|dev ?board",
+   "board_what": "its own regulator makes 3.3 V from the 5 V pin",
+   "source": {
+    "url": "https://documentation.espressif.com/0a-esp8266ex_datasheet_en.pdf",
+    "quote": "Working Voltage Value 2.5 3.3 3.6 V; VIH 0.75 VIO 3.6",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "RP2040",
+   "match": "RP2040|Raspberry ?Pi ?Pico(?! ?2)|\\bPico(?: ?W| ?H)?\\b",
+   "what": "RP2040",
+   "kind": "chip",
+   "supply": {
+    "work_v": 3.63,
+    "abs_v": 3.63
+   },
+   "pins": "IOVDD\\d*|USB_VDD|ADC_AVDD|VREG_VIN",
+   "pin_v": 3.8,
+   "pin_ma": [
+    12,
+    12
+   ],
+   "board": "pico|board",
+   "board_what": "VSYS takes 1.8 to 5.5 V",
+   "source": {
+    "url": "https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf",
+    "quote": "IOVDD -0.5 3.63 V; Voltage at IO VPIN -0.5 IOVDD + 0.5 V",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "ATMEGA328P",
+   "match": "ATMEGA(?:328|168|32U4|2560)\\S*",
+   "what": "AVR controller chip",
+   "kind": "chip",
+   "supply": {
+    "work_v": 5.5,
+    "abs_v": 6
+   },
+   "pin_ma": [
+    20,
+    40
+   ],
+   "board": "arduino|nano|uno|mega|micro|leonardo|board|module",
+   "board_what": "its VIN pin feeds a regulator",
+   "source": {
+    "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf",
+    "quote": "Maximum operating voltage 6.0 V; DC current per I/O pin 40.0 mA; each I/O port can sink more than the test conditions (20mA at VCC = 5V)",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "BME280",
+   "match": "BM[EP]280\\w*",
+   "what": "pressure and humidity sensor",
+   "kind": "chip",
+   "supply": {
+    "work_v": 3.6,
+    "abs_v": 4.25
+   },
+   "pin_v": 3.9,
+   "board": "module|breakout|board|GY-?\\w+|qwiic|stemma|\\u6a21\\u7d44|\\u6a21\\u5757",
+   "board_what": "some boards have a regulator and some do not",
+   "source": {
+    "url": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme280-ds002.pdf",
+    "quote": "Voltage at any supply pin VDD and VDDIO pin -0.3 4.25 V; Voltage at any interface pin -0.3 VDDIO + 0.3 V",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "VL53L0X",
+   "match": "VL53L[01]X\\w*",
+   "what": "laser distance sensor",
+   "kind": "chip",
+   "supply": {
+    "work_v": 3.5,
+    "abs_v": 3.6
+   },
+   "pin_v": 3.6,
+   "board": "module|breakout|board|GY-?\\w+|qwiic|stemma|\\u6a21\\u7d44|\\u6a21\\u5757",
+   "board_what": "some boards have a regulator and some do not",
+   "source": {
+    "url": "https://www.st.com/resource/en/datasheet/vl53l0x.pdf",
+    "quote": "Table 7. Absolute maximum ratings: AVDD -0.5 3.6 V",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "NRF24L01",
+   "match": "NRF24L01\\w*\\+?",
+   "what": "2.4 GHz radio",
+   "kind": "chip",
+   "supply": {
+    "work_v": 3.6,
+    "abs_v": 3.6
+   },
+   "pin_v": 5.25,
+   "source": {
+    "url": "https://www.sparkfun.com/datasheets/Components/SMD/nRF24L01Pluss_Preliminary_Product_Specification_v1_0.pdf",
+    "quote": "VDD -0.3 3.6 V; Input voltage VI -0.3 5.25 V",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "SX1278",
+   "match": "SX127[6-9]\\w*|RFM9[5-8]\\w*|RA-0[12]\\w*",
+   "what": "LoRa radio",
+   "kind": "chip",
+   "supply": {
+    "work_v": 3.7,
+    "abs_v": 3.9
+   },
+   "pins": "VBAT\\w*|VCC|VDD\\w*|3V3|3\\.3V",
+   "source": {
+    "url": "https://cdn-shop.adafruit.com/product-files/3179/sx1276_77_78_79.pdf",
+    "quote": "VDDmr Supply Voltage -0.5 3.9 V; VDDop Supply voltage 1.8 3.7 V",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "W25Q",
+   "match": "W25Q\\d+\\w*",
+   "what": "SPI flash memory",
+   "kind": "chip",
+   "supply": {
+    "work_v": 3.6,
+    "abs_v": 4.6
+   },
+   "pin_v": 4.6,
+   "source": {
+    "url": "https://www.winbond.com/resource-files/w25q128jv%20revf%2003272018%20plus.pdf",
+    "quote": "Supply Voltage VCC -0.6 to 4.6 V; The device operates on a single 2.7V to 3.6V power supply",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "ADXL345",
+   "match": "ADXL34[35]\\w*",
+   "what": "accelerometer",
+   "kind": "chip",
+   "supply": {
+    "work_v": 3.6,
+    "abs_v": 3.6
+   },
+   "pin_v": 3.9,
+   "board": "module|breakout|board|GY-?\\w+|qwiic|stemma|\\u6a21\\u7d44|\\u6a21\\u5757",
+   "board_what": "some boards have a regulator and some do not",
+   "source": {
+    "url": "https://www.sparkfun.com/datasheets/Sensors/Accelerometer/ADXL345.pdf",
+    "quote": "VS -0.3 V to +3.6 V; VDD I/O -0.3 V to +3.6 V",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "INA219",
+   "match": "INA219\\w*",
+   "what": "current and power monitor",
+   "kind": "chip",
+   "supply": {
+    "work_v": 5.5,
+    "abs_v": 6
+   },
+   "pins": "VS|VCC|VDD",
+   "source": {
+    "url": "https://www.ti.com/lit/ds/symlink/ina219.pdf",
+    "quote": "VS Supply voltage 6 V; Analog Power supply, 3 to 5.5 V; IN+, IN- -0.3 26 V",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "DHT22",
+   "match": "DHT22|AM2302\\w*",
+   "what": "humidity sensor",
+   "kind": "chip",
+   "supply": {
+    "work_v": 6,
+    "abs_v": 6
+   },
+   "source": {
+    "url": "https://cdn.sparkfun.com/assets/f/7/d/9/c/DHT22.pdf",
+    "quote": "Power supply 3.3-6V DC",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "DS18B20",
+   "match": "DS18B20\\w*",
+   "what": "temperature sensor",
+   "kind": "chip",
+   "supply": {
+    "work_v": 5.5,
+    "abs_v": 6
+   },
+   "source": {
+    "url": "https://cdn.sparkfun.com/datasheets/Sensors/Temp/DS18B20.pdf",
+    "quote": "Voltage on Any Pin Relative to Ground -0.5V to +6.0V",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "SHT3X",
+   "match": "SHT3\\d\\w*",
+   "what": "humidity sensor",
+   "kind": "chip",
+   "supply": {
+    "work_v": 5.5,
+    "abs_v": 6
+   },
+   "source": {
+    "url": "https://cdn-shop.adafruit.com/product-files/2857/Sensirion_Humidity_SHT3x_Datasheet_digital-767294.pdf",
+    "quote": "Supply voltage VDD -0.3 to 6 V; Wide supply voltage range, from 2.4 to 5.5 V",
+    "seen": "2026-12-24"
+   }
+  }
+ ]
+}

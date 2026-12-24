@@ -940,6 +940,8 @@ def _review_schematic(args, project):
         stops = [f for f in short["lines"] if f["tier"] == "stop"]
         problems = [f"{f['says']} (found by {', '.join(f['found_by'])})" for f in stops] + [p for p in problems if not any(f["says"] in p for f in stops)]
         parts.insert(0, f"{len(stops)} to stop and look at, {short['counts']['look']} worth a look")
+    if known := (res.get("voltage_limits") or {}).get("says"):
+        parts.insert(1 if short else 0, known)  # "0 to stop" must not stand alone where nobody knew what the parts stand
         parts += [f"{r['check']} not run ({r['why']})" for r in short["not_run"] if r["check"] in ("akcli", "pcbkit")]
     for name, other in (res.get("also") or {}).items():
         label = REVIEW_NAMES.get(name, name)
