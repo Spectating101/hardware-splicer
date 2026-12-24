@@ -387,3 +387,13 @@ def test_an_agent_in_a_terminal_works_in_the_project_through_the_running_app(pro
         assert s.state == "resting" and use(kind="say", says="still here")["error"] == "Come in first."
     finally:
         server.should_exit = True
+
+
+def test_kicads_faults_are_said_for_the_check_that_ran():
+    from hardware_splicer.work_words import findings
+
+    says = lambda command, out: [f["says"] for f in findings(command, out)]  # noqa: E731
+    assert says("cd design && kicad-cli sch erc a.kicad_sch", "Found 20 violations\n") == ["KiCad finds 20 faults in the circuit"]
+    assert says("kicad-cli pcb drc a.kicad_pcb", "Found 1 violations\nFound 2 unconnected items") == ["KiCad finds 1 fault on the board", "KiCad finds 2 connections not laid yet"]
+    assert says("kicad-cli pcb drc a.kicad_pcb", "Found 0 violations\nFound 0 unconnected items") == ["KiCad finds no fault on the board"]
+    assert says("cat report.txt", "Found 9 violations") == [] and says("kicad-cli pcb drc a", "crashed") == []

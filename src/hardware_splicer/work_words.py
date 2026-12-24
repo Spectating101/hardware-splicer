@@ -90,19 +90,21 @@ def doing_of(act: dict[str, Any], desk: Path) -> dict[str, Any]:
     return out("other", "Giving a piece of the work to a helper" if what == "help" else "Working")
 
 
-_FOUND = (
-    (re.compile(r"Found (\d+) violations?", re.I), lambda n: f"KiCad finds {n} fault{'' if n == 1 else 's'} on the board" if n else "KiCad finds no fault on the board"),
-    (re.compile(r"Found (\d+) unconnected items?", re.I), lambda n: f"KiCad finds {n} connection{'' if n == 1 else 's'} not laid yet" if n else ""),
-    (re.compile(r"ERC messages: (\d+)", re.I), lambda n: f"KiCad finds {n} thing{'' if n == 1 else 's'} in the circuit" if n else "KiCad finds nothing wrong in the circuit"),
-)
+_VIOLATIONS, _NOT_LAID = re.compile(r"Found (\d+) violations?", re.I), re.compile(r"Found (\d+) unconnected items?", re.I)
 
 
-def findings(out: str) -> list[dict[str, Any]]:
-    """What a program the agent ran found, where its words are known."""
+def findings(command: str, out: str) -> list[dict[str, Any]]:
+    """What KiCad's own check printed. Which check it was is told by the command; where one command ran both, the numbers cannot be told apart and it is said so."""
+    board, circuit = (bool(re.search(_START % rf"kicad-cli\s+{which}", command)) for which in (r"pcb\s+drc", r"sch\s+erc"))
+    if not board and not circuit:
+        return []
+    where = "in the board and the circuit" if board and circuit else "on the board" if board else "in the circuit"
     rows = []
-    for pattern, says in _FOUND:
-        if (m := pattern.search(out)) and (line := says(int(m[1]))):
-            rows.append({"by_tool": "KiCad", "says": line, "faults": int(m[1])})
+    if found := [int(n) for n in _VIOLATIONS.findall(out)]:
+        n = sum(found)
+        rows.append({"by_tool": "KiCad", "says": f"KiCad finds {n or 'no'} fault{'' if n == 1 or not n else 's'} {where}", "faults": n})
+    if n := sum(int(n) for n in _NOT_LAID.findall(out)):
+        rows.append({"by_tool": "KiCad", "says": f"KiCad finds {n} connection{'' if n == 1 else 's'} not laid yet", "faults": n})
     return rows
 
 

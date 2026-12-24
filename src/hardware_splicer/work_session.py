@@ -158,7 +158,7 @@ class Session:
         self.waiting: list[dict[str, Any]] = []
         self.between: list[int] = []  # sentences given in the middle of this turn: a turn that is cut off may not have come to them
         self.why_ended = ""
-        self.doing: dict[str, float] = {}
+        self.doing: dict[str, tuple[float, str]] = {}
         self.copy: Copy | None = None
         self.names: list[dict[str, str]] = []
         self.touched = False
@@ -486,7 +486,7 @@ class Session:
             self.tell("agent", "say", text, who=plug.label, about=work_words.about(text, self.names) if len(text) < 400 else None)
         elif what == "step":
             step = work_words.doing_of(act, self.desk)
-            self.doing[str(act.get("id"))] = time.time()
+            self.doing[str(act.get("id"))] = (time.time(), str(act.get("command") or ""))
             own = " ".join(str(act.get("says") or "").split())[:300]
             detail = str(act.get("command") or act.get("url") or act.get("path") or act.get("query") or "")[:2000]
             self.tell("agent", "do", step["says"], who=plug.label, id=str(act.get("id")), doing=step["doing"], on=step["on"], own=own or None, about=work_words.about(f"{own} {Path(step['on'] or '').stem.replace('_', ' ')}", self.names), detail=detail or None)
@@ -495,8 +495,8 @@ class Session:
             if began is None:
                 return
             out = str(act.get("out") or "")
-            self.tell("agent", "did", "" if act.get("ok", True) else "That did not work", id=str(act.get("id")), ok=bool(act.get("ok", True)), seconds=round(time.time() - began, 1), out=out[-1500:] or None)
-            for f in work_words.findings(out):
+            self.tell("agent", "did", "" if act.get("ok", True) else "That did not work", id=str(act.get("id")), ok=bool(act.get("ok", True)), seconds=round(time.time() - began[0], 1), out=out[-1500:] or None)
+            for f in work_words.findings(began[1], out):
                 self.tell("hs", "check", f["says"], tool=f["by_tool"], faults=f["faults"])
         elif what == "used":
             total = self.meta.get("used") or {}
@@ -530,7 +530,7 @@ class Session:
                 return
             stopped, why = self.state == "stopping", self.why_ended or why
             for step in list(self.doing):
-                self.tell("agent", "did", "Cut off" if stopped else "", id=step, ok=not stopped, seconds=round(time.time() - self.doing.pop(step), 1))
+                self.tell("agent", "did", "Cut off" if stopped else "", id=step, ok=not stopped, seconds=round(time.time() - self.doing.pop(step)[0], 1))
             self.state, self.why_ended, self.quiet_since = "resting", "", time.time()
             self.tell("hs", "state", why if stopped or why else f"{plug.label} has finished; it is your turn.", state="stopped" if stopped or not ok else "resting")
             self.meta["sessions"][plug.id]["seen"] = min(self.between) - 1 if stopped and self.between else self.events[-1]["n"]
