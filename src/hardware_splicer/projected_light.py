@@ -73,24 +73,27 @@ def _upright(quad: list[tuple[float, float]], shape: float) -> tuple[float, floa
     return (low, *(middle(low) or (0.0, 0.0)))
 
 
-def mirror_needs(from_lens_mm: float, meets_deg: float, tall: float, wide: float, lens_mm: float, round_: bool = False) -> tuple[float, float] | None:
-    """(along the slope, across) in mm: the glass that catches a beam of half angles ``tall`` and ``wide`` (radians), its middle on the
-    beam's middle; ``round_`` for a cone instead of a frame. None when the beam's far edge never meets the glass."""
+def mirror_needs(from_lens_mm: float, meets_deg: float, tall: float, wide: float, lens_mm: float, round_: bool = False) -> tuple[float, float, float] | None:
+    """(towards the lens, away from it, across) in mm: how far the glass must reach from the beam's middle to catch a beam of half angles
+    ``tall`` and ``wide`` (radians), and its whole width; ``round_`` for a cone instead of a frame. A slanted glass is met further out at
+    the end that leans away from the lens, so the two reaches differ. None when the beam's far edge never meets the glass."""
     a = math.radians(meets_deg)
     if a <= tall:
         return None
     far = from_lens_mm * math.sin(tall) / math.sin(a - tall)  # where the edge ray that leans towards the glass crosses it
+    near = from_lens_mm * math.sin(tall) / math.sin(a + tall)
+    edge = lens_mm / 2 / math.sin(a)
     # a frame is widest at its far edge; a cone somewhere between its side and its far point
     rays = [(math.tan(tall) * math.cos(t), math.tan(wide) * math.sin(t)) for t in (math.pi * i / 180 for i in range(181))] if round_ else [(math.tan(tall), math.tan(wide))]
     across = max(x * from_lens_mm / (1 - y / math.tan(a)) for y, x in rays)
-    return 2 * (far + lens_mm / 2 / math.sin(a)), 2 * (across + lens_mm / 2)
+    return near + edge, far + edge, 2 * (across + lens_mm / 2)
 
 
 def check(spec: dict[str, Any]) -> dict[str, Any]:
     """``spec``: {"projector": {lumens?, throw_ratio, pixels: [w, h], lens_shift?: how far the picture's middle sits above the lens
     axis in picture heights (0.5: its lower edge is level with the lens)}, "distance_m", "turn_deg"?, "rise_deg"?, "keeps"?: [0.9, ...],
     "room_lux"?, "round"?: only a circle as tall as the frame is used, "mirror"?: {"from_lens_m", "size_mm": [along the slope, across],
-    "meets_deg": 45, "lens_mm"?: 30, the middle ray taken as the picture's middle},
+    "meets_deg": 45, "lens_mm"?: 30, "off_axle_mm"?: how far the glass's middle sits from the axle, away from the lens; the middle ray taken as the picture's middle},
     "wants"?: {min_lux?, min_contrast?, min_width_m?, max_pixel_mm?}}."""
     pr = spec["projector"]
     tr, dist = float(pr["throw_ratio"]), float(spec["distance_m"])
@@ -136,12 +139,16 @@ def check(spec: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("mirror: meets_deg is the angle between the light's middle ray and the glass, 5 to 90")
         tall = math.atan(shape / 2 / tr)
         need = mirror_needs(float(m["from_lens_m"]) * 1000, meets, tall, tall if spec.get("round") else math.atan(0.5 / tr), float(m.get("lens_mm", 30)), bool(spec.get("round")))
-        res["mirror_needs_mm"] = [round(v, 1) for v in need] if need else None
-        got = [float(v) for v in m["size_mm"]]
+        size = [float(v) for v in m["size_mm"]]
+        off = float(m.get("off_axle_mm", 0))
+        res["mirror_needs_mm"] = dict(zip(("towards_lens", "away_from_lens", "across"), (round(v, 1) for v in need))) if need else None
         if need is None:
             problems.append("part of the light runs past the mirror: it meets the glass too flat")
-        elif need[0] > got[0] + 1e-9 or need[1] > got[1] + 1e-9:
-            problems.append(f"the mirror cuts the picture: it needs {need[0]:.0f} x {need[1]:.0f} mm there and is {got[0]:g} x {got[1]:g} mm")
+        elif need[0] > size[0] / 2 - off + 1e-9 or need[1] > size[0] / 2 + off + 1e-9 or need[2] > size[1] + 1e-9:
+            best = (need[1] - need[0]) / 2
+            problems.append(f"the mirror cuts the picture: from the axle it needs {need[0]:.0f} mm towards the lens, {need[1]:.0f} away from it and {need[2]:.0f} across, "
+                            f"and has {size[0] / 2 - off:g}, {size[0] / 2 + off:g} and {size[1]:g}"
+                            + (f"; moved to {best:.0f} mm off the axle the same glass would do" if need[0] + need[1] <= size[0] and need[2] <= size[1] else ""))
     want = spec.get("wants") or {}
     light = res.get("light", {})
     for key, have, text in (("min_lux", light.get("mean_lux"), "{:.0f} lux on the surface, and {:g} is wanted"), ("min_contrast", light.get("contrast"), "contrast {:.1f} to 1 against the room, and {:g} is wanted"),

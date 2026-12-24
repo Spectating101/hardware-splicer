@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { CircuitCheck } from "./CircuitCheck.jsx";
 import { PreflightView } from "./PreflightView.jsx";
@@ -42,4 +42,32 @@ it("runs for a KiCad file and not for a PLC program", async () => {
   render(<PreflightView files={[{ name: "p.st", path: "p.st", read: async () => "PROGRAM main END_PROGRAM" }]} />);
   await screen.findByLabelText("What it found");
   expect(screen.queryByLabelText("Full check")).toBeNull();
+});
+
+it("asks Claude only when pressed, and shows what both saw once", async () => {
+  answer({ ...REPORT, can_read: true, not_run: [{ check: "Claude reading the whole circuit", why: "not asked for" }] });
+  render(<CircuitCheck name="hub.net" text="x" />);
+  const button = await screen.findByRole("button", { name: "Have Claude read the circuit" });
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText(/did not run/)).toBeNull();
+  answer({ ...REPORT, can_read: true, not_run: [], lines: [{ tier: "stop", rule: "model_read", says: "The buck has no feedback", also: ["U6 feedback pin 5 has no resistor"], why: "it sets the output", found_by: ["Claude reading the whole circuit", "HS netlist reader"] }],
+    ran: [{ check: "Claude reading the whole circuit", found: 1, wrong_citations_dropped: 2 }] });
+  fireEvent.click(button);
+  expect(await screen.findByText("The rules say: U6 feedback pin 5 has no resistor")).toBeInTheDocument();
+  expect(JSON.parse(fetch.mock.calls[0][1].body).read).toBe(true);
+  expect(screen.getByText(/1 found, 2 thrown away/)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Claude/ })).toBeNull();
+});
+
+it("says why Claude cannot read, and when it did not answer", async () => {
+  const off = [{ check: "Claude reading the whole circuit", why: "Claude is switched off here" }];
+  answer({ ...REPORT, can_read: false, not_run: off });
+  const { unmount } = render(<CircuitCheck name="hub.net" text="x" />);
+  expect(await screen.findByText(/did not run: Claude is switched off here/)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Claude/ })).toBeNull();
+  unmount();
+  answer({ ...REPORT, can_read: true, not_run: [{ check: off[0].check, why: "Claude did not answer: the plan's limit is reached" }] });
+  render(<CircuitCheck name="hub.net" text="x" />);
+  fireEvent.click(await screen.findByRole("button", { name: "Have Claude read the circuit" }));
+  expect(await screen.findByText(/the plan's limit is reached/)).toBeInTheDocument();
 });

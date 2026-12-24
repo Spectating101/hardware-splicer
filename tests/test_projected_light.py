@@ -57,12 +57,24 @@ def test_light_over_the_slanted_picture_adds_up():
 def test_mirror_at_45_degrees():
     # A thin beam of half angle h meets glass at 45 degrees, z away: the far edge ray crosses it z sin h / sin(45 - h) from the middle.
     h = math.radians(10)
-    along, across = mirror_needs(200, 45, h, h, 0)
-    assert along == pytest.approx(2 * 200 * math.sin(h) / math.sin(math.radians(35)), rel=1e-9)
-    assert across == pytest.approx(2 * (200 + along / 2 * math.cos(math.radians(45))) * math.tan(h), rel=1e-9)
+    near, far, across = mirror_needs(200, 45, h, h, 0)
+    assert far == pytest.approx(200 * math.sin(h) / math.sin(math.radians(35)), rel=1e-9)
+    assert near == pytest.approx(200 * math.sin(h) / math.sin(math.radians(55)), rel=1e-9)
+    assert across == pytest.approx(2 * (200 + far * math.cos(math.radians(45))) * math.tan(h), rel=1e-9)
     res = check({"projector": XGA, "distance_m": 3, "round": True, "mirror": {"from_lens_m": 0.2, "size_mm": [150, 140]}})
     assert not res["ok"] and "the mirror cuts the picture" in res["problems"][0]
     assert check({"projector": XGA, "distance_m": 3, "round": True, "mirror": {"from_lens_m": 0.2, "size_mm": [240, 140]}})["ok"]
+
+
+def test_a_glass_off_its_axle_catches_more():
+    # Meeting the glass at 35 degrees, half angle 12.73, 200 mm from the lens, a 30 mm lens: 44.07 / sin 47.73 + 15 / sin 35 = 85.7 mm towards
+    # the lens and 44.07 / sin 22.27 + 26.2 = 142.5 away from it. 240 mm of glass is enough in length, and only when it sits about 28 mm off.
+    spec = {"projector": XGA, "distance_m": 3, "round": True, "mirror": {"from_lens_m": 0.2, "size_mm": [240, 140], "meets_deg": 35}}
+    res = check(spec)
+    assert res["mirror_needs_mm"]["towards_lens"] == pytest.approx(85.7, abs=0.1) and res["mirror_needs_mm"]["away_from_lens"] == pytest.approx(142.5, abs=0.2)
+    assert not res["ok"] and "moved to 28 mm off the axle" in res["problems"][0]
+    spec["mirror"]["off_axle_mm"] = 28
+    assert check(spec)["ok"]
 
 
 def test_wants_are_held():

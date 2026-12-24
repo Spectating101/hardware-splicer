@@ -1175,6 +1175,7 @@
 .wb-cc .wb-pf-finding.is-error { border-left: 3px solid var(--b-failed); }
 .wb-cc .wb-pf-finding.is-warning { border-left: 3px solid var(--b-unknown); }
 .wb-cc .wb-pf-finding p { margin: 0; overflow-wrap: anywhere; }
+.wb-cc-read { display: grid; gap: 6px; justify-items: start; }
 .wb-cc-by { color: var(--b-text-3); font-size: var(--b-fs-1); }
 .wb-cc-ran { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; color: var(--b-text-2); font-size: var(--b-fs-1); overflow-wrap: anywhere; }
 .wb-cc-ran .is-missing { color: var(--b-unknown); }
