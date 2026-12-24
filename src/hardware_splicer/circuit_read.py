@@ -6,8 +6,8 @@ pins and nets as the netlist has them; a finding that cites a connection the net
 judgement stays the model's: a finding is a reason to look.
 
 Tried on 24 December 2026 with five fresh Claude readers on 25 boards with 41 known faults: they named 32, HS's rules 21, both
-in one list 33. Showing the reader the rules' findings first made no difference, so it reads alone: where the two agree,
-neither has told the other. The record is examples/schematic_bug_benchmark/circuit_check_benchmark_20261224.json.
+in one list 33. On 21 further boards with 33 faults: 25, 11 and 26; seven were found by nobody, three of them wrong pinouts.
+Showing the reader the rules' findings first made no difference, so it reads alone: where the two agree, neither has told the other. The record is examples/schematic_bug_benchmark/circuit_check_benchmark_20261224.json.
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, Callable
 
-from .kicad_model_review import _loads, digest, verify
+from .kicad_model_review import digests, read_in_parts, unread_note, verify
 
 READER = "Claude reading the whole circuit"
 MAX_FOUND = 10
@@ -73,15 +73,23 @@ def fresh_claude() -> tuple[Callable[[str], dict[str, Any]] | None, str]:
 
 
 def add_reading(report: dict[str, Any], model: dict[str, Any], ask: Callable[[str], dict[str, Any]]) -> None:
-    """Read the circuit and merge what is found into ``report["lines"]``; say in ``not_run`` when no usable answer came."""
+    """Read the circuit and merge what is found into ``report["lines"]``. A circuit too large for one reading is read in pieces.
+    ``not_run`` says when no usable answer came, and which parts nobody read."""
     from .net_voltages import infer
 
-    reply = ask(PROMPT + digest(model, voltages=infer(model, None)))
-    data = _loads(str(reply.get("content") or "")) if reply.get("ok") else None
-    if not isinstance(data, dict) or not isinstance(data.get("findings"), list):
-        report["not_run"].append({"check": READER, "why": str(reply.get("error") or "the reply was not the JSON asked for")[:240]})
+    texts = digests(model, voltages=infer(model, None))
+    got = read_in_parts(ask, lambda text: PROMPT + text, texts)
+    if got["not_read"]:
+        report["not_run"].append({"check": READER, "why": (unread_note(got["not_read"], len(texts)) if len(texts) > 1 else got["not_read"][0]["why"])[:500]})
+    if not got["answers"]:
         return
-    kept, dropped = verify(model, data["findings"][:MAX_FOUND])
+    kept: list[dict[str, Any]] = []
+    dropped: list[dict[str, Any]] = []
+    for data in got["answers"]:
+        good, bad = verify(model, data["findings"][:MAX_FOUND])
+        cited = [{(c["ref"], c["pin"]) for c in f["connections"]} for f in kept]  # two pieces may both hold a small part between them
+        kept += [f for f in good if {(c["ref"], c["pin"]) for c in f["connections"]} not in cited]
+        dropped += bad
     read = [{"tier": "look" if f["confidence"] == "low" else "stop", "rule": "model_read", "says": f"{f['title'].rstrip('.')}. {f['message']}", "why": f["why"],
              "fix": f["fix"], "pins": [[c["ref"], c["pin"]] for c in f["connections"]], "nets": sorted({c["net"] for c in f["connections"]}),
              "confidence": f["confidence"], "found_by": [READER]} for f in kept]
@@ -96,7 +104,8 @@ def add_reading(report: dict[str, Any], model: dict[str, Any], ask: Callable[[st
         if line["tier"] == "stop":
             same["tier"] = "stop"
     report["lines"] = sorted(read + alone, key=order)
-    report["ran"].append({"check": READER, "model": reply.get("model"), "found": len(kept), "wrong_citations_dropped": len(dropped)})
+    report["ran"].append({"check": READER, "model": got["reply"].get("model"), "found": len(kept), "wrong_citations_dropped": len(dropped),
+                          **({"pieces": len(texts), "pieces_read": len(got["answers"])} if len(texts) > 1 else {})})
 
 
 def _about_the_same(reading: dict[str, Any], line: dict[str, Any]) -> bool:

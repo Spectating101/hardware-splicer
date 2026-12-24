@@ -1184,5 +1184,29 @@
   },
   "found_by_nobody": 7,
   "chosen": "without leads, merged with the rules' list"
+ },
+ "reader_sealed": {
+  "what": "Five fresh Claude readers without leads on the sealed half: 21 faulty boards (33 faults) and 9 of their corrected versions, unmarked. 137 findings, none with a wrong citation. Judged from one list without names; 20 close calls judged again by a fresh reader, the stricter verdict stands.",
+  "faults_in_first_ten": {
+   "rules_and_reader": 26,
+   "reader_alone": 25,
+   "rules_alone": 11,
+   "best_outside_checker_hwtool": 8
+  },
+  "wrong_or_noise_lines_on_nine_corrected_boards": {
+   "rules_and_reader": 3,
+   "reader_alone": 0,
+   "rules_alone": 3
+  },
+  "found_by_nobody": 7,
+  "weaknesses": [
+   "the second use of this half",
+   "the first judge knew its faults and wrote HS's rules",
+   "only the 20 close calls were judged twice",
+   "nine corrected boards are few",
+   "the boards are public, so a model may have met them",
+   "one board was too large for its pack and was read without its small parts and net list",
+   "the reader's other lines on the faulty boards were not judged for truth"
+  ]
  }
 }

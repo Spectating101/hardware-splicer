@@ -267,3 +267,20 @@ def test_a_pull_up_inside_a_resistor_pack_is_seen():
         return board([("U1", "x", "MCU", "MCU", ""), ("U2", "x", "Sensor", "Sensor", ""), ("RN1", "Device", "R_Pack04", "10k", "4 resistor network")], pack)
     rules = lambda far: [f["rule"] for f in review(bus(far))["findings"]]
     assert "i2c_no_pullup" not in rules("+3V3") and "i2c_no_pullup" in rules("SPARE")
+
+
+def test_a_large_circuit_is_read_in_pieces_and_the_report_says_what_was_not_read(tmp_path, monkeypatch):
+    from hardware_splicer import kicad_model_review as kmr
+
+    path = tmp_path / "b.net"
+    path.write_text(open_direction())
+    monkeypatch.setattr(circuit_read, "digests", lambda m, voltages=None: kmr.digests(m, voltages=voltages, max_chars=10))
+    f = finding("Data line", ("J1", "3", "/D0"))
+    done = cc.check(path, outside=(), ask=said(f))
+    ran = next(r for r in done["ran"] if r["check"] == circuit_read.READER)
+    assert (ran["pieces"], ran["pieces_read"], ran["found"]) == (2, 2, 1)  # both pieces name it, it is listed once
+    asked = []
+    half = cc.check(path, outside=(), ask=lambda p: asked.append(p) or (said(f)(p) if len(asked) == 1 else {"ok": False, "error": "the limit is reached"}))
+    why = next(r["why"] for r in half["not_run"] if r["check"] == circuit_read.READER)
+    assert "1 of 2 pieces of this large circuit was not read, 1 part (" in why and "the limit is reached" in why
+    assert any(r.get("pieces_read") == 1 for r in half["ran"])

@@ -40,7 +40,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, Callable
 
-from .kicad_design_review import KicadReviewError, parse_netlist
+from .kicad_design_review import GROUND, SUPPLY, KicadReviewError, parse_netlist
 
 SCHEMA = "hardware_splicer.kicad_model_review.v1"
 BOUNDARY = ("A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; "
@@ -48,7 +48,9 @@ BOUNDARY = ("A language model's reading of the netlist. HS checked that every co
 BOARD_BOUNDARY = ("The board check compares pads, nets and footprints in the PCB file with what the finding cites; "
                   "it does not read the BOM or firmware.")
 DEFAULT_MODEL = "sonnet"
-MAX_DIGEST_CHARS = 120_000
+MAX_DIGEST_CHARS = 120_000  # one reading; a larger circuit is read in parts (``digests``), never shortened
+MAX_PARTS = 10
+NEAR = 12  # a net with more pins than this is a wide bus: like a supply, it does not make two parts neighbours
 MAX_FINDINGS = 12
 CONFIDENCE = ("high", "medium", "low")
 _UNCONNECTED = re.compile(r"^unconnected-\(", re.I)
@@ -202,11 +204,12 @@ def _add_new(kept: list[dict[str, Any]], more: list[dict[str, Any]]) -> list[dic
 VOLTAGE_LINES = 80
 
 
-def digest(model: dict[str, Any], max_chars: int = MAX_DIGEST_CHARS,
-           voltages: dict[str, dict[str, Any]] | None = None) -> str:
+def digest(model: dict[str, Any], *, voltages: dict[str, dict[str, Any]] | None = None, only: set[str] | None = None) -> str:
     """The netlist as text a reader can follow: parts with their pins, then nets with their pins. With ``voltages``
-    (from ``net_voltages.infer``), a first block gives the DC voltage HS worked out for nets whose names do not say it."""
+    (from ``net_voltages.infer``), a first block gives the DC voltage HS worked out for nets whose names do not say it.
+    ``only`` keeps these parts, every net they are on, and the values of the other parts on those nets."""
     comps, nets = model["components"], model["nets"]
+    touched = {name for name, nodes in nets.items() if only is None or any(n["ref"] in only for n in nodes)}
     pin_net: dict[tuple[str, str], str] = {}
     for name, nodes in nets.items():
         for n in nodes:
@@ -227,7 +230,7 @@ def digest(model: dict[str, Any], max_chars: int = MAX_DIGEST_CHARS,
         from .net_voltages import describe
 
         # First, so a cut netlist never loses it; bounded, so it does not crowd the read.
-        shown = [(net, describe(model, net, voltages)) for net in sorted(voltages)]
+        shown = [(net, describe(model, net, voltages)) for net in sorted(voltages) if net in touched]
         shown = [(net, d) for net, d in shown if d and not _UNCONNECTED.match(net)]
         if shown:
             lines.append("COMPUTED VOLTAGES (worked out by HS from resistor dividers and pull-ups, fixed regulator outputs and "
@@ -237,7 +240,7 @@ def digest(model: dict[str, Any], max_chars: int = MAX_DIGEST_CHARS,
                 lines.append(f"[{len(shown) - VOLTAGE_LINES} more nets with computed voltages not listed]")
             lines.append("")
     lines.append("PARTS")
-    for ref in sorted(comps, key=sort_key):
+    for ref in sorted(comps if only is None else only & set(comps), key=sort_key):
         comp = comps[ref]
         head = f"{ref}  value={comp['value']!r}  symbol={comp['lib']}:{comp['part']}"
         if comp.get("description"):
@@ -260,17 +263,94 @@ def digest(model: dict[str, Any], max_chars: int = MAX_DIGEST_CHARS,
             lines.append(f"    {num} {name or '~'} [{kind or '?'}] -> {net_label(pin_net.get((ref, num)))}")
     lines.append("")
     lines.append("NETS")
-    for name in sorted(nets):
+    named: set[str] = set()
+    for name in sorted(touched):
         nodes = nets[name]
         if len(nodes) < 2:
             continue
+        named |= {n["ref"] for n in nodes[:40]}
         members = ", ".join(f"{n['ref']}.{n['pin']}" + (f"({n['function']})" if n["function"] and n["function"] != n["pin"] else "") for n in nodes[:40])
         more = f", and {len(nodes) - 40} more" if len(nodes) > 40 else ""
         lines.append(f"{name}: {members}{more}")
-    text = "\n".join(lines)
-    if len(text) > max_chars:
-        text = text[:max_chars] + "\n[netlist cut here: the schematic is larger than this review reads in one pass]"
-    return text
+    if only is not None:
+        lines += ["", "ELSEWHERE (parts on these nets that are read separately)"]
+        lines += [f"{ref} {str(comps[ref]['value'])[:40]}" for ref in sorted((named - only) & set(comps), key=sort_key)]
+    return "\n".join(lines)
+
+
+PART_HEAD = ("PART {i} OF {n} OF ONE CIRCUIT, which is too large for one reading. Check the parts listed under PARTS; the others are read separately. A part that "
+             "stands under NETS and ELSEWHERE only is on the board all the same: never report it as missing.\n\n")
+
+
+def digests(model: dict[str, Any], *, voltages: dict[str, dict[str, Any]] | None = None, max_chars: int = MAX_DIGEST_CHARS) -> list[dict[str, Any]]:
+    """The whole netlist as one text or, where that is too long, as several: ``[{"text", "refs"}]``. Every part stands in full in at
+    least one of them, with the small parts around it and every net it is on, so nothing is left out. One chip is never split."""
+    comps, nets = model["components"], model["nets"]
+    whole = digest(model, voltages=voltages)
+    if len(whole) <= max_chars:
+        return [{"text": whole, "refs": set(comps)}]
+    on: dict[str, set[str]] = {ref: set() for ref in comps}
+    for name, nodes in nets.items():
+        for n in nodes:
+            if n["ref"] in on:
+                on[n["ref"]].add(name)
+    near = {name: {n["ref"] for n in nodes} & set(comps) for name, nodes in nets.items() if 1 < len(nodes) <= NEAR and not (GROUND.search(name) or SUPPLY.search(name))}
+
+    def with_its_small_parts(ref: str) -> set[str]:
+        group, edge = {ref}, {ref}
+        for _ in range(2):
+            edge = {p for r in edge for name in on[r] & set(near) for p in near[name] if _PASSIVE_REF.match(p)} - group
+            group |= edge
+        return group
+
+    parts: list[set[str]] = []
+    now: set[str] = set()
+    # Chips and connectors first, each time the one that shares most nets with what is already there; then what stands alone.
+    left = sorted(comps, key=lambda r: (bool(_PASSIVE_REF.match(r)), -len(on[r]), r))
+    while left:
+        reach = {name for r in now for name in on[r] if name in near}
+        ref = max(left, key=lambda r: (not _PASSIVE_REF.match(r), len(on[r] & reach)))
+        grown = now | with_its_small_parts(ref)
+        if now and len(digest(model, voltages=voltages, only=grown)) + len(PART_HEAD) > max_chars:
+            parts.append(now)
+            now = set()
+            continue
+        now = grown
+        left = [r for r in left if r != ref and not (_PASSIVE_REF.match(r) and r in now)]
+    parts.append(now)
+    return [{"text": PART_HEAD.format(i=i, n=len(parts)) + digest(model, voltages=voltages, only=refs), "refs": refs} for i, refs in enumerate(parts, 1)]
+
+
+def read_in_parts(ask: Callable[[str], dict[str, Any]], prompt: Callable[[str], str], texts: list[dict[str, Any]]) -> dict[str, Any]:
+    """Ask about each text. ``answers`` are the usable ones, ``not_read`` says which parts nobody read and why, ``reply`` is the first usable reply."""
+    answers: list[dict[str, Any]] = []
+    not_read: list[dict[str, Any]] = []
+    first: dict[str, Any] = {}
+    read: set[str] = set()
+    stopped = ""
+    for i, t in enumerate(texts):
+        why = stopped or (f"HS reads no more than {MAX_PARTS} pieces of one circuit" if i >= MAX_PARTS else "")
+        if not why:
+            reply = ask(prompt(t["text"]))
+            data = _loads(str(reply.get("content") or "")) if reply.get("ok") else None
+            if data is not None and isinstance(data.get("findings"), list):
+                answers.append(data)
+                read |= t["refs"]
+                first = first or reply
+                continue
+            why = "the reply was not the JSON asked for" if reply.get("ok") else str(reply.get("error") or "no answer")
+            stopped = "" if reply.get("ok") else why  # a reader that cannot be reached is not asked again for the next piece
+        not_read.append({"refs": t["refs"], "why": why})
+    return {"answers": answers, "not_read": [{**n, "refs": sorted(n["refs"] - read)} for n in not_read], "reply": first}
+
+
+def unread_note(not_read: list[dict[str, Any]], pieces: int) -> str:
+    """One plain sentence on what of a circuit read in pieces nobody read, or ''."""
+    if not not_read:
+        return ""
+    refs = sorted({r for n in not_read for r in n["refs"]}, key=lambda r: (bool(_PASSIVE_REF.match(r)), r))
+    return (f"{len(not_read)} of {pieces} pieces of this large circuit {'were' if len(not_read) > 1 else 'was'} not read, {len(refs)} part{'s' if len(refs) != 1 else ''} ({', '.join(refs[:12])}{' and more' if len(refs) > 12 else ''}): "
+            + "; ".join(dict.fromkeys(n["why"] for n in not_read)))
 
 
 def _loads(content: str) -> dict[str, Any] | None:
@@ -473,8 +553,7 @@ def review(model: dict[str, Any], *, ask: Callable[[str], dict[str, Any]] | None
 
     # Regulator outputs read from distributor records only when the caller allows lookups.
     voltages = infer_voltages(model, records_for(model, effective_parts) if effective_parts is not None else None) if net_voltages else None
-    text = digest(model, voltages=voltages)
-    prompt = PROMPT.format(digest=text, max_findings=MAX_FINDINGS)
+    texts = digests(model, voltages=voltages)
     if ask is None:
         from .integrations.llm_text_client import call_llm_chat
 
@@ -482,30 +561,34 @@ def review(model: dict[str, Any], *, ask: Callable[[str], dict[str, Any]] | None
 
         def ask(p: str) -> dict[str, Any]:
             return call_llm_chat(p, model=chosen, stage="schematic_review", json_mode=True, timeout_s=timeout_s, system=SYSTEM)
-    reply = ask(prompt)
+    got = read_in_parts(ask, lambda text: PROMPT.format(digest=text, max_findings=MAX_FINDINGS), texts)
+    unread = unread_note(got["not_read"], len(texts))
+    reply = got["reply"]
     boundary = f"{BOUNDARY} {BOARD_BOUNDARY}" if board is not None else BOUNDARY
     base = {"schema_version": SCHEMA, "claim_boundary": boundary, "components": len(model["components"]),
-            "nets": len(model["nets"]), "digest_chars": len(text), "digest_cut": text.endswith("in one pass]"),
+            "nets": len(model["nets"]), "digest_chars": sum(len(t["text"]) for t in texts), "read_in_pieces": len(texts),
+            **({"not_read": unread} if unread and got["answers"] else {}),
             "board_checked": board is not None,
             **({"board": board.get("source")} if board is not None else {})}
-    if not reply.get("ok"):
-        return {**base, "ran": False, "why": f"no model answered ({reply.get('error') or 'unknown'})", "findings": [], "dropped": []}
-    data = _loads(str(reply.get("content") or ""))
-    if data is None or not isinstance(data.get("findings"), list):
-        return {**base, "ran": False, "why": "the model's reply was not the JSON asked for", "findings": [], "dropped": []}
-    kept, dropped = verify(model, data["findings"])
+    if not got["answers"]:
+        why = got["not_read"][0]["why"]
+        return {**base, "ran": False, "why": "the model's reply was not the JSON asked for" if why.startswith("the reply was not") else f"no model answered ({why})", "findings": [], "dropped": []}
+    kept, dropped = verify(model, got["answers"][0]["findings"])
+    for data in got["answers"][1:]:
+        more, more_dropped = verify(model, data["findings"])
+        kept, dropped = _add_new(kept, more), dropped + more_dropped
     power_note = None
     if power:
         # A second read with only the power paths in view: in one read they compete for the finding budget with
         # everything else, and lengthening that read lost other findings (measured on the fifth blind set).
-        extra = ask(POWER_PROMPT.format(digest=text, max_findings=POWER_FINDINGS))
-        extra_data = _loads(str(extra.get("content") or "")) if extra.get("ok") else None
-        if extra_data is not None and isinstance(extra_data.get("findings"), list):
-            more, more_dropped = verify(model, extra_data["findings"][:POWER_FINDINGS * 2])
+        extra = read_in_parts(ask, lambda text: POWER_PROMPT.format(digest=text, max_findings=POWER_FINDINGS), texts)
+        for data in extra["answers"]:
+            more, more_dropped = verify(model, data["findings"][:POWER_FINDINGS * 2])
             kept = _add_new(kept, [{**f, "pass": "power"} for f in more[:POWER_FINDINGS]])
             dropped += [{**d, "pass": "power"} for d in more_dropped]
-        else:
-            power_note = f"the power-path read gave no usable answer ({extra.get('error') or 'unreadable reply'})"
+        if extra["not_read"]:
+            of = f" for {len(extra['not_read'])} of {len(texts)} pieces" if len(texts) > 1 else ""
+            power_note = f"the power-path read gave no usable answer{of} ({extra['not_read'][0]['why']})"
     ds_stats: dict[str, int] | None = None
     if datasheets is not None:
         from . import datasheet_read
@@ -546,9 +629,14 @@ def review(model: dict[str, Any], *, ask: Callable[[str], dict[str, Any]] | None
         kept = _with_rules(model, kept, parts=effective_parts)
     second_note = None
     if second and kept:
-        upheld, disputed, second_note = second_look(model, kept, ask, text)
-        if second_note is None:
-            kept = upheld + disputed
+        upheld, disputed, unsettled = [], [], []
+        for t in texts:  # each finding is put to the reader beside the piece that holds its parts
+            here = [f for f in kept if any(c["ref"] in t["refs"] for c in f.get("connections", []))]
+            kept = [f for f in kept if not any(f is h for h in here)]
+            yes, no, note = second_look(model, here, ask, t["text"])
+            second_note = second_note or note
+            upheld, disputed, unsettled = upheld + yes, disputed + no, unsettled + (here if note else [])
+        kept = upheld + disputed + unsettled + kept
     for f in kept:
         f.setdefault("standing", "not second-checked")
     if board is not None:
