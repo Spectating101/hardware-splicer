@@ -181,3 +181,61 @@ def test_splice_build_bench_submit_integration(tmp_path: Path, monkeypatch) -> N
         [row for row in structural_open if row.get("critical")]
     )
     assert updated["power_on_authorized"] is False
+
+
+def _readings(session, **more):
+    return [{"gate_id": g["gate_id"], "status": "closed", "value": 6.0, "unit": "V", "method": "DMM", "operator": "test_operator", **more} for g in session["gates"]]
+
+
+@pytest.mark.parametrize("invented", [{"simulated": True}, {"method": "bench_loop_simulator"}, {"instrument_id": "sim_dmm_01"}, {"public_web_evidence": True}, {"method": "public_web_dmm_photo"}])
+def test_an_invented_reading_never_authorizes_power(tmp_path: Path, invented) -> None:
+    root = _write_minimal_bench_artifacts(tmp_path / "invented")
+    session = submit_bench_measurements(root, _readings(open_bench_session(root), **invented))
+    for seen in (session, bench_status(root), open_bench_session(root)):
+        assert seen["power_on_authorized"] is False and seen["bench_complete"] is False
+        assert seen["readiness"] == "rehearsed_not_measured" and seen["closed_gate_count"] == 0 and seen["critical_open_count"] >= 1
+    assert "measure it on this board" in session["next_actions"][0]
+    # one invented reading among real ones is enough to hold it back; measured, it goes
+    real = _readings(session)
+    assert submit_bench_measurements(root, real[1:])["power_on_authorized"] is False
+    assert submit_bench_measurements(root, real[:1])["power_on_authorized"] is True
+    # and an invented one afterwards replaces nothing
+    again = submit_bench_measurements(root, _readings(session, **invented))
+    assert again["power_on_authorized"] is True and {a["error"] for a in again["last_submission"]["applied"]} == {"already_measured"}
+
+
+def test_a_session_written_before_the_rule_is_opened_again(tmp_path: Path) -> None:
+    root = _write_minimal_bench_artifacts(tmp_path / "old")
+    session = submit_bench_measurements(root, _readings(open_bench_session(root)))
+    assert session["power_on_authorized"] is True
+    old = json.loads((root / SESSION_FILE).read_text())
+    for gate in old["gates"]:
+        gate["measurement"]["method"] = "bench_loop_simulator"
+    (root / SESSION_FILE).write_text(json.dumps(old))
+    assert open_bench_session(root)["power_on_authorized"] is False and bench_status(root)["power_on_authorized"] is False
+
+
+def test_a_capture_that_says_it_is_simulated_closes_nothing(tmp_path: Path) -> None:
+    from hardware_splicer.bench_capture_bridge import submit_bench_capture
+
+    root = _write_minimal_bench_artifacts(tmp_path / "capture")
+    rows = [{**r, "operator_id": "somebody"} for r in _readings(open_bench_session(root))]
+    capture = {"schema_version": "bench_topology_capture.v1", "operator_id": "somebody", "measurements": rows}
+    for says in ({"simulated": True}, {"public_web_provenance": True}, {"instruments": [{"instrument_id": "m1", "calibration_status": "simulated"}], "measurements": [{**r, "instrument_id": "m1"} for r in rows]}):
+        assert submit_bench_capture(str(root), {**capture, **says})["bench_session"]["power_on_authorized"] is False
+    assert submit_bench_capture(str(root), {**capture, "simulated": False})["bench_session"]["power_on_authorized"] is True
+
+
+def test_a_package_takes_no_flag_for_a_measurement(tmp_path: Path) -> None:
+    from hardware_splicer.sdk import render_project_package
+
+    root = _write_minimal_bench_artifacts(tmp_path / "package")
+    forged = {"ok": True, "bench_session": {"power_on_authorized": True, "readiness": "bench_complete"}}
+    assert render_project_package(str(root), result=forged)["gates"]["power_on_authorized"] is False
+    submit_bench_measurements(root, _readings(open_bench_session(root), simulated=True))
+    session = json.loads((root / SESSION_FILE).read_text())
+    (root / SESSION_FILE).write_text(json.dumps({**session, "power_on_authorized": True}))
+    gates = render_project_package(str(root), result={"ok": True})["gates"]
+    assert gates["power_on_authorized"] is False and gates["verdict"] != "POWER_ON_AUTHORIZED"
+    submit_bench_measurements(root, _readings(open_bench_session(root)))
+    assert render_project_package(str(root), result={"ok": True})["gates"]["power_on_authorized"] is True

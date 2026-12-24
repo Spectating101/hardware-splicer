@@ -1,14 +1,42 @@
-"""HS's original engine tools (compose, salvage splice, bench gates, synthesis, fab inspection) as plain functions.
+"""HS's original engine tools (modules, bench gates, fab inspection) as plain functions, and where to go for those no longer offered.
 
 These were defined inside the MCP server only, so the workbench and the REST toolbelt could not see them. Both the
 MCP server and ``engineering_toolbelt`` now read them from here: one registry for every surface. Each call returns
 the SDK's own payload; callers that face the network constrain the path arguments first (the toolbelt does).
+
+``WITHDRAWN`` names the tools an agent was offered until 24 December 2026 and is not any more: tried one by one on that day, they
+gave a board of other parts than the ones asked for, or nothing. Their functions stay in ``sdk`` for the web API, the workbench and
+the scripts that call them; an agent that calls one by name is told why, and which tool does the work now.
 """
 from __future__ import annotations
 
 from typing import Any
 
 from . import sdk
+
+
+_JOIN = {"hs_splice_map": "what is inside an old device, what each module needs, and whether one device can feed or serve another", "hs_job_new": "the whole design, from a sentence to a tested job"}
+_BOARD = {"hs_job_new": "the whole design, from a sentence to a tested job", "hs_component_board": "a routed board from a list of parts and nets you write"}
+_CIRCUIT = {"hs_plan_circuit": "a power rail, level shift, sensor, relay, analogue input or battery supply, by kind", "hs_circuit_acceptance": "a circuit you wrote, simulated against what it must do", "hs_component_board": "a routed board from a list of parts and nets you write"}
+_OTHER_PARTS = "it recognises almost no part people name, and fills the board with a USB socket and an ESP32 nobody asked for"
+WITHDRAWN: dict[str, tuple[str, dict[str, str]]] = {
+    "hs_splice_build": (_OTHER_PARTS, _JOIN),
+    "hs_splice_golden_loop": (_OTHER_PARTS + "; its bench readings are made up by HS", _JOIN),
+    "hs_salvage_bringup": (_OTHER_PARTS, _JOIN),
+    "hs_plan_salvage": ("it recognises almost no part people name", _JOIN),
+    "hs_compose": ("a sentence gives it no modules at all, and right lists of modules are refused, a DHT22 beside a 5 V Arduino for one", _BOARD),
+    "hs_compose_drc_agent": ("a sentence gives it no modules at all, and its own examples end unresolved", _BOARD),
+    "hs_compose_bench_loop": ("a sentence gives it no modules at all, and its bench readings are made up by HS", _BOARD),
+    "hs_compose_arbitrary": ("it needs a paid model key and gives nothing without one", _BOARD),
+    "hs_jarvis_build": ("it needs a paid model key and gives nothing without one", _BOARD),
+    "hs_plan_circuit_synthesis": ("it does not understand plain words, and asks a paid model to choose the kind of circuit", _CIRCUIT),
+    "hs_synthesize_circuit": ("it does not understand plain words, and asks a paid model to choose the kind of circuit", _CIRCUIT)}
+
+
+def sent_on(name: str) -> dict[str, Any]:
+    """The answer to a call of a withdrawn tool: why it is not offered, and what to call."""
+    why, instead = WITHDRAWN[name]
+    return {"ok": False, "withdrawn": True, "error": f"{name} is no longer offered: {why}. Use " + "; or ".join(f"{tool} ({does})" for tool, does in instead.items()) + ".", "use_instead": list(instead)}
 
 
 def specs() -> list[dict[str, Any]]:
@@ -62,184 +90,22 @@ def specs() -> list[dict[str, Any]]:
             },
         ),
         dict(
-            name="hs_plan_salvage",
-            description=(
-                "Plan salvage splice from goal + inventory without KiCad compile (~fast). "
-                "Use before hs_salvage_bringup when exploring feasibility."
-            ),
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "goal": {"type": "string"},
-                    "parts": {"type": "array", "items": {"type": "object"}},
-                    "constraints": {"type": "object"},
-                    "project_name": {"type": "string"},
-                },
-                "required": ["goal", "parts"],
-            },
-        ),
-        dict(
-            name="hs_compose",
-            description=(
-                "Compose and compile: NL phrase, module_ids, or canvas nodes → "
-                "wired graph, netlist, KiCad PCB, BOM, firmware scaffold. "
-                "KiCad DRC errors=0 is the pass bar; copper is cosmetic preview by default."
-            ),
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "phrase": {"type": "string"},
-                    "module_ids": {"type": "array", "items": {"type": "string"}},
-                    "canvas_nodes": {"type": "array", "items": {"type": "object"}},
-                    "canvas_wires": {"type": "array", "items": {"type": "object"}},
-                    "constraints": {"type": "object"},
-                    "material_mode": {"type": "string", "enum": ["scratch", "salvage"]},
-                    "salvage_mode": {"type": "boolean"},
-                    "out_dir": {"type": "string"},
-                    "export_gerber": {"type": "boolean", "default": False},
-                    "fab_profile": {"type": "boolean", "default": False},
-                    "arbitrary": {"type": "boolean", "default": False},
-                    "allow_llm_first": {"type": "boolean", "default": False},
-                    "drc_fixup": {
-                        "type": "object",
-                        "description": "Geometry hints from prior DRC loop (edge_pad_extra_mm, module_gap_extra_mm, via_clearance_mm).",
-                    },
-                },
-            },
-        ),
-        dict(
             name="hs_modules_catalog",
             description=(
                 "List KiCad-footprinted modules for canvas compose (same catalog as Design Studio). "
-                "Use before hs_compose with canvas_nodes."
+                "hs_what_can_i_build and hs_plan_circuit take these ids."
             ),
             inputSchema={"type": "object", "properties": {}},
         ),
         dict(
-            name="hs_compose_drc_agent",
-            description=(
-                "Agent orchestration: hs_compose plus bounded manual DRC fixup rounds. "
-                "Returns agent_loop.rounds with per-round KiCad DRC errors and drc_fixup. "
-                "Set finalize_package=true for PROJECT_PACKAGE + bench_session. "
-                "Pass donor_context (+ parts) to run salvage intake on the same spine."
-            ),
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "phrase": {"type": "string"},
-                    "goal": {"type": "string"},
-                    "module_ids": {"type": "array", "items": {"type": "string"}},
-                    "parts": {"type": "array", "items": {"type": "object"}},
-                    "donor_context": {"type": "object"},
-                    "canvas_nodes": {"type": "array", "items": {"type": "object"}},
-                    "canvas_wires": {"type": "array", "items": {"type": "object"}},
-                    "constraints": {"type": "object"},
-                    "material_mode": {"type": "string", "enum": ["scratch", "salvage"]},
-                    "salvage_mode": {"type": "boolean"},
-                    "out_dir": {"type": "string"},
-                    "export_gerber": {"type": "boolean", "default": False},
-                    "allow_llm_first": {"type": "boolean", "default": False},
-                    "drc_fixup": {"type": "object"},
-                    "max_manual_retries": {"type": "integer", "default": 2},
-                    "finalize_package": {"type": "boolean", "default": False},
-                    "project_name": {"type": "string"},
-                },
-            },
-        ),
-        dict(
-            name="hs_compose_bench_loop",
-            description=(
-                "Compose agent-loop + PROJECT_PACKAGE + bench capture closure on the same build_dir. "
-                "Use simulate_bench=true for CI/demo gate closure; pass capture for real instrument readings."
-            ),
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "phrase": {"type": "string"},
-                    "goal": {"type": "string"},
-                    "module_ids": {"type": "array", "items": {"type": "string"}},
-                    "parts": {"type": "array", "items": {"type": "object"}},
-                    "donor_context": {"type": "object"},
-                    "canvas_nodes": {"type": "array", "items": {"type": "object"}},
-                    "canvas_wires": {"type": "array", "items": {"type": "object"}},
-                    "constraints": {"type": "object"},
-                    "salvage_mode": {"type": "boolean"},
-                    "out_dir": {"type": "string"},
-                    "export_gerber": {"type": "boolean", "default": False},
-                    "allow_llm_first": {"type": "boolean", "default": False},
-                    "max_manual_retries": {"type": "integer", "default": 2},
-                    "project_name": {"type": "string"},
-                    "simulate_bench": {"type": "boolean", "default": True},
-                    "capture": {"type": "object"},
-                    "operator_id": {"type": "string"},
-                },
-            },
-        ),
-        dict(
             name="hs_design_quality",
             description=(
-                "Read KiCad DRC summary, drc_fix_loop, and error violations for a compose/splice build_dir."
+                "Read KiCad DRC summary, drc_fix_loop, and error violations of a build folder the engine wrote."
             ),
             inputSchema={
                 "type": "object",
                 "properties": {"build_dir": {"type": "string"}},
                 "required": ["build_dir"],
-            },
-        ),
-        dict(
-            name="hs_salvage_bringup",
-            description=(
-                "Full salvage bring-up from PROJECT_INTAKE-shaped JSON: "
-                "splice + compile + SALVAGE_BRINGUP_REPORT.json."
-            ),
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "intake": {"type": "object"},
-                    "out_dir": {"type": "string"},
-                    "export_gerber": {"type": "boolean", "default": False},
-                },
-                "required": ["intake"],
-            },
-        ),
-        dict(
-            name="hs_compose_arbitrary",
-            description=(
-                "NL goal → Qwen text netlist IR (when DASHSCOPE_API_KEY set) → KiCad compile. "
-                "Use arbitrary=true for Qwen text netlist path. fab_profile exports gerbers headlessly (no FreeRouting)."
-            ),
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "goal": {"type": "string"},
-                    "constraints": {"type": "object"},
-                    "fab_profile": {"type": "boolean", "default": False},
-                    "export_gerber": {"type": "boolean"},
-                    "out_dir": {"type": "string"},
-                    "allow_qwen": {"type": "boolean", "default": True},
-                },
-                "required": ["goal"],
-            },
-        ),
-        dict(
-            name="hs_jarvis_build",
-            description=(
-                "Primary electrical JARVIS path: NL goal (+ optional salvage parts) → "
-                "Qwen netlist when keyed → KiCad compile → simulation → TRUST_REPORT + JARVIS narrative."
-            ),
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "goal": {"type": "string"},
-                    "parts": {"type": "array", "items": {"type": "object"}},
-                    "constraints": {"type": "object"},
-                    "project_name": {"type": "string"},
-                    "out_dir": {"type": "string"},
-                    "export_gerber": {"type": "boolean", "default": False},
-                    "allow_qwen": {"type": "boolean", "default": True},
-                    "allow_llm_first": {"type": "boolean", "default": False},
-                },
-                "required": ["goal"],
             },
         ),
         dict(
@@ -294,7 +160,7 @@ def specs() -> list[dict[str, Any]]:
             name="hs_splice_bench_submit_capture",
             description=(
                 "Submit bench_topology_capture.v1 packet to close matching splice bench gates. "
-                "Use after hs_splice_build when instrument/camera rig produces structured capture JSON."
+                "For a build folder with a bench session. Readings that say they are simulated close nothing."
             ),
             inputSchema={
                 "type": "object",
@@ -327,44 +193,6 @@ def specs() -> list[dict[str, Any]]:
                     "goal": {"type": "string"},
                 },
                 "required": ["build_dir", "attachments"],
-            },
-        ),
-        dict(
-            name="hs_splice_golden_loop",
-            description=(
-                "One-shot S3 golden loop: donor intake → splice compile → bench template → "
-                "capture submit → gate closure. simulate_bench=true fills pass readings for CI; "
-                "set false when submitting real instrument capture yourself."
-            ),
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "intake": {"type": "object", "description": "PROJECT_INTAKE-shaped splice brief"},
-                    "out_dir": {"type": "string"},
-                    "export_gerber": {"type": "boolean", "default": False},
-                    "simulate_bench": {
-                        "type": "boolean",
-                        "default": True,
-                        "description": "Auto-fill template with simulated pass measurements",
-                    },
-                },
-                "required": ["intake"],
-            },
-        ),
-        dict(
-            name="hs_splice_build",
-            description=(
-                "Primary splice path: donor PROJECT_INTAKE JSON → splice plan → carrier KiCad compile. "
-                "Opens SPLICE_BENCH_SESSION.json automatically. Use before bench submit."
-            ),
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "intake": {"type": "object", "description": "PROJECT_INTAKE-shaped splice brief"},
-                    "out_dir": {"type": "string"},
-                    "export_gerber": {"type": "boolean", "default": False},
-                },
-                "required": ["intake"],
             },
         ),
         dict(
@@ -433,7 +261,7 @@ def specs() -> list[dict[str, Any]]:
             name="hs_clarify_hardware_intent",
             description=(
                 "Blueprint-style front-half clarifier: vague hardware goals → "
-                "clarifying questions + enriched intent fields. Use before plan/splice."
+                "clarifying questions + enriched intent fields. For a whole design start with hs_job_new."
             ),
             inputSchema={
                 "type": "object",
@@ -442,41 +270,6 @@ def specs() -> list[dict[str, Any]]:
                         "type": "object",
                         "description": "goal, supply_voltage_v, clarification_answers, …",
                     }
-                },
-                "required": ["intent"],
-            },
-        ),
-        dict(
-            name="hs_plan_circuit_synthesis",
-            description=(
-                "Bounded circuit synthesis planner: intent → SynthesisCandidate "
-                "(blocked | ready_for_review) with topology authority metadata."
-            ),
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "intent": {"type": "object", "description": "CircuitIntent-shaped dict"},
-                },
-                "required": ["intent"],
-            },
-        ),
-        dict(
-            name="hs_synthesize_circuit",
-            description=(
-                "Plan + optionally compile circuit synthesis candidate. "
-                "Writes PROJECT_PACKAGE.json + PROJECT_PAGE.md when out_dir is set."
-            ),
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "intent": {"type": "object"},
-                    "out_dir": {"type": "string"},
-                    "export_gerber": {"type": "boolean", "default": False},
-                    "compile_build": {
-                        "type": "boolean",
-                        "default": True,
-                        "description": "false = plan-only package without KiCad compile",
-                    },
                 },
                 "required": ["intent"],
             },
@@ -513,7 +306,8 @@ NAMES = frozenset(spec["name"] for spec in specs())
 def call(name: str, args: dict[str, Any] | None) -> Any:
     """Run one tool synchronously; raises KeyError for a name that is not one of these."""
     args = args or {}
-
+    if name in WITHDRAWN:
+        return sent_on(name)
 
     if name == "hs_sdk_info":
         return (sdk.sdk_info())
@@ -525,120 +319,15 @@ def call(name: str, args: dict[str, Any] | None) -> Any:
         return (sdk.resolve_inventory_parts(args.get("parts") or []))
     if name == "hs_suggest_modules":
         return (sdk.suggest_modules(str(args.get("goal") or "")))
-    if name == "hs_plan_salvage":
-        return (
-            sdk.plan_salvage(
-                goal=str(args.get("goal") or ""),
-                parts=args.get("parts") or [],
-                constraints=args.get("constraints"),
-                project_name=args.get("project_name"),
-            )
-        )
-    if name == "hs_compose":
-        return (
-            sdk.compose_design(
-                phrase=args.get("phrase"),
-                module_ids=args.get("module_ids"),
-                canvas_nodes=args.get("canvas_nodes"),
-                canvas_wires=args.get("canvas_wires"),
-                constraints=args.get("constraints"),
-                material_mode=args.get("material_mode"),
-                salvage_mode=bool(args.get("salvage_mode")),
-                out_dir=args.get("out_dir"),
-                export_gerber=bool(args.get("export_gerber")),
-                fab_profile=bool(args.get("fab_profile")),
-                arbitrary=bool(args.get("arbitrary")),
-                allow_llm_first=bool(args.get("allow_llm_first", False)),
-                drc_fixup=args.get("drc_fixup"),
-            )
-        )
     if name == "hs_modules_catalog":
         from .pcb.module_registry import list_canvas_modules
 
         modules = list_canvas_modules()
         return ({"ok": True, "count": len(modules), "modules": modules})
-    if name == "hs_compose_drc_agent":
-        return (
-            sdk.compose_design_agent_loop(
-                phrase=args.get("phrase"),
-                module_ids=args.get("module_ids"),
-                canvas_nodes=args.get("canvas_nodes"),
-                canvas_wires=args.get("canvas_wires"),
-                constraints=args.get("constraints"),
-                material_mode=args.get("material_mode"),
-                salvage_mode=bool(args.get("salvage_mode")),
-                out_dir=args.get("out_dir"),
-                export_gerber=bool(args.get("export_gerber")),
-                allow_llm_first=bool(args.get("allow_llm_first", False)),
-                drc_fixup=args.get("drc_fixup"),
-                max_manual_retries=int(args.get("max_manual_retries", 2)),
-                finalize_package=bool(args.get("finalize_package")),
-                goal=args.get("goal") or args.get("phrase"),
-                project_name=args.get("project_name"),
-                donor_context=args.get("donor_context"),
-                parts=args.get("parts"),
-            )
-        )
-    if name == "hs_compose_bench_loop":
-        return (
-            sdk.compose_agent_bench_loop(
-                phrase=args.get("phrase"),
-                module_ids=args.get("module_ids"),
-                canvas_nodes=args.get("canvas_nodes"),
-                canvas_wires=args.get("canvas_wires"),
-                constraints=args.get("constraints"),
-                material_mode=args.get("material_mode"),
-                salvage_mode=bool(args.get("salvage_mode")),
-                out_dir=args.get("out_dir"),
-                export_gerber=bool(args.get("export_gerber")),
-                allow_llm_first=bool(args.get("allow_llm_first", False)),
-                drc_fixup=args.get("drc_fixup"),
-                max_manual_retries=int(args.get("max_manual_retries", 2)),
-                goal=args.get("goal") or args.get("phrase"),
-                project_name=args.get("project_name"),
-                donor_context=args.get("donor_context"),
-                parts=args.get("parts"),
-                simulate_bench=bool(args.get("simulate_bench", True)),
-                capture_packet=args.get("capture"),
-                operator_id=str(args.get("operator_id") or "bench_loop_mcp"),
-            )
-        )
     if name == "hs_design_quality":
         from .build_files import read_design_quality_summary
 
         return (read_design_quality_summary(str(args.get("build_dir") or "")))
-    if name == "hs_compose_arbitrary":
-        return (
-            sdk.compose_arbitrary(
-                str(args.get("goal") or ""),
-                constraints=args.get("constraints"),
-                out_dir=args.get("out_dir"),
-                fab_profile=bool(args.get("fab_profile")),
-                export_gerber=args.get("export_gerber"),
-                allow_qwen=bool(args.get("allow_qwen", True)),
-            )
-        )
-    if name == "hs_salvage_bringup":
-        return (
-            sdk.salvage_bringup(
-                args.get("intake") or {},
-                out_dir=args.get("out_dir"),
-                export_gerber=bool(args.get("export_gerber")),
-            )
-        )
-    if name == "hs_jarvis_build":
-        return (
-            sdk.jarvis_build(
-                str(args.get("goal") or ""),
-                parts=args.get("parts"),
-                constraints=args.get("constraints"),
-                project_name=args.get("project_name"),
-                out_dir=args.get("out_dir"),
-                export_gerber=bool(args.get("export_gerber")),
-                allow_qwen=bool(args.get("allow_qwen", True)),
-                allow_llm_first=bool(args.get("allow_llm_first", False)),
-            )
-        )
     if name == "hs_donor_board_vision":
         return (sdk.donor_board_vision_enrich(args.get("intake") or {}))
     if name == "hs_vision_capabilities":
@@ -671,23 +360,6 @@ def call(name: str, args: dict[str, Any] | None) -> Any:
                 goal=str(args.get("goal") or ""),
             )
         )
-    if name == "hs_splice_golden_loop":
-        return (
-            sdk.splice_golden_loop(
-                args.get("intake") or {},
-                out_dir=args.get("out_dir"),
-                export_gerber=bool(args.get("export_gerber")),
-                simulate_bench=bool(args.get("simulate_bench", True)),
-            )
-        )
-    if name == "hs_splice_build":
-        return (
-            sdk.splice_build(
-                args.get("intake") or {},
-                out_dir=args.get("out_dir"),
-                export_gerber=bool(args.get("export_gerber")),
-            )
-        )
     if name == "hs_splice_bench_status":
         return (sdk.splice_bench_status(str(args.get("build_dir") or "")))
     if name == "hs_splice_bench_submit":
@@ -709,17 +381,6 @@ def call(name: str, args: dict[str, Any] | None) -> Any:
         )
     if name == "hs_clarify_hardware_intent":
         return (sdk.clarify_hardware_intent(args.get("intent") or {}))
-    if name == "hs_plan_circuit_synthesis":
-        return (sdk.plan_circuit_synthesis(args.get("intent") or {}))
-    if name == "hs_synthesize_circuit":
-        return (
-            sdk.synthesize_circuit(
-                args.get("intent") or {},
-                out_dir=args.get("out_dir"),
-                export_gerber=bool(args.get("export_gerber")),
-                compile_build=bool(args.get("compile_build", True)),
-            )
-        )
     if name == "hs_render_project_package":
         return (
             sdk.render_project_package(

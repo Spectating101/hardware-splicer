@@ -522,3 +522,76 @@ def test_help_about_owned_things_reads_the_list_when_there_is_no_page(tmp_path):
 
     aj.save(tmp_path / owned_parts.FILE, owned_parts.things([{"name": "old aquarium pump", "condition": "hums"}], [None]))
     assert "old aquarium pump" in help_._owned(tmp_path) and "names nothing" in help_._owned(None)
+
+
+# ------------------------------------------------------------------ a figure of the request changes
+
+FAN = ("A small desk fan that comes on by itself when it is hotter than 30 C and goes off again below 28 C. If it gets too hot the red lamp lights. "
+       "If the temperature sensor comes loose, the fan must stop within 5 seconds. It runs at least 2 minutes each time.")
+_IS = lambda s, op, v=None: {"all": [{"signal": s, "op": op, **({"value": v} if v is not None else {})}]}  # noqa: E731
+FAN_RULES = {"signals": {"temperature": {"kind": "quantity", "unit": "C"}, "fan": {"kind": "output"}, "lamp": {"kind": "output"}},
+             "rules": [{"type": "when", "quote": "comes on by itself when it is hotter than 30 C", "when": _IS("temperature", "above", 30), "then": _IS("fan", "on")},
+                       {"type": "when", "quote": "goes off again below 28 C", "when": _IS("temperature", "below", 28), "then": _IS("fan", "off")},
+                       {"type": "when", "quote": "If it gets too hot the red lamp lights", "when": _IS("temperature", "above", 30), "then": _IS("lamp", "on")},
+                       {"type": "fault", "quote": "If the temperature sensor comes loose, the fan must stop within 5 seconds", "fault": {"kind": "sensor_lost", "signal": "temperature"}, "then": _IS("fan", "off"), "within_s": 5}],
+             "main_job": {"quote": "comes on by itself when it is hotter than 30 C", "does": "cools", "signals": ["fan"]}, "not_testable": []}
+
+
+@pytest.fixture
+def fan(tmp_path):
+    got = aj.new(tmp_path / "fan", FAN, title="Fan", rules=json.loads(json.dumps(FAN_RULES)), rules_by="a test", self_check=False)
+    assert len(got["rules"]) == 4, got
+    return tmp_path / "fan"
+
+
+def _rules_of(job):
+    return {r["id"]: r for r in aj.load(job / aj.SPEC)["rules"]}
+
+
+def test_a_changed_figure_goes_into_every_rule_that_rests_on_it(fan):
+    before = _rules_of(fan)
+    got = aj.change(fan, replace=("hotter than 30 C", "hotter than 32 C"))
+    now = _rules_of(fan)
+    assert set(now) == set(before) and got["rules"]["gone"] == [] == got["rules"]["new"] and got["not_covered"] == []
+    main = next(r for r in now.values() if "hotter than" in r["quote"])
+    lamp = next(r for r in now.values() if "too hot" in r["quote"])  # its words give no figure: it leans on the other sentence's
+    off = next(r for r in now.values() if "below" in r["quote"])
+    assert [r["when"]["all"][0]["value"] for r in (main, lamp, off)] == [32, 32, 28] and "32 C" in main["quote"]
+    assert {c["id"] for c in got["rules"]["changed"]} == {main["id"], lamp["id"]}
+    assert all("30" in c["was"] and "32" in c["now"] for c in got["rules"]["changed"])
+    assert aj.load(fan / aj.SPEC)["main_job"]["quote"].endswith("hotter than 32 C")
+    # and it is kept: a second change starts from the new words
+    assert aj.change(fan, replace=("32", "33"))["rules"]["gone"] == [] and next(r for r in _rules_of(fan).values() if "hotter" in r["quote"])["when"]["all"][0]["value"] == 33
+
+
+def test_a_changed_time_is_carried_in_its_own_unit(fan):
+    got = aj.change(fan, replace=("within 5 seconds", "within 8 seconds"))
+    assert got["rules"]["gone"] == [] and next(r for r in _rules_of(fan).values() if r["type"] == "fault")["within_s"] == 8
+    kept = {"rules": [{"type": "when", "quote": "runs 2 minutes", "for_s": 120, "then": _IS("fan", "on")}]}
+    out, _, lost = aj.carry(kept, "It runs 2 minutes.", "2 minutes", "3 minutes")
+    assert out["rules"][0]["for_s"] == 180 and not lost
+    out, _, lost = aj.carry(kept, "It runs 2 minutes.", "2 minutes", "3 hours")
+    assert out["rules"] == [] and "write it again" in lost[0]["why"]
+
+
+def test_a_rule_whose_words_changed_is_said_to_be_lost(fan):
+    got = aj.change(fan, replace=("hotter than 30 C", "colder than 10 C"))
+    gone = got["rules"]["gone"]
+    # the lamp's rule had its 30 C from the words that are gone, so it goes with them, and that is said too
+    assert len(gone) == 2 and all(r["not_carried_over"] for r in gone) and {"hotter" in r["quote"] for r in gone} == {True, False}
+    assert any("colder than 10 C" in q for q in got["not_covered"]) and any("too hot" in q for q in got["not_covered"]) and "2 rules could not be carried over" in got["next"]
+    assert any("colder than 10 C" in str(n.get("quote")) for n in aj.load(fan / aj.SPEC)["not_checked"])
+    assert not any("30" in r["says"] for r in got["rules"]["changed"])
+    # written anew with the change, it is not lost
+    new = {"type": "when", "quote": "comes on by itself when it is warmer than 12 C", "when": _IS("temperature", "above", 12), "then": _IS("fan", "on")}
+    got = aj.change(fan, replace=("colder than 10 C", "warmer than 12 C"), rules={**FAN_RULES, "rules": [new, *FAN_RULES["rules"][1:2]]})
+    assert got["not_covered"] == [] and "carried" not in got["next"]
+
+
+def test_a_switching_point_is_not_the_rooms_temperature():
+    from hardware_splicer.prompt_to_job import scope_prompt
+
+    ambient = lambda text: scope_prompt("A handheld controller in a printed case with a battery. " + text)["constraints"]["ambient_c"]  # noqa: E731
+    for text in ("The fan comes on when it is hotter than 32 C.", "It cools once it is warmer than 40 C.", "The alarm turns on at 45 C.", "It opens under 20 C."):
+        assert ambient(text)["source"] == "default", text
+    assert ambient("It stands in a shed that gets up to 38 C.") == {"value": 38.0, "source": "prompt"}

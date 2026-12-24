@@ -329,6 +329,10 @@ def splice_and_build_from_intake(
         _read_build_graph(compile_result.build_graph_file),
         goal=goal,
     )
+    # a board made of other parts than the ones named is clean and still not what was asked for
+    named = {str(part.get("name")) for part in plan.get("normalized_parts") or [] if isinstance(part, dict)}
+    fidelity["not_recognised"] = [str(row.get("part_name")) for row in resolved_modules
+                                  if isinstance(row, dict) and not row.get("module_id") and str(row.get("part_name")) in named]
     gate = build_design_quality_gate(compile_result.design_quality, request_fidelity=fidelity)
     gate_path = out_path / "build_compilation" / "DESIGN_QUALITY_GATE.json"
     gate_path.parent.mkdir(parents=True, exist_ok=True)

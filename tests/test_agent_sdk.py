@@ -26,10 +26,11 @@ def test_sdk_info_and_catalog() -> None:
     info = sdk_info()
     assert info["schema_version"] == "hardware_splicer.sdk.v1"
     assert "salvage" in " ".join(info["strengths"]).lower()
-    primary = info["agent_handoff"]["primary_tools"]
-    assert "hs_splice_golden_loop" in primary
-    shortcut = info["agent_handoff"].get("shortcut_flow") or []
-    assert any("hs_splice_golden_loop" in row for row in shortcut)
+    # hs_splice_golden_loop stood here as the shortcut. Tried on 24 December 2026 it built a USB socket and an ESP32 for a fan and an Arduino
+    # and authorized the power on readings HS had made up, so an agent is sent to the splice map and the jobs instead.
+    handoff = info["agent_handoff"]
+    assert {"hs_splice_map", "hs_job_new"} <= set(handoff["primary_tools"]) and "shortcut_flow" not in handoff
+    assert "hs_splice_golden_loop" not in handoff["primary_tools"] and handoff["no_longer_offered"]["hs_splice_golden_loop"] == ["hs_splice_map", "hs_job_new"]
     builds = list_catalog_builds()
     assert builds["count"] >= 10
     assert "sensor_logger" in builds["build_ids"]

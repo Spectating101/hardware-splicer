@@ -1,6 +1,6 @@
-# Golden S3 artifacts — real photo + manual bench capture
+# Golden S3 artifacts — real photo + written bench capture
 
-Committed artifacts for the **non-simulated** S3 path (`make verify-splice-real-bench`).
+Committed artifacts for the S3 path through typed contracts and a capture file (`make verify-splice-real-bench`).
 
 ## Files
 
@@ -9,7 +9,7 @@ Committed artifacts for the **non-simulated** S3 path (`make verify-splice-real-
 | `rc_toy_motor_board.jpg` | Real donor board photo (Playmobil RC module) |
 | `rc_toy_live_board_evidence.json` | **Live Qwen** `board_evidence.v1` pinned from golden photo |
 | `rc_toy_live_board_evidence.meta.json` | Model, tokens, cost, image SHA256 |
-| `rc_motor_manual_bench_capture.v1.json` | Hand-filled `bench_topology_capture.v1` — **not** the CI simulator |
+| `rc_motor_manual_bench_capture.v1.json` | `bench_topology_capture.v1` written by hand as an example; nobody measured the board |
 | `ATTRIBUTION.md` | Photo license |
 
 ## Photo
@@ -31,8 +31,9 @@ Refresh only when the photo or prompt changes. CI uses the **committed** `rc_toy
 
 ## Bench capture
 
-Represents a repair-café style session: UNI-T DMM continuity/voltage, Korad supply at **0.5 A** limit, Rossmann-style ramp notes.
-`simulated: false` — `run_splice_golden_real()` fails if this flag is true.
+An example in the style of a repair-café session, not a record of one: UNI-T DMM continuity/voltage, Korad supply at **0.5 A** limit, Rossmann-style ramp notes.
+`simulated: true`, since 24 December 2026: until then it said `false`, and the path wrote `power_on_authorized: true` for a board nobody had touched.
+The path passes when the readings find their gates and the power stays off.
 
 ## Regenerating gate IDs
 

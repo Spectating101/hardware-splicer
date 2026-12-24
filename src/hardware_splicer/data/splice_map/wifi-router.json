@@ -89,7 +89,8 @@
      "say": "12 V, middle contact plus (check on the label). The guide of the WG630223-TC lists a 1.5 A brick, the OpenWrt text 1 A.",
      "figures": {
       "v": 12,
-      "a_max": 1.5
+      "a_max": 1.5,
+      "a_min": 1.0
      },
      "evidence": [
       "e1",

@@ -52,8 +52,9 @@ def test_mcp_tool_schemas_default_allow_llm_first_false(mcp_server: Any) -> None
         prop = (tool.inputSchema.get("properties") or {}).get("allow_llm_first")
         if prop is not None:
             seen[tool.name] = prop.get("default")
-    assert {"hs_compose", "hs_compose_drc_agent", "hs_compose_bench_loop", "hs_jarvis_build"} <= set(seen)
-    assert all(value is False for value in seen.values()), seen
+    # hs_compose, hs_compose_drc_agent, hs_compose_bench_loop and hs_jarvis_build had this switch, off by default. They are no longer offered
+    # (24 December 2026: a sentence gave them no modules at all), so no tool in the list can ask a model for a netlist.
+    assert seen == {}
 
 
 @pytest.mark.parametrize(
@@ -65,7 +66,7 @@ def test_mcp_tool_schemas_default_allow_llm_first_false(mcp_server: Any) -> None
         ("hs_jarvis_build", "jarvis_build", {"goal": "x"}),
     ],
 )
-def test_mcp_handlers_do_not_enable_llm_first_when_omitted(
+def test_a_withdrawn_tool_called_by_name_runs_nothing_and_says_where_to_go(
     monkeypatch: pytest.MonkeyPatch, mcp_server: Any,
     tool: str, sdk_name: str, args: dict[str, Any]
 ) -> None:
@@ -76,10 +77,11 @@ def test_mcp_handlers_do_not_enable_llm_first_when_omitted(
         return {"ok": True}
 
     monkeypatch.setattr(sdk, sdk_name, fake)
-    asyncio.run(mcp_server.call_tool(tool, args))
-    assert calls and calls[0]["allow_llm_first"] is False
-    asyncio.run(mcp_server.call_tool(tool, {**args, "allow_llm_first": True}))
-    assert calls[1]["allow_llm_first"] is True
+    # The handlers passed allow_llm_first on, off when left out. There is nothing to pass on now, whatever the caller sets.
+    for given in (args, {**args, "allow_llm_first": True}):
+        said = json.loads(asyncio.run(mcp_server.call_tool(tool, given))[0].text)
+        assert said["ok"] is False and said["withdrawn"] is True and "hs_job_new" in said["use_instead"]
+    assert not calls
 
 
 def test_jarvis_build_skips_model_compose_unless_opted_in(

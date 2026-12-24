@@ -39,6 +39,7 @@ export function CircuitCheck({ name, text, others, quick = 0 }) {
   return (
     <section className="wb-cc" aria-label="Full check" data-testid="circuit-check">
       <h2>{grave ? `${grave} thing${grave === 1 ? "" : "s"} to look at` : quick ? `Nothing here, but the quick check below found ${quick} thing${quick === 1 ? "" : "s"}` : "Nothing found, which is not a pass"}</h2>
+      {report.voltage_limits?.says && <p className="wb-note">{report.voltage_limits.says[0].toUpperCase() + report.voltage_limits.says.slice(1)}.</p>}
       {shown.map(([tier, title, look, rows]) => {
         const list = <ol className="wb-pf-list">{rows.map((f, i) => (
           <li key={i} className={`wb-pf-finding is-${look}`}>

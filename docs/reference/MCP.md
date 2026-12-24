@@ -30,8 +30,8 @@ It uses the MCP Python SDK v1 API. Install that compatibility surface with `.[mc
 | Capability | Tool / API |
 |------------|------------|
 | **Agent handoff** | [`docs/AGENT_HANDOFF.md`](../AGENT_HANDOFF.md) |
-| Donor splice + carrier compile | `hs_splice_build` / `POST /v1/splice-and-build` |
-| S3 golden loop (one-shot compatibility surface) | `hs_splice_golden_loop` / `POST /v1/splice-golden-loop` |
+| What is in an old device, what it needs, how it joins another | `hs_splice_map` / `POST /v1/splice-maps/ask` |
+| The whole design, from a sentence | `hs_job_new` and the other `hs_job_*` tools |
 | S3 bench gate status | `hs_splice_bench_status` / `POST /v1/splice-bench/status` |
 | S3 bench measurements | `hs_splice_bench_submit` / `POST /v1/splice-bench/submit` |
 | Donor board → functional_salvage | `hs_donor_board_vision` / `POST /v1/donor-board-vision` |
@@ -41,15 +41,13 @@ It uses the MCP Python SDK v1 API. Install that compatibility surface with `.[mc
 | Vision inventory | `hs_vision_capabilities` / `GET /v1/vision/capabilities` |
 | Fab package review | `hs_inspect_fab` |
 | Junk-drawer parts → module IDs | `hs_resolve_parts` |
-| Salvage plan | `hs_plan_salvage` |
-| NL / modules / canvas → PCB | `hs_compose` |
-| Full salvage bring-up + report | `hs_salvage_bringup` |
 | Catalog KiCad DRC bar | `hs_verify_engine` |
 | Runtime doctor | `hs_engine_doctor` |
 | Vague goal clarifier | `hs_clarify_hardware_intent` / `POST /v1/intent/clarify` |
-| Circuit synthesis plan | `hs_plan_circuit_synthesis` / `POST /v1/circuit-synthesis/plan` |
-| Circuit synthesis compile | `hs_synthesize_circuit` / `POST /v1/circuit-synthesis/compile` |
 | Project package refresh | `hs_render_project_package` / `POST /v1/project-package/render` |
+
+Since 24 December 2026 the board makers of this engine (`hs_compose*`, `hs_splice_build`, `hs_splice_golden_loop`, `hs_salvage_bringup`, `hs_plan_salvage`, `hs_jarvis_build`,
+`hs_plan_circuit_synthesis`, `hs_synthesize_circuit`) are not listed any more. Called by name they run nothing and say which tool to use. Their HTTP routes stay.
 
 The historical tool list predates the canonical project/product API and therefore is not used as the coverage oracle for whole-backend MCP testing.
 

@@ -6,7 +6,8 @@ without it, which splices are worth doing, what nobody knows and how to find out
     python -m hardware_splicer.splice_map check FILE...
 
 lists everything wrong at once, in plain words. It checks that a claim has evidence and what kind; whether the evidence says what the claim
-says is for a reader who opens it. A map never says that a design works or that the device in somebody's hand is whole. Questions to the map
+says is for a reader who opens it. Among the figures ``v`` is a range in which every voltage does, ``v_by_model`` the voltages of different makes, and
+``limit_v`` the absolute limit above which the part dies. A map never says that a design works or that the device in somebody's hand is whole. Questions to the map
 are in ``splice_ask``. This file uses the standard library only, so a copy of it runs anywhere.
 """
 from __future__ import annotations
@@ -141,6 +142,19 @@ class _Read:
                 self.bad(at, f"the figure {name!r} must be a number, or two numbers from low to high; words belong in `say`")
             elif isinstance(figure, list) and (len(figure) != 2 or figure[0] > figure[1]):
                 self.bad(at, f"the figure {name!r} must be two numbers from low to high")
+
+
+    def volts(self, value: dict[str, Any], at: str) -> None:
+        """``limit_v`` is what kills a part, so it lies above what it works with; ``v_by_model`` is one voltage for each of two makes."""
+        figures = value.get("figures")
+        if not isinstance(figures, dict):
+            return
+        numbers = lambda x: [n for n in (x if isinstance(x, list) else [x]) if isinstance(n, (int, float)) and not isinstance(n, bool)]  # noqa: E731
+        limit, works = numbers(figures.get("limit_v")), numbers(figures.get("v"))
+        if limit and works and min(limit) < max(works):
+            self.bad(at, f"limit_v is {min(limit):g}, below the {max(works):g} V it is said to work with; limit_v is the absolute limit, above which the part dies")
+        if "v_by_model" in figures and (not isinstance(figures["v_by_model"], list) or "v" in figures):
+            self.bad(at, "v_by_model holds the lowest and the highest voltage of different makes, [3.3, 5.5], in place of v; v is a range in which every voltage does")
 
 
 def unit_of(name: str) -> str | None:
@@ -287,6 +301,7 @@ def _module(r: _Read, m: dict[str, Any], at: str, known: set[str]) -> dict[str, 
             if "instead_of" in row and row["instead_of"] not in [n.get("by") for n in m[key] if isinstance(n, dict) and n is not row]:
                 r.bad(here, "instead_of names the `by` of another need of this module, the one it can stand in for")
             r.figures(row, here)
+            r.volts(row, here)
             r.proof(row, here)
     _one_of(r, m.get("alone"), ALONE, at, "alone")
     size = m.get("size_mm")
@@ -386,7 +401,7 @@ def _ask(argv: list[str]) -> int:
         print(exc, file=sys.stderr)
         return 1
     print(json.dumps(answer, indent=1, ensure_ascii=False) if a.json else splice_ask.plain(answer))
-    return 0
+    return 1 if answer["asked"] == "not mapped" else 0
 
 
 def main(argv: list[str] | None = None) -> int:

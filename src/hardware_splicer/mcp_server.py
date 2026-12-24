@@ -58,6 +58,8 @@ async def call_tool(name: str, arguments: dict[str, Any] | None) -> Sequence[Tex
     if name in agent_job_mcp.TOOLS:
         got = await asyncio.to_thread(agent_job_mcp.call, name, args)
         return [TextContent(type="text", text=got if isinstance(got, str) else json.dumps(got, indent=1, ensure_ascii=False, default=str))]
+    if name in sdk_tools.WITHDRAWN:  # not in the list any more; who calls one by name is told what to use
+        return _tool_result(sdk_tools.sent_on(name))
     if name in sdk_tools.NAMES:  # in a worker thread: a compile must not stall the server
         return _tool_result(await asyncio.to_thread(sdk_tools.call, name, args))
     if name in engineering_toolbelt.TOOLS:

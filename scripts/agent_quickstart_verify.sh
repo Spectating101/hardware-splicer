@@ -114,19 +114,16 @@ print('catalog_count', b.get('count'))
 assert b.get('ok') and b.get('count',0) >= 50
 "
 
-echo "==> step 2: sync canvas agent-loop"
+echo "==> step 2: sync agent-loop from modules"
 curl -s -X POST "$BASE/v1/compose/agent-loop" \
   -H 'Content-Type: application/json' \
   -d '{
-    "phrase": "Agent quickstart canvas verify",
-    "canvas_nodes": [
-      {"id": "m1", "moduleId": "esp32-devkit"},
-      {"id": "m2", "moduleId": "dht22"}
-    ],
+    "phrase": "Agent quickstart modules verify",
+    "module_ids": ["usb-power-5v", "esp32-devkit", "dht22"],
     "allow_llm_first": false,
     "max_manual_retries": 2,
     "finalize_package": true,
-    "project_name": "quickstart_canvas"
+    "project_name": "quickstart_modules"
   }' | python3 -c "
 import json,sys
 r=json.load(sys.stdin)
@@ -141,10 +138,7 @@ JOB=$(curl -s -X POST "$BASE/v1/jobs/compose-agent-loop" \
   -H 'Content-Type: application/json' \
   -d '{
     "phrase": "Agent quickstart async job",
-    "canvas_nodes": [
-      {"id": "m1", "moduleId": "esp32-devkit"},
-      {"id": "m2", "moduleId": "dht22"}
-    ],
+    "module_ids": ["usb-power-5v", "esp32-devkit", "dht22"],
     "allow_llm_first": false,
     "max_manual_retries": 1,
     "finalize_package": true,
@@ -196,7 +190,7 @@ al=r.get('agent_loop') or {}
 print('bench_loop_passed', bl.get('passed'), 'power_on', (r.get('bench_session') or {}).get('power_on_authorized'))
 assert al.get('final_kicad_drc_errors') == 0
 assert bl.get('submitted_capture') is True
-assert (r.get('bench_session') or {}).get('power_on_authorized') is True
+assert (r.get('bench_session') or {}).get('power_on_authorized') is False
 assert bl.get('passed') is True
 assert r.get('project_package')
 "
@@ -266,7 +260,7 @@ assert any(row.get("status") == "open" for row in (draft.get("measurements") or 
 assert r.get("draft_path")
 PY
 
-echo "==> step 5c: golden-real bench (manual capture, not simulator)"
+echo "==> step 5c: golden bench path (written example capture, authorizes nothing)"
 GOLDEN_OUT="$ROOT/out/quickstart_golden_real"
 rm -rf "$GOLDEN_OUT"
 HARDWARE_SPLICER_AUTOROUTE=0 \
@@ -285,8 +279,9 @@ print(
     'matched', r.get('matched_measurement_count'),
 )
 assert r.get('passed') is True
-assert r.get('simulated') is False
-assert (r.get('bench_after') or {}).get('power_on_authorized') is True
+# the capture is a written example: its readings find their gates and never switch the power on
+assert r.get('simulated') is True
+assert (r.get('bench_after') or {}).get('power_on_authorized') is False
 assert (r.get('matched_measurement_count') or 0) >= 1
 "
 
@@ -327,7 +322,7 @@ print(
 )
 assert r.get('passed') is True
 assert (r.get('policy') or {}).get('public_web_is_not_this_board') is True
-assert (r.get('bench_after') or {}).get('power_on_authorized') is True
+assert (r.get('bench_after') or {}).get('power_on_authorized') is False
 assert (r.get('matched_gate_count') or 0) >= 1
 "
 
@@ -377,10 +372,7 @@ curl -s -X POST "$BASE/v1/compose/agent-loop" \
   -H 'Content-Type: application/json' \
   -d '{
     "phrase": "Copper honesty quickstart",
-    "canvas_nodes": [
-      {"id": "m1", "moduleId": "esp32-devkit"},
-      {"id": "m2", "moduleId": "dht22"}
-    ],
+    "module_ids": ["usb-power-5v", "esp32-devkit", "dht22"],
     "allow_llm_first": false,
     "max_manual_retries": 1,
     "finalize_package": true,

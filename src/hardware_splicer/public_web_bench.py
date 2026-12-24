@@ -382,14 +382,14 @@ def run_public_web_bench_on_build(
             "simulated": False,
             "claim": (
                 "Public-web DMM photos provide real instrument displays for cold-run provenance. "
-                "They do not prove the current donor board was measured in a café."
+                "They are readings of other people's boards: they rehearse the gates of this one and never authorize its power."
             ),
         },
         "passed": bool(
             submit
             and bench_result
             and bench_result.get("ok")
-            and after.get("power_on_authorized") is True
+            and after.get("power_on_authorized") is not True
         ),
     }
     report_path = root / REPORT_FILE

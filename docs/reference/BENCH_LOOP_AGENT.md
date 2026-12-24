@@ -1,5 +1,10 @@
 # Bench loop — agent path (Phase 2 kickoff)
 
+> **Older path, not offered to agents since 24 December 2026.** `hs_compose*`, `hs_splice_build`, `hs_splice_golden_loop`, `hs_salvage_bringup`, `hs_plan_salvage`,
+> `hs_jarvis_build`, `hs_plan_circuit_synthesis` and `hs_synthesize_circuit` are out of the tool lists: tried one by one they gave a board of other parts than the ones
+> asked for, or none. Called by name they say what to use: `hs_splice_map` for what is in a device and how it joins another, `hs_job_new` for a whole design
+> ([`AGENT_WORKSHOP.md`](../AGENT_WORKSHOP.md)). What follows describes the engine as the web API, the workbench and the SDK still have it. Simulated bench readings never authorize power.
+
 **Purpose:** Close the loop from compose → **bench gates** → `power_on_authorized` on the **same spine** as `hs_compose_drc_agent`.
 
 **Related:** [`AGENT_HANDOFF.md`](../AGENT_HANDOFF.md) · [`SPLICE_BEST_PRACTICES.md`](SPLICE_BEST_PRACTICES.md)

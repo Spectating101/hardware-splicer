@@ -261,15 +261,18 @@ def test_fem_screen_runs_in_the_native_interpreter_and_keeps_the_field_on_the_pr
 def test_plan_circuit_runs_the_named_planner_without_a_model_call(monkeypatch):
     import hardware_splicer.circuit_synthesis.semantic_planner_selector as sel
     monkeypatch.setattr(sel, "select_semantic_circuit_planner", lambda *a, **k: (_ for _ in ()).throw(AssertionError("model called")))
-    intent = {"goal": "drive a small DC pump from a microcontroller GPIO",
-              "supply_rails": [{"name": "+5V", "voltage_v": 5.0, "max_current_a": 1.0}],
-              "load_requirements": [{"name": "pump", "type": "dc_motor", "voltage_v": 5.0, "current_a": 0.45}],
-              "signal_requirements": [{"name": "control", "type": "pwm", "voltage_v": 3.3}],
-              "allowed_modules": ["usb-power-5v", "esp32-devkit", "mosfet-irlz44n", "water_pump_5v"]}
-    env = tb.call("hs_plan_circuit", {"intent": intent, "planner": "motor_driver"})
-    assert env["result"]["candidate"]["metadata"]["dispatch"]["selected_planner"] == "motor_driver"
-    # the catalogue has no current rating for this MOSFET: the planner blocks instead of guessing
-    assert not env["ok"] and any("switch_current_rating" in p for p in env["problems"])
+    intent = {"goal": "level shift an ESP32 to a 5V ultrasonic sensor",
+              "signal_requirements": [{"type": "digital", "controller_voltage_v": 3.3, "peripheral_voltage_v": 5.0, "channels": 2}],
+              "allowed_modules": ["usb-power-5v", "esp32-devkit", "hc-sr04", "level-shifter-4ch"]}
+    env = tb.call("hs_plan_circuit", {"intent": intent, "planner": "level_shift"})
+    assert env["ok"] and env["result"]["candidate"]["metadata"]["dispatch"]["selected_planner"] == "level_shift"
+    blocked = tb.call("hs_plan_circuit", {"intent": {**intent, "allowed_modules": ["usb-power-5v", "esp32-devkit", "hc-sr04"]}, "planner": "level_shift"})
+    assert not blocked["ok"] and any("level_shifter_module" in p for p in blocked["problems"])
+    # Motors were offered here until 24 December 2026 and never got an answer: the catalogue has no current rating for its own IRLZ44N, and the
+    # planner blocks instead of guessing. The tool now says so and names what does the work.
+    for kind in ("motor_driver", "h_bridge"):
+        env = tb.call("hs_plan_circuit", {"intent": intent, "planner": kind})
+        assert not env["ok"] and "no current rating" in env["problems"][0] and "hs_circuit_acceptance" in env["problems"][0]
     bad = tb.call("hs_plan_circuit", {"intent": intent, "planner": "flux_capacitor"})
     assert not bad["ok"] and "battery_power" in bad["problems"][0]
 

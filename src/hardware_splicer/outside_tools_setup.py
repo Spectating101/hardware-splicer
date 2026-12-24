@@ -25,6 +25,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any, Callable
 
 ENV_FILE = "tools.env"
+LEAVE_FREE_MB = 5000  # a big tool is not installed onto a disk that would be left with less
 
 # Integrated tools that need no install: data HS carries, or tools set up elsewhere by design.
 BUNDLED = {
@@ -77,6 +78,12 @@ export LD_LIBRARY_PATH="$D/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRA
 export PRUSA_SLICER_DATADIR="$D/usr/share/PrusaSlicer"
 exec "$D/usr/bin/prusa-slicer" --datadir "${HS_PRUSASLICER_DATADIR:-$(dirname "$D")/datadir}" "$@"
 """
+
+ESP32_CORE, ESP32_INDEX = "esp32:esp32@3.3.13", "https://espressif.github.io/arduino-esp32/package_esp32_index.json"
+ESP32_TOOLS = ("esp-x32", "esptool_py", "esp32-libs", "esp32s3-libs")  # the whole core with every chip and debugger takes 4 GB
+ARDUINO_CLI = ("untar_url", "https://github.com/arduino/arduino-cli/releases/download/v1.6.0/arduino-cli_1.6.0_Linux_64bit.tar.gz", "arduino-cli",
+               "321ee249f44c78053234fec0f36101092bc6021bf24939e15e0cc2449c5ed250")
+_HAS_CORE = "d=\"$(dirname \"$1\")/data/packages/esp32\"; test -d \"$d/hardware/esp32/3.3.13\" && test -d \"$d/tools/$2\""
 
 RECIPES: list[Recipe] = [
     Recipe("CadQuery", "CadQuery 2.8.0 on Python 3.12, with gmsh, PyBullet and trimesh", "https://github.com/CadQuery/cadquery",
@@ -178,6 +185,16 @@ RECIPES: list[Recipe] = [
            probe=("{HARDWARE_SPLICER_QEMU_RISCV32}", "--version"), size_mb=100,
            note="QEMU is GPL-2.0, run as a separate program; the Espressif build emulates the CPU, flash and UART of the ESP32-C3, "
                 "not its Wi-Fi, PWM or ADC"),
+    Recipe("arduino-esp32", "ESP32 core 3.3.13 for ESP32 and ESP32-S3, with arduino-cli 1.6.0 where that is missing", "https://github.com/espressif/arduino-esp32",
+           {"HARDWARE_SPLICER_ARDUINO_CLI": "arduino-cli/arduino-cli"},
+           [ARDUINO_CLI, ("arduino_core", ESP32_CORE, ESP32_INDEX, ESP32_TOOLS)],
+           probe=("sh", "-c", _HAS_CORE, "sh", "{HARDWARE_SPLICER_ARDUINO_CLI}", "esp32-libs"), size_mb=1100,
+           note="LGPL-2.1, compilers GPL, run as separate programs. Downloads about 0.4 GB; the archives are deleted afterwards. For the ESP32-C3: arduino-esp32-c3"),
+    Recipe("arduino-esp32-c3", "ESP32 core 3.3.13 for ESP32, ESP32-S3 and ESP32-C3", "https://github.com/espressif/arduino-esp32",
+           {"HARDWARE_SPLICER_ARDUINO_CLI": "arduino-cli/arduino-cli"},
+           [ARDUINO_CLI, ("arduino_core", ESP32_CORE, ESP32_INDEX, (*ESP32_TOOLS, "esp-rv32", "esp32c3-libs"))],
+           probe=("sh", "-c", _HAS_CORE, "sh", "{HARDWARE_SPLICER_ARDUINO_CLI}", "esp32c3-libs"), size_mb=2100,
+           note="the same core with the RISC-V compiler as well; takes the place of arduino-esp32 and downloads about 0.7 GB"),
     Recipe("SolidCraft", "0.67.1", "https://github.com/tangency-labs/solidcraft",
            {"HARDWARE_SPLICER_SOLIDCRAFT_ROOT": "solidcraft",
             "HARDWARE_SPLICER_SOLIDCRAFT_CLI": "solidcraft/cli/solidcraft-cli"},
@@ -345,6 +362,27 @@ def _cargo(env: dict[str, str]) -> list[str]:
     raise RuntimeError("needs Rust's cargo (https://rustup.rs) to build this tool")
 
 
+def _slim_index(core: str, url: str, keep: tuple[str, ...], home: Path) -> Path:
+    """A maker's package index cut down to one version of one core and the tools named, so that arduino-cli fetches no more. The archives and their
+    checksums stay the maker's."""
+    name, version = core.split("@")
+    packager, architecture = name.split(":")
+    whole = home / ".index.json"
+    whole.unlink(missing_ok=True)
+    _download(url, whole, None)
+    package = next(p for p in json.loads(whole.read_text(encoding="utf-8"))["packages"] if p["name"] == packager)
+    platform = next(p for p in package["platforms"] if (p["architecture"], p["version"]) == (architecture, version))
+    platform["toolsDependencies"] = [t for t in platform["toolsDependencies"] if t["packager"] == packager and t["name"] in keep]
+    if missing := set(keep) - {t["name"] for t in platform["toolsDependencies"]}:
+        raise ValueError(f"{core} no longer names {', '.join(sorted(missing))}")
+    used = {(t["name"], t["version"]) for t in platform["toolsDependencies"]}
+    package |= {"platforms": [platform], "tools": [t for t in package["tools"] if (t["name"], t["version"]) in used]}
+    out = home / f"package_hs_{packager}_index.json"
+    out.write_text(json.dumps({"packages": [package]}, indent=1), encoding="utf-8")
+    whole.unlink()
+    return out
+
+
 def _step(step: tuple, root: Path) -> None:
     kind = step[0]
     fill = lambda s: s.replace("{tools}", str(root))  # noqa: E731
@@ -434,6 +472,27 @@ def _step(step: tuple, root: Path) -> None:
         subprocess.run(cmd, cwd=root / step[1], check=True, env=env, stdin=subprocess.DEVNULL)
     elif kind == "run":
         _run([fill(p) for p in step[2]], cwd=root / step[1])
+    elif kind == "arduino_core":  # arduino-cli checks each archive against the checksums of its maker's index
+        home = root / "arduino-cli"
+        cfg = home / "arduino-cli.yaml"
+        if not cfg.is_file():
+            cfg.write_text(f"directories:\n  data: {home}/data\n  downloads: {home}/staging\n  user: {home}/user\n", encoding="utf-8")
+        cli = [str(home / "arduino-cli"), "--config-file", str(cfg)]
+        index = _slim_index(step[1], step[2], step[3], home).as_uri()
+        if index not in cfg.read_text(encoding="utf-8"):
+            _run([*cli, "config", "add", "board_manager.additional_urls", index])
+        _run([*cli, "core", "update-index"], timeout=600)
+        have = home / "data/packages" / step[1].split(":")[0]
+        if any(have.glob("hardware/*/*/platform.txt")) and not all((have / "tools" / t).is_dir() for t in step[3]):  # an installed core is not completed, only made anew
+            _run([*cli, "core", "uninstall", step[1].split("@")[0]])
+        for again in (True, True, False):  # a broken download is gone on with, not begun again
+            try:
+                _run([*cli, "core", "install", step[1]], timeout=7200)
+                break
+            except RuntimeError as exc:
+                if not again or "ownload" not in str(exc):
+                    raise
+        shutil.rmtree(home / "staging/packages", ignore_errors=True)
     elif kind == "docker_pull":
         _run(["docker", "pull", "--quiet", step[1]])
     elif kind == "apt_unpack":
@@ -479,6 +538,14 @@ def install(names: list[str], root: Path | None = None, *, say: Callable[[str], 
         missing = [n for n in recipe.needs if shutil.which(n) is None]
         if missing:
             results[name] = {"ok": False, "why": "needs " + ", ".join(missing) + " on PATH"}
+            say(f"skip {name}: {results[name]['why']}")
+            continue
+        have = root
+        while not have.exists():
+            have = have.parent
+        free = shutil.disk_usage(have).free // 10**6
+        if recipe.size_mb >= 1000 and free < recipe.size_mb * 1.25 + LEAVE_FREE_MB and not _probe(recipe, recipe.values(root))[0]:
+            results[name] = {"ok": False, "why": f"it takes about {recipe.size_mb} MB and a quarter more while it installs, {free} MB are free, and HS leaves {LEAVE_FREE_MB} MB of the disk alone"}
             say(f"skip {name}: {results[name]['why']}")
             continue
         say(f"install {name} {recipe.version} (about {recipe.size_mb} MB)")

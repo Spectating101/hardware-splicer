@@ -489,7 +489,8 @@ def _splice_map(args, _project):
 
     answer = splice_ask.answer(args)
     sources = re.findall(r"https?://[^\s\"']+", json.dumps(answer, ensure_ascii=False))
-    return _envelope(True, splice_ask.headline(answer), answer, sources=sources, boundary=splice_ask.RULE)
+    # an answer about other devices is no answer to the question: it is said first, and the call is not ok
+    return _envelope(True, splice_ask.headline(answer), answer, problems=[answer["why"]] if answer["asked"] == "not mapped" else [], sources=sources, boundary=splice_ask.RULE)
 
 
 def _prior_art(args, _project):
@@ -940,6 +941,8 @@ def _review_schematic(args, project):
         stops = [f for f in short["lines"] if f["tier"] == "stop"]
         problems = [f"{f['says']} (found by {', '.join(f['found_by'])})" for f in stops] + [p for p in problems if not any(f["says"] in p for f in stops)]
         parts.insert(0, f"{len(stops)} to stop and look at, {short['counts']['look']} worth a look")
+    if known := (res.get("voltage_limits") or {}).get("says"):
+        parts.insert(1 if short else 0, known)  # "0 to stop" must not stand alone where nobody knew what the parts stand
         parts += [f"{r['check']} not run ({r['why']})" for r in short["not_run"] if r["check"] in ("akcli", "pcbkit")]
     for name, other in (res.get("also") or {}).items():
         label = REVIEW_NAMES.get(name, name)
@@ -1244,6 +1247,9 @@ def _prop_hover(args, project):
                      sources=["https://m-selig.ae.illinois.edu/props/propDB.html"], boundary=res["claim_boundary"])
 
 
+CIRCUIT_KINDS = ("battery_power", "power_rail", "level_shift", "analog_conditioning", "sensor_interface", "relay_switch")
+
+
 def _plan_circuit(args, _project):
     """A bounded circuit topology from structured intent. The calling agent picks the planner, so HS makes no model call
     of its own (the model-first path would ask a paid provider); the planner is deterministic and blocks on missing facts."""
@@ -1251,8 +1257,12 @@ def _plan_circuit(args, _project):
     from .circuit_synthesis.semantic_planner_selector import PLANNER_REGISTRY, plan_circuit_from_semantic_selection
     from .intent_clarifier import analyze_intent_clarifications, apply_clarification_answers
     planner = str(args.get("planner") or "")
-    if planner not in PLANNER_REGISTRY:
-        raise ValueError("planner must be one of: " + "; ".join(f"{k} ({v['purpose']})" for k, v in PLANNER_REGISTRY.items()))
+    if planner in ("motor_driver", "h_bridge"):
+        # HS's catalogue rates the output current of none of its motor drivers, so these two end blocked whatever is asked
+        raise ValueError(f"{planner} is no longer offered: HS's catalogue has no current rating for any driver or transistor, so it never gives an answer. Use hs_splice_map for what a motor out of an "
+                         "old device asks, hs_circuit_acceptance to simulate the driver circuit you choose, and hs_job_new for the whole design")
+    if planner not in CIRCUIT_KINDS:
+        raise ValueError("planner must be one of: " + "; ".join(f"{k} ({PLANNER_REGISTRY[k]['purpose']})" for k in CIRCUIT_KINDS))
     intent = dict(args["intent"])
     clarifier = analyze_intent_clarifications(intent)
     trace = plan_circuit_from_semantic_selection(apply_clarification_answers(intent), {
@@ -2545,6 +2555,12 @@ def _bom_pricing_audit(args, _project):
 
     root = repo_root()
     allow_net = bool(args.get("allow_network", False))
+
+    def lines_of(res):
+        """(all known, what is not): a price nobody could look up is not an audited price."""
+        lost = [f"{x['part_number'] or 'line ' + str(x['index'] + 1)}: HS has no distributor record of it, so its price, stock and lifecycle are not checked" for x in res["lines"] if not x["matched_part"]]
+        return bool(res["lines"]) and not lost, lost or ([] if res["lines"] else ["there is no line to check"])
+
     if args.get("job"):
         res = bom_pricing_audit.audit_job_by_name(str(args["job"]), root)
         s = res["summary"]
@@ -2552,12 +2568,14 @@ def _bom_pricing_audit(args, _project):
             f"{args['job']}: {s['matched_lines']}/{s['total_lines']} lines matched, "
             f"{s['lifecycle_alerts']} lifecycle alerts, {s['price_drift_count']} price drift"
         )
-        return _envelope(True, summary, res, boundary=res["claim_boundary"])
+        ok, lost = lines_of(res)
+        return _envelope(ok, summary + (f"; {len(lost)} unknown, not checked" if lost else ""), res, problems=lost, boundary=res["claim_boundary"])
     if args.get("bom") is not None:
         res = bom_pricing_audit.audit_industrial_bom(list(args["bom"]))
         s = res["summary"]
         summary = f"Industrial BOM: {s['matched_lines']}/{s['total_lines']} lines matched, {s['lifecycle_alerts']} lifecycle alerts"
-        return _envelope(True, summary, res, boundary=res["claim_boundary"])
+        ok, lost = lines_of(res)
+        return _envelope(ok, summary + (f"; {len(lost)} unknown, not checked" if lost else ""), res, problems=lost, boundary=res["claim_boundary"])
     if args.get("design_board") or isinstance(args.get("design"), dict):
         if args.get("design_board"):
             bname = str(args["design_board"])
@@ -2577,7 +2595,10 @@ def _bom_pricing_audit(args, _project):
             f"PCB BOM ({res.get('status')}): {s['matched_groups']}/{s['total_groups']} groups matched"
             + (f", US${s['per_board_usd']}/board" if s.get("per_board_usd") is not None else "")
         )
-        return _envelope(True, summary, res, sources=[res["source"]] if res.get("source") else [],
+        lost = [f"{', '.join(g['refs'][:6])} ({g['value'] or g['mpn'] or g['lcsc'] or 'no value'}): not found in the catalogue, so its price and stock are not checked" for g in res["unmatched"]]
+        if res.get("status") != "ok":
+            lost = ["the parts catalogue is not on this machine, so nothing was looked up: call again with allow_network"]
+        return _envelope(not lost and bool(res["lines"]), summary, res, problems=lost, sources=[res["source"]] if res.get("source") else [],
                          boundary=res["claim_boundary"])
     raise ValueError("Provide job, bom, design_board, or design.")
 
@@ -2650,7 +2671,8 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                              "description": "catalogue device ids the client already has; offered first"}}, ["needs"]),
              _junk_lookup, category="research"),
     ToolSpec("hs_splice_map", "Take a used or broken device apart for its functions: what its modules are, what each needs to work elsewhere, whether the rest runs without a "
-             "part, which device gives a function, and how one device gets a part of another (supply, signal, control). Each answer has its evidence and the model it was "
+             "part, which device gives a function, and how one device gets a part of another (supply, signal, control): fits, may not run when low, too weak or can "
+             "destroy it, with both figures and the piece that is missing. Each answer has its evidence and the model it was "
              "seen on, or says that nobody knows and how to find out. Phones, laptops, inkjet printers, routers, cordless drills.",
              _obj({"ask": {"type": "string", "description": "the question in a sentence, instead of the fields below"},
                    "device": {"type": "string", "description": "a device by name or map id; alone: everything it gives"},
@@ -2787,7 +2809,7 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              _obj({"pcb": {"type": "string"}, "net_currents_a": {"type": "object"}, "max_rise_c": {"type": "number"},
                    "copper_um": {"type": "number"}}, ["pcb", "net_currents_a"]), _trace_current),
     ToolSpec("hs_firmware_compile", "Compile an Arduino sketch with arduino-cli for a board (fqbn, e.g. arduino:avr:uno): "
-             "whether it builds, its errors, flash and RAM use. Installs nothing; names a missing core or library. "
+             "whether it builds, its errors, flash and RAM use. Installs nothing; names a missing core or library and how to get it. "
              "Needs HARDWARE_SPLICER_ARDUINO_CLI or arduino-cli in HARDWARE_SPLICER_TOOLS_DIR.",
              _obj({"sketch": {"type": "string"}, "fqbn": {"type": "string"}}, ["sketch", "fqbn"]), _firmware_compile),
     ToolSpec("hs_firmware_sim", "Run an Arduino AVR sketch in simavr: type serial commands at set times (script "
@@ -2915,7 +2937,7 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                   ["lines"]), _bom_check,
              check_key=lambda a: "bom_check"),
     ToolSpec("hs_bom_pricing_audit", "Audit an industrial make-it-work job BOM or Design-Loop PCB against distributor "
-             "pricing, JLCPCB/LCSC stock, component obsolescence/lifecycle status, and cross-job pricing spreads.",
+             "pricing, JLCPCB/LCSC stock, component obsolescence/lifecycle status, and cross-job pricing spreads. ok only when every part was known; the others are named in problems.",
              _obj({"job": {"type": "string"}, "bom": {"type": "array"}, "design_board": {"type": "string"},
                    "design": {"type": "object"}, "boards": {"type": "integer"}, "allow_network": {"type": "boolean"}}),
              _bom_pricing_audit),
@@ -3038,14 +3060,13 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                                              "a confirmed defect keeps the board open"}},
                   ["project_id", "design"]), _component_board, check_key=lambda a: f"board:{(a.get('design') or {}).get('name')}"),
     ToolSpec("hs_plan_circuit", "Bounded circuit topology from structured intent (supply rails, loads, signals, allowed "
-             "catalogue modules) with one of HS's deterministic planners: motor_driver, h_bridge, battery_power, power_rail, "
-             "level_shift, analog_conditioning, sensor_interface, relay_switch. Missing ratings stay blockers.",
+             "catalogue modules) with one of HS's deterministic planners: battery_power, power_rail, level_shift, "
+             "analog_conditioning, sensor_interface, relay_switch. Missing ratings stay blockers. Not for motors: for those "
+             "simulate the driver with hs_circuit_acceptance.",
              _obj({"intent": {"type": "object", "description": "{goal, supply_rails, load_requirements, signal_requirements, "
                               "allowed_modules, required_evidence}"},
-                   "planner": {"type": "string", "description": "motor_driver, h_bridge, battery_power, power_rail, "
-                               "level_shift, analog_conditioning, sensor_interface or relay_switch",
-                               "enum": ["motor_driver", "h_bridge", "battery_power", "power_rail", "level_shift",
-                                                          "analog_conditioning", "sensor_interface", "relay_switch"]},
+                   "planner": {"type": "string", "description": "battery_power, power_rail, level_shift, "
+                               "analog_conditioning, sensor_interface or relay_switch", "enum": list(CIRCUIT_KINDS)},
                    "rationale": {"type": "string"}}, ["intent", "planner"]), _plan_circuit,
              check_key=lambda a: f"circuit:{a.get('planner')}"),
     ToolSpec("hs_fem_screen", "Linear-elastic FEM screening of a STEP or STL part (from hs_rover_chassis or any CAD) for one "
@@ -3256,10 +3277,10 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
 ]}
 
 
-# HS's original engine tools (sdk_tools: compose, salvage splice, bench gates, synthesis, fab inspection) join the same
-# registry, so the workbench and REST reach them as MCP always has. Five stay on MCP only, for a local trusted agent:
+# HS's original engine tools (sdk_tools: modules, bench gates, fab inspection) join the same
+# registry, so the workbench and REST reach them as MCP always has. Three stay on MCP only, for a local trusted agent:
 # they call vision or text model APIs when a key is configured, or read photos from arbitrary paths.
-ENGINE_MCP_ONLY = frozenset({"hs_compose_arbitrary", "hs_jarvis_build", "hs_donor_board_vision", "hs_vision_enrich_intake",
+ENGINE_MCP_ONLY = frozenset({"hs_donor_board_vision", "hs_vision_enrich_intake",
                              "hs_bench_capture_vision_assist"})
 ENGINE_BOUNDARY = ("Compiled and checked in software only: a clean DRC, a package or a gate closed with simulated readings "
                    "is not a built, measured or powered board.")
@@ -3355,6 +3376,10 @@ def _call(name: str, args: dict[str, Any] | None) -> dict[str, Any]:
     args = dict(args or {})
     spec = TOOLS.get(name)
     if spec is None:
+        from . import sdk_tools
+        if name in sdk_tools.WITHDRAWN:
+            gone = sdk_tools.sent_on(name)
+            return {"tool": name, **_envelope(False, gone["error"], gone, problems=[gone["error"]])}
         raise KeyError(f"unknown tool {name}")
     project = ObjectiveProject.load(args["project_id"]) if args.get("project_id") else None
     missing = [k for k in spec.schema.get("required", []) if k != "project_id" and args.get(k) in (None, "", [])]

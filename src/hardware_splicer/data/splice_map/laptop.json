@@ -92,6 +92,7 @@
        3.0,
        3.6
       ],
+      "limit_v": 4.0,
       "w_max": 0.9
      },
      "evidence": [
@@ -215,13 +216,15 @@
     {
      "what": "power",
      "by": "charger socket",
-     "say": "19.5 V (Dell) or 20 V (Lenovo). Over 25 V may burst input parts. The third contact tells the charger's size: Dell a one-wire memory chip, HP and Lenovo a resistor. Without it the board may run slowly and not charge.",
+     "say": "19.5 V (Dell) or 20 V (Lenovo). Over 25 V may burst input parts. The smallest charger listed for these is 45 W, 2.25 A at 20 V; a small one lowers the clock. The third contact tells the charger's size: Dell a one-wire memory chip, HP and Lenovo a resistor. Without it the board may run slowly and not charge.",
      "figures": {
       "v": [
        18,
-       20
+       20.5
       ],
-      "a_max": 4.62
+      "limit_v": 25,
+      "a_max": 4.62,
+      "a_min": 2.25
      },
      "evidence": [
       "e8",
@@ -380,11 +383,11 @@
     {
      "what": "power",
      "by": "pack contacts",
-     "say": "Three cells in series: 9 to 12.6 V. Four: up to 16.8 V. Two: up to 8.4 V. Read the label: one Latitude 5580 came with 11.4 V packs and with a 7.6 V pack. Measured: a C675D pack gave 1.5 A for 2.5 h, about 4 Ah of 4.4 Ah.",
+     "say": "Three cells in series: 9 to 12.6 V. Four: up to 16.8 V. Two: up to 8.4 V, and about 6 V when empty. Read the label: one Latitude 5580 came with 11.4 V packs and with a 7.6 V pack. Measured: a C675D pack gave 1.5 A for 2.5 h, about 4 Ah of 4.4 Ah.",
      "figures": {
       "v": [
-       7.6,
-       11.4
+       6.0,
+       16.8
       ],
       "a": 1.5,
       "ah": 4.0

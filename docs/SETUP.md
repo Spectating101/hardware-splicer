@@ -46,6 +46,15 @@ hs-tools install kicad-happy FreeRouting    # by name, as status lists them
 hs-tools install --all --dry-run # what --all would fetch and build, and how big
 ```
 
+To compile firmware for ESP32 boards (`hs_firmware_compile` says "ESP32 core missing" without it):
+
+```bash
+hs-tools install arduino-esp32       # ESP32 and ESP32-S3, 1.1 GB on the disk
+hs-tools install arduino-esp32-c3    # the ESP32-C3 as well, 2.1 GB; takes the place of the first
+```
+
+They leave out the debuggers and the other chips, which would make it 4 GB. HS compiles for these boards; it simulates only AVR ones.
+
 To check a KiCad project before ordering it:
 
 ```bash

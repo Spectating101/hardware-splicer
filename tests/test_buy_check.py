@@ -209,16 +209,30 @@ def test_what_the_reader_noted_in_its_working_and_did_not_tell_is_not_lost(desk)
     assert "in no list" in said["3 mm drill bit"] and "7 mm; really 4 mm" in said["Cable through gland"] and "Hose on pump" not in said
 
 
-def test_what_the_shop_shows_for_a_searchs_own_words_stands_beside_the_line(desk, monkeypatch):
-    (desk.home / "parts.csv").write_text((desk.home / "parts.csv").read_text().replace(R + "2", "https://biggo.com.tw/s/%E7%9F%BD%E8%86%A0%E7%AE%A1%206mm/"))
+def _searching(desk, monkeypatch, found, price=10):
+    text = (desk.home / "parts.csv").read_text().replace(R + "2", "https://biggo.com.tw/s/%E7%9F%BD%E8%86%A0%E7%AE%A1%206mm/").replace('"Hose 6 mm",1,buy,,10', f'"Hose 6 mm",1,buy,,{price}')
+    (desk.home / "parts.csv").write_text(text)
     asked = []
     monkeypatch.setattr(br.pe, "allowed", lambda: True)
-    monkeypatch.setattr(br.pe, "search", lambda shop, words, most: asked.append(words) or [{"url": R + "2"}, {"url": R + "9"}])
-    desk.said = seen(on="page", words="長 1 米", part=2)
+    monkeypatch.setattr(br.pe, "search", lambda shop, words, most: asked.append(words) or [{"url": f"https://ruten.example/{i}", "name": n, "ntd": [ntd, ntd]} for i, (n, ntd) in enumerate(found)])
     out = bc.check(desk.home, desk.kept)
-    assert asked == ["矽膠管 6mm"] and "chosen by nobody" in desk.asked[0]["all"] and "長 1 米" in desk.asked[0]["all"]
-    assert out["wrong"][0]["where"] == {"says": "a page HS found for the same words", "link": R + "2"} and out["wrong"][0]["found_again"]
-    assert any("search or a list" in u["why"] for u in out["not_checked"] if u["what"] == "Hose 6 mm")
+    assert asked == ["矽膠管 6mm"]
+    return next(u["why"] for u in out["not_checked"] if u["what"] == "Hose 6 mm")
+
+
+def test_what_a_shop_shows_for_a_search_is_not_given_to_the_reader(desk, monkeypatch):
+    _searching(desk, monkeypatch, [("食品級 矽膠管 6mm 一米", 45)])
+    assert "食品級" not in desk.asked[0]["all"] and "HS searched" not in desk.asked[0]["all"] and "THE LINK IS A SEARCH" in desk.asked[0]["all"]
+
+
+def test_a_found_price_twice_the_listed_one_says_look_at_the_price(desk, monkeypatch):
+    why = _searching(desk, monkeypatch, [("食品級 矽膠管 6mm 一米", 45), ("矽膠管 6mm", 20), ("水族箱", 900)])
+    assert why.startswith("The link is a search") and "Look at the price: the list counts NT$10" in why and "NT$20" in why and "ruten.example/1" in why
+
+
+@pytest.mark.parametrize("found", [[("矽膠管 6mm", 19), ("矽膠管 6mm 五米", 300)], [("水族箱 6mm", 900)], [("6mm 鑽頭", 90)], []])
+def test_a_like_price_or_another_kind_of_thing_says_nothing(desk, monkeypatch, found):
+    assert "Look at the price" not in _searching(desk, monkeypatch, found)
 
 
 @pytest.mark.parametrize("link, words", [("https://biggo.com.tw/s/3M%20DP420", "3M DP420"), ("https://shop.example/find?q=brass+rod&page=2", "brass rod"), (R + "1", "")])

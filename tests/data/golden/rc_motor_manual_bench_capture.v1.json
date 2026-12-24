@@ -6,8 +6,8 @@
   "source": "golden_manual_bench_session",
   "operator_id": "repair_cafe_operator_01",
   "recorded_at": "2026-06-11T15:42:00+00:00",
-  "simulated": false,
-  "session_notes": "Hand-filled after physical checks on Playmobil RC donor board (Wikimedia photo). UNI-T UT139C DMM + Korad KA3005P supply at 0.5A limit. Contract rows record the observed two-line control interface before measurement gates are submitted.",
+  "simulated": true,
+  "session_notes": "Written as an example of a repair-cafe session around a public photo of a Playmobil RC board. Nobody measured this board, so it rehearses the gates and authorizes nothing. UNI-T UT139C DMM + Korad KA3005P supply at 0.5A limit. Contract rows record the observed two-line control interface before measurement gates are submitted.",
   "instruments": [
     {
       "instrument_id": "uni_t_ut139c_01",
@@ -238,6 +238,6 @@
     "contract_updates_precede_measurements": true,
     "interface_completeness_requires_operator_attestation": true,
     "golden_artifact": true,
-    "simulated": false
+    "simulated": true
   }
 }

@@ -1,8 +1,13 @@
 # Agent handoff — Hardware-Splicer
 
-**Start here.** Any agent (MCP client, HTTP caller, Python script) can drive the splice product without a UI. The library/SDK is the primary handoff; MCP and HTTP are thin wrappers over the same functions.
+> **Older path, not offered to agents since 24 December 2026.** `hs_compose*`, `hs_splice_build`, `hs_splice_golden_loop`, `hs_salvage_bringup`, `hs_plan_salvage`,
+> `hs_jarvis_build`, `hs_plan_circuit_synthesis` and `hs_synthesize_circuit` are out of the tool lists: tried one by one they gave a board of other parts than the ones
+> asked for, or none. Called by name they say what to use: `hs_splice_map` for what is in a device and how it joins another, `hs_job_new` for a whole design
+> ([`AGENT_WORKSHOP.md`](AGENT_WORKSHOP.md)). What follows describes the engine as the web API, the workbench and the SDK still have it. Simulated bench readings never authorize power.
 
-**15-minute path:** [`AGENT_QUICKSTART.md`](AGENT_QUICKSTART.md) — 3 curls + 3 MCP tools.  
+Any agent (MCP client, HTTP caller, Python script) can drive the splice product without a UI. The library/SDK is the primary handoff; MCP and HTTP are thin wrappers over the same functions.
+
+**15-minute path:** [`AGENT_QUICKSTART.md`](AGENT_QUICKSTART.md) — the questions to ask HS, over HTTP and MCP.  
 **Zero-help proof:** [`AGENT_DRY_RUN_CHECKLIST.md`](AGENT_DRY_RUN_CHECKLIST.md).  
 **build_dir policy:** [`AGENT_BUILD_DIR_POLICY.md`](reference/AGENT_BUILD_DIR_POLICY.md).
 
@@ -44,9 +49,9 @@ hs_clarify_hardware_intent   # optional
   → hs_splice_bench_status / hs_splice_bench_submit
 ```
 
-**Shortcut (CI / demo):** `hs_splice_golden_loop` — build + template + capture submit in one call. Set `simulate_bench: false` for real instrument readings.
+**Shortcut (CI / demo):** `hs_splice_golden_loop` — build + template + capture submit in one call. Its simulated readings rehearse the gates and never authorize power; set `simulate_bench: false` for real instrument readings.
 
-**Golden real S3:** SDK `splice_golden_real()` or `make verify-splice-real-bench` / `make splice-golden-real` — Wikimedia donor photo + pinned live Qwen `board_evidence` + manual bench capture (`simulated: false`).
+**Golden real S3:** SDK `splice_golden_real()` or `make verify-splice-real-bench` / `make splice-golden-real` — Wikimedia donor photo + pinned live Qwen `board_evidence` + a written example capture (`simulated: true`; it authorizes nothing).
 
 Do **not** claim fab-ready or power-on-safe from KiCad DRC alone. Read `design_quality_gate.fabrication_ready` and `bench_session.power_on_authorized`.
 
@@ -261,7 +266,7 @@ Install: `pip install -r requirements-mcp.txt` then `PYTHONPATH=src python -m ha
 |------|---------|
 | `hs_sdk_info` | Capability boundaries — call first |
 | `hs_plan_salvage` | Fast feasibility (no KiCad) |
-| `hs_splice_build` | **Primary** splice + compile + bench session |
+| `hs_splice_build` | Older splice + compile + bench session, over HTTP and SDK only |
 | `hs_splice_golden_loop` | One-shot S3 loop (optional simulated bench) |
 | `hs_splice_bench_status` | Gate status / next actions |
 | `hs_splice_bench_submit` | Close gates with measurements |

@@ -22,7 +22,8 @@ def test_golden_photo_capture_and_contract_updates_committed():
     assert GOLDEN_PHOTO.is_file()
     assert GOLDEN_PHOTO.stat().st_size > 100_000
     capture = load_golden_bench_capture(GOLDEN_CAPTURE)
-    assert capture.get("simulated") is False
+    # an example written around a public photo, marked as one since 24 December 2026: nobody measured the board
+    assert capture.get("simulated") is True
     assert capture.get("operator_id")
     assert len(capture.get("measurements") or []) >= 10
     updates = capture.get("contract_updates") or []
@@ -85,14 +86,15 @@ def test_golden_real_s3_path(tmp_path: Path, monkeypatch) -> None:
         capture_path=GOLDEN_CAPTURE,
     )
     assert report.get("drc_pass") is True
-    assert report.get("simulated") is False
+    # The capture is an example somebody wrote around a public photo. It said simulated: false and switched the power on; no invented reading may do that.
+    assert report.get("simulated") is True
     assert report.get("contract_updates_ok") is True, report
     assert int(report.get("contract_update_count") or 0) >= 2
     assert report.get("firmware_authorized") is True, report
     assert int(report.get("matched_measurement_count") or 0) >= 10
     assert report.get("bench_after_contract", {}).get("power_on_authorized") is False
-    assert report.get("bench_after", {}).get("power_on_authorized") is True, report
-    assert report.get("open_gates") == []
+    assert report.get("bench_after", {}).get("power_on_authorized") is False, report
+    assert report["open_gates"] and {gate["status"] for gate in report["open_gates"]} == {"rehearsed"}
     assert report.get("passed") is True
 
     body = json.loads(

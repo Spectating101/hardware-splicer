@@ -36,6 +36,7 @@ from typing import Any, Callable
 from .circuit_facts import TIERS, facts
 from .circuit_read import READER, add_reading, fresh_claude
 from .kicad_design_review import KicadReviewError, parse_netlist
+from .part_limits import in_words, review as limits_of
 
 SCHEMA = "hardware_splicer.circuit_check.v1"
 BOUNDARY = ("Read from the schematic's netlist by HS and by open checkers. A finding is a reason to look, never a verdict; an empty list "
@@ -235,7 +236,8 @@ def _own_rules(model: dict[str, Any], lines: list[dict[str, Any]]) -> list[dict[
     have = {tuple(p) for f in lines for p in f["pins"]}
     out: list[dict[str, Any]] = []
     seen: dict[tuple, dict[str, Any]] = {}
-    for f in review(model)["findings"]:
+    reviewed = review(model)["findings"]
+    for f in reviewed:
         if f["rule"] in _COVERED or f["rule"] == "unannotated":
             continue
         same = seen.get((f["rule"], tuple(f["components"])))
@@ -248,8 +250,11 @@ def _own_rules(model: dict[str, Any], lines: list[dict[str, Any]]) -> list[dict[
     for row in out:
         if row.get("more"):
             row["says"] += f" The same on {row.pop('more')} more of its pins."
+    over = {(tuple(sorted(f["components"])), f.get("net")) for f in reviewed if f["rule"] == "signal_above_limit"}
     for f in levels(model):
         pins = [[c["ref"], c["pin"]] for c in f["connections"]]
+        if f["rule"] == "input_overdriven" and any((tuple(sorted(f["components"])), c["net"]) in over for c in f["connections"]):
+            continue  # said already, with the part's own limit
         if f["rule"] in _COVERED or have & {tuple(p) for p in pins}:
             continue
         out.append({"tier": "look", "rule": f["rule"], "says": f"{f['title']}. {f.get('message', '')}"[:500], "pins": pins,
@@ -290,6 +295,7 @@ def check(path: Path | str, *, outside: tuple[str, ...] = tuple(OUTSIDE), ask: C
             except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
                 got[name] = {"ran": False, "why": f"it failed: {exc}"[:240]}
         merged = merge(model, got)
+        limits = limits_of(model)
     ran.append({"check": OWN, "found": sum(OWN in f["found_by"] for f in merged["lines"])})
     for name, res in got.items():
         if res.get("ran"):
@@ -297,7 +303,8 @@ def check(path: Path | str, *, outside: tuple[str, ...] = tuple(OUTSIDE), ask: C
         else:
             not_run.append({"check": TITLES[name], "why": str(res.get("why") or "it did not run")[:240]})
     report = {"schema_version": SCHEMA, "claim_boundary": BOUNDARY, "parts": len(model["components"]), "nets": len(model["nets"]),
-              "lines": merged["lines"], "ran": ran, "not_run": not_run, "approved": False}
+              "lines": merged["lines"], "ran": ran, "not_run": not_run, "approved": False,
+              "voltage_limits": {**{k: limits[k] for k in ("powered", "unknown", "no_voltage")}, "says": in_words(limits)}}
     if ask is None:
         not_run.append({"check": READER, "why": not_asked or "not asked for"})
     else:
@@ -343,6 +350,8 @@ def check_text(name: str, text: str, others: dict[str, str] | None = None, *, re
 def markdown(report: dict[str, Any]) -> str:
     names = {"stop": "Stop and look", "look": "Worth a look", "note": "Notes"}
     out = [f"{report['parts']} parts, {report['nets']} nets. {report['claim_boundary']}", ""]
+    if says := (report.get("voltage_limits") or {}).get("says"):
+        out += [says[0].upper() + says[1:] + ".", ""]
     for tier in TIERS:
         rows = [f for f in report["lines"] if f["tier"] == tier]
         if rows:

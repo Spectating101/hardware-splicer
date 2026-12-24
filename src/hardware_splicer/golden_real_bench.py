@@ -227,6 +227,7 @@ def apply_capture_contract_updates(build_dir: str | Path, capture: Mapping[str, 
                     "gate_id": str(gate.get("gate_id") or ""),
                     "status": "verified",
                     "contract_update": contract_update,
+                    "simulated": bool(capture.get("simulated")),
                 }
             ],
         )
@@ -359,8 +360,8 @@ def run_splice_golden_real(
             and contract_updates_ok
             and firmware_authorized
             and bench_result.get("ok")
-            and after.get("power_on_authorized")
-            and not simulated
+            # a capture somebody measured authorizes; one written as an example goes through the same steps and must not
+            and bool(after.get("power_on_authorized")) is not simulated
         ),
     }
     report_path = out_path / "SPLICE_GOLDEN_REAL_REPORT.json"

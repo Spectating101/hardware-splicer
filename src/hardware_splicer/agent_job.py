@@ -322,6 +322,102 @@ def _mentions(job: Path, words: list[str]) -> list[str]:
     return hits
 
 
+_NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
+_WORTH = (1.0, 60.0, 3600.0, 0.001, 24 * 3600.0)  # "2 minutes" stands in a rule as 120 s
+
+
+def _span(quote: str, text: str) -> tuple[int, int] | None:
+    """Where a quote stands in a text, whatever its case and punctuation."""
+    words = re.findall(r"[^\W_]+", quote)
+    m = re.search(r"[\W_]+".join(map(re.escape, words)), text, re.I) if words else None
+    return m.span() if m else None
+
+
+def _moved(quote: str, text: str, old: str, new: str) -> tuple[str, dict[float, float] | None] | None:
+    """(the quote as it reads after ``old`` became ``new``, old figure -> new figure). None when the change does not touch it; figures None when more than
+    figures changed, so nobody but a reader can say whether the rule still holds."""
+    at, i = _span(quote, text), text.find(old)
+    j = i + len(old)
+    if at is None or i < 0 or at[1] <= i or at[0] >= j:
+        return None
+    a, b = min(at[0], i), max(at[1], j)
+    reads = (text[a:i] + new + text[j:b]).strip()
+    was, now = _NUMBER.findall(old), _NUMBER.findall(new)
+    plain = lambda s: re.sub(r"[\W_]+", " ", _NUMBER.sub("#", s)).strip().lower()  # noqa: E731
+    same = len(was) == len(now) and re.sub(r"\s+", " ", _NUMBER.sub("#", old)).strip().lower() == re.sub(r"\s+", " ", _NUMBER.sub("#", new)).strip().lower() and plain(old) == plain(new)
+    value = lambda s: float(s.replace(",", "") if re.fullmatch(r"\d{1,3}(?:,\d{3})+", s) else s.replace(",", "."))  # noqa: E731
+    return reads, {value(x): value(y) for x, y in zip(was, now) if value(x) != value(y)} if same else None
+
+
+def _refigured(node: Any, figures: dict[float, float], signal: str | None = None) -> Any:
+    """A rule with each changed figure in its place, times in their own unit included. ``signal``: only that signal's values."""
+    if isinstance(node, list):
+        return [_refigured(x, figures, signal) for x in node]
+    if not isinstance(node, dict):
+        return node
+    out = {}
+    for k, v in node.items():
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and (k in ("value", "n", "tol") or k.endswith("_s")):
+            if signal is None or k == "value" and node.get("signal") == signal:
+                worth = _WORTH if k.endswith("_s") else (1.0, -1.0)
+                hit = next((new * w for old, new in figures.items() for w in worth if abs(old * w - v) < 1e-9), None)
+                v = v if hit is None else int(hit) if float(hit).is_integer() else round(hit, 6)
+        elif k not in ("quote", "says"):
+            v = _refigured(v, figures, signal)
+        out[k] = v
+    return out
+
+
+def carry(kept: dict[str, Any], text: str, old: str, new: str) -> tuple[dict[str, Any], dict[str, str], list[dict[str, str]]]:
+    """The rules kept from before, after ``old`` became ``new`` in the request: (rules, old quote -> new quote, what could not be carried and why).
+
+    Only the figures changed: every rule on those words takes the new figure, and so does a rule elsewhere that relies on it for the same signal. More
+    changed: the rule rests on words that are gone, and is given back with the words that stand there now."""
+    moved: dict[str, str] = {}
+    lost: list[dict[str, str]] = []
+    rules, shifts = [], []
+    for r in kept.get("rules") or []:
+        quote = str(r.get("quote") or "") if isinstance(r, dict) else ""
+        got = _moved(quote, text, old, new) if quote else None
+        if got is None:
+            rules.append(r)
+            continue
+        reads, figures = got
+        if not re.search(r"\w", new) and not re.search(r"\w", reads):
+            continue  # the words are gone, and the rule with them
+        if figures is None:
+            lost.append({"quote": quote, "reads_now": reads, "why": "more than a figure changed in its words, so HS cannot say that it still means the same: write it again"})
+            continue
+        if re.fullmatch(r"\d\d?:\d\d", str(r.get("time") or "")):
+            lost.append({"quote": quote, "reads_now": reads, "why": "it is a rule for a time of day; write it again with the new time"})
+            continue
+        after = _refigured(r, figures)
+        if figures and set(figures) & {float(x.replace(",", ".")) for x in _NUMBER.findall(quote)} and after == r:
+            lost.append({"quote": quote, "reads_now": reads, "why": "the figure that changed stands in its words and nowhere in the rule HS kept: write it again"})
+            continue
+        moved[quote] = reads
+        said = [r, *(a for part in ("when", "cond", "then", "until") for a in _atoms(r.get(part)))]
+        shifts += [(a["signal"], figures) for a in said if a.get("signal") and isinstance(a.get("value"), (int, float)) and any(abs(abs(a["value"]) - f) < 1e-9 for f in figures)]
+        rules.append({**after, "quote": reads})
+    for signal, figures in shifts:
+        # "if overheated" leans on the figure another sentence gave; one whose own words still say the old figure keeps it
+        rules = [r if not isinstance(r, dict) or r.get("quote") in moved.values() or set(figures) & {float(x.replace(",", ".")) for x in _NUMBER.findall(str(r.get("quote") or ""))} else _refigured(r, figures, signal) for r in rules]
+    again = lambda q: (_moved(q, text, old, new) or (q,))[0]  # noqa: E731
+    out = {**kept, "rules": rules, "not_testable": [{**n, "quote": again(str(n.get("quote") or ""))} if isinstance(n, dict) else n for n in kept.get("not_testable") or []]
+           + [{"quote": x["reads_now"], "why": f"not carried over from \"{x['quote']}\": {x['why']}"} for x in lost]}
+    if isinstance(kept.get("main_job"), dict):
+        out["main_job"] = {**kept["main_job"], "quote": again(str(kept["main_job"].get("quote") or ""))}
+    elif isinstance(kept.get("main_job"), str):
+        out["main_job"] = again(kept["main_job"])
+    return out, moved, lost
+
+
+def _atoms(cond: Any) -> list[dict[str, Any]]:
+    from .behaviour_checks import atoms
+
+    return [a for a in atoms(cond) if isinstance(a, dict)] if isinstance(cond, dict) else []
+
+
 def change(path: Path | str, *, add: str = "", replace: tuple[str, str] | None = None, budget_ntd: float | None = None, have: Any = None, rules: dict[str, Any] | None = None,
            rules_by: str = "", reader: Callable[[str], dict[str, Any]] | None = None, title: str = "") -> dict[str, Any]:
     """The request changes midway. The tests are written again from the new words; what stayed the same keeps its number. Says which
@@ -348,7 +444,9 @@ def change(path: Path | str, *, add: str = "", replace: tuple[str, str] | None =
     budget = budget_ntd if budget_ntd is not None else meta.get("budget_ntd")
     text = builds.request_text(goal, have_rows, budget)
     before = {"rules": (load(job / SPEC) or {}).get("rules") or [], "limits": {r["what"]: r["says"] for r in limits(job)}, "signals": (load(job / SPEC) or {}).get("signals") or {}}
-    kept_rules = load(job / RULES) or {}
+    kept_rules, moved, lost = load(job / RULES) or {}, {}, []
+    if replace and reader is None:
+        kept_rules, moved, lost = carry(kept_rules, str(meta.get("goal") or old_text), *replace)
     reading = reader(text) if reader is not None else rules
     if reading is None:
         reading = kept_rules
@@ -360,7 +458,7 @@ def change(path: Path | str, *, add: str = "", replace: tuple[str, str] | None =
         fresh = Path(tmp) / "job"
         ptj.scaffold_job(text, fresh, name=str(meta.get("title") or ""), budget_ntd=budget, rule_reader=(lambda _: {**reading, "ran": True}) if reading.get("rules") else None, verify_mutants=False)
         spec = load(fresh / SPEC)
-        renumber(spec, rulings.as_first_read(job, before["rules"]))
+        renumber(spec, [{**r, "quote": moved.get(str(r.get("quote")), r.get("quote"))} for r in rulings.as_first_read(job, before["rules"])])
         for name in ("acceptance.py", "job_spec.json"):
             shutil.copy2(fresh / name, job / name)
         if spec:
@@ -385,16 +483,26 @@ def change(path: Path | str, *, add: str = "", replace: tuple[str, str] | None =
     changed = [(was[i], r) for i, r in now.items() if i in was and _rule_key(was[i]) != _rule_key(r)]
     gone = [r for i, r in was.items() if i not in now]
     from . import rule_timeline
+    from .request_reader import _flat as flat
 
     names = {n for r in [*new_rules, *(r for _, r in changed), *gone] for n in rule_timeline._signals(r)}
     bound = (((machine(job).get("function") or {}).get("behaviour") or {}).get("signals") or {})
     words = sorted(names | {str(bound[n].get("part_number")) for n in names if isinstance(bound.get(n), dict) and bound[n].get("part_number")})
-    unread = _unread(sentences(goal), sentences(str(meta.get("goal") or "")), spec, before)
-    return {"job": str(job), "request": text, "rules": {"new": [_said(r) for r in new_rules], "changed": [{"id": b["id"], "was": a["says"], "now": b["says"]} for a, b in changed], "gone": [_said(r) for r in gone],
+    covered = {flat(str(r.get("quote") or "")) for r in spec.get("rules") or []}
+    lost = [x for x in lost if flat(x["reads_now"]) not in covered]  # given anew with --rules
+    unread = list(dict.fromkeys([*_unread(sentences(goal), sentences(str(meta.get("goal") or "")), spec, before), *(x["reads_now"] for x in lost)]))
+    told = {flat(x["quote"]): x["why"] for x in lost}
+    if replace:  # its own words still stand, but the figure it leaned on went with the others
+        for r in gone:
+            q = flat(str(r.get("quote") or ""))
+            if q not in told and q in flat(text) and rules is None:
+                told[q] = "; ".join(str(n.get("why")) for n in spec.get("not_checked") or [] if flat(str(n.get("quote") or "")) == q) or "HS could not use it any more"
+                unread += [str(r["quote"])] if str(r["quote"]) not in unread else []
+    return {"job": str(job), "request": text, "rules": {"new": [_said(r) for r in new_rules], "changed": [{"id": b["id"], "was": a["says"], "now": b["says"]} for a, b in changed], "gone": [{**_said(r), **({"not_carried_over": told[q]} if (q := flat(str(r.get("quote") or ""))) in told else {})} for r in gone],
                                                        "same": [i for i in now if i in was and _rule_key(was[i]) == _rule_key(now[i])]},
             "limits": {"changed": [{"what": k, "was": before["limits"].get(k), "now": said.get(k)} for k in sorted({*said, *before["limits"]}) if said.get(k) != before["limits"].get(k)]},
             "files": _mentions(job, words) if words else [], "signals_to_bind": sorted(n for n in spec.get("signals") or {} if n not in bound), "rulings_dropped": stood,
-            "not_covered": unread, "next": "write rules for the words above and give them with --rules" if unread else "hs-job check"}
+            "not_covered": unread, "next": (f"{len(told)} rule{'s' if len(told) > 1 else ''} could not be carried over; " if told else "") + ("write rules for the words above and give them with --rules" if unread else "hs-job check")}
 
 
 def sentences(text: str) -> list[str]:

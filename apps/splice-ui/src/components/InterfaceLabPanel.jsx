@@ -27,7 +27,7 @@ const PATH_HELP = [
   {
     id: "llm-first",
     title: "LLM-first compose",
-    body: "Natural-language goal → Qwen module pick + DRC feedback loop. Same spine as MCP hs_compose with allow_llm_first.",
+    body: "Natural-language goal → Qwen module pick + DRC feedback loop.",
   },
   {
     id: "canvas",

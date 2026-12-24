@@ -21,6 +21,35 @@ _NUMERIC_EVIDENCE_GATE_TYPES = {
 }
 
 
+# A gate that only an invented reading has gone through. It is not closed: it still has to be measured, and it holds back the power like an open one.
+REHEARSED = "rehearsed"
+_INVENTED_METHODS = {"bench_loop_simulator": "simulated", "public_web_dmm_photo": "read from a picture of another board"}
+
+
+def not_measured(reading: Mapping[str, Any] | None) -> str:
+    """Why a reading says nothing about the board in hand, or "" for one that may be a measurement."""
+    row = reading or {}
+    if row.get("not_measured"):
+        return str(row["not_measured"])
+    if row.get("simulated") is True or str(row.get("instrument_id") or "").startswith("sim_"):
+        return "simulated"
+    if row.get("not_this_board") or row.get("public_web_evidence"):
+        return "read from a picture of another board"
+    return _INVENTED_METHODS.get(str(row.get("method") or ""), "")
+
+
+def _closed(gate: Mapping[str, Any]) -> bool:
+    return str(gate.get("status") or "open") == "closed" and not not_measured(gate.get("measurement"))
+
+
+def _settle(gates: Sequence[MutableMapping[str, Any]]) -> None:
+    """Sessions written before 24 December 2026 closed gates on simulated readings; those are open again."""
+    for gate in gates:
+        if str(gate.get("status") or "") == "closed" and not _closed(gate):
+            gate["status"] = REHEARSED
+            gate["closed_at"] = None
+
+
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -247,11 +276,15 @@ def collect_bench_gates(build_dir: Path) -> List[Dict[str, Any]]:
 
 
 def _readiness_summary(gates: Sequence[Mapping[str, Any]]) -> Dict[str, Any]:
-    open_gates = [row for row in gates if str(row.get("status") or "open") != "closed"]
-    closed_gates = [row for row in gates if str(row.get("status") or "") == "closed"]
+    open_gates = [row for row in gates if not _closed(row)]
+    closed_gates = [row for row in gates if _closed(row)]
     critical_open = [row for row in open_gates if row.get("critical")]
+    rehearsed = [row for row in open_gates if str(row.get("status") or "") in {REHEARSED, "closed"}]
     if not gates:
         level = "no_bench_gates"
+    elif rehearsed:
+        # any invented reading holds the power back, also on a gate that is not critical
+        level = "rehearsed_not_measured" if len(rehearsed) == len(open_gates) else "bench_gates_open"
     elif not open_gates:
         level = "bench_complete"
     elif not critical_open:
@@ -264,9 +297,19 @@ def _readiness_summary(gates: Sequence[Mapping[str, Any]]) -> Dict[str, Any]:
         "open_gate_count": len(open_gates),
         "closed_gate_count": len(closed_gates),
         "critical_open_count": len(critical_open),
+        "rehearsed_gate_count": len(rehearsed),
         "power_on_authorized": level in {"ready_for_power_on", "bench_complete"},
         "bench_complete": level == "bench_complete",
     }
+
+
+def settled(session: Mapping[str, Any]) -> Dict[str, Any]:
+    """A session with its verdict worked out from its gates again: a flag written into a file or handed in by a caller authorizes nothing."""
+    gates = [dict(row) for row in session.get("gates") or [] if isinstance(row, Mapping)]
+    if not gates:
+        return {**session, "power_on_authorized": False}
+    _settle(gates)
+    return {**session, "gates": gates, **_readiness_summary(gates)}
 
 
 def _session_path(build_dir: Path) -> Path:
@@ -287,6 +330,7 @@ def open_bench_session(build_dir: str | Path, *, force: bool = False) -> Dict[st
     path = _session_path(root)
     if path.is_file() and not force:
         session = load_bench_session(root)
+        _settle(session.get("gates") or [])
         summary = _readiness_summary(session.get("gates") or [])
         session.update(summary)
         return session
@@ -324,7 +368,8 @@ def _next_actions(gates: Sequence[Mapping[str, Any]], summary: Mapping[str, Any]
         if str(row.get("status") or "open") == "closed":
             continue
         prefix = "CRITICAL" if row.get("critical") else "optional"
-        actions.append(f"[{prefix}] {row.get('gate_id')}: {row.get('prompt')}")
+        only = f" (so far only {not_measured(row.get('measurement'))}: measure it on this board)" if str(row.get("status")) == REHEARSED else ""
+        actions.append(f"[{prefix}] {row.get('gate_id')}: {row.get('prompt')}{only}")
         if len(actions) >= 8:
             break
     if not actions:
@@ -340,6 +385,7 @@ def bench_status(build_dir: str | Path) -> Dict[str, Any]:
     except FileNotFoundError:
         session = open_bench_session(root)
     gates = list(session.get("gates") or [])
+    _settle(gates)
     summary = _readiness_summary(gates)
     session.update(summary)
     session["updated_at"] = _now()
@@ -445,6 +491,10 @@ def submit_bench_measurements(
             applied.append({"gate_id": gate_id, "ok": False, "error": "unknown_gate_id"})
             continue
         gate = by_id[gate_id]
+        invented = not_measured(item)
+        if invented and _closed(gate):
+            applied.append({"gate_id": gate_id, "ok": False, "error": "already_measured", "reason": f"a reading that is {invented} does not replace a measurement"})
+            continue
         if gate.get("requires_contract_edit"):
             update = item.get("contract_update")
             if not isinstance(update, Mapping):
@@ -483,9 +533,10 @@ def submit_bench_measurements(
                     continue
                 field = str(candidate.get("evidence_field") or "")
                 if field and field not in unresolved:
-                    candidate["status"] = "closed"
-                    candidate["closed_at"] = _now()
+                    candidate["status"] = REHEARSED if invented else "closed"
+                    candidate["closed_at"] = None if invented else _now()
                     candidate["measurement"] = {
+                        **({"not_measured": invented} if invented else {}),
                         "contract_update": dict(update),
                         "evidence_id": update.get("evidence_id"),
                         "recorded_at": _now(),
@@ -520,7 +571,10 @@ def submit_bench_measurements(
             "method": item.get("method"),
             "instrument_id": item.get("instrument_id"),
             "recorded_at": _now(),
+            **({"not_measured": invented} if invented else {}),
         }
+        if invented and gate["status"] == "closed":
+            gate["status"] = REHEARSED
         gate["measurement"] = measurement
         if item.get("notes"):
             gate.setdefault("notes", [])

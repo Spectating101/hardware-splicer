@@ -137,9 +137,10 @@ def test_synthesize_circuit_compiles_with_physically_compatible_5v_control(
 
 
 def test_synthesis_sdk_info_and_api_plan() -> None:
-    info = sdk_info()
-    assert "hs_plan_circuit_synthesis" in info["agent_handoff"]["primary_tools"]
-    assert "hs_synthesize_circuit" in info["agent_handoff"]["primary_tools"]
+    # The two stay reachable in the SDK and over HTTP. An agent is not offered them any more (24 December 2026): plain words were not understood,
+    # and choosing the kind of circuit went to a paid model. hs_plan_circuit takes the kind from the agent.
+    gone = sdk_info()["agent_handoff"]["no_longer_offered"]
+    assert "hs_plan_circuit" in gone["hs_plan_circuit_synthesis"] and "hs_plan_circuit" in gone["hs_synthesize_circuit"]
 
     pytest.importorskip("fastapi")
 

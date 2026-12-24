@@ -691,6 +691,10 @@ class _Run:
             return sorted(p.name for p in self.variants.iterdir() if p.is_dir())
         if tool == "hs_tool":
             name = str(c.get("name") or "").strip()
+            from . import sdk_tools
+
+            if name in sdk_tools.WITHDRAWN:
+                return {"error": f"tool {name!r} is not allowed. {sdk_tools.sent_on(name)['error']}"}
             if name not in ALLOWED_HS_TOOLS:
                 return {"error": f"tool {name!r} is not allowed; permitted: {sorted(ALLOWED_HS_TOOLS)}"}
             raw_args = c.get("args") if isinstance(c.get("args"), dict) else {}

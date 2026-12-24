@@ -77,7 +77,8 @@ def test_unsupported_synthesis_reports_blocked_authority() -> None:
 
 def test_topology_capability_exposed_in_sdk_and_api() -> None:
     assert circuit_synthesis_capability()["schema_version"] == "hardware_splicer.topology_library.v1"
-    assert "hs_circuit_synthesis_capability" in sdk_info()["agent_handoff"]["primary_tools"]
+    # the card named a tool hs_circuit_synthesis_capability that no server ever listed; the library is in the SDK and over HTTP
+    assert "hs_circuit_synthesis_capability" not in sdk_info()["agent_handoff"]["primary_tools"]
 
     pytest.importorskip("fastapi")
     routes = {getattr(route, "path", "") for route in create_app().routes}

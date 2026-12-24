@@ -15,7 +15,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException
 
-from . import engineering_toolbelt
+from . import engineering_toolbelt, sdk_tools
 
 MAX_JOBS = 50
 MAX_EVENTS = 500
@@ -67,6 +67,14 @@ class ToolJobs:
             return {**job, "events": list(job["events"]), "seconds": round(end - job["started"], 1)}
 
 
+def _known(tool: str) -> None:
+    if tool in engineering_toolbelt.TOOLS:
+        return
+    if tool in sdk_tools.WITHDRAWN:
+        raise HTTPException(status_code=410, detail=sdk_tools.sent_on(tool)["error"])
+    raise HTTPException(status_code=404, detail=f"unknown tool {tool}")
+
+
 def _build_folder(build_id: str) -> Path:
     from .builds_api import _job
 
@@ -84,8 +92,7 @@ def create_engineering_toolbelt_router(jobs: ToolJobs | None = None) -> APIRoute
     @router.post("/jobs/{tool}")
     def start_job(tool: str, arguments: dict[str, Any] | None = None, build: str | None = None) -> dict[str, Any]:
         """``build``: the design the tool is opened on. Its files are given as the build lists them."""
-        if tool not in engineering_toolbelt.TOOLS:
-            raise HTTPException(status_code=404, detail=f"unknown tool {tool}")
+        _known(tool)
         return jobs.start(tool, arguments or {}, _build_folder(build) if build else None)
 
     @router.get("/jobs/{job_id}")
@@ -97,8 +104,7 @@ def create_engineering_toolbelt_router(jobs: ToolJobs | None = None) -> APIRoute
 
     @router.post("/{tool}")
     def call_tool(tool: str, arguments: dict[str, Any] | None = None) -> dict[str, Any]:
-        if tool not in engineering_toolbelt.TOOLS:
-            raise HTTPException(status_code=404, detail=f"unknown tool {tool}")
+        _known(tool)
         try:
             return engineering_toolbelt.call(tool, arguments or {})
         except (FileNotFoundError, ValueError) as exc:  # bad project id

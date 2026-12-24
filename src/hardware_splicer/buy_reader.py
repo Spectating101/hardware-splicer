@@ -7,8 +7,9 @@ neither has it from the other. It has to answer for every bought line, so a line
 
 Tried on 24 December 2026. On two designs with 16 known errors: 6 with the first prompt and one wrong claim; after the prompt was
 changed on those same two, 9 and no wrong claim (rules and reader together). On a third design nobody had checked: 7 claims, 6 true;
-the wrong one was HS's fault, which had not shown the reader a file. Three of the 16 lay behind links that were only searches;
-``look_for`` is the answer to that and has not been tried with a reader. Two readings of one design do not find the same things.
+the wrong one was HS's fault, which had not shown the reader a file. Three of the 16 lay behind links that were only searches.
+Showing the reader what the shop has for the same words was tried once: no right find, one false sentence, so the reader does not get
+it; ``dear`` uses such a search for the price alone. Two readings of one design do not find the same things.
 
 What it says stays a claim. A claim about a part, a file or a picture that is not there is thrown away; words it quotes that HS
 does not find again are marked so.
@@ -96,30 +97,30 @@ def searched(link: str) -> str:
     return " ".join((asked or next((b for a, b in zip(path, path[1:]) if a in ("s", "search", "find")), "")).split())
 
 
-def look_for(rows: list[dict[str, Any]], most: int = 3) -> None:
-    """Where a line's link is only a search: the first products Ruten shows for the same words, into the row as ``offers``. Nobody chose them."""
-    for r in rows:
-        words = "" if r.get("page") or r.get("unread") else searched(r["link"])
-        if not words or not pe.allowed():
+def _same_kind(words: str, name: str) -> bool:
+    """Whether a product's name holds most of the words searched for, and one of them that is no size or count."""
+    asked = [w for w in map(_flat, words.split()) if w]
+    held = [w for w in asked if w in _flat(name)]
+    return bool(held) and len(held) * 3 >= len(asked) * 2 and any(re.search(r"[^\W\d_]{2}", w) and not re.fullmatch(r"\d+[a-z]{1,3}", w) for w in held)
+
+
+def dear(p: Papers, rows: list[dict[str, Any]], most: int = 5) -> dict[str, str]:
+    """{line: "Look at the price ..."} where a line only links to a search, and the cheapest thing of that kind the shop Ruten shows for the same words costs
+    twice the listed price or more. Only the price: what a search shows was chosen by nobody, and says nothing of the part that will come."""
+    out = {}
+    for q, r in _pages(p, rows):
+        words = "" if r is None or r.get("page") or r.get("unread") else searched(r["link"])
+        each = q.price / q.qty if q.price and p.whole_lines and q.qty else q.price
+        if not words or not each or not pe.allowed():
             continue
         try:
             found = pe.search("ruten", words, most)
         except (OSError, ValueError, KeyError, TypeError):
             continue
-        cards = [(f["url"], shop_card.kept(f["url"])) for f in found]
-        r["searched"], r["offers"] = words, [{"link": link, **card} for link, card in cards if card and card.get("name")]
-
-
-def _offers(r: dict[str, Any], i: int, room: Path) -> list[str]:
-    said = [f"HS searched the shop Ruten for the same words, \"{r['searched']}\". The first it shows, chosen by nobody; they tell what is sold, in which sizes and at what price:"]
-    shown = []
-    for o in r["offers"]:
-        kinds = "; ".join(f"{v['name']} NT${v['ntd']:g}" for v in o["variants"][:16]) or (f"NT${o['ntd'][0]:g}" if o.get("ntd") else "no price")
-        said.append(f"- {o['link']} {o['name']} (seller {o.get('seller') or 'not named'}): {kinds}. {o['says'][:500]}")
-        shown += shop_card.pictures({"pictures": o["pictures"], "url": o["link"]}, shop_card.cache_folder() / "pictures", most=2)
-    if shown and shop_card.sheet(shown, room / f"pictures/{i:02d}.jpg", cell=390):
-        said.append(f"Pictures of these, two of each: pictures/{i:02d}.jpg")
-    return said
+        same = sorted((float(f["ntd"][0]), str(f["name"]), str(f["url"])) for f in found if f.get("ntd") and f["ntd"][0] and _same_kind(words, str(f.get("name") or "")))
+        if same and same[0][0] >= 2 * each:
+            out[q.name] = f"Look at the price: the list counts NT${each:g}, and the cheapest of this kind HS found for the same words costs NT${same[0][0]:g} ({same[0][1][:60]}, {same[0][2]})."
+    return out
 
 
 def write_room(p: Papers, solids: list[dict[str, Any]], rows: list[dict[str, Any]], project: dict[str, Any], room: Path) -> None:
@@ -152,7 +153,6 @@ def write_room(p: Papers, solids: list[dict[str, Any]], rows: list[dict[str, Any
                     said.append("The page's pictures could not be had.")
             elif not r.get("unread"):
                 said.append("THE LINK IS A SEARCH OR A LIST, so nobody has seen the page of the product that will come.")
-                said += _offers(r, i, room) if r.get("offers") else []
             said += [f"The papers say of it: {u}" for u in r["uses"]]
         parts.append("\n".join(filter(None, said)))
     (room / "parts.md").write_text("\n\n".join(parts) + "\n", encoding="utf-8")
@@ -216,10 +216,6 @@ def _place(seen: dict[str, Any], part: int | None, pairs: list[tuple[Line, dict[
             return None
         return ({"says": "a drawing of the design", "file": file} if at.startswith("papers/") else {"says": "the pictures on the shop page", **({"link": r["link"]} if r else {})}), True
     if on == "page":
-        if r is not None and r.get("offers"):  # the design names no product; what HS found for its words is what there is to read
-            said = lambda o: " ".join([o["name"], o["says"], *(f"{v['name']} NT${v['ntd']:g}" for v in o["variants"])])  # noqa: E731
-            o = next((o for o in r["offers"] if quoted(said(o))), r["offers"][0])
-            return {"says": "a page HS found for the same words", "link": o["link"]}, quoted(said(o))
         if r is None or not r.get("page"):
             return None
         return {"says": "the shop page", "link": r["link"]}, quoted(" ".join([r["page"], *r["variants"], r["says"]]))

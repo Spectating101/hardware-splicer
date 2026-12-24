@@ -17,11 +17,11 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from . import agent_job as aj, run_cache, splice_lines
+from . import agent_job as aj, loads_and_supplies, run_cache, splice_lines
 from .suite_failure import failure, row
 
-WHAT = {"files": "the files asked for are there and can be read", "parts": "parts, prices, salvage and the budget", "power": "the supply, runtime, and what each rail carries",
-        "heat": "the heat estimate", "wiring": "each signal has a pin, a part and a use in the sketch", "firmware": "the sketch is what ships and compiles",
+WHAT = {"files": "the files asked for are there and can be read", "parts": "parts, prices, salvage and the budget", "power": "the supply, runtime, what each rail carries, and the volts each input stands",
+        "heat": "the heat estimate", "wiring": "each signal has a pin, a part and a use in the sketch, and no pin carries a load", "firmware": "the sketch is what ships and compiles",
         "fit": "size, weight, clashes and loose parts, in every position", "hinge": "the hinge", "board": "circuit boards", "form": "size and shape beside real products", "model": "the 3D model shows the machine, and there is room at its sockets and buttons",
         "guide": "the build papers and machine.json give the same measurements, pins and sums", "buying": "the last look before money is spent: risks nobody tried, each bought part beside its page, screws, glue, steps"}
 QUICK = tuple(WHAT)
@@ -103,13 +103,18 @@ def sketch_pins(sketch: Path) -> tuple[set[str], bool]:
     return pins, sure
 
 
+def _asked(rows: list[dict[str, Any]]) -> list[str]:
+    return [f"not tested: {r['quote']} {r['why']}" for r in rows]
+
+
 def wiring(job: Path, mj: dict[str, Any], bom: list[Any]) -> tuple[list[Any], list[str]]:
     """The declared world, checked without running it, and against the pins the sketch uses: (failures, what could not be told)."""
     from . import behaviour_checks as bc, firmware_sim, signal_match
 
     spec = aj.load(job / aj.SPEC) or {}
     if spec.get("class") != bc.CLASS:
-        return [], ["no rules, so no signals to bind"]
+        bare, asks = loads_and_supplies.for_acceptance(job, mj, bom, only=("pins",))
+        return bare, ["no rules, so no signals to bind", *_asked(asks)]
     at = "design/machine.json "
     resolved, open_, _ = bc.resolve(spec, mj)
     fails: list[Any] = [failure(w, at=at + w.split(":")[0]) for w in open_]
@@ -118,7 +123,9 @@ def wiring(job: Path, mj: dict[str, Any], bom: list[Any]) -> tuple[list[Any], li
         hw, found = bc.hardware(resolved, mj, bom)
         fails += [failure(w, at=at + w.split(": ")[0]) for w in found]
     fails += [failure(w, at=at + w.split(": ")[0]) for w in [*bc.unsourced(spec, mj, bom), *signal_match.check(spec, mj, bom, job / "design")["failures"]]] + [failure(w, at=at + "bom") for w in [*bc.undriven(bom), *bc.bare_chips(job / "design", bom)]]
-    unsure = []
+    bare, asks = loads_and_supplies.for_acceptance(job, mj, bom, fails, only=("pins",))
+    fails += bare
+    unsure = _asked(asks)
     bound = (((mj.get("function") or {}).get("behaviour") or {}).get("signals") or {}) if isinstance(mj.get("function"), dict) else {}
     c = mj.get("controller") if isinstance(mj.get("controller"), dict) else {}
     sketch = job / "design" / str(c.get("sketch") or "-")
@@ -158,7 +165,9 @@ def firmware(job: Path, mj: dict[str, Any]) -> tuple[list[Any], dict[str, Any]]:
         fails += [failure(w, at=at) for w in fc.stale(sketch, job / "design")]
         key = run_cache.key("compile", ("firmware_compile.py",), str(fc.cli_path()), c.get("fqbn"), run_cache.of_files((sketch.parent if sketch.is_file() else sketch).rglob("*"), sketch.parent))
         got = run_cache.through(key, lambda s=sketch, f=c.get("fqbn"): fc.compile_sketch(s, str(f)), lambda g: bool(g.get("ok")))
-        if got.get("ok"):
+        if got.get("cannot_compile_here"):
+            seen.setdefault("cannot", []).append(f"not tested: {at} {got['problems'][0]}")
+        elif got.get("ok"):
             seen[name or "controller"] = {k: v for k, v in got.items() if k.startswith(("flash", "ram"))}
         else:
             fails += [failure(f"firmware: {p}", at=at, passes="it compiles") for p in list(dict.fromkeys([*(got.get("problems") or ["it does not compile"]), *(got.get("errors") or [])[1:5]]))]
@@ -251,12 +260,16 @@ def _one(job: Path, spec: dict[str, Any], mj: dict[str, Any], bom: list[Any], su
         return {"found": last["wrong"], "unsure": [f"nobody has tried: {r}" for r in last["risks"]] + last["look"] + unread, "skip": last.get("why") or ""}
     if name == "firmware":
         got, sizes = firmware(job, mj)
-        return {"found": [row(f, name, AT[name]) for f in got], "out": {"memory": sizes} if sizes else {}, "skip": "" if sizes or got else "there is no firmware"}
+        cannot = sizes.pop("cannot", [])
+        return {"found": [row(f, name, AT[name]) for f in got], "out": {"memory": sizes} if sizes else {}, "unsure": cannot, "skip": "" if sizes or got else "it was not compiled" if cannot else "there is no firmware"}
     got = suite.run(job / "design", only={name})
     found, report, domains = [row(f, name, AT[name]) for f in got["failures"]], got["report"], suite.SPEC["domains"]
     if name == "power":
         more, carried = rails(bom)
-        found += [row(f, name, AT[name]) for f in more]
+        volts, asks = loads_and_supplies.for_acceptance(job, mj, bom, only=("supplies",))
+        have = {r["wrong"] for r in found}  # a job made before HS had this check runs it from here
+        found += [row(f, name, AT[name]) for f in [*more, *(f for f in volts if str(f) not in have)]]
+        unsure += _asked(asks)
         if carried:
             out["rails"] = carried
         elif bom:
@@ -337,13 +350,15 @@ def run(path: Path | str, *, colab: bool = False) -> dict[str, Any]:
             os.environ.update(env)
         failures = [f for f in verdict.get("failures") or [] if not f.startswith("the acceptance suite exited with code") or len(verdict["failures"]) == 1]
         last = before_buying.check(job / "design")
-        failures += [r["wrong"] for r in last["wrong"]]
+        mj = aj.machine(job)
+        burns, asks = loads_and_supplies.for_acceptance(job, mj, aj.bom_of(mj), failures)
+        failures += [f for f in burns if f not in failures] + [r["wrong"] for r in last["wrong"]]
         failures, set_aside = rulings.sift(job, failures)
         report = verdict.get("report") or {}
         fn = report.get("function") or {}
         out = {"schema": aj.SCHEMA, "risks": last["risks"], "at": time.strftime("%Y-%m-%d %H:%M:%S"), "seconds": round(time.time() - began, 1), "ok": not failures and (bool(verdict.get("ok")) or bool(set_aside)), "design": mark, "tests": tests,
                "failures": failures, "set_aside": set_aside, "rules": [{k: r.get(k) for k in ("id", "says", "quote", "result", "runs", "why") if r.get(k) is not None} for r in fn.get("rules") or []],
-               "not_tested": [*(fn.get("not_checked") or []), *splice_lines.not_shown(report.get("splices"))], "simulated_runs": fn.get("runs"), "new_steps": None if colab else _kept_files() - before, "where": "Colab" if colab else "here", **({"prices_put_in": bought} if bought else {}), "report": report}
+               "not_tested": [*(fn.get("not_checked") or []), *splice_lines.not_shown(report.get("splices")), *asks], "simulated_runs": fn.get("runs"), "new_steps": None if colab else _kept_files() - before, "where": "Colab" if colab else "here", **({"prices_put_in": bought} if bought else {}), "report": report}
         aj.save(job / aj.RESULT, out)
         aj.note(job, "run", out["seconds"], ok=out["ok"], wrong=len(failures), new_steps=out["new_steps"])
         run_cache.trim()

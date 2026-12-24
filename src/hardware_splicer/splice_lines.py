@@ -17,7 +17,7 @@ from .suite_failure import failure
 
 MOST_WORDS = 460
 BY_A_PART = ("power", "signal", "its own board")
-ORDER = ("fits", "depends", "not known", "does not fit")
+ORDER = splice_ask.VERDICTS
 MAINS = re.compile(r"\b(?:mains|wall|110 ?V|socket outlet)\b", re.I)
 HOW = ("For a device with a map, a line also says `\"modules\": [\"display\", \"main_board\"]` (what it takes, by the ids above), `\"leaves_out\": [\"battery\"]` where the device is kept running without something, and "
        "`\"meets\": [{\"module\": \"main_board\", \"need\": \"power\", \"by\": \"BUCK-1\", \"v\": 5, \"a\": 3, \"how\": \"USB-C plug\"}]`: one row for each need the modules do not meet for each other; `by` is a part number of the "
@@ -172,9 +172,15 @@ def _needs(line: dict[str, Any], part: str, at: str, m: dict[str, Any], kept: li
             continue
         found = [(splice_ask.fits(n, given), n) for n in ways]
         (verdict, why), n = min(found, key=lambda f: ORDER.index(f[0][0]))
-        if verdict == "does not fit":
+        ours = float(met["v"])
+        if by_model := (n.get("figures") or {}).get("v_by_model"):
+            # the design is for one make, which the map cannot name: right for that one, and the other one dies of it
+            if verdict == splice_ask.DESTROYS and by_model[0] <= ours <= by_model[1] * 1.05:
+                say(f"that {part} is the make that takes {ours:g} V", why[0].upper() + why[1:] + ".", splice_ask.open_tests(m, {module}))
+                continue
+        if verdict in splice_ask.REFUSED:
             fails.append(failure(f"{part}: {met['by']} does not feed {module}: {why}", at=at, passes=told))
-        elif verdict != "fits":
+        elif verdict != splice_ask.FITS:
             say(f"that {met['by']} feeds {module}", why[0].upper() + why[1:] + ".", splice_ask.open_tests(m, {module}))
         elif splice_ask.proof(m, n["evidence"])["rests_on"] == "inferred":
             say(f"what {module} needs as supply", "The map's figure is reasoned, not measured.", splice_ask.open_tests(m, {module}))

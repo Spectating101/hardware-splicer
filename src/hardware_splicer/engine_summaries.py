@@ -75,23 +75,6 @@ def _resolved_rows(rows: Any) -> tuple[int, list[str]] | None:
     return done, open_names
 
 
-def _plan_salvage(p: dict[str, Any]) -> str | None:
-    res = _resolved_rows(p.get("resolved_modules"))
-    if res is None:
-        return None
-    done, open_names = res
-    out = f"{done} of {done + len(open_names)} parts matched to modules"
-    if open_names:
-        out += f" (unresolved: {_names(open_names)})"
-    if p.get("power_topology"):
-        out += f"; power topology {p['power_topology']}"
-    if p.get("recommended_build_id"):
-        out += f"; recommended build {p['recommended_build_id']}"
-    if p.get("verdict"):
-        out += f"; verdict {p['verdict']}"
-    return out
-
-
 def _resolve_parts(p: dict[str, Any]) -> str | None:
     res = _resolved_rows(p.get("resolved_modules"))
     if res is None:
@@ -113,25 +96,6 @@ def _clarify(p: dict[str, Any]) -> str | None:
         return "intent is specific enough, no clarifying questions"
     ids = [str(q.get("id")) for q in qs if isinstance(q, dict) and q.get("id")]
     return f"{len(qs)} clarifying questions before planning" + (f": {_names(ids)}" if ids else "")
-
-
-def _plan_synthesis(p: dict[str, Any]) -> str | None:
-    cand = p.get("candidate_id")
-    if not cand:
-        return None
-    missing = p.get("missing_evidence") if isinstance(p.get("missing_evidence"), list) else []
-    out = f"candidate {cand}: {p.get('result') or 'no result stated'}"
-    if missing:
-        out += f"; {len(missing)} items of evidence missing: {_names(missing, 3)}"
-    return out
-
-
-def _synthesize(p: dict[str, Any]) -> str | None:
-    cand = p.get("candidate")
-    if not isinstance(cand, dict):
-        return None
-    head = _plan_synthesis(cand)
-    return f"{head}; compiled: {_yn(p.get('compiled'))}" if head else None
 
 
 def _vision_capabilities(p: dict[str, Any]) -> str | None:
@@ -193,55 +157,6 @@ def _capture_template(p: dict[str, Any]) -> str | None:
             f"{t.get('open_contract_action_count', 0)} contract actions open")
 
 
-def _golden_loop(p: dict[str, Any]) -> str | None:
-    if "authorization_outcome" not in p:
-        return None
-    sim = " (bench readings simulated, not measured)" if p.get("simulate_bench") else ""
-    return (f"golden loop{sim}: DRC pass {_yn(p.get('drc_pass'))}, authorization {p['authorization_outcome']}, "
-            f"{p.get('authority_gates_remaining', '?')} authority gates remaining")
-
-
-def _splice_build(p: dict[str, Any]) -> str | None:
-    comp = p.get("build_compilation")
-    if not isinstance(comp, dict):
-        return None
-    gate = p.get("design_quality_gate") if isinstance(p.get("design_quality_gate"), dict) else {}
-    pkg = (p.get("project_package") or {}).get("gates") if isinstance(p.get("project_package"), dict) else None
-    bench = p.get("bench_session") if isinstance(p.get("bench_session"), dict) else {}
-    out = f"build {p.get('build_id') or '?'}: compiled {_yn(comp.get('ok'))}"
-    if gate:
-        out += f", build ready {_yn(gate.get('build_ready'))}, fabrication ready {_yn(gate.get('fabrication_ready'))}"
-    if isinstance(pkg, dict) and pkg.get("verdict"):
-        out += f"; package verdict {pkg['verdict']}"
-    if bench:
-        out += f"; {bench.get('open_gate_count', 0)} bench gates open ({bench.get('critical_open_count', 0)} critical)"
-    return out
-
-
-def _salvage_bringup(p: dict[str, Any]) -> str | None:
-    q = p.get("quality_summary")
-    if not isinstance(q, dict):
-        return None
-    out = f"bring-up for {p.get('parts_count', '?')} parts: build {p.get('build_id') or '?'}, compiled {_yn(p.get('compile_ok'))}"
-    drc = _drc(q)
-    return out + (f"; {drc}" if drc else "") + (f"; copper {q['copper_tier']}" if q.get("copper_tier") else "")
-
-
-def _compose(p: dict[str, Any]) -> str | None:
-    if p.get("ok") is False:
-        return None  # the error text is the summary
-    ids = p.get("module_ids")
-    dq = p.get("design_quality") if isinstance(p.get("design_quality"), dict) else {}
-    if not isinstance(ids, list) or not (p.get("build_id") or dq):
-        return None
-    out = f"composed {len(ids)} modules into build {p.get('build_id') or dq.get('build_id') or '?'}"
-    if dq:
-        out += f"; build ready {_yn(dq.get('build_ready'))}, fabrication ready {_yn(dq.get('fabrication_ready'))}"
-        drc = _drc(dq) or (f"DRC {dq['drc_errors']} errors, {dq.get('drc_warnings', '?')} warnings" if "drc_errors" in dq else "")
-        out += f"; {drc}" if drc else ""
-    return out
-
-
 def _render_package(p: dict[str, Any]) -> str | None:
     g = p.get("gates")
     if not isinstance(g, dict) or not g.get("verdict"):
@@ -262,22 +177,14 @@ FORMATTERS: dict[str, Callable[[dict[str, Any]], str | None]] = {
     "hs_list_catalog_builds": _catalog_builds,
     "hs_modules_catalog": _modules_catalog,
     "hs_suggest_modules": _suggest_modules,
-    "hs_plan_salvage": _plan_salvage,
     "hs_resolve_parts": _resolve_parts,
     "hs_clarify_hardware_intent": _clarify,
-    "hs_plan_circuit_synthesis": _plan_synthesis,
-    "hs_synthesize_circuit": _synthesize,
     "hs_vision_capabilities": _vision_capabilities,
     "hs_design_quality": _design_quality,
     "hs_verify_engine": _verify_engine,
     "hs_splice_bench_status": _bench_state,
     "hs_splice_bench_submit": _bench_state,
     "hs_splice_bench_capture_template": _capture_template,
-    "hs_splice_golden_loop": _golden_loop,
-    "hs_splice_build": _splice_build,
-    "hs_salvage_bringup": _salvage_bringup,
-    "hs_compose": _compose,
-    "hs_compose_drc_agent": _compose,
     "hs_render_project_package": _render_package,
     # hs_inspect_fab already returns a specific "summary" line of its own, which the generic path keeps.
 }

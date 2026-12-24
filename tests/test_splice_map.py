@@ -117,7 +117,7 @@ def test_two_functions_come_from_one_device_and_its_splice_is_named():
 def test_a_supply_is_held_to_the_volts_and_amps_asked_for():
     got = sa.need("a 24 V supply for 1 A")
     assert [(w["device"], w["supply"][0]["verdict"]) for w in got["ways"]] == [("inkjet-printer", "fits")] and "24 V" in sa.headline(got) and sa.plain(got)
-    assert sa.need("a 12 V supply")["ways"][0]["supply"][0]["verdict"] == "does not fit"
+    assert sa.need("a 12 V supply")["ways"][0]["supply"][0]["verdict"] == sa.DESTROYS
 
 
 def test_what_differs_by_model_is_said_to_differ():
@@ -185,10 +185,52 @@ def test_wifi_is_on_the_main_board_and_is_not_taken_for_the_board():
 
 
 @pytest.mark.parametrize("asked, given, verdict", [
-    ({"v": [3.4, 4.4], "a_peak": 3}, {"v": 3.9, "a_max": 5}, "fits"), ({"v": [3.4, 4.4], "a_peak": 3}, {"v": 5, "a_max": 5}, "does not fit"), ({"v": 5, "a_max": 1.5}, {"v": 5.1, "a_max": 0.5}, "depends"),
-    ({"v": 5, "a_peak": 1.5}, {"v": 5, "ma_max": 500}, "does not fit"), ({"v": [3, 5]}, {"v": 4}, "depends"), ({"v": [10, 20], "a": 1}, {"v": [15, 21], "a": 2}, "depends"), ({}, {"v": 5}, "not known"), ({"logic_v": 5}, {"v": 5, "a": 1}, "not known")])
+    ({"v": [3.4, 4.4], "a_peak": 3}, {"v": 3.9, "a_max": 5}, "fits"), ({"v": [3.4, 4.4], "a_peak": 3}, {"v": 5, "a_max": 5}, sa.DESTROYS), ({"v": 5, "a_max": 1.5}, {"v": 5.1, "a_max": 0.5}, "depends"),
+    ({"v": 5, "a_peak": 1.5}, {"v": 5, "ma_max": 500}, "too weak"), ({"v": [3, 5]}, {"v": 4}, "depends"), ({"v": [10, 20], "a": 1}, {"v": [15, 21], "a": 2}, sa.DESTROYS),
+    ({"v": [3.0, 3.6], "limit_v": 4.0}, {"v": [3.4, 4.45]}, sa.DESTROYS), ({"v": [3.0, 3.6], "limit_v": 4.0, "a": 0.2}, {"v": 3.8, "a": 1}, "depends"), ({"v": 12, "a_max": 1.5}, {"v": [12, 21]}, sa.DESTROYS),
+    ({"v": [18, 20], "a": 2}, {"v": [15, 20], "a": 5}, "may not run when low"), ({"v": [12, 18], "a": 10, "a_stall": 85}, {"v": 5, "a": 0.5}, "too weak"), ({"v": [12, 24], "a": 2}, {"v": 24, "a": 1.5}, "does not fit"),
+    ({"v": 12, "a": 1}, {"v": 5, "a": 3}, "does not fit"), ({"v": 12, "a": 1}, {"v": 5, "a": 2.7}, "too weak"), ({"v": 12, "a": 1}, {"v": 5}, "does not fit"),
+    ({"v_by_model": [3.3, 5.5]}, {"v": 5, "a": 1}, sa.DESTROYS), ({"v_by_model": [3.3, 5.5]}, {"v": 3.3, "a": 1}, "depends"), ({"v": [6, 21], "w_max": 3.2}, {"v": 12, "a": 1}, "fits"), ({}, {"v": 5}, "not known"), ({"logic_v": 5}, {"v": 5, "a": 1}, "not known")])
 def test_a_supply_fits_only_where_the_figures_say_so(asked, given, verdict):
     assert sa.fits({"figures": asked}, {"figures": given})[0] == verdict
+
+
+def test_what_can_destroy_names_both_figures_and_the_missing_piece():
+    got = sa.compare({"figures": {"v": [3.0, 3.6], "limit_v": 4.0}}, {"figures": {"v": [3.4, 4.45]}})
+    assert got["verdict"] == "does not fit: can destroy it" and "step-down converter" in got["missing"]
+    assert all(x in got["why"] for x in ("3 to 3.6 V", "stands 4 V at most", "3.4 to 4.45 V", got["missing"]))
+
+
+def test_a_supply_above_every_make_is_not_said_to_spare_one():
+    asked = {"figures": {"v_by_model": [12, 21]}}
+    assert "the 12 V one dies" in sa.compare(asked, {"figures": {"v": [15, 21]}})["why"]
+    both = sa.compare(asked, {"figures": {"v": [22, 42]}})
+    assert both["verdict"] == sa.DESTROYS and "above both" in both["why"] and "one dies" not in both["why"]
+
+
+def test_too_weak_says_that_no_converter_helps_and_a_converter_is_counted_with_its_loss():
+    weak = sa.compare({"figures": {"v": 12, "a": 10}}, {"figures": {"v": 5, "a": 0.5}})
+    assert "asks 10 A" in weak["why"] and "given 0.5 A" in weak["why"] and "no converter helps" in weak["why"] and "missing" not in weak
+    # 13.5 W go in, 11.5 W come out at 85 %, 12 W are asked: only the loss decides
+    loss = sa.compare({"figures": {"v": 12, "a": 1}}, {"figures": {"v": 5, "a": 2.7}})
+    assert loss["verdict"] == "too weak" and "85%" in loss["why"]
+    helps = sa.compare({"figures": {"v": 12, "a": 1}}, {"figures": {"v": 5, "a": 3}})
+    assert "step-up converter to 12 V" in helps["missing"] and "85%" in helps["why"]
+    both = sa.compare({"figures": {"v": 12, "a": 5}}, {"figures": {"v": 24, "a": 1}})
+    assert both["verdict"] == sa.DESTROYS and "no converter helps" in both["why"] and "missing" not in both
+
+
+@pytest.mark.parametrize("asked, given, verdict", [({"logic_v": 3.3}, {"logic_v": 5}, sa.DESTROYS), ({"logic_v": 5}, {"logic_v": 3.3}, sa.DESTROYS), ({"control_v": [3.0, 3.24]}, {"logic_v": 3.3}, "depends"), ({"logic_v": 3.3}, {"v": [0, 19]}, sa.DESTROYS), ({}, {"logic_v": 5}, "depends")])
+def test_two_signals_at_different_volts_need_a_level_shifter(asked, given, verdict):
+    got = sa.compare_signal({"figures": asked}, {"figures": given})
+    assert got["verdict"] == verdict and ("level shifter" in got.get("missing", "")) == (verdict == sa.DESTROYS)
+
+
+def test_a_limit_below_what_a_part_works_with_is_a_mistake_in_the_map(phone):
+    phone["modules"][0]["needs"][0]["figures"]["limit_v"] = 4.0
+    assert "limit_v" in _problems(phone)
+    phone["modules"][0]["needs"][0]["figures"] = {"v_by_model": 5}
+    assert "v_by_model" in _problems(phone)
 
 
 @pytest.mark.parametrize("text, understood", [
@@ -205,6 +247,29 @@ def test_a_device_without_a_map_is_said_to_have_none():
     for name in ("3D printer", "hoverboard", "a cup of tea"):
         with pytest.raises(sa.AskError, match="no splice map"):
             sa.device(name)
+
+
+@pytest.mark.parametrize("text, named", [
+    ("motor out of a washing machine", "washing machine"), ("the motor of my old washing machine", "washing machine"), ("the phone gets the washing machine's motor", "washing machine"), ("洗衣機的馬達", "washing machine"),
+    ("motor out of a 3D printer", "3D printer"), ("a motor from a zorblax", "zorblax"), ("microwave without a fan", "microwave"), ("the battery of an iPhone", "iPhone")])
+def test_a_sentence_about_a_device_without_a_map_says_so_before_it_names_others(text, named):
+    got = sa.ask(text)
+    assert got["asked"] == "not mapped" and got["named"] == named
+    assert sa.headline(got).startswith(f"HS has no splice map of {named}") and "NOT MAPPED" in sa.plain(got).split("OTHER devices")[0]
+    env = tb.call("hs_splice_map", {"ask": text})
+    assert not env["ok"] and named in env["problems"][0] and env["summary"].startswith("HS has no splice map")
+
+
+def test_the_others_are_still_named_and_so_is_what_the_catalogue_has():
+    got = sa.ask("motor out of a washing machine")
+    assert [w["device"] for w in got["instead"]["ways"]] == ["inkjet-printer"] and got["catalogue"]["id"] == "washing-machine-top-load"
+    assert sa.answer({"need": "a motor out of a washing machine"})["asked"] == "not mapped"
+    assert sm.main(["ask", "motor out of a washing machine"]) == 1
+
+
+@pytest.mark.parametrize("text", ["I need a motor for a robot", "a motor out of my junk", "I need a motor to open the oven", "a motor with a position sensor", "I want to drive a motor from an Arduino"])
+def test_what_somebody_wants_to_make_is_not_taken_for_the_device_asked_about(text):
+    assert sa.ask(text)["asked"] == "need"
 
 
 def test_the_tool_the_api_and_the_command_line_give_the_same_answer(capsys):

@@ -55,7 +55,7 @@ def test_pinned_public_photo_reading():
     assert analysis["parsed"]["unit"] == "V"
 
 
-def test_public_web_bench_closes_gates(tmp_path: Path) -> None:
+def test_public_photos_rehearse_the_gates_and_never_authorize_power(tmp_path: Path) -> None:
     root = _minimal_build(tmp_path)
     before = open_bench_session(root)
     assert before.get("power_on_authorized") is not True
@@ -64,7 +64,8 @@ def test_public_web_bench_closes_gates(tmp_path: Path) -> None:
     assert report.get("policy", {}).get("public_web_is_not_this_board") is True
     assert (root / "PUBLIC_WEB_BENCH_CAPTURE.json").is_file()
     after = open_bench_session(root)
-    assert after.get("power_on_authorized") is True
+    # until 24 December 2026 this was True: photos of other people's meters switched on a board nobody had measured
+    assert after["power_on_authorized"] is False and after["readiness"] == "rehearsed_not_measured" and after["closed_gate_count"] == 0
 
 
 def test_map_public_capture_assigns_gate_ids():
