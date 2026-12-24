@@ -28,7 +28,6 @@ from . import agent_job as aj
 RULED = ("test_wrong", "design_wrong", "cannot_tell")
 READINGS = 2
 BEST = "best"
-ACCOUNTS = ("b", "a", "skip")  # the browser lanes, in the order tried
 _NUMBERS = re.compile(r"-?\d[\d,.]*")
 
 
@@ -580,7 +579,7 @@ def ask(prompt: str, model: str = BEST, files: Path | None = None) -> tuple[str,
 def _ask_one(prompt: str, model: str, files: Path | None = None, wait_s: float = 2700.0) -> str:
     """One model, one account after another: its answer or a JobError, never a made-up reading. ``opus`` goes through the
     agy runner, on a copy of what it may read; the others through the owner's signed-in browser, which takes about 20 calls an hour."""
-    from . import machine_agent_loop as al, salvage_judge
+    from . import allowance, build_flow, machine_agent_loop as al, salvage_judge
 
     if model.startswith(("opus", "sonnet")):
         with tempfile.TemporaryDirectory(prefix="hs-reader-") as tmp:
@@ -593,13 +592,17 @@ def _ask_one(prompt: str, model: str, files: Path | None = None, wait_s: float =
         if not text.strip() or "{" not in text:
             raise aj.JobError(f"{model} gave no answer: {_reason(text)}. Give the file to a fresh sub-agent instead")
         return text
-    end, left, gone = time.time() + wait_s, list(ACCOUNTS), []
+    end, left, gone = time.time() + wait_s, list(allowance.accounts()), []
     while True:
         said = []
         for account in left:
             try:
+                last = account in allowance.LAST
                 if files is None:
-                    return str(salvage_judge.gemini_ask(model, account)(prompt)["text"])
+                    return str(salvage_judge.gemini_ask(model, account, **({"timeout_s": allowance.LAST_MOST_S, "most_s": allowance.LAST_MOST_S} if last else {}))(prompt)["text"])
+                if last and not build_flow.awake(account):
+                    said.append(f"{account}: nothing came back within a minute")
+                    continue
                 text = al.browser_judge(model, account)(files, prompt)
                 if not text.startswith("Not read:"):
                     return text

@@ -471,11 +471,13 @@ def test_the_mcp_server_lists_the_workshop_and_can_list_nothing_else(monkeypatch
 
 
 def test_a_reader_at_its_hourly_limit_is_asked_again_and_a_missing_one_is_not(monkeypatch):
-    from hardware_splicer import salvage_judge
+    from hardware_splicer import allowance, salvage_judge
 
+    monkeypatch.setattr(allowance, "accounts", lambda: ("b", "a", "skip"))
     asked, slept = [], []
 
-    def gemini(model, account):
+    def gemini(model, account, **limits):
+        assert (limits.get("most_s") == 60) is (account == "skip")
         def answer(prompt):
             asked.append(account)
             if account == "b" and len(asked) > 3:

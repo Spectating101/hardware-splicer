@@ -39,7 +39,7 @@ def _made(call, *args):
 
 def _public(state: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in state.items() if k != "job_dir"} | {"folder": state["job_dir"], "picture": builds.pictured(state), "picture_state": builds.picture_state(state), "status": build_flow.status(state),
-        "handed": build_flow.handed(state)}
+        "handed": build_flow.handed(state), "claude_says": claude_designer.spent_says(state.get("claude"))}
 
 
 def _designers() -> tuple[list[dict[str, Any]], float | None]:
@@ -103,6 +103,13 @@ def create_builds_router() -> APIRouter:
 
     @router.post("/designers/claude")
     def turn_claude(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        if "floor" in payload:  # how much of the five hours stays the person's own
+            try:
+                claude_designer.set_floor(payload["floor"])
+            except ValueError as exc:
+                raise HTTPException(status_code=422, detail=str(exc)) from exc
+            if "on" not in payload:
+                return claude_designer.about()
         if not isinstance(payload.get("on"), bool):
             raise HTTPException(status_code=422, detail="on must be true or false")
         if payload["on"] and not (about := claude_designer.about())["can"]:

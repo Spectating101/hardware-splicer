@@ -328,8 +328,8 @@ def gemini_page(env: dict | None = None) -> Path:
 
 
 def gemini_ask(model: str = "neon", account: str = "", thinking: str = "high", timeout_s: int = 1200,
-               argon: str | None = None, env: dict | None = None) -> Ask:
-    """Ask Gemini through the Gemini web app (argon.py, free web quota). ``argon`` is the path to argon.py
+               argon: str | None = None, env: dict | None = None, most_s: int | None = None) -> Ask:
+    """``most_s``: given up after so long whatever it waits for. Ask Gemini through the Gemini web app (argon.py, free web quota). ``argon`` is the path to argon.py
     (default $HARDWARE_SPLICER_ARGON, else $HOME/.local/share/argon/argon.py, both read from ``env`` when given), run by
     $HARDWARE_SPLICER_ARGON_PYTHON or the python3 on PATH. A prompt over
     GEMINI_MAX_PROMPT_CHARS is refused rather than sent, since a cut prompt leaves items without a verdict."""
@@ -351,7 +351,7 @@ def gemini_ask(model: str = "neon", account: str = "", thinking: str = "high", t
             cmd += ["--account", account]
         from . import stoppable
 
-        proc = stoppable.run(cmd, input=prompt, timeout=timeout_s + 600,
+        proc = stoppable.run(cmd, input=prompt, timeout=most_s or timeout_s + 600,
                               env={**run_env, "HOME": argon_home(run_env)})
         if proc.returncode != 0:
             raise RuntimeError(f"argon exited {proc.returncode}: {argon_reason(proc.stderr or proc.stdout or '')}")

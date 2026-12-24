@@ -39,6 +39,7 @@ export const handBack = (id) => post(`/${encodeURIComponent(id)}/hand-back`, {})
 /** Claude Code on the owner's own plan as a designer: {on, can, why, explain}. */
 export const claudeDesigner = (signal) => ask("/designers/claude", { signal });
 export const letClaudeDesign = (on) => post("/designers/claude", { on });
+export const claudeFloor = (floor) => post("/designers/claude", { floor });
 export const lookUpSalvage = (names, signal) => post("/salvage", { names }, signal);
 export const getCad = (id, path, signal) => ask(`/${encodeURIComponent(id)}/cad?path=${encodeURIComponent(path)}`, { signal });
 export const saveCad = (id, path, document) => post(`/${encodeURIComponent(id)}/cad`, { path, document });

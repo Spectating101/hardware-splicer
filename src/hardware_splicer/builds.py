@@ -40,7 +40,7 @@ KINDS = ((".step .stp .stl .glb .3mf .f3d", "model"), (".kicad_pcb .kicad_sch .k
 # Neon designs on the main account only: on the other it runs through the browser, which allows about 20 calls an hour, and a
 # design's file work needs far more; past the limit that route carries on with Helium without telling the caller (seen 2026-12-23).
 # Who reads the request, in the order tried, and who may design. Flat-rate accounts only; none of them bills per call.
-READERS = (("cli-helium", "skip"), ("cli-helium", "b"), ("cli-helium", "a"), ("helium", "skip"), ("neon", "b"), ("neon", "a"))
+READERS = (("claude", "main"), ("cli-helium", "b"), ("cli-helium", "a"), ("neon", "b"), ("neon", "a"), ("cli-helium", "skip"), ("helium", "skip"))
 DESIGNERS = ({"id": "gemini-helium-high:skip", "label": "Gemini Helium (skip)"},
              {"id": "gemini-helium-high:b", "label": "Gemini Helium (cms)"},
              {"id": "gemini-helium-high:a", "label": "Gemini Helium (main)"},
@@ -168,38 +168,45 @@ def read_request(text: str, lanes: tuple = READERS) -> dict[str, Any]:
     return _first(lambda text, **lane: request_reader.read(text, **_asking(lane)), text, lanes)
 
 
-def read_rules(text: str, lanes: tuple = (("cli-helium", "b"), ("cli-helium", "skip"), ("cli-helium", "a"), ("helium", "b"), ("neon", "a"), ("helium", "skip"))) -> dict[str, Any]:
+def read_rules(text: str, lanes: tuple = (("claude", "main"), ("cli-helium", "b"), ("cli-helium", "a"), ("helium", "b"), ("neon", "a"), ("cli-helium", "skip"), ("helium", "skip"))) -> dict[str, Any]:
     from . import behaviour_reader
 
     return _first(lambda text, **lane: behaviour_reader.read(text, **_asking(lane)), text, lanes)
 
 
-def research_design(text: str, lanes: tuple = (("cli-helium", "a"), ("cli-helium", "b"), ("cli-helium", "skip"), ("neon", "b"), ("neon", "a"), ("helium", "skip"))) -> dict[str, Any]:
+def research_design(text: str, lanes: tuple = (("claude", "main"), ("cli-helium", "a"), ("cli-helium", "b"), ("neon", "b"), ("neon", "a"), ("cli-helium", "skip"), ("helium", "skip"))) -> dict[str, Any]:
     from . import design_researcher
 
     return _first(lambda text, **lane: design_researcher.research(text, **_asking(lane)), text, lanes)
 
 
-# A reading is one short question. On the command line it takes about 17 seconds, so an account with too little left for a design is still asked first for that; in
+# A reading is one short question. Claude, on the owner's plan, took 22 s and 7,400 tokens for one (24 Dec 2026), next to nothing beside a design, and planned the cat's
+# water as a strong agent did; so where he lets HS use the plan it reads first. On the command line it takes about 17 seconds, so an account with too little left for a design is still asked first for that; in
 # line for the web page the same question took 12 min 50 s (24 Dec 2026). It is about 18,000 tokens each time: some ten of them used up the last per cent of a week.
-_CLI = tuple((f"{build_flow.CLI}helium", account) for account in ("skip", "b", "a"))
+_CLI = tuple((f"{build_flow.CLI}helium", account) for account in ("b", "a"))
 
 
-def read_idea(goal: str, have: str, lanes: tuple = (*_CLI, *(("helium", account) for account in ("b", "a", "skip")))) -> dict[str, Any]:
+def read_idea(goal: str, have: str, lanes: tuple = (("claude", "main"), *_CLI, ("helium", "b"), ("helium", "a"), ("cli-helium", "skip"), ("helium", "skip"))) -> dict[str, Any]:
     known = known_of([h for h in have.split("; ") if h])
     return _first(lambda text, **lane: idea_reader.read(text, have, known=known, **_asking(lane)), goal, lanes)
 
 
 def _asking(lane: dict[str, str]) -> dict[str, Any]:
-    """How to ask a lane: a command-line one gets its own way of asking, in an empty folder and read-only."""
+    """How to ask a lane: a command-line one gets its own way of asking, in an empty folder and read-only; the account of last resort has a minute."""
+    if lane["model"] == "claude":
+        return {**lane, "ask": claude_designer.answers}
     if not lane["model"].startswith(build_flow.CLI):
-        return lane
+        if lane["account"] not in allowance.LAST:
+            return lane
+        from .salvage_judge import gemini_ask
+
+        return {**lane, "ask": gemini_ask(lane["model"], lane["account"], thinking="medium", timeout_s=allowance.LAST_MOST_S, most_s=allowance.LAST_MOST_S)}
     from . import machine_loop as ml
 
     def ask(prompt: str) -> str:
         runner, model, account = ml.load_agy_runner(), lane["model"].removeprefix(build_flow.CLI), lane["account"]
         with tempfile.TemporaryDirectory(prefix="hs_reading_") as empty:
-            said = runner.run_agy(prompt, runner.resolve_model(model, "medium", account), Path(empty), "read-only", account, 75)
+            said = runner.run_agy(prompt, runner.resolve_model(model, "medium", account), Path(empty), "read-only", account, allowance.LAST_MOST_S if account in allowance.LAST else 75)
         if not said.get("ok"):
             raise RuntimeError(str(said.get("error") or "it gave no reason")[:300])
         return str(said.get("text") or said.get("result") or "")
@@ -330,10 +337,12 @@ def review_design(view: Path, question: str, designed_by: str = "") -> tuple[str
     def on_the_web(model: str) -> str:
         """Asked of each account in turn, one that is signed out left alone, and waited for where all have had their calls for the hour."""
         def ask(_: str, *, model: str, account: str) -> dict[str, Any]:
+            if account in allowance.LAST and not build_flow.awake(account):
+                return {"ran": False, "why": "no model answered (nothing came back within a minute)"}
             text = al.browser_judge(model, account)(view, question)
             silent = text.startswith("Not read: the judge did not answer")
             return {"ran": al.blocking_count(text) is not None, "text": text, "why": f"no model answered ({text})" if silent else text}
-        return str(_first(ask, question, tuple((model, account) for account in ("b", "a", "skip"))).get("text") or "")
+        return str(_first(ask, question, tuple((model, account) for account in ("b", "a", *allowance.LAST))).get("text") or "")
 
     readers = [*([(FRESH_CLAUDE, "", lambda: claude_designer.reader()(view, READ_AS_CLAUDE + question))] if claude_designer.ready() else []),
                *((who, "opus", lambda name=name, account=account: al.agy_judge(name, account)(view, question)) for who, name, account in (("Claude Opus", "opus", "a"), ("Claude Opus 4.6", "opus46", "b"))
@@ -544,6 +553,13 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, roles: dict[str, A
             state["line"] = line
             journal.save(state)
     build_flow._TELL.set(tell)
+
+    def used(call: dict[str, Any]) -> None:
+        """What a call to Claude took of the owner's plan, added to this build's sum."""
+        with saving:
+            state["claude"] = claude_designer.add_up(state.get("claude") or {}, call)
+            journal.save(state)
+    claude_designer.USED.set(used)
     stoppable.STOP.set((job / ".stop").exists)
 
     def nap(seconds: float) -> None:
@@ -587,7 +603,7 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, roles: dict[str, A
                     return claude_designer.claude_designer()
                 return ml.agy_designer(model=model, account=account, timeout_s=1500)
 
-            designer = relay = build_flow.Relay(_designers(state), make, lambda lane: state.update(model=lane), sleep=nap)
+            designer = relay = build_flow.Relay(_designers(state), make, lambda lane: state.update(model=lane), sleep=nap, chosen=str(state.get("chosen") or ""))
         stage("designing")
 
         read_by = [""]

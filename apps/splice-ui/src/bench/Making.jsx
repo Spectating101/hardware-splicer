@@ -92,6 +92,7 @@ export function Making({ build, progress, versions, onStop, onMoved, onOpen, err
           {build.status?.line && <p role="status"><strong>{build.status.line}</strong></p>}
           {build.stage === "understanding" && build.idea?.plain && <p>What you see is a plain draft: your own words and HS&apos;s usual defaults. It is replaced when the reader answers. You can change a line now.</p>}
           <p>{round > 0 && <><strong>Round {round}.</strong> </>}Running for {lasted(build.started_at, now)}. It is safe to leave: it goes on without you and shows up under My projects.</p>
+          {build.claude_says && <p className="bd-quiet">{build.claude_says}</p>}
           <HandOver build={build} onMoved={onMoved} />
           <Stop stopping={stopping} onStop={onStop} />
           {build.reading && !build.reading.ran && at > 0 && <p className="bd-error">No model could read your request ({build.reading.why}), so HS has no tests for what it must do.</p>}

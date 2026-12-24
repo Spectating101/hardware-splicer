@@ -20,11 +20,11 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-from . import allowance, idea_reader, owned_parts, stoppable
+from . import allowance, claude_designer, idea_reader, owned_parts, stoppable
 from .agent_run_receipts import RunConflict, RunUnavailable
 from .state_paths import repo_root
 
-SPENT = re.compile(r"quota|exhaust|rate.?limit|usage limit|(?:session|weekly|week) limit|limit reached|session pool|disabled (?:on this|right now)|too many requests|\b429\b"
+SPENT = re.compile(r"quota|under the floor|leaves (?:them|it) alone|exhaust|rate.?limit|usage limit|(?:session|weekly|week) limit|limit reached|session pool|disabled (?:on this|right now)|too many requests|\b429\b"
                    r"|verif\w+ (?:your )?account|not signed in|not logged in|log ?in\b|unauthenticated|not eligible", re.I)
 CAPPED = re.compile(r"hourly cap.*?next slot in about (\d+) min", re.I | re.S)
 OUT = "quota exhausted: no designer has any allowance left"  # the loop stops at once on these words
@@ -67,7 +67,40 @@ def line_says(line: dict[str, Any] | None, now: float) -> str:
 
 
 def meter(model: str, account: str) -> str:
-    return f"{'agy' if model.startswith(CLI) else 'argon'}:{account}"
+    return claude_designer.METER if model == "claude" else f"{'agy' if model.startswith(CLI) else 'argon'}:{account}"
+
+
+def awake(account: str) -> bool:
+    """Whether a web account of last resort answers one word within a minute. Long work is given to it only then: signed out, it hung for ten minutes on every call."""
+    from .salvage_judge import gemini_ask
+
+    try:
+        ok = bool(str(gemini_ask("helium", account, thinking="low", timeout_s=allowance.LAST_MOST_S, most_s=allowance.LAST_MOST_S)("Answer with the word yes.").get("text") or "").strip())
+    except Exception as exc:  # noqa: BLE001 - whatever keeps it from answering, it is not to be waited for
+        if stoppable.STOPPED in str(exc):
+            raise
+        ok = False
+    allowance.note(f"argon:{account}", None if ok else "no answer within a minute")
+    return ok
+
+
+def _in_order(lanes: Any) -> list[tuple[str, str]]:
+    """Who is asked for a short reading, first to last: a fresh Claude where the owner lets HS use his plan and enough of it is left; the command line, which answers in
+    seconds; the web pages, the shortest line first; and the account of last resort, only where it is known to be signed in."""
+    known: dict[str, bool] = {}
+
+    def rank(lane: tuple[str, str]) -> tuple[int, int]:
+        model, account = lane
+        if account in allowance.LAST:
+            return 3, 0
+        return (0, 0) if model == "claude" else (1, 0) if model.startswith(CLI) else (2, allowance.in_line(account))
+
+    def may(lane: tuple[str, str]) -> bool:
+        m = meter(*lane)
+        if m not in known:
+            known[m] = claude_designer.ready() if lane[0] == "claude" else lane[1] not in allowance.LAST or allowance.signed_in(m)
+        return known[m]
+    return sorted([lane for lane in lanes if may(lane)] or [lane for lane in lanes if lane[0] != "claude"], key=rank)
 
 
 OWN_AGENT, OWN = "own", ".own-agent"  # the choice in place of a designer; the mark that a running build is to be handed over
@@ -87,12 +120,15 @@ class Relay:
     """A designer made of several. One whose account is used up is left for good, one that failed twice running for another reason too; one
     that has had its calls for the hour comes back when it may. The workspace holds everything, so the next picks up where the last stopped."""
 
-    def __init__(self, lanes: list[str], make: Callable[[str], Callable], moved: Callable[[str], None], sleep: Callable[[float], None] = time.sleep):
-        self.left, self.make, self.moved, self.sleep = list(lanes), make, moved, sleep
+    def __init__(self, lanes: list[str], make: Callable[[str], Callable], moved: Callable[[str], None], sleep: Callable[[float], None] = time.sleep, chosen: str = ""):
+        self.left, self.make, self.moved, self.sleep, self.chosen = list(lanes), make, moved, sleep, chosen
         self.made: dict[str, Callable] = {}
         self.free_at: dict[str, float] = {}
         self.failed = 0
         self.out = False
+
+    def _last(self, lane: str) -> bool:
+        return lane != self.chosen and lane.rpartition(":")[2] in allowance.LAST
 
     def _next(self) -> None:
         self.failed = 0
@@ -103,7 +139,7 @@ class Relay:
         while self.left:
             lane = self.left[0]
             if lane.startswith("web-"):  # the turns are whole, so the page with the shortest line takes this one
-                lines = {x: allowance.in_line(x.rpartition(":")[2]) for x in self.left if x.startswith("web-") and self.free_at.get(x, 0) <= time.time()}
+                lines = {x: allowance.in_line(x.rpartition(":")[2]) for x in self.left if x.startswith("web-") and self.free_at.get(x, 0) <= time.time() and (x == lane or not self._last(x))}
                 best = min(lines, key=lines.get, default=lane)
                 if lines.get(best, 0) < lines.get(lane, 10**6):
                     self.left.remove(best)
@@ -120,6 +156,10 @@ class Relay:
                 self._next()
                 lane = free
             if lane not in self.made:
+                if self._last(lane) and not awake(lane.rpartition(":")[2]):
+                    self.left.remove(lane)
+                    self._next()
+                    continue
                 self.made[lane] = self.make(lane)
             _TELL.get()(_line(ahead, "a designer") if lane.startswith("web-") and (ahead := allowance.in_line(lane.rpartition(":")[2])) else None)
             said = self.made[lane](ws, prompt)
@@ -158,11 +198,10 @@ def first_answer(read: Callable[..., dict], text: str, lanes: Any, patience_s: f
             lanes = [lane for lane in lanes if not (lane[0].startswith(CLI) and allowance.empty(meter(*lane)))] or lanes  # an empty one takes over a minute to say so
         out = [lane for lane in lanes if (bad := known.get(meter(*lane))) and now_ - bad["at"] < (allowance.SIGNED_OUT_S if bad["signed_out"] else allowance.TROUBLE_S)]
         fresh = [lane for lane in lanes if lane not in out]
-        # the command line answers in seconds and has no line to stand in; then whichever web account has the shortest line
-        for model, account in [*(lane for lane in fresh if lane[0].startswith(CLI)), *sorted((lane for lane in fresh if not lane[0].startswith(CLI)), key=lambda lane: allowance.in_line(lane[1])), *out]:  # one that did not answer lately is asked last,
+        for model, account in [*_in_order(fresh), *(lane for lane in out if lane[1] not in allowance.LAST and lane[0] != "claude")]:  # one that did not answer lately is asked last,
             if waits and (model, account) in out:  # and not at all while another only has to wait its turn: it can hang for minutes
                 break
-            _TELL.get()(_line(0 if model.startswith(CLI) else allowance.in_line(account)))
+            _TELL.get()(_line(0 if model.startswith(CLI) or model == "claude" else allowance.in_line(account)))
             got = read(text, model=model, account=account)
             if got.get("ran"):
                 allowance.note(meter(model, account), None)

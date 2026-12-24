@@ -224,14 +224,14 @@ def test_a_used_up_account_hands_the_build_to_the_next_one(client):
         return design
 
     moved = []
-    design = build_flow.Relay(["m:skip", "m:b", "m:a"], make, moved.append)
+    design = build_flow.Relay(["m:c", "m:b", "m:a"], make, moved.append)
     assert design(Path("."), "x")["ok"] and design(Path("."), "x")["ok"]
-    assert tried == ["m:skip", "m:b", "m:b"] and moved == ["m:b"]
+    assert tried == ["m:c", "m:b", "m:b"] and moved == ["m:b"]
 
     def broken(lane):
         return lambda ws, prompt: {"ok": False, "error": "read outside the folder refused", "said": ""}
 
-    assert "refused" in build_flow.Relay(["m:skip", "m:b"], broken, moved.append)(Path("."), "x")["error"] and moved == ["m:b"]
+    assert "refused" in build_flow.Relay(["m:c", "m:b"], broken, moved.append)(Path("."), "x")["error"] and moved == ["m:b"]
 
 
 def test_a_boards_part_shapes_are_fetched_once_from_kicads_library_only(tmp_path, monkeypatch):

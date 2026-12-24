@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { cardUrl, claudeDesigner, letClaudeDesign, lookUpSalvage, startBuild } from "./buildsApi.js";
+import { cardUrl, claudeDesigner, claudeFloor, letClaudeDesign, lookUpSalvage, startBuild } from "./buildsApi.js";
 import { ago, draftSays, stands } from "./buildWords.js";
 import { faceOf, families } from "./versions.js";
 import { EXAMPLES } from "./buildExamples.js";
@@ -63,8 +63,13 @@ function OwnClaude() {
   const [at, setAt] = useState(null);
   const [error, setError] = useState("");
   useEffect(() => { const ctrl = new AbortController(); claudeDesigner(ctrl.signal).then(setAt).catch(() => { /* an engine from before this has none */ }); return () => ctrl.abort(); }, []);
+  const [floor, setFloor] = useState(null); // what is being typed; the engine's own figure until then
   if (typeof at?.on !== "boolean") return null;
+  const keep = () => { const n = Number(floor); if (floor == null || String(floor).trim() === "" || n === at.floor) { setFloor(null); return; }
+    setError(""); claudeFloor(n).then((got) => { setAt(got); setFloor(null); }).catch((err) => setError(err.message)); };
   return <div className="bd-own-claude"><label><input type="checkbox" checked={at.on} disabled={!at.can && !at.on} onChange={(e) => { setError(""); letClaudeDesign(e.target.checked).then(setAt).catch((err) => setError(err.message)); }} />Let Claude Code design too, on my own plan</label>
+    {at.on && typeof at.floor === "number" && <div className="bd-floor"><label>Keep <input type="number" min={0} max={95} value={floor ?? at.floor} onChange={(e) => setFloor(e.target.value)} onBlur={keep} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); keep(); } }} aria-label="Per cent of my five hours that stay mine" />% of my five hours for me</label>
+      <p>{at.rests || `${at.left}% is left now, ${at.week}% of the week.`}</p></div>}
     <p className="bd-quiet">{at.can || at.on ? at.explain : at.why}</p>{error && <p className="bd-error" role="alert">{error}</p>}</div>;
 }
 

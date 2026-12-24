@@ -99,6 +99,27 @@ describe("the question on the start page", () => {
     expect(screen.queryByRole("group", { name: "Who designs it" })).toBeNull();
   });
 
+  it("shows how much of the Claude plan stays the person's own, and lets them change it", async () => {
+    answers["GET /v1/builds/designers/claude"] = { on: true, can: true, why: null, explain: "It uses your plan.", floor: 25, left: 62, week: 58, rests: null };
+    window.history.replaceState({}, "", "/");
+    render(<Bench />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Who designs it" }));
+    expect(await screen.findByText("62% is left now, 58% of the week.")).toBeVisible();
+    const box = screen.getByRole("spinbutton", { name: "Per cent of my five hours that stay mine" });
+    expect(box).toHaveValue(25);
+    answers["POST /v1/builds/designers/claude"] = { on: true, can: true, explain: "It uses your plan.", floor: 70, left: 62, week: 58, rests: "Claude's five hours are under the floor you set: 62% left, and HS stops at 70%." };
+    await user.clear(box);
+    await user.type(box, "70{Enter}");
+    expect(last("POST /v1/builds/designers/claude")).toEqual({ floor: 70 });
+    expect(await screen.findByText(/under the floor you set/)).toBeVisible();
+  });
+
+  it("says what a design took of the Claude plan", async () => {
+    await open({ state: "running", stage: "designing", claude_says: "Claude was asked 3 times for this: 412,000 tokens read.", status: { kind: "working", says: "x", do: ["stop"], line: null } });
+    expect(screen.getByText(/Claude was asked 3 times/)).toBeVisible();
+  });
+
   it("lets a person's own agent design from the start, so that nobody waits for a designer they will not use", async () => {
     answers["POST /v1/builds"] = { id: "w1" };
     window.history.replaceState({}, "", "/");
