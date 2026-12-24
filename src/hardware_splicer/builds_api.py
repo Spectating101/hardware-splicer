@@ -7,7 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Body, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse
 
-from . import allowance, build_draft, build_flow, builds, buy_check, claude_designer, kept_projects
+from . import allowance, build_draft, build_flow, builds, buy_check, claude_designer, kept_projects, splice_record
 from .agent_run_receipts import RunConflict, RunUnavailable
 
 ROW = ("id", "title", "state", "stage", "started_at", "finished_at", "error")
@@ -196,6 +196,18 @@ def create_builds_router() -> APIRouter:
         except OSError as exc:
             raise HTTPException(status_code=503, detail="HS could not start the check.") from exc
         return buy_check.look_build(state, builds.receipts().get)
+
+    @router.get("/{build_id}/splice")
+    def get_splice(build_id: str) -> dict[str, Any]:
+        """What the project says about its own splice: old devices, bodies, parts taken from a map, joins. Empty lists when nobody said."""
+        return splice_record.load(_job(build_id))
+
+    @router.put("/{build_id}/splice")
+    def put_splice(build_id: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        try:
+            return splice_record.save(_job(build_id), payload)
+        except splice_record.BadRecord as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     @router.get("/{build_id}/progress")
     def get_progress(build_id: str) -> dict[str, Any]:
