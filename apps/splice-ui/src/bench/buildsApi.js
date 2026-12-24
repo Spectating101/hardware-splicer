@@ -80,6 +80,9 @@ export const getSession = (id, signal) => ask(`/${encodeURIComponent(id)}/sessio
 export const sayTo = (id, text, about) => post(`/${encodeURIComponent(id)}/session/say`, { text, ...(about ? { about } : {}) });
 export const stopSession = (id) => post(`/${encodeURIComponent(id)}/session/stop`, {});
 export const whoWorks = (id, who) => post(`/${encodeURIComponent(id)}/session/who`, { id: who });
+/** The figures a design is made from: {sizes, pieces, stays, wrong, guesses}. 404 where it has no file of them. */
+export const getSizes = (id, signal) => ask(`/${encodeURIComponent(id)}/sizes`, { signal });
+export const setSizes = (id, set) => post(`/${encodeURIComponent(id)}/sizes`, { set });
 /** The splice map of a kind of device (/v1/splice-maps). */
 export async function getDeviceMap(id, signal) {
   const res = await fetch(`${API_BASE}/v1/splice-maps/${encodeURIComponent(id)}`, { signal });

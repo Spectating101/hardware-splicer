@@ -155,7 +155,7 @@ export function KeptPage({ build, made, action, newest, onOpen, panel, onPanel, 
   ];
   const older = newest && newest !== build.id;
   if (older) panels[0][2] = <><Older build={build} newest={newest} onOpen={onOpen} />{panels[0][2]}</>;
-  return <Desk key={build.id} build={build} made={made} title={build.title} action={action} standing={<Standing of={build} made={made} />} panels={panels} panel={panel} onPanel={onPanel} onTools={onTools} onSaved={onSaved} foot={made.claim_boundary}
+  return <Desk key={build.id} build={build} made={made} title={build.title} action={action} standing={<Standing of={build} made={made} />} panels={panels} panel={panel} onPanel={onPanel} onTools={onTools} onSaved={onSaved} onOpen={onOpen} foot={made.claim_boundary}
     pictures={pictures} show={show} step={step} onAgain={onAgain} steps={project.steps} guide={project.slug ?? build.id} onStep={(step) => { setAsk({ step }); onPanel("steps"); }}
     howFar={<div className="bd-drawn"><div className="bd-far"><h2>There is no picture of this one</h2><p>What it does have is under Files.</p></div></div>} />;
 }

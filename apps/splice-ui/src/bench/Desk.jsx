@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./desk.css";
-import { getBuyCheck, getJoins, getSplice, getWiring, saveSplice } from "./buildsApi.js";
+import { getBuyCheck, getJoins, getSizes, getSplice, getWiring, saveSplice } from "./buildsApi.js";
 import { Checks, FaultList, FaultSheet } from "./Checks.jsx";
 import { Chip, PartList, Path } from "./DeskParts.jsx";
 import { Icon } from "./icons.jsx";
 import { Have, JoinList, joinRows, Joins, JoinSheet } from "./Joins.jsx";
 import { Middle } from "./Middle.jsx";
+import { Sizes } from "./Sizes.jsx";
 import { StepList } from "./StepList.jsx";
 import { Talk, useSession } from "./Talk.jsx";
 import { readDone } from "./Guide.jsx";
@@ -14,7 +15,7 @@ import { DeviceSheet, PartSheet, useMaps } from "./Sheets.jsx";
 import { brief, faultsOf, pathOf, spliceOf, stepsOf } from "./splice.js";
 
 /** Which step of the way each page belongs to; the addresses of the old tabs still open what they showed. */
-export const STEP_OF = { have: "have", joins: "joins", overview: "design", parts: "design", checks: "checks", tests: "checks", buy: "checks", steps: "build", files: "build" };
+export const STEP_OF = { have: "have", joins: "joins", overview: "design", parts: "design", checks: "checks", tests: "checks", buy: "checks", steps: "build", sizes: "build", files: "build" };
 const FIRST = { have: "have", joins: "joins", design: "overview", checks: "checks", build: "steps" };
 
 /** How much is open, and the most serious of it in a few words. The whole text stands in one place, and this leads there. */
@@ -33,13 +34,14 @@ function OpenStrip({ faults, onFault }) {
  * The one screen of a project. The 3D work stands in the middle; the five steps along the top change what the list holds and what the
  * middle lights up; what is chosen is told on the right; what is open stands at the foot. ``panels`` is [[key, name, content]].
  */
-export function Desk({ build, made, title, standing, action, panels: given, panel, onPanel, onTools, onSaved, pictures = [], show, steps = [], guide, step: open = null, onStep, onAgain, foot, drawn, howFar, live = null, look = null }) {
+export function Desk({ build, made, title, standing, action, panels: given, panel, onPanel, onTools, onSaved, pictures = [], show, steps = [], guide, step: open = null, onStep, onAgain, foot, drawn, howFar, live = null, look = null, onOpen }) {
   const [units, setUnits] = useState([]);
   const [splice, setSplice] = useState(null);
   const [turn, setTurn] = useState(0); // goes up when whoever works on it has changed something
   const [session, look_] = useSession(build.id, () => { setTurn((n) => n + 1); onSaved?.(); });
   const [check, setCheck] = useState(null);
   const [wiring, setWiring] = useState(null);
+  const [sizes, setSizesOf] = useState(null);
   const [want, setWant] = useState(null); // a way of the middle asked for from beside it
   const [chosen, setChosen] = useState(null);
   const at = STEP_OF[panel] ? panel : "overview";
@@ -48,6 +50,7 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
     const stop = new AbortController();
     getSplice(build.id, stop.signal).then(setSplice).catch(() => { if (!stop.signal.aborted) setSplice({}); }); // an engine from before this has none
     getBuyCheck(build.id, stop.signal).then((s) => setCheck(s?.check && !s.changed ? s.check : null)).catch(() => {});
+    if (made.project) getSizes(build.id, stop.signal).then(setSizesOf).catch(() => {}); // most designs have no file of their sizes
     getWiring(build.id, stop.signal).then(setWiring).catch(() => {}); // an engine from before this has none
     return () => stop.abort();
   }, [build.id, live, turn]);
@@ -89,7 +92,7 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
     return { colourOf: model.colourOf, chosen: one.size || now == null ? one : mounted((k) => k === now), bad: wrong, later: now == null ? null : mounted((k) => k > now) };
   }, [model, units, chosen, join, fault, step, at, open, mounts, faults]);
 
-  const panels = [["have", "Old devices", <Have model={model} onPick={setChosen} chip={Chip} />], ["joins", "Joins", <Joins found={found} rows={rows} />], ["checks", "Checks", <Checks faults={faults} check={check} wiring={wiring} bill={made.parts?.bill} made={made} rows={rows} onPanel={goTo} onStep={(k) => goTo(FIRST[k])} />], ...given];
+  const panels = [["have", "Old devices", <Have model={model} onPick={setChosen} chip={Chip} />], ["joins", "Joins", <Joins found={found} rows={rows} />], ["checks", "Checks", <Checks faults={faults} check={check} wiring={wiring} bill={made.parts?.bill} made={made} rows={rows} onPanel={goTo} onStep={(k) => goTo(FIRST[k])} />], ...given, ...(sizes ? [["sizes", "Sizes", <Sizes key="s" id={build.id} found={sizes} onVersion={onOpen} />]] : [])];
   const side = useRef(null);
   useEffect(() => { if (chosen && window.matchMedia?.("(max-width: 900px)").matches) side.current?.scrollIntoView?.({ block: "start", behavior: "smooth" }); }, [chosen]); // on a phone it stands under the model
   const mine = panels.filter(([k]) => STEP_OF[k] === step);
@@ -102,7 +105,7 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
       <header className="bd-head"><h1>{title}</h1>{action}{standing}</header>
       <Path path={path} at={step} onStep={(k) => goTo(FIRST[k])} onTools={onTools} />
       <div className="dk-dock">
-        {step === "build" ? <StepList steps={steps} done={did} at={open} panel={at} files={made.files.length} edits={made.files.filter((f) => f.edits).length} onAgain={onAgain} onStep={(n) => { setChosen(null); onStep(n); }} onPanel={(k) => (k === "shape" ? setWant({ way: "edit" }) : goTo(k))} />
+        {step === "build" ? <StepList steps={steps} done={did} at={open} panel={at} files={made.files.length} edits={made.files.filter((f) => f.edits).length} sizes={Boolean(sizes)} onAgain={onAgain} onStep={(n) => { setChosen(null); onStep(n); }} onPanel={(k) => (k === "shape" ? setWant({ way: "edit" }) : goTo(k))} />
           : step === "checks" ? <FaultList faults={faults} chosen={chosen} onPick={pick} /> : step === "joins" ? <JoinList rows={rows} chosen={chosen} onPick={pick} /> : <PartList model={model} faults={faults} chosen={chosen} onPick={pick} />}
         <section className="dk-middle" aria-label="What it looks like"><Middle build={build} made={made} pictures={pictures} show={show} paint={paint} onPick={pickUnit} onUnits={setUnits} onSaved={onSaved} drawn={drawn} howFar={howFar} devices={model.devices} want={want} look={look} /></section>
         <section ref={side} className="dk-side bd-side" aria-label="About this project">
