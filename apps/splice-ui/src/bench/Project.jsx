@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { bundleUrl, getBuild, getMade, getProgress, stopBuild } from "./buildsApi.js";
+import { bundleUrl, getBuild, getMade, getProgress, pictureUrl, stopBuild } from "./buildsApi.js";
 import { ago, didWhat, outcome, sectionsOf } from "./buildWords.js";
 import { BuyCheck } from "./BuyCheck.jsx";
 import { Desk } from "./Desk.jsx";
@@ -10,6 +10,20 @@ import { Making } from "./Making.jsx";
 import { ofBuild } from "./projectLinks.js";
 import { Reader } from "./Reader.jsx";
 import { Files, Overview, Parts, Steps, Tests } from "./ProjectPanels.jsx";
+
+/** Whether a design's picture has come: drawing it the first time takes a minute or two, and until then it is not offered. */
+function usePicture(src) {
+  const [ready, setReady] = useState(null);
+  useEffect(() => {
+    if (!src) return undefined;
+    const img = new Image();
+    img.onload = () => setReady(src);
+    img.onerror = () => setReady(null);
+    img.src = src;
+    return () => { img.onload = img.onerror = null; };
+  }, [src]);
+  return Boolean(src) && ready === src;
+}
 
 /** Where there is nothing to look at: what was done, in order, up to where it ended. */
 function HowFar({ build, files }) {
@@ -79,6 +93,9 @@ function Versions({ build, versions, onOpen }) {
 
 export function ProjectPage({ project, versions = [], panel, doc, onPanel, onTools, onAgain, onOpen, onRead }) {
   const { build, made, progress, error, setError, reload, moved } = project;
+  const shown = made?.files.filter((f) => f.shows && !f.edited) ?? [];
+  const whole = !made || made.project || build?.state === "running" ? null : (shown.find((f) => f.path === made.best_model && WHOLE.test(f.path)) ?? shown.find((f) => WHOLE.test(f.path)))?.path;
+  const drawnYet = usePicture(whole ? pictureUrl(build.id, whole) : null);
   const other = build && <Versions build={build} versions={versions} onOpen={onOpen} />;
   if (build?.state === "running") return <Making key={build.id} build={build} progress={progress} error={error} versions={other} onOpen={onOpen} onStop={() => stopBuild(build.id).catch((err) => { setError(err.message); throw err; })} />;
   // an engine that says in words where a request stands; without a design there is nothing else to show
@@ -110,7 +127,7 @@ export function ProjectPage({ project, versions = [], panel, doc, onPanel, onToo
     ["buy", "Before I buy", made.parts.rows.length > 0 ? <BuyCheck id={build.id} files={made.files} onRead={onRead} /> : <p className="bd-quiet">There is no parts list to check yet.</p>],
     ["files", "Files", <Files store={ofBuild(build.id)} bundle={bundleUrl(build.id)} files={made.files} onRead={onRead} />],
   ];
-  const picture = made.best_model && WHOLE.test(made.best_model) && build.picture_state !== "none" ? [{ path: made.best_model, caption: `${build.title}, drawn from the design's own parts`, kind: "picture" }] : [];
+  const picture = drawnYet ? [{ path: whole, caption: `${build.title}, drawn from the design's own parts`, kind: "picture" }] : [];
   return <Desk key={build.id} build={build} made={made} title={build.title} action={other} standing={<Standing of={build} made={made} />} panels={panels} panel={panel} onPanel={onPanel} onTools={onTools} onSaved={again} foot={made.claim_boundary}
     pictures={picture} onAgain={() => onAgain()} steps={stepsIn(made.assembly)} guide={build.id} onStep={() => onPanel("steps")} howFar={<HowFar build={build} files={made.files.length} />} />;
 }

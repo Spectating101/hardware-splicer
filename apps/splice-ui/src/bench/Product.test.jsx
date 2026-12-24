@@ -31,6 +31,7 @@ beforeEach(() => {
   window.localStorage.clear();
   window.history.replaceState({}, "", "/");
 });
+const toStep = async (user, name) => user.click(await screen.findByRole("button", { name: new RegExp(`^\\d ${name}`) }));
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("Start page and project page", () => {
@@ -80,14 +81,15 @@ describe("Start page and project page", () => {
     await user.click(screen.getByRole("button", { name: /^Parts and cost NT\$0 to buy, 1 from your things/ }));
     expect(screen.getByRole("tab", { name: "Parts and cost" })).toHaveAttribute("aria-selected", "true");
     expect(window.location.search).toContain("panel=parts");
-    const group = (name) => screen.getByRole("heading", { name }).parentElement;
+    const group = (name) => within(screen.getByRole("tabpanel")).getByRole("heading", { name }).parentElement;
     expect(within(group(/From your own things 1/)).getByRole("row", { name: /Frame Broken 3D printer 1 yours, test it first/ })).toBeInTheDocument();
     expect(within(group(/To find second-hand 1/)).getByRole("row", { name: /Float switch Household dehumidifier 1 find one, test it first/ })).toBeInTheDocument();
     expect(within(group(/To buy 1/)).getByRole("row", { name: /Relay Songle SLA-05 Shop page 2 unknown no price/ })).toBeInTheDocument();
     expect(screen.getByText(/not counting 1 part without a price/)).toBeInTheDocument();
     expect(screen.getByText(/None of these prices was checked at a shop/)).toBeInTheDocument();
-    await user.click(screen.getByRole("tab", { name: "Build steps" }));
+    await toStep(user, "Build and change");
     expect(screen.getByText("Fit the frame")).toBeInTheDocument();
+    await toStep(user, "Checks");
     await user.click(screen.getByRole("tab", { name: "Tests" }));
     const panel = within(screen.getByRole("tabpanel"));
     expect(panel.getAllByRole("definition").map((d) => `${d.textContent} ${d.previousElementSibling.textContent}`)).toEqual(["1 ran and worked", "1 not tested", "0 figures assumed"]);
@@ -96,6 +98,7 @@ describe("Start page and project page", () => {
     expect(panel.getByText(/Nobody has read this design a second time/)).toBeInTheDocument();
     expect(panel.getByText("Everything that ran, one by one").closest("details")).not.toHaveAttribute("open");
     expect(panel.getByText("3 of 3")).toBeInTheDocument();
+    await toStep(user, "Build and change");
     await user.click(screen.getByRole("tab", { name: "Files" }));
     expect(screen.getByRole("link", { name: "Download box.step" })).toHaveAttribute("href", expect.stringContaining("path=design%2Fbox.step"));
     expect(screen.getByText("Nothing here was built.")).toBeInTheDocument();
@@ -109,7 +112,7 @@ describe("Start page and project page", () => {
     window.history.replaceState({}, "", `/?build=${DONE.id}`);
     render(<Bench />);
     expect(await screen.findByText(/It relies on 1 figure only you can measure/)).toBeInTheDocument();
-    await user.click(screen.getByRole("tab", { name: "Build steps" }));
+    await toStep(user, "Build and change");
     await user.type(screen.getByLabelText(/Motor shaft diameter/), "6");
     answers[`GET /v1/builds/${DONE.id}/made`] = { ...MADE, measure_first: [{ ...row, measured: 6, fits: false }] };
     await user.click(screen.getByRole("button", { name: "Check my measurements" }));
@@ -181,14 +184,16 @@ describe("Start page and project page", () => {
     answers[`GET /v1/builds/${DONE.id}/made`] = { ...MADE, files: [open] };
     window.history.replaceState({}, "", `/?build=${DONE.id}`);
     render(<Bench />);
-    await screen.findByText("Opening the picture…");
+    await screen.findByRole("button", { name: "3D" });
+    expect(screen.queryByRole("button", { name: "Pictures" })).toBeNull(); // not offered before it is there
     act(() => shots[0].onload());
+    await userEvent.setup().click(screen.getByRole("button", { name: "Pictures" }));
     expect(screen.getByAltText(/Frame dryer, drawn from/)).toBeInTheDocument();
     expect(screen.getByText("Computer picture. Nothing has been built.")).toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole("button", { name: "3D" }));
     expect(screen.queryByAltText(/Frame dryer, drawn from/)).toBeNull();
     act(() => shots[0].onerror());
-    expect(screen.queryByRole("button", { name: "Picture" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Pictures" })).toBeNull();
   });
 
   it("draws the wiring from the design's pins, with the part and wire colour where the design names them", async () => {
@@ -201,7 +206,7 @@ describe("Start page and project page", () => {
       wires: [{ from: { id: "a", part: "Uno", terminal: "D5" }, to: { id: "b", part: "motor driver", terminal: "IN1" }, colour: "green" }] } };
     window.history.replaceState({}, "", `/?build=${DONE.id}`);
     render(<Bench />);
-    await user.click(await screen.findByRole("tab", { name: "Build steps" }));
+    await toStep(user, "Build and change");
     const top = screen.getByRole("table", { name: "Top: Arduino Leonardo" });
     expect(within(top).getAllByRole("rowheader").map((c) => c.textContent).filter((c) => c.length < 8)).toEqual(["2", "14MISO", "USB"]);
     const bottom = screen.getByRole("table", { name: "Bottom: Arduino Uno" });
@@ -213,7 +218,7 @@ describe("Start page and project page", () => {
   it("shows no wiring for a build that declares none", async () => {
     window.history.replaceState({}, "", `/?build=${DONE.id}`);
     render(<Bench />);
-    await userEvent.setup().click(await screen.findByRole("tab", { name: "Build steps" }));
+    await toStep(userEvent.setup(), "Build and change");
     expect(screen.queryByRole("heading", { name: "Wiring" })).toBeNull();
   });
 
@@ -238,9 +243,10 @@ describe("Start page and project page", () => {
     await user.click(screen.getByText("Other checks"));
     expect(screen.getByText("The pump runs dry.")).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(/passed|worked in simulation/i);
+    await toStep(user, "Build and change");
     await user.click(screen.getByRole("tab", { name: "Files" }));
     expect(screen.getByRole("link", { name: "Download box.step" })).toBeInTheDocument();
-    await user.click(screen.getByRole("tab", { name: "Overview" }));
+    await toStep(user, "Design");
     await user.click(screen.getByRole("button", { name: "Change it and try again" }));
     expect(screen.getByLabelText("What it should do")).toHaveValue("Dry my frames at 40 C");
   });
