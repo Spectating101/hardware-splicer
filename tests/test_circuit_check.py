@@ -222,6 +222,9 @@ def test_claude_reads_only_where_the_owner_let_it_in_and_the_same_circuit_once(m
     monkeypatch.setattr(claude_designer, "claude_designer", lambda *a, **k: pytest.fail("asked although it is off"))
     assert circuit_read.fresh_claude()[0] is None
     monkeypatch.setattr(claude_designer, "is_on", lambda: True)
+    monkeypatch.setattr(claude_designer, "enough", lambda: (False, "under the floor"))
+    assert circuit_read.fresh_claude() == (None, "under the floor")
+    monkeypatch.setattr(claude_designer, "enough", lambda: (True, ""))  # not what this machine's own plan has left
     monkeypatch.setattr(claude_designer, "certain", lambda: (False, "Extra usage is on"))
     assert circuit_read.fresh_claude() == (None, "Extra usage is on")
     monkeypatch.setattr(claude_designer, "certain", lambda: (True, ""))
