@@ -5,7 +5,7 @@ import { brief } from "./splice.js";
 /** Everything that is wrong or open, by who found it, the worst first. */
 export function FaultList({ faults, chosen, onPick }) {
   const by = new Map();
-  for (const f of [...faults].sort((a, b) => b.stops - a.stops)) by.set(f.by, [...(by.get(f.by) ?? []), f]);
+  for (const f of [...faults].sort((a, b) => Boolean(b.first) - Boolean(a.first) || b.stops - a.stops)) by.set(f.by, [...(by.get(f.by) ?? []), f]);
   return <section className="dk-list" aria-label="Findings"><h2 className="dk-list-head">What was found</h2><div className="dk-list-body">
     {!faults.length && <p className="dk-none">Nothing is written down. That is not a check.</p>}
     {[...by].map(([name, rows]) => <div key={name} className="dk-group"><h3 className="dk-group-head"><strong>{name}</strong><small>{rows.length}</small></h3>
@@ -35,7 +35,7 @@ export function FaultSheet({ fault, model, onPick, onClose, onPanel }) {
 const MARK = { fault: "refused", open: "open", done: "fits", none: "none" };
 
 /** The checks of this design, each with where it stands and the way to it. A check that did not run says so. */
-export function Checks({ faults, check, wiring, bill, made, rows, onPanel, onStep }) {
+export function Checks({ faults, check, wiring, bill, made, rows, onPanel, onStep, onPick }) {
   const n = (by, stops) => faults.filter((f) => f.by === by && (stops == null || f.stops === stops)).length;
   const pins = n("Wiring, by the makers' figures", true);
   const held = (wiring?.parts ?? []).filter((p) => p.wired).length; // connections at parts HS knows nothing of are no check
@@ -44,9 +44,11 @@ export function Checks({ faults, check, wiring, bill, made, rows, onPanel, onSte
   const reader = faults.filter((f) => f.by === "Second reader").length;
   const reviews = made.project?.reviews?.length ?? 0;
   const money = (v) => `NT$${Math.round(v).toLocaleString("en-US")}`;
+  const main = faults.find((f) => f.first);
   const list = [
+    ...(main ? [["What you asked for", "fault", "the main thing was not tested", () => onPick(main.key)]] : []),
     ["Joins", !rows.length ? "none" : rows.some((r) => r.state === "refused") ? "fault" : rows.every((r) => r.state === "fits") ? "done" : "open", rows.length ? [rows.filter((r) => r.state === "reckoned").length && `${rows.filter((r) => r.state === "reckoned").length} hold by the figures`, `${rows.filter((r) => !["fits", "reckoned"].includes(r.state)).length} of ${rows.length} not shown to fit`].filter(Boolean).join(", ") : "nothing written down", () => onStep("joins")],
-    ["Wiring", !wiring ? "none" : pins ? "fault" : wiring.ask ? "open" : wiring.connections && held ? "done" : "none", !wiring ? "not checked here" : !wiring.connections ? "no connections are written down, so no pin was checked" : !held ? `${wiring.connections} connections are written down; HS knows the pins of none of these parts, so nothing was checked` : `${wiring.connections} connections, at ${held} ${held === 1 ? "part" : "parts"} HS knows: ${wiring.wrong} wrong, ${wiring.ask} to find out`, null],
+    ["Wiring", !wiring ? "none" : pins ? "fault" : wiring.connections && held || wiring.ask ? "open" : "none", !wiring ? "not checked here" : !wiring.connections ? "no connections are written down, so no pin was checked" : !held ? `${wiring.connections} connections are written down; HS knows the pins of none of these parts, so nothing was checked` : `${wiring.connections} connections. HS knows the pins of ${held} ${held === 1 ? "part" : "parts"} in them: ${wiring.wrong} wrong there${wiring.ask ? `, ${wiring.ask} to find out` : ""}. The others it cannot judge`, null],
     ["Tests", faults.some((f) => f.stops && f.step === "tests" && f.by !== "Second reader") ? "fault" : worked ? "open" : "none", worked ? `${worked} worked in simulation or by figures` : "nothing was tested", () => onPanel("tests")],
     ["Second reader", reader ? "fault" : reviews ? "open" : "none", reader ? `${reader} known and not mended` : reviews ? `read ${reviews === 1 ? "once" : `${reviews} times`}` : "nobody, as far as this page knows", () => onPanel("tests")],
     ["Cost with delivery", bill ? bill.over_ntd > 0 ? "fault" : "open" : "none", bill ? `${money(bill.total_ntd)}${bill.over_ntd > 0 ? `, ${money(bill.over_ntd)} over your budget` : ""}` : made.project ? `${money(made.project.cost.total_ntd)}, as its own list counts it` : "delivery is not counted", () => onPanel("parts")],

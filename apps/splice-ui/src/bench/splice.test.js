@@ -55,4 +55,13 @@ describe("the splice of a project", () => {
     expect(m.of("pcb").part).toBe("p1");
     expect(m.parts.find((p) => p.key === "m0").of).toEqual(["p1"]);
   });
+
+  it("puts what the thing is for above everything else, in red though it does not block", () => {
+    const own = { files: [{ shows: true }], parts: { rows: [{ name: "Converter", qty: 1 }] }, failures: ["bom: total NT$907 exceeds budget NT$600"] };
+    const b = { request: { have: [] }, maps: [], open_points: [{ kind: "part", blocks: true, says: "no product is found" }, { kind: "main_job", first: true, blocks: false, says: "the main thing you asked for was not tested", next: "Try it" }] };
+    const model = spliceOf({ build: b, made: own });
+    const faults = faultsOf({ build: b, made: own, model });
+    expect(faults[0]).toMatchObject({ first: true, stops: true, by: "What you asked for" });
+    expect(pathOf({ made: own, model, faults })[2]).toMatchObject({ state: "open", says: "1 part, not settled" }); // drawn is not done while something stops it
+  });
 });

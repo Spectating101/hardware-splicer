@@ -262,7 +262,7 @@ def create_builds_router() -> APIRouter:
     @router.get("/{build_id}/before-buying")
     def get_before_buying(build_id: str) -> dict[str, Any]:
         """The last check before buying of this project, whether it has changed since, and whether one is being made."""
-        return buy_check.look_build(_state(build_id), builds.receipts().get)
+        return buy_check.look_build(_live(build_id), builds.receipts().get)
 
     @router.post("/{build_id}/before-buying")
     def post_before_buying(build_id: str) -> dict[str, Any]:
@@ -299,9 +299,7 @@ def create_builds_router() -> APIRouter:
     def get_joins(build_id: str) -> dict[str, Any]:
         """What the parts out of old devices still need here, who could give it, and whether that fits."""
         state = _live(build_id)
-        job = Path(state["job_dir"])
-        owned = next((found for at in (job, builds.root() / build_id) if (found := builds._json(at / "owned.json"))), None)
-        return splice_joins.look(splice_record.load(job), (state.get("request") or {}).get("have"), builds.maps_of(state), (builds._json(job / "design/machine.json") or {}).get("bom"), owned)
+        return splice_joins.of_job(state, builds.maps_of(state), builds.root() / build_id)
 
     @router.get("/{build_id}/words")
     def get_words(build_id: str) -> dict[str, Any]:

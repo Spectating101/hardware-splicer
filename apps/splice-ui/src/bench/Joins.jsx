@@ -42,6 +42,15 @@ function Ends({ from, to, state, missing }) {
   return <div className="dk-ends" data-state={state}><div><small>Gives</small><strong>{from}</strong></div><p>{state === "reckoned" ? "holds by the design's figures; nothing is measured" : state === "fits" ? "fits" : state === "refused" ? "does not go" : "not known"}{missing && <em>missing: {missing}</em>}</p><div><small>Needs</small><strong>{to}</strong></div></div>;
 }
 
+/** HS's own sum of a supply at full load: what arrives, what is taken on the way, what of it nobody has measured, and the setting with more room. */
+function LoadSum({ f }) {
+  return <section><h3>HS&apos;s own sum at {f.at_a} A</h3>
+    <dl className="dk-facts"><div><dt>Arrives</dt><dd>{f.least_v} to {f.most_v} V, set to {f.set_v} V</dd></div><div><dt>Allowed</dt><dd>{f.asked_v[0]} to {f.asked_v[1]} V</dd></div>{f.wanted && <div><dt>You asked</dt><dd>{f.wanted.v} V up to {f.wanted.a} A</dd></div>}<div><dt>Room left</dt><dd>{f.margin_v} V. It holds while the way costs less than {f.holds_up_to_mohm} thousandths of an ohm; reckoned with {f.mohm}</dd></div></dl>
+    <table className="wb-table"><thead><tr><th scope="col">On the way</th><th scope="col" className="num">0.001 ohm</th></tr></thead><tbody>{f.way.map((w, i) => <tr key={i}><th scope="row">{w.part}{w.basis && <small>{w.basis}</small>}</th><td className="num">{w.mohm}</td></tr>)}</tbody></table>
+    <details className="bd-fold"><summary>Assumed, not measured <span className="bd-n">{f.assumed.length}</span></summary><ul>{[...f.assumed, ...f.left_out].map((a) => <li key={a}>{a}</li>)}</ul></details>
+    {f.better && <p><strong>Set to {f.better.set_v} V it has more room:</strong> {f.better.least_v} to {f.better.most_v} V would arrive.</p>}</section>;
+}
+
 /** One join: whether it holds and why; for a need, everything here that could feed it. What would destroy a part cannot be joined. */
 export function JoinSheet({ row, onClose, onJoin, onPart, onAdd, busy, error }) {
   const [open, setOpen] = useState(null);
@@ -54,7 +63,7 @@ export function JoinSheet({ row, onClose, onJoin, onPart, onAdd, busy, error }) 
         {w && <><p><strong>{row.own || w.then !== "works" ? `It ${THEN[w.then] ?? w.then}.` : "It works on others; nobody has shown it on yours."}</strong> {w.why}</p>{w.models.length > 0 && <p className="bd-quiet">Seen on {w.models.join(", ")}.</p>}</>}
         {n && <p>{n.say}</p>}
         {row.join && <Ends from={row.join.a} to={n?.part ?? row.join.b} state={row.state} missing={row.join.missing?.name ?? (typeof row.join.missing === "string" ? row.join.missing : null)} />}
-        {row.join?.figures?.least_v != null && <dl className="dk-facts"><div><dt>Arrives</dt><dd>{row.join.figures.least_v} V at {row.join.figures.at_a} A, {row.join.figures.most_v} V at most</dd></div><div><dt>Allowed</dt><dd>{row.join.figures.asked_v[0]} to {row.join.figures.asked_v[1]} V</dd></div><div><dt>On the way</dt><dd>{row.join.figures.mohm} thousandths of an ohm, as the design states them</dd></div></dl>}
+        {row.join?.figures?.least_v != null && <LoadSum f={row.join.figures} />}
         {row.join?.figures?.ohm != null && <dl className="dk-facts"><div><dt>Resistor</dt><dd>{row.join.figures.ohm.toLocaleString("en-US")} ohm</dd></div><div><dt>Allowed</dt><dd>{row.join.figures.asked_ohm.map((x) => x.toLocaleString("en-US")).join(" to ")} ohm</dd></div></dl>}
         {row.join?.claimed === "fits" && <p>The design says that it fits. HS has nothing to hold that against.</p>}
         {row.join?.says && <p>{cap(row.join.says.replace(/\.$/, ""))}.</p>}

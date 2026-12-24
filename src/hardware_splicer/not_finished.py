@@ -84,6 +84,23 @@ def ntd(value: float) -> str:
     return f"NT${value:,.0f}"
 
 
+def _set_aside(goal: str, state: dict[str, Any], job: Path) -> dict[str, Any]:
+    """No rule says what the thing must do, so no run tried it, and that is said before anything else. HS's own sum of the supply stands beside it where there is one."""
+    from . import builds, splice_joins
+
+    try:
+        found = splice_joins.of_job(state, builds.maps_of(state), builds.root() / str(state["id"]))
+        sums = [j for j in found["joins"] if (j.get("figures") or {}).get("least_v") is not None]
+    except (KeyError, OSError, ValueError, TypeError):
+        sums = []
+    says, holds = "", bool(sums) and all(j["state"] == "reckoned" for j in sums)
+    for f in (j["figures"] for j in sums):
+        says += (f" HS's own sum at {f['at_a']:g} A: at least {f['least_v']:g} V and at most {f['most_v']:g} V arrive, where {f['asked_v'][0]:g} to {f['asked_v'][1]:g} V are needed." + (f" You asked for {f['wanted']['v']:g} V." if f.get("wanted") else "")
+                 + f" It rests on {len(f['assumed'])} figures nobody has measured, and holds while the way costs less than {f['holds_up_to_mohm']} mohm; now it is reckoned with {f['mohm']}."
+                 + (f" Set to {f['better']['set_v']:g} V it has more room: {f['better']['least_v']:g} to {f['better']['most_v']:g} V." if f.get("better") else ""))
+    return {"kind": "main_job", "blocks": not holds, "first": True, "quote": goal, "says": "the main thing you asked for was not tested: whoever designed it set no test for it." + says, "next": "Measure the figures that are only assumed, and try it on the bench with a load before the real part is joined."}
+
+
 def open_points(state: dict[str, Any], reading: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     """[{kind, blocks, says, next}] for a build with a design: faults a reader knows of, parts nobody has found, the main job untried, the money. Empty for a kept project,
     whose own papers say where it stands."""
@@ -108,7 +125,10 @@ def open_points(state: dict[str, Any], reading: dict[str, Any] | None = None) ->
     from .build_draft import with_last_tests
 
     last = ((with_last_tests(state) if holder is job else {"result": {"result": _json(holder / "suite.json").get("verdict")}}).get("result") or {}).get("result") or {}
-    if quote := main_job(last.get("report") or {}):
+    report = last.get("report") or {}
+    if not report.get("function") and state.get("stage") == "session" and (goal := " ".join(str((state.get("request") or {}).get("goal") or "").split())):
+        out.append(_set_aside(goal, state, job))
+    elif quote := main_job(report):
         out.append({"kind": "main_job", "blocks": False, "quote": quote, "says": f"its main job, \"{quote}\", was not tested", "next": "Try its main job on the bench before you rely on it."})
     from .whole_bill import bill
 

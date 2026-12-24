@@ -179,12 +179,12 @@ export function faultsOf({ build, made, splice = {}, model, check, wiring }) {
     if (read.length) for (const o of read) put(o.says, "Second reader", true, { step: "tests", more: o.more, lines: o.parts });
     else if (build.reading?.known > 0) put(build.reading.says, "Second reader", true, { step: "tests" });
     else if (review?.blocking > 0) put(`The second reader found ${review.blocking} ${review.blocking === 1 ? "problem" : "problems"} that ${review.blocking === 1 ? "stops" : "stop"} it.`, "Second reader", true, { step: "tests" });
-    for (const o of build.open_points ?? []) if (o.kind !== "fault") put(o.says.replace(/^./, (c) => c.toUpperCase()), "Settle before you buy", Boolean(o.blocks), { step: "tests", instead: o.next, name: o.part });
+    for (const o of build.open_points ?? []) if (o.kind !== "fault") put(o.says.replace(/^./, (c) => c.toUpperCase()), o.first ? "What you asked for" : "Settle before you buy", Boolean(o.blocks || o.first), { first: Boolean(o.first), step: "tests", instead: o.next, name: o.part });
     for (const n of made.not_tested ?? []) put(inWords(`${n.quote}: ${n.why}`, model.listed), "Not tested", false, { waits: true, step: "tests" });
   }
   for (const w of wiring?.rows ?? []) put(w.says.replace(/^./, (c) => c.toUpperCase()), "Wiring, by the makers' figures", w.level === "wrong", { step: "checks", more: w.why, instead: w.do, gets: w.gets, stands: w.stands, unit: w.unit, source: w.from, lines: w.at.filter((x) => x.line != null).map((x) => ({ index: x.line })) });
   for (const f of check?.wrong ?? []) put(f.title, "Check before I buy", f.harm !== "delay", { step: "buy", name: f.name, instead: f.instead, what: f.what });
-  return out;
+  return out.sort((a, b) => Boolean(b.first) - Boolean(a.first)); // what the thing is for stands above everything else
 }
 
 /** The step that puts a part in: the first one whose title or text speaks of it. */
@@ -212,7 +212,7 @@ export function pathOf({ made, model, faults, joins = [], stepCount = 0, stepsDo
   return [
     { key: "have", name: "What I have", state: !model.devices.length ? "none" : unknown ? "open" : "done", says: !model.devices.length ? "nothing named" : `${many(model.devices.length, "old device")}${unknown ? `, ${unknown} without a map` : ""}` },
     { key: "joins", name: "Joins", state: !joins.length ? "none" : bad ? "fault" : unsure || reckoned ? "open" : "done", says: !joins.length ? "not looked at" : bad ? `${bad} refused, ${joins.length} in all` : unsure ? `${unsure} of ${joins.length} not sure` : reckoned ? `${joins.length} hold by figures` : `${joins.length}, all fit` },
-    { key: "design", name: "Design", state: !parts ? "none" : drawn ? "done" : "open", says: parts ? `${many(parts, "part")}${drawn ? "" : ", not drawn"}` : "nothing yet" },
+    { key: "design", name: "Design", state: !parts ? "none" : drawn && !stops.length ? "done" : "open", says: parts ? `${many(parts, "part")}${drawn ? stops.length ? ", not settled" : "" : ", not drawn"}` : "nothing yet" },
     { key: "checks", name: "Checks", state: stops.length ? "fault" : check && !check.wrong?.length && check.read_by ? "done" : parts ? "open" : "none", says: stops.length ? `${stops.length} to settle` : check ? "nothing found" : "not checked to buy" },
     { key: "build", name: "Build and change", state: stepCount && stepsDone >= stepCount ? "done" : stepsDone ? "open" : "none", says: stepCount ? (stepsDone ? `${stepsDone} of ${stepCount} done` : `${many(stepCount, "step")}, none done`) : "no steps yet" },
   ];

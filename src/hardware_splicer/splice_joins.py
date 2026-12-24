@@ -54,7 +54,28 @@ def _held(owned: dict[str, Any] | None, device: str, module: str, by: str | None
     return {}
 
 
-def designed(need: dict[str, Any], bom: Any, owned: dict[str, Any] | None = None) -> dict[str, Any] | None:
+SETTING_OFF = 0.02  # how far a trimmed or bought converter's voltage is taken to stand off its setting
+
+
+def load_sum(volts: float, amps: float, way: list[dict[str, Any]], window: tuple[float, float], asked: dict[str, float] | None = None) -> dict[str, Any]:
+    """HS's own sum of a supply at full load with the worst of its figures: what arrives at least and at most, what the way may cost before it fails, which of the
+    figures nobody measured, and the setting that leaves the most room on both sides. ``way``: [{part, mohm, basis, measured?, page?}]."""
+    total, (low, high) = sum(w["mohm"] for w in way) / 1000, window
+    least, most = volts * (1 - SETTING_OFF) - amps * total, volts * (1 + SETTING_OFF)
+    out = {"set_v": volts, "at_a": amps, "least_v": round(least, 2), "most_v": round(most, 2), "asked_v": [low, high], "mohm": round(total * 1000), "margin_v": round(min(least - low, high - most), 2),
+           "holds_up_to_mohm": max(0, int((volts * (1 - SETTING_OFF) - low) / amps * 1000)), "way": way,
+           "assumed": [f"the setting is true to {SETTING_OFF:.0%}", *(f"{w['part']}: {w['mohm']:g} mohm" + (f" ({w['basis']})" if w.get("basis") else "") for w in way if w.get("measured") is not True and not w.get("page"))],
+           "left_out": ["the peak while the phone starts: no figure for it is known"]}
+    if asked:
+        out["wanted"] = asked
+    best = round((low + high + amps * total) / 2, 2)  # as far from the one end as from the other
+    b_least, b_most = best * (1 - SETTING_OFF) - amps * total, best * (1 + SETTING_OFF)
+    if b_least >= low and b_most <= high and min(b_least - low, high - b_most) > min(least - low, high - most) + 0.03:
+        out["better"] = {"set_v": best, "least_v": round(b_least, 2), "most_v": round(b_most, 2)}
+    return out
+
+
+def designed(need: dict[str, Any], bom: Any, owned: dict[str, Any] | None = None, asked: dict[str, float] | None = None) -> dict[str, Any] | None:
     """What the design itself says meets this need (``meets`` in a line of its parts list), held to the figures it gives there. ``reckoned`` means that they add
     up: nothing was measured, and the resistances and settings are the designer's word."""
     lines = [x for x in bom if isinstance(x, dict)] if isinstance(bom, list) else []
@@ -69,13 +90,13 @@ def designed(need: dict[str, Any], bom: Any, owned: dict[str, Any] | None = None
     number = lambda v: float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None  # noqa: E731
     volts, amps, ohm = number(r.get("v")), number(r.get("a")), number(r.get("ohm"))
     if need["what"] == "power" and volts and amps:
-        way = [number(w.get("mohm")) for w in r["in_the_way"] if isinstance(w, dict)] if isinstance(r.get("in_the_way"), list) else []
-        asks = limit.get("a") or max((a for a in splice_ask._draw(need["figures"]) if a), default=None)
+        way = [{"part": named.get(str(w.get("part")), str(w.get("part"))).split(",")[0], "mohm": number(w.get("mohm")), "basis": str(w.get("basis") or ""), "measured": w.get("measured"), "page": w.get("page")}
+               for w in r["in_the_way"] if isinstance(w, dict)] if isinstance(r.get("in_the_way"), list) else []
+        draws = limit.get("a") or max((a for a in splice_ask._draw(need["figures"]) if a), default=None)
         low, high = limit.get("v") or splice_ask._range(need["figures"], "v") or (None, None)
-        if way and all(way) and asks and low:
-            least, most = volts * 0.98 - asks * sum(way) / 1000, volts * 1.02
-            out["figures"] = {"least_v": round(least, 2), "most_v": round(most, 2), "at_a": asks, "asked_v": [low, high], "mohm": round(sum(way))}
-            out["state"] = "reckoned" if low <= least and most <= max(high, need["figures"].get("limit_v") or 0) and amps >= asks else "refused"
+        if way and all(w["mohm"] for w in way) and draws and low:
+            out["figures"] = load_sum(volts, draws, way, (low, max(high, need["figures"].get("limit_v") or 0)), asked)
+            out["state"] = "reckoned" if out["figures"]["margin_v"] >= 0 and amps >= draws else "refused"
         elif (found := splice_ask.compare(need, {"figures": {"v": volts, "a": amps}}))["verdict"] in splice_ask.REFUSED:
             out.update(state="refused", says=found["why"])
     elif ohm is not None and limit.get("ohm"):
@@ -85,7 +106,7 @@ def designed(need: dict[str, Any], bom: Any, owned: dict[str, Any] | None = None
     return out
 
 
-def look(record: dict[str, Any], have: list[dict[str, Any]] | None = None, have_maps: list[str | None] | None = None, bom: Any = None, owned: dict[str, Any] | None = None) -> dict[str, Any]:
+def look(record: dict[str, Any], have: list[dict[str, Any]] | None = None, have_maps: list[str | None] | None = None, bom: Any = None, owned: dict[str, Any] | None = None, goal: str = "") -> dict[str, Any]:
     """{needs, without, unsaid}: what is still asked for, what a device does without what was taken out of it, and the devices nobody has said it of.
     ``bom``: the design's parts list; what it says meets a need stands as that need's join, unless a person joined something else."""
     # what the project says of its own devices stands for the words of the request, which name the same things otherwise
@@ -133,8 +154,32 @@ def look(record: dict[str, Any], have: list[dict[str, Any]] | None = None, have_
             needs.append(row)
     joins = judged(record, needs)
     done = {j.get("need") for j in joins}
-    joins += [j for n in needs if n["key"] not in done and (j := designed(n, bom, owned))]
+    joins += [j for n in needs if n["key"] not in done and (j := designed(n, bom, owned, _asked(goal)))]
     return {"needs": needs, "without": without, "unsaid": unsaid, "joins": joins, "rule": RULE}
+
+
+def _asked(goal: str) -> dict[str, float] | None:
+    """The first volts and amps written in the request, both or nothing."""
+    found = splice_ask._supply(goal)["figures"] if goal else {}
+    return found if {"v", "a"} <= set(found) else None
+
+
+def of_job(state: dict[str, Any], have_maps: list[str | None], home: Any = None) -> dict[str, Any]:
+    """``look`` for a project of the app, with what its design says itself. ``home``: where its papers lie when ``job_dir`` is only what is seen of it."""
+    import json
+    from pathlib import Path
+
+    from . import splice_record
+
+    def read(at: Path) -> Any:
+        try:
+            return json.loads(at.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+
+    job, request = Path(state["job_dir"]), state.get("request") or {}
+    owned = next((found for at in (job, Path(home or job)) if (found := read(at / "owned.json"))), None)
+    return look(splice_record.load(job), request.get("have"), have_maps, (read(job / "design/machine.json") or {}).get("bom"), owned, str(request.get("goal") or ""))
 
 
 def judged(record: dict[str, Any], needs: list[dict[str, Any]]) -> list[dict[str, Any]]:
