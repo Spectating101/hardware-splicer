@@ -58,7 +58,6 @@ def unshown_mates(machine: dict[str, Any], answers: dict[str, Any], checks: dict
     ``connections``. A shop page proves it only where the line quotes it (``mates: {with, page_says}``) and HS finds those very words in what it read of that page."""
     bom = [x for x in machine.get("bom") or machine.get("bom_lines") or [] if isinstance(x, dict)]
     lines = {str(x["part_number"]): x for x in bom if x.get("part_number")}
-    read = json.dumps([answers, checks], ensure_ascii=False)
     out: dict[tuple[str, str], dict[str, str]] = {}
     for c in machine.get("connections") or []:
         if not isinstance(c, dict):
@@ -72,7 +71,7 @@ def unshown_mates(machine: dict[str, Any], answers: dict[str, Any], checks: dict
             if not pe.bought(new) or pe.bought(own):
                 continue
             quote = (new.get("mates") or {}).get("page_says") if isinstance(new.get("mates"), dict) else None
-            if not (isinstance(quote, str) and len(quote.strip()) >= 4 and quote.strip() in read):
+            if not (isinstance(quote, str) and len(quote.strip()) >= 4 and quote.strip() in json.dumps(pe.record_of(new, answers, checks) or {}, ensure_ascii=False)):
                 out.setdefault((known[mine], known[other]), {"part": _named(new, 60), "to": _named(own, 60), "at": ends[other].removeprefix(known[other]).strip()})
     return list(out.values())
 
