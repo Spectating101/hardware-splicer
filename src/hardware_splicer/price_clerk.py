@@ -16,7 +16,7 @@ from typing import Any
 
 from . import price_evidence as pe
 
-ASK = ("You need not look up shops. For every bought line give `find`: two to six words as the search of a Taiwanese shop wants them, in Traditional Chinese with the type or size "
+ASK = ("In `item` say what the thing is in plain words, for the person who buys it, never a code of your own. You need not look up shops. For every bought line give `find`: two to six words as the search of a Taiwanese shop wants them, in Traditional Chinese with the type or size "
        "(\"5V 主動式 蜂鳴器\", \"MG996R 伺服馬達\"), and `unit_price_ntd`: your own guess. Leave `source` out. HS finds the product and puts its link and price in; where it finds none the "
        "line stays with your guess as an estimate. One product on each line: two things in one line cannot be found.")
 SHOPS = ("ruten", "pchome")
@@ -37,7 +37,10 @@ def _best(line: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str, Any] | 
             continue
         price = asked[0]
         away = abs(math.log(price / guess)) if guess and price else 0.0
-        if away > math.log(FAR) or away >= score:
+        if away > math.log(FAR):
+            continue
+        away += 0.5 * math.log(max(asked[1] / asked[0], 1.0)) if asked[0] else 0.0  # one listing with many sizes leaves the buyer to guess which
+        if away >= score:
             continue
         if pe.same_part(line, row)[0] or pe.same_part({"item": str(line.get("find") or "")}, row)[0] and pe.same_part(line, row)[0] is not False:
             best, score = row, away

@@ -134,33 +134,74 @@ def test_measures_include_december_61_board_ai_benchmark():
     assert dec["shipped_boards"]["clean"] == 26
 
 
-def test_ai_status_and_assist_endpoints(monkeypatch):
+def test_a_question_goes_to_the_signed_in_page_and_says_which_account_answers(monkeypatch):
     client = _client()
-    st = client.get("/v1/bench/ai-status")
-    assert st.status_code == 200
-    assert st.json()["mode"] == "live"
-    assert "claim_boundary" in st.json()
-
+    asked = []
+    monkeypatch.setattr(bench_api.allowance, "read", lambda fresh=False: {})
+    monkeypatch.setattr(bench_api.salvage_judge, "gemini_page", lambda env=None: Path(__file__))
+    monkeypatch.setattr(bench_api.salvage_judge, "gemini_ask", lambda model, account="", **kw: lambda prompt: asked.append((model, account, prompt)) or {"text": "Add 5.1k Rd on CC1 and CC2."})
+    st = client.get("/v1/bench/ai-status").json()
+    assert st["configured"] and st["answers"] == "Gemini Neon (cms)" and "nothing is charged" in st["cost_model"]
     assert client.post("/v1/bench/ai-assist", json={"question": "   "}).status_code == 400
+    body = client.post("/v1/bench/ai-assist", json={"question": "Fix USB-C CC", "action": "diagnose_findings", "context": {"board": "x"}}).json()
+    assert body["ok"] and "5.1k Rd" in body["answer"] and body["provider"] == "Gemini Neon (cms)" and "not simulated" in body["claim_boundary"]
+    assert asked[0][:2] == ("neon", "b") and "Fix USB-C CC" in asked[0][2]
 
-    monkeypatch.setattr(
-        bench_api.llm_text_client,
-        "call_llm_chat",
-        lambda prompt, **kwargs: {
-            "ok": True,
-            "provider": "claude_cli",
-            "model": "sonnet",
-            "content": "Add 5.1k Rd on CC1 and CC2.",
-            "cached": False,
-        },
-    )
-    resp = client.post("/v1/bench/ai-assist", json={"question": "Fix USB-C CC", "action": "diagnose_findings", "context": {"board": "x"}})
-    assert resp.status_code == 200
-    body = resp.json()
-    assert body["ok"] is True
-    assert "5.1k Rd" in body["answer"]
-    assert body["provider"] == "claude_cli"
-    assert "not simulated" in body["claim_boundary"]
+
+def test_a_question_with_every_account_used_up_or_silent_says_so(monkeypatch):
+    client = _client()
+    monkeypatch.setattr(bench_api.allowance, "order", lambda lanes, *a: ([], None))
+    said = client.post("/v1/bench/ai-assist", json={"question": "Why?"}).json()
+    assert not said["ok"] and "used up" in said["message"]
+    monkeypatch.setattr(bench_api.allowance, "order", lambda lanes, *a: (list(lanes), None))
+
+    def silent(*a, **kw):
+        def ask(prompt):
+            raise RuntimeError("the page did not open")
+        return ask
+    monkeypatch.setattr(bench_api.salvage_judge, "gemini_ask", silent)
+    said = client.post("/v1/bench/ai-assist", json={"question": "Why?"}).json()
+    assert not said["ok"] and "the page did not open" in said["message"]
+
+
+def test_no_button_can_spend_paid_api_credit_unless_whoever_started_hs_allowed_it(tmp_path, monkeypatch):
+    from hardware_splicer import builds, machine_agent_loop
+
+    job = tmp_path / "repo/projects/make-it-work/arm"
+    (job / "design").mkdir(parents=True)
+    (job / "brief.md").write_text("# Job: arm")
+    trial = tmp_path / "state/agent-jobs/arm-1"
+    trial.mkdir(parents=True)
+    (trial / "brief.md").write_text("# Job: arm")
+    (trial / "acceptance.py").write_text("")
+    monkeypatch.setattr(bench_api, "repo_root", lambda: tmp_path / "repo")
+    monkeypatch.setattr(bench_api, "state_dir", lambda: tmp_path / "state")
+    monkeypatch.delenv(bench_api.PAID_API, raising=False)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "set-but-not-allowed")
+    keys = []
+    monkeypatch.setattr(machine_agent_loop, "_resolve_claude_api_key", lambda: keys.append(1))
+    monkeypatch.setattr(machine_agent_loop, "claude_api_judge", lambda **kw: keys.append(kw) or (lambda ws, q: "Blocking: 0"))
+    monkeypatch.setattr(builds, "review_design", lambda view, question, designed_by="": ("Gemini Neon", "Blocking: 1\n1. The fuse is missing."))
+    c = _client()
+    for road, ask in (("judge", {"job": "arm", "paid": True}), ("judge", {"job": "arm", "model": "claude-api:opus"}), ("run", {"job_dir": str(trial), "model": "x", "judge_model": "claude-api:sonnet"})):
+        said = c.post(f"/v1/bench/agent/{road}", json=ask)
+        assert said.status_code == 403 and "nothing was spent" in said.json()["detail"], (road, ask)
+    assert keys == []
+    free = c.post("/v1/bench/agent/judge", json={"job": "arm"}).json()
+    assert free["ok"] and free["provider"] == "Gemini Neon" and "fuse" in free["answer"] and keys == []
+    monkeypatch.setenv(bench_api.PAID_API, "1")
+    assert c.post("/v1/bench/agent/judge", json={"job": "arm", "paid": True}).json()["provider"] == "claude-api" and len(keys) == 1
+
+
+def test_a_run_takes_the_designer_with_allowance_left_and_no_reader_that_costs(tmp_path, monkeypatch):
+    trial = tmp_path / "agent-jobs/arm-1"
+    trial.mkdir(parents=True)
+    (trial / "brief.md").write_text("# Job: arm")
+    (trial / "acceptance.py").write_text("")
+    monkeypatch.setattr(bench_api, "state_dir", lambda: tmp_path)
+    monkeypatch.setattr(bench_api.allowance, "order", lambda lanes, *a: ([], None))
+    said = _client().post("/v1/bench/agent/run", json={"job_dir": str(trial)})
+    assert said.status_code == 409 and "used up" in said.json()["detail"]
 
 
 def test_fork_recorded_job_and_recover_isolated_agent_run(tmp_path, monkeypatch):
@@ -178,7 +219,7 @@ def test_fork_recorded_job_and_recover_isolated_agent_run(tmp_path, monkeypatch)
     monkeypatch.setattr(bench_api, "state_dir", lambda: tmp_path / "state")
     started, release = threading.Event(), threading.Event()
     monkeypatch.setattr(machine_loop, "agy_designer", lambda **kw: None)
-    monkeypatch.setattr(machine_agent_loop, "claude_api_judge", lambda **kw: None)
+    monkeypatch.setattr(bench_api.allowance, "read", lambda fresh=False: {})
     def run(job, designer, **kw):
         started.set()
         assert release.wait(5)
@@ -271,6 +312,7 @@ def test_agent_scaffold_second_reader_parity_and_run_bundle_zip(tmp_path, monkey
     (job / "design" / "leak.txt").symlink_to(outside)
 
     monkeypatch.setattr(machine_agent_loop, "run_agent_loop", lambda *a, **kw: {"ok": True, "summary": "passed"})
+    monkeypatch.setattr(bench_api.allowance, "read", lambda fresh=False: {})
     from hardware_splicer import machine_loop
     monkeypatch.setattr(machine_loop, "agy_designer", lambda **kw: (lambda *a, **k: ""))
     monkeypatch.setattr(buildability_gate, "audit_design", lambda p: {"ok": True, "problems": []})

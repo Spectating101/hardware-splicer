@@ -305,6 +305,12 @@ def argon_reason(stderr: str) -> str:
     return " ".join(said)[-300:] or "it gave no reason"
 
 
+def gemini_page(env: dict | None = None) -> Path:
+    """Where the program that types into the signed-in Gemini page stands: $HARDWARE_SPLICER_ARGON, else in the home folder."""
+    env = os.environ if env is None else env
+    return Path(env.get("HARDWARE_SPLICER_ARGON") or Path(env.get("HOME") or Path.home()) / ".local/share/argon/argon.py")
+
+
 def gemini_ask(model: str = "neon", account: str = "", thinking: str = "high", timeout_s: int = 1200,
                argon: str | None = None, env: dict | None = None) -> Ask:
     """Ask Gemini through the Gemini web app (argon.py, free web quota). ``argon`` is the path to argon.py
@@ -313,8 +319,7 @@ def gemini_ask(model: str = "neon", account: str = "", thinking: str = "high", t
     GEMINI_MAX_PROMPT_CHARS is refused rather than sent, since a cut prompt leaves items without a verdict."""
     # Resolved from the environment the call will run in, not this process's own.
     run_env = env if env is not None else os.environ
-    home = run_env.get("HOME") or str(Path.home())
-    path = argon or run_env.get("HARDWARE_SPLICER_ARGON") or str(Path(home) / ".local/share/argon/argon.py")
+    path = argon or str(gemini_page(run_env))
     # argon needs Playwright, which lives in the system Python's user site, not in HS's venv (a venv never sees the user
     # site). Run it with $HARDWARE_SPLICER_ARGON_PYTHON (an absolute path to an executable), else the interpreter this
     # venv was made from. No PATH lookup: an activated venv puts its own python3 first, and PATH can hold "." (Gemini's
