@@ -53,6 +53,11 @@ describe("Project bench truth", () => {
     expect(screen.getByRole("region", { name: "Parts and requirements" })).toHaveTextContent("Parts: unknown");
   });
 
+  it("opens a project whose parts have no id, which was a white page before", () => {
+    render(<ProjectBench session={{ ...session, intake: { owned_units: [{ name: "Pan servo" }] } }} />);
+    expect(screen.getByText("Pan servo")).toBeInTheDocument();
+  });
+
   it("links only an explicit unique geometry reference and hands off bounded context", async () => {
     sceneApi.fetchScenes.mockResolvedValue([{project_id:"bench-1",geometry_status:"available"}]);
     sceneApi.fetchSceneManifest.mockResolvedValue({schema:"hardware_splicer.scene_manifest.v1",project_id:"bench-1",geometry_status:"available",revisions:[{id:"5",glb:"a.glb",parts:"a.json"}]});

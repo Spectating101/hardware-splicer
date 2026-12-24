@@ -422,7 +422,7 @@ export default function ProjectBench({ session, study, children, references, evi
   }
   function partRow(part, kind, index) {
     const id = part.unit_id || part.part_id || part.component_id || part.material_id || part.stock_id;
-    const offered = substitution?.specification?.replace_part_id === id ? [substitution.specification.candidate] : part.substitutions || [];
+    const offered = id && substitution?.specification?.replace_part_id === id ? [substitution.specification.candidate] : part.substitutions || [];
     return <li key={`${kind}-${id || index}`} data-selected={Boolean(focusPart === part) || undefined}>
       <strong>{value(part.name || part.description || part.specification || part.mpn)}</strong>
       <p>{kind} · Origin: {value(part.source || part.origin)}</p>

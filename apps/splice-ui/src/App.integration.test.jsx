@@ -83,8 +83,9 @@ describe("App navigation integration", () => {
   it("has the product's one bar on the older screens too, and it leads back to the start page", async () => {
     render(<App />);
     expect(await screen.findByRole("heading", { name: "Reference designs" })).toBeInTheDocument();
-    expect(screen.getByTestId("nav-complete-assembly")).toBeEnabled();
-    expect(screen.getByTestId("nav-sortcell")).toBeEnabled();
+    // doors that opened on a white page or on "not packaged in this build" are not in a person's way
+    for (const dead of ["nav-complete-assembly", "nav-sortcell", "nav-product-explorer"]) expect(screen.queryByTestId(dead)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Quick demo" })).toBeNull();
     // a new idea is described on the start page only
     for (const other of ["Start from a goal", "Start from parts you have", "Describe a design", "New project"]) expect(screen.queryByRole("button", { name: other })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Examples" }));

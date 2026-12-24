@@ -16,7 +16,7 @@ try {
   const page=await browser.newPage({viewport:{width:1536,height:900}});
   const errors=[];
   page.on('pageerror',e=>errors.push(String(e)));
-  const startUrl=new URL('/library',baseUrl).toString();
+  const startUrl=new URL('/advanced',baseUrl).toString();
   let loaded=false;
   for(let attempt=0;attempt<20;attempt++){
     try{await page.goto(startUrl,{timeout:3000,waitUntil:'domcontentloaded'});loaded=true;break;}
