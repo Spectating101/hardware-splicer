@@ -1,6 +1,7 @@
 """A project somebody works on live, with an agent that is no model at all: the core has to stand without any of them."""
 from __future__ import annotations
 
+import base64
 import json
 import shutil
 import sys
@@ -349,6 +350,12 @@ def test_the_codex_plug_reads_its_program_s_lines_and_never_a_key(tmp_path, monk
     (tmp_path / "auth.json").write_text(json.dumps({"auth_mode": "apikey", "OPENAI_API_KEY": "sk"}))
     plug = c.Codex()
     assert not plug.ready()[0] and "billed" in plug.ready()[1]
+    good = base64.urlsafe_b64encode(json.dumps({"exp": time.time() + 9000}).encode()).decode()
+    (tmp_path / "auth.json").write_text(json.dumps({"auth_mode": "chatgpt", "OPENAI_API_KEY": None, "tokens": {"access_token": f"a.{good}.c", "refresh_token": "THE-LONG-ONE"}}))
+    monkeypatch.setattr(c.allowance, "read", lambda fresh=False: {"codex:.codex": {"week": {"left": 90.0}, "session": {"left": 90.0}}})
+    assert not plug.ready()[0] and plug.ready()[1].startswith("Not tried here")
+    monkeypatch.setenv("HARDWARE_SPLICER_TRY_CODEX", "1")
+    assert plug.ready() == (True, "") and b"THE-LONG-ONE" not in plug.files()[".codex/auth.json"]
     acts = [a for line in ('{"type":"thread.started","thread_id":"t1"}', '{"type":"item.started","item":{"id":"i1","type":"command_execution","command":"ls"}}',
                            '{"type":"item.completed","item":{"id":"i1","type":"command_execution","exit_code":1,"aggregated_output":"no"}}', '{"type":"item.completed","item":{"id":"i2","type":"agent_message","text":"hi"}}',
                            '{"type":"turn.completed","usage":{"input_tokens":5,"output_tokens":2}}') for a in plug.read(line)]

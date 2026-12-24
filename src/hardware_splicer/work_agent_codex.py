@@ -46,6 +46,8 @@ class Codex(Plug):
             return False, "Codex is not signed in with a ChatGPT plan alone, so it could be billed."
         if self._ends(login) < time.time() + 900:
             return False, "Codex's login has run out. Open codex once in a terminal."
+        if os.environ.get("HARDWARE_SPLICER_TRY_CODEX") != "1":
+            return False, "Not tried here yet: HS knows how to start it, and nobody has seen it work in a project."
         has = self._has()
         if not has:
             return False, "HS cannot see how much of Codex is left, so it leaves it alone."
