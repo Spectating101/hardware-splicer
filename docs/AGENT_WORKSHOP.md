@@ -14,7 +14,7 @@ alias hs-job='python -m hardware_splicer.agent_job_cli'
 Python 3.11 or later. The outside tools (arduino-cli, the AVR simulator, a CAD Python, ngspice, Blender) come from `hs-tools`;
 `hs-job` finds them by itself. What is missing is said in the answer and never counted as a pass.
 
-Over MCP: `python -m hardware_splicer.mcp_server --workshop` lists eleven tools, `hs_job_new` to `hs_job_keep`, which do what the
+Over MCP: `python -m hardware_splicer.mcp_server --workshop` lists twelve tools, `hs_job_new` to `hs_job_keep`, which do what the
 commands below do. Every other HS tool is found with `hs_job_tools` and run with `hs_job_use`.
 
 ## What HS does not test
@@ -89,6 +89,11 @@ true standing (a finished design made without `hs-job` goes in with `hs-project 
 
 **When the request changes midway:** `hs-job change "It should also beep"`, or `--replace "30 minutes" "20 minutes"`, `--budget 800`, `--rules new.json`.
 It says which rules are new, changed or gone, which files speak of them, and which of the new words no rule covers yet.
+
+**When one size changes:** `hs-job set ring.bore=155`. For that the design keeps its pieces and sizes in one file, `sizes.json`: named figures, formulas that follow from them, and the
+pieces. HS makes the 3D model, dimensioned drawings, cutting list and cutting files, the lines of the parts list that hang on a size, the marked figures in the guide and the checks from it,
+and says what changed, what no longer fits and which sentences still name the old figure. It works on any folder, also one that no job made, and piece by piece: what is not in the
+file stays as it is. `hs-job help sizes` has the form, `hs-job sizes` lists the figures. A price seen for another size becomes an estimate, and a design that was read before the change is unfinished again.
 
 ## What the words mean
 

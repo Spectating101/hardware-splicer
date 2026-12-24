@@ -9,6 +9,7 @@
   hs-job run                               the whole suite; repeats only what the changed files touch
   hs-job dispute r3 "why the test is wrong"      hs-job ruling D1 answer.json --by "who read it" | --ask
   hs-job change "new words" | --replace OLD NEW | --budget N | --rules FILE
+  hs-job set ring.bore=155                 one figure of the design: model, drawings, cutting files, list, guide and checks follow; hs-job sizes
   hs-job review      hs-job reading answer.md --by "who read it"      hs-job answer R1-2 mended|no-fault|left-open "why"
   hs-job picture     hs-job status     hs-job keep --summary "what it is and does"
 
@@ -220,7 +221,20 @@ def say_map(o: dict[str, Any]) -> list[str]:
     return map_maker.say(o)
 
 
-SAY = {"price": say_price, "use": say_use, "new": say_new, "check": say_check, "before-buying": say_before, "map-device": say_map, "run": say_run, "status": say_status, "change": say_change, "reading": say_reading}
+
+def say_set(o: dict[str, Any]) -> list[str]:
+    from . import design_sizes as ds
+
+    return ds.say(o)
+
+
+def say_sizes(o: dict[str, Any]) -> list[str]:
+    from . import design_sizes as ds
+
+    return ds.say_look(o)
+
+
+SAY = {"set": say_set, "sizes": say_sizes, "price": say_price, "use": say_use, "new": say_new, "check": say_check, "before-buying": say_before, "map-device": say_map, "run": say_run, "status": say_status, "change": say_change, "reading": say_reading}
 
 
 # -------------------------------------------------------------------------------------------------------- the command
@@ -286,6 +300,9 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--rules", metavar="FILE", help="rules for the whole new request, or for the new words only")
     p.add_argument("--rules-by", default="")
     p.add_argument("--reader", action="store_true", help="have a model read the new request")
+    p = add("set", "change a figure of the design (sizes.json) and make all that hangs on it again; any folder, no job needed")
+    p.add_argument("figures", nargs="*", metavar="NAME=FIGURE", help="none: make everything again as the file has it")
+    add("sizes", "the figures of the design, what follows from them, and which pieces are not in the file yet")
     p = add("review", "write the pack for a reader who did not design this")
     p.add_argument("--ask", metavar="WHO", nargs="?", const=rl.BEST, help="have HS ask instead: the best it can reach, or claude, opus, neon, helium")
     p.add_argument("--anyway", action="store_true", help="although the design fails its suite")
@@ -365,6 +382,17 @@ def do(ns: argparse.Namespace) -> Any:
         return rl.ruling(ns.job, ns.case, _file(ns.answer or "-"), ns.by)
     if ns.do == "change":
         return aj.change(ns.job, add=ns.words, replace=tuple(ns.replace) if ns.replace else None, budget_ntd=ns.budget, have=_have(ns.have) if ns.have else None, rules=_rules(ns.rules), rules_by=ns.rules_by, reader=_reader(ns.reader), title=ns.title)
+    if ns.do in ("set", "sizes"):
+        from . import design_sizes as ds
+
+        try:
+            if ns.do == "sizes":
+                return ds.look(ns.job)
+            if odd := [f for f in ns.figures if "=" not in f]:
+                raise ds.SizesError(f"'{odd[0]}': write it as ring.bore=155")
+            return ds.change(ns.job, dict(f.split("=", 1) for f in ns.figures))
+        except (ds.SizesError, RuntimeError, TimeoutError) as exc:
+            raise aj.JobError(str(exc)) from None
     if ns.do == "review":
         out = rl.review(ns.job, ns.anyway)
         if ns.ask:

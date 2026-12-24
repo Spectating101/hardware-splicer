@@ -139,7 +139,17 @@ def _break_edges(solid: Any, r: float) -> Any:
     return solid
 
 
+_DRAWN: dict[str, Any] = {}  # a shape asked for again is the same shape: a wheel with 240 teeth takes seconds
+
+
 def _made(t: dict[str, Any], who: str) -> Any:
+    key = json.dumps([t["made"], t.get("round", 0.6)], sort_keys=True)
+    if key not in _DRAWN:
+        _DRAWN[key] = _draw(t, who)
+    return _DRAWN[key]
+
+
+def _draw(t: dict[str, Any], who: str) -> Any:
     if not isinstance(t["made"], list) or not t["made"]:
         raise pm.PartError(f"{who}: made must be a list of shapes")
     solid, waiting = None, []

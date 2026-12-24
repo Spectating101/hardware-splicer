@@ -1,13 +1,14 @@
 """``/v1/builds``: start a build, follow it, and take away what it made. Logic lives in ``builds``."""
 from __future__ import annotations
 
+import threading
 from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Body, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse
 
-from . import allowance, build_draft, build_flow, build_time, builds, buy_check, claude_designer, device_names, kept_projects, not_finished, project_words, second_reading, splice_joins, splice_record
+from . import allowance, build_draft, build_flow, build_time, builds, buy_check, claude_designer, design_sizes, device_names, kept_projects, not_finished, project_words, second_reading, splice_joins, splice_record
 from .agent_run_receipts import RunConflict, RunUnavailable
 
 ROW = ("id", "title", "state", "stage", "started_at", "finished_at", "error")
@@ -49,8 +50,26 @@ def _designers() -> tuple[list[dict[str, Any]], float | None]:
     return rows, allowance.order([d["id"] for d in rows], None, meters)[1]
 
 
+def _with_sizes(build_id: str) -> Path:
+    state = _state(build_id)
+    folder = Path(state["job_dir"]) / kept_projects.FOLDER
+    if not state.get("kept") or not (folder / design_sizes.FILE).is_file():
+        raise HTTPException(status_code=404, detail="This design has no file of its sizes.")
+    return folder
+
+
 def create_builds_router() -> APIRouter:
     router = APIRouter(prefix="/v1/builds", tags=["builds"])
+    changing = threading.Lock()  # drawing takes the whole machine: one at a time
+
+    def sized(call, *args):
+        try:
+            return call(*args)
+        except (design_sizes.SizesError, builds.BuildError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except (RuntimeError, TimeoutError, OSError) as exc:
+            raise HTTPException(status_code=502, detail=f"The change could not be drawn: {str(exc)[:300]}") from exc
+
     build_flow.watch()
 
     @router.get("")
@@ -193,6 +212,27 @@ def create_builds_router() -> APIRouter:
         from . import board_wiring
 
         return board_wiring.for_page(_job(build_id))
+
+    @router.get("/{build_id}/sizes")
+    def get_sizes(build_id: str) -> dict[str, Any]:
+        """The figures of a design that has a sizes file: which can be set, what follows, and what each piece is called in the model."""
+        folder = _with_sizes(build_id)
+        return {k: v for k, v in sized(design_sizes.look, folder).items() if k != "folder"}
+
+    @router.post("/{build_id}/sizes")
+    def post_sizes(build_id: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        """Change figures of a kept project. The version asked about stays as it is; the change is its next version."""
+        _with_sizes(build_id)
+        to = payload.get("set")
+        if not isinstance(to, dict) or not to:
+            raise HTTPException(status_code=422, detail="Say which figure to change: {\"set\": {\"ring.bore\": 155}}")
+        if not changing.acquire(blocking=False):
+            raise HTTPException(status_code=409, detail="Another change is being made. Wait for it, then try again.")
+        try:
+            record, answer = sized(design_sizes.change_kept, _state(build_id), to)
+        finally:
+            changing.release()
+        return {"id": record["id"], "version": record.get("version"), "answer": answer}
 
     @router.get("/{build_id}/before-buying")
     def get_before_buying(build_id: str) -> dict[str, Any]:

@@ -6,7 +6,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
 | `engineering_toolbelt` | 3443 | 56 | product | TMRC | HS's engineering tools for any agent, over MCP or REST, each working on one objective project. Every tool returns the same envelope: {"tool", "ok", "summary", "problems": [...], "result": {...}, "sour... |
-| `builds` | 1345 | 18 | product | TMRC | One build from start to finish: what a person has and wants, HS's reading and tests, the design, and what came out. ``start`` turns a goal and a list of owned (often broken) things into a job folder, ... |
+| `builds` | 1364 | 19 | product | TMRC | One build from start to finish: what a person has and wants, HS's reading and tests, the design, and what came out. ``start`` turns a goal and a list of owned (often broken) things into a job folder, ... |
 | `part_substitution` | 773 | 7 | product | TMRC | Bounded, declaration-based part substitution across an explicit assembly. The evaluator checks supplied facts; it does not identify parts, infer missing ratings, insert adapters, generate wiring, or g... |
 | `engineering_assurance` | 724 | 2 | product | MRC | Read-only engineering assurance projections over canonical project state. The assurance layer does not own evidence and cannot promote authority. It projects the existing source graph, project plan, b... |
 | `price_evidence` | 629 | 4 | product | TMRC | Does every price in a parts list rest on something real: a product a shop has, or an estimate that says it is one? python -m hardware_splicer.price_evidence design/machine.json [--job JOB] [--offline]... |
@@ -17,7 +17,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `github_signal_pipeline` | 485 | 6 | product | TMRC | Source-pinned GitHub-signal discovery -> sandboxed HS capability proof. An external repository is never executed merely because GitHub discovery returned it. Unknown repositories enter the *discovered... |
 | `scratch_pipeline` | 483 | 5 | product | TMRC | Scratch compose pipeline: NL/parts → module merge → auto-wire → prove (+ retries). |
 | `cleanroom_replay` | 468 | 6 | research | - | Adversarial replay harness for the dual-agent cleanroom. This is an outer-engineer evaluation tool, not a product authority surface. It runs independently prepared project revisions through the same s... |
-| `kept_projects` | 451 | 3 | product | TMRC | A finished design made outside HS's own designers, kept beside the builds: ``hs-project keep FOLDER``. The folder has ``project.json`` at its top (schema ``hs.project.v1``): what the thing is, its pic... |
+| `kept_projects` | 451 | 4 | product | TMRC | A finished design made outside HS's own designers, kept beside the builds: ``hs-project keep FOLDER``. The folder has ``project.json`` at its top (schema ``hs.project.v1``): what the thing is, its pic... |
 | `source_storage_operations` | 441 | 1 | product | MRC | Project-scoped audit and explicit cleanup for source blobs and upload sessions. |
 | `stored_source_parser` | 436 | 3 | product | TMRC | Execute bounded parsers against registered project source blobs. The parser boundary re-opens only content-addressed bytes already registered by Hardware Splicer, verifies their SHA-256 identity again... |
 | `engineering_artifact_projection` | 429 | 1 | product | TMRC | Project structured engineering sources into canonical MachineProject artifacts. |
@@ -61,7 +61,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `state_paths` | 111 | 8 | product | TMRC | Default locations for durable server state (job database, projects, API outputs). Precedence for every path here: 1. an explicit environment variable (``HARDWARE_SPLICER_STATE_DIR``, ``HARDWARE_SPLICE... |
 | `whole_bill` | 102 | 1 | product | TMRC | What a parts list costs a person: the parts and the delivery, by seller, held against the budget. A list that said NT$588 for a budget of NT$600 came to about NT$1,230, because eleven sellers each cha... |
 | `i2c_addresses` | 81 | 1 | product | TMRC | I2C addresses for parts in the splice library, read from the sourced device library. The device library cites a datasheet or vendor page for every address list. A splice part is only given addresses w... |
-| `splice_record` | 79 | 1 | product | MRC | What a project says about its own splice, beside the design and never in it: which old devices it starts from, which bodies of the 3D model come out of which, what was taken from a device's map, and h... |
+| `splice_record` | 79 | 1 | product | TMRC | What a project says about its own splice, beside the design and never in it: which old devices it starts from, which bodies of the 3D model come out of which, what was taken from a device's map, and h... |
 | `source_revision_impact` | 69 | 1 | product | TMRC | Invalidate inherited outputs when a native design source changes. |
 | `integrations.catalog_context` | 55 | 1 | product | TMRC | Structured module catalog context for model prompts. Catalog visibility must not be semantically pre-decided by keyword scoring. Product selection should be narrowed through typed capability requireme... |
 | `source_upload_session_api` (plumbing) | 457 | 1 | product | MRC | HTTP surface for bounded resumable engineering source uploads. |
