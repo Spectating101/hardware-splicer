@@ -39,6 +39,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `semantic_module_intent` | 225 | 2 | product | TMRC | Typed semantic intent between natural-language goals and module catalog selection. This layer intentionally cannot choose concrete module IDs. A model may state required capabilities, constraints, ass... |
 | `bought_part_check` | 222 | 0 | product | TMRC | Is what the shop sends the part the design draws, wires and drills for? A real link at the right price passed designs with a rigid coupler for a soft one, a 2.5 mm plug for 2.1 and a socket for round ... |
 | `codex_budgeted_entrypoint` | 218 | 1 | research | - | Canonical resource-bounded entrypoint helpers for one live Codex/Astra case. |
+| `buy_reader` | 216 | 0 | product | TMRC | A fresh Claude reads a finished design beside its shop pages, and HS looks up every place it names. The rules (``before_buying``) know figures and words. Most real mistakes need the page's pictures an... |
 | `model_settle` | 211 | 1 | product | TMRC | Put the parts of a 3D model where they fit: on the floor of their box, through its lid, clear of each other. ``hs_machine_model`` says to a tenth of a millimetre how far a part must move, and a design... |
 | `codex_astra_primary_source_adjudication` | 207 | 1 | research | - | Structural adjudication for the preregistered primary-source SPI Astra case. |
 | `dual_agent_cleanroom` | 201 | 1 | product | MRC | Dual-agent cleanroom boundary for embedded Hardware Splicer operator runs. The embedded operator is intentionally built on the existing proposal-only AI project orchestrator. This module adds the isol... |
@@ -61,7 +62,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `source_revision_impact` | 69 | 1 | product | TMRC | Invalidate inherited outputs when a native design source changes. |
 | `integrations.catalog_context` | 55 | 1 | product | TMRC | Structured module catalog context for model prompts. Catalog visibility must not be semantically pre-decided by keyword scoring. Product selection should be narrowed through typed capability requireme... |
 | `source_upload_session_api` (plumbing) | 457 | 1 | product | MRC | HTTP surface for bounded resumable engineering source uploads. |
-| `agent_job_cli` (plumbing) | 375 | 2 | product | TMRC | hs-job: a strong agent's workshop. From a sentence to a design that was tested, disputed and read by somebody else. hs-job new FOLDER "what is wanted" [--have "a dead router: adapter works"] [--budget... |
+| `agent_job_cli` (plumbing) | 398 | 2 | product | TMRC | hs-job: a strong agent's workshop. From a sentence to a design that was tested, disputed and read by somebody else. hs-job new FOLDER "what is wanted" [--have "a dead router: adapter works"] [--budget... |
 | `engineering_source_multipart_api` (plumbing) | 362 | 2 | product | MRC | Multipart transport for bounded project engineering source ingestion. |
 | `engineering_status_compat` (plumbing) | 329 | 0 | product | TMRC | Compatibility corrections for unified engineering status. Besides message deduplication and the clean-candidate release action, this layer makes persisted physical-evidence state part of every fresh s... |
 | `project_engineering_plan_api` (plumbing) | 289 | 3 | product | MRC | Generate and persist a guided plan from one revisioned project source boundary. |

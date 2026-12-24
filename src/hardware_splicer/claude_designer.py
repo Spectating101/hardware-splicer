@@ -202,6 +202,14 @@ def ready() -> bool:
     return is_on() and enough()[0] and certain()[0]
 
 
+def why_not() -> str:
+    """Why a fresh Claude cannot read now, in plain words; empty when it can."""
+    if not is_on():
+        return "Claude is switched off here. Let it in on the first page (Let Claude Code design too); it reads on your own Claude plan."
+    may, why = enough()
+    return why if not may else certain()[1]
+
+
 def answers(prompt: str, model: str = "opus", timeout_s: int = 170) -> str:
     """One question, one answer, with no tools and no files. For a short reading; a RuntimeError says why there is none."""
     with tempfile.TemporaryDirectory(prefix="hs_claude_") as empty:

@@ -3,7 +3,7 @@
   hs-job new FOLDER "what is wanted" [--have "a dead router: adapter works"] [--budget 1500] [--rules rules.json | --reader]
   hs-job tools find WORDS | show TOOL      hs-job help [TOPIC]      hs-job use TOOL '{"json": "arguments"}'
   hs-job price "MOSFET 模組" "蜂鳴器 5V" [--shop ruten|pchome|lcsc]     products with price and page
-  hs-job before-buying [DESIGN FOLDER]                                      the last look before money is spent; any folder
+  hs-job before-buying [DESIGN FOLDER] [--read]                             the last look before money is spent; any folder
   hs-job check [files parts power wiring firmware fit model rules r1 ...]     seconds; where, how far off, what would pass
   hs-job run                               the whole suite; repeats only what the changed files touch
   hs-job dispute r3 "why the test is wrong"      hs-job ruling D1 answer.json --by "who read it" | --ask
@@ -98,7 +98,21 @@ def say_check(o: dict[str, Any]) -> list[str]:
     return [*out, f"{len(o['wrong'])} wrong, in {o['seconds']:g} s. {o['note']}."]
 
 
+def say_bought(o: dict[str, Any]) -> list[str]:
+    """The answer of a check that was read (``buy_check``)."""
+    out = [f"Checked {o['at']}, read by {o['read_by']}." if o["read_by"] else f"ONLY HS'S RULES LOOKED AT THIS, and most errors are found by reading. {o['why_not_read']}", f"\nWRONG: {len(o['wrong'])}" if o["wrong"] else "\nNothing found, which is not a pass."]
+    for i, f in enumerate(o["wrong"], 1):
+        out += [f"{i}. {f['title']}" + ("" if f["sure"] == "certain" else "  (likely, look yourself)"), *([f"   {f['what']}"] if f["what"] else []), f"   seen: {f['where']['says']}{' ' + f['where']['link'] if f['where'].get('link') else ''}" + (f": {f['words']}" if f["words"] else "") + ("" if f["found_again"] else "  (HS did not find these words again)"),
+                *([f"   instead: {f['instead']}"] if f["instead"] else []), *([f"   costs: {f['costs']}"] if f["costs"] else []), *(f"   HS's rules say of this part too: {a}" for a in f.get("also", [])), *([f"   found by a rule; Claude held the part as right: {f['claude_thinks']}"] if f.get("claude_thinks") else [])]
+    out += ["\nNOT CHECKED:", *(f"- {u['what']}: {u['why']}" for u in o["not_checked"])] if o["not_checked"] else []
+    out += ["\nMOST LIKELY TO MAKE IT FAIL:", *(f"{i}. {m['what']}" + (f" {m['why']}" if m.get("why") else "") + (f"\n   test: {m['test']}" if m.get("test") else "") + (f" ({m['costs']})" if m.get("costs") else "") for i, m in enumerate(o["may_fail"], 1))] if o["may_fail"] else []
+    out += [f"\nREAD {name}: {at}" for name, at in o["reading"].items()] if not o["read_by"] else []
+    return [*out, f"\n({o['seconds']} s" + (f"; Claude read {o['took']['read']:,} tokens and wrote {o['took']['written']:,}" if o["took"] else "") + f") {o['claim_boundary']}"]
+
+
 def say_before(o: dict[str, Any]) -> list[str]:
+    if o.get("schema") == "hs.buy_check.v1":
+        return say_bought(o)
     if o.get("why"):
         return [o["why"]]
     out = ["What will most likely make it fail, by the guide itself:", *(f"  {i}. {r}" for i, r in enumerate(o["risks"], 1))] if o["risks"] else []
@@ -233,6 +247,7 @@ def parser() -> argparse.ArgumentParser:
     p = add("before-buying", "the last look at a finished design, any folder, no job needed: what nobody has tried, each bought part beside its shop page, screws, glue, steps")
     p.add_argument("folder", nargs="?", default="", help="the folder with the parts list and the steps (default: this job's design)")
     p.add_argument("--offline", action="store_true", help="read only the shop pages that are kept")
+    p.add_argument("--read", action="store_true", help="have a fresh Claude read it all (the owner's plan, where he turned that on; minutes)")
     p = add("run", "the whole suite")
     p.add_argument("--colab", action="store_true", help="on a Colab machine (python scripts/colab_suite.py start first)")
     p = add("dispute", "say that one of HS's tests is wrong; somebody else decides")
@@ -300,7 +315,15 @@ def do(ns: argparse.Namespace) -> Any:
         from . import before_buying
 
         checks.use_cache()
-        return before_buying.write(Path(ns.folder).expanduser() if ns.folder else aj.folder(ns.job) / "design", ask=not ns.offline)
+        folder = Path(ns.folder).expanduser() if ns.folder else aj.folder(ns.job) / "design"
+        if ns.read:
+            from . import buy_check
+
+            try:
+                return buy_check.check(folder, buy_check.beside(folder), ask=not ns.offline)
+            except ValueError as exc:
+                raise aj.JobError(str(exc)) from exc
+        return before_buying.write(folder, ask=not ns.offline)
     if ns.do == "run":
         return checks.run(ns.job, colab=ns.colab)
     if ns.do == "dispute":

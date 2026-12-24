@@ -80,6 +80,22 @@ def _review(a: dict[str, Any]) -> Any:
     return rl.review(a["job"], bool(a.get("anyway")))
 
 
+def _before_buying(a: dict[str, Any]) -> Any:
+    from . import agent_job_checks as checks, before_buying, buy_check
+
+    folder = Path(a["folder"]).expanduser()
+    if not folder.is_dir():
+        return {"error": f"there is no folder {folder}"}
+    checks.use_cache()
+    if not a.get("read"):
+        return before_buying.write(folder)
+    home = buy_check.beside(folder)
+    seen = buy_check.look(home, [folder])
+    if seen["check"] and not seen["changed"] and not seen["going"] and not a.get("again"):
+        return seen
+    return buy_check.start(folder, home, wait_s=min(float(a.get("wait_s", 45)), 300.0))
+
+
 def _status(a: dict[str, Any]) -> Any:
     from . import agent_job_checks as checks
 
@@ -106,6 +122,8 @@ TOOLS: dict[str, tuple[str, dict[str, Any], Callable[[dict[str, Any]], Any]]] = 
     "hs_job_check": ("Quick answers about the design, in seconds: where something is wrong, how far off, what would pass. what: files, parts, power, wiring, firmware, fit, model, guide, form, board, rules, or r1. Not a verdict.",
                      _obj({"job": JOB, "what": {"type": "array", "items": {"type": "string"}}}, "job"), _check),
     "hs_job_run": ("The whole suite; only this counts. Repeats only what changed files touch. Waits up to wait_s, then goes on in the background: call again.", _obj({"job": JOB, "wait_s": {"type": "number"}}, "job"), _run),
+    "hs_job_before_buying": ("The last look at a finished design before money is spent, any folder: each bought part beside its shop page, screws, glue, steps. read: true has a fresh Claude read it all (owner's plan, minutes; call again for the answer).",
+                             _obj({"folder": {"type": "string", "description": "the folder with the parts list and the steps"}, "read": {"type": "boolean"}, "again": {"type": "boolean", "description": "read anew although nothing changed"}, "wait_s": {"type": "number"}}, "folder"), _before_buying),
     "hs_job_status": ("Where the design stands now: reviewed, passes, or unfinished, and why.", _obj({"job": JOB}, "job"), _status),
     "hs_job_dispute": ("Say that a test of HS is wrong (what, why): returns a case for a reader who did not design this. Hand in the reader's JSON with case, answer, by. The failure stands until then; a test set aside is 'not tested', never passed.",
                        _obj({"job": JOB, "what": {"type": "string"}, "why": {"type": "string"}, "case": {"type": "string"}, "answer": {"type": ["string", "object"]}, "by": {"type": "string"}}, "job"), _dispute),
