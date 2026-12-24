@@ -17,6 +17,7 @@ export function Middle({ build, made, pictures, show, paint, onPick, onUnits, on
   const wired = made.wiring?.controllers?.length > 0;
   const [path, setPath] = useState(best?.path ?? null);
   const [way, setWay] = useState(models.length ? "3d" : wired ? "wiring" : pictures.length ? "pictures" : "none");
+  const [small] = useState(() => window.matchMedia?.("(max-width: 900px)").matches ?? false); // the editor needs a wide screen and a mouse
   const [plain, setPlain] = useState(false);
   const [at, setAt] = useState(0);
   const [large, setLarge] = useState(false);
@@ -27,7 +28,7 @@ export function Middle({ build, made, pictures, show, paint, onPick, onUnits, on
   const model = models.find((m) => m.path === path) ?? best;
   const edits = made.files.filter((f) => f.edits);
   const edit = edits.find((f) => f.path === model?.path) ?? edits[0];
-  const ways = [...(models.length ? [["3d", "3D"], ["apart", "Pull apart", pieces === 1]] : []), ...(pictures.length ? [["pictures", "Pictures"]] : []), ...(wired ? [["wiring", "Wiring"]] : []), ...(edit ? [["edit", "Edit"]] : [])];
+  const ways = [...(models.length ? [["3d", "3D"], ["apart", "Pull apart", pieces === 1]] : []), ...(pictures.length ? [["pictures", "Pictures"]] : []), ...(wired ? [["wiring", "Wiring"]] : []), ...(edit && !small ? [["edit", "Edit"]] : [])];
   if (way === "none") return <>{howFar}</>;
   const now = pictures[at];
   const says = way === "pictures" ? (now.kind === "drawing" ? "Drawing." : "Computer picture.") : way === "wiring" ? "" : "Computer model.";

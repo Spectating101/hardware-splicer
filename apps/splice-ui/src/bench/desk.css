@@ -102,3 +102,21 @@ summary.dk-group-head { list-style: none; } summary.dk-group-head::-webkit-detai
 
 .dk-steps { list-style: none; margin: 0 0 14px; padding: 0; } .dk-steps .dk-join { display: flex; gap: 8px; width: 100%; border: 0; background: none; text-align: left; cursor: pointer; padding: 5px 14px; font-size: var(--b-fs-2); } .dk-steps .dk-join > span { flex: 1; } .dk-steps small { color: var(--b-text-3); font-size: var(--b-fs-1); }
 .dk-steps .dk-join:hover { background: var(--b-hover); } .dk-steps [aria-current] { background: var(--b-accent-soft); color: var(--b-accent); box-shadow: inset 2px 0 var(--b-accent); } .dk-steps [data-state="none"] .dk-mark { border-style: solid; font-weight: 500; color: var(--b-text-2); }
+
+/* The phone: the path, then one thing at a time. The work is looked at, not edited. */
+@media (max-width: 1100px) { .dk-dock { grid-template-columns: 230px minmax(0, 1fr) 330px; } }
+@media (max-width: 900px) {
+  .dk .bd-head { padding: 10px 16px; }
+  .dk-path { padding: 0; position: sticky; top: 0; z-index: 3; } .dk-path .dk-tools { display: none; }
+  .dk-path ol { justify-content: space-between; } .dk-path li { flex: 1; } .dk-path li + li::before { display: none; }
+  .dk-path button { flex-direction: column; gap: 3px; width: 100%; padding: 8px 2px 6px; text-align: center; min-height: 52px; }
+  .dk-step strong { font-size: var(--b-fs-1); white-space: normal; line-height: 1.2; } .dk-step small { display: none; }
+  .dk-dock { display: flex; flex-direction: column; } .dk-list, .dk-side { border: 0; }
+  .dk-middle { order: -1; height: 46vh; min-height: 260px; flex: none; border-bottom: 1px solid var(--b-line-strong); } .dk-bar { overflow-x: auto; padding: 6px 12px; } .dk-bar .bd-ways button { white-space: nowrap; }
+  .dk[data-chosen] .dk-list { display: none; } .dk-list-body, .dk-side .bd-side-body, .dk-sheet-body { overflow: visible; }
+  .dk-side { border-top: 1px solid var(--b-line-strong); order: 0; } .dk[data-chosen] .dk-side { border-top: 0; }
+  .dk-group li button, .dk-group-head { min-height: 44px; align-items: center; } .dk-fates li, .dk-feeds li > button { min-height: 44px; }
+  .hs-bench .dk .dk-find input[aria-label] { font-size: 16px; }
+  .dk-group li .dk-join .dk-mark { align-self: center; } .dk-side { scroll-margin-top: 60px; }
+  .dk-open { position: sticky; bottom: 0; } .dk-open-head { min-height: 48px; padding: 0 16px; } .dk-open-head em { display: none; }
+}
