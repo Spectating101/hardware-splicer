@@ -6,7 +6,7 @@ export function BoardTourText({ tour }) {
       <p className="wb-tour-what">{tour.summary}</p>
       {(tour.stops ?? []).map((s) => (
         <section key={s.id}>
-          <h3>{s.title}</h3>
+          <h2>{s.title}</h2>
           <p className="wb-tour-what">{s.what}</p>
           {s.why && <p className="wb-tour-why"><span>Why this way</span>{s.why}</p>}
         </section>

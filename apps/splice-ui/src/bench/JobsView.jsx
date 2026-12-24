@@ -414,7 +414,7 @@ function ChecksPane({ job }) {
                 const [verdict, rest] = splitVerdict(v);
                 return (
                   <tr key={sc} className={verdict === "pass" ? "" : "is-bad"}>
-                    <td>{sc}</td><td className="mono">{verdict}</td><td className="mono wb-checks-detail">{readMeasured(rest)}</td>
+                    <td>{sc}</td><td className="mono">{verdict}</td><td className="mono"><div className="wb-checks-detail">{readMeasured(rest)}</div></td>
                   </tr>
                 );
               })}
@@ -426,7 +426,7 @@ function ChecksPane({ job }) {
           <h3>{words(name)} <span className="wb-count mono">measured</span></h3>
           <table className="wb-table wb-checks">
             <tbody>{Object.entries(entries).map(([k, v]) => (
-              <tr key={k}><td>{words(k)}</td><td className="mono wb-checks-detail">{flat(v)}</td></tr>
+              <tr key={k}><td>{words(k)}</td><td className="mono"><div className="wb-checks-detail">{flat(v)}</div></td></tr>
             ))}</tbody>
           </table>
         </section>
