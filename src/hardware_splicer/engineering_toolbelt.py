@@ -843,6 +843,17 @@ def _tip_over(args, _project):
     return _join_check(tip_over, args, lambda r: f"tips at {r['weakest']['push_to_tip_n']:.0f} N or a {r['weakest']['tips_at_slope_deg']:.1f} degree slope")
 
 
+def _web_part(args, project):
+    from . import web_part_check
+    start = str(args.get("start") or "index.html")
+    try:
+        page = _readable(str(Path(str(args["app"])) / start), project)
+    except (KeyError, ValueError, FileNotFoundError) as exc:
+        return _envelope(False, f"no page to open: {exc}", None, problems=[f"no page to open: {exc}"])
+    spec = {k: v for k, v in args.items() if k not in ("picture", "browser_args")} | {"app": str(page.parents[len(Path(start).parts) - 1]), "start": start}
+    return _join_check(web_part_check, spec, lambda r: f"opened {len(r['screens'])} times and pressed" if r["tested"] else "read, not opened")
+
+
 def _energy(args, _project):
     from . import energy_budget
     res = energy_budget.check_energy(args["spec"])
@@ -2809,6 +2820,14 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                    "feet": {"description": "[[x, y], ...] corners of what touches the floor, or {round_mm, at?: [x, y]}"}, "height_mm": {"type": "number"}, "push_at_mm": {"type": "number"},
                    "must_hold_n": {"type": "number"}, "slope_deg": {"type": "number"}, "friction": {"type": "number", "description": "0.3 smooth floor to 0.6 rubber feet"},
                    "use": {"type": "string", "enum": ["walked_past"], "description": "holds it to 10 degrees and a fifth of its weight"}}, ["masses", "feet", "height_mm"]), _tip_over),
+    ToolSpec("hs_web_part_check", "A web or phone page that is part of a machine: opened headless at phone size under a small device's own address, with a stand-in for the "
+             "machine on its WebSocket. Names requests to the outside, browser features that plain http does not get (microphone, USB, wake lock), page errors, small "
+             "buttons, and which of the given steps (tap, hold, type, machine gone) failed or came too late.",
+             _obj({"app": {"type": "string", "description": "folder with the page"}, "start": {"type": "string"}, "served_as": {"type": "string", "enum": ["device", "https", "localhost"], "description": "device: plain http from the machine"},
+                   "screens": {"type": "array", "description": "[[width, height], ...], a 390 x 844 phone if left out"}, "min_touch_px": {"type": "number"}, "needs_secure": {"type": "array", "description": "features the machine cannot do without, such as 'microphone and camera'"},
+                   "partner": {"type": "object", "description": "{path: '/ws', says: [{send, after_ms? | every_ms? | when?: pattern of what the page said; $1 in send}]}"},
+                   "steps": {"type": "array", "description": "[{says?, tap?: selector, hold_ms?, type?: [selector, text], wait_ms?, partner?: 'away' | 'back', expect_sent?, not_sent?, expect_text?, within_ms?}]"},
+                   "timeout_s": {"type": "number"}}, ["app"]), _web_part),
     ToolSpec("hs_energy_budget", "Battery energy budget: loads, runtime, surge, DC current and fuse window.",
              _obj({"spec": {"type": "object", "description": ("{session_hours, battery: {chemistry: 'lifepo4' | 'li_ion' | 'lead_acid', nominal_v, capacity_ah, max_continuous_a?, "
                              "usable_fraction?}, loads: [{name, watts, hours, quantity?, surge_watts?, ac? (default true: set false for a DC load)}], "

@@ -78,6 +78,7 @@ ALLOWED_HS_TOOLS = frozenset({
     "hs_linear_axis",
     "hs_fet_switching_loss",
     "hs_check_propulsion",
+    "hs_web_part_check",
     "hs_tip_over",
     "hs_projected_light",
     "hs_shared_supply",
@@ -133,6 +134,7 @@ def _leaves(value: Any, ws: Path) -> str | None:
 
 
 _WORKSPACE_PATH_ARGS = (
+    "app",
     "design_dir",
     "step",
     "pcb",
@@ -217,6 +219,7 @@ get another turn. Calls:
       - hs_shared_supply:     {"source": {"v": 12, "a": 2}, "converters": [{"name": "5 V", "from": "source", "v": 5, "a": 2, "efficiency": 0.85}], "loads": [{"name": "motor", "on": "source", "a": 0.8, "peak_a": 1.5}]}
       - hs_projected_light:   {"projector": {"throw_ratio": 1.5, "pixels": [1920, 1080], "lumens": 3000}, "distance_m": 3, "turn_deg": 20, "room_lux": 10}
       - hs_tip_over:          {"masses": [{"name": "base", "kg": 20, "at": [0, 0, 40]}], "feet": {"round_mm": 500}, "height_mm": 1500, "use": "walked_past"}
+      - hs_web_part_check:    {"app": "design/app", "partner": {"path": "/ws", "says": [{"when": "^stop", "send": "stopped"}]}, "steps": [{"tap": "#stop", "expect_sent": "^stop$", "within_ms": 300}]}
       - hs_battery_runtime:   {"capacity_mah", "period_s", "phases": [...], "sleep_ua"}
       - hs_buildability_gate: {"design_dir"?: "design"}  (checks routed PCBs, DRC/ERC, MCU/CM5 boot, BOM coverage, STEP fit, SPICE fidelity)
       - hs_clamshell_hinge:   {"spec": {"lower":{"outline":...}, "upper":{"outline":...}, "axis":[x,y], "open_deg":[0,155], "cable":{...}}}
@@ -633,7 +636,8 @@ class _Run:
             if name == "hs_bom_pricing_audit" and (args.get("job") or args.get("design_board")):
                 return {"error": "This machine trial may not inspect another recorded job or board."}
             ws_resolved = self.ws.resolve()
-            escaping = _leaves({k: v for k, v in args.items() if k not in _WORKSPACE_PATH_ARGS + ("design", "modules")}, ws_resolved)
+            escaping = _leaves({k: v for k, v in args.items() if k not in _WORKSPACE_PATH_ARGS + ("design", "modules")
+                                and not (name == "hs_web_part_check" and k in ("partner", "steps"))}, ws_resolved)      # what the page and its partner say, no files
             if escaping is not None:
                 return {"error": f"path escapes workspace: {escaping}"}
             def _resolve_ws_path(key: str, raw: str) -> str | None:

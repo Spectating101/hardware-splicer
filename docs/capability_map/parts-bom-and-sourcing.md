@@ -5,7 +5,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
-| `engineering_toolbelt` | 3292 | 47 | product | TMRC | HS's engineering tools for any agent, over MCP or REST, each working on one objective project. Every tool returns the same envelope: {"tool", "ok", "summary", "problems": [...], "result": {...}, "sour... |
+| `engineering_toolbelt` | 3311 | 48 | product | TMRC | HS's engineering tools for any agent, over MCP or REST, each working on one objective project. Every tool returns the same envelope: {"tool", "ok", "summary", "problems": [...], "result": {...}, "sour... |
 | `builds` | 979 | 6 | product | TMRC | One build from start to finish: what a person has and wants, HS's reading and tests, the design, and what came out. ``start`` turns a goal and a list of owned (often broken) things into a job folder, ... |
 | `part_substitution` | 773 | 7 | product | TMRC | Bounded, declaration-based part substitution across an explicit assembly. The evaluator checks supplied facts; it does not identify parts, infer missing ratings, insert adapters, generate wiring, or g... |
 | `engineering_assurance` | 724 | 2 | product | MRC | Read-only engineering assurance projections over canonical project state. The assurance layer does not own evidence and cannot promote authority. It projects the existing source graph, project plan, b... |
@@ -43,6 +43,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `physical_authorization_revalidation` | 200 | 0 | product | TMRC | Fresh revalidation of persisted physical authorization state. Persisted audit packages retain history, not timeless authority. This module rebuilds an audited package against the plan's *current* cand... |
 | `ai_project_execution_receipts` | 168 | 1 | product | TMRC | Immutable receipts for AI proposals that must not advance a review's base. Native candidate creation already retains the candidate and opens a review. Saving another project revision merely to record ... |
 | `source_conflict_resolution` | 161 | 1 | product | MRC | Explicit review decisions for engineering-source conflicts and revision boundaries. |
+| `web_part_check` | 161 | 1 | product | TMRC | A web page as a part of a machine: does it work on a phone, away from the internet, with the machine at the other end? PYTHONPATH=src python -m hardware_splicer.web_part_check spec.json A phone page i... |
 | `delay_chain` | 154 | 1 | product | TMRC | Add up the delays between joined devices, from a cause to what a person sees, and hold them against a limit. PYTHONPATH=src python -m hardware_splicer.delay_chain spec.json When a function is spliced ... |
 | `product_render` | 154 | 4 | product | TMRC | A studio picture of a finished model: the parts as they will be made, path-traced in Blender. python -m hardware_splicer.product_render model.glb out.png [--size 1600x1100] [--samples 96] [--y-up] Ble... |
 | `structured_part_roles` | 136 | 1 | product | TMRC | Deterministic projection of declared structured part roles. This module is intentionally narrow. It does not interpret arbitrary prose and never looks at human-facing ``name`` or product ``module_id``... |
