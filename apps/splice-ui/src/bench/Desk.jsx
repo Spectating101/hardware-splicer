@@ -5,6 +5,7 @@ import { Checks, FaultList, FaultSheet } from "./Checks.jsx";
 import { Icon } from "./icons.jsx";
 import { Have, JoinList, joinRows, Joins, JoinSheet } from "./Joins.jsx";
 import { Middle } from "./Middle.jsx";
+import { StepList } from "./StepList.jsx";
 import { readDone } from "./Guide.jsx";
 import { DeskContext } from "./deskContext.jsx";
 import { DeviceSheet, PartSheet, useMaps } from "./Sheets.jsx";
@@ -70,11 +71,12 @@ function OpenStrip({ faults, onFault }) {
  * The one screen of a project. The 3D work stands in the middle; the five steps along the top change what the list holds and what the
  * middle lights up; what is chosen is told on the right; what is open stands at the foot. ``panels`` is [[key, name, content]].
  */
-export function Desk({ build, made, title, standing, action, panels: given, panel, onPanel, onTools, onSaved, pictures = [], show, steps = [], guide, onStep, foot, drawn, howFar }) {
+export function Desk({ build, made, title, standing, action, panels: given, panel, onPanel, onTools, onSaved, pictures = [], show, steps = [], guide, step: open = null, onStep, onAgain, foot, drawn, howFar }) {
   const [units, setUnits] = useState([]);
   const [splice, setSplice] = useState(null);
   const [check, setCheck] = useState(null);
   const [wiring, setWiring] = useState(null);
+  const [want, setWant] = useState(null); // a way of the middle asked for from beside it
   const [chosen, setChosen] = useState(null);
   const at = STEP_OF[panel] ? panel : "overview";
   const step = STEP_OF[at];
@@ -101,7 +103,8 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
   const model = useMemo(() => spliceOf({ build, made, splice: splice ?? {}, units, maps }), [build, made, splice, units, maps]);
   const faults = useMemo(() => faultsOf({ build, made, splice: splice ?? {}, model, check, wiring }), [build, made, splice, model, check, wiring]);
   const mounts = useMemo(() => stepsOf({ steps, splice: splice ?? {}, model }), [steps, splice, model]);
-  const done = steps.filter((s) => readDone(guide).includes(s.title)).length;
+  const did = readDone(guide);
+  const done = steps.filter((s) => did.includes(s.title)).length;
   const rows = useMemo(() => joinRows(found), [found]);
   const fault = faults.find((f) => f.key === chosen);
   const join = rows.find((r) => r.key === chosen);
@@ -117,8 +120,10 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
     const ends = join && new Set(join.on.filter(Boolean).flatMap((name) => { const d = model.devices.find((x) => x.name === join.on[0]); return model.parts.filter((p) => p.name === name || p.device === d?.key && p.module && name.toLowerCase().startsWith(p.name.toLowerCase())).map((p) => p.key); }));
     const one = fault ? new Set() : ends ? of(ends) : chosen ? of(new Set([chosen])) : new Set();
     const wrong = fault ? of(new Set(fault.on)) : !chosen && step === "checks" ? of(new Set(faults.filter((f) => f.stops).flatMap((f) => f.on))) : new Set();
-    return { colourOf: model.colourOf, chosen: one, bad: wrong };
-  }, [model, units, chosen, join, fault, step, faults]);
+    const now = step === "build" && at === "steps" && open >= 0 && mounts.size ? open : null;
+    const mounted = (n) => of(new Set([...mounts].filter(([, k]) => n(k)).map(([key]) => key)));
+    return { colourOf: model.colourOf, chosen: one.size || now == null ? one : mounted((k) => k === now), bad: wrong, later: now == null ? null : mounted((k) => k > now) };
+  }, [model, units, chosen, join, fault, step, at, open, mounts, faults]);
 
   const panels = [["have", "Old devices", <Have model={model} onPick={setChosen} chip={Chip} />], ["joins", "Joins", <Joins found={found} rows={rows} />], ["checks", "Checks", <Checks faults={faults} check={check} wiring={wiring} bill={made.parts?.bill} made={made} rows={rows} onPanel={goTo} onStep={(k) => goTo(FIRST[k])} />], ...given];
   const mine = panels.filter(([k]) => STEP_OF[k] === step);
@@ -131,8 +136,9 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
       <header className="bd-head"><h1>{title}</h1>{action}{standing}</header>
       <Path path={path} at={step} onStep={(k) => goTo(FIRST[k])} onTools={onTools} />
       <div className="dk-dock">
-        {step === "checks" ? <FaultList faults={faults} chosen={chosen} onPick={pick} /> : step === "joins" ? <JoinList rows={rows} chosen={chosen} onPick={pick} /> : <PartList model={model} faults={faults} chosen={chosen} onPick={pick} />}
-        <section className="dk-middle" aria-label="What it looks like"><Middle build={build} made={made} pictures={pictures} show={show} paint={paint} onPick={pickUnit} onUnits={setUnits} onSaved={onSaved} drawn={drawn} howFar={howFar} devices={model.devices} /></section>
+        {step === "build" ? <StepList steps={steps} done={did} at={open} panel={at} files={made.files.length} edits={made.files.filter((f) => f.edits).length} onAgain={onAgain} onStep={(n) => { setChosen(null); onStep(n); }} onPanel={(k) => (k === "shape" ? setWant({ way: "edit" }) : goTo(k))} />
+          : step === "checks" ? <FaultList faults={faults} chosen={chosen} onPick={pick} /> : step === "joins" ? <JoinList rows={rows} chosen={chosen} onPick={pick} /> : <PartList model={model} faults={faults} chosen={chosen} onPick={pick} />}
+        <section className="dk-middle" aria-label="What it looks like"><Middle build={build} made={made} pictures={pictures} show={show} paint={paint} onPick={pickUnit} onUnits={setUnits} onSaved={onSaved} drawn={drawn} howFar={howFar} devices={model.devices} want={want} /></section>
         <section className="dk-side bd-side" aria-label="About this project">
           {fault ? <FaultSheet fault={fault} model={model} onPick={setChosen} onClose={() => setChosen(null)} onPanel={goTo} /> : join ? <JoinSheet key={join.key} row={join} busy={busy} error={error} onClose={() => setChosen(null)} onPart={() => write({ joins: (splice.joins ?? []).filter((j) => j.need !== join.need.key) })}
             onJoin={(s) => write({ joins: [...(splice.joins ?? []), { a: s.name, b: join.need.part, need: join.need.key, state: s.state, says: s.why }] })}

@@ -112,7 +112,7 @@ export function ProjectPage({ project, versions = [], panel, doc, onPanel, onToo
   ];
   const picture = made.best_model && WHOLE.test(made.best_model) && build.picture_state !== "none" ? [{ path: made.best_model, caption: `${build.title}, drawn from the design's own parts`, kind: "picture" }] : [];
   return <Desk key={build.id} build={build} made={made} title={build.title} action={other} standing={<Standing of={build} made={made} />} panels={panels} panel={panel} onPanel={onPanel} onTools={onTools} onSaved={again} foot={made.claim_boundary}
-    pictures={picture} steps={stepsIn(made.assembly)} guide={build.id} onStep={() => onPanel("steps")} howFar={<HowFar build={build} files={made.files.length} />} />;
+    pictures={picture} onAgain={() => onAgain()} steps={stepsIn(made.assembly)} guide={build.id} onStep={() => onPanel("steps")} howFar={<HowFar build={build} files={made.files.length} />} />;
 }
 
 /** The steps of a design HS wrote as one text: its headings. */

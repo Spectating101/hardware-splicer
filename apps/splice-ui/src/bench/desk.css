@@ -99,3 +99,6 @@ summary.dk-group-head { list-style: none; } summary.dk-group-head::-webkit-detai
 .dk-rows button:disabled { cursor: default; background: none; }
 
 .dk-fates li { align-items: center; min-height: 40px; } .dk-take { justify-self: start; }
+
+.dk-steps { list-style: none; margin: 0 0 14px; padding: 0; } .dk-steps .dk-join { display: flex; gap: 8px; width: 100%; border: 0; background: none; text-align: left; cursor: pointer; padding: 5px 14px; font-size: var(--b-fs-2); } .dk-steps .dk-join > span { flex: 1; } .dk-steps small { color: var(--b-text-3); font-size: var(--b-fs-1); }
+.dk-steps .dk-join:hover { background: var(--b-hover); } .dk-steps [aria-current] { background: var(--b-accent-soft); color: var(--b-accent); box-shadow: inset 2px 0 var(--b-accent); } .dk-steps [data-state="none"] .dk-mark { border-style: solid; font-weight: 500; color: var(--b-text-2); }

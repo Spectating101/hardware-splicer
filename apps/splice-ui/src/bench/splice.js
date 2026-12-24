@@ -166,7 +166,8 @@ export function faultsOf({ build, made, splice = {}, model, check, wiring }) {
     for (const f of [...(made.failures ?? []), ...(made.gate_problems ?? [])]) put(typeof f === "string" ? f : JSON.stringify(f), "HS's tests", true, { step: "tests" });
     const review = build.result?.review;
     // what second readers found stands in ``reading`` where the engine has it: only what a later reader called mended is mended
-    if (build.reading?.open?.length) for (const o of build.reading.open) put(o.says, "Second reader", true, { step: "tests", more: o.more, lines: o.parts });
+    const read = (build.reading?.open ?? []).filter((o) => o?.says); // the same name once stood for how the request was read
+    if (read.length) for (const o of read) put(o.says, "Second reader", true, { step: "tests", more: o.more, lines: o.parts });
     else if (build.reading?.known > 0) put(build.reading.says, "Second reader", true, { step: "tests" });
     else if (review?.blocking > 0) put(`The second reader found ${review.blocking} ${review.blocking === 1 ? "problem" : "problems"} that ${review.blocking === 1 ? "stops" : "stop"} it.`, "Second reader", true, { step: "tests" });
     for (const o of build.open_points ?? []) if (o.kind !== "fault") put(o.says.replace(/^./, (c) => c.toUpperCase()), "Settle before you buy", Boolean(o.blocks), { step: "tests", instead: o.next, name: o.part });

@@ -235,7 +235,8 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
           m.color.set(colour && !screen ? colour : p.own.color);
           m.metalness = colour && !screen ? 0 : p.own.metalness;
           m.roughness = colour && !screen ? 0.75 : p.own.roughness;
-          if (any && !edge && !screen) m.color.lerp(theme.bg, 0.35); // the rest steps back, and nothing is painted over
+          const later = how?.later?.has(p.unit); // not mounted yet at the step that stands open
+          if (!edge && (later || any && !screen)) m.color.lerp(theme.bg, later ? 0.82 : 0.35); // the rest steps back, and nothing is painted over
           m.stencilWrite = Boolean(edge); m.stencilRef = 1; m.stencilZPass = m.stencilZFail = edge ? THREE.ReplaceStencilOp : THREE.KeepStencilOp;
           if (edge && !p.outline) {
             const width = 0.03 / (holder.scale.x * p.mesh.getWorldScale(new THREE.Vector3()).x / holder.scale.x);

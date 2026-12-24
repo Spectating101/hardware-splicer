@@ -11,7 +11,7 @@ const CadEditor = lazy(() => import("./CadEditor.jsx"));
 const EXPLODED = /explode|pulled.?apart/i;
 
 /** The work itself: the model in the colours of where its parts come from, pulled apart, its pictures, its wiring, or SolidCraft on it. */
-export function Middle({ build, made, pictures, show, paint, onPick, onUnits, onSaved, howFar, devices }) {
+export function Middle({ build, made, pictures, show, paint, onPick, onUnits, onSaved, howFar, devices, want }) {
   const models = made.project ? made.project.models : made.files.filter((f) => f.shows).map((f) => ({ path: f.path, name: f.path.split("/").pop() }));
   const best = models.find((m) => m.path === made.best_model && !EXPLODED.test(m.path)) ?? models.find((m) => /_open\.|assembl/i.test(m.path)) ?? models[0];
   const wired = made.wiring?.controllers?.length > 0;
@@ -22,6 +22,7 @@ export function Middle({ build, made, pictures, show, paint, onPick, onUnits, on
   const [large, setLarge] = useState(false);
   const [pieces, setPieces] = useState(null);
   useEffect(() => { const n = pictures.findIndex((p) => p.path === show?.path); if (n >= 0) { setAt(n); setWay("pictures"); } }, [show, pictures]);
+  useEffect(() => { if (want) setWay(want.way); }, [want]);
   const step = useCallback((by) => setAt((n) => (n + by + pictures.length) % pictures.length), [pictures.length]);
   const model = models.find((m) => m.path === path) ?? best;
   const edits = made.files.filter((f) => f.edits);
