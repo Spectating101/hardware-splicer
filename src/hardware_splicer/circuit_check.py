@@ -14,7 +14,7 @@ connection it cites is looked up as well, and both lists become one (``circuit_r
 Measured once on 21 fresh boards with 33 known faults (examples/schematic_bug_benchmark/circuit_check_benchmark_20261224.json):
 11 faults named in the first ten lines, against 8 for the best outside checker (hwtool) and 4 for KiCad's ERC, with 1.3 grave
 lines on a corrected board against 6 to 10. 19 of the 33 were found by no checker at all: wrong pinouts, swapped signals and
-reversed parts need somebody who knows the part, which is what the reading is for.
+reversed parts need somebody who knows the part. With the reading in the same list 26 of the 33 were named, on that half's second use.
 
 A tool that is not installed or fails is named in ``not_run`` with the reason. A finding is a reason to look; an empty
 list does not say the circuit is right, and nothing here approves a design.

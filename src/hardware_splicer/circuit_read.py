@@ -6,8 +6,8 @@ pins and nets as the netlist has them; a finding that cites a connection the net
 judgement stays the model's: a finding is a reason to look.
 
 Tried on 24 December 2026 with five fresh Claude readers on 25 boards with 41 known faults: they named 32, HS's rules 21, both
-in one list 33. Showing the reader the rules' findings first made no difference, so it reads alone: where the two agree,
-neither has told the other. The record is examples/schematic_bug_benchmark/circuit_check_benchmark_20261224.json.
+in one list 33. On 21 further boards with 33 faults: 25, 11 and 26; seven were found by nobody, three of them wrong pinouts.
+Showing the reader the rules' findings first made no difference, so it reads alone: where the two agree, neither has told the other. The record is examples/schematic_bug_benchmark/circuit_check_benchmark_20261224.json.
 """
 from __future__ import annotations
 
