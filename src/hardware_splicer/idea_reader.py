@@ -43,7 +43,7 @@ Answer with JSON only:
  "questions": [{{"ask": "<short question in their language>", "why": "<what goes wrong if this is guessed wrongly, in their language>",
    "suggest": "<the careful answer, the one that is safe if nobody thinks about it, in their language>", "en": "<that answer as a full sentence in English>",
    "options": ["<other likely answers, in their language>"]}}],
- "later": ["<for smaller: what could follow once this works, in their language>"]}}
+ "later": ["<for smaller: what could follow once this works, in their language>"]{inside_form}}}
 
 The lines, 5 to 12 of them, together make a complete request:
 - What starts it: a time of day, a button, a sensor. What it then does, and what ends or stops it. Write the main job first.
@@ -91,7 +91,7 @@ Use short everyday words. No jargon in "understood", "says", "why" and "ask".
 {have}
 === WHAT HS KNOWS OF THOSE THINGS (true whatever they typed; plan with it, do not quote it) ===
 {known}
-=== END ==="""
+{inside}=== END ==="""
 
 _LIMIT = re.compile(r"\b(?:budget|cost|costs|spend|price|weigh\w*|no (?:bigger|larger|heavier) than|at most [\d.]+ ?(?:kg|g|mm|cm)\b|NT\$|US\$)", re.I)
 
@@ -154,7 +154,10 @@ def verify(said: str, data: dict[str, Any]) -> dict[str, Any]:
             "left_out": left_out}
 
 
-def read(goal: str, have: str = "", *, known: list[str] | None = None, ask: Callable[[str], Any] | None = None, model: str = "helium", account: str = "") -> dict[str, Any]:
+def read(goal: str, have: str = "", *, known: list[str] | None = None, inside: str = "", ask: Callable[[str], Any] | None = None, model: str = "helium", account: str = "") -> dict[str, Any]:
+    """``inside``: which parts of their devices the rules left open (``request_parts.question``); the answers come back unread under ``inside``."""
+    from .request_parts import FORM
+
     if not goal.strip():
         raise ValueError("the idea must not be empty")
     if ask is None:
@@ -163,7 +166,7 @@ def read(goal: str, have: str = "", *, known: list[str] | None = None, ask: Call
         ask = gemini_ask(model, account, thinking="medium", timeout_s=600)
     base = {"schema_version": SCHEMA}
     try:
-        reply = ask(PROMPT.format(goal=goal.strip(), have=have.strip() or "(nothing named)", known="\n".join(known or []) or "(nothing)").replace("$", _DOLLAR))
+        reply = ask(PROMPT.format(goal=goal.strip(), have=have.strip() or "(nothing named)", known="\n".join(known or []) or "(nothing)", inside=inside, inside_form=FORM if inside else "").replace("$", _DOLLAR))
     except Exception as exc:  # no reading is a reported state; the request then goes on as it was typed
         return {**base, "ran": False, "why": f"no model answered ({type(exc).__name__}: {str(exc)[:200]})"}
     content = reply.get("text") or reply.get("content") or "" if isinstance(reply, dict) else str(reply or "")
@@ -173,7 +176,7 @@ def read(goal: str, have: str = "", *, known: list[str] | None = None, ask: Call
     got = verify(goal + "\n" + have, data)
     if got["verdict"] != "no" and not got["lines"]:
         return {**base, "ran": False, "why": "the model's reply held no usable line"}
-    return {**base, "ran": True, **got}
+    return {**base, "ran": True, **got, **({"inside": data.get("inside")} if inside else {})}
 
 
 _PLAIN = (("A small controller runs it by itself, with no app, account or cloud.", "由一個小控制器自己運作，不需要 App、帳號或雲端。"),

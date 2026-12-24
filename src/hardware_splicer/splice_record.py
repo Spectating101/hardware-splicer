@@ -6,6 +6,7 @@ say that a part fits, and a join carries the verdict of the map or none. Without
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import threading
@@ -13,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 FILE = "splice.json"
+OURS = ".splice_hs.json"  # marks of the rows HS wrote itself, so that a person's own can be told from them
 SCHEMA = "hs.splice_record.v1"
 LISTS = ("devices", "made", "taken", "joins", "about", "steps")
 MAX_BYTES = 512 * 1024
@@ -64,6 +66,54 @@ def save(job: Path, data: Any) -> dict[str, Any]:
         tmp = job / f".{FILE}.tmp"
         tmp.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
         os.replace(tmp, job / FILE)
+    return out
+
+
+def _keyed(data: dict[str, Any]) -> dict[str, tuple[str, Any]]:
+    """Every row of a record under a name of its own: a device, each module of it, a made thing, a join, a link."""
+    out: dict[str, tuple[str, Any]] = {}
+    for d in data["devices"]:
+        who = str(d.get("id") or d["name"])
+        out[f"device/{who}"] = ("devices", {k: v for k, v in d.items() if k != "modules"})
+        out.update({f"module/{who}/{x.get('module')}": ("modules", x) for x in d.get("modules") or [] if isinstance(x, dict)})
+    out.update({f"made/{x['name']}": ("made", x) for x in data["made"]})
+    out.update({f"join/{x.get('a')}/{x.get('b')}/{x.get('need') or ''}": ("joins", x) for x in data["joins"]})
+    out.update({f"link/{k}": ("links", v) for k, v in data["links"].items()})
+    return out
+
+
+def _mark(value: Any) -> str:
+    return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
+
+
+def fill(job: Path, new: dict[str, Any]) -> dict[str, Any]:
+    """Write what HS or a designer now says into the record. A row that a person changed stays as the person has it: it is no row HS ever wrote (``.splice_hs.json``).
+    A row HS wrote before and does not say any more goes. To hold a module at "not said" a person keeps its row without a ``state``."""
+    fresh = checked(new)
+    with _LOCK:
+        now = load(job)
+        try:
+            wrote = json.loads((job / OURS).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            wrote = {}
+        ours, theirs = _keyed(fresh), {k: v for k, v in _keyed(now).items() if _mark(v[1]) not in wrote.get(k, [])}
+        rows = {**ours, **theirs}
+        out: dict[str, Any] = {**now, "devices": [], "made": [], "joins": [], "links": {}, **({"by": new["by"]} if new.get("by") and not theirs else {})}
+        for key, (kind, row) in rows.items():
+            if kind == "devices":
+                who = key.removeprefix("device/")
+                out["devices"].append({**row, "modules": [x for k, (what, x) in rows.items() if what == "modules" and k.startswith(f"module/{who}/")]})
+            elif kind == "links":
+                out["links"][key.removeprefix("link/")] = row
+            elif kind != "modules":
+                out[kind].append(row)
+        for key, (_, row) in ours.items():
+            wrote[key] = [*dict.fromkeys([*wrote.get(key, []), _mark(row)])][-20:]
+        out = checked(out)
+        for at, data in ((OURS, wrote), (FILE, out)):
+            tmp = job / f".{at.lstrip('.')}.tmp"
+            tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+            os.replace(tmp, job / at)
     return out
 
 
