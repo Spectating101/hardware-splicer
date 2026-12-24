@@ -1452,7 +1452,7 @@
    "reuse": ["https://github.com/ricardoquesada/bluepad32"],
    "hazards": [
     "battery pack stays whole, on its own plug; swollen: battery recycling",
-    "leaked AA cells in Xbox pads: gloves"
+    "leaked AA batteries in Xbox pads: gloves"
    ],
    "first_tests": [
     "[FT-PAD-LINK] seen by a PC on the cable, and by Bluetooth",
