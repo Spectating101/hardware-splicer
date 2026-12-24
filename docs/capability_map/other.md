@@ -76,7 +76,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `file_integrity` | 9 | 0 | product | TMRC | File digests for on-disk engineering artifacts. |
 | `engineering_plan_store` (plumbing) | 358 | 5 | product | TMRC | Persistence helpers for enriched guided engineering plans. |
 | `cli_entry` (plumbing) | 289 | 6 | product | C | Console entrypoints for pip-installed Hardware-Splicer. |
-| `builds_api` (plumbing) | 213 | 5 | product | MRC | ``/v1/builds``: start a build, follow it, and take away what it made. Logic lives in ``builds``. |
+| `builds_api` (plumbing) | 227 | 5 | product | MRC | ``/v1/builds``: start a build, follow it, and take away what it made. Logic lives in ``builds``. |
 | `manufacturing_closure_compat` (plumbing) | 208 | 0 | product | TMRC | Compatibility corrections for manufacturing collection and identity collisions. Guided planning supplies both the raw intake and its normalized copy, so exact rows are deduplicated before evaluation. ... |
 | `engineering_execution_api` (plumbing) | 182 | 0 | product | MRC | Product API for bounded software-only engineering execution. |
 | `engineering_toolbelt_api` (plumbing) | 107 | 2 | product | MRC | REST surface for the engineering toolbelt: the same tools and envelope as the MCP server. ``POST /v1/toolbelt/{tool}`` runs a tool and answers when it is done. ``POST /v1/toolbelt/jobs/{tool}`` starts... |

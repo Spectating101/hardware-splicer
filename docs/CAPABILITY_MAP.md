@@ -6,11 +6,11 @@ their reach and tests; `... show <module>` gives one module's importers, imports
 tables are in `docs/capability_map/`; the job-level map (which module is canonical for which job) is
 `docs/CAPABILITY_CONSOLIDATION.md`.
 
-**732 modules, 228,501 lines; 643 referenced by a test; 86 called by an engine tool.**
+**732 modules, 228,564 lines; 643 referenced by a test; 86 called by an engine tool.**
 
 | Status | Modules | Lines | Meaning |
 |---|---|---|---|
-| product | 579 | 189,587 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
+| product | 579 | 189,650 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
 | research | 144 | 36,599 | not shipped on purpose: part of a declared research line (RESEARCH_LINES) |
 | script | 5 | 1,475 | reached only from scripts/, projects/, eval/, experiments/, the Makefile or CI |
 | runnable | 1 | 566 | has its own `python -m` main, and nothing shipped imports it |
@@ -39,8 +39,8 @@ Reach codes in the area pages: **T** toolbelt, **M** MCP server, **R** REST prod
 | salvage, donors, repair | 126 | 114 | 34,030 | 120 | 63 | 11 | [salvage-donors-repair](capability_map/salvage-donors-repair.md) |
 | mechanical, CAD and FEM | 65 | 61 | 24,734 | 56 | 50 | 16 | [mechanical-cad-and-fem](capability_map/mechanical-cad-and-fem.md) |
 | AI, agents and models | 71 | 53 | 24,458 | 65 | 62 | 1 | [ai-agents-and-models](capability_map/ai-agents-and-models.md) |
-| parts, BOM and sourcing | 62 | 47 | 21,938 | 57 | 52 | 4 | [parts-bom-and-sourcing](capability_map/parts-bom-and-sourcing.md) |
-| other | 82 | 69 | 21,811 | 65 | 66 | 9 | [other](capability_map/other.md) |
+| parts, BOM and sourcing | 62 | 47 | 21,987 | 57 | 52 | 4 | [parts-bom-and-sourcing](capability_map/parts-bom-and-sourcing.md) |
+| other | 82 | 69 | 21,825 | 65 | 66 | 9 | [other](capability_map/other.md) |
 | projects, reviews and evidence | 70 | 42 | 17,648 | 59 | 62 | 3 | [projects-reviews-and-evidence](capability_map/projects-reviews-and-evidence.md) |
 | robots, arms and motion | 36 | 34 | 13,878 | 35 | 28 | 6 | [robots-arms-and-motion](capability_map/robots-arms-and-motion.md) |
 | drones, propulsion and power | 19 | 18 | 7,065 | 19 | 16 | 8 | [drones-propulsion-and-power](capability_map/drones-propulsion-and-power.md) |
