@@ -6,11 +6,11 @@ their reach and tests; `... show <module>` gives one module's importers, imports
 tables are in `docs/capability_map/`; the job-level map (which module is canonical for which job) is
 `docs/CAPABILITY_CONSOLIDATION.md`.
 
-**738 modules, 229,516 lines; 648 referenced by a test; 92 called by an engine tool.**
+**738 modules, 229,523 lines; 648 referenced by a test; 92 called by an engine tool.**
 
 | Status | Modules | Lines | Meaning |
 |---|---|---|---|
-| product | 585 | 190,602 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
+| product | 585 | 190,609 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
 | research | 144 | 36,599 | not shipped on purpose: part of a declared research line (RESEARCH_LINES) |
 | script | 5 | 1,475 | reached only from scripts/, projects/, eval/, experiments/, the Makefile or CI |
 | runnable | 1 | 566 | has its own `python -m` main, and nothing shipped imports it |
@@ -41,7 +41,7 @@ Reach codes in the area pages: **T** toolbelt, **M** MCP server, **R** REST prod
 | AI, agents and models | 71 | 53 | 24,473 | 65 | 62 | 1 | [ai-agents-and-models](capability_map/ai-agents-and-models.md) |
 | parts, BOM and sourcing | 65 | 50 | 22,473 | 60 | 55 | 7 | [parts-bom-and-sourcing](capability_map/parts-bom-and-sourcing.md) |
 | other | 82 | 69 | 21,811 | 65 | 66 | 9 | [other](capability_map/other.md) |
-| projects, reviews and evidence | 71 | 43 | 17,820 | 60 | 63 | 4 | [projects-reviews-and-evidence](capability_map/projects-reviews-and-evidence.md) |
+| projects, reviews and evidence | 71 | 43 | 17,827 | 60 | 63 | 4 | [projects-reviews-and-evidence](capability_map/projects-reviews-and-evidence.md) |
 | robots, arms and motion | 36 | 34 | 13,878 | 35 | 28 | 6 | [robots-arms-and-motion](capability_map/robots-arms-and-motion.md) |
 | drones, propulsion and power | 19 | 18 | 7,065 | 19 | 16 | 8 | [drones-propulsion-and-power](capability_map/drones-propulsion-and-power.md) |
 | firmware and devices | 14 | 13 | 5,600 | 13 | 14 | 3 | [firmware-and-devices](capability_map/firmware-and-devices.md) |
