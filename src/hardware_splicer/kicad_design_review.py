@@ -587,6 +587,30 @@ def review(model: dict[str, Any], mates: dict[str, Any] | None = None, library_c
                 return True
         return False
 
+    def supplied_from(net_name: str, but: str) -> tuple[bool, bool, bool]:
+        """Where a net's current can come from, not through the part ``but``: (a regulator, battery or power socket feeds it; it reaches a
+        named supply other than itself; it reaches a connector, which may be either way). Followed through fuses, coils, switches, links and
+        against a diode's cathode only."""
+        seen, todo, fed, plug = {net_name}, [net_name], False, False
+        while todo:
+            for n in nets.get(todo.pop(), []):
+                comp = comps.get(n["ref"], {})
+                if n["ref"] == but or comp.get("not_fitted"):
+                    continue
+                told = f"{comp.get('lib', '')} {comp.get('part', '')} {comp.get('description', '')} {comp.get('value', '')}"
+                if (n["type"].startswith("power_out") or re.fullmatch(r"V?OUT\d*(_\d+)?|VO|SW\d?|LX\d?|PH(ASE)?", n["function"], re.I) and re.match(r"(U|IC|VR|PS|REG)\d", n["ref"])
+                        or re.match(r"BT\d", n["ref"]) or re.search(r"batter|barrel|dc.?jack|jack.?dc|power.?jack", told, re.I)
+                        or re.match(r"(V?BUS|VBUS\w*|\+?VIN|V\+|\+?VBAT\w*|BAT\+)$", n["function"], re.I) and _is_connector(comp)):
+                    fed = True
+                plug = plug or _is_connector(comp) or n["type"] == "passive" and bool(re.match(r"(J|P|CN|CON|X|TB)\d|Supply", n["ref"]))
+                way = re.match(r"(F|FB|L|SW|S|JP|SJ|NT|PTC)\d", n["ref"]) or re.match(r"R\d", n["ref"]) and re.match(r"0(\.0+)?\s*(R|Ω|ohms?)?$", str(comp.get("value", "")).strip(), re.I)
+                if way or re.match(r"D\d", n["ref"]) and n["function"].upper() in ("K", "C", "CATHODE"):
+                    for far in {net for (r, p), net in pin_net.items() if r == n["ref"]} - seen:
+                        if not GROUND.search(far):
+                            seen.add(far)
+                            todo.append(far)
+        return fed, any(SUPPLY.search(net) for net in seen - {net_name}), plug
+
     def beyond_jumper(net_name: str) -> list[str]:
         nets_beyond = []
         for n in nets.get(net_name, []):
@@ -689,13 +713,21 @@ def review(model: dict[str, Any], mates: dict[str, Any] | None = None, library_c
                 rail = SUPPLY if kind == "pmos" else GROUND
                 # Two deliberate circuits put the drain on the rail: a common-source pair (reverse blocking or ORing: another
                 # FET's source shares this source net) and a load-sharing power path (the gate sits on a supply such as VBUS).
-                paired = any(n["ref"] != ref and n["function"].upper() in ("S", "SOURCE") for n in nets.get(s, []))
-                power_path = kind == "pmos" and g is not None and SUPPLY.search(g)
+                drains = {net for (r, p), net in pin_net.items() if r == ref and any(n["ref"] == ref and n["pin"] == p and n["function"].upper() in ("D", "DRAIN") for n in nets[net])}
+                paired = len(drains) > 1 or any(n["ref"] != ref and n["function"].upper() in ("S", "SOURCE") for n in nets.get(s, []))
+                # The net may have no name of its own (a Pico's VBUS pin straight to the gate, as its datasheet draws it).
+                power_path = kind == "pmos" and g is not None and (SUPPLY.search(g) or any(re.match(r"VBUS|VUSB|USB_?5V", n["function"], re.I) for n in nets[g]))
                 # Reverse-polarity protection runs the body diode on purpose: a P-channel with its gate held at ground, or an
                 # N-channel in the return with its gate held at a supply (rs485-moist-sensor's Q1).
                 held = {"pmos": GROUND, "nmos": SUPPLY}[kind]
                 polarity_guard = g is not None and (held.search(g) or resistor_to(g, held))
-                if rail.search(d) and not rail.search(s) and not paired and not power_path and not polarity_guard:
+                # A net's name does not say which way the current goes: /PD_12V may be what the switch delivers. So nothing may
+                # feed the source's side, and where that side leaves by a connector the drain's side must be seen to be fed. In the return,
+                # a source net that leaves the board may be the battery's minus, where drain on ground is right.
+                leaves = any(re.match(r"BT\d", n["ref"]) or _is_connector(comps.get(n["ref"], {})) for n in nets.get(s, []))
+                from_s = supplied_from(s, ref)
+                turned = not leaves if kind == "nmos" else len(nets[s]) > 1 and not any(from_s[:2]) and (not from_s[2] or supplied_from(d, ref)[0])
+                if rail.search(d) and not rail.search(s) and not paired and not power_path and not polarity_guard and turned:
                     where = "supply" if kind == "pmos" else "ground"
                     finding("warning", "mosfet_source_drain", f"{ref} ({comp['part']}) has its drain on the {where} net {d} and its source on {s}. "
                             f"A {'P' if kind == 'pmos' else 'N'}-channel switch normally has its source on the {where}; reversed, the body diode conducts and it cannot switch off.",

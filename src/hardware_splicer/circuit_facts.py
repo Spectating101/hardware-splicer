@@ -170,6 +170,8 @@ def _open_pins(b: Board, add) -> None:
         if ref in unwired:
             continue
         kind, name = n["type"].lower(), b.name(n)
+        if re.match(r"(ADC_VREF|3V3_EN)$", name, re.I):
+            continue  # pins only a Pico and boards made like it have: the board makes the reference from its own 3.3 V and pulls the enable up
         if "no_connect" in kind and b.is_ic(ref) and not MODULE.search(_text(comp)) and (kind.startswith("power_in") or re.match(r"(VREF\+?|VREFP|VDDA|VSSA|AVDD|AVSS)$", name, re.I)):
             add("look", "open_pin", f"{_label(ref, comp)} pin {n['pin']} ({name}) is marked as not connected, but it is a supply or reference pin", [(ref, n["pin"])], [net], group=("flagged", ref))
             continue
@@ -190,7 +192,7 @@ def _open_pins(b: Board, add) -> None:
             continue
         module = bool(MODULE.search(_text(comp))) and len(b.pins[ref]) > 8
         if kind == "power_in" and not connector:
-            if module and re.search(r"^(VBUS|VSYS|3V3|5V|VBAT|VIN|\+?3\.3V|\+?5V)", name, re.I):
+            if module and re.search(r"^(VBUS|VSYS|3V3|5V|VBAT|VIN|\+?3\.3V|\+?5V|AREF)", name, re.I):
                 continue
             add("stop", "open_pin", f"{who} supply pin {pin} is connected to nothing", [(ref, n["pin"])], [net], group=("supply", ref))
         elif ic and kind == "input":
