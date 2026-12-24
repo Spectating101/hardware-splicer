@@ -122,6 +122,18 @@ def test_a_changed_figure_reaches_the_formula_the_text_the_step_and_the_list(tmp
     assert o["ok"] and o["stays"] == ["frame", "rib0", "rib1"]
 
 
+def test_a_piece_whose_hole_alone_grew_is_told(tmp_path, drawn, monkeypatch):
+    folder, real = _design(tmp_path / "d"), ds._native
+    ds.change(folder)
+
+    def bored(spec):
+        got = real(spec)
+        got["pieces"][0]["cm3"] -= 20  # the ring keeps its outside
+        return got
+    monkeypatch.setattr(ds, "_native", bored)
+    assert ("ring", "reshaped") in [(p["name"], p["is"]) for p in ds.change(folder, {"ring.bore": 155})["pieces"]]
+
+
 def test_sentences_that_still_name_the_old_figure_are_told_and_others_are_not(tmp_path, drawn):
     folder = _design(tmp_path / "d")
     ds.change(folder)

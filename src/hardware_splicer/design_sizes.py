@@ -770,7 +770,7 @@ def _make(folder: Path, doc: dict[str, Any], out: Path) -> dict[str, Any]:
 def _kept(m: dict[str, Any]) -> dict[str, Any]:
     """What the next change is held against."""
     got = m["got"]
-    return {"schema": "hs.sizes.last.v1", "figures": {k: round(v, 6) for k, v in m["values"].items()}, "pieces": [{k: p[k] for k in ("name", "count", "nodes", "size", "centre", "box")} for p in got["pieces"]], "stays": got["stays"], "wrong": m["wrong"],
+    return {"schema": "hs.sizes.last.v1", "figures": {k: round(v, 6) for k, v in m["values"].items()}, "pieces": [{k: p[k] for k in ("name", "count", "nodes", "stand_in", "size", "centre", "box", "cm3")} for p in got["pieces"]], "stays": got["stays"], "wrong": m["wrong"],
             "near": got["near"], "travel": (got["travel"] or {}).get("travel"), "tip": m["facts"]["tip"], "belts": m["facts"]["belts"], "no_weight": m["facts"]["no_weight"], "cut": got["cut"], "stuffs": got["stuffs"], "said": got["said"], "claim_boundary": BOUNDARY}
 
 
@@ -782,8 +782,10 @@ def _pieces_changed(doc: dict[str, Any], old: list[dict[str, Any]], new: list[di
             out.append({**row, "is": "new", "was": None, "now": p["size"]})
         elif any(abs(a - b) > 0.05 for a, b in zip(q["size"], p["size"])) or q["count"] != p["count"]:
             out.append({**row, "is": "resized", "was": q["size"], "now": p["size"]})
-        elif math.dist(q["centre"], p["centre"]) > 0.05 or any(abs(a - b) > 0.05 for a, b in zip(q["box"], p["box"])):
-            out.append({**row, "is": "moved", "was": q["centre"], "now": p["centre"], "by": round(math.dist(q["centre"], p["centre"]), 1)})
+        elif (by := max(abs(a - b) for a, b in zip(q["box"], p["box"]))) > 0.05:
+            out.append({**row, "is": "moved", "was": q["centre"], "now": p["centre"], "by": round(by, 1)})
+        elif abs(q.get("cm3", p["cm3"]) - p["cm3"]) > max(0.002, 1e-4 * p["cm3"]) or math.dist(q["centre"], p["centre"]) > 0.05:  # a hole grew or stands elsewhere
+            out.append({**row, "is": "reshaped", "was": q["size"], "now": p["size"]})
     return out + [{"name": n, "what": n, "nodes": q["nodes"], "is": "gone", "was": q["size"], "now": None} for n, q in was.items()]
 
 
@@ -942,7 +944,7 @@ def say(o: dict[str, Any]) -> list[str]:
     if o["follows"]:
         out += ["What follows from it:", *(f"  {s['what']}: {figure(s['was'])} -> {figure(s['now'])} {s['unit']}" for s in o["follows"])]
     if o["pieces"]:
-        out += [f"Pieces ({len(o['pieces'])}):", *(f"  {p['what']}: " + {"resized": f"{_size(p['was'])} -> {_size(p['now'])}", "moved": f"moved by {figure(p.get('by') or 0)} mm", "new": f"new, {_size(p['now'])}", "gone": "gone"}[p["is"]] for p in o["pieces"])]
+        out += [f"Pieces ({len(o['pieces'])}):", *(f"  {p['what']}: " + {"resized": f"{_size(p['was'])} -> {_size(p['now'])}", "moved": f"moved by {figure(p.get('by') or 0)} mm", "reshaped": "its holes or cut-outs changed, not its outside", "new": f"new, {_size(p['now'])}", "gone": "gone"}[p["is"]] for p in o["pieces"])]
     out += [f"{'NO LONGER FITS' if o['set'] else 'DOES NOT FIT'}: {w}" for w in o["new_wrong"]] + [f"still wrong: {w}" for w in o["still_wrong"]] + [f"mended: {w}" for w in o["mended"]]
     if not o["new_wrong"] and not o["still_wrong"]:
         out.append("Everything HS looked at still fits.")
@@ -957,7 +959,7 @@ def say(o: dict[str, Any]) -> list[str]:
     if o["texts"]["old_figure"]:
         out += ["STILL NAMES THE OLD FIGURE, look yourself:", *(f"  {r['file']}, {r.get('where') or 'line ' + str(r['line'])} ({r['old']}): {r['sentence'][:260]}" + (f"  [{r['maybe']}]" if r.get("maybe") else "") for r in o["texts"]["old_figure"])]
     if o["not_made_again"]:
-        out.append(f"Not made again, so they show the sizes before: {', '.join(o['not_made_again'])}")
+        out.append(f"Pictures HS does not make; look whether they still show it as it is: {', '.join(o['not_made_again'])}")
     if o["stays"]:
         kinds = list(dict.fromkeys(re.sub(r"-?\d+$", "", n) for n in o["stays"]))
         out.append(f"Not in the file, so left as they were ({len(o['stays'])}): {', '.join(kinds)}")
