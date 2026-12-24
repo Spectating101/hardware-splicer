@@ -539,11 +539,11 @@ def write_handoff(state: dict[str, Any]) -> Path:
     return folder
 
 
-def hand_back(build_id: str, wait: bool = True) -> dict[str, Any]:
-    """Take the design out of the handed-over folder, run HS's own copy of the whole suite on it, and finish the build."""
+def hand_back(build_id: str, wait: bool = True, folder: Path | None = None, by: str = "your own agent") -> dict[str, Any]:
+    """Take the design out of the handed-over folder (or out of ``folder``), run HS's own copy of the whole suite on it, and finish the build."""
     b = _builds()
     state = _get(build_id)
-    folder = handoff_folder(state)
+    folder = folder or handoff_folder(state)
     if not (folder / "design/machine.json").is_file():
         raise b.BuildError("There is no design in the handed-over folder yet: design/machine.json is missing.")
     journal = b.receipts()
@@ -554,16 +554,16 @@ def hand_back(build_id: str, wait: bool = True) -> dict[str, Any]:
     journal.save(state)
     if not wait:
         first = json.loads(json.dumps(state))
-        threading.Thread(target=_check, args=(state, journal, lease, folder), daemon=True, name=f"hs-build-{build_id}").start()
+        threading.Thread(target=_check, args=(state, journal, lease, folder, by), daemon=True, name=f"hs-build-{build_id}").start()
         return first
-    _check(state, journal, lease, folder)
+    _check(state, journal, lease, folder, by)
     return state
 
 
 NO_TOOL = re.compile(r"(?:arduino-cli|step harness) not found|this simavr step harness is older")
 
 
-def _check(state: dict[str, Any], journal: Any, lease: int, folder: Path) -> None:
+def _check(state: dict[str, Any], journal: Any, lease: int, folder: Path, by: str = "your own agent") -> None:
     from . import buildability_gate, machine_agent_loop as al
 
     job = Path(state["job_dir"])
@@ -579,9 +579,9 @@ def _check(state: dict[str, Any], journal: Any, lease: int, folder: Path) -> Non
         failures = verdict.get("failures") or []
         if gone := [f for f in failures if NO_TOOL.search(str(f))]:  # said of this machine, not of the design (a sound one was shown as failing two tests, 24 Dec 2026)
             raise RuntimeError(f"HS's own tools were not found, so nothing was tested: {gone[0]}. The design is as it was; bring it back once that is mended")
-        state.update(state="done", stage="finished", model="your own agent", wait=None, error=None, finished_at=time.time(), picture_started=time.time(),
+        state.update(state="done", stage="finished", model=by, wait=None, error=None, finished_at=time.time(), picture_started=time.time(),
                      buildability_gate=buildability_gate.audit_design(job / "design"),
-                     result={"ok": bool(verdict.get("ok")), "summary": f"made by your own agent: {'passes' if verdict.get('ok') else f'{len(failures)} failure(s)'}",
+                     result={"ok": bool(verdict.get("ok")), "summary": f"made by {by}: {'passes' if verdict.get('ok') else f'{len(failures)} failure(s)'}",
                              "stopped": "", "turns": 0, "submissions": 1, "result": verdict, "review": None})
         journal.save(state)
     except Exception as exc:  # noqa: BLE001 - the folder is untouched, so it can be mended and brought back again
