@@ -52,12 +52,13 @@ The lines, 5 to 12 of them, together make a complete request:
   figures where they gave none: never "at the set time" or "when it is dark" but "At 08:00 and at 20:00", "below 50 lux". Prefer behaviour one small controller can do by itself, with no app, account or cloud.
 - One line, one cause, one effect. The cause is something the machine notices: a time of day, a press, a reading above or below a figure, a
   number of minutes since then. Split a chain: "At 08:00 and at 20:00 it beeps and the light flashes." "When the button is pressed the
-  beeping and the light stop." "When it has beeped for 10 minutes and nobody has pressed, it beeps louder." Leave out what no one could
+  beeping and the light stop." "When it has beeped for 10 minutes and nobody has pressed, it beeps louder." Say what it does, not how
+  often it may ("at most once every 2 minutes"). Leave out what no one could
   see from outside (what it remembers, records or decides).
 - What it does when something ordinary goes wrong: jammed, empty, the power was cut.
 - Where it stands and what it acts on, with ordinary sizes ("The curtain is 1.5 m wide and light, on a rail."). Where it gets power, in
   one short line with one answer: "It runs from a bought 5 V USB adapter.", "It runs from a bought 12 V adapter." or, where there is no
-  socket or it moves about, "It runs from its own battery for 8 hours." Never both, and say nothing else about mains or batteries: HS makes a
+  socket or it moves about, "It runs from its own battery for 1 hour." (as long as such a thing usually must) Never both, and say nothing else about mains or batteries: HS makes a
   test of every supply that is named. Never open or switch mains wiring. A thing that itself runs on mains (a kettle, a lamp, a big fan) stays
   whole: "A bought, approved smart plug switches the kettle."
 - Which of the things they have is used, and for what. Do not say that any of them works: they are often broken. If they name no owned
@@ -77,8 +78,10 @@ The verdict:
 - "no": only for a thing whose purpose is to hurt people or spy on somebody who does not know. No lines then.
 
 A question is rare. Ask only if a wrong guess could hurt somebody or would waste the whole build, and only what the person can answer from
-memory, at once. Never ask for a measurement, a model number, a voltage, a budget, a place or a preference: assume the ordinary, decent
-use and write it as a line. At most two. Nine requests in ten need none.
+memory, at once, without opening or looking inside anything. Never ask for a measurement, a model number, a voltage, a budget, a place or a preference: assume the ordinary, decent
+use and write it as a line. At most two. Nine requests in ten need none. Where the
+careful answer is right whatever the truth is ("the crashed battery goes to recycling", "the old kettle is tested before use"), write it as a
+line and ask nothing: a question is only for two answers that lead to two different machines.
 
 Use short everyday words. No jargon in "understood", "says", "why" and "ask".
 
@@ -86,6 +89,8 @@ Use short everyday words. No jargon in "understood", "says", "why" and "ask".
 {goal}
 === WHAT THEY SAY THEY HAVE ===
 {have}
+=== WHAT HS KNOWS OF THOSE THINGS (true whatever they typed; plan with it, do not quote it) ===
+{known}
 === END ==="""
 
 _LIMIT = re.compile(r"\b(?:budget|cost|costs|spend|price|weigh\w*|no (?:bigger|larger|heavier) than|at most [\d.]+ ?(?:kg|g|mm|cm)\b|NT\$|US\$)", re.I)
@@ -149,7 +154,7 @@ def verify(said: str, data: dict[str, Any]) -> dict[str, Any]:
             "left_out": left_out}
 
 
-def read(goal: str, have: str = "", *, ask: Callable[[str], Any] | None = None, model: str = "helium", account: str = "") -> dict[str, Any]:
+def read(goal: str, have: str = "", *, known: list[str] | None = None, ask: Callable[[str], Any] | None = None, model: str = "helium", account: str = "") -> dict[str, Any]:
     if not goal.strip():
         raise ValueError("the idea must not be empty")
     if ask is None:
@@ -158,7 +163,7 @@ def read(goal: str, have: str = "", *, ask: Callable[[str], Any] | None = None, 
         ask = gemini_ask(model, account, thinking="medium", timeout_s=600)
     base = {"schema_version": SCHEMA}
     try:
-        reply = ask(PROMPT.format(goal=goal.strip(), have=have.strip() or "(nothing named)").replace("$", _DOLLAR))
+        reply = ask(PROMPT.format(goal=goal.strip(), have=have.strip() or "(nothing named)", known="\n".join(known or []) or "(nothing)").replace("$", _DOLLAR))
     except Exception as exc:  # no reading is a reported state; the request then goes on as it was typed
         return {**base, "ran": False, "why": f"no model answered ({type(exc).__name__}: {str(exc)[:200]})"}
     content = reply.get("text") or reply.get("content") or "" if isinstance(reply, dict) else str(reply or "")
@@ -169,6 +174,24 @@ def read(goal: str, have: str = "", *, ask: Callable[[str], Any] | None = None, 
     if got["verdict"] != "no" and not got["lines"]:
         return {**base, "ran": False, "why": "the model's reply held no usable line"}
     return {**base, "ran": True, **got}
+
+
+_PLAIN = (("A small controller runs it by itself, with no app, account or cloud.", "由一個小控制器自己運作，不需要 App、帳號或雲端。"),
+          ("When the button is pressed it starts, and when it is pressed again it stops.", "按一下按鈕開始，再按一下停止。"),
+          ("When the power is cut and comes back, it stays off until the button is pressed.", "停電後再來電時，它會保持關閉，直到有人按下按鈕。"),
+          ("It runs from a bought 5 V USB adapter.", "使用買來的 5 V USB 變壓器供電。"),
+          ("It stands indoors on a table or shelf.", "放在室內的桌子或架子上。"))
+
+
+def plain(goal: str, have: list[str] | None = None) -> dict[str, Any]:
+    """What can be said without any model, for when none answers in time: the person's own words, their things, and defaults that are plainly marked."""
+    zh = bool(re.search(r"[\u3400-\u9fff]", goal))
+    said = " ".join(goal.split())[:400]
+    rows = [{"en": said, "says": said, "from": "said", "quote": said}]
+    rows += [{"en": f"I have {h}.", "says": (f"我有：{h}。" if zh else f"I have {h}."), "from": "said", "quote": h} for h in have or []]
+    rows += [{"en": en, "says": tw if zh else en, "from": "assumed", "why": "HS 的一般預設" if zh else "HS's usual default"} for en, tw in _PLAIN]
+    return {"schema_version": SCHEMA, "ran": True, "plain": True, "language": "zh-TW" if zh else "en", "title": "", "understood": said, "verdict": "as_asked", "verdict_why": "",
+            "lines": [{"id": f"p{i}", **r} for i, r in enumerate(rows, 1)], "questions": [], "later": [], "left_out": []}
 
 
 def change(idea: dict[str, Any], lines: dict[str, str] | None = None, answers: dict[str, str] | None = None) -> dict[str, Any]:

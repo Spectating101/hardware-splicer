@@ -89,7 +89,7 @@ def test_a_reader_that_did_not_run_is_recorded_and_leaves_the_brief_alone(tmp_pa
 
 def test_the_tool_scaffolds_without_a_model_unless_asked(tmp_path, monkeypatch) -> None:
     from hardware_splicer import engineering_toolbelt as tb
-    from hardware_splicer import request_reader
+    from hardware_splicer import behaviour_reader, request_reader
 
     job = "workshop-screw-tray-indexer"
     calls = []
@@ -99,6 +99,7 @@ def test_the_tool_scaffolds_without_a_model_unless_asked(tmp_path, monkeypatch) 
         return RECORDED[job]["reading"]
 
     monkeypatch.setattr(request_reader, "read", read)
+    monkeypatch.setattr(behaviour_reader, "read", lambda text, **kwargs: {"ran": False, "why": "not in this test"})  # it asked a real model, minutes in line
     args = {"prompt": REQUESTS[job], "name": job, "verify_mutants": False}
     off = tb.call("hs_prompt_to_job", {**args, "out_dir": str(tmp_path / "off")})
     assert not calls and "second reader" not in off["summary"]

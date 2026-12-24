@@ -162,3 +162,12 @@ def test_a_pump_somebody_makes_is_still_not_a_box():
     assert any("only a plain box" in f for f in got["failures"]), got
     cut = judge([body("base_block", "box")], [line("custom machined base block", "B1")])
     assert not any("only a plain" in f for f in cut["failures"]), cut
+
+
+def test_a_name_given_for_a_part_finds_its_stand_in_and_a_wrong_one_undoes_nothing():
+    """HS writes pir_sensor as pir_sensor_stand-in; a designer that said "pir_sensor shows it", as HS asks, was told for three turns that nothing does."""
+    bom = [{"part_number": "PIR-1", "item": "PIR motion sensor module"}]
+    declared = {"parts": [{"name": "pir_sensor", "label": "pir_sensor_stand-in", "bom": "PIR-1", "from": "part"}], "acts_on_nothing": "it only looks"}
+    bodies = [body("pir_sensor_stand-in/board"), body("pir_sensor_stand-in/dome")]
+    for shows in ({}, {"PIR-1": "pir_sensor"}, {"PIR-1": "some_other_name"}):
+        assert not [f for f in judge(bodies, bom, "warn me", declared={**declared, "shows": shows})["failures"] if "nothing in the model shows it" in f]

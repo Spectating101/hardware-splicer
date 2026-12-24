@@ -16,7 +16,7 @@ from typing import Any
 
 from . import price_evidence as pe
 
-ASK = ("You need not look up shops. For every bought line give `find`: two to six words as the search of a Taiwanese shop wants them, in Traditional Chinese with the type or size "
+ASK = ("In `item` say what the thing is in plain English words (\"PIR motion sensor module\"), for the person who buys it and for HS's checks, never a code of your own. You need not look up shops. For every bought line give `find`: two to six words as the search of a Taiwanese shop wants them, in Traditional Chinese with the type or size "
        "(\"5V 主動式 蜂鳴器\", \"MG996R 伺服馬達\"), and `unit_price_ntd`: your own guess. Leave `source` out. HS finds the product and puts its link and price in; where it finds none the "
        "line stays with your guess as an estimate. One product on each line: two things in one line cannot be found.")
 SHOPS = ("ruten", "pchome")
@@ -29,15 +29,29 @@ def _own_price(line: dict[str, Any]) -> float | None:
     return pe._price_ntd(line)
 
 
+_VOLTS = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?)(?:\s*[-~～至到]\s*(\d+(?:\.\d+)?))?\s*[Vv伏](?![\dA-Za-z])")
+
+
+def _other_volts(line: dict[str, Any], name: str) -> bool:
+    """The shop's title names a voltage, and it is not the one asked for: a 12 V lamp was bought for a 5 V line (24 Dec 2026). A range that holds it is fine."""
+    said = " ".join(str(line.get(k) or "") for k in ("find", "item"))
+    want = [float(a) for a, b in _VOLTS.findall(said) if not b]
+    have = [(float(a), float(b or a)) for a, b in _VOLTS.findall(re.sub(r"(\d)V(?=\d)", r"\1V ", name))]
+    return bool(want and have) and not any(low - 0.01 <= w <= high + 0.01 for w in want for low, high in have)
+
+
 def _best(line: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str, Any] | None:
     guess, best, score = _own_price(line), None, math.inf
     for row in rows:
         asked = pe._shop_price(row, 1)
-        if not asked or _PACK.search(str(row.get("name") or "")) or row.get("stock") == 0:
+        if not asked or _other_volts(line, str(row.get("name") or "")) or _PACK.search(str(row.get("name") or "")) or row.get("stock") == 0:
             continue
         price = asked[0]
         away = abs(math.log(price / guess)) if guess and price else 0.0
-        if away > math.log(FAR) or away >= score:
+        if away > math.log(FAR):
+            continue
+        away += 0.5 * math.log(max(asked[1] / asked[0], 1.0)) if asked[0] else 0.0  # one listing with many sizes leaves the buyer to guess which
+        if away >= score:
             continue
         if pe.same_part(line, row)[0] or pe.same_part({"item": str(line.get("find") or "")}, row)[0] and pe.same_part(line, row)[0] is not False:
             best, score = row, away

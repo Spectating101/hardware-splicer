@@ -144,9 +144,62 @@ def test_a_reply_wrapped_in_prose_is_still_read():
     assert kmr.review(board(), ask=wrapped)["ran"]
 
 
-def test_a_large_netlist_is_cut_and_says_so():
-    text = kmr.digest(board(), max_chars=200)
-    assert text.endswith("in one pass]")
+def large(chips=6):
+    """Chips in a row, each with a resistor to the next and a capacitor to ground."""
+    comps = {}
+    nets = {"GND": []}
+    for i in range(1, chips + 1):
+        for ref, value, lib, part in ((f"U{i}", f"CHIP{i}", "x", f"CHIP{i}"), (f"R{i}", f"{i}k7", "Device", "R"), (f"C{i}", f"{i}u", "Device", "C")):
+            comps[ref] = {"value": value, "lib": lib, "part": part, "description": "", "footprint": "", "pins": []}
+        pin = lambda ref, num, name="": {"ref": ref, "pin": num, "function": name, "type": "passive"}  # noqa: E731
+        nets["GND"] += [pin(f"U{i}", "1", "GND"), pin(f"C{i}", "2")]
+        nets[f"/OUT{i}"] = [pin(f"U{i}", "2", "OUT"), pin(f"R{i}", "1"), pin(f"C{i}", "1")]
+        nets.setdefault(f"/IN{i % chips + 1}", []).append(pin(f"R{i}", "2"))
+        nets.setdefault(f"/IN{i}", []).append(pin(f"U{i}", "3", "IN"))
+    return {"components": comps, "nets": nets}
+
+
+def test_a_large_netlist_is_read_in_pieces_and_nothing_is_left_out():
+    model = large()
+    assert [t["text"] for t in kmr.digests(model)] == [kmr.digest(model)]
+    texts = kmr.digests(model, max_chars=1700)
+    assert len(texts) > 1 and all(len(t["text"]) <= 1700 for t in texts)
+    assert set().union(*(t["refs"] for t in texts)) == set(model["components"])
+    for t in texts:
+        assert t["text"].startswith("PART ") and "never report it as missing" in t["text"]
+        for ref in t["refs"]:
+            assert f"\n{ref}  value=" in t["text"]
+            for net in (n for n, nodes in model["nets"].items() if any(x["ref"] == ref for x in nodes)):
+                assert f"\n{net}: " in t["text"]
+    first = next(t for t in texts if "U1" in t["refs"])
+    assert {"R1", "C1"} <= first["refs"]
+    away = sorted(set(model["components"]) - first["refs"])
+    assert any(f"\n{ref} {model['components'][ref]['value']}" in first["text"].split("ELSEWHERE", 1)[1] for ref in away)
+
+
+def test_a_chip_larger_than_one_reading_is_still_read_whole():
+    texts = kmr.digests(large(2), max_chars=10)
+    assert set().union(*(t["refs"] for t in texts)) == set(large(2)["components"])
+    assert all("[netlist cut" not in t["text"] for t in texts)
+
+
+def test_what_no_reader_read_is_named(monkeypatch):
+    model = large()
+    monkeypatch.setattr(kmr, "digests", lambda m, voltages=None, whole=kmr.digests: whole(m, voltages=voltages, max_chars=1700))
+    pieces, asked = len(kmr.digests(model)), []
+
+    def ask(prompt):
+        asked.append(prompt)
+        return {"ok": True, "content": '{"findings": []}'} if len(asked) == 1 else {"ok": False, "error": "the limit is reached"}
+
+    res = kmr.review(model, ask=ask, power=False, rules=False)
+    assert res["ran"] and res["read_in_pieces"] == pieces and len(asked) == 2  # not asked again once it cannot be reached
+    assert res["not_read"].startswith(f"{pieces - 1} of {pieces} pieces of this large circuit w") and "the limit is reached" in res["not_read"]
+    read = next(t["refs"] for t in kmr.digests(model))
+    named = set(res["not_read"].split("(", 1)[1].split(")", 1)[0].replace(" and more", "").split(", "))
+    assert named and not named & read
+    monkeypatch.setattr(kmr, "MAX_PARTS", 1)
+    assert "HS reads no more than 1 pieces" in kmr.review(model, ask=lambda p: {"ok": True, "content": '{"findings": []}'}, power=False, rules=False)["not_read"]
 
 
 def test_the_prompt_holds_the_digest_and_asks_for_connections():
@@ -161,11 +214,13 @@ def test_the_prompt_holds_the_digest_and_asks_for_connections():
 
 
 def test_the_toolbelt_runs_the_model_read_only_when_asked_and_says_what_was_dropped(monkeypatch):
+    from hardware_splicer import circuit_check, kicad_design_review
     from hardware_splicer import engineering_toolbelt as tb
-    from hardware_splicer import kicad_design_review
 
     net = tb.REPO / "hardware/reference_designs/spi_flash_adapter_v1/spi_flash_adapter_v1.kicad_sch"
     monkeypatch.setattr(kicad_design_review, "review_schematic", lambda path, mates, also: {"findings": [], "also": {}})
+    monkeypatch.setattr(circuit_check, "check", lambda *a, **k: {"lines": [], "counts": {"look": 0}, "not_run": []})  # it needs KiCad
+    monkeypatch.setattr(circuit_check, "fresh_claude", lambda: (None, "switched off"))
     calls = []
 
     def read(path, **kwargs):

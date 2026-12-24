@@ -342,7 +342,8 @@ def same_part(line: dict[str, Any], record: dict[str, Any]) -> tuple[bool | None
     does; elsewhere the kind of thing has to be the same."""
     flat = lambda t: re.sub(r"[^a-z0-9]", "", str(t or "").lower())  # noqa: E731
     item = str(line.get("item") or line.get("description") or line.get("name") or line.get("part") or "")
-    ours, name = f"{item} {line.get('part_number') or ''}", str(record.get("name") or "")
+    find = str(line.get("find") or "")  # what the designer would type into the shop's search: the same thing in the shop's language
+    ours, name = f"{item} {find} {line.get('part_number') or ''}", str(record.get("name") or "")
     number, mpn = flat(line.get("part_number")), flat(record.get("mpn"))
     head = re.split(r"\s*[(,;:]|\s+for\s+", item, maxsplit=1)[0]
     chips = record.get("shop") in ("LCSC", "JLCPCB")
@@ -360,7 +361,7 @@ def same_part(line: dict[str, Any], record: dict[str, Any]) -> tuple[bool | None
     shared = {w for w in (_words(ours) & _words(name)) - _FILLER if not re.fullmatch(r"[\d.]{1,2}", w)}
     if len(shared) >= 2:
         return True, "shared words: " + ", ".join(sorted(shared)[:3])
-    a, b = _things(head) or _things(item), _things(name)
+    a, b = _things(head) or _things(item) or _things(find), _things(name)
     if a & b:
         return True, "the same kind of thing"
     if a and b:
@@ -465,6 +466,9 @@ def check(job: Path | str | None, bom: Any) -> dict[str, Any]:
     answers, checks = recorded(job)
     rows = [judge(q, answers, checks) for q in bom if isinstance(q, dict) and bought(q)] if isinstance(bom, list) else []
     failures = [f"price: {r['part']}: {r['why']}" + (f" ({r['link']})" if r["link"] and r["link"] not in r["why"] else "") for r in rows if r["state"] == WRONG]
+    if nameless := [str(q.get("part_number") or f"line {i}") for i, q in enumerate(bom if isinstance(bom, list) else [], 1)
+                    if isinstance(q, dict) and bought(q) and not any(str(q.get(k) or "").strip() for k in ("item", "description", "name", "part"))]:
+        failures.append(f"parts list: {', '.join(nameless[:12])}: only a code. Give each line `item`: what it is in plain English words (\"PIR motion sensor module\"); a person buys from this list")
     return {"schema": SCHEMA, "ok": not failures, "failures": failures, "count": {s: sum(r["state"] == s for r in rows) for s in (FOUND, ESTIMATE, NOT_CHECKED, WRONG)},
             "lines": rows, "margin": MARGIN, "claim_boundary": BOUNDARY}
 

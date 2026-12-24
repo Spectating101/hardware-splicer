@@ -7,6 +7,7 @@ build's state becomes a sentence a person reads. ``answer``, ``change``, ``now``
 from __future__ import annotations
 
 import contextlib
+import contextvars
 import importlib.util
 import json
 import os
@@ -19,7 +20,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-from . import allowance, idea_reader
+from . import allowance, idea_reader, owned_parts, stoppable
 from .agent_run_receipts import RunConflict, RunUnavailable
 from .state_paths import repo_root
 
@@ -36,6 +37,37 @@ def _slot(minutes: str) -> float:
     """Seconds until it is worth asking again. The page says "about N min" for anything from N - 1 to N, others are after the same slot, and
     a refusal costs no call: so be there early and ask often."""
     return max(20.0, 60.0 * (int(minutes) - 1))
+
+
+CLI = "cli-"        # a reading over the command line: "cli-helium" on "skip" draws on agy:skip, a web one on argon:skip
+CALL_S = 105.0      # one short call on a web account with the pause that has to follow it
+_TELL: contextvars.ContextVar[Callable[[dict[str, Any] | None], None]] = contextvars.ContextVar("hs_tell", default=lambda line: None)
+
+
+def _about(seconds: float) -> str:
+    return "about a minute" if seconds < 90 else f"about {round(seconds / 60)} minutes"
+
+
+def _line(ahead: int, who: str = "a reader") -> dict[str, Any]:
+    return {"who": who, "ahead": ahead, "at": time.time(), "s": ahead * CALL_S}
+
+
+def line_says(line: dict[str, Any] | None, now: float) -> str:
+    """Where a call stands, as it is now and not as it was when it joined the line."""
+    if not line or not {"at", "s"} <= set(line) or now - float(line["at"]) > 3600:
+        return ""
+    gone, left = now - line["at"], line["s"] - (now - line["at"])
+    if line.get("full"):
+        return f"Every reader has had its calls for the hour. The next one is free in {_about(max(left, 30))}."
+    if not line.get("ahead"):
+        return f"{line['who'].capitalize()} has your request."
+    if left > 20:
+        return f"Standing in line for {line['who']}: {line['ahead']} call{'' if line['ahead'] == 1 else 's'} ahead, {_about(left)}."
+    return f"Standing in line for {line['who']} for {_about(gone)} now, longer than usual: others are using the same accounts."
+
+
+def meter(model: str, account: str) -> str:
+    return f"{'agy' if model.startswith(CLI) else 'argon'}:{account}"
 
 
 class Wait(Exception):
@@ -65,13 +97,14 @@ class Relay:
     def __call__(self, ws: Path, prompt: str) -> dict:
         while self.left:
             lane = self.left[0]
-            if lane.startswith("web-") and allowance.in_use(lane.rpartition(":")[2]):  # the turns are whole, so the idle page takes this one
-                idle = next((x for x in self.left[1:] if x.startswith("web-") and self.free_at.get(x, 0) <= time.time() and not allowance.in_use(x.rpartition(":")[2])), None)
-                if idle:
-                    self.left.remove(idle)
-                    self.left.insert(0, idle)
+            if lane.startswith("web-"):  # the turns are whole, so the page with the shortest line takes this one
+                lines = {x: allowance.in_line(x.rpartition(":")[2]) for x in self.left if x.startswith("web-") and self.free_at.get(x, 0) <= time.time()}
+                best = min(lines, key=lines.get, default=lane)
+                if lines.get(best, 0) < lines.get(lane, 10**6):
+                    self.left.remove(best)
+                    self.left.insert(0, best)
                     self._next()
-                    lane = idle
+                    lane = best
             if self.free_at.get(lane, 0) > time.time():
                 free = next((x for x in self.left if self.free_at.get(x, 0) <= time.time()), None)
                 if free is None:
@@ -83,10 +116,13 @@ class Relay:
                 lane = free
             if lane not in self.made:
                 self.made[lane] = self.make(lane)
+            _TELL.get()(_line(ahead, "a designer") if lane.startswith("web-") and (ahead := allowance.in_line(lane.rpartition(":")[2])) else None)
             said = self.made[lane](ws, prompt)
             if said.get("ok"):
                 self.failed = 0
                 allowance.note(allowance.meter_of(lane), None)
+                return said
+            if stoppable.STOPPED in str(said.get("error")):
                 return said
             words = str(said.get("error") or "") + " " + str(said.get("said") or "")[:400]
             if m := CAPPED.search(words):
@@ -113,21 +149,29 @@ def first_answer(read: Callable[..., dict], text: str, lanes: Any, patience_s: f
     while True:
         tried, waits, got = [], [], {}
         known, now_ = allowance.troubles(), time.time()
-        out = [lane for lane in lanes if (bad := known.get(f"argon:{lane[1]}")) and now_ - bad["at"] < (allowance.SIGNED_OUT_S if bad["signed_out"] else allowance.TROUBLE_S)]
-        for model, account in [*sorted((lane for lane in lanes if lane not in out), key=lambda lane: allowance.in_use(lane[1])), *out]:  # one that did not answer lately is asked last,
+        if any(lane[0].startswith(CLI) for lane in lanes):
+            lanes = [lane for lane in lanes if not (lane[0].startswith(CLI) and allowance.empty(meter(*lane)))] or lanes  # an empty one takes over a minute to say so
+        out = [lane for lane in lanes if (bad := known.get(meter(*lane))) and now_ - bad["at"] < (allowance.SIGNED_OUT_S if bad["signed_out"] else allowance.TROUBLE_S)]
+        fresh = [lane for lane in lanes if lane not in out]
+        # the command line answers in seconds and has no line to stand in; then whichever web account has the shortest line
+        for model, account in [*(lane for lane in fresh if lane[0].startswith(CLI)), *sorted((lane for lane in fresh if not lane[0].startswith(CLI)), key=lambda lane: allowance.in_line(lane[1])), *out]:  # one that did not answer lately is asked last,
             if waits and (model, account) in out:  # and not at all while another only has to wait its turn: it can hang for minutes
                 break
+            _TELL.get()(_line(0 if model.startswith(CLI) else allowance.in_line(account)))
             got = read(text, model=model, account=account)
             if got.get("ran"):
-                allowance.note(f"argon:{account}", None)
+                allowance.note(meter(model, account), None)
                 return {**got, "read_by": f"{model}:{account}"}
             tried.append(f"{model}:{account}: {got.get('why')}")
+            if stoppable.STOPPED in str(got.get("why")):
+                return {**got, "why": stoppable.STOPPED}
             if m := CAPPED.search(str(got.get("why"))):
                 waits.append(_slot(m[1]))
             elif "no model answered" in str(got.get("why")):
-                allowance.note(f"argon:{account}", str(got["why"]))
+                allowance.note(meter(model, account), str(got["why"]))
         if not waits or time.time() - began + min(waits) > patience_s:
             return {**got, "why": "; ".join(tried)}
+        _TELL.get()({"full": True, "at": time.time(), "s": min(waits)})
         sleep(min(waits))
 
 
@@ -151,7 +195,18 @@ def _failure(error: str) -> tuple[str, str]:
 
 
 def status(state: dict[str, Any], now: float | None = None) -> dict[str, Any]:
-    """{kind, says, next, until, do}: one short sentence, what the person can do, and which buttons make sense."""
+    """{kind, says, next, until, do}: one short sentence, what the person can do, and which buttons make sense. A record from another version of HS that says less than
+    this one expects must not take the page, or the whole list, with it."""
+    try:
+        said = _status(state, now)
+        if said["kind"] == "working":  # the page has a list of steps already; this is the one thing it does not know
+            said["line"] = line_says(state.get("line"), time.time() if now is None else now) or None
+        return said
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return {"kind": "failed" if state.get("state") != "running" else "working", "says": "HS cannot read all of this one's record; it may be from another version.", "next": "Open it, or start it again.", "until": None, "do": ["open", "again"]}
+
+
+def _status(state: dict[str, Any], now: float | None = None) -> dict[str, Any]:
     now = time.time() if now is None else now
     where, stage, job = state.get("state"), state.get("stage"), Path(str(state.get("job_dir") or "."))
     result, idea = state.get("result") or {}, state.get("idea") or {}
@@ -169,8 +224,16 @@ def status(state: dict[str, Any], now: float | None = None) -> dict[str, Any]:
             return out("working", "Stopping when the step it is on ends.", None, [])
         turns = sum(1 for t in state.get("turns") or [] if t.get("kind") in ("tools", "submission"))
         says = _WORKING.get(str(stage), "HS is at work.")
+        line = line_says(state.get("line"), now)
+        if stage in ("understanding", "reading", "researching") and line:
+            says = f"{says} {line}"
+        if stage == "understanding" and idea.get("plain"):
+            return out("working", f"{line or 'No reader has answered yet.'} Until then this is only a plain draft: your own words and HS's usual defaults.",
+                       "Change any line now if you like, or wait: it is replaced when the reading comes.", ["stop"])
         if stage == "designing" and turns:
             says = f"A designer is at work, round {turns + 1}."
+        if stage == "designing" and line:
+            says += f" {line}"
         return out("working", says, "You can leave this page.", ["stop"])
     if where == "waiting" and stage == "question" or stage == "question" and not idea.get("questions"):
         n = len(idea.get("questions") or [])
@@ -202,7 +265,19 @@ def status(state: dict[str, Any], now: float | None = None) -> dict[str, Any]:
         return out("failed", says, next_, ["now", "own_agent", "again"])
     failures = len(((result.get("result") or {}).get("failures")) or [])
     if result.get("ok"):
-        return out("finished", "Finished: it passes HS's tests on the computer. Nobody has built it yet.", "Look at what HS could not test, then at what to buy.", ["open", "again", "own_agent"])
+        left = _builds().coverage(state)["untested"]
+        untried = f" {left} thing{'' if left == 1 else 's'} you asked for could not be tested." if left else ""
+        rests = next((f for f in owned_parts.not_shown((((result.get("result") or {}).get("report")) or {}).get("measure_first"))), None)
+        if rests:
+            return out("finished", f"It passes HS's tests on the computer, but only if this is true of your {rests['thing']}: {rests['what']}, {rests['assumed']:g} {rests['unit']}. Nothing shows that yet.",
+                       "Read the label on it, or have it measured, before you buy anything.", ["open", *(["now"] if _unread(state) else []), "again", "own_agent"])
+        if _unread(state):
+            return out("finished", f"It passes HS's tests on the computer.{untried} The second reader did not answer, so nobody has looked for what the tests miss.",
+                       "Have it read before you buy anything.", ["now", "open", "again", "own_agent"])
+        blocks = (result.get("review") or {}).get("blocking") or 0
+        if blocks:
+            return out("finished", f"It passes HS's tests on the computer, but the second reader still sees {blocks} fault{'' if blocks == 1 else 's'} in it.{untried}", "Let a designer mend them, or read them yourself. Buy nothing before that.", ["now", "open", "again", "own_agent"])
+        return out("finished", f"Finished: it passes HS's tests on the computer.{untried} Nobody has built it yet.", "Look at what HS could not test, then at what to buy.", ["open", "again", "own_agent"])
     if has_design:
         short = str(result.get("stopped") or "")
         return out("finished", (f"There is a design, but {failures} of HS's tests still {'fails' if failures == 1 else 'fail'}." if failures else "There is a design, but it does not pass HS's tests yet.")
@@ -273,6 +348,12 @@ def stop(build_id: str) -> None:
     (b.root() / build_id / ".stop").touch()
 
 
+def _unread(state: dict[str, Any]) -> bool:
+    """A design that passes and that no second reader gave a verdict on."""
+    review = (state.get("result") or {}).get("review")
+    return isinstance(review, dict) and review.get("blocking") is None
+
+
 def now(build_id: str) -> dict[str, Any]:
     """Go on with a build that waits, was stopped, broke or did not pass: in its own folder, from what is there."""
     b = _builds()
@@ -281,7 +362,7 @@ def now(build_id: str) -> dict[str, Any]:
         raise b.BuildError("This one is already going.")
     if state["state"] == "waiting" and state.get("stage") == "question":
         raise b.BuildError("HS needs an answer first.")
-    if (state.get("result") or {}).get("ok"):
+    if (state.get("result") or {}).get("ok") and not _unread(state) and not ((state["result"].get("review") or {}).get("blocking")):
         raise b.BuildError("This one is finished. Change something to get a new version.")
     if state.get("kept"):
         raise b.BuildError("This project was brought in from outside; HS did not design it.")

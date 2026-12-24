@@ -460,6 +460,23 @@ def create_bench_router() -> APIRouter:
         spec = json.loads(path.read_text(encoding="utf-8"))
         return bom_pricing_audit.audit_design_board_bom(spec, allow_network=False)
 
+    @router.post("/circuit-check")
+    def post_circuit_check(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        """HS and the open circuit checkers on one file, on this computer: see ``circuit_check``. ``read``: a fresh Claude reads it too."""
+        from .circuit_check import check_text
+        from .kicad_design_review import KicadReviewError
+
+        name, text = str((payload or {}).get("name") or ""), str((payload or {}).get("text") or "")
+        if not text.strip():
+            raise HTTPException(status_code=400, detail="the file is empty")
+        others = {str(k): str(v) for k, v in (payload.get("others") or {}).items() if str(k) != name}
+        if len(text) + sum(map(len, others.values())) > 20_000_000:
+            raise HTTPException(status_code=413, detail="the files are over 20 MB")
+        try:
+            return check_text(name, text, others, read=payload.get("read") is True)
+        except KicadReviewError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
     @router.get("/ai-status")
     def get_ai_status() -> dict[str, Any]:
         return ai_status()

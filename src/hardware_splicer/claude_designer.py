@@ -31,7 +31,7 @@ TOOLS = "Read,Write,Edit,Glob,Grep"
 RECORD_GOOD_FOR_S = 7 * 86400.0
 _PASSED = ("PATH", "LANG", "LC_ALL", "USER", "LOGNAME", "SHELL", "TMPDIR", "TERM", "HTTPS_PROXY", "NO_PROXY", "SSL_CERT_FILE")
 EXPLAIN = ("Claude Code on this machine designs, on your own Claude plan. It uses up the plan's five-hour and weekly allowance, the same one you use yourself: a design may take a good part of "
-           "five hours' worth. It never uses an API key, and HS does not start it unless extra usage is off in your Claude settings, so it cannot cost anything on top.")
+           "five hours' worth. With it on, a fresh Claude also reads designs and their circuits for mistakes. It never uses an API key, and HS does not start it unless extra usage is off in your Claude settings, so it cannot cost anything on top.")
 
 
 def _switch() -> Path:
@@ -105,7 +105,20 @@ def paid(event: dict[str, Any]) -> bool:
     return isinstance(info, dict) and bool(info.get("isUsingOverage") or str(info.get("overageStatus") or "").startswith("allowed"))
 
 
-def claude_designer(model: str = "opus", timeout_s: int = 3000, max_turns: int = 80) -> Callable[[Path, str], dict[str, Any]]:
+def ready() -> bool:
+    """Whether the owner has turned this on and a turn can only draw on the plan."""
+    return is_on() and certain()[0]
+
+
+def reader(model: str = "opus", timeout_s: int = 1200) -> Callable[[Path, str], str]:
+    """A fresh Claude that reads a folder and changes nothing: no memory of the design's making, and reading tools only."""
+    def judge(view: Path, question: str) -> str:
+        got = claude_designer(model, timeout_s, max_turns=40, tools="Read,Glob,Grep", most_chars=24_000)(view, question)
+        return got["said"] if got["ok"] else f"Not read: Claude did not answer ({got['error']}). No verdict."
+    return judge
+
+
+def claude_designer(model: str = "opus", timeout_s: int = 3000, max_turns: int = 80, tools: str = TOOLS, most_chars: int = 4000) -> Callable[[Path, str], dict[str, Any]]:
     def design(ws: Path, prompt: str) -> dict[str, Any]:
         began = time.time()
 
@@ -115,7 +128,7 @@ def claude_designer(model: str = "opus", timeout_s: int = 3000, max_turns: int =
         sure, why = certain()
         if not sure:
             return failed(f"not eligible: {why}")
-        argv = [str(_binary()), "-p", "--output-format", "stream-json", "--verbose", "--model", model, "--max-turns", str(max_turns), "--tools", TOOLS,
+        argv = [str(_binary()), "-p", "--output-format", "stream-json", "--verbose", "--model", model, "--max-turns", str(max_turns), "--tools", tools,
                 "--permission-mode", "acceptEdits", "--permission-prompts", "none", "--strict-mcp-config", "--setting-sources", "", "--disable-slash-commands", "--no-session-persistence"]
         try:
             run = subprocess.Popen(argv, cwd=ws, env=environment(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, start_new_session=True)
@@ -151,7 +164,7 @@ def claude_designer(model: str = "opus", timeout_s: int = 3000, max_turns: int =
             return failed("Claude Code ended without an answer" if time.time() - began < timeout_s - 5 else f"Claude Code was still at it after {timeout_s // 60} minutes")
         text = str(end.get("result") or "")
         ok = not end.get("is_error")
-        return {"ok": ok, "seconds": int(time.time() - began), "said": text[-4000:], "error": None if ok else (text or str(end.get("subtype")))[:400], "limits": limits}
+        return {"ok": ok, "seconds": int(time.time() - began), "said": text[-most_chars:], "error": None if ok else (text or str(end.get("subtype")))[:400], "limits": limits}
     return design
 
 

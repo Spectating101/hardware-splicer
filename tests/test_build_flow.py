@@ -25,6 +25,8 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("HARDWARE_SPLICER_ALLOWANCE", "")
     monkeypatch.setenv("HARDWARE_SPLICER_AUTOSTART", "0")
     monkeypatch.setattr(product_render, "blender", lambda: None)
+    monkeypatch.setattr(allowance, "in_line", lambda account: int(allowance.in_use(account)))  # not what this machine's own accounts are doing
+    monkeypatch.setenv("HARDWARE_SPLICER_ARGON_HOME", str(tmp_path / "nobody"))
     monkeypatch.setattr(al, "run_suite", lambda job, design, only=None: {"ok": (ok := (Path(design) / "machine.json").is_file()), "failures": [] if ok else ["no design"], "report": {}})
     monkeypatch.setattr(ptj, "verify_suite_catches_faults", lambda *a: {"ok": True, "caught": 1, "total": 1})
     app = FastAPI()
@@ -50,7 +52,7 @@ def _meters(monkeypatch, **left):
     return now + 7200
 
 
-def _until(build_id, *states, most=20):
+def _until(build_id, *states, most=120):  # this machine is often busy with other work
     end = time.time() + most
     while time.time() < end:
         state = builds.receipts().get(build_id)
@@ -316,3 +318,139 @@ def test_a_kept_project_says_where_it_stands_and_a_waiting_build_stays_on_top():
     assert (said["says"], said["next"], said["do"]) == ("Reviewed, not built.", "Nobody has made it.", ["open", "again"])
     waits = {"id": "w", "state": "waiting", "started_at": 1.0}
     assert not kp.folded(waits) and kp.in_order([{"id": "k", "kept": True, "state": "done", "started_at": time.time()}, waits])[0] is waits
+
+
+def test_a_pass_nobody_read_says_so_and_can_be_read_again(client):
+    said = iter([("Gemini Helium", "Not read: no answer. No verdict."), ("Gemini Helium", "Blocking: 0")])
+    turns = []
+    state = builds.start({"goal": "open my curtains"}, reader=lambda text: {"ran": True, "facts": []}, designer=lambda ws, p: turns.append(1) or designs(ws, p), reviewer=lambda view, q, by: next(said), wait=True)
+    told = build_flow.status(state)
+    assert state["result"]["ok"] and "nobody has looked" in told["says"] and told["do"][0] == "now"
+    assert client.post(f"/v1/builds/{state['id']}/now").status_code == 200
+    done = _until(state["id"], "done")
+    assert build_flow.status(done)["says"].startswith("Finished") and len(turns) == 1  # it was read, not designed again
+    assert client.post(f"/v1/builds/{state['id']}/now").status_code == 409
+
+
+def test_a_pass_that_rests_on_an_unchecked_supply_says_what_it_rests_on(tmp_path):
+    row = {"thing": "old gramophone", "what": "motor voltage", "assumed": 12.0, "unit": "V", "shown": False}
+    state = {"job_dir": str(tmp_path), "state": "done", "stage": "finished", "result": {"ok": True, "review": {"blocking": 0}, "result": {"failures": [], "report": {"measure_first": [row]}}}}
+    said = build_flow.status(state)
+    assert "only if this is true of your old gramophone: motor voltage, 12 V" in said["says"] and "label" in said["next"]
+    assert builds.coverage(state)["untested"] == 1
+    row["shown"] = True
+    assert build_flow.status(state)["says"].startswith("Finished") and builds.coverage(state)["untested"] == 0
+
+
+# ------------------------------------------------------------------------------------------------- the first minute and a half
+
+def test_the_command_line_is_asked_first_then_the_shortest_line_and_the_person_hears_of_it(client, monkeypatch):
+    asked, told = [], []
+    monkeypatch.setattr(allowance, "in_line", lambda account: {"a": 5, "b": 2}.get(account, 0))
+    build_flow._TELL.set(told.append)
+    answers = iter([{"ran": False, "why": "no model answered (quota exhausted)"}, {"ran": True}])
+    lanes = (("helium", "a"), ("helium", "b"), ("cli-helium", "skip"))
+    assert build_flow.first_answer(lambda text, model, account: asked.append((model, account)) or next(answers), "x", lanes)["ran"]
+    assert asked == [("cli-helium", "skip"), ("helium", "b")] and build_flow.line_says(told[-1], time.time()) == "Standing in line for a reader: 2 calls ahead, about 3 minutes."
+    assert "agy:skip" in allowance.troubles()  # and not the web page of the same account
+    monkeypatch.setattr(allowance, "read", lambda fresh=False: {"agy:b": {"week": {"left": 0.0, "resets_at": time.time() + 99}}})
+    asked.clear()
+    build_flow.first_answer(lambda text, model, account: asked.append((model, account)) or {"ran": True}, "x", (("cli-helium", "b"), ("helium", "b")))
+    assert asked == [("helium", "b")]  # nothing left at all: not even asked
+    build_flow._TELL.set(lambda line: None)
+    now = told[-1]["at"]
+    assert build_flow.line_says({"says": "an older record"}, now) == ""
+    assert "about a minute" in build_flow.line_says(told[-1], now + 150) and "for about 5 minutes now, longer than usual" in build_flow.line_says(told[-1], now + 300)
+
+
+def test_calls_in_line_are_counted_from_the_programs_that_wait(monkeypatch, tmp_path):
+    import subprocess
+    import sys
+
+    monkeypatch.setenv("HARDWARE_SPLICER_ARGON_HOME", str(tmp_path))
+    script = tmp_path / "argon.py"
+    script.write_text("import time; time.sleep(30)")
+    running = [subprocess.Popen([sys.executable, str(script), "--account", "nobody", "-q"]) for _ in range(2)]
+    try:
+        time.sleep(0.3)
+        assert allowance.in_line("nobody") == 2 and allowance.in_line("someone") == 0
+    finally:
+        [p.kill() or p.wait() for p in running]
+
+
+def _slow_reader(monkeypatch, draft=0.1, by=60.0):
+    import threading
+
+    monkeypatch.setattr(builds, "DRAFT_AFTER_S", draft)
+    monkeypatch.setattr(builds, "UNDERSTOOD_BY_S", by)
+    gate = threading.Event()
+
+    def reads(goal, have):
+        build_flow._TELL.get()(build_flow._line(3))
+        gate.wait(20)
+        return json.loads(json.dumps(IDEA))
+    return gate, reads
+
+
+def test_a_reader_that_is_slow_leaves_a_plain_draft_which_its_reading_replaces(client, monkeypatch):
+    gate, reads = _slow_reader(monkeypatch)
+    first = builds.start({"goal": "make the cat drink", "have": [{"name": "old aquarium pump"}]}, reader=lambda text: {"ran": True, "facts": []}, idea_of=reads, designer=designs)
+    end = time.time() + 10
+    while not ((seen := client.get(f"/v1/builds/{first['id']}").json())["idea"] or {}).get("plain") and time.time() < end:
+        time.sleep(0.05)
+    assert [line["from"] for line in seen["idea"]["lines"]][:3] == ["said", "said", "assumed"] and seen["idea"]["lines"][1]["en"] == "I have old aquarium pump."
+    assert seen["status"]["line"].startswith("Standing in line for a reader: 3 calls ahead")
+    assert "3 calls ahead, about 5 minutes" in seen["status"]["says"] and "plain draft" in seen["status"]["says"]
+    gate.set()
+    done = _until(first["id"], "done")
+    assert done["idea"]["title"] == "Curtain opener" and "I have old aquarium pump" not in (Path(done["job_dir"]) / "request.txt").read_text()
+
+
+def test_when_no_reader_answers_in_the_time_there_is_the_plain_draft_stands(client, monkeypatch):
+    gate, reads = _slow_reader(monkeypatch, by=0.2)
+    state = builds.start({"goal": "讓貓多喝水"}, reader=lambda text: {"ran": True, "facts": []}, idea_of=reads, designer=designs, wait=True)
+    gate.set()
+    assert state["result"]["ok"] and state["idea"]["plain"] and state["idea"]["lines"][1]["says"].startswith("由一個小控制器")
+    assert "It runs from a bought 5 V USB adapter." in (Path(state["job_dir"]) / "brief.md").read_text()
+
+
+def test_a_record_from_another_version_does_not_take_the_page_with_it(tmp_path):
+    said = build_flow.status({"job_dir": str(tmp_path), "state": "done", "stage": "finished", "result": {"ok": True, "result": {"report": {"measure_first": [{"shown": False}]}}}})
+    assert said["says"].endswith("another version.") and said["do"] == ["open", "again"]
+
+
+def test_stop_is_heard_while_a_call_stands_in_line(client, monkeypatch, tmp_path):
+    import sys
+
+    from hardware_splicer import stoppable
+    monkeypatch.setattr(stoppable, "LOOK_S", 0.1)
+
+    def waits(ws, prompt):
+        try:
+            stoppable.run([sys.executable, "-c", "import time; time.sleep(60)"], timeout=60)
+        except RuntimeError as exc:
+            return {"ok": False, "error": str(exc), "said": ""}
+    first = builds.start({"goal": "open my curtains"}, reader=lambda text: {"ran": True, "facts": []}, designer=waits)
+    _until_stage(first["id"], "designing")
+    began = time.time()
+    client.post(f"/v1/builds/{first['id']}/stop")
+    assert _until(first["id"], "done")["stage"] == "stopped" and time.time() - began < 10
+
+
+def _until_stage(build_id, stage, most=120):
+    end = time.time() + most
+    while builds.receipts().get(build_id)["stage"] != stage and time.time() < end:
+        time.sleep(0.05)
+    time.sleep(0.5)
+
+
+def test_faults_the_second_reader_left_can_be_mended_from_there(client):
+    state = builds.start({"goal": "open my curtains"}, reader=lambda text: {"ran": True, "facts": []}, designer=designs, reviewer=lambda view, q, by: ("Gemini Helium", "Blocking: 0"), wait=True)
+    record = builds.receipts()._path(state["id"])
+    data = json.loads(record.read_text())
+    data["result"]["review"]["blocking"] = 2
+    record.write_text(json.dumps(data))
+    told = build_flow.status(data)
+    assert "still sees 2 faults" in told["says"] and told["do"][0] == "now"
+    assert client.post(f"/v1/builds/{state['id']}/now").status_code == 200
+    assert _until(state["id"], "done")["result"]["review"]["blocking"] == 0

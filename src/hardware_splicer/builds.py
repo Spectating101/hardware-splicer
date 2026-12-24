@@ -8,6 +8,7 @@ keeps an edited model beside the design, never in it, because HS's verdict is ab
 """
 from __future__ import annotations
 
+import contextvars
 import hashlib
 import json
 import math
@@ -24,7 +25,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .agent_run_receipts import AgentRunReceipts, RunConflict, RunUnavailable
-from . import allowance, build_flow, claude_designer, idea_reader, owned_parts, price_evidence
+from . import allowance, build_flow, claude_designer, household, idea_reader, owned_parts, price_evidence, stoppable
 from .build_flow import first_answer as _first
 from .state_paths import state_dir
 
@@ -39,7 +40,7 @@ KINDS = ((".step .stp .stl .glb .3mf .f3d", "model"), (".kicad_pcb .kicad_sch .k
 # Neon designs on the main account only: on the other it runs through the browser, which allows about 20 calls an hour, and a
 # design's file work needs far more; past the limit that route carries on with Helium without telling the caller (seen 2026-12-23).
 # Who reads the request, in the order tried, and who may design. Flat-rate accounts only; none of them bills per call.
-READERS = (("helium", "skip"), ("neon", "b"), ("neon", "a"))
+READERS = (("cli-helium", "skip"), ("cli-helium", "b"), ("cli-helium", "a"), ("helium", "skip"), ("neon", "b"), ("neon", "a"))
 DESIGNERS = ({"id": "gemini-helium-high:skip", "label": "Gemini Helium (skip)"},
              {"id": "gemini-helium-high:b", "label": "Gemini Helium (cms)"},
              {"id": "gemini-helium-high:a", "label": "Gemini Helium (main)"},
@@ -101,13 +102,13 @@ def match_donor(name: str) -> dict[str, Any] | None:
     """The catalogue's device for a thing named in a person's words, or None. A guess to be confirmed, never an identity."""
     from .junk_catalogue import catalogue
 
-    said, best, score = _words(name), None, 0.0
+    said, best, score = _words(household.english(name)), None, 0.0
     if not said:
         return None
     for device in catalogue().get("devices") or []:
         ids = _words(str(device["id"]).replace("-", " "))
         hits = len(said & ids) * 2 + len(said & _words(str(device.get("name")))) - 0.1 * len(ids)
-        if hits > score:
+        if hits > score and household.may_be(str(device["id"]), name):
             best, score = device, hits
     return best if best is not None and score >= 1.5 else None
 
@@ -155,7 +156,7 @@ def inventory(have: list[dict[str, str]]) -> list[dict[str, Any]]:
                      **({"catalogue_donor": m["id"], "catalogue_name": m["name"], "usually_gives": m["gives"],
                          "test_first": m["first_tests"], "hazards": m["hazards"],
                          "note": "HS matched this by name; the actual device is not confirmed"} if m else
-                        {"note": "not in HS's donor catalogue: its parts and ratings are unknown"})})
+                        {"note": household.fact(item["name"]) or "not in HS's donor catalogue: its parts and ratings are unknown"})})
     return rows
 
 
@@ -164,23 +165,56 @@ def inventory(have: list[dict[str, str]]) -> list[dict[str, Any]]:
 def read_request(text: str, lanes: tuple = READERS) -> dict[str, Any]:
     from . import request_reader
 
-    return _first(request_reader.read, text, lanes)
+    return _first(lambda text, **lane: request_reader.read(text, **_asking(lane)), text, lanes)
 
 
-def read_rules(text: str, lanes: tuple = (("helium", "b"), ("neon", "a"), ("helium", "skip"))) -> dict[str, Any]:
+def read_rules(text: str, lanes: tuple = (("cli-helium", "b"), ("cli-helium", "skip"), ("cli-helium", "a"), ("helium", "b"), ("neon", "a"), ("helium", "skip"))) -> dict[str, Any]:
     from . import behaviour_reader
 
-    return _first(behaviour_reader.read, text, lanes)
+    return _first(lambda text, **lane: behaviour_reader.read(text, **_asking(lane)), text, lanes)
 
 
-def research_design(text: str, lanes: tuple = (("neon", "b"), ("neon", "a"), ("helium", "skip"))) -> dict[str, Any]:
+def research_design(text: str, lanes: tuple = (("cli-helium", "a"), ("cli-helium", "b"), ("cli-helium", "skip"), ("neon", "b"), ("neon", "a"), ("helium", "skip"))) -> dict[str, Any]:
     from . import design_researcher
 
-    return _first(design_researcher.research, text, lanes)
+    return _first(lambda text, **lane: design_researcher.research(text, **_asking(lane)), text, lanes)
 
 
-def read_idea(goal: str, have: str, lanes: tuple = tuple(("helium", account) for account in ("a", "skip", "b"))) -> dict[str, Any]:
-    return _first(lambda text, **lane: idea_reader.read(text, have, **lane), goal, lanes)
+# A reading is one short question. On the command line it takes about 17 seconds, so an account with too little left for a design is still asked first for that; in
+# line for the web page the same question took 12 min 50 s (24 Dec 2026). It is about 18,000 tokens each time: some ten of them used up the last per cent of a week.
+_CLI = tuple((f"{build_flow.CLI}helium", account) for account in ("skip", "b", "a"))
+
+
+def read_idea(goal: str, have: str, lanes: tuple = (*_CLI, *(("helium", account) for account in ("b", "a", "skip")))) -> dict[str, Any]:
+    known = known_of([h for h in have.split("; ") if h])
+    return _first(lambda text, **lane: idea_reader.read(text, have, known=known, **_asking(lane)), goal, lanes)
+
+
+def _asking(lane: dict[str, str]) -> dict[str, Any]:
+    """How to ask a lane: a command-line one gets its own way of asking, in an empty folder and read-only."""
+    if not lane["model"].startswith(build_flow.CLI):
+        return lane
+    from . import machine_loop as ml
+
+    def ask(prompt: str) -> str:
+        runner, model, account = ml.load_agy_runner(), lane["model"].removeprefix(build_flow.CLI), lane["account"]
+        with tempfile.TemporaryDirectory(prefix="hs_reading_") as empty:
+            said = runner.run_agy(prompt, runner.resolve_model(model, "medium", account), Path(empty), "read-only", account, 75)
+        if not said.get("ok"):
+            raise RuntimeError(str(said.get("error") or "it gave no reason")[:300])
+        return str(said.get("text") or said.get("result") or "")
+    return {**lane, "ask": ask}
+
+
+def known_of(names: list[str]) -> list[str]:
+    """What HS knows of the things a person has, one line each, for whoever plans with them."""
+    out = []
+    for name in names:
+        d = match_donor(name)
+        gives = [] if d is None else [*(f"{k.replace('_', ' ')}: {v}" for k, v in (d.get("gives") or {}).items()), *(d.get("hazards") or [])[:2]]
+        if text := "; ".join([*filter(None, [household.fact(name)]), *gives]):
+            out.append(f"{name}: {text}")
+    return out
 
 
 def start(payload: dict[str, Any], *, reader: Callable[[str], dict] | None = None, designer: Callable | None = None,
@@ -276,30 +310,55 @@ def _title(goal: str) -> str:
     return first if len(first) <= 72 else first[:72].rsplit(" ", 1)[0] + "..."
 
 
+FRESH_CLAUDE = "a fresh Claude, on your plan"
+READ_AS_CLAUDE = ("brief.md is a client's request and design/ a proposed design for it, made by somebody else. Read every file in this folder and nothing else; change nothing. Answer from what the files say, "
+                  "citing file and line and giving the figures; say plainly when something is wrong. Begin with one line 'Blocking: N', N the number of defects that would stop the machine being built, installed "
+                  "or run safely as the brief requires, or that make a stated number false; list those first, numbered, then anything else under 'Polish'.\n\n")
+
+
 def review_design(view: Path, question: str, designed_by: str = "") -> tuple[str, str]:
     """A second model reads the whole design: (who read it, what it said). Never the model that made it. Where the first
     reader gives no verdict another is asked; if none does, that is what is reported."""
     from . import machine_agent_loop as al
 
-    # Opus first: given two keyboards that passed the suite it found ten faults a builder would meet, where Neon found prices
+    # A fresh Claude first, where the owner has turned that on: on 2026-12-24 seven of them, each with a turntable's pack and nothing else, brought 40
+    # findings that were all accepted, four of them blocking; Neon brought two, both wrong. It may read a design another Claude made: it knows nothing of the making.
+    # Then Opus: given two keyboards that passed the suite it found ten faults a builder would meet, where Neon found prices
     # (2026-12-23). The others stand in when it does not answer, and never read their own design.
-    readers = [("Claude Opus", "opus", "a", lambda: al.agy_judge("opus", "a")), ("Claude Opus 4.6", "opus", "b", lambda: al.agy_judge("opus46", "b")),
-               ("Gemini Neon", "neon", "", lambda: al.browser_judge("neon")), ("Gemini Helium", "helium", "", lambda: al.browser_judge("helium"))]
-    who, text, meters = "", "", allowance.read()
-    for who, model, account, judge in readers:
-        if model in designed_by or account and not allowance.lane(f"{model}:{account}", meters)["ready"]:
+    meters = allowance.read()
+
+    def on_the_web(model: str) -> str:
+        """Asked of each account in turn, one that is signed out left alone, and waited for where all have had their calls for the hour."""
+        def ask(_: str, *, model: str, account: str) -> dict[str, Any]:
+            text = al.browser_judge(model, account)(view, question)
+            silent = text.startswith("Not read: the judge did not answer")
+            return {"ran": al.blocking_count(text) is not None, "text": text, "why": f"no model answered ({text})" if silent else text}
+        return str(_first(ask, question, tuple((model, account) for account in ("b", "a", "skip"))).get("text") or "")
+
+    readers = [*([(FRESH_CLAUDE, "", lambda: claude_designer.reader()(view, READ_AS_CLAUDE + question))] if claude_designer.ready() else []),
+               *((who, "opus", lambda name=name, account=account: al.agy_judge(name, account)(view, question)) for who, name, account in (("Claude Opus", "opus", "a"), ("Claude Opus 4.6", "opus46", "b"))
+                 if allowance.lane(f"{name}:{account}", meters)["ready"]),
+               ("Gemini Neon", "neon", lambda: on_the_web("neon")), ("Gemini Helium", "helium", lambda: on_the_web("helium"))]
+    who, text = "", ""
+    for who, model, judge in readers:
+        if model and model in designed_by:
             continue
-        for _ in range(20):  # the page may have had its calls for the hour, which is a wait of minutes and not a silence
-            try:
-                text = judge()(view, question)
-            except Exception as exc:  # noqa: BLE001 - a reader that cannot be reached is no verdict, and must not end the build
-                text = f"Not read: {who} did not answer ({str(exc)[:200]}). No verdict."
-            if not (m := build_flow.CAPPED.search(text)):
-                break
-            time.sleep(build_flow._slot(m[1]))
+        try:
+            text = judge()
+        except Exception as exc:  # noqa: BLE001 - a reader that cannot be reached is no verdict, and must not end the build
+            text = f"Not read: {who} did not answer ({str(exc)[:200]}). No verdict."
         if al.blocking_count(text) is not None:
             break
-    return who, text
+    return who, re.sub(r"[\w.+-]+@[\w-]+\.[\w.]+", "(account)", text)
+
+
+def rule_on(case: str, designed_by: str = "") -> tuple[str, str]:
+    """A disputed test read by a model that did not make the design: (its answer, who it is)."""
+    from . import agent_job_rulings as rl
+
+    if claude_designer.ready():
+        return rl.ask(case, "claude")
+    return rl.ask(case, "helium" if "neon" in designed_by else "neon")
 
 
 def _reviewed(row: dict[str, Any] | None, by: str = "") -> dict[str, Any] | None:
@@ -335,11 +394,30 @@ def recheck(build_id: str) -> dict[str, Any]:
 stop = build_flow.stop
 
 
-def _understand(state: dict[str, Any], idea_of: Callable | None) -> None:
-    """A rough request completed by stated assumptions, and the questions that have to be answered first."""
+DRAFT_AFTER_S, UNDERSTOOD_BY_S, RESEARCH_S = 90.0, 600.0, 600.0
+
+
+def _understand(state: dict[str, Any], idea_of: Callable | None, stage: Callable[[str], None]) -> None:
+    """A rough request completed by stated assumptions, and the questions that have to be answered first. When no model has answered after a minute and a half the
+    person sees a plain draft made without one; it is replaced when the reading comes, and stands when none has come after ten minutes."""
     idea, req = state.get("idea"), state["request"]
     if idea is None and idea_of is not None and len(req["goal"]) <= ROUGH_UP_TO:
-        idea = state["idea"] = idea_of(req["goal"], "; ".join(h["name"] + (f" ({h['condition']})" if h["condition"] else "") for h in req["have"]))
+        have = [h["name"] + (f" ({h['condition']})" if h["condition"] else "") for h in req["have"]]
+        asked = _side_by_side(req["goal"], {"idea": lambda goal: idea_of(goal, "; ".join(have))})["idea"]
+        began = time.time()
+        while idea is None:
+            try:
+                idea = asked(timeout=min(5.0, DRAFT_AFTER_S))
+            except TimeoutError:
+                waited = time.time() - began
+                if waited >= DRAFT_AFTER_S and state["idea"] is None:
+                    state["idea"] = idea_reader.plain(req["goal"], have)
+                if waited >= UNDERSTOOD_BY_S:
+                    idea = state["idea"]
+                stage("understanding")  # stops here if the person said so
+        if not idea.get("ran"):
+            idea = {**idea_reader.plain(req["goal"], have), "why": idea.get("why")}
+        state["idea"] = idea
         if idea.get("title") and not state.get("titled"):
             state["title"] = idea["title"]
     if (idea or {}).get("questions"):
@@ -373,6 +451,9 @@ def _prepare(state: dict[str, Any], job: Path, roles: dict[str, Any], stage: Cal
         from .junk_catalogue import catalogue
 
         owned = owned_parts.things(req["have"], [(match_donor(h["name"]) or {}).get("id") for h in req["have"]])
+        for thing in owned["things"]:
+            if text := household.fact(thing["name"]):
+                thing["known"] = text
         (job / owned_parts.FILE).write_text(json.dumps(owned, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         with (job / "brief.md").open("a", encoding="utf-8") as fh:
             fh.write(owned_parts.brief(owned, catalogue()))
@@ -389,7 +470,10 @@ def _prepare(state: dict[str, Any], job: Path, roles: dict[str, Any], stage: Cal
     if roles["researcher"] is not None:
         stage("researching")
         # what the best designs of this kind do, before anything is drawn; a build without it goes on, and says so
-        found = made["research"]()
+        try:
+            found = made["research"](timeout=RESEARCH_S)
+        except TimeoutError:
+            found = {"ran": False, "why": "no reader answered in time"}
         (job / "design_research.json").write_text(json.dumps(found, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         state["research"] = {k: found.get(k) for k in ("ran", "why", "kind")} | {"products": len(found.get("products") or [])}
         from .design_researcher import brief_section
@@ -416,10 +500,10 @@ def _kept(job: Path, what: str, read: Callable[[str], dict] | None) -> Callable[
     return again
 
 
-def _side_by_side(text: str, reads: dict[str, Callable[[str], dict]]) -> dict[str, Callable[[], dict]]:
+def _side_by_side(text: str, reads: dict[str, Callable[[str], dict]]) -> dict[str, Callable[..., dict]]:
     """The readings of a request at once: each waits minutes for its turn on its account. Each is waited for where it is used."""
     pool = ThreadPoolExecutor(max_workers=len(reads))
-    out = {what: pool.submit(read, text).result for what, read in reads.items()}
+    out = {what: pool.submit(contextvars.copy_context().run, read, text).result for what, read in reads.items()}
     pool.shutdown(wait=False)
     return out
 
@@ -451,6 +535,17 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, roles: dict[str, A
         state["stage"] = name
         journal.save(state)
 
+    saving = threading.Lock()
+    state["line"] = None
+
+    def tell(line: dict[str, Any] | None) -> None:
+        """Where the call that is being waited for stands in line, for the person who waits with it."""
+        with saving:
+            state["line"] = line
+            journal.save(state)
+    build_flow._TELL.set(tell)
+    stoppable.STOP.set((job / ".stop").exists)
+
     def nap(seconds: float) -> None:
         until = time.time() + seconds
         while (left := until - time.time()) > 0:
@@ -470,7 +565,9 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, roles: dict[str, A
         if not state.get("prepared"):
             if state.get("idea") is None and roles["idea_of"] is not None:
                 stage("understanding")
-            _understand(state, roles["idea_of"])
+            if (state.get("idea") or {}).get("plain") and not state.get("titled") and state["stage"] == "understanding":
+                state["idea"] = None  # cut short while only the plain draft was there: ask again
+            _understand(state, roles["idea_of"], stage)
             if (state.get("idea") or {}).get("verdict") == "no":
                 state.update(state="done", stage="refused", finished_at=time.time())
                 journal.save(state)
@@ -498,7 +595,7 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, roles: dict[str, A
             read_by[0], text = reviewer(view, question, str(state.get("model") or ""))
             stage("designing")
             return text
-        res = al.run_agent_loop(job, designer, turns=18 if str(state["model"]).startswith("web-") else 12, submissions=4, on_turn=on_turn, review=second_reader if reviewer is not None else None)
+        res = al.run_agent_loop(job, designer, turns=18 if str(state["model"]).startswith("web-") else 12, submissions=4, on_turn=on_turn, resume=bool(state["turns"]), ruler=(lambda case: rule_on(case, str(state.get("model") or ""))) if relay is not None else None, review=second_reader if reviewer is not None else None)
         if relay is not None and relay.out and not res["ok"] and int(state.get("waits") or 0) < build_flow.MOST_WAITS:
             state["waits"] = int(state.get("waits") or 0) + 1  # every account ran dry in the middle: what there is stays, and it goes on when one is back
             _, until = allowance.order([d["id"] for d in designers()], None, allowance.read(fresh=True))
@@ -651,6 +748,8 @@ def _untested(tests: dict[str, Any], report: dict[str, Any]) -> list[dict[str, A
     said = {plain(n.get("quote")) for n in left}
     left += [{"kind": "behaviour", "quote": r["quote"], "why": r["why"] or "It could not be tried on this design."}
              for r in rules if r["result"] == "not tested" and plain(r["quote"]) not in said]
+    left += [{"kind": "owned_part", "quote": str(f.get("thing")), "why": f"The design counts on this: {f.get('what')}, {f.get('assumed'):g} {f.get('unit')}. Nothing HS knows of it and nothing you measured shows that."}
+             for f in owned_parts.not_shown(report.get("measure_first"))]
     tried = [plain(r["quote"]) for r in rules]
     if tried:  # the older kinds of test do not say which words they answer, so nothing can be concluded there
         left += [{"kind": d.get("kind"), "quote": str(d.get("quote")), "why": "HS checked that the design has a part for this, not that it does it."}

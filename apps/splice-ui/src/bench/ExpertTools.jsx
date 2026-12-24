@@ -156,7 +156,7 @@ export function ExpertTools({ place, subject, waiting, box, engine, runs, runId,
           {onOlder && !subject && <p className="bd-quiet">The <button type="button" className="bd-link" onClick={onOlder}>developer screens</button> of the older project workspace are still here.</p>}</div>}
         {key === "cad" && <CadTool subject={subject} onSaved={onSaved} onClose={onBack} />}
         {key === "board" && <BoardTool subject={subject} />}
-        {key === "check" && <PreflightView key={subject?.key ?? "none"} files={subject?.circuits ?? []} onReportChange={setReport} onWires={subject?.build && box.tools?.some((t) => t.name === "hs_review_kicad_schematic") ? () => onPick("all", "hs_review_kicad_schematic") : undefined} />}
+        {key === "check" && <PreflightView key={subject?.key ?? "none"} files={subject?.circuits ?? []} onReportChange={setReport} />}
         {key === "record" && <JobsView record={record} onAskAi={() => onPick("ask")} />}
         {key === "ask" && <div className="bd-tool-page"><AskAi engine={engine} aiStatus={aiStatus} tab={subject?.job ? "jobs" : subject ? "project" : "question"} activeJob={subject?.job}
           activePreflight={report?.report ? report : null} project={subject?.about} selectedBoardName={subject?.board} seed={seed} /></div>}

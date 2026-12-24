@@ -346,6 +346,29 @@ def undriven(bom: list) -> list[str]:
             "Add a driver rated for its coil current, wire its STEP and DIR, and have the firmware send the steps" for b in motors[:3]]
 
 
+_SWITCHES_A_LOAD = re.compile(r"mosfet|transistor|\bBJT\b|relay|contactor|\bSSR\b|triac|h[- ]?bridge|\bdrivers?\b|\bESC\b|speed controller|smart (?:plug|socket|outlet)|remote socket|motor shield"
+                             r"|\b(?:DRV88\d\d|TB6612|L29[38]N?|ULN2\d{3}|IRL?[FZ]\w+|IRL\w+|AO34\d\d|2N7\d+|TIP1\d\d|S8050|BC\d{3}|LR7843)|繼電器|继电器|場效|场效|電晶體|晶体管|驅動|驱动|插座|智慧插頭|开关模块|開關模組", re.I)
+_A_LOAD = re.compile(r"\bpump\b|\bmotor\b|solenoid|\bvalve\b|heating (?:pad|element|mat)|水泵|馬達|马达|電磁閥|电磁阀", re.I)
+
+
+def unswitched(name: str, bound: dict[str, Any], bom: list) -> str | None:
+    """A pump on a controller's pin with nothing between them passes every simulated run and burns the pin. A cat fountain's wiring named a MOSFET stage
+    that its parts list did not hold (24 Dec 2026). What counts is a part in the list, not a word in the wiring or in a line's reasons."""
+    say = lambda b: " ".join(str(b.get(k) or "") for k in ("part_number", "item", "part", "name", "description", "function"))  # noqa: E731
+    lines = {str(b.get("part_number")): say(b) for b in bom if isinstance(b, dict)}
+    how = str(bound.get("how") or "")
+    if any(_SWITCHES_A_LOAD.search(t) for t in lines.values()):
+        return None
+    if (said := _SWITCHES_A_LOAD.search(how)):
+        why = f"its wiring says \"{said[0]}\", and no line of the parts list is one"
+    elif _A_LOAD.search(lines.get(str(bound.get("part_number")), "")):
+        why = "a controller's pin cannot carry what this takes, and nothing in the parts list switches it"
+    else:
+        return None
+    return (f"function.behaviour.signals.{name}: {why}. List and price the ready-made switch or driver module that stands between the pin and the load "
+            "(for a motor, pump or coil with its flyback diode), rated for the load's starting current; if a listed part has it built in, say so in that part's item")
+
+
 def unsourced(spec: dict[str, Any], mj: dict[str, Any], bom: list) -> list[str]:
     """A signal on a pin needs a part that makes it or acts on it. The simulator moves the pin by itself, so firmware that reads
     "fan_jammed" passes although nothing in the design can tell that a fan is jammed."""
@@ -367,6 +390,8 @@ def unsourced(spec: dict[str, Any], mj: dict[str, Any], bom: list) -> list[str]:
             out.append(f"{at}: name the part that {verb} it (part_number, from your bom), and list it if it is not there; HS moves this pin itself, so a pass does not show the part exists")
         elif len(str(b.get("how") or "").strip()) < 12:
             out.append(f"{at}: say how {b['part_number']} {'acts on this pin' if kind == 'output' else 'puts this level on the pin'} (how), in a few words")
+        elif kind == "output" and (wrong := unswitched(name, b, bom)):
+            out.append(wrong)
     return out
 
 

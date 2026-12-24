@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -572,3 +573,150 @@ def test_what_still_fails_stands_in_the_next_turns_message_and_so_does_a_turn_th
         return {"ok": True, "said": ""}
     al.run_agent_loop(_job(tmp_path), designer, turns=4, submissions=1)
     assert "the jam rule fails" in told[1] and "exited with code" not in told[1] and "changed no file" not in told[1] and "changed no file" in told[2]
+
+
+def test_a_design_taken_up_again_starts_from_what_still_fails(tmp_path, monkeypatch):
+    monkeypatch.setattr(al, "run_suite", lambda job, design, only=None: {"ok": (ok := (design / "lid.md").is_file()), "failures": [] if ok else ["the lid is missing"], "report": {}})
+    job = _job(tmp_path)
+    (job / "design").mkdir(exist_ok=True)
+    (job / "design/box.md").write_text("x")
+    told = []
+
+    def designer(ws, prompt):
+        told.append(prompt)
+        (ws / "design/lid.md").write_text("x")
+        return {"ok": True, "said": ""}
+    assert al.run_agent_loop(job, designer, turns=2, submissions=1, resume=True)["ok"]
+    assert "cut short" in told[0] and "the lid is missing" in told[0]
+
+
+def test_a_design_that_just_passed_the_whole_suite_is_taken_without_another_turn(tmp_path, monkeypatch):
+    monkeypatch.setattr(al, "run_suite", lambda job, design, only=None: {"ok": not only and (design / "a.md").is_file(), "failures": [], "report": {}})
+    turns = []
+
+    def designer(ws, prompt):
+        turns.append(1)
+        (ws / "design/a.md").write_text("x")
+        (ws / f"requests/{len(turns):03d}.json").write_text('{"calls": [{"tool": "suite"}]}')
+        return {"ok": True, "said": ""}
+    got = al.run_agent_loop(_job(tmp_path), designer, turns=5, submissions=2)
+    assert got["ok"] and len(turns) == 1 and got["submissions"] == 1
+
+
+def test_a_design_taken_up_again_that_passes_goes_straight_to_its_second_reader(tmp_path, monkeypatch):
+    monkeypatch.setattr(al, "run_suite", lambda job, design, only=None: {"ok": True, "failures": [], "report": {}})
+    job = _job(tmp_path)
+    (job / "design").mkdir(exist_ok=True)
+    (job / "design/box.md").write_text("x")
+    said = iter(["Blocking: 1\n1. the fan's motor is for the wall socket", "Blocking: 0"])
+    told = []
+
+    def designer(ws, prompt):
+        told.append(prompt)
+        (ws / "design/box.md").write_text("mended")
+        return {"ok": True, "said": ""}
+    got = al.run_agent_loop(job, designer, turns=3, submissions=2, resume=True, review=lambda view, q: next(said))
+    assert got["ok"] and len(told) == 1 and "wall socket" in told[0] and got["review"]["counts"] == [1, 0] and (job / "design/box.md").read_text() == "mended"
+
+
+def test_a_version_that_passed_is_not_lost_to_a_restart(tmp_path, monkeypatch):
+    """Two versions of a medicine alarm that passed were lost when HS restarted, and the mending went on from worse ones (24 Dec 2026)."""
+    monkeypatch.setattr(al, "run_suite", lambda job, design, only=None: {"ok": (ok := (design / "a.md").read_text() == "good"), "failures": [] if ok else ["worse"], "report": {}})
+    job = _job(tmp_path)
+    review = "Blocking: 1\n1. the lamp is missing"
+
+    class Restart(BaseException):
+        pass
+
+    def first(ws, prompt):
+        if (ws / "design/a.md").is_file():  # mending what the reader said, when HS is restarted
+            (ws / "design/a.md").write_text("half mended")
+            raise Restart
+        (ws / "design/a.md").write_text("good")
+        return {"ok": True, "said": ""}
+    try:
+        al.run_agent_loop(job, first, turns=3, submissions=2, review=lambda view, q: review)
+    except Restart:
+        pass
+    assert (job / "design/a.md").read_text() == "good" and (job / al.PASSED / "record.json").is_file()
+    (job / "design/a.md").write_text("half mended")  # as a draft that is taken up again
+    told = []
+
+    def second(ws, prompt):
+        told.append(prompt)
+        (ws / "design/a.md").write_text("still worse")
+        return {"ok": True, "said": ""}
+    got = al.run_agent_loop(job, second, turns=2, submissions=1, review=lambda view, q: "Blocking: 0", resume=True)
+    assert "the lamp is missing" in told[0] and "worse" in told[0]
+    assert got["ok"] and (job / "design/a.md").read_text() == "good" and got["review"]["blocking"] == 1 and got["review"]["revised_passes"] is False
+    assert not (job / al.PASSED).exists()
+
+
+def test_the_second_reader_hears_what_was_measured_and_what_was_not(tmp_path, monkeypatch):
+    report = {"prices": {"ok": True}, "function": {"rules": [{"says": "At 08:00: beeper is on", "result": "passed"}, {"says": "When jammed: motor is off", "result": "not tested"}]}}
+    monkeypatch.setattr(al, "run_suite", lambda job, design, only=None: {"ok": True, "failures": [], "report": report})
+    asked = []
+
+    def designer(ws, prompt):
+        (ws / "design/cad").mkdir()
+        (ws / "design/cad/assembly.step").write_text("x")
+        return {"ok": True, "said": ""}
+    al.run_agent_loop(_job(tmp_path), designer, turns=2, submissions=1, review=lambda view, q: asked.append(q) or "Blocking: 0")
+    assert "each touches another" in asked[0] and "did this: At 08:00: beeper is on." in asked[0] and "NOT tried, so look at it closely: When jammed" in asked[0]
+    assert al._already_measured(tmp_path / "nothing", {"ok": True}) == ""
+
+
+def test_a_rule_that_keeps_failing_can_go_to_a_second_reader(tmp_path, monkeypatch):
+    from hardware_splicer import agent_job_rulings as rl
+
+    report = {"function": {"rules": [{"id": "r6", "says": "s", "result": "failed"}, {"id": "r1", "says": "s", "result": "passed"}]}}
+    monkeypatch.setattr(al, "run_suite", lambda job, design, only=None: {"ok": False, "failures": ["behaviour r6 fails"], "report": report})
+    job = _job(tmp_path)
+    (job / "brief.md").write_text("the brief")
+
+    def opened(at, rule, why):
+        (job / "disputes/D1").mkdir(parents=True)
+        (job / "disputes/D1/case.md").write_text(f"case of {rule}: {why}")
+        (job / "brief.md").write_text("the workshop's own brief")
+        return {"case": "D1"}
+    monkeypatch.setattr(rl, "dispute", opened)
+    monkeypatch.setattr(rl, "ruling", lambda at, case, text, who, asked_by_hs: {"case": case, "ruling": "test_wrong", "because": text, "by": who, "effect": "r6 is taken away. Run hs-job run again"})
+    told = []
+
+    def designer(ws, prompt):
+        told.append(prompt)
+        n = len(told)
+        (ws / "design/a.md").write_text(str(n))
+        (ws / f"requests/{n:03d}.json").write_text('{"calls": [{"tool": "suite"}' + (', {"tool": "dispute", "rule": "r6", "why": "the pump only turns when the cat is near"}' if n == 4 else "") + "]}")
+        return {"ok": True, "said": ""}
+    al.run_agent_loop(job, designer, turns=5, submissions=1, ruler=lambda case: (json.dumps({"because": f"I read: {case[:20]}" if "They count as the client's words" in case else "?"}), "Gemini Helium"))
+    assert "dispute" not in told[2].split("How you work here")[0] and '"rule": "r6"' in told[3].split("How you work here")[0]
+    said = (job / "brief.md").read_text()
+    assert said.startswith("the brief") and "Gemini Helium) found HS's test of r6 wrong" in said and "r6 is taken away." in said
+    shutil.rmtree(job / "disputes")
+    run = al._Run(job, [], None, ruler=lambda case: (json.dumps({"ruling": "test_wrong", "because": "The client's actual request says nothing about this; it is HS's own paraphrase."}), "Gemini Helium"))
+    try:
+        assert "no reason to drop a test" in run.call({"tool": "dispute", "rule": "r6", "why": "x"})["error"] and run.disputes == 1
+    finally:
+        run.close()
+    run = al._Run(job, [], None)
+    try:
+        assert "nobody is there to rule" in run.call({"tool": "dispute", "rule": "r6", "why": "x"})["error"]
+    finally:
+        run.close()
+
+
+def test_mending_is_not_handed_in_at_the_first_step_that_passes(tmp_path, monkeypatch):
+    monkeypatch.setattr(al, "run_suite", lambda job, design, only=None: {"ok": True, "failures": [], "report": {}})
+    said = iter(["Blocking: 2\n1. no resistor\n2. no screws", "Blocking: 0"])
+    turns = []
+
+    def designer(ws, prompt):
+        turns.append(1)
+        (ws / "design/a.md").write_text(str(len(turns)))
+        if len(turns) == 2:  # the resistor is in; the screws come next turn
+            (ws / "requests/002.json").write_text('{"calls": [{"tool": "suite"}]}')
+        return {"ok": True, "said": ""}
+    job = _job(tmp_path)
+    got = al.run_agent_loop(job, designer, turns=3, submissions=2, review=lambda view, q: next(said))
+    assert got["ok"] and len(turns) == 3 and (job / "design/a.md").read_text() == "3" and got["review"]["counts"] == [2, 0]

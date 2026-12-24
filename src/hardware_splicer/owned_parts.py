@@ -9,6 +9,7 @@ figure outside its range fails the design. Nothing about the part is taken as kn
 """
 from __future__ import annotations
 
+import json
 import math
 import re
 from pathlib import Path
@@ -35,6 +36,9 @@ def things(have: list[dict[str, Any]], donors: list[str | None]) -> dict[str, An
         for i, (h, donor, label) in enumerate(zip(have, donors, labels(have)), 1)]}
 
 
+_LOW_VOLTS = re.compile(r"(?<![\d.])(?:3\.3|3\.7|5|6|7\.4|9|12|19|24|36|48)(?:\.0)? ?V\b")
+
+
 def _key(what: Any) -> str:
     return " ".join(re.findall(r"[a-z0-9]+", str(what).lower()))
 
@@ -47,7 +51,7 @@ def is_owned(line: Any) -> bool:
     return isinstance(line, dict) and bool(line.get("owned"))
 
 
-def _measure(line: dict[str, Any], at: str, part: str, thing: dict[str, Any], kind: str) -> tuple[list[str], list[dict[str, Any]]]:
+def _measure(line: dict[str, Any], at: str, part: str, thing: dict[str, Any], kind: str, supply: tuple[float, float] | None = None) -> tuple[list[str], list[dict[str, Any]]]:
     """(failures, the figures to measure) of one line's ``measure`` rows."""
     fails: list[str] = []
     figures: list[dict[str, Any]] = []
@@ -73,9 +77,11 @@ def _measure(line: dict[str, Any], at: str, part: str, thing: dict[str, Any], ki
         units.add(unit.lower())
         entry = {"owned": thing["id"], "thing": thing.get("label") or thing["name"], "part": part, "what": what, "unit": unit, "assumed": guess,
                  "works_from": low, "works_to": high, "how": str(row["how"]).strip()}
+        # A supply that nothing backs: not the entry for this very thing, not its name, not the person's meter. The design may be right; nothing shows it.
+        entry["shown"] = _backed(unit.lower(), guess, thing, supply)
         given = next((_figure(v) for k, v in thing.get("measured", {}).items() if _key(k) in (_key(what), _key(f"{what} {unit}"))), None)
         if given is not None:
-            entry.update(measured=given, fits=low <= given <= high)
+            entry.update(measured=given, fits=low <= given <= high, shown=True)
             if not entry["fits"]:
                 fails.append(f"{at}: {what}: the client measured {given:g} {unit}; the design works from {low:g} to {high:g} {unit}")
         figures.append(entry)
@@ -84,6 +90,20 @@ def _measure(line: dict[str, Any], at: str, part: str, thing: dict[str, Any], ki
     if kind in MOVES_OR_POWERS and not units & ELECTRICAL:
         fails.append(f"{at}: it moves or powers something: give at least one electrical or motion figure to measure (V, A, rpm)")
     return fails, figures
+
+
+def _backed(unit: str, guess: float, thing: dict[str, Any], supply: tuple[float, float] | None) -> bool:
+    if unit not in ELECTRICAL or unit == "v" and 100 <= guess <= 125 and "110 V AC" in str(thing.get("known")):
+        return True
+    if unit != "v":
+        return supply is not None or "V DC" in str(thing.get("known"))
+    return supply is not None and supply[0] <= guess <= supply[1] or bool(re.search(rf"(?<![\d.]){guess:g} ?v(?: DC)?\b", f"{thing.get('name')} {thing.get('condition')}", re.I)) or f"from {guess:g} V DC" in str(thing.get("known"))
+
+
+def not_shown(figures: Any) -> list[dict[str, Any]]:
+    """Of the figures to measure, those about a supply that nothing HS knows of the thing and nothing the person measured backs. A design that rests on one has not been
+    shown to work, whatever its tests say (a fan for the wall socket on a 12 V rail passed all of them, 24 Dec 2026)."""
+    return [f for f in figures if isinstance(f, dict) and f.get("shown") is False] if isinstance(figures, list) else []
 
 
 def donor_lines(bom: list[Any], catalogue: dict[str, Any]) -> tuple[list[str], list[dict[str, Any]], set[str]]:
@@ -130,7 +150,15 @@ def check(bom: list[Any], owned: dict[str, Any], catalogue: dict[str, Any]) -> t
             fails.append(f"{at}: origin must be salvaged")
         if _figure(line.get("unit_price_ntd")) != 0.0:
             fails.append(f"{at}: unit_price_ntd is 0 for a part the client owns; what it takes to fit it goes on its own lines")
-        bad, entries = _measure(line, at, part, thing, kinds.get((thing.get("donor"), line.get("provides")), ""))
+        relied = json.dumps([line.get(k) for k in ("measure", "provides", "requires")], ensure_ascii=False)
+        low = next((f"{v:g} V" for r in line.get("measure") or [] if isinstance(r, dict) and str(r.get("unit")).lower() == "v" and (v := _figure(r.get("assumed"))) and v < 60), None)
+        low = low or ((m := _LOW_VOLTS.search(relied)) and m.group(0))
+        if "does not run from 12 V" in str(thing.get("known")) and low:
+            fails.append(f"{at}: the design runs it from {low}. {thing['known']}")
+        gives = next((p for p in (device or {}).get("provides") or [] if p.get("key") == line.get("provides")), None)
+        volts = ((gives or {}).get("params") or {}).get("v_nom") or ((gives or {}).get("params") or {}).get("v_out")
+        bad, entries = _measure(line, at, part, thing, kinds.get((thing.get("donor"), line.get("provides")), ""),
+                                (float(min(volts)), float(max(volts))) if volts else (-math.inf, math.inf) if gives else None)
         fails += bad
         figures += entries
     return fails, figures
@@ -139,8 +167,6 @@ def check(bom: list[Any], owned: dict[str, Any], catalogue: dict[str, Any]) -> t
 def for_acceptance(job_dir: Path, bom: list[Any], catalogue: dict[str, Any]) -> tuple[list[Any], dict[str, Any], list[str], list[dict[str, Any]]]:
     """What the generated suite needs: the lines the donor rules still apply to, the donors a bought line may be asked
     about, and this module's own failures and figures. A job with no owned things is judged exactly as before."""
-    import json
-
     path = Path(job_dir) / FILE
     if not path.is_file():
         stray = [f"owned part {line.get('part_number')}: this job lists nothing the client owns" for line in bom if is_owned(line)]
@@ -160,7 +186,7 @@ def brief(owned: dict[str, Any], catalogue: dict[str, Any]) -> str:
         d = devices.get(t["donor"]) or {}
         out.append(f"- `{t['id']}`: {t['name']}" + (f" ({t['condition']})" if t["condition"] else "")
                    + (". Usually gives: " + "; ".join(f"`{k}` {v}" for k, v in (d.get("gives") or {}).items()) if d.get("gives") else
-                      ". HS does not know this device; say what you expect inside and have it measured.")
+                      f". {t['known']}" if t.get("known") else ". HS does not know this device; say what you expect inside and have it measured.")
                    + ("" if d.get("gives") or not d else " Do not open it: " + "; ".join(d.get("hazards") or [])
                       + "".join(f". May be used, `provides`: `{k}`: {v}" for k, v in (d.get("lifts_out") or {}).items())))
         out += [f"  - measured by the client: {k} = {v:g}. Design for this figure, and keep these words in `what`" for k, v in t["measured"].items()]

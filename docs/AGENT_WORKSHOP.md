@@ -46,7 +46,7 @@ Salvage first: a part from a dead device, then a bought one, then a made one. Ta
 **3. Check as you go.** Seconds, and each answer names the thing, where it is, how far off, and what would pass.
 
 ```bash
-hs-job check                      # files, parts, power, wiring, firmware, fit, model
+hs-job check                      # files, parts, power, wiring, firmware, fit, model, guide
 hs-job check wiring firmware      # just these
 hs-job check r2                   # one rule in the simulator, with its moments: what HS did, what the machine did, when
 ```
@@ -60,7 +60,8 @@ Never bend a good design to a wrong test, and never edit `acceptance.py` or `fun
 **6. Have it read.** `hs-job review` writes a pack and one line to give to a fresh sub-agent. Give it nothing else. Then
 `hs-job reading answer.md --by "who"`, and for each finding `hs-job answer R1-1 mended "what changed"` or `no-fault "why, with the figure"`, or `left-open "what to do about it"`: true, not mended, and shown with the design.
 Run again, and `hs-job review` again: the second reader goes through your answers. This round finds what no test looks for; do not skip it.
-Without sub-agents, `--ask neon` has HS ask a model through the owner's browser.
+A fresh Claude is the reader to have: seven of them brought 40 findings on one design, all of them accepted; Gemini Neon brought two, both wrong.
+Without sub-agents, `--ask` has HS find the best reader it can reach: Claude on the owner's plan where the owner has turned that on, then Opus, then Neon. The result says who read it.
 
 **7. Keep it.** `hs-job picture` (look at it), then `hs-job keep --summary "what it is and does"`. The folder becomes a project in the app, with its
 true standing (a finished design made without `hs-job` goes in with `hs-project keep`, see AGENT_QUICKSTART.md): *unfinished*, *passes HS's tests, not reviewed*, or *reviewed, not built*. You cannot set that yourself.

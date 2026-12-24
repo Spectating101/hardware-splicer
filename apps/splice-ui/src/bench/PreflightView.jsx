@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { CircuitCheck, canCheck } from "./CircuitCheck.jsx";
 import { PreflightDiagram } from "./PreflightDiagram.jsx";
 import { PREFLIGHT_SAMPLES, runBrowserPreflight } from "./preflightEngine.js";
 
@@ -9,7 +10,7 @@ const CLI = "hs-preflight board.kicad_sch --pcb board.kicad_pcb --model-read --s
  * Reads KiCad .net and .kicad_sch, HS design.json, SPICE .cir and PLC .st. ``files`` are the open project's own circuits
  * ([{ name, path, read }]), and the first of them opens at once.
  */
-export function PreflightView({ files = [], onReportChange, onWires }) {
+export function PreflightView({ files = [], onReportChange }) {
   const [open, setOpen] = useState(null); // { name, text, path? }
   const [error, setError] = useState("");
   const [dragging, setDragging] = useState(false);
@@ -34,22 +35,27 @@ export function PreflightView({ files = [], onReportChange, onWires }) {
     onReportChange?.({ sourceName, report });
   }, [sourceName, report, onReportChange]);
 
-  const loadFile = (file) => {
-    if (!file) return;
-    asked.current += 1;
-    const reader = new FileReader();
-    reader.onload = () => { setError(""); setOpen({ name: file.name, text: String(reader.result || "") }); };
-    reader.readAsText(file);
+  // a drawing may be split over several sheets: the one no other sheet names is the top one
+  const loadFiles = (list) => {
+    const given = [...(list ?? [])];
+    if (!given.length) return;
+    const turn = (asked.current += 1);
+    Promise.all(given.map((f) => f.text().then((body) => ({ name: f.name, text: body })))).then((read) => {
+      if (turn !== asked.current) return;
+      const top = read.find((f) => !read.some((o) => o !== f && o.text.includes(`"${f.name}"`))) ?? read[0];
+      setError("");
+      setOpen({ ...top, others: read.length > 1 ? Object.fromEntries(read.filter((f) => f !== top).map((f) => [f.name, f.text])) : undefined });
+    }).catch((err) => { if (turn === asked.current) setError(`The file could not be opened: ${err.message}`); });
   };
   const loadSample = (sample) => { asked.current += 1; setError(""); setOpen({ name: sample.filename, text: sample.content }); };
 
   // a .kicad_sch names its parts but not what each wire joins, so finding nothing in one is not a pass
   const unread = report?.findings.some((f) => f.rule === "sch_netlist_hint");
+  const full = canCheck(sourceName);
   const onDrop = (e) => {
     e.preventDefault();
     setDragging(false);
-    const f = e.dataTransfer?.files?.[0];
-    if (f) loadFile(f);
+    loadFiles(e.dataTransfer?.files);
   };
 
   const copyCli = () => {
@@ -66,9 +72,9 @@ export function PreflightView({ files = [], onReportChange, onWires }) {
             <ul className="wb-pf-samples">{files.map((f) => <li key={f.path}><button type="button" className={`wb-pf-sample${open?.path === f.path ? " is-selected" : ""}`} aria-pressed={open?.path === f.path} onClick={() => openOwn(f)}>
               <strong>{f.name}</strong></button></li>)}</ul></div>}
           <div className={`wb-dropzone${dragging ? " is-dragging" : ""}`} onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
-            <input ref={fileRef} type="file" accept=".net,.kicad_sch,.json,.cir,.sp,.st,.txt" className="sr-only" aria-label="Choose a circuit file" onChange={(e) => loadFile(e.target.files?.[0])} />
+            <input ref={fileRef} type="file" multiple accept=".net,.kicad_sch,.json,.cir,.sp,.st,.txt" className="sr-only" aria-label="Choose a circuit file" onChange={(e) => loadFiles(e.target.files)} />
             <p className="wb-drop-title">{files.length ? "Or drop another file here" : "Drop a circuit file here"}</p>
-            <p className="wb-note">KiCad <code>.kicad_sch</code> or <code>.net</code>, SPICE <code>.cir</code>, PLC <code>.st</code> or HS <code>design.json</code>. It stays on this computer.</p>
+            <p className="wb-note">KiCad <code>.kicad_sch</code> or <code>.net</code>, SPICE <code>.cir</code>, PLC <code>.st</code> or HS <code>design.json</code>. Give all sheets of a drawing at once. It stays on this computer.</p>
             <button type="button" className={`wb-btn${files.length ? "" : " is-primary"}`} onClick={() => fileRef.current?.click()}>Choose a file</button>
           </div>
           {files.length ? <details className="wb-pf-group"><summary>See it catch mistakes</summary><ul className="wb-pf-samples">{PREFLIGHT_SAMPLES.map(sample)}</ul></details>
@@ -88,7 +94,7 @@ export function PreflightView({ files = [], onReportChange, onWires }) {
               <span className="wb-eyebrow mono">{report.summary.format_label}</span>
               <h2>{report.summary.board_name}</h2>
             </div>
-            <div className="wb-pf-badges">
+            {!full && <div className="wb-pf-badges">
               <span className={`wb-status is-${!report.ok ? "problems" : unread ? "unknown" : "ok"}`}>
                 {report.ok ? (unread ? "Wires not checked" : "Nothing found") : `${report.counts.error} error${report.counts.error === 1 ? "" : "s"} · ${report.counts.warning} warning${report.counts.warning === 1 ? "" : "s"}`}
               </span>
@@ -97,12 +103,12 @@ export function PreflightView({ files = [], onReportChange, onWires }) {
                   ? `${report.summary.components} I/O · ${report.summary.nets} regs`
                   : `${report.summary.components} parts · ${report.summary.nets} nets`}
               </span>
-            </div>
+            </div>}
           </div>
 
-          {unread && <div className="bd-verdict"><p>{onWires && open.path ? "A KiCad schematic names its parts, but this quick look does not follow its wires. HS's own schematic review does." : "A KiCad schematic names its parts, but this quick look does not follow its wires. Export the netlist from KiCad (File, Export, Netlist) and drop the .net file here."}</p>
-            {onWires && open.path && <div><button type="button" className="wb-btn is-primary" onClick={() => onWires(open.path)}>Review its wiring</button></div>}</div>}
-          <PreflightDiagram
+          {full && <CircuitCheck name={sourceName} text={text} others={open.others} />}
+          {full && !unread && <h2>Quick check in the browser</h2>}
+          {!(full && unread) && <><PreflightDiagram
             artifact={report.artifact}
             findings={report.findings}
             selectedIndex={selectedFindingIdx}
@@ -113,7 +119,7 @@ export function PreflightView({ files = [], onReportChange, onWires }) {
             <p className="wb-note">These rules found nothing wrong. They do not read datasheets or compare the schematic with the board; the longer check does.</p>
           ) : (
             <ol className="wb-pf-list">
-              {report.findings.map((f, idx) => f.rule !== "sch_netlist_hint" && (
+              {report.findings.map((f, idx) => (
                 <li
                   key={`${f.rule}-${idx}`}
                   className={`wb-pf-finding is-${f.severity}${selectedFindingIdx === idx ? " is-focused" : ""}`}
@@ -142,7 +148,7 @@ export function PreflightView({ files = [], onReportChange, onWires }) {
             </ol>
           )}
 
-          <p className="wb-boundary">{report.claim_boundary}</p>
+          <p className="wb-boundary">{report.claim_boundary}</p></>}
         </section>}
       </div>
     </div>

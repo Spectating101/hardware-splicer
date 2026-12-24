@@ -418,19 +418,20 @@ def test_what_the_reviewer_says_is_about_the_design_that_was_delivered():
 
 
 def test_a_design_is_never_read_by_the_model_that_made_it(monkeypatch, tmp_path):
-    from hardware_splicer import allowance, build_flow, machine_agent_loop as al
+    from hardware_splicer import allowance, machine_agent_loop as al
 
     monkeypatch.setenv("HARDWARE_SPLICER_STATE_DIR", str(tmp_path / "state"))
     monkeypatch.setattr(allowance, "read", lambda fresh=False: {})
+    monkeypatch.setattr(allowance, "in_line", lambda account: 0)  # and not what this machine's own accounts are doing
     asked, silent = [], {"opus", "opus46", "neon", "helium"}
 
-    def judge(name):
+    def judge(name, account=""):
         return lambda view, question: (asked.append(name), "Not read: no answer. No verdict." if name in silent else "Blocking: 1\n1. the pump runs dry")[1]
     monkeypatch.setattr(al, "browser_judge", judge)
     monkeypatch.setattr(al, "agy_judge", lambda model, account: judge(model))
     for designer, others in (("gemini-helium-high:skip", ["opus", "opus46", "neon"]), ("web-neon:b", ["opus", "opus46", "helium"]), ("gemini-4-neon-high:a", ["opus", "opus46", "helium"])):
         asked.clear()
-        assert al.blocking_count(builds.review_design(tmp_path, "q", designer)[1]) is None and asked == others, "nobody read it, and that is what it says"
+        assert al.blocking_count(builds.review_design(tmp_path, "q", designer)[1]) is None and list(dict.fromkeys(asked)) == others, "nobody read it, and that is what it says"
     asked.clear()
     silent.remove("neon")
     assert builds.review_design(tmp_path, "q", "gemini-helium-high:skip")[0] == "Gemini Neon" and asked == ["opus", "opus46", "neon"]
@@ -440,10 +441,10 @@ def test_a_design_is_never_read_by_the_model_that_made_it(monkeypatch, tmp_path)
     monkeypatch.setattr(allowance, "read", lambda fresh=False: {"agy:a": {"week": {"left": 1.0}}, "agy:b": {"week": {"left": 1.0}}})
     monkeypatch.setattr(al, "agy_judge", lambda model, account: pytest.fail("asked an account with nothing left"))
     busy = iter(["Not read: hourly cap reached; next slot in about 2 min. No verdict.", "Blocking: 0"])
-    monkeypatch.setattr(al, "browser_judge", lambda name: lambda view, question: next(busy))
-    slept = []
-    monkeypatch.setattr(builds.time, "sleep", slept.append)
-    assert builds.review_design(tmp_path, "q", "web-neon:b") == ("Gemini Helium", "Blocking: 0") and slept == [build_flow._slot("2")]
+    asked.clear()
+    monkeypatch.setattr(al, "browser_judge", lambda name, account: lambda view, question: asked.append(account) or next(busy))
+    allowance.note("argon:skip", "Account x@y.com is not signed in to the Chrome profile used here.")
+    assert builds.review_design(tmp_path, "q", "web-neon:b") == ("Gemini Helium", "Blocking: 0") and asked == ["b", "a"]
 
 
 

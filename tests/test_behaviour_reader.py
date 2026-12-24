@@ -52,3 +52,47 @@ def test_a_sensor_nobody_bought_senses_nothing():
     assert "senses it" in ask({"pin": 3, "part_number": "HALL", "how": "latches on a missed pulse"}, [{"part_number": "BUZ"}])[0], "not in the parts list"
     assert "(how)" in ask({"pin": 3, "part_number": "HALL"}, [{"part_number": "BUZ"}, {"part_number": "HALL"}])[0]
     assert ask({"pin": 3, "part_number": "HALL", "how": "latches on a missed pulse"}, [{"part_number": "BUZ"}, {"part_number": "HALL"}]) == []
+
+
+def test_a_limit_on_how_often_is_no_rhythm_the_machine_must_keep():
+    """"At most once every 2 minutes" became "every 2 min: fan is on", and a design was failed for not blowing at nobody (24 Dec 2026)."""
+    from hardware_splicer import behaviour_reader as br
+
+    said = "A motion check triggers the fan at most once every 2 minutes. Every 6 hours it waters for 10 seconds."
+    data = {"signals": {"fan": {"kind": "output"}, "pump": {"kind": "output"}}, "rules": [
+        {"type": "every", "quote": "triggers the fan at most once every 2 minutes", "every_s": 120, "then": {"all": [{"signal": "fan", "op": "on"}]}},
+        {"type": "every", "quote": "Every 6 hours it waters for 10 seconds", "every_s": 21600, "for_s": 10, "then": {"all": [{"signal": "pump", "op": "on"}]}}]}
+    got = br.verify(said, data)
+    assert [r["every_s"] for r in got["rules"]] == [21600] and "not a rhythm" in got["aside"][0]["why"]
+
+
+def test_what_never_starts_does_not_keep_the_rest_of_a_stop_from_being_tried():
+    """A medicine alarm's stop button went untested because one of the four things it stops had no rule that starts it (24 Dec 2026)."""
+    from hardware_splicer import behaviour_reader as br
+
+    said = "At 08:00 it beeps. When the button is pressed, everything stops."
+    on, off = (lambda s: {"signal": s, "op": "on"}), (lambda s: {"signal": s, "op": "off"})
+    data = {"signals": {"button": {"kind": "event", "momentary": True}, "beeper": {"kind": "output"}, "siren": {"kind": "output"}}, "rules": [
+        {"type": "at", "quote": "At 08:00 it beeps", "time": "08:00", "then": {"all": [on("beeper")]}},
+        {"type": "when", "quote": "When the button is pressed, everything stops", "when": {"all": [on("button")]}, "then": {"all": [off("beeper"), off("siren")]}}]}
+    got = br.verify(said, data)
+    assert got["rules"][1]["then"] == {"all": [off("beeper")]} and "when siren comes on" in got["aside"][0]["why"]
+    again = br.verify(said, {**data, **{k: got[k] for k in ("signals", "rules")}})  # HS checks a kept reading once more
+    assert again["rules"] == got["rules"]
+
+
+def test_a_pump_on_a_bare_pin_is_seen():
+    from hardware_splicer import behaviour_checks as bc
+
+    spec = {"signals": {"pump": {"kind": "output"}}}
+    pump = {"part_number": "P1", "item": "5 V DC submersible water pump"}
+
+    def said(how, *more, load=pump):
+        mj = {"function": {"behaviour": {"signals": {"pump": {"pin": 5, "part_number": load["part_number"], "how": how}}}}}
+        return bc.unsourced(spec, mj, [load, {"part_number": "U1", "item": "Arduino Uno R3"}, *more])
+    assert "no line of the parts list is one" in said("low-side logic-level MOSFET stage switches the 5 V rail")[0]
+    assert "cannot carry" in said("the pin goes HIGH and the water moves")[0]
+    for ok in ("logic-level MOSFET module, 5 V", "5V 單路繼電器模組", "DRV8871 breakout", "smart plug 110 V", "ULN2003 board"):
+        assert said("low-side MOSFET stage switches the 5 V rail", {"part_number": "Q1", "item": ok}) == []
+    assert said("the pin drives it straight, 8 mA", load={"part_number": "B1", "item": "5 V active piezo buzzer"}) == []
+    assert said("the signal wire sets its angle", load={"part_number": "S1", "item": "SG90 servo"}) == []
