@@ -38,7 +38,7 @@ def _made(call, *args):
 
 
 def _public(state: dict[str, Any]) -> dict[str, Any]:
-    return {k: v for k, v in state.items() if k != "job_dir"} | {"folder": state["job_dir"], "picture": builds.pictured(state), "picture_state": builds.picture_state(state), "status": build_flow.status(state),
+    return {k: v for k, v in state.items() if k != "job_dir"} | {"folder": state["job_dir"], "maps": builds.maps_of(state), "picture": builds.pictured(state), "picture_state": builds.picture_state(state), "status": build_flow.status(state),
         "handed": build_flow.handed(state), "claude_says": claude_designer.spent_says(state.get("claude"))}
 
 

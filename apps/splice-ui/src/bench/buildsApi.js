@@ -49,6 +49,12 @@ export async function readText(id, path, signal) {
   if (!res.ok) throw new Error(`${path.split("/").pop()} could not be opened (${res.status}).`);
   return res.text();
 }
+/** The splice map of a kind of device (/v1/splice-maps). */
+export async function getDeviceMap(id, signal) {
+  const res = await fetch(`${API_BASE}/v1/splice-maps/${encodeURIComponent(id)}`, { signal });
+  if (!res.ok) throw new Error(res.status === 404 ? "HS has no map of that device." : `HS answered ${res.status}.`);
+  return res.json();
+}
 /** Projects kept by the older project workspace. */
 export async function listSaved(signal) {
   const res = await fetch(`${API_BASE}/v1/projects`, { signal });

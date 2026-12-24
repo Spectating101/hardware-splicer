@@ -469,3 +469,8 @@ def test_a_picture_that_is_still_being_taken_is_said_to_be_and_one_that_failed_s
     builds._take_picture(state, journal)
     assert builds.picture_state(saved[-1])["state"] == "ready"
     assert builds.picture_state({"state": "done", "job_dir": str(tmp_path / "old")})["state"] == "none"
+
+
+def test_a_thing_with_a_splice_map_points_to_it():
+    state = {"request": {"have": [{"name": "broken inkjet printer"}, {"name": "biscuit tin"}, {"name": "Makita 18V battery"}]}}
+    assert builds.maps_of(state) == ["inkjet-printer", None, "tool-battery-pack"] and builds.maps_of({}) == []

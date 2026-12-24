@@ -128,6 +128,14 @@ def salvage(names: list[str]) -> list[dict[str, Any]]:
     return out
 
 
+def maps_of(state: dict[str, Any]) -> list[str | None]:
+    """For each thing the person has, in their order, the id of the splice map HS has of that kind of device."""
+    from .splice_map import maps
+
+    found = [match_donor(str(h.get("name") or "")) for h in (state.get("request") or {}).get("have") or [] if isinstance(h, dict)]
+    return [d["id"] if d and d["id"] in maps() else None for d in found]
+
+
 def _have(rows: Any) -> list[dict[str, str]]:
     out = []
     for row in rows if isinstance(rows, list) else []:

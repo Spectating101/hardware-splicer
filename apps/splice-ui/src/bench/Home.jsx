@@ -1,3 +1,4 @@
+import { mapAddress } from "./DeviceMap.jsx";
 import { useEffect, useRef, useState } from "react";
 import { cardUrl, claudeDesigner, claudeFloor, letClaudeDesign, lookUpSalvage, startBuild } from "./buildsApi.js";
 import { ago, draftSays, stands } from "./buildWords.js";
@@ -29,12 +30,12 @@ function loadDraft() {
 function Salvaged({ found }) {
   if (!found) return null;
   if (!found.match) return <p className="bd-found">HS does not know this one. The designer is told its parts and ratings are unknown.</p>;
-  const { name, gives, first_tests: tests, hazards } = found.match;
+  const { id, name, gives, first_tests: tests, hazards, mapped } = found.match;
   const parts = Object.keys(gives);
   if (!parts.length) return <p className="bd-found is-danger"><strong>Do not take this apart.</strong> {sentence(hazards[0])}</p>;
   return (
     <div className="bd-found">
-      <p>Usually gives {parts.map(word).join(", ")}.</p>
+      <p>Usually gives {parts.map(word).join(", ")}.{mapped && <> <a href={mapAddress(id)}>What is inside, and what each part needs</a></>}</p>
       <details><summary>What to test first{hazards.length ? ", and what can hurt you" : ""}</summary>
         <p className="bd-quiet">Matched to: {name}. Check it is really the same kind of thing.</p>
         <ul>{tests.map((t) => <li key={t}>{t.replace(/^\[FT-[A-Z0-9-]+\]\s*/, "")}</li>)}</ul>

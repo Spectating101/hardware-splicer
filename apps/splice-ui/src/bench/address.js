@@ -6,6 +6,7 @@
  *   /?view=help                    how to use HS
  *   /?build=ID[&panel=tests]       one project
  *   /?build=ID&doc=PATH            one of its documents, to read
+ *   /?map=ID                       a device from the inside: modules, needs, splices, open tests
  *   /?job=NAME | ?board= | ?heldout= | ?example=    one example, on the same page as a project
  *   ...&tool=check[&run=hs_x]      an expert tool, on that project's own files
  *   /?tool=check                   the same tool with no project open
@@ -32,6 +33,7 @@ export function readAddress(search = "") {
   const kind = q.get("heldout") ? "heldout" : KINDS.find((k) => q.get(k));
   if (kind) return { at: "example", kind, id: q.get(kind), ...(q.get("look") ? { look: q.get("look") } : {}), ...inside, ...(q.get("doc") && !tool ? { doc: q.get("doc") } : {}) };
   if (tool) return { at: "tools", ...inside };
+  if (q.get("map")) return { at: "map", id: q.get("map") };
   if (["examples", "help"].includes(q.get("view"))) return { at: q.get("view") };
   return OLD_TABS[q.get("tab")] ?? HOME;
 }
@@ -41,6 +43,7 @@ export function addressOf(place, search = "") {
   const now = new URLSearchParams(search);
   for (const keep of ["snapshot", "static"]) if (now.has(keep)) q.set(keep, now.get(keep));
   if (place.at === "examples" || place.at === "help") q.set("view", place.at);
+  if (place.at === "map") q.set("map", place.id);
   if (place.at === "project") q.set("build", place.id);
   if (place.at === "example") { q.set(place.kind, place.id); if (place.look) q.set("look", place.look); }
   if (place.panel && place.panel !== "overview") q.set("panel", place.panel);
