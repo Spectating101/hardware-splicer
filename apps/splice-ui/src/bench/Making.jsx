@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Desk } from "./Desk.jsx";
 import { byQuote, didWhat, lasted, priceSays, thingNames } from "./buildWords.js";
 import { Standing } from "./Frame.jsx";
@@ -73,8 +73,9 @@ export function Making({ build, progress, versions, onStop, onMoved, onOpen, err
   const checked = buy.filter((r) => priceSays(r).startsWith("found")).length;
   const drawn = look || draft?.wiring?.controllers?.length;
   const must = build.tests?.rules?.length > 0 || build.tests?.not_checked?.length > 0;
-  const made = { files: look ? [{ path: look.path, shows: true }] : [], best_model: look?.path ?? null, parts: draft?.parts ?? { rows: [] }, wiring: draft?.wiring ?? null, tested: draft?.tested ?? [],
-    not_tested: draft?.not_tested ?? [], failures: draft?.failures ?? [], gate_problems: [], rules: draft?.rules ?? [] };
+  // the same object until something new has come: the page counts the seconds, and the model must not be sorted anew for each
+  const made = useMemo(() => ({ files: look ? [{ path: look.path, shows: true }] : [], best_model: look?.path ?? null, parts: draft?.parts ?? { rows: [] }, wiring: draft?.wiring ?? null, tested: draft?.tested ?? [],
+    not_tested: draft?.not_tested ?? [], failures: draft?.failures ?? [], gate_problems: [], rules: draft?.rules ?? [] }), [progress]); // eslint-disable-line react-hooks/exhaustive-deps
   const going = <div className="dk-going">{error && <p className="bd-error" role="alert">{error}</p>}
           <ol className="bd-stages">{stages.map(([key, label], i) => <li key={key} className={i < at ? "is-done" : i === at ? "is-now" : ""} aria-current={i === at ? "step" : undefined}>{label}</li>)}</ol>
           {build.status?.line && <p role="status"><strong>{build.status.line}</strong></p>}
@@ -84,7 +85,7 @@ export function Making({ build, progress, versions, onStop, onMoved, onOpen, err
           {build.claude_says && <p className="bd-quiet">{build.claude_says}</p>}
           <HandOver build={build} onMoved={onMoved} />
           <Stop stopping={stopping} onStop={onStop} />
-          {build.reading && !build.reading.ran && at > 0 && <p className="bd-error">No model could read your request ({build.reading.why}), so HS has no tests for what it must do.</p>}
+          {build.request_reading && !build.request_reading.ran && at > 0 && <p className="bd-error">No model could read your request ({build.request_reading.why}), so HS has no tests for what it must do.</p>}
           {ran.length > 0 && <section><h3>HS&apos;s own tests so far</h3><p>{works} of {ran.length} {ran.length === 1 ? "thing" : "things"} HS could try {ran.length === 1 ? "works" : "work"}{testedIn ? `, when it was last tested in round ${testedIn}` : ""}.
             {draft?.not_tested?.length > 0 && ` ${count(draft.not_tested.length, "thing")} you asked for could not be tried${draft.not_tested.some((n) => n.kind === "main_job") ? ", its main job among them" : ""}.`}</p></section>}
           {build.reading?.readings > 0 && <section className={build.reading.known ? "bd-wrong" : undefined}><h3>Second reader</h3><p>{build.reading.says}</p><Faults reading={build.reading} /></section>}

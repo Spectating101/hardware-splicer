@@ -235,7 +235,7 @@ export function Overview({ build, made, onPanel, onAgain, onMoved, onOpen }) {
         {goal.length > 260 ? <details className="bd-asked"><summary><span>{goal.slice(0, 220).replace(/\s+\S*$/, "")}…</span></summary><p>{goal}</p></details> : <p>{goal}</p>}
         <StartingFrom have={have} maps={build.maps} /></section>
       {build.idea?.lines?.length > 0 && <details className="bd-fold"><summary>What HS understood by it <span className="bd-n">{build.idea.lines.filter((l) => l.from !== "said").length} assumed</span></summary><div className="bd-inside"><ChangeIdea build={build} onOpen={onOpen} /></div></details>}
-      {build.claude_says && <section><h3>What it took of your Claude plan</h3><p>{build.claude_says}</p></section>}
+      {build.claude_says && <section><h3>What it took of your plan</h3><p>{build.claude_says}</p></section>}
       {!acts && !failed && <button type="button" className="bd-link" onClick={onAgain}>Start a new version from this request</button>}
     </>
   );

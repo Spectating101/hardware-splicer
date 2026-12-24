@@ -27,7 +27,7 @@ export function MapList({ maps, title = "Devices HS knows from the inside" }) {
     <ul>{maps.map((m) => <li key={m.id}><a href={mapAddress(m.id)}><strong>{short(m.name)}</strong><span>{m.gives.slice(0, 5).join(", ")}{m.gives.length > 5 && ` and ${m.gives.length - 5} more`}</span><small>{m.splices} things it can become{m.made_by && ". Made by HS, not checked by a person"}</small></a></li>)}</ul></section>;
 }
 
-/** A device HS knows nothing of the inside of: Claude can look it up, on the owner's plan, and never begins by itself. */
+/** A device HS knows nothing of the inside of: it can be looked up, on the owner's plan, and never begins by itself. */
 export function HaveItLookedUp({ name, kind }) {
   const [at, setAt] = useState(null);
   const [error, setError] = useState("");
@@ -46,9 +46,9 @@ export function HaveItLookedUp({ name, kind }) {
   }, [going, name]);
   if (!at) return null;
   if (at.made) return <p>HS looked it up: <a href={mapAddress(at.made.id)}>what is inside</a>. {at.made.made_by[0].toUpperCase()}{at.made.made_by.slice(1)}.</p>;
-  if (at.going) return <p role="status">Claude looks it up: it {at.going.does}. Ten to forty minutes; you can leave this page.</p>;
+  if (at.going) return <p role="status">It is being looked up: {at.going.does}. Ten to forty minutes; you can leave this page.</p>;
   if (at.claude) return <p className="bd-quiet">HS could have it looked up, but not now: {at.claude}</p>;
-  return <><p><button type="button" className="wb-btn" onClick={() => { setError(""); lookUpDevice(name, kind).then(setAt).catch((err) => setError(err.message)); }}>Have it looked up</button> <span className="bd-quiet">Claude reads the maker's papers, teardowns and forums. Ten to forty minutes, on your Claude plan.</span></p>
+  return <><p><button type="button" className="wb-btn" onClick={() => { setError(""); lookUpDevice(name, kind).then(setAt).catch((err) => setError(err.message)); }}>Have it looked up</button> <span className="bd-quiet">The maker's papers, teardowns and forums are read. Ten to forty minutes, on your own plan.</span></p>
     {(error || at.failed) && <p className="bd-error" role="alert">{error || at.failed}</p>}</>;
 }
 

@@ -39,7 +39,7 @@ def _made(call, *args):
 
 def _public(state: dict[str, Any]) -> dict[str, Any]:
     reading = second_reading.of(state)
-    return {k: v for k, v in state.items() if k != "job_dir"} | {"reading": reading, "open_points": not_finished.open_points(state, reading), "folder": state["job_dir"], "maps": builds.maps_of(state), "picture": builds.pictured(state), "picture_state": builds.picture_state(state), "status": build_flow.status(state),
+    return {k: v for k, v in state.items() if k != "job_dir"} | {"reading": reading, "request_reading": state.get("reading"), "open_points": not_finished.open_points(state, reading), "folder": state["job_dir"], "maps": builds.maps_of(state), "picture": builds.pictured(state), "picture_state": builds.picture_state(state), "status": build_flow.status(state),
         "handed": build_flow.handed(state), "took": build_time.so_far(state, build_time.past(builds.every()[0])) if state.get("state") == "running" else None, "move_says": build_time.move_says(state), "claude_says": claude_designer.spent_says(state.get("claude"))}
 
 
