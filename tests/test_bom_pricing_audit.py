@@ -78,8 +78,16 @@ def test_design_board_bom_handles_fetcher_and_offline_cache_miss(tmp_path: Path,
 
 def test_toolbelt_and_bench_api_pricing_routes(monkeypatch, tmp_path: Path):
     env = engineering_toolbelt.call("hs_bom_pricing_audit", {"job": "pump-alternation-plc"})
-    assert env["ok"] is True
-    assert env["result"]["summary"]["matched_lines"] >= 2
+    s = env["result"]["summary"]
+    assert s["matched_lines"] >= 2 and env["ok"] is (s["matched_lines"] == s["total_lines"])
+    assert len(env["problems"]) == s["total_lines"] - s["matched_lines"]
+
+    # a part nobody has heard of is not an audited part
+    odd = engineering_toolbelt.call("hs_bom_pricing_audit", {"bom": [{"part_number": "XQ-MADEUP-9921", "part": "relay", "qty": 1, "unit_price_ntd": 10}]})
+    assert odd["ok"] is False and "XQ-MADEUP-9921" in odd["problems"][0] and "not checked" in odd["summary"]
+    known = engineering_toolbelt.call("hs_bom_pricing_audit", {"bom": [{"part_number": "DVP20EX200R", "part": "PLC", "qty": 1, "unit_price_ntd": 8500}]})
+    assert known["ok"] is True and known["problems"] == []
+    assert engineering_toolbelt.call("hs_bom_pricing_audit", {"bom": []})["ok"] is False
 
     monkeypatch.setattr(bom_pricing_audit.jlcparts_lookup, "cache_dir", lambda: tmp_path)
     app = FastAPI()
