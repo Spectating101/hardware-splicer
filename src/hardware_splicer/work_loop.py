@@ -20,7 +20,7 @@ FORM = """You have no tools of your own here. You work through blocks, and get b
 one or two plain sentences for the person
 @@END
 @@RUN
-one or more shell commands, run by bash on the desk
+one or more shell commands, run by bash on the desk (put set -e first: else a line that fails does not stop the ones after it)
 @@END
 @@FILE design/some/file.txt
 the whole file, never shortened
