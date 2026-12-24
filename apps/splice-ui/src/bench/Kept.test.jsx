@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Bench from "./Bench.jsx";
-import { besideDoc, projectLinks } from "./projectLinks.js";
+import { firstSentence } from "./Kept.jsx";
+import { besideDoc, ofBuild, projectLinks } from "./projectLinks.js";
 import { faceOf } from "./versions.js";
 
 const ROW = { id: "k1", title: "Slim deck", state: "done", stage: "finished", started_at: 5, finished_at: 5, ok: null, kept: true, slug: "slim-deck", version: 1, summary: "Two phones that fold.",
@@ -116,6 +117,14 @@ describe("a kept project", () => {
   });
 });
 
+describe("a long open point", () => {
+  it("is its first sentence and the rest on a click; a figure's dot does not end it", () => {
+    expect(firstSentence("Short. And done.")).toEqual(["Short. And done.", ""]);
+    const long = "The tape stands about 2.5 mm past its start in the first round. That is true only when the play was taken out by hand first, which cannot be done then, so a builder would think it had lost steps";
+    expect(firstSentence(long)).toEqual(["The tape stands about 2.5 mm past its start in the first round.", expect.stringMatching(/^That is true only .* lost steps\.$/)]);
+  });
+});
+
 describe("an older version", () => {
   it("says it is not the newest, and can become it again", async () => {
     const asked = [];
@@ -137,7 +146,7 @@ describe("an older version", () => {
 describe("what a text points at", () => {
   it("finds steps by the guide's own names and documents by their file name, and leaves what it does not know", () => {
     const at = [];
-    const links = projectLinks({ id: "k1", files: FILES, from: "design/project.json", steps: [{ label: "0", title: "Try" }, { label: "A", title: "Software" }, { label: null, title: "Week" }], onRead: (p) => at.push(p), onPicture: () => {}, onStep: (n) => at.push(n) });
+    const links = projectLinks({ at: ofBuild("k1"), files: FILES, from: "design/project.json", steps: [{ label: "0", title: "Try" }, { label: "A", title: "Software" }, { label: null, title: "Week" }], onRead: (p) => at.push(p), onPicture: () => {}, onStep: (n) => at.push(n) });
     const found = links.words('Do "Software, part A" and step 0.2, not step 7; see DESIGN.md or OTHER.md.').filter((w) => typeof w !== "string");
     expect(found.map((w) => w.says)).toEqual(["part A", "step 0.2", "DESIGN.md"]);
     found[0].to.onClick(); found[1].to.onClick();

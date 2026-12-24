@@ -39,7 +39,7 @@ describe("Start page and project page", () => {
     answers["POST /v1/builds"] = DONE;
     render(<Bench />);
     const go = await screen.findByRole("button", { name: "Design it" });
-    await screen.findByText(/Takes 20 to 60 minutes/);
+    await screen.findByText(/Takes about an hour/);
     expect(go).toBeDisabled();
     await user.type(screen.getByLabelText("What it should do"), "Dry my frames at 40 C");
     await user.type(screen.getByLabelText("Thing 1"), "broken printer");
@@ -52,7 +52,7 @@ describe("Start page and project page", () => {
 
   it("warns plainly before anyone opens something that can kill them", async () => {
     render(<Bench />);
-    await screen.findByText(/Takes 20 to 60 minutes/);
+    await screen.findByText(/Takes about an hour/);
     await userEvent.setup().type(screen.getByLabelText("Thing 1"), "microwave");
     expect(await screen.findByText("Do not take this apart.", {}, { timeout: 3000 })).toBeInTheDocument();
     expect(screen.getByText(/Its capacitor can kill\./)).toBeInTheDocument();
@@ -62,7 +62,7 @@ describe("Start page and project page", () => {
     const user = userEvent.setup();
     answers["POST /v1/builds"] = { fail: 422, detail: "The budget must be an amount in NT$." };
     render(<Bench />);
-    await screen.findByText(/Takes 20 to 60 minutes/);
+    await screen.findByText(/Takes about an hour/);
     await user.type(screen.getByLabelText("What it should do"), "Dry my frames at 40 C");
     await user.click(screen.getByRole("button", { name: "Design it" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("The budget must be an amount");
@@ -154,6 +154,16 @@ describe("Start page and project page", () => {
     expect(within(drafts).getByRole("button", { name: /Lamp.*stopped early/ })).toBeInTheDocument();
     expect(container.querySelector(".bd-cards.is-mine")).not.toHaveTextContent(/Curtain|Lamp|Old one/);
     expect(screen.getByText("1 older draft").closest("details")).not.toHaveAttribute("open");
+  });
+
+  it("shows an earlier try of a request that is on its way as a draft, with its own words", async () => {
+    const says = (kind, text) => ({ kind, says: text, next: null, do: [] });
+    answers["GET /v1/builds"].builds = [{ ...DONE, id: "n", title: "Cat bowl", state: "waiting", stage: "own_agent", asks: "cat", started_at: 9, status: says("waiting", "Handed to your own agent.") },
+      { ...DONE, id: "o", title: "Cat fountain", stage: "stopped", result: null, asks: "cat", started_at: 5, status: says("stopped", "You stopped this. What was designed so far is kept.") }];
+    render(<Bench />);
+    const drafts = (await screen.findByRole("heading", { name: "Drafts that are not finished" })).nextElementSibling;
+    expect(within(drafts).getAllByRole("button").map((b) => b.textContent)).toEqual([expect.stringMatching(/^Cat fountainYou stopped this\. What was designed so far is kept\./)]);
+    expect(within(screen.getByRole("list", { name: "Going on now" })).getByText("Handed to your own agent.")).toBeInTheDocument();
   });
 
   it("says at the top what is being designed and what waits for an answer", async () => {
@@ -391,7 +401,7 @@ describe("Start page and project page", () => {
     answers["POST /v1/builds"] = DONE;
     const user = userEvent.setup();
     render(<Bench />);
-    await screen.findByText(/Takes 20 to 60 minutes/);
+    await screen.findByText(/Takes about an hour/);
     await user.click(screen.getByRole("button", { name: "Who designs it" }));
     expect(screen.getAllByRole("radio").map((r) => r.parentElement.textContent)).toEqual([expect.stringMatching(/^HS picks/), "Gemini Helium", "Gemini Neon"]);
     expect(document.body).not.toHaveTextContent(/skip|cms/);

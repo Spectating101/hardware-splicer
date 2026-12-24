@@ -16,7 +16,7 @@ export function unitOf(name) {
 /** What a person calls it: copies share a name. */
 export function plainPart(unit) {
   const plain = words(unit.replace(MADE_OF, "").replace(/\.\d{3}$/, "").replace(/(?<=[a-z])-(?=\d+$)/i, "")).replace(/(?<=[a-z]{2,}) ?\d+[LR]?$/i, "");
-  return cap(plain || words(unit)) || "Part without a name";
+  return cap(plain || words(unit)).replace(/\b(usb|led|lcd|pcb|ac|dc)\b/gi, (w) => w.toUpperCase()) || "Part without a name";
 }
 
 export const isFastener = (name) => FASTENER.test(words(name));

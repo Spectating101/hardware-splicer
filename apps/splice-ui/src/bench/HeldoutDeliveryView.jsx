@@ -221,16 +221,15 @@ export function HeldoutDeliveryView({ name, jobs, onSelectJob, onBack }) {
   const run = runs[index];
   return <div className="wb-job wb-delivery" data-testid="heldout-delivery-view">
     <header className="wb-job-head wb-delivery-head">
-      <div className="wb-job-title"><p className="wb-eyebrow">A kept test run</p>
+      <div className="wb-job-title">
         <h2 className="wb-cap-first">{data?.title ?? jobs.find(j=>j.name===name)?.title ?? name}</h2>
-        <p className="wb-job-intro">Simulated, and kept as it was. Nothing was built or measured.</p>
+        <p className="wb-job-intro">A kept test run: simulated, and left as it was. Nothing was built or measured.</p>
       </div>
       <div className="wb-delivery-picker">
         <label>Test run of<select value={name} onChange={e=>onSelectJob(e.target.value)}>{jobs.map(j=><option key={j.name} value={j.name}>{j.title}</option>)}</select></label>
         {onBack && <button className="wb-btn" type="button" onClick={onBack}>All examples</button>}
       </div>
     </header>
-    <nav className="wb-job-rail" aria-label="Job sections"><span className="wb-job-step is-current" aria-current="page">What worked and what did not</span></nav>
     <div className="wb-job-body"><div className="wb-job-doc wb-delivery-doc">
       {error || data?.error ? <p role="alert" className="wb-note">Could not read delivery archive: {error ?? data.error}</p>
         : !data ? <p className="wb-note">Opening the test run…</p> : <>
@@ -239,8 +238,8 @@ export function HeldoutDeliveryView({ name, jobs, onSelectJob, onBack }) {
           {data.unreadable_logs > 0 && <p role="status" className="wb-note">{data.unreadable_logs} archived log(s) could not be read.</p>}
           {runs.length > 1 && <label className="wb-delivery-picker">Archive run<select value={index} onChange={e=>setRunIndex(Number(e.target.value))}>{runs.map((r,i)=><option key={r.source} value={i}>{r.archive} · {r.log}</option>)}</select></label>}
           {run ? <>
-            <p className="wb-note wb-delivery-path">{run.archive} · {run.log}</p>
             <DeliveryRound key={run.source} run={run}/>
+            <p className="wb-note wb-delivery-path">From {run.archive} · {run.log}</p>
           </> : <p className="wb-note">No round log recorded in the available archive.</p>}
           <p className="wb-note wb-delivery-path">Job brief: {data.brief_source}</p>
         </>}

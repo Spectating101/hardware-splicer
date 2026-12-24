@@ -10,7 +10,7 @@ export function Card({ picture, look, title, line, foot, onOpen, drawing, fitted
   return (
     <button type="button" className="bd-card" onClick={onOpen}>
       <span className={`bd-card-look${drawing ? " is-drawing" : ""}`}>{!picture || gone ? look ?? <span className="bd-card-none">No picture</span>
-        : fitted || whole ? <FittedPicture whole={whole} src={picture} alt="" air={0.08} onError={() => setGone(true)} /> : <img src={picture} alt="" loading="lazy" onError={() => setGone(true)} />}</span>
+        : fitted || whole ? <FittedPicture crop whole={whole} src={picture} alt="" air={0.08} onError={() => setGone(true)} /> : <img src={picture} alt="" loading="lazy" onError={() => setGone(true)} />}</span>
       <strong>{title}</strong>
       {line && <span className="bd-card-line">{line}</span>}
       {foot && <span className="bd-card-foot">{foot}</span>}

@@ -56,7 +56,7 @@ export default function BoardViewer3D({ board, modelUrl, title }) {
     scene.environmentIntensity = 0.5;
 
     const camera = new THREE.PerspectiveCamera(36, 1, 0.05, 200);
-    camera.position.set(7.6, 8.4, 10.6);
+    const home = () => camera.position.set(7.6, 8.4, 10.6).multiplyScalar(Math.max(1, 1.25 / camera.aspect)); // further back in a narrow window
     scene.add(new THREE.HemisphereLight(theme.hemiSky, theme.bg, 0.35));
     const key = new THREE.DirectionalLight(0xffffff, 2.0);
     key.position.set(6, 12, 8);
@@ -138,6 +138,7 @@ export default function BoardViewer3D({ board, modelUrl, title }) {
     const ro = new ResizeObserver(resize);
     ro.observe(host);
     resize();
+    home();
 
     let disposed = false;
     let raf = 0;
@@ -164,7 +165,7 @@ export default function BoardViewer3D({ board, modelUrl, title }) {
       controls,
       apply: () => {},
       reset: () => {
-        camera.position.set(7.6, 8.4, 10.6);
+        home();
         controls.target.set(0, 0.2, 0);
         controls.update();
       },

@@ -215,6 +215,16 @@ describe("Examples and expert tools", () => {
     expect(readAddress(window.location.search)).toEqual(readAddress(address.slice(1)));
   });
 
+  it("says how to use HS in the words of the document in the repository", async () => {
+    at("/");
+    render(<Bench/>);
+    await userEvent.setup().click(await screen.findByRole("button",{name:"Help"}));
+    expect(await screen.findByRole("heading",{level:1,name:"How to use Hardware Splicer"})).toBeInTheDocument();
+    expect(screen.getByText(/Nothing has been built/)).toBeInTheDocument();
+    expect(window.location.search).toBe("?view=help");
+    expect(screen.getByRole("button",{name:"Help"})).toHaveAttribute("aria-current","page");
+  });
+
   it("asks about an example without any road to an account that bills", async () => {
     const original=fetch.getMockImplementation();
     const sent=[];

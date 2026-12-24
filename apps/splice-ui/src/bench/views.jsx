@@ -161,7 +161,33 @@ function MeasureHeadline({ headline }) {
   );
 }
 
+/** How a figure came about, for whoever wants it: the method in the record's own words, and the record. */
+function Behind({ record, children }) {
+  return <details className="wb-behind"><summary>How it was measured</summary>{children}<p className="mono wb-record">{record}</p></details>;
+}
+
+/** The newest test, on boards sealed before the checker was finished. A row is one checker reading the same boards. */
+function SealedCheckers({ sealed }) {
+  const [best] = sealed.rows;
+  return (
+    <section className="wb-measure" id="measure-checkers-sealed">
+      <header><h2>Faults in circuits, 24 December</h2></header>
+      <p className="wb-question">{sealed.boards} published circuits with {sealed.cases} real faults that their makers later corrected. Each row is one checker reading the same circuits. A fault counts when it stands in the first ten lines the checker writes, because nobody reads a hundred.</p>
+      <MeasureHeadline headline={{ figure: `${best.caught} / ${sealed.cases}`, label: best.name }} />
+      <table className="wb-table wb-bars">
+        <thead><tr><th scope="col">Checker</th><th scope="col" className="num">Faults found</th><th scope="col"><span className="sr-only">Share</span></th><th scope="col" className="num">Wrong lines on a good board</th></tr></thead>
+        <tbody>{sealed.rows.map((r) => <tr key={r.name} className={isHsRow(r.name) ? "is-hs" : ""}>
+          <th scope="row">{r.name}</th><td className="num mono">{r.caught} / {sealed.cases}</td><td className="bar"><span style={{ width: `${(100 * r.caught) / sealed.cases}%` }} /></td>
+          <td className="num mono">{r.wrong == null ? "not judged" : r.wrong.toFixed(1)}</td></tr>)}</tbody>
+      </table>
+      <p className="wb-says">What weakens this: the boards were used a second time, the first judge knew the faults, only the close calls were judged twice, and the first row needs Claude switched on. {sealed.found_by_nobody} faults were found by nobody.</p>
+      <Behind record={sealed.record}><p>{sealed.says}</p><ul>{sealed.limits.map((l) => <li key={l}>{l}</li>)}</ul></Behind>
+    </section>
+  );
+}
+
 const MEASURE_SECTION_IDS = [
+  ["checkers_sealed", "measure-checkers-sealed"],
   ["checkers_dec", "measure-checkers-dec"],
   ["checkers", "measure-checkers"],
   ["routers", "measure-routers"],
@@ -221,12 +247,13 @@ export function MeasuresView({ measures, onSelectPlugin, pluginNames }) {
   const presentIds = measures ? MEASURE_SECTION_IDS.filter(([k]) => measures[k]).map(([, id]) => id) : [];
   useSectionSpy(presentIds, setActiveId);
   if (!measures) return <ViewEmpty text="Loading the measured records…" />;
-  const { checkers_dec: checkersDec, checkers, routers, predictions } = measures;
+  const { checkers_sealed: sealed, checkers_dec: checkersDec, checkers, routers, predictions } = measures;
   const sections = [
-    checkersDec && { id: "measure-checkers-dec", title: "AI model read on unseen boards (6 Dec)" },
-    checkers && { id: "measure-checkers", title: "Schematic checkers on held-out bugs" },
-    routers && { id: "measure-routers", title: "Routers on designers' boards" },
-    predictions && { id: "measure-predictions", title: "Prediction ledger" },
+    sealed && { id: "measure-checkers-sealed", title: "Faults in circuits, 24 Dec" },
+    checkersDec && { id: "measure-checkers-dec", title: "Faults in circuits, 6 Dec" },
+    checkers && { id: "measure-checkers", title: "Faults in circuits, 27 Nov" },
+    routers && { id: "measure-routers", title: "Drawing the wires of a board" },
+    predictions && { id: "measure-predictions", title: "Predictions" },
   ].filter(Boolean);
   const currentId = activeId && sections.some((s) => s.id === activeId) ? activeId : sections[0]?.id ?? null;
 
@@ -262,18 +289,17 @@ export function MeasuresView({ measures, onSelectPlugin, pluginNames }) {
       )}
       <div className="wb-measures-body">
         <header className="wb-measures-head">
-          <span className="wb-measures-eyebrow mono">Measured records</span>
-          <h1>How HS performs against outside tools</h1>
-          <p className="wb-measures-desc">Each section is a recorded run; numbers are shown as recorded.</p>
+          <h2>HS beside other tools, on the same faults</h2>
+          <p className="wb-measures-desc">Each part is one recorded run, with its figures as they were recorded.</p>
         </header>
+        {sealed && <SealedCheckers sealed={sealed} />}
         {checkersDec && (
           <section className="wb-measure" id="measure-checkers-dec">
             <header>
-              <h2>AI model read on unseen boards (6 Dec)</h2>
-              <span className="mono wb-record">{checkersDec.record}</span>
+              <h2>Faults in circuits, 6 December</h2>
             </header>
             <p className="wb-question">
-              {checkersDec.question}: {checkersDec.cases} cases across {checkersDec.repositories} repositories, captured {checkersDec.captured}.
+              {checkersDec.question}. {checkersDec.cases} faults from {checkersDec.repositories} projects; a fault counts wherever in its list a checker names it.
             </p>
             <MeasureHeadline headline={checkersHeadline(checkersDec)} />
             <table className="wb-table wb-bars">
@@ -288,22 +314,21 @@ export function MeasuresView({ measures, onSelectPlugin, pluginNames }) {
                 ))}
               </tbody>
             </table>
-            <p className="wb-says">
+            <Behind record={checkersDec.record}><p>
               {checkersDec.says} Unique AI catches missed by KiCad ERC, kicad-happy, and deterministic rules: <strong>{checkersDec.unique_model_catches}</strong>.
               {checkersDec.shipped_boards && (
                 <> Across {checkersDec.shipped_boards.total} shipped open-source boards, {checkersDec.shipped_boards.clean} had zero upheld findings ({checkersDec.shipped_boards.upheld} upheld findings total).</>
               )}
             </p>
-            {checkersDec.limits && <p className="wb-boundary">{checkersDec.limits}</p>}
+            {checkersDec.limits && <p>{checkersDec.limits}</p>}</Behind>
           </section>
         )}
         {checkers && (
           <section className="wb-measure" id="measure-checkers">
             <header>
-              <h2>Schematic checkers on held-out bugs</h2>
-              <span className="mono wb-record">{checkers.record}</span>
+              <h2>Faults in circuits, 27 November</h2>
             </header>
-            <p className="wb-question">{checkers.question}: {checkers.cases} cases, captured {checkers.captured}.</p>
+            <p className="wb-question">Real faults in circuits HS's rules were not written from: {checkers.cases} of them.</p>
             <MeasureHeadline headline={checkersHeadline(checkers)} />
             <table className="wb-table wb-bars">
               <thead><tr><th scope="col">Checker</th><th scope="col" className="num">Caught</th><th scope="col"><span className="sr-only">Share</span></th></tr></thead>
@@ -317,13 +342,13 @@ export function MeasuresView({ measures, onSelectPlugin, pluginNames }) {
                 ))}
               </tbody>
             </table>
-            <p className="wb-says">{checkers.says}</p>
+            <Behind record={checkers.record}><p>{checkers.says}</p></Behind>
           </section>
         )}
         {routers && (
           <section className="wb-measure" id="measure-routers">
             <header>
-              <h2>Routers on designers' boards</h2>
+              <h2>Drawing the wires of a board</h2>
               <span className="mono wb-record">{routers.record}</span>
             </header>
             <p className="wb-question">{routers.question}</p>

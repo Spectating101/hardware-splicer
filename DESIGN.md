@@ -71,7 +71,7 @@ Tabular numerals (`font-variant-numeric: tabular-nums`) are enabled across `.hs-
 
 `.hs-bench` is a 48px bar over one scrolling place (`.hs-main`, container `wbview`, which every responsive rule asks). `address.js` says which place an address means and rewrites addresses from when the workbench was a second app.
 
-- **Bar** (`TopBar`, `.hs-bar`): the mark, `My projects`, `Examples`, `+ New`. Nothing else goes in it. It says something about the engine only when HS is not running.
+- **Bar** (`TopBar`, `.hs-bar`): the mark, `My projects`, `Examples`, `Help` (the text of `docs/HOW_TO_USE.md`, at `/?view=help`), `+ New`. Nothing else goes in it. It says something about the engine only when HS is not running.
 - **Start** (`Home`): the question at 30px over one white box with two halves, what it should do and what the person has; one line high until somebody goes to it once there are projects to show, so that eight of them stand on the first screen; then what is being designed or waits for an answer (`Now`), `My projects` as 16:10 picture cards, four across (two on a phone, without their summary), drafts that are not finished as a list with small pictures (older ones folded), and four examples. This is the only place a project is described.
 - **Project** (`Frame`): name and standing on one line; the look on the left, about two thirds; on the right five tabs (`Overview`, `Parts and cost`, `Build steps`, `Tests`, `Files`), and `Expert tools` standing under them. An example uses the same frame.
 - **Expert tools** (`ExpertTools`): a trail back to the project, then one tool over the whole width. The list offers only what can be opened on the project at hand, and names the file it opens on.
@@ -99,6 +99,8 @@ Three-column tables comparing `Rev A` and `Rev B` per check, divided by 1px `--b
 Projected from 3D world points into `.wb-machine-tags` on each frame. Each tag uses the same floating surface as the card (`max-width: 240px`, 12px text, `.wb-machine-tag-main` and `.wb-machine-tag-sub.mono`) with a status border (`.is-neutral`, `.is-given`, `.is-checked`, `.is-fails`, `.is-stale`, `.is-not-run`). By default a tag sits above its anchor with a 12px downward stem (`::after`); `.is-below` places it 12px below with no stem when sibling anchors would overlap. Tags hide (`opacity: 0`) when behind the camera, before an animation delay, or when their left edge would overlap the floating card (`x - offsetWidth / 2 < card + 14`).
 
 ### Measured page (`.wb-measures`)
+
+The newest test on sealed boards comes first (`SealedCheckers`), with what a row is and what weakens it in plain words. The method, the record's own terms and its file name stand under `How it was measured` (`Behind`).
 
 Starts with a sticky section index rail (`.wb-measures-rail`, `.wb-measures-rail-step.is-current`) jumping to `#measure-checkers`, `#measure-routers`, and `#measure-predictions`. Inside `.wb-measures-body` (`max-width: 960px`), `.wb-measures-head` carries a mono eyebrow, 20px `h1`, and description. Each `.wb-measure` section pairs a 16px `h2` with its mono `.wb-record` path, question, optional 20px mono HS headline figure (`.wb-measure-headline`), `.wb-table` (with `.wb-bars` share bars and `.is-bad` for nonzero errors), `.wb-says`, and optional `.wb-boundary`. Rows starting with `HS` or `Hardware Splicer` get `tr.is-hs`: medium weight and `--b-accent` bar fill.
 
@@ -143,10 +145,10 @@ The frame of a finished project, holding only what has happened: the rules under
 A design made outside HS's own designers. The same frame, filled from its `project.json`:
 
 - **Pictures** (`Gallery`): one large, whole, never cropped (they carry words and sizes); its caption and a strip of the others under it; arrows, swipe, and a view over the whole window with `Full size` for drawings. `3D` and `Pull apart` stand beside it where there is a model.
-- **Overview**: what it is, why it stands where it does, `Settle before you build`, then `Not known yet, and can wait`, one row for each other tab, what was asked. A version that is not the newest says so and offers `Go back to this one`.
+- **Overview**: what it is, why it stands where it does, `Settle before you build`, then `Not known yet, and can wait` (a long point is its first sentence, the rest on `More`), one row for each other tab, what was asked. A version that is not the newest says so and offers `Go back to this one`.
 - **Build steps** (`Guide`): one step open at a time, its picture, its text, `It is right when`, one button. What is done is kept on the device under the project's slug, so a new version goes on from there. A step carries the name its own guide gives it (`step_labels` in `kept_projects.py`: 0, 7, A), so "step 6" in a text is the step it means, and pressing it goes there (`projectLinks.js`). On a wide screen the large view follows the step; on a phone the picture is in the step and the button is 48px high.
 - **Tests**: `check out`, `do not`, `not tested`, counted first and listed with failures first and what checks out last, each with how it was found (calculated, simulated, read, by hand). Then who read it, what they found and what is still open of that.
-- **Documents** are read in the app at `?build=ID&doc=PATH`: 72ch text, tables at full width, the sections beside it. A link or a file name in the text opens when the project has that file.
+- **Documents** are read in the app at `?build=ID&doc=PATH`: text about 80 letters wide, tables at full width, the sections beside it. A link or a file name in the text opens when the project has that file.
 
 ### Parts and cost (`Parts`)
 

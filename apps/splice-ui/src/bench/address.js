@@ -3,6 +3,7 @@
  *
  *   /                              start: the question, my projects, examples
  *   /?view=examples                every example
+ *   /?view=help                    how to use HS
  *   /?build=ID[&panel=tests]       one project
  *   /?build=ID&doc=PATH            one of its documents, to read
  *   /?job=NAME | ?board= | ?heldout= | ?example=    one example, on the same page as a project
@@ -29,9 +30,9 @@ export function readAddress(search = "") {
   if (q.get("build")) return { at: "project", id: q.get("build"), ...inside, ...(q.get("doc") && !tool ? { doc: q.get("doc") } : {}) };
   // ?tab=jobs&heldout=X carried both; the archive is the more particular of the two
   const kind = q.get("heldout") ? "heldout" : KINDS.find((k) => q.get(k));
-  if (kind) return { at: "example", kind, id: q.get(kind), ...(q.get("look") ? { look: q.get("look") } : {}), ...inside };
+  if (kind) return { at: "example", kind, id: q.get(kind), ...(q.get("look") ? { look: q.get("look") } : {}), ...inside, ...(q.get("doc") && !tool ? { doc: q.get("doc") } : {}) };
   if (tool) return { at: "tools", ...inside };
-  if (q.get("view") === "examples") return { at: "examples" };
+  if (["examples", "help"].includes(q.get("view"))) return { at: q.get("view") };
   return OLD_TABS[q.get("tab")] ?? HOME;
 }
 
@@ -39,7 +40,7 @@ export function addressOf(place, search = "") {
   const q = new URLSearchParams();
   const now = new URLSearchParams(search);
   for (const keep of ["snapshot", "static"]) if (now.has(keep)) q.set(keep, now.get(keep));
-  if (place.at === "examples") q.set("view", "examples");
+  if (place.at === "examples" || place.at === "help") q.set("view", place.at);
   if (place.at === "project") q.set("build", place.id);
   if (place.at === "example") { q.set(place.kind, place.id); if (place.look) q.set("look", place.look); }
   if (place.panel && place.panel !== "overview") q.set("panel", place.panel);

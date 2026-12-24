@@ -28,6 +28,12 @@ it("does not call an empty list a pass", async () => {
   expect(await screen.findByRole("heading", { name: "Nothing found, which is not a pass" })).toBeInTheDocument();
 });
 
+it("does not say that nothing was found where the quick check found something", async () => {
+  answer({ ...REPORT, lines: [], counts: { stop: 0, look: 0, note: 0 } });
+  render(<CircuitCheck name="hub.net" text="x" quick={2} />);
+  expect(await screen.findByRole("heading", { name: "Nothing here, but the quick check below found 2 things" })).toBeInTheDocument();
+});
+
 it("says why it did not run", async () => {
   answer({ detail: "KiCad could not read the schematic" }, false, 422);
   render(<CircuitCheck name="hub.kicad_sch" text="x" />);

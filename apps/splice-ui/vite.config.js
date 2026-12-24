@@ -11,6 +11,7 @@ export default defineConfig({
   server: {
     port: 5178,
     strictPort: true,
+    fs: { allow: [".", "../../docs"] }, // the Help page shows docs/HOW_TO_USE.md
     proxy: {
       "/api": {
         target: "http://127.0.0.1:8787",

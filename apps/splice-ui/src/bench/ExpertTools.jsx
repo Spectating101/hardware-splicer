@@ -147,7 +147,7 @@ export function ExpertTools({ place, subject, waiting, box, engine, runs, runId,
   return (
     <div className="bd-page bd-one bd-expert" data-testid="expert-tools">
       <header className="bd-head bd-trail">
-        {subject && <><button type="button" className="bd-link" onClick={onBack}>{subject.title}</button><Icon name="chevron" size={12} /></>}
+        {subject && <><button type="button" className={`bd-link${at && !waiting ? " is-far" : ""}`} onClick={onBack}>{subject.title}</button><Icon name="chevron" size={12} /></>}
         {at && !waiting ? <><button type="button" className="bd-link" onClick={() => onPick("list")}>Expert tools</button><Icon name="chevron" size={12} /><h1>{at[2]}</h1></> : <h1>Expert tools</h1>}
       </header>
       <div className={`bd-tool is-${key}`}>

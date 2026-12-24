@@ -322,7 +322,6 @@ export default function BoardTour3D({ board, tour, modelUrl }) {
             <button type="button" className="wb-flow-btn" onClick={() => { setPlaying(false); go(index + 1); }} aria-label="Next">Next</button>
           </nav>
         </section>
-        {tour?.authored && <p className="wb-tour-note">{tour.authored}</p>}
       </div>
     </div>
   );

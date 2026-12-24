@@ -303,10 +303,10 @@ describe("A recorded copy, where hs-serve is not running", () => {
 
     // Built-in mistakes run in the browser and point at the circuit
     await user.click(screen.getByText("See it catch mistakes"));
-    await user.click(screen.getByRole("button", { name: /Delta PLC pump panel/i }));
+    await user.click(screen.getByRole("button", { name: /program of a pump controller/i }));
     expect(screen.getByText(/PLC scan & I\/O block/i)).toBeInTheDocument();
     expect(screen.getByText(/volatile register D10/i)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /USB-C sensor board/i }));
+    await user.click(screen.getByRole("button", { name: /sensor board with a USB-C socket/i }));
     expect(screen.getByText(/USB-C \/USB_CC1 has no 5.1 kΩ Rd pull-down/)).toBeInTheDocument();
     expect(screen.getAllByText(/Why this fails in hardware:/).length).toBeGreaterThan(0);
     await user.click(screen.getByRole("button", { name: /usbc_missing_rd.*\/USB_CC1/i }));

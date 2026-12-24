@@ -42,6 +42,7 @@ def _paths() -> dict[str, Path]:
     return {
         "root": root, "run": run,
         "held_out": root / "examples" / "schematic_bug_benchmark" / "heldout_benchmark_20261127.json",
+        "sealed": root / "examples" / "schematic_bug_benchmark" / "circuit_check_benchmark_20261224.json",
         "held_out_3": root / "examples" / "schematic_bug_benchmark" / "heldout3_benchmark_20261206.json",
         "krt_vs_copper": root / "examples" / "routing_trial" / "krt_vs_copper_20261128.json",
         "copper_vs_designer": root / "examples" / "routing_trial" / "copper_vs_designer_reference_boards_20261127.json",
@@ -196,29 +197,48 @@ def spine() -> dict[str, Any]:
     return {"steps": steps, "gates": [s["n"] for s in SPINE if s["gate"]], "run": run}
 
 
+def _sealed_checkers(record: dict[str, Any], path: Path) -> dict[str, Any] | None:
+    """The sealed test of 24 December 2026 as a table a person can read: faults named in a checker's first ten lines, and its wrong lines on a mended board."""
+    half, reader = record.get("sealed") or {}, record.get("reader_sealed") or {}
+    ten, nine = reader.get("faults_in_first_ten") or {}, reader.get("wrong_or_noise_lines_on_nine_corrected_boards") or {}
+    if not half.get("result") or not ten:
+        return None
+    wrong = half.get("wrong_or_noise_lines_on_a_fixed_board_judged") or {}
+    rows = [{"name": "HS rules and Claude reading the circuit", "caught": ten.get("rules_and_reader"), "wrong": round(nine.get("rules_and_reader", 0) / 9, 1)},
+            {"name": "HS rules alone", "caught": ten.get("rules_alone"), "wrong": round(nine.get("rules_alone", 0) / 9, 1)}]
+    rows += [{"name": name, "caught": half["result"][key]["in_first_ten_lines"], "wrong": wrong.get(key)}
+             for name, key in (("hwtool", "hwtool"), ("HS before this work", "HS rules at bcf9fa27"), ("kicad-happy", "kicad_happy"), ("KiCad's own check (ERC)", "kicad_erc"), ("pcbkit", "pcbkit"), ("akcli", "akcli"))
+             if key in half["result"]]
+    return {"boards": half.get("boards"), "cases": half.get("faults"), "captured": record.get("captured"), "rows": rows, "found_by_nobody": reader.get("found_by_nobody"),
+            "says": reader.get("what"), "limits": reader.get("weaknesses") or [], "record": _rel(path)}
+
+
 def measures() -> dict[str, Any]:
     p = _paths()
+    sealed = _load(p["sealed"])
     held = _load(p["held_out"])
     held3 = _load(p["held_out_3"])
     krt = _load(p["krt_vs_copper"])
     designer = _load(p["copper_vs_designer"])
     preds = _load(p["predictions"])
     out: dict[str, Any] = {}
+    if sealed and (table := _sealed_checkers(sealed, p["sealed"])):
+        out["checkers_sealed"] = table
     if held3:
         t3 = held3.get("tally", {})
         mr = held3.get("model_read", {})
         sb = mr.get("shipped_boards", {})
         out["checkers_dec"] = {
-            "question": "Real schematic bugs caught on independent unseen GitHub boards (rules & model frozen before run)",
+            "question": "Real faults that somebody corrected in a published circuit, on boards nobody had looked at before",
             "cases": held3.get("cases_judged"),
             "repositories": held3.get("repositories_counted"),
             "captured": held3.get("captured"),
             "rows": [
-                {"name": "HS model read (AI netlist review + refutation)", "caught": t3.get("hs_model_read", {}).get("caught")},
+                {"name": "HS with an AI reading the circuit", "caught": t3.get("hs_model_read", {}).get("caught")},
                 {"name": "kicad-happy", "caught": t3.get("kicad_happy", {}).get("caught")},
                 {"name": "KiCad ERC", "caught": t3.get("kicad_erc", {}).get("caught")},
-                {"name": "HS deterministic rules", "caught": t3.get("hs_review_current", {}).get("caught")},
-                {"name": "All checkers combined", "caught": held3.get("caught_by_any")},
+                {"name": "HS rules alone", "caught": t3.get("hs_review_current", {}).get("caught")},
+                {"name": "All of them together", "caught": held3.get("caught_by_any")},
             ],
             "unique_model_catches": mr.get("caught_that_no_other_checker_caught"),
             "shipped_boards": {

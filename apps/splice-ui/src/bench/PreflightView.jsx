@@ -17,16 +17,17 @@ export function PreflightView({ files = [], onReportChange }) {
   const [copied, setCopied] = useState(false);
   const [selectedFindingIdx, setSelectedFindingIdx] = useState(null);
   const fileRef = useRef(null);
+  const found = useRef(null);
   const asked = useRef(0);
   const { name: sourceName = "", text = "" } = open ?? {};
 
-  const openOwn = (file) => {
+  const openOwn = (file, quiet = false) => {
     const turn = (asked.current += 1);
     setError("");
-    file.read().then((body) => { if (turn === asked.current) setOpen({ name: file.name, path: file.path, text: body }); })
+    file.read().then((body) => { if (turn === asked.current) setOpen({ name: file.name, path: file.path, text: body, quiet }); })
       .catch((err) => { if (turn === asked.current) { setOpen(null); setError(`${file.name} could not be opened: ${err.message}`); } });
   };
-  useEffect(() => { if (files[0]) openOwn(files[0]); return () => { asked.current += 1; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (files[0]) openOwn(files[0], true); return () => { asked.current += 1; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const report = useMemo(() => (open ? runBrowserPreflight(text, sourceName) : null), [open, text, sourceName]);
 
@@ -47,6 +48,11 @@ export function PreflightView({ files = [], onReportChange }) {
       setOpen({ ...top, others: read.length > 1 ? Object.fromEntries(read.filter((f) => f !== top).map((f) => [f.name, f.text])) : undefined });
     }).catch((err) => { if (turn === asked.current) setError(`The file could not be opened: ${err.message}`); });
   };
+  // in one column the result stands below the whole list of files, where nobody would look for it
+  useEffect(() => {
+    const el = found.current;
+    if (open && !open.quiet && el && el.previousElementSibling.getBoundingClientRect().bottom <= el.getBoundingClientRect().top + 1) el.scrollIntoView?.({ block: "start", behavior: "smooth" });
+  }, [open]);
   const loadSample = (sample) => { asked.current += 1; setError(""); setOpen({ name: sample.filename, text: sample.content }); };
 
   // a .kicad_sch names its parts but not what each wire joins, so finding nothing in one is not a pass
@@ -80,7 +86,7 @@ export function PreflightView({ files = [], onReportChange }) {
           {files.length ? <details className="wb-pf-group"><summary>See it catch mistakes</summary><ul className="wb-pf-samples">{PREFLIGHT_SAMPLES.map(sample)}</ul></details>
             : <div className="wb-pf-group"><h2>Or see it catch mistakes</h2><ul className="wb-pf-samples">{PREFLIGHT_SAMPLES.map(sample)}</ul></div>}
           {open && <details className="wb-pf-group"><summary>Edit {sourceName}</summary>
-            <textarea className="wb-pf-editor mono" value={text} onChange={(e) => setOpen({ name: sourceName, text: e.target.value })} rows={12} spellCheck={false} aria-label="Circuit file text" /></details>}
+            <textarea className="wb-pf-editor mono" value={text} onChange={(e) => setOpen({ name: sourceName, text: e.target.value, quiet: true })} rows={12} spellCheck={false} aria-label="Circuit file text" /></details>}
           <details className="wb-pf-group"><summary>The longer check, from a terminal</summary>
             <p className="wb-note">It also reads datasheets and compares the schematic with the board.</p>
             <div className="wb-pf-cli-row"><code className="mono">{CLI}</code><button type="button" className="wb-btn" onClick={copyCli}>{copied ? "Copied" : "Copy"}</button></div></details>
@@ -88,7 +94,7 @@ export function PreflightView({ files = [], onReportChange }) {
 
         {!report ? <section className="wb-pf-right wb-pf-empty" aria-label="What it found">{error ? <p className="bd-error" role="alert">{error}</p>
           : files.length ? <p role="status">Opening {files[0].name}…</p> : <p>What it finds shows up here, drawn on the circuit.</p>}</section>
-        : <section className="wb-pf-right" aria-label="What it found">
+        : <section className="wb-pf-right" aria-label="What it found" ref={found}>
           <div className="wb-pf-summary">
             <div>
               <span className="wb-eyebrow mono">{report.summary.format_label}</span>
@@ -106,7 +112,7 @@ export function PreflightView({ files = [], onReportChange }) {
             </div>}
           </div>
 
-          {full && <CircuitCheck name={sourceName} text={text} others={open.others} />}
+          {full && <CircuitCheck name={sourceName} text={text} others={open.others} quick={unread ? 0 : report.counts.error + report.counts.warning} />}
           {full && !unread && <h2>Quick check in the browser</h2>}
           {!(full && unread) && <><PreflightDiagram
             artifact={report.artifact}
