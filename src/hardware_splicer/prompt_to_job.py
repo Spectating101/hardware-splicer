@@ -499,6 +499,8 @@ def scope_prompt(
 PARTS_HOW = (
     "Follow Hardware Splicer's priority order: (1) salvage/adapt parts from discarded devices where safe and economical, "
     "(2) buy standard off-the-shelf modules when cheaper than custom builds, (3) build custom PCBs/CAD only where needed. "
+    "A part the whole thing hangs on (a plug that fits one phone, the motor, the converter) must be a product somebody sells, with its page: HS calls no design finished while such a part is an estimate. Where the real one breaks the budget, "
+    "take the real one, let the budget test fail, and say so in notes.md: a guessed price that fits is worth nothing to the client. "
     "Every BOM line must cite a real `maker`, `part_number`, price (`unit_price_ntd` or `unit_usd`), and in `source` the product's own page at a shop, or `donor:<device>` for salvaged parts. "
     "Take the link and the price from `hs_price_parts`: `{\"query\": \"...\"}` searches LCSC for electronic parts, and `\"shop\": \"ruten\"` or `\"pchome\"` searches those shops for anything else (Chinese words find more). "
     "HS opens every link: one that leads to no product, to another product, to another price (more than a quarter off), or only to a shop's front page or a search, fails, and the client buys from this list, so "
