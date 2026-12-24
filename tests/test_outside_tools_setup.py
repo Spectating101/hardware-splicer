@@ -193,3 +193,50 @@ def test_simavr_build_passes_tools_dir_and_checks_script_exists(tmp_path, monkey
 
     with pytest.raises(RuntimeError, match="not found"):
         ots._step(("simavr_build", "third_party/does_not_exist/build.sh"), tmp_path)
+
+
+def test_a_board_core_is_installed_into_hs_own_folder_with_only_what_it_needs(tmp_path, monkeypatch):
+    home = tmp_path / "arduino-cli"
+    (home / "staging/packages").mkdir(parents=True)
+    tool = lambda n: {"packager": "esp32", "name": n, "version": "1"}  # noqa: E731
+    whole = {"packages": [{"name": "esp32", "platforms": [{"architecture": "esp32", "version": v, "toolsDependencies": [tool("gcc"), tool("gdb")]} for v in ("3.3.13", "4.0.0")],
+                           "tools": [{"name": n, "version": "1", "systems": [{"checksum": "SHA-256:" + n}]} for n in ("gcc", "gdb")]}]}
+    ran = []
+    monkeypatch.setattr(ots, "_run", lambda cmd, **_: ran.append(cmd[3:]))
+    monkeypatch.setattr(ots, "_download", lambda url, dest, sha: dest.write_text(json.dumps(whole)))
+    ots._step(("arduino_core", "esp32:esp32@3.3.13", "https://example.org/index.json", ("gcc",)), tmp_path)
+    slim = home / "package_hs_esp32_index.json"
+    assert ran == [["config", "add", "board_manager.additional_urls", slim.as_uri()], ["core", "update-index"], ["core", "install", "esp32:esp32@3.3.13"]]
+    (package,) = json.loads(slim.read_text())["packages"]
+    assert [p["version"] for p in package["platforms"]] == ["3.3.13"] and [(t["name"], t["systems"][0]["checksum"]) for t in package["tools"]] == [("gcc", "SHA-256:gcc")]
+    assert str(home / "data") in (home / "arduino-cli.yaml").read_text() and not (home / "staging/packages").exists()
+    # a core that is there without one of them is made anew: arduino-cli does not complete one
+    (home / "data/packages/esp32/hardware/esp32/3.3.13").mkdir(parents=True)
+    (home / "data/packages/esp32/hardware/esp32/3.3.13/platform.txt").write_text("")
+    ran.clear()
+    ots._step(("arduino_core", "esp32:esp32@3.3.13", "https://example.org/index.json", ("gcc", "gdb")), tmp_path)
+    assert [c[:3] for c in ran if c[0] == "core"] == [["core", "update-index"], ["core", "uninstall", "esp32:esp32"], ["core", "install", "esp32:esp32@3.3.13"]]
+    # a download that breaks off is tried again, any other failure is told
+    fails = ["Error during install: Download failed: context canceled"]
+
+    def broken(cmd, **_):
+        ran.append(cmd[3:])
+        if "install" in cmd and fails:
+            raise RuntimeError(fails.pop())
+    ran.clear()
+    monkeypatch.setattr(ots, "_run", broken)
+    ots._step(("arduino_core", "esp32:esp32@3.3.13", "https://example.org/index.json", ("gcc",)), tmp_path)
+    assert sum("install" in c for c in ran) == 2
+    fails.append("no space left on device")
+    with pytest.raises(RuntimeError, match="no space"):
+        ots._step(("arduino_core", "esp32:esp32@3.3.13", "https://example.org/index.json", ("gcc",)), tmp_path)
+    with pytest.raises(ValueError, match="no longer names ld"):
+        ots._step(("arduino_core", "esp32:esp32@3.3.13", "https://example.org/index.json", ("ld",)), tmp_path)
+
+
+def test_a_big_tool_is_not_put_on_a_disk_it_would_fill(tmp_path, monkeypatch):
+    monkeypatch.setattr(ots.shutil, "disk_usage", lambda _: type("Disk", (), {"free": 7_000 * 10**6})())
+    monkeypatch.setattr(ots, "_step", lambda *a: pytest.fail("nothing may be fetched"))
+    monkeypatch.setattr(ots, "status", lambda root: {"tools": []})
+    got = ots.install(["arduino-esp32-c3"], tmp_path / "tools", say=lambda _: None)["results"]["arduino-esp32-c3"]
+    assert not got["ok"] and "7000 MB are free" in got["why"] and "2100 MB" in got["why"]

@@ -165,7 +165,9 @@ def firmware(job: Path, mj: dict[str, Any]) -> tuple[list[Any], dict[str, Any]]:
         fails += [failure(w, at=at) for w in fc.stale(sketch, job / "design")]
         key = run_cache.key("compile", ("firmware_compile.py",), str(fc.cli_path()), c.get("fqbn"), run_cache.of_files((sketch.parent if sketch.is_file() else sketch).rglob("*"), sketch.parent))
         got = run_cache.through(key, lambda s=sketch, f=c.get("fqbn"): fc.compile_sketch(s, str(f)), lambda g: bool(g.get("ok")))
-        if got.get("ok"):
+        if got.get("cannot_compile_here"):
+            seen.setdefault("cannot", []).append(f"not tested: {at} {got['problems'][0]}")
+        elif got.get("ok"):
             seen[name or "controller"] = {k: v for k, v in got.items() if k.startswith(("flash", "ram"))}
         else:
             fails += [failure(f"firmware: {p}", at=at, passes="it compiles") for p in list(dict.fromkeys([*(got.get("problems") or ["it does not compile"]), *(got.get("errors") or [])[1:5]]))]
@@ -258,7 +260,8 @@ def _one(job: Path, spec: dict[str, Any], mj: dict[str, Any], bom: list[Any], su
         return {"found": last["wrong"], "unsure": [f"nobody has tried: {r}" for r in last["risks"]] + last["look"] + unread, "skip": last.get("why") or ""}
     if name == "firmware":
         got, sizes = firmware(job, mj)
-        return {"found": [row(f, name, AT[name]) for f in got], "out": {"memory": sizes} if sizes else {}, "skip": "" if sizes or got else "there is no firmware"}
+        cannot = sizes.pop("cannot", [])
+        return {"found": [row(f, name, AT[name]) for f in got], "out": {"memory": sizes} if sizes else {}, "unsure": cannot, "skip": "" if sizes or got else "it was not compiled" if cannot else "there is no firmware"}
     got = suite.run(job / "design", only={name})
     found, report, domains = [row(f, name, AT[name]) for f in got["failures"]], got["report"], suite.SPEC["domains"]
     if name == "power":

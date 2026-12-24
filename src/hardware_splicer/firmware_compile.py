@@ -454,6 +454,26 @@ def _used_elsewhere(said: str, live: dict[Path, str], own: Path) -> bool:
     return any(re.search(rf"\b{fn}\b", text) for p, text in live.items() if p != own)
 
 
+def _chip_missing(cli: Path, fqbn: str) -> str:
+    """The ESP32 chip a board has and the installed core has no libraries for; empty where that is not so, or not told by the board's name."""
+    m = re.search(r"(?<![a-z0-9])(?:esp32[-_]?)?([chps]\d)(?![0-9])", fqbn.split(":", 2)[-1].split(":")[0].lower()) if fqbn.startswith("esp32:") else None
+    tools = cli.parent / "data/packages/esp32/tools"
+    return m[1].upper() if m and tools.is_dir() and not (tools / f"esp32{m[1]}-libs").is_dir() else ""
+
+
+def core_missing(core: str, chip: str = "") -> str:
+    """What a person reads when this machine has no compiler for the board."""
+    if chip and chip != "C3":
+        return f"cannot be compiled here: HS's ESP32 core has no libraries for the ESP32-{chip}. Compile it in the Arduino IDE. Until then nothing is known of this sketch, good or bad"
+    if core.split(":")[0] == "esp32":
+        from .outside_tools_setup import BY_NAME
+
+        r = BY_NAME["arduino-esp32-c3" if chip else "arduino-esp32"]
+        return (f"cannot be compiled here: ESP32 core missing{f' for the ESP32-{chip}' if chip else ''}. Get it with `hs-tools install {r.name}` (free, about {r.size_mb / 1000:.1f} GB on the disk). "
+                "Until then nothing is known of this sketch, good or bad")
+    return f"cannot be compiled here: the {core} core is not installed in the HS tools folder. Get it with `arduino-cli core install {core}` there. Until then nothing is known of this sketch, good or bad"
+
+
 def compile_sketch(sketch: Path | str, fqbn: str, *, timeout_s: int = 300) -> dict[str, Any]:
     """Build ``sketch`` (a .ino file or its folder) for ``fqbn``. The folder is copied so its name matches the .ino."""
     cli = cli_path()
@@ -481,7 +501,11 @@ def compile_sketch(sketch: Path | str, fqbn: str, *, timeout_s: int = 300) -> di
         missing_core = re.search(r"[Pp]latform '([^']+)' not found", text)
         missing_lib = re.findall(r"fatal error: ([\w./]+\.h): No such file", text)
         if missing_core:
-            problems.append(f"the {missing_core[1]} core is not installed in the HS tools folder")
+            result["cannot_compile_here"] = True  # it says nothing of the sketch
+            problems.append(core_missing(missing_core[1], (re.search(r"(?<![a-z0-9])(?:esp32)?c3", fqbn.lower()) and "C3") or ""))
+        elif chip := _chip_missing(cli, fqbn):
+            result["cannot_compile_here"] = True
+            problems.append(core_missing("esp32", chip))
         for header in sorted(set(missing_lib)):
             problems.append(f"{header} not found: the library that provides it is not installed (HS installs nothing)")
         if not problems:

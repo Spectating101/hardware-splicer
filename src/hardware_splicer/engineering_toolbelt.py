@@ -2800,7 +2800,7 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              _obj({"pcb": {"type": "string"}, "net_currents_a": {"type": "object"}, "max_rise_c": {"type": "number"},
                    "copper_um": {"type": "number"}}, ["pcb", "net_currents_a"]), _trace_current),
     ToolSpec("hs_firmware_compile", "Compile an Arduino sketch with arduino-cli for a board (fqbn, e.g. arduino:avr:uno): "
-             "whether it builds, its errors, flash and RAM use. Installs nothing; names a missing core or library. "
+             "whether it builds, its errors, flash and RAM use. Installs nothing; names a missing core or library and how to get it. "
              "Needs HARDWARE_SPLICER_ARDUINO_CLI or arduino-cli in HARDWARE_SPLICER_TOOLS_DIR.",
              _obj({"sketch": {"type": "string"}, "fqbn": {"type": "string"}}, ["sketch", "fqbn"]), _firmware_compile),
     ToolSpec("hs_firmware_sim", "Run an Arduino AVR sketch in simavr: type serial commands at set times (script "
