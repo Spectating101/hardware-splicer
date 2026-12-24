@@ -612,7 +612,7 @@ def headline(a: dict[str, Any]) -> str:
         return f"{a['device']} without {', '.join(a['removed'])}: {a['then']}. {a['why']}"
     if "feeds" in a and not a["feeds"]:
         return f"{a['receiver']} gets {', '.join(a['want'])} out of {a['giver']}: not compared, the map gives no volts for what it asks" + "".join(f"; {n['for']}: {n['say']}" for n in a.get("no_volts_given") or [])
-    return f"{a['receiver']} gets {', '.join(a['want'])} out of {a['giver']}: " + ("; ".join(f"{f['for']}: {_found(f['giver_offers'][0])}" for f in a.get("feeds") or [] if f["giver_offers"]) or "; ".join(f"{w['function']} (supply from the receiver: {w['supply_from_receiver']})" for w in a["ways"]) or str(a["not_known"][0]))
+    return f"{a['receiver']} gets {', '.join(a['want'])} out of {a['giver']}: " + ("; ".join(f"{f['for']}{' by ' + f['by'] if f.get('by') else ''}: {_found(f['giver_offers'][0])}" for f in a.get("feeds") or [] if f["giver_offers"]) or "; ".join(f"{w['function']} (supply from the receiver: {w['supply_from_receiver']})" for w in a["ways"]) or str(a["not_known"][0]))
 
 
 def plain(answer: dict[str, Any]) -> str:
