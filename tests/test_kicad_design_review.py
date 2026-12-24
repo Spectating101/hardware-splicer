@@ -68,7 +68,10 @@ PMOS = ("Q3", "AO3401A", "Transistor_FET", "AO3401A", "-4.0A Id, -30V Vds, P-Cha
 def test_a_p_channel_switch_with_its_drain_on_the_supply_is_flagged():
     """The real fix in ebastler/zmk-designguide 1b4583ed: drain on +VSW, source on the load."""
     gate = ("Net-(Q3-G)", [("Q3", "1", "G", "input"), ("U1", "10", "GPIO10", "bidirectional")])  # driven, as on the real board (by Q4)
-    reversed_ = netlist([PMOS, MCU], [("+VSW", [("Q3", "3", "D", "passive")]), ("UG_PWR", [("Q3", "2", "S", "passive")]), gate])
+    usb = [("D2", "B5819W", "Device", "D_Schottky", "Schottky diode"), ("J1", "USB", "Connector", "USB_B_Micro", "USB connector"),
+           ("C13", "10u", "Device", "C", "Capacitor")]
+    fed = [("VBUS", [("J1", "1", "VBUS", "power_out"), ("D2", "2", "A", "passive")])]
+    reversed_ = netlist([PMOS, MCU, *usb], [("+VSW", [("Q3", "3", "D", "passive"), ("D2", "1", "K", "passive")]), ("UG_PWR", [("Q3", "2", "S", "passive"), ("C13", "2", "", "passive")]), gate, *fed])
     assert rules(reversed_) == ["mosfet_source_drain"]
     correct = netlist([PMOS, MCU], [("+VSW", [("Q3", "2", "S", "passive")]), ("UG_PWR", [("Q3", "3", "D", "passive")]), gate])
     assert rules(correct) == []
@@ -83,6 +86,34 @@ def test_deliberate_drain_on_supply_circuits_are_not_flagged():
     load_sharing = netlist([PMOS, MCU], [("+BATT", [("Q3", "3", "D", "passive")]), ("Net-(D1-K)", [("Q3", "2", "S", "passive")]),
                                          ("VBUS", [("Q3", "1", "G", "input"), ("U1", "2", "VBUS", "power_in")])])
     assert rules(load_sharing) == []
+    pico = ("U3", "Pico", "MCU_Module", "RaspberryPi_Pico", "module")
+    by_the_datasheet = netlist([PMOS, pico, ("BT1", "18650", "Device", "Battery_Cell", "Battery")],
+                               [("+BATT", [("Q3", "3", "D", "passive"), ("BT1", "1", "+", "passive")]), ("Net-(Q3-S)", [("Q3", "2", "S", "passive"), ("U3", "39", "VSYS", "power_in")]),
+                                ("Net-(Q3-G)", [("Q3", "1", "G", "input"), ("U3", "40", "VBUS", "power_out")])])
+    assert rules(by_the_datasheet) == []
+
+
+def test_a_switch_is_judged_by_where_the_current_comes_from_and_not_by_a_net_name():
+    """A drain net called /PD_12V may be what the switch delivers: three public boards that are right were called reversed for it."""
+    gate = ("Net-(Q3-G)", [("Q3", "1", "G", "input"), ("U1", "10", "GPIO10", "bidirectional")])
+    parts = [PMOS, MCU, ("F7", "4A", "Device", "Fuse", "Fuse"), ("J2", "OUT", "Connector", "Conn_01x02", "Generic connector"), ("J3", "BAT", "Connector", "Conn_01x02", "Generic connector")]
+    out = ("/PD_12V", [("Q3", "3", "D", "passive"), ("J2", "1", "Pin_1", "passive")])
+    source = ("/PD_SUPPLY", [("Q3", "2", "S", "passive"), ("F7", "2", "", "passive")])
+    assert rules(netlist(parts, [out, source, ("/V12_AUX", [("F7", "1", "", "passive"), ("J3", "1", "Pin_1", "passive")]), gate])) == []
+    assert rules(netlist(parts, [out, source, ("Net-(J3-Pin_1)", [("F7", "1", "", "passive"), ("J3", "1", "Pin_1", "passive")]), gate])) == []
+    # The drain fed by a boost converter through its diode, the source on the load: reversed.
+    boost = [("U5", "MT3608", "Regulator_Switching", "MT3608", "boost converter"), ("D4", "SS34", "Device", "D_Schottky", "Schottky diode")]
+    turned = netlist([*parts, *boost], [("BATT_5V", [("Q3", "3", "D", "passive"), ("D4", "1", "K", "passive")]), ("Net-(D4-A)", [("D4", "2", "A", "passive"), ("U5", "1", "SW", "passive")]),
+                                        ("Net-(D1-A)", [("Q3", "2", "S", "passive"), ("J2", "1", "Pin_1", "passive")]), gate])
+    assert "mosfet_source_drain" not in rules(netlist(parts, [out, ("Net-(X)", [("Q3", "2", "S", "passive")]), gate]))  # nothing shows what feeds it
+    assert rules(turned) == ["mosfet_source_drain"]
+
+
+def test_a_battery_guard_of_two_transistors_in_one_part_is_not_called_reversed():
+    dual = ("Q1", "FS8205A", "Transistor_FET", "Q_Dual_NMOS_S1G1S2G2D2D1", "Dual N-Channel MOSFET")
+    guard = netlist([dual, MCU], [("/CELL_NEG", [("Q1", "6", "D", "passive")]), ("/PACK_GND", [("Q1", "5", "D", "passive"), ("U1", "1", "GND", "power_in")]),
+                                  ("Net-(Q1A-S)", [("Q1", "1", "S", "passive"), ("Q1", "3", "S", "passive")])])
+    assert "mosfet_source_drain" not in rules(guard)
 
 
 def test_usb_c_cc_pins_need_a_pulldown_even_when_unwired():
