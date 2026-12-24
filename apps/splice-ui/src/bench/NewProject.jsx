@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { tryJoins } from "./buildsApi.js";
 import { MapList } from "./DeviceMap.jsx";
-import { Path, PartList } from "./DeskParts.jsx";
+import { Path } from "./DeskParts.jsx";
 import { AskSettings, OWN, Salvaged, useAsk } from "./Home.jsx";
 import { Icon } from "./icons.jsx";
 import { JoinList, joinRows, JoinSheet } from "./Joins.jsx";
 import { DeviceSheet, PartSheet, useMaps } from "./Sheets.jsx";
-import { FATES, pathOf, spliceOf } from "./splice.js";
+import { pathOf, spliceOf } from "./splice.js";
 
 const NOTHING = { files: [], parts: { rows: [] } };
 const EMPTY = { taken: [], made: [], joins: [] };
@@ -24,7 +24,9 @@ function Inside({ device, map, parts, onTake, onPick, chosen }) {
 }
 
 /** A new project on the same screen as every other: what one has on the left, what is inside it in the middle, what is chosen and the start on the right. */
-export function NewProject({ designers, takes, startAt, seed, live, maps: known, onStarted }) {
+export function NewProject({ designers, takes, startAt, seed, focus, live, maps: known, onStarted }) {
+  const words = useRef(null);
+  useEffect(() => { words.current?.focus({ preventScroll: true }); }, [focus]);
   const ask = useAsk({ seed, live, onStarted });
   const { draft, setDraft, setItem, dropItem, foundOf, kinds, who, setWho, busy, error, go } = ask;
   const [record, setRecord] = useState(kept);
@@ -71,11 +73,12 @@ export function NewProject({ designers, takes, startAt, seed, live, maps: known,
               <div>{d && <i className="dk-chip" style={{ background: d.colour }} aria-hidden="true">{d.letter}</i>}<input aria-label={`Thing ${i + 1}`} value={h.name} maxLength={160} disabled={busy} placeholder={i ? "Another thing" : "Broken inkjet printer"} onChange={(e) => setItem(i, "name", e.target.value)} onFocus={() => d && setChosen(d.key)} />
                 {(draft.have.length > 1 || h.name) && <button type="button" aria-label={`Remove ${h.name || `thing ${i + 1}`}`} onClick={() => dropItem(i)}><Icon name="close" size={12} /></button>}</div>
               {h.name.trim() && <input aria-label={`Condition of thing ${i + 1}`} value={h.condition} maxLength={240} disabled={busy} placeholder="What works, what does not" onChange={(e) => setItem(i, "condition", e.target.value)} />}
+              {h.measured && Object.keys(h.measured).length > 0 && <p className="dk-thing-says">You measured: {Object.entries(h.measured).map(([k, v]) => `${k} ${v}`).join(", ")}.</p>}
               <Salvaged found={h.name.trim() ? foundOf(h) : null} kinds={kinds} picked={h.kind} onKind={(kind) => setItem(i, "kind", kind)} />
               {d && <p className="dk-thing-says">{taken.filter((p) => p.device === d.key).map((p) => p.name).join(", ") || (d.map ? "Nothing taken out of it yet" : "")}</p>}</div>; })}
             <button type="button" className="bd-link dk-add" onClick={() => setDraft((d) => ({ ...d, have: [...d.have, { name: "", condition: "" }] }))}>Add another thing</button></div></section>}
         <section className="dk-middle dk-paper" aria-label="The work">
-          <div className="dk-goal"><label htmlFor="bd-goal">What should it do?</label><textarea id="bd-goal" aria-label="What it should do" rows={4} value={draft.goal} disabled={busy} onChange={(e) => setDraft((d) => ({ ...d, goal: e.target.value }))}
+          <div className="dk-goal"><label htmlFor="bd-goal">What should it do?</label><textarea ref={words} id="bd-goal" aria-label="What it should do" rows={4} value={draft.goal} disabled={busy} onChange={(e) => setDraft((d) => ({ ...d, goal: e.target.value }))}
             placeholder="Run the phone without its battery, from the adapter, with a fuse, a switch and a light." />{draft.after && <p className="bd-quiet">This becomes a new version of the same project. <button type="button" className="bd-link" onClick={() => setDraft(({ after: _, ...d }) => d)}>Make it a project of its own</button></p>}</div>
           {map ? <Inside device={device} map={map} parts={model.parts} chosen={chosen} onPick={setChosen} onTake={take} /> : <div className="dk-inside"><MapList maps={known} title={have.length ? "HS has no map of what you named. These it knows from the inside" : "Devices HS knows from the inside"} /></div>}
         </section>

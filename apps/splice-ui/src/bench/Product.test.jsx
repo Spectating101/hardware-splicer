@@ -57,7 +57,7 @@ describe("Start page and project page", () => {
     answers["POST /v1/builds"] = DONE;
     answers["POST /v1/builds/salvage"] = { kinds, items: [{ name: "Xiaomi 4C", is: { kind: null, sure: false, choices: ["phone", "wifi router"], why: "" }, match: null }] };
     render(<Bench />);
-    await screen.findByText(/Takes about an hour/);
+    await screen.findByText(/half an hour to more than two hours/);
     await user.type(screen.getByLabelText("What it should do"), "Watch my door");
     await user.type(screen.getByLabelText("Thing 1"), "Xiaomi 4C");
     const ask = await screen.findByRole("group", { name: "What is it?" }, { timeout: 3000 });
@@ -74,7 +74,7 @@ describe("Start page and project page", () => {
     const user = userEvent.setup();
     answers["POST /v1/builds/salvage"] = { kinds: [{ kind: "phone", say: "a phone" }, { kind: "robot vacuum", say: "a robot vacuum" }], items: [{ name: "Mi 11", is: { kind: "phone", say: "a phone", sure: true, choices: [] }, match: null }] };
     render(<Bench />);
-    await screen.findByText(/Takes about an hour/);
+    await screen.findByText(/half an hour to more than two hours/);
     await user.type(screen.getByLabelText("Thing 1"), "Mi 11");
     expect(await screen.findByText(/HS takes this for a phone/, {}, { timeout: 3000 })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "It is something else" }));
