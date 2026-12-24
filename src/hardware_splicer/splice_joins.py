@@ -108,3 +108,11 @@ def judged(record: dict[str, Any], needs: list[dict[str, Any]]) -> list[dict[str
 def refused(record: dict[str, Any], have: list[dict[str, Any]] | None = None, have_maps: list[str | None] | None = None) -> list[dict[str, Any]]:
     """The joins that would destroy something or cannot run, so that they are never written down as made."""
     return [j for j in look(record, have, have_maps)["joins"] if j.get("need") and j["state"] == "refused"]
+
+
+def for_brief(record: dict[str, Any]) -> str:
+    """What the person took and joined before the design began, for the designer's brief; empty when they left it all to HS."""
+    lines = [f"- {t['name']} out of {t.get('device') or 'an old device'} (map `{t.get('map')}`, module `{t.get('module')}`): use it." for t in record["taken"]]
+    lines += [f"- Put in between: {m['name']}. No product is chosen; find one, and show that it stands what goes in and gives what is named." for m in record["made"] if m.get("buy")]
+    lines += [f"- {j.get('a')} feeds {j.get('b')}: {j.get('says') or 'not known whether it fits'}." for j in record["joins"] if j.get("need")]
+    return "\n".join(["", "## What the client chose on the screen", "", "Keep these choices. Where one cannot work, say so and why; do not change it silently.", *lines, ""]) if lines else ""

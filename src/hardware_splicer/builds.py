@@ -555,6 +555,9 @@ def _prepare(state: dict[str, Any], job: Path, roles: dict[str, Any], stage: Cal
         (job / owned_parts.FILE).write_text(json.dumps(owned, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         with (job / "brief.md").open("a", encoding="utf-8") as fh:
             fh.write(owned_parts.brief(owned, catalogue()))
+    if chose := splice_joins.for_brief(splice_record.load(job)):
+        with (job / "brief.md").open("a", encoding="utf-8") as fh:
+            fh.write(chose)
     if state.get("after"):
         _go_on_from(state["after"], job / "brief.md")
     if state["tests"]["cannot"]:

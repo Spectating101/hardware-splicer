@@ -63,3 +63,11 @@ def test_a_design_does_not_begin_with_a_join_that_destroys(monkeypatch, tmp_path
     from pathlib import Path
 
     assert (Path(state["job_dir"]) / "splice.json").is_file()
+
+
+def test_the_designer_is_told_what_the_person_chose_and_nothing_when_they_chose_nothing():
+    piece = {"name": "Step-down converter, 3.7 to 4.4 V, 3 A", "buy": True, "figures": {"v": [3.7, 4.4], "a": 3}}
+    said = splice_joins.for_brief(checked({"taken": [{"name": "Main board", "device": PHONE, "map": "phone-android-cracked", "module": "main_board"}], "made": [piece],
+                                           "joins": [{"a": piece["name"], "b": "Main board", "need": "x", "says": "no product is chosen yet"}]}))
+    assert "Main board out of a Xiaomi" in said and piece["name"] in said and "no product is chosen yet" in said
+    assert splice_joins.for_brief(checked({})) == ""
