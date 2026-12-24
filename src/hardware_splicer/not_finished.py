@@ -107,15 +107,18 @@ def ntd(value: float) -> str:
     return f"NT${value:,.0f}"
 
 
-def _set_aside(goal: str, state: dict[str, Any], job: Path) -> dict[str, Any]:
-    """No rule says what the thing must do, so no run tried it, and that is said before anything else. HS's own sum of the supply stands beside it where there is one."""
+def _joins(state: dict[str, Any]) -> list[dict[str, Any]]:
     from . import builds, splice_joins
 
     try:
-        found = splice_joins.of_job(state, builds.maps_of(state), builds.root() / str(state["id"]))
-        sums = [j for j in found["joins"] if (j.get("figures") or {}).get("least_v") is not None]
+        return splice_joins.of_job(state, builds.maps_of(state), builds.root() / str(state.get("id")))["joins"]
     except (KeyError, OSError, ValueError, TypeError):
-        sums = []
+        return []
+
+
+def _set_aside(goal: str, joins: list[dict[str, Any]]) -> dict[str, Any]:
+    """No rule says what the thing must do, so no run tried it, and that is said before anything else. HS's own sum of the supply stands beside it where there is one."""
+    sums = [j for j in joins if (j.get("figures") or {}).get("least_v") is not None]
     says, holds = "", bool(sums) and all(j["state"] == "reckoned" for j in sums)
     for f in (j["figures"] for j in sums):
         says += (f" HS's own sum at {f['at_a']:g} A: at least {f['least_v']:g} V and at most {f['most_v']:g} V arrive, where {f['asked_v'][0]:g} to {f['asked_v'][1]:g} V are needed." + (f" You asked for {f['wanted']['v']:g} V." if f.get("wanted") else "")
@@ -145,6 +148,10 @@ def open_points(state: dict[str, Any], reading: dict[str, Any] | None = None) ->
         guess = f" (its {ntd(part['ntd'])} is a guess)" if part["ntd"] else ""
         out.append({"kind": "part", "blocks": True, "part": part["part"], "says": f"no product is found for the part \"{part['part']}\"{guess}",
                     "next": f"Find this part for sale first; the rest is of no use without it: {part['part']}."})
+    joins = _joins(state)
+    for f in (j | j["fails"] for j in joins if j.get("fails") and not j["fails"]["answered"]):
+        out.append({"kind": "failure", "blocks": True, "says": f"what happens to {f['b']} when \"{_named({'item': f['a']}, 60)}\" fails? {f['from']} gives {f['gives_v']:g} V, and it stands {f['stands_v']:g} V. {f['why']}",
+                    "next": "Put something between that cuts off or clamps below that voltage, and name it in the parts list. A fuse alone stops no voltage."})
     for m in unshown_mates(machine, answers, checks)[:4]:
         out.append({"kind": "mate", "blocks": True, "part": m["part"], "says": f"nothing shows that \"{m['part']}\" fits {m['to']}" + (f", {m['at']}" if m["at"] else ""),
                     "next": "Measure the one you have, or ask the seller, before you order it.", "parts": [{"part_number": n} for n in m["numbers"]]})
@@ -153,7 +160,7 @@ def open_points(state: dict[str, Any], reading: dict[str, Any] | None = None) ->
     last = ((with_last_tests(state) if holder is job else {"result": {"result": _json(holder / "suite.json").get("verdict")}}).get("result") or {}).get("result") or {}
     report = last.get("report") or {}
     if not report.get("function") and state.get("stage") == "session" and (goal := " ".join(str((state.get("request") or {}).get("goal") or "").split())):
-        out.append(_set_aside(goal, state, job))
+        out.append(_set_aside(goal, joins))
     elif quote := main_job(report):
         out.append({"kind": "main_job", "blocks": False, "quote": quote, "says": f"its main job, \"{quote}\", was not tested", "next": "Try its main job on the bench before you rely on it."})
     from .whole_bill import bill

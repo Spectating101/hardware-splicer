@@ -146,3 +146,26 @@ def test_a_request_nobody_set_a_test_for_is_the_first_thing_said(tmp_path, monke
     meets["in_the_way"] = []
     (tmp_path / "design/machine.json").write_text(json.dumps(machine))
     assert next(p for p in not_finished.open_points(state, {}) if p["kind"] == "main_job")["blocks"] is True  # no sum, no test: it stops the design
+
+
+def test_a_part_behind_a_converter_asks_what_happens_when_it_breaks():
+    from hardware_splicer import not_finished
+
+    need = power(splice_joins.look(record(), HAVE))
+
+    def fails(said, v=4.2):
+        row = {"module": "main_board", "need": "power", "at": need["by"], "by": "BUCK-1", "v": v, "a": 3, "in_the_way": [{"part": "LEAD-1", "mohm": 100}], **({"if_it_fails": said} if said else {})}
+        bom = [{"part_number": "PHONE-1", "meets": [row]}, {"part_number": "BUCK-1"}, {"part_number": "FUSE-1"}, {"part_number": "CLAMP-1", "item": "overvoltage cut-off"}]
+        return splice_joins.look(record(), HAVE, bom=bom)["joins"][0]["fails"]
+
+    assert fails(None) == {"gives_v": 12.0, "from": ADAPTER, "stands_v": 4.45, "answered": False, "why": "The design does not say."}
+    assert not fails({"by": "a fuse", "stops_at_v": 4.4})["answered"] and not fails({"by": "FUSE-1"})["answered"]  # no part of the list; a fuse has no voltage it stops at
+    assert not fails({"by": "BUCK-1", "stops_at_v": 4.4})["answered"]  # the part that has failed cannot be what stops it
+    assert not fails({"by": "CLAMP-1", "stops_at_v": 5.1})["answered"] and "nothing is wrong" in fails({"by": "CLAMP-1", "stops_at_v": 4.25})["why"]
+    good = fails({"by": "CLAMP-1", "stops_at_v": 4.4, "how": "opens the line"})
+    assert good["answered"] and good["by_name"] == "overvoltage cut-off" and "Nobody has tried it" in good["why"]
+    five = [{"name": PHONE}, {"name": "4 V 3 A supply"}]
+    r = record()
+    r["devices"][1]["name"] = "4 V 3 A supply"
+    assert splice_joins.look(r, five, bom=[{"part_number": "P", "meets": [{"module": "main_board", "need": "power", "at": need["by"], "by": "S"}]}, {"part_number": "S"}])["joins"][0].get("fails") is None
+    assert not_finished._joins({"job_dir": "/nowhere"}) == []

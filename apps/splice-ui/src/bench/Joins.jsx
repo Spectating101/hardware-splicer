@@ -65,6 +65,7 @@ export function JoinSheet({ row, onClose, onJoin, onPart, onAdd, busy, error }) 
         {n && !row.join && <p>{n.say}</p>}
         {row.join && <Ends from={shortName(row.join.a, 60)} to={n ? `${n.part}${n.by ? `, ${n.by}` : ""}` : row.join.b} state={row.state} missing={row.join.missing?.name ?? (typeof row.join.missing === "string" ? row.join.missing : null)} />}
         {row.join?.figures?.least_v != null && <LoadSum f={row.join.figures} />}
+        {row.join?.fails && <section className={row.join.fails.answered ? undefined : "bd-wrong"}><h3>What happens when it breaks?</h3><p>{row.join.fails.from} gives {row.join.fails.gives_v} V, and {n?.part ?? "the part"} stands {row.join.fails.stands_v} V. {row.join.fails.answered ? `${row.join.fails.by_name} stops it at ${row.join.fails.stops_at_v} V. ` : ""}{row.join.fails.why}</p>{row.join.fails.how && <p>{row.join.fails.how}</p>}</section>}
         {row.join?.figures?.ohm != null && <dl className="dk-facts"><div><dt>Resistor</dt><dd>{row.join.figures.ohm.toLocaleString("en-US")} ohm</dd></div><div><dt>Allowed</dt><dd>{row.join.figures.asked_ohm.map((x) => x.toLocaleString("en-US")).join(" to ")} ohm</dd></div></dl>}
         {row.join?.claimed === "fits" && <p>The design says that it fits. HS has nothing to hold that against.</p>}
         {row.join?.says && <p>{cap(row.join.says.replace(/\.$/, ""))}.</p>}

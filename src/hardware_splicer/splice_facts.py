@@ -174,7 +174,8 @@ def how(t: dict[str, Any]) -> str:
     v = next((h for h in t["inside"]["holds"] if "v" in h), None)
     return (f"The parts list has a line for the device: `\"owned\": \"{t['id']}\", \"modules\": [...what stays], \"leaves_out\": {str(t['inside']['leaves_out']).replace(chr(39), chr(34))}, \"meets\": [{', '.join(rows)}]`."
             + (f" `v` is what the supply is set to. `in_the_way` names every part the current goes through between supply and plug (fuse, relay or switch, wires there and back, plugs), each with its resistance as sold or measured. HS takes off "
-               f"{v['a']:g} A times their sum and 2 % for the setting (or your `v_off_pct`), and what is left at the plug must be at least {v['v'][0]:g} V; at no load it must stay under {v['v'][1]:g} V." if v else "")
+               f"{v['a']:g} A times their sum and 2 % for the setting (or your `v_off_pct`), and what is left at the plug must be at least {v['v'][0]:g} V; at no load it must stay under {v['v'][1]:g} V. Give a row of `in_the_way` `\"measured\": true` or its `page` where it is no guess. "
+               f"Where the supply comes from something that gives more than {v['v'][1]:g} V, say in the same row what protects the device when the converter breaks and lets it all through: `\"if_it_fails\": {{\"by\": \"CLAMP-1\", \"stops_at_v\": 4.4, \"how\": \"...\"}}`, `by` a part of the list; a fuse alone stops no voltage." if v else "")
             + (" The resistor is a line of its own, with its value in its name." if any("ohm" in h for h in t["inside"]["holds"]) else ""))
 
 
