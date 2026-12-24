@@ -121,3 +121,26 @@ def test_no_design_kept_in_the_repository_is_refused():
     for p in papers:
         mj = json.loads(p.read_text(encoding="utf-8"))
         assert ls.check(mj, mj.get("bom") or mj.get("bom_lines"))["failures"] == [], p
+
+
+ADAPTER = {"item": "12 V 3 A desktop power adapter (the client's own)", "part_number": "own-2", "qty": 1, "origin": "salvaged"}
+
+
+def test_energy_written_in_without_a_battery_does_not_count():
+    """A box fed from an adapter passed the runtime test on 24 Dec 2026 with 124 Wh "that the adapter delivers in a day"."""
+    mj = {"power_budget": {"usable_energy_wh": 124.0, "sustained_load_w": 15.5, "efficiency": 1.0}}
+    assert "nothing in the parts list stores energy" in ls.stored(mj, [ADAPTER])[0]
+    assert "nothing in the parts list stores energy" in ls.stored(mj, [ADAPTER, {"item": "18650 battery holder, two cells", "part_number": "BH-2"}])[0]
+    cell = {"item": "18650 Li-ion cell, 3.7 V 3000 mAh", "part_number": "INR18650-30Q", "qty": 2}
+    assert "22.2 Wh" in ls.stored(mj, [cell])[0]
+    assert not ls.stored({"power_budget": {"usable_energy_wh": 20.0}}, [cell])
+    assert "does not say how much" in ls.stored({"power_budget": {"usable_energy_wh": 20.0}}, [{"item": "Battery pack of an old robot", "part_number": "own-1"}])[0]
+
+
+def test_an_adapter_is_asked_for_its_watts_and_the_start_up_peak():
+    budget = {"sustained_load_w": 15.5, "peak_load_w": 16.5, "basis": "11.7 W out of the converter at 85 %, relay and lights 0.6 W"}
+    assert ls.from_adapter({"power_budget": budget}, [ADAPTER]) == []
+    assert "peak_load_w missing" in ls.from_adapter({"power_budget": {k: v for k, v in budget.items() if k != "peak_load_w"}}, [ADAPTER])[0]
+    assert "at its peak" in ls.from_adapter({"power_budget": {**budget, "peak_load_w": 60.0}}, [ADAPTER])[0]
+    assert "does not say how" in ls.from_adapter({"power_budget": {**budget, "basis": ""}}, [ADAPTER])[0]
+    assert "no line of the list is one" in ls.from_adapter({"power_budget": budget}, [{"item": "Glass fuse 2 A", "part_number": "F2A"}])[0]
