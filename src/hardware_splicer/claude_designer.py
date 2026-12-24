@@ -31,7 +31,7 @@ TOOLS = "Read,Write,Edit,Glob,Grep"
 RECORD_GOOD_FOR_S = 7 * 86400.0
 _PASSED = ("PATH", "LANG", "LC_ALL", "USER", "LOGNAME", "SHELL", "TMPDIR", "TERM", "HTTPS_PROXY", "NO_PROXY", "SSL_CERT_FILE")
 EXPLAIN = ("Claude Code on this machine designs, on your own Claude plan. It uses up the plan's five-hour and weekly allowance, the same one you use yourself: a design may take a good part of "
-           "five hours' worth. It never uses an API key, and HS does not start it unless extra usage is off in your Claude settings, so it cannot cost anything on top.")
+           "five hours' worth. With it on, a fresh Claude also reads designs and their circuits for mistakes. It never uses an API key, and HS does not start it unless extra usage is off in your Claude settings, so it cannot cost anything on top.")
 
 
 def _switch() -> Path:

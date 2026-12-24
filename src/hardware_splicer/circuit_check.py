@@ -3,8 +3,8 @@
 Four open checkers and HS each read the same KiCad schematic. Alone, each buries its good remarks: KiCad's ERC shows
 a few hundred lines a board, kicad-happy 60 to 80. Here every remark about a connection is looked up in HS's own reading of
 the netlist (``circuit_facts``): one that is confirmed there becomes a line, with the names of all the tools that saw it;
-one that is not is counted, never silently dropped. With ``ask`` a language model then reads the whole netlist, given the
-confirmed lines as leads, and every connection it cites is looked up as well.
+one that is not is counted, never silently dropped. With ``ask`` a language model reads the whole netlist by itself, every
+connection it cites is looked up as well, and both lists become one (``circuit_read``).
 
 * KiCad ERC (kicad-cli, GPL, run as a separate program)
 * kicad-happy (MIT, github.com/aklofas/kicad-happy)
@@ -19,7 +19,7 @@ reversed parts need somebody who knows the part, which is what the reading is fo
 A tool that is not installed or fails is named in ``not_run`` with the reason. A finding is a reason to look; an empty
 list does not say the circuit is right, and nothing here approves a design.
 
-    PYTHONPATH=src python -m hardware_splicer.circuit_check board.kicad_sch
+    PYTHONPATH=src python -m hardware_splicer.circuit_check board.kicad_sch [--read] [--json]
 """
 from __future__ import annotations
 
@@ -34,6 +34,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .circuit_facts import TIERS, facts
+from .circuit_read import READER, add_reading, fresh_claude
 from .kicad_design_review import KicadReviewError, parse_netlist
 
 SCHEMA = "hardware_splicer.circuit_check.v1"
@@ -257,9 +258,10 @@ def _own_rules(model: dict[str, Any], lines: list[dict[str, Any]]) -> list[dict[
 
 
 def check(path: Path | str, *, outside: tuple[str, ...] = tuple(OUTSIDE), ask: Callable[[str], dict[str, Any]] | None = None,
-          done: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
+          done: dict[str, dict[str, Any]] | None = None, not_asked: str = "") -> dict[str, Any]:
     """Run every checker that can run on a ``.kicad_sch`` (or a ``.net``, which only HS and pcbkit read). ``done`` holds
-    results ``kicad_design_review.review_schematic(also=...)`` already has, so ERC and kicad-happy are not run twice."""
+    results ``kicad_design_review.review_schematic(also=...)`` already has, so ERC and kicad-happy are not run twice.
+    ``ask`` is a model that reads (``circuit_read.fresh_claude``); without one ``not_asked`` says why the circuit was not read."""
     path = Path(path)
     ran: list[dict[str, Any]] = []
     not_run: list[dict[str, str]] = []
@@ -297,10 +299,8 @@ def check(path: Path | str, *, outside: tuple[str, ...] = tuple(OUTSIDE), ask: C
     report = {"schema_version": SCHEMA, "claim_boundary": BOUNDARY, "parts": len(model["components"]), "nets": len(model["nets"]),
               "lines": merged["lines"], "ran": ran, "not_run": not_run, "approved": False}
     if ask is None:
-        not_run.append({"check": "model reading of the whole circuit", "why": "not asked for: it takes a language model"})
+        not_run.append({"check": READER, "why": not_asked or "not asked for"})
     else:
-        from .circuit_read import add_reading
-
         add_reading(report, model, ask)
     report["counts"] = {t: sum(f["tier"] == t for f in report["lines"]) for t in TIERS}
     return report
@@ -322,8 +322,9 @@ def _export(path: Path, out: Path) -> list[str]:
     return list(sheets.get("missing") or [])
 
 
-def check_text(name: str, text: str, others: dict[str, str] | None = None) -> dict[str, Any]:
-    """Check one file's text, as the workbench sends it; ``others`` are the drawing's further sheets by file name. Nothing is kept."""
+def check_text(name: str, text: str, others: dict[str, str] | None = None, *, read: bool = False) -> dict[str, Any]:
+    """Check one file's text, as the workbench sends it; ``others`` are the drawing's further sheets by file name. Nothing is kept.
+    ``read`` has a fresh Claude read it too, where the owner allows that; ``can_read`` in the report says whether it could."""
     if Path(name).suffix.lower() not in (".kicad_sch", ".net"):
         raise KicadReviewError("this check reads a KiCad schematic (.kicad_sch) or its netlist (.net)")
     with tempfile.TemporaryDirectory() as tmp:
@@ -334,7 +335,9 @@ def check_text(name: str, text: str, others: dict[str, str] | None = None) -> di
                 raise KicadReviewError(f"{given} is not a file name")
             to.parent.mkdir(parents=True, exist_ok=True)
             to.write_text(body, encoding="utf-8")
-        return check(folder / name.replace("\\", "/").lstrip("/"))
+        ask, why = fresh_claude()
+        report = check(folder / name.replace("\\", "/").lstrip("/"), ask=ask if read else None, not_asked=why)
+        return {**report, "can_read": ask is not None}
 
 
 def markdown(report: dict[str, Any]) -> str:
@@ -353,11 +356,12 @@ def markdown(report: dict[str, Any]) -> str:
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     paths = [a for a in args if not a.startswith("--")]
+    ask, why = fresh_claude() if "--read" in args else (None, "not asked for: add --read")
     if len(paths) != 1:
         print(__doc__, file=sys.stderr)
         return 2
     try:
-        report = check(Path(paths[0]))
+        report = check(Path(paths[0]), ask=ask, not_asked=why)
     except (KicadReviewError, OSError, subprocess.SubprocessError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
