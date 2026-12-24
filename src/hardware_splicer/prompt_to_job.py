@@ -360,7 +360,8 @@ def _extract_constraints(
         before = prompt[max(0, m.start() - 28):m.start()]
         if re.search(r"(?i)\b(hold|keep|maintain|setpoint|target|heat(?:ed|s)?(?:\s+\w+)?\s+to|warm(?:ed)?\s+to|"
                      r"plus\s+or\s+minus|within|reads?|below|above|between|hits?|reach(?:es)?|drops?\s+to|falls?\s+to|"
-                     r"pass(?:es|ing)?|exceed(?:s|ing)?|over|until)\b[^.;]*$|±\s*$", before):
+                     r"pass(?:es|ing)?|exceed(?:s|ing)?|over|until|(?:hotter|warmer|cooler|colder|higher|lower|more|less|greater)\s+than|under|past|"
+                     r"rises?|(?:on|off|starts?|stops?|opens?|closes?|cuts?)(?:\s+\w+)?\s+at)\b[^.;]*$|±\s*$", before):
             continue
         val = _num(m.group(1))
         if 15.0 <= val <= 60.0:
