@@ -495,11 +495,25 @@ class Session:
             total = self.meta.get("used") or {}
             self.meta["used"] = {k: round(total.get(k, 0) + float(act.get(k) or 0)) for k in ("read", "written", "seconds")} | {"turns": total.get("turns", 0) + 1}
             self.save()
+        elif what == "ask":
+            threading.Thread(target=self._think, args=(plug, act, proc, self.turn), daemon=True, name=f"hs-work-think-{self.key}").start()
         elif what == "pays":
             self.why_ended = str(act.get("says") or "It would have cost money, so HS ended it.")
             _kill(proc)
         elif what == "end":
             self._over(plug, bool(act.get("ok", True)) or self.state == "stopping", str(act.get("text") or "") if not act.get("ok", True) else "")
+
+    def _think(self, plug: work_agents.Plug, act: dict[str, Any], proc: subprocess.Popen, turn: int) -> None:
+        """A model that only chats is asked here, outside the walls; its hands inside get the answer. It is shown files of the desk only, from HS's own copy."""
+        try:
+            self.look(whole=True)
+            top = (self.own / "seen").resolve()
+            files = [p for rel in act.get("files") or [] if (p := (top / str(rel)).resolve()).is_file() and top in p.parents][:8]
+            said = {"answer": plug.think(str(act.get("text") or ""), files, self.model, lambda: self.turn != turn or self.state != "working")}
+        except Exception as exc:  # noqa: BLE001 - said to the person as the end of the turn
+            said = {"failed": str(exc)[:400]}
+        if self.proc is proc and self.turn == turn:
+            self._write((json.dumps(said, ensure_ascii=False) + "\n").encode())
 
     def _over(self, plug: work_agents.Plug, ok: bool, why: str) -> None:
         """A turn is over: whatever changed is copied and judged, and what the person wrote meanwhile comes next."""

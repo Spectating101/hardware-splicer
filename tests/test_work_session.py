@@ -311,3 +311,45 @@ def test_a_project_on_the_desk_keeps_what_the_person_has_when_its_rules_change(p
     s.set_up(made)
     agent_job.change(s.desk, add="It should also have a light")
     assert "12 V 3 A adapter" in (s.desk / "inventory.json").read_text()
+
+
+def test_a_model_that_only_chats_works_through_hands_in_the_walls(project):
+    from hardware_splicer.work_agent_web import GeminiWeb
+
+    asked = []
+    replies = iter(["I would start by looking.", "```\n@@SAY\nI look first.\n@@END\n@@RUN\ncat notes.md; ls -A /hs/agent\n@@END\n```",
+                    "@@FILE design/lid.md\nthe lid &lt;is&gt; 2 mm\n@@END\n@@SAY\nDone.\n@@END\n@@DONE\n@@END", "@@SAY\nStill 2 mm.\n@@END\n@@DONE\n@@END"])
+
+    class Chat(GeminiWeb):
+        def ready(self):
+            return True, ""
+
+        def think(self, text, files, model, stopped):
+            asked.append(text)
+            return next(replies)
+
+    work_agents.add(Chat())
+    s = work_session.of(project)
+    s.say(project, "Write down how thick the lid is")
+    rests(s)
+    assert "held no block" in asked[1] and "Notes: A lamp" in asked[2] and ".loop" not in asked[2].split("RUN ended with")[1]
+    assert (s.own / "seen/design/lid.md").read_text() == "the lid <is> 2 mm\n"
+    assert [e["says"] for e in s.events if e["kind"] == "say"] == ["I look first.", "Done."]
+    s.leave()
+    s.say(project, "And now?")
+    rests(s)
+    assert "Write down how thick" in asked[3] and "And now?" in asked[3]
+
+
+def test_the_codex_plug_reads_its_program_s_lines_and_never_a_key(tmp_path, monkeypatch):
+    from hardware_splicer import work_agent_codex as c
+
+    monkeypatch.setenv("HARDWARE_SPLICER_CODEX_HOME", str(tmp_path))
+    monkeypatch.setattr(c.shutil, "which", lambda name: f"/x/{name}")
+    (tmp_path / "auth.json").write_text(json.dumps({"auth_mode": "apikey", "OPENAI_API_KEY": "sk"}))
+    plug = c.Codex()
+    assert not plug.ready()[0] and "billed" in plug.ready()[1]
+    acts = [a for line in ('{"type":"thread.started","thread_id":"t1"}', '{"type":"item.started","item":{"id":"i1","type":"command_execution","command":"ls"}}',
+                           '{"type":"item.completed","item":{"id":"i1","type":"command_execution","exit_code":1,"aggregated_output":"no"}}', '{"type":"item.completed","item":{"id":"i2","type":"agent_message","text":"hi"}}',
+                           '{"type":"turn.completed","usage":{"input_tokens":5,"output_tokens":2}}') for a in plug.read(line)]
+    assert [a["do"] for a in acts] == ["session", "step", "done", "text", "used", "end"] and acts[2]["ok"] is False
