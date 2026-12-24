@@ -152,3 +152,10 @@ def test_what_is_left_running_ends_with_the_room(inside):
     inside.command("(sleep 300; echo late > late.txt) & echo begun")
     left = subprocess.run(["pgrep", "-f", str(inside.place.desk)], capture_output=True, text=True).stdout.split()
     assert not [p for p in left if int(p) != os.getpid()]
+
+
+def test_skills_are_mounted_read_only_in_room_and_bench(inside):
+    skill = "/hs/skills/hs/blender-studio-render.md"
+    assert "Blender" in inside.program(f"print(open({skill!r}).read())").stdout
+    assert "Blender" in inside.command(f"cat {skill}").stdout
+    assert inside.command(f"echo x >> {skill}").returncode != 0

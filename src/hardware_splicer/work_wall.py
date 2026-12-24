@@ -27,9 +27,9 @@ LINKS = ("/bin", "/sbin", "/lib", "/lib64", "/lib32")
 ETC = ("passwd", "group", "ld.so.cache", "ld.so.conf", "ld.so.conf.d", "ssl", "ca-certificates", "fonts", "alternatives", "localtime", "timezone", "nsswitch.conf", "hosts", "mime.types", "magic", "ImageMagick-7",
        "java", "java-21-openjdk", "java-17-openjdk", "python3", "python3.13", "OpenCL", "vulkan", "glvnd", "locale.alias", "terminfo", "os-release", "paperspecs", "openal", "R")
 # of the checkout only what git holds and the tools read; a checkout can have .env files, logs and other work beside it
-HS_PARTS = ("src", "docs", "examples", "projects", "assets", "third_party", "scripts", "mcp", "hardware", "pyproject.toml")
+HS_PARTS = ("src", "docs", "examples", "projects", "assets", "third_party", "scripts", "mcp", "hardware", "skills", "pyproject.toml")
 DESK_PORT, WEB_PORT = 3128, 3129
-AGENT_HOME, BENCH_HOME, HS_BIN, REAL = "/hs/agent", "/hs/home", "/hs/bin", "/hs/real"
+AGENT_HOME, BENCH_HOME, HS_BIN, HS_SKILLS, REAL = "/hs/agent", "/hs/home", "/hs/bin", "/hs/skills", "/hs/real"
 SHELLS = ("bash", "dash")
 
 ENTER = """#!/hs/real/bash
@@ -104,7 +104,7 @@ def _python_places() -> list[Path]:
 
 def base(place: Place) -> list[str]:
     """What the room and the bench have in common."""
-    args = ["--unshare-all", "--die-with-parent", "--clearenv", "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/run", "--dir", "/etc", "--dir", "/hs", "--dir", "/hs/net"]
+    args = ["--unshare-all", "--die-with-parent", "--clearenv", "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/run", "--dir", "/etc", "--dir", "/hs", "--dir", "/hs/net", "--dir", HS_SKILLS]
     for p in SYSTEM:
         if Path(p).is_dir():
             args += ["--ro-bind", p, p]
@@ -121,6 +121,10 @@ def base(place: Place) -> list[str]:
     for p in dict.fromkeys(read):
         if p.exists():
             args += ["--ro-bind", str(p), str(p)]
+    if (repo_skills := root / "skills").is_dir():
+        args += ["--ro-bind", str(repo_skills), f"{HS_SKILLS}/hs"]
+    if (t := _tools()) and (ext_skills := t / "skills").is_dir():
+        args += ["--ro-bind", str(ext_skills), f"{HS_SKILLS}/external"]
     args += ["--ro-bind", str(place.bin), HS_BIN, "--ro-bind", str(place.net / "read.sock"), "/hs/net/read.sock",
              "--bind", str(place.scratch), "/tmp", "--bind", str(place.home), BENCH_HOME, "--bind", str(place.desk), str(place.desk)]
     if (place.bin / ".web-ca.pem").is_file():
@@ -197,8 +201,8 @@ def build(place: Place) -> None:
 
 
 def _in_room(source: str, dest: str) -> str:
-    """Where the room has what the disk has at ``source``: files of /etc were laid out under their own names."""
-    return dest if dest.startswith("/etc/") else source
+    """Where the room has what the disk has at ``source``: files of /etc and /hs/skills were laid out under their own names."""
+    return dest if dest.startswith(("/etc/", HS_SKILLS)) else source
 
 
 def room(place: Place, argv: list[str], env: dict[str, str], files: dict[str, int] | None = None) -> list[str]:

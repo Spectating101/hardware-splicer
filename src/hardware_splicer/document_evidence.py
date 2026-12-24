@@ -14,9 +14,6 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any, Dict, Mapping
 
-import pypdf
-from pypdf import PdfReader
-
 from .stored_source_parser import read_registered_source_bytes
 
 
@@ -62,6 +59,8 @@ def normalize_supporting_text(value: str) -> str:
 @lru_cache(maxsize=8)
 def _extract_pdf_pages(content: bytes) -> tuple[tuple[str, ...], str]:
     """Cache deterministic extraction while callers still re-verify blobs per read."""
+    import pypdf
+    from pypdf import PdfReader
 
     try:
         reader = PdfReader(io.BytesIO(content), strict=True)
