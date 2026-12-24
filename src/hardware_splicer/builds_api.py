@@ -187,6 +187,13 @@ def create_builds_router() -> APIRouter:
             return _made(kept_projects.made, state)
         return builds.deliverables(build_draft.with_last_tests(state))
 
+    @router.get("/{build_id}/wiring")
+    def get_wiring(build_id: str) -> dict[str, Any]:
+        """Each connection of the design held to what the boards' pins give and stand, and what HS knows of each board. By rule, in a second."""
+        from . import board_wiring
+
+        return board_wiring.for_page(_job(build_id))
+
     @router.get("/{build_id}/before-buying")
     def get_before_buying(build_id: str) -> dict[str, Any]:
         """The last check before buying of this project, whether it has changed since, and whether one is being made."""

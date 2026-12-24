@@ -66,6 +66,7 @@ Salvage first: a part from a dead device, then a bought one, then a made one. Ta
 **3. Check as you go.** Seconds, and each answer names the thing, where it is, how far off, and what would pass.
 
 ```bash
+hs-job help wiring                # write which pin goes to which; HS knows the volts of some 80 boards
 hs-job check                      # files, parts, power, wiring, firmware, fit, model, guide
 hs-job check wiring firmware      # just these
 hs-job check r2                   # one rule in the simulator, with its moments: what HS did, what the machine did, when

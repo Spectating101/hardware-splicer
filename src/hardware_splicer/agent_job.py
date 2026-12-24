@@ -199,7 +199,7 @@ def deliverables(job: Path) -> list[tuple[str, str, str]]:
     """(file under design/, what it is, the help topic that says how)."""
     spec = load(job / "job_spec.json") or {}
     domains = set(spec.get("domains") or [])
-    rows = [("machine.json", "parts list, power, size, and how the firmware meets the world; start from machine.example.json", "parts, world"),
+    rows = [("machine.json", "parts list, power, size, and how the firmware meets the world; start from machine.example.json", "parts, world, wiring"),
             ("assembly.md", "first `## What can still go wrong`: the three things most likely to make it fail in reality, each with the cheapest test and what it costs; then how to build it: cutting, wiring pin by pin, first power-up", ""),
             ("test_procedure.md", "what to measure on the first one, with the figures that pass", "")]
     if (load(job / SPEC) or {}).get("rules"):
@@ -276,7 +276,8 @@ def example(job: Path) -> dict[str, Any]:
          **({"owned": "own-1", "source": "donor:own-1"} if (job / "owned.json").is_file() else {"donor": "id from hs_junk_lookup", "source": "donor:<id>", "provides": "key from the donor", "requires": {}}),
          "feeds": {"rail": "5V", "a": None, "basis": ""}, "measure": [{"what": "", "unit": "mm", "assumed": None, "works_from": None, "works_to": None, "how": ""}]},
         {"part_number": "MADE-UP-PRICE", "item": "a share of a pack, or made to order", "maker": "", "qty": 1, "unit_price_ntd": None, "price_basis": "estimate", "estimate_why": "what the figure rests on"}],
-        "salvage_rejected_because": "only if nothing is salvaged"}
+        "salvage_rejected_because": "only if nothing is salvaged",
+        "connections": []}
     if "power_battery" in domains or "max_load_w" in c:
         out["power_budget"] = {"sustained_load_w": None, "peak_load_w": None, **({"usable_energy_wh": None, "boost_efficiency": None} if "min_runtime_h" in c else {}), "basis": ""}
     if "thermal" in domains:

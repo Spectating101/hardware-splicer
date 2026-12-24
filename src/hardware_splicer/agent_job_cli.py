@@ -206,7 +206,8 @@ def say_price(o: dict[str, Any]) -> list[str]:
 def say_use(o: dict[str, Any]) -> list[str]:
     if o.get("error"):
         return [f"REFUSED: {o['error']}"]
-    out = [("ok: " if o.get("ok") else "NOT OK: ") + str(o.get("summary") or ""), *(f"  problem: {p}" for p in o.get("problems") or [])]
+    unknown = isinstance(o.get("result"), dict) and o["result"].get("found") is False
+    out = [("ok: " if o.get("ok") else "" if unknown else "NOT OK: ") + str(o.get("summary") or ""), *(f"  problem: {p}" for p in o.get("problems") or [])]
     out += ["wrote: " + ", ".join(o["files_written"])] if o.get("files_written") else []
     body = "\n".join(outline(o.get("result")))
     out += [body if len(body) <= MOST_CHARS else body[:MOST_CHARS].rsplit("\n", 1)[0] + "\n... cut here; --json has all of it"] if body else []

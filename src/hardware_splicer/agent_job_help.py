@@ -27,6 +27,17 @@ POWER = """The supply (`power_budget`, `electrical/power_path.cir`) and what eac
 - A surge diode (TVS): on its line `"clamp": {"rail": "24V", "v_max": 49.9, "basis": "..."}`, and on every part of that rail `"rated": {"rail": "24V", "v_max": 60, "basis": "..."}`.
 Tools: `hs_energy_budget`, `hs_battery_runtime`, `hs_circuit_acceptance`, `hs_fet_switching_loss`.
 """
+WIRING = """Which pin goes to which (`connections` in machine.json), held to what each board stands.
+
+- `"connections": [{"from": "ESP32-S3 GPIO9", "to": "MAX3232 RX"}, {"from": "HC-SR04 ECHO", "to": "ESP32-S3 GPIO5", "through": "1 k"}]`: the part as your parts list calls it, then the pin as the board prints it.
+  `through` only where a resistor stands in the line. Write supplies and grounds too: `{"from": "MAX3232 VCC", "to": "ESP32-S3 3V3"}`. A table in the guide with the columns From and To is read the same way.
+- Two of one part: put a word before it, "turn TMC2209 STEP" and "tilt TMC2209 STEP".
+- HS knows the pins of some 80 boards. `hs-job use hs_part_signal '{"query": "MAX3232"}'` shows what it knows of one, with the source.
+- `hs-job check wiring` then finds a level too high or too low for a pin, two outputs on one wire, a missing pull-up, diode or common ground, more current than a pin gives, and a setting nobody named: a stepper driver's
+  current above all (write the volts at VREF, where to measure them, and that it is done before the motor runs).
+- For a board HS does not know, write what its paper says on its line, and HS holds the wires to that: `"pins": [{"name": "3", "dir": "out", "gives": 9, "low_v": -9, "basis": "maker's guide, page 82"}, {"name": "2", "dir": "in", "stands": [-25, 25]}]`.
+  `dir`: power_in, power_out, ground, in, out, io, open_drain, analog_in, analog_out; `needs_v`, `makes_v`, `gives`, `stands` in volts.
+"""
 MODEL = """The 3D model, `design/cad/assembly.step`: the whole machine in use, with what it acts on.
 
 - Made with `hs_machine_model` from a written list, never by typing STEP. `hs-job tools show hs_machine_model` has the form.
@@ -133,6 +144,7 @@ TOPICS: dict[str, tuple[str, Callable[[Path | None], str]]] = {
     "parts": ("the parts list: prices with links, estimates, salvage, measurements", _parts),
     "owned": ("what the person owns, and how a design may use it", _owned),
     "power": ("the supply deck, the power budget, what each rail carries, surge diodes", lambda _: POWER),
+    "wiring": ("which pin goes to which, and what each board's pins stand", lambda _: WIRING),
     "model": ("the 3D model, positions, clashes, pictures", lambda _: MODEL),
     "form": ("size and shape beside real products", _form),
     "board": ("a circuit board", _board),
