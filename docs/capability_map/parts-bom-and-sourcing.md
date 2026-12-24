@@ -5,8 +5,8 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
-| `engineering_toolbelt` | 3408 | 54 | product | TMRC | HS's engineering tools for any agent, over MCP or REST, each working on one objective project. Every tool returns the same envelope: {"tool", "ok", "summary", "problems": [...], "result": {...}, "sour... |
-| `builds` | 1265 | 13 | product | TMRC | One build from start to finish: what a person has and wants, HS's reading and tests, the design, and what came out. ``start`` turns a goal and a list of owned (often broken) things into a job folder, ... |
+| `engineering_toolbelt` | 3410 | 55 | product | TMRC | HS's engineering tools for any agent, over MCP or REST, each working on one objective project. Every tool returns the same envelope: {"tool", "ok", "summary", "problems": [...], "result": {...}, "sour... |
+| `builds` | 1319 | 16 | product | TMRC | One build from start to finish: what a person has and wants, HS's reading and tests, the design, and what came out. ``start`` turns a goal and a list of owned (often broken) things into a job folder, ... |
 | `part_substitution` | 773 | 7 | product | TMRC | Bounded, declaration-based part substitution across an explicit assembly. The evaluator checks supplied facts; it does not identify parts, infer missing ratings, insert adapters, generate wiring, or g... |
 | `engineering_assurance` | 724 | 2 | product | MRC | Read-only engineering assurance projections over canonical project state. The assurance layer does not own evidence and cannot promote authority. It projects the existing source graph, project plan, b... |
 | `price_evidence` | 612 | 2 | product | TMRC | Does every price in a parts list rest on something real: a product a shop has, or an estimate that says it is one? python -m hardware_splicer.price_evidence design/machine.json [--job JOB] [--offline]... |
@@ -62,7 +62,6 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `source_revision_impact` | 69 | 1 | product | TMRC | Invalidate inherited outputs when a native design source changes. |
 | `integrations.catalog_context` | 55 | 1 | product | TMRC | Structured module catalog context for model prompts. Catalog visibility must not be semantically pre-decided by keyword scoring. Product selection should be narrowed through typed capability requireme... |
 | `source_upload_session_api` (plumbing) | 457 | 1 | product | MRC | HTTP surface for bounded resumable engineering source uploads. |
-| `agent_job_cli` (plumbing) | 398 | 3 | product | TMRC | hs-job: a strong agent's workshop. From a sentence to a design that was tested, disputed and read by somebody else. hs-job new FOLDER "what is wanted" [--have "a dead router: adapter works"] [--budget... |
 | `engineering_source_multipart_api` (plumbing) | 362 | 2 | product | MRC | Multipart transport for bounded project engineering source ingestion. |
 | `engineering_status_compat` (plumbing) | 329 | 0 | product | TMRC | Compatibility corrections for unified engineering status. Besides message deduplication and the clean-candidate release action, this layer makes persisted physical-evidence state part of every fresh s... |
 | `project_engineering_plan_api` (plumbing) | 289 | 3 | product | MRC | Generate and persist a guided plan from one revisioned project source boundary. |
