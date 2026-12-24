@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 from typing import Any, Callable
 
@@ -9,6 +10,7 @@ from . import allowance, stoppable
 from .work_agents import Plug, Turn, parsed
 
 ACCOUNTS = ("b", "a")
+FULL, FULL_MOST_S = "hourly cap", 1500.0
 
 
 class GeminiWeb(Plug):
@@ -48,16 +50,27 @@ class GeminiWeb(Plug):
     def think(self, text: str, files: list[Path], model: str, stopped: Callable[[], bool]) -> str:
         from .web_designer import argon_ask
 
-        said = "no account is ready"
+        said: list[str] = []
         token = stoppable.STOP.set(stopped)
+        until = time.monotonic() + FULL_MOST_S
         try:
-            for lane in self._lanes():
-                try:
-                    return argon_ask(model or self.models[0], lane.rpartition(":")[2])(text, files)
-                except RuntimeError as exc:
-                    said = str(exc)
+            while True:
+                said, full = [], False
+                for lane in self._lanes():
+                    account = lane.rpartition(":")[2]
+                    try:
+                        return argon_ask(model or self.models[0], account)(text, files)
+                    except RuntimeError as exc:
+                        said.append(f"account {account}: {str(exc)[:160]}")
+                        full = full or FULL in str(exc)
+                        if stopped():
+                            raise RuntimeError(stoppable.STOPPED) from None
+                if not full or time.monotonic() > until:
+                    break
+                for _ in range(30):  # the page takes so many questions an hour, from everybody on this machine; the next place comes by itself
                     if stopped():
-                        break
+                        raise RuntimeError(stoppable.STOPPED)
+                    time.sleep(2)
         finally:
             stoppable.STOP.reset(token)
-        raise RuntimeError(f"Gemini did not answer: {said[:200]}")
+        raise RuntimeError(f"Gemini did not answer. {'; '.join(said) or 'No account is ready'}")

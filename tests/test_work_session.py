@@ -469,3 +469,25 @@ def test_what_was_set_aside_is_kept_with_who_and_why_and_hs_own_books_are_no_new
     assert not any("job_log.jsonl" in f["path"] for e in s.events[n:] for f in e.get("files") or [])
     got = work_judge.look(s)["set_aside"]
     assert got["main_job"]["quote"] == "runs an old phone without its battery" and got["rows"] == [{"quote": "4.0 V up to 3 A", "why": "no program in it: only a meter shows it"}] and got["by"] == work_judge.BY_THE_DESIGNER
+
+
+def test_a_full_hour_of_the_web_page_is_waited_for_and_both_accounts_are_named_when_it_fails(monkeypatch):
+    from hardware_splicer import web_designer, work_agent_web as w
+
+    calls = []
+
+    def ask(model, account):
+        def one(text, files):
+            calls.append(account)
+            if len(calls) < 3:
+                raise RuntimeError("argon exited 1: Argon hourly cap reached")
+            if text == "broken":
+                raise RuntimeError("argon exited 1: signed out")
+            return "answer"
+        return one
+    monkeypatch.setattr(web_designer, "argon_ask", ask)
+    monkeypatch.setattr(w.GeminiWeb, "_lanes", lambda self: ["web-neon:b", "web-neon:a"])
+    monkeypatch.setattr(w.time, "sleep", lambda s: None)
+    assert w.GeminiWeb().think("hello", [], "", lambda: False) == "answer" and calls == ["b", "a", "b"]
+    with pytest.raises(RuntimeError, match="account b: .*signed out.*account a: .*signed out"):
+        w.GeminiWeb().think("broken", [], "", lambda: False)
