@@ -7,7 +7,9 @@ without it, which splices are worth doing, what nobody knows and how to find out
 
 lists everything wrong at once, in plain words. It checks that a claim has evidence and what kind; whether the evidence says what the claim
 says is for a reader who opens it. Among the figures ``v`` is a range in which every voltage does, ``v_by_model`` the voltages of different makes, and
-``limit_v`` the absolute limit above which the part dies. A map never says that a design works or that the device in somebody's hand is whole. Questions to the map
+``limit_v`` the absolute limit above which the part dies. ``holds`` of a need are the
+limits HS tests a design against that leaves out the modules ``without`` names, for the models it names and no other: ``v`` [least, most] at that contact while ``a`` flow, or
+``ohm`` [least, most] from that contact to minus. ``buy`` of a splice is what has to be bought for it, with the prices seen. A map never says that a design works or that the device in somebody's hand is whole. Questions to the map
 are in ``splice_ask``. This file uses the standard library only, so a copy of it runs anywhere.
 """
 from __future__ import annotations
@@ -47,14 +49,17 @@ _ID = re.compile(r"^[a-z0-9]+(?:[_-][a-z0-9]+)*$")
 
 # field: must it be there. A field that may be left out is left out when it is not known, never filled with a placeholder.
 _FIELDS = {
-    "the file": {"schema": True, "id": True, "name": True, "covers": True, "examined": True, "modules": True, "without": True, "splices": True, "hazards": True, "open": True, "evidence": True},
+    "the file": {"schema": True, "id": True, "name": True, "covers": True, "examined": True, "modules": True, "without": True, "splices": True, "hazards": True, "open": True, "evidence": True,
+                 "made_by": False, "for_name": False, "kind": False},
     "examined": {"model": True, "why": True, "sources": True},
     "module": {"id": True, "name": True, "function": True, "gives": True, "joined": True, "needs": True, "offers": False, "alone": True, "say": True, "size_mm": False, "how_out": True, "models": True, "evidence": True},
     "joined": {"how": True, "to": True, "say": False},
-    "need": {"what": True, "say": True, "by": False, "instead_of": False, "figures": False, "evidence": True},
+    "need": {"what": True, "say": True, "by": False, "instead_of": False, "figures": False, "holds": False, "evidence": True},
+    "holds": {"without": True, "models": True, "v": False, "a": False, "ohm": False, "say": True},
+    "buy": {"what": True, "ntd": True, "say": True, "evidence": True},
     "offer": {"what": True, "say": True, "by": True, "figures": False, "evidence": True},
     "without": {"remove": True, "then": True, "say": True, "models": True, "evidence": True},
-    "splice": {"function": True, "keep": True, "leave_out": True, "supply": True, "control": True, "limits": True, "done_before": False, "effort": True, "evidence": True},
+    "splice": {"function": True, "keep": True, "leave_out": True, "supply": True, "control": True, "limits": True, "done_before": False, "effort": True, "buy": False, "evidence": True},
     "hazard": {"say": True, "rule": True, "evidence": True},
     "open": {"question": True, "matters_for": True, "cheapest_test": True, "minutes": True, "ntd": True, "if_yes": True, "if_no": True},
     "evidence": {"kind": True, "says": True, "model": False, "url": False, "seen_on": False},
@@ -302,6 +307,8 @@ def _module(r: _Read, m: dict[str, Any], at: str, known: set[str]) -> dict[str, 
                 r.bad(here, "instead_of names the `by` of another need of this module, the one it can stand in for")
             r.figures(row, here)
             r.volts(row, here)
+            if "holds" in row:
+                _holds(r, row, here, known, str(m.get("id")))
             r.proof(row, here)
     _one_of(r, m.get("alone"), ALONE, at, "alone")
     size = m.get("size_mm")
@@ -312,6 +319,28 @@ def _module(r: _Read, m: dict[str, Any], at: str, known: set[str]) -> dict[str, 
     if m.get("alone") == "with its own board" and not any(isinstance(n, dict) and n.get("what") == "its own board" for n in m.get("needs") or []):
         r.notes.append(f"{at}: alone is 'with its own board', but its needs do not say which board")
     return m
+
+
+def _pair(value: Any) -> bool:
+    return isinstance(value, list) and len(value) == 2 and all(isinstance(n, (int, float)) and not isinstance(n, bool) for n in value) and 0 <= value[0] < value[1]
+
+
+def _holds(r: _Read, need: dict[str, Any], at: str, known: set[str], module: str) -> None:
+    for i, row in enumerate(r.rows(need, "holds", at, "leave it out where nothing is held"), 1):
+        here = f"{at}, holds {i}"
+        row = r.fields(row, "holds", here)
+        if module in r.modules(row, "without", here, known, "name the module this contact stands in for"):
+            r.bad(here, f"{module} cannot be left out and fed at the same time")
+        r.names(row, "models", here, "a limit is held for models it was seen on, never for a kind")
+        if ("v" in row) == ("ohm" in row):
+            r.bad(here, "give either v (with a) or ohm")
+        for key in ("v", "ohm"):
+            if key in row and not _pair(row[key]):
+                r.bad(here, f"{key} must be two numbers, the least and the most")
+        if "v" in row and not (isinstance(row.get("a"), (int, float)) and not isinstance(row.get("a"), bool) and row["a"] > 0):
+            r.bad(here, "a must say how many amps flow while v is kept")
+        if {str(r.evidence.get(e, {}).get("kind")) for e in need.get("evidence") or [] if isinstance(r.evidence.get(e), dict)} <= {"inferred", "None"}:
+            r.bad(here, "a limit a design is held to needs more behind it than your own reasoning")
 
 
 def _splices(r: _Read, top: dict[str, Any], known: set[str], modules: dict[str, dict[str, Any]], removed: dict[tuple[str, ...], dict[str, Any]]) -> set[str]:
@@ -326,6 +355,11 @@ def _splices(r: _Read, top: dict[str, Any], known: set[str], modules: dict[str, 
         at = f"splice {name!r}" if name else at
         keep = r.modules(row, "keep", at, known, "name the modules it uses")
         out = r.modules(row, "leave_out", at, known)
+        for j, b in enumerate(r.rows(row, "buy", at), 1):
+            b = r.fields(b, "buy", f"{at}, buy {j}")
+            r.proof(b, f"{at}, buy {j}")
+            if not _pair(b.get("ntd")) and not (isinstance(b.get("ntd"), (int, float)) and not isinstance(b.get("ntd"), bool)):
+                r.bad(f"{at}, buy {j}", "ntd is a price in NT$, or the lowest and the highest seen")
         for both in sorted(set(keep) & set(out)):
             r.bad(at, f"{both} is removed and kept at the same time")
         if "done_before" in row and row["done_before"] is not None and not (isinstance(row["done_before"], str) and row["done_before"].strip()):
@@ -365,10 +399,48 @@ def _open(r: _Read, top: dict[str, Any], known: set[str]) -> set[str]:
     return asked
 
 
+def made_folder() -> Path:
+    """Where the maps lie that HS made itself (``map_maker``): the state folder, never the program's own data."""
+    from .state_paths import state_dir
+
+    return Path(state_dir()) / "splice_maps"
+
+
+def _made() -> dict[str, dict[str, Any]]:
+    """Maps HS made. Their mark stands in the name, so that no answer can lose it; one that breaks a rule or lost its mark is not used."""
+    out = {}
+    try:
+        folder = made_folder()
+        files = sorted(folder.glob("*.json")) if folder.is_dir() else []
+    except (ImportError, OSError):  # a copy of this file that runs by itself has none
+        return out
+    for path in files:
+        try:
+            m = read(path)
+        except (OSError, ValueError):
+            continue
+        if m.get("made_by") and not check(m, path.stem)[0]:
+            out[path.stem] = {**m, "name": f"{m['name']} [{m['made_by']}]"}
+    return out
+
+
 @lru_cache(maxsize=1)
+def _maps(mark: tuple[Any, ...]) -> dict[str, dict[str, Any]]:
+    shipped = {path.stem: read(path) for path in sorted(DATA.glob("*.json"))} if DATA.is_dir() else {}
+    return {**_made(), **shipped} if mark else shipped
+
+
 def maps() -> dict[str, dict[str, Any]]:
-    """Every map HS has, by device id."""
-    return {path.stem: read(path) for path in sorted(DATA.glob("*.json"))} if DATA.is_dir() else {}
+    """Every map HS has, by device id: those it ships, then those it made here (``made_by`` says so)."""
+    try:
+        mark = tuple((p.name, p.stat().st_mtime_ns) for p in sorted(made_folder().glob("*.json")))
+    except (ImportError, OSError):
+        mark = ()
+    got = _maps(mark)
+    return dict(sorted(got.items(), key=lambda r: (bool(r[1].get("made_by")), r[0])))
+
+
+maps.cache_clear = _maps.cache_clear  # type: ignore[attr-defined]
 
 
 def _ask(argv: list[str]) -> int:

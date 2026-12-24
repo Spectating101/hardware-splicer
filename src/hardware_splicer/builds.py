@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .agent_run_receipts import AgentRunReceipts, RunConflict, RunUnavailable
-from . import allowance, build_flow, claude_designer, device_names, household, idea_reader, owned_parts, price_evidence, splice_ask, splice_lines, stoppable
+from . import allowance, build_flow, claude_designer, device_names, household, idea_reader, owned_parts, price_evidence, splice_ask, splice_facts, splice_lines, stoppable
 from .build_flow import first_answer as _first
 from .state_paths import state_dir
 
@@ -98,6 +98,8 @@ def match_donor(name: str, kind: str | None = None) -> dict[str, Any] | None:
     by_id = {str(d["id"]): d for d in catalogue().get("devices") or []}
     if name.strip() in by_id:
         return by_id[name.strip()]
+    if made := splice_facts.made_for(name):  # HS looked this very model up
+        return splice_facts.as_donor(made)
     got = device_names.recognise(name, kind or None)
     return by_id.get(str(got["donor"] if got["sure"] or got["donor"] else household.battery(name)))
 
@@ -115,23 +117,19 @@ def donor_of(row: dict[str, Any]) -> dict[str, Any] | None:
 def salvage(names: list[Any]) -> list[dict[str, Any]]:
     """What each thing a person has is and usually gives, what to test first and what can hurt them. ``names`` are names, or rows with the ``kind``
     the person picked. Where HS is not sure of the kind it asks, and says nothing about an inside."""
-    from .splice_map import maps
-
     out = []
     for row in names:
         got, d = named(row), donor_of(row if isinstance(row, dict) else {"name": row})
         out.append({"name": row["name"] if isinstance(row, dict) else row, "is": {k: got[k] for k in ("kind", "say", "sure", "choices", "why", "ask", "note", "said") if k in got}, "match": None if d is None else {
             "id": d["id"], "name": d["name"], "gives": d.get("gives") or {}, "first_tests": d.get("first_tests") or [],
-            "hazards": d.get("hazards") or [], "skip_if": d.get("skip_if") or [], "mapped": d["id"] in maps()}})
+            "hazards": d.get("hazards") or [], "skip_if": d.get("skip_if") or [], "mapped": bool(device_names.map_id(d["id"])), **({"map": device_names.map_id(d["id"])} if device_names.map_id(d["id"]) else {}), **({"made_by": d["made_by"]} if d.get("made_by") else {})}})
     return out
 
 
 def maps_of(state: dict[str, Any]) -> list[str | None]:
     """For each thing the person has, in their order, the id of the splice map HS has of that kind of device."""
-    from .splice_map import maps
-
     found = [donor_of(h) for h in (state.get("request") or {}).get("have") or [] if isinstance(h, dict)]
-    return [d["id"] if d and d["id"] in maps() else None for d in found]
+    return [device_names.map_id(d["id"]) if d else None for d in found]
 
 
 def _have(rows: Any) -> list[dict[str, str]]:
@@ -161,8 +159,6 @@ def request_text(goal: str, have: list[dict[str, str]], budget_ntd: float | None
 
 
 def inventory(have: list[dict[str, str]]) -> list[dict[str, Any]]:
-    from .splice_map import maps
-
     rows = []
     for item, found in zip(have, salvage(have)):
         m, is_ = found["match"], found["is"]
@@ -171,7 +167,7 @@ def inventory(have: list[dict[str, str]]) -> list[dict[str, Any]]:
                       "condition": item["condition"] or "not stated", "tested": False,
                      **({"catalogue_donor": m["id"], "catalogue_name": m["name"], "usually_gives": m["gives"],
                          "test_first": m["first_tests"], "hazards": m["hazards"],
-                         **({"splice_map": m["id"]} if m["id"] in maps() else {})} if m else {}),
+                         **({"splice_map": m["map"]} if m.get("map") else {})} if m else {}),
                      **({"kind": is_["kind"]} if is_["kind"] else {"may_be": is_["choices"]} if is_["choices"] else {}),
                      "note": ". ".join(filter(None, [m and note, fact_of(item) or (None if m or is_["choices"] else "not in HS's donor catalogue: its parts and ratings are unknown"), not_sure(is_)]))})
     return rows
@@ -230,13 +226,43 @@ def _asking(lane: dict[str, str]) -> dict[str, Any]:
     return {**lane, "ask": ask}
 
 
-def owned_things(have: list[dict[str, Any]]) -> dict[str, Any]:
-    """``owned.json``: the person's things, the catalogue entry of each, and what decides a design about it."""
-    owned = owned_parts.things(have, [(donor_of(h) or {}).get("id") for h in have])
-    for thing, h in zip(owned["things"], have):
+NAMED_ONLY = "named in the request, not in the list of what they have"
+
+
+def things_of(have: list[dict[str, Any]], goal: str) -> list[dict[str, Any]]:
+    """The things a design starts from: those the person listed, and a device HS has a map of that only the request names ("a box that runs a Xiaomi 11 Lite 5G")."""
+    had = {named(h)["kind"] for h in have}
+    return [*have, *({"name": d["written"], "condition": NAMED_ONLY} for d in device_names.named_in(goal) if (device_names.map_id(d["donor"]) or splice_facts.made_for(d["written"])) and d["kind"] not in had)]
+
+
+def owned_things(have: list[dict[str, Any]], goal: str = "", idea: dict[str, Any] | None = None) -> dict[str, Any]:
+    """``owned.json``: the person's things, the catalogue entry of each, what decides a design about it, and what its map says for this request (``splice_facts``).
+    A limit out of a map that the person changed or struck out in ``idea`` is no longer held: their own words stand in its place."""
+    rows = things_of(have, goal)
+    owned = owned_parts.things(rows, [(donor_of(h) or {}).get("id") for h in rows])
+    for t in owned["things"]:
+        if (m := splice_ask.for_donor(t["donor"])) and m.get("made_by"):
+            t.update(gives={x["id"]: x["function"] for x in m["modules"] if x["alone"] != "no"}, made_by=m["made_by"])
+    mapped = [t for t in owned["things"] if splice_ask.for_donor(t["donor"])]
+    lines = {r["id"] for r in (idea or {}).get("lines") or [] if r.get("inside")}
+    for thing, h in zip(owned["things"], rows):
         if text := ". ".join(filter(None, [fact_of(h), not_sure(named(h))])):
             thing["known"] = text
+        if h.get("condition") == NAMED_ONLY:
+            thing["assumed_owned"] = True
+        if got := splice_facts.inside(h, thing["donor"], goal, alone=len(mapped) == 1):
+            if (idea or {}).get("devices"):
+                got["holds"] = [x for x in got["holds"] if f"{thing['id']}-{x['id']}" in lines]
+            thing["inside"] = got
     return owned
+
+
+def with_devices(idea: dict[str, Any], req: dict[str, Any]) -> dict[str, Any]:
+    """The idea with what HS's maps say of the person's devices as assumed lines, each with its source. Once: what the person then changes stays changed."""
+    if not idea.get("ran") or idea.get("verdict") == "no" or idea.get("devices"):
+        return idea
+    rows = [row for thing in owned_things(req["have"], req["goal"])["things"] for row in splice_facts.lines(thing)]
+    return {**idea, "devices": True, "lines": [*(idea.get("lines") or []), *rows]} if rows else idea
 
 
 def not_sure(got: dict[str, Any]) -> str | None:
@@ -300,7 +326,7 @@ def start(payload: dict[str, Any], *, reader: Callable[[str], dict] | None = Non
     if idea is None and len(goal) <= ROUGH_UP_TO and (idea_of or reader is None):
         state["stage"] = "understanding"
     lease = journal.begin(state)
-    (job / "inventory.json").write_text(json.dumps(inventory(have), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    (job / "inventory.json").write_text(json.dumps(inventory(things_of(have, goal)), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return _launch(state, journal, lease, {"reader": reader, "rule_reader": rule_reader, "researcher": researcher, "designer": designer,
                                            "reviewer": reviewer, "idea_of": idea_of}, wait)
 
@@ -469,6 +495,7 @@ def _understand(state: dict[str, Any], idea_of: Callable | None, stage: Callable
                 stage("understanding")  # stops here if the person said so
         if not idea.get("ran"):
             idea = {**idea_reader.plain(req["goal"], have), "why": idea.get("why")}
+        idea = with_devices(idea, req)
         state["idea"] = idea
         if idea.get("title") and not state.get("titled"):
             state["title"] = idea["title"]
@@ -499,10 +526,10 @@ def _prepare(state: dict[str, Any], job: Path, roles: dict[str, Any], stage: Cal
     if idea and idea.get("lines"):
         with (job / "brief.md").open("a", encoding="utf-8") as fh:
             fh.write(idea_reader.brief_section(idea))
-    if req["have"]:
+    if things_of(req["have"], req["goal"]):
         from .junk_catalogue import catalogue
 
-        owned = owned_things(req["have"])
+        owned = owned_things(req["have"], req["goal"], idea)
         (job / owned_parts.FILE).write_text(json.dumps(owned, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         with (job / "brief.md").open("a", encoding="utf-8") as fh:
             fh.write(owned_parts.brief(owned, catalogue()))
@@ -880,7 +907,7 @@ def deliverables(state: dict[str, Any]) -> dict[str, Any]:
     from .prompt_to_job import _named_donors
 
     request = state.get("request") or {}
-    names = {f"own-{i}": n for i, n in enumerate(owned_parts.labels(request.get("have") or []), 1)}
+    names = {f"own-{i}": n for i, n in enumerate(owned_parts.labels(things_of(request.get("have") or [], request.get("goal") or "")), 1)}
     owned = {m["id"] for h in request.get("have") or [] if (m := donor_of(h))} | set(_named_donors(request.get("goal") or ""))
     return {"id": state["id"], "files": files(job), "parts": _parts(machine, owned, names, job), "measure_first": measure_first(state, machine),
             "wiring": wiring(job, machine), "assembly": _text(job / "design/assembly.md"), "test_first": _text(job / "design/test_procedure.md"),

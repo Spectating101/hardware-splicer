@@ -19,8 +19,8 @@
  "robot vacuum": {"say": "a robot vacuum", "plain": "robot vacuum", "donor": "robot-vacuum"},
  "vacuum cleaner": {"say": "a vacuum cleaner that somebody pushes", "plain": "vacuum cleaner"},
  "projector": {"say": "a projector", "plain": "projector"},
- "tv": {"say": "a TV", "plain": "tv"},
- "monitor": {"say": "a computer monitor", "plain": "monitor"},
+ "tv": {"say": "a TV", "plain": "tv", "donor": "lcd-monitor-tv"},
+ "monitor": {"say": "a computer monitor", "plain": "monitor", "donor": "lcd-monitor-tv"},
  "camera": {"say": "a camera", "plain": "camera"},
  "game console": {"say": "a game console", "plain": "game console"},
  "watch": {"say": "a watch or fitness band", "plain": "smart watch"},
@@ -54,7 +54,8 @@
  "pump": {"say": "a pump", "plain": "pump", "donor": "aquarium-fountain-pump"},
  "car motor": {"say": "a wiper or window motor of a car", "plain": "car wiper motor", "donor": "car-wiper-window-motor"},
  "factory controller": {"say": "a factory controller or motor drive (PLC, VFD)", "plain": "industrial plc", "donor": "industrial-surplus-plc-vfd"},
- "other": {"say": "something else", "plain": ""}
+ "other": {"say": "something else", "plain": ""},
+ "game controller": {"say": "a game controller", "plain": "game controller", "donor": "game-controller"}
 },
 "variants": {
  "robot vacuum": [["neato|botvac", "robot-vacuum-lidar-neato"], ["styj02ym|viomi v[67]|vacuum-mop p|crl-?200|\\bconga\\b", "robot-vacuum-mop-crl200s"], ["roborock s ?(?:5|50|55|6)\\b|sdjqr0[12]rr|(?:小米|\\bmi\\b|xiaomi).*(?:\\b1 ?s\\b|1st gen|第一代|一代)", "robot-vacuum-lidar-xiaomi-roborock"], ["roborock|石頭|dreame|追覓|narwal|viomi|xiaomi|小米|\\bmi\\b|ecovacs|科沃斯|eufy|samsung|\\blg\\b|dyson|roomba (?:[ijs]\\d|9\\d\\d|combo)", null]],
@@ -66,10 +67,11 @@
  "power supply": [["server|rack|power ?edge|proliant|12 ?v high", "server-psu-12v"], ["\\batx\\b|\\bpc\\b|computer|電腦|電源供應器", "pc-power-supply"], [".", null]],
  "fan": [["server|rack|blower|computer|\\bpc\\b|case fan|cooling fan|\\b(?:80|92|120|140) ?mm", "server-rack-fans"]],
  "oven": [["toaster oven|小烤箱|烤箱|toaster", "toaster-oven-used"], [".", null]],
- "scooter": [["gogoro|motorcycle|kick(?! ?scooter)|機車", null]]
+ "scooter": [["gogoro|motorcycle|kick(?! ?scooter)|機車", null]],
+ "tablet": [["ipad", "iphone-ipad-broken-screen"]]
 },
 "no_map": [
- ["phone", "iphone", "An iPhone. HS's phone map is of Android phones and says itself that it does not hold for iPhones: the battery plug, the start and the screen are different."],
+ ["phone", "iphone", "An iPhone. HS's phone map is of Android phones and says itself that it does not hold for iPhones: the battery plug, the start and the screen are different.", "iphone-ipad-broken-screen"],
  ["phone", "nokia (?:[1-9]\\d{2,3}|asha)|feature phone|flip phone|blackberry|按鍵手機|老人機", "An older phone with keys. HS's phone map is of Android phones with a glued-in battery and does not hold for it."],
  ["laptop", "mac ?book|\\bapple\\b", "An Apple laptop. HS's laptop map is of Windows laptops and says itself that it does not hold for Apple: other connectors, and a charger that has to answer before it gives power."],
  ["laptop", "legion|\\brog\\b|predator|omen|nitro|\\btuf\\b|alienware|razer|zephyrus|\\bmsi\\b|電競", "It may be a gaming laptop. HS's laptop map does not hold for those that take more than 135 W: read the label of the charger first."],
@@ -161,7 +163,8 @@
  "pump": "(?:(?:aquarium|fish ?tank|fountain|pond|water|bilge|submersible|air) )?pumps?|沉水馬達|(?:水族|魚缸).{0,2}(?:馬達|幫浦)|幫浦|抽水馬達",
  "car motor": "(?:car )?(?:windscreen |windshield )?wipers?(?: motors?)?|(?:power |car )?window motors?|雨刷(?:馬達)?|電動窗馬達",
  "factory controller": "plcs?|vfds?|inverter drives?|variable frequency drives?|變頻器|可程式控制器",
- "other": "telephones?|(?:cordless|desk|office) phones?|baby monitors?|blenders?|juicers?|mixers?|coffee (?:machines?|makers?)|dish ?washers?|(?<!de)(?<!de-)humidifiers?|heaters?|electric irons?|steam irons?|(?:desk |table |floor )?lamps?|radios?|stereos?|(?:dvd|cd|blu-?ray|record|mp3) players?|turntables?|smart ?plugs?|tv (?:box(?:es)?|sticks?)|set-?top box(?:es)?|treadmills?|lawn ?mowers?|(?:hard|ssd|usb|flash) (?:drives?|disks?)|graphics cards?|mother ?boards?|e-?cigarettes?|hot ?plates?|induction cookers?|chargers?|adapt(?:e|o)rs?|(?:computer )?mouse|mice|joysticks?|game ?pads?|clocks?|thermostats?|electric (?:shavers?|toothbrush(?:es)?)|shavers?|果汁機|調理機|咖啡機|洗碗機|(?<!除)加濕器|電暖器|暖爐|熨斗|檯燈|桌燈|電燈|收音機|鬧鐘|電視盒|機上盒|電磁爐|黑晶爐|充電器|變壓器|滑鼠|硬碟|顯示卡|主機板|刮鬍刀|電動牙刷|跑步機|電話機|對講機|血壓計|體重計|按摩椅|按摩槍"
+ "other": "telephones?|(?:cordless|desk|office) phones?|baby monitors?|blenders?|juicers?|mixers?|coffee (?:machines?|makers?)|dish ?washers?|(?<!de)(?<!de-)humidifiers?|heaters?|electric irons?|steam irons?|(?:desk |table |floor )?lamps?|radios?|stereos?|(?:dvd|cd|blu-?ray|record|mp3) players?|turntables?|smart ?plugs?|tv (?:box(?:es)?|sticks?)|set-?top box(?:es)?|treadmills?|lawn ?mowers?|(?:hard|ssd|usb|flash) (?:drives?|disks?)|graphics cards?|mother ?boards?|e-?cigarettes?|hot ?plates?|induction cookers?|chargers?|adapt(?:e|o)rs?|(?:computer )?mouse|mice|joysticks?|clocks?|thermostats?|electric (?:shavers?|toothbrush(?:es)?)|shavers?|果汁機|調理機|咖啡機|洗碗機|(?<!除)加濕器|電暖器|暖爐|熨斗|檯燈|桌燈|電燈|收音機|鬧鐘|電視盒|機上盒|電磁爐|黑晶爐|充電器|變壓器|滑鼠|硬碟|顯示卡|主機板|刮鬍刀|電動牙刷|跑步機|電話機|對講機|血壓計|體重計|按摩椅|按摩槍",
+ "game controller": "(?:game|wireless|xbox(?: (?:one|360|series))?|ps ?[345]|playstation(?: ?[345])?|switch pro|nintendo) (?:controllers?|(?:game ?)?pads?)|game ?pads?|joy-?cons?|dual ?(?:shock|sense)(?: ?\\d)?|手把|搖桿"
 },
 "families": {
  "phone": "iphones?(?: ?\\d+\\w*)?|redmi ?(?:note|k|turbo|go|s|y) ?\\d+\\w*|redmi ?(?:a[1-5]|\\d{1,2}[ac]?)|redmi note|poco ?(?:phone|[xfmc]\\d+)\\w*|galaxy ?(?:note|z|xcover|ace|grand|prime|core|mega|alpha|nexus|fold|flip|j|s|a|m|f|c) ?\\d*\\w*|pixel ?\\d+\\w*(?: (?:pro|xl|a|fold))?|nexus ?(?:4|5x?|6p?)|zen ?fone|rog ?phone|xperia|(?:oppo|realme)? ?reno ?\\d+|oneplus ?(?:\\d+\\w*|nord|open|x)|moto ?[gexz]\\d*|razr|lumia|blackberry|fairphone|nothing phone|camon|infinix|umidigi|oukitel|doogee|blackview|ulefone|紅米 ?(?:note|k|\\d)\\w*|aquos ?(?:sense|r\\d|zero|wish|v\\d)\\w*|m2\\d{3}[cj]\\w+|sm-?[agnsfjme]\\d{3}\\w*|xt\\d{4}\\w*|rmx\\d{4}|cph\\d{4}",
@@ -207,7 +210,7 @@
  "other": "raspberry ?pi\\w*|arduino|philips hue|\\bhue\\b|sonoff|shelly|apple ?tv|chrome ?cast|roku|fire ?(?:tv ?)?stick|(?:小米|mi) ?(?:box|盒子|tv stick)|air ?wrap|corrale|cricut|wacom|nest thermostat|air ?tag"
 },
 "makers": {
- "xiaomi": {"names": "xiaomi|小米|mi|mijia|米家|紅米|redmi", "makes": ["phone", "robot vacuum", "vacuum cleaner", "wifi router", "tv", "air purifier", "power bank", "watch", "scooter", "tablet", "laptop", "earphones", "camera", "fan", "projector", "rice cooker", "monitor", "speaker"], "models": {"phone": "(?:mi ?)?(?:mix|max|note) ?\\d\\w*|(?:xiaomi|小米|mi) ?(?:8|9|1[0-7])(?:[tsix]|t pro)?(?: ?(?:lite|pro|ultra|se|5g|ne|t))*(?! ?(?:\\\"|inch|吋|w|kg|l|v|cm|mm|電視|tv|kw|公升|坪))|mi ?a[123](?: lite)?", "wifi router": "(?:router|路由器) ?\\w*|(?:xiaomi|小米|mi) ?(?:4a|3g|3c|ax\\d{3,4}|be\\d{3,4}|r\\d[a-z]\\w*)|ax\\d{3,4}|redmi ?a[cx]\\d+", "tablet": "(?:mi|xiaomi|redmi|小米|紅米) ?(?:pad|平板) ?\\d*", "monitor": "redmi a2\\d", "power bank": "(?:10|20|30)000 ?(?:mah)?"}},
+ "xiaomi": {"names": "xiaomi|小米|mi|mijia|米家|紅米|redmi", "makes": ["phone", "robot vacuum", "vacuum cleaner", "wifi router", "tv", "air purifier", "power bank", "watch", "scooter", "tablet", "laptop", "earphones", "camera", "fan", "projector", "rice cooker", "monitor", "speaker"], "models": {"phone": "(?:mi ?)?(?:mix|max|note) ?\\d\\w*|(?:xiaomi|小米|mi) ?(?:8|9|1[0-7])(?:[tsix]|t pro)?(?: ?(?:lite|pro|ultra|se|5g|ne|t))*(?! ?(?:\\\"|inch|吋|w|kg|l|v|cm|mm|電視|tv|kw|公升|坪)(?![a-z]))|mi ?a[123](?: lite)?", "wifi router": "(?:router|路由器) ?\\w*|(?:xiaomi|小米|mi) ?(?:4a|3g|3c|ax\\d{3,4}|be\\d{3,4}|r\\d[a-z]\\w*)|ax\\d{3,4}|redmi ?a[cx]\\d+", "tablet": "(?:mi|xiaomi|redmi|小米|紅米) ?(?:pad|平板) ?\\d*", "monitor": "redmi a2\\d", "power bank": "(?:10|20|30)000 ?(?:mah)?"}},
  "samsung": {"names": "samsung|三星", "makes": ["phone", "tablet", "tv", "monitor", "laptop", "watch", "earphones", "washing machine", "refrigerator", "microwave", "air conditioner", "laser printer", "robot vacuum", "camera", "speaker"], "models": {"phone": "(?:samsung|三星) ?(?:galaxy )?(?:s(?:[3-9]|1[01]|2[0-6])(?: ?(?:ultra|plus|fe|edge|\\+|5g))*|a\\d{2}s?|m\\d{2}s?|j[1-8]|note ?\\d+\\w*)(?: 5g)?", "laser printer": "(?:ml|scx|clp|clx)-?\\d{3,4}\\w*|sl-?[mc]\\d+\\w*", "washing machine": "(?:wa|ww|wd|wf)\\d{2}\\w+", "refrigerator": "(?:rt|rs|rf|rl|rb)\\d{2}\\w+", "microwave": "(?:me|mg|ms|mw|mc)\\d{2,3}\\w+", "monitor": "[scl]\\d{2}[a-z]\\d{3}\\w*", "robot vacuum": "vr\\d{2}\\w+"}},
  "lg": {"names": "lg|樂金", "makes": ["phone", "tv", "monitor", "laptop", "washing machine", "refrigerator", "air conditioner", "vacuum cleaner", "dehumidifier", "projector", "speaker", "microwave", "air purifier"], "models": {"phone": "lg ?(?:g[5-8]\\w*|v[1-6]0\\w*|k\\d{1,2}|q\\d{1,2}|velvet|wing|stylo)(?: thinq)?", "tv": "\\d{2}(?:la|lb|lf|lh|lj|lk|ln|lm|uh|uj|um|un|up|uq|ur|nano|sj|sk|sm)\\w*|oled\\d{2}\\w*", "monitor": "\\d{2}(?:ul|gl|gn|gp|gr|mk|mp|qn|bk|wk|wn|ea|ud|wl|wp)\\d*\\w*", "washing machine": "(?:wt|wd)-?\\w*\\d+\\w*", "refrigerator": "(?:gn|gr|gc|gs)-?\\w*\\d+\\w*", "projector": "(?:ph|pf|hu|hf)\\d{2,3}\\w*", "dehumidifier": "(?:rd|md)\\d{3}\\w*", "microwave": "(?:ms|mh)\\d{4}\\w*"}},
  "sony": {"names": "sony|索尼|新力", "makes": ["phone", "tv", "camera", "game console", "earphones", "speaker", "laptop", "projector", "e-reader"], "models": {"phone": "(?:sony )?(?:xz\\d?|xa\\d?|z[1-5])(?: ?(?:premium|compact|ultra|plus))?", "camera": "a\\d{4}|a7\\w*|alpha ?\\w*|nex-?(?=\\w*\\d)\\w+|rx ?\\d+\\w*|zv-?(?=\\w*\\d)\\w+|(?:hdr|dcr|fdr)-?(?=\\w*\\d)\\w+", "e-reader": "prs-?(?=\\w*\\d)\\w+", "speaker": "(?:gtk|ht)-?(?=\\w*\\d)\\w+"}},
@@ -369,5 +372,10 @@
  "ninebot",
  "bravia",
  "airpods"
-]
+],
+"map_of": {
+ "robot-vacuum-lidar-xiaomi-roborock": "robot-vacuum",
+ "robot-vacuum-lidar-neato": "robot-vacuum",
+ "robot-vacuum-mop-crl200s": "robot-vacuum"
+}
 }

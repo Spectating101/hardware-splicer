@@ -151,4 +151,12 @@ describe("the question on the start page", () => {
     expect(screen.getByText("Standing in line for a reader: 2 calls ahead, about 3 minutes.")).toBeVisible();
     expect(screen.getByText(/only|plain draft/)).toBeVisible();
   });
+
+  it("shows for a line out of a device map where it comes from, with the page", async () => {
+    await open({ state: "running", stage: "designing", status: { kind: "working", says: "Designing.", next: null, do: ["stop"] },
+      idea: { ...IDEA, lines: [...IDEA.lines, { id: "own-1-d2", says: "A resistor of 2 to 14 kohm sits at the identity contact.", from: "assumed", inside: "own-1", why: "HS's map: from the maker's own firmware", pages: ["https://example.org/fw"] }] } });
+    const line = (await screen.findAllByText(/A resistor of 2 to 14 kohm/))[0].closest("li");
+    expect(line).toHaveTextContent("from the maker's own firmware");
+    expect(within(line).getByRole("link", { name: "Open the page" })).toHaveAttribute("href", "https://example.org/fw");
+  });
 });

@@ -91,31 +91,44 @@ def device_id(name: str) -> str:
     have, said = maps(), name.strip()
     if said in have:
         return said
+    from .splice_facts import made_for
+
+    if made := made_for(said):
+        return str(made["id"])
     got = device_names.recognise(said)
     if got.get("map_does_not_hold"):
         raise AskError(f"HS has no splice map that holds for {said!r}. {got['note']}")
     if not got["sure"] and got["choices"] and not got["donor"]:
         raise AskError(f"HS is not sure what {said!r} is. {got['why']} {got.get('ask', '')} Ask again with the word for it, for example \"{said} ({got['choices'][0]})\"".strip())
     english, found = household.english(said), (match_donor(said) or {}).get("id")
-    if got["sure"] and found not in have and got["kind"] != "laptop battery":  # its kind is known, and it is none of the mapped ones
+    if got["sure"] and not device_names.map_id(found) and got["kind"] != "laptop battery":  # its kind is known, and it is none of the mapped ones
         raise AskError(f"HS has no splice map of {said!r}, {got['say']}. Maps: {', '.join(have) or 'none'}")
     named = next((d for d, words in _DEVICES if d in have and re.search(rf"\b(?:{words})", english, re.I)), None)
-    if found in have and named != "tool-battery-pack":
-        return str(found)
+    if (mapped := device_names.map_id(found)) and named != "tool-battery-pack":
+        return mapped
     # the catalogue's laptop battery has no map of its own; the laptop's map has it. A 3D printer stays without one.
     if named and found in (None, named, "laptop-battery-pack") or named == "tool-battery-pack":
         return str(named)
     raise AskError(f"HS has no splice map of {said!r}" + (f"; its donor catalogue knows {found} without one" if found else "") + f". Maps: {', '.join(have) or 'none'}")
 
 
+def _devices() -> tuple[tuple[str, str], ...]:
+    """The words for each mapped device: those above, and for a map that came later the words of its kind."""
+    known, d = {i for i, _ in _DEVICES}, device_names.names()
+    more = [(i, d["words"][k]) for k, row in d["kinds"].items() if k in d["words"] and (i := device_names.map_id(row.get("donor"))) and i not in known and not maps()[i].get("made_by")]
+    return (*more, *_DEVICES)
+
+
 def no_map_of(text: str) -> str | None:
     """The first thing a sentence names as the device it is about and HS has no map of, or None."""
     for hit in _NO_MAP.finditer(text):
+        if device_names.map_id(device_names.recognise(hit.group(0))["donor"]):
+            continue
         before = text[:hit.start()]
         if _FROM.search(before) or not _TOWARDS.search(before):
             return " ".join(hit.group(0).split())
     rest = text
-    for _, words in _DEVICES:
+    for _, words in _devices():
         rest = re.sub(rf"\b(?:{words})", lambda h: "," * len(h.group(0)), rest, flags=re.I)
     for hit in _OUT_OF.finditer(rest):
         named = [w for w in re.findall(r"[a-z0-9-]+", hit["what"].lower()) if w not in _NO_DEVICE]
@@ -129,7 +142,7 @@ def not_mapped(named: str, words: str) -> dict[str, Any]:
     from .builds import match_donor
 
     known = match_donor(named)
-    if known and known["id"] in maps():
+    if known and device_names.map_id(known["id"]):
         known = None
     fact = household.fact(named) or device_names.recognise(named).get("note")
     return {"schema": SCHEMA, "asked": "not mapped", "named": named,
@@ -140,7 +153,7 @@ def not_mapped(named: str, words: str) -> dict[str, Any]:
 
 def for_donor(donor: Any) -> dict[str, Any] | None:
     """The map of a catalogue device, or None."""
-    return maps().get(str(donor)) if donor else None
+    return maps().get(device_names.map_id(donor) or "") if donor else None
 
 
 # ------------------------------------------------------------------------------------------------ evidence
@@ -181,7 +194,7 @@ def _splice(m: dict[str, Any], s: dict[str, Any]) -> dict[str, Any]:
 def device(name: str, modules: list[str] | tuple[str, ...] = ()) -> dict[str, Any]:
     """What a device gives. With ``modules``: everything the map says of those, with every piece of evidence."""
     m = maps()[device_id(name)]
-    head = {"schema": SCHEMA, "asked": "device", "device": m["id"], "name": m["name"], "covers": m["covers"], "examined": [e["model"] for e in m["examined"]]}
+    head = {"schema": SCHEMA, "asked": "device", "device": m["id"], "name": m["name"], "covers": m["covers"], "examined": [e["model"] for e in m["examined"]], **({"made_by": m["made_by"]} if m.get("made_by") else {})}
     if modules:
         picked, unknown, built_in = pick(m, modules)
         ids = {*picked, *built_in.values()}
@@ -539,13 +552,20 @@ def _route(a: dict[str, Any], b: dict[str, Any], splice: dict[str, Any] | None, 
 def ask(text: str) -> dict[str, Any]:
     """One question in words. ``understood`` in the answer says which of the four questions HS took it for."""
     english = household.english(text) if not re.search(r"[a-z]{3}", text, re.I) else device_names.plain(text)
+    from .splice_facts import made_for
+
     models = device_names.named_in(text)
-    if models and not any(row["donor"] in maps() for row in models):
+    if made := next((m for row in models if (m := made_for(row["written"]))), None):
+        less, tags = _LESS.search(english), functions(text)
+        if less and (gone := _listed(less["what"], made)):
+            return {"understood": f"{made['id']} without {', '.join(gone)}", **without(made["id"], gone, examined_in(text, made))}
+        return {"understood": f"what {made['id']} gives", **device(made["id"], tags if tags and pick(made, tags)[0] else ())}
+    if models and not any(device_names.map_id(row["donor"]) for row in models):
         return {"understood": f"about {models[0]['written']}, which has no map", **not_mapped(models[0]["written"], english)}
     if missing := no_map_of(english):
         return {"understood": f"about {missing}, which has no map", **not_mapped(missing, english)}
     named, rest = [], english
-    for ident, words in _DEVICES:
+    for ident, words in _devices():
         for hit in re.finditer(rf"\b(?:{words})", rest, re.I):
             named.append((hit.start(), hit.end(), ident))
         rest = re.sub(rf"\b(?:{words})", lambda h: " " * len(h.group(0)), rest, flags=re.I)  # what is left names functions, not devices
@@ -579,8 +599,9 @@ def ask(text: str) -> dict[str, Any]:
 
 def examined_in(text: str, m: dict[str, Any]) -> str:
     """The model a map was made on, where the text names just that one: then only what was seen on it is the answer."""
-    said = device_names.flat(text)
-    return next((e["model"] for e in m["examined"] if (own := device_names.flat(e["model"].split("(")[0])) and own in said), "")
+    from .splice_facts import model_of
+
+    return model_of(m, text)
 
 
 def _listed(text: str, m: dict[str, Any]) -> list[str]:

@@ -5,6 +5,9 @@ import { Standing } from "./Frame.jsx";
 
 const count = (n, one) => `${n} ${n === 1 ? one : `${one}s`}`;
 
+/** Why HS assumed a line, with the page it comes from where a device map gave it. */
+const Why = ({ line }) => line.why ? <small>{line.why.replace(/^./, (c) => c.toUpperCase())}{line.pages?.[0] && <> <a href={line.pages[0]} target="_blank" rel="noreferrer noopener">Open the page</a></>}</small> : null;
+
 /** One line HS assumed: its words, why it assumed them, and a place to write others. An emptied line is left out of the design. */
 function Assumed({ line, value, onEdit, disabled }) {
   const [open, setOpen] = useState(false);
@@ -14,7 +17,7 @@ function Assumed({ line, value, onEdit, disabled }) {
       {open ? <div className="bd-line-edit"><textarea aria-label={`Change: ${line.says}`} rows={2} value={value ?? line.says} disabled={disabled} autoFocus onChange={(e) => onEdit(e.target.value)} />
         <div><button type="button" className="bd-link" onClick={() => setOpen(false)}>Done</button><button type="button" className="bd-link" onClick={() => { onEdit(""); setOpen(false); }}>Leave it out</button>
           {changed && <button type="button" className="bd-link" onClick={() => { onEdit(null); setOpen(false); }}>Put it back</button>}</div></div>
-        : <><span>{changed ? value.trim() || <s>{line.says}</s> : line.says}{changed ? <small>{value.trim() ? "Yours now" : "Left out"}</small> : line.why && <small>{line.why.replace(/^./, (c) => c.toUpperCase())}</small>}</span>
+        : <><span>{changed ? value.trim() || <s>{line.says}</s> : line.says}{changed ? <small>{value.trim() ? "Yours now" : "Left out"}</small> : <Why line={line} />}</span>
           <button type="button" className="bd-link" aria-label={`Change: ${line.says}`} disabled={disabled} onClick={() => setOpen(true)}>Change</button></>}
     </li>
   );
@@ -35,7 +38,7 @@ export function Understood({ idea, lines, onLines, disabled, rest = false }) {
       {said.length > 0 && <section><h3>You said</h3><ul className="bd-lines is-said">{said.map((l) => <li key={l.id}><span>{l.says}{l.asked && <small>{l.asked}</small>}</span></li>)}</ul></section>}
       {assumed.length > 0 && <section><h3>HS assumed the rest{onLines && ". Change any of it"}</h3>
         <ul className="bd-lines">{assumed.map((l) => (onLines ? <Assumed key={l.id} line={l} value={lines?.[l.id]} onEdit={edit(l.id)} disabled={disabled} />
-          : <li key={l.id}><span>{l.says}{l.why && <small>{l.why.replace(/^./, (c) => c.toUpperCase())}</small>}</span></li>))}</ul></section>}
+          : <li key={l.id}><span>{l.says}<Why line={l} /></span></li>))}</ul></section>}
     </div>
   );
 }

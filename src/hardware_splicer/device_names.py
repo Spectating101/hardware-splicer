@@ -138,17 +138,35 @@ def _only_a_part(head: str) -> str | None:
     return end.group(0)
 
 
+@lru_cache(maxsize=1)
+def _entries() -> frozenset[str]:
+    from .junk_catalogue import catalogue
+
+    return frozenset(str(d["id"]) for d in catalogue().get("devices") or [])
+
+
 def _donor(kind: str, text: str) -> str | None:
-    for pattern, device in names()["variants"].get(kind, []):
-        if re.search(pattern, text):
-            return device
-    return names()["kinds"][kind].get("donor")
+    """The catalogue entry for a kind; one that is named here before the catalogue has it does not count yet."""
+    device = next((device for pattern, device in names()["variants"].get(kind, []) if re.search(pattern, text)), names()["kinds"][kind].get("donor"))
+    return device if device in _entries() else None
+
+
+def map_id(donor: Any) -> str | None:
+    """The map that holds for a catalogue entry: mostly its own, for some their family's. None where there is no map."""
+    from .splice_map import maps
+
+    have = maps()
+    return next((str(i) for i in (donor, names()["map_of"].get(str(donor))) if i in have), None)
 
 
 def _known(name: str, text: str, kind: str, why: str) -> dict[str, Any]:
     d = names()
     donor = _donor(kind, text)
-    note = next((say for k, pattern, say in d["no_map"] if k == kind and re.search(pattern, text)), None)
+    # [kind, name, why the map of the kind does not hold, the entry that does hold where the catalogue has one]
+    row = next((r for r in d["no_map"] if r[0] == kind and re.search(r[1], text)), None)
+    if row and len(row) > 3 and row[3] in _entries():
+        donor, row = row[3], None
+    note = row[2] if row else None
     caution = next((say for k, pattern, say in d["caution"] if k == kind and re.search(pattern, text)), None)
     return {"name": name, "kind": kind, "say": d["kinds"][kind]["say"], "sure": True, "choices": [], "why": why, "donor": None if note else donor,
             **({"note": note, "map_does_not_hold": True} if note else {"note": caution} if caution else {"note": d["facts"][kind]} if d["facts"].get(kind) else {})}
@@ -225,6 +243,8 @@ def recognise(name: str, kind: str | None = None) -> dict[str, Any]:
 
 def start_from(m: dict[str, Any]) -> dict[str, str]:
     """A device with a map as a row of what a person has, so that a design can start from it: {name, kind}."""
+    if m.get("for_name"):  # a map HS made of one model
+        return {"name": m["for_name"], **({"kind": m["kind"]} if m.get("kind") in names()["kinds"] else {})}
     kind = next((k for k, row in names()["kinds"].items() if row.get("donor") == m["id"]), None)
     plain_ = names()["kinds"][kind]["plain"] if kind else m["name"]
     return {"name": plain_[0].upper() + plain_[1:], **({"kind": kind} if kind else {})}

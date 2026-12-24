@@ -47,13 +47,13 @@ function Salvaged({ found, kinds, picked, onKind }) {
   if (!found) return null;
   const what = <WhatItIs is={found.is} kinds={kinds} picked={picked} onKind={onKind} />;
   if (!found.match) return <div className="bd-found">{what}{found.is?.note ? <p>{found.is.note}</p> : (!found.is || found.is.sure || !found.is.choices.length) && <p>{found.is?.sure && found.is.kind !== OTHER ? "HS has nothing on the inside of this one." : "HS does not know this one."} The designer is told its parts and ratings are unknown.</p>}</div>;
-  const { id, name, gives, first_tests: tests, hazards, mapped } = found.match;
+  const { id, name, gives, first_tests: tests, hazards, mapped, map = id } = found.match;
   const parts = Object.keys(gives);
   if (!parts.length) return <p className="bd-found is-danger"><strong>Do not take this apart.</strong> {sentence(hazards[0])}</p>;
   return (
     <div className="bd-found">
       {what}
-      <p>Usually gives {parts.map(word).join(", ")}.{mapped && <> <a href={mapAddress(id)}>What is inside, and what each part needs</a></>}</p>
+      <p>Usually gives {parts.map(word).join(", ")}.{mapped && <> <a href={mapAddress(map)}>What is inside, and what each part needs</a></>}</p>
       {found.is?.note && <p className="bd-hazard">{found.is.note}</p>}
       <details><summary>What to test first{hazards.length ? ", and what can hurt you" : ""}</summary>
         <p className="bd-quiet">Matched to: {name}. Check it is really the same kind of thing.</p>

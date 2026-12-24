@@ -95,3 +95,19 @@ def test_an_agents_job_says_what_each_thing_was_taken_for(tmp_path):
     first, second = got["have"]
     assert first["kind"] == "wifi router" and second["kind"] is None and "phone" in second["choices"]
     assert "not sure" in " ".join(agent_job_cli.say_new(got))
+
+
+def test_an_entry_that_comes_later_is_used_as_soon_as_the_catalogue_has_it(monkeypatch):
+    assert device_names.recognise("iPad Air 2")["donor"] is None and device_names.recognise("iPhone 11")["map_does_not_hold"]
+    monkeypatch.setattr(device_names, "_entries", lambda: {"iphone-ipad-broken-screen", "lcd-monitor-tv", "laptop"})
+    assert device_names.recognise("iPad Air 2")["donor"] == device_names.recognise("iPhone 11")["donor"] == "iphone-ipad-broken-screen"
+    assert "note" not in device_names.recognise("iPhone 11") and device_names.recognise("Dell U2415")["donor"] == "lcd-monitor-tv"
+
+
+def test_a_family_shares_one_map(monkeypatch):
+    from hardware_splicer import splice_map
+
+    had = splice_map.maps()
+    assert device_names.map_id("robot-vacuum-lidar-neato") is None
+    monkeypatch.setattr(splice_map, "maps", lambda: {**had, "robot-vacuum": {**had["wifi-router"], "id": "robot-vacuum"}})
+    assert device_names.map_id("robot-vacuum-lidar-neato") == "robot-vacuum" and builds.salvage(["Roborock S5"])[0]["match"]["map"] == "robot-vacuum"
