@@ -28,10 +28,10 @@ def _sources(devices: list[dict[str, Any]], record: dict[str, Any]) -> list[dict
         m = maps().get(d.get("map") or "")
         if m:
             fate = {x.get("module"): "out" if x.get("broken") and x.get("state") == "open" else x.get("state") for x in d.get("modules") or []}  # a dead battery feeds nothing
-            out += [{"name": f"{x['name'].split(':')[0]} of {d['name']}", "device": d["name"], "module": x["id"], "what": o["what"], "by": o.get("by"), "figures": o.get("figures") or {}}
+            out += [{"name": f"{x['name'].split(':')[0]} of {d['name']}", "device": d["name"], "id": d.get("id"), "module": x["id"], "what": o["what"], "by": o.get("by"), "figures": o.get("figures") or {}}
                     for x in m["modules"] if fate.get(x["id"]) not in ("out", "replaced") for o in x.get("offers") or [] if o["what"] == "power"]
         elif _AT.search(d["name"]):
-            out.append({"name": d["name"], "device": d["name"], "what": "power", "by": None, **splice_ask._supply(d["name"])})
+            out.append({"name": d["name"], "device": d["name"], "id": d.get("id"), "what": "power", "by": None, **splice_ask._supply(d["name"])})
     out += [{"name": t["name"], "device": None, "what": "power", "by": None, "figures": t["figures"], "between": True} for t in record["made"] if isinstance(t.get("figures"), dict)]
     return out
 
@@ -75,11 +75,11 @@ def load_sum(volts: float, amps: float, way: list[dict[str, Any]], window: tuple
     return out
 
 
-def on_failure(need: dict[str, Any], row: dict[str, Any], numbers: set[str]) -> dict[str, Any] | None:
+def on_failure(need: dict[str, Any], row: dict[str, Any], numbers: set[str], used: set[str]) -> dict[str, Any] | None:
     """What stands behind a converter whose input would destroy it asks: what happens when the converter breaks? A switch that fails shorted puts the whole input through,
     and a fuse alone stops no voltage. Known from the join itself: something here gives more than the part stands, and the design puts a piece between.
     The design answers with ``if_it_fails`` in the row of ``meets``: {by: a part of the list, stops_at_v, how}. None where nothing here gives too much."""
-    above = [s for s in need["sources"] if s["verdict"] == splice_ask.DESTROYS and not s.get("between") and s.get("gives_v")]
+    above = [s for s in need["sources"] if s["verdict"] == splice_ask.DESTROYS and not s.get("between") and s.get("gives_v") and s.get("device") != need["device"] and (not s.get("id") or s["id"] in used)]  # only what the design uses, and not the part's own device
     if not above:
         return None
     worst = max(above, key=lambda s: s["gives_v"])
@@ -126,7 +126,7 @@ def designed(need: dict[str, Any], bom: Any, owned: dict[str, Any] | None = None
             out["state"] = "reckoned" if out["figures"]["margin_v"] >= 0 and amps >= draws else "refused"
         elif (found := splice_ask.compare(need, {"figures": {"v": volts, "a": amps}}))["verdict"] in splice_ask.REFUSED:
             out.update(state="refused", says=found["why"])
-    if need["what"] == "power" and (fails := on_failure(need, r, set(named))):
+    if need["what"] == "power" and (fails := on_failure(need, r, set(named), {str(x["owned"]) for x in lines if x.get("owned")})):
         out["fails"] = fails | ({"by_name": named.get(fails["by"], fails["by"])} if fails.get("by") else {})
     if ohm is not None and limit.get("ohm"):
         low, high = limit["ohm"]
@@ -178,7 +178,7 @@ def look(record: dict[str, Any], have: list[dict[str, Any]] | None = None, have_
                     found = splice_ask.compare(n, s)
                     if s.get("between") and found["verdict"] == splice_ask.FITS:  # a piece nobody has chosen has figures to meet, not figures it was seen to give
                         found = {"verdict": "would fit; no product is chosen yet", "why": "these are the figures it has to give. Which one does, and that it is set to them, is still to be shown"}
-                    row["sources"].append({"name": s["name"], "between": bool(s.get("between")), "verdict": found["verdict"], "state": state_of(found["verdict"]), "why": found["why"], "gives_v": (splice_ask._range(s["figures"], "v") or [None])[-1],
+                    row["sources"].append({"name": s["name"], "device": s.get("device"), "id": s.get("id"), "between": bool(s.get("between")), "verdict": found["verdict"], "state": state_of(found["verdict"]), "why": found["why"], "gives_v": (splice_ask._range(s["figures"], "v") or [None])[-1],
                                            "missing": _between(n, found["missing"]) if found.get("missing") else None})
                 row["sources"].sort(key=lambda s: splice_ask._ORDER.index(s["verdict"]) if s["verdict"] in splice_ask._ORDER else 1)
             needs.append(row)

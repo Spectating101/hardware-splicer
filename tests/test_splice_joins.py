@@ -168,4 +168,9 @@ def test_a_part_behind_a_converter_asks_what_happens_when_it_breaks():
     r = record()
     r["devices"][1]["name"] = "4 V 3 A supply"
     assert splice_joins.look(r, five, bom=[{"part_number": "P", "meets": [{"module": "main_board", "need": "power", "at": need["by"], "by": "S"}]}, {"part_number": "S"}])["joins"][0].get("fails") is None
+    r = record()
+    r["devices"][1]["id"] = "own-2"  # an adapter that lies there and is not used in the design asks nothing
+    bom = [{"part_number": "P", "meets": [{"module": "main_board", "need": "power", "at": need["by"], "by": "S"}]}, {"part_number": "S"}]
+    assert splice_joins.look(r, HAVE, bom=bom)["joins"][0].get("fails") is None
+    assert splice_joins.look(r, HAVE, bom=[*bom, {"part_number": "ADAPTER-1", "owned": "own-2"}])["joins"][0]["fails"]["gives_v"] == 12.0
     assert not_finished._joins({"job_dir": "/nowhere"}) == []
