@@ -199,7 +199,7 @@ def deliverables(job: Path) -> list[tuple[str, str, str]]:
     spec = load(job / "job_spec.json") or {}
     domains = set(spec.get("domains") or [])
     rows = [("machine.json", "parts list, power, size, and how the firmware meets the world; start from machine.example.json", "parts, world"),
-            ("assembly.md", "how to build it: cutting, wiring pin by pin, first power-up", ""),
+            ("assembly.md", "first `## What can still go wrong`: the three things most likely to make it fail in reality, each with the cheapest test and what it costs; then how to build it: cutting, wiring pin by pin, first power-up", ""),
             ("test_procedure.md", "what to measure on the first one, with the figures that pass", "")]
     if (load(job / SPEC) or {}).get("rules"):
         rows.insert(1, ("firmware/<name>/<name>.ino", "the firmware HS runs is the one that is flashed", "world"))
@@ -222,7 +222,7 @@ def write_brief(job: Path, owned: str = "") -> None:
     out = [f"# {spec.get('title') or 'Job'}", "", "## What is asked", "", *("> " + line for line in str(spec.get("prompt") or "").splitlines() if line.strip()), ""]
     if meta.get("have"):
         out += ["What they own is used first, on figures they can measure (`hs-job help owned`).", ""]
-    out += ["## What HS will test", ""]
+    out += ["## What HS will test", "", "Only the program, the fit, the prices and the power. Passing says little about whether the thing works: name what is most likely to make it fail (physics, the inside of an old device, a shop part, the person) and try that first, by your own simulation if need be.", ""]
     if fn.get("rules"):
         out += [f"HS compiles the firmware and runs it in a simulated machine: it presses the buttons (with bounce), moves the quantities, and looks at the outputs. Rules read from the request by {meta.get('rules_by') or 'the designer'}:", ""]
         for r in fn["rules"]:
@@ -485,6 +485,8 @@ def standing(path: Path | str) -> dict[str, Any]:
         why.append(f"{len(aside)} of HS's tests set aside or corrected by a second reader")
     if state == "reviewed" and review.get("smaller"):
         why.append(f"{len(review['smaller'])} smaller point(s) are left open")
+    if state != "unfinished" and result.get("risks"):  # before all that passed
+        why.insert(0, "not covered by any test of HS: " + "; ".join(r.split(" -> ")[0].rstrip(".") for r in result["risks"][:3]))
     says = {"reviewed": "Reviewed, not built", "design": "Passes HS's tests, not reviewed, not built", "unfinished": "Not finished"}[state]
     return {"state": state, "says": says, "why": "; ".join(w for w in why if w) or "the whole suite passes and a reader who did not design it has no open objection", "tests_pass": passed, "current": current,
             "last_run": {k: result.get(k) for k in ("at", "ok", "seconds", "kept", "done")} if result else None, "review": review, "set_aside": aside, "nothing_built": NOTHING_BUILT}

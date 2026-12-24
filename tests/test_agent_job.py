@@ -39,7 +39,7 @@ def design(job, sketch=None, **more):
     home.mkdir(parents=True, exist_ok=True)
     (home / "fw.ino").write_text(sketch or GRINDER["sketch"])
     (job / "design/machine.json").write_text(json.dumps(mj))
-    (job / "design/assembly.md").write_text("# Build\n\n## Cut the box\n\nCut it.\n\nCheck: it is cut\n\n## Wire it\n\nRed to red.\n")
+    (job / "design/assembly.md").write_text("# Build\n\n## What can still go wrong\n\n- The relay hums: listen.\n- The box is thin: press it.\n- Nobody likes it: ask.\n\n## Cut the box\n\nCut it.\n\nCheck: it is cut\n\n## Wire it\n\nRed to red.\n")
     (job / "design/test_procedure.md").write_text("# Tests\n\nMeasure it.\n")
 
 
@@ -331,7 +331,7 @@ def test_a_review_goes_from_a_pack_to_answers_to_a_second_reading(job, monkeypat
     with pytest.raises(aj.JobError, match="nothing under design/ has changed"):
         rl.answer(job, "R1-1", "mended", "a diode across the coil, step 4")
     rl.answer(job, "R1-2", "no-fault", "the label is straight in the drawing, 0 degrees")
-    (job / "design/assembly.md").write_text("## Wire it\n\nRed to red, a 1N4007 across the coil.\n")
+    (job / "design/assembly.md").write_text("## What can still go wrong\n\n- The relay hums.\n- The box is thin.\n- Nobody likes it.\n\n## Wire it\n\nRed to red, a 1N4007 across the coil.\n")
     rl.answer(job, "R1-1", "mended", "a diode across the coil, step 4")
     checks.run(job)
     assert aj.standing(job)["state"] == "design", "answered is not closed: a reader has to look"
@@ -346,7 +346,7 @@ def test_a_review_goes_from_a_pack_to_answers_to_a_second_reading(job, monkeypat
     got = aj.standing(job)
     assert got["state"] == "reviewed" and got["says"] == "Reviewed, not built"
     assert not any("relay's coil" in o["says"] for o in kp.document(job, "It stops an old bench grinder when its guard is open.")["open"]), "closed by a reader"
-    (job / "design/assembly.md").write_text("## Wire it\n\nWithout the diode.\n")
+    (job / "design/assembly.md").write_text("## What can still go wrong\n\n- The relay hums.\n- The box is thin.\n- Nobody likes it.\n\n## Wire it\n\nWithout the diode.\n")
     checks.run(job)
     assert aj.standing(job)["state"] == "design", "a reading is of the design that was read"
 

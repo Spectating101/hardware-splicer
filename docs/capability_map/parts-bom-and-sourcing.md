@@ -37,11 +37,14 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `integrations.inventree` | 227 | 1 | product | TMRC | Read-only InvenTree REST integration; no stock allocations or supplier orders. |
 | `vision_inventory` | 226 | 2 | product | TMRC | Merge vision-identified parts into intake inventory. |
 | `semantic_module_intent` | 225 | 2 | product | TMRC | Typed semantic intent between natural-language goals and module catalog selection. This layer intentionally cannot choose concrete module IDs. A model may state required capabilities, constraints, ass... |
+| `bought_part_check` | 222 | 0 | product | TMRC | Is what the shop sends the part the design draws, wires and drills for? A real link at the right price passed designs with a rigid coupler for a soft one, a 2.5 mm plug for 2.1 and a socket for round ... |
 | `codex_budgeted_entrypoint` | 218 | 1 | research | - | Canonical resource-bounded entrypoint helpers for one live Codex/Astra case. |
 | `model_settle` | 211 | 1 | product | TMRC | Put the parts of a 3D model where they fit: on the floor of their box, through its lid, clear of each other. ``hs_machine_model`` says to a tenth of a millimetre how far a part must move, and a design... |
 | `codex_astra_primary_source_adjudication` | 207 | 1 | research | - | Structural adjudication for the preregistered primary-source SPI Astra case. |
 | `dual_agent_cleanroom` | 201 | 1 | product | MRC | Dual-agent cleanroom boundary for embedded Hardware Splicer operator runs. The embedded operator is intentionally built on the existing proposal-only AI project orchestrator. This module adds the isol... |
 | `physical_authorization_revalidation` | 200 | 0 | product | TMRC | Fresh revalidation of persisted physical authorization state. Persisted audit packages retain history, not timeless authority. This module rebuilds an audited package against the plan's *current* cand... |
+| `shop_card` | 179 | 1 | product | TMRC | What a shop's page shows of one product: its variants with their prices, its text and its pictures. ``price_evidence`` asks whether a product is there at that price. A design can pass that with a part... |
+| `design_papers` | 178 | 1 | product | TMRC | One view of a design's papers, however its designer wrote them down. HS's own designs have ``machine.json`` with ``assembly.md``; a person or another agent hands over ``parts.csv`` with ``STEPS.md``, ... |
 | `ai_project_execution_receipts` | 168 | 1 | product | TMRC | Immutable receipts for AI proposals that must not advance a review's base. Native candidate creation already retains the candidate and opens a review. Saving another project revision merely to record ... |
 | `source_conflict_resolution` | 161 | 1 | product | MRC | Explicit review decisions for engineering-source conflicts and revision boundaries. |
 | `web_part_check` | 161 | 1 | product | TMRC | A web page as a part of a machine: does it work on a phone, away from the internet, with the machine at the other end? PYTHONPATH=src python -m hardware_splicer.web_part_check spec.json A phone page i... |
@@ -58,8 +61,8 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `source_revision_impact` | 69 | 1 | product | TMRC | Invalidate inherited outputs when a native design source changes. |
 | `integrations.catalog_context` | 55 | 1 | product | TMRC | Structured module catalog context for model prompts. Catalog visibility must not be semantically pre-decided by keyword scoring. Product selection should be narrowed through typed capability requireme... |
 | `source_upload_session_api` (plumbing) | 457 | 1 | product | MRC | HTTP surface for bounded resumable engineering source uploads. |
+| `agent_job_cli` (plumbing) | 375 | 2 | product | TMRC | hs-job: a strong agent's workshop. From a sentence to a design that was tested, disputed and read by somebody else. hs-job new FOLDER "what is wanted" [--have "a dead router: adapter works"] [--budget... |
 | `engineering_source_multipart_api` (plumbing) | 362 | 2 | product | MRC | Multipart transport for bounded project engineering source ingestion. |
-| `agent_job_cli` (plumbing) | 356 | 1 | product | TMRC | hs-job: a strong agent's workshop. From a sentence to a design that was tested, disputed and read by somebody else. hs-job new FOLDER "what is wanted" [--have "a dead router: adapter works"] [--budget... |
 | `engineering_status_compat` (plumbing) | 329 | 0 | product | TMRC | Compatibility corrections for unified engineering status. Besides message deduplication and the clean-candidate release action, this layer makes persisted physical-evidence state part of every fresh s... |
 | `project_engineering_plan_api` (plumbing) | 289 | 3 | product | MRC | Generate and persist a guided plan from one revisioned project source boundary. |
 | `stored_source_parser_api` (plumbing) | 255 | 2 | product | MRC | Project-scoped API for bounded parser execution on registered source blobs. |

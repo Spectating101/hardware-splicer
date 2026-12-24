@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import agent_job as aj, agent_job_rulings as rulings
+from . import agent_job as aj, agent_job_rulings as rulings, before_buying
 
 PICTURES = (".png", ".jpg", ".jpeg")
 MODELS = (".step", ".stp", ".kicad_pcb", ".stl")
@@ -58,6 +58,8 @@ def steps(job: Path) -> list[dict[str, Any]]:
     out = []
     for part in re.split(rf"(?m)^{level} +(?=\S)", text)[1:]:
         title, _, body = part.partition("\n")
+        if before_buying.is_risks(f"## {title}"):  # those are open points, not work
+            continue
         checks = [m.group(1).strip() for m in re.finditer(r"(?im)^\W*check\W*:\W*(.+)$", body)]
         picture = next((m.group(1) for m in re.finditer(r"!\[[^\]]*\]\(([^)]+)\)", body) if (job / "design" / m.group(1)).is_file()), None)
         body = re.sub(r"(?im)^\W*check\W*:\W*.+$\n?", "", re.sub(r"!\[[^\]]*\]\([^)]+\)", "", body)).strip()
@@ -112,7 +114,8 @@ def _reviews(job: Path) -> list[dict[str, Any]]:
 
 
 def _open(job: Path, standing: dict[str, Any], mj: dict[str, Any]) -> list[dict[str, Any]]:
-    rows = [{"says": f, "blocks": True} for f in (aj.load(job / aj.RESULT) or {}).get("failures") or []]
+    last = aj.load(job / aj.RESULT) or {}
+    rows = [{"says": f"Not covered by any test: {r}", "blocks": False} for r in last.get("risks") or []] + [{"says": f, "blocks": True} for f in last.get("failures") or []]
     read = [r for r in rulings.rounds(job) if r.get("read")]
     for f in read[-1]["findings"] if read else []:
         if not f.get("closed"):
