@@ -17,15 +17,22 @@ from urllib.parse import urlsplit
 PICTURES, MODELS = (".png", ".jpg", ".jpeg"), (".glb", ".step", ".stp", ".stl")
 _PAPERS = {"project.json": "the project's papers: parts, steps, prices", "machine.json": "the parts list and the connections", "splice.json": "the old devices and their joins", "notes.md": "its notes", "brief.md": "what was asked",
            "wiring.csv": "the wire list", "assembly.md": "the building guide", "request.txt": "what was asked"}
-# in this order: the first that fits says it
+# A command line is known by the programs it starts. In this order: the first that fits says it. (program, what it is doing in one word, the line)
 _COMMANDS = (
-    (r"kicad-cli\s+pcb\s+drc", "Having KiCad check the board"), (r"kicad-cli\s+sch\s+erc", "Having KiCad check the circuit"), (r"kicad-cli\s+(?:pcb|sch)\s+export", "Taking a drawing out of KiCad"), (r"kicad-cli|pcbnew|kiutils", "Working in KiCad"),
-    (r"freerouting", "Laying the tracks of the board"), (r"\bblender\b", "Working in Blender"), (r"cadquery|cad-python|\bcq\b", "Drawing the solid parts"), (r"prusa-slicer", "Slicing a part for printing"),
-    (r"\bngspice\b", "Simulating the circuit"), (r"arduino-cli\s+compile", "Compiling the program"), (r"arduino-cli", "Working on the program"), (r"qemu-system", "Running the program on a simulated board"),
-    (r"hs-ask\s+look-over|before-buying", "Having every part held against its shop page"), (r"hs-ask\s+map|map-device", "Looking up what is inside a device"), (r"hs-ask\s+check|hs-job\s+(?:check|run)", "Asking HS to test it"),
-    (r"hs-job\s+price|hs_price", "Looking for prices"), (r"hs-job\s+use\s+(\w+)|hs-job\s+tools", "Using one of HS's tools"), (r"hs-project\s+check", "Checking the project's papers"),
-    (r"\b(?:curl|wget)\b", "Reading a page"), (r"\bpip\s+(?:install|download)\b", "Fetching a tool"), (r"\bgit\s+clone\b", "Fetching an open design"))
-_TOOLS = {"hs_job_check": "Asking HS to test it", "hs_job_run": "Asking HS to test it", "hs_job_before_buying": "Having every part held against its shop page", "hs_job_map_device": "Looking up what is inside a device", "hs_splice_map": "Reading the map of an old device"}
+    (r"kicad-cli\s+pcb\s+drc", "check", "Having KiCad check the board"), (r"kicad-cli\s+sch\s+erc", "check", "Having KiCad check the circuit"), (r"kicad-cli\s+(?:pcb|sch)\s+export", "draw", "Taking a drawing out of KiCad"),
+    (r"hs-ask\s+look-over|hs-job\s+before-buying", "buy", "Holding every part against its shop page"), (r"hs-ask\s+map|hs-job\s+map-device", "learn", "Looking up what is inside a device"), (r"hs-ask\s+(?:check|judged)|hs-job\s+(?:check|run)", "check", "Asking HS to test it"),
+    (r"hs-job\s+use\s+hs_price\w*|hs-job\s+price", "buy", "Looking for prices"), (r"hs-job\s+(?:use\s+)?hs_splice_map", "learn", "Reading the map of an old device"), (r"hs-job\s+(?:help|tools)|hs-ask\s+form", "learn", "Reading how HS wants a design written"),
+    (r"hs-job\s+use", "calculate", "Working something out with HS's tools"), (r"hs-project\s+check", "check", "Checking the project's papers"),
+    (r"kicad-cli|pcbnew", "draw", "Working on the circuit in KiCad"), (r"freerouting", "draw", "Laying the tracks of the board"), (r"blender", "draw", "Making a picture in Blender"), (r"prusa-slicer", "check", "Trying how a part prints"),
+    (r"ngspice", "simulate", "Simulating the circuit"), (r"qemu-system-\w+|avr-harness", "simulate", "Running the program on a simulated board"), (r"arduino-cli\s+compile", "check", "Compiling the program"), (r"arduino-cli", "other", "Working on the program"),
+    (r"cad-python", "draw", "Drawing the solid parts"), (r"mesh2cad|solidcraft", "draw", "Working on the 3D model"), (r"curl|wget", "search", "Reading a page on the web"), (r"pip3?\s+(?:install|download)|git\s+clone", "search", "Fetching something open"),
+    (r"python3?", "calculate", "Working something out"), (r"cat|ls|head|tail|less|find|grep|rg|sed\s+-n|jq|wc|stat|file|tree|pdftotext", "look", "Looking through the project"))
+_START = r"(?:^|[;&|(\n]\s*|\$\(\s*|\b(?:then|do|else|exec|nice|time|timeout\s+\S+|xargs)\s+)(?:\S*/)?(?:%s)(?![\w-])"
+_KNOWN = tuple((re.compile(_START % program), doing, line) for program, doing, line in _COMMANDS)
+_TOOLS = {"hs_job_check": ("check", "Asking HS to test it"), "hs_job_run": ("check", "Asking HS to test it"), "hs_job_before_buying": ("buy", "Holding every part against its shop page"), "hs_job_map_device": ("learn", "Looking up what is inside a device"),
+          "hs_job_tools": ("learn", "Reading how HS wants a design written"), "hs_job_use": ("calculate", "Working something out with HS's tools"), "hs_splice_map": ("learn", "Reading the map of an old device")}
+DOING = ("learn", "look", "search", "write", "draw", "calculate", "simulate", "check", "buy", "other")
+_DRAWN = (".kicad_pcb", ".kicad_sch", ".svg", ".dxf", ".scad")
 _WORD = re.compile(r"[\w.+-]{3,}", re.U)
 _COMMON = {"the", "and", "for", "with", "from", "out", "its", "one", "two", "small", "part", "parts", "board", "piece", "set", "old", "new", "used"}
 
@@ -40,33 +47,47 @@ def thing(rel: str) -> str:
     return f"{kind} {p.stem.replace('_', ' ')}"
 
 
-def said_of(act: dict[str, Any], desk: Path) -> str:
-    """One short sentence on a step that begins."""
-    own = " ".join(str(act.get("says") or "").split()).rstrip(".")
-    what = act.get("what")
-    if what in ("read", "write"):
-        at = str(act.get("path") or "")
-        if at.startswith(str(desk)):
-            named = thing(at)
-        elif "splice_map" in at or "/maps/" in at:
-            named = "the map of an old device"
-        else:
-            named = "HS's own pages" if "/docs/" in at else Path(at).name or "a file"
-        return f"{'Reading' if what == 'read' else 'Writing'} {named}"
+def _on(command: str, desk: Path) -> str | None:
+    """The one file of the design a command names; None where it names none or several."""
+    found = []
+    for word in re.split(r"[\s'\"=;|&<>()]+", command):
+        rel = word.removeprefix(str(desk) + "/").removeprefix("./")
+        if "." in rel and not rel.startswith(("/", "-", "..")) and rel not in found and (desk / rel).is_file():
+            found.append(rel)
+    return found[0] if len(found) == 1 else None
+
+
+def doing_of(act: dict[str, Any], desk: Path) -> dict[str, Any]:
+    """What a step is, told by the program or tool that was started and the file it is on, never by the agent's sentence:
+    {"doing": one of ``DOING``, "says": a line for the person, "on": the file of the design, or None}."""
+    what, at = act.get("what"), str(act.get("path") or "")
+    rel = at.removeprefix(str(desk) + "/") if at.startswith(str(desk) + "/") else at if at and not at.startswith("/") else None
+    out = lambda doing, says, on=None: {"doing": doing, "says": says, "on": on}  # noqa: E731
+    if what == "read":
+        if rel:
+            return out("look", f"{'Looking at' if Path(rel).suffix.lower() in PICTURES else 'Reading'} {thing(rel)}", rel)
+        if "splice_map" in at or "/maps/" in at:
+            return out("learn", "Reading the map of an old device")
+        if "/docs/" in at or "/skills/" in at:
+            return out("learn", "Reading how HS wants a design written")
+        return out("look", "Looking at a picture it made" if Path(at).suffix.lower() in PICTURES else "Reading a working file")
+    if what == "write":
+        if not rel:
+            return out("write", "Writing a working file")
+        drawn = Path(rel).suffix.lower() in _DRAWN or Path(rel).suffix == ".py" and "cad" in Path(rel).parts
+        return out("draw" if drawn else "write", f"{'Drawing' if drawn else 'Writing'} {thing(rel)}", rel)
     if what == "run":
         command = str(act.get("command") or "")
-        known = next((says for pattern, says in _COMMANDS if re.search(pattern, command)), "")
-        return own or known or "Working in the folder"
+        doing, says = next(((d, line) for pattern, d, line in _KNOWN if pattern.search(command)), ("other", "Working in the folder"))
+        on = _on(command, desk)
+        return out(doing, f"Reading {thing(on)}" if doing == "look" and on else says, on)
     if what == "open":
-        return f"Reading a page at {urlsplit(str(act.get('url'))).hostname or 'the web'}"
+        return out("search", f"Reading a page at {urlsplit(str(act.get('url'))).hostname or 'the web'}")
     if what == "search":
-        return f"Looking on the web for {str(act.get('query') or '')[:120]}"
+        return out("search", f"Looking on the web for {str(act.get('query') or '')[:120]}")
     if what == "tool":
-        name = str(act.get("name") or "").split("__")[-1]
-        return own or _TOOLS.get(name) or f"Using {name.removeprefix('hs_').replace('_', ' ')}"
-    if what == "help":
-        return own or "Giving a piece of the work to a helper"
-    return own or "Working"
+        return out(*_TOOLS.get(str(act.get("name") or "").split("__")[-1], ("calculate", "Working something out with HS's tools")))
+    return out("other", "Giving a piece of the work to a helper" if what == "help" else "Working")
 
 
 _FOUND = (

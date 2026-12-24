@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 # module and class of each plug, in the order they are offered
-KNOWN = ("work_agent_claude:ClaudeCode", "work_agent_codex:Codex", "work_agent_agy:Agy")
+KNOWN = ("work_agent_claude:ClaudeCode", "work_agent_codex:Codex", "work_agent_web:GeminiWeb")
 
 
 @dataclass
@@ -67,6 +67,10 @@ class Plug:
     def say(self, text: str, pictures: list[Path]) -> bytes:
         """A sentence of the person as the program takes it on its input."""
         return text.encode()
+
+    def think(self, text: str, files: list[Path], model: str, stopped: Any) -> str:
+        """For a model that only chats: its reply to ``text``. HS asks it outside the walls when the program inside says {"do": "ask"}."""
+        raise RuntimeError("this agent thinks for itself")
 
     def interrupt(self) -> bytes | None:
         """What ends a turn and leaves the program open; None where only ending the program does it."""

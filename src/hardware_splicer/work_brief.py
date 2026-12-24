@@ -5,7 +5,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
-from . import splice_record
+from . import agent_job, splice_record
 
 NOTES = "notes.md"
 MEMORY_CHARS = 14_000
@@ -38,7 +38,7 @@ def lay(state: dict[str, Any], desk: Path) -> None:
         shutil.copytree(source, staged / "design", symlinks=False, ignore=lambda at, names: [n for n in names if (Path(at) / n).is_symlink()])
     else:
         (staged / "design").mkdir()
-    for name in (splice_record.FILE, *(() if state.get("kept") else ("brief.md", "acceptance.py", "inventory.json", "owned.json", "design_research.json", "function_spec.json", "job_spec.json", "request.txt"))):
+    for name in (splice_record.FILE, *(() if state.get("kept") else ("brief.md", "acceptance.py", "inventory.json", "owned.json", "design_research.json", "function_spec.json", "job_spec.json", "request.txt", agent_job.META, agent_job.RULES, "machine.example.json"))):  # without its own record a job forgets what the person has as soon as its rules change
         if (job / name).is_file():
             shutil.copy2(job / name, staged / name)
     if (job / "design_notes.md").is_file():

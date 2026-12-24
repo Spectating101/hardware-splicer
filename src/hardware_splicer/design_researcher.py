@@ -22,6 +22,7 @@ import json
 import os
 import re
 import socket
+import stat
 import sys
 import threading
 import time
@@ -59,11 +60,23 @@ Do not suggest copying logos or brand marks. Answer with JSON only:
 
 # ------------------------------------------------------------------------------------------------------------ pages
 
+def in_room() -> bool:
+    """Whether this runs behind the walls of ``work_wall``: told by the socket that is the only way out there, not by a setting."""
+    return stat.S_ISSOCK(os.stat("/hs/net/read.sock").st_mode) if os.path.exists("/hs/net/read.sock") else False
+
+
 def _public(url: str) -> bool:
     """Only the open web: a model's link must not make HS read this machine or its network."""
     parts = urlsplit(url)
     if parts.scheme not in ("http", "https") or not parts.hostname or parts.port not in (None, 80, 443) or parts.username:
         return False
+    if in_room():
+        # No names can be looked up in here and nothing can be reached but HS's reader, which looks the name up outside and refuses this machine and the house
+        # itself, at every request and so after every redirect (work_web.public). What is plainly not the open web is refused here already.
+        try:
+            return ipaddress.ip_address(parts.hostname).is_global
+        except ValueError:
+            return parts.hostname != "localhost" and not parts.hostname.endswith((".localhost", ".local", ".internal"))
     try:
         found = {info[4][0] for info in socket.getaddrinfo(parts.hostname, None)}
     except OSError:

@@ -5,7 +5,7 @@ Two walls, both made by bubblewrap (user namespaces, no root):
 - The **room** holds the agent's own program. In it are the system, HS and its tools (read only), the project's desk, a scratch folder, the
   agent's memory of this project, and a pass to its own plan where it needs one. Nothing else of the person's disk exists there: no home folder, no keys, no other
   project. Its only way out is a socket to ``work_web.Line``, which connects to public addresses and to nothing on this machine or in the house.
-- The **bench** is where every command the agent runs lands, because ``bash`` and ``sh`` in the room are the door to it. It is the room
+- The **bench** is where every command the agent runs lands, because ``bash`` and ``sh`` in the room are the door to it (``work_bench``). It stands as long as the room, and is the room
   without the agent's pass and memory, and without its line out: the web is there for reading only (``work_web.Reader``).
 
 What an agent may do in its folder is not limited: it has a real shell and every tool HS found on this machine.
@@ -31,23 +31,6 @@ HS_PARTS = ("src", "docs", "examples", "projects", "assets", "third_party", "scr
 DESK_PORT, WEB_PORT = 3128, 3129
 AGENT_HOME, BENCH_HOME, HS_BIN, HS_SKILLS, REAL = "/hs/agent", "/hs/home", "/hs/bin", "/hs/skills", "/hs/real"
 SHELLS = ("bash", "dash")
-
-ENTER = """#!/hs/real/bash
-# Every shell the agent starts comes through here, onto the bench.
-{bwrap} {args} /hs/real/bash /hs/bin/.bench "${{0##*/}}" "$@"
-"""
-BENCH = """#!/hs/real/bash
-as=$1; shift
-/usr/bin/socat TCP-LISTEN:{port},fork,reuseaddr,bind=127.0.0.1 UNIX-CONNECT:/hs/net/read.sock >/dev/null 2>&1 &
-for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25; do (exec 3<>/dev/tcp/127.0.0.1/{port}) 2>/dev/null && break; /usr/bin/sleep 0.01; done
-exec "/usr/bin/$as" "$@"
-"""
-ROOM = """#!/hs/real/bash
-/usr/bin/socat TCP-LISTEN:{port},fork,reuseaddr,bind=127.0.0.1 UNIX-CONNECT:/hs/net/line.sock >/dev/null 2>&1 &
-for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25; do (exec 3<>/dev/tcp/127.0.0.1/{port}) 2>/dev/null && break; /usr/bin/sleep 0.02; done
-exec "$@"
-"""
-
 
 class NoWall(RuntimeError):
     """The walls cannot be made here, so no agent is let in."""
@@ -90,11 +73,16 @@ def _tools() -> Path | None:
     return at if at.is_dir() else None
 
 
+def _uv() -> Path | None:
+    found = shutil.which("uv") or os.path.expanduser("~/.local/bin/uv")
+    return Path(found).resolve() if Path(found).is_file() else None
+
+
 def _python_places() -> list[Path]:
     """The interpreters HS's own code and its CAD tools run on, with everything their links lead through."""
     out = [Path(sys.prefix), Path(sys.base_prefix)]
     tools = _tools()
-    for venv in [tools.glob("*venv*")] if tools else []:
+    for venv in [tools.glob("*venv*"), tools.glob("*/venv")] if tools else []:
         for v in venv:
             real = (v / "bin/python").resolve()
             if real.is_file():
@@ -123,8 +111,10 @@ def base(place: Place) -> list[str]:
             args += ["--ro-bind", str(p), str(p)]
     if (repo_skills := root / "skills").is_dir():
         args += ["--ro-bind", str(repo_skills), f"{HS_SKILLS}/hs"]
-    if (t := _tools()) and (ext_skills := t / "skills").is_dir():
-        args += ["--ro-bind", str(ext_skills), f"{HS_SKILLS}/external"]
+    if (t := _tools()) and (cad_skills := t / "text-to-cad/plugin/skills").is_dir():  # pinned and checked by hs-tools, MIT
+        args += ["--ro-bind", str(cad_skills), f"{HS_SKILLS}/text-to-cad"]
+    if uv := _uv():
+        args += ["--ro-bind", str(uv), "/hs/uv"]
     args += ["--ro-bind", str(place.bin), HS_BIN, "--ro-bind", str(place.net / "read.sock"), "/hs/net/read.sock",
              "--bind", str(place.scratch), "/tmp", "--bind", str(place.home), BENCH_HOME, "--bind", str(place.desk), str(place.desk)]
     if (place.bin / ".web-ca.pem").is_file():
@@ -142,7 +132,8 @@ def bench_env(place: Place) -> dict[str, str]:
             "LANG": os.environ.get("LANG") or "C.UTF-8", "TERM": "dumb", "SHELL": "/bin/bash", "PYTHONPATH": str(package), "HARDWARE_SPLICER_REPO_ROOT": str(repo_root()),
             "HARDWARE_SPLICER_STATE_DIR": f"{BENCH_HOME}/hs-state", "HARDWARE_SPLICER_TMP_ROOT": "/tmp/hs", "HS_DESK": str(place.desk), "HS_DOOR": "http://hs.door",
             "http_proxy": proxy, "https_proxy": proxy, "HTTP_PROXY": proxy, "HTTPS_PROXY": proxy, "no_proxy": "", "SSL_CERT_FILE": ca, "REQUESTS_CA_BUNDLE": ca, "CURL_CA_BUNDLE": ca, "NODE_EXTRA_CA_CERTS": ca, "PIP_CERT": ca, "GIT_SSL_CAINFO": ca,
-            "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUNBUFFERED": "1"}
+            "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUNBUFFERED": "1",
+            "CAD_TELEMETRY": "0", "DO_NOT_TRACK": "1", "CAD_UPDATE_CHECK": "0", "CAD_KICAD_CLI": "/usr/bin/kicad-cli", "UV_SYSTEM_CERTS": "1"}
 
 
 def _env_args(env: dict[str, str]) -> list[str]:
@@ -157,7 +148,7 @@ def _programs(place: Place) -> dict[str, str]:
     tools = _tools()
     out = {"python": f'exec {python} "$@"', "python3": f'exec {python} "$@"', "hs-job": f'exec {python} -m hardware_splicer.agent_job_cli "$@"', "hs-project": f'exec {python} -m hardware_splicer.kept_projects "$@"',
            "hs-mcp": f'exec {python} -m hardware_splicer.mcp_server "$@"', "hs-ask": f'exec {python} -m hardware_splicer.work_door "$@"'}
-    named = {"cad-python": "CAD_PYTHON", "freerouting": "", "prusa-slicer": "PRUSASLICER_CLI", "solidcraft": "SOLIDCRAFT_CLI", "mesh2cad": "MESH2CAD", "qemu-system-riscv32": "QEMU_RISCV32", "avr-harness": "SIMAVR_HARNESS"}
+    named = {"cad-python": "CAD_PYTHON", "freerouting": "", "prusa-slicer": "PRUSASLICER_CLI", "solidcraft": "SOLIDCRAFT_CLI", "mesh2cad": "MESH2CAD", "qemu-system-riscv32": "QEMU_RISCV32", "avr-harness": "SIMAVR_HARNESS", "cad": "TEXT_TO_CAD"}
     for name, key in named.items():
         at = env.get(f"HARDWARE_SPLICER_{key}") if key else None
         if at and Path(at).exists():
@@ -167,6 +158,8 @@ def _programs(place: Place) -> dict[str, str]:
     if (cli := env.get("HARDWARE_SPLICER_ARDUINO_CLI")) and Path(cli).is_file():
         cfg = Path(cli).parent / "arduino-cli.yaml"
         out["arduino-cli"] = f'exec {shlex.quote(cli)} {f"--config-file {shlex.quote(str(cfg))}" if cfg.is_file() else ""} "$@"'
+    if _uv():
+        out["uv"] = 'exec /hs/uv "$@"'
     if tools and (tools / "blender/blender").is_file():
         out["blender"] = f'case " $* " in *" -b "*|*" --background "*|*" --version "*|*" --help "*) exec {shlex.quote(str(tools / "blender/blender"))} "$@";; *) exec {shlex.quote(str(tools / "blender/blender"))} -b "$@";; esac'
     return out
@@ -181,38 +174,36 @@ def build(place: Place) -> None:
     for name, line in _programs(place).items():
         (place.bin / name).write_text(f"#!/bin/sh\n{line}\n", encoding="utf-8")
         (place.bin / name).chmod(0o755)
-    # the bench is built from inside the room: the same places, seen from there
+    shutil.copyfile(Path(__file__).with_name("work_bench.py"), place.bin / ".bench")
+    (place.bin / ".bench").chmod(0o755)
+
+
+def _bench_in_room(place: Place) -> list[str]:
+    """The command that walls the bench, as it is given inside the room: the same places, by the names the room has for them."""
     inner = base(place)
-    for shell in SHELLS:
-        inner += ["--ro-bind", f"{REAL}/{shell}", f"/usr/bin/{shell}"]
-    inner += ["--dir", REAL, "--ro-bind", f"{REAL}/bash", f"{REAL}/bash", "--remount-ro", "/", "--chdir", '"$PWD"'] + _env_args(bench_env(place))
+    for shell in SHELLS:  # here they are themselves again
+        if Path(f"/usr/bin/{shell}").is_file():
+            inner += ["--ro-bind", f"{REAL}/{shell}", f"/usr/bin/{shell}"]
     seen = {str(place.bin): HS_BIN, str(place.net / "read.sock"): "/hs/net/read.sock", str(place.scratch): "/tmp", str(place.home): BENCH_HOME, str(place.bin / ".web-ca.pem"): "/etc/ssl/certs/ca-certificates.crt"}
-    words, n = [], 0
-    while n < len(inner):
-        if inner[n] in ("--ro-bind", "--bind"):
-            words += [inner[n], shlex.quote(seen.get(inner[n + 1]) or _in_room(inner[n + 1], inner[n + 2])), shlex.quote(inner[n + 2])]
-            n += 3
-        else:
-            words.append(inner[n] if inner[n] == '"$PWD"' else shlex.quote(inner[n]))
-            n += 1
-    for name, text in ((".enter", ENTER.format(bwrap="exec /usr/bin/bwrap", args=" ".join(words))), (".bench", BENCH.format(port=WEB_PORT)), (".room", ROOM.format(port=DESK_PORT))):
-        (place.bin / name).write_text(text, encoding="utf-8")
-        (place.bin / name).chmod(0o755)
+    for n, word in enumerate(inner):
+        if word in ("--ro-bind", "--bind"):
+            inner[n + 1] = seen.get(inner[n + 1]) or _in_room(inner[n + 1], inner[n + 2])
+    return ["/usr/bin/bwrap", *inner, "--remount-ro", "/", *_env_args(bench_env(place)), "--chdir", str(place.desk), "/usr/bin/python3", "-I", f"{HS_BIN}/.bench", "--hs-serve", "{fd}"]
 
 
 def _in_room(source: str, dest: str) -> str:
-    """Where the room has what the disk has at ``source``: files of /etc and /hs/skills were laid out under their own names."""
-    return dest if dest.startswith(("/etc/", HS_SKILLS)) else source
+    """Where the room has what the disk has at ``source``: files of /etc, the skills and uv were laid out under their own names."""
+    return dest if dest.startswith(("/etc/", HS_SKILLS, "/hs/uv")) else source
 
 
 def room(place: Place, argv: list[str], env: dict[str, str], files: dict[str, int] | None = None) -> list[str]:
     """The command that runs an agent's program in the room. ``files``: {path under its home: an open file descriptor}: laid in memory, never on disk."""
-    args = ["bwrap", *base(place), "--ro-bind", str(place.net / "line.sock"), "/hs/net/line.sock", "--dir", REAL]
+    args = ["bwrap", *base(place), "--ro-bind", str(place.net / "line.sock"), "/hs/net/line.sock", "--dir", REAL, "--perms", "0700", "--tmpfs", "/hs/run"]
     for shell in SHELLS:  # the real ones first, then the door in their place
         if Path(f"/usr/bin/{shell}").is_file():
             args += ["--ro-bind", f"/usr/bin/{shell}", f"{REAL}/{shell}"]
     for shell in SHELLS:
-        args += ["--ro-bind", str(place.bin / ".enter"), f"/usr/bin/{shell}"]
+        args += ["--ro-bind", str(place.bin / ".bench"), f"/usr/bin/{shell}"]
     args += ["--perms", "0700", "--tmpfs", AGENT_HOME]
     for rel, at in place.memory.items():
         args += ["--bind", str(at), f"{AGENT_HOME}/{rel}"]
@@ -221,10 +212,5 @@ def room(place: Place, argv: list[str], env: dict[str, str], files: dict[str, in
     proxy = f"http://127.0.0.1:{DESK_PORT}"
     whole = {"PATH": f"{HS_BIN}:/usr/local/bin:/usr/bin:/bin", "HOME": AGENT_HOME, "TMPDIR": "/tmp", "USER": "agent", "LOGNAME": "agent", "LANG": os.environ.get("LANG") or "C.UTF-8", "TERM": "dumb", "SHELL": "/bin/bash",
              "HTTPS_PROXY": proxy, "HTTP_PROXY": proxy, "https_proxy": proxy, "http_proxy": proxy, "NO_PROXY": "", **env}
-    return [*args, "--remount-ro", "/", *_env_args(whole), "--chdir", str(place.desk), f"{REAL}/bash", f"{HS_BIN}/.room", *argv]
+    return [*args, "--remount-ro", "/", *_env_args(whole), "--chdir", str(place.desk), "/usr/bin/python3", "-I", f"{HS_BIN}/.bench", "--hs-room", *_bench_in_room(place), "--", *argv]
 
-
-def bench(place: Place, argv: list[str]) -> list[str]:
-    """The command that runs something straight on the bench, from outside: for HS's own use and for the tests of the wall."""
-    args = ["bwrap", *base(place), "--dir", REAL, "--ro-bind", "/usr/bin/bash", f"{REAL}/bash"]
-    return [*args, "--remount-ro", "/", *_env_args(bench_env(place)), "--chdir", str(place.desk), f"{REAL}/bash", f"{HS_BIN}/.bench", *argv]

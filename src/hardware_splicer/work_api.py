@@ -39,13 +39,20 @@ def _changed_at(s: work_session.Session) -> float:
     return next((e["at"] for e in reversed(s.events) if e["kind"] in ("file", "change")), 0.0)
 
 
+def _step(s: work_session.Session) -> dict[str, Any] | None:
+    """The step that is under way."""
+    over = {e["id"] for e in s.events[-80:] if e["kind"] == "did"}
+    return next((e for e in reversed(s.events[-80:]) if e["kind"] == "do" and e.get("id") not in over), None)
+
+
 def _now(s: work_session.Session) -> str | None:
     if s.state == "resting":
         return None
-    if s.state == "stopping":
-        return "Stopping"
-    over = {e["id"] for e in s.events[-80:] if e["kind"] == "did"}
-    return next((e["says"] for e in reversed(s.events[-80:]) if e["kind"] == "do" and e.get("id") not in over), None) or "Thinking"
+    return "Stopping" if s.state == "stopping" else (_step(s) or {}).get("says") or "Thinking"
+
+
+def _doing(s: work_session.Session) -> str | None:
+    return (_step(s) or {}).get("doing") if s.state == "working" else None
 
 
 def _choices() -> list[dict[str, Any]]:
@@ -62,7 +69,7 @@ def _whole(state: dict[str, Any], s: work_session.Session | None, choices: bool 
     a = s.about()
     last = next((e for e in reversed(s.events) if e["kind"] == "state"), {})
     who = {"id": a["agent"]["id"], "say": a["agent"]["label"], "model": a["agent"]["model"], "can": a["agent"]["can"]} if a["agent"] and not a["outside"] else {"id": "", "say": a["outside"]} if a["outside"] else None
-    return {"state": "working" if s.state != "resting" else "stopped" if last.get("state") == "stopped" else "waiting" if s.events else "none", "who": who, "now": _now(s), "last": a["last"],
+    return {"state": "working" if s.state != "resting" else "stopped" if last.get("state") == "stopped" else "waiting" if s.events else "none", "who": who, "since": a["since"], "now": _now(s), "doing": _doing(s), "last": a["last"],
             "says": [_spoken(e) for e in s.events if e["kind"] in SPOKEN][-200:], "changed": next((e["n"] for e in reversed(s.events) if e["kind"] in ("file", "change")), 0), "unkept": a["changed"], "build": a["build"], "waiting": a["waiting"],
             "judged": {k: a["judged"][k] for k in ("at", "says", "faults", "checks")} if a["judged"] else None, "used": a["used"], **({"choices": _choices()} if choices else {})}
 
