@@ -22,6 +22,7 @@ const post = (path, body, signal) => ask(path, {
   method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal,
 });
 
+export const getWords = (id, signal) => ask(`/${encodeURIComponent(id)}/words`, { signal });
 export const listBuilds = (signal) => ask("", { signal });
 export const startBuild = (request) => post("", request);
 export const getBuild = (id, signal) => ask(`/${encodeURIComponent(id)}`, { signal });
