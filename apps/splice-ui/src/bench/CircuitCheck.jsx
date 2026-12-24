@@ -59,7 +59,7 @@ export function CircuitCheck({ name, text, others }) {
         </div>)}
       <h3>What was checked</h3>
       <ul className="wb-cc-ran">
-        {report.ran.map((r) => <li key={r.check}><strong>{r.check}</strong>{"said" in r ? `: ${r.said} remarks, ${r.in_the_list} of them in the list above` : "wrong_citations_dropped" in r ? `: ${r.found} found, ${r.wrong_citations_dropped} thrown away because the circuit does not have the connection it named` : ""}</li>)}
+        {report.ran.map((r) => <li key={r.check}><strong>{r.check}</strong>{"said" in r ? `: ${r.said} remarks, ${r.in_the_list} of them in the list above` : "wrong_citations_dropped" in r ? `: ${r.found} found, ${r.wrong_citations_dropped} thrown away because the circuit does not have the connection it named${r.pieces ? `; a large circuit, read in ${r.pieces} pieces${r.pieces_read < r.pieces ? `, ${r.pieces_read} of them answered` : ""}` : ""}` : ""}</li>)}
         {report.not_run.filter((r) => !(report.can_read && !state.asked && /^Claude/.test(r.check))).map((r) => <li key={r.check} className="is-missing"><strong>{r.check}</strong> did not run: {r.why}</li>)}
       </ul>
       <p className="wb-boundary">{report.claim_boundary}</p>

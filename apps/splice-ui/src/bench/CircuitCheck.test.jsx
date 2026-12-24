@@ -71,3 +71,11 @@ it("says why Claude cannot read, and when it did not answer", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Have Claude read the circuit" }));
   expect(await screen.findByText(/the plan's limit is reached/)).toBeInTheDocument();
 });
+
+it("says that a large circuit was read in pieces, and what nobody read", async () => {
+  const who = "Claude reading the whole circuit";
+  answer({ ...REPORT, ran: [{ check: who, found: 0, wrong_citations_dropped: 0, pieces: 3, pieces_read: 2 }], not_run: [{ check: who, why: "1 of 3 pieces of this large circuit was not read, 40 parts (U7, U8 and more): the limit is reached" }] });
+  render(<CircuitCheck name="hub.net" text="x" />);
+  expect(await screen.findByText(/a large circuit, read in 3 pieces, 2 of them answered/)).toBeInTheDocument();
+  expect(screen.getByText(/40 parts \(U7, U8 and more\)/)).toBeInTheDocument();
+});
