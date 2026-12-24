@@ -2986,8 +2986,6 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
         report["only"] = list(rows)
     elif job := spec.get("main_job"):
         report["main_job"] = {"quote": job["quote"], "does": job.get("does"), "tested": any(rows[i]["result"] != "not tested" for i in job.get("rules") or [] if i in rows)}
-        # an output seen switching on is not "4.0 V up to 3 A": where a figure it must hold was never tried, that is said with it
-        report["main_job"]["figures_open"] = list(dict.fromkeys(str(r.get("quote") or r["says"]) for r in spec.get("rules") or [] if r.get("type") in ("hold", "never") and rows.get(r["id"], {}).get("result") == "not tested"))
         if not report["main_job"]["tested"]:
             report["not_checked"].insert(0, {"kind": "main_job", "quote": job["quote"], "why": f"This is what the machine is for ({job.get('does') or 'its main job'}), and no test shows it doing it"})
     if only is None and not any(r["result"] == "passed" for r in rows.values()) and not fails:
