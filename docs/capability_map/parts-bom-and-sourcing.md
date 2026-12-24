@@ -5,7 +5,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
-| `engineering_toolbelt` | 3256 | 47 | product | TMRC | HS's engineering tools for any agent, over MCP or REST, each working on one objective project. Every tool returns the same envelope: {"tool", "ok", "summary", "problems": [...], "result": {...}, "sour... |
+| `engineering_toolbelt` | 3268 | 47 | product | TMRC | HS's engineering tools for any agent, over MCP or REST, each working on one objective project. Every tool returns the same envelope: {"tool", "ok", "summary", "problems": [...], "result": {...}, "sour... |
 | `builds` | 979 | 6 | product | TMRC | One build from start to finish: what a person has and wants, HS's reading and tests, the design, and what came out. ``start`` turns a goal and a list of owned (often broken) things into a job folder, ... |
 | `part_substitution` | 773 | 7 | product | TMRC | Bounded, declaration-based part substitution across an explicit assembly. The evaluator checks supplied facts; it does not identify parts, infer missing ratings, insert adapters, generate wiring, or g... |
 | `engineering_assurance` | 724 | 2 | product | MRC | Read-only engineering assurance projections over canonical project state. The assurance layer does not own evidence and cannot promote authority. It projects the existing source graph, project plan, b... |
@@ -46,6 +46,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `delay_chain` | 154 | 1 | product | TMRC | Add up the delays between joined devices, from a cause to what a person sees, and hold them against a limit. PYTHONPATH=src python -m hardware_splicer.delay_chain spec.json When a function is spliced ... |
 | `product_render` | 154 | 4 | product | TMRC | A studio picture of a finished model: the parts as they will be made, path-traced in Blender. python -m hardware_splicer.product_render model.glb out.png [--size 1600x1100] [--samples 96] [--y-up] Ble... |
 | `structured_part_roles` | 136 | 1 | product | TMRC | Deterministic projection of declared structured part roles. This module is intentionally narrow. It does not interpret arbitrary prose and never looks at human-facing ``name`` or product ``module_id``... |
+| `shared_supply` | 129 | 1 | product | TMRC | One supply, several devices: does it carry them all, in every way they are used together? PYTHONPATH=src python -m hardware_splicer.shared_supply spec.json Joined devices often end on one adapter, one... |
 | `cleanroom_revision_challenges` | 114 | 0 | research | - | Revision/provenance challenges for live cleanroom replay. Stale evidence is not hidden and is not automatically treated as a contract failure. The product-visible source inventory may contain historic... |
 | `state_paths` | 111 | 8 | product | TMRC | Default locations for durable server state (job database, projects, API outputs). Precedence for every path here: 1. an explicit environment variable (``HARDWARE_SPLICER_STATE_DIR``, ``HARDWARE_SPLICE... |
 | `i2c_addresses` | 81 | 1 | product | TMRC | I2C addresses for parts in the splice library, read from the sourced device library. The device library cites a datasheet or vendor page for every address list. A splice part is only given addresses w... |

@@ -828,6 +828,11 @@ def _delay_chain(args, _project):
     return _join_check(delay_chain, args, lambda r: "; ".join(f"{c['name']}: {c['least_ms']:.0f} to {c['most_ms']:.0f} ms" for c in r["chains"]))
 
 
+def _shared_supply(args, _project):
+    from . import shared_supply
+    return _join_check(shared_supply, args, lambda r: "; ".join(f"{m['mode']}: {m['source_w']:g} W" for m in r["modes"]))
+
+
 def _energy(args, _project):
     from . import energy_budget
     res = energy_budget.check_energy(args["spec"])
@@ -2773,6 +2778,13 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              _obj({"chains": {"type": "array", "description": "[{name, stages: [{name, ms: 4 | [2, 10] | [2, 5, 10], or every_ms: 16.7, basis: measured | published | calculated | assumed, source?}], "
                               "ahead_ms?: started this much earlier on purpose, limit?: 'sound_and_picture' or {late_ms?, early_ms?}}]"},
                    "together": {"type": "array", "description": "[{first, second: chain names, apart_ms?: most allowed, speed?, unit?, off_by?: most distance allowed}]"}}, ["chains"]), _delay_chain),
+    ToolSpec("hs_shared_supply", "One adapter, port or socket for several devices: does it carry them in every way they are used together, with their peaks, the "
+             "converters between and the drop in the cable? For a battery's runtime use hs_energy_budget.",
+             _obj({"source": {"type": "object", "description": "{name?, v, a, cable?: {awg, m}}"},
+                   "converters": {"type": "array", "description": "[{name, from: 'source' or another converter, v, a?, efficiency}]"},
+                   "loads": {"type": "array", "description": "[{name, on: 'source' or a converter, w or a, peak_w? or peak_a?, min_v?, cable?: {awg, m}}]"},
+                   "modes": {"type": "object", "description": "{mode: [load names that run together]}; left out: all at once"}, "margin": {"type": "number", "description": "share of the limit to keep free, 0.2 if left out"}},
+                  ["source", "loads"]), _shared_supply),
     ToolSpec("hs_energy_budget", "Battery energy budget: loads, runtime, surge, DC current and fuse window.",
              _obj({"spec": {"type": "object", "description": ("{session_hours, battery: {chemistry: 'lifepo4' | 'li_ion' | 'lead_acid', nominal_v, capacity_ah, max_continuous_a?, "
                              "usable_fraction?}, loads: [{name, watts, hours, quantity?, surge_watts?, ac? (default true: set false for a DC load)}], "

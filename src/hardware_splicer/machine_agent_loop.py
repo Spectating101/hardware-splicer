@@ -78,6 +78,7 @@ ALLOWED_HS_TOOLS = frozenset({
     "hs_linear_axis",
     "hs_fet_switching_loss",
     "hs_check_propulsion",
+    "hs_shared_supply",
     "hs_delay_chain",
     # PCB, schematic, circuit, and distributor checks
     "hs_component_board",
@@ -211,6 +212,7 @@ get another turn. Calls:
       - hs_identify_part:     {"marking": "chip/part string", "limit"?: 5}
       - hs_energy_budget:     {"spec": {"battery": {...}, "loads": [...]}}
       - hs_delay_chain:       {"chains": [{"name": "beat to light", "stages": [{"name": "display", "ms": [70, 90], "basis": "measured"}], "limit": "sound_and_picture"}]}
+      - hs_shared_supply:     {"source": {"v": 12, "a": 2}, "converters": [{"name": "5 V", "from": "source", "v": 5, "a": 2, "efficiency": 0.85}], "loads": [{"name": "motor", "on": "source", "a": 0.8, "peak_a": 1.5}]}
       - hs_battery_runtime:   {"capacity_mah", "period_s", "phases": [...], "sleep_ua"}
       - hs_buildability_gate: {"design_dir"?: "design"}  (checks routed PCBs, DRC/ERC, MCU/CM5 boot, BOM coverage, STEP fit, SPICE fidelity)
       - hs_clamshell_hinge:   {"spec": {"lower":{"outline":...}, "upper":{"outline":...}, "axis":[x,y], "open_deg":[0,155], "cable":{...}}}
