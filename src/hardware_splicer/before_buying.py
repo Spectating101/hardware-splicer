@@ -95,8 +95,8 @@ def gather(folder: Path | str, *, ask: bool = True, into: Path | None = None) ->
     bought = bought_part_check.check(p, solids, ask=ask)
     screws, more = build_steps_check.screws(p, solids, {r["part"]: f"{r.get('page', '')} {r.get('says', '')}" for r in bought["rows"]})
     steps, tell = build_steps_check.steps(p)
-    wrong, asks = board_wiring.as_failures(wired := board_wiring.of_papers(p))
-    found = {"risks": none, "bought": bought["found"], "wiring": [failure(str(f).removeprefix("wiring: "), at=f.at, passes=f.passes) for f in wrong], "screws": screws + build_steps_check.glue(p), "steps": steps}
+    _, asks = board_wiring.as_failures(wired := board_wiring.of_papers(p))
+    found = {"risks": none, "bought": bought["found"], "wiring": [failure(r["says"], at="the wiring" + (f"; {r['from']}" if r["from"] else ""), passes=r["passes_when"]) for r in wired["rows"] if r["level"] == "wrong"], "screws": screws + build_steps_check.glue(p), "steps": steps}
     look = {"bought": bought["look"], "wiring": [f"{a['quote']} {a['why']}" for a in asks], "screws": more, "steps": tell}
     files = {}
     if into is not None:
@@ -105,7 +105,7 @@ def gather(folder: Path | str, *, ask: bool = True, into: Path | None = None) ->
             (into / f"{name}.md").write_text(text, encoding="utf-8")
             files[name] = str(into / f"{name}.md")
     return {"schema": "hs.before_buying.v1", "ok": not any(found.values()), "folder": str(p.folder), "risks": named, "wrong": [row(f, kind, AT[kind]) for kind, rows in found.items() for f in rows],
-            "look": [f"{kind}: {s.removeprefix(kind + ': ')}" for kind, rows in look.items() for s in rows], "not_read": [f"{r['part'][:60]}: {r['unread']}" for r in bought["rows"] if r.get("unread")], "reading": files,
+            "look": [f"{kind}: {s.removeprefix(kind + ': ')}" for kind, rows in look.items() for s in rows], "asked": [{"what": a["quote"][0].upper() + a["quote"][1:], "why": a["why"]} for a in asks], "not_read": [f"{r['part'][:60]}: {r['unread']}" for r in bought["rows"] if r.get("unread")], "reading": files,
             "seconds": round(time.time() - began, 1), "model": model.name if model else None, "claim_boundary": BOUNDARY}, p, solids, bought["rows"]
 
 

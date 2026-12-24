@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from hardware_splicer import agent_job_cli, before_buying, board_facts as bf, board_wiring as bw, engineering_toolbelt as tb, loads_and_supplies, part_limits, wiring_harness as wh
+from hardware_splicer import agent_job_cli, before_buying, board_facts as bf, board_wiring as bw, buy_check, engineering_toolbelt as tb, loads_and_supplies, part_limits, wiring_harness as wh
 from hardware_splicer.kicad_design_review import review
 from tests.test_kicad_design_review import netlist
 
@@ -184,12 +184,15 @@ WIRES = [{"from": a, "to": b} for a, b in serial("5 V")]
 
 
 def test_the_same_fault_in_the_jobs_check_and_before_buying(tmp_path):
-    job = design(tmp_path, connections=WIRES)
+    job = design(tmp_path, connections=[*WIRES, {"from": "MAX3232 DB9-2", "to": "beamer, pin 3"}])
     mj = json.loads((job / "design/machine.json").read_text())
     fails, _ = loads_and_supplies.for_acceptance(job, mj, mj["bom"], only=("pins",))
     assert any(f.startswith("wiring: MAX3232 TX puts 5 V on ESP32-S3 GPIO10") for f in fails)
     last = before_buying.check(job, ask=False, into=tmp_path / "out")
     assert any(w["check"] == "wiring" and "puts 5 V" in w["wrong"] and "3.3 V" in w["passes_when"] for w in last["wrong"])
+    assert all("http" not in w["wrong"] for w in last["wrong"]) and any("espressif" in w["where"] for w in last["wrong"])
+    kept = buy_check.check(job / "design", tmp_path / "home", ask=False, read=False)
+    assert kept["wrong"][0]["title"].startswith("MAX3232 TX puts 5 V") and any(u["what"].startswith("Which kind of MAX3232") or "crossed cable" in u["what"] for u in kept["not_checked"])
     assert "MAX3232-BOARD" in (tmp_path / "out/boards.md").read_text(encoding="utf-8")
     page = bw.for_page(job)
     assert page["rows"][0]["at"][-1]["pin"] == "GPIO10" and page["facts"]["MAX3232-BOARD"]["pins"][0]["pin"] == "VCC"
