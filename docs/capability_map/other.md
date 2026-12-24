@@ -12,9 +12,9 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `form_check` | 696 | 3 | product | TMRC | Is it the size, weight and shape people would put up with? A design set beside real products and published guidance. python -m hardware_splicer.form_check DESIGN_DIR [--request "..."] HS tested that a... |
 | `scenario_runner` | 696 | 2 | product | TMRC | (no description) |
 | `jobs` | 664 | 9 | product | TMRC | (no description) |
+| `build_flow` | 603 | 3 | product | TMRC | What happens to a request around the design itself: who designs it, what it waits for, how it goes on, and what a person is told. ``Relay`` hands the design from one designer to the next when an accou... |
 | `module_picker` | 584 | 8 | product | TMRC | Concrete module selection with an explicitly isolated legacy regex picker. ``MODULE_HINTS`` remains for offline/regression compatibility, but model-enabled product paths must not compute or prefer the... |
 | `codex_exec_trace` | 567 | 2 | research | - | Normalize Codex exec JSONL into Hardware-Splicer's external MCP audit shape. |
-| `build_flow` | 557 | 3 | product | TMRC | What happens to a request around the design itself: who designs it, what it waits for, how it goes on, and what a person is told. ``Relay`` hands the design from one designer to the next when an accou... |
 | `outside_tools_setup` | 542 | 4 | product | TMRC | Install and check the outside programs HS drives (routers, checkers, solvers, slicers), pinned and in one place. Each integrated tool in ``data/external_tools.json`` is either bundled with HS (data sn... |
 | `engineering_status` | 520 | 7 | product | TMRC | Compile one coherent engineering status and ranked next-action surface. |
 | `compiler` | 505 | 2 | product | TMRC | (no description) |
@@ -77,7 +77,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `file_integrity` | 9 | 0 | product | TMRC | File digests for on-disk engineering artifacts. |
 | `engineering_plan_store` (plumbing) | 358 | 5 | product | TMRC | Persistence helpers for enriched guided engineering plans. |
 | `cli_entry` (plumbing) | 289 | 6 | product | C | Console entrypoints for pip-installed Hardware-Splicer. |
-| `builds_api` (plumbing) | 227 | 5 | product | MRC | ``/v1/builds``: start a build, follow it, and take away what it made. Logic lives in ``builds``. |
+| `builds_api` (plumbing) | 228 | 5 | product | MRC | ``/v1/builds``: start a build, follow it, and take away what it made. Logic lives in ``builds``. |
 | `manufacturing_closure_compat` (plumbing) | 208 | 0 | product | TMRC | Compatibility corrections for manufacturing collection and identity collisions. Guided planning supplies both the raw intake and its normalized copy, so exact rows are deduplicated before evaluation. ... |
 | `engineering_execution_api` (plumbing) | 182 | 0 | product | MRC | Product API for bounded software-only engineering execution. |
 | `engineering_toolbelt_api` (plumbing) | 107 | 2 | product | MRC | REST surface for the engineering toolbelt: the same tools and envelope as the MCP server. ``POST /v1/toolbelt/{tool}`` runs a tool and answers when it is done. ``POST /v1/toolbelt/jobs/{tool}`` starts... |

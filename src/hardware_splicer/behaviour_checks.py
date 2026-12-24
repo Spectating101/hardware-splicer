@@ -37,7 +37,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from . import firmware_compile, firmware_sim, run_cache, usb_hid
+from . import firmware_compile, firmware_sim, run_cache, signal_match, usb_hid
 
 _SIGNALLING = re.compile(r"alarm|buzz|beep|siren|horn|chime|bell|warn|lamp|light|led|flash|blink|beacon|indicator", re.I)
 
@@ -484,6 +484,8 @@ HOW = """`function.behaviour` in design/machine.json says how your machine meets
 
 - Every signal on a pin names the part that senses it or that it drives (`part_number`, a line of your bom) and `how` that part makes the level
   or acts on it. A fan's tach line gives pulses, not a level; a relay does not turn a stepper; a sensor that is not in the bom senses nothing.
+- HS looks up what each sensor and switch really puts on its wire (`hs_part_signal` tells you before you choose one): an ultrasonic module answers with a
+  pulse and an INA219 over I2C, so neither can be read as a voltage or a level. HS simulates levels, contacts, voltages and counted pulses; choose parts that give one.
 - Bind EVERY signal listed above, by its exact name. You may add your own under new names: outputs (a second relay, a lamp), and what only your
   firmware reads (a knob, a current sensor, marks on a wheel), as a quantity with `state` and `sensors`. HS moves it as declared; no rule is about it.
 - More than one controller: give `"controllers": {"top": {...}, "bottom": {...}}` in place of `"controller"`, and `"controller": "top"` on each
@@ -2796,6 +2798,9 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
     if only is not None:
         if unknown := [i for i in only if i not in says]:
             return [f"there is no rule {', '.join(unknown)}; the rules are {', '.join(says)}"], {**report, "ran": False}
+    # what the parts put on the pins, before anything runs: a sensor of the wrong kind passes every run, since HS moves the pin itself
+    parts_say = lambda pulled=None: signal_match.check(spec, mj, bom, design_dir, pulled, {k: b["full"] for k, b in hw["boards"].items()})  # noqa: E731
+    wrong_kind = parts_say()["failures"] if only is None and not first_failure else []
     # a "never" has no run of its own: it is watched in all of them
     run_for = None if only is None or any(r["type"] == "never" and r["id"] in only for r in spec["rules"]) else only
     todo, cannot = plan(spec, hw, only=run_for)
@@ -2808,7 +2813,7 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
             same = next((d for d in elfs if (hw["boards"][d]["sketch"], hw["boards"][d]["fqbn"]) == (b["sketch"], b["fqbn"])), None)
             elf, built = (elfs[same], {}) if same is not None else _build(sketches[k], b["fqbn"], Path(tmp) / f"b{len(elfs)}")
             if elf is None:
-                return [f"{where[k]}.sketch: {'; '.join(built.get('problems') or ['does not build'])}"], {**report, "ran": False}
+                return [f"{where[k]}.sketch: {'; '.join(built.get('problems') or ['does not build'])}", *wrong_kind], {**report, "ran": False}
             elfs[k] = elf
         firmware = [[k, hw["boards"][k]["fqbn"], _sources(sketches[k])] for k in hw["boards"]] + [str(firmware_sim.harness_path())] if run_cache.folder() else []
 
@@ -2869,6 +2874,7 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
     unrun: dict[str | None, str] = {}  # rules with a run that gave no result; that is no pass
     tried: dict[str, list[tuple[dict[str, Any], list[str], bool]]] = {}
     idle: dict[str, set[str]] = {k: set() for k in hw["boards"]}
+    watched: set[str] = set()  # boards of which the simulator said which pins the firmware drove or pulled up
     apart: set[str] = set()  # a "never both" of which each half came on in one and the same run
     for sc, world, sims in results:
         name = label(sc)
@@ -2882,6 +2888,7 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
         whole += [m for m in seen.missing if m not in whole]
         for k, sim in sims.items():
             idle[k] |= set(sim["run"].get("pins_used") or [])
+            watched |= {k} if "pins_used" in sim["run"] else set()
             for _, a, z in sim["run"].get("clashes") or []:
                 say = f"{where[k]}: pins {_pin(hw, k, a)} and {_pin(hw, k, z)} drive against each other, one HIGH and one LOW, while keys are held together; make the strobes not in use inputs, or fit diodes"
                 whole += [say] if say not in whole else []
@@ -2931,6 +2938,11 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
             row["result"] = "passed"
         if row["result"] == "not tested":
             report["not_checked"].append({"kind": "rule", "quote": row["quote"] or row["says"], "why": row["why"]})
+    if only is None and not first_failure:
+        fit = parts_say(_pulled_up(hw, mj, {k: v for k, v in idle.items() if k in watched}))
+        fails += fit["failures"]
+        report["signals"] = fit["rows"]
+        report["not_checked"] += fit["not_shown"]
     for k, used in idle.items():  # what the firmware drives and nothing in the declared world is connected to was not tried
         b = hw["boards"][k]
         chip = firmware_sim.BOARDS[b["fqbn"]][0]
@@ -2952,6 +2964,21 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
     if only is None and not any(r["result"] == "passed" for r in rows.values()) and not fails:
         fails.append("function.behaviour: none of the request's rules could be tried on this design; see report.function.not_checked")
     return fails, report
+
+
+def _pulled_up(hw: dict[str, Any], mj: dict[str, Any], used: dict[str, set[str]]) -> dict[tuple[str, str], bool]:
+    """(signal, pin) -> whether the firmware switched the pull-up of that input on. Not for controllers with inputs of their own for 10 or 24 V."""
+    out: dict[tuple[str, str], bool] = {}
+    first = next(iter(hw["boards"]))
+    for name, row in (((mj.get("function") or {}).get("behaviour") or {}).get("signals") or {}).items():
+        ctl = row.get("controller", first) if isinstance(row, dict) else None
+        if not isinstance(ctl, str) or ctl not in used or hw["boards"][ctl]["full"] > 5.0:
+            continue
+        for pin in [row.get("pin"), *(s.get("pin") for s in row.get("sensors") or [] if isinstance(s, dict))]:
+            port = firmware_sim.arduino_port(hw["boards"][ctl]["fqbn"], pin) if isinstance(pin, (int, str)) else None
+            if port:
+                out[name, str(pin)] = port in used[ctl]
+    return out
 
 
 def _pin(hw: dict[str, Any], k: str, port: str) -> Any:

@@ -105,7 +105,7 @@ def sketch_pins(sketch: Path) -> tuple[set[str], bool]:
 
 def wiring(job: Path, mj: dict[str, Any], bom: list[Any]) -> tuple[list[Any], list[str]]:
     """The declared world, checked without running it, and against the pins the sketch uses: (failures, what could not be told)."""
-    from . import behaviour_checks as bc, firmware_sim
+    from . import behaviour_checks as bc, firmware_sim, signal_match
 
     spec = aj.load(job / aj.SPEC) or {}
     if spec.get("class") != bc.CLASS:
@@ -117,7 +117,7 @@ def wiring(job: Path, mj: dict[str, Any], bom: list[Any]) -> tuple[list[Any], li
     if not open_:
         hw, found = bc.hardware(resolved, mj, bom)
         fails += [failure(w, at=at + w.split(": ")[0]) for w in found]
-    fails += [failure(w, at=at + w.split(": ")[0]) for w in bc.unsourced(spec, mj, bom)] + [failure(w, at=at + "bom") for w in [*bc.undriven(bom), *bc.bare_chips(job / "design", bom)]]
+    fails += [failure(w, at=at + w.split(": ")[0]) for w in [*bc.unsourced(spec, mj, bom), *signal_match.check(spec, mj, bom, job / "design")["failures"]]] + [failure(w, at=at + "bom") for w in [*bc.undriven(bom), *bc.bare_chips(job / "design", bom)]]
     unsure = []
     bound = (((mj.get("function") or {}).get("behaviour") or {}).get("signals") or {}) if isinstance(mj.get("function"), dict) else {}
     c = mj.get("controller") if isinstance(mj.get("controller"), dict) else {}

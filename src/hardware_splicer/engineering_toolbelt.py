@@ -2351,6 +2351,12 @@ def _harness_check(args, project):
     return _envelope(False, summary, res, problems=problems, boundary=res["claim_boundary"])
 
 
+def _part_signal(args, _project):
+    from .signal_match import look_up
+
+    return look_up(str(args.get("query") or ""), str(args.get("senses") or ""), str(args.get("reads") or ""))
+
+
 def _bom_check(args, _project):
     """A parts list against a budget: every line must name where its price came from, and the list must show what was
     salvaged. HS exists to turn junk into working hardware, so a list with no reused part needs a recorded reason."""
@@ -2877,6 +2883,9 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              _obj({"query": {"type": "string"}, "shop": {"type": "string", "enum": ["lcsc", "ruten", "pchome"], "description": "where to look for query; lcsc when left out. Chinese words find more on Ruten and PChome."}, "lines": {"type": "array", "description":
                    "[{part: 'part number or words', qty: how many per board} or {lcsc: 'C8690', qty}]"}, "boards": {"type": "integer"},
                    "qty": {"type": "integer"}, "limit": {"type": "integer"}}), _price),
+    ToolSpec("hs_part_signal", "What a sensor or switch puts on its signal wire, with the source: a level, contact, voltage, pulse, or data (I2C, SPI, 1-Wire). Ask before choosing one. "
+             "query: a part or a shop's title. Or senses (distance, motion, level, current, temperature, ...) with reads (on_off, analog, pulses): the parts that fit.",
+             _obj({"query": {"type": "string"}, "senses": {"type": "string"}, "reads": {"type": "string", "enum": ["on_off", "analog", "pulses"]}}), _part_signal),
     ToolSpec("hs_bom_check", "Total a parts list against a budget and report what was salvaged: every bought line needs a price "
              "and the URL it came from, every salvaged line (origin 'salvaged') the donor it comes out of; a list with no "
              "salvaged part needs salvage_rejected_because.",

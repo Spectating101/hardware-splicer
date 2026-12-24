@@ -1,0 +1,731 @@
+{
+ "schema": "hardware_splicer.part_signals.v1",
+ "note": "What a sensor or switch puts on its signal wire, one source each. `active`: the level when it senses the thing; `varies`: sources or boards disagree, so it has to be measured. `high_v`: volts, or `supply`: whatever it is fed.",
+ "parts": [
+  {
+   "id": "us-020",
+   "match": "US[- ]?020",
+   "what": "ultrasonic distance module",
+   "senses": [
+    "distance"
+   ],
+   "gives": [
+    {
+     "kind": "echo",
+     "pin": "ECHO",
+     "high_v": "supply"
+    }
+   ],
+   "supply_v": [
+    5,
+    5
+   ],
+   "source": {
+    "url": "https://www.mikrocontroller.net/attachment/151639/US-020_Datasheet.pdf",
+    "quote": "当测距结束时，此管脚会输出一个高电平，电平宽度为超声波往返时间之和",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "hc-sr04",
+   "match": "HC[- ]?SR04",
+   "what": "ultrasonic distance module",
+   "senses": [
+    "distance"
+   ],
+   "gives": [
+    {
+     "kind": "echo",
+     "pin": "ECHO",
+     "high_v": "supply"
+    }
+   ],
+   "supply_v": [
+    5,
+    5
+   ],
+   "source": {
+    "url": "https://cdn.sparkfun.com/datasheets/Sensors/Proximity/HCSR04.pdf",
+    "quote": "Test distance = (high level time×velocity of sound (340M/S) / 2",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "jsn-sr04t",
+   "match": "JSN[- ]?SR04\\w*",
+   "what": "waterproof ultrasonic distance module",
+   "senses": [
+    "distance"
+   ],
+   "gives": [
+    {
+     "kind": "echo",
+     "pin": "ECHO",
+     "high_v": "supply"
+    }
+   ],
+   "source": {
+    "url": "https://www.makerguides.com/jsn-sr04t-arduino-tutorial/",
+    "quote": "the output Echo , which returns a pulse that is proportional in length to the measured distance",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "us-100",
+   "match": "US[- ]?100",
+   "what": "ultrasonic distance module",
+   "senses": [
+    "distance"
+   ],
+   "gives": [
+    {
+     "kind": "echo",
+     "pin": "ECHO",
+     "high_v": "supply"
+    },
+    {
+     "kind": "uart",
+     "pin": "TX"
+    }
+   ],
+   "supply_v": [
+    3,
+    5
+   ],
+   "source": {
+    "url": "https://www.adafruit.com/product/4019",
+    "quote": "When the jumper on the back is removed, it acts like an HC-SR04 with a trigger and echo pin. When the jumper is in place, you use 9600 baud UART",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "vl53l0x",
+   "match": "VL53L0X\\w*",
+   "what": "laser distance module",
+   "senses": [
+    "distance"
+   ],
+   "gives": [
+    {
+     "kind": "i2c",
+     "pin": "SDA, SCL"
+    }
+   ],
+   "source": {
+    "url": "https://www.st.com/resource/en/datasheet/vl53l0x.pdf",
+    "quote": "I²C interface for device control and data transfer",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "gp2y0a21",
+   "match": "GP2Y0A21\\w*",
+   "what": "Sharp infrared distance sensor, 10 to 80 cm",
+   "senses": [
+    "distance"
+   ],
+   "gives": [
+    {
+     "kind": "analog",
+     "pin": "VO",
+     "volts": [
+      0.25,
+      3.3
+     ],
+     "slope": "falling"
+    }
+   ],
+   "supply_v": [
+    4.5,
+    5.5
+   ],
+   "source": {
+    "url": "https://www.sparkfun.com/datasheets/Components/GP2Y0A21YK.pdf",
+    "quote": "Distance output type (analog voltage) : GP2Y0A21YK",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "e18-d80nk",
+   "match": "E18[- ]?D\\d+NK",
+   "what": "adjustable infrared proximity switch, up to 80 cm",
+   "senses": [
+    "distance",
+    "presence"
+   ],
+   "gives": [
+    {
+     "kind": "open_collector",
+     "pin": "black wire",
+     "active": "low"
+    }
+   ],
+   "supply_v": [
+    5,
+    5
+   ],
+   "source": {
+    "url": "https://wiki.dfrobot.com/Adjustable_Infrared_Sensor_Switch__SKU_SEN0019_",
+    "quote": "The output is high without obstacles and low with them.",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "fc-51",
+   "match": "FC[- ]?51",
+   "what": "infrared obstacle module, 2 to 30 cm",
+   "senses": [
+    "presence"
+   ],
+   "gives": [
+    {
+     "kind": "open_collector",
+     "pin": "OUT",
+     "active": "low",
+     "pulled_up": true
+    }
+   ],
+   "supply_v": [
+    3.3,
+    5
+   ],
+   "source": {
+    "url": "https://playembedded.org/detecting-obstacle-with-ir-sensor-and-arduino/",
+    "quote": "low if the object is detected.",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "tcrt5000",
+   "match": "TCRT[- ]?5000",
+   "what": "reflective infrared sensor",
+   "senses": [
+    "presence"
+   ],
+   "gives": [
+    {
+     "kind": "analog",
+     "pin": "AO"
+    },
+    {
+     "kind": "level",
+     "pin": "DO, on boards that have one",
+     "active": "varies",
+     "high_v": "supply"
+    }
+   ],
+   "source": {
+    "url": "https://components101.com/sensors/tcrt5000-ir-sensor-pinout-datasheet",
+    "quote": "This sensor can either be used as an analog sensor or as a digital sensor.",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "hc-sr501",
+   "match": "HC[- ]?SR501",
+   "what": "passive infrared motion module",
+   "senses": [
+    "motion"
+   ],
+   "gives": [
+    {
+     "kind": "level",
+     "pin": "OUT",
+     "active": "high",
+     "high_v": 3.3
+    }
+   ],
+   "caution": "some units may be open drain, or output a pulse at the operating voltage (espruino.com/Pyroelectric)",
+   "source": {
+    "url": "https://courses.ece.cornell.edu/ece5990/ECE5725_Spring2020_Projects/May_15_Demo/Smart%20Lock/W_pp445_yl656/datasheet/31227sc.pdf",
+    "quote": "Automatic induction: to enter the sensing range of the output is high",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "rcwl-0516",
+   "match": "RCWL[- ]?0516",
+   "what": "microwave motion module",
+   "senses": [
+    "motion"
+   ],
+   "gives": [
+    {
+     "kind": "level",
+     "pin": "OUT",
+     "active": "high",
+     "high_v": 3.3
+    }
+   ],
+   "supply_v": [
+    4,
+    28
+   ],
+   "source": {
+    "url": "https://www-users.york.ac.uk/~mjf5/pi_time/Datasheets/rcwl-0516.pdf",
+    "quote": "Trigger: high (3.3V) if motion detected. 0V normally.",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "ina219",
+   "match": "INA219",
+   "what": "current and voltage monitor",
+   "senses": [
+    "current",
+    "voltage"
+   ],
+   "gives": [
+    {
+     "kind": "i2c",
+     "pin": "SDA, SCL"
+    }
+   ],
+   "source": {
+    "url": "https://www.ti.com/lit/ds/symlink/ina219.pdf",
+    "quote": "Bidirectional Current/Power Monitor With I2C Interface",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "acs712",
+   "match": "ACS712\\w*",
+   "what": "Hall current sensor",
+   "senses": [
+    "current"
+   ],
+   "gives": [
+    {
+     "kind": "analog",
+     "pin": "OUT",
+     "volts": [
+      0,
+      5
+     ],
+     "slope": "rising"
+    }
+   ],
+   "supply_v": [
+    4.5,
+    5.5
+   ],
+   "source": {
+    "url": "https://www.sparkfun.com/datasheets/BreakoutBoards/0712.pdf",
+    "quote": "Output voltage proportional to AC or DC currents",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "max471",
+   "match": "MAX471|GY[- ]?471",
+   "what": "current sensor module, 1 V per A",
+   "senses": [
+    "current"
+   ],
+   "gives": [
+    {
+     "kind": "analog",
+     "pin": "AT (OUT)",
+     "volts": [
+      0,
+      3.0
+     ],
+     "slope": "rising"
+    }
+   ],
+   "supply_v": [
+    3,
+    25
+   ],
+   "source": {
+    "url": "https://wolles-elektronikkiste.de/en/max471-current-sensor",
+    "quote": "The correlation factor is 1 V per 1 A",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "a3144",
+   "match": "A314[1-4]\\w*|(?<!\\w)3144(?!\\w)",
+   "what": "Hall switch",
+   "senses": [
+    "magnet"
+   ],
+   "gives": [
+    {
+     "kind": "open_collector",
+     "pin": "3",
+     "active": "low"
+    }
+   ],
+   "supply_v": [
+    4.5,
+    24
+   ],
+   "source": {
+    "url": "https://www.elecrow.com/download/A3141-2-3-4-Datasheet.pdf",
+    "quote": "The output of these devices (pin 3) switches low when the magnetic field",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "ds18b20",
+   "match": "DS18B20",
+   "what": "digital thermometer",
+   "senses": [
+    "temperature"
+   ],
+   "gives": [
+    {
+     "kind": "one_wire",
+     "pin": "DQ"
+    }
+   ],
+   "source": {
+    "url": "https://cdn.sparkfun.com/datasheets/Sensors/Temp/DS18B20.pdf",
+    "quote": "Information is sent to/from the DS18B20 over a 1-Wire interface",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "dht22",
+   "match": "DHT22|AM2302",
+   "what": "temperature and humidity sensor",
+   "senses": [
+    "temperature",
+    "humidity"
+   ],
+   "gives": [
+    {
+     "kind": "one_wire",
+     "pin": "DATA"
+    }
+   ],
+   "source": {
+    "url": "https://cdn.sparkfun.com/assets/f/7/d/9/c/DHT22.pdf",
+    "quote": "Single-bus data is used for communication between MCU and DHT22",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "lm35",
+   "match": "LM35\\w{0,3}",
+   "what": "analog thermometer",
+   "senses": [
+    "temperature"
+   ],
+   "gives": [
+    {
+     "kind": "analog",
+     "pin": "VOUT",
+     "volts": [
+      0,
+      1.75
+     ],
+     "slope": "rising"
+    }
+   ],
+   "source": {
+    "url": "https://www.ti.com/lit/ds/symlink/lm35.pdf",
+    "quote": "Linear + 10-mV/°C Scale Factor",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "max6675",
+   "match": "MAX6675",
+   "what": "thermocouple or resistance thermometer converter",
+   "senses": [
+    "temperature"
+   ],
+   "gives": [
+    {
+     "kind": "spi",
+     "pin": "SO, SCK, CS"
+    }
+   ],
+   "source": {
+    "url": "https://cdn-shop.adafruit.com/datasheets/MAX6675.pdf",
+    "quote": "Simple SPI-Compatible Serial Interface",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "hx711",
+   "match": "HX711",
+   "what": "load cell converter",
+   "senses": [
+    "weight"
+   ],
+   "gives": [
+    {
+     "kind": "clocked",
+     "pin": "DOUT, PD_SCK"
+    }
+   ],
+   "source": {
+    "url": "https://cdn.sparkfun.com/datasheets/Sensors/ForceFlex/hx711_english.pdf",
+    "quote": "Simple digital control and serial interface",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "ttp223",
+   "match": "TTP223\\w*",
+   "what": "touch switch",
+   "senses": [
+    "touch"
+   ],
+   "gives": [
+    {
+     "kind": "level",
+     "pin": "Q (I/O)",
+     "active": "high",
+     "high_v": "supply"
+    }
+   ],
+   "caution": "a solder bridge on the board turns the output round",
+   "source": {
+    "url": "https://files.seeedstudio.com/wiki/Grove-Touch_Sensor/res/TTP223.pdf",
+    "quote": "Output active high or low selection, 1=>Active low; 0=>Active high",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "sw-420",
+   "match": "SW[- ]?420",
+   "what": "vibration switch module",
+   "senses": [
+    "vibration"
+   ],
+   "gives": [
+    {
+     "kind": "level",
+     "pin": "DO",
+     "active": "varies",
+     "high_v": "supply"
+    }
+   ],
+   "caution": "other sellers' boards are the other way round",
+   "source": {
+    "url": "https://components101.com/sites/default/files/component_datasheet/Vibration-Sensor-Datasheet.pdf",
+    "quote": "When there is no vibration this module gives logic LOW output.",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "soil-capacitive",
+   "match": "SEN0193|capacitive (?:soil|moisture)|電容式?土壤|电容式?土壤",
+   "what": "capacitive soil moisture probe",
+   "senses": [
+    "moisture"
+   ],
+   "gives": [
+    {
+     "kind": "analog",
+     "pin": "AOUT",
+     "volts": [
+      0,
+      3.0
+     ],
+     "slope": "falling"
+    }
+   ],
+   "reach": "in",
+   "supply_v": [
+    3.3,
+    5.5
+   ],
+   "source": {
+    "url": "https://wiki.dfrobot.com/Capacitive_Soil_Moisture_Sensor_SKU_SEN0193",
+    "quote": "reading its analog output when exposed to air and water",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "xkc-y25",
+   "match": "XKC[- ]?Y2\\d\\w*",
+   "what": "non-contact liquid level switch",
+   "senses": [
+    "level"
+   ],
+   "gives": [
+    {
+     "kind": "level",
+     "pin": "yellow wire",
+     "active": "varies",
+     "high_v": "supply"
+    }
+   ],
+   "reach": "wall",
+   "supply_v": [
+    5,
+    24
+   ],
+   "source": {
+    "url": "https://wiki.dfrobot.com/Non-contact_Liquid_Level_Sensor_XKC-Y25-T12V_SKU__SEN0204",
+    "quote": "Output voltage (high level) InVCC Output voltage (low level) 0V",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "optomax",
+   "match": "Optomax",
+   "what": "optical liquid level switch",
+   "senses": [
+    "level"
+   ],
+   "gives": [
+    {
+     "kind": "level",
+     "pin": "output",
+     "active": "low",
+     "high_v": "supply"
+    }
+   ],
+   "reach": "in",
+   "supply_v": [
+    4.5,
+    15.4
+   ],
+   "source": {
+    "url": "https://www.adafruit.com/product/3397",
+    "quote": "When dry the output is the same as the red wire. When wet, the output is 0V.",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "yf-s201",
+   "match": "YF[- ]?S201\\w*",
+   "what": "water flow sensor",
+   "senses": [
+    "flow"
+   ],
+   "gives": [
+    {
+     "kind": "pulses",
+     "pin": "yellow wire"
+    }
+   ],
+   "supply_v": [
+    5,
+    18
+   ],
+   "source": {
+    "url": "https://www.adafruit.com/product/828",
+    "quote": "Frequency (Hz) = 7.5 * Flow rate (L/min)",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "lj12a3-npn",
+   "match": "LJ\\d{1,2}A3[- ]?\\d+[- ]?Z/B[XY]?(?<!BY)",
+   "what": "inductive proximity switch, NPN",
+   "senses": [
+    "metal"
+   ],
+   "gives": [
+    {
+     "kind": "open_collector",
+     "pin": "black wire",
+     "active": "low"
+    }
+   ],
+   "supply_v": [
+    6,
+    36
+   ],
+   "source": {
+    "url": "https://www.electrokit.com/upload/product/41014/41014825/LJ12A3-4.pdf",
+    "quote": "Output type: NPN, normally open, 3-wire",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "mq-gas",
+   "match": "MQ[- ]?2(?!\\d)",
+   "what": "gas sensor module",
+   "senses": [
+    "gas"
+   ],
+   "gives": [
+    {
+     "kind": "analog",
+     "pin": "AO",
+     "volts": [
+      0,
+      5
+     ],
+     "slope": "rising"
+    },
+    {
+     "kind": "level",
+     "pin": "DO",
+     "active": "varies",
+     "high_v": "supply"
+    }
+   ],
+   "supply_v": [
+    5,
+    5
+   ],
+   "source": {
+    "url": "https://components101.com/sensors/mq2-gas-sensor",
+    "quote": "This pin outputs 0-5V analog voltage based on the intensity of the gas",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "reed",
+   "match": "reed (?:switch|sensor|contact)|MC[- ]?38|磁簧|乾簧|干簧",
+   "what": "reed switch",
+   "senses": [
+    "magnet"
+   ],
+   "gives": [
+    {
+     "kind": "contact",
+     "way": "by_hand"
+    }
+   ],
+   "source": {
+    "url": "https://learn.sparkfun.com/tutorials/reed-switch-hookup-guide/all",
+    "quote": "The reed switch is a two-terminal, magnetically-actuated, normally-open switch.",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "ntc",
+   "match": "\\bNTC\\b|thermistor|熱敏電阻|热敏电阻|MF52\\w*",
+   "what": "resistance thermometer",
+   "senses": [
+    "temperature"
+   ],
+   "gives": [
+    {
+     "kind": "passive"
+    }
+   ],
+   "source": {
+    "url": "https://learn.adafruit.com/thermistor/using-a-thermistor",
+    "quote": "So what we have to do is convert the resistance into a voltage, and we'll do that by adding another resistor and connecting them in series.",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "relay-4-low",
+   "match": "relay-4|(?:4|four)[- ]?channel relay|四路繼電器|4路繼電器",
+   "what": "four-channel relay module",
+   "senses": [],
+   "gives": [],
+   "takes": {
+    "active": "low",
+    "unless": "high[- ]level|高電平|高电平"
+   },
+   "source": {
+    "url": "https://components101.com/switches/5v-four-channel-relay-module-pinout-features-applications-working-datasheet",
+    "quote": "The inputs for this module are active low, meaning that the relay is activated when the signal on the input header is low.",
+    "seen": "2026-12-24"
+   }
+  }
+ ]
+}
