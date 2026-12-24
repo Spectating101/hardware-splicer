@@ -2658,7 +2658,8 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                              "description": "catalogue device ids the client already has; offered first"}}, ["needs"]),
              _junk_lookup, category="research"),
     ToolSpec("hs_splice_map", "Take a used or broken device apart for its functions: what its modules are, what each needs to work elsewhere, whether the rest runs without a "
-             "part, which device gives a function, and how one device gets a part of another (supply, signal, control). Each answer has its evidence and the model it was "
+             "part, which device gives a function, and how one device gets a part of another (supply, signal, control): fits, may not run when low, too weak or can "
+             "destroy it, with both figures and the piece that is missing. Each answer has its evidence and the model it was "
              "seen on, or says that nobody knows and how to find out. Phones, laptops, inkjet printers, routers, cordless drills.",
              _obj({"ask": {"type": "string", "description": "the question in a sentence, instead of the fields below"},
                    "device": {"type": "string", "description": "a device by name or map id; alone: everything it gives"},
