@@ -991,8 +991,9 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
                     news = ("HS answered " + ", ".join(f"requests/{n} in results/{n}" for n in answered) +
                             ". Read them (and notes.md), then continue." + _still_fails(run.verdict) + (run.stuck() if any("suite" in names for names in answered.values()) else "") +
                             ("\n\nYour last turn changed no file in design/. Change what fails now; asking again gives the same answers." if turn > 1 and _content(run.ws / "design") == was else ""))
-                    if run.verdict and run.verdict.get("ok") and run.judged == _content(run.ws / "design"):
-                        # the whole suite just passed on the design as it stands: another turn to say "I hand it in" adds nothing
+                    if reviewed is None and run.verdict and run.verdict.get("ok") and run.judged == _content(run.ws / "design"):
+                        # the whole suite just passed on the design as it stands: another turn to say "I hand it in" adds nothing.
+                        # Not while it mends what a reader found: that passes at every step, and the rest of the mending would be cut off
                         submitted += 1
                         _deliver(run.ws / "design", job)
                         last = run.verdict
@@ -1091,7 +1092,7 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
                     "against your files: fix the ones that are true, and for each one that is false write in notes.md "
                     "why. A true claim about a missing part is fixed by adding the part, not by leaving it out to save money within the budget. "
                     "Do not weaken anything the suite checks; the revised design must pass the whole suite "
-                    f"again, so ask for `suite` before you submit. You have {review_turns} turns and {review_submissions} submissions for this.\n\nWhat it said:\n\n" + text)
+                    f"again, so ask for `suite` before you submit; a design is handed in only by a turn that asks for nothing. You have {review_turns} turns and {review_submissions} submissions for this.\n\nWhat it said:\n\n" + text)
         if (run.ws / "notes.md").is_file():
             shutil.copy2(run.ws / "notes.md", job / "design_notes.md")
         kept = job / "agent_run"                        # what the designer asked and what HS answered, for audit

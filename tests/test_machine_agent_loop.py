@@ -704,3 +704,19 @@ def test_a_rule_that_keeps_failing_can_go_to_a_second_reader(tmp_path, monkeypat
         assert "nobody is there to rule" in run.call({"tool": "dispute", "rule": "r6", "why": "x"})["error"]
     finally:
         run.close()
+
+
+def test_mending_is_not_handed_in_at_the_first_step_that_passes(tmp_path, monkeypatch):
+    monkeypatch.setattr(al, "run_suite", lambda job, design, only=None: {"ok": True, "failures": [], "report": {}})
+    said = iter(["Blocking: 2\n1. no resistor\n2. no screws", "Blocking: 0"])
+    turns = []
+
+    def designer(ws, prompt):
+        turns.append(1)
+        (ws / "design/a.md").write_text(str(len(turns)))
+        if len(turns) == 2:  # the resistor is in; the screws come next turn
+            (ws / "requests/002.json").write_text('{"calls": [{"tool": "suite"}]}')
+        return {"ok": True, "said": ""}
+    job = _job(tmp_path)
+    got = al.run_agent_loop(job, designer, turns=3, submissions=2, review=lambda view, q: next(said))
+    assert got["ok"] and len(turns) == 3 and (job / "design/a.md").read_text() == "3" and got["review"]["counts"] == [2, 0]
