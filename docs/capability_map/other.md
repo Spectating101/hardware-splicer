@@ -29,7 +29,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `frontier_operator_experiment` | 360 | 1 | research | - | Provider-neutral frontier-model experiment support for Hardware-Splicer. This module deliberately performs no network I/O. It constructs provider request templates, estimates text-token cost envelopes... |
 | `fabrication_inspection` | 357 | 1 | product | TMRC | (no description) |
 | `codex_astra_runtime` | 355 | 4 | research | - | Fail-closed runtime planning for one Codex/Astra Hardware-Splicer case. |
-| `request_reader` | 346 | 6 | product | TMRC | A model reads a client's request into facts. HS keeps only the facts whose words and numbers are in the request. `prompt_to_job.scope_prompt` reads a request with patterns. It is exact where a pattern... |
+| `request_reader` | 348 | 6 | product | TMRC | A model reads a client's request into facts. HS keeps only the facts whose words and numbers are in the request. `prompt_to_job.scope_prompt` reads a request with patterns. It is exact where a pattern... |
 | `product_ecosystem_bridge` | 343 | 1 | research | - | Adapter layer from a verified HS product specimen to external engineering tools. Uses the existing product spec and SHA-256 receipt. Builds external-tool INPUTS only; verification levels are assigned ... |
 | `derivative_economics` | 324 | 2 | product | MRC | Fail-closed economics evaluator for HS platform-to-derivative experiments. |
 | `second_reading` | 307 | 1 | product | TMRC | What second readers found in a design, and which of it still stands in the version a person is looking at. A design was read three times and its page said "Nobody has read this design a second time" (... |
@@ -85,7 +85,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `suite_failure` | 25 | 0 | product | TMRC | A failure of a job's suite that also says where to look, how far off it is and what would pass. It is a plain string everywhere a failure was one before (a verdict, a log, a comparison); ``hs-job chec... |
 | `file_integrity` | 9 | 0 | product | TMRC | File digests for on-disk engineering artifacts. |
 | `engineering_plan_store` (plumbing) | 358 | 5 | product | TMRC | Persistence helpers for enriched guided engineering plans. |
-| `builds_api` (plumbing) | 334 | 9 | product | MRC | ``/v1/builds``: start a build, follow it, and take away what it made. Logic lives in ``builds``. |
+| `builds_api` (plumbing) | 346 | 9 | product | MRC | ``/v1/builds``: start a build, follow it, and take away what it made. Logic lives in ``builds``. |
 | `cli_entry` (plumbing) | 289 | 6 | product | C | Console entrypoints for pip-installed Hardware-Splicer. |
 | `manufacturing_closure_compat` (plumbing) | 208 | 0 | product | TMRC | Compatibility corrections for manufacturing collection and identity collisions. Guided planning supplies both the raw intake and its normalized copy, so exact rows are deduplicated before evaluation. ... |
 | `engineering_execution_api` (plumbing) | 182 | 0 | product | MRC | Product API for bounded software-only engineering execution. |

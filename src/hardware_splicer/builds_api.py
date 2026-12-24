@@ -122,6 +122,18 @@ def create_builds_router() -> APIRouter:
         except device_names.KindError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
+    @router.post("/reading")
+    def post_reading(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        """What a request and the things a person has come to before anything is started: which parts of each device are used, stay or are left out, with
+        the words that say so, and what then joins what. By rule, at once; nothing is kept and no model is asked."""
+        goal = payload.get("goal") or ""
+        if not isinstance(goal, str) or len(goal) > 6000:
+            raise HTTPException(status_code=422, detail="goal must be a text of at most 6,000 characters")
+        try:
+            return builds.reading(goal, payload.get("have"))
+        except builds.BuildError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
     @router.get("/designers/claude")
     def about_claude() -> dict[str, Any]:
         """Whether Claude Code on the owner's plan may design, whether it can without costing anything, and what turning it on means."""

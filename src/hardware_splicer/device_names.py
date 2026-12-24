@@ -26,10 +26,10 @@ MOST_CHOICES = 8
 # Kinds that are also a part of something bigger: "iPhone 11 camera broken" is a phone, "iPhone 11 camera" may be the camera alone.
 PARTS = {"camera", "speaker", "monitor", "fan", "tool battery", "laptop battery", "power bank", "computer keyboard", "musical keyboard", "power supply", "pump", "optical drive", "scanner"}
 _PART = re.compile(r"(?:batter(?:y|ies)|chargers?|adapt(?:e|o)rs?|cases?|covers?|cables?|cartridges?|inks?|toners?|remotes?(?: controls?)?|keyboards?|screens?|displays?|panels?|mother ?boards?|main ?boards?|lamps?|bulbs?|hoses?|filters?|straps?|holders?|stands?|docks?|"
-                   r"cameras?|speakers?|fans?|power suppl(?:y|ies)|motors?|heads?|lens(?:es)?|box|lids?|hinges?|"
+                   r"cameras?|speakers?|fans?|power suppl(?:y|ies)|motors?|heads?|lens(?:es)?|box|lids?|hinges?|(?:repair )?tools?(?: ?kits?)?|repair kits?|"
                    r"變壓器|充電器|電池|保護殼|手機殼|遙控器|墨水匣?|碳粉匣?|螢幕|主機板|鍵盤|燈泡|濾網|錶帶|支架|鏡頭|喇叭|空盒|充電線)$")
 _BAD = r"dead|broken|cracked|bad|weak|worn|no|swollen|smashed|faulty|missing|flat|loose|damaged|burnt|dim|good|new|working|old|壞|破|裂|沒|無|舊|新"
-_CUT = re.compile(r"\s*(?:[,;:(（，。；：、]|\b(?:with|without|that|which|but|no|not|won'?t|doesn'?t|for|from)\b|\s-\s)")
+_CUT = re.compile(r"\s*(?:[,;:(（，。；：、]|\b(?:with|without|that|which|but|no|not|won'?t|doesn'?t|for|from|at the)\b|\s-\s)")
 _CODE = re.compile(r"^(?!ps ?\d)[a-z]{1,2}[- ]?\d")  # two letters and a number: too little without the maker
 _RISKY = re.compile(r"^(?:pixel|latitude|nova|mate|hero|echo|phantom|spectre|expression|conga|phaser|ps ?\d|moto|razr|boom|nook|yoga|da ?vinci|tab)\b")
 

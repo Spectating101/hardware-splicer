@@ -27,7 +27,7 @@ def _sources(devices: list[dict[str, Any]], record: dict[str, Any]) -> list[dict
     for d in devices:
         m = maps().get(d.get("map") or "")
         if m:
-            fate = {x.get("module"): x.get("state") for x in d.get("modules") or []}
+            fate = {x.get("module"): "out" if x.get("broken") and x.get("state") == "open" else x.get("state") for x in d.get("modules") or []}  # a dead battery feeds nothing
             out += [{"name": f"{x['name'].split(':')[0]} of {d['name']}", "device": d["name"], "module": x["id"], "what": o["what"], "by": o.get("by"), "figures": o.get("figures") or {}}
                     for x in m["modules"] if fate.get(x["id"]) not in ("out", "replaced") for o in x.get("offers") or [] if o["what"] == "power"]
         elif _AT.search(d["name"]):

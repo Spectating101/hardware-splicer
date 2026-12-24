@@ -60,8 +60,8 @@ Row kinds:
 Answer with JSON only:
 {{"facts": [{{"kind": "<kind>", "quote": "<the request's own words for this fact, copied exactly, one phrase or
   sentence>", "what": "<the fact in a few plain words>", "value": <number, list or null>, "unit": "<as written, or
-  null>", "role": "<for setpoints, else null>"}}]}}
-
+  null>", "role": "<for setpoints, else null>"}}]{inside_form}}}
+{inside}
 === REQUEST ===
 {request}"""
 
@@ -233,18 +233,20 @@ def normalise(kept: list[dict[str, Any]]) -> tuple[dict[str, Any], list[dict[str
     return out, unreadable
 
 
-def read(request: str, *, ask: Callable[[str], Any] | None = None, model: str = "neon", account: str = "") -> dict[str, Any]:
-    """``ask`` takes the prompt and returns the reply (text, or a dict with ``text`` or ``content``). The default asks
+def read(request: str, *, ask: Callable[[str], Any] | None = None, model: str = "neon", account: str = "", inside: str = "") -> dict[str, Any]:
+    """``inside``: see ``idea_reader.read``. ``ask`` takes the prompt and returns the reply (text, or a dict with ``text`` or ``content``). The default asks
     Gemini through the web app, as the salvage judge does."""
     if not request.strip():
         raise ValueError("request must not be empty")
+    from .request_parts import FORM
+
     if ask is None:
         from .salvage_judge import gemini_ask
 
         ask = gemini_ask(model, account, thinking="medium", timeout_s=600)
     base = {"schema_version": SCHEMA, "claim_boundary": BOUNDARY}
     try:
-        reply = ask(PROMPT.format(request=request.strip()).replace("$", _DOLLAR))
+        reply = ask(PROMPT.format(request=request.strip(), inside=inside, inside_form=FORM if inside else "").replace("$", _DOLLAR))
     except Exception as exc:  # no reading is a reported state, never an empty one that looks like "no facts"
         return {**base, "ran": False, "why": f"no model answered ({type(exc).__name__}: {str(exc)[:200]})", "facts": []}
     content = reply.get("text") or reply.get("content") or "" if isinstance(reply, dict) else str(reply or "")
@@ -253,7 +255,7 @@ def read(request: str, *, ask: Callable[[str], Any] | None = None, model: str = 
         return {**base, "ran": False, "why": "the model's reply was not the JSON asked for", "facts": []}
     kept, dropped = verify(request, data["facts"])
     constraints, unreadable = normalise(kept)
-    return {**base, "ran": True, "facts": kept, "dropped": dropped, "constraints": constraints, "unreadable": unreadable}
+    return {**base, "ran": True, "facts": kept, "dropped": dropped, "constraints": constraints, "unreadable": unreadable, **({"inside": data.get("inside")} if inside else {})}
 
 
 # pattern reader's field -> the model reading's field

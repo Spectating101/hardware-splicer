@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .agent_run_receipts import AgentRunReceipts, RunConflict, RunUnavailable
-from . import allowance, build_flow, build_time, claude_designer, device_names, household, idea_reader, not_finished, owned_parts, price_evidence, second_reading, splice_ask, splice_facts, splice_joins, splice_lines, splice_record, stoppable, whole_bill
+from . import allowance, build_flow, build_time, claude_designer, device_names, household, idea_reader, not_finished, owned_parts, price_evidence, request_parts, second_reading, splice_ask, splice_facts, splice_joins, splice_lines, splice_record, stoppable, whole_bill
 from .build_flow import first_answer as _first
 from .state_paths import state_dir
 
@@ -178,7 +178,7 @@ def inventory(have: list[dict[str, str]]) -> list[dict[str, Any]]:
 def read_request(text: str, lanes: tuple = READERS) -> dict[str, Any]:
     from . import request_reader
 
-    return _first(lambda text, **lane: request_reader.read(text, **_asking(lane)), text, lanes)
+    return _first(lambda text, **lane: request_reader.read(text, **_asking(lane), **({"inside": inside} if (inside := request_parts.ASKED.get()) else {})), text, lanes)
 
 
 def read_rules(text: str, lanes: tuple = (("claude", "main"), ("cli-helium", "b"), ("cli-helium", "a"), ("helium", "b"), ("neon", "a"), ("cli-helium", "skip"), ("helium", "skip"))) -> dict[str, Any]:
@@ -204,7 +204,7 @@ def read_idea(goal: str, have: str, lanes: tuple = (("claude", "main"), *_CLI, (
     # what a map says of this very model comes to the person as lines of its own (``with_devices``); the reader's lines must agree with them
     facts = [row["en"] for thing in owned_things([{"name": n} for n in names], goal)["things"] for row in splice_facts.lines(thing)]
     known = known_of(names) + ([f"HS adds these lines itself. Say nothing that disagrees with them, and do not repeat them: {' '.join(facts)}"] if facts else [])
-    return _first(lambda text, **lane: idea_reader.read(text, have, known=known, **_asking(lane)), goal, lanes)
+    return _first(lambda text, **lane: idea_reader.read(text, have, known=known, **_asking(lane), **({"inside": inside} if (inside := request_parts.ASKED.get()) else {})), goal, lanes)
 
 
 def _asking(lane: dict[str, str]) -> dict[str, Any]:
@@ -258,6 +258,36 @@ def owned_things(have: list[dict[str, Any]], goal: str = "", idea: dict[str, Any
                 got["holds"] = [x for x in got["holds"] if f"{thing['id']}-{x['id']}" in lines]
             thing["inside"] = got
     return owned
+
+
+def tell_parts(state: dict[str, Any], answered: Any = None) -> None:
+    """Which modules of each device the request uses and which it leaves out, into the job's ``splice.json``: by rule at once, and again when the reading of the
+    request brings what the rules left open (``answered``). What a person changed there stays. It is said beside the design, so it can never stop a build."""
+    req, idea = state["request"], state.get("idea")
+    try:
+        owned = owned_things(req["have"], req["goal"], idea)
+        if isinstance(answered, list):
+            state["inside"] = request_parts.held(answered, owned, request_parts.said(req["goal"], idea))
+        splice_record.fill(Path(state["job_dir"]), {"by": request_parts.BY, "devices": request_parts.read(owned, req["goal"], idea, state.get("inside"))})
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError):
+        return
+
+
+def reading(goal: str, have: Any) -> dict[str, Any]:
+    """{splice, joins}: the same for a request that is still being typed."""
+    from . import splice_joins
+
+    rows = _have(have)
+    record = splice_record.checked({"by": request_parts.BY, "devices": request_parts.read(owned_things(rows, goal), goal)})
+    return {"splice": record, "joins": splice_joins.look(record, rows, [(d := donor_of(h)) and device_names.map_id(d["id"]) for h in rows])}
+
+
+def _open_parts(state: dict[str, Any]) -> None:
+    """What the next reading of the request is asked besides: the parts of the devices that no rule settled."""
+    try:
+        request_parts.ASKED.set(request_parts.question(owned_things(state["request"]["have"], state["request"]["goal"], state.get("idea")), state["request"]["goal"], state.get("idea")))
+    except (ValueError, KeyError, TypeError, AttributeError, IndexError):
+        request_parts.ASKED.set("")
 
 
 def with_devices(idea: dict[str, Any], req: dict[str, Any]) -> dict[str, Any]:
@@ -346,6 +376,7 @@ def start(payload: dict[str, Any], *, reader: Callable[[str], dict] | None = Non
         state["stage"] = "understanding"
     lease = journal.begin(state)
     (job / "inventory.json").write_text(json.dumps(inventory(things_of(have, goal)), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    tell_parts(state)
     return _launch(state, journal, lease, {"reader": reader, "rule_reader": rule_reader, "researcher": researcher, "designer": designer,
                                            "reviewer": reviewer, "idea_of": idea_of}, wait)
 
@@ -503,6 +534,7 @@ def _understand(state: dict[str, Any], idea_of: Callable | None, stage: Callable
     if idea is None and idea_of is not None and len(req["goal"]) <= ROUGH_UP_TO:
         said = lambda h: f", {device_names.names()['kinds'][h['kind']]['say']}" if h.get("kind") not in (None, "", "other") else ""  # noqa: E731
         have = [h["name"] + said(h) + (f" ({h['condition']})" if h["condition"] else "") for h in req["have"]]
+        _open_parts(state)
         asked = _side_by_side(req["goal"], {"idea": lambda goal: idea_of(goal, "; ".join(have))})["idea"]
         began = time.time()
         while idea is None:
@@ -518,7 +550,9 @@ def _understand(state: dict[str, Any], idea_of: Callable | None, stage: Callable
         if not idea.get("ran"):
             idea = {**idea_reader.plain(req["goal"], have), "why": idea.get("why")}
         idea = with_devices(idea, req)
+        answered = idea.pop("inside", None)
         state["idea"] = idea
+        tell_parts(state, answered)
         if idea.get("title") and not state.get("titled"):
             state["title"] = idea["title"]
     if (idea or {}).get("questions"):
@@ -533,9 +567,11 @@ def _prepare(state: dict[str, Any], job: Path, roles: dict[str, Any], stage: Cal
     stage("reading")
     text = idea_reader.request_text(request_text(req["goal"], req["have"], req["budget_ntd"]), idea)
     (job / "request.txt").write_text(text + "\n", encoding="utf-8")
+    _open_parts(state) if state.get("inside") is None else request_parts.ASKED.set("")
     made = _side_by_side(text, {what: _kept(job, what, roles[role]) for what, role in (("facts", "reader"), ("rules", "rule_reader"), ("research", "researcher")) if roles[role] is not None})
     reader, rule_reader = lambda _: made["facts"](), (lambda _: made["rules"]()) if "rules" in made else None
     scaffold = ptj.scaffold_job(text, job, name=state["title"], budget_ntd=req["budget_ntd"], reader=reader, rule_reader=rule_reader)
+    tell_parts(state, (scaffold.get("request_reading") or {}).get("inside"))
     state["tests"] = {k: (scaffold.get("function_checks") or {}).get(k) for k in ("class", "not_checked", "cannot", "rules", "rules_not_read")}
     for rule in state["tests"]["rules"] or []:
         rule["assumed"] = idea_reader.assumed(str(rule.get("quote") or ""), idea)
