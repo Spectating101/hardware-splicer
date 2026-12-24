@@ -65,8 +65,6 @@ def settle(job: Path, design: Path, get: pe.Get = pe.web_get) -> dict[str, int]:
             guessed = row["state"] == pe.ESTIMATE and line.get("find") and not line.get("looked_up")
             if row["state"] != pe.WRONG and not guessed:
                 continue
-            if not any(line.get(k) for k in ("item", "description", "name", "part")) and line.get("find"):
-                line["item"] = str(line["find"])  # a code tells the person who buys it nothing
             words = " ".join(str(line.get("find") or line.get("item") or line.get("name") or "").split())[:60]
             got, answered = None, False
             for shop in SHOPS if words else ():

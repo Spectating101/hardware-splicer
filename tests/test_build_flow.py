@@ -316,3 +316,15 @@ def test_a_kept_project_says_where_it_stands_and_a_waiting_build_stays_on_top():
     assert (said["says"], said["next"], said["do"]) == ("Reviewed, not built.", "Nobody has made it.", ["open", "again"])
     waits = {"id": "w", "state": "waiting", "started_at": 1.0}
     assert not kp.folded(waits) and kp.in_order([{"id": "k", "kept": True, "state": "done", "started_at": time.time()}, waits])[0] is waits
+
+
+def test_a_pass_nobody_read_says_so_and_can_be_read_again(client):
+    said = iter([("Gemini Helium", "Not read: no answer. No verdict."), ("Gemini Helium", "Blocking: 0")])
+    turns = []
+    state = builds.start({"goal": "open my curtains"}, reader=lambda text: {"ran": True, "facts": []}, designer=lambda ws, p: turns.append(1) or designs(ws, p), reviewer=lambda view, q, by: next(said), wait=True)
+    told = build_flow.status(state)
+    assert state["result"]["ok"] and "nobody has looked" in told["says"] and told["do"][0] == "now"
+    assert client.post(f"/v1/builds/{state['id']}/now").status_code == 200
+    done = _until(state["id"], "done")
+    assert build_flow.status(done)["says"].startswith("Finished") and len(turns) == 1  # it was read, not designed again
+    assert client.post(f"/v1/builds/{state['id']}/now").status_code == 409

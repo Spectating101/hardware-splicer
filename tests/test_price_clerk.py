@@ -74,6 +74,11 @@ def test_a_code_for_a_name_is_still_matched_by_the_search_words(tmp_path, shop):
     assert did["found"] == 1 and check["count"]["found"] == 1 and check["count"]["not_checked"] == 0
 
 
+def test_a_line_that_is_only_a_code_is_sent_back():
+    got = pe.check(None, [{"part_number": "PSU-12V", "price_basis": "estimate", "estimate_why": "what they cost at PChome"}, {"part_number": "X", "item": "Buzzer", "price_basis": "estimate", "estimate_why": "what they cost at PChome"}])
+    assert not got["ok"] and "PSU-12V: only a code" in got["failures"][0] and ", X" not in got["failures"][0]
+
+
 def test_a_listing_for_one_thing_goes_before_one_with_many_sizes():
     line = {"item": "12 mm push button", "find": "12mm 按鈕開關", "unit_price_ntd": 13}
     many = {"name": "12/16/19/22MM 金屬按鈕開關", "ntd": [13.0, 160.0], "stock": 5}

@@ -293,23 +293,30 @@ def review_design(view: Path, question: str, designed_by: str = "") -> tuple[str
 
     # Opus first: given two keyboards that passed the suite it found ten faults a builder would meet, where Neon found prices
     # (2026-12-23). The others stand in when it does not answer, and never read their own design.
-    readers = [("Claude Opus", "opus", "a", lambda: al.agy_judge("opus", "a")), ("Claude Opus 4.6", "opus", "b", lambda: al.agy_judge("opus46", "b")),
-               ("Gemini Neon", "neon", "", lambda: al.browser_judge("neon")), ("Gemini Helium", "helium", "", lambda: al.browser_judge("helium"))]
-    who, text, meters = "", "", allowance.read()
-    for who, model, account, judge in readers:
-        if model in designed_by or account and not allowance.lane(f"{model}:{account}", meters)["ready"]:
+    meters = allowance.read()
+
+    def on_the_web(model: str) -> str:
+        """Asked of each account in turn, one that is signed out left alone, and waited for where all have had their calls for the hour."""
+        def ask(_: str, *, model: str, account: str) -> dict[str, Any]:
+            text = al.browser_judge(model, account)(view, question)
+            silent = text.startswith("Not read: the judge did not answer")
+            return {"ran": al.blocking_count(text) is not None, "text": text, "why": f"no model answered ({text})" if silent else text}
+        return str(_first(ask, question, tuple((model, account) for account in ("b", "a", "skip"))).get("text") or "")
+
+    readers = [*((who, "opus", lambda name=name, account=account: al.agy_judge(name, account)(view, question)) for who, name, account in (("Claude Opus", "opus", "a"), ("Claude Opus 4.6", "opus46", "b"))
+                 if allowance.lane(f"{name}:{account}", meters)["ready"]),
+               ("Gemini Neon", "neon", lambda: on_the_web("neon")), ("Gemini Helium", "helium", lambda: on_the_web("helium"))]
+    who, text = "", ""
+    for who, model, judge in readers:
+        if model in designed_by:
             continue
-        for _ in range(20):  # the page may have had its calls for the hour, which is a wait of minutes and not a silence
-            try:
-                text = judge()(view, question)
-            except Exception as exc:  # noqa: BLE001 - a reader that cannot be reached is no verdict, and must not end the build
-                text = f"Not read: {who} did not answer ({str(exc)[:200]}). No verdict."
-            if not (m := build_flow.CAPPED.search(text)):
-                break
-            time.sleep(build_flow._slot(m[1]))
+        try:
+            text = judge()
+        except Exception as exc:  # noqa: BLE001 - a reader that cannot be reached is no verdict, and must not end the build
+            text = f"Not read: {who} did not answer ({str(exc)[:200]}). No verdict."
         if al.blocking_count(text) is not None:
             break
-    return who, text
+    return who, re.sub(r"[\w.+-]+@[\w-]+\.[\w.]+", "(account)", text)
 
 
 def _reviewed(row: dict[str, Any] | None, by: str = "") -> dict[str, Any] | None:
