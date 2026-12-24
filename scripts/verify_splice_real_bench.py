@@ -30,8 +30,8 @@ def main() -> int:
         failures.append(f"missing golden capture: {GOLDEN_CAPTURE}")
     else:
         capture = load_golden_bench_capture(GOLDEN_CAPTURE)
-        if capture.get("simulated"):
-            failures.append("golden capture must have simulated:false")
+        if capture.get("simulated") is not True:
+            failures.append("the example capture was never measured and must say simulated:true")
         if not str(capture.get("operator_id") or "").strip():
             failures.append("golden capture missing operator_id")
         updates = [row for row in (capture.get("contract_updates") or []) if isinstance(row, dict)]
