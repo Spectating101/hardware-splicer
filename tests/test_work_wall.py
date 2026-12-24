@@ -149,7 +149,7 @@ def test_the_door_leads_to_hs_and_the_handle_works(inside):
 
 
 def test_what_is_left_running_ends_with_the_room(inside):
-    inside.command("(sleep 300; echo late > late.txt) & echo begun")
+    assert "begun" in inside.command("(sleep 300; echo late > late.txt) >/dev/null 2>&1 & echo begun").stdout
     left = subprocess.run(["pgrep", "-f", str(inside.place.desk)], capture_output=True, text=True).stdout.split()
     assert not [p for p in left if int(p) != os.getpid()]
 
@@ -159,3 +159,25 @@ def test_skills_are_mounted_read_only_in_room_and_bench(inside):
     assert "Blender" in inside.program(f"print(open({skill!r}).read())").stdout
     assert "Blender" in inside.command(f"cat {skill}").stdout
     assert inside.command(f"echo x >> {skill}").returncode != 0
+
+
+def test_what_a_command_leaves_running_is_there_for_the_next_one(inside):
+    code = """import subprocess
+run = lambda c: subprocess.run(['bash', '-c', c], text=True, capture_output=True)
+run("cd /tmp && echo SERVED > page.txt && (setsid nohup python3 -m http.server 8123 --bind 127.0.0.1 >/dev/null 2>&1 &) ; sleep 1")
+print(run("curl -s --noproxy '*' http://127.0.0.1:8123/page.txt").stdout)"""
+    assert "SERVED" in inside.program(code).stdout
+
+
+def test_a_command_ends_with_the_one_who_asked_and_its_answer_comes_back(inside):
+    assert inside.command("exit 7").returncode == 7
+    code = """import subprocess, time
+p = subprocess.Popen(['bash', '-c', 'sleep 5; echo late > late.txt']); time.sleep(0.5); p.kill(); p.wait(); time.sleep(0.5)
+print(subprocess.run(['bash', '-c', 'pgrep -c sleep'], text=True, capture_output=True).stdout.strip())
+q = subprocess.run(['bash', '-c', 'cat; echo err >&2; echo $GIVEN'], input='through ', text=True, capture_output=True, env={'GIVEN': 'yes', 'PATH': '/usr/bin'}); print(q.stdout.split(), q.stderr.split())"""
+    assert inside.program(code).stdout.splitlines() == ["0", "['through', 'yes']", "['err']"] or inside.program(code).stdout.splitlines() == ["0", "['through', 'yes'] ['err']"]
+
+
+def test_a_command_cannot_reach_the_door_it_came_through(inside):
+    assert inside.command("ls -A /hs/run 2>&1; ls /proc/self/fd | wc -l").stdout.split()[-1] in ("3", "4")
+    assert "bench.sock" not in inside.command("ls -AR /hs/run /tmp /hs/net 2>&1; cat /proc/net/unix").stdout
