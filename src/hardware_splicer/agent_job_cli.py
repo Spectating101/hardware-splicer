@@ -3,6 +3,7 @@
   hs-job new FOLDER "what is wanted" [--have "a dead router: adapter works"] [--budget 1500] [--rules rules.json | --reader]
   hs-job tools find WORDS | show TOOL      hs-job help [TOPIC]      hs-job use TOOL '{"json": "arguments"}'
   hs-job price "MOSFET 模組" "蜂鳴器 5V" [--shop ruten|pchome|lcsc]     products with price and page
+  hs-job before-buying [DESIGN FOLDER]                                      the last look before money is spent; any folder
   hs-job check [files parts power wiring firmware fit model rules r1 ...]     seconds; where, how far off, what would pass
   hs-job run                               the whole suite; repeats only what the changed files touch
   hs-job dispute r3 "why the test is wrong"      hs-job ruling D1 answer.json --by "who read it" | --ask
@@ -97,12 +98,22 @@ def say_check(o: dict[str, Any]) -> list[str]:
     return [*out, f"{len(o['wrong'])} wrong, in {o['seconds']:g} s. {o['note']}."]
 
 
+def say_before(o: dict[str, Any]) -> list[str]:
+    if o.get("why"):
+        return [o["why"]]
+    out = ["What will most likely make it fail, by the guide itself:", *(f"  {i}. {r}" for i, r in enumerate(o["risks"], 1))] if o["risks"] else []
+    out += _wrong(o["wrong"]) + [f"look  {s}" for s in o["look"]] + [f"not read: {s}" for s in o["not_read"]]
+    out += [f"\nREAD {name}: {at}" for name, at in o["reading"].items()]
+    return [*out, "\nMost errors are found by reading these three, not by rule: each bought part beside its page and pictures, the joints, the order. Do it, or give each to a fresh sub-agent.", f"({o['seconds']} s) {o['claim_boundary']}"]
+
+
 def say_run(o: dict[str, Any]) -> list[str]:
     if o.get("running"):
         return [f"running for {o.get('seconds_so_far', 0):g} s; {o['note']}"]
     if "standing" not in o:
         return ["; ".join(o.get("failures") or ["no result"])]
     out = [("PASSES" if o["ok"] else f"DOES NOT PASS: {len(o['failures'])} failure(s)") + f", in {o['seconds']:g} s ({o['where']}" + (")" if o["new_steps"] is None else f"; {o['new_steps']} slow steps were new, the rest had not changed)"), *(f"- {f}" for f in o["failures"])]
+    out[:0] = ["No test of HS covers these; try them first:", *(f"  {i}. {r}" for i, r in enumerate(o["risks"], 1))] if o.get("risks") else []
     out += [o["prices_put_in"]] if o.get("prices_put_in") else []
     out += [f"  {r['id']} {r['result']}: {r['says']}" + (f" ({r['why']})" if r.get("why") else "") for r in o["rules"]]
     out += [f"  set aside, so not tested: {s['said'][:160]} ({s['case']}, {s['by']})" for s in o["set_aside"]]
@@ -180,7 +191,7 @@ def say_use(o: dict[str, Any]) -> list[str]:
     return [*out, *([f"({o['claim_boundary']})"] if o.get("claim_boundary") else [])]
 
 
-SAY = {"price": say_price, "use": say_use, "new": say_new, "check": say_check, "run": say_run, "status": say_status, "change": say_change, "reading": say_reading}
+SAY = {"price": say_price, "use": say_use, "new": say_new, "check": say_check, "before-buying": say_before, "run": say_run, "status": say_status, "change": say_change, "reading": say_reading}
 
 
 # -------------------------------------------------------------------------------------------------------- the command
@@ -218,7 +229,10 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--shop", default="ruten", choices=("ruten", "pchome", "lcsc"))
     p.add_argument("--limit", type=int, default=4)
     p = add("check", "quick answers about the design; never a verdict")
-    p.add_argument("what", nargs="*", help="files parts power heat wiring firmware fit model guide form board, rules, or r1 r2 ...")
+    p.add_argument("what", nargs="*", help="files parts power heat wiring firmware fit model guide form board buying, rules, or r1 r2 ...")
+    p = add("before-buying", "the last look at a finished design, any folder, no job needed: what nobody has tried, each bought part beside its shop page, screws, glue, steps")
+    p.add_argument("folder", nargs="?", default="", help="the folder with the parts list and the steps (default: this job's design)")
+    p.add_argument("--offline", action="store_true", help="read only the shop pages that are kept")
     p = add("run", "the whole suite")
     p.add_argument("--colab", action="store_true", help="on a Colab machine (python scripts/colab_suite.py start first)")
     p = add("dispute", "say that one of HS's tests is wrong; somebody else decides")
@@ -282,6 +296,11 @@ def do(ns: argparse.Namespace) -> Any:
         return {"asked": {w: hlp.use(ns.job, "hs_price_parts", {"query": w, "limit": ns.limit, **({"shop": ns.shop} if ns.shop != "lcsc" else {})}) for w in ns.words}}
     if ns.do == "check":
         return checks.check(ns.job, ns.what)
+    if ns.do == "before-buying":
+        from . import before_buying
+
+        checks.use_cache()
+        return before_buying.write(Path(ns.folder).expanduser() if ns.folder else aj.folder(ns.job) / "design", ask=not ns.offline)
     if ns.do == "run":
         return checks.run(ns.job, colab=ns.colab)
     if ns.do == "dispute":
