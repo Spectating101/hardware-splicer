@@ -479,6 +479,8 @@ def standing(path: Path | str) -> dict[str, Any]:
     else:
         state = "unfinished"
     aside = [r for r in ruled if r.get("ruling") == "test_wrong"]
+    if state == "reviewed":
+        why.append(f"read {review['readings']} time{'s' if review['readings'] > 1 else ''}, last by {review['by']}")
     if aside:
         why.append(f"{len(aside)} of HS's tests set aside or corrected by a second reader")
     if state == "reviewed" and review.get("smaller"):
