@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getSession, sayTo, sessionDo, whoWorks } from "./buildsApi.js";
 import { Icon } from "./icons.jsx";
 import { Markdown } from "./markdown.jsx";
+import { shortName } from "./splice.js";
 
 /** The work going on in a project, followed: who works on it, what it does now, and what was said. Null where the engine has none. */
 export function useSession(id, onChanged) {
@@ -78,7 +79,7 @@ export function Talk({ id, session, look, about, onAbout, onKept }) {
           <button type="button" className="wb-btn is-primary" disabled={busy} onClick={() => act(async () => { const { build } = await sessionDo(id, "keep"); if (build) onKept?.(build); })}>Keep as a new version</button></>}
         {working && <button type="button" className="wb-btn" disabled={busy} onClick={() => act(() => sessionDo(id, "stop"))}>Stop</button>}</div></div>
       <form className="dk-say" onSubmit={say}>
-        {meant && <span className="dk-this">{meant.name}<button type="button" aria-label={`Not about ${meant.name}`} onClick={() => setWithout(meant.name)}><Icon name="close" size={10} /></button></span>}
+        {meant && <span className="dk-this"><span>{shortName(meant.name, 30)}</span><button type="button" aria-label={`Not about ${meant.name}`} onClick={() => setWithout(meant.name)}><Icon name="close" size={10} /></button></span>}
         <input aria-label="Say something about the work" value={text} disabled={busy} maxLength={4000} placeholder={meant ? "What about this one?" : "Say what should be different, or ask"} onChange={(e) => setText(e.target.value)} />
         <button type="submit" className="wb-btn is-primary" disabled={busy || !text.trim()}>Send</button></form>
       {error && <p className="bd-error" role="alert">{error}</p>}

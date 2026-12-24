@@ -62,12 +62,13 @@ export function JoinSheet({ row, onClose, onJoin, onPart, onAdd, busy, error }) 
       <header className="dk-sheet-head"><div><h2>{n ? asks(n) : row.title}</h2><p>{n ? `${n.device}${row.join ? `. ${SAYS[row.state]}` : ""}` : SAYS[row.state]}</p></div><button type="button" className="wb-btn" aria-label="Close" onClick={onClose}><Icon name="close" size={14} /></button></header>
       <div className="dk-sheet-body">
         {w && <><p><strong>{row.own || w.then !== "works" ? `It ${THEN[w.then] ?? w.then}.` : "It works on others; nobody has shown it on yours."}</strong> {w.why}</p>{w.models.length > 0 && <p className="bd-quiet">Seen on {w.models.join(", ")}.</p>}</>}
-        {n && <p>{n.say}</p>}
-        {row.join && <Ends from={row.join.a} to={n?.part ?? row.join.b} state={row.state} missing={row.join.missing?.name ?? (typeof row.join.missing === "string" ? row.join.missing : null)} />}
+        {n && !row.join && <p>{n.say}</p>}
+        {row.join && <Ends from={shortName(row.join.a, 60)} to={n ? `${n.part}${n.by ? `, ${n.by}` : ""}` : row.join.b} state={row.state} missing={row.join.missing?.name ?? (typeof row.join.missing === "string" ? row.join.missing : null)} />}
         {row.join?.figures?.least_v != null && <LoadSum f={row.join.figures} />}
         {row.join?.figures?.ohm != null && <dl className="dk-facts"><div><dt>Resistor</dt><dd>{row.join.figures.ohm.toLocaleString("en-US")} ohm</dd></div><div><dt>Allowed</dt><dd>{row.join.figures.asked_ohm.map((x) => x.toLocaleString("en-US")).join(" to ")} ohm</dd></div></dl>}
         {row.join?.claimed === "fits" && <p>The design says that it fits. HS has nothing to hold that against.</p>}
         {row.join?.says && <p>{cap(row.join.says.replace(/\.$/, ""))}.</p>}
+        {row.join && n && <details className="bd-fold"><summary>What it needs, from the map</summary><p>{n.say}</p></details>}
         {row.join && n && row.join.by !== "design" && <button type="button" className="wb-btn" disabled={busy} onClick={onPart}>Take this join apart</button>}
         {n && !row.join && (n.what !== "power" ? <p className="bd-quiet">HS has no list of what could serve this. It stays open until somebody says how it is met.</p> : <section><h3>What could feed it</h3>
           {!n.sources.length && <p>Nothing you have here gives a supply.</p>}
