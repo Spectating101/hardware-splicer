@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import subprocess
 import tempfile
 import threading
 import time
@@ -59,6 +60,39 @@ def _joins(folder: Path, state: dict[str, Any]) -> dict[str, Any]:
 
     bad = splice_joins.refused(splice_record.load(folder), (state.get("request") or {}).get("have"), builds.maps_of(state))
     return _row("Joins", [f"{b['a']} is joined to {b['b']}: {b['says']}" for b in bad], "none that would destroy something")
+
+
+MOST_BOARDS = 6
+
+
+def _kicad(folder: Path) -> list[dict[str, Any]]:
+    """KiCad's own checks of every circuit and board in the design, run again by HS. What the agent said of them does not count."""
+    found = [(p, "circuit" if p.suffix == ".kicad_sch" else "board") for p in sorted(folder.glob("design/**/*.kicad_sch")) + sorted(folder.glob("design/**/*.kicad_pcb"))]
+    found = [(p, k) for p, k in found if k == "board" or p.with_suffix(".kicad_pro").is_file() or not list(p.parent.glob("*.kicad_pro"))]  # a sheet inside a circuit is read with its circuit
+    if not found:
+        return []
+    if shutil.which("kicad-cli") is None:
+        return [_unknown("KiCad", "KiCad is not installed here, so nobody checked the circuits and boards.")]
+    rows = []
+    for at, kind in found[:MOST_BOARDS]:
+        name = f"{kind.capitalize()} {at.stem.replace('_', ' ')}"
+        with tempfile.NamedTemporaryFile(suffix=".json") as out:
+            argv = ["kicad-cli", *(["sch", "erc"] if kind == "circuit" else ["pcb", "drc", *(["--schematic-parity"] if at.with_suffix(".kicad_sch").is_file() else [])]), "--format", "json", "--severity-all", "-o", out.name, str(at)]
+            try:
+                subprocess.run(argv, capture_output=True, timeout=180, stdin=subprocess.DEVNULL, check=False)
+                said = json.loads(Path(out.name).read_text(encoding="utf-8"))
+            except (OSError, ValueError, subprocess.TimeoutExpired):
+                rows.append(_unknown(name, "KiCad could not read it."))
+                continue
+        hits = [*(said.get("violations") or []), *(said.get("unconnected_items") or []), *(said.get("schematic_parity") or []), *(v for sheet in said.get("sheets") or [] for v in sheet.get("violations") or [])]
+        hits = [h for h in hits if isinstance(h, dict) and not h.get("excluded")]
+        errors = [h for h in hits if h.get("severity") == "error"]
+        words = [f"{h.get('description')}: {', '.join(str(i.get('description')) for i in (h.get('items') or [])[:2] if isinstance(i, dict))}".rstrip(": ") for h in errors]
+        warned = len(hits) - len(errors)
+        rows.append(_row(name, words, f"KiCad finds nothing wrong{f', {warned} warnings' if warned else ''}"))
+    if len(found) > MOST_BOARDS:
+        rows.append(_unknown("KiCad", f"{len(found) - MOST_BOARDS} more circuits and boards were not looked at."))
+    return rows
 
 
 BY_THE_DESIGNER = "whoever designed it"
@@ -122,6 +156,7 @@ def look(session: Any) -> dict[str, Any]:
             else:
                 tests, verdict = _suite(folder, Path(state["job_dir"])) if (Path(state["job_dir"]) / "acceptance.py").is_file() else (_unknown("Tests", "HS has no tests for this one."), None)
                 rows = [tests, _wiring(folder), _joins(folder, state)]
+            rows += _kicad(folder)
         finally:
             shutil.rmtree(folder, ignore_errors=True)
         before = {f for r in (session.about()["judged"] or {}).get("checks", []) for f in r["faults"]}

@@ -491,3 +491,21 @@ def test_a_full_hour_of_the_web_page_is_waited_for_and_both_accounts_are_named_w
     assert w.GeminiWeb().think("hello", [], "", lambda: False) == "answer" and calls == ["b", "a", "b"]
     with pytest.raises(RuntimeError, match="account b: .*signed out.*account a: .*signed out"):
         w.GeminiWeb().think("broken", [], "", lambda: False)
+
+
+@pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="no KiCad here")
+def test_hs_runs_kicad_itself_on_what_the_agent_drew(tmp_path):
+    from hardware_splicer import work_judge
+
+    at = tmp_path / "design/electrical"
+    at.mkdir(parents=True)
+    head = '(kicad_pcb (version 20241229) (generator "t") (generator_version "9.0") (general (thickness 1.6)) (paper "A4") (layers (0 "F.Cu" signal) (2 "B.Cu" signal) (25 "Edge.Cuts" user)) (net 0 "") (net 1 "A") (net 2 "B") '
+    edge = '(gr_rect (start 0 0) (end 20 20) (stroke (width 0.1) (type default)) (fill no) (layer "Edge.Cuts")) '
+    pad = lambda ref, x, net: f'(footprint "p" (layer "F.Cu") (at {x} 5) (property "Reference" "{ref}" (at 0 -3) (layer "F.Cu") (hide yes)) (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu") (net {net} "{"AB"[net - 1]}")))'  # noqa: E731
+    track = '(segment (start 5 5) (end 15 5) (width 0.25) (layer "F.Cu") (net 1))'
+    (at / "good.kicad_pcb").write_text(head + edge + pad("P1", 5, 1) + pad("P2", 15, 1) + track + ")")
+    (at / "short.kicad_pcb").write_text(head + edge + pad("P1", 5, 1) + pad("P2", 15, 1) + pad("P3", 10, 2) + track + ")")
+    (at / "torn.kicad_pcb").write_text("(kicad_pcb (vers")
+    good, short, torn = work_judge._kicad(tmp_path)
+    assert good["state"] == "clear" and short["state"] == "faults" and torn["state"] == "not_known"
+    assert work_judge._kicad(at) == []
