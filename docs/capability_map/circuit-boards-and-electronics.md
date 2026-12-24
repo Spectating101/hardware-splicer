@@ -143,6 +143,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `blackwire_bridge` | 84 | 1 | product | TMRC | The Black Wire pinout collection (CC-BY-4.0, (c) Valleytech Solutions) in HS: boards, parts, and a second opinion on pins. Black Wire transcribes board connectors from cited pinout images and lists ma... |
 | `krt_route` | 83 | 1 | product | TMRC | Route a placed KiCad board with KiCadRoutingTools (drandyhaas/KiCadRoutingTools, MIT), run as a separate program. On three open 2-layer boards stripped to their designers' placements (2026-11-28, KiCa... |
 | `netlist.passives` | 79 | 1 | product | TMRC | Suggest missing passives on netlist IR (rule-based, GNN-ready hook). |
+| `project_words` | 78 | 1 | product | MRC | What a project's files say, as one text for an assistant that cannot open them. "Ask an AI about it" promised the files and handed over their names (24 Dec 2026). Here is their content: the papers, th... |
 | `capability_policy` | 77 | 3 | product | MRC | Product policy over raw runtime capability discovery. Runtime discovery answers what is present. Product policy answers what is required for the supported Hardware Splicer workflow. Optional specialis... |
 | `integrations.pcbdraw_bridge` | 76 | 2 | product | TMRC | PcbDraw glue — best-effort 2D board SVG for bring-up docs. |
 | `integrations.easyeda2kicad_bridge` | 67 | 1 | product | MRC | easyeda2kicad glue — opt-in LCSC part → KiCad library export. |
@@ -159,7 +160,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `pcb.footprint_sizes` | 38 | 0 | product | TMRC | Infer footprint body size from KiCad library name (minimal engine port). |
 | `_pcbnew_helpers.export_dsn` | 35 | 0 | product | TMRC | Export a KiCad board to Specctra DSN. Runs under a pcbnew-capable interpreter. |
 | `fixture_reference` | 34 | 0 | product | TMRC | Recover bare-board fixture dimensions from the retained, checked PCB layouts. |
-| `bench_api` (plumbing) | 874 | 7 | product | MRC | Read-only data for the workbench screen: HS's board pipeline (the spine), one recorded run through it, and the measured comparisons against outside tools. Everything here is read from tracked records;... |
+| `bench_api` (plumbing) | 889 | 8 | product | MRC | Read-only data for the workbench screen: HS's board pipeline (the spine), one recorded run through it, and the measured comparisons against outside tools. Everything here is read from tracked records;... |
 | `github_signal_task_router` (plumbing) | 644 | 4 | product | MRC | HS GitHub-source-native engineering task router, with three *reviewed* adapters. The deterministic selection is transparent capability matching, NOT an LLM or general-purpose automatic installation of... |
 | `bom_pricing_audit` (plumbing) | 431 | 4 | product | TMRC | Audit industrial BOMs and Design-Loop PCBs against distributor pricing, stock, and lifecycle data. For industrial machine/PLC jobs (NTD), checks each BOM line against the source-cited distributor refe... |
 | `catalog_recipe_pin_audit` (plumbing) | 227 | 1 | script | - | Deterministic catalog-recipe pin integrity audit. A catalog recipe is not electrically meaningful if a declared wire endpoint exists only in recipe prose/JSON but is absent from the module contract or... |
