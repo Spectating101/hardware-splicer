@@ -5,7 +5,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
-| `project_intake` | 1882 | 33 | product | TMRC | (no description) |
+| `project_intake` | 1886 | 33 | product | TMRC | (no description) |
 | `mechatronics_authority` | 1080 | 4 | product | TMRC | (no description) |
 | `finding_provenance` | 692 | 5 | product | TMRC | Read-only projection of how persisted findings were established. Provenance is never guessed or flattering. If stored fields do not say how a finding was established, the kind is ``unknown``. This mod... |
 | `evidence_extractor` | 639 | 2 | product | TMRC | (no description) |
@@ -14,7 +14,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `production_release_metrics` | 484 | 3 | product | TMRC | (no description) |
 | `manufacturing_projection` | 419 | 1 | product | TMRC | Project manufacturing identities into the canonical MachineProject graph. |
 | `cleanroom_perturbations` | 396 | 1 | research | - | Controlled perturbation builders for cleanroom replay. These helpers mutate only declared test inputs. They never encode an expected engineering answer. Equivalent perturbations preserve evidence iden... |
-| `bench_capture_bridge` | 389 | 6 | product | TMRC | Bridge bench_topology_capture.v1 packets into splice bench gate submissions. |
+| `bench_capture_bridge` | 395 | 7 | product | TMRC | Bridge bench_topology_capture.v1 packets into splice bench gate submissions. |
 | `cleanroom_retrospective` | 355 | 2 | research | - | Outer-engineer retrospective over cleanroom replay evidence. The classifier does not decide whether an engineering architecture is correct. It only maps observable cleanroom failures and controlled pe... |
 | `physical_evidence_ledger` | 342 | 19 | product | TMRC | Tamper-evident envelopes and authorization ledger for physical evidence. |
 | `physical_evidence_attestation` | 331 | 5 | product | TMRC | Server attestations for raw physical-evidence file references. A SHA-256 digest detects later byte changes but does not prove which service observed the bytes. This module adds an HMAC-SHA256 attestat... |
