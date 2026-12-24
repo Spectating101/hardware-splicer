@@ -40,7 +40,10 @@ def run_salvage_bringup(
     drc_errors = quality.get("kicad_drc_errors")
     # A software compile result is not a KiCad receipt. Bring-up remains fail-closed when
     # the independent DRC did not execute or did not produce an interpretable error count.
-    verified_ok = bool(result.get("ok")) and drc_errors is not None and int(drc_errors) == 0
+    # And a clean board of other parts than the ones named answers nothing: those stand in the splice's own gate.
+    unknown = ((result.get("design_quality_gate") or {}).get("request_fidelity") or {}).get("not_recognised") or []
+    gate = result.get("design_quality_gate") or gate
+    verified_ok = bool(result.get("ok")) and drc_errors is not None and int(drc_errors) == 0 and not unknown
     report: Dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
         "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -53,7 +56,8 @@ def run_salvage_bringup(
         "build_id": result.get("build_id"),
         "seconds": round(time.time() - t0, 2),
         "quality_summary": {
-            "build_ready": quality.get("build_ready"),
+            # never better than the bring-up itself: a clean board of parts nobody asked for is not ready to build
+            "build_ready": bool(verified_ok and gate.get("build_ready")),
             "material_mode": quality.get("material_mode"),
             "strategy_mode": quality.get("strategy_mode"),
             "copper_preview_mode": quality.get("copper_preview_mode"),

@@ -152,6 +152,8 @@ def build_design_quality_gate(
                 )
                 text += f" {row['module_id']!r} is not a part id HS knows.{hint}"
             blockers.append(text)
+        if unknown := request_fidelity.get("not_recognised"):
+            blockers.append(f"HS did not recognise {', '.join(unknown)}: nothing in this design stands for that, whatever else the board does.")
         for row in request_fidelity.get("goal_named_parts_missing") or []:
             blockers.append(
                 f"Design leaves out requested part {row['label']}: the goal names it ({row['named_as']!r}) "
