@@ -1,0 +1,228 @@
+{
+ "cordless-drill-dead-battery fed by inkjet-printer": {
+  "motor, two tabs < power_supply": "does not fit: can destroy it",
+  "trigger < power_supply": "does not fit: can destroy it | a step-down converter to 12 or 21 V"
+ },
+ "cordless-drill-dead-battery fed by laptop": {
+  "motor, two tabs < main_board": "too weak",
+  "motor, two tabs < battery_pack": "does not fit: can destroy it",
+  "motor, two tabs < charger": "does not fit: can destroy it",
+  "trigger < main_board": "does not fit | a step-up converter to 12 or 21 V",
+  "trigger < battery_pack": "does not fit: can destroy it | a step-up/step-down converter to 12 or 21 V",
+  "trigger < charger": "does not fit: can destroy it | a step-down converter to 12 or 21 V"
+ },
+ "cordless-drill-dead-battery fed by phone-android-cracked": {
+  "motor, two tabs < battery": "does not fit | a step-up converter to 12 or 18 V",
+  "motor, two tabs < charging_board": "too weak",
+  "trigger < battery": "does not fit | a step-up converter to 12 or 21 V",
+  "trigger < charging_board": "does not fit | a step-up converter to 12 or 21 V"
+ },
+ "cordless-drill-dead-battery fed by tool-battery-pack": {
+  "motor, two tabs < pack": "does not fit: can destroy it | a step-down converter to 12 or 18 V",
+  "motor, two tabs < power_contacts": "does not fit: can destroy it | a step-down converter to 12 or 18 V",
+  "trigger < pack": "does not fit: can destroy it | a step-down converter to 12 or 21 V",
+  "trigger < power_contacts": "does not fit: can destroy it | a step-down converter to 12 or 21 V"
+ },
+ "cordless-drill-dead-battery fed by wifi-router": {
+  "motor, two tabs < usb_host": "does not fit | a step-up converter to 12 or 18 V",
+  "motor, two tabs < power_brick": "too weak",
+  "trigger < power_brick": "depends",
+  "trigger < usb_host": "does not fit | a step-up converter to 12 or 21 V"
+ },
+ "inkjet-printer fed by cordless-drill-dead-battery": {
+  "carriage_axis, two motor wires < battery_foot": "depends",
+  "carriage_encoder, reader pins < battery_foot": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "feed_encoder, four-wire lead < battery_foot": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "scanner_axis < battery_foot": "depends",
+  "scan_bar, flat cable, the light < battery_foot": "does not fit: can destroy it | a step-down converter to 5.5 V",
+  "scan_bar, flat cable, the sensor < battery_foot": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "paper_sensors, three-wire lead < battery_foot": "does not fit: can destroy it | a step-down converter to 3.3 or 5.5 V"
+ },
+ "inkjet-printer fed by laptop": {
+  "carriage_axis, two motor wires < charger": "fits",
+  "carriage_axis, two motor wires < battery_pack": "may not run when low",
+  "carriage_axis, two motor wires < main_board": "too weak",
+  "carriage_encoder, reader pins < main_board": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "carriage_encoder, reader pins < battery_pack": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "carriage_encoder, reader pins < charger": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "feed_encoder, four-wire lead < main_board": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "feed_encoder, four-wire lead < battery_pack": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "feed_encoder, four-wire lead < charger": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "scanner_axis < charger": "fits",
+  "scanner_axis < battery_pack": "may not run when low",
+  "scanner_axis < main_board": "too weak",
+  "scan_bar, flat cable, the light < main_board": "does not fit | a step-up converter to 5.5 V",
+  "scan_bar, flat cable, the light < battery_pack": "does not fit: can destroy it | a step-down converter to 5.5 V",
+  "scan_bar, flat cable, the light < charger": "does not fit: can destroy it | a step-down converter to 5.5 V",
+  "scan_bar, flat cable, the sensor < main_board": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "scan_bar, flat cable, the sensor < battery_pack": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "scan_bar, flat cable, the sensor < charger": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "paper_sensors, three-wire lead < main_board": "does not fit: can destroy it | a step-down converter to 3.3 or 5.5 V",
+  "paper_sensors, three-wire lead < battery_pack": "does not fit: can destroy it | a step-down converter to 3.3 or 5.5 V",
+  "paper_sensors, three-wire lead < charger": "does not fit: can destroy it | a step-down converter to 3.3 or 5.5 V"
+ },
+ "inkjet-printer fed by phone-android-cracked": {
+  "carriage_axis, two motor wires < battery": "does not fit | a step-up converter to between 12 and 24 V",
+  "carriage_axis, two motor wires < charging_board": "too weak",
+  "carriage_encoder, reader pins < battery": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "carriage_encoder, reader pins < charging_board": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "feed_encoder, four-wire lead < battery": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "feed_encoder, four-wire lead < charging_board": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "scanner_axis < battery": "does not fit | a step-up converter to between 12 and 24 V",
+  "scanner_axis < charging_board": "too weak",
+  "scan_bar, flat cable, the light < battery": "does not fit | a step-up converter to 5.5 V",
+  "scan_bar, flat cable, the light < charging_board": "does not fit | a step-up converter to 5.5 V",
+  "scan_bar, flat cable, the sensor < battery": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "scan_bar, flat cable, the sensor < charging_board": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "paper_sensors, three-wire lead < battery": "does not fit: can destroy it | a step-down converter to 3.3 or 5.5 V",
+  "paper_sensors, three-wire lead < charging_board": "does not fit: can destroy it | a step-down converter to 3.3 or 5.5 V"
+ },
+ "inkjet-printer fed by tool-battery-pack": {
+  "carriage_axis, two motor wires < pack": "fits",
+  "carriage_axis, two motor wires < power_contacts": "depends",
+  "carriage_encoder, reader pins < pack": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "carriage_encoder, reader pins < power_contacts": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "feed_encoder, four-wire lead < pack": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "feed_encoder, four-wire lead < power_contacts": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "scanner_axis < pack": "fits",
+  "scanner_axis < power_contacts": "depends",
+  "scan_bar, flat cable, the light < pack": "does not fit: can destroy it | a step-down converter to 5.5 V",
+  "scan_bar, flat cable, the light < power_contacts": "does not fit: can destroy it | a step-down converter to 5.5 V",
+  "scan_bar, flat cable, the sensor < pack": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "scan_bar, flat cable, the sensor < power_contacts": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "paper_sensors, three-wire lead < pack": "does not fit: can destroy it | a step-down converter to 3.3 or 5.5 V",
+  "paper_sensors, three-wire lead < power_contacts": "does not fit: can destroy it | a step-down converter to 3.3 or 5.5 V"
+ },
+ "inkjet-printer fed by wifi-router": {
+  "carriage_axis, two motor wires < power_brick": "depends",
+  "carriage_axis, two motor wires < usb_host": "does not fit | a step-up converter to between 12 and 24 V",
+  "carriage_encoder, reader pins < usb_host": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "carriage_encoder, reader pins < power_brick": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "feed_encoder, four-wire lead < usb_host": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "feed_encoder, four-wire lead < power_brick": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "scanner_axis < power_brick": "fits",
+  "scanner_axis < usb_host": "does not fit | a step-up converter to between 12 and 24 V",
+  "scan_bar, flat cable, the light < usb_host": "does not fit | a step-up converter to 5.5 V",
+  "scan_bar, flat cable, the light < power_brick": "does not fit: can destroy it | a step-down converter to 5.5 V",
+  "scan_bar, flat cable, the sensor < usb_host": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "scan_bar, flat cable, the sensor < power_brick": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "paper_sensors, three-wire lead < usb_host": "does not fit: can destroy it | a step-down converter to 3.3 or 5.5 V",
+  "paper_sensors, three-wire lead < power_brick": "does not fit: can destroy it | a step-down converter to 3.3 or 5.5 V"
+ },
+ "laptop fed by cordless-drill-dead-battery": {
+  "screen, logic pins of the panel plug < battery_foot": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "screen, backlight pins of the panel plug < battery_foot": "depends",
+  "main_board, charger socket < battery_foot": "may not run when low",
+  "webcam < battery_foot": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "cooler, fan plug < battery_foot": "does not fit: can destroy it | a step-down converter to 5 V"
+ },
+ "laptop fed by inkjet-printer": {
+  "screen, logic pins of the panel plug < power_supply": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "screen, backlight pins of the panel plug < power_supply": "does not fit: can destroy it | a step-down converter to between 6 and 21 V",
+  "main_board, charger socket < power_supply": "does not fit: can destroy it",
+  "webcam < power_supply": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "cooler, fan plug < power_supply": "does not fit: can destroy it | a step-down converter to 5 V"
+ },
+ "laptop fed by phone-android-cracked": {
+  "screen, logic pins of the panel plug < battery": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "screen, logic pins of the panel plug < charging_board": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "screen, backlight pins of the panel plug < battery": "does not fit | a step-up converter to between 6 and 21 V",
+  "screen, backlight pins of the panel plug < charging_board": "does not fit | a step-up converter to between 6 and 21 V",
+  "main_board, charger socket < battery": "does not fit | a step-up converter to between 18 and 20.5 V",
+  "main_board, charger socket < charging_board": "too weak",
+  "webcam < battery": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "webcam < charging_board": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "cooler, fan plug < charging_board": "fits",
+  "cooler, fan plug < battery": "does not fit | a step-up converter to 5 V"
+ },
+ "laptop fed by tool-battery-pack": {
+  "screen, logic pins of the panel plug < pack": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "screen, logic pins of the panel plug < power_contacts": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "screen, backlight pins of the panel plug < pack": "fits",
+  "screen, backlight pins of the panel plug < power_contacts": "depends",
+  "main_board, charger socket < pack": "may not run when low",
+  "main_board, charger socket < power_contacts": "may not run when low",
+  "webcam < pack": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "webcam < power_contacts": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "cooler, fan plug < pack": "does not fit: can destroy it | a step-down converter to 5 V",
+  "cooler, fan plug < power_contacts": "does not fit: can destroy it | a step-down converter to 5 V"
+ },
+ "laptop fed by wifi-router": {
+  "screen, logic pins of the panel plug < usb_host": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "screen, logic pins of the panel plug < power_brick": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "screen, backlight pins of the panel plug < power_brick": "fits",
+  "screen, backlight pins of the panel plug < usb_host": "does not fit | a step-up converter to between 6 and 21 V",
+  "main_board, charger socket < usb_host": "does not fit | a step-up converter to between 18 and 20.5 V",
+  "main_board, charger socket < power_brick": "too weak",
+  "webcam < usb_host": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "webcam < power_brick": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "cooler, fan plug < usb_host": "depends",
+  "cooler, fan plug < power_brick": "does not fit: can destroy it | a step-down converter to 5 V",
+  "signal: wifi-router's serial_console, USB-to-serial adapter set to 3.3 V < main_board": "depends",
+  "signal: wifi-router's serial_console, USB-to-serial adapter set to 3.3 V < webcam": "depends",
+  "signal: wifi-router's serial_console, USB-to-serial adapter set to 3.3 V < drive": "depends"
+ },
+ "phone-android-cracked fed by cordless-drill-dead-battery": {
+  "main_board, battery connector < battery_foot": "does not fit: can destroy it | a step-down converter to between 3.7 and 4.4 V",
+  "charging_board, USB-C < battery_foot": "does not fit: can destroy it | a step-down converter to 5 V"
+ },
+ "phone-android-cracked fed by inkjet-printer": {
+  "main_board, battery connector < power_supply": "does not fit: can destroy it | a step-down converter to between 3.7 and 4.4 V",
+  "charging_board, USB-C < power_supply": "does not fit: can destroy it | a step-down converter to 5 V"
+ },
+ "phone-android-cracked fed by laptop": {
+  "main_board, battery connector < main_board": "does not fit: can destroy it",
+  "main_board, battery connector < battery_pack": "does not fit: can destroy it | a step-down converter to between 3.7 and 4.4 V",
+  "main_board, battery connector < charger": "does not fit: can destroy it | a step-down converter to between 3.7 and 4.4 V",
+  "charging_board, USB-C < main_board": "depends",
+  "charging_board, USB-C < battery_pack": "does not fit: can destroy it | a step-down converter to 5 V",
+  "charging_board, USB-C < charger": "does not fit: can destroy it | a step-down converter to 5 V"
+ },
+ "phone-android-cracked fed by tool-battery-pack": {
+  "main_board, battery connector < pack": "does not fit: can destroy it | a step-down converter to between 3.7 and 4.4 V",
+  "main_board, battery connector < power_contacts": "does not fit: can destroy it | a step-down converter to between 3.7 and 4.4 V",
+  "charging_board, USB-C < pack": "does not fit: can destroy it | a step-down converter to 5 V",
+  "charging_board, USB-C < power_contacts": "does not fit: can destroy it | a step-down converter to 5 V"
+ },
+ "phone-android-cracked fed by wifi-router": {
+  "main_board, battery connector < usb_host": "does not fit: can destroy it | a step-down converter to between 3.7 and 4.4 V",
+  "main_board, battery connector < power_brick": "does not fit: can destroy it | a step-down converter to between 3.7 and 4.4 V",
+  "charging_board, USB-C < usb_host": "depends",
+  "charging_board, USB-C < power_brick": "does not fit: can destroy it | a step-down converter to 5 V"
+ },
+ "tool-battery-pack fed by cordless-drill-dead-battery": {
+  "nothing compared": "Charged only in the charger of its own family, at 10 to 40 C, and cool before it goes in."
+ },
+ "tool-battery-pack fed by inkjet-printer": {
+  "nothing compared": "Charged only in the charger of its own family, at 10 to 40 C, and cool before it goes in."
+ },
+ "tool-battery-pack fed by laptop": {
+  "nothing compared": "Charged only in the charger of its own family, at 10 to 40 C, and cool before it goes in."
+ },
+ "tool-battery-pack fed by phone-android-cracked": {
+  "nothing compared": "Charged only in the charger of its own family, at 10 to 40 C, and cool before it goes in."
+ },
+ "tool-battery-pack fed by wifi-router": {
+  "nothing compared": "Charged only in the charger of its own family, at 10 to 40 C, and cool before it goes in."
+ },
+ "wifi-router fed by cordless-drill-dead-battery": {
+  "main_board, round socket 5.5 / 2.1 mm < battery_foot": "does not fit: can destroy it | a step-down converter to 12 V"
+ },
+ "wifi-router fed by inkjet-printer": {
+  "main_board, round socket 5.5 / 2.1 mm < power_supply": "does not fit: can destroy it | a step-down converter to 12 V"
+ },
+ "wifi-router fed by laptop": {
+  "main_board, round socket 5.5 / 2.1 mm < main_board": "too weak",
+  "main_board, round socket 5.5 / 2.1 mm < battery_pack": "does not fit: can destroy it | a step-up/step-down converter to 12 V",
+  "main_board, round socket 5.5 / 2.1 mm < charger": "does not fit: can destroy it | a step-down converter to 12 V",
+  "signal: laptop's webcam, USB data pair < main_board": "depends"
+ },
+ "wifi-router fed by phone-android-cracked": {
+  "main_board, round socket 5.5 / 2.1 mm < battery": "does not fit | a step-up converter to 12 V",
+  "main_board, round socket 5.5 / 2.1 mm < charging_board": "too weak"
+ },
+ "wifi-router fed by tool-battery-pack": {
+  "main_board, round socket 5.5 / 2.1 mm < pack": "does not fit: can destroy it | a step-down converter to 12 V",
+  "main_board, round socket 5.5 / 2.1 mm < power_contacts": "does not fit: can destroy it | a step-down converter to 12 V"
+ }
+}
