@@ -104,7 +104,7 @@ def blocked(placed: list[tuple[str, list[tuple], dict[str, Any]]], needs: list[t
             if other == label or is_plug(row):
                 continue
             for name, solid, *_ in bodies:
-                b = solid.BoundingBox()
+                b = pm.extent(solid)
                 if name.split("_")[0] == "water" or any(getattr(b, f"{q}max") <= getattr(reach, f"{q}min") or getattr(b, f"{q}min") >= getattr(reach, f"{q}max") for q in "xyz"):
                     continue
                 part = shape.intersect(solid)

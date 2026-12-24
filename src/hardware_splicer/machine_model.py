@@ -33,13 +33,14 @@ SPEC_HELP = (
     "poses?: {name: {group or thing: {at?, turn?}}} (the machine's other positions: where each group, or thing that moves on its own, is then, in place of its own at and turn; what is not named stays as drawn. "
     "Everything in moves needs the two ends of its travel, one of them as drawn, and any position between where parts come closest; HS looks for clashes and loose parts in each), "
     "one_pose?: {name: why one position shows all of it, such as a rotor inside its housing}, plain: {name: why it really is a plain box or cylinder}, not_shown: {part_number: why it is not drawn}, not_used?: {\"thing.usb\": why nobody has to get at that socket or button in the finished machine}}. THING is {name, bom?: part_number in machine.json, "
-    "at?: [x, y, z], turn?: [[axis, degrees], ...] about its own origin, x, y or z, in that order, on?: 'other.point' (put it there: at then counts from that point), my?: 'point' (which of its own points goes there), in?: a group's name, copies?: [[x, y, z], ...] (more of the same, at these places), "
+    "at?: [x, y, z], turn?: [[axis, degrees], ...] about its own origin, x, y or z, in that order, on?: 'other.point' (put it there: at then counts from that point), my?: 'point' (which of its own points goes there), in?: a group's name, copies?: [[x, y, z], ...] (more of the same: each a place like at itself, NOT an offset from it), "
     "context?: true (the client's own thing or its surroundings, not part of the design), room?: [{for: plug or press, what: 'its USB plug', at: [x, y, z] of the mouth in its own coordinates, to: '+x', size: [width, height], reach: mm}] "
     "(kept free in front of a socket or button; HS knows it for the boards, sockets and buttons of hs_part_model; call a plug a plug in its name)} and one of: "
     "part: a kind from hs_part_model, with params; step: a STEP file in the design, with material?; pcb: a .kicad_pcb in the design, shown with its real parts; made: [SHAPE, ...], with material (a colour or #rrggbb), "
     "surface?: plastic, steel, aluminium, brass, rubber, wood, fabric or clear, and round?: 0.6 (edges broken, mm). SHAPE is joined to the ones before it, or cut from them with cut: true. It is one of {box: [w, d, h], round?: upright corners' radius}, {cylinder: [d, h]}, "
     "{tube: [od, id, h]}, {shell: [w, d, h], wall, open: '+z' or another side or two of them, round?} (a cover or tray), {outline: [[x, y], ...], h, round?}, {turned: [[radius, z], ...]}, {holes: [[x, y], ...], d, depth?, head?: countersink or counterbore diameter}, {slot: [length, width, depth]}, "
-    "{seam: [w, d], z} (a parting line 0.6 mm deep round a box), {vents: [count, length, width, pitch], depth}; each with at?: [x, y, z] of the middle of its foot, and axis?: Z, X, Y, -Z, -X, -Y. Millimetres; x and y centred, z up from the foot.")
+    "{seam: [w, d], z} (a parting line 0.6 mm deep round a box), {vents: [count, length, width, pitch], depth}; each with at?: [x, y, z] of the middle of its foot, and axis?: Z, X, Y, -Z, -X, -Y. Millimetres; x and y centred, z up from the foot. "
+    "The machine's front faces -y: pictures are taken from the front left, a little above. A wall behind it belongs at +y.")
 
 
 def _num(v: Any, n: int, what: str) -> list[float]:
@@ -362,6 +363,16 @@ def build(spec: dict[str, Any], out: Path | str, root: Path | str) -> dict[str, 
     made: dict[str, tuple] = {}
     needs: list[tuple[str, str, dict[str, Any], Any]] = []  # room that has to stay free
     fat: dict[str, Any] = {}  # hoses and cables a little thicker, to keep water off them
+    drawn_already, broken = {}, []
+    for t in things:  # everything that cannot be drawn is told at once: a designer that heard of one loose piece at a time needed a run for each (24 Dec 2026)
+        if t.get("made") and not any(t.get(k) for k in ("part", "step", "pcb")):
+            who = _called(t.get("name"))
+            try:
+                drawn_already[id(t)] = _made(t, who)
+            except pm.PartError as exc:
+                broken.append(str(exc))
+    if broken:
+        raise pm.PartError(broken[0] if len(broken) == 1 else f"{len(broken)} things that cannot be drawn: " + "; ".join(broken))
     for t in things:
         who = _called(t.get("name"))
         if not who or any(who == r["name"] for r in rows):
@@ -402,7 +413,7 @@ def build(spec: dict[str, Any], out: Path | str, root: Path | str) -> dict[str, 
             if pm.KICAD_CREDIT not in credits:
                 credits.append(pm.KICAD_CREDIT)
         else:
-            solid = _made(t, who)
+            solid = drawn_already[id(t)]
             bodies = [(_surface_word(t, who) or "plastic", solid, pm._colour(t.get("material") or "light"), None)]
         spots = _spots(t, who, own, groups, near)
         label = who + ("_stand-in" if row["stand_in"] else "")
