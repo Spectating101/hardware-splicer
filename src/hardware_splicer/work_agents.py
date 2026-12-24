@@ -78,7 +78,7 @@ class Plug:
 
     def read(self, line: str) -> list[dict[str, Any]]:
         """One line of the program's output as acts (``work_words``), and {"do": "session", "id"}, {"do": "used", ...}, {"do": "pays", "says"} (it would cost
-        money: HS ends it at once), {"do": "end", "ok", "text"}."""
+        money: HS ends it at once), {"do": "renew"} (its pass has ended: HS starts it again with a new one, in the same turn), {"do": "end", "ok", "text"}."""
         raise NotImplementedError
 
 

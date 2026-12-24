@@ -159,6 +159,8 @@ class Session:
         self.waiting: list[dict[str, Any]] = []
         self.between: list[int] = []  # sentences given in the middle of this turn: a turn that is cut off may not have come to them
         self.why_ended = ""
+        self.renewed = 0                    # how often this turn went on with a new pass
+        self.renewing: subprocess.Popen | None = None
         self.doing: dict[str, tuple[float, str]] = {}
         self.copy: Copy | None = None
         self.names: list[dict[str, str]] = []
@@ -424,7 +426,7 @@ class Session:
             self.meta["since"] = time.time()
         self.meta.update(agent=plug.id, model=model, outside=None)
         self.save()
-        self.state, self.touched, self.turn, self.between = "working", False, self.turn + 1, []
+        self.state, self.touched, self.turn, self.between, self.renewed = "working", False, self.turn + 1, [], 0
         self.doing.clear()
         self.tell("hs", "state", f"{plug.label} takes over from where the other left off." if new_hand else f"{plug.label} is at work.", state="working", agent=plug.id, model=model or None)
         threading.Thread(target=self._watch, args=(self.turn,), daemon=True, name=f"hs-work-watch-{self.key}").start()
@@ -454,7 +456,7 @@ class Session:
             with errors.open("wb") as err:
                 proc = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err, pass_fds=list(fds.values()), start_new_session=True, env={"PATH": "/usr/bin:/bin"})
             self.proc, self.born = proc, time.time()
-            if self.state == "stopping":
+            if self.state in ("stopping", "resting"):  # it was stopped while it was being started
                 _kill(proc)
             with contextlib.suppress(OSError):
                 proc.stdin.write(first)
@@ -470,12 +472,12 @@ class Session:
             for fd in fds.values():
                 os.close(fd)
             _kill(proc)
-            mine = self.proc is proc or self.proc is None
+            mine = (self.proc is proc or self.proc is None) and self.renewing is not proc
             if mine:
                 self.proc = None
             if mine and self.state != "resting" and self.plug is plug:
                 tail = errors.read_text(encoding="utf-8", errors="replace").strip().splitlines()[-1:] if errors.is_file() else []
-                self._over(plug, bool(self.why_ended), self.why_ended or f"{plug.label} ended without an answer{': ' + tail[0][:200] if tail else ''}.")
+                self._over(plug, False, self.why_ended or f"{plug.label} ended without an answer{': ' + tail[0][:200] if tail else ''}.")
 
     def _act(self, plug: work_agents.Plug, act: dict[str, Any], proc: subprocess.Popen) -> None:
         what = act.get("do")
@@ -508,6 +510,8 @@ class Session:
             total = self.meta.get("used") or {}
             self.meta["used"] = {k: round(total.get(k, 0) + float(act.get(k) or 0)) for k in ("read", "written", "seconds")} | {"turns": total.get("turns", 0) + 1}
             self.save()
+        elif what == "renew":
+            self._renew(plug, proc)
         elif what == "ask":
             threading.Thread(target=self._think, args=(plug, act, proc, self.turn), daemon=True, name=f"hs-work-think-{self.key}").start()
         elif what == "pays":
@@ -515,6 +519,21 @@ class Session:
             _kill(proc)
         elif what == "end":
             self._over(plug, bool(act.get("ok", True)) or self.state == "stopping", str(act.get("text") or "") if not act.get("ok", True) else "")
+
+    def _renew(self, plug: work_agents.Plug, proc: subprocess.Popen) -> None:
+        """The agent's pass ended in the middle of its work: the same turn goes on with a new one, twice at most."""
+        with self.lock:
+            if self.state != "working" or self.proc is not proc:
+                return
+            native = str(self.meta["sessions"][plug.id].get("id") or "")
+            if self.renewed >= 2 or not native:
+                self.why_ended = f"{plug.label} is not let in by its own service. Look whether it is still signed in."
+                _kill(proc)
+                return
+            self.renewed, self.renewing, self.proc = self.renewed + 1, proc, None
+        _kill(proc)
+        said = plug.say("[Your connection was renewed in the middle of your work. Nothing is lost: go on where you were.]", [])
+        threading.Thread(target=self._run, args=(plug, self.model, native, said), daemon=True, name=f"hs-work-{self.key}").start()
 
     def _think(self, plug: work_agents.Plug, act: dict[str, Any], proc: subprocess.Popen, turn: int) -> None:
         """A model that only chats is asked here, outside the walls; its hands inside get the answer. It is shown files of the desk only, from HS's own copy."""

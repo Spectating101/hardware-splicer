@@ -1,6 +1,7 @@
 """The plug for Claude Code, on the person's Claude plan and on nothing else. Who pays is settled by ``claude_designer``: its switch, its floor and its checks hold here too."""
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 from pathlib import Path
@@ -23,7 +24,7 @@ class ClaudeCode(Plug):
     stays = orders_by_itself = True
 
     def __init__(self) -> None:
-        self.limits: dict[str, Any] = {}
+        self.passes: dict[str, bool] = {}      # marks of the passes given out, never the passes
 
     def ready(self) -> tuple[bool, str]:
         if not plan.is_on():
@@ -65,10 +66,15 @@ class ClaudeCode(Plug):
             login = self._login()
         if not login.get("accessToken"):
             raise RuntimeError("Claude Code is not signed in")
+        self.passes = {self._mark(login): True}
         return {".claude/.credentials.json": json.dumps({"claudeAiOauth": {**{k: v for k, v in login.items() if not k.startswith("refreshToken")}, "refreshToken": None}}).encode()}
 
+    @staticmethod
+    def _mark(login: dict[str, Any]) -> str:
+        return hashlib.sha256(str(login.get("accessToken")).encode()).hexdigest()[:16]
+
     def stale(self, since: float) -> bool:
-        return float(self._login().get("expiresAt") or 0) / 1000 - time.time() < PASS_LEFT_S or time.time() - since > 6 * 3600
+        return self._mark(self._login()) not in self.passes or float(self._login().get("expiresAt") or 0) / 1000 - time.time() < PASS_LEFT_S or time.time() - since > 6 * 3600
 
     def memory(self) -> tuple[str, ...]:
         return (".claude/projects",)
@@ -87,6 +93,8 @@ class ClaudeCode(Plug):
             return [{"do": "pays", "says": "Extra usage is on for this Claude account, so going on could cost money. HS ended it and switched Claude off."}]
         if kind == "system" and e.get("subtype") == "init" and e.get("session_id"):
             return [{"do": "session", "id": e["session_id"]}]
+        if kind == "assistant" and e.get("error") == "authentication_failed":  # the login was renewed outside, which ends every pass given out before
+            return [{"do": "renew"}]
         inner = bool(e.get("parent_tool_use_id"))  # a helper's own steps: its answer is what counts
         blocks = (e.get("message") or {}).get("content") if isinstance(e.get("message"), dict) else None
         out: list[dict[str, Any]] = []

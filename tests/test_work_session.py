@@ -561,3 +561,40 @@ def test_what_a_web_page_is_shown_is_small_enough_for_it(tmp_path):
     got = small([tmp_path / n for n in ("big.png", "long.json", "model.step", "notes.md")], tmp_path / "to")
     assert [p.name for p in got] == ["0_big.jpg", "1_long.json.txt", "notes.md"] and all(p.stat().st_size <= MOST_BYTES for p in got)
     assert got[1].read_text().endswith("(cut off here: the file goes on)\n")
+
+
+def test_a_pass_that_ends_in_the_middle_is_renewed_and_the_same_turn_goes_on(project):
+    from hardware_splicer.work_agent_claude import ClaudeCode
+
+    left = [1]
+    ann = Fake("ann")
+    ann.read = lambda line: [{"do": "renew"}] if (act := work_agents.parsed(line)).get("do") == "step" and left[0] > 0 and not left.__setitem__(0, left[0] - 1) else [act]
+    work_agents.add(ann)
+    s = work_session.of(project)
+    s.say(project, "Begin\nRUN: sleep 30")
+    end = rests(s)
+    says = [e["says"] for e in s.events]
+    assert end["state"] == "resting" and any("go on where you were" in x for x in says if x.startswith("I heard")) and says.count("Ann is at work.") == 1
+    # and when no new pass helps, it is tried twice and ends with a plain word
+    ran = []
+    ann.read = lambda line: [{"do": "renew"}] if (act := work_agents.parsed(line)).get("do") == "text" and not ran.append(1) else [act]
+    s.say(project, "Again")
+    end = rests(s)
+    assert end["state"] == "stopped" and "still signed in" in end["says"] and len(ran) == 3 and s.proc is None
+    assert ClaudeCode().read(json.dumps({"type": "assistant", "error": "authentication_failed", "message": {"model": "<synthetic>", "content": [{"type": "text", "text": "Failed"}]}})) == [{"do": "renew"}]
+
+
+def test_a_login_renewed_outside_makes_the_pass_stale(tmp_path, monkeypatch):
+    from hardware_splicer import work_agent_claude as c
+
+    monkeypatch.setenv("HARDWARE_SPLICER_CLAUDE_HOME", str(tmp_path))
+    at = tmp_path / ".claude/.credentials.json"
+    at.parent.mkdir()
+    give = lambda token: at.write_text(json.dumps({"mcpOAuth": {"mail": "OTHER-LOGIN"}, "claudeAiOauth": {"accessToken": token, "refreshToken": "LONG-ONE", "refreshTokenExpiresAt": 1, "expiresAt": (time.time() + 20000) * 1000}}))  # noqa: E731
+    give("first")
+    plug = c.ClaudeCode()
+    given = plug.files()[".claude/.credentials.json"]
+    assert b"first" in given and b"LONG-ONE" not in given and b"OTHER-LOGIN" not in given
+    assert not plug.stale(time.time())
+    give("second")
+    assert plug.stale(time.time())
