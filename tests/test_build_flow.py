@@ -409,3 +409,8 @@ def test_when_no_reader_answers_in_the_time_there_is_the_plain_draft_stands(clie
     gate.set()
     assert state["result"]["ok"] and state["idea"]["plain"] and state["idea"]["lines"][1]["says"].startswith("由一個小控制器")
     assert "It runs from a bought 5 V USB adapter." in (Path(state["job_dir"]) / "brief.md").read_text()
+
+
+def test_a_record_from_another_version_does_not_take_the_page_with_it(tmp_path):
+    said = build_flow.status({"job_dir": str(tmp_path), "state": "done", "stage": "finished", "result": {"ok": True, "result": {"report": {"measure_first": [{"shown": False}]}}}})
+    assert said["says"].endswith("another version.") and said["do"] == ["open", "again"]

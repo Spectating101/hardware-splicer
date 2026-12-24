@@ -191,7 +191,15 @@ def _failure(error: str) -> tuple[str, str]:
 
 
 def status(state: dict[str, Any], now: float | None = None) -> dict[str, Any]:
-    """{kind, says, next, until, do}: one short sentence, what the person can do, and which buttons make sense."""
+    """{kind, says, next, until, do}: one short sentence, what the person can do, and which buttons make sense. A record from another version of HS that says less than
+    this one expects must not take the page, or the whole list, with it."""
+    try:
+        return _status(state, now)
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return {"kind": "failed" if state.get("state") != "running" else "working", "says": "HS cannot read all of this one's record; it may be from another version.", "next": "Open it, or start it again.", "until": None, "do": ["open", "again"]}
+
+
+def _status(state: dict[str, Any], now: float | None = None) -> dict[str, Any]:
     now = time.time() if now is None else now
     where, stage, job = state.get("state"), state.get("stage"), Path(str(state.get("job_dir") or "."))
     result, idea = state.get("result") or {}, state.get("idea") or {}
