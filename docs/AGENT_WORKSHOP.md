@@ -17,6 +17,18 @@ Python 3.11 or later. The outside tools (arduino-cli, the AVR simulator, a CAD P
 Over MCP: `python -m hardware_splicer.mcp_server --workshop` lists twelve tools, `hs_job_new` to `hs_job_keep`, which do what the
 commands below do. Every other HS tool is found with `hs_job_tools` and run with `hs_job_use`.
 
+## Working in a project together with the person
+
+A project open in the app can be worked on live: the person writes, points at a part, stops and goes on, and sees each file as it is saved. HS owns the desk (a copy of the
+project), the conversation, the events and the memory; the agent is a plug (`work_agents.py`), and another one can take over in the middle.
+
+- **An agent HS starts** runs behind two walls (`work_wall.py`): it writes on the desk and in a scratch folder, reads the system and HS, has the web for reading, and sees nothing else of the
+  person's disk, no login and no key. It has a real shell with every tool of `hs-tools`, and skills under `/hs/skills`. `hs-ask check`, `look-over`, `map "NAME"` and `judged` ask HS outside.
+- **An agent in your own terminal** joins with `python -m hardware_splicer.work_outside BUILD come --who "Name"`, or `hs_work` over MCP: the answer names the desk. Then `say`, `do`, `did`, `go`; every
+  answer has what the person wrote meanwhile. It keeps the rights it has; HS's walls are not round it.
+
+What lies on the desk becomes the project only when the person keeps it. HS then writes standing, tests and reviews itself: what passed on the version before is "not tested" on the changed one.
+
 ## What HS does not test
 
 HS tests the firmware, the fit, the prices and the power. **Passing says little about whether the thing works.** A bird feeder made with HS passed and would have jammed at once, on

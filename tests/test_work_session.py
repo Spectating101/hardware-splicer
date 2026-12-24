@@ -1,6 +1,7 @@
 """A project somebody works on live, with an agent that is no model at all: the core has to stand without any of them."""
 from __future__ import annotations
 
+import base64
 import json
 import shutil
 import sys
@@ -349,7 +350,122 @@ def test_the_codex_plug_reads_its_program_s_lines_and_never_a_key(tmp_path, monk
     (tmp_path / "auth.json").write_text(json.dumps({"auth_mode": "apikey", "OPENAI_API_KEY": "sk"}))
     plug = c.Codex()
     assert not plug.ready()[0] and "billed" in plug.ready()[1]
+    good = base64.urlsafe_b64encode(json.dumps({"exp": time.time() + 9000}).encode()).decode()
+    (tmp_path / "auth.json").write_text(json.dumps({"auth_mode": "chatgpt", "OPENAI_API_KEY": None, "tokens": {"access_token": f"a.{good}.c", "refresh_token": "THE-LONG-ONE"}}))
+    monkeypatch.setattr(c.allowance, "read", lambda fresh=False: {"codex:.codex": {"week": {"left": 90.0}, "session": {"left": 90.0}}})
+    assert not plug.ready()[0] and plug.ready()[1].startswith("Not tried here")
+    monkeypatch.setenv("HARDWARE_SPLICER_TRY_CODEX", "1")
+    assert plug.ready() == (True, "") and b"THE-LONG-ONE" not in plug.files()[".codex/auth.json"]
     acts = [a for line in ('{"type":"thread.started","thread_id":"t1"}', '{"type":"item.started","item":{"id":"i1","type":"command_execution","command":"ls"}}',
                            '{"type":"item.completed","item":{"id":"i1","type":"command_execution","exit_code":1,"aggregated_output":"no"}}', '{"type":"item.completed","item":{"id":"i2","type":"agent_message","text":"hi"}}',
                            '{"type":"turn.completed","usage":{"input_tokens":5,"output_tokens":2}}') for a in plug.read(line)]
     assert [a["do"] for a in acts] == ["session", "step", "done", "text", "used", "end"] and acts[2]["ok"] is False
+
+
+def test_an_agent_in_a_terminal_works_in_the_project_through_the_running_app(project, monkeypatch):
+    import threading
+
+    import uvicorn
+    from fastapi import FastAPI
+
+    from hardware_splicer import agent_job_mcp
+    from hardware_splicer.work_api import create_work_router
+
+    app = FastAPI()
+    app.include_router(create_work_router())
+    server = uvicorn.Server(uvicorn.Config(app, port=0, log_level="error"))
+    threading.Thread(target=server.run, daemon=True).start()
+    end = time.time() + 10
+    while not server.started and time.time() < end:
+        time.sleep(0.05)
+    monkeypatch.setenv("HARDWARE_SPLICER_APP", f"http://127.0.0.1:{server.servers[0].sockets[0].getsockname()[1]}")
+    use = lambda **a: agent_job_mcp.TOOLS["hs_work"][2]({"project": project["id"], "who": "Terminal", **a})  # noqa: E731
+    try:
+        assert use(kind="say", says="hello")["error"] == "Come in first."
+        came = use(kind="come")
+        (Path(came["folder"]) / "design/lid.stl").write_text("solid lid")
+        use(kind="do", says="Drawing the lid", part="Lid, printed", id="1")
+        s = work_session.of(project)
+        s.say(project, "Not blue")
+        got = use(kind="go", after=came["n"])
+        assert [h["text"] for h in got["heard"]] == ["Not blue"] and any(e["kind"] == "file" for e in s.events) and s.state == "resting"
+        use(kind="come")
+        s.stop()
+        assert s.state == "resting" and use(kind="say", says="still here")["error"] == "Come in first."
+    finally:
+        server.should_exit = True
+
+
+def test_kicads_faults_are_said_for_the_check_that_ran():
+    from hardware_splicer.work_words import findings
+
+    says = lambda command, out: [f["says"] for f in findings(command, out)]  # noqa: E731
+    assert says("cd design && kicad-cli sch erc a.kicad_sch", "Found 20 violations\n") == ["KiCad finds 20 faults in the circuit"]
+    assert says("kicad-cli pcb drc a.kicad_pcb", "Found 1 violations\nFound 2 unconnected items") == ["KiCad finds 1 fault on the board", "KiCad finds 2 connections not laid yet"]
+    assert says("kicad-cli pcb drc a.kicad_pcb", "Found 0 violations\nFound 0 unconnected items") == ["KiCad finds no fault on the board"]
+    assert says("cat report.txt", "Found 9 violations") == [] and says("kicad-cli pcb drc a", "crashed") == []
+
+
+def test_the_agents_rules_are_tested_only_where_the_person_said_so_and_are_called_its_own(project):
+    from hardware_splicer import agent_job, work_judge
+
+    made = builds.start({"goal": "A lamp that switches off after 30 minutes. It blinks when the button is pressed.", "have": [], "budget_ntd": 600, "work": "session"})
+    s, job = work_session.of(made), Path(made["job_dir"])
+    s.set_up(made)
+    signals = {"button": {"kind": "event", "momentary": True}, "lamp": {"kind": "output"}, "song": {"kind": "output"}}
+    when = lambda quote, then, **more: {"type": "when", "quote": quote, "when": {"all": [{"signal": "button", "op": "on"}]}, "then": {"all": [{"signal": then, "op": "on"}]}, **more}  # noqa: E731
+    (s.desk / "rules.json").write_text(json.dumps({"signals": signals, "rules": [when("It blinks when the button is pressed", "lamp"), when("it plays a song all night", "song")]}))
+    s.look(whole=True)
+    work_judge._rules(s.own / "seen", job)
+    kept = (agent_job.load(job / agent_job.SPEC) or {}).get("rules") or []
+    assert [r["quote"] for r in kept] == ["It blinks when the button is pressed"] and agent_job.load(job / agent_job.META)["rules_by"] == work_judge.BY_THE_DESIGNER
+    # rules of a reader who is not the designer stay as they are
+    agent_job.save(job / agent_job.META, {**agent_job.load(job / agent_job.META), "rules_by": "a second reader"})
+    before = (job / "acceptance.py").read_text()
+    (s.desk / "rules.json").write_text(json.dumps({"signals": signals, "rules": []}))
+    s.look(whole=True)
+    work_judge._rules(s.own / "seen", job)
+    assert (job / "acceptance.py").read_text() == before and agent_job.load(job / agent_job.META)["rules_by"] == "a second reader"
+
+
+def test_a_stream_ends_and_goes_on_where_it_was_and_a_new_hs_waits_for_the_old_one(project, monkeypatch):
+    import fcntl
+    import os
+    import threading
+
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from hardware_splicer import work_api
+
+    monkeypatch.setattr(work_api, "STREAM_S", 1.0)
+    work_agents.add(Fake("ann"))
+    s = work_session.of(project)
+    s.set_up(project)
+    old = os.open(s.own / ".lock", os.O_CREAT | os.O_RDWR)
+    fcntl.flock(old, fcntl.LOCK_EX)
+    threading.Timer(1.0, lambda: os.close(old)).start()
+    s.say(project, "Begin")
+    rests(s)
+    app = FastAPI()
+    app.include_router(work_api.create_work_router())
+    web = TestClient(app)
+    at = f"/v1/builds/{project['id']}/session/stream"
+    first = web.get(at).text
+    last = max(int(line[4:]) for line in first.splitlines() if line.startswith("id: "))
+    assert "I heard: Begin" in first and "I heard" not in web.get(at, headers={"Last-Event-ID": str(last)}).text
+
+
+def test_what_was_set_aside_is_kept_with_who_and_why_and_hs_own_books_are_no_news(project):
+    from hardware_splicer import agent_job, work_judge
+
+    made = builds.start({"goal": "A box that runs an old phone without its battery, 4.0 V up to 3 A", "have": [], "budget_ntd": 600, "work": "session"})
+    s = work_session.of(made)
+    s.set_up(made)
+    agent_job.change(s.desk, rules={"signals": {}, "rules": [], "main_job": {"quote": "runs an old phone without its battery", "does": "feeds the phone", "signals": []}, "not_testable": [{"quote": "4.0 V up to 3 A", "why": "no program in it: only a meter shows it"}]}, rules_by="Ann")
+    (s.desk / "job_log.jsonl").write_text("{}\n")
+    n = len(s.events)
+    s.look(whole=True)
+    assert not any("job_log.jsonl" in f["path"] for e in s.events[n:] for f in e.get("files") or [])
+    got = work_judge.look(s)["set_aside"]
+    assert got["main_job"]["quote"] == "runs an old phone without its battery" and got["rows"] == [{"quote": "4.0 V up to 3 A", "why": "no program in it: only a meter shows it"}] and got["by"] == work_judge.BY_THE_DESIGNER

@@ -470,7 +470,7 @@ def change(path: Path | str, *, add: str = "", replace: tuple[str, str] | None =
         else:
             (job / SPEC).unlink(missing_ok=True)
     (job / REQUEST).write_text(text + "\n", encoding="utf-8")
-    if reading.get("rules"):
+    if any(reading.get(k) for k in ("rules", "main_job", "not_testable")):  # where nothing can be tested, who set it aside and why is still to be known
         save(job / RULES, reading)
     stood = rulings.apply_again(job)
     owned = own(job, have_rows, goal)

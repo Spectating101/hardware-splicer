@@ -128,6 +128,13 @@ def _set(a: dict[str, Any]) -> Any:
         return {"error": str(exc)}
 
 
+def _work(a: dict[str, Any]) -> Any:
+    from . import work_outside
+
+    about = {"kind": "part", "name": a["part"]} if a.get("part") else None
+    return work_outside.tell(str(a["project"]), str(a["kind"]), str(a.get("says") or ""), str(a.get("who") or ""), about, str(a.get("id") or ""), a.get("ok") is not False, int(a.get("after") or 0))
+
+
 RULES = {"type": "object", "description": "{signals, rules, main_job, not_testable}; the form: hs_job_tools {help: 'rules'}"}
 TOOLS: dict[str, tuple[str, dict[str, Any], Callable[[dict[str, Any]], Any]]] = {
     "hs_job_new": ("Start a hardware job: from a sentence (and what the person owns) to a folder with a two-page brief, HS's tests of it and a machine.json to fill in. Give rules too, or nothing the machine does is tested.",
@@ -152,11 +159,16 @@ TOOLS: dict[str, tuple[str, dict[str, Any], Callable[[dict[str, Any]], Any]]] = 
                    _obj({"job": {"type": "string", "description": "the design's folder"}, "set": {"type": "object", "description": "{\"ring.bore\": 155}"}, "make": {"type": "boolean"}}, "job"), _set),
     "hs_job_review": ("An independent reading. Alone: writes the pack and the prompt for a fresh sub-agent. With reading and by: takes its answer. With answers [{finding, is: mended|no-fault|left-open, why}]: yours to each finding. Then call it again for the second reading.",
                       _obj({"job": JOB, "reading": {"type": "string"}, "by": {"type": "string"}, "answers": {"type": "array", "items": {"type": "object"}}, "anyway": {"type": "boolean"}}, "job"), _review),
-    "hs_job_keep": ("Turn the folder into a project in the app, with its true standing. picture: true makes a picture of the model first.", _obj({"job": JOB, "summary": {"type": "string"}, "title": {"type": "string"}, "picture": {"type": "boolean"}, "only_write": {"type": "boolean"}}, "job"), _keep)}
+    "hs_job_keep": ("Turn the folder into a project in the app, with its true standing. picture: true makes a picture of the model first.", _obj({"job": JOB, "summary": {"type": "string"}, "title": {"type": "string"}, "picture": {"type": "boolean"}, "only_write": {"type": "boolean"}}, "job"), _keep),
+    "hs_work": ("Work in a project that is open in the HS app, where the person follows it live and writes to you. come: answers with the folder to work in and what was said. Then say (a sentence to the person), do and did (a step begins, ends; same id), go (done: HS looks at what lies there). Each answer has heard: what the person wrote and HS found after number `after`.",
+                _obj({"project": {"type": "string", "description": "the id in the project's address"}, "kind": {"type": "string", "enum": ["come", "say", "do", "did", "go"]}, "says": {"type": "string"}, "who": {"type": "string", "description": "your name for the page"}, "part": {"type": "string", "description": "the part it is about"},
+                      "id": {"type": "string"}, "ok": {"type": "boolean"}, "after": {"type": "integer", "description": "n of your last answer"}}, "project", "kind"), _work)}
 
 
 def specs() -> list[dict[str, Any]]:
-    return [{"name": n, "description": says, "inputSchema": schema} for n, (says, schema, _) in TOOLS.items()]
+    from .design_researcher import in_room  # an agent HS let in is in its project already
+
+    return [{"name": n, "description": says, "inputSchema": schema} for n, (says, schema, _) in TOOLS.items() if n != "hs_work" or not in_room()]
 
 
 def call(name: str, args: dict[str, Any] | None) -> Any:

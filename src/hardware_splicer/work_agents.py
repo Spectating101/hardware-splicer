@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 # module and class of each plug, in the order they are offered
-KNOWN = ("work_agent_claude:ClaudeCode", "work_agent_codex:Codex", "work_agent_web:GeminiWeb")
+KNOWN = (("hardware_splicer.work_agent_claude", "ClaudeCode"), ("hardware_splicer.work_agent_codex", "Codex"), ("hardware_splicer.work_agent_web", "GeminiWeb"))
 
 
 @dataclass
@@ -98,12 +98,11 @@ def add(plug: Plug) -> None:
 
 
 def every() -> list[Plug]:
-    for name in KNOWN:
-        module, _, cls = name.partition(":")
+    for module, cls in KNOWN:
         if any(type(p).__name__ == cls for p in _MADE.values()):
             continue
         try:
-            add(getattr(importlib.import_module(f"{__package__}.{module}"), cls)())
+            add(getattr(importlib.import_module(module), cls)())
         except ImportError:
             continue
     return list(_MADE.values())

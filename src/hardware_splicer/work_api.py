@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import time
 from typing import Any, Iterator
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
@@ -11,6 +12,7 @@ from . import builds, work_agents, work_judge, work_session
 from .agent_run_receipts import RunConflict, RunUnavailable
 
 SPOKEN = {"person", "say", "check", "state", "told", "change"}
+STREAM_S = 20.0
 _AT = ("part", "device", "join", "fault", "file", "step")
 
 
@@ -71,7 +73,7 @@ def _whole(state: dict[str, Any], s: work_session.Session | None, choices: bool 
     who = {"id": a["agent"]["id"], "say": a["agent"]["label"], "model": a["agent"]["model"], "can": a["agent"]["can"]} if a["agent"] and not a["outside"] else {"id": "", "say": a["outside"]} if a["outside"] else None
     return {"state": "working" if s.state != "resting" else "stopped" if last.get("state") == "stopped" else "waiting" if s.events else "none", "who": who, "since": a["since"], "now": _now(s), "doing": _doing(s), "last": a["last"],
             "says": [_spoken(e) for e in s.events if e["kind"] in SPOKEN][-200:], "changed": next((e["n"] for e in reversed(s.events) if e["kind"] in ("file", "change")), 0), "unkept": a["changed"], "build": a["build"], "waiting": a["waiting"],
-            "judged": {k: a["judged"][k] for k in ("at", "says", "faults", "checks")} if a["judged"] else None, "used": a["used"], **({"choices": _choices()} if choices else {})}
+            "judged": {k: a["judged"].get(k) for k in ("at", "says", "faults", "checks", "set_aside")} if a["judged"] else None, "used": a["used"], **({"choices": _choices()} if choices else {})}
 
 
 def _about(said: Any) -> dict[str, Any] | None:
@@ -192,12 +194,13 @@ def create_work_router() -> APIRouter:
         n = int(request.headers.get("last-event-id") or after)
 
         def send() -> Iterator[str]:
-            at, now, was = n, "", ""
+            at, now, was, until = n, "", "", time.monotonic() + STREAM_S
             if s is None:
                 yield "event: state\ndata: {\"state\": \"none\"}\n\n"
                 return
-            while True:
-                rows = s.after(at, 15.0)
+            yield "retry: 500\n\n"
+            while time.monotonic() < until:  # a browser comes back by itself, from its last event; an endless answer would keep a stopped server from ending
+                rows = s.after(at, min(10.0, max(0.1, until - time.monotonic())))
                 for e in rows:
                     at = e["n"]
                     yield f"id: {at}\nevent: event\ndata: {json.dumps(e, ensure_ascii=False)}\n\n"

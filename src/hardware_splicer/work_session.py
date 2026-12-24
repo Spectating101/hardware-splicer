@@ -33,9 +33,10 @@ from . import splice_record, work_agents, work_brief, work_wall, work_web, work_
 from .project_store import _atomic_write_json
 from .state_paths import state_dir
 
-LOOK_S, ALLOWANCE_S, REST_S, STOP_S = 1.0, 180.0, 900.0, 3.0
+LOOK_S, ALLOWANCE_S, REST_S, STOP_S, HANDS_OFF_S = 1.0, 180.0, 900.0, 3.0, 25.0
 MOST_FILES, MOST_BYTES, KEEP_FREE = 6000, 1024**3, 3 * 1024**3
 SHOWS = {**dict.fromkeys(work_words.PICTURES, "picture"), **dict.fromkeys(work_words.MODELS, "model"), ".kicad_pcb": "board", ".kicad_sch": "circuit", ".md": "text"}
+BOOKS = {"job_log.jsonl", "price_answers.json", "price_checks.json", "result.json", "rulings.json"}  # HS's own books, written by its tools on the desk: no news to anybody
 _KEY = re.compile(r"[a-z0-9][a-z0-9-]{0,80}\Z")
 
 
@@ -158,7 +159,7 @@ class Session:
         self.waiting: list[dict[str, Any]] = []
         self.between: list[int] = []  # sentences given in the middle of this turn: a turn that is cut off may not have come to them
         self.why_ended = ""
-        self.doing: dict[str, float] = {}
+        self.doing: dict[str, tuple[float, str]] = {}
         self.copy: Copy | None = None
         self.names: list[dict[str, str]] = []
         self.touched = False
@@ -217,6 +218,7 @@ class Session:
                 return
             before = work_words.parts_of(self.copy.seen)
             rows = self.copy.look(whole)
+            rows = [r for r in rows if r["path"] not in BOOKS]
             if not rows:
                 return
             if any(r["path"].startswith("design/") or r["path"] == splice_record.FILE for r in rows):
@@ -245,6 +247,8 @@ class Session:
             raise NotNow("Write what should happen.")
         with self.lock:
             busy = self.state != "resting"
+            if busy and self.plug is None and self.meta.get("outside"):
+                return self.tell("person", "person", text, about=about)  # it hears of it with its next call
             plug = work_agents.get(agent) if agent else self.plug or work_agents.get(str(self.meta.get("agent") or "")) or work_agents.first()
             if plug is None:
                 raise NotNow("There is no agent on this machine that may work now." if not agent else "HS does not know that agent.")
@@ -330,6 +334,11 @@ class Session:
         with self.lock:
             if self.state != "working":
                 return
+            if self.plug is None:  # one from outside: HS did not start it and cannot end it, only close the project to it
+                self.state, self.meta["outside"] = "resting", None
+                self.save()
+                self.tell("hs", "state", f"{why.rstrip('.')}. The agent is in its own window: end it there too.", state="stopped")
+                return
             self.state, self.why_ended, self.waiting = "stopping", why, []
             proc, turn = self.proc, self.turn
             soft = self.plug.interrupt() if self.plug and self.plug.stays and not self.between else None  # with sentences in line it would only go on to the next
@@ -375,12 +384,16 @@ class Session:
     def _hold(self) -> None:
         """Only one HS works in a project at a time."""
         if self.lease is None:
-            fd = os.open(self.own / ".lock", os.O_CREAT | os.O_RDWR, 0o600)
-            try:
-                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except OSError:
-                os.close(fd)
-                raise NotNow("Another HS on this machine is at work in this project.") from None
+            fd, until = os.open(self.own / ".lock", os.O_CREAT | os.O_RDWR, 0o600), time.monotonic() + HANDS_OFF_S
+            while True:
+                try:
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except OSError:
+                    if time.monotonic() > until:
+                        os.close(fd)
+                        raise NotNow("Another HS on this machine is at work in this project.") from None
+                    time.sleep(0.2)  # after a restart the HS before this one may still be closing
             self.lease = fd
 
     def _place(self, plug: work_agents.Plug) -> work_wall.Place:
@@ -479,7 +492,7 @@ class Session:
             self.tell("agent", "say", text, who=plug.label, about=work_words.about(text, self.names) if len(text) < 400 else None)
         elif what == "step":
             step = work_words.doing_of(act, self.desk)
-            self.doing[str(act.get("id"))] = time.time()
+            self.doing[str(act.get("id"))] = (time.time(), str(act.get("command") or ""))
             own = " ".join(str(act.get("says") or "").split())[:300]
             detail = str(act.get("command") or act.get("url") or act.get("path") or act.get("query") or "")[:2000]
             self.tell("agent", "do", step["says"], who=plug.label, id=str(act.get("id")), doing=step["doing"], on=step["on"], own=own or None, about=work_words.about(f"{own} {Path(step['on'] or '').stem.replace('_', ' ')}", self.names), detail=detail or None)
@@ -488,8 +501,8 @@ class Session:
             if began is None:
                 return
             out = str(act.get("out") or "")
-            self.tell("agent", "did", "" if act.get("ok", True) else "That did not work", id=str(act.get("id")), ok=bool(act.get("ok", True)), seconds=round(time.time() - began, 1), out=out[-1500:] or None)
-            for f in work_words.findings(out):
+            self.tell("agent", "did", "" if act.get("ok", True) else "That did not work", id=str(act.get("id")), ok=bool(act.get("ok", True)), seconds=round(time.time() - began[0], 1), out=out[-1500:] or None)
+            for f in work_words.findings(began[1], out):
                 self.tell("hs", "check", f["says"], tool=f["by_tool"], faults=f["faults"])
         elif what == "used":
             total = self.meta.get("used") or {}
@@ -523,7 +536,7 @@ class Session:
                 return
             stopped, why = self.state == "stopping", self.why_ended or why
             for step in list(self.doing):
-                self.tell("agent", "did", "Cut off" if stopped else "", id=step, ok=not stopped, seconds=round(time.time() - self.doing.pop(step), 1))
+                self.tell("agent", "did", "Cut off" if stopped else "", id=step, ok=not stopped, seconds=round(time.time() - self.doing.pop(step)[0], 1))
             self.state, self.why_ended, self.quiet_since = "resting", "", time.time()
             self.tell("hs", "state", why if stopped or why else f"{plug.label} has finished; it is your turn.", state="stopped" if stopped or not ok else "resting")
             self.meta["sessions"][plug.id]["seen"] = min(self.between) - 1 if stopped and self.between else self.events[-1]["n"]
