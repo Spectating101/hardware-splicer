@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .agent_run_receipts import AgentRunReceipts, RunConflict, RunUnavailable
-from . import allowance, build_flow, claude_designer, household, idea_reader, owned_parts, price_evidence, splice_ask, splice_lines, stoppable
+from . import allowance, build_flow, claude_designer, device_names, household, idea_reader, owned_parts, price_evidence, splice_ask, splice_lines, stoppable
 from .build_flow import first_answer as _first
 from .state_paths import state_dir
 
@@ -90,29 +90,16 @@ def every() -> tuple[list[dict[str, Any]], int]:
 
 # ------------------------------------------------------------------------------------------------ what a person has
 
-_COMMON = {"with", "and", "the", "for", "old", "broken", "dead", "used", "retired", "second", "hand", "low", "high", "from", "that",
-           "machine", "power", "battery", "motor", "smart", "small", "large", "electric", "wireless", "not", "working", "usb"}
-
-
-def _words(text: str) -> set[str]:
-    return {w.rstrip("s") for w in re.findall(r"[a-z0-9]+", text.lower()) if len(w) > 2} - _COMMON
-
-
-def match_donor(name: str) -> dict[str, Any] | None:
-    """The catalogue's device for a thing named in a person's words, or None. A guess to be confirmed, never an identity."""
+def match_donor(name: str, kind: str | None = None) -> dict[str, Any] | None:
+    """The catalogue's device for a thing named in a person's words, or None where the name does not say enough or the entry does not hold for this
+    maker's version (``device_names``). ``kind`` is what the person said it is. The device in hand is still to be confirmed."""
     from .junk_catalogue import catalogue
 
-    said, best, score = _words(household.english(name)), None, 0.0
-    if not said:
-        return None
-    if own := household.battery(name):
-        return next((d for d in catalogue().get("devices") or [] if d["id"] == own), None)
-    for device in catalogue().get("devices") or []:
-        ids = _words(str(device["id"]).replace("-", " "))
-        hits = len(said & ids) * 2 + len(said & _words(str(device.get("name")))) - 0.1 * len(ids)
-        if hits > score and household.may_be(str(device["id"]), name):
-            best, score = device, hits
-    return best if best is not None and score >= 1.5 else None
+    by_id = {str(d["id"]): d for d in catalogue().get("devices") or []}
+    if name.strip() in by_id:
+        return by_id[name.strip()]
+    got = device_names.recognise(name, kind or None)
+    return by_id.get(str(got["donor"] if got["sure"] or got["donor"] else household.battery(name)))
 
 
 def salvage(names: list[str]) -> list[dict[str, Any]]:
