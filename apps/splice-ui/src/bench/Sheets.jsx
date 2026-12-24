@@ -85,7 +85,7 @@ export function PartSheet({ part, model, faults, step, steps, joins, onJoin, onT
       <div className="dk-sheet-body">
         {(module || part.says) && <p>{module?.function ?? part.says}</p>}
         {part.fate === "unsaid" && onTake && <button type="button" className="wb-btn is-primary dk-take" disabled={busy} onClick={() => onTake(part, true)}>Take this</button>}
-        {part.fate && <section><h3>In this design: {FATES[part.fate] ?? FATES.unsaid}</h3><p>{part.says || (part.fate === "unsaid" ? "The design's papers do not say what happens to it." : "")}</p>{part.said && <p className="bd-quiet">From: {part.said}</p>}</section>}
+        {part.fate && <section><h3>In this design: {FATES[part.fate] ?? FATES.unsaid}</h3><p>{part.says || (part.fate === "unsaid" ? "The design's papers do not say what happens to it." : "")}</p>{part.quote ? <p className="bd-quiet">From your words: <q>{part.quote}</q></p> : part.said && part.said !== "you" && <p className="bd-quiet">From: {part.said}</p>}</section>}
         <dl className="dk-facts">
           {device && <Fact name="Comes from"><button type="button" className="bd-link" onClick={() => onPick(device.key)}>{device.name}</button></Fact>}
           {of.length > 0 && <Fact name="Made of">{of.map((p, i) => <span key={p.key}>{i > 0 && ", "}<button type="button" className="bd-link" onClick={() => onPick(p.key)}>{p.name.split(",")[0]}</button></span>)}</Fact>}

@@ -16,7 +16,7 @@ describe("the conversation of a project", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Looks for a converter that stands 12 V");
     expect(screen.getByRole("option", { name: "Another" })).toBeDisabled();
     await user.type(screen.getByLabelText("Say something about the work"), "Is this one warm?{Enter}");
-    expect(sent[0]).toEqual(["/v1/builds/b1/session/say", { text: "Is this one warm?", about: { kind: "part", key: "p1", name: "Main board" } }]);
+    expect(sent[0]).toEqual(["/v1/builds/b1/session/say", { text: "Is this one warm?", about: { kind: "part", name: "Main board" } }]);
     await user.click(screen.getByRole("button", { name: "Not about Main board" }));
     await user.type(screen.getByLabelText("Say something about the work"), "Go on{Enter}");
     expect(sent[1][1]).toEqual({ text: "Go on" });

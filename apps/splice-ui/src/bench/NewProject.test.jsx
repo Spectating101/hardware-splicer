@@ -16,7 +16,8 @@ beforeEach(() => {
     if (got) sent.push([at, got]);
     const body = at === "/v1/builds/salvage" ? { items: got.names.map((name) => ({ name, is: { kind: "phone", say: "a phone", sure: true, choices: [] }, match: { id: "phone", map: "phone", mapped: true, name: "Phone", gives: { computer: 1 }, first_tests: [], hazards: [] } })), kinds: [] }
       : at === "/v1/splice-maps/phone" ? MAP
-      : at === "/v1/splice-maps/joins" ? (got.record.taken.length ? need([{ name: "12 V adapter", state: "refused", verdict: "does not fit: can destroy it", why: "12 V on 4.45 V", missing: piece }, ...(got.record.made.length ? [{ name: piece.name, between: true, state: "not_known", verdict: "would fit; no product is chosen yet", why: "still to be shown", missing: null }] : [])]) : { needs: [], without: [], joins: [], unsaid: ["my phone"] })
+      : at === "/v1/splice-maps/joins" ? (got.record.devices.some((d) => d.modules.some((m) => m.state === "used")) ? need([{ name: "12 V adapter", state: "refused", verdict: "does not fit: can destroy it", why: "12 V on 4.45 V", missing: piece }, ...(got.record.made.length ? [{ name: piece.name, between: true, state: "not_known", verdict: "would fit; no product is chosen yet", why: "still to be shown", missing: null }] : [])]) : { needs: [], without: [], joins: [], unsaid: ["my phone"] })
+      : at === "/v1/builds/reading" ? { splice: { devices: [{ name: "my phone", map: "phone", modules: [{ module: "battery", state: "out", quote: "without its battery", by: "rule", says: "The request leaves it out." }] }] }, joins: null }
       : at === "/v1/builds" ? { id: "aaaaaaaaaaaa" } : null;
     return { ok: Boolean(body), status: body ? 200 : 404, json: async () => body };
   }));
@@ -39,9 +40,10 @@ describe("A new project on the project screen", () => {
     expect(screen.getByRole("button", { name: "Join them, not known yet" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Close" }));
     await user.type(screen.getByLabelText("What it should do"), "Run it without its battery");
+    expect(await screen.findByText("without its battery", { selector: "q" }, { timeout: 3000 })).toBeInTheDocument(); // what HS read, beside the words it read it in
     await user.click(screen.getByRole("button", { name: "Design it" }));
     const [, build] = sent.find(([at]) => at === "/v1/builds");
-    expect(build.splice.taken).toEqual([{ name: "Main board", map: "phone", module: "main_board", device: "my phone" }]);
+    expect(build.splice.devices[0].modules).toEqual([expect.objectContaining({ module: "battery", state: "out", by: "rule" }), { module: "main_board", state: "used", by: "person", says: "You took it.", from: "you" }]);
     expect(build.splice.made.map((m) => m.name)).toEqual([piece.name]);
     expect(started).toHaveBeenCalledWith("aaaaaaaaaaaa");
   }, 20000);

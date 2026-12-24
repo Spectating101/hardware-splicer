@@ -77,12 +77,15 @@ export async function listDeviceMaps(signal) {
 }
 /** The work going on in a project, whoever does it: {who, choices, state, now, says, changed}. */
 export const getSession = (id, signal) => ask(`/${encodeURIComponent(id)}/session`, { signal });
-export const sayTo = (id, text, about) => post(`/${encodeURIComponent(id)}/session/say`, { text, ...(about ? { about } : {}) });
-export const stopSession = (id) => post(`/${encodeURIComponent(id)}/session/stop`, {});
+export const sayTo = (id, text, about) => post(`/${encodeURIComponent(id)}/session/say`, { text, ...(about ? { about: { kind: about.kind, name: about.name } } : {}) });
+/** "stop", "check" (HS looks at it now), "drop" (back to the last kept version) or "keep" (a new version: {build}). */
+export const sessionDo = (id, what) => post(`/${encodeURIComponent(id)}/session/${what}`, {});
 export const whoWorks = (id, who) => post(`/${encodeURIComponent(id)}/session/who`, { id: who });
 /** The figures a design is made from: {sizes, pieces, stays, wrong, guesses}. 404 where it has no file of them. */
 export const getSizes = (id, signal) => ask(`/${encodeURIComponent(id)}/sizes`, { signal });
 export const setSizes = (id, set) => post(`/${encodeURIComponent(id)}/sizes`, { set });
+/** What HS reads out of the words while they are typed: {splice: the parts of each device, joins}. By rule, nothing kept. */
+export const readWords = (goal, have, signal) => post("/reading", { goal, have }, signal);
 /** The splice map of a kind of device (/v1/splice-maps). */
 export async function getDeviceMap(id, signal) {
   const res = await fetch(`${API_BASE}/v1/splice-maps/${encodeURIComponent(id)}`, { signal });

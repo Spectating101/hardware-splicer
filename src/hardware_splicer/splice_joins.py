@@ -113,6 +113,7 @@ def refused(record: dict[str, Any], have: list[dict[str, Any]] | None = None, ha
 def for_brief(record: dict[str, Any]) -> str:
     """What the person took and joined before the design began, for the designer's brief; empty when they left it all to HS."""
     lines = [f"- {t['name']} out of {t.get('device') or 'an old device'} (map `{t.get('map')}`, module `{t.get('module')}`): use it." for t in record["taken"]]
+    lines += [f"- {m.get('module')} of {d['name']} (map `{d.get('map')}`): {'use it' if m.get('state') == 'used' else 'the client took back that it is used; leave it open unless the design needs it'}." for d in record["devices"] for m in d.get("modules") or [] if m.get("by") == "person"]
     lines += [f"- Put in between: {m['name']}. No product is chosen; find one, and show that it stands what goes in and gives what is named." for m in record["made"] if m.get("buy")]
     lines += [f"- {j.get('a')} feeds {j.get('b')}: {j.get('says') or 'not known whether it fits'}." for j in record["joins"] if j.get("need")]
     return "\n".join(["", "## What the client chose on the screen", "", "Keep these choices. Where one cannot work, say so and why; do not change it silently.", *lines, ""]) if lines else ""

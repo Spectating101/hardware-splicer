@@ -103,7 +103,7 @@ export function spliceOf({ build, made, splice = {}, units = [], maps = {} }) {
   const inner = devices.flatMap((d) => (maps[d.map]?.modules ?? []).filter((m) => !taken.some((t) => t.device === d.key && t.module === m.id)).map((m) => {
     const said = (d.modules ?? []).find((x) => x.module === m.id);
     const listed = !said && parts.some((p) => p.device === d.key && p.module === m.id);
-    return { key: `${d.key}/${m.id}`, name: m.name.split(/:| \(| with /)[0], qty: 1, from: "device", device: d.key, module: m.id, map: d.map, fate: said?.state ?? (listed ? "used" : "unsaid"), says: said?.says ?? "", said: said?.from ?? "", patterns: said?.bodies ?? [], function: m.function, bodies: [] };
+    return { key: `${d.key}/${m.id}`, name: m.name.split(/:| \(| with /)[0], qty: 1, from: "device", device: d.key, module: m.id, map: d.map, fate: said?.state ?? (listed ? "used" : "unsaid"), says: said?.says ?? "", said: said?.from ?? "", quote: said?.by === "person" ? null : said?.quote ?? null, broken: said?.broken ?? false, patterns: said?.bodies ?? [], function: m.function, bodies: [] };
   }));
   const all = [...parts, ...made_, ...taken, ...inner];
   for (const p of all) p.bodies = [];
