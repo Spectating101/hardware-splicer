@@ -288,18 +288,18 @@ def test_pieces_take_the_place_of_the_ones_they_name_and_the_rest_stays(tmp_path
 
     py, folder = _cad(), tmp_path / "d"
     _design(folder, model={"over": "old.glb", "to": "new.glb"},
-            moves=[{"name": "slide", "parts": ["spacer"], "axis": [1, 0, 0], "slides": True, "from": 0, "to": 60}], near=[{"says": "spacer to the frame", "move": "slide", "between": ["spacer"], "and": ["frame"], "least": 1}],
+            moves=[{"name": "slide", "parts": ["spacer"], "axis": [0, 0, 1], "slides": True, "from": 0, "to": 60}], near=[{"says": "spacer to the frame", "move": "slide", "between": ["spacer"], "and": ["frame"], "least": 50}],
             views=[{"name": "top", "look": "top", "dims": [{"of": "spacer", "along": "u", "says": "spacer"}], "marks": [{"of": "ring", "says": "ring"}]}, {"name": "cut", "look": "right", "cut_at": 0, "dims": [{"of": "ring", "along": "u"}]}])
-    subprocess.run([py, "-c", "import trimesh,sys; s=trimesh.Scene()\nfor n,e,at in (('old_spacer',(100,6,100),(0,3,0)),('frame',(20,40,20),(150,20,0))):\n b=trimesh.creation.box(e); b.apply_translation(at); b.apply_scale(.001); s.add_geometry(b,node_name=n,geom_name=n)\ns.export(sys.argv[1])", str(folder / "old.glb")], check=True)
+    subprocess.run([py, "-c", "import trimesh,sys; s=trimesh.Scene()\nfor n,e,at in (('old_spacer',(100,6,100),(0,3,0)),('frame',(20,40,20),(135,20,0))):\n b=trimesh.creation.box(e); b.apply_translation(at); b.apply_scale(.001); s.add_geometry(b,node_name=n,geom_name=n)\ns.export(sys.argv[1])", str(folder / "old.glb")], check=True)
     o = ds.change(folder)
     assert o["stays"] == ["frame"] and o["ok"], o["new_wrong"]
-    assert o["clearances"][0]["mm"] == pytest.approx(150 - 10 - 71.5 - 60, abs=0.2)
+    assert o["clearances"][0]["mm"] == pytest.approx(135 - 10 - 71.5, abs=0.2)
     text = (folder / "cut/spacer.dxf").read_text()
     assert text.count("CIRCLE") >= 6 and "71.5" in text
     assert (folder / "cut/ply6_sheet1.dxf").is_file() and (folder / "made/assembly.step").is_file() and (folder / "new.glb").is_file()
     assert "143  spacer" in (folder / "drawings/top.svg").read_text() and (folder / "drawings/cut.png").stat().st_size > 5000
-    o = ds.change(folder, {"ring.bore": 165})  # the spacer grows into the ring's place no more than it did, and 10 mm nearer to the frame
-    assert "spacer to the frame" in " ".join(o["new_wrong"]) and "81.5" in (folder / "cut/spacer.dxf").read_text()
+    o = ds.change(folder, {"ring.bore": 165})  # 10 mm nearer to the frame
+    assert o["new_wrong"] == ["spacer to the frame: 43.5 mm, and 50 is the least (spacer to frame, slide at 0)"] and "81.5" in (folder / "cut/spacer.dxf").read_text()
     assert "163  spacer" in (folder / "drawings/top.svg").read_text()
 
 

@@ -251,7 +251,7 @@ def _touching(solids: dict[str, Any], meshes: dict[str, Any], mine: set[str], ma
     """Pieces that stand in one another as drawn, where at least one is in the file."""
     import numpy as np
 
-    names, out = list(solids), []
+    names, out = sorted(solids), []
     low, high = np.array([meshes[n].bounds[0] for n in names]), np.array([meshes[n].bounds[1] for n in names])
     own = np.array([n in mine for n in names])
     allowed = [({n for n in names if _hit(n, m["a"])}, {n for n in names if _hit(n, m["b"])}) for m in may]
