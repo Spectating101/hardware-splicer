@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { partList, plainPart, pullApart, unitOf } from "./parts3d.js";
 import { sceneTheme } from "./sceneTheme.js";
 import { canUseWebGL } from "./webgl.js";
 
@@ -10,9 +11,19 @@ const partName = (o) => { for (let n = o; n; n = n.parent) if (n.userData.part) 
 
 const PULLED = 0.6;
 
-/** One model of a design, free to turn, with its parts named under the pointer. ``apart`` pulls the parts away from each
-    other, and a slider then sets how far. */
-export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: pulled = false, onParts }) {
+const seconds = (from) => Math.round((Date.now() - from) / 1000);
+
+/** What is going on while a model is not there yet. A CAD file is turned into a 3D view once, which takes up to a minute. */
+function Waiting({ since }) {
+  const [now, setNow] = useState(0);
+  useEffect(() => { const t = setInterval(() => setNow(seconds(since)), 1000); return () => clearInterval(t); }, [since]);
+  return <div className="bd-stage-note" role="status"><div className="bd-wait"><p>{now < 3 ? "Opening the model…" : "Turning the CAD file into a 3D view."}</p>
+    {now >= 3 && <><progress aria-label="Working" /><p className="bd-quiet">Only the first time. It can take a minute; {now} seconds so far.</p></>}</div></div>;
+}
+
+/** One model of a design, free to turn, with its parts named under the pointer or finger. ``apart`` pulls the parts away from
+    each other, a slider sets how far, and the names stand beside it: pressing one lights the part up. */
+export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: pulled = false, still = false, onParts }) {
   const host = useRef(null);
   const api = useRef(null);
   const [state, setState] = useState("loading");
@@ -20,6 +31,10 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
   const [apart, setApart] = useState(0);
   const [hover, setHover] = useState(null);
   const [parts, setParts] = useState(0);
+  const [names, setNames] = useState([]);
+  const [chosen, setChosen] = useState(null); // the name pressed in the list or tapped on the model
+  const [listed, setListed] = useState(null); // whether the names are shown; null until somebody decides
+  const [since, setSince] = useState(() => Date.now());
   const told = useRef(onParts);
   told.current = onParts;
   const at = useRef(0);
@@ -28,7 +43,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
     const el = host.current;
     if (!el) return undefined;
     at.current = 0;
-    setState("loading"); setApart(0); setHover(null); setParts(0);
+    setState("loading"); setApart(0); setHover(null); setParts(0); setNames([]); setChosen(null); setSince(Date.now());
     if (!canUseWebGL()) { setState("nogl"); return undefined; }
     const ctrl = new AbortController();
     const theme = sceneTheme(el);
@@ -69,6 +84,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
 
     let frame = 0;
     let dirty = 2;
+    let refit = () => {};
     const draw = () => { dirty = 2; };
     controls.addEventListener("change", draw);
     const tick = () => {
@@ -93,10 +109,11 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
     const holder = new THREE.Group();
     scene.add(holder);
     let lit = null;
-    const light = (part) => {
-      if (part === lit) return;
-      lit = part;
-      for (const p of pieces) for (const m of p.materials) m.emissive?.set(p.name === part ? theme.accent : 0x000000).multiplyScalar(p.name === part ? 0.35 : 0);
+    let kept = new Set(); // what the list has chosen stays lit
+    const light = (unit) => {
+      if (unit === lit) return;
+      lit = unit;
+      for (const p of pieces) { const on = p.unit === unit || kept.has(p.unit); for (const m of p.materials) m.emissive?.set(on ? theme.accent : 0x000000).multiplyScalar(on ? 0.5 : 0); }
       draw();
     };
     fetch(url, { signal: ctrl.signal }).then(async (res) => {
@@ -130,16 +147,21 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
         mesh.material = plain ? new THREE.MeshStandardMaterial({ color: theme.part, roughness: 0.6, metalness: 0 })
           : own && /glass|screen/.test(was.name) ? new THREE.MeshPhysicalMaterial({ color: was.color, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.03 }) : was.clone();
         if (own) { mesh.castShadow = mesh.receiveShadow = true; painted = true; }
-        mesh.userData.part = name.split("/").pop().replace(/_/g, " ");
+        mesh.userData.part = unitOf(name) || `part ${meshes.indexOf(mesh)}`;
         if (!own && (mesh.geometry.index ? mesh.geometry.index.count < 240000 : true)) {
           const lines = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 32), new THREE.LineBasicMaterial({ color: theme.edge, transparent: true, opacity: 0.45 }));
           lines.raycast = () => {};
           mesh.add(lines);
         }
-        const mid = new THREE.Box3().setFromObject(mesh).getCenter(new THREE.Vector3()).sub(centre);
-        const world = mesh.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
-        pieces.push({ mesh, name: mesh.userData.part, materials: [mesh.material], home: mesh.position.clone(),
-          away: mid.applyQuaternion(world).divide(mesh.parent.getWorldScale(new THREE.Vector3())) });
+        pieces.push({ mesh, unit: mesh.userData.part, materials: [mesh.material], home: mesh.position.clone(), box: new THREE.Box3().setFromObject(mesh) });
+      }
+      const boxes = new Map();
+      for (const p of pieces) boxes.set(p.unit, (boxes.get(p.unit) ?? new THREE.Box3()).union(p.box));
+      const units = [...boxes].map(([key, b]) => ({ key, name: key, box: { min: b.min.toArray(), max: b.max.toArray() } }));
+      const moves = pullApart(units, span);
+      for (const p of pieces) {
+        const world = p.mesh.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+        p.away = new THREE.Vector3(...moves.get(p.unit)).applyQuaternion(world).divide(p.mesh.parent.getWorldScale(new THREE.Vector3()));
       }
       holder.add(model);
       holder.scale.setScalar(7 / span);
@@ -148,7 +170,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
       grid.visible = !painted;
       if (painted) { // a finished product: a soft room and a shadow on the floor, not a drawing on a grid
         renderer.toneMapping = THREE.NeutralToneMapping; // keeps a part's own colour, as the picture does
-        scene.environmentIntensity = 0.55;
+        scene.environmentIntensity = 0.95; // a black part still shows its shape
         const [key, rim, fill] = lamps;
         key.position.set(-6, 9, 3.5); // the picture's light: from the left, so the shadow falls where it can be seen
         key.intensity = 1.7;
@@ -168,30 +190,44 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
         floor.receiveShadow = true;
         scene.add(floor);
       }
-      const half = box.getSize(new THREE.Vector3()).multiplyScalar(3.5 / span);
-      const corners = [-1, 1].flatMap((x) => [-1, 1].flatMap((y) => [-1, 1].map((z) => new THREE.Vector3(x * half.x, y * half.y, z * half.z))));
-      const home = () => { // as close as the whole of it still shows, whatever its shape and the shape of the window
-        const from = new THREE.Vector3(...(painted ? [-0.5, 0.62, 1] : [0.52, 0.42, 0.74])).normalize(); // a finished thing starts where its picture was taken
+      const looking = new THREE.Vector3(...(painted ? [-0.5, 0.62, 1] : [0.52, 0.42, 0.74])).normalize(); // a finished thing starts where its picture was taken
+      const tall = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      /** As close as the whole of it still shows, whatever its shape and the shape of the window, seen from ``from``. */
+      const frame = (from) => {
+        const b = new THREE.Box3().setFromObject(holder);
+        const mid = b.getCenter(new THREE.Vector3());
+        const half = b.getSize(new THREE.Vector3()).multiplyScalar(0.5);
         const right = new THREE.Vector3(0, 1, 0).cross(from).normalize();
         const up = from.clone().cross(right);
-        const tall = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-        const far = Math.max(...corners.map((p) => p.dot(from) + Math.max(Math.abs(p.dot(up)) / tall, Math.abs(p.dot(right)) / (tall * camera.aspect))));
-        camera.position.copy(from).multiplyScalar(far * 1.1);
+        const room = camera.aspect * (camera.view?.enabled ? 1 - (2 * Math.abs(camera.view.offsetX)) / camera.view.fullWidth : 1);
+        let far = 0;
+        for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) {
+          const p = new THREE.Vector3(x * half.x, y * half.y, z * half.z);
+          far = Math.max(far, p.dot(from) + Math.max(Math.abs(p.dot(up)) / tall, Math.abs(p.dot(right)) / (tall * room)));
+        }
+        controls.target.copy(mid);
+        camera.position.copy(from).multiplyScalar(far * 1.08).add(mid);
+        draw();
       };
+      const home = () => frame(looking);
+      refit = () => frame(camera.position.clone().sub(controls.target).normalize());
       home();
       controls.minDistance = 1.5;
       controls.maxDistance = 80;
-      let spread = 1; // how much further back the camera stands so that the parts stay in view
       api.current = { apart: (k) => {
         for (const p of pieces) p.mesh.position.copy(p.home).addScaledVector(p.away, k);
         const low = new THREE.Box3().setFromObject(holder).min.y - 0.01; // the floor goes down with the lowest part
         grid.position.y = low;
         if (floor) floor.position.y = low;
-        camera.position.sub(controls.target).multiplyScalar((1 + 0.75 * k) / spread).add(controls.target);
-        spread = 1 + 0.75 * k;
-        draw();
-      }, reset: () => { controls.target.set(0, 0, 0); home(); camera.position.multiplyScalar(spread); draw(); } };
-      const count = new Set(pieces.map((p) => p.name)).size;
+        refit();
+      }, reset: home, light: (keys) => { kept = new Set(keys); lit = undefined; light(null); }, room: (px) => {
+        const { clientWidth: w, clientHeight: h } = el;
+        if (px) camera.setViewOffset(w, h, -px / 2, 0, w, h); else camera.clearViewOffset();
+        refit();
+      } };
+      const list = partList(units);
+      setNames(list);
+      const count = units.length;
       setParts(count);
       told.current?.(count);
       setState("shown");
@@ -200,19 +236,24 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
 
     const ray = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
-    const move = (e) => {
-      if (e.buttons) return;
+    const at3d = (e) => {
       const r = renderer.domElement.getBoundingClientRect();
       ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(ndc, camera);
       const hit = ray.intersectObjects(pieces.map((p) => p.mesh), false)[0];
-      const name = hit ? partName(hit.object) : null;
-      light(name);
-      setHover(name ? { name, x: e.clientX - r.left, y: e.clientY - r.top } : null);
+      const unit = hit ? partName(hit.object) : null;
+      light(unit);
+      setHover(unit ? { name: plainPart(unit), x: Math.min(e.clientX - r.left, r.width - 150), y: e.clientY - r.top } : null);
     };
-    const leave = () => { light(null); setHover(null); };
+    const move = (e) => { if (!e.buttons && e.pointerType !== "touch") at3d(e); };
+    let down = null;
+    const press = (e) => { down = [e.clientX, e.clientY]; };
+    const tap = (e) => { if (e.pointerType === "touch" && down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 8) at3d(e); }; // a finger names a part by touching it
+    const leave = (e) => { if (e.pointerType === "touch") return; light(null); setHover(null); };
     renderer.domElement.addEventListener("pointermove", move);
     renderer.domElement.addEventListener("pointerleave", leave);
+    renderer.domElement.addEventListener("pointerdown", press);
+    renderer.domElement.addEventListener("pointerup", tap);
     return () => {
       ctrl.abort();
       api.current = null;
@@ -231,7 +272,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
   useEffect(() => {
     if (state !== "shown" || parts < 2) return undefined;
     const from = at.current;
-    const to = pulled ? PULLED : 0;
+    const to = pulled && !still ? PULLED : 0;
     if (from === to) return undefined;
     const put = (k) => { at.current = k; setApart(k); api.current?.apart(k); };
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { put(to); return undefined; }
@@ -242,18 +283,26 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
       if (t < 1) frame = requestAnimationFrame(step);
     });
     return () => cancelAnimationFrame(frame);
-  }, [pulled, state, parts]);
+  }, [pulled, still, state, parts]);
+
+  const shown = pulled && state === "shown" && names.length > 1;
+  const open = shown && (listed ?? (host.current?.clientWidth ?? 0) > 700);
+  useEffect(() => { if (state === "shown") api.current?.room(open && (host.current?.clientWidth ?? 0) > 700 ? 230 : 0); }, [open, state]);
+  useEffect(() => { if (state === "shown") api.current?.light(shown && chosen ? names.find((n) => n.name === chosen)?.keys ?? [] : []); }, [chosen, shown, names, state]);
 
   return (
     <div className="bd-stage" data-model-state={state}>
       <div className="bd-canvas" ref={host} />
-      {state === "loading" && <p className="bd-stage-note" role="status">Opening the model…</p>}
+      {state === "loading" && <Waiting since={since} />}
       {state === "error" && <p className="bd-stage-note" role="alert">{error}</p>}
       {state === "nogl" && <p className="bd-stage-note">This browser cannot draw 3D. The model file is under Files.</p>}
       {hover && <span className="bd-tip" style={{ left: hover.x + 14, top: hover.y + 14 }}>{hover.name}</span>}
+      {open && <ul className="bd-names" aria-label="Its parts">{names.map((n) => <li key={n.name}><button type="button" aria-pressed={chosen === n.name} onClick={() => setChosen((c) => (c === n.name ? null : n.name))}>
+        <span>{n.name}</span>{n.keys.length > 1 && <small>{n.keys.length}</small>}</button></li>)}</ul>}
       {state === "shown" && (
         <div className="bd-stage-tools">
-          {pulled && parts > 1 && <label>How far<input type="range" min="0" max="1" step="0.02" value={apart}
+          {shown && <button type="button" className="wb-btn" aria-expanded={open} onClick={() => setListed(!open)}>Names</button>}
+          {pulled && parts > 1 && <label><span>How far</span><input type="range" min="0" max="1" step="0.02" value={apart}
             onChange={(e) => { const k = Number(e.target.value); at.current = k; setApart(k); api.current?.apart(k); }} /></label>}
           <button type="button" className="wb-btn" onClick={() => api.current?.reset()}>Reset view</button>
         </div>

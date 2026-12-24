@@ -152,7 +152,7 @@ export function ProjectPage({ project, versions = [], panel, doc, onPanel, onToo
     );
   }
   if (doc) return <Reader build={build} files={made.files} path={doc} name={made.project?.docs.find((d) => d.path === doc)?.name ?? doc.split("/").pop()} onRead={onRead} onBack={() => onRead(null)} />;
-  if (made.project) return <KeptPage build={build} made={made} action={other} panel={panel} onPanel={onPanel} onTools={onTools} onRead={onRead} onAgain={() => onAgain()} />;
+  if (made.project) return <KeptPage build={build} made={made} action={other} newest={versions.filter((v) => v.kept).at(-1)?.id} onOpen={onOpen} panel={panel} onPanel={onPanel} onTools={onTools} onRead={onRead} onAgain={() => onAgain()} />;
   const drawn = !made.files.some((f) => f.shows) && Boolean(made.wiring?.controllers?.length);
   const again = () => reload().catch((err) => setError(err.message));
   const panels = [

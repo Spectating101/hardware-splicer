@@ -11,6 +11,7 @@ makes no design more ready than it was. The same ``slug`` again is a new version
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import math
@@ -333,8 +334,56 @@ def view(state: dict[str, Any]) -> dict[str, Any]:
             "steps": [here(s, "picture") for s in p["steps"]], "cost": cost(p["parts"])}
 
 
+_HEAD = re.compile(r"^#{1,4}\s+(?:(?:step|part)\s+)?(\d{1,2}|[A-Z])[.:)]\s+(.+?)\s*$", re.I | re.M)
+
+
+def _plain(text: str) -> str:
+    return re.sub(r"[^\w ]+", "", re.sub(r"\s*\([^)]*\)", "", text)).lower().strip()
+
+
+def step_labels(steps: list[dict[str, Any]], texts: list[str]) -> list[str | None]:
+    """What the project's own documents call each step ("0", "7", "A"), so that "step 6" in a text is the step it means. Without such a
+    document, or where two steps would share a name, they are counted from 1."""
+    counted = [str(n) for n in range(1, len(steps) + 1)]
+    for text in texts:
+        heads = [(m[1].upper(), _plain(m[2])) for m in _HEAD.finditer(text)]
+        found = [next((label for label, head in heads if head and (head == _plain(s["title"]) or len(head) > 7 and head in _plain(s["title"]))), None) for s in steps]
+        named = [x for x in found if x]
+        if len(named) > len(steps) / 2 and len(set(named)) == len(named):
+            return found
+    return counted
+
+
+def warm(state: dict[str, Any]) -> None:
+    """Turn a kept project's CAD files into what the 3D view shows, in the background: a STEP file of a few hundred parts takes most of a
+    minute, and nobody should wait for it with the page open."""
+    if state["id"] in _WARMED:
+        return
+    _WARMED.add(state["id"])
+
+    def convert() -> None:
+        for model in view(state)["models"]:
+            with contextlib.suppress(Exception):  # whoever opens it is told why it cannot be shown
+                builds.model_glb(Path(state["job_dir"]), model["path"])
+    threading.Thread(target=convert, daemon=True, name=f"hs-warm-{state['id']}").start()
+
+
+_WARMED: set[str] = set()
+
+
+def restore(build_id: str) -> dict[str, Any]:
+    """An older version of a kept project as its newest one. Nothing is taken away: the version it replaces stays in the list."""
+    state = builds.receipts().get(build_id)
+    if not state.get("kept"):
+        raise builds.BuildError("Only a kept project has versions to go back to.")
+    return keep(Path(state["job_dir"]) / FOLDER)
+
+
 def made(state: dict[str, Any]) -> dict[str, Any]:
     project = view(state)
+    texts = [(Path(state["job_dir"]) / d["path"]).read_text(encoding="utf-8", errors="replace") for d in project["docs"] if d["path"].lower().endswith(".md")]
+    for step, label in zip(project["steps"], step_labels(project["steps"], texts)):
+        step["label"] = label
     return {**builds.deliverables(state), "project": project, "best_model": project["models"][0]["path"] if project["models"] else None}
 
 

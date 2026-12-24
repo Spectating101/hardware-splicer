@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Bench from "./Bench.jsx";
-import { besideDoc } from "./Reader.jsx";
+import { besideDoc, projectLinks } from "./projectLinks.js";
 import { faceOf } from "./versions.js";
 
 const ROW = { id: "k1", title: "Slim deck", state: "done", stage: "finished", started_at: 5, finished_at: 5, ok: null, kept: true, slug: "slim-deck", version: 1, summary: "Two phones that fold.",
@@ -10,9 +10,9 @@ const ROW = { id: "k1", title: "Slim deck", state: "done", stage: "finished", st
 const PROJECT = { slug: "slim-deck", title: "Slim deck", summary: "Two phones that fold.", standing: ROW.standing, goal: "A slim terminal", have: [], cost: { total_ntd: 2550, shop: 0, used: 2400, estimate: 150, unpriced: 1 },
   pictures: [{ path: "design/pictures/a.png", caption: "Open", kind: "picture" }, { path: "design/pictures/b.png", caption: "Cut in half", kind: "drawing" }], models: [],
   parts: [{ name: "Phone", qty: 2, from: "buy", unit_ntd: 1200, price: "used", seen_on: "2025-12-24", link: "https://shop.example/p" }, { name: "Skin", qty: 1, from: "buy", unit_ntd: 150, price: "estimate" }, { name: "Hinge", qty: 1, from: "salvage", donor: "a broken DS", unit_ntd: null }],
-  steps: [{ title: "Open the phone", text: "Warm the **back**.", check: "The back is off." }, { title: "Fit the hinge", text: "Glue it.", picture: "design/pictures/b.png", check: "It holds 1 kg." }],
+  steps: [{ label: "0", title: "Open the phone", text: "Warm the **back**.", check: "The back is off." }, { label: "1", title: "Fit the hinge", text: "Glue it, see DESIGN.md.", picture: "design/pictures/b.png", check: "It holds 1 kg." }],
   tests: [{ says: "It is 14 mm thick", result: "passed", how: "calculated", note: "Adds up." }, { says: "The hinge holds", result: "not_tested", how: "by hand", note: "No published figure." }, { says: "As thin as a Duo", result: "failed", how: "calculated" }],
-  reviews: [{ by: "A builder", on: "2025-12-24", verdict: "It can be built.", found: 3, fixed: 2, path: "design/review.md" }], open: [{ says: "The video link", blocks: false }, { says: "Which phones", blocks: true }],
+  reviews: [{ by: "A builder", on: "2025-12-24", verdict: "It can be built.", found: 3, fixed: 2, path: "design/review.md" }], open: [{ says: "The video link: step 1 settles it", blocks: false }, { says: "Which phones", blocks: true }],
   docs: [{ path: "design/DESIGN.md", name: "The whole design" }] };
 const FILES = [{ path: "design/DESIGN.md", bytes: 900, kind: "document" }, { path: "design/review.md", bytes: 90, kind: "document" }, { path: "design/pictures/a.png", bytes: 9, kind: "drawing" }];
 
@@ -44,8 +44,13 @@ describe("a kept project", () => {
   it("opens on what it is and what is still open, what blocks it first", async () => {
     await open();
     expect(await screen.findByText("A second agent read it.")).toBeInTheDocument();
-    const rows = within(screen.getByRole("heading", { name: "Still open" }).parentElement).getAllByRole("listitem").map((li) => li.textContent);
-    expect(rows).toEqual(["Which phones.Settle this before you build", "The video link."]);
+    const under = (name) => screen.getByRole("heading", { name }).nextElementSibling;
+    expect(under("Settle before you build")).toHaveTextContent(/^Which phones\.$/);
+    expect(under("Not known yet, and can wait")).toHaveTextContent(/^The video link: step 1 settles it\.$/);
+    expect(under("Settle before you build").compareDocumentPosition(under("Not known yet, and can wait"))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    await userEvent.setup().click(screen.getByRole("button", { name: "step 1" })); // the guide's own number, which is not the second in the list
+    expect(screen.getByRole("button", { name: /Fit the hinge/ })).toHaveAttribute("aria-expanded", "true");
+    await userEvent.setup().click(screen.getByRole("tab", { name: "Overview" }));
     expect(screen.getByRole("button", { name: /^Tests 1 checks out, 1 does not, 1 not tested/ })).toBeInTheDocument();
   });
 
@@ -108,6 +113,38 @@ describe("a kept project", () => {
     expect(await screen.findByRole("heading", { name: "Review" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Slim deck" }));
     await waitFor(() => expect(screen.getByRole("tab", { name: "Files" })).toHaveAttribute("aria-selected", "true"));
+  });
+});
+
+describe("an older version", () => {
+  it("says it is not the newest, and can become it again", async () => {
+    const asked = [];
+    const was = fetch.getMockImplementation();
+    fetch.mockImplementation(async (url, init = {}) => {
+      const at = String(url).replace(/^\/api/, "");
+      if (init.method === "POST") { asked.push(at); return { ok: true, status: 200, json: async () => ({ ...ROW, id: "k3" }) }; }
+      if (at === "/v1/builds") return { ok: true, status: 200, json: async () => ({ designers: [], builds: [{ ...ROW, id: "k2", after: "k1", started_at: 9, version: 2 }, ROW] }) };
+      return was(url);
+    });
+    await open();
+    expect(await screen.findByText("This is version 1, not the newest.")).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Go back to this one" }));
+    expect(asked).toEqual(["/v1/builds/k1/restore"]);
+    await waitFor(() => expect(window.location.search).toContain("build=k3"));
+  });
+});
+
+describe("what a text points at", () => {
+  it("finds steps by the guide's own names and documents by their file name, and leaves what it does not know", () => {
+    const at = [];
+    const links = projectLinks({ id: "k1", files: FILES, from: "design/project.json", steps: [{ label: "0", title: "Try" }, { label: "A", title: "Software" }, { label: null, title: "Week" }], onRead: (p) => at.push(p), onPicture: () => {}, onStep: (n) => at.push(n) });
+    const found = links.words('Do "Software, part A" and step 0.2, not step 7; see DESIGN.md or OTHER.md.').filter((w) => typeof w !== "string");
+    expect(found.map((w) => w.says)).toEqual(["part A", "step 0.2", "DESIGN.md"]);
+    found[0].to.onClick(); found[1].to.onClick();
+    expect(at).toEqual([1, 0]);
+    expect(links("pictures/a.png")).toMatchObject({ picture: expect.stringContaining("a.png") });
+    expect(links("https://shop.example")).toMatchObject({ target: "_blank" });
+    expect(links("missing.md")).toBeNull();
   });
 });
 

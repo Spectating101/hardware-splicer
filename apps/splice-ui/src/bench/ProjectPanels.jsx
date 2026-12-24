@@ -5,7 +5,7 @@ import { bundleUrl, fileUrl, sendMeasured } from "./buildsApi.js";
 import { billSays, byQuote, counts, glance, inTheirWords, meaning, outcome, priceSays, reviewed, ruling, sectionsOf, size, thingNames, whyNot } from "./buildWords.js";
 import { Actions, ChangeIdea } from "./Idea.jsx";
 import { obstacles, whyPrice } from "./obstacles.js";
-import { READS } from "./Reader.jsx";
+import { READS } from "./projectLinks.js";
 import { Wiring } from "./Wiring.jsx";
 
 const sentence = (t = "") => `${t[0]?.toUpperCase() ?? ""}${t.slice(1).replace(/\.$/, "")}.`;

@@ -89,13 +89,14 @@ function Settings({ named, who, setWho, busy, live }) {
   );
 }
 
-export function AskForm({ designers, startAt, seed, onStarted, live, focus }) {
+export function AskForm({ designers, startAt, seed, onStarted, live, focus, small = false }) {
   const [draft, setDraft] = useState(loadDraft);
   const [found, setFound] = useState({});
   const [who, setWho] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [mine, setMine] = useState(null); // what the person had written when they picked an example
+  const [opened, setOpened] = useState(false);
   const goal = useRef(null);
   useEffect(() => { if (seed) setDraft({ goal: seed.goal || "", have: seed.have?.length ? seed.have : EMPTY.have, budget: seed.budget ? String(seed.budget) : "", ...(seed.after ? { after: seed.after } : {}) }); }, [seed]);
   useEffect(() => { if (focus) { goal.current?.focus({ preventScroll: true }); goal.current?.closest("form").scrollIntoView?.({ block: "start" }); } }, [focus]);
@@ -130,6 +131,7 @@ export function AskForm({ designers, startAt, seed, onStarted, live, focus }) {
 
   const named = plainNames(designers);
   const wrote = draft.goal.trim() || names;
+  const open = !small || opened || Boolean(wrote); // with projects to show, the question is one line until somebody goes to it
   const example = (x) => {
     if (wrote && !EXAMPLES.some((o) => o.goal === draft.goal)) setMine(draft);
     setDraft({ goal: x.goal, have: x.have.map((h) => ({ ...h })), budget: draft.budget });
@@ -138,11 +140,11 @@ export function AskForm({ designers, startAt, seed, onStarted, live, focus }) {
   };
 
   return (
-    <form className="bd-form" onSubmit={go}>
+    <form className="bd-form" data-small={open ? undefined : ""} onSubmit={go} onFocus={() => setOpened(true)}>
       <h1>What do you want to build?</h1>
       <div className="bd-ask">
         <div className="bd-field bd-ask-goal">
-          <textarea id="bd-goal" ref={goal} rows={4} value={draft.goal} disabled={busy} aria-label="What it should do" aria-describedby="bd-goal-help"
+          <textarea id="bd-goal" ref={goal} rows={open ? 4 : 1} value={draft.goal} disabled={busy} aria-label="What it should do" aria-describedby="bd-goal-help"
             onChange={(e) => setDraft((d) => ({ ...d, goal: e.target.value }))}
             placeholder="Keep my 12 L plant reservoir between 40% and 85% full. If the supply bucket runs dry, stop the pump and sound a buzzer." />
           <p id="bd-goal-help" className="bd-quiet">A rough sentence is enough. HS shows what it understood, and you can change it.</p>
@@ -182,7 +184,7 @@ export function AskForm({ designers, startAt, seed, onStarted, live, focus }) {
 }
 
 const counted = (names) => [...new Set(names)].map((n) => { const k = names.filter((m) => m === n).length; return k > 1 ? `${k} × ${n}` : n; }).join(", ");
-const FIRST = 6;
+const FIRST = 8;
 const SAYS = { working: "It is being designed now.", asking: "It is waiting for you: it cannot be built as it was written." };
 const kindOf = (b) => (b.kept ? null : b.status?.kind ?? (b.state === "running" ? "working" : b.stage === "question" ? "asking" : null));
 const LIVE = ["asking", "working", "waiting"];
@@ -241,7 +243,7 @@ export function Home({ engine, list, saved, error, seed, focus, jobs, boards, on
   const cards = exampleCards({ jobs, boards });
   return (
     <div className="bd-page bd-home" data-testid="home">
-      <AskForm designers={list.designers} startAt={list.can_start_at} seed={seed} focus={focus} live={live} onStarted={onStarted} />
+      <AskForm designers={list.designers} startAt={list.can_start_at} seed={seed} focus={focus} live={live} small={list.builds.length > 0} onStarted={onStarted} />
       {error && <p className="bd-error" role="alert">{error}</p>}
       {live && <Now builds={list.builds} onOpen={onOpen} />}
       {live && <MyProjects builds={list.builds} saved={saved} onOpen={onOpen} onOpenSaved={onOpenSaved} />}
