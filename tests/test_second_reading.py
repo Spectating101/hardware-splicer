@@ -135,12 +135,13 @@ def test_a_part_everything_hangs_on_without_a_product_is_named():
     assert [g["part"][:29] for g in got] == ["Female board-to-board battery"]
 
 
-def test_structured_bom_fields_override_regex_guess():
-    assert nf.hangs_on({"item": "M3 nylon screws", "critical": True}) is True
-    assert nf.hangs_on({"item": "Proprietary flex connector", "critical": False}) is False
-    assert nf.hangs_on({"item": "Custom sensor module", "commodity": True}) is False
-    assert nf.hangs_on({"item": "Custom sensor module", "sourcing_tier": "commodity"}) is False
-    assert nf.hangs_on({"item": "Plain resistor", "sourcing_tier": "specific"}) is True
+def test_what_a_line_says_of_itself_can_only_make_it_stricter():
+    plug = {"item": "Female board-to-board battery plug on a short flex tail, mates with the Xiaomi 11 Lite 5G", "qty": 1, "unit_price_ntd": 80, "source": "estimate"}
+    for said in ({"commodity": True}, {"critical": False}, {"sourcing_tier": "commodity"}, {"sourcing_tier": "generic"}, {"part_class": "consumable"}):
+        assert nf.hangs_on({**plug, **said}), said
+        assert nf.without_product([{**plug, **said}], {}, {}), said  # the designer cannot take the blocker away on its own word
+    assert nf.hangs_on({"item": "M3 nylon screws", "critical": True}) and nf.hangs_on({"item": "Plain resistor", "sourcing_tier": "specific"})
+    assert not nf.hangs_on({"item": "M3 nylon screws"})
 
 
 def test_switching_on_is_not_the_main_job():
