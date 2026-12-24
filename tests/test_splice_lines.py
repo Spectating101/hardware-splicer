@@ -140,3 +140,30 @@ def test_a_tool_pack_without_fuse_and_cut_off_fails(monkeypatch):
     fails, _ = sl.check([*parts, {**pack, "meets": [*held, row("its own board", "FUSE-20A")]}], owned)
     assert len(fails) == 1 and "its own board" in fails[0]
     assert sl.check([*parts, {**pack, "meets": [*held, row("its own board", "FUSE-20A"), row("its own board", "CUT-15V")]}], owned)[0] == []
+
+
+def test_a_supply_that_can_destroy_or_is_too_weak_fails_the_design(monkeypatch):
+    monkeypatch.setattr(sm, "DATA", Path(sm.__file__).parent / "data" / "splice_map")
+    sm.maps.cache_clear()
+
+    def router(volts, amps):
+        row = {"module": "main_board", "need": "power", "by": "PSU", "v": volts, "a": amps, "how": "round plug"}
+        return sl.check([{"part_number": "PSU", "origin": "new"}, {"part_number": "ROUTER", "origin": "salvaged", "donor": "wifi-router", "modules": ["main_board"], "meets": [row]}])[0]
+
+    assert "does not feed main_board" in router(19, 3)[0] and "asks 12 V and is given 19 V" in router(19, 3)[0]
+    assert "no converter helps" in router(12, 0.5)[0]
+    assert not any("does not feed" in f for f in router(12, 1.5))
+
+
+def test_a_part_that_differs_by_make_is_open_at_a_voltage_that_suits_one_of_them(monkeypatch):
+    """A paper sensor is for 3.3 V in one printer and for 5.5 V in another: 5.5 V is no mistake, but somebody has to look which one it is."""
+    monkeypatch.setattr(sm, "DATA", Path(sm.__file__).parent / "data" / "splice_map")
+    sm.maps.cache_clear()
+
+    def sensor(volts):
+        row = {"module": "paper_sensors", "need": "power", "by": "PSU", "v": volts, "a": 0.1, "how": "three wires"}
+        return sl.check([{"part_number": "PSU", "origin": "new"}, {"part_number": "SENSOR", "origin": "salvaged", "donor": "inkjet-printer", "modules": ["paper_sensors"], "meets": [row]}])
+
+    fails, open_ = sensor(5.5)
+    assert not any("does not feed" in f for f in fails) and any("the make that takes 5.5 V" in o["what"] and "the 3.3 V one dies" in o["why"] for o in open_)
+    assert any("does not feed paper_sensors" in f for f in sensor(12)[0])

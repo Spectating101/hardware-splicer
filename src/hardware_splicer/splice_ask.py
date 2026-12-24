@@ -42,7 +42,12 @@ _CATALOGUE = {"screen": ("display",), "camera": ("camera",), "computer": ("wifi_
 _DEVICES = (("tool-battery-pack", r"(?:tool|drill|makita|bosch|dewalt|milwaukee|ryobi|1[0-9](?:\.\d)? ?v|20 ?v)(?:'s)? (?:battery|batteries)(?: packs?)?"), ("phone-android-cracked", r"(?:android |cracked |old |smart ?)*(?:phones?|smartphones?|androids?)(?: [ab]\b)?|handys?"),
             ("laptop", r"laptops?|notebooks?(?: computers?)?"), ("inkjet-printer", r"(?:inkjet |photo )?printers?|inkjets?"), ("wifi-router", r"(?:wi-?fi |wireless )?routers?|access points?"), ("cordless-drill-dead-battery", r"(?:cordless )?drills?"))
 _LESS = re.compile(r"\b(?:without|leave out|leaving out|left out|remove|removing|take out|takes? off|lose|loses|losing|minus|no)\b(?P<what>[^?:;.]*)", re.I)
-_ORDER = ("fits", "depends", "not known", "does not fit")
+# What a supply or a signal is worth to the one that gets it, best first. The last three are refusals. LOW is a giver that starts inside the range and
+# sinks below it, such as a battery; WEAK is too little current or power, which no converter mends; DESTROYS can go above what the receiver stands.
+FITS, DEPENDS, LOW, NOT_KNOWN, NO_FIT, WEAK, DESTROYS = VERDICTS = ("fits", "depends", "may not run when low", "not known", "does not fit", "too weak", "does not fit: can destroy it")
+REFUSED = frozenset({NO_FIT, WEAK, DESTROYS})
+CONVERTER_KEEPS = 0.85  # of the power that goes in, what a small bought converter gives out; stated wherever a sum rests on it
+_ORDER = VERDICTS
 _FEEDS = frozenset({"power supply", "battery"})  # asked for as one: "gets its power from the other phone" is that phone's battery or its socket
 _EASE = {"yes": 0, "with a bought driver": 1, "with its own board": 2, "no": 3}
 
@@ -64,7 +69,7 @@ def functions(text: str) -> list[str]:
 def _supply(text: str) -> dict[str, Any]:
     """The volts and amps somebody names: "a 24 V supply for 2 A"."""
     v, a = (re.search(rf"(?<![\w.])(\d+(?:\.\d+)?) ?{u}\b", text) for u in ("V", "A"))
-    return {"figures": {k: float(m.group(1)) for k, m in (("v", v), ("a_max", a)) if m}}
+    return {"figures": {k: float(m.group(1)) for k, m in (("v", v), ("a", a)) if m}}
 
 
 def device_id(name: str) -> str:
@@ -159,7 +164,7 @@ def need(words: str) -> dict[str, Any]:
         ids = {x["id"] for x in chosen}
         free = [x for x in chosen if x["alone"] in ("yes", "with a bought driver") or not any(x["id"] in y["joined"]["to"] or y["id"] in x["joined"]["to"] for y in chosen if y is not x)]
         hard = max(free or chosen, key=lambda x: _EASE[x["alone"]])
-        given = [{"from": x["id"], **_claim(m, o, "by", "say", "figures"), **dict(zip(("verdict", "why"), fits(supply, o)))} for x in m["modules"] for o in x.get("offers") or [] if o["what"] == "power"] if supply["figures"].get("v") and _FEEDS & set(tags) else []
+        given = [{"from": x["id"], **_claim(m, o, "by", "say", "figures"), **compare(supply, o)} for x in m["modules"] for o in x.get("offers") or [] if o["what"] == "power"] if supply["figures"].get("v") and _FEEDS & set(tags) else []
         given = _ranked(given)
         ways.append(((_ORDER.index(given[0]["verdict"]) if given else 0, _EASE[hard["alone"]], best, len(chosen)), {
             "device": m["id"], "name": m["name"], "modules": [_module(m, x) for x in chosen], **({"also_gives_it": sorted(givers - {x["id"] for x in chosen})} if givers - {x["id"] for x in chosen} else {}),
@@ -241,46 +246,129 @@ def without(name: str, remove: list[str] | tuple[str, ...], model: str = "") -> 
     return {**out, "rule": RULE}
 
 
-def _range(figures: dict[str, Any], unit: str) -> list[float]:
-    """The lowest and highest supply voltage (or current) in a claim's figures, in V or A. ``v`` and ``a_peak`` are the supply's; ``logic_v`` is not."""
+def _range(figures: dict[str, Any], unit: str, skip: tuple[str, ...] = ()) -> list[float]:
+    """The lowest and highest supply voltage (or current, or power) in a claim's figures, in V, A or W. ``v`` and ``a_peak`` are the supply's; ``logic_v``
+    and ``limit_v`` are not. ``skip`` leaves out names with one of these words."""
     from .splice_map import unit_of
 
     found = []
     for name, value in (figures or {}).items():
-        scale = {unit: 1.0, "m" + unit: 0.001}.get(name.lower().split("_")[0]) if unit_of(name) else None
+        words = name.lower().split("_")
+        scale = {unit: 1.0, "m" + unit: 0.001}.get(words[0]) if unit_of(name) and not set(skip) & set(words) else None
         if scale:
             found += [float(v) * scale for v in (value if isinstance(value, list) else [value])]
     return [min(found), max(found)] if found else []
 
 
-def fits(asked: dict[str, Any], given: dict[str, Any]) -> tuple[str, str]:
-    """(fits | does not fit | depends | not known, why) for a supply that is asked for and one that is offered."""
+def _said(r: list[float], unit: str, between: str = "to") -> str:
+    return f"{r[0]:g} {unit}" if r[0] == r[-1] else f"{r[0]:g} {between} {r[-1]:g} {unit}"
+
+
+def _round(x: float) -> str:
+    return f"{float(f'{x:.2g}'):g}"
+
+
+def _draw(figures: dict[str, Any]) -> tuple[float | None, float | None]:
+    """(what it cannot do without, what it takes at most) in A. ``a_max`` alone says only the second: a phone takes up to 3 A and lives on less.
+    A motor's current without load and at standstill are no demand: the first is not work, and the second is limited by the driver."""
+    must = [r for k in figures for r in [_range({k: figures[k]}, "a", ("max", "free", "stall"))] if r]
+    most = _range(figures, "a", ("free", "stall"))
+    return (max(r[0] for r in must) if must else None, most[1] if most else None)
+
+
+def compare(asked: dict[str, Any], given: dict[str, Any]) -> dict[str, Any]:
+    """``verdict``, ``why`` and, where one helps, the ``missing`` piece, for a supply that is asked for and one that is offered.
+
+    The voltage fits only where all the giver can give lies in what the receiver works with. Where it can go above that, the receiver may die, unless the
+    map names an absolute limit (``limit_v``) that is higher. ``v_by_model`` are the voltages of different makes: what suits one may kill another.
+    """
     wants, has = asked.get("figures") or {}, given.get("figures") or {}
-    v, w, a, b = _range(wants, "v"), _range(has, "v"), _range(wants, "a"), _range(has, "a")
+    v, w, b = _range(wants, "v"), _range(has, "v"), _range(has, "a")
     if not v or not w:
-        return "not known", "no voltage is given for " + ("either" if not v and not w else "what is asked" if not v else "what is offered")
-    low, high = (v[0] * 0.95, v[1] * 1.05) if v[0] == v[1] else v
-    says = lambda r, u: f"{r[0]:g} {u}" if r[0] == r[1] else f"{r[0]:g} to {r[1]:g} {u}"  # noqa: E731
-    if w[0] > high or w[1] < low:
-        return "does not fit", f"it asks {says(v, 'V')} and is offered {says(w, 'V')}; it needs a converter"
-    if not a or not b:
-        return "depends", f"the voltage fits ({says(w, 'V')}); no current is given for " + ("either" if not a and not b else "what is asked" if not a else "what is offered")
-    if b[1] < a[1]:
-        short = f"it asks up to {a[1]:g} A and is offered {b[1]:g} A at most"
-        least = _range({k: x for k, x in wants.items() if "min" in k or "peak" in k}, "a")
-        return ("does not fit", short) if least and b[1] < least[1] else ("depends", short + "; whether it gets by on less is not shown")
-    if w[0] < low or w[1] > high or b[0] < a[1]:
-        return "depends", f"it asks {says(v, 'V')} at up to {a[1]:g} A; it is offered {says(w, 'V')}, {says(b, 'A')}, which is enough only at the right end"
-    return "fits", f"it asks {says(v, 'V')} at up to {a[1]:g} A and is offered {says(w, 'V')}, {says(b, 'A')}"
+        return {"verdict": NOT_KNOWN, "why": "no voltage is given for " + ("either" if not v and not w else "what is asked" if not v else "what is offered")}
+    by_model = "v_by_model" in wants and v[0] != v[1]
+    low, high = (v[0] * 0.95, v[0] * 1.05) if by_model or v[0] == v[1] else v
+    limit = max(high, *_range({"v": wants.get("limit_v", 0)}, "v"))
+    least, most = _draw(wants)
+    watts = _range(wants, "w")
+    word = "or" if by_model else "to"
+    stands = f" (and stands {limit:g} V at most)" if "limit_v" in wants else ""
+    volts = f"it asks {_said(v, 'V', word)}{' by model' if by_model else ''}{stands} and is given {_said(w, 'V')}"
+
+    # what a converter between the two would leave, in W, and what it would have to be
+    left = [w[0] * b[0] * CONVERTER_KEEPS, w[1] * b[1] * CONVERTER_KEEPS] if b else []
+    least_w, most_w = v[0] * least if least else 0.0, v[1] * most if most else watts[1] if watts else 0.0
+    kind = "step-down" if w[0] > low else "step-up" if w[1] < high else "step-up/step-down"
+    piece = f"a {kind} converter to {_said(v, 'V', 'or') if by_model or v[0] == v[1] else f'between {v[0]:g} and {v[1]:g} V'}"
+    hopeless = bool(left) and left[1] < least_w
+    if not left or not most_w:
+        power = "no current is given for " + ("either" if not left and not most_w else "what is offered" if not left else "what is asked") + ", so whether a converter gets enough is not known"
+    else:
+        got, wanted = " to ".join(dict.fromkeys(map(_round, left))), " to ".join(dict.fromkeys(map(_round, (least_w, most_w)))) if least_w else f"up to {_round(most_w)}"
+        power = f"of the power a converter keeps about {CONVERTER_KEEPS:.0%}, which leaves {got} W for the {wanted} W it asks" + (
+            "" if left[0] >= most_w or hopeless else ", enough only at the right end" if left[1] >= most_w else "; whether it gets by on that is not shown")
+    after = f", {_round(left[1])} W after a converter that keeps {CONVERTER_KEEPS:.0%}" if left and least_w <= w[1] * b[1] else ""
+    weak = f"it asks {least:g} A at {v[0]:g} V ({_round(least_w)} W) and is given {b[1]:g} A at {w[1]:g} V ({_round(w[1] * b[1])} W{after}); no converter helps" if b and least else ""
+    turns = _range({k: x for k, x in wants.items() if "free" in k}, "a")
+    turns = f"; {b[1]:g} A turns it only without load" if b and turns and b[1] >= turns[0] else ""
+
+    if w[1] > limit * 1.0001:
+        why = volts + (f"; the {v[0]:g} V one dies of that, so read which one yours is" if by_model else f"; only one that never gives more than {limit:.3g} V may be joined directly" if w[0] <= high else "")
+        return {"verdict": DESTROYS, "why": f"{why}. It is also too weak: {weak}"} if hopeless else {"verdict": DESTROYS, "why": f"{why}. Missing: {piece}; {power}", "missing": piece}
+    if w[1] < low:
+        return {"verdict": WEAK, "why": weak + turns} if hopeless else {"verdict": NO_FIT, "why": f"{volts}, which is too low. Missing: {piece}; {power}", "missing": piece}
+
+    # From here the voltage does no harm. Is there enough current as it stands?
+    if watts and not most:
+        most = watts[1] / max(w[0], low)
+    if b and least and b[1] < least:
+        if w[0] <= v[0] or hopeless:  # stepping down gives more amps, where there is power to spare
+            return {"verdict": WEAK, "why": weak + turns}
+        return {"verdict": NO_FIT, "why": f"it asks {least:g} A and is given {b[1]:g} A, too little as it stands. Missing: {piece}; {power}", "missing": piece}
+    top = max(most or 0.0, least or 0.0)
+    enough = bool(b) and bool(top) and b[0] >= top
+    if not b or not top:
+        current = "no current is given for " + ("either" if not b and not top else "what is asked" if b else "what is offered")
+    else:
+        current = f"it asks up to {top:.3g} A and is given {_said(b, 'A')}" + ("" if enough else ", which is enough only at the right end" if b[1] >= top else " at most; whether it gets by on less is not shown")
+    over = f"; at {w[1]:g} V it is above what it works with, below what kills it" if w[1] > high else ""
+    if w[0] < low:
+        return {"verdict": LOW, "why": f"{volts}; below {low:.3g} V it may stop{over}; {current}"}
+    if by_model:
+        return {"verdict": DEPENDS, "why": f"{volts}: right for the {v[0]:g} V one, too little for the {v[1]:g} V one, so read which one yours is; {current}"}
+    if over:
+        return {"verdict": DEPENDS, "why": f"{volts}{over}; nobody has shown that it runs there; {current}"}
+    return {"verdict": FITS if enough else DEPENDS, "why": f"the voltage fits: {volts}; {current}"}
+
+
+def fits(asked: dict[str, Any], given: dict[str, Any]) -> tuple[str, str]:
+    """(verdict, why) of ``compare``."""
+    found = compare(asked, given)
+    return found["verdict"], found["why"]
+
+
+def _levels(row: dict[str, Any]) -> list[float]:
+    """The volts on a signal wire, where the map says them: ``logic_v`` or ``control_v``, else ``v``."""
+    figures = row.get("figures") or {}
+    return next((_range({"v": figures[k]}, "v") for k in ("logic_v", "control_v", "v") if k in figures), [])
+
+
+def compare_signal(asked: dict[str, Any], given: dict[str, Any]) -> dict[str, Any]:
+    """The same for a signal: two ends at different volts need a level shifter between them, or the lower one can die."""
+    a, b = _levels(asked), _levels(given)
+    if a and b and (b[1] > a[1] * 1.1 or a[0] > b[1] * 1.1):
+        dies = "the one that asks" if b[1] > a[1] * 1.1 else "the one that gives"
+        return {"verdict": DESTROYS, "why": f"one end works at {_said(a, 'V')} and the other at {_said(b, 'V')}: that can kill {dies}; missing: a level shifter", "missing": "a level shifter"}
+    return {"verdict": DEPENDS, "why": "both name the same kind of link; whether the two ends understand each other is not shown by that" + ("" if a and b else f"; the map gives {_said(a or b, 'V')} for one end and nothing for the other, so measure first" if a or b else "; the map gives the volts of neither end")}
 
 
 def _ranked(offers: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Best first. An offer without a figure says less than any with one, so it counts only where there is no other."""
-    return sorted([o for o in offers if o["verdict"] != "not known"] or offers, key=lambda o: _ORDER.index(o["verdict"]))
+    return sorted([o for o in offers if o["verdict"] != NOT_KNOWN] or offers, key=lambda o: _ORDER.index(o["verdict"]))
 
 
 def _same_way(a: Any, b: Any) -> bool:
-    common = {"a", "the", "or", "and", "port", "socket", "plug", "contacts", "connector", "cable", "2", "3", "0"}
+    common = set("a the or and of in on to for with an by its set against own bought port socket plug contact contacts connector cable adapter board pin pins wire wires lead third minus plus v 2 3 0".split())
     words = [set(re.findall(r"[a-z0-9]+", str(x or "").lower().replace("wi-fi", "wifi").replace("type-c", "c").replace("usb-c", "usbc").replace("usb-a", "usba").replace("micro-usb", "usbmicro"))) - common for x in (a, b)]
     return bool(words[0] & words[1])
 
@@ -303,11 +391,14 @@ def join(receiver: str, giver: str, want: str) -> dict[str, Any]:
     routes = sorted(about or routes, key=lambda r: r[0].get("done_before") is None)[:3]
     ways = [_route(a, b, s, kept, givers) for s, kept in routes] or [_route(a, b, None, [x], givers) for x in givers]
     unknown = [q for w in ways for q in w.pop("_open")]
-    feeds = _feeds(a, b) if _FEEDS <= set(tags) else []
-    if feeds:
+    fed = _FEEDS <= set(tags)
+    feeds = _feeds(a, b) if fed else []
+    # a supply the map gives no volts for is said and not compared: a pack is charged only in the charger of its own family
+    unsaid = [{"for": x["id"], **_claim(a, n, "by", "say")} for x in a["modules"] for n in x["needs"] if n["what"] == "power" and not _range(n.get("figures") or {}, "v")] if fed else []
+    if fed:
         for w in ways:
             w["links"], w["supply_from_receiver"] = [], "not asked: it is the receiver that is fed"
-    return {"schema": SCHEMA, "asked": "join", "receiver": a["id"], "giver": b["id"], "want": tags, **({"feeds": feeds} if feeds else {}), "ways": ways,
+    return {"schema": SCHEMA, "asked": "join", "receiver": a["id"], "giver": b["id"], "want": tags, **({"feeds": feeds} if fed else {}), **({"no_volts_given": unsaid} if unsaid else {}), "ways": ways,
             "not_known": list({q["question"]: {k: q[k] for k in ("question", "cheapest_test", "minutes", "ntd", "if_yes", "if_no")} for q in unknown}.values()), "rule": RULE}
 
 
@@ -321,6 +412,13 @@ def alternatives(needs: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
         else:
             mine.append(n)
     return groups
+
+
+def _its_own(n: dict[str, Any], o: dict[str, Any]) -> bool:
+    """Whether a neighbour in the same device may be what feeds this need: their volts meet somewhere, and the current is not known to be too little.
+    Two modules made for each other are not held to the ends of the range, which here come from different makes of the device."""
+    v, w = _range(n.get("figures") or {}, "v"), _range(o.get("figures") or {}, "v")
+    return not v or not w or v[0] * 0.95 <= w[1] and w[0] <= v[1] * 1.05 and compare(n, o)["verdict"] != WEAK
 
 
 _WAY_IN = re.compile(r"\b(?:usb|socket|plug|mains|wall|adapter|jack|charger|charging)\b", re.I)
@@ -340,7 +438,7 @@ def met_outside(kept: list[dict[str, Any]]) -> list[tuple[dict[str, Any], dict[s
         by = str(n.get("by") or "")
         if any(re.search(rf"\b{re.escape(i.replace('_', ' '))}\b", by, re.I) for i in ids - {x["id"]}):
             return True
-        if n["what"] == "power" and any(o["what"] == "power" and fits(n, o)[0] != "does not fit" for y in kept if y["id"] in joined[x["id"]] for o in y.get("offers") or []):
+        if n["what"] == "power" and any(o["what"] == "power" and _its_own(n, o) for y in kept if y["id"] in joined[x["id"]] for o in y.get("offers") or []):
             return True
         if n["what"] == "its own board":
             return any({"computer", "motor driver"} & set(by_id[i]["gives"]) or i.endswith("board") for i in joined[x["id"]])
@@ -356,8 +454,8 @@ def _feeds(a: dict[str, Any], b: dict[str, Any]) -> list[dict[str, Any]]:
         for n in x["needs"]:
             if n["what"] != "power" or not _range(n.get("figures") or {}, "v") or _range(n["figures"], "v")[1] >= 100:
                 continue
-            offers = [{"from": y["id"], **_claim(b, o, "by", "say", "figures"), **dict(zip(("verdict", "why"), fits(n, o)))} for y in b["modules"] for o in y.get("offers") or [] if o["what"] == "power"]
-            out.append({"for": x["id"], "asks": "power", **_claim(a, n, "by", "instead_of", "say", "figures"), "giver_offers": _ranked(offers)[:2]})
+            offers = [{"from": y["id"], **_claim(b, o, "by", "say", "figures"), **compare(n, o)} for y in b["modules"] for o in y.get("offers") or [] if o["what"] == "power"]
+            out.append({"for": x["id"], "asks": "power", **_claim(a, n, "by", "instead_of", "say", "figures"), "giver_offers": _ranked(offers)})
     return out
 
 
@@ -373,15 +471,15 @@ def _route(a: dict[str, Any], b: dict[str, Any], splice: dict[str, Any] | None, 
                 able = [(i, o) for i, o in able if o["what"] in ("picture", "sound", "data", "network") and _same_way(n.get("by") or n["say"], o["by"])]
             met = []
             for i, o in able:
-                verdict, why = fits(n, o) if n["what"] == "power" else ("depends", "both name the same kind of link; whether the two ends understand each other is not shown by that")
-                if n["what"] == "power" and verdict == "fits" and n.get("by") and not _same_way(n["by"], o["by"]):
-                    verdict, why = "depends", why + f"; it goes in by {n['by']} and comes out by {o['by']}, so somebody has to make that link"
-                met.append({"from": i, **_claim(a, o, "by", "say", "figures"), "verdict": verdict, "why": why})
+                found = compare(n, o) if n["what"] == "power" else compare_signal(n, o)
+                if n["what"] == "power" and found["verdict"] == FITS and n.get("by") and not _same_way(n["by"], o["by"]):
+                    found = {"verdict": DEPENDS, "why": found["why"] + f"; it goes in by {n['by']} and comes out by {o['by']}, so somebody has to make that link"}
+                met.append({"from": i, **_claim(a, o, "by", "say", "figures"), **found})
             met = _ranked(met)
             links.append({**row, "receiver_offers": met[:3] or f"the map of {a['id']} names nothing for this"})
     # of the ways to feed one thing the best counts, of several things to feed the worst
     power = [min((n["verdict"] for n in g), key=_ORDER.index) for x in dict.fromkeys(link["for"] for link in links)
-             for g in alternatives([{**link, "verdict": link["receiver_offers"][0]["verdict"] if isinstance(link["receiver_offers"], list) else "not known"} for link in links if link["asks"] == "power" and link["for"] == x])]
+             for g in alternatives([{**link, "verdict": link["receiver_offers"][0]["verdict"] if isinstance(link["receiver_offers"], list) else NOT_KNOWN} for link in links if link["asks"] == "power" and link["for"] == x])]
     known = {splice["function"], *(x["id"] for x in givers if x["id"] in ids)} if splice else ids
     return {**(_splice(b, splice) if splice else {"function": f"{kept[0]['name']} by itself", "keep": sorted(ids), "alone": kept[0]["alone"], "say": kept[0]["say"], **proof(b, kept[0]["evidence"])}),
             "supply_from_receiver": max(power, key=_ORDER.index) if power else "not asked: the map names no supply that has to come from outside", "links": links, "_open": open_tests(b, known)}
@@ -451,15 +549,22 @@ def answer(args: dict[str, Any]) -> dict[str, Any]:
 
 # ------------------------------------------------------------------------------------------------ for reading
 
+def _found(o: dict[str, Any]) -> str:
+    """A verdict and its reason in a line."""
+    return f"{o['verdict']}{'; ' if ':' in o['verdict'] else ': '}{o['why']}"
+
+
 def headline(a: dict[str, Any]) -> str:
     """The finding in a line."""
     if a["asked"] == "device":
         return f"{a['device']}: {', '.join(x['id'] for x in a['modules'])}"
     if a["asked"] == "need":
-        return f"{' and '.join(a['functions'])}: " + (", ".join(f"{w['device']} ({w['how_hard']}{'; ' + w['supply'][0]['verdict'] + ', ' + w['supply'][0]['why'] if w.get('supply') else ''})" for w in a["ways"]) or a["not_known"])
+        return f"{' and '.join(a['functions'])}: " + (", ".join(f"{w['device']} ({w['how_hard']}{'; ' + _found(w['supply'][0]) if w.get('supply') else ''})" for w in a["ways"]) or a["not_known"])
     if a["asked"] == "without":
         return f"{a['device']} without {', '.join(a['removed'])}: {a['then']}. {a['why']}"
-    return f"{a['receiver']} gets {', '.join(a['want'])} out of {a['giver']}: " + ("; ".join(f"{f['for']}: {f['giver_offers'][0]['verdict']}, {f['giver_offers'][0]['why']}" for f in a.get("feeds") or [] if f["giver_offers"]) or "; ".join(f"{w['function']} (supply from the receiver: {w['supply_from_receiver']})" for w in a["ways"]) or str(a["not_known"][0]))
+    if "feeds" in a and not a["feeds"]:
+        return f"{a['receiver']} gets {', '.join(a['want'])} out of {a['giver']}: not compared, the map gives no volts for what it asks" + "".join(f"; {n['for']}: {n['say']}" for n in a.get("no_volts_given") or [])
+    return f"{a['receiver']} gets {', '.join(a['want'])} out of {a['giver']}: " + ("; ".join(f"{f['for']}: {_found(f['giver_offers'][0])}" for f in a.get("feeds") or [] if f["giver_offers"]) or "; ".join(f"{w['function']} (supply from the receiver: {w['supply_from_receiver']})" for w in a["ways"]) or str(a["not_known"][0]))
 
 
 def plain(answer: dict[str, Any]) -> str:
@@ -498,7 +603,7 @@ def plain(answer: dict[str, Any]) -> str:
         out.append(f"{' and '.join(answer['functions'])}: {len(answer['ways'])} mapped device(s)")
         for w in answer["ways"]:
             out.append(f"{w['name']} ({w['device']}): {w['how_hard']}")
-            out.extend(f"  {o['from']} by {o.get('by')}: {o['verdict']}, {o['why']}" for o in w.get("supply") or [])
+            out.extend(f"  {o['from']} by {o.get('by')}: {_found(o)}" for o in w.get("supply") or [])
             for x in w["modules"]:
                 module(x)
             for s in w["as_a_splice"]:
@@ -518,14 +623,15 @@ def plain(answer: dict[str, Any]) -> str:
         out.append(f"{answer['receiver']} gets {', '.join(answer['want'])} out of {answer['giver']}")
         for f in answer.get("feeds") or []:
             out.append(f"- {f['for']} asks power{' by ' + f['by'] if f.get('by') else ''} ({figures(f['figures'])}): {f['say']}")
-            out.extend(f"    {o['from']} by {o.get('by')}: {o['verdict']}, {o['why']}" for o in f["giver_offers"])
+            out.extend(f"    {o['from']} by {o.get('by')}: {_found(o)}" for o in f["giver_offers"])
+        out += [f"- {n['for']} asks power{' by ' + n['by'] if n.get('by') else ''}, volts not given, so nothing was compared: {n['say']}" for n in answer.get("no_volts_given") or []]
         for w in answer["ways"]:
             splice(w)
             out.append(f"    supply from {answer['receiver']}: {w['supply_from_receiver']}")
             for link in w["links"]:
                 out.append(f"    {link['for']} asks {link['asks']}{' by ' + link['by'] if link.get('by') else ''}: {link['say']}" + (f" ({figures(link['figures'])})" if link.get("figures") else ""))
                 got = link["receiver_offers"]
-                out.extend([f"      {got}"] if isinstance(got, str) else [f"      {o['from']} by {o.get('by')}: {o['verdict']}, {o['why']}" for o in got])
+                out.extend([f"      {got}"] if isinstance(got, str) else [f"      {o['from']} by {o.get('by')}: {_found(o)}" for o in got])
         questions = [q for q in answer["not_known"] if isinstance(q, dict)]
         out += [f"Not known: {q}" for q in answer["not_known"] if isinstance(q, str)]
         tests(questions)

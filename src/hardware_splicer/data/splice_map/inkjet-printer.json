@@ -113,7 +113,8 @@
        19.7,
        28.8
       ],
-      "a_max": 1.1
+      "a_max": 1.1,
+      "a_min": 0.5
      },
      "evidence": [
       "e1",
@@ -554,19 +555,26 @@
    "needs": [
     {
      "what": "power",
-     "by": "flat cable",
-     "say": "MX340: 5.5 V for the light, each colour switched to ground; 3.3 V for the sensor. The printer lit one colour at a time in turn. Limit the current with resistors, start at 5 mA.",
+     "say": "MX340: 5.5 V common to the three colours, each switched to ground; the printer lit one at a time in turn. Limit the current with resistors, start at 5 mA.",
+     "by": "flat cable, the light",
      "figures": {
-      "v": [
-       3.3,
-       5.5
-      ],
+      "v": 5.5,
       "wires": 12
      },
      "evidence": [
       "e23",
-      "e24",
       "e16"
+     ]
+    },
+    {
+     "what": "power",
+     "say": "MX340: 3.3 V, on another pin of the same cable. The 5.5 V of the light must never reach it.",
+     "by": "flat cable, the sensor",
+     "figures": {
+      "v": 3.3
+     },
+     "evidence": [
+      "e24"
      ]
     },
     {
@@ -871,7 +879,7 @@
      "by": "three-wire lead",
      "say": "3.3 V in the Epson C110: supply, ground, output; low without paper, high with. The Canon MX340's work at 5.5 V, so do not join them to a 3.3 V chip without a divider.",
      "figures": {
-      "v": [
+      "v_by_model": [
        3.3,
        5.5
       ],
