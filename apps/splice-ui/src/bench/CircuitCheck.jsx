@@ -9,9 +9,10 @@ export const canCheck = (name) => READS.test(name) && !isStaticSnapshot();
 /**
  * The full circuit check: HS's netlist reader and the open checkers on this computer read the same file, and what HS
  * finds confirmed in the netlist is listed once, with the names of every tool that saw it. A tool that did not run is said.
+ * ``quick`` is how much the check in the browser found, so that an empty list here never reads as the whole answer.
  * Where the owner lets Claude in, a button has it read the same circuit; it spends the owner's plan, so it never starts by itself.
  */
-export function CircuitCheck({ name, text, others }) {
+export function CircuitCheck({ name, text, others, quick = 0 }) {
   const [state, setState] = useState({ busy: true });
   const reader = useRef(null);
   useEffect(() => {
@@ -37,7 +38,7 @@ export function CircuitCheck({ name, text, others }) {
   const grave = report.counts.stop + report.counts.look;
   return (
     <section className="wb-cc" aria-label="Full check" data-testid="circuit-check">
-      <h2>{grave ? `${grave} thing${grave === 1 ? "" : "s"} to look at` : "Nothing found, which is not a pass"}</h2>
+      <h2>{grave ? `${grave} thing${grave === 1 ? "" : "s"} to look at` : quick ? `Nothing here, but the quick check below found ${quick} thing${quick === 1 ? "" : "s"}` : "Nothing found, which is not a pass"}</h2>
       {shown.map(([tier, title, look, rows]) => {
         const list = <ol className="wb-pf-list">{rows.map((f, i) => (
           <li key={i} className={`wb-pf-finding is-${look}`}>

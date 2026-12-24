@@ -394,7 +394,7 @@ li[data-is="done"]:not([data-open]) .bd-guide-step strong { color: var(--b-text-
 .bd-inside { display: grid; gap: 14px; } .bd-inside .bd-understand h2 { display: none; } .bd-inside .bd-goal { font-size: var(--b-fs-3); }
 
 /* how to use HS */
-.bd-help { padding: 32px 32px 80px; display: grid; grid-template-columns: minmax(0, 720px); justify-content: center; font-size: 15px; }
+.bd-help { padding: 32px 32px 80px; display: grid; grid-template-columns: minmax(0, 580px); justify-content: center; font-size: 15px; }
 .bd-help .wb-md { gap: 12px; max-width: none; } .bd-help h1 { font-size: var(--b-fs-6); letter-spacing: -0.015em; } .bd-help h2 { font-size: var(--b-fs-5); margin-top: 24px; } .bd-help li { line-height: 1.55; } .bd-help :is(ul, ol) { gap: 7px; }
 
 /* the expert tools, one at a time, each on the open project's own files */
@@ -420,6 +420,7 @@ li[data-is="done"]:not([data-open]) .bd-guide-step strong { color: var(--b-text-
 .bd-one-tool { min-width: 0; overflow: auto; }
 .bd-one-tool .wb-inspector { max-width: 760px; }
 .wb-pf-right.wb-pf-empty { min-height: 200px; align-content: center; justify-content: center; }
+.wb-preflight .wb-boundary, .wb-cc > p { max-width: 72ch; }
 .bd-choose { height: 100%; display: grid; place-content: center; color: var(--b-text-2); font-size: var(--b-fs-3); }
 .bd-back-list { display: none; }
 .wb-ask { display: grid; gap: 16px; } .wb-ask .wb-ai-prompt { max-height: 320px; overflow: auto; }
