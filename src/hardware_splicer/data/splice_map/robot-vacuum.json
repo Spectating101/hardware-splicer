@@ -921,8 +921,8 @@
    "remove": [
     "battery_pack"
    ],
-   "then": "works less well",
-   "say": "Only with another pack on the same plugs, thermistor lines kept: small packs ran the computer, strong ones a whole cleaning round. With nothing in the battery bay it was not tried.",
+   "then": "not known",
+   "say": "With nothing in the battery bay: nobody found who tried. With another pack on the same plugs, thermistor lines kept, it ran: small packs carried the computer but not the motors, strong ones a whole cleaning round. So it wants a source that gives amps, not its own pack.",
    "models": [
     "Neato XV-21"
    ],
@@ -977,8 +977,8 @@
    "remove": [
     "lidar"
    ],
-   "then": "stops",
-   "say": "Seen only with a stuck or dead laser, not with one taken out: error 1, no cleaning until it turns again. Whether the wheels still obey by hand control is open.",
+   "then": "not known",
+   "say": "Taken out: nobody found who tried. With a stuck or dead laser Xiaomi's program shows error 1 and does not clean until it turns again, so cleaning by itself is over. Whether the wheels still obey a hand control, or commands typed over USB, is open.",
    "models": [
     "Xiaomi Mi Robot"
    ],
@@ -1390,6 +1390,18 @@
    "ntd": 50,
    "if_yes": "Over an hour and a half: 2.5 Ah or more, good.",
    "if_no": "Under half an hour: recycling."
+  },
+  {
+   "question": "Do the wheels of a laser robot still obey with the scanner unplugged?",
+   "matters_for": [
+    "lidar",
+    "wheel_modules"
+   ],
+   "cheapest_test": "Wheels in the air on a box. Scanner plug off, robot on. Neato: test mode over USB, then a wheel command. Others: the hand control in the app or in Valetudo.",
+   "minutes": 15,
+   "ntd": 0,
+   "if_yes": "The scanner goes to another machine and the rest still serves as a driving base.",
+   "if_no": "Take scanner and wheels both, each with its own bought driver."
   }
  ],
  "evidence": {
