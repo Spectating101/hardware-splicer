@@ -6,11 +6,11 @@ their reach and tests; `... show <module>` gives one module's importers, imports
 tables are in `docs/capability_map/`; the job-level map (which module is canonical for which job) is
 `docs/CAPABILITY_CONSOLIDATION.md`.
 
-**732 modules, 228,477 lines; 643 referenced by a test; 86 called by an engine tool.**
+**732 modules, 228,501 lines; 643 referenced by a test; 86 called by an engine tool.**
 
 | Status | Modules | Lines | Meaning |
 |---|---|---|---|
-| product | 579 | 189,563 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
+| product | 579 | 189,587 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
 | research | 144 | 36,599 | not shipped on purpose: part of a declared research line (RESEARCH_LINES) |
 | script | 5 | 1,475 | reached only from scripts/, projects/, eval/, experiments/, the Makefile or CI |
 | runnable | 1 | 566 | has its own `python -m` main, and nothing shipped imports it |
@@ -35,8 +35,8 @@ Reach codes in the area pages: **T** toolbelt, **M** MCP server, **R** REST prod
 
 | Area | Modules | Engineering | Lines | Tested | Shipped | Called by a tool | Page |
 |---|---|---|---|---|---|---|---|
-| circuit boards and electronics | 168 | 148 | 51,848 | 136 | 155 | 25 | [circuit-boards-and-electronics](capability_map/circuit-boards-and-electronics.md) |
-| salvage, donors, repair | 126 | 114 | 34,025 | 120 | 63 | 11 | [salvage-donors-repair](capability_map/salvage-donors-repair.md) |
+| circuit boards and electronics | 168 | 148 | 51,867 | 136 | 155 | 25 | [circuit-boards-and-electronics](capability_map/circuit-boards-and-electronics.md) |
+| salvage, donors, repair | 126 | 114 | 34,030 | 120 | 63 | 11 | [salvage-donors-repair](capability_map/salvage-donors-repair.md) |
 | mechanical, CAD and FEM | 65 | 61 | 24,734 | 56 | 50 | 16 | [mechanical-cad-and-fem](capability_map/mechanical-cad-and-fem.md) |
 | AI, agents and models | 71 | 53 | 24,458 | 65 | 62 | 1 | [ai-agents-and-models](capability_map/ai-agents-and-models.md) |
 | parts, BOM and sourcing | 62 | 47 | 21,938 | 57 | 52 | 4 | [parts-bom-and-sourcing](capability_map/parts-bom-and-sourcing.md) |
