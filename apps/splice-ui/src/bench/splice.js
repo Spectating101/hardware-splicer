@@ -44,6 +44,8 @@ export function matcher(rows) {
 
 const glob = (pattern) => new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}$`, "i");
 const fitsAny = (patterns, unit) => (patterns ?? []).some((p) => glob(p).test(unit));
+/** A line of the parts list by its number or by the start of its name. */
+const isRow = (p, said) => Boolean(said) && (p.number === said || near(p.name, said));
 const near = (a = "", b = "") => a.trim().toLowerCase().startsWith(b.trim().toLowerCase()) && b.trim() !== "";
 const LETTERS = "ABCDEFGHJKLMNP";
 
@@ -85,8 +87,8 @@ export function spliceOf({ build, made, splice = {}, units = [], maps = {} }) {
     return d;
   };
   for (const s of splice.devices ?? []) {
-    const row = parts.find((p) => near(p.name, s.row));
-    const d = device(s.name, { map: s.map ?? null, says: s.says ?? "", takes: s.takes ?? [], bodies: s.bodies ?? [], row: row?.key ?? null, modules: s.modules ?? [] });
+    const row = parts.find((p) => isRow(p, s.row));
+    const d = device(s.name, { id: s.id ?? null, map: s.map ?? null, says: s.says ?? "", takes: s.takes ?? [], bodies: s.bodies ?? [], row: row?.key ?? null, modules: s.modules ?? [] });
     if (row) { row.is = [...(row.is ?? []), d.key]; row.from = "device"; }
   }
   const have = build.request?.have ?? [];
@@ -96,9 +98,9 @@ export function spliceOf({ build, made, splice = {}, units = [], maps = {} }) {
     if (p.whole) { const d = device(p.name.split(",")[0], { row: p.key }); p.is = [d.key]; p.from = "device"; }
     else if (p.donor) { p.device = device(p.donor).key; }
   }
-  const made_ = (splice.made ?? []).map((m, i) => ({ key: `m${i}`, name: m.name, qty: 1, from: m.buy ? "buy" : "made", of: (m.of ?? []).map((o) => parts.find((p) => near(p.name, o))?.key).filter(Boolean), says: m.says ?? "", patterns: m.bodies ?? [] }));
+  const made_ = (splice.made ?? []).map((m, i) => ({ key: `m${i}`, name: m.name, qty: 1, from: m.buy ? "buy" : "made", of: (m.of ?? []).map((o) => parts.find((p) => isRow(p, o))?.key).filter(Boolean), says: m.says ?? "", patterns: m.bodies ?? [] }));
   // modules taken from a device's map: parts of the design that no list has yet
-  const taken = (splice.taken ?? []).map((t, i) => ({ key: `t${i}`, name: t.name, qty: 1, from: "device", device: (devices.find((d) => d.name === t.device) ?? devices.find((d) => !t.device && d.map === t.map) ?? device(t.device || t.map, { map: t.map })).key, module: t.module, map: t.map, taken: true, fate: "used", says: "You took it. The design itself does not have it yet: have HS change it, or put it in by hand.", patterns: [] }));
+  const taken = (splice.taken ?? []).filter((t) => !(splice.devices ?? []).some((d) => [d.name, d.id].includes(t.device) && d.modules?.some((m) => m.module === t.module && m.state))).map((t, i) => ({ key: `t${i}`, name: t.name, qty: 1, from: "device", device: (devices.find((d) => t.device && [d.name, d.id].includes(t.device)) ?? devices.find((d) => !t.device && d.map === t.map) ?? device(t.device || t.map, { map: t.map })).key, module: t.module, map: t.map, taken: true, fate: "used", says: "You took it. The design itself does not have it yet: have HS change it, or put it in by hand.", patterns: [] }));
   // what stands inside a device, from its map, with what this design does with it
   const inner = devices.flatMap((d) => (maps[d.map]?.modules ?? []).filter((m) => !taken.some((t) => t.device === d.key && t.module === m.id)).map((m) => {
     const said = (d.modules ?? []).find((x) => x.module === m.id);
@@ -114,7 +116,7 @@ export function spliceOf({ build, made, splice = {}, units = [], maps = {} }) {
   for (const unit of units) {
     const link = Object.entries(splice.links ?? {}).find(([p]) => glob(p).test(unit));
     const number = splice.drawn?.[unit] ?? splice.drawn?.[Object.keys(splice.drawn ?? {}).find((l) => unit.replace(/[-_.]?\d+$/, "") === l)];
-    const said = link && parts.find((p) => near(p.name, link[1])) || number && parts.find((p) => p.number === number) || made_.find((m) => fitsAny(m.patterns, unit));
+    const said = link && parts.find((p) => isRow(p, link[1])) || number && parts.find((p) => p.number === number) || made_.find((m) => fitsAny(m.patterns, unit));
     if (said) { said.bodies.push(unit); said.how = "said"; by.set(unit, { part: said.key, device: said.device ?? said.is?.[0] ?? null, how: "said" }); continue; }
     const own = devices.find((d) => fitsAny(d.bodies, unit));
     const piece = own && inner.find((m) => m.device === own.key && fitsAny(m.patterns, unit));

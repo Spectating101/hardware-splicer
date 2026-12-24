@@ -92,7 +92,7 @@ def look(record: dict[str, Any], have: list[dict[str, Any]] | None = None, have_
     named = {d["name"].lower() for d in record["devices"]}
     devices = [*record["devices"], *({"name": h["name"], "map": (have_maps or [])[i] if i < len(have_maps or []) else None, "modules": []} for i, h in enumerate(have or []) if not record["devices"] and h["name"].lower() not in named)]
     for t in record["taken"]:  # "Take this" is the word of the person: that module is used
-        d = next((d for d in devices if d["name"] == t.get("device")), None)
+        d = next((d for d in devices if t.get("device") in (d["name"], d.get("id") or d["name"])), None)  # an agent may name it by its id
         if d is None:
             d = {"name": t.get("device") or t["name"], "map": t.get("map"), "modules": []}
             devices.append(d)
@@ -144,8 +144,14 @@ def judged(record: dict[str, Any], needs: list[dict[str, Any]]) -> list[dict[str
     for j in record["joins"]:
         need = by.get(j.get("need") or "")
         source = next((s for s in need["sources"] if s["name"] == j.get("a")), None) if need else None
-        out.append({**j, **({"state": source["state"], "says": source["why"], "missing": source["missing"]} if source else {"state": j.get("state") if j.get("state") in ("fits", "refused", "missing", "not_known") else "not_known"})})
+        out.append({**j, **({"state": source["state"], "says": source["why"], "missing": source["missing"]} if source else {**_unproven(j)})})
     return out
+
+
+def _unproven(j: dict[str, Any]) -> dict[str, Any]:
+    """A join HS has nothing to hold against: a refusal is taken as it stands, a "fits" is the word of whoever wrote it and stays not known."""
+    state = j.get("state")
+    return {"state": state} if state in ("refused", "missing") else {"state": "not_known", **({"claimed": "fits"} if state == "fits" else {})}
 
 
 def refused(record: dict[str, Any], have: list[dict[str, Any]] | None = None, have_maps: list[str | None] | None = None) -> list[dict[str, Any]]:

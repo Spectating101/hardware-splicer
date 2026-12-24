@@ -47,4 +47,12 @@ describe("the splice of a project", () => {
     const model = spliceOf({ build, made, units });
     expect(stepsOf({ model, steps: [{ title: "Read this", text: "" }, { title: "Wire the Arduino Nano controller", text: "" }] }).get("p1")).toBe(1);
   });
+
+  it("takes a device and a line by the number a design gives them", () => {
+    const own = { files: [], parts: { rows: [{ name: "Phone, kept whole", part_number: "PHONE-1", qty: 1, reused: true, thing: "my phone" }, { name: "Converter", part_number: "BUCK-1", qty: 1 }] } };
+    const m = spliceOf({ build: { request: { have: [{ name: "my phone" }] }, maps: [null] }, made: own, units: ["pcb"], splice: { devices: [{ name: "my phone", id: "own-1", row: "PHONE-1", modules: [{ module: "main_board", state: "used" }] }], taken: [{ name: "phone", device: "own-1", module: "main_board" }], made: [{ name: "box", of: ["BUCK-1"], bodies: [] }], links: { pcb: "BUCK-1" } } });
+    expect(m.devices.map((d) => d.name)).toEqual(["my phone"]);
+    expect(m.of("pcb").part).toBe("p1");
+    expect(m.parts.find((p) => p.key === "m0").of).toEqual(["p1"]);
+  });
 });

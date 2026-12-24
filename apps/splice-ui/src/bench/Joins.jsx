@@ -16,14 +16,16 @@ export function Have({ model, onPick, chip: Chip }) {
 }
 
 /** Every join as one row: what a part still needs, what feeds it, and what a device does without what came out of it. */
-export function joinRows(found) {
+export function joinRows(found, parts = []) {
   if (!found) return [];
+  // a design names its lines by their numbers ("LEAD-1 identity contact"); a person reads what the thing is
+  const plain = (text = "") => { const first = text.split(" ")[0]; const p = parts.find((x) => x.number && x.number === first); return p ? [p.name.split(/[,(]/)[0].trim(), text.slice(first.length)].join("") : text; };
   const joined = new Map((found.joins ?? []).filter((j) => j.need).map((j) => [j.need, j]));
   return [
     ...(found.needs ?? []).map((n) => { const j = joined.get(n.key); return { key: `n:${n.key}`, need: n, join: j ?? null, state: j ? j.state : "open", title: j ? `${j.a} → ${n.part}` : asks(n), on: [n.device, n.part, j?.a] }; }),
     ...(found.without ?? []).map((w) => { const own = w.models.some((m) => m.length > 4 && w.device.toLowerCase().includes(m.toLowerCase().replace(/^xiaomi /, "").replace(/ \(.*/, "")));
       return { key: `w:${w.device}`, without: w, own, state: w.then === "stops" ? "refused" : w.then === "works" && own ? "fits" : "not_known", title: `${w.device} without ${w.names.map((n) => n.split(/ with | \(/)[0].toLowerCase()).join(", ")}`, on: [w.device, ...w.names] }; }),
-    ...(found.joins ?? []).filter((j) => !j.need).map((j, i) => ({ key: `j:${i}`, join: j, state: j.state ?? "not_known", title: `${j.a} → ${j.b}`, on: [j.a, j.b] })),
+    ...(found.joins ?? []).filter((j) => !j.need).map((j, i) => ({ key: `j:${i}`, join: { ...j, a: plain(j.a), b: plain(j.b) }, state: j.state ?? "not_known", title: `${plain(j.a)} → ${plain(j.b)}`, on: [plain(j.a), plain(j.b)] })),
   ];
 }
 
@@ -51,9 +53,10 @@ export function JoinSheet({ row, onClose, onJoin, onPart, onAdd, busy, error }) 
       <div className="dk-sheet-body">
         {w && <><p><strong>{row.own || w.then !== "works" ? `It ${THEN[w.then] ?? w.then}.` : "It works on others; nobody has shown it on yours."}</strong> {w.why}</p>{w.models.length > 0 && <p className="bd-quiet">Seen on {w.models.join(", ")}.</p>}</>}
         {n && <p>{n.say}</p>}
-        {row.join && <Ends from={row.join.a} to={n?.part ?? row.join.b} state={row.state} missing={row.join.missing?.name} />}
+        {row.join && <Ends from={row.join.a} to={n?.part ?? row.join.b} state={row.state} missing={row.join.missing?.name ?? (typeof row.join.missing === "string" ? row.join.missing : null)} />}
         {row.join?.figures?.least_v != null && <dl className="dk-facts"><div><dt>Arrives</dt><dd>{row.join.figures.least_v} V at {row.join.figures.at_a} A, {row.join.figures.most_v} V at most</dd></div><div><dt>Allowed</dt><dd>{row.join.figures.asked_v[0]} to {row.join.figures.asked_v[1]} V</dd></div><div><dt>On the way</dt><dd>{row.join.figures.mohm} thousandths of an ohm, as the design states them</dd></div></dl>}
         {row.join?.figures?.ohm != null && <dl className="dk-facts"><div><dt>Resistor</dt><dd>{row.join.figures.ohm.toLocaleString("en-US")} ohm</dd></div><div><dt>Allowed</dt><dd>{row.join.figures.asked_ohm.map((x) => x.toLocaleString("en-US")).join(" to ")} ohm</dd></div></dl>}
+        {row.join?.claimed === "fits" && <p>The design says that it fits. HS has nothing to hold that against.</p>}
         {row.join?.says && <p>{cap(row.join.says.replace(/\.$/, ""))}.</p>}
         {row.join && n && row.join.by !== "design" && <button type="button" className="wb-btn" disabled={busy} onClick={onPart}>Take this join apart</button>}
         {n && !row.join && (n.what !== "power" ? <p className="bd-quiet">HS has no list of what could serve this. It stays open until somebody says how it is met.</p> : <section><h3>What could feed it</h3>

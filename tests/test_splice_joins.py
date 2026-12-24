@@ -98,3 +98,14 @@ def test_a_need_the_design_only_names_is_not_known():
     need = power(splice_joins.look(record(), HAVE))
     found = splice_joins.look(record(), HAVE, bom=[{"part_number": "PHONE-1", "meets": [{"module": "main_board", "need": "power", "at": need["by"], "by": "BUCK-1"}]}])
     assert found["joins"][0]["state"] == "not_known"
+
+
+def test_a_fit_that_only_the_design_claims_stays_not_known():
+    found = splice_joins.look(record(joins=[{"a": "WIRE-1", "b": "LEAD-1", "state": "fits", "says": "soldered"}, {"a": "x", "b": "y", "state": "refused"}]), HAVE)
+    assert [(j["state"], j.get("claimed")) for j in found["joins"]] == [("not_known", "fits"), ("refused", None)]
+
+
+def test_a_part_taken_from_a_device_named_by_its_id_is_no_new_device():
+    r = record(taken=[{"name": "phone", "device": "own-1", "map": "phone-android-cracked", "module": "main_board"}])
+    r["devices"][0]["id"] = "own-1"
+    assert {n["device"] for n in splice_joins.look(r, HAVE)["needs"]} == {PHONE}

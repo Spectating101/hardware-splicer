@@ -74,7 +74,7 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
   const began = start ? new Date(start * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }) : null;
   const did = readDone(guide);
   const done = steps.filter((s) => did.includes(s.title)).length;
-  const rows = useMemo(() => joinRows(found), [found]);
+  const rows = useMemo(() => joinRows(found, model.listed), [found, model]);
   const fault = faults.find((f) => f.key === chosen);
   const join = rows.find((r) => r.key === chosen);
   const path = pathOf({ made, model, faults, joins: rows, stepCount: steps.length, stepsDone: done, check });
