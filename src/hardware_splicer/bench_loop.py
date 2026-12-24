@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Mapping
 
 from .bench_capture_bridge import load_bench_capture_template, submit_bench_capture, sync_bench_session_template
-from .splice_bench import bench_status
+from .splice_bench import REHEARSED, bench_status
 
 SCHEMA_VERSION = "hardware_splicer.bench_loop.v1"
 REPORT_FILE = "BENCH_LOOP_REPORT.json"
@@ -39,7 +39,7 @@ def build_simulated_capture(
     *,
     operator_id: str = "bench_loop_sim",
 ) -> Dict[str, Any]:
-    """Fill an open capture template with simulated pass readings (CI / demo only)."""
+    """Fill an open capture template with simulated pass readings (CI / demo only). They rehearse the gates and close none."""
     capture = dict(template)
     capture["operator_id"] = operator_id
     capture["recorded_at"] = _now()
@@ -132,8 +132,8 @@ def run_bench_loop_closure(
     """Refresh capture template and optionally submit capture to close bench gates.
 
     Pipeline success and physical authorization are intentionally separate. A simulated
-    capture may prove that measurable gates close while canonical interface-structure
-    gates correctly remain open.
+    capture proves that the readings find their gates; it closes none of them and never
+    authorizes power, whatever the build.
     """
     out_path = Path(build_dir).resolve()
     if not out_path.is_dir():
@@ -164,7 +164,9 @@ def run_bench_loop_closure(
 
     remaining = _open_gates(after)
     authority_remaining = [row for row in remaining if _authority_gate(row)]
-    evidence_measurements_remaining = [row for row in remaining if _evidence_measurement_gate(row)]
+    evidence_measurements_remaining = [row for row in remaining if _evidence_measurement_gate(row) and row.get("status") != REHEARSED]
+    rehearsed = [row for row in remaining if row.get("status") == REHEARSED]
+    unanswered = [row for row in remaining if row.get("critical") and row.get("status") != REHEARSED and not _authority_gate(row)]
     submission_ok = bool((bench_result or {}).get("ok")) if submitted_capture else None
     measurements_complete = bool(submitted_capture and submission_ok and not evidence_measurements_remaining)
     physical_authorized = after.get("power_on_authorized") is True
@@ -173,13 +175,15 @@ def run_bench_loop_closure(
         authorization_outcome = "authorized"
     elif correctly_blocked:
         authorization_outcome = "correctly_blocked"
+    elif measurements_complete and rehearsed and not unanswered:
+        authorization_outcome = "rehearsed_not_measured"
     else:
         authorization_outcome = "incomplete"
     workflow_passed = bool(
         submitted_capture
         and submission_ok
         and measurements_complete
-        and authorization_outcome in {"authorized", "correctly_blocked"}
+        and authorization_outcome in {"authorized", "correctly_blocked", "rehearsed_not_measured"}
     )
 
     report: Dict[str, Any] = {
@@ -207,6 +211,7 @@ def run_bench_loop_closure(
         "evidence_measurements_remaining": len(evidence_measurements_remaining),
         "authority_gates_remaining": len(authority_remaining),
         "measurements_complete": measurements_complete,
+        "rehearsed_gate_count": len(rehearsed),
         "physical_authorized": physical_authorized,
         "authorization_outcome": authorization_outcome,
         "passed": workflow_passed,

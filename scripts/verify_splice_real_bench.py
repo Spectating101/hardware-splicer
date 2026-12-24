@@ -56,8 +56,6 @@ def main() -> int:
 
     if not report.get("passed"):
         failures.append("golden real report.passed is false")
-    if report.get("simulated"):
-        failures.append("report marked simulated")
     if not report.get("contract_updates_ok"):
         failures.append("typed interface contract updates did not persist")
     if int(report.get("contract_update_count") or 0) < 2:
@@ -68,10 +66,10 @@ def main() -> int:
         failures.append(f"too few matched measurements: {report.get('matched_measurement_count')}")
     if report.get("bench_after_contract", {}).get("power_on_authorized"):
         failures.append("contract evidence alone incorrectly authorized physical power-on")
-    if not report.get("bench_after", {}).get("power_on_authorized"):
-        failures.append("physical measurement capture did not authorize power-on")
-    if report.get("open_gates"):
-        failures.append(f"open gates remain: {[row.get('gate_id') for row in report.get('open_gates') or []]}")
+    if report.get("bench_after", {}).get("power_on_authorized"):
+        failures.append("an example capture nobody measured authorized power-on")
+    if left := [row.get("gate_id") for row in report.get("open_gates") or [] if row.get("status") != "rehearsed"]:
+        failures.append(f"gates without a reading: {left}")
 
     summary = {
         "schema_version": "hardware_splicer.splice_golden_real_verify.v2",

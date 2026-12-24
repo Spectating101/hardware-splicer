@@ -335,6 +335,9 @@ def bench_capture_to_splice_measurements(
     """Convert bench capture rows into splice_bench_submit payloads."""
     gate_rows = list(gates or [])
     capture_operator = str(capture.get("operator_id") or "").strip()
+    policy = capture.get("policy") if isinstance(capture.get("policy"), dict) else {}
+    simulators = {str(i.get("instrument_id")) for i in _rows(capture.get("instruments")) if str(i.get("calibration_status") or "").lower() == "simulated"}
+    elsewhere = bool(capture.get("public_web_provenance") or policy.get("public_web_is_not_this_board"))
     out: List[Dict[str, Any]] = []
     for row in collect_capture_measurements(capture):
         gate_id = _match_gate_id(row, gate_rows)
@@ -350,6 +353,9 @@ def bench_capture_to_splice_measurements(
                 "instrument_id": row.get("instrument_id"),
                 "operator": row.get("operator_id") or capture_operator or None,
                 "notes": row.get("notes") or row.get("target"),
+                # where a reading comes from goes with it: an invented one never closes a gate
+                "simulated": bool(capture.get("simulated") or row.get("simulated") or str(row.get("instrument_id")) in simulators),
+                "not_this_board": bool(elsewhere or row.get("public_web_evidence")),
             }
         )
     return out

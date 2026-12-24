@@ -313,6 +313,10 @@ def build_project_package(
     bench_session = _read_json(root / "SPLICE_BENCH_SESSION.json")
     if not bench_session and isinstance(payload.get("bench_session"), dict):
         bench_session = dict(payload["bench_session"])
+    if bench_session:
+        from .splice_bench import settled
+
+        bench_session = settled(bench_session)
     design_quality_gate = dict(payload.get("design_quality_gate") or _read_json(root / "build_compilation" / "DESIGN_QUALITY_GATE.json"))
     fabrication_inspection = _read_json(root / "FABRICATION_INSPECTION.json")
     physical_assembly = _read_json(root / "physical_assembly" / "ASSEMBLY_MAP.json")
