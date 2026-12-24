@@ -137,6 +137,7 @@ def new(path: Path | str, goal: str, *, have: Any = None, budget_ntd: float | No
     mutants = made["mutation_check"] or {}
     return {"job": str(job), "title": made["title"], "ok": bool(made["ok"]), "rules": [{k: r[k] for k in ("id", "says", "quote")} for r in spec.get("rules") or []],
             "not_tested": spec.get("not_checked") or [] if spec else [], "rules_missing": "" if spec.get("rules") else str(said.get("why") or "none of the rules could be used"),
+            "have": [{"name": h["name"], **{k: got[k] for k in ("kind", "say", "sure", "choices", "ask", "note") if k in got}} for h in have_rows for got in [builds.named(h)]],
             "limits": limits(job), "brief_words": len((job / BRIEF).read_text(encoding="utf-8").split()),
             **({"self_check": f"HS's tests caught {mutants.get('caught')} of {mutants.get('total')} planted faults"
                 + ("" if mutants.get("reference_passed") else f", and refused a sound example: {'; '.join(mutants.get('reference_failures') or [])[:300]}")} if mutants else {})}
@@ -152,7 +153,7 @@ def own(job: Path, rows: list[dict[str, Any]]) -> str:
             (job / name).unlink(missing_ok=True)
         return ""
     save(job / "inventory.json", builds.inventory(rows))
-    things = owned_parts.things(rows, [(builds.match_donor(h["name"]) or {}).get("id") for h in rows])
+    things = builds.owned_things(rows)
     save(job / owned_parts.FILE, things)
     return owned_parts.brief(things, catalogue())
 

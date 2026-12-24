@@ -237,7 +237,8 @@ def named_in(sentence: str) -> list[dict[str, Any]]:
             continue
         got = recognise(said)
         if got["sure"] and got["kind"] == kind and not any(said in s or s in said for s in out):
-            out[said] = {**got, "start": start, "end": end}
+            written = re.search(re.escape(said).replace(r"\ ", r"\s*"), sentence, re.I)
+            out[said] = {**got, "written": written.group(0) if written else said}
     return list(out.values())
 
 

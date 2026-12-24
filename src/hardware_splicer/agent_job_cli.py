@@ -53,7 +53,12 @@ def _rules(path: str | None) -> dict[str, Any] | None:
 
 
 def _have(rows: list[str]) -> list[dict[str, str]]:
-    return [{"name": name.strip(), "condition": rest.strip()} for name, _, rest in (r.partition(":") for r in rows)]
+    """"Xiaomi 4C = wifi router: adapter works": the thing, what kind it is where its name does not say, and its state."""
+    out = []
+    for name, _, rest in (r.partition(":") for r in rows):
+        name, _, kind = name.partition("=")
+        out.append({"name": name.strip(), "condition": rest.strip(), **({"kind": kind.strip()} if kind.strip() else {})})
+    return out
 
 
 def _reader(wanted: bool) -> Any:
@@ -74,6 +79,8 @@ def _wrong(rows: list[dict[str, Any]]) -> list[str]:
 
 def say_new(o: dict[str, Any]) -> list[str]:
     out = [f"{o['title']}: {o['job']}", f"brief.md ({o['brief_words']} words) is the place to start.", ""]
+    out += [f"{h['name']}: {h['say']}. {h['note'] if h.get('note') else ''}".strip() if h["sure"] else f"{h['name']}: HS is not sure what this is. {h['ask']} Say it: --have \"{h['name']} = {h['choices'][0]}: ...\"" if h["choices"] else f"{h['name']}: HS does not know this; its parts and ratings are unknown."
+            for h in o.get("have") or []] + ([""] if o.get("have") else [])
     out += ["HS will test:"] + [f"  {r['id']}: {r['says']}" for r in o["rules"]] if o["rules"] else [f"NO RULES, so nothing the machine does is tested: {o['rules_missing']}.", "Write them (hs-job help rules), then: hs-job change --rules rules.json"]
     out += [f"  not tested: \"{n.get('quote', '')}\" ({n.get('why', '')})" for n in o["not_tested"]]
     out += ["Held to:"] + [f"  {r['says']}" + (f"  [{r['from']}]" if r["from"].startswith("HS") else "") for r in o["limits"]]
@@ -223,7 +230,7 @@ def parser() -> argparse.ArgumentParser:
     p = add("new", "make a job folder: a short brief, HS's tests, a machine.json to fill in")
     p.add_argument("folder")
     p.add_argument("goal", help="what is wanted, in plain words, or @file")
-    p.add_argument("--have", action="append", default=[], metavar="NAME[: CONDITION]", help="a thing the person owns; repeat it")
+    p.add_argument("--have", action="append", default=[], metavar="NAME[= KIND][: CONDITION]", help="a thing the person owns, as it is named on it; repeat it. = KIND where HS asks what it is")
     p.add_argument("--budget", type=float, help="NT$ for parts")
     p.add_argument("--title", default="")
     p.add_argument("--rules", metavar="FILE", help="what the machine must do, as hs-job help rules says ('-' reads it from the pipe)")
@@ -263,7 +270,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--replace", nargs=2, metavar=("OLD", "NEW"))
     p.add_argument("--budget", type=float)
     p.add_argument("--title", default="")
-    p.add_argument("--have", action="append", metavar="NAME[: CONDITION]", help="what the person owns, the whole list anew")
+    p.add_argument("--have", action="append", metavar="NAME[= KIND][: CONDITION]", help="what the person owns, the whole list anew")
     p.add_argument("--rules", metavar="FILE", help="rules for the whole new request, or for the new words only")
     p.add_argument("--rules-by", default="")
     p.add_argument("--reader", action="store_true", help="have a model read the new request")

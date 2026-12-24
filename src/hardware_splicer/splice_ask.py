@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from . import household
+from . import device_names, household
 from .splice_map import GIVES, KINDS, maps
 
 SCHEMA = "hs.splice_answer.v1"
@@ -40,12 +40,12 @@ _CATALOGUE = {"screen": ("display",), "camera": ("camera",), "computer": ("wifi_
               "motor": ("drive_motors", "drive_motors_encoded", "high_power_drive", "worm_gear_motor_12v", "brushed_gearmotor_tool", "dc_motor_axis"), "position sensor": ("drive_motors_encoded", "dc_motor_axis"), "gearbox": ("drive_motors", "worm_gear_motor_12v", "brushed_gearmotor_tool"),
               "motor driver": ("motor_controller",), "straight-line motion": ("stepper_linear", "dc_motor_axis"), "keyboard": ("keyboard",), "fan": ("cooling_blower", "suction_fan"), "pump": ("pump", "submersible_motor"), "chuck": ("brushed_gearmotor_tool",)}
 _DEVICES = (("tool-battery-pack", r"(?:tool|drill|makita|bosch|dewalt|milwaukee|ryobi|1[0-9](?:\.\d)? ?v|20 ?v)(?:'s)? (?:battery|batteries)(?: packs?)?"), ("phone-android-cracked", r"(?:android |cracked |old |smart ?)*(?:phones?|smartphones?|androids?)(?: [ab]\b)?|handys?"),
-            ("laptop", r"laptops?|notebooks?(?: computers?)?|thinkpads?|macbooks?"), ("inkjet-printer", r"(?:inkjet |photo )?printers?|inkjets?"), ("wifi-router", r"(?:wi-?fi |wireless )?routers?|access points?"), ("cordless-drill-dead-battery", r"(?:cordless )?drills?"))
+            ("laptop", r"laptops?|notebooks?(?: computers?)?|thinkpads?"), ("inkjet-printer", r"(?:inkjet |photo )?printers?|inkjets?"), ("wifi-router", r"(?:wi-?fi |wireless )?routers?|access points?"), ("cordless-drill-dead-battery", r"(?:cordless )?drills?"))
 # Things people own that HS has no map of. They are looked for before the mapped ones, because "3D printer" and "car battery" hold the names of others.
 _NO_MAP = re.compile(r"\b(?:3-?d[- ]printers?|(?:laser|office|label|receipt|thermal) ?printers?|photo ?copiers?|copiers?|scanners?|washing machines?|"
                      r"(?:clothes |tumble |hair ?)?dryers?|dish ?washers?|microwaves?(?: ovens?)?|(?:toaster |electric )?ovens?|toasters?|(?:robot(?:ic)? )?vacuums?(?: cleaners?)?|roombas?|refrigerators?|fridges?|freezers?|air ?con(?:ditioner)?s?|(?:de)?humidifiers?|"
                      r"air purifiers?|(?:rice|induction) cookers?|(?:electric )?kettles?|water dispensers?|blenders?|juicers?|coffee (?:machines?|makers?)|sewing machines?|tvs?|televisions?|projectors?|game ?consoles?|playstations?|xbox(?:es)?|"
-                     r"tablets?|ipads?|iphones?|kindles?|e-?readers?|smart ?watch(?:es)?|drones?|quadcopters?|hoverboards?|(?:electric |kick )?scooters?|e-?bikes?|electric bi(?:kes?|cycles?)|cars?(?= (?:batter|wiper|window|radio|stereo|seat|starter))|"
+                     r"tablets?|ipads?|iphones?(?: (?:\d+|se|x[rs]?)(?: (?:pro|max|mini|plus))*)?|mac ?books?(?: (?:air|pro))?|impact (?:drivers?|wrench(?:es)?)|(?:power|circular) (?:tools?|saws?)|network boxe?s?|kindles?|e-?readers?|smart ?watch(?:es)?|drones?|quadcopters?|hoverboards?|(?:electric |kick )?scooters?|e-?bikes?|electric bi(?:kes?|cycles?)|cars?(?= (?:batter|wiper|window|radio|stereo|seat|starter))|"
                      r"(?:rc|toy) cars?|(?:dvd|cd|blu-?ray|optical|vcr)[- ]?(?:players?|drives?|recorders?)?|power ?banks?|desktops?(?: computers?| pcs?)?|(?:mini|office|gaming) pcs?|pcs?|servers?(?: psus?)?|ups|treadmills?|"
                      r"drill press(?:es)?|table saws?|(?:angle )?grinders?|lawn ?mowers?|(?:desk|table|ceiling|standing|exhaust) (?:fans?|lamps?)|radios?|stereos?|camcorders?)\b", re.I)
 _OUT_OF = re.compile(r"\b(?:out of|inside|from|off)\s+(?:an?|the|my|your|this|that|some)\s+(?P<what>[a-z][a-z0-9 -]*?)\s*(?=$|[?.,;:!']|\b(?:and|or|with|for|to|which|that|into|by|on|in|is|are|do|does|can|as|get|gets|run|runs)\b)", re.I)
@@ -91,7 +91,14 @@ def device_id(name: str) -> str:
     have, said = maps(), name.strip()
     if said in have:
         return said
+    got = device_names.recognise(said)
+    if got.get("map_does_not_hold"):
+        raise AskError(f"HS has no splice map that holds for {said!r}. {got['note']}")
+    if not got["sure"] and got["choices"] and not got["donor"]:
+        raise AskError(f"HS is not sure what {said!r} is. {got['why']} {got.get('ask', '')} Ask again with the word for it, for example \"{said} ({got['choices'][0]})\"".strip())
     english, found = household.english(said), (match_donor(said) or {}).get("id")
+    if got["sure"] and found not in have and got["kind"] != "laptop battery":  # its kind is known, and it is none of the mapped ones
+        raise AskError(f"HS has no splice map of {said!r}, {got['say']}. Maps: {', '.join(have) or 'none'}")
     named = next((d for d, words in _DEVICES if d in have and re.search(rf"\b(?:{words})", english, re.I)), None)
     if found in have and named != "tool-battery-pack":
         return str(found)
@@ -124,7 +131,7 @@ def not_mapped(named: str, words: str) -> dict[str, Any]:
     known = match_donor(named)
     if known and known["id"] in maps():
         known = None
-    fact = household.fact(named)
+    fact = household.fact(named) or device_names.recognise(named).get("note")
     return {"schema": SCHEMA, "asked": "not mapped", "named": named,
             "why": f"HS has no splice map of {named}: what its modules need, how they come out and what they are good for elsewhere is not known here. Maps: {', '.join(maps()) or 'none'}",
             **({"catalogue": {k: known[k] for k in ("id", "name", "gives", "hazards") if known.get(k)}} if known else {}), **({"fact": fact} if fact else {}),
@@ -531,7 +538,10 @@ def _route(a: dict[str, Any], b: dict[str, Any], splice: dict[str, Any] | None, 
 
 def ask(text: str) -> dict[str, Any]:
     """One question in words. ``understood`` in the answer says which of the four questions HS took it for."""
-    english = household.english(text) if not re.search(r"[a-z]{3}", text, re.I) else text
+    english = household.english(text) if not re.search(r"[a-z]{3}", text, re.I) else device_names.plain(text)
+    models = device_names.named_in(text)
+    if models and not any(row["donor"] in maps() for row in models):
+        return {"understood": f"about {models[0]['written']}, which has no map", **not_mapped(models[0]["written"], english)}
     if missing := no_map_of(english):
         return {"understood": f"about {missing}, which has no map", **not_mapped(missing, english)}
     named, rest = [], english
@@ -544,7 +554,7 @@ def ask(text: str) -> dict[str, Any]:
     known = [n for n in named if n[2] in have]
     less = _LESS.search(rest)
     if less and known and (gone := _listed(less["what"], have[known[0][2]])):
-        return {"understood": f"{known[0][2]} without {', '.join(gone)}", **without(known[0][2], gone)}
+        return {"understood": f"{known[0][2]} without {', '.join(gone)}", **without(known[0][2], gone, examined_in(text, have[known[0][2]]))}
     tags = functions(rest)
     if len(known) >= 2 and not tags:  # "the router gets a drill battery" names the function in the device
         tags = next((t for k in reversed(known) if (t := functions(english[k[0]:k[1]]))), [])
@@ -567,6 +577,12 @@ def ask(text: str) -> dict[str, Any]:
         raise AskError(f"{exc}. Ask by device, by function, 'DEVICE without PART and PART', or 'DEVICE gets DEVICE's PART'") from None
 
 
+def examined_in(text: str, m: dict[str, Any]) -> str:
+    """The model a map was made on, where the text names just that one: then only what was seen on it is the answer."""
+    said = device_names.flat(text)
+    return next((e["model"] for e in m["examined"] if (own := device_names.flat(e["model"].split("(")[0])) and own in said), "")
+
+
 def _listed(text: str, m: dict[str, Any]) -> list[str]:
     """The modules named in "its battery, cameras and speaker", as this map calls them."""
     ids, _, built_in = pick(m, [w for w in re.split(r",|\band\b|\bor\b|&|/", re.sub(r"\b(?:its|the|a|an|any|all|both|their)\b", " ", text, flags=re.I)) if w.strip()])
@@ -580,6 +596,7 @@ def answer(args: dict[str, Any]) -> dict[str, Any]:
         return ask(str(args["ask"]))
     if args.get("need"):
         words = str(args["need"])
+        words = device_names.plain(words)
         return not_mapped(missing, words) if (missing := no_map_of(words)) else need(words)
     if not args.get("device"):
         raise AskError(f"give ask, need or device; there are maps of {', '.join(maps()) or 'nothing yet'}")

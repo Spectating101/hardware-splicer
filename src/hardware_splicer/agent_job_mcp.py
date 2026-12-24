@@ -114,7 +114,7 @@ def _keep(a: dict[str, Any]) -> Any:
 RULES = {"type": "object", "description": "{signals, rules, main_job, not_testable}; the form: hs_job_tools {help: 'rules'}"}
 TOOLS: dict[str, tuple[str, dict[str, Any], Callable[[dict[str, Any]], Any]]] = {
     "hs_job_new": ("Start a hardware job: from a sentence (and what the person owns) to a folder with a two-page brief, HS's tests of it and a machine.json to fill in. Give rules too, or nothing the machine does is tested.",
-                   _obj({"job": {"type": "string", "description": "a new folder"}, "goal": {"type": "string"}, "have": {"type": "array", "items": {"type": ["string", "object"]}, "description": "names, or {name, condition}"},
+                   _obj({"job": {"type": "string", "description": "a new folder"}, "goal": {"type": "string"}, "have": {"type": "array", "items": {"type": ["string", "object"]}, "description": "names as they stand on the things, or {name, condition, kind}; the answer says what HS took each for, and asks where it is not sure"},
                          "budget_ntd": {"type": "number"}, "title": {"type": "string"}, "rules": RULES, "rules_by": {"type": "string"}, "self_check": {"type": "boolean", "description": "prove first that the tests catch planted faults (about 10 s to a minute; on)"}}, "job", "goal"), _new),
     "hs_job_tools": ("Look something up: find tools by words, show one tool's inputs, or read a how-to page (rules, world, parts, power, model, review...).",
                      _obj({"find": {"type": "string"}, "show": {"type": "string"}, "help": {"type": "string"}, "job": JOB}), _tools),
