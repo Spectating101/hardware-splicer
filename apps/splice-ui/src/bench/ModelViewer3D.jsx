@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { partList, plainPart, pullApart, unitOf } from "./parts3d.js";
 import { sceneTheme } from "./sceneTheme.js";
 import { canUseWebGL } from "./webgl.js";
@@ -243,7 +244,12 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
             const line = new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc });
             line.onBeforeCompile = (shader) => { shader.vertexShader = shader.vertexShader.replace("#include <begin_vertex>", `vec3 transformed = position + normalize(normal) * ${width.toFixed(6)};`); };
             line.customProgramCacheKey = () => `edge${width.toFixed(6)}`;
-            p.outline = new THREE.Mesh(p.mesh.geometry, line);
+            let shell = new THREE.BufferGeometry(); // corners joined and normals of its own: a CAD file has flat faces, and often no normals at all
+            shell.setAttribute("position", p.mesh.geometry.attributes.position);
+            if (p.mesh.geometry.index) shell.setIndex(p.mesh.geometry.index);
+            shell = mergeVertices(shell);
+            shell.computeVertexNormals();
+            p.outline = new THREE.Mesh(shell, line);
             p.outline.raycast = () => {};
             p.outline.renderOrder = 10;
             p.mesh.add(p.outline);
