@@ -173,7 +173,7 @@ def test_another_agent_takes_over_with_all_that_was_said_and_the_first_comes_bac
     s.say(project, "What colour is the lid?", agent="bob")
     rests(s)
     bob_heard = (s.own / "scratch/heard-bob").read_text()
-    assert "This project was worked on before you" in bob_heard and "The lid must be green" in bob_heard and "- Ann: I heard" in bob_heard
+    assert "This project was worked on before you" in bob_heard and "The lid must be green" in bob_heard and "- Ann (about Lid, printed): I heard" in bob_heard
     assert not (s.own / "memory/bob/fake/ann").exists() and "the lid is green" in (s.desk / "notes.md").read_text()
     s.say(project, "And now?", agent="ann")
     rests(s)
