@@ -33,7 +33,7 @@ from . import splice_record, work_agents, work_brief, work_wall, work_web, work_
 from .project_store import _atomic_write_json
 from .state_paths import state_dir
 
-LOOK_S, ALLOWANCE_S, REST_S, STOP_S = 1.0, 180.0, 900.0, 3.0
+LOOK_S, ALLOWANCE_S, REST_S, STOP_S, HANDS_OFF_S = 1.0, 180.0, 900.0, 3.0, 25.0
 MOST_FILES, MOST_BYTES, KEEP_FREE = 6000, 1024**3, 3 * 1024**3
 SHOWS = {**dict.fromkeys(work_words.PICTURES, "picture"), **dict.fromkeys(work_words.MODELS, "model"), ".kicad_pcb": "board", ".kicad_sch": "circuit", ".md": "text"}
 _KEY = re.compile(r"[a-z0-9][a-z0-9-]{0,80}\Z")
@@ -382,12 +382,16 @@ class Session:
     def _hold(self) -> None:
         """Only one HS works in a project at a time."""
         if self.lease is None:
-            fd = os.open(self.own / ".lock", os.O_CREAT | os.O_RDWR, 0o600)
-            try:
-                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except OSError:
-                os.close(fd)
-                raise NotNow("Another HS on this machine is at work in this project.") from None
+            fd, until = os.open(self.own / ".lock", os.O_CREAT | os.O_RDWR, 0o600), time.monotonic() + HANDS_OFF_S
+            while True:
+                try:
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except OSError:
+                    if time.monotonic() > until:
+                        os.close(fd)
+                        raise NotNow("Another HS on this machine is at work in this project.") from None
+                    time.sleep(0.2)  # after a restart the HS before this one may still be closing
             self.lease = fd
 
     def _place(self, plug: work_agents.Plug) -> work_wall.Place:

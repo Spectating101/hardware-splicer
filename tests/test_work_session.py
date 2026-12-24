@@ -426,3 +426,31 @@ def test_the_agents_rules_are_tested_only_where_the_person_said_so_and_are_calle
     s.look(whole=True)
     work_judge._rules(s.own / "seen", job)
     assert (job / "acceptance.py").read_text() == before and agent_job.load(job / agent_job.META)["rules_by"] == "a second reader"
+
+
+def test_a_stream_ends_and_goes_on_where_it_was_and_a_new_hs_waits_for_the_old_one(project, monkeypatch):
+    import fcntl
+    import os
+    import threading
+
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from hardware_splicer import work_api
+
+    monkeypatch.setattr(work_api, "STREAM_S", 1.0)
+    work_agents.add(Fake("ann"))
+    s = work_session.of(project)
+    s.set_up(project)
+    old = os.open(s.own / ".lock", os.O_CREAT | os.O_RDWR)
+    fcntl.flock(old, fcntl.LOCK_EX)
+    threading.Timer(1.0, lambda: os.close(old)).start()
+    s.say(project, "Begin")
+    rests(s)
+    app = FastAPI()
+    app.include_router(work_api.create_work_router())
+    web = TestClient(app)
+    at = f"/v1/builds/{project['id']}/session/stream"
+    first = web.get(at).text
+    last = max(int(line[4:]) for line in first.splitlines() if line.startswith("id: "))
+    assert "I heard: Begin" in first and "I heard" not in web.get(at, headers={"Last-Event-ID": str(last)}).text

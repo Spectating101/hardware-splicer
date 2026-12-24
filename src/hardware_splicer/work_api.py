@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import time
 from typing import Any, Iterator
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
@@ -11,6 +12,7 @@ from . import builds, work_agents, work_judge, work_session
 from .agent_run_receipts import RunConflict, RunUnavailable
 
 SPOKEN = {"person", "say", "check", "state", "told", "change"}
+STREAM_S = 20.0
 _AT = ("part", "device", "join", "fault", "file", "step")
 
 
@@ -192,12 +194,13 @@ def create_work_router() -> APIRouter:
         n = int(request.headers.get("last-event-id") or after)
 
         def send() -> Iterator[str]:
-            at, now, was = n, "", ""
+            at, now, was, until = n, "", "", time.monotonic() + STREAM_S
             if s is None:
                 yield "event: state\ndata: {\"state\": \"none\"}\n\n"
                 return
-            while True:
-                rows = s.after(at, 15.0)
+            yield "retry: 500\n\n"
+            while time.monotonic() < until:  # a browser comes back by itself, from its last event; an endless answer would keep a stopped server from ending
+                rows = s.after(at, min(10.0, max(0.1, until - time.monotonic())))
                 for e in rows:
                     at = e["n"]
                     yield f"id: {at}\nevent: event\ndata: {json.dumps(e, ensure_ascii=False)}\n\n"
