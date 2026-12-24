@@ -262,7 +262,7 @@
 .wb-measures-body { padding: 24px 24px 32px; max-width: 960px; width: 100%; }
 .wb-measures-head { display: grid; gap: 4px; padding-bottom: 24px; border-bottom: 1px solid var(--b-line); }
 .wb-measures-eyebrow { font-size: var(--b-fs-1); color: var(--b-text-3); text-transform: none; letter-spacing: 0; }
-.wb-measures-head h1 { margin: 0; font-size: var(--b-fs-5); font-weight: 600; line-height: 1.25; letter-spacing: 0; color: var(--b-text); }
+.wb-measures-head h2 { margin: 0; font-size: var(--b-fs-5); font-weight: 600; line-height: 1.25; letter-spacing: 0; color: var(--b-text); }
 .wb-measures-desc { font-size: var(--b-fs-2); color: var(--b-text-2); max-width: 64ch; }
 .wb-measure { padding: 32px 0; border-bottom: 1px solid var(--b-line); scroll-margin-top: 48px; }
 .wb-measure:last-child { border-bottom: 0; padding-bottom: 0; }
@@ -271,7 +271,7 @@
 .wb-record { color: var(--b-text-3); }
 .wb-question { color: var(--b-text-2); margin-bottom: 12px !important; max-width: 60ch; }
 .wb-says { margin-top: 12px !important; max-width: 60ch; }
-.wb-measure .wb-record { font-size: var(--b-fs-1); color: var(--b-text-3); }
+.wb-measure .wb-record { font-size: var(--b-fs-1); color: var(--b-text-3); overflow-wrap: anywhere; min-width: 0; }
 .wb-measure .wb-question { font-size: var(--b-fs-2); color: var(--b-text-2); max-width: 64ch; margin-bottom: 16px !important; }
 .wb-measure .wb-says { margin-top: 12px !important; max-width: 64ch; }
 .wb-measure .wb-boundary { margin-top: 8px !important; max-width: 64ch; color: var(--b-text-3); font-size: var(--b-fs-1); }
@@ -634,7 +634,6 @@
 .wb-tour-after { color: var(--b-text); }
 .wb-tour-turn-why { color: var(--b-text-2); font-size: var(--b-fs-2); line-height: 1.5; }
 .wb-tour-nav { flex: none; margin-top: auto; display: flex; align-items: center; gap: 6px; padding-top: 10px; border-top: 1px solid var(--b-line); }
-.wb-tour-note { position: absolute; right: 14px; bottom: 10px; max-width: 46%; text-align: right; color: var(--b-text-3); font-size: var(--b-fs-1); pointer-events: none; }
 .wb-tour-text { padding: 14px 16px 20px; display: grid; gap: 14px; }
 .wb-tour-text h3 { font-size: var(--b-fs-3); margin-bottom: 4px !important; }
 .wb-flow-btn.is-play { min-width: 58px; }
@@ -720,6 +719,7 @@
 }
 .wb-machine-rev { align-self: flex-end; }
 .wb-machine-rev-caption {
+  display: none; /* the full list of motors is its tooltip and in the card */
   font-size: var(--b-fs-1);
   line-height: 1.2;
   color: var(--b-text-3);

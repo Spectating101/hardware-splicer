@@ -91,7 +91,7 @@ export default function Bench({ onNavigate, onOpenSaved, initialAiSeed, onConsum
     return () => ctrl.abort();
   }, []);
   const live = engine === "connected";
-  useEffect(() => { if (place.at !== "project") from.current = null; else if (!place.doc && !place.tool) from.current = place.panel ?? "overview"; }, [place]);
+  useEffect(() => { if (place.at !== "project" && place.at !== "example") from.current = null; else if (!place.doc && !place.tool) from.current = place.panel ?? "overview"; }, [place]);
   useEffect(() => { // the list again whenever somebody comes back to it, and while something is being designed
     if (!live || (place.at !== "home" && place.at !== "project")) return undefined;
     const ctrl = new AbortController();
@@ -121,6 +121,7 @@ export default function Bench({ onNavigate, onOpenSaved, initialAiSeed, onConsum
   };
   const openExample = (x) => go({ at: "example", kind: x.kind, id: x.id });
   const onPanel = (panel) => go({ ...here, panel }, { replace: true });
+  const onRead = (doc) => go(doc ? { ...here, doc } : { ...here, panel: from.current ?? "files" });
   const onTools = (tool = "list") => go({ ...here, tool });
 
   const runTool = async (tool, args) => {
@@ -147,8 +148,8 @@ export default function Bench({ onNavigate, onOpenSaved, initialAiSeed, onConsum
           onRun={runTool} onOpenRun={openRun} onPick={(tool, run) => go({ ...here, tool, ...(run ? { run } : {}) }, { replace: tool === place.tool })} onBack={() => go(here)}
           onSaved={() => project.reload().catch((err) => project.setError(err.message))} onOlder={live && onNavigate ? () => onNavigate("advanced") : undefined} />
           : place.at === "project" ? engine === "static" || engine === "offline" ? <div className="bd-page bd-one"><p className="bd-error" role="alert">{engine === "static" ? "Projects open where HS is running. This is a recorded copy." : error}</p></div>
-            : <ProjectPage project={project} versions={versions} onOpen={(id) => go({ at: "project", id })} panel={place.panel} doc={place.doc} onRead={(doc) => go(doc ? { ...here, doc } : { ...here, panel: from.current ?? "files" })} onPanel={onPanel} onTools={() => onTools()} onAgain={(rows) => describe(requestOf(project.build, rows))} />
-          : place.at === "example" ? <ExamplePage kind={place.kind} id={place.id} look={place.look} record={record} boards={records.boards} archive={records.archive} panel={place.panel} onPanel={onPanel} onTools={onTools} onOpen={openExample} onAll={() => go({ at: "examples" })} />
+            : <ProjectPage project={project} versions={versions} onOpen={(id) => go({ at: "project", id })} panel={place.panel} doc={place.doc} onRead={onRead} onPanel={onPanel} onTools={() => onTools()} onAgain={(rows) => describe(requestOf(project.build, rows))} />
+          : place.at === "example" ? <ExamplePage kind={place.kind} id={place.id} look={place.look} record={record} boards={records.boards} archive={records.archive} panel={place.panel} doc={place.doc} onRead={onRead} onPanel={onPanel} onTools={onTools} onOpen={openExample} onAll={() => go({ at: "examples" })} />
           : place.at === "examples" ? <ExamplesPage {...records} onOpen={openExample} onReferences={live && onNavigate ? () => onNavigate("library") : undefined} />
           : <Home engine={engine} list={list} saved={saved} error={error} seed={form.seed} focus={form.focus} jobs={records.jobs} boards={records.boards} onStarted={(id) => go({ at: "project", id })}
             onOpen={(id) => go({ at: "project", id })} onOpenSaved={onOpenSaved} onExample={openExample} onExamples={() => go({ at: "examples" })} onTools={() => go({ at: "tools", tool: "check" })} />}

@@ -10,8 +10,10 @@ export default function CadEditor({ buildId, path, onSaved, onClose }) {
   const [state, setState] = useState("loading");
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
+  const [small] = useState(() => window.matchMedia?.("(max-width: 700px)").matches ?? false);
 
   useEffect(() => {
+    if (small) return undefined;
     const ctrl = new AbortController();
     app.current = null;
     setState("loading"); setMessage("");
@@ -31,7 +33,7 @@ export default function CadEditor({ buildId, path, onSaved, onClose }) {
       setState("open");
     })().catch((err) => { if (!ctrl.signal.aborted) { setMessage(err.message); setState("error"); } });
     return () => { ctrl.abort(); app.current = null; };
-  }, [buildId, path]);
+  }, [buildId, path, small]);
 
   async function save() {
     if (!app.current || saving) return;
@@ -47,6 +49,7 @@ export default function CadEditor({ buildId, path, onSaved, onClose }) {
     } catch (err) { setMessage(err.message); } finally { setSaving(false); }
   }
 
+  if (small) return <div className="bd-tool-page"><p>SolidCraft needs a wide screen and a mouse. Open this project on a computer to change its shape.</p><button type="button" className="wb-btn" onClick={onClose}>Back to the 3D view</button></div>;
   return (
     <div className="bd-cad" data-testid="cad-editor">
       <div className="bd-cad-bar">

@@ -29,7 +29,7 @@ export function readAddress(search = "") {
   if (q.get("build")) return { at: "project", id: q.get("build"), ...inside, ...(q.get("doc") && !tool ? { doc: q.get("doc") } : {}) };
   // ?tab=jobs&heldout=X carried both; the archive is the more particular of the two
   const kind = q.get("heldout") ? "heldout" : KINDS.find((k) => q.get(k));
-  if (kind) return { at: "example", kind, id: q.get(kind), ...(q.get("look") ? { look: q.get("look") } : {}), ...inside };
+  if (kind) return { at: "example", kind, id: q.get(kind), ...(q.get("look") ? { look: q.get("look") } : {}), ...inside, ...(q.get("doc") && !tool ? { doc: q.get("doc") } : {}) };
   if (tool) return { at: "tools", ...inside };
   if (q.get("view") === "examples") return { at: "examples" };
   return OLD_TABS[q.get("tab")] ?? HOME;

@@ -9,7 +9,7 @@ const CLI = "hs-preflight board.kicad_sch --pcb board.kicad_pcb --model-read --s
  * Reads KiCad .net and .kicad_sch, HS design.json, SPICE .cir and PLC .st. ``files`` are the open project's own circuits
  * ([{ name, path, read }]), and the first of them opens at once.
  */
-export function PreflightView({ files = [], onReportChange }) {
+export function PreflightView({ files = [], onReportChange, onWires }) {
   const [open, setOpen] = useState(null); // { name, text, path? }
   const [error, setError] = useState("");
   const [dragging, setDragging] = useState(false);
@@ -100,6 +100,8 @@ export function PreflightView({ files = [], onReportChange }) {
             </div>
           </div>
 
+          {unread && <div className="bd-verdict"><p>{onWires && open.path ? "A KiCad schematic names its parts, but this quick look does not follow its wires. HS's own schematic review does." : "A KiCad schematic names its parts, but this quick look does not follow its wires. Export the netlist from KiCad (File, Export, Netlist) and drop the .net file here."}</p>
+            {onWires && open.path && <div><button type="button" className="wb-btn is-primary" onClick={() => onWires(open.path)}>Review its wiring</button></div>}</div>}
           <PreflightDiagram
             artifact={report.artifact}
             findings={report.findings}
@@ -111,7 +113,7 @@ export function PreflightView({ files = [], onReportChange }) {
             <p className="wb-note">These rules found nothing wrong. They do not read datasheets or compare the schematic with the board; the longer check does.</p>
           ) : (
             <ol className="wb-pf-list">
-              {report.findings.map((f, idx) => (
+              {report.findings.map((f, idx) => f.rule !== "sch_netlist_hint" && (
                 <li
                   key={`${f.rule}-${idx}`}
                   className={`wb-pf-finding is-${f.severity}${selectedFindingIdx === idx ? " is-focused" : ""}`}

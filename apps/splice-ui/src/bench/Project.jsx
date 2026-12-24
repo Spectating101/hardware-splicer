@@ -1,11 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { getBuild, getMade, getProgress, modelUrl, pictureUrl, stopBuild } from "./buildsApi.js";
+import { bundleUrl, getBuild, getMade, getProgress, modelUrl, pictureUrl, stopBuild } from "./buildsApi.js";
 import { ago, didWhat, modelGroups, outcome } from "./buildWords.js";
 import { FittedPicture } from "./FittedPicture.jsx";
 import { Frame, Standing, Ways } from "./Frame.jsx";
 import { Between } from "./Idea.jsx";
 import { KeptPage } from "./Kept.jsx";
 import { Making } from "./Making.jsx";
+import { ofBuild } from "./projectLinks.js";
 import { Reader } from "./Reader.jsx";
 import { Files, Overview, Parts, Steps, Tests } from "./ProjectPanels.jsx";
 import { Wiring } from "./Wiring.jsx";
@@ -151,7 +152,7 @@ export function ProjectPage({ project, versions = [], panel, doc, onPanel, onToo
       </div>
     );
   }
-  if (doc) return <Reader build={build} files={made.files} path={doc} name={made.project?.docs.find((d) => d.path === doc)?.name ?? doc.split("/").pop()} onRead={onRead} onBack={() => onRead(null)} />;
+  if (doc) return <Reader title={build.title} store={ofBuild(build.id)} files={made.files} path={doc} name={made.project?.docs.find((d) => d.path === doc)?.name ?? doc.split("/").pop()} onRead={onRead} onBack={() => onRead(null)} />;
   if (made.project) return <KeptPage build={build} made={made} action={other} newest={versions.filter((v) => v.kept).at(-1)?.id} onOpen={onOpen} panel={panel} onPanel={onPanel} onTools={onTools} onRead={onRead} onAgain={() => onAgain()} />;
   const drawn = !made.files.some((f) => f.shows) && Boolean(made.wiring?.controllers?.length);
   const again = () => reload().catch((err) => setError(err.message));
@@ -160,7 +161,7 @@ export function ProjectPage({ project, versions = [], panel, doc, onPanel, onToo
     ["parts", "Parts and cost", <Parts parts={made.parts} />],
     ["steps", "Build steps", <Steps build={build} made={made} reload={again} onRedo={onAgain} drawn={drawn} />],
     ["tests", "Tests", <Tests build={build} made={made} onPanel={onPanel} />],
-    ["files", "Files", <Files id={build.id} files={made.files} onRead={onRead} />],
+    ["files", "Files", <Files store={ofBuild(build.id)} bundle={bundleUrl(build.id)} files={made.files} onRead={onRead} />],
   ];
   return <Frame key={build.id} title={build.title} action={other} standing={<Standing of={build} made={made} />} look={<Look build={build} made={made} />}
     panels={panels} panel={panel} onPanel={onPanel} onTools={onTools} foot={made.claim_boundary} />;

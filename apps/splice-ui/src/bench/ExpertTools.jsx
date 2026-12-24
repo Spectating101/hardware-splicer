@@ -147,7 +147,7 @@ export function ExpertTools({ place, subject, waiting, box, engine, runs, runId,
   return (
     <div className="bd-page bd-one bd-expert" data-testid="expert-tools">
       <header className="bd-head bd-trail">
-        {subject && <><button type="button" className="bd-link" onClick={onBack}>{subject.title}</button><Icon name="chevron" size={12} /></>}
+        {subject && <><button type="button" className={`bd-link${at && !waiting ? " is-far" : ""}`} onClick={onBack}>{subject.title}</button><Icon name="chevron" size={12} /></>}
         {at && !waiting ? <><button type="button" className="bd-link" onClick={() => onPick("list")}>Expert tools</button><Icon name="chevron" size={12} /><h1>{at[2]}</h1></> : <h1>Expert tools</h1>}
       </header>
       <div className={`bd-tool is-${key}`}>
@@ -156,7 +156,7 @@ export function ExpertTools({ place, subject, waiting, box, engine, runs, runId,
           {onOlder && !subject && <p className="bd-quiet">The <button type="button" className="bd-link" onClick={onOlder}>developer screens</button> of the older project workspace are still here.</p>}</div>}
         {key === "cad" && <CadTool subject={subject} onSaved={onSaved} onClose={onBack} />}
         {key === "board" && <BoardTool subject={subject} />}
-        {key === "check" && <PreflightView key={subject?.key ?? "none"} files={subject?.circuits ?? []} onReportChange={setReport} />}
+        {key === "check" && <PreflightView key={subject?.key ?? "none"} files={subject?.circuits ?? []} onReportChange={setReport} onWires={subject?.build && box.tools?.some((t) => t.name === "hs_review_kicad_schematic") ? () => onPick("all", "hs_review_kicad_schematic") : undefined} />}
         {key === "record" && <JobsView record={record} onAskAi={() => onPick("ask")} />}
         {key === "ask" && <div className="bd-tool-page"><AskAi engine={engine} aiStatus={aiStatus} tab={subject?.job ? "jobs" : subject ? "project" : "question"} activeJob={subject?.job}
           activePreflight={report?.report ? report : null} project={subject?.about} selectedBoardName={subject?.board} seed={seed} /></div>}

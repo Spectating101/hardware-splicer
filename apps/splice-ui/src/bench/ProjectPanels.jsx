@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Icon } from "./icons.jsx";
 import { Markdown } from "./markdown.jsx";
-import { bundleUrl, fileUrl, sendMeasured } from "./buildsApi.js";
+import { sendMeasured } from "./buildsApi.js";
 import { billSays, byQuote, counts, glance, inTheirWords, meaning, outcome, priceSays, reviewed, ruling, sectionsOf, size, thingNames, whyNot } from "./buildWords.js";
 import { Actions, ChangeIdea } from "./Idea.jsx";
 import { obstacles, whyPrice } from "./obstacles.js";
@@ -44,13 +44,15 @@ export function Parts({ parts }) {
   if (!parts.rows.length) return <p className="bd-quiet">There is no parts list yet.</p>;
   const mine = parts.rows.filter((r) => r.reused && r.yours !== false);
   const find = parts.rows.filter((r) => r.reused && r.yours === false);
-  const buy = parts.rows.filter((r) => !r.reused);
+  const old = parts.rows.filter((r) => r.old);
+  const buy = parts.rows.filter((r) => !r.reused && !r.old);
   return (
     <>
       {mine.length > 0 && <section><h3>From your own things <span className="bd-n">{mine.length}</span></h3><PartRows rows={mine.map((r) => ({ ...r, yours: true }))} own /></section>}
       {find.length > 0 && <section><h3>To find second-hand <span className="bd-n">{find.length}</span></h3><p className="bd-quiet">These come out of things you did not say you have.</p><PartRows rows={find} own /></section>}
+      {old.length > 0 && <section><h3>Out of old devices <span className="bd-n">{old.length}</span></h3><p className="bd-quiet">The price is what such a device was reckoned to cost.</p><PartRows rows={old} /></section>}
       {buy.length > 0 && <section><h3>To buy <span className="bd-n">{buy.length}</span></h3>
-        <p><strong>NT${parts.total_ntd.toLocaleString()} in all{parts.unpriced ? `, not counting ${count(parts.unpriced, "part")} without a price` : ""}.</strong> {billSays(parts)}</p><PartRows rows={buy} /></section>}
+        <p><strong>NT${parts.total_ntd.toLocaleString()} in all{old.length > 0 && ", old devices included"}{parts.unpriced ? `, not counting ${count(parts.unpriced, "part")} without a price` : ""}.</strong> {billSays(parts)}</p><PartRows rows={buy} /></section>}
     </>
   );
 }
@@ -167,15 +169,15 @@ export function Tests({ build, made, onPanel }) {
 }
 
 /** Every file by what it is. A document is read here; the rest are taken away. */
-export function Files({ id, files, names, onRead }) {
+export function Files({ store, bundle, files, names, onRead }) {
   const kinds = [["document", "Documents"], ["model", "3D models"], ["board", "Circuit board"], ["firmware", "Firmware"], ["circuit", "Circuit"], ["drawing", "Pictures and drawings"], ["data", "Data"]];
   if (!files.length) return <p className="bd-quiet">There are no files yet.</p>;
   const short = (path) => path.replace(/^design\//, "");
-  return <><a className="wb-btn is-primary bd-all" href={bundleUrl(id)} download><Icon name="download" size={14} /> Download everything</a>{kinds.map(([kind, label]) => {
+  return <>{bundle && <a className="wb-btn is-primary bd-all" href={bundle} download><Icon name="download" size={14} /> Download everything</a>}{kinds.map(([kind, label]) => {
     const rows = files.filter((f) => f.kind === kind);
     return rows.length > 0 && <section key={kind}><h3>{label}</h3><ul className="bd-files">{rows.map((f) => { const name = names?.get(f.path);
       return <li key={f.path}>{onRead && READS.test(f.path) ? <button type="button" className="bd-link" onClick={() => onRead(f.path)}>{name ?? short(f.path)}</button> : <span>{name ?? short(f.path)}</span>}
-        <span className="mono">{size(f.bytes)}</span><a href={fileUrl(id, f.path)} download aria-label={`Download ${short(f.path)}`}><Icon name="download" size={14} /></a></li>; })}</ul></section>;
+        <span className="mono">{size(f.bytes)}</span><a href={store.url(f.path)} download aria-label={`Download ${short(f.path)}`}><Icon name="download" size={14} /></a></li>; })}</ul></section>;
   })}</>;
 }
 

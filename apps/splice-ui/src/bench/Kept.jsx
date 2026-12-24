@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { restoreVersion } from "./buildsApi.js";
+import { bundleUrl, restoreVersion } from "./buildsApi.js";
 import { day, thingNames } from "./buildWords.js";
 import { Frame, Standing } from "./Frame.jsx";
 import { Gallery } from "./Gallery.jsx";
@@ -7,7 +7,7 @@ import { Guide, nextStep, readDone } from "./Guide.jsx";
 import { Icon } from "./icons.jsx";
 import { Files } from "./ProjectPanels.jsx";
 import { named } from "./markdown.jsx";
-import { projectLinks, READS } from "./projectLinks.js";
+import { ofBuild, projectLinks, READS } from "./projectLinks.js";
 
 const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const ntd = (v) => `NT$${Math.round(v).toLocaleString("en-US")}`;
@@ -123,7 +123,7 @@ export function KeptPage({ build, made, action, newest, onOpen, panel, onPanel, 
   const names = useMemo(() => new Map([...project.docs, ...project.models].map((d) => [d.path, d.name])), [project]);
   const [ask, setAsk] = useState(null); // a step asked for by name somewhere else on the page
   useEffect(() => { if (panel !== "steps") setAsk(null); }, [panel]);
-  const links = useCallback((more) => projectLinks({ id: build.id, files: made.files, from: "design/project.json", steps: project.steps, onRead, ...more }), [build.id, made.files, project]); // eslint-disable-line react-hooks/exhaustive-deps
+  const links = useCallback((more) => projectLinks({ at: ofBuild(build.id), files: made.files, from: "design/project.json", steps: project.steps, onRead, ...more }), [build.id, made.files, project]); // eslint-disable-line react-hooks/exhaustive-deps
   const toStep = useMemo(() => links({ onStep: (step) => { setAsk({ step }); onPanel("steps"); }, onPicture: (_src, _caption) => {} }), [links]); // eslint-disable-line react-hooks/exhaustive-deps
   const hands = project.tests.filter((t) => t.result === "not_tested");
   const panels = [
@@ -132,7 +132,7 @@ export function KeptPage({ build, made, action, newest, onOpen, panel, onPanel, 
     ["steps", "Build steps", project.steps.length ? <Guide name={project.slug ?? build.id} id={build.id} steps={project.steps} links={links} ask={ask} onShow={(path) => setShow({ path })}
       end={hands.length > 0 && <section><h3>Now try what nobody has tested</h3><TestList rows={hands} /></section>} /> : <p className="bd-quiet">Nobody has written the steps down yet.</p>],
     ["tests", "Tests", <KeptTests project={project} links={toStep} onRead={onRead} />],
-    ["files", "Files", <Files id={build.id} files={made.files} names={names} onRead={onRead} />],
+    ["files", "Files", <Files store={ofBuild(build.id)} bundle={bundleUrl(build.id)} files={made.files} names={names} onRead={onRead} />],
   ];
   const older = newest && newest !== build.id;
   if (older) panels[0][2] = <><Older build={build} newest={newest} onOpen={onOpen} />{panels[0][2]}</>;

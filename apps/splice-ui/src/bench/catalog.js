@@ -36,7 +36,7 @@ export function toolTitle(name) {
   const words = name.replace(/^hs_/, "").split("_");
   const text = words.join(" ")
     .replace(/\bkicad\b/g, "KiCad").replace(/\bbom\b/g, "BOM").replace(/\bstep\b/g, "STEP")
-    .replace(/\bfem\b/g, "FEM");
+    .replace(/\bfem\b/g, "FEM").replace(/\b(krt|fet|mcp|pcb|usb|cad|stl|ic)\b/g, (w) => w.toUpperCase()).replace(/\bc3\b/g, "for ESP32-C3").replace(/\beagle\b/g, "Eagle");
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 

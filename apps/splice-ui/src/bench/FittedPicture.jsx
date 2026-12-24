@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { fitSubject, subjectBox } from "./fit.js";
+import { fitSubject, plainEdges, subjectBox } from "./fit.js";
 
 const WHOLE = { x: 0, y: 0, w: 1, h: 1 };
 const LOOK_AT = 160;
@@ -25,7 +25,7 @@ function read(img) {
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     ctx.drawImage(img, 0, 0, w, h);
     const { data } = ctx.getImageData(0, 0, w, h);
-    return { picture, box: subjectBox(data, w, h) ?? WHOLE, ground: { x: edges(canvas, w, h, "x"), y: edges(canvas, w, h, "y") } };
+    return { picture, box: subjectBox(data, w, h) ?? WHOLE, ground: { x: plainEdges(data, w, h, "x") && edges(canvas, w, h, "x"), y: plainEdges(data, w, h, "y") && edges(canvas, w, h, "y") } };
   } catch { return { picture, box: WHOLE, ground: null }; }
 }
 
@@ -45,7 +45,8 @@ export function FittedPicture({ src, alt, air, whole = false, onError }) {
   const at = ready ? fitSubject({ box: whole ? WHOLE : seen.box, picture: seen.picture, space, air: whole ? 0 : air }) : null;
   const shape = seen?.src === src ? Math.min(2.2, Math.max(1.25, ((whole ? 1 : seen.box.w) * seen.picture.w) / ((whole ? 1 : seen.box.h) * seen.picture.h))) : 1.5;
   // where the thing is wider or taller than the space, the picture ends inside it: its edge fades into its own ground
-  const gap = !at || !seen.ground ? undefined : at.height < space.h - 1 ? "y" : at.width < space.w - 1 ? "x" : undefined;
+  const short = !at ? null : at.height < space.h - 1 ? "y" : at.width < space.w - 1 ? "x" : null;
+  const gap = short && seen.ground?.[short] ? short : undefined;
   return (
     <span className={`bd-fitted${whole ? " is-whole" : ""}`} ref={host} style={{ "--shape": shape, ...(gap ? { background: seen.ground[gap] } : {}) }}>
       <img src={src} alt={alt} data-fitted={at ? "" : undefined} data-gap={gap} style={at ?? undefined} onError={onError} onLoad={(e) => setSeen({ src, ...read(e.currentTarget) })} />

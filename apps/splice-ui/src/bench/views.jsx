@@ -262,9 +262,8 @@ export function MeasuresView({ measures, onSelectPlugin, pluginNames }) {
       )}
       <div className="wb-measures-body">
         <header className="wb-measures-head">
-          <span className="wb-measures-eyebrow mono">Measured records</span>
-          <h1>How HS performs against outside tools</h1>
-          <p className="wb-measures-desc">Each section is a recorded run; numbers are shown as recorded.</p>
+          <h2>HS beside other tools, on the same faults</h2>
+          <p className="wb-measures-desc">Each part is one recorded run, with its figures as they were recorded.</p>
         </header>
         {checkersDec && (
           <section className="wb-measure" id="measure-checkers-dec">

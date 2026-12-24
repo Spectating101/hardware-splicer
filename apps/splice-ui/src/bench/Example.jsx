@@ -4,12 +4,20 @@ import { Frame, Standing, Ways } from "./Frame.jsx";
 import { HeldoutDeliveryView } from "./HeldoutDeliveryView.jsx";
 import { ProcessPane, splitVerdict } from "./JobsView.jsx";
 import { Markdown } from "./markdown.jsx";
-import { Parts } from "./ProjectPanels.jsx";
-import { size } from "./buildWords.js";
+import { FittedPicture } from "./FittedPicture.jsx";
+import { ofJob } from "./projectLinks.js";
+import { Files, Parts } from "./ProjectPanels.jsx";
+import { Reader } from "./Reader.jsx";
 import { BoardView, MachineView, TourView } from "./views.jsx";
 
 const ntd = (v) => `NT$${Math.round(Number(v)).toLocaleString("en-US")}`;
 const cap = (t = "") => `${t[0]?.toUpperCase() ?? ""}${t.slice(1)}`;
+const fileCap = (t = "") => (/^\S+\.\w{2,}/.test(t) ? t : cap(t)); // a file keeps its own letters
+const STATES = /^(.*)-(broken|used|cracked|scrapped|dead|old)$/;
+/** "printer-3d-broken" as a person says it: broken 3D printer. */
+const donorName = (id) => { const m = STATES.exec(String(id)); const what = (m ? m[1] : String(id)).replace(/[-_]/g, " ").replace(/\bprinter 3d\b/, "3D printer").replace(/\bphone android\b/, "Android phone").replace(/\b3d\b/g, "3D"); return m ? `${m[2]} ${what}` : what; };
+const KIND = [[/\.(md|txt)$/i, "document"], [/\.(step|stp|stl|glb)$/i, "model"], [/\.(kicad_\w+|gbr|drl)$/i, "board"], [/\.(ino|cpp|h|st|py)$/i, "firmware"], [/\.(cir|net|sp)$/i, "circuit"], [/\.(svg|png|jpe?g|pdf|dxf)$/i, "drawing"]];
+const kindOf = (path) => (KIND.find(([re]) => re.test(path)) ?? [null, "data"])[1];
 const words = (key) => cap(key.replace(/_/g, " "));
 const FOOT = "An example. Designed and tested on the computer; it has not been built, wired or measured.";
 
@@ -43,7 +51,8 @@ function JobSteps({ job }) {
 
 function jobParts(job) {
   const rows = job.bom.map((l) => ({ name: l.part || l.item || "Part", qty: l.qty ?? 1, unit_ntd: l.unit_price_ntd ?? null,
-    says: l.origin === "salvaged" ? `Reused from ${String(l.donor || "something thrown away").replace(/[-_]/g, " ")}` : [l.maker, l.part_number].filter(Boolean).join(" ") }));
+    old: l.origin === "salvaged",
+    says: l.origin === "salvaged" ? `Donor: ${donorName(l.donor || "not named")}` : [l.maker, l.part_number].filter(Boolean).join(" ") }));
   return { rows, total_ntd: Math.round(rows.reduce((sum, r) => sum + (Number(r.qty) || 0) * (Number(r.unit_ntd) || 0), 0)),
     unpriced: rows.filter((r) => r.unit_ntd == null).length, reused: job.bom.filter((l) => l.origin === "salvaged").length, to_find: 0 };
 }
@@ -82,20 +91,25 @@ function JobOverview({ job, onPanel }) {
   );
 }
 
-function JobPage({ record, panel, onPanel, onTools }) {
+function JobPage({ record, panel, doc, onPanel, onTools, onRead }) {
   const { job, traces, error } = record;
   const [way, setWay] = useState(null);
   const [which, setWhich] = useState(null);
+  const [torn, setTorn] = useState([]); // drawings that cannot be opened
   if (error) return <div className="bd-page bd-one"><p className="bd-error" role="alert">There is no example at this address.</p></div>;
   if (!job) return <div className="bd-page bd-one"><p className="bd-quiet" role="status">Opening the example…</p></div>;
-  const drawings = job.kit.filter((f) => f.type.startsWith("image/"));
+  const files = job.kit.map((f) => ({ ...f, kind: kindOf(f.path) }));
+  if (doc) return <Reader title={cap(job.title)} store={ofJob(job.name)} files={files} path={doc} name={doc.split("/").pop()} onRead={onRead} onBack={() => onRead(null)} />;
+  const drawings = job.kit.filter((f) => f.type.startsWith("image/") && !torn.includes(f.path));
   const first = drawings.find((f) => f.path === job.picture) ?? drawings[0];
   const drawing = drawings.find((f) => f.path === which) ?? first;
   const at = way ?? (drawing ? "drawing" : job.traces ? "test" : "none");
   const ways = [...(drawing ? [["drawing", drawing.type === "image/png" ? "Picture" : "Drawing"]] : []), ...(job.traces ? [["test", "Watch a test"]] : [])];
-  const look = <>
-    <div className="bd-view is-paper">{at === "drawing" ? <img className="bd-drawing" src={jobKitUrl(job.name, drawing.path)} alt={`Drawing of ${job.title}`} />
-      : at === "test" ? <ProcessPane job={job} traces={traces} /> : <div className="bd-nothing"><p>This one was never drawn.</p></div>}</div>
+  const photo = at === "drawing" && /\.png$/i.test(drawing.path);
+  const look = at === "none" ? <div className="bd-drawn"><div className="bd-far"><h2>{torn.length ? "Its drawing cannot be opened" : "This one was never drawn"}</h2><p>{torn.length ? `${torn[0]} has a fault in it. It is under Files.` : job.ok == null ? "It is a request nobody has designed yet." : "What it does have is under Files."}</p></div></div> : <>
+    <div className="bd-view is-paper">{at === "drawing" ? photo ? <FittedPicture src={jobKitUrl(job.name, drawing.path)} alt={`Picture of ${job.title}`} onError={() => setTorn((t) => [...t, drawing.path])} />
+      : <img className="bd-drawing" src={jobKitUrl(job.name, drawing.path)} alt={`Drawing of ${job.title}`} onError={() => setTorn((t) => [...t, drawing.path])} />
+      : <ProcessPane job={job} traces={traces} />}</div>
     {(ways.length > 1 || drawings.length > 1) && <div className="bd-view-bar"><Ways ways={ways} at={at} onPick={setWay} />
       <p>{at === "test" ? "Simulated, not measured." : "Drawn by HS. Nothing has been built."}</p>
       {drawings.length > 1 && <select aria-label="Show another drawing" value={drawing.path} onChange={(e) => { setWhich(e.target.value); setWay("drawing"); }}>{drawings.map((f) => <option key={f.path} value={f.path}>{cap(f.path.split("/").pop().replace(/\.\w+$/, "").replace(/_/g, " "))}</option>)}</select>}</div>}
@@ -105,7 +119,7 @@ function JobPage({ record, panel, onPanel, onTools }) {
     ["parts", "Parts and cost", <><Parts parts={jobParts(job)} />{job.quote_ntd && <p>Quoted to the client at {ntd(job.quote_ntd)}{job.quote_ntd > jobParts(job).total_ntd ? ", with work and tax" : ""}.</p>}</>],
     ["steps", "Build steps", <JobSteps job={job} />],
     ["tests", "Tests", <JobTests job={job} onTools={() => onTools("record")} />],
-    ["files", "Files", <ul className="bd-files">{job.kit.map((f) => <li key={f.path}><a href={jobKitUrl(job.name, f.path)} download>{f.path}</a><span className="mono">{size(f.bytes)}</span></li>)}</ul>],
+    ["files", "Files", <Files store={ofJob(job.name)} files={files} onRead={onRead} />],
   ])];
   return <Frame title={cap(job.title)} standing={<Standing as={standingOf(job)} />} look={look} panels={panels} panel={panel} onPanel={onPanel} onTools={tools} foot={FOOT} />;
 }
@@ -121,15 +135,16 @@ function BoardPage({ board, panel, onPanel, onTools }) {
     return () => ctrl.abort();
   }, [board]);
   if (!board) return <div className="bd-page bd-one"><p className="bd-error" role="alert">There is no example at this address.</p></div>;
+  const [, short, around] = /^(.*?)\s*(?:\((.*)\))?$/.exec(board.title);
   const panels = [
-    ["overview", "Overview", <><p className="bd-says">A circuit board HS drew from a public project's description, then routed and checked in KiCad.</p>
+    ["overview", "Overview", <><p className="bd-says">A circuit board HS drew from a public project's description, then routed and checked in KiCad.</p>{around && <p>Built around {around}.</p>}
       <dl className="bd-facts"><div><dt>Parts</dt><dd>{board.parts_count}</dd></div><div><dt>Connections</dt><dd>{board.nets_count}</dd></div>
         {board.size_mm && <div><dt>Size</dt><dd>{board.size_mm[0]} × {board.size_mm[1]} mm</dd></div>}</dl></>],
     ["parts", "Parts and cost", <BoardPrices prices={prices} />],
     ["tests", "Tests", board.has_result ? text == null ? <p className="bd-quiet" role="status">Opening…</p> : <Markdown text={text} /> : <p>What was checked on this board was not written down.</p>],
   ];
-  return <Frame title={board.title} standing={<Standing as={{ tone: "unknown", label: "Example" }} />} panels={panels} panel={panel} onPanel={onPanel} onTools={() => onTools("list")} foot={FOOT}
-    look={<><div className="bd-view is-paper">{board.has_preview ? <img className="bd-drawing" src={designBoardPreviewUrl(board.name)} alt={`${board.title}, drawn by KiCad`} /> : <div className="bd-nothing"><p>This board has no picture.</p></div>}</div>
+  return <Frame title={short} standing={<Standing as={{ tone: "unknown", label: "Example" }} />} panels={panels} panel={panel} onPanel={onPanel} onTools={() => onTools("list")} foot={FOOT}
+    look={<><div className="bd-view is-paper">{board.has_preview ? <FittedPicture src={designBoardPreviewUrl(board.name)} alt={`${short}, drawn by KiCad`} /> : <div className="bd-nothing"><p>This board has no picture.</p></div>}</div>
       <div className="bd-view-bar"><p>Computer picture. Nothing has been built, and a part with no published shape shows as bare pads.</p></div></>} />;
 }
 
@@ -168,17 +183,18 @@ function ShownPage({ id, look, panel, onPanel, onTools }) {
     <p className="bd-says">A small robot arm in two versions. Step through what it had to do, how its motors were chosen, how it fits together, and what changed.</p>
     <p>Version B uses cheaper motors. Where a figure fails or was never worked out, the view says so.</p></>]]
     : [["overview", "Overview", <><p className="bd-says">{tour?.summary ?? "A circuit board that drives the motors of a robot arm."}</p>
+      {tour?.authored && <p className="bd-quiet">{tour.authored}</p>}
       {run?.not_checked?.length > 0 && <section><h3>Not checked</h3><ul>{run.not_checked.map((t) => <li key={t}>{t}</li>)}</ul></section>}</>],
     ["tests", "Tests", <ul className="bd-runs">{(spine?.steps ?? []).map((s) => <li key={s.key} data-result={s.run.outcome === "failed" ? "failed" : s.run.outcome === "clean" ? "passed" : "not tested"}>
-      <span>{s.title}</span><span className="bd-ruling">{STEP_SAYS[s.run.outcome] ?? s.run.outcome}</span>{s.run.line && <span className="bd-quiet">{cap(s.run.line)}</span>}</li>)}</ul>]];
+      <span>{s.title}</span><span className="bd-ruling">{STEP_SAYS[s.run.outcome] ?? s.run.outcome}</span>{s.run.line && <span className="bd-quiet">{fileCap(s.run.line)}</span>}</li>)}</ul>]];
   return <Frame wide title={arm ? "Desktop robot arm" : "Servo controller board"} standing={<Standing as={{ tone: "unknown", label: "Example" }} />} panels={panels} panel={panel} onPanel={onPanel}
     onTools={() => onTools("list")} foot={FOOT} look={<><img className="bd-shown" src={renderUrl(arm ? "arm" : "board")} alt="" /><div className="bd-view is-stage">{arm ? <MachineView spine={spine} /> : way === "tour" ? <TourView spine={spine} /> : <BoardView spine={spine} />}</div>
       {!arm && <div className="bd-view-bar"><Ways ways={[["tour", "How it works"], ["layers", "Layers"]]} at={way} onPick={setWay} /><p>Computer model. Nothing has been built.</p></div>}</>} />;
 }
 
 /** One example, on the page a project has. ``record`` is the opened job; ``onTools(tool)`` opens an expert tool on it. */
-export function ExamplePage({ kind, id, look, record, boards, archive, panel, onPanel, onTools, onOpen, onAll }) {
-  if (kind === "job") return <JobPage key={id} record={record} panel={panel} onPanel={onPanel} onTools={onTools} />;
+export function ExamplePage({ kind, id, look, record, boards, archive, panel, doc, onRead, onPanel, onTools, onOpen, onAll }) {
+  if (kind === "job") return <JobPage key={id} record={record} panel={panel} doc={doc} onRead={onRead} onPanel={onPanel} onTools={onTools} />;
   if (kind === "heldout") return <HeldoutDeliveryView key={id} name={id} jobs={archive ?? []} onSelectJob={(name) => onOpen({ kind, id: name })} onBack={onAll} />;
   if (kind === "board") return boards == null ? <div className="bd-page bd-one"><p className="bd-quiet" role="status">Opening the example…</p></div>
     : <BoardPage key={id} board={boards.find((b) => b.name === id)} panel={panel} onPanel={onPanel} onTools={onTools} />;
