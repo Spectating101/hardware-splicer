@@ -38,6 +38,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `codex_astra_proof_bundle` | 270 | 1 | research | - | Publish a sanitized, hash-accounted Codex/Astra observer proof bundle. |
 | `codex_astra_case` | 257 | 3 | research | - | Build model-visible Codex/Astra case input without leaking outer evaluator labels. |
 | `codex_astra_context_profile` | 232 | 1 | research | - | Offline context-material profiling for durable Codex/Astra JSONL traces. The Codex usage report is authoritative for billed/reported tokens. This module only attributes serialized prompt material by b... |
+| `build_steps_check` | 218 | 1 | product | TMRC | Can the thing be built from these papers: are the screws in the list and long enough, does the glue hold on what it joins, is all a step uses there? Reads the steps as a person at the bench does, by t... |
 | `design_quality` | 211 | 11 | product | TMRC | (no description) |
 | `integrations.qwen_intake_normalize` | 209 | 1 | product | TMRC | Model-first intake normalization with explicit legacy/offline provenance. Natural-language archetype interpretation is semantic reasoning. On model-first paths a failed or unresolved model proposal mu... |
 | `schemas` | 205 | 5 | product | TMRC | (no description) |
@@ -54,6 +55,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `engineering_execution_capability` | 126 | 2 | product | MRC | Runtime capability truth for bounded engineering execution adapters. |
 | `backends.base` | 120 | 0 | product | TMRC | (no description) |
 | `engineering_execution_plan_update` | 106 | 0 | product | MRC | Apply one bounded execution manifest to a guided engineering plan. |
+| `before_buying` | 102 | 1 | product | TMRC | The last look at a finished design before anybody spends money. hs-job before-buying [DESIGN FOLDER] [--offline] It needs only the papers (``design_papers``), so it works on any design folder, with or... |
 | `integration_stack` | 97 | 1 | product | TMRC | (no description) |
 | `build_draft` | 83 | 1 | product | TMRC | What a design looks like while it is still being made, for the person following it. The designer works in a folder of its own that is gone when the run ends, so nothing of it could be seen before. Aft... |
 | `file_digest` | 78 | 1 | product | TMRC | SHA-256 of a file, remembered while the file is unchanged. Digital study reads re-verify every artifact against its sealed hash. The check itself never changes: a file's bytes must hash to the sealed ... |
@@ -67,6 +69,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `geometry_snapshot` | 56 | 1 | research | - | Golden geometry snapshot helpers (gate 5.4). |
 | `steel_section` | 55 | 1 | product | TMRC | Section properties of common structural steel shapes, from their dimensions (mm). A column, mast or beam is checked with its area, second moment of area and section modulus. A designer states the shap... |
 | `backends.kibot` | 53 | 0 | product | TMRC | (no description) |
+| `design_solids` | 52 | 0 | product | TMRC | The bodies of a design's 3D models as plain figures: name, where it stands and how large. Kept by the file's content. |
 | `scoring_summary` | 52 | 1 | research | - | (no description) |
 | `env_local` | 44 | 1 | product | TMRC | Load the repo's .env.local and the owner's private keys file into os.environ (never log values). |
 | `stoppable` | 44 | 2 | product | TMRC | A call that is given up when the person presses Stop. A question to a model behind a web page can stand in line for twenty minutes. ``STOP`` holds, for the work going on now, the way to ask whether it... |

@@ -17,6 +17,18 @@ Python 3.11 or later. The outside tools (arduino-cli, the AVR simulator, a CAD P
 Over MCP: `python -m hardware_splicer.mcp_server --workshop` lists ten tools, `hs_job_new` to `hs_job_keep`, which do what the
 commands below do. Every other HS tool is found with `hs_job_tools` and run with `hs_job_use`.
 
+## What HS does not test
+
+HS tests the firmware, the fit, the prices and the power. **Passing says little about whether the thing works.** A bird feeder made with HS passed and would have jammed at once, on
+kernels wider than half its slot; the designer had written "flow: not tested". So before anything else name the three things most likely to make yours fail in reality (physics, the inside
+of an old device, a shop part, the person), and try the cheapest test of each: your own simulation, a sum, a look at a page, the first step of the build. They go into the guide under
+`## What can still go wrong`: what, the cheapest test, what it costs. HS shows them first, before all that passed.
+
+## Before anybody buys
+
+`hs-job before-buying path/to/design` works on any folder with a parts list and steps, no job needed. It opens each bought line's page and writes three things to read: each part beside
+what its page says and shows, the joints, and the order of work. What rules can see it says itself (`WRONG`, `look`); **most real errors are found by reading**, so do that, or give each page to a fresh sub-agent.
+
 ## From a sentence to a design somebody has read
 
 **1. Write the rules, before you design.** They are what HS will hold the firmware to. `hs-job help rules` has the form. Better still, have a
