@@ -89,6 +89,8 @@ function Settings({ named, who, setWho, busy, live }) {
   );
 }
 
+const OWN = "own"; // the person's own agent, in place of a designer of HS
+
 export function AskForm({ designers, startAt, seed, onStarted, live, focus, small = false }) {
   const [draft, setDraft] = useState(loadDraft);
   const [found, setFound] = useState({});
@@ -171,9 +173,12 @@ export function AskForm({ designers, startAt, seed, onStarted, live, focus, smal
         <div className="bd-ask-foot">
           <div className="bd-inline"><label htmlFor="bd-budget">Budget, NT$ (optional)</label>
             <input id="bd-budget" inputMode="numeric" value={draft.budget} disabled={busy} onChange={(e) => setDraft((d) => ({ ...d, budget: e.target.value }))} placeholder="2500" /></div>
-          {named.length > 0 && <Settings named={named} who={who} setWho={setWho} busy={busy} live={live} />}
-          <p className="bd-quiet bd-ask-time">{!live ? "Start hs-serve to design something." : startAt ? `Every designer is used up. Your request is kept and starts by itself ${clock(startAt)}.` : "Takes 20 to 60 minutes. You can leave this page."}</p>
-          <button type="submit" className="wb-btn is-primary" disabled={busy || !live || draft.goal.trim().length < 2}>{busy ? "Starting…" : "Design it"}</button>
+          <fieldset className="bd-by" disabled={busy}><legend className="sr-only">Who does the work</legend>
+            <label><input type="radio" name="by" checked={who !== OWN} onChange={() => setWho("")} />HS designs it</label>
+            <label><input type="radio" name="by" checked={who === OWN} onChange={() => setWho(OWN)} />My own agent does</label></fieldset>
+          {named.length > 0 && who !== OWN && <Settings named={named} who={who} setWho={setWho} busy={busy} live={live} />}
+          <p className="bd-quiet bd-ask-time">{!live ? "Start hs-serve to design something." : who === OWN ? "HS reads your request and writes the job. You get one line to paste, and HS tests what comes back." : startAt ? `Every designer is used up. Your request is kept and starts by itself ${clock(startAt)}.` : "Takes 20 to 60 minutes. You can leave this page."}</p>
+          <button type="submit" className="wb-btn is-primary" disabled={busy || !live || draft.goal.trim().length < 2}>{busy ? "Starting…" : who === OWN ? "Write the job" : "Design it"}</button>
         </div>
       </div>
       {error && <p className="bd-error" role="alert">{error}</p>}

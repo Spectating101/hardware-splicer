@@ -61,6 +61,8 @@
 .bd-ask-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; background: var(--b-raised); border-top: 1px solid var(--b-line); border-radius: 0 0 9px 9px; padding-block: 11px !important; }
 .bd-ask-time { margin-left: auto !important; font-size: var(--b-fs-2); }
 .bd-ask-foot .wb-btn { padding: 0 24px; height: 38px; }
+.bd-ask-foot .bd-by { display: flex; flex-wrap: wrap; gap: 6px 16px; border: 0; padding: 0; margin: 0; color: var(--b-text-2); font-size: var(--b-fs-2); }
+.bd-by label { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; cursor: pointer; }
 .bd-inline { display: flex; align-items: center; gap: 8px; color: var(--b-text-2); font-size: var(--b-fs-2); }
 .bd-inline label { white-space: nowrap; }
 .bd-page .bd-inline input { width: 84px; }

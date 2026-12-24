@@ -393,7 +393,7 @@ describe("Start page and project page", () => {
     render(<Bench />);
     await screen.findByText(/Takes 20 to 60 minutes/);
     await user.click(screen.getByRole("button", { name: "Who designs it" }));
-    expect(screen.getAllByRole("radio").map((r) => r.parentElement.textContent)).toEqual([expect.stringMatching(/^HS picks/), "Gemini Helium", "Gemini Neon"]);
+    expect(within(screen.getByRole("group", { name: "Who designs it" })).getAllByRole("radio").map((r) => r.parentElement.textContent)).toEqual([expect.stringMatching(/^HS picks/), "Gemini Helium", "Gemini Neon"]);
     expect(document.body).not.toHaveTextContent(/skip|cms/);
     await user.click(screen.getByRole("radio", { name: "Gemini Neon" }));
     await user.type(screen.getByLabelText("What it should do"), "Dry my frames at 40 C");

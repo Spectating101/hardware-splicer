@@ -286,6 +286,72 @@ def test_a_job_goes_to_the_persons_own_agent_and_its_design_comes_back_tested(cl
     assert done["model"] == "your own agent" and done["result"]["ok"] and "passes, honest" not in (Path(done["job_dir"]) / "acceptance.py").read_text()
 
 
+def _running(designer, **payload):
+    state = builds.start({"goal": "open my curtains", **payload}, reader=lambda text: {"ran": True, "facts": []}, idea_of=lambda goal, have: json.loads(json.dumps(IDEA)), designer=designer)
+    return state["id"]
+
+
+def test_one_click_takes_a_design_from_hs_to_the_persons_own_agent(client, monkeypatch):
+    """It answered 409 while a designer was at work, and the person had to stop it, wait and ask again (24 Dec 2026)."""
+    monkeypatch.setattr(allowance, "read", lambda fresh=False: {})
+    at_work = []
+
+    def slow(ws, prompt):
+        (ws / "notes.md").write_text("half way")
+        at_work.append(ws)
+        while not build_flow.stoppable.STOP.get()():
+            time.sleep(0.05)
+        return {"ok": False, "error": build_flow.stoppable.STOPPED, "said": ""}
+    build_id = _running(slow)
+    end = time.time() + 60
+    while not at_work and time.time() < end:
+        time.sleep(0.05)
+    assert client.get(f"/v1/builds/{build_id}").json()["status"]["do"] == ["own_agent", "stop"]
+    got = client.post(f"/v1/builds/{build_id}/own-agent").json()
+    assert "START.md" in got["paste"] and (Path(got["folder"]) / "brief.md").is_file()
+    now = client.get(f"/v1/builds/{build_id}").json()
+    assert (now["state"], now["stage"]) == ("waiting", "own_agent") and now["handed"]["paste"] == got["paste"]
+    assert not (Path(now["folder"]) / ".stop").exists() and not (Path(now["folder"]) / build_flow.OWN).exists()
+
+
+def test_asked_for_while_hs_still_reads_it_is_handed_over_after_the_reading(client, monkeypatch):
+    monkeypatch.setattr(allowance, "read", lambda fresh=False: {})
+    go, designed = [], []
+
+    def reads(goal, have):
+        while not go:
+            time.sleep(0.02)
+        return json.loads(json.dumps(IDEA))
+    state = builds.start({"goal": "open my curtains"}, reader=lambda text: {"ran": True, "facts": []}, idea_of=reads, designer=lambda ws, p: designed.append(1))
+    got = client.post(f"/v1/builds/{state['id']}/own-agent").json()
+    assert got["pending"] and "reads your request" in got["says"] and "folder" not in got
+    assert "own agent" in client.get(f"/v1/builds/{state['id']}").json()["status"]["says"]
+    go.append(1)
+    done = _until(state["id"], "waiting")
+    assert done["stage"] == "own_agent" and not designed and build_flow.handed(done)["folder"]
+
+
+def test_the_persons_own_agent_can_be_chosen_at_the_start(client, monkeypatch):
+    monkeypatch.setattr(allowance, "read", lambda fresh=False: {})
+    designed = []
+    state = builds.start({"goal": "open my curtains", "designer": "own"}, reader=lambda text: {"ran": True, "facts": []}, idea_of=lambda goal, have: json.loads(json.dumps(IDEA)),
+                         designer=lambda ws, p: designed.append(1) or designs(ws, p), wait=True)
+    assert (state["state"], state["stage"]) == ("waiting", "own_agent") and not designed and Path(build_flow.handed(state)["folder"], "START.md").is_file()
+    assert client.post(f"/v1/builds/{state['id']}/now").status_code == 200  # HS after all
+    finished = _until(state["id"], "done")
+    assert designed and finished["result"]["ok"]
+
+
+def test_a_question_is_asked_before_the_own_agent_gets_it_and_stop_means_stop(client, monkeypatch):
+    monkeypatch.setattr(allowance, "read", lambda fresh=False: {})
+    state = builds.start({"goal": "open my curtains", "designer": "own"}, reader=lambda text: {"ran": True, "facts": []}, idea_of=lambda goal, have: json.loads(json.dumps({**IDEA, "questions": [ASK]})), designer=designs, wait=True)
+    assert state["stage"] == "question"
+    assert client.post(f"/v1/builds/{state['id']}/answer", json={}).status_code == 200
+    assert _until(state["id"], "waiting", "done")["stage"] == "own_agent"
+    client.post(f"/v1/builds/{state['id']}/stop")
+    assert builds.receipts().get(state["id"])["stage"] == "stopped"
+
+
 @pytest.mark.parametrize("state, kind", [
     ({"state": "running", "stage": "understanding"}, "working"), ({"state": "running", "stage": "designing", "turns": [{"kind": "tools"}]}, "working"),
     ({"state": "error", "error": "The build stopped on an error: KeyError: 'x'"}, "failed"), ({"state": "done", "stage": "stopped"}, "stopped"),

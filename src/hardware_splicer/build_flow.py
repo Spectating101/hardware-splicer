@@ -70,6 +70,11 @@ def meter(model: str, account: str) -> str:
     return f"{'agy' if model.startswith(CLI) else 'argon'}:{account}"
 
 
+OWN_AGENT, OWN = "own", ".own-agent"  # the choice in place of a designer; the mark that a running build is to be handed over
+_TAKES_OVER = "HS stops here, and your own agent takes over as soon as the step it is on has ended."
+_AFTER_READING = "HS reads your request and writes the job for your own agent. It takes over then."
+
+
 class Wait(Exception):
     """The build cannot go on now. ``stage`` is ``question``, ``allowance`` or ``own_agent``."""
 
@@ -220,8 +225,13 @@ def _status(state: dict[str, Any], now: float | None = None) -> dict[str, Any]:
         standing = state.get("standing") or {}
         return out("finished", str(standing.get("says") or "Kept.").rstrip(".") + ".", standing.get("why"), ["open", "again"])
     if where == "running":
+        if (job / OWN).exists():
+            return out("working", _TAKES_OVER if state.get("prepared") else _AFTER_READING, "You can leave this page.", ["stop"])
         if (job / ".stop").exists():
             return out("working", "Stopping when the step it is on ends.", None, [])
+        if state.get("chosen") == OWN_AGENT:
+            line = line_says(state.get("line"), now)
+            return out("working", _AFTER_READING + (f" {line}" if line else ""), "You can leave this page.", ["stop"])
         turns = sum(1 for t in state.get("turns") or [] if t.get("kind") in ("tools", "submission"))
         says = _WORKING.get(str(stage), "HS is at work.")
         line = line_says(state.get("line"), now)
@@ -229,12 +239,12 @@ def _status(state: dict[str, Any], now: float | None = None) -> dict[str, Any]:
             says = f"{says} {line}"
         if stage == "understanding" and idea.get("plain"):
             return out("working", f"{line or 'No reader has answered yet.'} Until then this is only a plain draft: your own words and HS's usual defaults.",
-                       "Change any line now if you like, or wait: it is replaced when the reading comes.", ["stop"])
+                       "Change any line now if you like, or wait: it is replaced when the reading comes.", ["own_agent", "stop"])
         if stage == "designing" and turns:
             says = f"A designer is at work, round {turns + 1}."
         if stage == "designing" and line:
             says += f" {line}"
-        return out("working", says, "You can leave this page.", ["stop"])
+        return out("working", says, "You can leave this page.", ["own_agent", "stop"])
     if where == "waiting" and stage == "question" or stage == "question" and not idea.get("questions"):
         n = len(idea.get("questions") or [])
         return out("asking", "HS needs an answer before it starts." if n < 2 else "HS needs two answers before it starts.",
@@ -242,7 +252,7 @@ def _status(state: dict[str, Any], now: float | None = None) -> dict[str, Any]:
     if where == "waiting" and stage == "own_agent":
         if state.get("error"):
             return out("waiting", state["error"], "Mend the folder and bring the design back again.", ["hand_back", "now", "stop"])
-        return out("waiting", "Handed to your own agent. HS tests the design when it comes back.", "Paste the line into a terminal. When the agent is done, bring the design back.", ["hand_back", "now", "stop"])
+        return out("waiting", "Handed to your own agent. HS tests the design when it comes back.", "Paste the line below into a terminal. When the agent is done, bring the design back.", ["hand_back", "now", "stop"])
     if where == "waiting":
         until = wait.get("until")
         says = (f"Waiting: every designer account is used up. The first is back at {allowance.clock(until, now)}, and this starts by itself then." if until and until > now
@@ -341,6 +351,7 @@ def change(build_id: str, lines: Any, **how: Any) -> dict[str, Any]:
 def stop(build_id: str) -> None:
     b = _builds()
     state = _get(build_id)
+    (b.root() / build_id / OWN).unlink(missing_ok=True)  # to stop is to stop, not to hand over
     if state["state"] in ("waiting", "interrupted"):
         state.update(state="done", stage="stopped", error="You stopped this build.", finished_at=time.time(), wait=None)
         b.receipts().save(state)
@@ -372,6 +383,8 @@ def now(build_id: str) -> dict[str, Any]:
         shutil.rmtree(job / "design", ignore_errors=True)
         shutil.copytree(draft, job / "design")
     state.pop("waits", None)
+    if state.get("chosen") == OWN_AGENT:  # going on here means that HS designs it after all
+        state.update(chosen="", model="")
     _keep_waiting(state, "allowance")
     return b.go_on(build_id)
 
@@ -399,14 +412,23 @@ def _workshop(run: str) -> str:
             "`hs-job dispute` where a test is wrong and `hs-job review` to have it read by an agent that did not design it" + (f" (all in {guide})." if guide.is_file() else "."))
 
 
-def own_agent(build_id: str) -> dict[str, Any]:
-    """The job as a folder for the person's own agent, and one line to paste. The build waits until the design comes back."""
-    from . import machine_agent_loop as al
-
+def own_agent(build_id: str, wait_s: float = 20.0) -> dict[str, Any]:
+    """The job as a folder for the person's own agent, and one line to paste. The build waits until the design comes back. One that is being designed is stopped first,
+    and what there is of it goes along."""
     b = _builds()
     state = _get(build_id)
     if state["state"] == "running":
-        raise b.BuildError("A designer is at work on this one. Stop it first.")
+        # the record belongs to the thread at work: it is told, and hands over itself when its step has ended
+        job = Path(state["job_dir"])
+        (job / OWN).touch()
+        if state.get("prepared"):  # before that there is no brief to hand over: HS reads on, and then hands over in place of designing
+            (job / ".stop").touch()
+        until = time.time() + (wait_s if state.get("prepared") else 0)
+        while time.time() < until and (state := _get(build_id))["state"] == "running":
+            time.sleep(0.25)
+        if state["state"] == "running":
+            return {"pending": True, "says": _TAKES_OVER if state.get("prepared") else _AFTER_READING}
+        (job / OWN).unlink(missing_ok=True)
     if state["state"] == "waiting" and state.get("stage") == "question":
         raise b.BuildError("HS needs an answer first.")
     if state.get("kept"):
@@ -414,6 +436,31 @@ def own_agent(build_id: str) -> dict[str, Any]:
     job = Path(state["job_dir"])
     if not (job / "brief.md").is_file() or not (job / "acceptance.py").is_file():
         raise b.BuildError("HS has not read this request yet, so there is no brief to hand over. Go on with it first.")
+    folder = write_handoff(state)
+    _keep_waiting(state, "own_agent")
+    return _pasted(folder)
+
+
+def _pasted(folder: Path) -> dict[str, Any]:
+    return {"folder": str(folder), "paste": f"cd {shlex.quote(str(folder))} && claude \"Read START.md and do what it says.\"", "says": "Paste this line into a terminal. It starts your own agent on this job."}
+
+
+def handed(state: dict[str, Any]) -> dict[str, Any] | None:
+    """Where the job of a build that is with the person's own agent is, and the line that starts it."""
+    folder = Path(os.environ.get("HARDWARE_SPLICER_HANDOFF_DIR") or _builds().root().parent / "handoff") / str(state.get("id"))
+    return _pasted(folder) if state.get("state") == "waiting" and state.get("stage") == "own_agent" and folder.is_dir() else None
+
+
+def to_hand_over(state: dict[str, Any]) -> bool:
+    """Whether this one goes to the person's own agent: chosen when it was asked for, or while it was under way."""
+    return state.get("chosen") == OWN_AGENT or (Path(state["job_dir"]) / OWN).exists()
+
+
+def write_handoff(state: dict[str, Any]) -> Path:
+    """The folder with everything an agent needs, written once."""
+    from . import machine_agent_loop as al
+
+    b, build_id, job = _builds(), state["id"], Path(state["job_dir"])
     folder = Path(os.environ.get("HARDWARE_SPLICER_HANDOFF_DIR") or b.root().parent / "handoff") / build_id
     if not folder.is_dir():  # handing it over twice must not undo what the agent did
         folder.mkdir(parents=True)
@@ -431,8 +478,7 @@ def own_agent(build_id: str) -> dict[str, Any]:
         (folder / "START.md").write_text(START.format(title=state["title"], workshop=_workshop(run), suite=f"{run} acceptance.py design",
                                                       done=f"{state_at} {run} -m hardware_splicer.build_flow back {build_id}",
                                                       draft=" There is an unfinished design in it already; keep what is good." if draft else ""), encoding="utf-8")
-    _keep_waiting(state, "own_agent")
-    return {"folder": str(folder), "paste": f"cd {shlex.quote(str(folder))} && claude \"Read START.md and do what it says.\"", "says": "Paste this line into a terminal. It starts your own agent on this job."}
+    return folder
 
 
 def hand_back(build_id: str, wait: bool = True) -> dict[str, Any]:

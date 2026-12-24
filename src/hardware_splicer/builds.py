@@ -235,7 +235,7 @@ def start(payload: dict[str, Any], *, reader: Callable[[str], dict] | None = Non
     elif isinstance(budget, bool) or not isinstance(budget, (int, float)) or not 0 < budget < 1e8:
         raise BuildError("The budget must be an amount in NT$.")
     who = str(payload.get("designer") or "")  # none chosen: HS takes the one with allowance left when the design starts
-    if designer is None and who and who not in {d["id"] for d in designers()}:
+    if designer is None and who and who != build_flow.OWN_AGENT and who not in {d["id"] for d in designers()}:
         raise BuildError("HS does not know that designer. Leave the choice to HS, or pick one from the list.")
     build_id = uuid.uuid4().hex[:12]
     job = root() / build_id
@@ -243,7 +243,7 @@ def start(payload: dict[str, Any], *, reader: Callable[[str], dict] | None = Non
     title = " ".join(str(payload.get("title") or "").split())[:80] or _title(goal)
     state: dict[str, Any] = {
         "id": build_id, "kind": "build", "state": "running", "stage": "reading", "title": title, "job_dir": str(job),
-        "request": {"goal": goal, "have": have, "budget_ntd": budget}, "model": who, "chosen": who, "idea": idea, "titled": bool(payload.get("title")), "started_at": time.time(), "turns": [],
+        "request": {"goal": goal, "have": have, "budget_ntd": budget}, "model": "" if who == build_flow.OWN_AGENT else who, "chosen": who, "idea": idea, "titled": bool(payload.get("title")), "started_at": time.time(), "turns": [],
         "result": None, "buildability_gate": None, "error": None}
     journal = receipts()
     if re.fullmatch(r"[0-9a-f]{12}", str(payload.get("after") or "")):
@@ -573,6 +573,8 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, roles: dict[str, A
                 journal.save(state)
                 return
             _prepare(state, job, roles, stage)
+        if build_flow.to_hand_over(state):
+            raise build_flow.Wait("own_agent")
         relay = None
         if designer is None:
             def make(lane: str) -> Callable:
@@ -618,7 +620,28 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, roles: dict[str, A
         state.update(state="error", error=f"The build stopped on an error: {type(exc).__name__}: {str(exc)[:300]}", finished_at=time.time())
         journal.save(state)
     finally:
-        os.close(lease)
+        try:
+            _hand_over(state, journal)
+        finally:
+            os.close(lease)
+
+
+def _hand_over(state: dict[str, Any], journal: AgentRunReceipts) -> None:
+    """The end of a run that the person's own agent goes on with, whether that was chosen at the start or while a designer was at work."""
+    job = Path(state["job_dir"])
+    mark = job / build_flow.OWN
+    if asked := mark.exists():
+        mark.unlink()
+        state["chosen"] = build_flow.OWN_AGENT
+        journal.save(state)
+    if state.get("chosen") != build_flow.OWN_AGENT or state["stage"] in ("question", "refused") or state["stage"] == "stopped" and not asked:
+        return
+    if not (job / "brief.md").is_file() or not (job / "acceptance.py").is_file():
+        return  # HS could not read it yet: why stands, and there is nothing to hand over
+    build_flow.write_handoff(state)
+    (job / ".stop").unlink(missing_ok=True)
+    state.update(state="waiting", stage="own_agent", wait={"since": time.time(), "until": None}, error=None, finished_at=None)
+    journal.save(state)
 
 
 def _asked(requests: Any) -> list[str]:
