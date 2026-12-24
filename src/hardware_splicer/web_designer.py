@@ -104,7 +104,7 @@ def argon_ask(model: str, account: str, timeout_s: int = 1150) -> Callable[[str,
     refused_here = [False]  # once this page has refused the files, the next turns pack them from the start
 
     def ask(prompt: str, files: list[Path]) -> str:
-        from . import salvage_judge
+        from . import salvage_judge, stoppable
 
         home = os.environ.get("HARDWARE_SPLICER_ARGON_HOME") or os.environ.get("HOME") or str(Path.home())
         path = os.environ.get("HARDWARE_SPLICER_ARGON") or str(Path(home) / ".local/share/argon/argon.py")
@@ -120,7 +120,7 @@ def argon_ask(model: str, account: str, timeout_s: int = 1150) -> Callable[[str,
         if refused_here[0] and files:
             pack()
         while True:
-            run = subprocess.run([*cmd, *(x for p in files for x in ("--attach", str(p)))], input=prompt, capture_output=True, text=True, timeout=timeout_s + 3000, env={**os.environ, "HOME": home})
+            run = stoppable.run([*cmd, *(x for p in files for x in ("--attach", str(p)))], input=prompt, timeout=timeout_s + 3000, env={**os.environ, "HOME": home})
             if run.returncode == 0:
                 return run.stdout
             if "never accepted it" in run.stderr and files and not packed:

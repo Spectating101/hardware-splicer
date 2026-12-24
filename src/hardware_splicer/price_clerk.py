@@ -16,7 +16,7 @@ from typing import Any
 
 from . import price_evidence as pe
 
-ASK = ("In `item` say what the thing is in plain words, for the person who buys it, never a code of your own. You need not look up shops. For every bought line give `find`: two to six words as the search of a Taiwanese shop wants them, in Traditional Chinese with the type or size "
+ASK = ("In `item` say what the thing is in plain English words (\"PIR motion sensor module\"), for the person who buys it and for HS's checks, never a code of your own. You need not look up shops. For every bought line give `find`: two to six words as the search of a Taiwanese shop wants them, in Traditional Chinese with the type or size "
        "(\"5V 主動式 蜂鳴器\", \"MG996R 伺服馬達\"), and `unit_price_ntd`: your own guess. Leave `source` out. HS finds the product and puts its link and price in; where it finds none the "
        "line stays with your guess as an estimate. One product on each line: two things in one line cannot be found.")
 SHOPS = ("ruten", "pchome")

@@ -114,6 +114,25 @@ def note(meter: str, why: str | None) -> None:
             _atomic_write_json(_record(), known)
 
 
+def empty(meter: str) -> bool:
+    """Whether an account has nothing left at all, not even for one short question. Unknown is not empty."""
+    now = time.time()
+    return any(w["left"] < 0.5 and (w.get("resets_at") or now + 1) > now for w in read().get(meter, {}).values())
+
+
+def in_line(account: str) -> int:
+    """How many calls are at this web account now, the one being answered included. From the running programs themselves: no meter says it."""
+    n = 0
+    for at in Path("/proc").glob("[0-9]*/cmdline"):
+        try:
+            words = at.read_bytes().decode("utf-8", "replace").split("\0")
+        except OSError:
+            continue
+        if any(w.endswith("argon.py") for w in words[:3]) and "--account" in words and words[words.index("--account") + 1:][:1] == [account]:
+            n += 1
+    return n or int(in_use(account))
+
+
 def in_use(account: str) -> bool:
     """Whether somebody's call is on this web account right now: calls on one account stand in line, so another that is idle answers sooner."""
     home = Path(os.environ.get("HARDWARE_SPLICER_ARGON_HOME") or os.environ.get("HOME") or Path.home())

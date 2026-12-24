@@ -422,6 +422,7 @@ def test_a_design_is_never_read_by_the_model_that_made_it(monkeypatch, tmp_path)
 
     monkeypatch.setenv("HARDWARE_SPLICER_STATE_DIR", str(tmp_path / "state"))
     monkeypatch.setattr(allowance, "read", lambda fresh=False: {})
+    monkeypatch.setattr(allowance, "in_line", lambda account: 0)  # and not what this machine's own accounts are doing
     asked, silent = [], {"opus", "opus46", "neon", "helium"}
 
     def judge(name, account=""):
