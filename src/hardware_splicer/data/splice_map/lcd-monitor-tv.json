@@ -77,7 +77,7 @@
   {
    "id": "closed_unit",
    "name": "Whole monitor or TV with a built-in mains supply, case shut",
-   "function": "A finished screen with sound for another machine, used only through its outside sockets",
+   "function": "All there is to use of a set with a mains cord: a finished screen with sound for another machine, through its outside sockets",
    "gives": [
     "screen",
     "speaker",
@@ -152,7 +152,7 @@
     }
    ],
    "alone": "yes",
-   "say": "Works or does not work as it stands. If the picture is dead, what is left is stand, mount, cord, remote and, on some, sound; the rest goes to recycling whole.",
+   "say": "Never opened, dead or cracked. Works or does not work as it stands. If the picture is dead, what is left is stand, mount, cord, remote and, on some, sound; the rest goes to recycling whole.",
    "how_out": "Nothing comes out. Take off stand or wall plate from outside.",
    "models": [
     "BenQ GW2780",
@@ -327,8 +327,8 @@
     }
    ],
    "alone": "with its own board",
-   "say": "Best left with its panel. If the panel is dead it can still light the backlight, as long as a white picture is sent to it.",
-   "how_out": "Adapter off, wait a minute. Case halves are clipped: plastic card along the seam. Unplug panel, LED and button cables, then the screws.",
+   "say": "Only out of a set with an outside adapter, never out of one with a mains cord. Best left with its panel. If the panel is dead it can still light the backlight, as long as a white picture is sent to it.",
+   "how_out": "Set with an outside adapter only. Adapter off, wait a minute. Case halves are clipped: plastic card along the seam. Unplug panel, LED and button cables, then the screws.",
    "models": [
     "LG 22/24/27MP58VQ",
     "Monoprice 10734 (30 inch)",
@@ -425,13 +425,13 @@
     }
    ],
    "alone": "with a bought driver",
-   "say": "Read the type number on its back, find the data sheet, then buy. Set the supply jumper before joining the panel, and join it before switching on.",
+   "say": "Only out of a set with an outside adapter, never out of one with a mains cord. Read the type number on its back, find the data sheet, then buy. Set the supply jumper before joining the panel, and join it before switching on.",
    "size_mm": [
     543.0,
     317.4,
     11.2
    ],
-   "how_out": "Lay it face down on a towel. Lift the metal frame out of its clips with a flat blade, bottom and sides first; tape the foils to the edge board before moving the glass. Two people from 27 inch.",
+   "how_out": "Set with an outside adapter only. Lay it face down on a towel. Lift the metal frame out of its clips with a flat blade, bottom and sides first; tape the foils to the edge board before moving the glass. Two people from 27 inch.",
    "models": [
     "LM238WF1-SLK1",
     "BOE MV238FHM-N10",
@@ -520,8 +520,8 @@
     }
    ],
    "alone": "with a bought driver",
-   "say": "Find plus and the returns on the panel's data sheet. First light with a supply limited to 10 to 30 mA a string. In TVs with built-in supply the same strips see up to 268 V and stay shut in.",
-   "how_out": "Films and plate out, then cut the tape behind the strip with a thin blade. Better: leave it in the tray, which cools it.",
+   "say": "Only out of a set with an outside adapter, never out of one with a mains cord. Find plus and the returns on the panel's data sheet. First light with a supply limited to 10 to 30 mA a string. In TVs with built-in supply the same strips see up to 268 V and stay shut in.",
+   "how_out": "Set with an outside adapter only. Films and plate out, then cut the tape behind the strip with a thin blade. Better: leave it in the tray, which cools it.",
    "models": [
     "LM238WF1-SLK1",
     "Dell 2014Ht",
@@ -580,8 +580,8 @@
     }
    ],
    "alone": "yes",
-   "say": "The most useful thing in a set with cracked glass: the plate and films are plastic and usually whole.",
-   "how_out": "Once the glass is off, lift the inner plastic frame off its clips; the layers come out by hand. Cotton gloves.",
+   "say": "Only out of a set with an outside adapter, never out of one with a mains cord. The most useful thing in a set with cracked glass: the plate and films are plastic and usually whole.",
+   "how_out": "Set with an outside adapter only. Once the glass is off, lift the inner plastic frame off its clips; the layers come out by hand. Cotton gloves.",
    "models": [
     "Dell 2014Ht",
     "general"
@@ -624,8 +624,8 @@
     }
    ],
    "alone": "with a bought driver",
-   "say": "Measure first: 4 to 8 ohm is usual, one TV pair had 6. Keep the plastic box around them.",
-   "how_out": "Two screws each, plug at the board. Only from sets with an outside adapter.",
+   "say": "Only out of a set with an outside adapter, never out of one with a mains cord. Measure first: 4 to 8 ohm is usual, one TV pair had 6. Keep the plastic box around them.",
+   "how_out": "Set with an outside adapter only. Two screws each, plug at the board. Only from sets with an outside adapter.",
    "models": [
     "general",
     "LG 24TL520A"
@@ -680,8 +680,8 @@
     }
    ],
    "alone": "yes",
-   "say": "Easy to read with any microcontroller. For a set in a new housing extend the wires and put it where hands reach.",
-   "how_out": "Unclip from the bezel, pull the plug.",
+   "say": "Only out of a set with an outside adapter, never out of one with a mains cord. Easy to read with any microcontroller. For a set in a new housing extend the wires and put it where hands reach.",
+   "how_out": "Set with an outside adapter only. Unclip from the bezel, pull the plug.",
    "models": [
     "LG 27MP35VQ / MP58VQ board",
     "Monoprice 10734 (30 inch)"
