@@ -6,11 +6,11 @@ their reach and tests; `... show <module>` gives one module's importers, imports
 tables are in `docs/capability_map/`; the job-level map (which module is canonical for which job) is
 `docs/CAPABILITY_CONSOLIDATION.md`.
 
-**767 modules, 237,449 lines; 675 referenced by a test; 97 called by an engine tool.**
+**767 modules, 237,447 lines; 675 referenced by a test; 97 called by an engine tool.**
 
 | Status | Modules | Lines | Meaning |
 |---|---|---|---|
-| product | 614 | 198,535 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
+| product | 614 | 198,533 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
 | research | 144 | 36,599 | not shipped on purpose: part of a declared research line (RESEARCH_LINES) |
 | script | 5 | 1,475 | reached only from scripts/, projects/, eval/, experiments/, the Makefile or CI |
 | runnable | 1 | 566 | has its own `python -m` main, and nothing shipped imports it |
@@ -43,7 +43,7 @@ Reach codes in the area pages: **T** toolbelt, **M** MCP server, **R** REST prod
 | other | 90 | 77 | 23,440 | 72 | 74 | 10 | [other](capability_map/other.md) |
 | projects, reviews and evidence | 71 | 43 | 17,837 | 60 | 63 | 4 | [projects-reviews-and-evidence](capability_map/projects-reviews-and-evidence.md) |
 | robots, arms and motion | 36 | 34 | 13,878 | 35 | 28 | 6 | [robots-arms-and-motion](capability_map/robots-arms-and-motion.md) |
-| drones, propulsion and power | 19 | 18 | 7,146 | 19 | 16 | 8 | [drones-propulsion-and-power](capability_map/drones-propulsion-and-power.md) |
+| drones, propulsion and power | 19 | 18 | 7,144 | 19 | 16 | 8 | [drones-propulsion-and-power](capability_map/drones-propulsion-and-power.md) |
 | firmware and devices | 15 | 14 | 6,127 | 14 | 15 | 3 | [firmware-and-devices](capability_map/firmware-and-devices.md) |
 | simulation | 13 | 11 | 3,844 | 12 | 8 | 0 | [simulation](capability_map/simulation.md) |
 | research and landscape | 6 | 6 | 1,659 | 6 | 3 | 0 | [research-and-landscape](capability_map/research-and-landscape.md) |

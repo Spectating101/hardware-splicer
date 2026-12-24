@@ -1,13 +1,13 @@
 {
  "schema": "hardware_splicer.capability_map.v2",
  "modules": 767,
- "lines": 237449,
+ "lines": 237447,
  "tested": 675,
  "in_toolbelt": 97,
  "status": {
   "product": {
    "modules": 614,
-   "lines": 198535
+   "lines": 198533
   },
   "research": {
    "modules": 144,
@@ -243,7 +243,7 @@
   "drones, propulsion and power": {
    "modules": 19,
    "capability_modules": 18,
-   "lines": 7146,
+   "lines": 7144,
    "tested": 19,
    "product": 16,
    "in_toolbelt": 8
@@ -1051,7 +1051,7 @@
 {"module":"backends.tscircuit","area":"circuit boards and electronics","lines":93,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":0,"test_files":[],"importers":["backends"],"imports":["backends.base"],"scripts":[],"about":""},
 {"module":"battery_runtime","area":"drones, propulsion and power","lines":108,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":true,"runnable":true,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_battery_runtime.py"],"importers":["engineering_toolbelt"],"imports":[],"scripts":[],"about":"How long a device that sleeps and wakes runs on a battery: average current from its duty cycle, then days. python -m hardware_splicer.battery_runtime --capacity-mah 2600 --period-s 600 --phase \"LoRa transmit:120:0.5\" --phase \"MCU awake:31:3\" --sleep-ua 10 Each phase is label:mA:seconds per wake-up. The average current is the charge of the phases plus the sleep current over the rest of the period. "},
 {"module":"before_buying","area":"other","lines":110,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":2,"test_files":["test_before_buying.py","test_buy_check.py"],"importers":["agent_job_checks","agent_job_cli","agent_job_keep","agent_job_mcp","buy_check","buy_reader"],"imports":["bought_part_check","build_steps_check","design_papers","design_solids","suite_failure"],"scripts":[],"about":"The last look at a finished design before anybody spends money. hs-job before-buying [DESIGN FOLDER] [--offline] It needs only the papers (``design_papers``), so it works on any design folder, with or without a job. Four things, in this order: 1. what will most likely make it fail in reality. The designer names three, each with the cheapest test, in the guide under a heading such as \"What can stil"},
-{"module":"behaviour_checks","area":"drones, propulsion and power","lines":3049,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":7,"test_files":["behaviour_cases.py","test_behaviour_checks.py","test_behaviour_reader.py","test_out_of_time.py","test_real_keys.py","test_run_cache.py","test_signal_match.py"],"importers":["agent_job","agent_job_checks","agent_job_help","agent_job_rulings","behaviour_reader","function_checks","rule_timeline"],"imports":["firmware_compile","firmware_sim","run_cache","signal_match","usb_hid"],"scripts":["projects/split_keyboard_from_two/whole.py"],"about":"Test what any machine is asked to do, from rules in the request's own words, on the design's compiled firmware. The four older checks (heated mass, tank, driven stroke, battery) each know one kind of machine. This one knows none. It puts three things together: * **Rules**, written from the request before anything is designed (``behaviour_reader``): \"when the lid opens, the motor is off within 1 s\""},
+{"module":"behaviour_checks","area":"drones, propulsion and power","lines":3047,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":7,"test_files":["behaviour_cases.py","test_behaviour_checks.py","test_behaviour_reader.py","test_out_of_time.py","test_real_keys.py","test_run_cache.py","test_signal_match.py"],"importers":["agent_job","agent_job_checks","agent_job_help","agent_job_rulings","behaviour_reader","function_checks","rule_timeline"],"imports":["firmware_compile","firmware_sim","run_cache","signal_match","usb_hid"],"scripts":["projects/split_keyboard_from_two/whole.py"],"about":"Test what any machine is asked to do, from rules in the request's own words, on the design's compiled firmware. The four older checks (heated mass, tank, driven stroke, battery) each know one kind of machine. This one knows none. It puts three things together: * **Rules**, written from the request before anything is designed (``behaviour_reader``): \"when the lid opens, the motor is off within 1 s\""},
 {"module":"behaviour_reader","area":"other","lines":271,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":true,"runnable":true,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":4,"test_files":["test_behaviour_checks.py","test_behaviour_reader.py","test_real_keys.py","test_request_reading_scaffold.py"],"importers":["agent_job","agent_job_help","agent_job_rulings","bench_api","builds","engineering_toolbelt","prompt_to_job"],"imports":["behaviour_checks","request_reader","salvage_judge"],"scripts":[],"about":"A model writes down what a request says the machine must do, as rules HS can run. HS keeps only what the request says. ``request_reader`` reads a request's facts (a budget, a size, a setpoint). This reads its behaviour: \"when the lid opens the motor stops\", \"hold 37 C\", \"every 6 hours water for 10 s\", \"the A button\". The rules are the ones ``behaviour_checks`` runs. They are written before any des"},
 {"module":"bench","area":"other","lines":15,"plumbing":true,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_integration_stack.py"],"importers":["integration_stack"],"imports":["bench.model"],"scripts":[],"about":""},
 {"module":"bench.model","area":"other","lines":173,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":0,"test_files":[],"importers":["bench"],"imports":[],"scripts":[],"about":""},
