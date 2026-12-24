@@ -399,6 +399,7 @@ def test_a_reader_that_is_slow_leaves_a_plain_draft_which_its_reading_replaces(c
     while not ((seen := client.get(f"/v1/builds/{first['id']}").json())["idea"] or {}).get("plain") and time.time() < end:
         time.sleep(0.05)
     assert [line["from"] for line in seen["idea"]["lines"]][:3] == ["said", "said", "assumed"] and seen["idea"]["lines"][1]["en"] == "I have old aquarium pump."
+    assert seen["status"]["line"].startswith("Standing in line for a reader: 3 calls ahead")
     assert "3 calls ahead, about 5 minutes" in seen["status"]["says"] and "plain draft" in seen["status"]["says"]
     gate.set()
     done = _until(first["id"], "done")
