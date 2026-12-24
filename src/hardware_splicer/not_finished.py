@@ -53,6 +53,30 @@ def without_product(bom: Any, answers: dict[str, Any], checks: dict[str, Any]) -
     return out
 
 
+def unshown_mates(machine: dict[str, Any], answers: dict[str, Any], checks: dict[str, Any]) -> list[dict[str, str]]:
+    """Bought parts that are plugged straight into something the person has, where nothing shows that the two go together: [{part, to, at}]. From the design's written
+    ``connections``. A shop page proves it only where the line quotes it (``mates: {with, page_says}``) and HS finds those very words in what it read of that page."""
+    bom = [x for x in machine.get("bom") or machine.get("bom_lines") or [] if isinstance(x, dict)]
+    lines = {str(x["part_number"]): x for x in bom if x.get("part_number")}
+    read = json.dumps([answers, checks], ensure_ascii=False)
+    out: dict[tuple[str, str], dict[str, str]] = {}
+    for c in machine.get("connections") or []:
+        if not isinstance(c, dict):
+            continue
+        ends = [str(c.get(k) or "").strip() for k in ("from", "to")]
+        known = [next((n for n in lines if e == n or e.startswith(n + " ")), None) for e in ends]
+        if None in known or known[0] == known[1]:
+            continue
+        for mine, other in ((0, 1), (1, 0)):
+            new, own = lines[known[mine]], lines[known[other]]
+            if not pe.bought(new) or pe.bought(own):
+                continue
+            quote = (new.get("mates") or {}).get("page_says") if isinstance(new.get("mates"), dict) else None
+            if not (isinstance(quote, str) and len(quote.strip()) >= 4 and quote.strip() in read):
+                out.setdefault((known[mine], known[other]), {"part": _named(new, 60), "to": _named(own, 60), "at": ends[other].removeprefix(known[other]).strip()})
+    return list(out.values())
+
+
 def figures_untried(report: dict[str, Any]) -> list[str]:
     """The figures the thing was asked to hold or never to pass, in the person's words, that no run has tried."""
     fn = report.get("function") if isinstance(report.get("function"), dict) else {}
@@ -122,6 +146,9 @@ def open_points(state: dict[str, Any], reading: dict[str, Any] | None = None) ->
         guess = f" (its {ntd(part['ntd'])} is a guess)" if part["ntd"] else ""
         out.append({"kind": "part", "blocks": True, "part": part["part"], "says": f"no product is found for the part \"{part['part']}\"{guess}",
                     "next": f"Find this part for sale first; the rest is of no use without it: {part['part']}."})
+    for m in unshown_mates(machine, answers, checks)[:4]:
+        out.append({"kind": "mate", "blocks": True, "part": m["part"], "says": f"nothing shows that \"{m['part']}\" fits {m['to']}" + (f", {m['at']}" if m["at"] else ""),
+                    "next": "Measure the one you have, or ask the seller, before you order it."})
     from .build_draft import with_last_tests
 
     last = ((with_last_tests(state) if holder is job else {"result": {"result": _json(holder / "suite.json").get("verdict")}}).get("result") or {}).get("result") or {}
