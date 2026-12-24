@@ -261,6 +261,14 @@ def read(folder: Path) -> dict[str, Any]:
             wrong.append(f"piece {n}: there is no material called {t['of']}")
     if not seen:
         wrong.append("'pieces' is empty")
+    model = doc.get("model") or {}
+    for t in [*(doc.get("texts") or []), *(model[k] for k in ("over", "to") if model.get(k))]:  # HS writes to these: never outside the design
+        if not isinstance(t, str) or folder.resolve() not in (folder / t).resolve().parents:
+            raise SizesError(f"{FILE}: {t!r} is not a file inside the design's folder")
+    for kind, names in (("material", stuffs), ("view", [v.get("name") for v in doc.get("views") or []])):  # both become file names
+        wrong += [f"{kind} {n!r}: a name holds letters, digits and _" for n in names if not isinstance(n, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", n)]
+    if model.get("over") and model.get("over") == model.get("to"):
+        wrong.append("'model': 'to' must be another file than 'over', or the design's own model is lost")
     wrong += [f"there is no file {t}, which 'texts' names" for t in doc.get("texts") or [] if not (folder / t).is_file()]
     over = (doc.get("model") or {}).get("over")
     if over and not (folder / over).is_file():
@@ -833,12 +841,13 @@ def change(folder: Path | str, to: dict[str, Any] | None = None) -> dict[str, An
             changed += [{"file": t, **c} for c in some]
             named += [{"file": t, **r} for r in old_figures(texts[t], moved, still)]
         _files(folder, doc, got, out, _asker(known))
-        (out / "last.json").write_text(json.dumps(_kept(m), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        written = {sub: sorted(p.name for p in (out / sub).glob("*")) for sub in ("cut", "drawings") if (out / sub).is_dir()}
+        (out / "last.json").write_text(json.dumps({**_kept(m), "written": written}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
         if project is not None:
             _into_project(folder, doc, project, texts, got, wrong, m["facts"], values)
             for path, text in _strings({k: v for k, v in project.items() if k not in ("steps", "parts", "goal", "docs")}):
                 named += [{"file": "project.json", **r, "line": None, "where": path} for r in old_figures(text, moved, still) if not text.startswith((CHANGED, *RAN))]
-        files = _put(folder, doc, out, texts, project)
+        files = _put(folder, doc, out, texts, project, (last or {}).get("written") or {})
         fresh = {f"drawings/{v['name']}.png" for v in got["views"]}
         shown = [p["path"] for p in (project or {}).get("pictures") or [] if p.get("path") not in fresh]
         was_wrong, now_wrong = {w["key"]: w["says"] for w in (last or {}).get("wrong") or []}, {w["key"]: w["says"] for w in wrong}
@@ -852,24 +861,18 @@ def change(folder: Path | str, to: dict[str, Any] | None = None) -> dict[str, An
                 "stays": got["stays"], "no_weight": m["facts"]["no_weight"], "said": got["said"], "files": files, "took": got["took"], "seconds": round(time.time() - began, 1), "claim_boundary": BOUNDARY}
 
 
-def _put(folder: Path, doc: dict[str, Any], out: Path, texts: dict[str, str], project: dict[str, Any] | None) -> list[str]:
+def _put(folder: Path, doc: dict[str, Any], out: Path, texts: dict[str, str], project: dict[str, Any] | None, before: dict[str, list[str]]) -> list[str]:
     """Everything in its place at last. Until here the design was as it had been."""
     done = []
-    for sub, to in (("cut", "cut"), ("drawings", "drawings")):
+    for sub in ("cut", "drawings"):
         there = {p.name for p in (out / sub).glob("*")} if (out / sub).is_dir() else set()
-        if not there:
-            continue
-        old = folder / to
-        ours = old / ".made-by-hs"
-        if ours.is_file():  # a piece that is gone, or needs no file any more, leaves none behind
-            for n in ours.read_text(encoding="utf-8").split("\n"):
-                if n and "/" not in n and n not in there:
-                    (old / n).unlink(missing_ok=True)
-        old.mkdir(exist_ok=True)
+        for n in set(before.get(sub) or []) - there:  # a piece that is gone, or needs no file any more, leaves none behind
+            if Path(n).name == n:
+                (folder / sub / n).unlink(missing_ok=True)
         for n in sorted(there):
-            shutil.copyfile(out / sub / n, old / n)
-            done.append(f"{to}/{n}")
-        ours.write_text("\n".join(sorted(there)) + "\n", encoding="utf-8")
+            (folder / sub).mkdir(exist_ok=True)
+            shutil.copyfile(out / sub / n, folder / sub / n)
+            done.append(f"{sub}/{n}")
     (folder / MADE).mkdir(exist_ok=True)
     for n in ("assembly.step", "last.json"):
         shutil.copyfile(out / n, folder / MADE / n)

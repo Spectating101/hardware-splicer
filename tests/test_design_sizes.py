@@ -236,6 +236,30 @@ def test_everything_wrong_with_the_file_is_told_at_once(tmp_path):
     assert all(w in str(exc.value) for w in ("colour", "gold", "Bad"))
 
 
+def test_the_file_cannot_send_hs_outside_the_design(tmp_path):
+    for more in ({"model": {"to": "../out.glb"}}, {"texts": ["../../GUIDE.md"]}, {"model": {"to": "/etc/out.glb"}}):
+        with pytest.raises(ds.SizesError, match="inside the design's folder"):
+            ds.read(_design(tmp_path / "d", **more))
+    with pytest.raises(ds.SizesError, match="another file than"):
+        ds.read(_design(tmp_path / "d", model={"over": "GUIDE.md", "to": "GUIDE.md"}))
+    with pytest.raises(ds.SizesError, match="view '../x'"):
+        ds.read(_design(tmp_path / "d", views=[{"name": "../x", "look": "top"}]))
+
+
+def test_a_cutting_file_nobody_needs_any_more_goes_and_a_persons_own_stays(tmp_path, drawn, monkeypatch):
+    folder, real = _design(tmp_path / "d"), ds._native
+    ds.change(folder)
+    (folder / "cut" / "mine.dxf").write_text("my own")
+
+    def without(spec):
+        got = real(spec)
+        (Path(spec["out"]) / "cut" / "spacer.dxf").unlink()
+        return got
+    monkeypatch.setattr(ds, "_native", without)
+    ds.change(folder)
+    assert not (folder / "cut" / "spacer.dxf").exists() and (folder / "cut" / "mine.dxf").exists()
+
+
 def test_the_command_and_the_tool_change_a_figure(tmp_path, drawn, capsys):
     from hardware_splicer import agent_job_cli as cli, agent_job_mcp as mcp
 
