@@ -6,7 +6,8 @@ leads out of the desk is not followed. The project itself is untouched until the
 
 An event: {"n", "at", "by": person | agent | hs, "who", "kind", "says", "about"?: {"kind": part | device | join | file | step, "name"}, ...}. Its kinds:
     person  the person wrote a sentence            say     the agent says something
-    do      the agent begins something ("id")      did     that is over ("id", "ok", "seconds")
+    do      the agent begins something ("id"; "doing": learn look search write draw calculate simulate check buy other; "on": the file; "own": the agent's words for it)
+    did     that is over ("id", "ok", "seconds")
     file    files on the desk changed ("files": [{"path", "is": new | changed | gone, "shows": picture | model | board | circuit | parts | joins | text}])
     change  the design changed ("about")           check   a check says something ("tool", "faults")
     told    the person changed something on the screen      state   working | resting | stopped | left ("state")
@@ -192,7 +193,7 @@ class Session:
     def about(self) -> dict[str, Any]:
         plug = self.plug or work_agents.get(str(self.meta.get("agent") or ""))
         return {"key": self.key, "state": self.state, "begun": (self.desk / "design").is_dir(), "build": self.meta.get("build"), "folder": str(self.desk), "last": self.events[-1]["n"] if self.events else 0,
-                "agent": {"id": plug.id, "label": plug.label, "model": self.model or self.meta.get("model") or None, "can": plug.can} if plug else None, "outside": self.meta.get("outside"),
+                "agent": {"id": plug.id, "label": plug.label, "model": self.model or self.meta.get("model") or None, "can": plug.can} if plug else None, "outside": self.meta.get("outside"), "since": self.meta.get("since"),
                 "waiting": len(self.waiting), "changed": bool(self.meta.get("changed")), "judged": work_words._json(self.own / "judged.json") or None, "used": self.meta.get("used")}
 
     # ------------------------------------------------------------------------------------------------------------ the desk
@@ -279,6 +280,8 @@ class Session:
             if self.plug is not None and self.plug is not plug:
                 self.leave_program()
             before, self.plug = self.meta.get("agent"), plug
+            if before != plug.id:
+                self.meta["since"] = time.time()
             self.model = model or (self.model if before == plug.id else "") or (plug.models[0] if plug.models else "")
             if before != plug.id or model:
                 self.tell("hs", "state", f"{plug.label} works on it from now on.", state=self.state, agent=plug.id)
@@ -404,6 +407,8 @@ class Session:
         if not opened:
             self.leave_program()
         self.plug, self.model, self.why_ended = plug, model, ""
+        if new_hand or not self.meta.get("since"):
+            self.meta["since"] = time.time()
         self.meta.update(agent=plug.id, model=model, outside=None)
         self.save()
         self.state, self.touched, self.turn, self.between = "working", False, self.turn + 1, []
@@ -473,10 +478,11 @@ class Session:
             text = act["text"].strip()
             self.tell("agent", "say", text, who=plug.label, about=work_words.about(text, self.names) if len(text) < 400 else None)
         elif what == "step":
-            says = work_words.said_of(act, self.desk)
+            step = work_words.doing_of(act, self.desk)
             self.doing[str(act.get("id"))] = time.time()
+            own = " ".join(str(act.get("says") or "").split())[:300]
             detail = str(act.get("command") or act.get("url") or act.get("path") or act.get("query") or "")[:2000]
-            self.tell("agent", "do", says, who=plug.label, id=str(act.get("id")), about=work_words.about(f"{says} {Path(str(act.get('path') or '')).stem.replace('_', ' ')}", self.names), detail=detail or None)
+            self.tell("agent", "do", step["says"], who=plug.label, id=str(act.get("id")), doing=step["doing"], on=step["on"], own=own or None, about=work_words.about(f"{own} {Path(step['on'] or '').stem.replace('_', ' ')}", self.names), detail=detail or None)
         elif what == "done":
             began = self.doing.pop(str(act.get("id")), None)
             if began is None:
@@ -542,7 +548,7 @@ class Session:
                 self._hold()
                 self.set_up(state)
                 self.state, self.touched, self.plug, self.turn = "working", False, None, self.turn + 1
-                self.meta["outside"] = who
+                self.meta.update(outside=who, since=time.time())
                 self.save()
                 threading.Thread(target=self._watch, args=(self.turn,), daemon=True).start()
                 return self.tell("hs", "state", f"{who} is at work, in its own window.", state="working")

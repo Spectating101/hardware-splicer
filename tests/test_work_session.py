@@ -285,3 +285,19 @@ def test_no_agent_is_named_in_the_core():
     for name in ("work_session", "work_brief", "work_words", "work_wall", "work_web", "work_judge", "work_door", "work_api"):
         text = (src / f"{name}.py").read_text().lower()
         assert not [w for w in ("claude", "codex", "gemini", "anthropic", "openai") if w in text.replace("claude_thinks", "")], name
+
+
+@pytest.mark.parametrize("act, doing, says", [
+    ({"what": "run", "command": "cd design && cad-python cad/build.py && ls"}, "draw", "Drawing the solid parts"),
+    ({"what": "run", "command": "kicad-cli pcb drc board.kicad_pcb", "says": "Find general help"}, "check", "Having KiCad check the board"),
+    ({"what": "run", "command": "hs-job help wiring; hs-job help world"}, "learn", "Reading how HS wants a design written"),
+    ({"what": "run", "command": "cat notes.md"}, "look", "Reading its notes"),
+    ({"what": "run", "command": "echo blender is a word here, not a program"}, "other", "Working in the folder"),
+    ({"what": "write", "path": "design/cad/build.py"}, "draw", "Drawing the script build"),
+    ({"what": "read", "path": "/hs/skills/hs/blender-studio-render.md"}, "learn", "Reading how HS wants a design written")])
+def test_a_step_is_told_by_its_program_and_file_not_by_the_agents_sentence(tmp_path, act, doing, says):
+    from hardware_splicer import work_words
+
+    (tmp_path / "notes.md").write_text("x")
+    got = work_words.doing_of(act, tmp_path)
+    assert (got["doing"], got["says"]) == (doing, says) and got["doing"] in work_words.DOING
