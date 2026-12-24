@@ -2,13 +2,15 @@
 
 Two full-size keyboards, one straight cut in each. The left half of one and the right half of the other are kept; a key the saw
 destroys on one half survives on the other. Tracks that cross the cut may still have to be joined by wire: see `BUILD.md`. Each half gets a Pro Micro
-(ATmega32U4); the right one sends its state down a 4-wire telephone handset cord and the left one is the USB keyboard.
+(ATmega32U4); the right one sends its state down the donor's own USB cable, used as four plain wires, and the left one is the USB keyboard. The sawn
+sides are closed with the finished ends of the cases that are thrown away.
 
 | File | What it does |
 |---|---|
-| [`BUILD.md`](BUILD.md) | parts, wiring, the three tests to do before cutting, and the build |
+| [`BUILD.md`](BUILD.md) | the guide: parts with prices, each step with a check and a way on, the first week |
+| `drawings.py`, `pictures/` | the drawings in the guide, to scale from `layout.py` |
 | `layout.py` | where to cut, which keys stay on which half, how close the saw comes to a switch |
-| `donors.py` | five of the cheapest used keyboards on Ruten (22 Dec 2026), which are usable and which pairs work |
+| `donors.py` | six of the cheapest used keyboards on Ruten (22 and 24 Dec 2026), which are usable and which pairs work |
 | `firmware/finder/` | run first: asks for each key and prints how the donor's tracks are wired, before the cut and again after it |
 | `firmware/left/`, `firmware/right/` | the two halves. `wires.h` in each is the table of its wiring: the hand-wired one, until the finder's is pasted over it |
 | `firmware/split_core.h`, `split_pins.h` | what the sketches share (copied into each sketch folder, as the Arduino tools need) |

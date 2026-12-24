@@ -73,6 +73,7 @@ hs-materials = "hardware_splicer.materials_cli:main"
 hs-wiring = "hardware_splicer.wiring_cli:main"
 hs-request = "hardware_splicer.prompt_to_job:main"
 hs-project = "hardware_splicer.kept_projects:main"
+hs-job = "hardware_splicer.agent_job_cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

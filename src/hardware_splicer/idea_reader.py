@@ -58,7 +58,7 @@ The lines, 5 to 12 of them, together make a complete request:
 - What it does when something ordinary goes wrong: jammed, empty, the power was cut.
 - Where it stands and what it acts on, with ordinary sizes ("The curtain is 1.5 m wide and light, on a rail."). Where it gets power, in
   one short line with one answer: "It runs from a bought 5 V USB adapter.", "It runs from a bought 12 V adapter." or, where there is no
-  socket or it moves about, "It runs from its own battery for 8 hours." Never both, and say nothing else about mains or batteries: HS makes a
+  socket or it moves about, "It runs from its own battery for 1 hour." (as long as such a thing usually must) Never both, and say nothing else about mains or batteries: HS makes a
   test of every supply that is named. Never open or switch mains wiring. A thing that itself runs on mains (a kettle, a lamp, a big fan) stays
   whole: "A bought, approved smart plug switches the kettle."
 - Which of the things they have is used, and for what. Do not say that any of them works: they are often broken. If they name no owned
@@ -78,7 +78,7 @@ The verdict:
 - "no": only for a thing whose purpose is to hurt people or spy on somebody who does not know. No lines then.
 
 A question is rare. Ask only if a wrong guess could hurt somebody or would waste the whole build, and only what the person can answer from
-memory, at once. Never ask for a measurement, a model number, a voltage, a budget, a place or a preference: assume the ordinary, decent
+memory, at once, without opening or looking inside anything. Never ask for a measurement, a model number, a voltage, a budget, a place or a preference: assume the ordinary, decent
 use and write it as a line. At most two. Nine requests in ten need none.
 
 Use short everyday words. No jargon in "understood", "says", "why" and "ask".

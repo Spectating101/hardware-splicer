@@ -467,8 +467,8 @@ def check(job: Path | str | None, bom: Any) -> dict[str, Any]:
     rows = [judge(q, answers, checks) for q in bom if isinstance(q, dict) and bought(q)] if isinstance(bom, list) else []
     failures = [f"price: {r['part']}: {r['why']}" + (f" ({r['link']})" if r["link"] and r["link"] not in r["why"] else "") for r in rows if r["state"] == WRONG]
     if nameless := [str(q.get("part_number") or f"line {i}") for i, q in enumerate(bom if isinstance(bom, list) else [], 1)
-                    if isinstance(q, dict) and not any(str(q.get(k) or "").strip() for k in ("item", "description", "name", "part"))]:
-        failures.append(f"parts list: {', '.join(nameless[:12])}: only a code. Give each line `item`: what it is in plain words (\"PIR motion sensor module\"); a person buys and builds from this list")
+                    if isinstance(q, dict) and bought(q) and not any(str(q.get(k) or "").strip() for k in ("item", "description", "name", "part"))]:
+        failures.append(f"parts list: {', '.join(nameless[:12])}: only a code. Give each line `item`: what it is in plain words (\"PIR motion sensor module\"); a person buys from this list")
     return {"schema": SCHEMA, "ok": not failures, "failures": failures, "count": {s: sum(r["state"] == s for r in rows) for s in (FOUND, ESTIMATE, NOT_CHECKED, WRONG)},
             "lines": rows, "margin": MARGIN, "claim_boundary": BOUNDARY}
 

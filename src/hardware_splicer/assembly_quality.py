@@ -27,7 +27,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from . import asked_for, machine_model, part_models
+from . import asked_for, machine_model, part_models, run_cache
 
 SCHEMA = "hardware_splicer.assembly_quality.v1"
 BOUNDARY = ("Compares the model with the parts list and the request, by name and by the kind of faces. It does not judge beauty, nor whether a shape is that of the real part, "
@@ -426,7 +426,8 @@ def check(design_dir: Path | str, machine: dict[str, Any] | None = None, request
             else:
                 declared[k] = v
     try:
-        measured = [_native_function("assembly_quality", "measure", {"step": str(p)}, timeout=300) for p in steps]
+        measured = [run_cache.through(run_cache.key("measure", ("assembly_quality.py", "step_fit.py"), run_cache.of_files([p])),
+                                      lambda p=p: _native_function("assembly_quality", "measure", {"step": str(p)}, timeout=300)) for p in steps]
     except (RuntimeError, OSError, ValueError) as exc:
         return {"schema": SCHEMA, "ok": False, "failures": [str(exc) if isinstance(exc, TimeoutError) else f"the assembly could not be read: {str(exc)[:200]}"], "notes": [], "unsure": [], "not_asked": [], "stand_ins": [], "bodies": 0, "things": 0, "claim_boundary": BOUNDARY}
     return {**judge(measured, bom, declared, request, must_declare), "files": [p.relative_to(design).as_posix() for p in steps]}

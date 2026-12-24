@@ -90,7 +90,7 @@ def every() -> tuple[list[dict[str, Any]], int]:
 # ------------------------------------------------------------------------------------------------ what a person has
 
 _COMMON = {"with", "and", "the", "for", "old", "broken", "dead", "used", "retired", "second", "hand", "low", "high", "from", "that",
-           "machine", "power", "battery", "motor", "smart", "small", "large", "electric", "wireless", "not", "working"}
+           "machine", "power", "battery", "motor", "smart", "small", "large", "electric", "wireless", "not", "working", "usb"}
 
 
 def _words(text: str) -> set[str]:

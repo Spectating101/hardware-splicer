@@ -128,3 +128,10 @@ def test_a_mains_motor_the_design_runs_from_a_low_voltage_fails_it():
     assert any("runs it from 24 V" in f for f in op.check([_line()], fan, catalogue())[0])
     guard = {"what": "outside diameter of the guard", "unit": "mm", "assumed": 300, "works_from": 250, "works_to": 350, "how": "tape across the widest place"}
     assert not any("runs it from" in f for f in op.check([_line(measure=(guard,))], fan, catalogue())[0])
+
+
+def test_from_a_thing_that_must_stay_shut_only_what_lifts_out():
+    plate = {"what": "diameter of the plate", "unit": "mm", "assumed": 270, "works_from": 240, "works_to": 290, "how": "tape measure across the middle"}
+    assert _check(_line(owned="own-2", part_number="PLATE", provides="turntable", measure=[plate]))[0] == []
+    for provides in ("transformer", "stepper_linear", None):
+        assert "can kill" in _check(_line(owned="own-2", provides=provides, measure=[plate]))[0][0]

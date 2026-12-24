@@ -420,6 +420,9 @@ def build(spec: dict[str, Any], out: Path | str, root: Path | str) -> dict[str, 
     out.parent.mkdir(parents=True, exist_ok=True)
     top.export(str(out))
     names = {r["name"] for r in rows}
+    # a part is named in the file with underscores for its spaces; the list may name it either way
+    spec = {**spec, **{k: [n if n in names else _called(n) for n in spec.get(k) or []] for k in ("acts_on", "moves")},
+            **{k: {n if n in names else _called(n): why for n, why in (spec.get(k) or {}).items()} for k in ("one_pose", "plain")}}
     for key in ("acts_on", "moves", "one_pose"):
         gone = [n for n in spec.get(key) or [] if n not in names]
         if gone:

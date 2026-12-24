@@ -65,7 +65,10 @@ def _measure(line: dict[str, Any], at: str, part: str, thing: dict[str, Any], ki
         what, unit = str(row.get("what") or "").strip(), str(row.get("unit") or "").strip()
         low, guess, high = (_figure(row.get(k)) for k in ("works_from", "assumed", "works_to"))
         if len(what) < 4 or not unit or None in (low, guess, high) or len(str(row.get("how") or "").strip()) < 12:
-            fails.append(f"{at}: each measure row needs what, unit, assumed, works_from, works_to (numbers) and how (how the client measures it)")
+            wrong = [k for k, v in (("works_from", low), ("assumed", guess), ("works_to", high)) if v is None] + [f"{k} (missing)" for k, v in (("what", what), ("unit", unit)) if not v] \
+                + (["how (say it in a few words, with what tool and where)"] if len(str(row.get("how") or "").strip()) < 12 else [])
+            fails.append(f"{at}: each measure row needs what, unit, assumed, works_from, works_to (numbers) and how (how the client measures it); "
+                         f"in \"{what or 'a row with no what'}\" it is {', '.join(wrong) or 'what, which is too short'}")
             continue
         if not low <= guess <= high or low == high:
             fails.append(f"{at}: {what}: assumed {guess:g} {unit} must be inside works_from {low:g} to works_to {high:g}, and the "
@@ -122,8 +125,10 @@ def check(bom: list[Any], owned: dict[str, Any], catalogue: dict[str, Any]) -> t
             fails.append(f"{at}: owned is {line['owned']!r}; use the id of a thing in inventory.json ({', '.join(known) or 'none'})")
             continue
         device = next((d for d in catalogue.get("devices") or [] if d.get("id") == thing.get("donor")), None)
-        if device is not None and not device.get("gives"):
-            fails.append(f"{at}: nothing may be taken from this thing: {'; '.join(device.get('hazards') or ['it is dangerous to open'])}")
+        # a thing that must not be opened may still have pieces that lie loose in it; only those, and only by their name
+        if device is not None and not device.get("gives") and line.get("provides") not in (device.get("lifts_out") or {}):
+            fails.append(f"{at}: nothing may be taken from this thing: {'; '.join(device.get('hazards') or ['it is dangerous to open'])}"
+                         + (f". What lifts out without opening it: {'; '.join(f'{k} ({v})' for k, v in device['lifts_out'].items())}; say so with `provides`" if device.get("lifts_out") else ""))
             continue
         if str(line.get("origin") or "").lower() != "salvaged":
             fails.append(f"{at}: origin must be salvaged")
@@ -163,7 +168,8 @@ def brief(owned: dict[str, Any], catalogue: dict[str, Any]) -> str:
         out.append(f"- `{t['id']}`: {t['name']}" + (f" ({t['condition']})" if t["condition"] else "")
                    + (". Usually gives: " + "; ".join(f"`{k}` {v}" for k, v in (d.get("gives") or {}).items()) if d.get("gives") else
                       f". {t['known']}" if t.get("known") else ". HS does not know this device; say what you expect inside and have it measured.")
-                   + ("" if d.get("gives") or not d else " Do not open it: " + "; ".join(d.get("hazards") or [])))
+                   + ("" if d.get("gives") or not d else " Do not open it: " + "; ".join(d.get("hazards") or [])
+                      + "".join(f". May be used, `provides`: `{k}`: {v}" for k, v in (d.get("lifts_out") or {}).items())))
         out += [f"  - measured by the client: {k} = {v:g}. Design for this figure, and keep these words in `what`" for k, v in t["measured"].items()]
     known = {f["fact"]: f["source"] for t in owned["things"] for f in (devices.get(t["donor"]) or {}).get("know") or []}
     if known:

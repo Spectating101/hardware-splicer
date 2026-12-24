@@ -1,0 +1,204 @@
+"""What an agent looks up while it works: HS's tools and how-to pages, found by words, one at a time.
+
+The tool list with every input is some 50 KB. Nobody reads that well, and it was put whole into each designer's folder.
+"""
+from __future__ import annotations
+
+import math
+import re
+from pathlib import Path
+from typing import Any, Callable
+
+from . import agent_job as aj
+
+POWER = """The supply (`power_budget`, `electrical/power_path.cir`) and what each rail carries.
+
+- `power_path.cir` is an ngspice deck of the supply as built, with its real drops (diode, fuse, wire, converter) and its load. It measures
+  `.measure tran vout_min MIN v(<rail>) FROM=.. TO=..` and `.measure tran vout_max MAX v(<rail>) ...`; the brief says which rail and within what.
+- `power_budget`: `sustained_load_w` and `peak_load_w`; for a machine that runs on its own battery also `usable_energy_wh` and `boost_efficiency`.
+- What each rail carries, in the parts list: the part that makes a rail says `"feeds": {"rail": "5V", "a": 1.0, "basis": "data sheet"}`, each part on it
+  `"draws": {"rail": "5V", "a": 0.02, "basis": "..."}` (each piece, at its most; a list of them where a part is on two rails). A converter draws from one and feeds another.
+  `hs-job check power` adds them up and names the rail that is short.
+- A surge diode (TVS): on its line `"clamp": {"rail": "24V", "v_max": 49.9, "basis": "..."}`, and on every part of that rail `"rated": {"rail": "24V", "v_max": 60, "basis": "..."}`.
+Tools: `hs_energy_budget`, `hs_battery_runtime`, `hs_circuit_acceptance`, `hs_fet_switching_loss`.
+"""
+MODEL = """The 3D model, `design/cad/assembly.step`: the whole machine in use, with what it acts on.
+
+- Made with `hs_machine_model` from a written list, never by typing STEP. `hs-job tools show hs_machine_model` has the form.
+- Bought and salvaged parts come from `hs_part_model` ({"find": ["a line of your parts list", ...]} names the kind for each). A part that is missing, or only a plain box or
+  cylinder, fails, unless `plain` gives the reason it really is one.
+- `moves` names what moves; `poses` says where it is at the other end of its travel and wherever parts come closest. HS looks for clashes and loose parts in every one.
+- Made parts get rounded edges, seams, fixings and a colour for each material. Never draw a part as more finished than the design is.
+- `hs-job check fit model` says which two parts overlap, where and by how much, and what nothing holds. `hs-job picture` makes a picture to look at. Look at it.
+"""
+RULES = """Rules: what the machine must do, written from the request before anything is designed.
+
+Write them yourself, or have a fresh sub-agent do it (better: it does not know the design you have in mind). Save the JSON and give it to
+`hs-job new FOLDER "..." --rules FILE` or `hs-job change --rules FILE`. HS keeps only rules whose quote, figures and times are in the request, and says what it left
+out and why. `hs-job new ... --reader` asks a model through the owner's signed-in browser instead.
+
+"""
+DISPUTE = """When a test of HS is wrong.
+
+`hs-job dispute r3 "why"` writes `disputes/D1/case.md`: the client's words, HS's rule, the moments of the test and what was measured, and your reason. Give that file, and nothing else,
+to a reader who did not design this; hand in its JSON with `hs-job ruling D1 FILE --by "who"` (or `--ask neon`: HS asks a model). Then:
+- *design wrong* or *cannot tell*: the failure stands. If the words really allow both, ask the client and use `hs-job change`.
+- *test wrong*: the test goes, and what it covered is "not tested", never "passed", unless the reader wrote a corrected rule from the client's words; that one is run like any other.
+It is shown with the result for as long as it counts. Two readings of one test and it is settled. A figure HS assumed itself (the brief says which) is disputed by its name.
+"""
+REVIEW = """The reading by somebody who did not design it. Worth most of all HS's checks: it finds what no test looks for.
+
+`hs-job review` writes `reviews/R1/pack/` and `prompt.md`. Give a fresh sub-agent the one line it prints. Do not tell it what you worry about, or what you think is fine. Save its whole answer and
+hand it in: `hs-job reading ANSWER.md --by "a fresh Claude sub-agent"`. For each finding: look in your files first; it can be wrong. Then `hs-job answer R1-2 mended "what changed"` or
+`hs-job answer R1-2 no-fault "why, with the figure"`, or `left-open "..."` where it is true and stays: it then goes with the design as an open point. Run the suite again, then `hs-job review` once more: the second reader goes through your answers. Reviewed means: read as it is now, nothing blocking open.
+"""
+FORM_NONE = "HS has no figures of real products of this kind. Find two or three yourself, say in design/form.md which one the design follows, where its figures come from, and what it gives up. Then look at the picture.\n"
+
+
+def _world(job: Path | None) -> str:
+    from . import behaviour_checks as bc, function_checks as fc
+
+    spec = (aj.load(job / aj.SPEC) or {}) if job else {}
+    if spec.get("class") and spec["class"] != bc.CLASS:
+        return fc.brief_section(spec)
+    return "How the firmware meets the world.\n\n" + bc.HOW + "\n`machine.example.json` in the job folder has all the names filled in. Keys in a matrix and cables that come out: `hs-job help keys`.\n"
+
+
+def _rules(job: Path | None) -> str:
+    from . import behaviour_reader as br
+
+    form = br.PROMPT.split("=== REQUEST ===")[0].replace("{{", "{").replace("}}", "}").replace("Below is a request from a client who wants a machine built. ", "")
+    return RULES + form.strip() + "\n"
+
+
+def _parts(job: Path | None) -> str:
+    from . import prompt_to_job as ptj
+
+    text = "The parts list, `bom` in machine.json.\n\n- " + "\n- ".join(s.strip() for s in ptj.PARTS_HOW.replace("Follow Hardware Splicer's priority order: ", "Order: ").split(". ") if s.strip()) + "\n"
+    spec = (aj.load(job / "job_spec.json") or {}) if job else {}
+    donors = [d for d in spec.get("salvage_donors") or [] if isinstance(d, dict) and (d.get("device") or d.get("donor"))]
+    if donors:
+        text += "\nDonors HS thinks of for this request (`hs_junk_lookup` has the rest):\n" + "\n".join(
+            f"- {d.get('device') or d.get('donor')}: " + ", ".join(str(p.get("key") if isinstance(p, dict) else p) for p in d.get("provides") or d.get("covers") or []) for d in donors[:5]) + "\n"
+    return text
+
+
+def _form(job: Path | None) -> str:
+    from . import form_check
+
+    spec = (aj.load(job / "job_spec.json") or {}) if job else {}
+    if not spec.get("form"):
+        return FORM_NONE
+    return form_check.brief_section(spec["prompt"], kinds=spec["form"]["kinds"], limit_mm=spec["form"].get("limit_mm"))
+
+
+def _keys(job: Path | None) -> str:
+    from . import behaviour_checks as bc
+
+    return bc.HOW_KEYS
+
+
+def _owned(job: Path | None) -> str:
+    return (job / "owned.md").read_text(encoding="utf-8") if job and (job / "owned.md").is_file() else "This job names nothing the person owns.\n"
+
+
+def _faults(job: Path | None) -> str:
+    from .machine_agent_loop import FAULTS
+
+    return FAULTS.read_text(encoding="utf-8")
+
+
+def _board(job: Path | None) -> str:
+    return ("A circuit board, only where the design needs one (a perfboard with a wiring table needs none).\n\n`hs_component_board` draws and lays it out from a parts-and-nets list (`hs_lint_board_design` first), `hs_krt_route` or `hs_route_copper` "
+            "routes it, `hs_review_kicad_schematic` reads it. Any .kicad_pcb under design/electrical/ must be routed, with no rule or connection error, its controller able to start, and its parts in the parts list.\n")
+
+
+TOPICS: dict[str, tuple[str, Callable[[Path | None], str]]] = {
+    "rules": ("writing down what the machine must do, for HS to test", _rules),
+    "world": ("function.behaviour: pins, sensors, states and flows the firmware is run against", _world),
+    "keys": ("keys in a matrix, shift registers, cables that come out, two controllers", _keys),
+    "parts": ("the parts list: prices with links, estimates, salvage, measurements", _parts),
+    "owned": ("what the person owns, and how a design may use it", _owned),
+    "power": ("the supply deck, the power budget, what each rail carries, surge diodes", lambda _: POWER),
+    "model": ("the 3D model, positions, clashes, pictures", lambda _: MODEL),
+    "form": ("size and shape beside real products", _form),
+    "board": ("a circuit board", _board),
+    "dispute": ("when a test of HS is wrong", lambda _: DISPUTE),
+    "review": ("the reading by somebody who did not design it", lambda _: REVIEW),
+    "faults": ("defects found in earlier designs, to check yours against", _faults)}
+
+
+def topic(name: str, job: Path | None = None) -> str:
+    name = name.strip().lower()
+    if name not in TOPICS:
+        raise aj.JobError(f"no help on {name!r}; there is {', '.join(TOPICS)}")
+    return TOPICS[name][1](job)
+
+
+# words people use and the words the tools use
+_ALIKE = [set(w.split()) for w in ("price cost shop buy ruten pchome lcsc source link", "clash overlap collision interference fit loose", "salvage donor junk scrap reuse old broken dead discarded", "pcb board schematic circuit kicad", "3d model cad step assembly", "firmware sketch arduino code program",
+                                   "strength stress strong bend load fem", "battery runtime energy", "wire wiring harness cable", "bracket plate mount", "chip marking part identify", "motor drive actuator", "similar product exists prior art", "fold hinge clamshell", "route track copper trace")]
+
+
+_IDLE = set("a an the of to in on for from with and or is are this that it my me do does how what which can will i two one some any find need want look up part thing use hs".split())
+
+
+def _terms(text: str) -> set[str]:
+    return {w.rstrip("s") for w in re.findall(r"[a-z0-9]+", text.lower()) if len(w) > 1 and w.rstrip("s") not in _IDLE}
+
+
+def find(words: str, most: int = 8) -> list[dict[str, str]]:
+    """The tools and help pages that fit the words, best first: name and what it does in a line."""
+    from . import engineering_toolbelt as tb
+    from .machine_agent_loop import ALLOWED_HS_TOOLS
+
+    asked = _terms(words)
+    wide = {w.rstrip("s") for group in _ALIKE for w in group if asked & {x.rstrip("s") for x in group}} - asked
+    pages = [(name, says, _terms(name.replace("_", " ")), _terms(says)) for name, says in
+             [*((n, tb.TOOLS[n].description) for n in ALLOWED_HS_TOOLS), *((f"help {n}", says) for n, (says, _) in TOPICS.items())]]
+    rare = {w: math.log(1 + len(pages) / (1 + sum(w in inside or w in body for _, _, inside, body in pages))) for w in asked | wide}  # "part" is in half of them and says little
+    rows = []
+    for name, says, inside, body in pages:
+        score = sum(rare[w] * ((4 if w in inside else 0) + (2 if w in body else 0)) * (1 if w in asked else 0.35) for w in rare)
+        if score > 0:
+            rows.append((score, name, says))
+    rows.sort(key=lambda r: (-r[0], r[1]))
+    return [{"name": n, "does": s if len(s) <= 170 else s[:167].rsplit(" ", 1)[0] + "..."} for _, n, s in rows[:most]]
+
+
+def show(name: str) -> str:
+    from .machine_agent_loop import ALLOWED_HS_TOOLS, tool_entry
+
+    name = name.strip()
+    name = name if name.startswith("hs_") else f"hs_{name}"
+    if name not in ALLOWED_HS_TOOLS:
+        near = find(name.replace("_", " "), 4)
+        raise aj.JobError(f"no tool {name}" + (f"; near it: {', '.join(r['name'] for r in near)}" if near else ""))
+    return "\n".join(tool_entry(name)) + f"\nCall it in a job folder: hs-job use {name} '{{...}}' (or @file.json). Paths are relative to the job folder; what it makes goes under design/.\n"
+
+
+def use(path: Path | str, name: str, args: dict[str, Any]) -> dict[str, Any]:
+    """One HS tool on this job, as the designers inside HS call it, but in the folder itself and not on a copy."""
+    import time
+
+    from . import machine_agent_loop as al, run_cache
+    from .agent_job_checks import use_cache
+
+    job = aj.folder(path)
+    use_cache()
+
+    class Here(al._Run):
+        def __init__(self) -> None:
+            self.job = self.ws = job
+            self.judge = self.tools = self.verdict = None
+
+        def close(self) -> None:
+            pass
+
+    began, before = time.time(), {p: p.stat().st_mtime_ns for p in (job / "design").rglob("*") if p.is_file()}
+    out = Here().call({"tool": "hs_tool", "name": name if name.startswith("hs_") else f"hs_{name}", "args": args})
+    made = [p.relative_to(job).as_posix() for p in sorted((job / "design").rglob("*")) if p.is_file() and before.get(p) != p.stat().st_mtime_ns]
+    if "error" in out and "not allowed" in str(out["error"]):
+        show(name)
+    aj.note(job, f"use {name}", time.time() - began, ok=bool(out.get("ok")), kept=run_cache.used["kept"])
+    return {**out, **({"files_written": made} if made else {})}

@@ -146,31 +146,36 @@ _WORKSPACE_PATH_ARGS = (
     "geometry_path",
 )
 
+def tool_entry(name: str) -> list[str]:
+    """One tool: what it does and every input it takes."""
+    from . import engineering_toolbelt as tb, firmware_sim
+
+    spec = tb.TOOLS[name]
+    needed = [k for k in spec.schema.get("required") or [] if k != "project_id"]
+    out = [f"## {name}", "", spec.description, ""]
+    for key, prop in (spec.schema.get("properties") or {}).items():
+        if key == "project_id" or (name, key) in _CLOSED_ARGS:
+            continue
+        kind = prop.get("type")
+        kind = " or ".join(kind) if isinstance(kind, list) else kind or "any"
+        choices = prop.get("enum") or (prop.get("items") or {}).get("enum")
+        out.append(f"- `{key}` ({kind}{', required' if key in needed else ''})"
+                   + (f": {prop['description']}" if prop.get("description") else "")
+                   + (f" One of: {', '.join(map(str, choices))}." if choices else ""))
+    if name == "hs_firmware_sim":
+        out += ["", "Input formats, from the simulator's own documentation:", "", str(firmware_sim.__doc__).split("``expect`` rows", 1)[-1]
+                .join(["``expect`` rows", ""])]
+    return [*out, ""]
+
+
 def tool_reference() -> str:
     """Every tool a designer may call, with its inputs as the tool declares them. Written into the workspace, because a
     designer may not read HS's code and a name alone leaves it guessing the arguments."""
-    from . import engineering_toolbelt as tb, firmware_sim
-
     out = ["# HS tools you can call", "",
            'Call one with {"tool": "hs_tool", "name": "<tool>", "args": {...}} in requests/NNN.json. Paths are relative to '
            "this folder and must stay inside it. Tools that make files put them under design/ and list them in the result.", ""]
     for name in sorted(ALLOWED_HS_TOOLS):
-        spec = tb.TOOLS[name]
-        needed = [k for k in spec.schema.get("required") or [] if k != "project_id"]
-        out += [f"## {name}", "", spec.description, ""]
-        for key, prop in (spec.schema.get("properties") or {}).items():
-            if key == "project_id" or (name, key) in _CLOSED_ARGS:
-                continue
-            kind = prop.get("type")
-            kind = " or ".join(kind) if isinstance(kind, list) else kind or "any"
-            choices = prop.get("enum") or (prop.get("items") or {}).get("enum")
-            out.append(f"- `{key}` ({kind}{', required' if key in needed else ''})"
-                       + (f": {prop['description']}" if prop.get("description") else "")
-                       + (f" One of: {', '.join(map(str, choices))}." if choices else ""))
-        if name == "hs_firmware_sim":
-            out += ["", "Input formats, from the simulator's own documentation:", "", str(firmware_sim.__doc__).split("``expect`` rows", 1)[-1]
-                    .join(["``expect`` rows", ""])]
-        out.append("")
+        out += tool_entry(name)
     return "\n".join(out)
 
 
@@ -410,7 +415,7 @@ def claude_api_judge(
     return judge
 
 
-def agy_judge(model: str = "sonnet", account: str = "a", timeout_s: int = 900, effort: str = "high") -> Judge:
+def agy_judge(model: str = "sonnet", account: str = "a", timeout_s: int = 900, effort: str = "high", most_chars: int = 6000) -> Judge:
     """A second opinion from a model reading only the brief and the design (read-only, through the agy runner).
 
     ``model`` is an agy short name (``sonnet``, ``neon``, ``hydrogen``...) or a full agy model id; agy's own table
@@ -433,12 +438,13 @@ def agy_judge(model: str = "sonnet", account: str = "a", timeout_s: int = 900, e
                   "\n\n" + question)
         model_id = module.resolve_model(model, effort, account) if hasattr(module, "resolve_model") else model
         r = module.run_agy(prompt, model_id, ws, "read-only", account, timeout_s)
-        return str(r.get("text") or r.get("result") or r.get("error") or "")[:6000]
+        return str(r.get("text") or r.get("result") or r.get("error") or "")[:most_chars]
     return judge
 
 
 BROWSER_JUDGE_MAX_CHARS = 95_000   # the Gemini web box does not take much more; a cut file misleads a judge
 ATTACH_MAX_BYTES = 290_000         # and an attached file may be this big
+JUDGE_ANSWER_CHARS = 24_000        # an answer that ends in a list of findings is of no use cut short
 REVIEW_QUESTION = (
     "This design passed HS's simulated checks of what the brief's function section lists. Find what those checks miss. Work "
     "through it in this order and do not stop at the first findings:\n"
@@ -520,7 +526,7 @@ def browser_judge(model: str = "neon", account: str = "", thinking: str = "high"
                 attach = _attachments(ws, Path(tmp))
                 if attach is not None:
                     try:
-                        return send(prompt, attach)[:12000]
+                        return send(prompt, attach)[:JUDGE_ANSWER_CHARS]
                     except (RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
                         return f"Not read: the judge did not answer ({str(exc)[:200]}). No verdict."
         prompt += "\n" + files
@@ -528,7 +534,7 @@ def browser_judge(model: str = "neon", account: str = "", thinking: str = "high"
             return (f"Not read: the brief and design are {len(prompt)} characters, over the {BROWSER_JUDGE_MAX_CHARS} "
                     "this judge can take whole. No verdict.")
         try:
-            return str((ask or send)(prompt))[:12000]
+            return str((ask or send)(prompt))[:JUDGE_ANSWER_CHARS]
         except (RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
             return f"Not read: the judge did not answer ({str(exc)[:200]}). No verdict."
     return judge

@@ -1,0 +1,359 @@
+"""hs-job: a strong agent's workshop. From a sentence to a design that was tested, disputed and read by somebody else.
+
+  hs-job new FOLDER "what is wanted" [--have "a dead router: adapter works"] [--budget 1500] [--rules rules.json | --reader]
+  hs-job tools find WORDS | show TOOL      hs-job help [TOPIC]      hs-job use TOOL '{"json": "arguments"}'
+  hs-job price "MOSFET 模組" "蜂鳴器 5V" [--shop ruten|pchome|lcsc]     products with price and page
+  hs-job check [files parts power wiring firmware fit model rules r1 ...]     seconds; where, how far off, what would pass
+  hs-job run                               the whole suite; repeats only what the changed files touch
+  hs-job dispute r3 "why the test is wrong"      hs-job ruling D1 answer.json --by "who read it" | --ask neon
+  hs-job change "new words" | --replace OLD NEW | --budget N | --rules FILE
+  hs-job review      hs-job reading answer.md --by "who read it"      hs-job answer R1-2 mended|no-fault|left-open "why"
+  hs-job picture     hs-job status     hs-job keep --summary "what it is and does"
+
+Run it in the job folder, or give --job FOLDER. --json prints the whole answer. Start: docs/AGENT_WORKSHOP.md
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+from . import agent_job as aj
+
+
+def _json_arg(text: str) -> Any:
+    raw = Path(text[1:]).read_text(encoding="utf-8") if text.startswith("@") else text
+    try:
+        return json.loads(raw)
+    except ValueError as exc:
+        raise aj.JobError(f"not JSON: {exc}") from None
+
+
+def _file(path: str) -> str:
+    if path == "-":
+        return sys.stdin.read()
+    try:
+        return Path(path).read_text(encoding="utf-8")
+    except OSError as exc:
+        raise aj.JobError(f"cannot read {path}: {exc.strerror}") from None
+
+
+def _rules(path: str | None) -> dict[str, Any] | None:
+    if path is None:
+        return None
+    from .agent_job_rulings import answer_json
+
+    got = answer_json(_file(path))
+    if not isinstance(got.get("rules"), list):
+        raise aj.JobError(f"{path} has no \"rules\" list; hs-job help rules has the form")
+    return got
+
+
+def _have(rows: list[str]) -> list[dict[str, str]]:
+    return [{"name": name.strip(), "condition": rest.strip()} for name, _, rest in (r.partition(":") for r in rows)]
+
+
+def _reader_name(model: str) -> str:
+    return f"Claude {model.capitalize()}" if model.startswith(("opus", "sonnet")) else f"Gemini {model.capitalize()}"
+
+
+def _reader(wanted: bool) -> Any:
+    from . import builds
+
+    return builds.read_rules if wanted else None
+
+
+# ------------------------------------------------------------------------------------------------------- as text
+
+def _wrong(rows: list[dict[str, Any]]) -> list[str]:
+    out = []
+    for r in rows:
+        out.append(f"WRONG [{r['check']}] {r['wrong']}")
+        out += [f"    {k}: {r[f]}" for k, f in (("where", "where"), ("off by", "off_by"), ("passes when", "passes_when"), ("the request says", "quote")) if r.get(f) and r[f] not in r["wrong"]]
+    return out
+
+
+def say_new(o: dict[str, Any]) -> list[str]:
+    out = [f"{o['title']}: {o['job']}", f"brief.md ({o['brief_words']} words) is the place to start.", ""]
+    out += ["HS will test:"] + [f"  {r['id']}: {r['says']}" for r in o["rules"]] if o["rules"] else [f"NO RULES, so nothing the machine does is tested: {o['rules_missing']}.", "Write them (hs-job help rules), then: hs-job change --rules rules.json"]
+    out += [f"  not tested: \"{n.get('quote', '')}\" ({n.get('why', '')})" for n in o["not_tested"]]
+    out += ["Held to:"] + [f"  {r['says']}" + (f"  [{r['from']}]" if r["from"].startswith("HS") else "") for r in o["limits"]]
+    return out + ([o["self_check"]] if o.get("self_check") else [])
+
+
+def say_check(o: dict[str, Any]) -> list[str]:
+    out = _wrong(o["wrong"])
+    for name, r in (o.get("rules") or {}).items():
+        out += [*([""] if out else []), f"{name}: {r['result']}. {r['says']}" + (f" ({r['why']})" if r.get("why") and r["result"] != "failed" else ""), *(r.get("moments") or [])]
+    out += [""] if out else []
+    if o.get("parts"):
+        p = o["parts"]["prices"]
+        out.append(f"parts: NT${o['parts']['total_ntd'] or 0:,} in {o['parts']['lines']} lines; {p['found at a shop']} prices seen at a shop, {p['estimates']} estimates" + (f", {len(p['link not opened yet'])} links not opened yet (hs-job run opens them)" if p["link not opened yet"] else ""))
+    out += [f"rail {r['rail']}: draws {r['draws_a']:g} A" + (f" of {r['feeds_a']:g} A" if r["feeds_a"] is not None else "") + f", most of it {r['most']}" for r in o.get("rails") or []]
+    if sim := (o.get("power") or {}).get("power_sim"):
+        out.append(f"supply: {sim['vout_min']} to {sim['vout_max']} V, allowed {sim['bounds_v'][0]} to {sim['bounds_v'][1]} V")
+    out += [f"memory {k}: " + ", ".join(f"{a} {b:.0%}" if a.endswith("share") else f"{a} {b}" for a, b in v.items()) for k, v in (o.get("memory") or {}).items()]
+    if o["fine"]:
+        out.append("fine: " + ", ".join(o["fine"]))
+    out += [f"cannot tell: {u}" for u in o["not_told"]]
+    return [*out, f"{len(o['wrong'])} wrong, in {o['seconds']:g} s. {o['note']}."]
+
+
+def say_run(o: dict[str, Any]) -> list[str]:
+    if o.get("running"):
+        return [f"running for {o.get('seconds_so_far', 0):g} s; {o['note']}"]
+    if "standing" not in o:
+        return ["; ".join(o.get("failures") or ["no result"])]
+    out = [("PASSES" if o["ok"] else f"DOES NOT PASS: {len(o['failures'])} failure(s)") + f", in {o['seconds']:g} s ({o['where']}; {o['new_steps']} slow steps were new, the rest had not changed)", *(f"- {f}" for f in o["failures"])]
+    out += [o["prices_put_in"]] if o.get("prices_put_in") else []
+    out += [f"  {r['id']} {r['result']}: {r['says']}" + (f" ({r['why']})" if r.get("why") else "") for r in o["rules"]]
+    out += [f"  set aside, so not tested: {s['said'][:160]} ({s['case']}, {s['by']})" for s in o["set_aside"]]
+    out += [f"  not tested: \"{n.get('quote', '')}\" ({n.get('why', '')})" for n in o["not_tested"]]
+    return [*out, *say_status(o["standing"])]
+
+
+def say_status(o: dict[str, Any]) -> list[str]:
+    return [f"Standing: {o['says']}. {o['why'][0].upper() + o['why'][1:]}."]
+
+
+def say_change(o: dict[str, Any]) -> list[str]:
+    r = o["rules"]
+    out = [f"NEW {x['id']}: {x['says']}" for x in r["new"]] + [f"CHANGED {x['id']}: {x['was']}  ->  {x['now']}" for x in r["changed"]] + [f"GONE {x['id']}: {x['says']}" for x in r["gone"]]
+    out += [f"LIMIT {x['what']}: {x['was'] or 'none'}  ->  {x['now'] or 'none'}" for x in o["limits"]["changed"]]
+    out += ["the same: " + ", ".join(r["same"])] if r["same"] else []
+    out += ["files that speak of it: " + ", ".join(o["files"])] if o["files"] else []
+    out += ["signals to bind in machine.json: " + ", ".join(o["signals_to_bind"])] if o["signals_to_bind"] else []
+    out += [f"NOT COVERED by any rule: \"{q}\"" for q in o["not_covered"]] + ([f"rulings that no longer count: {', '.join(o['rulings_dropped'])}"] if o["rulings_dropped"] else [])
+    return [*(out or ["nothing the tests look at has changed"]), f"next: {o['next']}"]
+
+
+def say_reading(o: dict[str, Any]) -> list[str]:
+    return [f"{o['review']} by {o['by']}: {o['blocking']} blocking of {len(o['findings'])}. {o['summary']}", *(line for f in o["findings"] for line in (f"{f['id']}{' BLOCKING' if f['blocking'] else ''} {f['where']}: {f['claim']}", *([f"    would mend it: {f['would_mend']}"] if f["would_mend"] else []))), o["next"]]
+
+
+def _plain(o: Any) -> list[str]:
+    if isinstance(o, dict):
+        return [f"{k.replace('_', ' ')}: {v if not isinstance(v, (dict, list)) else json.dumps(v, ensure_ascii=False)}" for k, v in o.items()]
+    return [str(o)]
+
+
+MOST_CHARS = 9000
+
+
+def outline(value: Any, depth: int = 0) -> list[str]:
+    """Data as an indented list: what a row holds on one line where it fits, nothing for what is empty."""
+    pad = "  " * depth
+    if isinstance(value, dict):
+        out = []
+        for k, v in value.items():
+            if v in (None, "", [], {}) or k in ("schema", "schema_version", "claim_boundary"):
+                continue
+            flat = json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list)) else str(v)
+            out += [f"{pad}{k}: {flat}"] if not isinstance(v, (dict, list)) or len(flat) < 150 else [f"{pad}{k}:", *outline(v, depth + 1)]
+        return out
+    if isinstance(value, list):
+        return [line for v in value for line in ([f"{pad}- " + json.dumps(v, ensure_ascii=False)] if len(json.dumps(v, ensure_ascii=False)) < 150 or not isinstance(v, (dict, list)) else [f"{pad}-", *outline(v, depth + 1)])]
+    return [f"{pad}{value}"]
+
+
+def offer(r: Any) -> str | None:
+    """A shop's product on one line: price, name, page."""
+    if not isinstance(r, dict) or not isinstance(r.get("ntd"), list) or not r.get("page"):
+        return None
+    low, high = min(r["ntd"]), max(r["ntd"])
+    return f"NT${low:g}{f' to {high:g}' if high > low else ''}  {r.get('name')}  {r['page']}" + ("  SOLD OUT" if r.get("stock") == 0 else "")
+
+
+def say_price(o: dict[str, Any]) -> list[str]:
+    out = []
+    for words, got in o["asked"].items():
+        rows = got.get("result") if isinstance(got.get("result"), list) else (got.get("result") or {}).get("lines") if isinstance(got.get("result"), dict) else None
+        out += [f"{words}:" + ("" if rows else f" {got.get('error') or got.get('summary') or 'nothing found'}"), *(f"  {offer(r) or json.dumps(r, ensure_ascii=False)[:260]}" for r in rows or [])]
+    return [*out, "Copy a page into the line's `source` and its price into `unit_price_ntd`; a range is by variant. hs-job run opens the pages again."]
+
+
+def say_use(o: dict[str, Any]) -> list[str]:
+    if o.get("error"):
+        return [f"REFUSED: {o['error']}"]
+    out = [("ok: " if o.get("ok") else "NOT OK: ") + str(o.get("summary") or ""), *(f"  problem: {p}" for p in o.get("problems") or [])]
+    out += ["wrote: " + ", ".join(o["files_written"])] if o.get("files_written") else []
+    body = "\n".join(outline(o.get("result")))
+    out += [body if len(body) <= MOST_CHARS else body[:MOST_CHARS].rsplit("\n", 1)[0] + "\n... cut here; --json has all of it"] if body else []
+    return [*out, *([f"({o['claim_boundary']})"] if o.get("claim_boundary") else [])]
+
+
+SAY = {"price": say_price, "use": say_use, "new": say_new, "check": say_check, "run": say_run, "status": say_status, "change": say_change, "reading": say_reading}
+
+
+# -------------------------------------------------------------------------------------------------------- the command
+
+def parser() -> argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(prog="hs-job", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="do", required=True, metavar="COMMAND")
+
+    def add(name: str, says: str) -> argparse.ArgumentParser:
+        p = sub.add_parser(name, help=says, description=says)
+        p.add_argument("--job", default=".", help="the job folder (default: where you are)")
+        p.add_argument("--json", action="store_true", help="print the whole answer as JSON")
+        return p
+
+    p = add("new", "make a job folder: a short brief, HS's tests, a machine.json to fill in")
+    p.add_argument("folder")
+    p.add_argument("goal", help="what is wanted, in plain words, or @file")
+    p.add_argument("--have", action="append", default=[], metavar="NAME[: CONDITION]", help="a thing the person owns; repeat it")
+    p.add_argument("--budget", type=float, help="NT$ for parts")
+    p.add_argument("--title", default="")
+    p.add_argument("--rules", metavar="FILE", help="what the machine must do, as hs-job help rules says ('-' reads it from the pipe)")
+    p.add_argument("--rules-by", default="the designing agent", help="who wrote the rules")
+    p.add_argument("--reader", action="store_true", help="have a model write the rules (Gemini, in the owner's browser; minutes)")
+    p.add_argument("--no-self-check", action="store_true", help="do not prove first that HS's tests catch planted faults (saves about a minute)")
+    p = add("tools", "find WORDS: which tool or page fits; show TOOL: its inputs")
+    p.add_argument("what", choices=("find", "show"))
+    p.add_argument("words", nargs="+")
+    p = add("help", "a how-to page")
+    p.add_argument("topic", nargs="?")
+    p = add("use", "run one of HS's tools on this job")
+    p.add_argument("tool")
+    p.add_argument("args", nargs="?", default="{}", help="JSON, or @file.json")
+    p = add("price", "real products with price and page, for several things at once")
+    p.add_argument("words", nargs="+", help="each in quotes; Chinese words find more")
+    p.add_argument("--shop", default="ruten", choices=("ruten", "pchome", "lcsc"))
+    p.add_argument("--limit", type=int, default=4)
+    p = add("check", "quick answers about the design; never a verdict")
+    p.add_argument("what", nargs="*", help="files parts power heat wiring firmware fit model form board, rules, or r1 r2 ...")
+    p = add("run", "the whole suite")
+    p.add_argument("--colab", action="store_true", help="on a Colab machine (python scripts/colab_suite.py start first)")
+    p = add("dispute", "say that one of HS's tests is wrong; somebody else decides")
+    p.add_argument("what")
+    p.add_argument("why")
+    p = add("ruling", "hand in what the reader of a disputed test decided")
+    p.add_argument("case")
+    p.add_argument("answer", nargs="?", help="a file with the reader's JSON ('-' reads the pipe)")
+    p.add_argument("--by", default="", help="who read it")
+    p.add_argument("--ask", metavar="MODEL", help="have HS ask a model (opus, neon, helium)")
+    p = add("change", "the request changes; shows what that touches")
+    p.add_argument("words", nargs="?", default="", help="a sentence to add")
+    p.add_argument("--replace", nargs=2, metavar=("OLD", "NEW"))
+    p.add_argument("--budget", type=float)
+    p.add_argument("--title", default="")
+    p.add_argument("--have", action="append", metavar="NAME[: CONDITION]", help="what the person owns, the whole list anew")
+    p.add_argument("--rules", metavar="FILE", help="rules for the whole new request, or for the new words only")
+    p.add_argument("--rules-by", default="")
+    p.add_argument("--reader", action="store_true", help="have a model read the new request")
+    p = add("review", "write the pack for a reader who did not design this")
+    p.add_argument("--ask", metavar="MODEL", help="have HS ask a model instead (opus, neon, helium)")
+    p.add_argument("--anyway", action="store_true", help="although the design fails its suite")
+    p = add("reading", "hand in the reader's answer")
+    p.add_argument("answer", help="a file ('-' reads the pipe)")
+    p.add_argument("--by", required=True, help="who read it")
+    p = add("answer", "your answer to one finding")
+    p.add_argument("finding")
+    p.add_argument("how", choices=("mended", "no-fault", "left-open"))
+    p.add_argument("why")
+    add("findings", "the findings of the last reading and your answers")
+    add("picture", "a picture of the 3D model, to look at and for the app")
+    add("status", "where the design stands")
+    add("refresh", "write HS's tests again as HS writes them today")
+    p = add("keep", "turn the folder into a project in the app")
+    p.add_argument("--summary", default="", help="what it is and does, one or two plain sentences")
+    p.add_argument("--title", default="")
+    p.add_argument("--only-write", action="store_true", help="write project.json and do not bring it into the app")
+    return ap
+
+
+def do(ns: argparse.Namespace) -> Any:
+    from . import agent_job_checks as checks, agent_job_help as hlp, agent_job_keep as kp, agent_job_rulings as rl
+
+    if ns.do == "new":
+        goal = _file(ns.goal[1:]) if ns.goal.startswith("@") else ns.goal
+        checks.use_cache()
+        return aj.new(ns.folder, goal, have=_have(ns.have), budget_ntd=ns.budget, title=ns.title, rules=_rules(ns.rules), rules_by=ns.rules_by if ns.rules else "", reader=_reader(ns.reader), self_check=not ns.no_self_check)
+    if ns.do == "tools":
+        if ns.what == "show":
+            return "\n".join(hlp.show(w) for w in ns.words)
+        return hlp.find(" ".join(ns.words))
+    if ns.do == "help":
+        try:
+            job = aj.folder(ns.job)
+        except aj.JobError:
+            job = None
+        return hlp.topic(ns.topic, job) if ns.topic else "\n".join(f"{n:<9} {says}" for n, (says, _) in hlp.TOPICS.items())
+    if ns.do == "use":
+        return hlp.use(ns.job, ns.tool, _json_arg(ns.args))
+    if ns.do == "price":
+        return {"asked": {w: hlp.use(ns.job, "hs_price_parts", {"query": w, "limit": ns.limit, **({"shop": ns.shop} if ns.shop != "lcsc" else {})}) for w in ns.words}}
+    if ns.do == "check":
+        return checks.check(ns.job, ns.what)
+    if ns.do == "run":
+        return checks.run(ns.job, colab=ns.colab)
+    if ns.do == "dispute":
+        return rl.dispute(ns.job, ns.what, ns.why)
+    if ns.do == "ruling":
+        if ns.ask:
+            job = aj.folder(ns.job)
+            text = rl.ask((job / "disputes" / ns.case.upper() / "case.md").read_text(encoding="utf-8"), ns.ask)
+            return rl.ruling(job, ns.case, text, _reader_name(ns.ask), asked_by_hs=True)
+        return rl.ruling(ns.job, ns.case, _file(ns.answer or "-"), ns.by)
+    if ns.do == "change":
+        return aj.change(ns.job, add=ns.words, replace=tuple(ns.replace) if ns.replace else None, budget_ntd=ns.budget, have=_have(ns.have) if ns.have else None, rules=_rules(ns.rules), rules_by=ns.rules_by, reader=_reader(ns.reader), title=ns.title)
+    if ns.do == "review":
+        out = rl.review(ns.job, ns.anyway)
+        if ns.ask:
+            home = Path(out["pack"])
+            more = "".join(f"\n\n=== {n} ===\n{(home / n).read_text(encoding='utf-8')}" for n in ("tested.md", "claims.md") if (home / n).is_file())
+            return rl.reading(ns.job, rl.ask(Path(out["prompt"]).read_text(encoding="utf-8") + more, ns.ask, files=home), _reader_name(ns.ask), asked_by_hs=True)
+        return out
+    if ns.do == "reading":
+        return rl.reading(ns.job, _file(ns.answer), ns.by)
+    if ns.do == "answer":
+        return rl.answer(ns.job, ns.finding, ns.how, ns.why)
+    if ns.do == "findings":
+        read = [r for r in rl.rounds(aj.folder(ns.job)) if r.get("read")]
+        return read[-1]["findings"] if read else []
+    if ns.do == "picture":
+        return kp.picture(ns.job)
+    if ns.do == "status":
+        job = aj.folder(ns.job)
+        return {**aj.standing(job), **({"running": now} if (now := checks.running(job)) else {})}
+    if ns.do == "refresh":
+        from .prompt_to_job import refresh_suite
+
+        job = aj.folder(ns.job)
+        done = refresh_suite(job)
+        if not (job / aj.META).is_file():  # a folder some other part of HS made
+            spec = aj.load(job / "job_spec.json") or {}
+            aj.save(job / aj.META, {"schema": aj.SCHEMA, "title": spec.get("title"), "goal": spec.get("prompt"), "have": []})
+            if not (job / aj.REQUEST).is_file():
+                (job / aj.REQUEST).write_text(str(spec.get("prompt") or "") + "\n", encoding="utf-8")
+        aj.save(job / "machine.example.json", aj.example(job))
+        aj.write_brief(job)
+        aj.seal(job)
+        return {"written": done, "job": str(job)}
+    return kp.keep(ns.job, ns.summary, ns.title, bring_in=not ns.only_write)
+
+
+def main(argv: list[str] | None = None) -> int:
+    ns = parser().parse_args(argv)
+    from .outside_tools_setup import load_tools_env
+
+    load_tools_env()
+    try:
+        out = do(ns)
+    except aj.JobError as exc:
+        print(json.dumps({"error": str(exc)}, ensure_ascii=False) if ns.json else f"hs-job: {exc}", file=sys.stdout if ns.json else sys.stderr)
+        return 2
+    if ns.json and not isinstance(out, str):
+        print(json.dumps(out, indent=1, ensure_ascii=False, default=str))
+    elif isinstance(out, list):
+        print("\n".join(f"{r['name']}: {r['does']}" if "does" in r else "\n".join(_plain(r)) + "\n" for r in out) or "nothing")
+    else:
+        print(out if isinstance(out, str) else "\n".join((say_reading if "findings" in out else SAY.get(ns.do, _plain))(out)))
+    if ns.do == "check":
+        return 1 if out["wrong"] else 0
+    return 0 if not isinstance(out, dict) or out.get("ok", True) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
