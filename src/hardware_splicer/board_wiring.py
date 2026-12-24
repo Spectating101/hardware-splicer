@@ -411,7 +411,7 @@ def _supplies(w: Wiring, out: _Found) -> None:
             if v > high * 1.02:
                 if fact.get("varies_v") and v <= fact["varies_v"]:
                     copy = next((c for c in part.entry.get("copies", []) if fact["name"] in c.get("pins", [])), None)
-                    out.say("ask", "supply_too_high", f"does {part.who} stand {v:g} V at {said}?", why=f"The chip on it takes {high:g} V. {copy['differs'][0].upper() + copy['differs'][1:] if copy else 'Boards differ'}. {'Test: ' + copy['test'] if copy else ''}", pins=[(part, said)], gets=v, stands=high, parts=[part], source=_src(part, fact))
+                    out.say("ask", "supply_too_high", f"does {part.who} stand {v:g} V at {said}?", why=f"{high:g} V is what it takes for sure. {copy['differs'][0].upper() + copy['differs'][1:] if copy else 'Boards differ'}. {'Test: ' + copy['test'] if copy else ''}", pins=[(part, said)], gets=v, stands=high, parts=[part], source=_src(part, fact))
                 else:
                     dies = fact.get("never_v")
                     out.say("wrong", "supply_too_high", f"{_name(part, said)} gets {v:g} V ({by}), and it " + (f"never survives more than {dies:g} V" if dies and v > dies else f"is made for {high:g} V at the most"), pins=[(part, said)], gets=v, stands=high, parts=[part], passes=f"it is fed {low:g} to {high:g} V", source=_src(part, fact))

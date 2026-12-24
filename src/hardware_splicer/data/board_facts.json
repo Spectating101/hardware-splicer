@@ -962,14 +962,14 @@
    "switch": true,
    "called": ["MOSFET"],
    "pins": [
-    {"name": "G", "aka": ["gate"], "dir": "in", "stands": [-20, 20], "high_from": 5.0, "surely_off_v": 2.5, "by": ["g", "on", "th"]},
+    {"name": "G", "aka": ["gate"], "dir": "in", "stands": [-20, 20], "high_from": 5.0, "surely_off_v": 3.0, "by": ["g", "on", "th"]},
     {"name": "D", "aka": ["drain"], "dir": "load", "stands": [0, 60], "gives_ma": [100, 115], "by": ["ds", "air"], "guess": ["gives_ma"]},
     {"name": "S", "aka": ["source"], "dir": "ground", "by": ["ds"]}
    ],
    "evidence": {
     "g": {"kind": "data sheet", "url": "https://www.onsemi.com/pdf/datasheet/nds7002a-d.pdf", "page": 2, "quote": "Gate-Source Voltage"},
     "on": {"kind": "data sheet", "url": "https://www.onsemi.com/pdf/datasheet/nds7002a-d.pdf", "page": 3, "quote": "VGS = 5"},
-    "th": {"kind": "data sheet", "url": "https://www.onsemi.com/pdf/datasheet/nds7002a-d.pdf", "page": 2, "quote": "2N7002 1 2.1 2.5"},
+    "th": {"kind": "data sheet", "url": "https://www.onsemi.com/pdf/datasheet/nds7002a-d.pdf", "page": 2, "quote": "2N7000 0.8 2.1 3"},
     "ds": {"kind": "data sheet", "url": "https://www.onsemi.com/pdf/datasheet/nds7002a-d.pdf", "page": 2, "quote": "Drain-to-Source Voltage 60"},
     "air": {"kind": "reasoned", "quote": "the larger figure is for a case held at 25 C; in the open air, without a heat sink, about 0.1 A"}
    }
@@ -986,15 +986,20 @@
     {"differs": "the terminals carry other names on other copies", "test": "meter in ohm, nothing joined: the two that read 0 ohm to each other are the plus pair (supply and load plus); of the others the one joined to the big minus trace is supply minus, the last is load minus", "pins": ["OUT-"], "by": "th"}
    ],
    "limits": {"match": "AOD4184\\w*", "what": "MOSFET", "kind": "switch", "supply": {"work_v": 40, "abs_v": 40}, "pins": "D|drain", "by": "ds"},
+   "needs": [
+    {"what": "a diode across a motor, pump, valve or relay it switches (1N5819 or 1N4007, stripe to plus)", "kind": "diode", "why": "the board has none, and the spike when such a load is let go can kill its transistor", "by": "nod"}
+   ],
    "pins": [
     {"name": "PWM", "aka": ["TRIG", "signal", "IN", "signal +"], "dir": "in", "stands": [-0.3, 20], "high_from": 2.5, "isolated": true, "by": ["opt"]},
     {"name": "signal ground", "aka": ["signal GND", "TRIG-", "GND IN"], "dir": "ground", "isolated": true, "by": ["opt"]},
     {"name": "VIN+", "aka": ["supply plus", "DC+", "+"], "dir": "power_in", "needs_v": [4.5, 20], "never_v": 20, "by": ["half", "min", "g"], "sure_from_v": 9},
     {"name": "VIN-", "aka": ["supply minus", "DC-", "GND"], "dir": "ground", "by": ["ds"]},
     {"name": "OUT+", "aka": ["load plus"], "dir": "other", "by": ["ds"]},
-    {"name": "OUT-", "aka": ["load minus"], "dir": "load", "stands": [0, 40], "gives_ma": [5000, 13000], "by": ["air", "run", "ds"]}
+    {"name": "OUT-", "aka": ["load minus"], "dir": "load", "stands": [0, 40], "gives_ma": [5000, 10000], "by": ["ten", "run", "air", "ds"]}
    ],
    "evidence": {
+    "nod": {"kind": "seller's page", "url": "https://protosupplies.com/product/d4184-mosfet-control-module/", "quote": "the module does not have a fly-back diode on the board"},
+    "ten": {"kind": "seller's page", "url": "https://protosupplies.com/product/d4184-mosfet-control-module/", "quote": "10A continuous current handling capability"},
     "ds": {"kind": "data sheet", "url": "https://www.aosmd.com/sites/default/files/res/datasheets/AOD4184A.pdf", "page": 1, "quote": "Drain-Source Voltage VDS 40"},
     "g": {"kind": "data sheet", "url": "https://www.aosmd.com/sites/default/files/res/datasheets/AOD4184A.pdf", "page": 1, "quote": "Gate-Source Voltage VGS ±20"},
     "th": {"kind": "data sheet", "url": "https://www.aosmd.com/sites/default/files/res/datasheets/AOD4184A.pdf", "page": 2, "quote": "Gate Threshold Voltage ... 1.7 2.1 2.6 V"},
@@ -1015,12 +1020,16 @@
    "needs": [
     {"what": "a resistor of about 1 kohm between the pin and the base", "kind": "resistor", "why": "the base is a diode to ground and takes whatever the pin gives", "by": "b"}
    ],
+   "copies": [
+    {"differs": "the order of the legs: a 2N3904 has emitter, base, collector from left to right, seen from the flat side; a P2N2222A has collector, base, emitter", "test": "meter on diode range, red on the middle leg: both others read 0.6 to 0.7 V, and the slightly higher one is the emitter", "pins": ["C", "E"], "by": "p2n"}
+   ],
    "pins": [
     {"name": "B", "aka": ["base"], "dir": "in", "base": true, "by": ["b"]},
     {"name": "C", "aka": ["collector"], "dir": "load", "gives_ma": [100, 200], "by": ["c"]},
     {"name": "E", "aka": ["emitter"], "dir": "ground", "by": ["c"]}
    ],
    "evidence": {
+    "p2n": {"kind": "data sheet", "url": "https://www.onsemi.com/pdf/datasheet/p2n2222a-d.pdf", "page": 1, "quote": "COLLECTOR 1 BASE 2 EMITTER 3"},
     "c": {"kind": "data sheet", "url": "https://www.onsemi.com/pdf/datasheet/2n3903-d.pdf", "page": 1, "quote": "Collector Current - Continuous IC 200 mAdc"},
     "b": {"kind": "reasoned", "quote": "a base-emitter junction holds at about 0.7 V"}
    }
@@ -1057,14 +1066,18 @@
     {"differs": "boards of the same look switch on with LOW or with HIGH, some by a jumper, and draw 2 to 20 mA from the pin", "test": "feed 5 V, leave IN open, then join IN to GND: it clicks (LOW) or stays silent (HIGH)", "pins": ["IN1", "IN2", "IN3", "IN4"], "by": "lo"},
     {"differs": "the input rests at the board's 5 V through its own LED. A 3.3 V controller neither switches it off for sure nor should be joined to 5 V", "test": "take the jumper VCC to JD-VCC off, 3.3 V to VCC and 5 V to JD-VCC; the relay must click at LOW and let go at HIGH", "pins": ["VCC"], "by": "jd"}
    ],
+   "needs": [
+    {"what": "no more than 7 A at 240 V AC or 28 V DC over its contacts, and 3 A for a motor, pump or transformer", "kind": "note", "why": "the 10 A printed on it holds for 125 V AC, and at 240 V only for the kind without an NC contact", "by": "ct"},
+    {"what": "for mains: a closed insulating case, a fuse, the relay in the live wire, nothing of the low-voltage side near the contact side, and somebody who may do mains work", "kind": "note", "why": "with mains at COM the underside of the board and the screws are live, and how far they keep from the low-voltage side is not known for these boards", "by": "live"}
+   ],
    "pins": [
     {"name": "VCC", "aka": ["DC+", "5V"], "dir": "power_in", "needs_v": [4.5, 5.5], "never_v": 6.0, "draws_ma": 20, "by": ["v"], "guess": ["draws_ma", "needs_v"]},
     {"name": "JD-VCC", "aka": ["RY-VCC"], "dir": "power_in", "needs_v": [4.5, 5.5], "draws_ma": 288, "by": ["jd", "coil"], "guess": ["draws_ma", "needs_v"]},
     {"name": "GND", "aka": ["DC-", "G"], "dir": "ground", "by": ["v"]},
-    {"name": "IN1", "dir": "in", "stands": [-0.3, "VCC+0.3"], "pulled_to": "VCC", "sinks_ma": 5, "isolated": false, "relay_in": true, "by": ["in", "lo"], "guess": ["stands"]},
-    {"name": "IN2", "dir": "in", "stands": [-0.3, "VCC+0.3"], "pulled_to": "VCC", "sinks_ma": 5, "isolated": false, "relay_in": true, "by": ["in", "lo"], "guess": ["stands"]},
-    {"name": "IN3", "dir": "in", "stands": [-0.3, "VCC+0.3"], "pulled_to": "VCC", "sinks_ma": 5, "isolated": false, "relay_in": true, "by": ["in", "lo"], "guess": ["stands"]},
-    {"name": "IN4", "dir": "in", "stands": [-0.3, "VCC+0.3"], "pulled_to": "VCC", "sinks_ma": 5, "isolated": false, "relay_in": true, "by": ["in", "lo"], "guess": ["stands"]},
+    {"name": "IN1", "dir": "in", "stands": [-0.3, "VCC+0.3"], "pulled_to": "VCC", "sinks_ma": 20, "isolated": false, "relay_in": true, "by": ["drive", "in", "lo"], "guess": ["stands"]},
+    {"name": "IN2", "dir": "in", "stands": [-0.3, "VCC+0.3"], "pulled_to": "VCC", "sinks_ma": 20, "isolated": false, "relay_in": true, "by": ["drive", "in", "lo"], "guess": ["stands"]},
+    {"name": "IN3", "dir": "in", "stands": [-0.3, "VCC+0.3"], "pulled_to": "VCC", "sinks_ma": 20, "isolated": false, "relay_in": true, "by": ["drive", "in", "lo"], "guess": ["stands"]},
+    {"name": "IN4", "dir": "in", "stands": [-0.3, "VCC+0.3"], "pulled_to": "VCC", "sinks_ma": 20, "isolated": false, "relay_in": true, "by": ["drive", "in", "lo"], "guess": ["stands"]},
     {"name": "COM1", "aka": ["K1 COM"], "dir": "contact", "by": ["ct"]},
     {"name": "NO1", "aka": ["K1 NO"], "dir": "contact", "by": ["ct"]},
     {"name": "NC1", "aka": ["K1 NC"], "dir": "contact", "by": ["ct"]},
@@ -1079,12 +1092,15 @@
     {"name": "NC4", "aka": ["K4 NC"], "dir": "contact", "by": ["ct"]}
    ],
    "evidence": {
+    "drive": {"kind": "seller's page", "url": "https://www.handsontec.com/dataspecs/4Ch-relay.pdf", "page": 1, "quote": "each channel needs a 15-20mA driver current"},
+    "live": {"kind": "reasoned", "quote": "with mains at COM, the solder points under the relay and the screws of its terminal carry mains; no paper of these boards gives the distance to the low-voltage side"},
+    "ind": {"kind": "data sheet", "url": "https://www.handsontec.com/dataspecs/relay/SRD-05VDC-SL-C.pdf", "page": 2, "quote": "Inductive Load 3A 120VAC 3A 28VDC"},
     "v": {"kind": "page of a third party", "url": "https://components101.com/switches/5v-four-channel-relay-module-pinout-features-applications-working-datasheet", "quote": "Supply voltage - 3.75V to 6V"},
     "lo": {"kind": "seller's page", "url": "https://www.handsontec.com/dataspecs/4Ch-relay.pdf", "page": 3, "quote": "The digital inputs from Arduino are Active LOW"},
     "jd": {"kind": "seller's page", "url": "https://www.handsontec.com/dataspecs/4Ch-relay.pdf", "page": 3, "quote": "It is sometimes possible to use this relay boards with 3.3V signals, if the JD-VCC (Relay Power) is provided from a +5V supply and the VCC to JD-VCC jumper is removed"},
     "in": {"kind": "page of a third party", "url": "https://components101.com/switches/5v-four-channel-relay-module-pinout-features-applications-working-datasheet", "quote": "Trigger current - 5mA"},
     "coil": {"kind": "data sheet", "url": "https://www.handsontec.com/dataspecs/relay/SRD-05VDC-SL-C.pdf", "page": 2, "quote": "05 05 71.4 70"},
-    "ct": {"kind": "data sheet", "url": "https://www.handsontec.com/dataspecs/relay/SRD-05VDC-SL-C.pdf", "page": 2, "quote": "10A 28VDC"}
+    "ct": {"kind": "data sheet", "url": "https://www.handsontec.com/dataspecs/relay/SRD-05VDC-SL-C.pdf", "page": 2, "quote": "FORM C 7A 28VDC 10A 125VAC 7A 240VAC"}
    }
   },
   {
@@ -1099,22 +1115,29 @@
     {"differs": "boards of the same look switch on with LOW or with HIGH, some by a jumper, and draw 2 to 20 mA from the pin", "test": "feed 5 V, leave IN open, then join IN to GND: it clicks (LOW) or stays silent (HIGH)", "pins": ["IN1"], "by": "lo"},
     {"differs": "the input rests at the board's 5 V through its own LED. A 3.3 V controller neither switches it off for sure nor should be joined to 5 V", "test": "take the jumper VCC to JD-VCC off, 3.3 V to VCC and 5 V to JD-VCC; the relay must click at LOW and let go at HIGH", "pins": ["VCC"], "by": "jd"}
    ],
+   "needs": [
+    {"what": "no more than 7 A at 240 V AC or 28 V DC over its contacts, and 3 A for a motor, pump or transformer", "kind": "note", "why": "the 10 A printed on it holds for 125 V AC, and at 240 V only for the kind without an NC contact", "by": "ct"},
+    {"what": "for mains: a closed insulating case, a fuse, the relay in the live wire, nothing of the low-voltage side near the contact side, and somebody who may do mains work", "kind": "note", "why": "with mains at COM the underside of the board and the screws are live, and how far they keep from the low-voltage side is not known for these boards", "by": "live"}
+   ],
    "pins": [
     {"name": "VCC", "aka": ["DC+", "5V"], "dir": "power_in", "needs_v": [4.5, 5.5], "never_v": 6.0, "draws_ma": 20, "by": ["v"], "guess": ["draws_ma", "needs_v"]},
     {"name": "JD-VCC", "aka": ["RY-VCC"], "dir": "power_in", "needs_v": [4.5, 5.5], "draws_ma": 72, "by": ["jd", "coil"], "guess": ["draws_ma", "needs_v"]},
     {"name": "GND", "aka": ["DC-", "G"], "dir": "ground", "by": ["v"]},
-    {"name": "IN1", "aka": ["IN", "S", "signal"], "dir": "in", "stands": [-0.3, "VCC+0.3"], "pulled_to": "VCC", "sinks_ma": 5, "isolated": false, "relay_in": true, "by": ["in", "lo"], "guess": ["stands"]},
+    {"name": "IN1", "aka": ["IN", "S", "signal"], "dir": "in", "stands": [-0.3, "VCC+0.3"], "pulled_to": "VCC", "sinks_ma": 20, "isolated": false, "relay_in": true, "by": ["drive", "in", "lo"], "guess": ["stands"]},
     {"name": "COM1", "aka": ["COM", "K1 COM"], "dir": "contact", "by": ["ct"]},
     {"name": "NO1", "aka": ["NO", "K1 NO"], "dir": "contact", "by": ["ct"]},
     {"name": "NC1", "aka": ["NC", "K1 NC"], "dir": "contact", "by": ["ct"]}
    ],
    "evidence": {
+    "drive": {"kind": "seller's page", "url": "https://www.handsontec.com/dataspecs/4Ch-relay.pdf", "page": 1, "quote": "each channel needs a 15-20mA driver current"},
+    "live": {"kind": "reasoned", "quote": "with mains at COM, the solder points under the relay and the screws of its terminal carry mains; no paper of these boards gives the distance to the low-voltage side"},
+    "ind": {"kind": "data sheet", "url": "https://www.handsontec.com/dataspecs/relay/SRD-05VDC-SL-C.pdf", "page": 2, "quote": "Inductive Load 3A 120VAC 3A 28VDC"},
     "v": {"kind": "page of a third party", "url": "https://components101.com/switches/5v-single-channel-relay-module-pinout-features-applications-working-datasheet", "quote": "Supply voltage - 3.75V to 6V"},
     "lo": {"kind": "seller's page", "url": "https://www.handsontec.com/dataspecs/4Ch-relay.pdf", "page": 3, "quote": "The digital inputs from Arduino are Active LOW"},
     "jd": {"kind": "seller's page", "url": "https://www.handsontec.com/dataspecs/4Ch-relay.pdf", "page": 3, "quote": "It is sometimes possible to use this relay boards with 3.3V signals, if the JD-VCC (Relay Power) is provided from a +5V supply and the VCC to JD-VCC jumper is removed"},
     "in": {"kind": "page of a third party", "url": "https://components101.com/switches/5v-four-channel-relay-module-pinout-features-applications-working-datasheet", "quote": "Trigger current - 5mA"},
     "coil": {"kind": "data sheet", "url": "https://www.handsontec.com/dataspecs/relay/SRD-05VDC-SL-C.pdf", "page": 2, "quote": "05 05 71.4 70"},
-    "ct": {"kind": "data sheet", "url": "https://www.handsontec.com/dataspecs/relay/SRD-05VDC-SL-C.pdf", "page": 2, "quote": "10A 28VDC"}
+    "ct": {"kind": "data sheet", "url": "https://www.handsontec.com/dataspecs/relay/SRD-05VDC-SL-C.pdf", "page": 2, "quote": "FORM C 7A 28VDC 10A 125VAC 7A 240VAC"}
    }
   },
   {
@@ -1126,16 +1149,17 @@
    "called": ["step-down board", "converter"],
    "setting": {"what": "the output voltage", "how": "with the small screw, before anything hangs on it", "formula": "turn until the meter at OUT shows the wanted volts; do not trust what a new board arrives with", "named": "\\d(?:[.,]\\d+)? ?V\\b", "near": true, "by": ["v"]},
    "copies": [
-    {"differs": "the input capacitor on many boards is rated 35 V, so the board stands less than the chip", "test": "read the print on the two round capacitors", "pins": ["IN+"], "by": "abs"}
+    {"differs": "the chip works up to 40 V, but boards are sold for 35 V, and on some the input capacitor is rated no higher", "test": "read the print on the two round capacitors", "pins": ["IN+"], "by": "b"}
    ],
    "pins": [
-    {"name": "IN+", "aka": ["VIN", "IN", "VI", "+IN", "VIN+"], "dir": "power_in", "needs_v": [4.5, 40], "never_v": 45, "by": ["v", "abs", "i", "h"]},
+    {"name": "IN+", "aka": ["VIN", "IN", "VI", "+IN", "VIN+"], "dir": "power_in", "needs_v": [4.5, 35], "never_v": 45, "varies_v": 40, "by": ["b", "v", "abs"]},
     {"name": "IN-", "aka": ["VIN-", "GND", "G", "GND IN"], "dir": "ground", "by": ["v", "abs", "i", "h"]},
     {"name": "OUT+", "aka": ["VOUT", "OUT", "VO", "VOUT+", "+OUT", "5V OUT"], "dir": "power_out", "makes_v": null, "gives_ma": [2000, 3000], "by": ["v", "abs", "i", "h"], "guess": ["gives_ma"]},
     {"name": "OUT-", "aka": ["VOUT-", "GND OUT"], "dir": "ground", "by": ["v", "abs", "i", "h"]},
     {"name": "EN", "aka": ["ON/OFF"], "dir": "other", "by": ["v", "abs", "i", "h"]}
    ],
    "evidence": {
+    "b": {"kind": "seller's page", "url": "https://akizukidenshi.com/goodsaffix/MBC2596-01.pdf", "page": 1, "quote": "Input voltage range: DC 4V to 35V"},
     "v": {"kind": "data sheet", "url": "https://www.ti.com/lit/ds/symlink/lm2596.pdf", "page": 5, "quote": "Supply voltage 4.5 40 V"},
     "abs": {"kind": "data sheet", "url": "https://www.ti.com/lit/ds/symlink/lm2596.pdf", "page": 5, "quote": "Maximum supply voltage (VIN) 45 V"},
     "i": {"kind": "data sheet", "url": "https://www.ti.com/lit/ds/symlink/lm2596.pdf", "page": 1, "quote": "3-A output load current"},
@@ -2104,7 +2128,8 @@
    "called": ["relay"],
    "inductive": true,
    "needs": [
-    {"what": "a transistor before its coil and a diode across it (1N4148, stripe to plus)", "kind": "diode", "why": "the coil takes 72 mA and gives a spike when it is let go", "by": "c"}
+    {"what": "a transistor before its coil and a diode across it (1N4148, stripe to plus)", "kind": "diode", "why": "the coil takes 72 mA and gives a spike when it is let go", "by": "c"},
+    {"what": "no more than 7 A at 240 V AC or 28 V DC over its contacts, and 3 A for a motor, pump or transformer", "kind": "note", "why": "the 10 A printed on it holds for 125 V AC, and at 240 V only for the kind without an NC contact", "by": "k"}
    ],
    "pins": [
     {"name": "coil +", "aka": ["coil 1", "coil"], "dir": "power_in", "needs_v": [3.75, 6.0], "draws_ma": 72, "by": ["c"]},
@@ -2114,8 +2139,9 @@
     {"name": "NC", "dir": "contact", "by": ["k"]}
    ],
    "evidence": {
+    "ind": {"kind": "data sheet", "url": "https://www.handsontec.com/dataspecs/relay/SRD-05VDC-SL-C.pdf", "page": 2, "quote": "Inductive Load 3A 120VAC 3A 28VDC"},
     "c": {"kind": "data sheet", "url": "https://www.handsontec.com/dataspecs/relay/SRD-05VDC-SL-C.pdf", "page": 2, "quote": "05 05 71.4 70"},
-    "k": {"kind": "data sheet", "url": "https://www.handsontec.com/dataspecs/relay/SRD-05VDC-SL-C.pdf", "page": 2, "quote": "10A 28VDC"}
+    "k": {"kind": "data sheet", "url": "https://www.handsontec.com/dataspecs/relay/SRD-05VDC-SL-C.pdf", "page": 2, "quote": "FORM C 7A 28VDC 10A 125VAC 7A 240VAC"}
    }
   },
   {
