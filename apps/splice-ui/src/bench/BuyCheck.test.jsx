@@ -25,7 +25,7 @@ describe("check before I buy", () => {
     await open();
     expect(fetch.mock.calls.every(([, init]) => init?.method !== "POST")).toBe(true);
     await userEvent.setup().click(screen.getByRole("button", { name: "Check before I buy" }));
-    expect(await screen.findByRole("status")).toHaveTextContent(/HS reads the shop pages, then Claude reads/);
+    expect(await screen.findByRole("status")).toHaveTextContent(/HS reads the shop pages, then a fresh reader reads/);
     expect(screen.queryByRole("button")).toBeNull();
   });
 
@@ -53,11 +53,11 @@ describe("check before I buy", () => {
   it("never reads as nothing wrong", async () => {
     serve({ ...NONE, check: { ...CHECK, wrong: [], read_by: null, why_not_read: "Claude is switched off here." } });
     const page = await open();
-    expect(page).toHaveTextContent(/Claude did not read it\. Claude is switched off here\..*not enough to buy on/);
+    expect(page).toHaveTextContent(/Nobody read it\. Claude is switched off here\..*not enough to buy on/);
     expect(page).toHaveTextContent(/The rules found nothing, and nobody has read it/);
     cleanup();
     serve({ ...NONE, check: { ...CHECK, wrong: [] } });
-    expect(await open()).toHaveTextContent(/Claude found nothing wrong, which is not a promise/);
+    expect(await open()).toHaveTextContent(/The reader found nothing wrong, which is not a promise/);
   });
 
   it("says when only the rules can look, and that an older version was checked", async () => {

@@ -38,6 +38,7 @@ describe("Start page and project page", () => {
   it("sends what a person has and wants, then follows that build", async () => {
     const user = userEvent.setup();
     answers["POST /v1/builds"] = DONE;
+    window.history.replaceState({}, "", "/?view=new");
     render(<Bench />);
     const go = await screen.findByRole("button", { name: "Design it" });
     await screen.findByText(/It can take from half an hour to more than two hours/);
@@ -56,8 +57,9 @@ describe("Start page and project page", () => {
     const kinds = [{ kind: "phone", say: "a phone" }, { kind: "wifi router", say: "a Wi-Fi router" }];
     answers["POST /v1/builds"] = DONE;
     answers["POST /v1/builds/salvage"] = { kinds, items: [{ name: "Xiaomi 4C", is: { kind: null, sure: false, choices: ["phone", "wifi router"], why: "" }, match: null }] };
+    window.history.replaceState({}, "", "/?view=new");
     render(<Bench />);
-    await screen.findByText(/Takes about an hour/);
+    await screen.findByText(/half an hour to more than two hours/);
     await user.type(screen.getByLabelText("What it should do"), "Watch my door");
     await user.type(screen.getByLabelText("Thing 1"), "Xiaomi 4C");
     const ask = await screen.findByRole("group", { name: "What is it?" }, { timeout: 3000 });
@@ -73,8 +75,9 @@ describe("Start page and project page", () => {
   it("says what it takes a thing for, and lets the person correct it", async () => {
     const user = userEvent.setup();
     answers["POST /v1/builds/salvage"] = { kinds: [{ kind: "phone", say: "a phone" }, { kind: "robot vacuum", say: "a robot vacuum" }], items: [{ name: "Mi 11", is: { kind: "phone", say: "a phone", sure: true, choices: [] }, match: null }] };
+    window.history.replaceState({}, "", "/?view=new");
     render(<Bench />);
-    await screen.findByText(/Takes about an hour/);
+    await screen.findByText(/half an hour to more than two hours/);
     await user.type(screen.getByLabelText("Thing 1"), "Mi 11");
     expect(await screen.findByText(/HS takes this for a phone/, {}, { timeout: 3000 })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "It is something else" }));
@@ -83,6 +86,7 @@ describe("Start page and project page", () => {
   });
 
   it("warns plainly before anyone opens something that can kill them", async () => {
+    window.history.replaceState({}, "", "/?view=new");
     render(<Bench />);
     await screen.findByText(/It can take from half an hour to more than two hours/);
     await userEvent.setup().type(screen.getByLabelText("Thing 1"), "microwave");
@@ -93,6 +97,7 @@ describe("Start page and project page", () => {
   it("keeps what was typed when a build cannot start, and says why", async () => {
     const user = userEvent.setup();
     answers["POST /v1/builds"] = { fail: 422, detail: "The budget must be an amount in NT$." };
+    window.history.replaceState({}, "", "/?view=new");
     render(<Bench />);
     await screen.findByText(/It can take from half an hour to more than two hours/);
     await user.type(screen.getByLabelText("What it should do"), "Dry my frames at 40 C");
@@ -165,15 +170,17 @@ describe("Start page and project page", () => {
 
   it("fills the form from an example, and gives back what was written before it", async () => {
     const user = userEvent.setup();
+    window.history.replaceState({}, "", "/?view=new");
     render(<Bench />);
     await user.type(screen.getByLabelText("What it should do"), "Dry my frames at 40 C");
-    await user.click(screen.getByRole("button", { name: /Two cracked phones/ }));
+    await user.click(screen.getByRole("button", { name: "My projects" }));
+    await user.click(await screen.findByRole("button", { name: /Two cracked phones/ }));
     expect(screen.getByLabelText("What it should do").value).toContain("fold-up handheld");
     expect(screen.getByLabelText("Thing 2")).toHaveValue("Android phone");
     await user.click(screen.getByRole("button", { name: "Put back what I wrote" }));
     expect(screen.getByLabelText("What it should do")).toHaveValue("Dry my frames at 40 C");
     expect(screen.queryByLabelText("Thing 2")).toBeNull();
-    expect(screen.queryByText(/This is an example/)).toBeNull();
+    expect(screen.queryByText(/HS filled this in/)).toBeNull();
   });
 
   it("shows what worked as pictures, drafts as a list under them, and old drafts folded", async () => {
@@ -483,6 +490,7 @@ describe("Start page and project page", () => {
     answers["GET /v1/builds"].designers = [{ id: "h:skip", label: "Gemini Helium (skip)" }, { id: "h:b", label: "Gemini Helium (cms)" }, { id: "n:a", label: "Gemini Neon (main)" }];
     answers["POST /v1/builds"] = DONE;
     const user = userEvent.setup();
+    window.history.replaceState({}, "", "/?view=new");
     render(<Bench />);
     await screen.findByText(/It can take from half an hour to more than two hours/);
     await user.click(screen.getByRole("button", { name: "Who designs it" }));

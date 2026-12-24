@@ -270,7 +270,7 @@ describe("A recorded copy, where hs-serve is not running", () => {
     const user = userEvent.setup();
     render(<Bench />);
     expect(await screen.findByText("Recorded copy: examples only")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Design it" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^Say what it should do/ })).toBeDisabled();
     expect(screen.queryByRole("heading", { name: "My projects" })).toBeNull();
 
     // An example's record: distributor prices beside the parts, and the load it stands
