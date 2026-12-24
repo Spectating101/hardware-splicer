@@ -840,7 +840,7 @@ def _projected_light(args, _project):
 
 def _tip_over(args, _project):
     from . import tip_over
-    return _join_check(tip_over, args, lambda r: f"tips at {r['weakest']['push_to_tip_n']:.0f} N or a {r['weakest']['tips_at_slope_deg']:.1f} degree slope")
+    return _join_check(tip_over, args, lambda r: f"tips at {r['weakest_push']['push_to_tip_n']:.0f} N or a {r['weakest_slope']['tips_at_slope_deg']:.1f} degree slope")
 
 
 def _energy(args, _project):
