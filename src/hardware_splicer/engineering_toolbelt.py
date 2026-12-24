@@ -941,6 +941,8 @@ def _review_schematic(args, project):
         stops = [f for f in short["lines"] if f["tier"] == "stop"]
         problems = [f"{f['says']} (found by {', '.join(f['found_by'])})" for f in stops] + [p for p in problems if not any(f["says"] in p for f in stops)]
         parts.insert(0, f"{len(stops)} to stop and look at, {short['counts']['look']} worth a look")
+    if known := (res.get("voltage_limits") or {}).get("says"):
+        parts.insert(1 if short else 0, known)  # "0 to stop" must not stand alone where nobody knew what the parts stand
         parts += [f"{r['check']} not run ({r['why']})" for r in short["not_run"] if r["check"] in ("akcli", "pcbkit")]
     for name, other in (res.get("also") or {}).items():
         label = REVIEW_NAMES.get(name, name)
@@ -2553,6 +2555,12 @@ def _bom_pricing_audit(args, _project):
 
     root = repo_root()
     allow_net = bool(args.get("allow_network", False))
+
+    def lines_of(res):
+        """(all known, what is not): a price nobody could look up is not an audited price."""
+        lost = [f"{x['part_number'] or 'line ' + str(x['index'] + 1)}: HS has no distributor record of it, so its price, stock and lifecycle are not checked" for x in res["lines"] if not x["matched_part"]]
+        return bool(res["lines"]) and not lost, lost or ([] if res["lines"] else ["there is no line to check"])
+
     if args.get("job"):
         res = bom_pricing_audit.audit_job_by_name(str(args["job"]), root)
         s = res["summary"]
@@ -2560,12 +2568,14 @@ def _bom_pricing_audit(args, _project):
             f"{args['job']}: {s['matched_lines']}/{s['total_lines']} lines matched, "
             f"{s['lifecycle_alerts']} lifecycle alerts, {s['price_drift_count']} price drift"
         )
-        return _envelope(True, summary, res, boundary=res["claim_boundary"])
+        ok, lost = lines_of(res)
+        return _envelope(ok, summary + (f"; {len(lost)} unknown, not checked" if lost else ""), res, problems=lost, boundary=res["claim_boundary"])
     if args.get("bom") is not None:
         res = bom_pricing_audit.audit_industrial_bom(list(args["bom"]))
         s = res["summary"]
         summary = f"Industrial BOM: {s['matched_lines']}/{s['total_lines']} lines matched, {s['lifecycle_alerts']} lifecycle alerts"
-        return _envelope(True, summary, res, boundary=res["claim_boundary"])
+        ok, lost = lines_of(res)
+        return _envelope(ok, summary + (f"; {len(lost)} unknown, not checked" if lost else ""), res, problems=lost, boundary=res["claim_boundary"])
     if args.get("design_board") or isinstance(args.get("design"), dict):
         if args.get("design_board"):
             bname = str(args["design_board"])
@@ -2585,7 +2595,10 @@ def _bom_pricing_audit(args, _project):
             f"PCB BOM ({res.get('status')}): {s['matched_groups']}/{s['total_groups']} groups matched"
             + (f", US${s['per_board_usd']}/board" if s.get("per_board_usd") is not None else "")
         )
-        return _envelope(True, summary, res, sources=[res["source"]] if res.get("source") else [],
+        lost = [f"{', '.join(g['refs'][:6])} ({g['value'] or g['mpn'] or g['lcsc'] or 'no value'}): not found in the catalogue, so its price and stock are not checked" for g in res["unmatched"]]
+        if res.get("status") != "ok":
+            lost = ["the parts catalogue is not on this machine, so nothing was looked up: call again with allow_network"]
+        return _envelope(not lost and bool(res["lines"]), summary, res, problems=lost, sources=[res["source"]] if res.get("source") else [],
                          boundary=res["claim_boundary"])
     raise ValueError("Provide job, bom, design_board, or design.")
 
@@ -2796,7 +2809,7 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              _obj({"pcb": {"type": "string"}, "net_currents_a": {"type": "object"}, "max_rise_c": {"type": "number"},
                    "copper_um": {"type": "number"}}, ["pcb", "net_currents_a"]), _trace_current),
     ToolSpec("hs_firmware_compile", "Compile an Arduino sketch with arduino-cli for a board (fqbn, e.g. arduino:avr:uno): "
-             "whether it builds, its errors, flash and RAM use. Installs nothing; names a missing core or library. "
+             "whether it builds, its errors, flash and RAM use. Installs nothing; names a missing core or library and how to get it. "
              "Needs HARDWARE_SPLICER_ARDUINO_CLI or arduino-cli in HARDWARE_SPLICER_TOOLS_DIR.",
              _obj({"sketch": {"type": "string"}, "fqbn": {"type": "string"}}, ["sketch", "fqbn"]), _firmware_compile),
     ToolSpec("hs_firmware_sim", "Run an Arduino AVR sketch in simavr: type serial commands at set times (script "
@@ -2924,7 +2937,7 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                   ["lines"]), _bom_check,
              check_key=lambda a: "bom_check"),
     ToolSpec("hs_bom_pricing_audit", "Audit an industrial make-it-work job BOM or Design-Loop PCB against distributor "
-             "pricing, JLCPCB/LCSC stock, component obsolescence/lifecycle status, and cross-job pricing spreads.",
+             "pricing, JLCPCB/LCSC stock, component obsolescence/lifecycle status, and cross-job pricing spreads. ok only when every part was known; the others are named in problems.",
              _obj({"job": {"type": "string"}, "bom": {"type": "array"}, "design_board": {"type": "string"},
                    "design": {"type": "object"}, "boards": {"type": "integer"}, "allow_network": {"type": "boolean"}}),
              _bom_pricing_audit),

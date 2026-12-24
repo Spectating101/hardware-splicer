@@ -806,6 +806,7 @@ def _untested(tests: dict[str, Any], report: dict[str, Any]) -> list[dict[str, A
     left += [{"kind": "owned_part", "quote": str(f.get("thing")), "why": f"The design counts on this: {f.get('what')}, {f.get('assumed'):g} {f.get('unit')}. Nothing HS knows of it and nothing you measured shows that."}
              for f in owned_parts.not_shown(report.get("measure_first"))]
     left += splice_lines.not_shown(report.get("splices"))
+    left += [x for x in report.get("loads_open") or [] if isinstance(x, dict)]
     delivery, parts, most = (report.get("prices") or {}).get("delivery"), report.get("parts_ntd"), tests.get("budget_ntd")
     if delivery and parts and most and parts <= most < parts + delivery["ntd"]:
         left.append({"kind": "budget", "quote": f"NT${most:,.0f} in all", "why": f"The parts come to NT${parts:,.0f}. Delivery from {delivery['sellers']} sellers adds about NT${delivery['ntd']:,.0f}, "

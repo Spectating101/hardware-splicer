@@ -360,7 +360,8 @@ def _extract_constraints(
         before = prompt[max(0, m.start() - 28):m.start()]
         if re.search(r"(?i)\b(hold|keep|maintain|setpoint|target|heat(?:ed|s)?(?:\s+\w+)?\s+to|warm(?:ed)?\s+to|"
                      r"plus\s+or\s+minus|within|reads?|below|above|between|hits?|reach(?:es)?|drops?\s+to|falls?\s+to|"
-                     r"pass(?:es|ing)?|exceed(?:s|ing)?|over|until)\b[^.;]*$|±\s*$", before):
+                     r"pass(?:es|ing)?|exceed(?:s|ing)?|over|until|(?:hotter|warmer|cooler|colder|higher|lower|more|less|greater)\s+than|under|past|"
+                     r"rises?|(?:on|off|starts?|stops?|opens?|closes?|cuts?)(?:\s+\w+)?\s+at)\b[^.;]*$|±\s*$", before):
             continue
         val = _num(m.group(1))
         if 15.0 <= val <= 60.0:
@@ -679,7 +680,7 @@ if _SRC and str(_SRC) not in sys.path:
 
 from hardware_splicer import buildability_gate, clamshell_hinge
 from hardware_splicer.junk_catalogue import catalogue
-from hardware_splicer import owned_parts, part_ratings_check, price_evidence, splice_lines
+from hardware_splicer import loads_and_supplies, owned_parts, part_ratings_check, price_evidence, splice_lines
 from hardware_splicer.salvage_fit import check_salvaged_geometry
 from hardware_splicer.salvage_spec import check_bought_lines, check_first_tests, check_salvaged_bom, salvage_labour
 from hardware_splicer.suite_failure import failure
@@ -856,6 +857,12 @@ def run(design_dir: Path, generic_only: bool = False, only: set[str] | None = No
             report["power_sim"] = {{"vout_min": vmin, "vout_max": vmax, "bounds_v": [round(v_lo, 2), round(v_hi, 2)]}}
             report["spice_fidelity"] = buildability_gate.audit_spice_fidelity(design_dir)["decks"]
 
+    # What the supplies give, what their load stands, and that nothing of the mains lies open: from the parts list alone.
+    if want("power") and isinstance(bom, list):
+        supply_fails, asks = loads_and_supplies.for_acceptance(Path(__file__).resolve().parent, mj, bom, only=("supplies",))
+        failures.extend(supply_fails)
+        report["loads_open"] = asks
+
     # 3. Thermal Check
     if "thermal" in domains and want("heat"):
         th = mj.get("thermal") or {{}}
@@ -931,7 +938,11 @@ def run(design_dir: Path, generic_only: bool = False, only: set[str] | None = No
             json.loads(fn_spec_path.read_text(encoding="utf-8")), design_dir, mj, bom if isinstance(bom, list) else [], **({{"only": rules}} if rules else {{}}))
         failures.extend(fn_fails)
         failures.extend(behaviour_checks.unsourced(json.loads(fn_spec_path.read_text(encoding="utf-8")), mj, bom if isinstance(bom, list) else []))
-    elif fn_spec_path.is_file():
+    if want("rules") and isinstance(bom, list):  # with or without rules: a load on a bare pin burns it whatever the firmware does
+        pin_fails, asks = loads_and_supplies.for_acceptance(Path(__file__).resolve().parent, mj, bom, failures, only=("pins",))
+        failures.extend(pin_fails)
+        report["loads_open"] = [*(report.get("loads_open") or []), *asks]
+    if fn_spec_path.is_file() and "function" not in report:
         report["function"] = {{"ran": False, "why": "left out by --generic-only" if generic_only else "not asked for"}}
 
     # 8. Form: size, mass, reach and edges beside real products of its kind. The self-check's synthetic candidate is no real object.

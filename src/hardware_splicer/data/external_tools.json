@@ -335,6 +335,26 @@
   },
   {
    "role": "firmware",
+   "name": "arduino-esp32",
+   "source": "https://github.com/espressif/arduino-esp32",
+   "licence": "LGPL-2.1 (core); GPL compilers; arduino-cli GPL-3.0",
+   "how": "separate programs (arduino-cli and Espressif's compilers, hs-tools install arduino-esp32); hs_firmware_compile builds sketches for ESP32 and ESP32-S3 boards. HS compiles them, it does not simulate them",
+   "status": "integrated",
+   "measured": "24 Dec 2026: Espressif's own WiFiScan example compiles for ESP32 (895,617 bytes of flash, 35 s) and ESP32-S3 (847,610 bytes, 39 s)",
+   "record": "docs/SETUP.md"
+  },
+  {
+   "role": "firmware",
+   "name": "arduino-esp32-c3",
+   "source": "https://github.com/espressif/arduino-esp32",
+   "licence": "LGPL-2.1 (core); GPL compilers; arduino-cli GPL-3.0",
+   "how": "separate programs, the same with the RISC-V compiler, for ESP32-C3 boards as well",
+   "status": "integrated",
+   "measured": "24 Dec 2026: the same example compiles for ESP32-C3 (943,751 bytes, 27 s); 2.1 GB on the disk",
+   "record": "docs/SETUP.md"
+  },
+  {
+   "role": "firmware",
    "name": "qemu-esp32",
    "source": "https://github.com/espressif/qemu",
    "licence": "GPL-2.0 (Espressif's QEMU; the mluis/qemu-esp32 Dockerfile is Apache-2.0)",

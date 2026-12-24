@@ -28,6 +28,12 @@ it("does not call an empty list a pass", async () => {
   expect(await screen.findByRole("heading", { name: "Nothing found, which is not a pass" })).toBeInTheDocument();
 });
 
+it("says how many parts HS knows no voltage limit of", async () => {
+  answer({ ...REPORT, lines: [], counts: { stop: 0, look: 0, note: 0 }, voltage_limits: { powered: ["U1", "U2"], unknown: ["U2"], no_voltage: [], says: "HS knows no voltage limit for 1 of 2 powered parts (U2)" } });
+  render(<CircuitCheck name="hub.net" text="x" />);
+  expect(await screen.findByText("HS knows no voltage limit for 1 of 2 powered parts (U2).")).toBeInTheDocument();
+});
+
 it("does not say that nothing was found where the quick check found something", async () => {
   answer({ ...REPORT, lines: [], counts: { stop: 0, look: 0, note: 0 } });
   render(<CircuitCheck name="hub.net" text="x" quick={2} />);

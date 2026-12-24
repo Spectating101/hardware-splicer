@@ -28,6 +28,8 @@ that KiCad's ERC and other checkers missed on real fix commits (examples/schemat
 * ``joined_pins_split``: two pins with one signal name (an ESD array's I/O1, a receptacle's D+) on two different nets;
 * ``net_name_pin_mismatch``: a net named SDA, MOSI or HSYNC that meets an SCL, MISO or VSYNC pin;
 * ``supply_rails_inverted``: a part's V+ (VCC, VDD) on a lower rail than its V- (VEE, VSS, GND);
+* ``supply_above_limit`` / ``signal_above_limit``: a part on a rail, or a pin on a signal, above what its maker or KiCad's library says it takes
+  (``part_limits``); ``voltage_limits`` in the result says how many powered parts HS knows no limit of;
 * ``pinout_differs_from_kicad_library``: a part whose value or part number is a symbol in KiCad's own library, drawn with another
   symbol that numbers its pins differently.
 
@@ -759,6 +761,11 @@ def review(model: dict[str, Any], mates: dict[str, Any] | None = None, library_c
                             "source will not supply 5 V.", "USB Type-C specification, sink termination Rd = 5.1 kOhm (cited by section, not quoted here)", [ref], net)
     _pull_rule_findings(comps, nets, pin_net, finding, resistor_to, driven_supply)
     _physics_findings(comps, nets, pin_net, finding)
+    from . import part_limits
+
+    limits = part_limits.review(model)
+    for f in limits["findings"]:
+        finding(f["severity"], f["rule"], f["message"], f["basis"], f["components"], f["net"])
     if library_check:
         _library_pinout_findings(comps, finding)
     _mated_findings(comps, nets, pin_net, mates, finding)
@@ -767,7 +774,8 @@ def review(model: dict[str, Any], mates: dict[str, Any] | None = None, library_c
                          "message": f"{len(unannotated)} designator(s) still end in '?' ({', '.join(unannotated[:5])}). Annotate the schematic and review again: "
                                     f"{len(skipped)} check(s) touching those parts were not reported.", "basis": "KiCad annotation; the netlist keys parts by designator"})
     counts = {s: sum(f["severity"] == s for f in findings) for s in ("error", "warning", "info")}
-    return {"schema_version": SCHEMA, "claim_boundary": BOUNDARY, "components": len(comps), "nets": len(nets), "findings": findings, "counts": counts}
+    return {"schema_version": SCHEMA, "claim_boundary": BOUNDARY, "components": len(comps), "nets": len(nets), "findings": findings, "counts": counts,
+            "voltage_limits": {**{k: limits[k] for k in ("powered", "unknown", "no_voltage")}, "says": part_limits.in_words(limits)}}
 
 
 # On 35 held-out bugs (examples/schematic_bug_benchmark/heldout_benchmark_20261127.json) KiCad ERC caught 9, kicad-happy 9 and HS 5;

@@ -141,7 +141,7 @@ def say_status(o: dict[str, Any]) -> list[str]:
 
 def say_change(o: dict[str, Any]) -> list[str]:
     r = o["rules"]
-    out = [f"NEW {x['id']}: {x['says']}" for x in r["new"]] + [f"CHANGED {x['id']}: {x['was']}  ->  {x['now']}" for x in r["changed"]] + [f"GONE {x['id']}: {x['says']}" for x in r["gone"]]
+    out = [f"NEW {x['id']}: {x['says']}" for x in r["new"]] + [f"CHANGED {x['id']}: {x['was']}  ->  {x['now']}" for x in r["changed"]] + [f"GONE {x['id']}: {x['says']}" + (f"  (NOT CARRIED OVER: {x['not_carried_over']})" if x.get("not_carried_over") else "") for x in r["gone"]]
     out += [f"LIMIT {x['what']}: {x['was'] or 'none'}  ->  {x['now'] or 'none'}" for x in o["limits"]["changed"]]
     out += ["the same: " + ", ".join(r["same"])] if r["same"] else []
     out += ["files that speak of it: " + ", ".join(o["files"])] if o["files"] else []
