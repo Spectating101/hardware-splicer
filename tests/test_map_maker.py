@@ -26,7 +26,15 @@ def _map():
     m = copy.deepcopy(splice_map.read(splice_map.DATA / "wifi-router.json"))
     m.update(id="casio-xj-f20xn", name="Projector", covers="this projector only")
     m["examined"][0]["model"] = NAME
-    return m
+    # the shipped map rests many claims on one piece of reasoning, which would go back; here each claim gets its own
+    text, n = json.dumps({k: m[k] for k in ("modules", "without", "splices", "hazards")}), 0
+    for ref in [k for k, e in m["evidence"].items() if e["kind"] == "inferred"]:
+        while f'"{ref}"' in text:
+            n += 1
+            m["evidence"][f"r{n}"] = dict(m["evidence"][ref])
+            text = text.replace(f'"{ref}"', f'"r{n}"', 1)
+        del m["evidence"][ref]
+    return {**m, **json.loads(text)}
 
 
 def _claude(*maps):
@@ -82,6 +90,21 @@ def test_a_page_that_does_not_open_lowers_its_claim_and_one_that_does_not_name_t
     assert kept[maker[0]]["kind"] == "reported" and "could not open" in kept[maker[0]]["says"]
     assert kept[maker[1]]["kind"] == "maker" and "did not find the name" in kept[maker[1]]["says"]
     assert got["claims_lowered"] >= 1 and got["links"]["do_not_name_it"]
+
+
+def test_a_manual_shown_page_by_page_names_its_models_on_the_first():
+    m = {"evidence": {f"e{i}": {"kind": "maker", "says": "x", "model": NAME, "url": f"https://manuals.example/casio/guide/page-{i}.html"} for i in (1, 9)}}
+    page = lambda url: ("opens", ("XJ-F20XN and others " if url.endswith("-1.html") else "commands ") * 60)  # noqa: E731
+    assert [r["note"] for r in map_maker.look_again(m, page)] == ["", ""]
+    assert "does not name" in map_maker.look_again({"evidence": {"e9": m["evidence"]["e9"]}}, page)[0]["note"]
+
+
+def test_one_reasoning_behind_a_dozen_claims_goes_back():
+    m = _map()
+    m["evidence"]["i99"] = {"kind": "inferred", "says": "because"}
+    for x in m["modules"]:
+        x["evidence"] = ["i99"]
+    assert any("i99" in p and "one piece of reasoning" in p for p in map_maker.catch_alls(m))
 
 
 def test_a_page_that_is_gone_goes_back_first():

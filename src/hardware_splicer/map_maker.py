@@ -30,7 +30,7 @@ from .design_researcher import _public, visible
 SCHEMA = "hs.map_making.v1"
 TIMEOUT_S, ROUNDS, MOST_BYTES = 2700, 3, 12_000_000
 TOOLS = "WebSearch,WebFetch,Read,Write,Edit,Glob,Grep"
-FILE = "map.json"
+FILE, MOST_ON_ONE = "map.json", 6
 _ONE = threading.Lock()  # one at a time: each takes a good part of the owner's five hours
 _GOING: set[str] = set()
 
@@ -62,6 +62,10 @@ Rules of evidence. They matter more than completeness:
 - "measured": somebody measured or ran it and shows how. "maker": data sheet, manual, regulator filing. "teardown": seen in photographs or a repair guide. "reported": a person says so. "inferred": your own reasoning, with the reason; it has no url. A page you could not open, or know only from a search result, is "reported" at best, and says so.
 - What was shown on one model is not said of all: "models" names those it was seen on. A sister model's teardown is evidence about the sister; say why it may hold here, as "inferred".
 - "not known" is a good answer and gets an entry under "open" with the cheapest test. A wrong "works" costs somebody a device or a hand. Something nobody has tried says so in its own words.
+- One piece of reasoning, one "inferred" entry: no entry that carries many unlike claims.
+- Beside a maker's figure for what a thing gives (light, power, time) stands what somebody measured, on this model or its closest sister, where anybody did.
+- A plug or cable is told by what each contact does at both ends, not by its trade name: a "crossed" cable is right between two sockets that both send on pin 3 and wrong at a ready-made adapter that sends on pin 2. Where that depends on what is bought, say how to find out with a meter.
+- What a hazard forbids is nowhere offered: a part whose way out leads through something that must stay shut has "alone": "no".
 - Your own words throughout, plain English, for a person with a soldering iron, a multimeter and a bench supply who is no engineer.
 - Safety: battery cells are never opened, cut or soldered. Nothing on the mains side of a supply is touched, measured or reused outside its closed case. High-voltage lamps, laser light sources, tubes, microwave ovens and flash capacitors stay shut; nobody runs a laser or a lamp outside the housing it came in.
 
@@ -134,15 +138,30 @@ def _names_it(model: str, text: str) -> bool | None:
 
 def look_again(m: dict[str, Any], opener: Callable[[str], tuple[str, str]] = open_page) -> list[dict[str, str]]:
     """Every page of the evidence, opened now: [{id, url, is, note}]."""
-    out, had = [], {}
+    out: list[dict[str, str]] = []
+    had: dict[str, tuple[str, str]] = {}
+    papers: set[tuple[str, str]] = set()  # (address without its last part, model): a manual shown page by page names its models on the first
     for ref, e in (m.get("evidence") or {}).items():
         url = str(e.get("url") or "") if isinstance(e, dict) else ""
         if not url:
             continue
         state, text = had[url] if url in had else had.setdefault(url, opener(url))
-        named = _names_it(str(e.get("model") or ""), text) if state == "opens" else None
-        out.append({"id": ref, "url": url, "is": state, "note": f"the page does not name {e.get('model')}" if named is False else ""})
+        model = str(e.get("model") or "")
+        named = _names_it(model, text) if state == "opens" else None
+        if named:
+            papers.add((url.rsplit("/", 1)[0], model))
+        out.append({"id": ref, "url": url, "is": state, "note": f"the page does not name {model}" if named is False else "", "model": model})
+    for row in out:
+        if (row["url"].rsplit("/", 1)[0], row.pop("model")) in papers and row["url"].count("/") > 4:
+            row["note"] = ""
     return out
+
+
+def catch_alls(m: dict[str, Any]) -> list[str]:
+    """Reasoning that carries too much: one entry for a dozen unlike claims shows nobody which claim has what behind it."""
+    text = json.dumps({k: m[k] for k in ("modules", "without", "splices", "hazards")}, ensure_ascii=False)
+    return [f"- evidence {ref} is one piece of reasoning behind {n} claims. Give each kind of claim its own `inferred` entry with its own reason, and take out the claims that have none"
+            for ref, e in (m.get("evidence") or {}).items() if isinstance(e, dict) and e.get("kind") == "inferred" and (n := text.count(f'"{ref}"')) > MOST_ON_ONE]
 
 
 def lower(m: dict[str, Any], links: list[dict[str, str]], today: str) -> int:
@@ -218,6 +237,8 @@ def make(name: str, kind: str | None = None, *, ask: Callable[[Path, str], dict[
                 (work / f"round-{turn + 1}.txt").write_text(str(back.get("said") or back.get("error") or ""), encoding="utf-8")
                 doing("opens every page again")
                 m, wrong, links = problems(room, map_id, opener)
+                if turn == 0 and m is not None:  # worth one round, no reason to throw a map away: HS's own have such entries
+                    wrong += catch_alls(m)
                 if not back.get("ok") and (m is None or wrong):
                     raise RuntimeError(f"Claude did not finish the map: {back.get('error')} What it wrote is kept in {work}.")
                 if not wrong:
@@ -238,7 +259,7 @@ def make(name: str, kind: str | None = None, *, ask: Callable[[Path, str], dict[
     splice_map.maps.cache_clear()
     out = {"schema": SCHEMA, "id": map_id, "name": name, "file": str(at), "made_by": m["made_by"], "modules": len(m["modules"]), "splices": len(m["splices"]), "open": len(m["open"]),
            "links": {"all": len(links), "opened": sum(r["is"] == "opens" for r in links), "not_opened": [r for r in links if r["is"] != "opens"], "do_not_name_it": [r for r in links if r["note"]]},
-           "claims_lowered": lowered, "look_again": notes, "took": took, "seconds": round(time.time() - began)}
+           "claims_lowered": lowered, "look_again": [*notes, *catch_alls(m)], "took": took, "seconds": round(time.time() - began)}
     _write(work / "made.json", out)
     return out
 
@@ -309,7 +330,7 @@ def start(name: str, kind: str | None = None, wait_s: float = 0.0, **given: Any)
 def say(o: dict[str, Any]) -> list[str]:
     """For a terminal."""
     if o.get("going"):
-        return [f"{o['name']}: under way, Claude {o['going']['does']}. Ask again later; it takes about twenty to forty minutes."]
+        return [f"{o['name']}: under way, Claude {o['going']['does']}. Ask again later; it takes ten to forty minutes."]
     if o.get("failed"):
         return [f"{o['name']}: no map. {o['failed']}"]
     made = o.get("made")

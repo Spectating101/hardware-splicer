@@ -46,9 +46,9 @@ export function HaveItLookedUp({ name, kind }) {
   }, [going, name]);
   if (!at) return null;
   if (at.made) return <p>HS looked it up: <a href={mapAddress(at.made.id)}>what is inside</a>. {at.made.made_by[0].toUpperCase()}{at.made.made_by.slice(1)}.</p>;
-  if (at.going) return <p role="status">Claude looks it up: it {at.going.does}. Twenty to forty minutes; you can leave this page.</p>;
+  if (at.going) return <p role="status">Claude looks it up: it {at.going.does}. Ten to forty minutes; you can leave this page.</p>;
   if (at.claude) return <p className="bd-quiet">HS could have it looked up, but not now: {at.claude}</p>;
-  return <><p><button type="button" className="wb-btn" onClick={() => { setError(""); lookUpDevice(name, kind).then(setAt).catch((err) => setError(err.message)); }}>Have it looked up</button> <span className="bd-quiet">Claude reads the maker's papers, teardowns and forums. Twenty to forty minutes, on your Claude plan.</span></p>
+  return <><p><button type="button" className="wb-btn" onClick={() => { setError(""); lookUpDevice(name, kind).then(setAt).catch((err) => setError(err.message)); }}>Have it looked up</button> <span className="bd-quiet">Claude reads the maker's papers, teardowns and forums. Ten to forty minutes, on your Claude plan.</span></p>
     {(error || at.failed) && <p className="bd-error" role="alert">{error || at.failed}</p>}</>;
 }
 

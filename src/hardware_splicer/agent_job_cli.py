@@ -2,7 +2,7 @@
 
   hs-job new FOLDER "what is wanted" [--have "a dead router: adapter works"] [--budget 1500] [--rules rules.json | --reader]
   hs-job tools find WORDS | show TOOL      hs-job help [TOPIC]      hs-job use TOOL '{"json": "arguments"}'
-  hs-job map-device "Casio XJ-A142" [--look]   have a device HS has no map of looked up (Claude on the owner's plan, twenty to forty minutes)
+  hs-job map-device "Casio XJ-A142" [--look]   have a device HS has no map of looked up (Claude on the owner's plan, ten to forty minutes)
   hs-job price "MOSFET 模組" "蜂鳴器 5V" [--shop ruten|pchome|lcsc]     products with price and page
   hs-job before-buying [DESIGN FOLDER] [--read]                             the last look before money is spent; any folder
   hs-job check [files parts power wiring firmware fit model rules r1 ...]     seconds; where, how far off, what would pass
