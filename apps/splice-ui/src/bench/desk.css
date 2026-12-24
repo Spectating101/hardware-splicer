@@ -153,3 +153,6 @@ summary.dk-group-head { list-style: none; } summary.dk-group-head::-webkit-detai
 .dk-said > li { grid-template-columns: 48px minmax(0, 76ch); } .dk-said time { color: var(--b-text-3); font: 400 var(--b-fs-1)/1.9 var(--b-mono); } .dk-said [data-by="changes"] { color: var(--b-text-2); } .dk-said [data-by="changes"] ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 2px; } .dk-said [data-by="changes"] li { display: list-item; } .dk-said summary { cursor: pointer; } .dk-said [data-by="person"] p { font-weight: 500; }
 
 .dk-join[data-state="reckoned"] .dk-mark { border-color: var(--b-recorded); font-weight: 500; } .dk-ends[data-state="reckoned"] > p { border-left-style: solid; }
+
+.dk-last { display: grid; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--b-line); } .dk-last time { font: 400 var(--b-fs-1) var(--b-mono); color: var(--b-text-3); margin-left: 6px; }
+@media (min-width: 901px) { .dk-talk[data-rest] { grid-template-columns: minmax(160px, auto) minmax(0, 1fr); } .dk-talk[data-rest] .dk-now-do { grid-column: 2; justify-self: end; } .dk-talk[data-rest] .dk-say { grid-column: 1 / -1; grid-row: 3; } .dk-talk[data-rest] .bd-error { grid-row: 4; } }

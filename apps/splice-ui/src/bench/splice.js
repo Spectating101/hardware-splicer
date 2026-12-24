@@ -5,6 +5,7 @@
  * Where the project says a thing itself (its ``splice`` record: devices, made, links, about) that is taken. Everything else is matched by
  * name and says so (``how: "name"``); what matches nothing stays without a part. A link is never evidence that something fits.
  */
+import { obstacles } from "./obstacles.js";
 import { isFastener, plainPart } from "./parts3d.js";
 
 const SMALL = new Set("the and for with from that this one two its his her out not but are was has have can will when only all any per into over under than then them they their there here some more most each both side sides piece pieces pack part parts set kind choose used old dead broken small large black white red green blue grey yellow plastic steel metal brass aluminium wood printed hole holes long wide thick pair strip upper lower left right stand module board".split(" "));
@@ -58,7 +59,7 @@ export const FATES = { stays: "stays", out: "comes out", used: "used", replaced:
 
 /** The few words of a finding: its first clause, cut at a word. */
 export function brief(says = "", most = 64) {
-  const clause = /^[^.;:?!]{12,}[.;:?!]?/.exec(says)?.[0] ?? says;
+  const clause = /^.{12,}?(?:[.;?!](?=\s|$)|$)/s.exec(says)?.[0] ?? says; // a dot inside a figure ends nothing
   if (clause.length <= most) return clause.replace(/[.;:]$/, "");
   return `${clause.slice(0, most).replace(/[\s,]+\S*$/, "")}…`;
 }
@@ -152,6 +153,12 @@ export function spliceOf({ build, made, splice = {}, units = [], maps = {} }) {
   return { devices, parts: all, groups, of: (unit) => by.get(unit) ?? null, colourOf, find, listed: parts };
 }
 
+/** A text with the numbers a design gives its lines ("SW-1") said as what they are. Only whole numbers of this very list are changed. */
+export function inWords(text = "", parts = []) {
+  const names = new Map(parts.filter((p) => p.number).map((p) => [p.number, p.name.split(/[,(]/)[0].trim()]));
+  return text.split(/(\s+)/).map((w) => { const [, bare, tail] = /^(.*?)([.,;:)?!]*)$/.exec(w); return names.has(bare) ? names.get(bare) + tail : w; }).join("");
+}
+
 /** What is wrong or open, from everything that looked at the design, each with the parts it is about. */
 export function faultsOf({ build, made, splice = {}, model, check, wiring }) {
   const out = [];
@@ -165,7 +172,7 @@ export function faultsOf({ build, made, splice = {}, model, check, wiring }) {
     for (const t of made.project.tests) if (t.result === "failed") put(t.says, "A test of the design", true, { step: "tests" });
     for (const o of made.project.open) put(o.says, o.blocks ? "Settle before you build" : "Can wait", Boolean(o.blocks), { waits: !o.blocks, step: "open" });
   } else {
-    for (const f of [...(made.failures ?? []), ...(made.gate_problems ?? [])]) put(typeof f === "string" ? f : JSON.stringify(f), "HS's tests", true, { step: "tests" });
+    for (const g of obstacles([...(made.failures ?? []), ...(made.gate_problems ?? []).map((f) => (typeof f === "string" ? f : JSON.stringify(f)))])) for (const x of g.items) put(x.name ? `${x.name}: ${x.says}` : x.says, "HS's tests", true, { step: "tests" });
     const review = build.result?.review;
     // what second readers found stands in ``reading`` where the engine has it: only what a later reader called mended is mended
     const read = (build.reading?.open ?? []).filter((o) => o?.says); // the same name once stood for how the request was read
@@ -173,7 +180,7 @@ export function faultsOf({ build, made, splice = {}, model, check, wiring }) {
     else if (build.reading?.known > 0) put(build.reading.says, "Second reader", true, { step: "tests" });
     else if (review?.blocking > 0) put(`The second reader found ${review.blocking} ${review.blocking === 1 ? "problem" : "problems"} that ${review.blocking === 1 ? "stops" : "stop"} it.`, "Second reader", true, { step: "tests" });
     for (const o of build.open_points ?? []) if (o.kind !== "fault") put(o.says.replace(/^./, (c) => c.toUpperCase()), "Settle before you buy", Boolean(o.blocks), { step: "tests", instead: o.next, name: o.part });
-    for (const n of made.not_tested ?? []) put(`${n.quote}: ${n.why}`, "Not tested", false, { waits: true, step: "tests" });
+    for (const n of made.not_tested ?? []) put(inWords(`${n.quote}: ${n.why}`, model.listed), "Not tested", false, { waits: true, step: "tests" });
   }
   for (const w of wiring?.rows ?? []) put(w.says.replace(/^./, (c) => c.toUpperCase()), "Wiring, by the makers' figures", w.level === "wrong", { step: "checks", more: w.why, instead: w.do, gets: w.gets, stands: w.stands, unit: w.unit, source: w.from, lines: w.at.filter((x) => x.line != null).map((x) => ({ index: x.line })) });
   for (const f of check?.wrong ?? []) put(f.title, "Check before I buy", f.harm !== "delay", { step: "buy", name: f.name, instead: f.instead, what: f.what });

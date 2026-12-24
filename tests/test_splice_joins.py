@@ -109,3 +109,11 @@ def test_a_part_taken_from_a_device_named_by_its_id_is_no_new_device():
     r = record(taken=[{"name": "phone", "device": "own-1", "map": "phone-android-cracked", "module": "main_board"}])
     r["devices"][0]["id"] = "own-1"
     assert {n["device"] for n in splice_joins.look(r, HAVE)["needs"]} == {PHONE}
+
+
+def test_a_part_that_only_stays_in_its_device_asks_for_nothing():
+    r = record()
+    r["devices"][0]["modules"].append({"module": "charging_board", "state": "stays"})
+    assert {n["module"] for n in splice_joins.look(r, HAVE)["needs"]} == {"main_board"}
+    r["joins"] = [{"a": "a charger", "b": "Bottom board", "need": f"{PHONE}/charging_board/0", "says": "from the shop"}]
+    assert "charging_board" in {n["module"] for n in splice_joins.look(r, HAVE)["needs"]}

@@ -8,7 +8,7 @@ import { Have, JoinList, joinRows, Joins, JoinSheet, KnownSoFar } from "./Joins.
 import { Middle } from "./Middle.jsx";
 import { Sizes } from "./Sizes.jsx";
 import { StepList } from "./StepList.jsx";
-import { Talk, useSession } from "./Talk.jsx";
+import { LastSaid, Talk, useSession } from "./Talk.jsx";
 import { readDone } from "./Guide.jsx";
 import { DeskContext } from "./deskContext.jsx";
 import { DeviceSheet, PartSheet, useMaps } from "./Sheets.jsx";
@@ -119,7 +119,7 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
             : <>
               {mine.length > 1 && <div className="bd-side-tabs" role="tablist" aria-label="This step">{mine.map(([k, name]) => <button key={k} type="button" role="tab" id={`bd-tab-${k}`} aria-selected={k === now[0]} aria-controls="bd-side-panel" onClick={() => onPanel(k)}>{name}</button>)}</div>}
               <div className="bd-side-body" id="bd-side-panel" key={now[0]} role={mine.length > 1 ? "tabpanel" : undefined} aria-labelledby={mine.length > 1 ? `bd-tab-${now[0]}` : undefined} tabIndex={0}>
-                <h2 className="sr-only">{now[1]}</h2>{now[2]}{foot && <p className="bd-boundary">{foot}</p>}</div></>}
+                <h2 className="sr-only">{now[1]}</h2>{now[0] === "overview" && <LastSaid session={session} />}{now[2]}{foot && <p className="bd-boundary">{foot}</p>}</div></>}
         </section>
       </div>
       <Talk id={build.id} session={session} look={look_} about={part ? { kind: "part", key: part.key, name: part.name } : device ? { kind: "device", key: device.key, name: device.name } : join ? { kind: "join", key: join.key, name: join.title } : fault ? { kind: "fault", key: fault.key, name: fault.says } : null}

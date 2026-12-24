@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getSession, sayTo, sessionDo, whoWorks } from "./buildsApi.js";
 import { Icon } from "./icons.jsx";
+import { Markdown } from "./markdown.jsx";
 
 /** The work going on in a project, followed: who works on it, what it does now, and what was said. Null where the engine has none. */
 export function useSession(id, onChanged) {
@@ -42,6 +43,13 @@ export function gathered(says) {
 const time = (at) => (at ? new Date(at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }) : "");
 const BY = { person: "You", hs: "HS" };
 
+/** The last thing whoever works on it has said, in full: an answer that asks something must not have to be looked for. */
+export function LastSaid({ session }) {
+  const last = (session?.says ?? []).filter((s) => s.by === "agent" && s.kind === "say").at(-1);
+  if (!last || session.state === "working") return null;
+  return <section className="dk-last"><h3>{session.who?.say ?? "Who works on it"} says <time>{time(last.at)}</time></h3><Markdown text={last.text} /></section>;
+}
+
 /** The strip at the foot: what is being done now, and a sentence to whoever works on it, about the thing that is chosen. */
 export function Talk({ id, session, look, about, onAbout, onKept }) {
   const [text, setText] = useState("");
@@ -60,10 +68,10 @@ export function Talk({ id, session, look, about, onAbout, onKept }) {
   const none = session.choices?.length > 0 && !session.choices.some((c) => c.ready);
   const nobody = `Nobody is at work on it.${none ? ` ${session.choices[0].why ?? ""}` : ""}`;
   return (
-    <section className="dk-talk" data-open={open || undefined} aria-label="The work on it">
+    <section className="dk-talk" data-open={open || undefined} data-rest={working ? undefined : ""} aria-label="The work on it">
       {open && <ol className="dk-said">{gathered(says).map((s) => (s.many ? <li key={s.n} data-by="changes"><time>{time(s.many.at(-1).at)}</time><details><summary>{s.many.length === 1 ? s.many[0].text : `${s.many.length} changes`}</summary><ul>{s.many.map((x) => <li key={x.n}>{x.text}</li>)}</ul></details></li>
-        : <li key={s.n} data-by={s.by}><time>{time(s.at)}</time><div><strong>{BY[s.by] ?? session.who?.say ?? "Who works on it"}</strong><p>{s.text}</p>{s.about?.name && <button type="button" className="bd-link" onClick={() => onAbout?.(s.about.name)}>{s.about.name}</button>}</div></li>))}<li ref={end} aria-hidden="true" /></ol>}
-      <div className="dk-now"><div className="dk-now-line"><i data-is={session.state} aria-hidden="true" /><p role="status">{working ? session.now || "At work." : session.state === "waiting" ? session.waiting?.says ?? session.now ?? "Waiting for you." : session.unkept ? "Changed, and not kept yet." : nobody}</p></div><div className="dk-now-do">
+        : <li key={s.n} data-by={s.by}><time>{time(s.at)}</time><div><strong>{BY[s.by] ?? session.who?.say ?? "Who works on it"}</strong>{s.by === "agent" ? <Markdown text={s.text} /> : <p>{s.text}</p>}{s.about?.name && <button type="button" className="bd-link" onClick={() => onAbout?.(s.about.name)}>{s.about.name}</button>}</div></li>))}<li ref={end} aria-hidden="true" /></ol>}
+      <div className="dk-now"><div className="dk-now-line"><i data-is={session.state} aria-hidden="true" /><p role="status">{working ? session.now || "At work." : session.state === "waiting" ? session.waiting?.says ?? session.now ?? "It is your turn." : session.unkept ? "Changed, and not kept yet." : nobody}</p></div><div className="dk-now-do">
         {session.choices?.length > 0 && <label><span>Who works on it</span><select value={session.who?.id ?? ""} disabled={busy} onChange={(e) => act(() => whoWorks(id, e.target.value))}>{!session.who && <option value="">Choose</option>}{session.choices.map((c) => <option key={c.id} value={c.id} disabled={c.ready === false} title={c.why ?? undefined}>{c.say}</option>)}</select></label>}
         {says.length > 0 && <button type="button" className="wb-btn" aria-expanded={open} onClick={() => setOpen((o) => !o)}>{open ? "Hide what was said" : "What was said"}</button>}
         {session.unkept && !working && <><button type="button" className="wb-btn" disabled={busy} onClick={() => act(() => sessionDo(id, "check"))}>Have HS look at it</button><button type="button" className="wb-btn" disabled={busy} onClick={() => act(() => sessionDo(id, "drop"))}>Back to the kept version</button>
