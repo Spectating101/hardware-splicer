@@ -95,6 +95,8 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
     return () => stop.abort();
   }, [build.id, splice]);
   const write = async (more) => { setBusy(true); setError(""); try { setSplice(await saveSplice(build.id, { ...splice, ...more })); } catch (err) { setError(err.message); } finally { setBusy(false); } };
+  /** A part out of an old device goes into the design, or back. What it needs turns up in the joins. */
+  const take = (p, on) => { const d = model.devices.find((x) => x.key === p.device); const rest = (splice.taken ?? []).filter((t) => !(t.module === p.module && t.device === d.name)); write({ taken: on ? [...rest, { name: p.name, map: p.map, module: p.module, device: d.name }] : rest }).then(() => setChosen(on ? null : p.device)).then(() => on && setChosen(p.device)); };
   const maps = useMaps([...(splice?.devices ?? []).map((d) => d.map), ...(build.maps ?? [])]);
   const model = useMemo(() => spliceOf({ build, made, splice: splice ?? {}, units, maps }), [build, made, splice, units, maps]);
   const faults = useMemo(() => faultsOf({ build, made, splice: splice ?? {}, model, check, wiring }), [build, made, splice, model, check, wiring]);
@@ -135,8 +137,8 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
           {fault ? <FaultSheet fault={fault} model={model} onPick={setChosen} onClose={() => setChosen(null)} onPanel={goTo} /> : join ? <JoinSheet key={join.key} row={join} busy={busy} error={error} onClose={() => setChosen(null)} onPart={() => write({ joins: (splice.joins ?? []).filter((j) => j.need !== join.need.key) })}
             onJoin={(s) => write({ joins: [...(splice.joins ?? []), { a: s.name, b: join.need.part, need: join.need.key, state: s.state, says: s.why }] })}
             onAdd={(piece) => write({ made: [...(splice.made ?? []), { ...piece, buy: true }] })} />
-            : part ? <PartSheet part={part} model={model} faults={faults} step={mounts.get(part.key)} steps={steps} joins={rows} onJoin={(key) => { onPanel("joins"); setChosen(key); }} onStep={toStep} onPick={setChosen} onClose={() => setChosen(null)} onPanel={goTo} />
-            : device ? <DeviceSheet key={device.key} device={device} model={model} record={splice} onConfirm={confirm} onPanel={goTo} faults={faults} onPick={setChosen} onClose={() => setChosen(null)} />
+            : part ? <PartSheet onTake={take} busy={busy} part={part} model={model} faults={faults} step={mounts.get(part.key)} steps={steps} joins={rows} onJoin={(key) => { onPanel("joins"); setChosen(key); }} onStep={toStep} onPick={setChosen} onClose={() => setChosen(null)} onPanel={goTo} />
+            : device ? <DeviceSheet key={device.key} device={device} model={model} record={splice} onConfirm={confirm} onTake={take} busy={busy} error={error} onPanel={goTo} faults={faults} onPick={setChosen} onClose={() => setChosen(null)} />
             : <>
               {mine.length > 1 && <div className="bd-side-tabs" role="tablist" aria-label="This step">{mine.map(([k, name]) => <button key={k} type="button" role="tab" id={`bd-tab-${k}`} aria-selected={k === now[0]} aria-controls="bd-side-panel" onClick={() => onPanel(k)}>{name}</button>)}</div>}
               <div className="bd-side-body" id="bd-side-panel" key={now[0]} role={mine.length > 1 ? "tabpanel" : undefined} aria-labelledby={mine.length > 1 ? `bd-tab-${now[0]}` : undefined} tabIndex={0}>

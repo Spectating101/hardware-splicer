@@ -97,3 +97,5 @@ summary.dk-group-head { list-style: none; } summary.dk-group-head::-webkit-detai
 .dk-flag { width: 20px; height: 20px; flex: none; margin-top: 2px; border-radius: 50%; display: grid; place-items: center; font: 600 12px/1 var(--b-font); border: 1.5px solid var(--b-unknown); color: var(--b-unknown); } .dk-flag.is-stop, .dk-group .dk-join[data-state="refused"] .dk-mark, .dk-check[data-state="refused"] { background: var(--b-failed); border-color: var(--b-failed); color: #fff; }
 .dk-check { font-style: normal; } .dk-check[data-state="fits"] { background: var(--b-recorded); border-color: var(--b-recorded); color: #fff; } .dk-check[data-state="none"] { border-style: dashed; border-color: var(--b-line-strong); } .dk-check[data-state="open"] { border-color: var(--b-unknown); }
 .dk-rows button:disabled { cursor: default; background: none; }
+
+.dk-fates li { align-items: center; min-height: 40px; } .dk-take { justify-self: start; }

@@ -98,7 +98,7 @@ export function spliceOf({ build, made, splice = {}, units = [], maps = {} }) {
   }
   const made_ = (splice.made ?? []).map((m, i) => ({ key: `m${i}`, name: m.name, qty: 1, from: m.buy ? "buy" : "made", of: (m.of ?? []).map((o) => parts.find((p) => near(p.name, o))?.key).filter(Boolean), says: m.says ?? "", patterns: m.bodies ?? [] }));
   // modules taken from a device's map: parts of the design that no list has yet
-  const taken = (splice.taken ?? []).map((t, i) => ({ key: `t${i}`, name: t.name, qty: 1, from: "device", device: (devices.find((d) => d.map === t.map && (!t.device || d.name === t.device)) ?? device(t.device || t.map, { map: t.map })).key, module: t.module, map: t.map, taken: true }));
+  const taken = (splice.taken ?? []).map((t, i) => ({ key: `t${i}`, name: t.name, qty: 1, from: "device", device: (devices.find((d) => d.name === t.device) ?? devices.find((d) => !t.device && d.map === t.map) ?? device(t.device || t.map, { map: t.map })).key, module: t.module, map: t.map, taken: true, fate: "used", says: "You took it. The design itself does not have it yet: have HS change it, or put it in by hand.", patterns: [] }));
   // what stands inside a device, from its map, with what this design does with it
   const inner = devices.flatMap((d) => (maps[d.map]?.modules ?? []).filter((m) => !taken.some((t) => t.device === d.key && t.module === m.id)).map((m) => {
     const said = (d.modules ?? []).find((x) => x.module === m.id);
@@ -200,7 +200,7 @@ export function pathOf({ made, model, faults, joins = [], stepCount = 0, stepsDo
   const drawn = made.files?.some((f) => f.shows);
   return [
     { key: "have", name: "What I have", state: !model.devices.length ? "none" : unknown ? "open" : "done", says: !model.devices.length ? "nothing named" : `${many(model.devices.length, "old device")}${unknown ? `, ${unknown} without a map` : ""}` },
-    { key: "joins", name: "Joins", state: !joins.length ? "none" : bad ? "fault" : unsure ? "open" : "done", says: !joins.length ? "not looked at" : `${joins.length}${bad ? `, ${bad} refused` : unsure ? `, ${unsure} not sure` : ", all fit"}` },
+    { key: "joins", name: "Joins", state: !joins.length ? "none" : bad ? "fault" : unsure ? "open" : "done", says: !joins.length ? "not looked at" : bad ? `${bad} refused, ${joins.length} in all` : unsure ? `${unsure} of ${joins.length} not sure` : `${joins.length}, all fit` },
     { key: "design", name: "Design", state: !parts ? "none" : drawn ? "done" : "open", says: parts ? `${many(parts, "part")}${drawn ? "" : ", not drawn"}` : "nothing yet" },
     { key: "checks", name: "Checks", state: stops.length ? "fault" : check && !check.wrong?.length && check.read_by ? "done" : parts ? "open" : "none", says: stops.length ? `${stops.length} to settle` : check ? "nothing found" : "not checked to buy" },
     { key: "build", name: "Build and change", state: stepCount && stepsDone >= stepCount ? "done" : stepsDone ? "open" : "none", says: stepCount ? (stepsDone ? `${stepsDone} of ${stepCount} done` : `${many(stepCount, "step")}, none done`) : "no steps yet" },
