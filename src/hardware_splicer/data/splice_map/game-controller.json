@@ -1,0 +1,1842 @@
+{
+ "schema": "hs.splice_map.v1",
+ "id": "game-controller",
+ "name": "Wireless game controller (PlayStation, Xbox, Switch, Wii)",
+ "covers": "Original wireless controllers alone: Sony DualShock 4 and DualSense, Xbox One and Xbox Series, Nintendo Joy-Con and Switch Pro of the first Switch, and the Wii Remote for its infrared camera. Copies look the same and may hold other chips. Not covered: handheld consoles, home consoles, radio-controlled cars, wired pads, PlayStation 3 and Xbox 360 pads, Joy-Con 2, steering wheels.",
+ "examined": [
+  {
+   "model": "DualShock 4",
+   "why": "The commonest old pad here: working ones NT$950 to 1,050 on Ruten on 25 Dec 2026; broken ones are hardly listed.",
+   "sources": [
+    "p1",
+    "e28",
+    "e20",
+    "e1"
+   ]
+  },
+  {
+   "model": "DualSense",
+   "why": "Drifting one NT$1,490; best documented for touch, motion, sound and triggers.",
+   "sources": [
+    "p2",
+    "e15",
+    "e16",
+    "e22",
+    "e25"
+   ]
+  },
+  {
+   "model": "Xbox One",
+   "why": "The one pad whose voltages were traced and published. No faulty one was listed that day.",
+   "sources": [
+    "e18",
+    "e19",
+    "e3"
+   ]
+  },
+  {
+   "model": "Xbox Series",
+   "why": "Near relative of the Xbox One pad with USB-C; used NT$1,685. Looked at only as a whole.",
+   "sources": [
+    "p8",
+    "e3",
+    "e5"
+   ]
+  },
+  {
+   "model": "Joy-Con",
+   "why": "Used pair NT$750 to 1,300; fully reverse engineered; sticks fail often and change without solder.",
+   "sources": [
+    "p3",
+    "e8",
+    "e9",
+    "e30"
+   ]
+  },
+  {
+   "model": "Switch Pro",
+   "why": "Used NT$700; behaves like the Joy-Con by radio, like a Sony pad inside.",
+   "sources": [
+    "p4",
+    "e2",
+    "e37"
+   ]
+  },
+  {
+   "model": "Wii Remote",
+   "why": "Earns its place by one part: the infrared camera, NT$60 a dead remote.",
+   "sources": [
+    "p5",
+    "e38",
+    "e39",
+    "e40"
+   ]
+  }
+ ],
+ "modules": [
+  {
+   "id": "main_board",
+   "name": "Main board, or simply the whole controller",
+   "function": "A finished wireless control box: two sticks, two analogue triggers, 12 to 17 buttons, motion sensing, for a robot, a PC or a Raspberry Pi",
+   "gives": [
+    "bluetooth",
+    "buttons",
+    "battery charger"
+   ],
+   "joined": {
+    "how": [
+     "screws",
+     "press connector",
+     "solder"
+    ],
+    "to": [
+     "sticks",
+     "triggers",
+     "adaptive_trigger",
+     "rumble_motors",
+     "haptic_parts",
+     "buttons",
+     "touchpad",
+     "motion_sensor",
+     "ir_camera",
+     "speaker_jack",
+     "battery"
+    ],
+    "say": "Three to six screws and clips. Most parts hang on this board by solder, the battery and some films by plugs."
+   },
+   "needs": [
+    {
+     "what": "power",
+     "by": "USB-C or micro-USB",
+     "say": "5 V at its own USB socket: micro-USB on DualShock 4 and Xbox One, USB-C on DualSense, Xbox Series and Switch Pro. The current was not found; ordinary 0.5 A sockets serve.",
+     "figures": {
+      "v": 5
+     },
+     "evidence": [
+      "e18",
+      "i8"
+     ]
+    },
+    {
+     "what": "power",
+     "by": "AA battery contacts of the Xbox pad",
+     "instead_of": "USB-C or micro-USB",
+     "say": "Xbox One and Series without a pack: two AA cells, about 3 V. The board makes the same 3 V from USB.",
+     "figures": {
+      "v": 3.0
+     },
+     "evidence": [
+      "e18"
+     ]
+    },
+    {
+     "what": "power",
+     "by": "Joy-Con rail",
+     "instead_of": "USB-C or micro-USB",
+     "say": "Joy-Con have no USB socket: 5 V on rail contact 4, minus on 1, 2 and 7. Use Nintendo's grip or the console.",
+     "figures": {
+      "v": 5,
+      "pins": 10
+     },
+     "evidence": [
+      "e8"
+     ]
+    },
+    {
+     "what": "firmware",
+     "say": "The other side must know the pad. PC and Raspberry Pi: drivers in Linux for all of these. Microcontroller by Bluetooth: Bluepad32 on a first-generation ESP32 or a Pico W; ESP32-S3, C3 and C6 hear only Xbox pads with firmware 5 or newer. By cable: a USB host board and library.",
+     "evidence": [
+      "e1",
+      "e2",
+      "e3",
+      "e4",
+      "e5",
+      "e6"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "data",
+     "by": "Bluetooth",
+     "say": "Keys, sticks, triggers and, where there, touch and motion to an ESP32, Pico W, PC or Pi.",
+     "evidence": [
+      "e4",
+      "e5"
+     ]
+    },
+    {
+     "what": "data",
+     "by": "its cable to a PC",
+     "say": "The same as an ordinary USB input device, with no pairing. Not for a single Joy-Con.",
+     "evidence": [
+      "e1",
+      "e3",
+      "e6"
+     ]
+    }
+   ],
+   "alone": "yes",
+   "say": "Its best use by far, and drift of one stick does not matter where a trigger or the other stick does the job. Set stick centre and range of Sony pads with a free page in the browser. Nothing is opened.",
+   "how_out": "Leave it. To open: pick along the trim, screws, never pull the two halves apart before you know where the battery wires run.",
+   "models": [
+    "DualShock 4",
+    "DualSense",
+    "Xbox One",
+    "Xbox Series",
+    "Joy-Con",
+    "Switch Pro"
+   ],
+   "evidence": [
+    "e1",
+    "e2",
+    "e3",
+    "e4",
+    "e5",
+    "e43",
+    "i6"
+   ]
+  },
+  {
+   "id": "sticks",
+   "name": "Thumb stick module",
+   "function": "Two directions and a click, back to the middle by itself",
+   "gives": [
+    "position sensor",
+    "buttons"
+   ],
+   "joined": {
+    "how": [
+     "solder",
+     "press connector",
+     "screws"
+    ],
+    "to": [
+     "main_board"
+    ],
+    "say": "Sony, Xbox and Switch Pro: about 16 solder joints a stick. Joy-Con: small screws and a flex."
+   },
+   "needs": [
+    {
+     "what": "power",
+     "by": "outer contacts of the potentiometers",
+     "say": "Two carbon tracks of 10 kohm. The Xbox One feeds them with 1.8 V; builders use 3.3 V; Alps allows 5 V at most on a sister type. Use the very supply that your chip measures against, no battery: 5 V on the track puts up to 5 V on the input of a 3.3 V chip and kills it. Not for Joy-Con sticks, whose values were not found. Magnetic replacements hold a chip instead of a track: buy the one named for your pad and give it only what that pad gives.",
+     "figures": {
+      "v": [
+       1.8,
+       3.3
+      ],
+      "limit_v": 5,
+      "track_kohm": 10,
+      "a_max": 0.001
+     },
+     "evidence": [
+      "e17",
+      "e18",
+      "e42",
+      "e45",
+      "i1"
+     ]
+    },
+    {
+     "what": "signal",
+     "by": "middle contacts",
+     "say": "Two analogue inputs and one digital input with pull-up for the click.",
+     "figures": {
+      "inputs_count": 3
+     },
+     "evidence": [
+      "e42"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "data",
+     "by": "middle contacts",
+     "say": "A voltage between minus and the supply you gave, half in the middle.",
+     "figures": {
+      "v": [
+       0,
+       3.3
+      ]
+     },
+     "evidence": [
+      "e42",
+      "i1"
+     ]
+    }
+   ],
+   "alone": "yes",
+   "say": "The part made for reuse, but also the part that wears out: 2,000,000 turns by Alps, which iFixit reckons at about 280 to 420 hours of hard play; a sister type is rated for only 100,000. Good for a pan head or menu, where a dead zone in the program hides drift. New ones cost NT$100, magnetic ones NT$60 to 400.",
+   "how_out": "Joy-Con: battery plug off, stick screws out, flex latch up. Others: flux, fresh low-melting solder on all joints, solder pump or hot air; pull nothing. The board loses pads easily.",
+   "models": [
+    "Xbox One",
+    "DualShock 4",
+    "DualSense",
+    "Switch Pro",
+    "Joy-Con"
+   ],
+   "evidence": [
+    "e16",
+    "e17",
+    "e18",
+    "e30",
+    "e44",
+    "p6",
+    "p7"
+   ]
+  },
+  {
+   "id": "triggers",
+   "name": "Analogue triggers (Xbox One; plain part of the DualSense trigger)",
+   "function": "A lever that tells how far it is pulled",
+   "gives": [
+    "position sensor",
+    "buttons"
+   ],
+   "joined": {
+    "how": [
+     "screws",
+     "clips",
+     "press connector"
+    ],
+    "to": [
+     "main_board",
+     "rumble_motors"
+    ],
+    "say": "Xbox One: a sensor on the board feels the lever without touching it. DualSense: the lever presses a two-stage contact on a film."
+   },
+   "needs": [
+    {
+     "what": "power",
+     "by": "Hall sensor pins",
+     "say": "Xbox One: Hall sensor with three pins, supply, output, minus; the pad switches the supply on and off. The voltage was not written down; the other chips there run at 3.3 V.",
+     "figures": {
+      "wires": 3
+     },
+     "evidence": [
+      "e18"
+     ]
+    },
+    {
+     "what": "its own board",
+     "say": "The sensor or film is read and set to its range by the pad's main board.",
+     "evidence": [
+      "e18",
+      "e15"
+     ]
+    }
+   ],
+   "alone": "with its own board",
+   "say": "Read them through the whole pad. The Xbox ones have nothing that rubs, so they outlive the sticks: a good throttle.",
+   "how_out": "Shell off, pin out, spring caught. The Xbox sensor stays on its board.",
+   "models": [
+    "Xbox One",
+    "DualSense"
+   ],
+   "evidence": [
+    "e18",
+    "e15"
+   ]
+  },
+  {
+   "id": "adaptive_trigger",
+   "name": "Adaptive trigger of the DualSense: lever, motor, worm and gear",
+   "function": "A finger lever that can push back, stiffen and click",
+   "gives": [
+    "buttons"
+   ],
+   "joined": {
+    "how": [
+     "screws",
+     "press connector"
+    ],
+    "to": [
+     "main_board"
+    ],
+    "say": "Two of them, each on its own cable, on the black middle frame."
+   },
+   "needs": [
+    {
+     "what": "its own board",
+     "say": "Through the whole pad it is easy: an effect number and forces by USB or Bluetooth, from Bluepad32 or an Arduino library.",
+     "evidence": [
+      "e4",
+      "e46"
+     ]
+    },
+    {
+     "what": "signal",
+     "say": "Alone: a bridge driver for a tiny brushed motor and a way to know where the arm is. Volts, current and the pins of the cable were not found.",
+     "evidence": [
+      "i5"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "motion",
+     "by": "trigger lever",
+     "say": "Resistance under a finger. The force was not measured by anybody we found.",
+     "evidence": [
+      "e15"
+     ]
+    }
+   ],
+   "alone": "with its own board",
+   "say": "Keep it in the pad and send it commands. Alone it is an experiment with an unknown motor.",
+   "how_out": "Four screws, trim, back; battery plug; microphone flex; board; then the trigger frame lifts with its cable.",
+   "models": [
+    "DualSense"
+   ],
+   "evidence": [
+    "e15",
+    "e26",
+    "e4",
+    "i5"
+   ]
+  },
+  {
+   "id": "rumble_motors",
+   "name": "Rumble motors with weights",
+   "function": "A strong shake from a small motor with a lump of metal on its shaft",
+   "gives": [
+    "vibration"
+   ],
+   "joined": {
+    "how": [
+     "solder",
+     "clips"
+    ],
+    "to": [
+     "main_board",
+     "triggers"
+    ],
+    "say": "Two in the grips of DualShock 4 and Xbox pads, two more tiny ones in Xbox triggers. Soft holders, two wires each, soldered."
+   },
+   "needs": [
+    {
+     "what": "power",
+     "by": "two motor wires",
+     "say": "Xbox One: the pad feeds them from a 3.5 V supply and weakens them by fast switching; a lower steady voltage does the same (our reasoning, down to about 2.5 V). Current was not found.",
+     "figures": {
+      "v": [
+       2.5,
+       3.5
+      ]
+     },
+     "evidence": [
+      "e18",
+      "i4"
+     ]
+    },
+    {
+     "what": "its own board",
+     "say": "Any transistor with a diode across the motor, or a small bridge driver; not a pin of a microcontroller.",
+     "evidence": [
+      "i4"
+     ]
+    },
+    {
+     "what": "mechanical",
+     "say": "Clamp the round body; the weight must turn freely, and it walks off a table.",
+     "evidence": [
+      "i4"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "motion",
+     "by": "weight on the shaft",
+     "say": "Shaking, not turning force; not measured.",
+     "evidence": [
+      "e21"
+     ]
+    }
+   ],
+   "alone": "with a bought driver",
+   "say": "Useful as a silent alarm, a sieve or feeder shaker, a bristle robot. DualShock 4: the same sort of motor on one lithium cell; begin at 1.5 V and stay under 3.5 V.",
+   "how_out": "Unsolder two wires, lift from the rubber.",
+   "models": [
+    "Xbox One",
+    "DualShock 4"
+   ],
+   "evidence": [
+    "e18",
+    "e19",
+    "e20",
+    "e21",
+    "i4"
+   ]
+  },
+  {
+   "id": "haptic_parts",
+   "name": "Voice-coil and linear vibration parts (DualSense, Joy-Con)",
+   "function": "Exact taps, buzzes and textures, following a tone",
+   "gives": [
+    "vibration"
+   ],
+   "joined": {
+    "how": [
+     "solder",
+     "glue"
+    ],
+    "to": [
+     "main_board"
+    ],
+    "say": "DualSense: one in each grip on soldered wires. Joy-Con: one flat box on soldered wires."
+   },
+   "needs": [
+    {
+     "what": "signal",
+     "by": "two coil wires",
+     "say": "An alternating voltage, like a loudspeaker, never plain DC. In the pad: DualSense takes it as sound on channels 3 and 4 of its USB sound device; Joy-Con takes two tones of 41 to 1253 Hz, resting at 160 and 320 Hz, with a strength of at most 1.0.",
+     "figures": {
+      "hz": [
+       41,
+       1253
+      ]
+     },
+     "evidence": [
+      "e22",
+      "e10",
+      "e11"
+     ]
+    },
+    {
+     "what": "its own board",
+     "say": "Alone: a small class-D sound amplifier. Ohms and safe power were not found, so measure first and start at the lowest volume.",
+     "evidence": [
+      "e22",
+      "i6"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "motion",
+     "by": "housing",
+     "say": "Vibration that follows the sound given to it.",
+     "evidence": [
+      "e22"
+     ]
+    }
+   ],
+   "alone": "with a bought driver",
+   "say": "Easiest inside the whole DualSense, by cable, with any program that plays four-channel sound. Alone it is not shown by anybody we found.",
+   "how_out": "Unsolder two wires, warm the glue. The Joy-Con one comes out with a spudger.",
+   "models": [
+    "DualSense",
+    "Joy-Con"
+   ],
+   "evidence": [
+    "e15",
+    "e21",
+    "e22",
+    "e23",
+    "e31",
+    "e10"
+   ]
+  },
+  {
+   "id": "buttons",
+   "name": "Buttons, rubber mats, contact film and shell",
+   "function": "Good-feeling keys in a shell made for two hands",
+   "gives": [
+    "buttons",
+    "case"
+   ],
+   "joined": {
+    "how": [
+     "clips",
+     "screws",
+     "press connector"
+    ],
+    "to": [
+     "main_board"
+    ],
+    "say": "Loose caps on a rubber mat over a printed film or the board itself."
+   },
+   "needs": [
+    {
+     "what": "signal",
+     "by": "film or board contacts",
+     "say": "Joy-Con: rows and columns read at 1.8 V by the Bluetooth chip. Others: contacts of film or board, read with a pull-up. The contact plan of the films was not found.",
+     "figures": {
+      "logic_v": 1.8
+     },
+     "evidence": [
+      "e8",
+      "i2"
+     ]
+    },
+    {
+     "what": "its own board",
+     "say": "The contacts lie on the main board or on films that plug into it.",
+     "evidence": [
+      "e8",
+      "i2"
+     ]
+    }
+   ],
+   "alone": "with its own board",
+   "say": "Wash the mat with soap, wipe the carbon dots; new films cost NT$28 to 43. The empty shell takes a small board and a battery of your own if you accept cutting ribs.",
+   "how_out": "Comes out by itself when the board is lifted; photograph the order.",
+   "models": [
+    "Joy-Con",
+    "DualShock 4"
+   ],
+   "evidence": [
+    "e8",
+    "i2"
+   ]
+  },
+  {
+   "id": "touchpad",
+   "name": "Touch pad and light bar (DualShock 4, DualSense)",
+   "function": "A small mouse surface for two fingers, a click, and a light of any colour",
+   "gives": [
+    "touch",
+    "pointer",
+    "light"
+   ],
+   "joined": {
+    "how": [
+     "press connector",
+     "clips"
+    ],
+    "to": [
+     "main_board"
+    ],
+    "say": "A flex each; the bar's lamps sit on a strip or on the board."
+   },
+   "needs": [
+    {
+     "what": "its own board",
+     "say": "Read and lit only by the pad. Linux gives the surface as its own device with 1920 x 1080 points (942 rows on DualShock 4) and the light as red, green and blue.",
+     "figures": {
+      "width_px": 1920
+     },
+     "evidence": [
+      "e1"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "data",
+     "by": "its cable to a PC",
+     "say": "Finger positions, two at a time.",
+     "evidence": [
+      "e1"
+     ]
+    }
+   ],
+   "alone": "with its own board",
+   "say": "Use the whole pad as a couch mouse or as a status lamp that a program colours. No plan of the pad's own chip and pins was found.",
+   "how_out": "Flex latch up, clips; leave it.",
+   "models": [
+    "DualShock 4",
+    "DualSense"
+   ],
+   "evidence": [
+    "e1",
+    "e4"
+   ]
+  },
+  {
+   "id": "motion_sensor",
+   "name": "Motion sensor chip",
+   "function": "Tilt, turn and shake in all directions",
+   "gives": [
+    "motion sensor"
+   ],
+   "joined": {
+    "how": [
+     "part of the main board",
+     "solder"
+    ],
+    "to": [
+     "main_board"
+    ],
+    "say": "Joy-Con: LSM6DS3. DualSense with boards BDM-030 and 050: ICM-42607-P. Wii Remote: ADXL330 with no turn sensing."
+   },
+   "needs": [
+    {
+     "what": "signal",
+     "by": "SPI lines",
+     "say": "Joy-Con: SPI at 1.8 V, set to 8 g and 2000 degrees a second. DualSense: probably SPI, test pads on some boards. A 3.3 V chip on the Joy-Con's lines would harm it.",
+     "figures": {
+      "logic_v": 1.8
+     },
+     "evidence": [
+      "e8",
+      "e12",
+      "e25"
+     ]
+    },
+    {
+     "what": "its own board",
+     "say": "Read it through the controller, already corrected with the values stored in each pad.",
+     "evidence": [
+      "e12",
+      "e1"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "data",
+     "by": "Bluetooth",
+     "say": "Turn rate and acceleration from the running controller; a Joy-Con sends every 15 ms.",
+     "figures": {
+      "every_ms": 15
+     },
+     "evidence": [
+      "e2",
+      "e12",
+      "e8"
+     ]
+    }
+   ],
+   "alone": "with its own board",
+   "say": "Strap the whole Joy-Con to what moves: battery, radio and case are included. The chip alone is not worth taking out.",
+   "how_out": "Do not.",
+   "models": [
+    "Joy-Con",
+    "DualSense",
+    "Wii Remote"
+   ],
+   "evidence": [
+    "e8",
+    "e12",
+    "e25",
+    "e40",
+    "i3"
+   ]
+  },
+  {
+   "id": "ir_camera",
+   "name": "Infrared camera (Wii Remote; right Joy-Con)",
+   "function": "Wii: tells where up to four bright infrared points are. Joy-Con: small grey pictures in the dark",
+   "gives": [
+    "camera",
+    "light sensor"
+   ],
+   "joined": {
+    "how": [
+     "socket",
+     "solder"
+    ],
+    "to": [
+     "main_board"
+    ],
+    "say": "Wii: module in a small socket at the front. Joy-Con: a part at the lower end with its own lamps."
+   },
+   "needs": [
+    {
+     "what": "power",
+     "by": "camera pins, supply",
+     "say": "Wii camera: 3.3 V, never 5 V.",
+     "figures": {
+      "v": 3.3
+     },
+     "evidence": [
+      "e38",
+      "e39"
+     ]
+    },
+    {
+     "what": "signal",
+     "by": "camera pins, I2C",
+     "say": "Wii camera: clock of 20 to 25 MHz from an oscillator chip, reset pulled up, I2C at up to 400 kHz with pull-ups to 3.3 V, address 58. Copies of the remote may have other pins.",
+     "figures": {
+      "logic_v": 3.3,
+      "clock_mhz": [
+       20,
+       25
+      ],
+      "bus_khz": 400
+     },
+     "evidence": [
+      "e38",
+      "e39",
+      "e41"
+     ]
+    },
+    {
+     "what": "its own board",
+     "say": "Joy-Con camera: only through the running Joy-Con, by Bluetooth. Pictures of 320 x 240 arrive in many small pieces, so slowly.",
+     "evidence": [
+      "e13",
+      "e14"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "data",
+     "by": "I2C at 3.3 V",
+     "say": "X, Y and size of one to four points, over 100 times a second.",
+     "figures": {
+      "hz": 100
+     },
+     "evidence": [
+      "e38",
+      "e40"
+     ]
+    }
+   ],
+   "alone": "with a bought driver",
+   "say": "The best single part in this map: a tracker of light points with its own processor for NT$60, because it does not care that the remote's battery leaked. Needs infrared LEDs as targets. Sees about 33 by 23 degrees.",
+   "how_out": "Wii: three-point screws, board out, slide a thin wire between the four metal clips and the module and press it out from behind. One source took the whole part off with hot air instead.",
+   "models": [
+    "Wii Remote",
+    "Joy-Con"
+   ],
+   "evidence": [
+    "e38",
+    "e39",
+    "e40",
+    "e13",
+    "e48",
+    "p5"
+   ]
+  },
+  {
+   "id": "speaker_jack",
+   "name": "Small speaker, headset socket, microphones (DualSense; DualShock 4 in part; Wii Remote)",
+   "function": "Beeps and speech at the hand",
+   "gives": [
+    "speaker",
+    "microphone"
+   ],
+   "joined": {
+    "how": [
+     "press connector",
+     "solder",
+     "clips"
+    ],
+    "to": [
+     "main_board"
+    ],
+    "say": "Speaker in the middle of the pad; DualSense has a microphone on a flex near the battery."
+   },
+   "needs": [
+    {
+     "what": "its own board",
+     "say": "DualSense by cable is a USB sound device with four channels; front pair for speaker and headset. By Bluetooth only through special firmware on a Pico 2 W.",
+     "evidence": [
+      "e22",
+      "e23",
+      "e24"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "sound",
+     "by": "its cable to a PC",
+     "say": "Out of the pad's speaker or headset socket, from any PC that plays USB sound.",
+     "evidence": [
+      "e22",
+      "e23"
+     ]
+    }
+   ],
+   "alone": "with its own board",
+   "say": "As part of the whole pad: an intercom, an alarm. The bare speaker is like any other of 2 to 3 cm: amplifier, ohms measured first. The Wii one is poor and 21 mm wide.",
+   "how_out": "Lift out; two wires.",
+   "models": [
+    "DualSense",
+    "Wii Remote"
+   ],
+   "evidence": [
+    "e22",
+    "e23",
+    "e24",
+    "e26",
+    "e40"
+   ]
+  },
+  {
+   "id": "battery",
+   "name": "Battery pack",
+   "function": "2 to 6 Wh in a hard shell with a plug; Xbox pads take two AA cells instead",
+   "gives": [
+    "battery"
+   ],
+   "joined": {
+    "how": [
+     "press connector",
+     "clips"
+    ],
+    "to": [
+     "main_board"
+    ],
+    "say": "Lies loose under a frame, not glued (DualSense, DualShock 4). Plug of two or three wires; DualShock 4 packs changed their plug after board JDM-030."
+   },
+   "needs": [
+    {
+     "what": "its own board",
+     "say": "Charged only in its own controller.",
+     "evidence": [
+      "e15",
+      "e9"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "power",
+     "by": "battery plug",
+     "say": "One lithium cell: 3.3 V nearly empty to 4.2 V full, measured on a Joy-Con. Safe current not found; the DualSense plug has a third, sensing wire.",
+     "figures": {
+      "v": [
+       3.3,
+       4.2
+      ]
+     },
+     "evidence": [
+      "e9",
+      "e35"
+     ]
+    }
+   ],
+   "alone": "with its own board",
+   "say": "Keep it with its pad. DualShock 4: 3.65 V, 1000 mAh. DualSense: 1560 mAh. Joy-Con: 3.7 V, 525 mAh. A new DualSense pack is NT$399.",
+   "how_out": "Back off, pull at the plug and never at the wires.",
+   "models": [
+    "DualShock 4",
+    "DualSense",
+    "Joy-Con"
+   ],
+   "evidence": [
+    "e15",
+    "e21",
+    "e27",
+    "e28",
+    "e29",
+    "p9"
+   ]
+  }
+ ],
+ "without": [
+  {
+   "remove": [
+    "battery"
+   ],
+   "then": "works",
+   "say": "On the cable with no cells in them: an owner says so of his Xbox pad without naming its model, buyers of the Series pad say it too, and the board of the Xbox One pad makes its own 3 V from the 5 V of the cable.",
+   "models": [
+    "Xbox One",
+    "Xbox Series"
+   ],
+   "evidence": [
+    "e34",
+    "e18",
+    "e49"
+   ]
+  },
+  {
+   "remove": [
+    "battery"
+   ],
+   "then": "stops",
+   "say": "This pad has a pack inside and was not recognised on the cable without it. One reader joined inner contacts with a wire and it ran; which ones he did not say, so do not copy that.",
+   "models": [
+    "Xbox Elite Series 2"
+   ],
+   "evidence": [
+    "e36"
+   ]
+  },
+  {
+   "remove": [
+    "battery"
+   ],
+   "then": "not known",
+   "say": "Two owners disagree. One DualShock 4 was seen by PC and console only while its battery was unplugged; another is said to need a charged one even on the cable.",
+   "models": [
+    "DualShock 4"
+   ],
+   "evidence": [
+    "e32",
+    "e33"
+   ]
+  },
+  {
+   "remove": [
+    "battery"
+   ],
+   "then": "not known",
+   "say": "DualSense: an owner says it does not stay on by cable when the pack is bad. With no pack at all, or fed at the plug, no result was found; the third wire probably wants a resistor. Switch Pro: one owner saw no life, perhaps from a dead pad. Joy-Con on 5 V at the rail without a pack: not found. Plan with a good battery.",
+   "models": [
+    "DualSense CFI-ZCT1W",
+    "Switch Pro",
+    "Joy-Con"
+   ],
+   "evidence": [
+    "e34",
+    "e35",
+    "e37"
+   ]
+  },
+  {
+   "remove": [
+    "haptic_parts"
+   ],
+   "then": "works",
+   "say": "The author of the best Joy-Con notes took the vibration part out to pass wires through and went on recording the running controller.",
+   "models": [
+    "Joy-Con"
+   ],
+   "evidence": [
+    "e8"
+   ]
+  },
+  {
+   "remove": [
+    "adaptive_trigger"
+   ],
+   "then": "works less well",
+   "say": "The lever works as an ordinary trigger when the motor does nothing, and people cut the motor's wires for click switches. Whether the pad complains with the whole cable unplugged was not found.",
+   "models": [
+    "DualSense"
+   ],
+   "evidence": [
+    "e15",
+    "e47"
+   ]
+  },
+  {
+   "remove": [
+    "sticks"
+   ],
+   "then": "not known",
+   "say": "With a stick off the board its inputs hang free. Two resistors per direction should imitate the middle. Nobody was found who wrote about it.",
+   "models": [
+    "DualShock 4",
+    "DualSense",
+    "Xbox One"
+   ],
+   "evidence": [
+    "i7"
+   ]
+  },
+  {
+   "remove": [
+    "main_board"
+   ],
+   "then": "stops",
+   "say": "Without the board only these live on: potentiometer sticks, rumble motors, speaker, and the Wii camera.",
+   "models": [
+    "Xbox One",
+    "Wii Remote"
+   ],
+   "evidence": [
+    "e18",
+    "e38",
+    "i6"
+   ]
+  }
+ ],
+ "splices": [
+  {
+   "function": "wireless remote for a robot or machine",
+   "keep": [
+    "main_board",
+    "sticks",
+    "triggers",
+    "adaptive_trigger",
+    "rumble_motors",
+    "haptic_parts",
+    "buttons",
+    "touchpad",
+    "motion_sensor",
+    "speaker_jack",
+    "battery",
+    "ir_camera"
+   ],
+   "leave_out": [],
+   "supply": "Pad: its own battery. Robot: its own supply; the ESP32 needs nothing from the pad.",
+   "control": "Bluepad32 on a first-generation ESP32 or a Pico W reads the pad by Bluetooth; two pins per motor to a bridge driver.",
+   "limits": "The program must stop all motors when the pad is lost, and hold still until a key is pressed. Not for anything that can hurt somebody. An ESP32-S3 or C3 hears only new Xbox pads. The rate and delay were not measured for you.",
+   "done_before": "Seth, QDESP robot on hackaday.io, with an Xbox pad",
+   "effort": "2 to 3 hours without opening the pad; ESP32 about NT$150 (our estimate)",
+   "evidence": [
+    "e7",
+    "e4",
+    "e5"
+   ]
+  },
+  {
+   "function": "touch pad, tilt and buttons for a Linux PC or Raspberry Pi",
+   "keep": [
+    "main_board",
+    "sticks",
+    "triggers",
+    "adaptive_trigger",
+    "rumble_motors",
+    "haptic_parts",
+    "buttons",
+    "touchpad",
+    "motion_sensor",
+    "speaker_jack",
+    "battery",
+    "ir_camera"
+   ],
+   "leave_out": [],
+   "supply": "USB cable, or its battery and Bluetooth.",
+   "control": "Plug in. The kernel makes one device for keys and sticks, one for the touch pad, one for motion; any program reads them from /dev/input.",
+   "limits": "Drift: set centre and range with the free browser page, or a dead zone in the program. Motion only on Sony and Switch pads.",
+   "done_before": "Sony's own driver in the Linux kernel; Nintendo pads by a volunteer's driver",
+   "effort": "15 minutes",
+   "evidence": [
+    "e1",
+    "e2",
+    "e43"
+   ]
+  },
+  {
+   "function": "vibrating, speaking hand signal from sound files",
+   "keep": [
+    "main_board",
+    "haptic_parts",
+    "speaker_jack",
+    "battery",
+    "buttons",
+    "sticks",
+    "triggers",
+    "adaptive_trigger",
+    "touchpad",
+    "motion_sensor"
+   ],
+   "leave_out": [
+    "rumble_motors",
+    "ir_camera"
+   ],
+   "supply": "USB cable.",
+   "control": "DualSense as a four-channel USB sound card: channels 1 and 2 speaker or headset, 3 and 4 the two grips. Mix a four-channel file, or use the small Windows example. Wireless with a Pico 2 W and the free firmware.",
+   "limits": "DualSense only. Good for warnings one feels without looking, metronomes, help for deaf people. A cracked shell and drifting sticks do not matter. Strength not measured.",
+   "done_before": "DJm00n (Windows example); DS5Dongle for wireless",
+   "effort": "1 hour, no opening",
+   "evidence": [
+    "e22",
+    "e23",
+    "e24"
+   ]
+  },
+  {
+   "function": "tracker of infrared light points",
+   "keep": [
+    "ir_camera"
+   ],
+   "leave_out": [
+    "main_board",
+    "sticks",
+    "triggers",
+    "adaptive_trigger",
+    "rumble_motors",
+    "haptic_parts",
+    "buttons",
+    "touchpad",
+    "motion_sensor",
+    "speaker_jack",
+    "battery"
+   ],
+   "supply": "3.3 V from the microcontroller board.",
+   "control": "I2C at 3.3 V to an ESP32, Pico or 3.3 V Arduino; a 25 MHz oscillator chip feeds the clock pin; start-up bytes from the sources; ready code exists.",
+   "limits": "Four points at most, positions only, no picture. Sunlight and lamps with heat disturb. Targets: infrared LEDs of 850 or 940 nm. Tiny pins: a magnifier, and check for a genuine remote.",
+   "done_before": "Johnny Lee; the Japanese author kako; many after them",
+   "effort": "3 to 5 hours, fine soldering; remote NT$60, oscillator and resistors under NT$100 (our estimate)",
+   "evidence": [
+    "e38",
+    "e39",
+    "e40",
+    "e41",
+    "e48",
+    "p5"
+   ]
+  },
+  {
+   "function": "small night camera by Bluetooth",
+   "keep": [
+    "ir_camera",
+    "main_board",
+    "battery",
+    "buttons",
+    "sticks",
+    "motion_sensor",
+    "haptic_parts"
+   ],
+   "leave_out": [
+    "triggers",
+    "adaptive_trigger",
+    "rumble_motors",
+    "touchpad",
+    "speaker_jack"
+   ],
+   "supply": "Joy-Con's own battery; charge on the rail.",
+   "control": "Program on a PC asks the running right Joy-Con for pictures: Joy-Con Toolkit on Windows, or the Java example.",
+   "limits": "Right Joy-Con of the first Switch only. 320 x 240 grey, few pictures a second, own infrared lamps reach about an arm's length (our estimate). A study piece rather than a tool.",
+   "done_before": "siroceans (sample pictures in the repository), CTCaer (Joy-Con Toolkit)",
+   "effort": "1 to 2 hours, no opening",
+   "evidence": [
+    "e13",
+    "e14"
+   ]
+  },
+  {
+   "function": "thumb stick for your own device",
+   "keep": [
+    "sticks"
+   ],
+   "leave_out": [
+    "main_board",
+    "triggers",
+    "adaptive_trigger",
+    "rumble_motors",
+    "haptic_parts",
+    "buttons",
+    "touchpad",
+    "motion_sensor",
+    "ir_camera",
+    "speaker_jack",
+    "battery"
+   ],
+   "supply": "3.3 V, the same that feeds the analogue inputs.",
+   "control": "Ends of both tracks to 3.3 V and minus, middles to two analogue inputs, click to a digital input with pull-up.",
+   "limits": "Shown with new sticks of this kind, not with taken-out ones. A worn one drifts: read the middle at start and leave a dead zone of a tenth. A new one costs NT$100, so take it out only from a pad that is dead anyway.",
+   "done_before": "Arnov Sharma, ESP32 with two sticks, new parts",
+   "effort": "1 hour, half of it unsoldering about 16 joints",
+   "evidence": [
+    "e42",
+    "e16",
+    "e17",
+    "p6"
+   ]
+  },
+  {
+   "function": "silent alarm or shaker from rumble motors",
+   "keep": [
+    "rumble_motors"
+   ],
+   "leave_out": [
+    "main_board",
+    "sticks",
+    "triggers",
+    "adaptive_trigger",
+    "haptic_parts",
+    "buttons",
+    "touchpad",
+    "motion_sensor",
+    "ir_camera",
+    "speaker_jack",
+    "battery"
+   ],
+   "supply": "Under 3.5 V: one lithium cell through a driver at half strength, or two AA cells.",
+   "control": "One transistor with a diode, switched fast for strength.",
+   "limits": "Reasoned from the Xbox board, not tried by anybody we found; current unknown, so measure it first.",
+   "done_before": null,
+   "effort": "1 hour; parts NT$20 (our estimate)",
+   "evidence": [
+    "e18",
+    "e21",
+    "i4"
+   ]
+  }
+ ],
+ "hazards": [
+  {
+   "say": "The packs are lithium cells in thin shells. Old pads swell; the halves gape or a button sticks.",
+   "rule": "Never open, press, solder or cut a pack; do not charge a swollen one, bring it to recycling. A pack goes only on its own plug, with plus and minus checked.",
+   "evidence": [
+    "e15",
+    "e36"
+   ]
+  },
+  {
+   "say": "The plug of one DualShock 4 pack does not suit the later boards, and shops mix them up.",
+   "rule": "Compare plug and board number before buying; never swap or re-solder wires to make one fit.",
+   "evidence": [
+    "e28"
+   ]
+  },
+  {
+   "say": "Leaked AA cells in Wii and Xbox pads leave caustic crusts.",
+   "rule": "Gloves and glasses, wipe with vinegar on a swab, then with water, dry; away from children. Rechargeable or fresh cells of one kind only.",
+   "evidence": [
+    "p5"
+   ]
+  },
+  {
+   "say": "5 V on parts made for less: Joy-Con lines work at 1.8 V, the Wii camera at 3.3 V.",
+   "rule": "Check with a meter before joining; a level changer between 5 V boards and these parts.",
+   "evidence": [
+    "e8",
+    "e39"
+   ]
+  },
+  {
+   "say": "A robot runs on when the radio link breaks or a stick drifts.",
+   "rule": "Wheels off the ground for the first run; stop on lost link and at start; a real switch in the motor supply.",
+   "evidence": [
+    "e5",
+    "e16"
+   ]
+  },
+  {
+   "say": "Lead solder, flux smoke and heat when 16 joints are loosened.",
+   "rule": "Air, glasses, no food on the bench, hands washed; board cooled before touching.",
+   "evidence": [
+    "e16"
+   ]
+  },
+  {
+   "say": "Many cheap pads and Wii Remotes are copies with other chips.",
+   "rule": "Do not trust a pin plan until supply and minus are found with a meter.",
+   "evidence": [
+    "e41",
+    "e4"
+   ]
+  }
+ ],
+ "open": [
+  {
+   "question": "Does your DualShock 4 or DualSense run on the cable with its pack unplugged?",
+   "matters_for": [
+    "battery",
+    "main_board"
+   ],
+   "cheapest_test": "Back off, plug out, cable to a PC, open the browser test page. Move the sticks for five minutes, then start the rumble. Do the same with a Switch Pro.",
+   "minutes": 15,
+   "ntd": 0,
+   "if_yes": "Write model and board number down: a fixed controller without a battery is possible.",
+   "if_no": "Keep a good pack in it (NT$400)."
+  },
+  {
+   "question": "How much current does a pad take at 5 V?",
+   "matters_for": [
+    "main_board"
+   ],
+   "cheapest_test": "USB meter in the cable: pack full, then empty, then rumble at full strength.",
+   "minutes": 20,
+   "ntd": 150,
+   "if_yes": "The figure shows whether a small board's USB socket is enough.",
+   "if_no": "Over 0.5 A: feed it from a charger, not from the microcontroller."
+  },
+  {
+   "question": "What do the rumble motors take?",
+   "matters_for": [
+    "rumble_motors",
+    "silent alarm or shaker from rumble motors"
+   ],
+   "cheapest_test": "Bench supply at 1 V, 2 V, 3 V with 1 A limit; read current running and with the weight held for a second.",
+   "minutes": 15,
+   "ntd": 0,
+   "if_yes": "Choose transistor and battery by the held figure.",
+   "if_no": "If it warms within a minute, use shorter pulses."
+  },
+  {
+   "question": "What do pins and volts of the adaptive trigger's cable look like?",
+   "matters_for": [
+    "adaptive_trigger"
+   ],
+   "cheapest_test": "Pad open and running from its battery; an effect switched on from the PC page; meter on the test points, one probe on minus. Then the motor's two wires alone on 1 to 3 V with 0.3 A limit.",
+   "minutes": 60,
+   "ntd": 0,
+   "if_yes": "A finger lever with force for a machine's control: it would be the first published one we know of.",
+   "if_no": "Use it through the whole pad."
+  },
+  {
+   "question": "Is the Wii camera alive in a remote with leaked cells?",
+   "matters_for": [
+    "ir_camera",
+    "tracker of infrared light points"
+   ],
+   "cheapest_test": "Clean the contacts, two fresh cells, pair with a PC program that shows the points, look at a candle or a remote control's LED through a phone camera to check the target.",
+   "minutes": 15,
+   "ntd": 30,
+   "if_yes": "Take the camera out.",
+   "if_no": "Still try it: the camera seldom dies with the contacts; build the circuit on a plug board first."
+  },
+  {
+   "question": "What is the click, resistance and middle of your stick worth?",
+   "matters_for": [
+    "sticks",
+    "thumb stick for your own device"
+   ],
+   "cheapest_test": "Ohmmeter on the two end contacts of each half: near 10 kohm. Then middle to end while moving slowly: no jumps. Let it snap back ten times and note the spread.",
+   "minutes": 10,
+   "ntd": 0,
+   "if_yes": "Spread under 5 per cent: usable with a small dead zone.",
+   "if_no": "New module, magnetic if the pad allows."
+  },
+  {
+   "question": "Do buttons and Bluetooth stay calm when one stick is unsoldered?",
+   "matters_for": [
+    "sticks",
+    "main_board"
+   ],
+   "cheapest_test": "On a junk pad: one stick off, look at the values in the browser page; then two 10 kohm resistors from middle contact to both ends.",
+   "minutes": 40,
+   "ntd": 5,
+   "if_yes": "A flat controller for a panel is possible.",
+   "if_no": "Leave the stick, cut its stalk short."
+  },
+  {
+   "question": "How many ohms have the DualSense's voice coils and the Joy-Con's vibration part?",
+   "matters_for": [
+    "haptic_parts"
+   ],
+   "cheapest_test": "Battery out, one wire off, ohmmeter. Then a small amplifier at lowest volume with a 160 Hz tone, held between fingers.",
+   "minutes": 20,
+   "ntd": 60,
+   "if_yes": "They can be used alone as knockers or bone speakers.",
+   "if_no": "Below 3 ohm use a driver chip for haptics."
+  }
+ ],
+ "evidence": {
+  "e1": {
+   "kind": "maker",
+   "says": "Sony's own driver in the Linux kernel for both pads, by cable and Bluetooth: separate input devices for buttons and sticks, touch pad (1920 x 1080 points on DualSense, 1920 x 942 on DualShock 4) and motion sensors, with battery level, colour light and rumble.",
+   "model": "DualShock 4, DualSense",
+   "url": "https://github.com/torvalds/linux/blob/master/drivers/hid/hid-playstation.c",
+   "seen_on": "2026-12-25"
+  },
+  "e2": {
+   "kind": "maker",
+   "says": "Linux driver for left and right Joy-Con, their charging grip and the Pro Controller: buttons, sticks, motion sensor, lamps, rumble, battery.",
+   "model": "Joy-Con, Switch Pro",
+   "url": "https://github.com/torvalds/linux/blob/master/drivers/hid/hid-nintendo.c",
+   "seen_on": "2026-12-25"
+  },
+  "e3": {
+   "kind": "maker",
+   "says": "Linux driver for Xbox pads by cable; its list names Xbox One, One S, Elite 1 and 2 and Series S and X pads, with rumble.",
+   "model": "Xbox One, Xbox Series",
+   "url": "https://github.com/torvalds/linux/blob/master/drivers/input/joystick/xpad.c",
+   "seen_on": "2026-12-25"
+  },
+  "e4": {
+   "kind": "maker",
+   "says": "Bluepad32's list: DualSense with rumble, colour light, adaptive trigger effects and motion sensor; DualShock 4 with rumble, light, motion and touch pad as a mouse, both generations and good copies; also Switch, Wii and Xbox pads; how to pair each.",
+   "model": "general",
+   "url": "https://raw.githubusercontent.com/ricardoquesada/bluepad32/main/docs/supported_gamepads.md",
+   "seen_on": "2026-12-25"
+  },
+  "e5": {
+   "kind": "maker",
+   "says": "Which chip hears which pad: Sony, Switch and Wii pads speak classic Bluetooth, so only the first ESP32 or a Pico W will do; ESP32-S3, C3 and C6 do not hear them. Xbox pads with firmware 3 and 4 speak classic, from version 5 on low energy.",
+   "model": "general",
+   "url": "https://raw.githubusercontent.com/ricardoquesada/bluepad32/main/docs/FAQ.md",
+   "seen_on": "2026-12-25"
+  },
+  "e6": {
+   "kind": "maker",
+   "says": "Arduino library for a USB host board: reads PS4, PS5, Xbox One and Switch Pro pads by cable, some also by a Bluetooth stick; ESP32 is supported too.",
+   "model": "general",
+   "url": "https://raw.githubusercontent.com/felis/USB_Host_Shield_2.0/master/README.md",
+   "seen_on": "2026-12-25"
+  },
+  "e7": {
+   "kind": "measured",
+   "says": "Small two-motor robot on an ESP32, steered with an Xbox pad through Bluepad32; parts list, wiring in words, printed body and a demonstration film. The model of the pad is not named, and no code is given there.",
+   "model": "Xbox One",
+   "url": "https://hackaday.io/project/196690-qdesp",
+   "seen_on": "2026-12-25"
+  },
+  "e8": {
+   "kind": "maker",
+   "says": "Opened and measured Joy-Con: logic runs at 1.8 V; buttons are a matrix read by the Bluetooth chip, only the stick's click goes to ground; motion sensor LSM6DS3 and a flash memory on one SPI bus. Rail contacts: 1, 2 and 7 minus, 4 is 5 V for power and charging, 5 and 8 serial data at 1.8 V, 9 power out. The motion sensor is read every 1.35 ms, the controller reports every 15 ms. The author took the rumble part out to lead wires through.",
+   "model": "Joy-Con",
+   "url": "https://raw.githubusercontent.com/dekuNukem/Nintendo_Switch_Reverse_Engineering/master/README.md",
+   "seen_on": "2026-12-25"
+  },
+  "e9": {
+   "kind": "measured",
+   "says": "Command that reads the battery: values follow 3.3 to 4.2 V, checked with a multimeter.",
+   "model": "Joy-Con",
+   "url": "https://raw.githubusercontent.com/dekuNukem/Nintendo_Switch_Reverse_Engineering/master/bluetooth_hid_subcommands_notes.md",
+   "seen_on": "2026-12-25"
+  },
+  "e10": {
+   "kind": "measured",
+   "says": "Rumble is sent as two tones with strength: 41 to 1253 Hz; strengths above 1.0 are marked as not safe for the part.",
+   "model": "Joy-Con",
+   "url": "https://raw.githubusercontent.com/dekuNukem/Nintendo_Switch_Reverse_Engineering/master/rumble_data_table.md",
+   "seen_on": "2026-12-25"
+  },
+  "e11": {
+   "kind": "measured",
+   "says": "The resting rumble message holds 320 Hz and 160 Hz at zero strength; stick, button and infrared data formats.",
+   "model": "Joy-Con",
+   "url": "https://raw.githubusercontent.com/dekuNukem/Nintendo_Switch_Reverse_Engineering/master/bluetooth_hid_notes.md",
+   "seen_on": "2026-12-25"
+  },
+  "e12": {
+   "kind": "measured",
+   "says": "Motion sensor set to plus or minus 8 g and 2000 degrees a second; how to use the calibration stored in each controller.",
+   "model": "Joy-Con, Switch Pro",
+   "url": "https://raw.githubusercontent.com/dekuNukem/Nintendo_Switch_Reverse_Engineering/master/imu_sensor_notes.md",
+   "seen_on": "2026-12-25"
+  },
+  "e13": {
+   "kind": "measured",
+   "says": "Program that fetches pictures of the infrared camera over Bluetooth; the stored sample is 320 x 240 in grey and shows two bright points on black.",
+   "model": "Joy-Con (right)",
+   "url": "https://github.com/siroceans/irPrototyping",
+   "seen_on": "2026-12-25"
+  },
+  "e14": {
+   "kind": "maker",
+   "says": "Windows program for Joy-Con with a viewer for the infrared camera; its source puts each picture together from pieces of 300 points.",
+   "model": "Joy-Con (right)",
+   "url": "https://github.com/CTCaer/jc_toolkit",
+   "seen_on": "2026-12-25"
+  },
+  "e15": {
+   "kind": "teardown",
+   "says": "Opened: battery in a plastic shell, not glued, on a plug. Adaptive trigger parts hang on cables; vibration parts, USB socket and sticks are soldered. A motor turns a worm, the worm a gear, the gear an arm that pushes against the trigger; without it the trigger works like any other. R2 has a two-stage sensor on film.",
+   "model": "DualSense",
+   "url": "https://www.ifixit.com/Teardown/PlayStation+5+Teardown/138280",
+   "seen_on": "2026-12-25"
+  },
+  "e16": {
+   "kind": "teardown",
+   "says": "The sticks are Alps modules with two carbon-track potentiometers and 16 solder joints; the same kind sits in DualShock 4, Xbox One and Switch Pro pads. Alps gives 2,000,000 turns; at 80 to 120 a minute that is 280 to 417 hours of play. Joy-Con sticks have wipers on flat pads and are held by screws and a flex.",
+   "model": "DualSense",
+   "url": "https://www.ifixit.com/News/48944/heres-why-ps5-joysticks-drift-and-why-theyll-only-get-worse",
+   "seen_on": "2026-12-25"
+  },
+  "e17": {
+   "kind": "maker",
+   "says": "Alps page for a sister type, RKJXK122000D: 10 kohm in all, at most 5 V DC, life 100,000 cycles, 60 degrees of travel.",
+   "model": "general",
+   "url": "https://akizukidenshi.com/goodsaffix/RKJXK122000D.pdf",
+   "seen_on": "2026-12-25"
+  },
+  "e18": {
+   "kind": "teardown",
+   "says": "One owner's tracing: sticks are 10 kohm on 1.8 V from their own regulator; triggers are linear Hall sensors with three pins, switched on and off to save power; from USB a regulator makes about 3 V for the rest; 3.5 V feeds lamps and rumble motors; 3.3 V feeds nearly everything else.",
+   "model": "Xbox One",
+   "url": "https://www.ifixit.com/Teardown/Xbox+One+Wireless+Controller+Teardown/122645",
+   "seen_on": "2026-12-25"
+  },
+  "e19": {
+   "kind": "teardown",
+   "says": "Two small motors sit in the triggers besides the two in the grips; black, grey and red wires soldered to the upper board.",
+   "model": "Xbox One",
+   "url": "https://www.ifixit.com/Guide/Xbox+One+Wireless+Controller+Trigger+Rumble+Motor+Replacement/36558",
+   "seen_on": "2026-12-25"
+  },
+  "e20": {
+   "kind": "teardown",
+   "says": "Four screws in the back; the two rumble motors are soldered to the board and lift out.",
+   "model": "DualShock 4",
+   "url": "https://www.ifixit.com/Guide/DualShock+4+Controller+Rumble+Motors+Replacement/106820",
+   "seen_on": "2026-12-25"
+  },
+  "e21": {
+   "kind": "reported",
+   "says": "Report on a teardown: DualSense battery 1560 mAh against 1000 mAh in the DualShock 4; same Alps sticks; the older pad only swings a weight, the newer has larger, more exact parts on rubber.",
+   "model": "DualSense",
+   "url": "https://www.techradar.com/news/ps5-controller-teardown-reveals-improved-battery-and-haptics-but-the-same-analog-sticks",
+   "seen_on": "2026-12-25"
+  },
+  "e22": {
+   "kind": "measured",
+   "says": "Windows program that finds the pad as a sound device with four channels and plays a tone on channels 3 and 4: the grips vibrate.",
+   "model": "DualSense",
+   "url": "https://gist.github.com/DJm00n/f5e3062d54cc675827e5578f904efe0d",
+   "seen_on": "2026-12-25"
+  },
+  "e23": {
+   "kind": "reported",
+   "says": "Search extract (the page refused): the pad shows a USB sound device beside its buttons; the two back channels move the voice coils, the front pair feeds the one speaker and the headset socket.",
+   "model": "DualSense",
+   "url": "https://www.winehq.org/pipermail/wine-devel/2022-July/222742.html",
+   "seen_on": "2026-12-25"
+  },
+  "e24": {
+   "kind": "maker",
+   "says": "Free firmware for a Pico 2 W that takes the pad by Bluetooth and shows it to a PC as if by cable, with fine vibration, speaker, headset socket and microphone. MIT licence.",
+   "model": "DualSense",
+   "url": "https://github.com/awalol/DS5Dongle",
+   "seen_on": "2026-12-25"
+  },
+  "e25": {
+   "kind": "teardown",
+   "says": "Board photographs of several versions: motion sensor marked I467P, a TDK ICM-42607-P, with test pads on versions BDM-040 and 050; the writer takes the link for SPI and had not yet measured it.",
+   "model": "DualSense",
+   "url": "https://nchie.github.io/blog/re-engineering-the-dualsense-part-1/",
+   "seen_on": "2026-12-25"
+  },
+  "e26": {
+   "kind": "teardown",
+   "says": "Step by step to the adaptive triggers of the newer pad: screws 6.5 mm, battery plug, microphone flex, then the board.",
+   "model": "DualSense",
+   "url": "https://www.ifixit.com/Guide/DualSense+Controller+v2+Adaptive+Trigger+Replacement/156129",
+   "seen_on": "2026-12-25"
+  },
+  "e27": {
+   "kind": "teardown",
+   "says": "Battery change: trim off with a pick, four screws of 6.4 mm, the pack lifts out and its plug is pulled by the plug, not by the wires.",
+   "model": "DualSense",
+   "url": "https://www.ifixit.com/Guide/Sony+DualSense+Controller+Battery+Replacement/142053",
+   "seen_on": "2026-12-25"
+  },
+  "e28": {
+   "kind": "teardown",
+   "says": "Pack LIP1522 for boards JDM-001 to 030: 3.65 V, 1000 mAh, 3.7 Wh. Later boards have another entry in the shop.",
+   "model": "DualShock 4",
+   "url": "https://www.ifixit.com/products/dualshock-4-jdm-030-and-earlier-controller-battery",
+   "seen_on": "2026-12-25"
+  },
+  "e29": {
+   "kind": "teardown",
+   "says": "Pack HAC-006 for left or right Joy-Con: 3.7 V, 525 mAh, 1.9 Wh. Sticks, also contactless ones, are sold as plug-in parts.",
+   "model": "Joy-Con",
+   "url": "https://www.ifixit.com/Parts/Joy-Con",
+   "seen_on": "2026-12-25"
+  },
+  "e30": {
+   "kind": "teardown",
+   "says": "Stick change without a soldering iron: four three-point screws, battery plug, antenna cable, then the stick's flex and screws.",
+   "model": "Joy-Con",
+   "url": "https://www.ifixit.com/Guide/Right+Joy-Con+Joystick+Replacement/113185",
+   "seen_on": "2026-12-25"
+  },
+  "e31": {
+   "kind": "teardown",
+   "says": "Each Joy-Con has a battery of 1.9 Wh, motion sensor and a linear vibration part; charging takes about 3.5 hours; the rail passes charge and data.",
+   "model": "Joy-Con",
+   "url": "https://www.ifixit.com/Teardown/Nintendo+Switch+Teardown/78263",
+   "seen_on": "2026-12-25"
+  },
+  "e32": {
+   "kind": "reported",
+   "says": "Owner: his pad is seen by console and PC only while the battery is unplugged. So this one ran from the cable alone. No answer was given.",
+   "model": "DualShock 4",
+   "url": "https://www.ifixit.com/Answers/View/743766/ps4+controller+only+works+when+the+battery+is+disconnected",
+   "seen_on": "2026-12-25"
+  },
+  "e33": {
+   "kind": "reported",
+   "says": "Search extract: another owner says his pad needs a charged battery even on the cable.",
+   "model": "DualShock 4",
+   "url": "https://steamcommunity.com/discussions/forum/1/1747892655525768338",
+   "seen_on": "2026-12-25"
+  },
+  "e34": {
+   "kind": "reported",
+   "says": "Owner: on the cable the pad talks to the console but does not stay on when its battery is bad, as with PS4 pads; his Xbox pad, model not named, runs on the cable with no battery at all.",
+   "model": "DualSense CFI-ZCT1W",
+   "url": "https://www.ifixit.com/Answers/View/694408/Can+the+battery+be+bypassed+completely",
+   "seen_on": "2026-12-25"
+  },
+  "e35": {
+   "kind": "reported",
+   "says": "Talk about feeding the battery plug: black minus, red plus, white a sensing wire; one writer expects a 10 kohm temperature resistor between white and black. Nobody reports a result.",
+   "model": "DualSense CFI-ZCT1W",
+   "url": "https://ts.ifixit.com/Answers/View/867975/trying+to+power+on+without+battery+by+using+dc+stepdown+converter.",
+   "seen_on": "2026-12-25"
+  },
+  "e36": {
+   "kind": "reported",
+   "says": "Owner of model 1797, which has a pack inside: without the pack it is not recognised on the cable. One reader says a wire between inner contacts made his run. Another warns against using a swollen pack.",
+   "model": "Xbox Elite Series 2",
+   "url": "https://www.ifixit.com/Answers/View/830403/Do+I+need+rechargeable+battery+to+use+the+controller",
+   "seen_on": "2026-12-25"
+  },
+  "e37": {
+   "kind": "reported",
+   "says": "Owner: without its battery the pad shows no life on a PC. An answer suspects a dead pad or a copy.",
+   "model": "Switch Pro",
+   "url": "https://forums.anandtech.com/threads/nintendo-switch-pro-controller-without-battery.2604416/latest",
+   "seen_on": "2026-12-25"
+  },
+  "e38": {
+   "kind": "measured",
+   "says": "Johnny Lee joined the bare camera to a small chip as a USB device: 3.3 V, clock of 20 to 25 MHz, reset pin pulled up, I2C at 400 kHz, address B0; up to four bright points, more than 100 readings a second. He took it off with hot air.",
+   "model": "Wii Remote",
+   "url": "https://procrastineering.blogspot.com/2008/09/working-with-pixart-camera-directly.html",
+   "seen_on": "2026-12-25"
+  },
+  "e39": {
+   "kind": "measured",
+   "says": "Translation of the Japanese work behind it: bare camera on an Arduino through a level changer, because the camera takes 3.3 V and the Arduino gives 5 V; address 58 (B0 with the shift); start-up commands and code.",
+   "model": "Wii Remote",
+   "url": "https://gist.github.com/multiplemonomials/e0ad97062a53ec2d994bd745134cc2f1",
+   "seen_on": "2026-12-25"
+  },
+  "e40": {
+   "kind": "measured",
+   "says": "Community reference: camera sees about 33 by 23 degrees; it sits in a socket with metal clips and comes out without unsoldering; ADXL330 motion sensor for plus or minus 3 g; 21 mm speaker of poor quality; every function over Bluetooth.",
+   "model": "Wii Remote",
+   "url": "https://wiibrew.org/wiki/Wiimote",
+   "seen_on": "2026-12-25"
+  },
+  "e41": {
+   "kind": "reported",
+   "says": "Search extract (the page refused): builders used crystal oscillators, about 2.7 kohm on both data lines and 30 kohm on reset; copies of the Wii Remote may hold another camera with other pins.",
+   "model": "Wii Remote",
+   "url": "https://community.robotshop.com/forum/t/wii-ir-camera-as-standalone-sensor/12901",
+   "seen_on": "2026-12-25"
+  },
+  "e42": {
+   "kind": "measured",
+   "says": "Board with two sticks of the common potentiometer kind, new ones, read by an ESP32: 3.3 V and minus on the ends, the middle contact to an analogue input; it also steers a hobby servo.",
+   "model": "general",
+   "url": "https://www.pcbway.com/project/shareproject/JOYCON_Button_and_Analog_Stick_Board_8a7e8508.html",
+   "seen_on": "2026-12-25"
+  },
+  "e43": {
+   "kind": "maker",
+   "says": "Free page for a browser that sets stick centre and range of DualShock 4 and DualSense by cable and shows battery and inputs.",
+   "model": "DualShock 4, DualSense",
+   "url": "https://github.com/dualshock-tools/dualshock-tools.github.io",
+   "seen_on": "2026-12-25"
+  },
+  "e44": {
+   "kind": "teardown",
+   "says": "Pair of contactless magnetic sticks for the DualSense, US$29.99.",
+   "model": "DualSense",
+   "url": "https://www.ifixit.com/products/ps5-dualsense-controller-gulikit-tmr-joystick",
+   "seen_on": "2026-12-25"
+  },
+  "e45": {
+   "kind": "reported",
+   "says": "Search extract (the page refused): a seller of magnetic sticks gives 0.1 to 0.3 mA for a TMR sensor, 0.5 to 2 mA for a Hall sensor, and says the DualSense feeds its sticks only about 1 mA.",
+   "model": "general",
+   "url": "https://www.newegg.com/p/2SK-00F3-00195",
+   "seen_on": "2026-12-25"
+  },
+  "e46": {
+   "kind": "maker",
+   "says": "Search extract: Arduino library that sets trigger force, rumble and lamps of a whole DualSense and reports its keys.",
+   "model": "DualSense",
+   "url": "https://github.com/yesbotics/dualsense-controller-arduino",
+   "seen_on": "2026-12-25"
+  },
+  "e47": {
+   "kind": "reported",
+   "says": "Search extract (the page is behind a subscription): people who fit click switches in the triggers cut the adaptive motor or switch it off in the console.",
+   "model": "DualSense",
+   "url": "https://aftermath.site/i-modded-my-ps5-controller-and-you-can-too.md",
+   "seen_on": "2026-12-25"
+  },
+  "e48": {
+   "kind": "reported",
+   "says": "Report on the camera on its own circuit and on an Arduino: good at following one to four points.",
+   "model": "Wii Remote",
+   "url": "https://makezine.com/article/technology/arduino/hacking-the-wiimote-ir-ca/",
+   "seen_on": "2026-12-25"
+  },
+  "p1": {
+   "kind": "reported",
+   "says": "Ruten's search service: DualShock 4 (CUH-ZCT2G), sold for parts because its state is unknown, NT$999, which is no bargain: working ones cost NT$950 to 1,050 the same day.",
+   "model": "DualShock 4",
+   "url": "https://www.ruten.com.tw/item/show?22640792102588",
+   "seen_on": "2026-12-25"
+  },
+  "p2": {
+   "kind": "reported",
+   "says": "Ruten's search service: DualSense with faulty or drifting left stick, NT$1,490.",
+   "model": "DualSense",
+   "url": "https://www.ruten.com.tw/item/show?22534624213239",
+   "seen_on": "2026-12-25"
+  },
+  "p3": {
+   "kind": "reported",
+   "says": "Ruten's search service: used pair of Joy-Con, NT$750 to 1,300.",
+   "model": "Joy-Con",
+   "url": "https://www.ruten.com.tw/item/show?22642918832142",
+   "seen_on": "2026-12-25"
+  },
+  "p4": {
+   "kind": "reported",
+   "says": "Ruten's search service: used black Switch Pro Controller, NT$700.",
+   "model": "Switch Pro",
+   "url": "https://www.ruten.com.tw/item/show?22651413962797",
+   "seen_on": "2026-12-25"
+  },
+  "p5": {
+   "kind": "reported",
+   "says": "Ruten's search service: faulty original Wii Remotes, battery leaked, no light, NT$60 each; 28 together NT$1,200 on 24 December.",
+   "model": "Wii Remote",
+   "url": "https://www.ruten.com.tw/item/show?22015426571892",
+   "seen_on": "2026-12-25"
+  },
+  "p6": {
+   "kind": "reported",
+   "says": "Ruten's search service: one stick module for DualShock 4, NT$100; a magnetic one NT$400.",
+   "model": "DualShock 4",
+   "url": "https://www.ruten.com.tw/item/show?21538697693964",
+   "seen_on": "2026-12-25"
+  },
+  "p7": {
+   "kind": "reported",
+   "says": "Ruten's search service: contactless stick for Joy-Con, NT$60.",
+   "model": "Joy-Con",
+   "url": "https://www.ruten.com.tw/item/show?22027787994412",
+   "seen_on": "2026-12-25"
+  },
+  "p8": {
+   "kind": "reported",
+   "says": "Ruten's search service: used Xbox Series pad, NT$1,685; no faulty Xbox One or Series pad was listed.",
+   "model": "Xbox Series",
+   "url": "https://www.ruten.com.tw/item/show?22233093400323",
+   "seen_on": "2026-12-25"
+  },
+  "p9": {
+   "kind": "reported",
+   "says": "Ruten's search service: DualSense battery LIP1708, 1560 mAh, NT$399.",
+   "model": "DualSense",
+   "url": "https://www.ruten.com.tw/item/show?22552792064587",
+   "seen_on": "2026-12-25"
+  },
+  "i1": {
+   "kind": "inferred",
+   "says": "Ten kilohm across 5 V draws half a milliampere, two tracks one milliampere; a divider works at any voltage below that, so 1.8, 3.3 and 5 V all serve as long as the reading chip is measured against the same voltage."
+  },
+  "i2": {
+   "kind": "inferred",
+   "says": "Buttons are carbon dots on rubber over printed tracks; a finger of a chip with a pull-up can read them, but in the Joy-Con they form a matrix, so single wires to ground do not work there."
+  },
+  "i3": {
+   "kind": "inferred",
+   "says": "Motion chips of 3 mm with contacts underneath are soldered between tiny parts, and a new sensor board with the same function costs less than an hour of work, so nobody gains by taking one out."
+  },
+  "i4": {
+   "kind": "inferred",
+   "says": "Motor voltage of the DualShock 4 is not published; its supply is one lithium cell of 3.65 V, so the motors must work at or below that. The current at standstill sets the size of the transistor and is unknown."
+  },
+  "i5": {
+   "kind": "inferred",
+   "says": "The trigger motor is a small brushed motor with a worm: two wires and a bridge chip should turn it, and the worm holds without current. Nobody was found who ran one outside its pad."
+  },
+  "i6": {
+   "kind": "inferred",
+   "says": "A pad's board starts from its own program, charges its own pack and speaks Bluetooth and USB; nothing of that is open, so it is worth most as it stands, as a finished wireless control box."
+  },
+  "i7": {
+   "kind": "inferred",
+   "says": "With a stick unsoldered its inputs hang free and read chance values, so a program must ignore them; two resistors of 10 kohm each as a middle tap would hold the reading at centre."
+  },
+  "i8": {
+   "kind": "inferred",
+   "says": "A socket gives its 5 V to a pad for charging and running. No source with a measured current was found for these pads; a normal USB socket of 0.5 A is what consoles and PCs offer and evidently serves. The kinds of socket are as we know these pads, not taken from a page."
+  },
+  "e49": {
+   "kind": "reported",
+   "says": "Search extract: buyers of the Xbox pad with USB-C write in their reviews that it needs no batteries when it is on the cable.",
+   "model": "Xbox Series",
+   "url": "https://www.walmart.com/ip/FUOegRf/969609535",
+   "seen_on": "2026-12-25"
+  }
+ }
+}
