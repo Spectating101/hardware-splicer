@@ -7,7 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Body, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse
 
-from . import allowance, build_draft, build_flow, builds, buy_check, claude_designer, kept_projects, splice_record
+from . import allowance, build_draft, build_flow, builds, buy_check, claude_designer, kept_projects, splice_joins, splice_record
 from .agent_run_receipts import RunConflict, RunUnavailable
 
 ROW = ("id", "title", "state", "stage", "started_at", "finished_at", "error")
@@ -204,10 +204,19 @@ def create_builds_router() -> APIRouter:
 
     @router.put("/{build_id}/splice")
     def put_splice(build_id: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        state = _state(build_id)
         try:
-            return splice_record.save(_job(build_id), payload)
+            if bad := splice_joins.refused(splice_record.checked(payload), (state.get("request") or {}).get("have"), builds.maps_of(state)):
+                raise HTTPException(status_code=409, detail=f"{bad[0]['a']} is not joined to {bad[0]['b']}: {bad[0]['says']}")
+            return splice_record.save(Path(state["job_dir"]), payload)
         except splice_record.BadRecord as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @router.get("/{build_id}/joins")
+    def get_joins(build_id: str) -> dict[str, Any]:
+        """What the parts out of old devices still need here, who could give it, and whether that fits."""
+        state = _state(build_id)
+        return splice_joins.look(splice_record.load(Path(state["job_dir"])), (state.get("request") or {}).get("have"), builds.maps_of(state))
 
     @router.get("/{build_id}/progress")
     def get_progress(build_id: str) -> dict[str, Any]:
