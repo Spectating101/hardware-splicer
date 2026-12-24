@@ -20,7 +20,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-from . import allowance, idea_reader, owned_parts
+from . import allowance, idea_reader, owned_parts, stoppable
 from .agent_run_receipts import RunConflict, RunUnavailable
 from .state_paths import repo_root
 
@@ -122,6 +122,8 @@ class Relay:
                 self.failed = 0
                 allowance.note(allowance.meter_of(lane), None)
                 return said
+            if stoppable.STOPPED in str(said.get("error")):
+                return said
             words = str(said.get("error") or "") + " " + str(said.get("said") or "")[:400]
             if m := CAPPED.search(words):
                 self.free_at[lane] = time.time() + _slot(m[1])
@@ -161,6 +163,8 @@ def first_answer(read: Callable[..., dict], text: str, lanes: Any, patience_s: f
                 allowance.note(meter(model, account), None)
                 return {**got, "read_by": f"{model}:{account}"}
             tried.append(f"{model}:{account}: {got.get('why')}")
+            if stoppable.STOPPED in str(got.get("why")):
+                return {**got, "why": stoppable.STOPPED}
             if m := CAPPED.search(str(got.get("why"))):
                 waits.append(_slot(m[1]))
             elif "no model answered" in str(got.get("why")):

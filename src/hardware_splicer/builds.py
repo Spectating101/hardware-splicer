@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .agent_run_receipts import AgentRunReceipts, RunConflict, RunUnavailable
-from . import allowance, build_flow, claude_designer, household, idea_reader, owned_parts, price_evidence
+from . import allowance, build_flow, claude_designer, household, idea_reader, owned_parts, price_evidence, stoppable
 from .build_flow import first_answer as _first
 from .state_paths import state_dir
 
@@ -526,6 +526,7 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, roles: dict[str, A
             state["line"] = line
             journal.save(state)
     build_flow._TELL.set(tell)
+    stoppable.STOP.set((job / ".stop").exists)
 
     def nap(seconds: float) -> None:
         until = time.time() + seconds

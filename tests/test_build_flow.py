@@ -414,3 +414,28 @@ def test_when_no_reader_answers_in_the_time_there_is_the_plain_draft_stands(clie
 def test_a_record_from_another_version_does_not_take_the_page_with_it(tmp_path):
     said = build_flow.status({"job_dir": str(tmp_path), "state": "done", "stage": "finished", "result": {"ok": True, "result": {"report": {"measure_first": [{"shown": False}]}}}})
     assert said["says"].endswith("another version.") and said["do"] == ["open", "again"]
+
+
+def test_stop_is_heard_while_a_call_stands_in_line(client, monkeypatch, tmp_path):
+    import sys
+
+    from hardware_splicer import stoppable
+    monkeypatch.setattr(stoppable, "LOOK_S", 0.1)
+
+    def waits(ws, prompt):
+        try:
+            stoppable.run([sys.executable, "-c", "import time; time.sleep(60)"], timeout=60)
+        except RuntimeError as exc:
+            return {"ok": False, "error": str(exc), "said": ""}
+    first = builds.start({"goal": "open my curtains"}, reader=lambda text: {"ran": True, "facts": []}, designer=waits)
+    _until_stage(first["id"], "designing")
+    began = time.time()
+    client.post(f"/v1/builds/{first['id']}/stop")
+    assert _until(first["id"], "done")["stage"] == "stopped" and time.time() - began < 10
+
+
+def _until_stage(build_id, stage, most=20):
+    end = time.time() + most
+    while builds.receipts().get(build_id)["stage"] != stage and time.time() < end:
+        time.sleep(0.05)
+    time.sleep(0.5)
