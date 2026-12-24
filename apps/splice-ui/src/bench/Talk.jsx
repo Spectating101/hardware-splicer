@@ -44,10 +44,12 @@ export function Talk({ id, session, look, about, onAbout, onKept }) {
   const act = async (call) => { setBusy(true); setError(""); try { await call(); await look(); return true; } catch (err) { setError(err.message); return false; } finally { setBusy(false); } };
   const say = async (e) => { e.preventDefault(); if (text.trim() && await act(() => sayTo(id, text.trim(), meant))) setText(""); };
   const working = session.state === "working";
+  const none = session.choices?.length > 0 && !session.choices.some((c) => c.ready);
+  const nobody = `Nobody is at work on it.${none ? ` ${session.choices[0].why ?? ""}` : ""}`;
   return (
     <section className="dk-talk" data-open={open || undefined} aria-label="The work on it">
       {open && <ol className="dk-said">{says.map((s) => <li key={s.n} data-by={s.by}><strong>{BY[s.by] ?? session.who?.say ?? "Who works on it"}</strong><p>{s.text}</p>{s.about?.name && <button type="button" className="bd-link" onClick={() => onAbout?.(s.about.name)}>{s.about.name}</button>}</li>)}<li ref={end} aria-hidden="true" /></ol>}
-      <div className="dk-now"><div className="dk-now-line"><i data-is={session.state} aria-hidden="true" /><p role="status">{working ? session.now || "At work." : session.state === "waiting" ? session.waiting?.says ?? session.now ?? "Waiting for you." : session.unkept ? "Changed, and not kept yet." : "Nobody is at work on it."}</p></div><div className="dk-now-do">
+      <div className="dk-now"><div className="dk-now-line"><i data-is={session.state} aria-hidden="true" /><p role="status">{working ? session.now || "At work." : session.state === "waiting" ? session.waiting?.says ?? session.now ?? "Waiting for you." : session.unkept ? "Changed, and not kept yet." : nobody}</p></div><div className="dk-now-do">
         {session.choices?.length > 0 && <label><span>Who works on it</span><select value={session.who?.id ?? ""} disabled={busy} onChange={(e) => act(() => whoWorks(id, e.target.value))}>{!session.who && <option value="">Choose</option>}{session.choices.map((c) => <option key={c.id} value={c.id} disabled={c.ready === false} title={c.why ?? undefined}>{c.say}</option>)}</select></label>}
         {says.length > 0 && <button type="button" className="wb-btn" aria-expanded={open} onClick={() => setOpen((o) => !o)}>{open ? "Hide what was said" : "What was said"}</button>}
         {session.unkept && !working && <><button type="button" className="wb-btn" disabled={busy} onClick={() => act(() => sessionDo(id, "check"))}>Have HS look at it</button><button type="button" className="wb-btn" disabled={busy} onClick={() => act(() => sessionDo(id, "drop"))}>Back to the kept version</button>

@@ -4,7 +4,7 @@ import { getBuyCheck, getJoins, getSizes, getSplice, getWiring, saveSplice } fro
 import { Checks, FaultList, FaultSheet } from "./Checks.jsx";
 import { Chip, PartList, Path } from "./DeskParts.jsx";
 import { Icon } from "./icons.jsx";
-import { Have, JoinList, joinRows, Joins, JoinSheet } from "./Joins.jsx";
+import { Have, JoinList, joinRows, Joins, JoinSheet, KnownSoFar } from "./Joins.jsx";
 import { Middle } from "./Middle.jsx";
 import { Sizes } from "./Sizes.jsx";
 import { StepList } from "./StepList.jsx";
@@ -34,7 +34,7 @@ function OpenStrip({ faults, onFault }) {
  * The one screen of a project. The 3D work stands in the middle; the five steps along the top change what the list holds and what the
  * middle lights up; what is chosen is told on the right; what is open stands at the foot. ``panels`` is [[key, name, content]].
  */
-export function Desk({ build, made, title, standing, action, panels: given, panel, onPanel, onTools, onSaved, pictures = [], show, steps = [], guide, step: open = null, onStep, onAgain, foot, drawn, howFar, live = null, look = null, onOpen }) {
+export function Desk({ build, made, title, standing, action, panels: given, panel, onPanel, onTools, onSaved, pictures = [], show, steps = [], guide, step: open = null, onStep, onAgain, foot, drawn, howFar, live = null, look = null, together = false, onOpen }) {
   const [units, setUnits] = useState([]);
   const [splice, setSplice] = useState(null);
   const [turn, setTurn] = useState(0); // goes up when whoever works on it has changed something
@@ -70,6 +70,8 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
   const model = useMemo(() => spliceOf({ build, made, splice: splice ?? {}, units, maps }), [build, made, splice, units, maps]);
   const faults = useMemo(() => faultsOf({ build, made, splice: splice ?? {}, model, check, wiring }), [build, made, splice, model, check, wiring]);
   const mounts = useMemo(() => stepsOf({ steps, splice: splice ?? {}, model }), [steps, splice, model]);
+  const start = session?.since ?? (session?.says ?? []).filter((x) => x.kind === "state").at(-1)?.at;
+  const began = start ? new Date(start * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }) : null;
   const did = readDone(guide);
   const done = steps.filter((s) => did.includes(s.title)).length;
   const rows = useMemo(() => joinRows(found), [found]);
@@ -102,12 +104,12 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
   const toStep = (n) => { setChosen(null); onStep?.(n); };
   return (
     <DeskContext.Provider value={desk}><div className="bd-page bd-one dk" data-testid="project" data-panel={at} data-chosen={chosen ? "" : undefined}>
-      <header className="bd-head"><h1>{title}</h1>{action}{standing}</header>
+      <header className="bd-head"><h1>{title}</h1>{action}{session?.state === "working" ? <span className="bd-standing is-running">{session.who?.say ?? "Somebody"} is at work{began ? `, since ${began}` : ""}</span> : standing}</header>
       <Path path={path} at={step} onStep={(k) => goTo(FIRST[k])} onTools={onTools} />
       <div className="dk-dock">
         {step === "build" ? <StepList steps={steps} done={did} at={open} panel={at} files={made.files.length} edits={made.files.filter((f) => f.edits).length} sizes={Boolean(sizes)} onAgain={onAgain} onStep={(n) => { setChosen(null); onStep(n); }} onPanel={(k) => (k === "shape" ? setWant({ way: "edit" }) : goTo(k))} />
           : step === "checks" ? <FaultList faults={faults} chosen={chosen} onPick={pick} /> : step === "joins" ? <JoinList rows={rows} chosen={chosen} onPick={pick} /> : <PartList model={model} faults={faults} chosen={chosen} onPick={pick} />}
-        <section className="dk-middle" aria-label="What it looks like"><Middle build={build} made={made} pictures={pictures} show={show} paint={paint} onPick={pickUnit} onUnits={setUnits} onSaved={onSaved} drawn={drawn} howFar={howFar} devices={model.devices} want={want} look={look} /></section>
+        <section className="dk-middle" aria-label="What it looks like"><Middle build={build} made={made} pictures={pictures} show={show} paint={paint} onPick={pickUnit} onUnits={setUnits} onSaved={onSaved} drawn={drawn} howFar={together ? <KnownSoFar goal={build.request.goal} rows={rows} onPick={(k) => { onPanel("joins"); setChosen(k); }} /> : howFar} devices={model.devices} want={want} look={look} /></section>
         <section ref={side} className="dk-side bd-side" aria-label="About this project">
           {fault ? <FaultSheet fault={fault} model={model} onPick={setChosen} onClose={() => setChosen(null)} onPanel={goTo} /> : join ? <JoinSheet key={join.key} row={join} busy={busy} error={error} onClose={() => setChosen(null)} onPart={() => write({ joins: (splice.joins ?? []).filter((j) => j.need !== join.need.key) })}
             onJoin={(s) => write({ joins: [...(splice.joins ?? []), { a: s.name, b: join.need.part, need: join.need.key, state: s.state, says: s.why }] })}

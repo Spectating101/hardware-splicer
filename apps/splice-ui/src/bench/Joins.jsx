@@ -2,6 +2,9 @@ import { useState } from "react";
 import { Icon } from "./icons.jsx";
 
 const SAYS = { fits: "It fits", refused: "Refused", not_known: "Not known", missing: "Something is missing", open: "Still needed" };
+const ASKS = { power: "power", signal: "a signal", cooling: "cooling" };
+/** "Main board needs power, battery connector". */
+const asks = (n) => `${n.part} needs ${ASKS[n.what] ?? n.what}${n.by ? `, ${n.by}` : ""}`;
 const cap = (t = "") => `${t[0]?.toUpperCase() ?? ""}${t.slice(1)}`;
 const THEN = { works: "works", "works less well": "works less well", stops: "stops", "not known": "nobody knows" };
 
@@ -17,7 +20,7 @@ export function joinRows(found) {
   if (!found) return [];
   const joined = new Map((found.joins ?? []).filter((j) => j.need).map((j) => [j.need, j]));
   return [
-    ...(found.needs ?? []).map((n) => { const j = joined.get(n.key); return { key: `n:${n.key}`, need: n, join: j ?? null, state: j ? j.state : "open", title: j ? `${j.a} → ${n.part}` : `${n.part} needs ${n.by ?? n.what}`, on: [n.device, n.part, j?.a] }; }),
+    ...(found.needs ?? []).map((n) => { const j = joined.get(n.key); return { key: `n:${n.key}`, need: n, join: j ?? null, state: j ? j.state : "open", title: j ? `${j.a} → ${n.part}` : asks(n), on: [n.device, n.part, j?.a] }; }),
     ...(found.without ?? []).map((w) => { const own = w.models.some((m) => m.length > 4 && w.device.toLowerCase().includes(m.toLowerCase().replace(/^xiaomi /, "").replace(/ \(.*/, "")));
       return { key: `w:${w.device}`, without: w, own, state: w.then === "stops" ? "refused" : w.then === "works" && own ? "fits" : "not_known", title: `${w.device} without ${w.names.map((n) => n.split(/ with | \(/)[0].toLowerCase()).join(", ")}`, on: [w.device, ...w.names] }; }),
     ...(found.joins ?? []).filter((j) => !j.need).map((j, i) => ({ key: `j:${i}`, join: j, state: j.state ?? "not_known", title: `${j.a} → ${j.b}`, on: [j.a, j.b] })),
@@ -44,7 +47,7 @@ export function JoinSheet({ row, onClose, onJoin, onPart, onAdd, busy, error }) 
   const w = row.without;
   return (
     <div className="dk-sheet" data-testid="join-sheet">
-      <header className="dk-sheet-head"><div><h2>{n ? `${n.part}: ${n.by ?? n.what}` : row.title}</h2><p>{n ? n.device : SAYS[row.state]}</p></div><button type="button" className="wb-btn" aria-label="Close" onClick={onClose}><Icon name="close" size={14} /></button></header>
+      <header className="dk-sheet-head"><div><h2>{n ? asks(n) : row.title}</h2><p>{n ? n.device : SAYS[row.state]}</p></div><button type="button" className="wb-btn" aria-label="Close" onClick={onClose}><Icon name="close" size={14} /></button></header>
       <div className="dk-sheet-body">
         {w && <><p><strong>{row.own || w.then !== "works" ? `It ${THEN[w.then] ?? w.then}.` : "It works on others; nobody has shown it on yours."}</strong> {w.why}</p>{w.models.length > 0 && <p className="bd-quiet">Seen on {w.models.join(", ")}.</p>}</>}
         {n && <p>{n.say}</p>}
@@ -63,6 +66,18 @@ export function JoinSheet({ row, onClose, onJoin, onPart, onAdd, busy, error }) 
       </div>
     </div>
   );
+}
+
+/** Before anything is drawn: what is known already. Each used part with what it needs, and the nearest thing at hand with its verdict. */
+export function KnownSoFar({ goal, rows, onPick }) {
+  const needs = rows.filter((r) => r.need);
+  return <div className="bd-drawn"><div className="dk-known"><p className="bd-goal">{goal}</p>
+    {needs.length === 0 ? <p className="bd-quiet">Nothing is drawn yet. What is made shows up here, piece by piece.</p> : <>
+      <h2>Known so far</h2>
+      <ul>{needs.map((r) => { const n = r.need; const near = r.join ? null : n.sources?.find((s) => s.missing) ?? n.sources?.[0]; return <li key={r.key}><button type="button" onClick={() => onPick(r.key)}>
+        <strong>{asks(n)}</strong>
+        {r.join ? <Ends from={r.join.a} to={n.part} state={r.state} missing={r.join.missing?.name} /> : near ? <Ends from={near.name} to={`${n.part}, ${n.by ?? n.what}`} state={near.state} missing={near.missing?.name} /> : <span>Still open.</span>}</button></li>; })}</ul>
+      <p className="bd-quiet">Nothing is drawn yet. What is made shows up here, piece by piece.</p></>}</div></div>;
 }
 
 /** What the step says before a join is chosen. */

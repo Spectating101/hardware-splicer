@@ -76,7 +76,7 @@ export function NewProject({ designers, takes, startAt, seed, focus, live, maps:
     if (splice && !draft.goal.trim()) setDraft((d) => ({ ...d, goal: `Make this out of my ${of.name}: ${splice.function}.` }));
   };
   const path = pathOf({ made: NOTHING, model, faults: [], joins: rows });
-  const start = (e) => go(e, Object.keys(record.own).length || mine.made.length || mine.joins.length ? { ...mine, by: "you and HS, from your words" } : null).then((ok) => { if (ok) setRecord(EMPTY); });
+  const start = (e) => go(e, mine.devices.length || mine.made.length || mine.joins.length ? { ...mine, by: Object.keys(record.own).length || mine.made.length || mine.joins.length ? "you and HS, from your words" : "HS, from your words" } : null).then((ok) => { if (ok) setRecord(EMPTY); });
   const taken = model.parts.filter((p) => p.fate === "used");
   const out = model.parts.filter((p) => p.fate === "out");
   const quotes = [...model.parts.filter((p) => p.quote).reduce((by, p) => by.set(p.quote, [...(by.get(p.quote) ?? []), `${p.name.toLowerCase()} ${FATES[p.fate]}`]), new Map())].map(([q, list]) => [q, list.join(", ")]);
