@@ -42,6 +42,10 @@ def test_the_parts_the_tool_could_not_answer_for(name, words):
     assert got["ok"] and got["summary"] and any(words in line for line in got["result"]["pins"])
 
 
+def test_every_card_can_be_read():
+    assert all(bf.card(p).startswith(p["id"]) for p in bf.library())
+
+
 def test_a_part_nobody_knows_is_not_known_and_says_where_to_look():
     got = tb.call("hs_part_signal", {"query": "AD8232 heart sensor"})
     assert got["found"] is False and got["ok"] is False
