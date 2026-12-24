@@ -2242,10 +2242,11 @@ def _machine_model(args, project):
     shown = aq.check(out.parent) if (out.parent / "machine.json").is_file() else None
     problems = clash[:20] + ([f"{len(clash) - 20} more overlaps"] if len(clash) > 20 else []) + ([f"nothing holds: {', '.join(loose[:12])}"] if loose else []) + elsewhere
     left_out = [q for q in res["problems"] if "left out" in q or "not shown" in q]  # shapes KiCad's library lacks: nothing a designer can mend
-    problems += [q for q in res["problems"] if q not in left_out] + ((shown or {}).get("failures") or [])
-    result = {"file": _shown(Path(res["file"]), project), "size_mm": res["size_mm"], "fit": {"parts": fit["summary"]["parts"], "overlaps": len(clash), "loose": loose, **({"poses": fit["summary"]["poses"]} if fit["summary"].get("poses") else {})}, "stand_ins": res["stand_ins"],
+    problems = list(dict.fromkeys(problems + [q for q in res["problems"] if q not in left_out] + ((shown or {}).get("failures") or [])))
+    problems = [q for q in problems if not any(o != q and o.startswith(q) for o in problems)]  # told once, in its longer form
+    result = {"file": _shown(Path(res["file"]), project), "size_mm": res["size_mm"], "room": res.get("room_notes") or [], "fit": {"parts": fit["summary"]["parts"], "overlaps": len(clash), "loose": loose, **({"poses": fit["summary"]["poses"]} if fit["summary"].get("poses") else {})}, "stand_ins": res["stand_ins"],
               "points": res["points"], "parts": [{k: r.get(k) for k in ("name", "bom", "from", "count", "box_mm")} for r in res["parts"]], "credits": res["credits"], "shows": shown, "left_out": left_out}
-    return _envelope(not clash and not loose and not elsewhere and (shown is None or shown["ok"]), f"{len(res['parts'])} things in {fit['summary']['parts']} bodies, {len(clash)} overlaps, {len(loose)} loose, {len(res['stand_ins'])} stand-ins",
+    return _envelope(not clash and not loose and not elsewhere and not res.get("no_room") and (shown is None or shown["ok"]), f"{len(res['parts'])} things in {fit['summary']['parts']} bodies, {len(clash)} overlaps, {len(loose)} loose, {len(res['stand_ins'])} stand-ins",
                      result, problems=problems, sources=res["credits"], boundary=res["claim_boundary"])
 
 
