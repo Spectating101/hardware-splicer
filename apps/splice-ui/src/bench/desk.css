@@ -151,3 +151,5 @@ summary.dk-group-head { list-style: none; } summary.dk-group-head::-webkit-detai
 .hs-bench .dk-new .bd-by { flex-direction: column; gap: 6px; width: 100%; } .dk-rest li > .wb-btn { flex: none; }
 
 .dk-said > li { grid-template-columns: 48px minmax(0, 76ch); } .dk-said time { color: var(--b-text-3); font: 400 var(--b-fs-1)/1.9 var(--b-mono); } .dk-said [data-by="changes"] { color: var(--b-text-2); } .dk-said [data-by="changes"] ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 2px; } .dk-said [data-by="changes"] li { display: list-item; } .dk-said summary { cursor: pointer; } .dk-said [data-by="person"] p { font-weight: 500; }
+
+.dk-join[data-state="reckoned"] .dk-mark { border-color: var(--b-recorded); font-weight: 500; } .dk-ends[data-state="reckoned"] > p { border-left-style: solid; }

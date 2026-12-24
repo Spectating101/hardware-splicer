@@ -197,11 +197,12 @@ export function pathOf({ made, model, faults, joins = [], stepCount = 0, stepsDo
   const stops = faults.filter((f) => f.stops);
   const parts = model.listed.length;
   const bad = joins.filter((j) => j.state === "refused").length;
-  const unsure = joins.filter((j) => j.state !== "fits" && j.state !== "refused").length;
+  const reckoned = joins.filter((j) => j.state === "reckoned").length; // the sums hold; nobody has measured
+  const unsure = joins.filter((j) => !["fits", "refused", "reckoned"].includes(j.state)).length;
   const drawn = made.files?.some((f) => f.shows);
   return [
     { key: "have", name: "What I have", state: !model.devices.length ? "none" : unknown ? "open" : "done", says: !model.devices.length ? "nothing named" : `${many(model.devices.length, "old device")}${unknown ? `, ${unknown} without a map` : ""}` },
-    { key: "joins", name: "Joins", state: !joins.length ? "none" : bad ? "fault" : unsure ? "open" : "done", says: !joins.length ? "not looked at" : bad ? `${bad} refused, ${joins.length} in all` : unsure ? `${unsure} of ${joins.length} not sure` : `${joins.length}, all fit` },
+    { key: "joins", name: "Joins", state: !joins.length ? "none" : bad ? "fault" : unsure || reckoned ? "open" : "done", says: !joins.length ? "not looked at" : bad ? `${bad} refused, ${joins.length} in all` : unsure ? `${unsure} of ${joins.length} not sure` : reckoned ? `${joins.length} hold by figures` : `${joins.length}, all fit` },
     { key: "design", name: "Design", state: !parts ? "none" : drawn ? "done" : "open", says: parts ? `${many(parts, "part")}${drawn ? "" : ", not drawn"}` : "nothing yet" },
     { key: "checks", name: "Checks", state: stops.length ? "fault" : check && !check.wrong?.length && check.read_by ? "done" : parts ? "open" : "none", says: stops.length ? `${stops.length} to settle` : check ? "nothing found" : "not checked to buy" },
     { key: "build", name: "Build and change", state: stepCount && stepsDone >= stepCount ? "done" : stepsDone ? "open" : "none", says: stepCount ? (stepsDone ? `${stepsDone} of ${stepCount} done` : `${many(stepCount, "step")}, none done`) : "no steps yet" },
