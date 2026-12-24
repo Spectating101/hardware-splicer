@@ -8,6 +8,10 @@ in its first ten. This module states only what can be decided from the connectio
 * ``lonely_label``: a named net with one pin on it, and the near-identical name it was probably meant to be;
 * ``unfed_supply``: a supply net no regulator, connector, battery or switch reaches, or that only capacitors reach;
 * ``ground_island``: a ground net joined to the board's ground nowhere;
+* ``part_unwired``: a part with no pin connected to anything;
+* ``enable_undriven``: an enable pin with only a capacitor on it;
+* ``can_lines_swapped``: CANH on a net named CAN_L, or the other way round;
+* ``no_coil``: such a converter's switch pin wired straight to its output;
 * ``feedback_open``: a regulator's feedback pin with no resistor on it;
 * ``capacitor_reversed``: a polarised capacitor with + on ground and - on a supply;
 * ``pnp_low_side``: a PNP transistor with its emitter on ground;
@@ -66,6 +70,9 @@ def _meant(name: str, others: list[str]) -> str | None:
     plain = re.sub(r"[^A-Z0-9]", "", short.upper())
     if len(plain) < 3:
         return None
+    low = [o for o in others if re.fullmatch(re.escape(short) + r"_?[NB#]", o.split("/")[-1], re.I) or re.fullmatch(re.escape(o.split("/")[-1]) + r"_?[NB#]", short, re.I)]
+    if low:
+        return low[0]
     for other in others:
         o = other.split("/")[-1]
         q = re.sub(r"[^A-Z0-9]", "", o.upper())
@@ -140,13 +147,28 @@ class Board:
         return seen
 
 
+def _unwired(b: Board, add) -> set[str]:
+    """Parts drawn on the sheet and joined to nothing at all."""
+    out = set()
+    for ref, pins in b.pins.items():
+        if len(pins) >= 2 and not re.match(r"(TP|H|MH|FID|LOGO|G|MK)\d*|#", ref) and all(len(b.nets[b.net_of[(ref, p)]]) == 1 for p in pins) and not all("no_connect" in n["type"] for n in pins.values()):
+            out.add(ref)
+    return out
+
+
 def _open_pins(b: Board, add) -> None:
+    unwired = _unwired(b, add)
+    if unwired:
+        shown = sorted(unwired)
+        add("look", "part_unwired", f"{', '.join(_label(r, b.comps.get(r, {})) for r in shown[:10])}{f' and {len(shown) - 10} more' if len(shown) > 10 else ''}: drawn, but no pin of {'it is' if len(shown) == 1 else 'them is'} connected to anything", [(r, p) for r in shown[:10] for p in b.pins[r]], [])
     named = [n for n in b.nets if not AUTO_NAME.match(n) and len(b.nets[n]) > 1]
     for net, nodes in b.nets.items():
         if len(nodes) != 1:
             continue
         n = nodes[0]
         ref, comp = n["ref"], b.comps.get(n["ref"], {})
+        if ref in unwired:
+            continue
         kind, name = n["type"].lower(), b.name(n)
         if "no_connect" in kind and b.is_ic(ref) and not MODULE.search(_text(comp)) and (kind.startswith("power_in") or re.match(r"(VREF\+?|VREFP|VDDA|VSSA|AVDD|AVSS)$", name, re.I)):
             add("look", "open_pin", f"{_label(ref, comp)} pin {n['pin']} ({name}) is marked as not connected, but it is a supply or reference pin", [(ref, n["pin"])], [net], group=("flagged", ref))
@@ -294,12 +316,25 @@ def _parts(b: Board, add) -> None:
                         near = sorted({x["ref"] for m in b.nets for x in b.nets[m] if AUTO_NAME.match(m) and len(b.nets[m]) == 2 and all(b.is_resistor(y["ref"]) for y in b.nets[m]) and x["ref"]})
                         add("stop", "feedback_open", f"{who} feedback pin {p} ({b.name(n)}) has no resistor on its net, only {', '.join(sorted({x['ref'] for x in b.nets[net]} - {ref}))}; the output voltage is not set"
                             + (f". {' and '.join(near[:2])} form a divider that reaches nothing" if 0 < len(near) <= 2 else ""), [(ref, p)] + [(r, "") for r in near[:2]], [net])
+            for p, n in pins.items():
+                net = b.net_of[(ref, p)]
+                mates = [x for x in b.nets[net] if x["ref"] != ref]
+                if mates and all(b.is_capacitor(x["ref"]) for x in mates) and "no_connect" not in n["type"] and len([x for x in b.nets[net] if x["ref"] == ref]) == 1:
+                    if re.match(r"~?\{?(EN|ENA|ENABLE|CE|OE|SHDN|ON/OFF|~\{ON\}/OFF)\}?\d?$", b.name(n), re.I):
+                        add("look", "enable_undriven", f"{who} enable pin {p} ({b.name(n)}) has only a capacitor on it ({', '.join(sorted({x['ref'] for x in mates}))}): nothing sets its level", [(ref, p)], [net])
+            for p, n in pins.items():
+                m = re.search(r"CAN_?([HL])$", b.name(n), re.I)
+                other = m and re.search(r"CAN\d?_?([HL])(?![A-Z])", b.net_of[(ref, p)].split("/")[-1], re.I)
+                if m and other and m.group(1).upper() != other.group(1).upper():
+                    add("stop", "can_lines_swapped", f"{who} pin {p} ({b.name(n)}) is on net {b.net_of[(ref, p)].split('/')[-1]}: the CAN bus lines are exchanged", [(ref, p)], [b.net_of[(ref, p)]], group=("can", ref))
             if NEEDS_DIODE.search(text):
                 for p, n in pins.items():
                     if re.match(r"(V?OUT|SW\d?|LX\d?|PH|SWITCH|SWC|OUTPUT)$", b.name(n), re.I):
                         net = b.net_of[(ref, p)]
                         kinds = {x["ref"] for x in b.nets[net]} - {ref}
-                        if any(re.match(r"L\w*\d", r) for r in kinds) and not any(re.match(r"(D|CR|Q|SD|SS)\w*\d", r) for r in kinds):
+                        if kinds and not any(re.match(r"L\w*\d", r) for r in kinds) and not any(re.match(r"(J|TP|JP|P)\d", r) for r in kinds):
+                            add("stop", "no_coil", f"{who} is a switching converter, and its switch pin {p} ({b.name(n)}) goes straight to {net.split('/')[-1]} ({', '.join(sorted(kinds)[:4])}) with no coil on it", [(ref, p)], [net])
+                        elif any(re.match(r"L\w*\d", r) for r in kinds) and not any(re.match(r"(D|CR|Q|SD|SS)\w*\d", r) for r in kinds):
                             add("stop", "no_catch_diode", f"{who} is a buck converter that needs an outside catch diode, and its switch pin {p} ({b.name(n)}) goes only to {', '.join(sorted(kinds)[:4])}: no diode to ground",
                                 [(ref, p)] + [(r, "") for r in sorted(kinds) if r.startswith("L")], [net])
         if len(pins) == 2 and b.is_capacitor(ref) and re.search(r"(?<!un)(?<!non-)(?<!non)polar|electrolytic|tantal|\bCP\b|\bC_P|elko|\bCP_", text + " " + str(comp.get("footprint", "")).split(":")[-1], re.I):
@@ -313,7 +348,7 @@ def _parts(b: Board, add) -> None:
         if len(pins) == 2 and ONE_WAY_TVS.search(text) and {"1", "2"} == set(pins):
             k = roles.get("K") or roles.get("C") or "1"
             vk, va = rail_voltage(b.net_of[(ref, k)]), b.net_of[(ref, "2" if k == "1" else "1")]
-            if vk == 0 and (rail_voltage(va) or 0) >= 0 and SUPPLY.search(va):
+            if vk == 0 and (rail_voltage(va) or 0) >= 0 and not _is_ground(va) and not re.search(r"(^|/)-|NEG|VEE|VSS", va, re.I):
                 add("stop", "tvs_reversed", f"{who} is a one-directional TVS diode in backwards: its cathode, pin {k}, is on {b.net_of[(ref, k)].split('/')[-1]} and its anode on {va.split('/')[-1]}, so it conducts all the time and shorts the supply", [(ref, "1"), (ref, "2")], [va])
         if re.match(r"(Q|T|TR|VT)\d", ref) and re.search(r"\bpnp\b|q_pnp", text, re.I) and {"C", "E"} <= set(roles) and not negative:
             if rail_voltage(on("E")) == 0 and rail_voltage(on("C")) != 0:
