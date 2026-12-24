@@ -1,7 +1,7 @@
 """What a KiCad netlist shows to be wrong, one line a trouble, each re-read from the netlist by HS itself.
 
 Every open checker (KiCad's ERC, kicad-happy, akcli, pcbkit, hwtool) reports the same few connection troubles among
-dozens to hundreds of other lines: on 17 boards with a known fault, ERC showed 183 lines a board and put 1 fault of 30
+dozens to hundreds of other lines: on 21 boards with a known fault, ERC showed 409 lines a board and named 4 faults of 33
 in its first ten. This module states only what can be decided from the connections alone:
 
 * ``open_pin``: a supply, control or logic input pin with nothing else on its net; a part's leg that ends nowhere;

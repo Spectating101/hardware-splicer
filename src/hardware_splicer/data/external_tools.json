@@ -58,7 +58,7 @@
    "licence": "MIT",
    "how": "sidecar, network-isolated; circuit_check and review_schematic(also=...)",
    "status": "integrated",
-   "measured": "9 of 35 held-out bugs",
+   "measured": "9 of 35 held-out bugs (November version); 3.0.3: 4 of 33 sealed faults in its first ten lines, 10 anywhere",
    "record": "examples/schematic_bug_benchmark/heldout_benchmark_20261127.json"
   },
   {
@@ -68,7 +68,7 @@
    "licence": "MIT",
    "how": "sidecar, network-isolated; circuit_check",
    "status": "integrated",
-   "measured": "see the record: found with ERC and kicad-happy, few alone in its first ten lines",
+   "measured": "0 of 33 sealed faults in its first ten lines, 11 anywhere among 114 lines a board",
    "record": "examples/schematic_bug_benchmark/circuit_check_benchmark_20261224.json"
   },
   {
@@ -78,7 +78,7 @@
    "licence": "MIT",
    "how": "sidecar on HS's netlist, network-isolated; circuit_check",
    "status": "integrated",
-   "measured": "see the record: the least noise of the outside checkers",
+   "measured": "3 of 33 sealed faults in its first ten lines, 22 lines a board",
    "record": "examples/schematic_bug_benchmark/circuit_check_benchmark_20261224.json"
   },
   {
