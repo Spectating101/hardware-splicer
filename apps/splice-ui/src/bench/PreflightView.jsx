@@ -51,6 +51,7 @@ export function PreflightView({ files = [], onReportChange }) {
 
   // a .kicad_sch names its parts but not what each wire joins, so finding nothing in one is not a pass
   const unread = report?.findings.some((f) => f.rule === "sch_netlist_hint");
+  const full = canCheck(sourceName);
   const onDrop = (e) => {
     e.preventDefault();
     setDragging(false);
@@ -93,7 +94,7 @@ export function PreflightView({ files = [], onReportChange }) {
               <span className="wb-eyebrow mono">{report.summary.format_label}</span>
               <h2>{report.summary.board_name}</h2>
             </div>
-            <div className="wb-pf-badges">
+            {!full && <div className="wb-pf-badges">
               <span className={`wb-status is-${!report.ok ? "problems" : unread ? "unknown" : "ok"}`}>
                 {report.ok ? (unread ? "Wires not checked" : "Nothing found") : `${report.counts.error} error${report.counts.error === 1 ? "" : "s"} · ${report.counts.warning} warning${report.counts.warning === 1 ? "" : "s"}`}
               </span>
@@ -102,12 +103,12 @@ export function PreflightView({ files = [], onReportChange }) {
                   ? `${report.summary.components} I/O · ${report.summary.nets} regs`
                   : `${report.summary.components} parts · ${report.summary.nets} nets`}
               </span>
-            </div>
+            </div>}
           </div>
 
-          {canCheck(sourceName) && <CircuitCheck name={sourceName} text={text} others={open.others} />}
-          {canCheck(sourceName) && <h2>Quick check in the browser</h2>}
-          <PreflightDiagram
+          {full && <CircuitCheck name={sourceName} text={text} others={open.others} />}
+          {full && !unread && <h2>Quick check in the browser</h2>}
+          {!(full && unread) && <><PreflightDiagram
             artifact={report.artifact}
             findings={report.findings}
             selectedIndex={selectedFindingIdx}
@@ -147,7 +148,7 @@ export function PreflightView({ files = [], onReportChange }) {
             </ol>
           )}
 
-          <p className="wb-boundary">{report.claim_boundary}</p>
+          <p className="wb-boundary">{report.claim_boundary}</p></>}
         </section>}
       </div>
     </div>
