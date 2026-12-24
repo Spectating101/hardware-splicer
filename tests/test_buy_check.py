@@ -57,7 +57,8 @@ def papers(home):
     home.mkdir(parents=True, exist_ok=True)
     (home / "parts.csv").write_text("name,qty,from,donor,price_ntd,link,note\n" + "\n".join(f'"{n}",1,buy,,10,{R}{i},' for i, n in enumerate(("Pump 5 V", "Hose 6 mm", "Box for the pump"), 1)) + '\n"Glue",1,buy,,5,,\n"Old plate",1,own,,,,\n')
     (home / "STEPS.md").write_text(STEPS)
-    (home / "project.json").write_text(json.dumps({"goal": "Water my plant", "budget_ntd": 300, "open": [{"says": "Which plant"}], "reviews": [{"verdict": "somebody else's verdict"}]}))
+    (home / "project.json").write_text(json.dumps({"goal": "Water my plant", "budget_ntd": 300, "open": [{"says": "Which plant"}], "reviews": [{"verdict": "somebody else's verdict", "path": "review.md"}]}))
+    (home / "review.md").write_text("The verdict of somebody else")
 
 
 def seen(**place):
@@ -192,3 +193,10 @@ def test_a_search_link_is_not_a_fault_but_a_part_nobody_has_seen(desk):
     out = bc.check(desk.home, desk.kept)
     assert len(out["wrong"]) == 1 and any("search or a list" in u["why"] for u in out["not_checked"] if u["what"] == "Hose 6 mm")
     assert "THE LINK IS A SEARCH" in desk.asked[0]["all"] and br._pages(dp.load(desk.home), []) 
+
+
+def test_what_the_reader_noted_in_its_working_and_did_not_tell_is_not_lost(desk):
+    desk.said = {**SAID, "joins": [{"what": "Hose on pump", "design": "6 mm", "real": "8 mm", "ok": "no"}, {"what": "Cable through gland", "design": "7 mm", "real": "4 mm", "ok": "no"}],
+                 "things": [{"thing": "3 mm drill bit", "at": "STEPS.md 4", "from": "NOWHERE"}, {"thing": "Glue", "at": "STEPS.md 7", "from": "list 4"}], "amounts": "nonsense"}
+    said = {u["what"]: u["why"] for u in bc.check(desk.home, desk.kept)["not_checked"]}
+    assert "in no list" in said["3 mm drill bit"] and "7 mm; really 4 mm" in said["Cable through gland"] and "Hose on pump" not in said
