@@ -16,7 +16,7 @@ def test_an_everyday_name_is_not_a_special_device(name, device):
 
 @pytest.mark.parametrize("name", ["old desk fan", "desk fan that hums but does not turn", "舊電風扇", "old vacuum", "壞掉的吸塵器", "old aquarium pump", "魚缸馬達"])
 def test_a_mains_motor_is_said_not_to_run_from_a_battery(name):
-    assert "does not run from 12 V" in household.fact(name)
+    assert "does not run from 12 V" in household.fact(name) and "over Wi-Fi" in household.fact(name) and "{" not in household.fact(name)
 
 
 def test_what_is_known_reaches_the_plan_the_inventory_and_the_brief_and_never_counts_as_the_persons_words():

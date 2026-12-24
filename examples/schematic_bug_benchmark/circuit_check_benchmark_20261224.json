@@ -1167,5 +1167,22 @@
     }
    ]
   }
- ]
+ ],
+ "reader_development": {
+  "what": "Five fresh Claude readers, each board once with the rules' findings as leads and once without, on the same 25 faulty boards (41 faults) and 10 of their corrected versions, unmarked. 200 findings, none with a wrong citation. Judged from one list without names.",
+  "faults_in_first_ten": {
+   "rules_alone": 21,
+   "reader_with_leads": 32,
+   "reader_without_leads": 32,
+   "rules_and_reader_with_leads": 32,
+   "rules_and_reader_without_leads": 33
+  },
+  "wrong_or_noise_lines_a_clean_board": {
+   "rules_alone": 0.1,
+   "reader_with_leads": 0.2,
+   "reader_without_leads": 0.1
+  },
+  "found_by_nobody": 7,
+  "chosen": "without leads, merged with the rules' list"
+ }
 }

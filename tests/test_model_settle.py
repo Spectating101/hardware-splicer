@@ -64,3 +64,25 @@ def test_the_fit_checks_words_become_faults_by_thing():
         {"kind": "overlap", "a": "assembly/clock_stand-in/board", "b": "assembly/case/lid", "overlap_mm3": 3.0}, {"kind": "tight", "a": "x/y", "b": "x/z"}]}}
     m = ms.measured({"parts": [{"name": "clock", "count": 1, "box_mm": [0, 0, 0, 1, 1, 1]}], "points": {}}, fit)
     assert (m["faults"], m["volume"], m["loose"], m["clash"][0][:2]) == (2, 3.0, ["foot"], ("clock", "case")) and json.dumps(m["boxes"])
+
+
+def test_a_button_that_stands_on_the_lid_is_set_in_it_though_nothing_counts_it_as_a_fault():
+    """A medicine alarm passed with its button and lamp standing on top of the box; only the picture showed it (24 Dec 2026)."""
+    button = {"name": "button", "part": "push_button", "at": [35, 0, 80], "params": {"hole": 12.0}}  # its terminals touch the lid
+    assert world({"parts": [BOX, button]})["faults"] == 0 and ms.panels_off({"parts": [BOX, button]}, world({"parts": [BOX, button]})) == ["button"]
+    best, moved = _settle(button)
+    assert best["parts"][1]["at"] == [35, 0, 60] and best["parts"][0]["params"]["holes"] == [["lid", 35, 0, 12.0]] and moved
+
+
+def test_a_model_older_than_its_list_is_found_out(tmp_path):
+    cad = tmp_path / "cad"
+    cad.mkdir()
+    spec = cad / "assembly.spec.json"
+    spec.write_text(json.dumps({"parts": [BOX]}))
+    assert [m["name"] for m in ms.out_of_date(tmp_path)] == ["assembly"]  # there is no model yet
+    (cad / "assembly.step").write_text("x")
+    (cad / "assembly.parts.json").write_text(json.dumps({"parts": []}))
+    ms.stamp(spec, cad / "assembly.parts.json")
+    assert ms.out_of_date(tmp_path) == []
+    spec.write_text(json.dumps({"parts": [{**BOX, "at": [0, 0, 9]}]}, indent=3))
+    assert ms.out_of_date(tmp_path)[0]["spec"]["parts"][0]["at"] == [0, 0, 9]

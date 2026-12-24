@@ -98,4 +98,10 @@ describe("the question on the start page", () => {
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("radio")).toBeNull();
   });
+
+  it("says where a request stands in line, and that a plain draft is only that", async () => {
+    await open({ state: "running", stage: "understanding", idea: { ...IDEA, plain: true }, status: { kind: "working", says: "x", do: ["stop"], line: "Standing in line for a reader: 2 calls ahead, about 3 minutes." } });
+    expect(screen.getByText("Standing in line for a reader: 2 calls ahead, about 3 minutes.")).toBeVisible();
+    expect(screen.getByText(/only|plain draft/)).toBeVisible();
+  });
 });

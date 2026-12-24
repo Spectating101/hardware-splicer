@@ -5,7 +5,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
-| `engineering_toolbelt` | 3349 | 49 | product | TMRC | HS's engineering tools for any agent, over MCP or REST, each working on one objective project. Every tool returns the same envelope: {"tool", "ok", "summary", "problems": [...], "result": {...}, "sour... |
+| `engineering_toolbelt` | 3352 | 49 | product | TMRC | HS's engineering tools for any agent, over MCP or REST, each working on one objective project. Every tool returns the same envelope: {"tool", "ok", "summary", "problems": [...], "result": {...}, "sour... |
 | `builds` | 1179 | 10 | product | TMRC | One build from start to finish: what a person has and wants, HS's reading and tests, the design, and what came out. ``start`` turns a goal and a list of owned (often broken) things into a job folder, ... |
 | `part_substitution` | 773 | 7 | product | TMRC | Bounded, declaration-based part substitution across an explicit assembly. The evaluator checks supplied facts; it does not identify parts, infer missing ratings, insert adapters, generate wiring, or g... |
 | `engineering_assurance` | 724 | 2 | product | MRC | Read-only engineering assurance projections over canonical project state. The assurance layer does not own evidence and cannot promote authority. It projects the existing source graph, project plan, b... |
@@ -38,11 +38,11 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `vision_inventory` | 226 | 2 | product | TMRC | Merge vision-identified parts into intake inventory. |
 | `semantic_module_intent` | 225 | 2 | product | TMRC | Typed semantic intent between natural-language goals and module catalog selection. This layer intentionally cannot choose concrete module IDs. A model may state required capabilities, constraints, ass... |
 | `codex_budgeted_entrypoint` | 218 | 1 | research | - | Canonical resource-bounded entrypoint helpers for one live Codex/Astra case. |
+| `model_settle` | 211 | 1 | product | TMRC | Put the parts of a 3D model where they fit: on the floor of their box, through its lid, clear of each other. ``hs_machine_model`` says to a tenth of a millimetre how far a part must move, and a design... |
 | `codex_astra_primary_source_adjudication` | 207 | 1 | research | - | Structural adjudication for the preregistered primary-source SPI Astra case. |
 | `dual_agent_cleanroom` | 201 | 1 | product | MRC | Dual-agent cleanroom boundary for embedded Hardware Splicer operator runs. The embedded operator is intentionally built on the existing proposal-only AI project orchestrator. This module adds the isol... |
 | `physical_authorization_revalidation` | 200 | 0 | product | TMRC | Fresh revalidation of persisted physical authorization state. Persisted audit packages retain history, not timeless authority. This module rebuilds an audited package against the plan's *current* cand... |
 | `ai_project_execution_receipts` | 168 | 1 | product | TMRC | Immutable receipts for AI proposals that must not advance a review's base. Native candidate creation already retains the candidate and opens a review. Saving another project revision merely to record ... |
-| `model_settle` | 163 | 1 | product | TMRC | Put the parts of a 3D model where they fit: on the floor of their box, through its lid, clear of each other. ``hs_machine_model`` says to a tenth of a millimetre how far a part must move, and a design... |
 | `source_conflict_resolution` | 161 | 1 | product | MRC | Explicit review decisions for engineering-source conflicts and revision boundaries. |
 | `web_part_check` | 161 | 1 | product | TMRC | A web page as a part of a machine: does it work on a phone, away from the internet, with the machine at the other end? PYTHONPATH=src python -m hardware_splicer.web_part_check spec.json A phone page i... |
 | `delay_chain` | 154 | 1 | product | TMRC | Add up the delays between joined devices, from a cause to what a person sees, and hold them against a limit. PYTHONPATH=src python -m hardware_splicer.delay_chain spec.json When a function is spliced ... |

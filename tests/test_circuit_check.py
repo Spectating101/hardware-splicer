@@ -152,7 +152,7 @@ def test_a_missing_tool_is_said_plainly_and_nothing_is_approved(tmp_path, monkey
     path.write_text(open_direction())
     report = cc.check(path)
     why = {r["check"]: r["why"] for r in report["not_run"]}
-    assert set(why) == {"KiCad ERC", "kicad-happy", "akcli", "pcbkit", "model reading of the whole circuit"}
+    assert set(why) == {"KiCad ERC", "kicad-happy", "akcli", "pcbkit", circuit_read.READER}
     assert "hs-tools install pcbkit" in why["pcbkit"] and "needs the .kicad_sch" in why["KiCad ERC"]
     assert report["approved"] is False and report["counts"]["stop"] == 1
     assert "pcbkit: pcbkit is not set up" in cc.markdown(report)
@@ -177,33 +177,59 @@ def test_an_empty_schematic_is_not_a_pass(tmp_path):
         cc.check(path, outside=())
 
 
-def test_the_model_reading_gets_the_confirmed_lines_and_its_citations_are_looked_up(tmp_path):
-    asked = []
+def said(*findings):
+    return lambda prompt: {"ok": True, "model": "m", "content": json.dumps({"findings": list(findings)})}
 
-    def ask(prompt):
-        asked.append(prompt)
-        if len(asked) == 1:
-            return {"ok": True, "model": "m", "content": json.dumps({"findings": [
-                {"title": "Data line on the wrong pin", "defect": "J1 pin 3 goes to A0.", "why": "x", "fix": "y", "confidence": "high", "connections": [{"ref": "J1", "pin": "3", "net": "/D0"}]},
-                {"title": "Invented", "defect": "z", "why": "x", "fix": "y", "confidence": "high", "connections": [{"ref": "U9", "pin": "3", "net": "/D0"}]}],
-                "leads": [{"n": 1, "matters": "no", "why": "tied inside"}]})}
-        return {"ok": True, "content": json.dumps({"verdicts": [{"n": 1, "verdict": "upheld", "reason": "yes"}]})}
 
+def finding(title, *cites, confidence="high"):
+    return {"title": title, "defect": "z", "why": "x", "fix": "y", "confidence": confidence, "connections": [{"ref": r, "pin": p, "net": n} for r, p, n in cites]}
+
+
+def test_a_reading_is_merged_with_the_rules_and_its_citations_are_looked_up(tmp_path):
     path = tmp_path / "b.net"
     path.write_text(open_direction())
-    report = cc.check(path, outside=(), ask=ask)
-    assert "L1. U1 (74HC245) input pin 1 (A->B) is connected to nothing" in asked[0]
-    first, second = report["lines"]
-    assert (first["rule"], first["found_by"], first["tier"]) == ("model_read", [circuit_read.READER], "stop")
-    assert second["doubted"] == "tied inside" and second["tier"] == "stop"
-    assert next(r for r in report["ran"] if r["check"] == circuit_read.READER)["wrong_citations_dropped"] == 1
+    alone = cc.check(path, outside=())["lines"]
+    assert [f["rule"] for f in alone if f["tier"] == "stop"] == ["open_pin"]
+    report = cc.check(path, outside=(), ask=said(finding("Data line on the wrong pin", ("J1", "3", "/D0")), finding("Invented", ("U9", "3", "/D0")),
+                                                 finding("Wrong net", ("J1", "3", "/D7")), finding("Direction is open", ("U1", "1", "(unconnected)"))))
+    both, only = report["lines"][:2]
+    assert both["says"].startswith("Direction is open") and both["also"] == [alone[0]["says"]] and both["found_by"] == [circuit_read.READER, cc.OWN]
+    assert only["says"].startswith("Data line") and only["found_by"] == [circuit_read.READER] and only["tier"] == "stop"
+    assert len(report["lines"]) == 2 and report["approved"] is False
+    assert next(r for r in report["ran"] if r["check"] == circuit_read.READER)["wrong_citations_dropped"] == 2
+
+
+def test_the_reader_is_not_shown_what_the_rules_found_and_an_unsure_finding_is_only_worth_a_look(tmp_path):
+    path, asked = tmp_path / "b.net", []
+    path.write_text(open_direction())
+    report = cc.check(path, outside=(), ask=lambda p: asked.append(p) or said(finding("Perhaps", ("J1", "3", "/D0"), confidence="low"))(p))
+    assert len(asked) == 1 and "74HC245" in asked[0] and "is connected to nothing" not in asked[0]
+    assert [f["tier"] for f in report["lines"]] == ["stop", "look"]
 
 
 def test_a_reading_that_did_not_answer_is_said(tmp_path):
     path = tmp_path / "b.net"
     path.write_text(open_direction())
-    report = cc.check(path, outside=(), ask=lambda p: {"ok": False, "error": "no allowance left"})
-    assert {"check": circuit_read.READER, "why": "no allowance left"} in report["not_run"]
+    for reply, why in (({"ok": False, "error": "no allowance left"}, "no allowance left"), ({"ok": True, "content": "[]"}, "the reply was not the JSON asked for")):
+        report = cc.check(path, outside=(), ask=lambda p, reply=reply: reply)
+        assert {"check": circuit_read.READER, "why": why} in report["not_run"] and report["lines"]
+
+
+def test_claude_reads_only_where_the_owner_let_it_in_and_the_same_circuit_once(monkeypatch):
+    from hardware_splicer import claude_designer
+
+    monkeypatch.setattr(claude_designer, "is_on", lambda: False)
+    monkeypatch.setattr(claude_designer, "claude_designer", lambda *a, **k: pytest.fail("asked although it is off"))
+    assert circuit_read.fresh_claude()[0] is None
+    monkeypatch.setattr(claude_designer, "is_on", lambda: True)
+    monkeypatch.setattr(claude_designer, "certain", lambda: (False, "Extra usage is on"))
+    assert circuit_read.fresh_claude() == (None, "Extra usage is on")
+    monkeypatch.setattr(claude_designer, "certain", lambda: (True, ""))
+    runs = []
+    monkeypatch.setattr(claude_designer, "claude_designer", lambda *a, **k: lambda ws, prompt: runs.append(list(ws.iterdir())) or {"ok": len(runs) > 1, "said": "{}", "error": "limit reached"})
+    ask, _ = circuit_read.fresh_claude()
+    assert ask("one")["error"] == "Claude did not answer: limit reached"
+    assert ask("one")["ok"] and ask("one")["ok"] and runs == [[], []]
 
 
 def test_the_workbench_route_reads_a_file_and_refuses_what_it_cannot(monkeypatch):
@@ -218,7 +244,10 @@ def test_the_workbench_route_reads_a_file_and_refuses_what_it_cannot(monkeypatch
     monkeypatch.setattr(cc, "OUTSIDE", {})
     monkeypatch.setattr(cc.check, "__kwdefaults__", {**cc.check.__kwdefaults__, "outside": ()})
     body = client.post("/v1/bench/circuit-check", json={"name": "b.net", "text": open_direction()}).json()
-    assert body["counts"]["stop"] == 1 and body["approved"] is False
+    assert body["counts"]["stop"] == 1 and body["approved"] is False and body["can_read"] is False
+    monkeypatch.setattr(cc, "fresh_claude", lambda: (said(finding("Data line", ("J1", "3", "/D0"))), ""))
+    unread, read = (client.post("/v1/bench/circuit-check", json={"name": "b.net", "text": open_direction(), **more}).json() for more in ({}, {"read": True}))
+    assert (unread["can_read"], unread["counts"]["stop"]) == (True, 1) and (read["can_read"], read["counts"]["stop"]) == (True, 2)
     for payload, code in (({"name": "b.net", "text": " "}, 400), ({"name": "b.st", "text": "x"}, 422), ({"name": "../b.net", "text": "x"}, 422)):
         assert client.post("/v1/bench/circuit-check", json=payload).status_code == code
 
@@ -227,3 +256,14 @@ def test_two_names_that_are_still_two_nets_are_not_called_joined():
     model = board([("U1", "x", "X", "x", "")], [("GND", [("U1", "1", "a", P)]), ("+3V3", [("U1", "2", "b", P)])])
     said = {"akcli": {"ran": True, "findings": [cc._row("ERC_NET_ALIAS", "note", "net carries 2 explicit names (+3V3, GND); merged into one net by name")]}}
     assert [f for f in cc.merge(model, said)["lines"] if f["rule"] == "nets_joined"] == []
+
+
+def test_a_pull_up_inside_a_resistor_pack_is_seen():
+    from hardware_splicer.kicad_design_review import review
+
+    def bus(far):
+        pack = [("SCL", [("U1", "1", "SCL", "bidirectional"), ("U2", "1", "SCL", "input"), ("RN1", "4", "R4.1", P)]),
+                (far, [("RN1", "5", "R4.2", P), ("U1", "2", "VDD", "power_in")]), ("OTHER", [("RN1", "1", "R1.1", P)]), ("+3V3" if far != "+3V3" else "+5V", [("RN1", "8", "R1.2", P)])]
+        return board([("U1", "x", "MCU", "MCU", ""), ("U2", "x", "Sensor", "Sensor", ""), ("RN1", "Device", "R_Pack04", "10k", "4 resistor network")], pack)
+    rules = lambda far: [f["rule"] for f in review(bus(far))["findings"]]
+    assert "i2c_no_pullup" not in rules("+3V3") and "i2c_no_pullup" in rules("SPARE")
