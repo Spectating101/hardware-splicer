@@ -23,10 +23,10 @@ from .suite_failure import failure, row
 WHAT = {"files": "the files asked for are there and can be read", "parts": "parts, prices, salvage and the budget", "power": "the supply, runtime, and what each rail carries",
         "heat": "the heat estimate", "wiring": "each signal has a pin, a part and a use in the sketch", "firmware": "the sketch is what ships and compiles",
         "fit": "size, weight, clashes and loose parts, in every position", "hinge": "the hinge", "board": "circuit boards", "form": "size and shape beside real products", "model": "the 3D model shows the machine, and there is room at its sockets and buttons",
-        "guide": "the build papers and machine.json give the same measurements, pins and sums"}
+        "guide": "the build papers and machine.json give the same measurements, pins and sums", "buying": "the last look before money is spent: risks nobody tried, each bought part beside its page, screws, glue, steps"}
 QUICK = tuple(WHAT)
 AT = {"files": "design/", "parts": "design/machine.json bom", "power": "design/machine.json power_budget", "heat": "design/machine.json thermal", "fit": "design/cad/assembly.step", "hinge": "design/machine.json hinge",
-      "board": "design/electrical", "form": "design/machine.json", "model": "design/cad/assembly.step", "wiring": "design/machine.json function.behaviour", "firmware": "design/firmware", "guide": "design/assembly.md, test_procedure.md"}
+      "board": "design/electrical", "form": "design/machine.json", "model": "design/cad/assembly.step", "wiring": "design/machine.json function.behaviour", "firmware": "design/firmware", "guide": "design/assembly.md, test_procedure.md", "buying": "design/"}
 _RULE = re.compile(r"r\d+\w*")
 PACKAGE = Path(__file__).resolve().parent  # a run in a process of its own imports the HS this one does
 
@@ -201,7 +201,7 @@ def check(path: Path | str, what: list[str] | None = None) -> dict[str, Any]:
     if not mj and set(asked) - {"files"}:
         asked = ["files"]
         unsure.append("the rest waits for a design/machine.json that can be read; job folder has machine.example.json to start from")
-    suite = _suite(job) if set(asked) & set(WHAT) - {"wiring", "firmware", "guide"} else None
+    suite = _suite(job) if set(asked) & set(WHAT) - {"wiring", "firmware", "guide", "buying"} else None
 
     def one(name: str) -> dict[str, Any]:
         start = time.time()
@@ -243,6 +243,12 @@ def _one(job: Path, spec: dict[str, Any], mj: dict[str, Any], bom: list[Any], su
 
         got, unsure = guide_check.check(job / "design", mj, bom)
         return {"found": [row(f, name, AT[name]) for f in got], "unsure": unsure, "skip": "" if (job / "design/assembly.md").is_file() or (job / "design/test_procedure.md").is_file() else "there are no build papers yet"}
+    if name == "buying":
+        from . import before_buying
+
+        last = before_buying.check(job / "design", ask=False)
+        unread = [f"{len(last['not_read'])} shop pages are not read: hs-job before-buying opens them"] if last["not_read"] else []
+        return {"found": last["wrong"], "unsure": [f"nobody has tried: {r}" for r in last["risks"]] + last["look"] + unread, "skip": last.get("why") or ""}
     if name == "firmware":
         got, sizes = firmware(job, mj)
         return {"found": [row(f, name, AT[name]) for f in got], "out": {"memory": sizes} if sizes else {}, "skip": "" if sizes or got else "there is no firmware"}
@@ -299,7 +305,8 @@ def group(said: str) -> str:
     if m := re.match(r"behaviour (r\d+\w*) ", said):
         return m.group(1)
     for start, name in (("kit:", "files"), ("machine.json", "files"), ("bom", "parts"), ("price:", "parts"), ("surge:", "parts"), ("power", "power"), ("ngspice", "power"), ("thermal", "heat"), ("enclosure", "fit"), ("hinge", "hinge"),
-                        ("ecad", "board"), ("function", "wiring"), ("controller", "firmware"), ("form", "form"), ("model:", "model")):
+                        ("ecad", "board"), ("function", "wiring"), ("controller", "firmware"), ("form", "form"), ("model:", "model"),
+                        ("risks:", "buying"), ("bought part:", "buying"), ("screws:", "buying"), ("glue:", "buying"), ("steps:", "buying")):
         if head.startswith(start):
             return name
     return "fit" if "step_fit" in head or "overlapping" in head or "loose/floating" in head else "parts"
@@ -307,7 +314,7 @@ def group(said: str) -> str:
 
 def run(path: Path | str, *, colab: bool = False) -> dict[str, Any]:
     """The whole suite on the design as it is now, written to ``result.json`` with the mark of the design it was run on."""
-    from . import agent_job_rulings as rulings, machine_agent_loop as al, price_clerk
+    from . import agent_job_rulings as rulings, before_buying, machine_agent_loop as al, price_clerk
 
     use_cache()
     job = aj.folder(path)
@@ -328,10 +335,12 @@ def run(path: Path | str, *, colab: bool = False) -> dict[str, Any]:
             os.environ.clear()
             os.environ.update(env)
         failures = [f for f in verdict.get("failures") or [] if not f.startswith("the acceptance suite exited with code") or len(verdict["failures"]) == 1]
+        last = before_buying.check(job / "design")
+        failures += [r["wrong"] for r in last["wrong"]]
         failures, set_aside = rulings.sift(job, failures)
         report = verdict.get("report") or {}
         fn = report.get("function") or {}
-        out = {"schema": aj.SCHEMA, "at": time.strftime("%Y-%m-%d %H:%M:%S"), "seconds": round(time.time() - began, 1), "ok": not failures and (bool(verdict.get("ok")) or bool(set_aside)), "design": mark, "tests": tests,
+        out = {"schema": aj.SCHEMA, "risks": last["risks"], "at": time.strftime("%Y-%m-%d %H:%M:%S"), "seconds": round(time.time() - began, 1), "ok": not failures and (bool(verdict.get("ok")) or bool(set_aside)), "design": mark, "tests": tests,
                "failures": failures, "set_aside": set_aside, "rules": [{k: r.get(k) for k in ("id", "says", "quote", "result", "runs", "why") if r.get(k) is not None} for r in fn.get("rules") or []],
                "not_tested": fn.get("not_checked") or [], "simulated_runs": fn.get("runs"), "new_steps": None if colab else _kept_files() - before, "where": "Colab" if colab else "here", **({"prices_put_in": bought} if bought else {}), "report": report}
         aj.save(job / aj.RESULT, out)
