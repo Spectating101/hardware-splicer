@@ -130,6 +130,23 @@ def test_the_same_slug_is_a_new_version_and_the_same_files_are_not(client, folde
     assert client.get(f"/v1/builds/{first['id']}/made").json()["project"]["title"] == GOOD["title"]  # the version before stays as it was
 
 
+def test_steps_keep_the_numbers_the_projects_own_guide_gives_them():
+    steps = [{"title": t} for t in ("Try the idea. Free, no tools", "Open it", "Glue", "Software: the terminal on both phones", "The first week")]
+    guide = "# Guide\n\n## Step 0. Try the idea. Free, no tools\n\n## Step 1. Open it\n\n## Step 2. Glue\n### Part A. The terminal (both phones, 20 minutes)\n"
+    assert kept_projects.step_labels(steps, ["# Design\n\n## 1. The answer first\n", guide]) == ["0", "1", "2", "A", None]
+    assert kept_projects.step_labels(steps, ["## 3. Glue\n"]) == ["1", "2", "3", "4", "5"]
+
+
+def test_an_older_version_can_be_made_the_newest_again(client, folder):
+    first = client.post("/v1/builds/keep", json={"folder": str(folder)}).json()
+    (folder / "DESIGN.md").write_text("Another lamp")
+    second = client.post("/v1/builds/keep", json={"folder": str(folder)}).json()
+    back = client.post(f"/v1/builds/{first['id']}/restore").json()
+    assert (back["version"], back["after"]) == (3, second["id"]) and back["digest"] == first["digest"]
+    assert client.post(f"/v1/builds/{back['id']}/restore").json()["unchanged"]
+    assert len(client.get("/v1/builds").json()["builds"]) == 3
+
+
 def test_every_problem_is_said_at_once_and_nothing_is_kept(client, folder):
     _write(folder, summary=None, pictures=[{"path": "pictures/none.png", "caption": "x", "kind": "photo"}],
            standing={"state": "build-ready", "says": "Go", "why": "x"}, tests=[{"says": "Holds", "result": "passed"}],

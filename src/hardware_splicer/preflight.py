@@ -71,6 +71,10 @@ def _row(tier: str, source: str, title: str, detail: str = "", parts: list[str] 
             "components": sorted(set(parts or []))[:12]}
 
 
+def _circuit_rows(res: dict[str, Any]) -> list[dict[str, Any]]:
+    return [_row(f["tier"], ", ".join(f["found_by"]), f["says"], "", [r for r, _ in f["pins"]]) for f in res.get("lines", []) if f["tier"] in ("stop", "look")]
+
+
 def _schematic_rows(res: dict[str, Any]) -> list[dict[str, Any]]:
     rows = [_row("stop" if f.get("severity") == "error" else "look", "HS rules", f.get("message") or f.get("rule"), f.get("basis", ""), f.get("components"))
             for f in res.get("findings", []) if f.get("severity") in ("error", "warning")]
@@ -235,6 +239,20 @@ def run(target: Path | str | None, *, model_read: bool = False, settle: bool = F
                     ran.append({"check": label, "found": sum(r["source"] == label for r in rows)})
                 else:
                     not_run.append({"check": label, "why": str(other.get("why") or "it did not run")[:240]})
+
+        def confirmed() -> dict[str, Any]:
+            from . import circuit_check as cc
+
+            return cc.check(sch, done={k: v for k, v in ((res or {}).get("also") or {}).items() if k in cc.OUTSIDE})
+
+        # What HS confirms in the netlist comes first, whoever saw it; every tool's own list follows it whole.
+        if "circuit" in steps or "schematic" not in steps:
+            before = len(rows)
+            short = attempt("circuit", "circuit check, confirmed in the netlist", steps.get("circuit", confirmed), _circuit_rows)
+            rows[:] = rows[before:] + rows[:before]
+            for missing in (short or {}).get("not_run") or []:
+                if missing["check"] in ("akcli", "pcbkit"):
+                    not_run.append(missing)
 
         def parts() -> dict[str, Any]:
             from . import distributor_check as dc
