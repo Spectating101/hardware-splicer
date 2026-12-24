@@ -20,11 +20,11 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-from . import allowance, idea_reader, owned_parts, stoppable
+from . import allowance, claude_designer, idea_reader, owned_parts, stoppable
 from .agent_run_receipts import RunConflict, RunUnavailable
 from .state_paths import repo_root
 
-SPENT = re.compile(r"quota|exhaust|rate.?limit|usage limit|(?:session|weekly|week) limit|limit reached|session pool|disabled (?:on this|right now)|too many requests|\b429\b"
+SPENT = re.compile(r"quota|under the floor|leaves (?:them|it) alone|exhaust|rate.?limit|usage limit|(?:session|weekly|week) limit|limit reached|session pool|disabled (?:on this|right now)|too many requests|\b429\b"
                    r"|verif\w+ (?:your )?account|not signed in|not logged in|log ?in\b|unauthenticated|not eligible", re.I)
 CAPPED = re.compile(r"hourly cap.*?next slot in about (\d+) min", re.I | re.S)
 OUT = "quota exhausted: no designer has any allowance left"  # the loop stops at once on these words
@@ -67,7 +67,45 @@ def line_says(line: dict[str, Any] | None, now: float) -> str:
 
 
 def meter(model: str, account: str) -> str:
-    return f"{'agy' if model.startswith(CLI) else 'argon'}:{account}"
+    return claude_designer.METER if model == "claude" else f"{'agy' if model.startswith(CLI) else 'argon'}:{account}"
+
+
+def awake(account: str) -> bool:
+    """Whether a web account of last resort answers one word within a minute. Long work is given to it only then: signed out, it hung for ten minutes on every call."""
+    from .salvage_judge import gemini_ask
+
+    try:
+        ok = bool(str(gemini_ask("helium", account, thinking="low", timeout_s=allowance.LAST_MOST_S, most_s=allowance.LAST_MOST_S)("Answer with the word yes.").get("text") or "").strip())
+    except Exception as exc:  # noqa: BLE001 - whatever keeps it from answering, it is not to be waited for
+        if stoppable.STOPPED in str(exc):
+            raise
+        ok = False
+    allowance.note(f"argon:{account}", None if ok else "no answer within a minute")
+    return ok
+
+
+def _in_order(lanes: Any) -> list[tuple[str, str]]:
+    """Who is asked for a short reading, first to last: a fresh Claude where the owner lets HS use his plan and enough of it is left; the command line, which answers in
+    seconds; the web pages, the shortest line first; and the account of last resort, only where it is known to be signed in."""
+    known: dict[str, bool] = {}
+
+    def rank(lane: tuple[str, str]) -> tuple[int, int]:
+        model, account = lane
+        if account in allowance.LAST:
+            return 3, 0
+        return (0, 0) if model == "claude" else (1, 0) if model.startswith(CLI) else (2, allowance.in_line(account))
+
+    def may(lane: tuple[str, str]) -> bool:
+        m = meter(*lane)
+        if m not in known:
+            known[m] = claude_designer.ready() if lane[0] == "claude" else lane[1] not in allowance.LAST or allowance.signed_in(m)
+        return known[m]
+    return sorted([lane for lane in lanes if may(lane)] or [lane for lane in lanes if lane[0] != "claude"], key=rank)
+
+
+OWN_AGENT, OWN = "own", ".own-agent"  # the choice in place of a designer; the mark that a running build is to be handed over
+_TAKES_OVER = "HS stops here, and your own agent takes over as soon as the step it is on has ended."
+_AFTER_READING = "HS reads your request and writes the job for your own agent. It takes over then."
 
 
 class Wait(Exception):
@@ -82,12 +120,15 @@ class Relay:
     """A designer made of several. One whose account is used up is left for good, one that failed twice running for another reason too; one
     that has had its calls for the hour comes back when it may. The workspace holds everything, so the next picks up where the last stopped."""
 
-    def __init__(self, lanes: list[str], make: Callable[[str], Callable], moved: Callable[[str], None], sleep: Callable[[float], None] = time.sleep):
-        self.left, self.make, self.moved, self.sleep = list(lanes), make, moved, sleep
+    def __init__(self, lanes: list[str], make: Callable[[str], Callable], moved: Callable[[str], None], sleep: Callable[[float], None] = time.sleep, chosen: str = ""):
+        self.left, self.make, self.moved, self.sleep, self.chosen = list(lanes), make, moved, sleep, chosen
         self.made: dict[str, Callable] = {}
         self.free_at: dict[str, float] = {}
         self.failed = 0
         self.out = False
+
+    def _last(self, lane: str) -> bool:
+        return lane != self.chosen and lane.rpartition(":")[2] in allowance.LAST
 
     def _next(self) -> None:
         self.failed = 0
@@ -98,7 +139,7 @@ class Relay:
         while self.left:
             lane = self.left[0]
             if lane.startswith("web-"):  # the turns are whole, so the page with the shortest line takes this one
-                lines = {x: allowance.in_line(x.rpartition(":")[2]) for x in self.left if x.startswith("web-") and self.free_at.get(x, 0) <= time.time()}
+                lines = {x: allowance.in_line(x.rpartition(":")[2]) for x in self.left if x.startswith("web-") and self.free_at.get(x, 0) <= time.time() and (x == lane or not self._last(x))}
                 best = min(lines, key=lines.get, default=lane)
                 if lines.get(best, 0) < lines.get(lane, 10**6):
                     self.left.remove(best)
@@ -115,6 +156,10 @@ class Relay:
                 self._next()
                 lane = free
             if lane not in self.made:
+                if self._last(lane) and not awake(lane.rpartition(":")[2]):
+                    self.left.remove(lane)
+                    self._next()
+                    continue
                 self.made[lane] = self.make(lane)
             _TELL.get()(_line(ahead, "a designer") if lane.startswith("web-") and (ahead := allowance.in_line(lane.rpartition(":")[2])) else None)
             said = self.made[lane](ws, prompt)
@@ -153,11 +198,10 @@ def first_answer(read: Callable[..., dict], text: str, lanes: Any, patience_s: f
             lanes = [lane for lane in lanes if not (lane[0].startswith(CLI) and allowance.empty(meter(*lane)))] or lanes  # an empty one takes over a minute to say so
         out = [lane for lane in lanes if (bad := known.get(meter(*lane))) and now_ - bad["at"] < (allowance.SIGNED_OUT_S if bad["signed_out"] else allowance.TROUBLE_S)]
         fresh = [lane for lane in lanes if lane not in out]
-        # the command line answers in seconds and has no line to stand in; then whichever web account has the shortest line
-        for model, account in [*(lane for lane in fresh if lane[0].startswith(CLI)), *sorted((lane for lane in fresh if not lane[0].startswith(CLI)), key=lambda lane: allowance.in_line(lane[1])), *out]:  # one that did not answer lately is asked last,
+        for model, account in [*_in_order(fresh), *(lane for lane in out if lane[1] not in allowance.LAST and lane[0] != "claude")]:  # one that did not answer lately is asked last,
             if waits and (model, account) in out:  # and not at all while another only has to wait its turn: it can hang for minutes
                 break
-            _TELL.get()(_line(0 if model.startswith(CLI) else allowance.in_line(account)))
+            _TELL.get()(_line(0 if model.startswith(CLI) or model == "claude" else allowance.in_line(account)))
             got = read(text, model=model, account=account)
             if got.get("ran"):
                 allowance.note(meter(model, account), None)
@@ -220,8 +264,13 @@ def _status(state: dict[str, Any], now: float | None = None) -> dict[str, Any]:
         standing = state.get("standing") or {}
         return out("finished", str(standing.get("says") or "Kept.").rstrip(".") + ".", standing.get("why"), ["open", "again"])
     if where == "running":
+        if (job / OWN).exists():
+            return out("working", _TAKES_OVER if state.get("prepared") else _AFTER_READING, "You can leave this page.", ["stop"])
         if (job / ".stop").exists():
             return out("working", "Stopping when the step it is on ends.", None, [])
+        if state.get("chosen") == OWN_AGENT:
+            line = line_says(state.get("line"), now)
+            return out("working", _AFTER_READING + (f" {line}" if line else ""), "You can leave this page.", ["stop"])
         turns = sum(1 for t in state.get("turns") or [] if t.get("kind") in ("tools", "submission"))
         says = _WORKING.get(str(stage), "HS is at work.")
         line = line_says(state.get("line"), now)
@@ -229,12 +278,12 @@ def _status(state: dict[str, Any], now: float | None = None) -> dict[str, Any]:
             says = f"{says} {line}"
         if stage == "understanding" and idea.get("plain"):
             return out("working", f"{line or 'No reader has answered yet.'} Until then this is only a plain draft: your own words and HS's usual defaults.",
-                       "Change any line now if you like, or wait: it is replaced when the reading comes.", ["stop"])
+                       "Change any line now if you like, or wait: it is replaced when the reading comes.", ["own_agent", "stop"])
         if stage == "designing" and turns:
             says = f"A designer is at work, round {turns + 1}."
         if stage == "designing" and line:
             says += f" {line}"
-        return out("working", says, "You can leave this page.", ["stop"])
+        return out("working", says, "You can leave this page.", ["own_agent", "stop"])
     if where == "waiting" and stage == "question" or stage == "question" and not idea.get("questions"):
         n = len(idea.get("questions") or [])
         return out("asking", "HS needs an answer before it starts." if n < 2 else "HS needs two answers before it starts.",
@@ -242,7 +291,7 @@ def _status(state: dict[str, Any], now: float | None = None) -> dict[str, Any]:
     if where == "waiting" and stage == "own_agent":
         if state.get("error"):
             return out("waiting", state["error"], "Mend the folder and bring the design back again.", ["hand_back", "now", "stop"])
-        return out("waiting", "Handed to your own agent. HS tests the design when it comes back.", "Paste the line into a terminal. When the agent is done, bring the design back.", ["hand_back", "now", "stop"])
+        return out("waiting", "Handed to your own agent. HS tests the design when it comes back.", "Paste the line below into a terminal. When the agent is done, bring the design back.", ["hand_back", "now", "stop"])
     if where == "waiting":
         until = wait.get("until")
         says = (f"Waiting: every designer account is used up. The first is back at {allowance.clock(until, now)}, and this starts by itself then." if until and until > now
@@ -263,7 +312,7 @@ def _status(state: dict[str, Any], now: float | None = None) -> dict[str, Any]:
     if where == "error":
         says, next_ = _failure(str(state.get("error") or ""))
         return out("failed", says, next_, ["now", "own_agent", "again"])
-    failures = len(((result.get("result") or {}).get("failures")) or [])
+    failures = sum(1 for f in ((result.get("result") or {}).get("failures")) or [] if not str(f).startswith("the acceptance suite exited"))  # that is no test
     if result.get("ok"):
         left = _builds().coverage(state)["untested"]
         untried = f" {left} thing{'' if left == 1 else 's'} you asked for could not be tested." if left else ""
@@ -341,6 +390,7 @@ def change(build_id: str, lines: Any, **how: Any) -> dict[str, Any]:
 def stop(build_id: str) -> None:
     b = _builds()
     state = _get(build_id)
+    (b.root() / build_id / OWN).unlink(missing_ok=True)  # to stop is to stop, not to hand over
     if state["state"] in ("waiting", "interrupted"):
         state.update(state="done", stage="stopped", error="You stopped this build.", finished_at=time.time(), wait=None)
         b.receipts().save(state)
@@ -372,6 +422,8 @@ def now(build_id: str) -> dict[str, Any]:
         shutil.rmtree(job / "design", ignore_errors=True)
         shutil.copytree(draft, job / "design")
     state.pop("waits", None)
+    if state.get("chosen") == OWN_AGENT:  # going on here means that HS designs it after all
+        state.update(chosen="", model="")
     _keep_waiting(state, "allowance")
     return b.go_on(build_id)
 
@@ -399,14 +451,23 @@ def _workshop(run: str) -> str:
             "`hs-job dispute` where a test is wrong and `hs-job review` to have it read by an agent that did not design it" + (f" (all in {guide})." if guide.is_file() else "."))
 
 
-def own_agent(build_id: str) -> dict[str, Any]:
-    """The job as a folder for the person's own agent, and one line to paste. The build waits until the design comes back."""
-    from . import machine_agent_loop as al
-
+def own_agent(build_id: str, wait_s: float = 20.0) -> dict[str, Any]:
+    """The job as a folder for the person's own agent, and one line to paste. The build waits until the design comes back. One that is being designed is stopped first,
+    and what there is of it goes along."""
     b = _builds()
     state = _get(build_id)
     if state["state"] == "running":
-        raise b.BuildError("A designer is at work on this one. Stop it first.")
+        # the record belongs to the thread at work: it is told, and hands over itself when its step has ended
+        job = Path(state["job_dir"])
+        (job / OWN).touch()
+        if state.get("prepared"):  # before that there is no brief to hand over: HS reads on, and then hands over in place of designing
+            (job / ".stop").touch()
+        until = time.time() + (wait_s if state.get("prepared") else 0)
+        while time.time() < until and (state := _get(build_id))["state"] == "running":
+            time.sleep(0.25)
+        if state["state"] == "running":
+            return {"pending": True, "says": _TAKES_OVER if state.get("prepared") else _AFTER_READING}
+        (job / OWN).unlink(missing_ok=True)
     if state["state"] == "waiting" and state.get("stage") == "question":
         raise b.BuildError("HS needs an answer first.")
     if state.get("kept"):
@@ -414,6 +475,31 @@ def own_agent(build_id: str) -> dict[str, Any]:
     job = Path(state["job_dir"])
     if not (job / "brief.md").is_file() or not (job / "acceptance.py").is_file():
         raise b.BuildError("HS has not read this request yet, so there is no brief to hand over. Go on with it first.")
+    folder = write_handoff(state)
+    _keep_waiting(state, "own_agent")
+    return _pasted(folder)
+
+
+def _pasted(folder: Path) -> dict[str, Any]:
+    return {"folder": str(folder), "paste": f"cd {shlex.quote(str(folder))} && claude \"Read START.md and do what it says.\"", "says": "Paste this line into a terminal. It starts your own agent on this job."}
+
+
+def handed(state: dict[str, Any]) -> dict[str, Any] | None:
+    """Where the job of a build that is with the person's own agent is, and the line that starts it."""
+    folder = Path(os.environ.get("HARDWARE_SPLICER_HANDOFF_DIR") or _builds().root().parent / "handoff") / str(state.get("id"))
+    return _pasted(folder) if state.get("state") == "waiting" and state.get("stage") == "own_agent" and folder.is_dir() else None
+
+
+def to_hand_over(state: dict[str, Any]) -> bool:
+    """Whether this one goes to the person's own agent: chosen when it was asked for, or while it was under way."""
+    return state.get("chosen") == OWN_AGENT or (Path(state["job_dir"]) / OWN).exists()
+
+
+def write_handoff(state: dict[str, Any]) -> Path:
+    """The folder with everything an agent needs, written once."""
+    from . import machine_agent_loop as al
+
+    b, build_id, job = _builds(), state["id"], Path(state["job_dir"])
     folder = Path(os.environ.get("HARDWARE_SPLICER_HANDOFF_DIR") or b.root().parent / "handoff") / build_id
     if not folder.is_dir():  # handing it over twice must not undo what the agent did
         folder.mkdir(parents=True)
@@ -431,8 +517,7 @@ def own_agent(build_id: str) -> dict[str, Any]:
         (folder / "START.md").write_text(START.format(title=state["title"], workshop=_workshop(run), suite=f"{run} acceptance.py design",
                                                       done=f"{state_at} {run} -m hardware_splicer.build_flow back {build_id}",
                                                       draft=" There is an unfinished design in it already; keep what is good." if draft else ""), encoding="utf-8")
-    _keep_waiting(state, "own_agent")
-    return {"folder": str(folder), "paste": f"cd {shlex.quote(str(folder))} && claude \"Read START.md and do what it says.\"", "says": "Paste this line into a terminal. It starts your own agent on this job."}
+    return folder
 
 
 def hand_back(build_id: str, wait: bool = True) -> dict[str, Any]:
@@ -456,6 +541,9 @@ def hand_back(build_id: str, wait: bool = True) -> dict[str, Any]:
     return state
 
 
+NO_TOOL = re.compile(r"(?:arduino-cli|step harness) not found|this simavr step harness is older")
+
+
 def _check(state: dict[str, Any], journal: Any, lease: int, folder: Path) -> None:
     from . import buildability_gate, machine_agent_loop as al
 
@@ -467,6 +555,8 @@ def _check(state: dict[str, Any], journal: Any, lease: int, folder: Path) -> Non
         al.ask_shops(job, job / "design")
         verdict = al.run_suite(job, job / "design")
         failures = verdict.get("failures") or []
+        if gone := [f for f in failures if NO_TOOL.search(str(f))]:  # said of this machine, not of the design (a sound one was shown as failing two tests, 24 Dec 2026)
+            raise RuntimeError(f"HS's own tools were not found, so nothing was tested: {gone[0]}. The design is as it was; bring it back once that is mended")
         state.update(state="done", stage="finished", model="your own agent", wait=None, error=None, finished_at=time.time(), picture_started=time.time(),
                      buildability_gate=buildability_gate.audit_design(job / "design"),
                      result={"ok": bool(verdict.get("ok")), "summary": f"made by your own agent: {'passes' if verdict.get('ok') else f'{len(failures)} failure(s)'}",
@@ -539,6 +629,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("what", choices=["back"])
     ap.add_argument("build")
     ns = ap.parse_args(argv)
+    from .outside_tools_setup import load_tools_env
+
+    load_tools_env()  # this runs in the agent's own shell, which knows nothing of HS's compiler and simulator
     try:
         state = hand_back(ns.build)
     except (_builds().BuildError, FileNotFoundError, RunConflict) as exc:

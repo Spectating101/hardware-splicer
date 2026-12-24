@@ -151,6 +151,8 @@ def check(bom: list[Any], owned: dict[str, Any], catalogue: dict[str, Any]) -> t
         if _figure(line.get("unit_price_ntd")) != 0.0:
             fails.append(f"{at}: unit_price_ntd is 0 for a part the client owns; what it takes to fit it goes on its own lines")
         relied = json.dumps([line.get(k) for k in ("measure", "provides", "requires")], ensure_ascii=False)
+        # "a 12 V pump does NOT fit here" is no plan to run it from 12 V
+        relied = " ".join(c for c in re.split(r"[.;\"]|, (?:but|and)\b", relied) if not re.search(r"\b(?:not|cannot|never|nor|neither)\b|n't\b", c, re.I))
         low = next((f"{v:g} V" for r in line.get("measure") or [] if isinstance(r, dict) and str(r.get("unit")).lower() == "v" and (v := _figure(r.get("assumed"))) and v < 60), None)
         low = low or ((m := _LOW_VOLTS.search(relied)) and m.group(0))
         if "does not run from 12 V" in str(thing.get("known")) and low:

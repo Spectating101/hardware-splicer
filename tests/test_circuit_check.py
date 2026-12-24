@@ -222,6 +222,9 @@ def test_claude_reads_only_where_the_owner_let_it_in_and_the_same_circuit_once(m
     monkeypatch.setattr(claude_designer, "claude_designer", lambda *a, **k: pytest.fail("asked although it is off"))
     assert circuit_read.fresh_claude()[0] is None
     monkeypatch.setattr(claude_designer, "is_on", lambda: True)
+    monkeypatch.setattr(claude_designer, "enough", lambda: (False, "under the floor"))
+    assert circuit_read.fresh_claude() == (None, "under the floor")
+    monkeypatch.setattr(claude_designer, "enough", lambda: (True, ""))  # not what this machine's own plan has left
     monkeypatch.setattr(claude_designer, "certain", lambda: (False, "Extra usage is on"))
     assert circuit_read.fresh_claude() == (None, "Extra usage is on")
     monkeypatch.setattr(claude_designer, "certain", lambda: (True, ""))
@@ -284,3 +287,13 @@ def test_a_large_circuit_is_read_in_pieces_and_the_report_says_what_was_not_read
     why = next(r["why"] for r in half["not_run"] if r["check"] == circuit_read.READER)
     assert "1 of 2 pieces of this large circuit was not read, 1 part (" in why and "the limit is reached" in why
     assert any(r.get("pieces_read") == 1 for r in half["ran"])
+
+
+def test_a_reference_a_module_makes_itself_may_stay_open():
+    pins = [(str(i), "GP%d" % i, "bidirectional") for i in range(1, 10)]
+    def open_pin(name, value):
+        nets = [("GND", [("A1", "38", "GND", "power_in"), ("J1", "1", "Pin_1", P)]), (f"Net-(A1-{name})", [("A1", "35", name, "power_in")])]
+        nets += [(f"/S{n}", [("A1", n, fn, t), ("J1", str(int(n) + 1), f"Pin_{n}", P)]) for n, fn, t in pins]
+        return [f for f in facts(board([("A1", value, "MCU_Module", value, "module"), ("J1", "x", "Connector", "Conn_01x12", "")], nets)) if f["rule"] == "open_pin"]
+    assert open_pin("ADC_VREF", "RaspberryPi_Pico") == open_pin("ADC_VREF", "Core2350B") == open_pin("AREF", "Arduino_Nano") == []
+    assert [f["tier"] for f in open_pin("GPIO_VREF", "ComputeModule5-CM5")] == ["stop"]

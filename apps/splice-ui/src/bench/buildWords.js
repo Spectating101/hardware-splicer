@@ -17,6 +17,7 @@ const TOOLS = {
   hs_web_part_check: "pressed the buttons of the machine's page",
   hs_tip_over: "checked that it does not fall over",
   hs_projected_light: "worked out the projected picture",
+  hs_part_signal: "checked that each part gives the signal the program reads",
   hs_shared_supply: "checked that one supply carries it all",
   hs_delay_chain: "added up the delays between the devices",
 };

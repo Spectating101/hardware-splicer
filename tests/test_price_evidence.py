@@ -195,3 +195,37 @@ def test_no_address_inside_the_house_is_opened(monkeypatch):
     monkeypatch.setenv("HARDWARE_SPLICER_SHOPS", "on")
     with pytest.raises(OSError, match="cannot be reached"):
         pe.web_get("http://127.0.0.1:8799/v1/builds")
+
+
+def test_a_price_that_is_a_range_says_what_each_variant_costs(tmp_path):
+    """A strong agent had to fetch the pages itself to learn which variant costs what (24 Dec 2026)."""
+    asked = []
+
+    def get(url):
+        asked.append(url)
+        if "/search/" in url:
+            return 200, url, json.dumps({"Rows": [{"Id": "1"}, {"Id": "2"}]})
+        if "rapi.ruten" in url:
+            leaf = lambda i, n, p, **k: {"spec_id": i, "parent_id": "0", "spec_name": n, "spec_num": 5, "spec_price": p, "spec_status": "Y", "childs": [], **k}  # noqa: E731
+            return 200, url, json.dumps({"data": [{"id": "1", "spec_info": {"specs": {"a": leaf("a", "Y25-V", 140), "b": leaf("b", "Y25-NPN", 180), "c": leaf("c", "colour", 0, childs=["d"]), "d": leaf("d", "red", 190, parent_id="c")}}}]})
+        row = lambda i, low, high: {"ProdId": i, "ProdName": f"level sensor {i}", "PriceRange": [low, high], "SellerId": "77", "ShippingCost": 60, "StockQty": 3}  # noqa: E731
+        return 200, url, json.dumps([row("1", 140, 190), row("2", 90, 90)])
+    got = pe.search("ruten", "level", get=get)
+    assert got[0]["variants"] == [{"name": "Y25-V", "ntd": 140.0, "stock": 5}, {"name": "Y25-NPN", "ntd": 180.0, "stock": 5}, {"name": "colour / red", "ntd": 190.0, "stock": 5}]
+    assert "variants" not in got[1] and got[1]["seller"] == "77" and got[1]["delivery_ntd"] == 60 and "gno=1&" in asked[-1]
+    plain = pe.search("ruten", "level", get=lambda url: (500, url, "") if "rapi.ruten" in url else get(url))
+    assert len(plain) == 2 and "variants" not in plain[0]
+
+
+def test_delivery_is_counted_once_for_each_seller(tmp_path):
+    """"Within NT$800" passed with parts from five sellers, each of whom charges delivery (24 Dec 2026)."""
+    from hardware_splicer import builds
+
+    said = {f"Ruten:2264404585082{n}": {"url": "x", "shop": "Ruten", "state": "product", "id": f"2264404585082{n}", "name": "relay module", "ntd": [90.0, 90.0], "seller": who, "delivery_ntd": cost}
+            for n, who, cost in ((1, "a", 60.0), (2, "a", 45.0), (3, "b", 70.0))}
+    (tmp_path / pe.ANSWERS).write_text(json.dumps(said))
+    rows = [line("Relay module", "R1", 90, f"https://www.ruten.com.tw/item/show?2264404585082{n}") for n in (1, 2, 3)]
+    got = pe.check(tmp_path, rows)
+    assert got["delivery"] == {"sellers": 2, "ntd": 130, "silent": 0} and pe.check(tmp_path / "nobody", rows)["delivery"] is None
+    left = lambda most: [n for n in builds._untested({"budget_ntd": most}, {"prices": got, "parts_ntd": 270}) if n["kind"] == "budget"]  # noqa: E731
+    assert "takes it over" in left(300)[0]["why"] and not left(500) and not left(None)

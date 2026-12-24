@@ -74,3 +74,12 @@ def test_what_moves_must_be_shown_at_both_ends_and_an_old_design_is_told_what_to
     assert not _judged(one_pose={"arm_plate": " "})["ok"]
     assert _judged(must=False)["ok"] and "only one position" in _judged(must=False)["unsure"][-1]  # asked outside a job, it only says so
     assert mm.one_position({"moves": ["fan"], "poses": [{"moved": {"fan_stand-in-2": []}}], "parts": [{"name": "fan", "label": "fan_stand-in"}]}) == []
+
+
+@needs_cad
+def test_every_loose_piece_is_told_in_one_run(tmp_path):
+    """One at a time cost a designer a run of up to a minute for each (24 Dec 2026)."""
+    apart = [{"box": [10, 10, 5]}, {"box": [10, 10, 5], "at": [40, 0, 0]}]
+    spec = {"name": "bits", "acts_on_nothing": "a test piece", "parts": [{"name": "feet", "made": apart}, {"name": "base", "made": [{"box": [200, 200, 5]}]}, {"name": "tape", "made": apart}]}
+    got, _ = made(tmp_path, spec)
+    assert not got["ok"] and "2 things that cannot be drawn" in str(got) and "feet" in str(got) and "tape" in str(got)

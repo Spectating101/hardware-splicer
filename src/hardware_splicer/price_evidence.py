@@ -180,8 +180,33 @@ def _ruten_rows(rows: Any) -> list[dict[str, Any]]:
         ended = bool(closed) and closed[:10] < time.strftime("%Y/%m/%d")
         link = f"https://www.ruten.com.tw/item/show?{number}"
         out.append(_record(link, "gone" if ended else "product", f"the listing ended on {closed[:10]}" if ended else "", id=number, name=r.get("ProdName"),
-                           ntd=[float(min(price)), float(max(price))] if price else None, stock=r.get("StockQty")))
+                           ntd=[float(min(price)), float(max(price))] if price else None, stock=r.get("StockQty"), seller=str(r.get("SellerId") or "") or None,
+                           delivery_ntd=float(r["ShippingCost"]) if isinstance(r.get("ShippingCost"), (int, float)) and r["ShippingCost"] > 0 else None))
     return out
+
+
+def _variants(rows: list[dict[str, Any]], get: Get) -> list[dict[str, Any]]:
+    """What each variant of a listing costs, where its price is a range: the buyer has to say which one, and the cheapest is often another thing. Asked in one call, and
+    left out when the shop does not say."""
+    wide = {r["id"]: r for r in rows if r.get("ntd") and r["ntd"][0] != r["ntd"][1]}
+    if not wide:
+        return rows
+    try:
+        status, _, text = get(f"https://rapi.ruten.com.tw/api/items/v2/list?gno={','.join(wide)}&level=detail")
+        said = _loads(text) if status == 200 else None
+    except OSError:
+        return rows
+    found = said.get("data") if isinstance(said, dict) else None
+    for item in found if isinstance(found, list) else []:
+        info = item.get("spec_info") if isinstance(item, dict) else None
+        specs = info.get("specs") if isinstance(info, dict) else None
+        specs = {str(k): v for k, v in specs.items() if isinstance(v, dict)} if isinstance(specs, dict) else {}
+        named = lambda v: " / ".join(filter(None, (str((specs.get(str(v.get("parent_id"))) or {}).get("spec_name") or ""), str(v.get("spec_name") or ""))))  # noqa: E731
+        kinds = [{"name": html.unescape(named(v)), "ntd": float(v["spec_price"]), "stock": v.get("spec_num")} for v in specs.values()
+                 if not v.get("childs") and isinstance(v.get("spec_price"), (int, float)) and v.get("spec_status") == "Y"]
+        if kinds and str(item.get("id")) in wide:
+            wide[str(item["id"])]["variants"] = kinds[:30]
+    return rows
 
 
 def _pchome(url: str, number: str, get: Get) -> dict[str, Any]:
@@ -461,6 +486,22 @@ def recorded(job: Path | str | None) -> tuple[dict[str, Any], dict[str, Any]]:
     return (_kept(Path(job) / ANSWERS), _kept(Path(job) / CHECKS)) if job is not None else ({}, {})
 
 
+def _delivery(bom: Any, answers: dict[str, Any], checks: dict[str, Any]) -> dict[str, Any] | None:
+    """What the shops add for delivery, once for each seller, as far as they said: {sellers, ntd, silent}. None when none said."""
+    each, silent = {}, 0
+    for line in bom if isinstance(bom, list) else []:
+        link = link_of(line) if isinstance(line, dict) and bought(line) else None
+        if not link:
+            continue
+        ref = read_link(link)
+        record = next((r for r in (answers.get(f"{ref['shop']}:{ref['id']}"), checks.get(link)) if isinstance(r, dict) and r.get("seller")), None)
+        if record and record.get("delivery_ntd"):
+            each[record["seller"]] = max(each.get(record["seller"], 0.0), float(record["delivery_ntd"]))
+        else:
+            silent += 1
+    return {"sellers": len(each), "ntd": round(sum(each.values())), "silent": silent} if each else None
+
+
 def check(job: Path | str | None, bom: Any) -> dict[str, Any]:
     """Every bought line against what was recorded for this job. Asks nobody."""
     answers, checks = recorded(job)
@@ -470,7 +511,7 @@ def check(job: Path | str | None, bom: Any) -> dict[str, Any]:
                     if isinstance(q, dict) and bought(q) and not any(str(q.get(k) or "").strip() for k in ("item", "description", "name", "part"))]:
         failures.append(f"parts list: {', '.join(nameless[:12])}: only a code. Give each line `item`: what it is in plain English words (\"PIR motion sensor module\"); a person buys from this list")
     return {"schema": SCHEMA, "ok": not failures, "failures": failures, "count": {s: sum(r["state"] == s for r in rows) for s in (FOUND, ESTIMATE, NOT_CHECKED, WRONG)},
-            "lines": rows, "margin": MARGIN, "claim_boundary": BOUNDARY}
+            "lines": rows, "delivery": _delivery(bom, answers, checks), "margin": MARGIN, "claim_boundary": BOUNDARY}
 
 
 def _write(path: Path, value: Any) -> None:
@@ -538,7 +579,7 @@ def search(shop: str, query: str, limit: int = 5, get: Get = web_get) -> list[di
         if not numbers:
             return []
         status, _, text = get("https://rtapi.ruten.com.tw/api/prod/v2/index.php/prod?id=" + ",".join(numbers[:limit]))
-        return [r for r in _ruten_rows(_loads(text)) if r["state"] == "product"] if status == 200 else []
+        return _variants([r for r in _ruten_rows(_loads(text)) if r["state"] == "product"], get) if status == 200 else []
     if shop.lower() == "pchome":
         status, _, text = get(f"https://ecshweb.pchome.com.tw/search/v4.3/all/results?q={quote(query)}&page=1&pageCount={limit}")
         rows = (_loads(text) or {}).get("Prods") or [] if status == 200 else []

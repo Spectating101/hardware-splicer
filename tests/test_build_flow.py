@@ -108,20 +108,70 @@ def test_an_account_that_is_signed_out_is_left_alone_and_said_to_be(client):
     def read(text, model, account):
         asked.append(account)
         return {"ran": True} if account == "a" else {"ran": False, "why": "no model answered (RuntimeError: argon exited 1: Account x@y.com is not signed in to the Chrome profile used here.)"}
-    lanes = (("helium", "skip"), ("helium", "a"))
+    lanes = (("helium", "b"), ("helium", "a"))
     assert build_flow.first_answer(read, "x", lanes)["ran"] and build_flow.first_answer(read, "x", lanes)["ran"]
-    assert asked == ["skip", "a", "a"]
-    row = next(d for d in client.get("/v1/builds").json()["designers"] if d["id"] == "web-neon:skip")
+    assert asked == ["b", "a", "a"]
+    row = next(d for d in client.get("/v1/builds").json()["designers"] if d["id"] == "web-neon:b")
     assert not row["ready"] and "Sign in again" in row["says"] and "x@y.com" not in json.dumps(allowance.troubles())
-    assert "web-neon:skip" not in allowance.order([d["id"] for d in builds.DESIGNERS])[0]
+    assert "web-neon:b" not in allowance.order([d["id"] for d in builds.DESIGNERS])[0]
     asked.clear()
     busy = iter([{"ran": False, "why": "hourly cap reached; next slot in about 1 min."}, {"ran": True}])
     assert build_flow.first_answer(lambda text, model, account: asked.append(account) or next(busy), "x", lanes, sleep=lambda s: None)["ran"] and asked == ["a", "a"]
-    allowance.note("argon:skip", "no model answered (RuntimeError: argon exited 1: the page hung)")
+    allowance.note("argon:b", "no model answered (RuntimeError: argon exited 1: the page hung)")
     allowance.note("argon:a", "no model answered (RuntimeError: argon exited -15: it gave no reason)")
-    assert allowance.troubles()["argon:skip"]["signed_out"] and "argon:a" not in allowance.troubles()
+    assert allowance.troubles()["argon:b"]["signed_out"] and "argon:a" not in allowance.troubles()
+    allowance.note("argon:b", None)
+    assert "web-neon:b" in allowance.order([d["id"] for d in builds.DESIGNERS])[0]
+
+
+def _answered(home, account, ago_s):
+    at = Path(home) / ".local/share/argon"
+    at.mkdir(parents=True, exist_ok=True)
+    (at / "usage.jsonl").write_text(json.dumps({"ts": time.time() - ago_s, "account": account, "reply_chars": 9}) + "\n")
+
+
+def test_skip_stands_last_everywhere_and_only_where_it_is_known_to_be_signed_in(client, monkeypatch, tmp_path):
+    """The owner's word (24 Dec 2026): the two other accounts first, and never wait for this one."""
+    ids = [d["id"] for d in builds.DESIGNERS]
+    _meters(monkeypatch, agy=0, argon=5)
+    assert "web-neon:skip" not in allowance.order(ids)[0] and allowance.accounts() == ("b", "a")  # nobody knows whether it is signed in
+    _answered(tmp_path / "nobody", "skip", 600)
+    monkeypatch.setattr(allowance, "read", lambda fresh=False: {"argon:skip": {"week": {"left": 99.0, "resets_at": 1}}, "argon:a": {"week": {"left": 4.0}}, "argon:b": {"week": {"left": 4.0}}, "agy:skip": {"week": {"left": 90.0}}})
+    ready = allowance.order(ids)[0]
+    assert [x.endswith(":skip") for x in ready] == sorted(x.endswith(":skip") for x in ready) and ready[-1].endswith(":skip")  # however much it has left
+    assert allowance.order(ids, "web-neon:skip")[0][0] == "web-neon:skip" and allowance.accounts() == ("b", "a", "skip")
+    asked = []
+    read = lambda text, model, account: asked.append((model, account)) or {"ran": False, "why": "no model answered (x)"}  # noqa: E731
+    for lanes in (builds.READERS, builds.read_idea.__defaults__[0], builds.read_rules.__defaults__[0], builds.research_design.__defaults__[0]):
+        asked.clear()
+        (Path(builds.root()).parent / "lanes.json").unlink(missing_ok=True)
+        build_flow.first_answer(read, "x", lanes)
+        names = [account for _, account in asked]
+        assert names and "skip" in names and names == [n for n in names if n != "skip"] + ["skip"] * names.count("skip"), names
+    assert not allowance.signed_in("argon:skip"), "it did not answer, so it is not known to be signed in any more"
+    _answered(tmp_path / "nobody", "skip", 2 * 86400)
     allowance.note("argon:skip", None)
-    assert "web-neon:skip" in allowance.order([d["id"] for d in builds.DESIGNERS])[0]
+    assert allowance.accounts() == ("b", "a")
+
+
+def test_a_call_that_hangs_on_skip_is_given_up_and_the_design_goes_on_elsewhere(client, monkeypatch):
+    from hardware_splicer import salvage_judge
+
+    limits, tried = [], []
+
+    def hangs(model, account, **how):
+        limits.append(how.get("most_s"))
+
+        def ask(prompt):
+            raise TimeoutError("60 seconds")
+        return ask
+    monkeypatch.setattr(salvage_judge, "gemini_ask", hangs)
+    make = lambda lane: lambda ws, p: tried.append(lane) or {"ok": True, "said": ""}  # noqa: E731
+    assert build_flow.Relay(["web-neon:skip", "gemini-helium-high:b"], make, lambda lane: None)(Path("."), "x")["ok"]
+    assert tried == ["gemini-helium-high:b"] and limits == [60]
+    assert build_flow.Relay(["web-neon:skip"], make, lambda lane: None, chosen="web-neon:skip")(Path("."), "x")["ok"] and tried[-1] == "web-neon:skip"  # chosen by hand: no question asked
+    builds._asking({"model": "helium", "account": "skip"})
+    assert limits == [60, 60] and "ask" not in builds._asking({"model": "helium", "account": "b"})
 
 
 # ------------------------------------------------------------------------------------------------------------- waiting
@@ -286,6 +336,85 @@ def test_a_job_goes_to_the_persons_own_agent_and_its_design_comes_back_tested(cl
     assert done["model"] == "your own agent" and done["result"]["ok"] and "passes, honest" not in (Path(done["job_dir"]) / "acceptance.py").read_text()
 
 
+def test_a_tool_hs_cannot_find_is_no_fault_of_the_design(client, monkeypatch):
+    """A design that passes was shown as failing two tests: the agent's shell did not know where HS's compiler is (24 Dec 2026)."""
+    monkeypatch.setattr(allowance, "read", lambda fresh=False: {})
+    state = builds.start({"goal": "open my curtains", "designer": "own"}, reader=lambda text: {"ran": True, "facts": []}, idea_of=lambda goal, have: json.loads(json.dumps(IDEA)), designer=designs, wait=True)
+    shutil.copytree(DESIGN, Path(build_flow.handed(state)["folder"]) / "design", dirs_exist_ok=True)
+    good = al.run_suite
+    monkeypatch.setattr(al, "run_suite", lambda job, design, only=None: {"ok": False, "failures": ["controller.sketch: arduino-cli not found: set HARDWARE_SPLICER_ARDUINO_CLI", "the acceptance suite exited with code 1"], "report": {}})
+    got = build_flow.hand_back(state["id"])
+    assert got["state"] == "waiting" and "nothing was tested" in got["error"] and build_flow.status(got)["do"][0] == "hand_back"
+    monkeypatch.setattr(al, "run_suite", good)
+    assert build_flow.hand_back(state["id"])["result"]["ok"]
+
+
+def _running(designer, **payload):
+    state = builds.start({"goal": "open my curtains", **payload}, reader=lambda text: {"ran": True, "facts": []}, idea_of=lambda goal, have: json.loads(json.dumps(IDEA)), designer=designer)
+    return state["id"]
+
+
+def test_one_click_takes_a_design_from_hs_to_the_persons_own_agent(client, monkeypatch):
+    """It answered 409 while a designer was at work, and the person had to stop it, wait and ask again (24 Dec 2026)."""
+    monkeypatch.setattr(allowance, "read", lambda fresh=False: {})
+    at_work = []
+
+    def slow(ws, prompt):
+        (ws / "notes.md").write_text("half way")
+        at_work.append(ws)
+        while not build_flow.stoppable.STOP.get()():
+            time.sleep(0.05)
+        return {"ok": False, "error": build_flow.stoppable.STOPPED, "said": ""}
+    build_id = _running(slow)
+    end = time.time() + 60
+    while not at_work and time.time() < end:
+        time.sleep(0.05)
+    assert client.get(f"/v1/builds/{build_id}").json()["status"]["do"] == ["own_agent", "stop"]
+    got = client.post(f"/v1/builds/{build_id}/own-agent").json()
+    assert "START.md" in got["paste"] and (Path(got["folder"]) / "brief.md").is_file()
+    now = client.get(f"/v1/builds/{build_id}").json()
+    assert (now["state"], now["stage"]) == ("waiting", "own_agent") and now["handed"]["paste"] == got["paste"]
+    assert not (Path(now["folder"]) / ".stop").exists() and not (Path(now["folder"]) / build_flow.OWN).exists()
+
+
+def test_asked_for_while_hs_still_reads_it_is_handed_over_after_the_reading(client, monkeypatch):
+    monkeypatch.setattr(allowance, "read", lambda fresh=False: {})
+    go, designed = [], []
+
+    def reads(goal, have):
+        while not go:
+            time.sleep(0.02)
+        return json.loads(json.dumps(IDEA))
+    state = builds.start({"goal": "open my curtains"}, reader=lambda text: {"ran": True, "facts": []}, idea_of=reads, designer=lambda ws, p: designed.append(1))
+    got = client.post(f"/v1/builds/{state['id']}/own-agent").json()
+    assert got["pending"] and "reads your request" in got["says"] and "folder" not in got
+    assert "own agent" in client.get(f"/v1/builds/{state['id']}").json()["status"]["says"]
+    go.append(1)
+    done = _until(state["id"], "waiting")
+    assert done["stage"] == "own_agent" and not designed and build_flow.handed(done)["folder"]
+
+
+def test_the_persons_own_agent_can_be_chosen_at_the_start(client, monkeypatch):
+    monkeypatch.setattr(allowance, "read", lambda fresh=False: {})
+    designed = []
+    state = builds.start({"goal": "open my curtains", "designer": "own"}, reader=lambda text: {"ran": True, "facts": []}, idea_of=lambda goal, have: json.loads(json.dumps(IDEA)),
+                         designer=lambda ws, p: designed.append(1) or designs(ws, p), wait=True)
+    assert (state["state"], state["stage"]) == ("waiting", "own_agent") and not designed and Path(build_flow.handed(state)["folder"], "START.md").is_file()
+    assert client.post(f"/v1/builds/{state['id']}/now").status_code == 200  # HS after all
+    finished = _until(state["id"], "done")
+    assert designed and finished["result"]["ok"]
+
+
+def test_a_question_is_asked_before_the_own_agent_gets_it_and_stop_means_stop(client, monkeypatch):
+    monkeypatch.setattr(allowance, "read", lambda fresh=False: {})
+    state = builds.start({"goal": "open my curtains", "designer": "own"}, reader=lambda text: {"ran": True, "facts": []}, idea_of=lambda goal, have: json.loads(json.dumps({**IDEA, "questions": [ASK]})), designer=designs, wait=True)
+    assert state["stage"] == "question"
+    assert client.post(f"/v1/builds/{state['id']}/answer", json={}).status_code == 200
+    assert _until(state["id"], "waiting", "done")["stage"] == "own_agent"
+    client.post(f"/v1/builds/{state['id']}/stop")
+    assert builds.receipts().get(state["id"])["stage"] == "stopped"
+
+
 @pytest.mark.parametrize("state, kind", [
     ({"state": "running", "stage": "understanding"}, "working"), ({"state": "running", "stage": "designing", "turns": [{"kind": "tools"}]}, "working"),
     ({"state": "error", "error": "The build stopped on an error: KeyError: 'x'"}, "failed"), ({"state": "done", "stage": "stopped"}, "stopped"),
@@ -349,10 +478,10 @@ def test_the_command_line_is_asked_first_then_the_shortest_line_and_the_person_h
     monkeypatch.setattr(allowance, "in_line", lambda account: {"a": 5, "b": 2}.get(account, 0))
     build_flow._TELL.set(told.append)
     answers = iter([{"ran": False, "why": "no model answered (quota exhausted)"}, {"ran": True}])
-    lanes = (("helium", "a"), ("helium", "b"), ("cli-helium", "skip"))
+    lanes = (("helium", "a"), ("helium", "b"), ("cli-helium", "c"))
     assert build_flow.first_answer(lambda text, model, account: asked.append((model, account)) or next(answers), "x", lanes)["ran"]
-    assert asked == [("cli-helium", "skip"), ("helium", "b")] and build_flow.line_says(told[-1], time.time()) == "Standing in line for a reader: 2 calls ahead, about 3 minutes."
-    assert "agy:skip" in allowance.troubles()  # and not the web page of the same account
+    assert asked == [("cli-helium", "c"), ("helium", "b")] and build_flow.line_says(told[-1], time.time()) == "Standing in line for a reader: 2 calls ahead, about 3 minutes."
+    assert "agy:c" in allowance.troubles()  # and not the web page of the same account
     monkeypatch.setattr(allowance, "read", lambda fresh=False: {"agy:b": {"week": {"left": 0.0, "resets_at": time.time() + 99}}})
     asked.clear()
     build_flow.first_answer(lambda text, model, account: asked.append((model, account)) or {"ran": True}, "x", (("cli-helium", "b"), ("helium", "b")))

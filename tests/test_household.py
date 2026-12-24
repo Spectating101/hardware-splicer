@@ -29,3 +29,8 @@ def test_what_is_known_reaches_the_plan_the_inventory_and_the_brief_and_never_co
     owned = {"things": [{"id": "own-1", "name": "old desk fan", "condition": "", "donor": None, "measured": {}, "known": household.fact("old desk fan")}]}
     assert "does not run from 12 V" in owned_parts.brief(owned, {"devices": []})
     assert household.fact("wooden chair") is None and household.fact("USB fan").startswith("It runs from 5 V")
+
+
+def test_the_way_to_a_plug_that_hs_can_test_comes_first():
+    said = household.fact("old aquarium pump")
+    assert said.index("by radio") < said.index("over Wi-Fi") and "nothing of it would be tested" in said

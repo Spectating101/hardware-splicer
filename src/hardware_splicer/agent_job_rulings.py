@@ -28,7 +28,6 @@ from . import agent_job as aj
 RULED = ("test_wrong", "design_wrong", "cannot_tell")
 READINGS = 2
 BEST = "best"
-ACCOUNTS = ("b", "a", "skip")  # the browser lanes, in the order tried
 _NUMBERS = re.compile(r"-?\d[\d,.]*")
 
 
@@ -354,6 +353,9 @@ def _tested(job: Path) -> str:
     prices = report.get("prices") or {}
     if prices.get("count"):
         out += ["Prices: " + ", ".join(f"{n} {k.replace('_', ' ')}" for k, n in prices["count"].items() if n), ""]
+    if report.get("parts_ntd"):  # a reader added them up to NT$889, and called that blocking; they were 794
+        sent = prices.get("delivery")
+        out += [f"HS added the parts up: NT${report['parts_ntd']:,}, without delivery" + (f"; {sent['sellers']} sellers ask about NT${sent['ntd']:,} for that" if sent else "") + ". No need to add them again.", ""]
     out += _bodies(job)
     return "\n".join(out)
 
@@ -464,7 +466,10 @@ def reading(path: Path | str, answer: str, by: str, asked_by_hs: bool = False) -
     if len(by) < 3 or _claims_design(by):
         raise aj.JobError("say who read it (--by); it must be somebody who did not design this")
     if r["design"] != aj.design_mark(job):
-        raise aj.JobError("design/ changed while it was being read, so the reading is of another design. Put it back, or write a new pack with hs-job review")
+        kept = job / "reviews" / r["id"] / "reading-of-the-design-before.md"  # a reading takes minutes: what it found is worth having, though it closes nothing
+        kept.write_text(answer if isinstance(answer, str) else json.dumps(answer, indent=1, ensure_ascii=False), encoding="utf-8")
+        raise aj.JobError(f"design/ changed while it was being read, so the reading is of another design and does not count. What it found is kept in {kept}. Mend what is still true, then write a new pack with hs-job review "
+                          "(and leave design/ alone while it is read)")
     try:
         got = answer_json(answer)
         found = got.get("findings")
@@ -574,7 +579,7 @@ def ask(prompt: str, model: str = BEST, files: Path | None = None) -> tuple[str,
 def _ask_one(prompt: str, model: str, files: Path | None = None, wait_s: float = 2700.0) -> str:
     """One model, one account after another: its answer or a JobError, never a made-up reading. ``opus`` goes through the
     agy runner, on a copy of what it may read; the others through the owner's signed-in browser, which takes about 20 calls an hour."""
-    from . import machine_agent_loop as al, salvage_judge
+    from . import allowance, build_flow, machine_agent_loop as al, salvage_judge
 
     if model.startswith(("opus", "sonnet")):
         with tempfile.TemporaryDirectory(prefix="hs-reader-") as tmp:
@@ -587,13 +592,17 @@ def _ask_one(prompt: str, model: str, files: Path | None = None, wait_s: float =
         if not text.strip() or "{" not in text:
             raise aj.JobError(f"{model} gave no answer: {_reason(text)}. Give the file to a fresh sub-agent instead")
         return text
-    end, left, gone = time.time() + wait_s, list(ACCOUNTS), []
+    end, left, gone = time.time() + wait_s, list(allowance.accounts()), []
     while True:
         said = []
         for account in left:
             try:
+                last = account in allowance.LAST
                 if files is None:
-                    return str(salvage_judge.gemini_ask(model, account)(prompt)["text"])
+                    return str(salvage_judge.gemini_ask(model, account, **({"timeout_s": allowance.LAST_MOST_S, "most_s": allowance.LAST_MOST_S} if last else {}))(prompt)["text"])
+                if last and not build_flow.awake(account):
+                    said.append(f"{account}: nothing came back within a minute")
+                    continue
                 text = al.browser_judge(model, account)(files, prompt)
                 if not text.startswith("Not read:"):
                     return text

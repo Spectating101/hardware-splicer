@@ -55,7 +55,7 @@ def parse(data: Any) -> dict[str, dict[str, Any]]:
             left, limit = m.get("remaining"), m.get("limit")
             if m.get("scope", "general") != "general" or label not in ("week", "session") or not isinstance(left, (int, float)) or not limit:
                 continue
-            windows[label] = {"left": 100.0 * left / limit, "resets_at": m.get("resets_at")}
+            windows[label] = {"left": 100.0 * left / limit, "resets_at": m.get("resets_at"), **({"seen": row["observed_at"]} if isinstance(row.get("observed_at"), (int, float)) else {})}
         if windows:
             out[str(row.get("id"))] = windows
     return out
@@ -109,9 +109,44 @@ def note(meter: str, why: str | None) -> None:
             return  # another way of not answering does not mean that it is signed in again
         known.pop(meter, None)
         if why is not None:
-            known[meter] = {"at": time.time(), "signed_out": bool(SIGNED_OUT.search(why)), "why": re.sub(r"\S+@\S+", "(account)", why)[-300:]}
+            known[meter] = {"at": time.time(), "signed_out": bool(SIGNED_OUT.search(why)) or meter.rpartition(":")[2] in LAST, "why": re.sub(r"\S+@\S+", "(account)", why)[-300:]}
         with contextlib.suppress(OSError):
             _atomic_write_json(_record(), known)
+
+
+LAST = ("skip",)       # the owner's word (24 Dec 2026): never wait for this one; the two others come first whatever the meters say
+LAST_MOST_S = 60       # and a call that gives no answer there in a minute is given up
+SIGNED_IN_FOR_S = 86400.0
+
+
+def signed_in(meter: str, meters: dict[str, dict[str, Any]] | None = None, now: float | None = None) -> bool:
+    """Whether an account is KNOWN to be signed in: on the command line its meter can be read, which takes a login; on the web it answered somebody within a day,
+    and has not said since that it is signed out. Costs no call."""
+    now = time.time() if now is None else now
+    kind, _, account = meter.partition(":")
+    bad = troubles().get(meter) or {}
+    out = float(bad.get("at") or 0) if bad.get("signed_out") else 0.0
+    if kind != "argon":
+        return bool((read() if meters is None else meters).get(meter)) and not out
+    from .salvage_judge import argon_home
+
+    last = 0.0
+    try:
+        with open(Path(argon_home()) / ".local/share/argon/usage.jsonl", "rb") as fh:
+            fh.seek(max(0, fh.seek(0, os.SEEK_END) - 400_000))
+            for line in fh.read().decode("utf-8", "replace").splitlines():
+                with contextlib.suppress(ValueError, TypeError, AttributeError):
+                    row = json.loads(line)
+                    if row.get("account") == account and row.get("reply_chars"):
+                        last = max(last, float(row.get("ts") or 0))
+    except OSError:
+        return False
+    return last > out and now - last < SIGNED_IN_FOR_S
+
+
+def accounts() -> tuple[str, ...]:
+    """The web accounts in the order HS asks them; one of last resort only where it is known to be signed in."""
+    return ("b", "a", *(x for x in LAST if signed_in(f"argon:{x}")))
 
 
 def empty(meter: str) -> bool:
@@ -163,6 +198,13 @@ def lane(lane_id: str, meters: dict[str, dict[str, Any]], now: float | None = No
         return {"id": lane_id, "ready": False, "left": None, "until": None, "resets_at": None,
                 "says": f"This account is signed out {'of the browser HS uses' if meter.startswith('argon') else 'on this machine'}. Sign in again and it can design."}
     shaky = bool(bad) and now - bad["at"] < TROUBLE_S
+    if meter.startswith("claude"):  # the person's own allowance: under the floor they set, or where it cannot be seen, HS leaves it alone
+        from . import claude_designer
+
+        may, why = claude_designer.enough(now)
+        has = claude_designer.left(now)
+        return {"id": lane_id, "ready": may, "left": has["week"], "until": None if may else has["resets_at"], "resets_at": (windows or {}).get("week", {}).get("resets_at"), "shaky": shaky,
+                "says": f"{has['left']}% of your five hours and {has['week']}% of your week are left; HS stops at {claude_designer.floor()}% of the five hours." if may else why}
     if not windows:
         return {"id": lane_id, "ready": True, "left": None, "until": None, "resets_at": None, "shaky": shaky, "says": "HS cannot see how much is left here; it is tried."}
     least = dict(zip(("week", "session"), LEAST[meter.split(":")[0]]))
@@ -182,11 +224,12 @@ def _kind(lane_id: str) -> int:
 
 
 def order(lanes: list[str], first: str | None = None, meters: dict[str, dict[str, Any]] | None = None, now: float | None = None) -> tuple[list[str], float | None]:
-    """(the lanes worth trying now, best first; when none is, the time the first one is again). ``first`` is the person's choice and
+    """(the lanes worth trying now, best first; an account of last resort (``LAST``) stands behind all others and only when it is known to be signed in, unless the person chose it; when none is, the time the first one is again). ``first`` is the person's choice and
     leads if it has enough left. Among equals the one whose week ends soonest: what is left then is lost."""
     meters = read() if meters is None else meters
     known = troubles()
-    rows = [lane(x, meters, now, known) for x in lanes]
-    ready = sorted((r for r in rows if r["ready"]), key=lambda r: (r["shaky"], r["id"] != first, _kind(r["id"]), r["resets_at"] or 0, lanes.index(r["id"])))
+    far = lambda x: x != first and x.rpartition(":")[2] in LAST  # noqa: E731
+    rows = [lane(x, meters, now, known) for x in lanes if not far(x) or signed_in(meter_of(x), meters, now)]
+    ready = sorted((r for r in rows if r["ready"]), key=lambda r: (far(r["id"]), r["shaky"], r["id"] != first, _kind(r["id"]), r["resets_at"] or 0, lanes.index(r["id"])))
     waits = [r["until"] for r in rows if not r["ready"] and r["until"]]
     return [r["id"] for r in ready], (None if ready else min(waits, default=None))

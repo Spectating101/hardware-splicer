@@ -37,7 +37,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from . import firmware_compile, firmware_sim, run_cache, usb_hid
+from . import firmware_compile, firmware_sim, run_cache, signal_match, usb_hid
 
 _SIGNALLING = re.compile(r"alarm|buzz|beep|siren|horn|chime|bell|warn|lamp|light|led|flash|blink|beacon|indicator", re.I)
 
@@ -484,6 +484,8 @@ HOW = """`function.behaviour` in design/machine.json says how your machine meets
 
 - Every signal on a pin names the part that senses it or that it drives (`part_number`, a line of your bom) and `how` that part makes the level
   or acts on it. A fan's tach line gives pulses, not a level; a relay does not turn a stepper; a sensor that is not in the bom senses nothing.
+- HS looks up what each sensor and switch really puts on its wire (`hs_part_signal` tells you before you choose one): an ultrasonic module answers with a
+  pulse and an INA219 over I2C, so neither can be read as a voltage or a level. HS simulates levels, contacts, voltages and counted pulses; choose parts that give one.
 - Bind EVERY signal listed above, by its exact name. You may add your own under new names: outputs (a second relay, a lamp), and what only your
   firmware reads (a knob, a current sensor, marks on a wheel), as a quantity with `state` and `sensors`. HS moves it as declared; no rule is about it.
 - More than one controller: give `"controllers": {"top": {...}, "bottom": {...}}` in place of `"controller"`, and `"controller": "top"` on each
@@ -495,6 +497,8 @@ HOW = """`function.behaviour` in design/machine.json says how your machine meets
   a flag that never changes), code nothing calls, and a note that says to uncomment something. Bind the real keys, not pins added for the test.
 - An output that is something a phone or computer does when told, not a pin: `{"hid_on": "system wake", "hid_off": "system sleep", "start": true}`
   (or `serial_on` / `serial_off`: printed text). It stays as it was last told; `start` is how it is before anything is said.
+- An output that one pin switches on and another off, such as a remote control's two keys or a latching relay: `{"on_by": "key_on", "off_by": "key_off",
+  "start": false, "press_s": 0.3}`, with `key_on` and `key_off` outputs of your own, each on its pin. A press shorter than `press_s` does nothing.
 - event: a pin, or, where it follows from a state, `{"pin": 3, "state": "position", "above": 598}` (or `below`): an end switch.
 - quantity: `state` is what the world holds, in the unit given above. `sensors` are how the firmware sees it: `points` are
   [quantity, volts at the terminal] for an analog pin, at least two; `above` or `below` is a switch that closes past that figure;
@@ -632,6 +636,12 @@ def hardware(spec: dict[str, Any], mj: dict[str, Any], bom: list) -> tuple[dict[
                 fails.append(f"{at}: {boards[ctl]['name']} has no USB port of its own; use arduino_leonardo")
             told[name] = {"way": way, "on": " ".join(pair[0].lower().split()) if way == "hid" else pair[0],
                           "off": " ".join(pair[1].lower().split()) if way == "hid" else pair[1], "start": row["start"], "ctl": ctl}
+        elif kind == "output" and ("on_by" in row or "off_by" in row):
+            press = row.get("press_s", 0.1)
+            if not all(isinstance(row.get(k), str) for k in ("on_by", "off_by")) or row["on_by"] == row["off_by"] or not isinstance(row.get("start"), bool) or not _finite(press) or not 0 < press <= 5:
+                fails.append(f"{at}: `on_by` and `off_by` name two of your own outputs, `start` is true or false, and `press_s` how long a press has to last (0.1 when left out)")
+                continue
+            told[name] = {"way": "pins", "on": row["on_by"], "off": row["off_by"], "start": row["start"], "ctl": ctl, "press_s": float(press)}
         elif kind == "output" and "any_of" in row:
             joined[name] = row["any_of"] if isinstance(row["any_of"], list) else []
         elif kind == "output":
@@ -709,6 +719,9 @@ def hardware(spec: dict[str, Any], mj: dict[str, Any], bom: list) -> tuple[dict[
                 reports[name] = {"serial": row["serial"].strip(), "ctl": ctl}
             else:
                 fails.append(f"{at}: `hid` (\"button 1\") or `serial` (text the firmware prints)")
+    for name, r in told.items():
+        if r["way"] == "pins" and any(r[k] not in outputs for k in ("on", "off")):
+            fails.append(f"{root}.signals.{name}: `on_by` and `off_by` name outputs of your own that have a pin; {', '.join(sorted(outputs)) or 'none'} have one")
     for name, of in joined.items():
         if len(of) < 2 or any(n not in outputs or outputs[n].get("any_of") for n in of):
             fails.append(f"{root}.signals.{name}.any_of: at least two of your other outputs, each with its own pin (a stepper's coils)")
@@ -1173,8 +1186,24 @@ class Seen:
             # a printed line counts as "on" for a second from when it was printed
             self.lines[name] = control(name, r["ctl"], r["hid"]) if "hid" in r else [e for t in printed(r["ctl"], r["serial"]) for e in ((t, 1.0), (t + 1.0, 0.0))]
         for name, r in hw["told"].items():  # something the host does when told: it stays as it was last told
-            says = {k: [t for t, v in control(name, r["ctl"], r[k]) if v > 0.5] if r["way"] == "hid" else printed(r["ctl"], r[k]) for k in ("on", "off")}
+            if r["way"] == "pins" and any(r[k] not in hw["outputs"] for k in ("on", "off")):
+                self.lines[name] = [(0.0, float(r["start"]))]  # the declaration is at fault, and said to be
+                continue
+            says = {k: self._presses(r[k], r["press_s"]) if r["way"] == "pins" else [t for t, v in control(name, r["ctl"], r[k]) if v > 0.5] if r["way"] == "hid" else printed(r["ctl"], r[k]) for k in ("on", "off")}
             self.lines[name] = [(0.0, float(r["start"])), *sorted([(t, 1.0) for t in says["on"]] + [(t, 0.0) for t in says["off"]])]
+
+    def _presses(self, name: str, least: float) -> list[float]:
+        """When an output has been on for ``least`` seconds without a break: from then on a key it presses counts as pressed."""
+        out, since = [], None
+        for t, row in zip(self.t, self.rows):
+            if row[0].get(name, 0.0) > 0.5:
+                since = t if since is None else since
+                if since >= 0 and t - since >= least - 1e-9:
+                    out.append(t)
+                    since = -1.0  # this press has counted
+            else:
+                since = None
+        return out
 
     def held(self, t: float) -> set[str]:
         now: dict[str, bool] = {}
@@ -2796,6 +2825,9 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
     if only is not None:
         if unknown := [i for i in only if i not in says]:
             return [f"there is no rule {', '.join(unknown)}; the rules are {', '.join(says)}"], {**report, "ran": False}
+    # what the parts put on the pins, before anything runs: a sensor of the wrong kind passes every run, since HS moves the pin itself
+    parts_say = lambda pulled=None: signal_match.check(spec, mj, bom, design_dir, pulled, {k: b["full"] for k, b in hw["boards"].items()})  # noqa: E731
+    wrong_kind = parts_say()["failures"] if only is None and not first_failure else []
     # a "never" has no run of its own: it is watched in all of them
     run_for = None if only is None or any(r["type"] == "never" and r["id"] in only for r in spec["rules"]) else only
     todo, cannot = plan(spec, hw, only=run_for)
@@ -2808,7 +2840,7 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
             same = next((d for d in elfs if (hw["boards"][d]["sketch"], hw["boards"][d]["fqbn"]) == (b["sketch"], b["fqbn"])), None)
             elf, built = (elfs[same], {}) if same is not None else _build(sketches[k], b["fqbn"], Path(tmp) / f"b{len(elfs)}")
             if elf is None:
-                return [f"{where[k]}.sketch: {'; '.join(built.get('problems') or ['does not build'])}"], {**report, "ran": False}
+                return [f"{where[k]}.sketch: {'; '.join(built.get('problems') or ['does not build'])}", *wrong_kind], {**report, "ran": False}
             elfs[k] = elf
         firmware = [[k, hw["boards"][k]["fqbn"], _sources(sketches[k])] for k in hw["boards"]] + [str(firmware_sim.harness_path())] if run_cache.folder() else []
 
@@ -2869,6 +2901,7 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
     unrun: dict[str | None, str] = {}  # rules with a run that gave no result; that is no pass
     tried: dict[str, list[tuple[dict[str, Any], list[str], bool]]] = {}
     idle: dict[str, set[str]] = {k: set() for k in hw["boards"]}
+    watched: set[str] = set()  # boards of which the simulator said which pins the firmware drove or pulled up
     apart: set[str] = set()  # a "never both" of which each half came on in one and the same run
     for sc, world, sims in results:
         name = label(sc)
@@ -2882,6 +2915,7 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
         whole += [m for m in seen.missing if m not in whole]
         for k, sim in sims.items():
             idle[k] |= set(sim["run"].get("pins_used") or [])
+            watched |= {k} if "pins_used" in sim["run"] else set()
             for _, a, z in sim["run"].get("clashes") or []:
                 say = f"{where[k]}: pins {_pin(hw, k, a)} and {_pin(hw, k, z)} drive against each other, one HIGH and one LOW, while keys are held together; make the strobes not in use inputs, or fit diodes"
                 whole += [say] if say not in whole else []
@@ -2931,6 +2965,11 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
             row["result"] = "passed"
         if row["result"] == "not tested":
             report["not_checked"].append({"kind": "rule", "quote": row["quote"] or row["says"], "why": row["why"]})
+    if only is None and not first_failure:
+        fit = parts_say(_pulled_up(hw, mj, {k: v for k, v in idle.items() if k in watched}))
+        fails += fit["failures"]
+        report["signals"] = fit["rows"]
+        report["not_checked"] += fit["not_shown"]
     for k, used in idle.items():  # what the firmware drives and nothing in the declared world is connected to was not tried
         b = hw["boards"][k]
         chip = firmware_sim.BOARDS[b["fqbn"]][0]
@@ -2952,6 +2991,21 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
     if only is None and not any(r["result"] == "passed" for r in rows.values()) and not fails:
         fails.append("function.behaviour: none of the request's rules could be tried on this design; see report.function.not_checked")
     return fails, report
+
+
+def _pulled_up(hw: dict[str, Any], mj: dict[str, Any], used: dict[str, set[str]]) -> dict[tuple[str, str], bool]:
+    """(signal, pin) -> whether the firmware switched the pull-up of that input on. Not for controllers with inputs of their own for 10 or 24 V."""
+    out: dict[tuple[str, str], bool] = {}
+    first = next(iter(hw["boards"]))
+    for name, row in (((mj.get("function") or {}).get("behaviour") or {}).get("signals") or {}).items():
+        ctl = row.get("controller", first) if isinstance(row, dict) else None
+        if not isinstance(ctl, str) or ctl not in used or hw["boards"][ctl]["full"] > 5.0:
+            continue
+        for pin in [row.get("pin"), *(s.get("pin") for s in row.get("sensors") or [] if isinstance(s, dict))]:
+            port = firmware_sim.arduino_port(hw["boards"][ctl]["fqbn"], pin) if isinstance(pin, (int, str)) else None
+            if port:
+                out[name, str(pin)] = port in used[ctl]
+    return out
 
 
 def _pin(hw: dict[str, Any], k: str, port: str) -> Any:
