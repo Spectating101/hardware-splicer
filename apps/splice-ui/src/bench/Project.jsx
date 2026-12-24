@@ -128,9 +128,11 @@ export function ProjectPage({ project, versions = [], panel, doc, onPanel, onToo
     ["buy", "Before I buy", made.parts.rows.length > 0 ? <BuyCheck id={build.id} files={made.files} onRead={onRead} /> : <p className="bd-quiet">There is no parts list to check yet.</p>],
     ["files", "Files", <Files store={ofBuild(build.id)} bundle={bundleUrl(build.id)} files={made.files} onRead={onRead} />],
   ];
+  // what whoever worked on it has drawn itself stands first: it shows the thing in use
+  const own = made.files.filter((f) => /^design\/pictures\/[^/]+\.(png|jpe?g)$/i.test(f.path)).map((f) => ({ path: f.path, caption: "A picture from the design's own 3D model", kind: "picture" }));
   const picture = drawnYet ? [{ path: whole, caption: `${build.title}, drawn from the design's own parts`, kind: "picture" }] : [];
   return <Desk key={build.id} build={build} made={made} title={build.title} action={other} standing={<Standing of={build} made={made} />} panels={panels} panel={panel} onPanel={onPanel} onTools={onTools} onSaved={again} onOpen={onOpen} foot={made.claim_boundary}
-    pictures={picture} onAgain={() => onAgain()} steps={stepsIn(made.assembly)} guide={build.id} onStep={() => onPanel("steps")} together={together} howFar={<HowFar build={build} files={made.files.length} />} />;
+    pictures={own.length ? own : picture} onAgain={() => onAgain()} steps={stepsIn(made.assembly)} guide={build.id} onStep={() => onPanel("steps")} together={together} howFar={<HowFar build={build} files={made.files.length} />} />;
 }
 
 /** The steps of a design HS wrote as one text: its headings. */
