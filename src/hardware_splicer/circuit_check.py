@@ -65,11 +65,34 @@ def _json_of(run: subprocess.CompletedProcess) -> Any:
     return json.JSONDecoder().raw_decode(run.stdout[start:])[0]
 
 
-def _kicad_erc(sheet: Path, netlist: Path, work: Path) -> dict[str, Any]:
-    from .kicad_design_review import _kicad_erc as erc
+def _kicad(sheet: Path, work: Path) -> str | None:
+    """The kicad-cli that can read this file. A file saved by KiCad 10 needs KiCad 10: where the installed one is older and
+    the pinned KiCad 10 container image is here, a wrapper runs that, without network."""
     from .model3d import resolve_kicad_cli
 
     cli = resolve_kicad_cli()
+    made = re.search(r"\(version (\d{8})\)", sheet.read_text(encoding="utf-8", errors="replace")[:400])
+    if os.environ.get("HARDWARE_SPLICER_KICAD_CLI") or not made or made.group(1) < "20260101" or not shutil.which("docker"):
+        return cli
+    if cli:
+        version = subprocess.run([cli, "version"], capture_output=True, text=True, timeout=60, check=False).stdout.strip()
+        if version.split(".")[0].isdigit() and int(version.split(".")[0]) >= 10:
+            return cli
+    image = os.environ.get("HARDWARE_SPLICER_KICAD10_IMAGE", "kicad/kicad:10.0.8")
+    if subprocess.run(["docker", "image", "inspect", image], capture_output=True, timeout=60, check=False).returncode:
+        return cli
+    wrapper = work / "kicad-cli-10"
+    folder = sheet.resolve().parent
+    wrapper.write_text(f'#!/bin/sh\nexec docker run --rm --pull never --network none -u {os.getuid()}:{os.getgid()} -e HOME=/tmp '
+                       f'-v "{folder}:{folder}:ro" -v "{work}:{work}" --entrypoint kicad-cli {image} "$@"\n', encoding="utf-8")
+    wrapper.chmod(0o755)
+    return str(wrapper)
+
+
+def _kicad_erc(sheet: Path, netlist: Path, work: Path) -> dict[str, Any]:
+    from .kicad_design_review import _kicad_erc as erc
+
+    cli = _kicad(sheet, work)
     if cli is None:
         return {"ran": False, "why": "kicad-cli not found: install KiCad"}
     return _erc_rows(erc(sheet, cli, work))
@@ -237,11 +260,13 @@ def check(path: Path | str, *, outside: tuple[str, ...] = tuple(OUTSIDE), ask: C
         netlist = work / "board.net"
         if path.suffix == ".net":
             shutil.copyfile(path, netlist)
-        else:
-            _export(path, netlist)
+        elif missing := _export(path, netlist):
+            not_run.append({"check": f"{len(missing)} sheet{'s' if len(missing) > 1 else ''} of this drawing", "why": f"not with the file: {', '.join(missing[:6])}. "
+                            "What is on them was not read, and wires that lead there look cut off."})
         model = parse_netlist(netlist.read_text(encoding="utf-8", errors="replace"))
         if not model["components"]:
-            raise KicadReviewError("the schematic has no parts in it, so there is nothing to check")
+            raise KicadReviewError(f"this drawing's parts are on other sheets ({not_run[0]['why'].split(': ', 1)[-1].split('. ')[0]}): give those files too"
+                                   if not_run else "the schematic has no parts in it, so there is nothing to check")
         for name in outside:
             if path.suffix == ".net" and name != "pcbkit":
                 got[name] = {"ran": False, "why": "it needs the .kicad_sch, not a netlist"}
@@ -263,7 +288,7 @@ def check(path: Path | str, *, outside: tuple[str, ...] = tuple(OUTSIDE), ask: C
     report = {"schema_version": SCHEMA, "claim_boundary": BOUNDARY, "parts": len(model["components"]), "nets": len(model["nets"]),
               "lines": merged["lines"], "ran": ran, "not_run": not_run, "approved": False}
     if ask is None:
-        not_run.append({"check": "model reading of the whole circuit", "why": "not asked for"})
+        not_run.append({"check": "model reading of the whole circuit", "why": "not asked for: it takes a language model"})
     else:
         from .circuit_read import add_reading
 
@@ -272,19 +297,35 @@ def check(path: Path | str, *, outside: tuple[str, ...] = tuple(OUTSIDE), ask: C
     return report
 
 
-def _export(path: Path, out: Path) -> None:
+def _export(path: Path, out: Path) -> list[str]:
+    """Write the netlist; returns the sheets the drawing names that are not there."""
     from .kicad_sheet_files import exportable
-    from .model3d import resolve_kicad_cli
 
-    cli = resolve_kicad_cli()
+    cli = _kicad(path, out.parent)
     if cli is None:
         raise KicadReviewError("kicad-cli not found: install KiCad or set HARDWARE_SPLICER_KICAD_CLI")
-    with exportable(path) as (sheet, _):
+    with exportable(path) as (sheet, sheets):
         run = subprocess.run([cli, "sch", "export", "netlist", "--format", "kicadsexpr", "--output", str(out), str(sheet)],
                              capture_output=True, text=True, timeout=300, check=False)
     if not out.exists():
-        raise KicadReviewError(f"kicad-cli could not read the schematic: {run.stderr.strip()[:300] or 'it wrote no netlist'}. A file saved by a "
-                               "newer KiCad needs that version; HARDWARE_SPLICER_KICAD_CLI can point to it.")
+        raise KicadReviewError(f"KiCad could not read the schematic: {run.stderr.strip()[:300] or 'it wrote no netlist'}. A file saved by a "
+                               "newer KiCad needs that version: hs-tools installs KiCad 10, or HARDWARE_SPLICER_KICAD_CLI can point to one.")
+    return list(sheets.get("missing") or [])
+
+
+def check_text(name: str, text: str, others: dict[str, str] | None = None) -> dict[str, Any]:
+    """Check one file's text, as the workbench sends it; ``others`` are the drawing's further sheets by file name. Nothing is kept."""
+    if Path(name).suffix.lower() not in (".kicad_sch", ".net"):
+        raise KicadReviewError("this check reads a KiCad schematic (.kicad_sch) or its netlist (.net)")
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp).resolve()
+        for given, body in {**(others or {}), name: text}.items():
+            to = (folder / given.replace("\\", "/").lstrip("/")).resolve()
+            if folder not in to.parents:
+                raise KicadReviewError(f"{given} is not a file name")
+            to.parent.mkdir(parents=True, exist_ok=True)
+            to.write_text(body, encoding="utf-8")
+        return check(folder / name.replace("\\", "/").lstrip("/"))
 
 
 def markdown(report: dict[str, Any]) -> str:

@@ -204,3 +204,20 @@ def test_a_reading_that_did_not_answer_is_said(tmp_path):
     path.write_text(open_direction())
     report = cc.check(path, outside=(), ask=lambda p: {"ok": False, "error": "no allowance left"})
     assert {"check": circuit_read.READER, "why": "no allowance left"} in report["not_run"]
+
+
+def test_the_workbench_route_reads_a_file_and_refuses_what_it_cannot(monkeypatch):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from hardware_splicer.bench_api import create_bench_router
+
+    app = FastAPI()
+    app.include_router(create_bench_router())
+    client = TestClient(app)
+    monkeypatch.setattr(cc, "OUTSIDE", {})
+    monkeypatch.setattr(cc.check, "__kwdefaults__", {**cc.check.__kwdefaults__, "outside": ()})
+    body = client.post("/v1/bench/circuit-check", json={"name": "b.net", "text": open_direction()}).json()
+    assert body["counts"]["stop"] == 1 and body["approved"] is False
+    for payload, code in (({"name": "b.net", "text": " "}, 400), ({"name": "b.st", "text": "x"}, 422), ({"name": "../b.net", "text": "x"}, 422)):
+        assert client.post("/v1/bench/circuit-check", json=payload).status_code == code
