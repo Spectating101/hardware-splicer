@@ -27,6 +27,7 @@ from . import agent_job as aj
 
 RULED = ("test_wrong", "design_wrong", "cannot_tell")
 READINGS = 2
+BEST = "best"
 ACCOUNTS = ("b", "a", "skip")  # the browser lanes, in the order tried
 _NUMBERS = re.compile(r"-?\d[\d,.]*")
 
@@ -143,7 +144,7 @@ def dispute(path: Path | str, what: str, why: str) -> dict[str, Any]:
 def _open(job: Path, case: dict[str, Any], note: str) -> dict[str, Any]:
     path = job / "disputes" / case["id"] / "case.md"
     return {"case": case["id"], "what": case["what"], "read_this": str(path), **({"note": note} if note else {}),
-            "next": f"Give {path} to a reader who did not design this (a fresh sub-agent that gets this file only), save its JSON answer, and hand it in: hs-job ruling {case['id']} ANSWER.json --by \"who read it\". Or let HS ask a model: hs-job ruling {case['id']} --ask neon",
+            "next": f"Give {path} to a reader who did not design this (a fresh sub-agent that gets this file only), save its JSON answer, and hand it in: hs-job ruling {case['id']} ANSWER.json --by \"who read it\". Without sub-agents, have HS ask: hs-job ruling {case['id']} --ask",
             "until_then": "the failure stands"}
 
 
@@ -433,7 +434,7 @@ def _hand_out(job: Path, r: dict[str, Any]) -> dict[str, Any]:
     current = (aj.load(job / aj.RESULT) or {}).get("design") == r["design"]
     return {"review": r["id"], "pack": str(home / "pack"), "prompt": str(home / "prompt.md"), "files": sum(1 for p in (home / "pack").rglob("*") if p.is_file()),
             **({} if current else {"note": "the whole suite has not run on the design as it is now; the reader is told so. hs-job run first is better"}),
-            "next": f"Give a fresh sub-agent this and no more: \"Read {home / 'prompt.md'} and do what it says. The folder it speaks of is {home / 'pack'}.\" Save its whole answer, then: hs-job reading ANSWER.md --by \"who read it\". Or let HS ask a model: hs-job review --ask neon"}
+            "next": f"Give a fresh sub-agent this and no more: \"Read {home / 'prompt.md'} and do what it says. The folder it speaks of is {home / 'pack'}.\" Save its whole answer, then: hs-job reading ANSWER.md --by \"who read it\". Without sub-agents, have HS ask: hs-job review --ask"}
 
 
 def _numbered(text: str) -> list[dict[str, Any]]:
@@ -544,8 +545,34 @@ def _reason(said: str) -> str:
     return re.sub(r"\S+@\S+", "(an account)", told)[:160]
 
 
-def ask(prompt: str, model: str, files: Path | None = None, wait_s: float = 2700.0) -> str:
-    """Let HS ask a model itself, one account after another: its answer or a JobError, never a made-up reading. ``opus`` goes through the
+def ask(prompt: str, model: str = BEST, files: Path | None = None) -> tuple[str, str]:
+    """Let HS have it read: (the answer, who gave it), or a JobError. ``best`` begins with a fresh Claude on the owner's plan, where the owner has
+    turned that on, then Opus and Neon: seven fresh Claudes brought 40 findings on one design, all accepted, and Neon two that were wrong (2026-12-24)."""
+    from . import builds, claude_designer
+
+    if model not in (BEST, "claude"):
+        return _ask_one(prompt, model, files), f"Claude {model.capitalize()}" if model.startswith(("opus", "sonnet")) else f"Gemini {model.capitalize()}"
+    said = []
+    if claude_designer.ready():
+        with tempfile.TemporaryDirectory(prefix="hs-reader-") as tmp:
+            view = Path(tmp) / "view"
+            shutil.copytree(files, view) if files is not None else view.mkdir()
+            text = claude_designer.reader()(view, prompt)
+        if "{" in text and not text.startswith("Not read:"):
+            return text, builds.FRESH_CLAUDE
+        said.append(_reason(text))
+    else:
+        said.append("Claude is not turned on as a lane of HS (the switch is in the app, under the designers), or HS cannot be sure that it only draws on the plan")
+    for other in ("opus", "neon") if model == BEST else ():
+        try:
+            return ask(prompt, other, files)
+        except aj.JobError as exc:
+            said.append(str(exc))
+    raise aj.JobError("nobody read it: " + "; ".join(said) + ". Give the file to a fresh sub-agent of your own instead")
+
+
+def _ask_one(prompt: str, model: str, files: Path | None = None, wait_s: float = 2700.0) -> str:
+    """One model, one account after another: its answer or a JobError, never a made-up reading. ``opus`` goes through the
     agy runner, on a copy of what it may read; the others through the owner's signed-in browser, which takes about 20 calls an hour."""
     from . import machine_agent_loop as al, salvage_judge
 

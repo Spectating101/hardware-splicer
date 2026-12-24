@@ -215,23 +215,27 @@ describe("Examples and expert tools", () => {
     expect(readAddress(window.location.search)).toEqual(readAddress(address.slice(1)));
   });
 
-  it("prepares an isolated trial of an example without launching it, and recovers a server run", async () => {
+  it("asks about an example without any road to an account that bills", async () => {
     const original=fetch.getMockImplementation();
+    const sent=[];
     fetch.mockImplementation((url,init)=>{
-      if(url.endsWith("/v1/bench/agent/fork-job")) return respond({ok:true,job_dir:"/isolated/arm",slug:"arm",source_job:"pump-alternation",claim_boundary:"Fresh trial"});
-      if(url.endsWith("/v1/bench/agent/runs")) return respond({runs:[{id:"old-run",state:"done",job_dir:"/isolated/older",model:"test"}]});
-      if(url.endsWith("/v1/bench/agent/runs/old-run")) return respond({id:"old-run",state:"done",result:{ok:false,summary:"Candidate did not pass"},buildability_gate:{ok:false,problems:["missing evidence"]},turns:[]});
+      if(init?.method==="POST"&&url.includes("/v1/bench/")) sent.push([url,JSON.parse(init.body)]);
+      if(url.endsWith("/v1/bench/ai-status")) return respond({mode:"live",configured:true,ready:true,answers:"Gemini Neon (b)",cost_model:"nothing is charged for a call"});
+      if(url.endsWith("/v1/bench/ai-assist")) return respond({ok:true,answer:"Because of the pump.",provider:"Gemini Neon (b)"});
+      if(url.endsWith("/v1/bench/agent/judge")) return respond({ok:true,answer:"Blocking: 0",provider:"Gemini Neon"});
       return original(url,init);
     });
-    at("/?job=pump-alternation&tool=record");
+    at("/?job=pump-alternation&tool=ask");
     const user=userEvent.setup();render(<Bench/>);
-    await user.click(within(await screen.findByTestId("job-view")).getByRole("button",{name:"Ask AI"}));
-    await user.click(await screen.findByRole("button",{name:"Prepare independent trial from brief"}));
-    expect(await screen.findByText(/Independent trial · pump-alternation/)).toBeInTheDocument();
-    expect(fetch.mock.calls.some(([u])=>u.endsWith("/v1/bench/agent/run"))).toBe(false);
-    await user.selectOptions(await screen.findByLabelText(/Recover server run/),"old-run");
-    expect(await screen.findByText("Candidate did not pass")).toBeInTheDocument();
-    expect(screen.getByText("missing evidence")).toBeInTheDocument();
+    expect(await screen.findByText(/Gemini Neon \(b\) answers, nothing is charged for a call/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button",{name:"What could go wrong?"}));
+    expect(sent).toEqual([]);
+    await user.click(screen.getByRole("button",{name:"Ask"}));
+    expect(await screen.findByText("Because of the pump.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button",{name:"Have a second reader read it"}));
+    expect(await screen.findByText("Blocking: 0")).toBeInTheDocument();
+    expect(sent.at(-1)).toEqual([expect.stringContaining("/v1/bench/agent/judge"),{job:"pump-alternation"}]);
+    expect(document.body).not.toHaveTextContent(/US\$0|API credit/);
   });
 
   it("keeps archived test runs apart from the examples, and opens them read-only", async () => {

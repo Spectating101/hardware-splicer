@@ -55,6 +55,7 @@ Then write the RULES. Every rule has "quote": the client's own words, copied exa
   pictures", "stamps 5 bags, then stops"): "then" is the one report or output that comes on each time. "within_s" only if the client says how long. What it does when the last one is done
   ("then it beeps") is a second such rule with the same "when", "then" and "n", and "finally": COND.
 - "every": {{"type": "every", "quote": "...", "every_s": n, "for_s": n, "then": COND}}
+  "At most once every 2 minutes" is a limit and no such rule: leave it in "not_testable".
 - "at": {{"type": "at", "quote": "...", "time": "HH:MM", "then": COND, "for_s": n}}
 - "always": {{"type": "always", "quote": "...", "then": COND}} it simply runs whenever the machine has power (charging, a fan that never stops).
 - "together": {{"type": "together", "quote": "...", "events": ["<event>", ...]}} these buttons must work pressed at the same time.
@@ -94,6 +95,7 @@ Answer with JSON only:
 === REQUEST ===
 {request}"""
 
+_LIMITED = re.compile(r"\b(?:at most|no more than|not more (?:often )?than|maximum|max\.?|up to|at least [\d.]+ ?\w+ (?:between|apart))\b", re.I)
 _TIMES = ("within_s", "held_s", "after_s", "for_s", "every_s")
 _FACTORS = (1.0, 60.0, 3600.0, 86400.0, 0.001)
 _CONDS = ("when", "then", "cond", "until", "finally")
@@ -152,6 +154,8 @@ def verify(request: str, data: dict[str, Any]) -> dict[str, Any]:
                 rule.pop(k)
         if rule.get("type") == "count" and rule.get("n") not in figures:
             problem = "the count is not in the client's words"
+        if rule.get("type") == "every" and _LIMITED.search(quote):  # "at most once every 2 minutes" forbids, it asks for nothing on time
+            problem = "the client sets a limit on how often it may happen, not a rhythm it must keep"
         if rule.get("type") == "repeats" and rule.get("n") not in figures and not (rule.get("finally") and any(
                 isinstance(o, dict) and o.get("type") == "repeats" and not o.get("finally") and o.get("n") == rule.get("n") and _flat(str(o.get("quote") or "-")) in text and o["n"] in _figures(str(o["quote"]))
                 for o in data["rules"])):
@@ -190,6 +194,14 @@ def verify(request: str, data: dict[str, Any]) -> dict[str, Any]:
     starts = {a["signal"] for r in rules if not guess & {x["signal"] for x in bc.atoms(r.get("when"))} for a in bc.atoms(r.get("then")) if a.get("op") == "on"}
     starts |= {r["output"] for r in rules if r["type"] == "toggle"}
     rules = [r for r in rules if not (guess & {x["signal"] for x in bc.atoms(r.get("when"))} and all(a["signal"] in starts for a in bc.atoms(r["then"])))]
+    # "everything stops": what no rule ever starts cannot be seen to stop, and must not keep the rest from being tried
+    begun = {a["signal"] for r in rules for a in bc.atoms(r.get("then")) if a.get("op") == "on"} | {r["output"] for r in rules if r["type"] == "toggle"}
+    for r in rules:
+        ends = bc.atoms(r.get("then"))
+        never = [a for a in ends if a.get("op") == "off" and a["signal"] not in begun and signals[a["signal"]]["kind"] == "output"]
+        if "all" in (r.get("then") or {}) and never and len(never) < len(ends):
+            r["then"] = {"all": [a for a in ends if a not in never]}
+            aside.append({"kind": "behaviour", "quote": r["quote"], "why": f"no rule says when {' or '.join(a['signal'].replace('_', ' ') for a in never)} comes on, so stopping it cannot be tried"})
     for row in data.get("not_testable") if isinstance(data.get("not_testable"), list) else []:
         if isinstance(row, dict) and _flat(str(row.get("quote") or "")) and _flat(str(row["quote"])) in text:
             aside.append({"kind": "behaviour", "quote": str(row["quote"]), "why": str(row.get("why") or "no rule can say this")[:300]})

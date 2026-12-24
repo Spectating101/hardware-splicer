@@ -478,8 +478,32 @@ def test_a_reader_at_its_hourly_limit_is_asked_again_and_a_missing_one_is_not(mo
         return answer
     monkeypatch.setattr(salvage_judge, "gemini_ask", gemini)
     monkeypatch.setattr(rl.time, "sleep", slept.append)
-    assert rl.ask("?", "neon") == "{}" and asked == ["b", "a", "skip", "b"] and slept == [150.0]
+    assert rl.ask("?", "neon") == ("{}", "Gemini Neon") and asked == ["b", "a", "skip", "b"] and slept == [150.0]
     asked.clear()
     with pytest.raises(aj.JobError) as said:
-        rl.ask("?", "neon", wait_s=1)
+        rl._ask_one("?", "neon", wait_s=1)
     assert "hourly cap" in str(said.value) and "not signed in" in str(said.value) and "someone@" not in str(said.value)
+
+
+def test_a_fresh_claude_reads_first_where_the_owner_turned_it_on_and_the_result_says_who(job, monkeypatch):
+    from hardware_splicer import claude_designer
+
+    design(job)
+    _fake_run(monkeypatch)
+    checks.run(job)
+    seen = {}
+
+    def reader():
+        def judge(view, question):
+            seen.update(files={p.name for p in view.rglob("*")}, question=question)
+            return answer_of(job, [])
+        return judge
+    monkeypatch.setattr(claude_designer, "reader", reader)
+    monkeypatch.setattr(claude_designer, "ready", lambda: False)
+    with pytest.raises(aj.JobError, match="not turned on"):
+        rl.ask("?", "claude")
+    monkeypatch.setattr(claude_designer, "ready", lambda: True)
+    assert cli.main(["review", "--ask", "--job", str(job)]) == 0
+    got = aj.standing(job)
+    assert got["state"] == "reviewed" and "last by a fresh Claude, on your plan" in got["why"] and {"tested.md", "fw.ino"} <= seen["files"] and "notes.md" not in seen["files"]
+    assert kp.document(job, "It stops an old bench grinder when its guard is open.")["reviews"][0]["by"] == "a fresh Claude, on your plan (asked by HS)"

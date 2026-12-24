@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-from . import allowance, idea_reader
+from . import allowance, idea_reader, owned_parts
 from .agent_run_receipts import RunConflict, RunUnavailable
 from .state_paths import repo_root
 
@@ -202,7 +202,19 @@ def status(state: dict[str, Any], now: float | None = None) -> dict[str, Any]:
         return out("failed", says, next_, ["now", "own_agent", "again"])
     failures = len(((result.get("result") or {}).get("failures")) or [])
     if result.get("ok"):
-        return out("finished", "Finished: it passes HS's tests on the computer. Nobody has built it yet.", "Look at what HS could not test, then at what to buy.", ["open", "again", "own_agent"])
+        left = _builds().coverage(state)["untested"]
+        untried = f" {left} thing{'' if left == 1 else 's'} you asked for could not be tested." if left else ""
+        rests = next((f for f in owned_parts.not_shown((((result.get("result") or {}).get("report")) or {}).get("measure_first"))), None)
+        if rests:
+            return out("finished", f"It passes HS's tests on the computer, but only if this is true of your {rests['thing']}: {rests['what']}, {rests['assumed']:g} {rests['unit']}. Nothing shows that yet.",
+                       "Read the label on it, or have it measured, before you buy anything.", ["open", *(["now"] if _unread(state) else []), "again", "own_agent"])
+        if _unread(state):
+            return out("finished", f"It passes HS's tests on the computer.{untried} The second reader did not answer, so nobody has looked for what the tests miss.",
+                       "Have it read before you buy anything.", ["now", "open", "again", "own_agent"])
+        blocks = (result.get("review") or {}).get("blocking") or 0
+        if blocks:
+            return out("finished", f"It passes HS's tests on the computer, but the second reader still sees {blocks} fault{'' if blocks == 1 else 's'} in it.{untried}", "Read the faults before you buy anything.", ["open", "again", "own_agent"])
+        return out("finished", f"Finished: it passes HS's tests on the computer.{untried} Nobody has built it yet.", "Look at what HS could not test, then at what to buy.", ["open", "again", "own_agent"])
     if has_design:
         short = str(result.get("stopped") or "")
         return out("finished", (f"There is a design, but {failures} of HS's tests still {'fails' if failures == 1 else 'fail'}." if failures else "There is a design, but it does not pass HS's tests yet.")
@@ -273,6 +285,12 @@ def stop(build_id: str) -> None:
     (b.root() / build_id / ".stop").touch()
 
 
+def _unread(state: dict[str, Any]) -> bool:
+    """A design that passes and that no second reader gave a verdict on."""
+    review = (state.get("result") or {}).get("review")
+    return isinstance(review, dict) and review.get("blocking") is None
+
+
 def now(build_id: str) -> dict[str, Any]:
     """Go on with a build that waits, was stopped, broke or did not pass: in its own folder, from what is there."""
     b = _builds()
@@ -281,7 +299,7 @@ def now(build_id: str) -> dict[str, Any]:
         raise b.BuildError("This one is already going.")
     if state["state"] == "waiting" and state.get("stage") == "question":
         raise b.BuildError("HS needs an answer first.")
-    if (state.get("result") or {}).get("ok"):
+    if (state.get("result") or {}).get("ok") and not _unread(state):
         raise b.BuildError("This one is finished. Change something to get a new version.")
     if state.get("kept"):
         raise b.BuildError("This project was brought in from outside; HS did not design it.")

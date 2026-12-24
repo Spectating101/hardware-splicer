@@ -118,8 +118,33 @@ def test_a_donor_part_nobody_has_drawn_may_be_measured_instead(tmp_path):
     assert salvage_fit.check_salvaged_geometry(tmp_path, [bare], cat), "unmeasured and undrawn is still refused"
 
 
+def test_a_mains_motor_the_design_runs_from_a_low_voltage_fails_it():
+    """A pigeon scarer passed every test with a wall-socket fan motor on a 12 V rail (24 Dec 2026)."""
+    from hardware_splicer import household
+
+    fan = {"things": [{"id": "own-1", "name": "old desk fan", "condition": "", "donor": None, "measured": {}, "known": household.fact("old desk fan")}]}
+    amps = {"what": "running current at 12 V", "unit": "A", "assumed": 1.0, "works_from": 0.4, "works_to": 2.5, "how": "bench supply with a meter at 12.0 V"}
+    assert any("runs it from 12 V" in f for f in op.check([_line(measure=(SHAFT, amps))], fan, catalogue())[0])
+    assert any("runs it from 24 V" in f for f in op.check([_line()], fan, catalogue())[0])
+    guard = {"what": "outside diameter of the guard", "unit": "mm", "assumed": 300, "works_from": 250, "works_to": 350, "how": "tape across the widest place"}
+    assert not any("runs it from" in f for f in op.check([_line(measure=(guard,))], fan, catalogue())[0])
+
+
 def test_from_a_thing_that_must_stay_shut_only_what_lifts_out():
     plate = {"what": "diameter of the plate", "unit": "mm", "assumed": 270, "works_from": 240, "works_to": 290, "how": "tape measure across the middle"}
     assert _check(_line(owned="own-2", part_number="PLATE", provides="turntable", measure=[plate]))[0] == []
     for provides in ("transformer", "stepper_linear", None):
         assert "can kill" in _check(_line(owned="own-2", provides=provides, measure=[plate]))[0][0]
+
+
+def test_a_supply_that_nothing_backs_is_not_shown():
+    def figures(thing, provides=None, *rows, **over):
+        owned = {"things": [{"id": "own-1", "name": thing, "condition": "", "donor": over.get("donor"), "measured": over.get("measured") or {}, "known": over.get("known")}]}
+        return op.check([_line(provides=provides, measure=(SHAFT, *rows))], owned, catalogue())[1]
+    volts = {"what": "motor voltage", "unit": "V", "assumed": 12, "works_from": 10, "works_to": 13, "how": "read the label on the motor"}
+    amps = {"what": "running current", "unit": "A", "assumed": 1, "works_from": 0.5, "works_to": 2, "how": "a meter in line with the supply"}
+    assert [f["what"] for f in op.not_shown(figures("gramophone", None, volts, amps))] == ["motor voltage", "running current"]
+    assert op.not_shown(figures("12 V boat motor", None, volts)) == []                                               # it says so itself
+    assert op.not_shown(figures("gramophone", None, volts, measured={"motor voltage": 12.0})) == []                  # the person read it
+    assert op.not_shown(figures("broken inkjet printer", "stepper_linear", volts, amps, donor="inkjet-printer")) == []  # HS's entry for the thing
+    assert op.not_shown(figures("broken inkjet printer", "stepper_linear", {**volts, "assumed": 5, "works_from": 4, "works_to": 6}, donor="inkjet-printer"))

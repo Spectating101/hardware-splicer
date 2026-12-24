@@ -1,41 +1,22 @@
 import { useEffect, useMemo, useState } from "react";
-import { agentRunBundleUrl, askBenchAi, auditBenchJob, forkAgentJob, listAgentRuns, judgeAgentDesign, launchAgentRun, pollAgentRun } from "./benchApi.js";
+import { askBenchAi, auditBenchJob, readDesign } from "./benchApi.js";
+import { InTheWay } from "./ProjectPanels.jsx";
 import { buildContextPrompt } from "./askPrompt.js";
 import { Icon } from "./icons.jsx";
 import { Markdown } from "./markdown.jsx";
 
 /**
- * Ask an AI about the open project or example. With a flat-rate CLI account on this machine it answers here; without one it
- * writes a prompt to paste into another assistant. It never starts a new project: that has one place, the start page.
+ * Ask an AI about the open project or example. It is answered by the owner's signed-in Gemini page, which costs nothing per
+ * question; nothing on this page can reach an account that bills. Without one it writes a prompt for another assistant.
+ * It never starts a design: that has one place, the start page.
  */
 export function AskAi({ engine, aiStatus, tab, activeJob, activePreflight, project, selectedBoardName, seed }) {
   const [question, setQuestion] = useState("");
   const [action, setAction] = useState("ask");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(null); // "ask", "read" or "check"
   const [reply, setReply] = useState(null);
   const [copied, setCopied] = useState(false);
-  const [gateAudit, setGateAudit] = useState(null);
-  const [scaffold, setScaffold] = useState(null);
-  const [agentRun, setAgentRun] = useState(null);
-  const [agentErr, setAgentErr] = useState(null);
-  const [recentRuns, setRecentRuns] = useState([]);
-  const [historyError, setHistoryError] = useState(null);
-  useEffect(() => {
-    if (engine !== "connected") return undefined;
-    const ctl = new AbortController();
-    listAgentRuns(ctl.signal).then(b => {if(!ctl.signal.aborted){setRecentRuns(b.runs || []);setHistoryError(null);}}).catch(err=>{if(!ctl.signal.aborted)setHistoryError(err.message);});
-    return () => ctl.abort();
-  }, [engine, agentRun?.id, agentRun?.state]);
-  const recoverRun = async (id) => {
-    setAgentErr(null);
-    try { setAgentRun(await pollAgentRun(id)); } catch(err) { setAgentErr(err.message); }
-  };
-  const forkCurrent = async () => {
-    if (!activeJob?.name) return;
-    setBusy(true); setAgentErr(null); setScaffold(null);
-    try { setScaffold(await forkAgentJob(activeJob.name)); } catch(err) { setAgentErr(err.message); }
-    finally { setBusy(false); }
-  };
+  const [checked, setChecked] = useState(null);
 
   useEffect(() => {
     if (!seed) return;
@@ -44,25 +25,8 @@ export function AskAi({ engine, aiStatus, tab, activeJob, activePreflight, proje
     setReply(null);
   }, [seed]);
 
-  useEffect(() => {
-    if (!agentRun || agentRun.state !== "running") return undefined;
-    const runId=agentRun.id, ctl=new AbortController();
-    let active=false;
-    const id = setInterval(async () => {
-      if(active)return;
-      active=true;
-      try {
-        const next = await pollAgentRun(runId,ctl.signal);
-        if(!ctl.signal.aborted){setAgentRun(old=>old?.id===runId?next:old);setAgentErr(null);}
-      } catch (err) {
-        if(!ctl.signal.aborted)setAgentErr(err.message);
-      } finally {active=false;}
-    }, 3000);
-    return () => {ctl.abort();clearInterval(id);};
-  }, [agentRun?.id,agentRun?.state]);
-
-  const liveAvailable = engine === "connected" && Boolean(aiStatus?.configured);
-  const engineConnected = engine === "connected";
+  const connected = engine === "connected";
+  const answers = connected && aiStatus?.configured && aiStatus.ready !== false;
 
   const contextObj = useMemo(() => {
     if (tab === "preflight" && activePreflight?.report) {
@@ -95,69 +59,14 @@ export function AskAi({ engine, aiStatus, tab, activeJob, activePreflight, proje
   const handoffPrompt = useMemo(() => buildContextPrompt({ tab, job: activeJob, preflight: activePreflight, project, boardName: selectedBoardName,
     question: question.trim() || "What is still missing, unproven or risky here?" }), [question, tab, activeJob, activePreflight, project, selectedBoardName]);
 
-  const runLive = async (overrideQuestion, overrideAction) => {
-    const q = (overrideQuestion ?? question).trim();
-    const act = overrideAction ?? action;
-    if (!q) return;
-    setBusy(true);
-    setReply(null);
-    try {
-      const res = await askBenchAi({ question: q, action: act, context: contextObj });
-      setReply(res);
-    } catch (err) {
-      setReply({ ok: false, message: err.message });
-    } finally {
-      setBusy(false);
-    }
+  const run = async (what, call, put) => {
+    setBusy(what);
+    if (put === setReply) setReply(null);
+    try { put(await call()); } catch (err) { setReply({ ok: false, message: err.message }); } finally { setBusy(null); }
   };
+  const ask = (q = question, act = action) => q.trim() && run("ask", () => askBenchAi({ question: q.trim(), action: act, context: contextObj }), setReply);
 
-  const applyPreset = (act, qText) => {
-    setAction(act);
-    setQuestion(qText);
-    if (liveAvailable) runLive(qText, act);
-  };
-
-  const runGateAudit = async () => {
-    if (!activeJob?.name) return;
-    setBusy(true);
-    setAgentErr(null);
-    try {
-      const res = await auditBenchJob(activeJob.name);
-      setGateAudit(res);
-    } catch (err) {
-      setAgentErr(err.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const startLiveAgent = async () => {
-    if (!scaffold?.job_dir) return;
-    setBusy(true);
-    setAgentErr(null);
-    try {
-      const started = await launchAgentRun({ job_dir: scaffold.job_dir });
-      setAgentRun(started);
-    } catch (err) {
-      setAgentErr(err.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const runAdversarialJudge = async (opts) => {
-    setBusy(true);
-    setAgentErr(null);
-    setReply(null);
-    try {
-      const res = await judgeAgentDesign(opts);
-      setReply(res);
-    } catch (err) {
-      setAgentErr(err.message);
-    } finally {
-      setBusy(false);
-    }
-  };
+  const applyPreset = (act, qText) => { setAction(act); setQuestion(qText); };
 
   const copyPrompt = () => {
     navigator.clipboard?.writeText(handoffPrompt).then(() => {
@@ -182,126 +91,34 @@ export function AskAi({ engine, aiStatus, tab, activeJob, activePreflight, proje
         </label>
 
         <div className="wb-ai-actions">
-          {liveAvailable && <button type="button" className="wb-btn is-primary" disabled={busy || !question.trim()} onClick={() => runLive()}>{busy ? "Asking…" : "Ask"}</button>}
-          <button type="button" className={`wb-btn${liveAvailable ? "" : " is-primary"}`} onClick={copyPrompt}>{copied ? "Copied" : "Copy as a prompt for another assistant"}</button>
+          {answers && <button type="button" className="wb-btn is-primary" disabled={Boolean(busy) || !question.trim()} onClick={() => ask()}>{busy === "ask" ? "Asking…" : "Ask"}</button>}
+          <button type="button" className={`wb-btn${answers ? "" : " is-primary"}`} onClick={copyPrompt}>{copied ? "Copied" : "Copy as a prompt for another assistant"}</button>
         </div>
-        {!liveAvailable && <p className="wb-note">No AI account is set up on this machine, so HS writes the prompt and you paste it where you like.</p>}
-        {engineConnected && activeJob?.name && <div className="wb-ai-actions">
-          <button type="button" className="wb-btn" disabled={busy} onClick={runGateAudit}>Check its files again</button>
-          <button type="button" className="wb-btn" disabled={busy} title="Uses Claude API credit, at most US$0.35" onClick={() => runAdversarialJudge({ job: activeJob.name })}>Have Claude judge it (up to US$0.35)</button>
-        </div>}
-
-        {engineConnected && activeJob?.name && <div className="wb-ai-actions">
-          <button type="button" className="wb-btn" disabled={busy || agentRun?.state === "running"} onClick={forkCurrent}>Prepare independent trial from brief</button>
-          <p className="wb-note">Copies the brief and suite only. Recorded design stays unchanged.</p>
-        </div>}
-        {historyError && <p role="status" className="wb-note">Run history unavailable: {historyError}</p>}
-        {recentRuns.length > 0 && <label className="wb-ai-label"><span>Recover server run</span><select value={agentRun?.id || ""} onChange={e=>{if(e.target.value) recoverRun(e.target.value);}}><option value="">Choose run</option>{recentRuns.map(r=><option key={r.id} value={r.id}>{r.id} · {r.state} · {r.job_dir.split("/").at(-1)}</option>)}</select><small>Saved on this engine. Interrupted runs retain progress but cannot resume automatically.</small></label>}
-        {agentErr && (
-          <div className="wb-ai-reply is-error"><p>{agentErr}</p></div>
-        )}
-
-        {gateAudit && (
-          <div className={`wb-ai-reply${gateAudit.ok ? "" : " is-error"}`}>
-            <div className="wb-ai-reply-meta mono">
-              HS buildability_gate · {gateAudit.ok ? "PASS" : `FAIL (${gateAudit.problems?.length || 0})`}
-            </div>
-            <p className="wb-note">
-              PCBs: {gateAudit.pcbs?.length || 0} · BOM coverage: {gateAudit.bom_coverage?.ok ? "pass" : "FAIL"} ·
-              CAD assemblies: {gateAudit.cad?.assemblies?.length || 0} ({gateAudit.cad?.ok ? "0 overlap / 0 loose" : "issues"}) ·
-              SPICE: {(gateAudit.spice?.decks || []).map((d) => d.fidelity).join(", ") || "none"}
-            </p>
-            {(gateAudit.problems || []).length > 0 && (
-              <ul className="wb-ai-checklist">
-                {gateAudit.problems.slice(0, 6).map((p) => <li key={p}>{p}</li>)}
-              </ul>
-            )}
-          </div>
-        )}
-
-        {scaffold && (
-          <div className={`wb-ai-reply${scaffold.ok ? "" : " is-error"}`}>
-            <div className="wb-ai-reply-meta mono">
-              Independent trial · {scaffold.source_job}
-            </div>
-            <p className="wb-note">
-              Folder: <code className="mono">{scaffold.job_dir}</code>
-            </p>
-            {scaffold.source_job && <p className="wb-note">{scaffold.claim_boundary} The agent loop is not the original independent salvage-judge run; its result is a candidate, not a release verdict.</p>}
-            {liveAvailable && scaffold.ok && (
-              <div className="wb-ai-actions" style={{ marginTop: 8 }}>
-                <button
-                  type="button"
-                  className="wb-btn is-primary"
-                  disabled={busy || agentRun?.state === "running" || agentRun?.job_dir === scaffold.job_dir}
-                  onClick={startLiveAgent}
-                >
-                  {agentRun?.state === "running"
-                    ? `Running agent (${agentRun.seconds ?? 0}s, ${agentRun.turns?.length ?? 0} turns)…`
-                    : agentRun?.job_dir === scaffold.job_dir ? "Prepare a fresh trial to run again" : "Launch Live Agent Build"}
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-
-        {agentRun && (
-          <div className={`wb-ai-reply${["error","interrupted"].includes(agentRun.state) || (agentRun.state === "done" && !agentRun.result?.ok) ? " is-error" : ""}`}>
-            <div className="wb-ai-reply-meta mono">
-              Agent Run {agentRun.id} · {agentRun.state} · {agentRun.seconds ?? 0}s · {agentRun.model}
-            </div>
-            {agentRun.error && <p>{agentRun.error}</p>}
-            {agentRun.state === "interrupted" && <p className="wb-note">No final engineering verdict. Prepare a fresh isolated trial to run again.</p>}
-            {agentRun.result?.summary && <p><strong>{agentRun.result.summary}</strong></p>}
-            {agentRun.state === "done" && (
-              <>
-                <p className="wb-note">Acceptance: {agentRun.result?.ok ? "pass" : "not passing"} · Buildability gate: {agentRun.buildability_gate ? agentRun.buildability_gate.ok ? "pass" : "FAIL" : "not recorded"}. Candidate only; physical and independent salvage review not established.</p>
-                {engineConnected && (
-                  <div className="wb-ai-actions" style={{ marginTop: 6 }}>
-                    <a className="wb-btn" href={agentRunBundleUrl(agentRun.id)} download={`hs-run-${agentRun.id}.zip`}>
-                      Download build bundle (.zip)
-                    </a>
-                  </div>
-                )}
-              </>
-            )}
-            {agentRun.buildability_gate?.problems?.length > 0 && <ul className="wb-ai-checklist">{agentRun.buildability_gate.problems.map((p,i)=><li key={i}>{p}</li>)}</ul>}
-            {(agentRun.turns || []).length > 0 && (
-              <ul className="wb-ai-checklist">
-                {agentRun.turns.map((t, idx) => (
-                  <li key={idx}>
-                    Turn {t.turn} ({t.kind}): {t.requests ? JSON.stringify(t.requests) : (t.ok ? "PASS" : `${t.failures ?? "?"} failures`)}
-                    {t.grouped?.length > 0 && <ul>{t.grouped.map((g,i)=><li key={i}>{g}</li>)}</ul>}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
+        <p className="bd-quiet">{!connected || !aiStatus?.configured ? "No AI page is signed in on this machine, so HS writes the prompt and you paste it where you like."
+          : answers ? `${aiStatus.answers ?? "Gemini"} answers, ${aiStatus.cost_model}. It can take a few minutes.` : "Every Gemini account is used up for now. Copy the prompt and ask another assistant."}</p>
 
         {reply && (
-          <div className={`wb-ai-reply${reply.ok ? "" : " is-error"}`}>
-            {reply.ok ? (
-              <>
-                <div className="wb-ai-reply-meta mono">
-                  {reply.provider}{reply.model ? ` · ${reply.model}` : ""}{reply.cached ? " · cached" : ""}
-                </div>
-                <Markdown text={reply.answer} />
-              </>
-            ) : (
-              <p>{reply.message || "AI provider did not return an answer."}</p>
-            )}
+          <div className={`wb-ai-reply${reply.ok ? "" : " is-error"}`} role={reply.ok ? "status" : "alert"}>
+            {reply.ok ? <><p className="bd-quiet">{reply.provider}</p><Markdown text={reply.answer} /></> : <p>{reply.message || reply.answer || "No answer came."}</p>}
           </div>
         )}
 
-        <details className="wb-job-section is-fold" open={!liveAvailable}>
-          <summary><h3>The prompt, as written</h3></summary>
+        {connected && activeJob?.name && <section className="wb-ask-more"><h2>Look at the design itself</h2>
+          <div className="wb-ai-actions">
+            <button type="button" className="wb-btn" disabled={Boolean(busy)} onClick={() => run("read", () => readDesign(activeJob.name), setReply)}>{busy === "read" ? "Reading…" : "Have a second reader read it"}</button>
+            <button type="button" className="wb-btn" disabled={Boolean(busy)} onClick={() => run("check", () => auditBenchJob(activeJob.name), setChecked)}>{busy === "check" ? "Checking…" : "Check its files again"}</button>
+          </div>
+          <p className="bd-quiet">The reader is one on a plan you already pay for. It reads every file and can take 20 minutes; keep this page open.</p>
+          {checked && (checked.ok ? <p role="status">Its board, model and circuit files are all there and check out.</p>
+            : <div role="status"><p>{checked.problems?.length === 1 ? "1 thing is" : `${checked.problems?.length ?? 0} things are`} not as they should be.</p><InTheWay failures={checked.problems ?? []} open /></div>)}
+        </section>}
+
+        <details className="bd-fold" open={!answers || undefined}>
+          <summary>The prompt, as written</summary>
           <pre className="wb-ai-prompt mono">{handoffPrompt}</pre>
         </details>
 
-        <p className="wb-boundary">
-          {aiStatus?.claim_boundary || "AI replies are candidate engineering guidance only — never a substitute for simulation, rules, or physical bench proof."}
-        </p>
+        <p className="bd-boundary">{aiStatus?.claim_boundary || "An AI's answer is a suggestion. It was not simulated, checked or built."}</p>
     </section>
   );
 }
