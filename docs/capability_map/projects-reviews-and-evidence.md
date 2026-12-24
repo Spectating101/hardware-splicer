@@ -30,8 +30,8 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `physical_evidence_plan_update` | 236 | 1 | product | TMRC | Apply calibrated physical evidence to a guided plan without broad authority flags. |
 | `audited_physical_evidence_plan_update` | 196 | 3 | product | TMRC | Apply tamper-evident physical evidence and ledger history to guided plans. |
 | `build_evidence` | 196 | 1 | product | TMRC | (no description) |
+| `projected_light` | 179 | 1 | product | TMRC | Where a projector's picture lands, how large, how straight and how bright, straight on or by way of a mirror. PYTHONPATH=src python -m hardware_splicer.projected_light spec.json A projector is a point... |
 | `project_events` | 177 | 1 | product | MRC | Filesystem-derived live change summaries for a machine project. A state is a cheap directory listing. It never reads snapshot bytes, never follows symlinks, and never upgrades authority. The stream th... |
-| `projected_light` | 172 | 1 | product | TMRC | Where a projector's picture lands, how large, how straight and how bright, straight on or by way of a mirror. PYTHONPATH=src python -m hardware_splicer.projected_light spec.json A projector is a point... |
 | `engineering_verification_bridge` | 170 | 2 | product | TMRC | Project engineering analyses and regression scope into MachineProject evidence gates. |
 | `evidence.model` | 169 | 0 | product | TMRC | (no description) |
 | `operator_identity` | 165 | 11 | product | MRC | Server-issued operator tokens for review-thread authorship. A matching token proves only that the caller held a secret issued by whoever controls the local registry. It does not upgrade engineering au... |

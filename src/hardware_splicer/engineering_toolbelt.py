@@ -2843,7 +2843,7 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                    "distance_m": {"type": "number", "description": "the whole way of the light, by the mirror"}, "turn_deg": {"type": "number", "description": "surface turned sideways from square on"},
                    "rise_deg": {"type": "number", "description": "surface tilted from square on; light thrown 30 degrees above level at a ceiling is 60"},
                    "keeps": {"type": "array", "description": "shares of the light each mirror or filter lets on, such as [0.9]"}, "room_lux": {"type": "number"}, "round": {"type": "boolean", "description": "only a circle as tall as the frame is used"},
-                   "mirror": {"type": "object", "description": "{from_lens_m, size_mm: [along the slope, across], meets_deg?: 45, lens_mm?: 30}"},
+                   "mirror": {"type": "object", "description": "{from_lens_m, size_mm: [along the slope, across], meets_deg?: 45, lens_mm?: 30, off_axle_mm?: glass moved along itself, away from the lens}"},
                    "wants": {"type": "object", "description": "{min_lux?, min_contrast?, min_width_m?, max_pixel_mm?}"}}, ["projector", "distance_m"]), _projected_light),
     ToolSpec("hs_tip_over", "Does a standing thing fall over: the push that tips it at a height, the slope it goes at, whether it slides first, and with a mass that "
              "moves its worst place. Says how much wider or heavier would do.",
