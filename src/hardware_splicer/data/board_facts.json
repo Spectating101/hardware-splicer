@@ -301,9 +301,9 @@
     {"name": "GND", "aka": ["G"], "dir": "ground", "by": ["v"]},
     {"name": "SDA", "aka": ["GPIO2", "GP2"], "dir": "io", "gives": "3V3", "stands": [0, "3V3"], "pulled_to": "3V3", "by": ["io", "i2c"]},
     {"name": "SCL", "aka": ["GPIO3", "GP3"], "dir": "io", "gives": "3V3", "stands": [0, "3V3"], "pulled_to": "3V3", "by": ["io", "i2c"]},
-    {"name": "TXD", "aka": ["TX", "GPIO14", "GP14"], "dir": "out", "gives": "3V3", "gives_ma": [4, 16], "by": ["io", "ma", "ma4"], "all_ma": 50},
+    {"name": "TXD", "aka": ["TX", "GPIO14", "GP14"], "dir": "out", "gives": "3V3", "gives_ma": [4, 8], "by": ["ma8", "ma9", "ma", "io"], "all_ma": 50},
     {"name": "RXD", "aka": ["RX", "GPIO15", "GP15"], "dir": "in", "stands": [0, "3V3"], "high_from": 2.0, "by": ["io", "ih"]},
-    {"name": "GPIO", "aka": ["GP", "BCM"], "dir": "io", "number": true, "gives": "3V3", "stands": [0, "3V3"], "high_from": 2.0, "gives_ma": [4, 16], "by": ["io", "ma", "ma4", "ih"], "all_ma": 50}
+    {"name": "GPIO", "aka": ["GP", "BCM"], "dir": "io", "number": true, "gives": "3V3", "stands": [0, "3V3"], "high_from": 2.0, "gives_ma": [4, 8], "by": ["io", "ma8", "ma9", "ma", "ih"], "all_ma": 50}
    ],
    "evidence": {
     "io": {"kind": "maker's page", "url": "https://github.com/raspberrypi/documentation/raw/master/documentation/asciidoc/computers/raspberry-pi/gpio-on-raspberry-pi.adoc", "quote": "GPIO pins operate at 3.3 V and aren't 5 V tolerant"},
@@ -312,6 +312,8 @@
     "i2c": {"kind": "maker's page", "url": "https://github.com/raspberrypi/documentation/raw/master/documentation/asciidoc/computers/raspberry-pi/gpio-on-raspberry-pi.adoc", "quote": "have fixed 1.8 k"},
     "v": {"kind": "maker's page", "url": "https://github.com/raspberrypi/documentation/raw/master/documentation/asciidoc/computers/raspberry-pi/gpio-on-raspberry-pi.adoc", "quote": "Provide power to compatible, low-current peripherals"},
     "ma4": {"kind": "data sheet", "url": "https://datasheets.raspberrypi.com/rpi4/raspberry-pi-4-datasheet.pdf", "page": 9, "quote": "VDD IO = 3.3V, VO = 2.3V 7"},
+    "ma8": {"kind": "maker's page", "url": "https://github.com/raspberrypi/documentation/raw/master/documentation/asciidoc/computers/raspberry-pi/gpio-on-raspberry-pi.adoc", "quote": "Maximum drive strength (8 mA)"},
+    "ma9": {"kind": "reasoned", "quote": "the same page gives 16 mA for one pin of the older boards and 8 mA for the Pi 4 and 400; this entry stands for all of them, so the lower one counts"},
     "abs5": {"kind": "data sheet", "url": "https://datasheets.raspberrypi.com/rpi4/raspberry-pi-4-datasheet.pdf", "page": 8, "quote": "VIN 5V Input Voltage -0.5 6.0 V"}
    }
   },
@@ -361,19 +363,24 @@
    "form": "board",
    "called": ["RS-485 board"],
    "copies": [
-    {"differs": "a board of the same shape with a MAX3485 runs at 3.3 V", "test": "read the chip's marking", "pins": ["VCC"], "by": "v"}
+    {"differs": "a board of the same shape with a MAX3485 runs at 3.3 V", "test": "read the chip's marking", "pins": ["VCC"], "by": "v"},
+    {"differs": "boards that print TXD and RXD instead of RO and DI do not agree which of the two sends", "test": "unpowered, meter in ohm from the pin to the chip: leg 1 (beside the dot) is RO, it sends and goes to the controller's RX; leg 4 is DI, it listens", "pins": ["RO", "DI"], "by": "tx"},
+    {"differs": "the board pulls RO, DI, DE and RE up to its own VCC with 10 kohm: at 5 V that puts 5 V on every pin joined to them", "test": "meter in ohm, unpowered, from DI to VCC: about 10 kohm. A 3.3 V controller wants a level shifter, or a board with a MAX3485 fed 3.3 V", "pins": ["DI", "DE", "RE"], "by": "pu"}
    ],
    "pins": [
     {"name": "VCC", "aka": ["VDD"], "dir": "power_in", "needs_v": [4.75, 5.25], "never_v": 12.0, "by": ["v", "w"]},
     {"name": "GND", "aka": ["G"], "dir": "ground", "by": ["v"]},
-    {"name": "RO", "aka": ["TXD"], "dir": "out", "gives": "VCC", "by": ["ro", "roh"]},
-    {"name": "DI", "aka": ["RXD"], "dir": "in", "stands": [-0.5, "VCC+0.5"], "high_from": 2.0, "by": ["ih"]},
-    {"name": "DE", "dir": "in", "stands": [-0.5, "VCC+0.5"], "high_from": 2.0, "by": ["ih"]},
-    {"name": "RE", "dir": "in", "stands": [-0.5, "VCC+0.5"], "high_from": 2.0, "by": ["ih"]},
+    {"name": "RO", "aka": ["TXD"], "dir": "out", "gives": "VCC", "marks_vary": true, "by": ["dir", "ro", "roh"]},
+    {"name": "DI", "aka": ["RXD"], "dir": "in", "stands": [-0.5, "VCC+0.5"], "high_from": 2.0, "pulled_to": "VCC", "marks_vary": true, "by": ["ih", "pu"]},
+    {"name": "DE", "dir": "in", "stands": [-0.5, "VCC+0.5"], "high_from": 2.0, "pulled_to": "VCC", "by": ["ih", "pu"]},
+    {"name": "RE", "dir": "in", "stands": [-0.5, "VCC+0.5"], "high_from": 2.0, "pulled_to": "VCC", "by": ["ih", "pu"]},
     {"name": "A", "dir": "other", "stands": [-8, 12.5], "wire": "rs485", "by": ["ab"]},
     {"name": "B", "dir": "other", "stands": [-8, 12.5], "wire": "rs485", "by": ["ab"]}
    ],
    "evidence": {
+    "tx": {"kind": "reasoned", "quote": "no maker's paper says what TXD and RXD mean on boards that print those words instead of RO and DI"},
+    "dir": {"kind": "seller's page", "url": "https://protosupplies.com/product/max485-ttl-to-rs-485-interface-module/", "quote": "RO = Receiver Output. Connects to a serial RX pin on the microcontroller"},
+    "pu": {"kind": "seller's page", "url": "https://protosupplies.com/product/max485-ttl-to-rs-485-interface-module/", "quote": "The module provides four 10K pull-up resistors on the data lines"},
     "v": {"kind": "data sheet", "url": "https://www.analog.com/media/en/technical-documentation/data-sheets/max1487-max491.pdf", "page": 2, "quote": "Supply Voltage (VCC) .............................................................12V"},
     "ih": {"kind": "data sheet", "url": "https://www.analog.com/media/en/technical-documentation/data-sheets/max1487-max491.pdf", "page": 2, "quote": "Input High Voltage VIH DE, DI, RE 2.0 V"},
     "ro": {"kind": "data sheet", "url": "https://www.analog.com/media/en/technical-documentation/data-sheets/max1487-max491.pdf", "page": 2, "quote": "Receiver Output Voltage (RO)....................-0.5V to (VCC + 0.5V)"},
@@ -530,7 +537,7 @@
    "what": "stepper driver board",
    "form": "board",
    "called": ["stepper driver", "motor driver"],
-   "setting": {"what": "the motor current", "how": "by the voltage at VREF, turned with the small screw", "formula": "VREF = 8 x I x R, I the peak current in A, R the sense resistors in ohm; with 0.068 ohm: 0.54 V for each A, with 0.1 ohm (many copies): 0.8 V", "v_per_a": 0.54, "named": "V[ _]?ref\\D{0,60}\\d+(?:[.,]\\d+)? ?m?V\\b|\\d(?:[.,]\\d+)? ?(?:m?V|volt)\\b[^.\\n|]{0,90}(?:screw|potentiometer|trimmer|Vref)|(?:screw|potentiometer|trimmer)[^.\\n|]{0,90}\\d[.,]\\d+ ?V\\b", "by": ["i", "r"]},
+   "setting": {"what": "the motor current", "how": "by the voltage at VREF, turned with the small screw", "formula": "VREF = 8 x I x R, I the peak current in A, R the sense resistors in ohm; with 0.05 ohm: 0.4 V for each A, with 0.068 ohm: 0.54 V, with 0.1 ohm (many copies): 0.8 V. Read the resistors first; if you cannot, begin at 0.4 V for each A", "v_per_a": 0.54, "named": "V[ _]?ref\\D{0,60}\\d+(?:[.,]\\d+)? ?m?V\\b|\\d(?:[.,]\\d+)? ?(?:m?V|volt)\\b[^.\\n|]{0,90}(?:screw|potentiometer|trimmer|Vref)|(?:screw|potentiometer|trimmer)[^.\\n|]{0,90}\\d[.,]\\d+ ?V\\b", "by": ["i", "r"]},
    "needs": [
     {"what": "a capacitor of 100 uF, 50 V, from VMOT to GND beside the board", "kind": "capacitor", "why": "without it spikes above 35 V kill it even at 12 V", "by": "c"},
     {"what": "RST joined to SLP", "kind": "link", "why": "RST floats, and the driver may not run", "by": "rst"}
@@ -590,7 +597,7 @@
     {"name": "M2", "aka": ["MODE2"], "dir": "in", "stands": [-0.5, 7.0], "high_from": 2.2, "by": ["in", "ih"]},
     {"name": "RST", "aka": ["RESET"], "dir": "in", "stands": [-0.5, 7.0], "high_from": 2.2, "must": "high", "by": ["ih", "sl"]},
     {"name": "SLP", "aka": ["SLEEP"], "dir": "in", "stands": [-0.5, 7.0], "high_from": 2.2, "must": "high", "by": ["ih", "sl"]},
-    {"name": "FAULT", "aka": ["FLT", "VDD"], "dir": "open_drain", "by": ["od"]},
+    {"name": "FAULT", "aka": ["FLT", "VDD"], "dir": "open_drain", "stands": [-0.5, 7.0], "by": ["od", "in"]},
     {"name": "VREF", "aka": ["REF"], "dir": "other", "by": ["i"]},
     {"name": "1A", "aka": ["A1", "OA1", "M1A", "A+"], "dir": "load", "by": ["v"]},
     {"name": "1B", "aka": ["A2", "OA2", "M1B", "A-"], "dir": "load", "by": ["v"]},
