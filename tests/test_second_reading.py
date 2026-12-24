@@ -148,7 +148,7 @@ def test_a_bought_plug_for_ones_own_device_needs_words_from_its_page():
     lead = {"part_number": "LEAD-1", "item": "boot lead for Android phones", "qty": 1, "unit_price_ntd": 230, "source": "https://www.ruten.com.tw/item/show?1"}
     phone = {"part_number": "PHONE-1", "item": "Xiaomi 11 Lite 5G", "qty": 1, "origin": "salvaged", "source": "donor:own-1"}
     machine = {"bom": [lead, phone, {**lead, "part_number": "WIRE-1", "item": "wire"}], "connections": [{"from": "LEAD-1 plug", "to": "PHONE-1 battery connector"}, {"from": "WIRE-1", "to": "LEAD-1 plus"}]}
-    assert nf.unshown_mates(machine, {}, {}) == [{"part": "boot lead for Android phones", "to": "Xiaomi 11 Lite 5G", "at": "battery connector"}]
+    assert nf.unshown_mates(machine, {}, {}) == [{"part": "boot lead for Android phones", "to": "Xiaomi 11 Lite 5G", "at": "battery connector", "numbers": ["LEAD-1", "PHONE-1"]}]
     lead["mates"] = {"with": "PHONE-1", "page_says": "適用 小米11 Lite BP42"}
     assert nf.unshown_mates(machine, {}, {})  # the designer's word for what a page says is no page
     assert nf.unshown_mates(machine, {}, {"https://elsewhere.example/": {"name": "開機線 適用 小米11 Lite BP42"}})  # nor is another product's page

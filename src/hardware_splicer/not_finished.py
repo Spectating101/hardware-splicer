@@ -54,7 +54,7 @@ def without_product(bom: Any, answers: dict[str, Any], checks: dict[str, Any]) -
 
 
 def unshown_mates(machine: dict[str, Any], answers: dict[str, Any], checks: dict[str, Any]) -> list[dict[str, str]]:
-    """Bought parts that are plugged straight into something the person has, where nothing shows that the two go together: [{part, to, at}]. From the design's written
+    """Bought parts that are plugged straight into something the person has, where nothing shows that the two go together: [{part, to, at, numbers}]. From the design's written
     ``connections``. A shop page proves it only where the line quotes it (``mates: {with, page_says}``) and HS finds those very words in what it read of that page."""
     bom = [x for x in machine.get("bom") or machine.get("bom_lines") or [] if isinstance(x, dict)]
     lines = {str(x["part_number"]): x for x in bom if x.get("part_number")}
@@ -72,7 +72,7 @@ def unshown_mates(machine: dict[str, Any], answers: dict[str, Any], checks: dict
                 continue
             quote = (new.get("mates") or {}).get("page_says") if isinstance(new.get("mates"), dict) else None
             if not (isinstance(quote, str) and len(quote.strip()) >= 4 and quote.strip() in json.dumps(pe.record_of(new, answers, checks) or {}, ensure_ascii=False)):
-                out.setdefault((known[mine], known[other]), {"part": _named(new, 60), "to": _named(own, 60), "at": ends[other].removeprefix(known[other]).strip()})
+                out.setdefault((known[mine], known[other]), {"part": _named(new, 60), "to": _named(own, 60), "at": ends[other].removeprefix(known[other]).strip(), "numbers": [known[mine], known[other]]})
     return list(out.values())
 
 
@@ -147,7 +147,7 @@ def open_points(state: dict[str, Any], reading: dict[str, Any] | None = None) ->
                     "next": f"Find this part for sale first; the rest is of no use without it: {part['part']}."})
     for m in unshown_mates(machine, answers, checks)[:4]:
         out.append({"kind": "mate", "blocks": True, "part": m["part"], "says": f"nothing shows that \"{m['part']}\" fits {m['to']}" + (f", {m['at']}" if m["at"] else ""),
-                    "next": "Measure the one you have, or ask the seller, before you order it."})
+                    "next": "Measure the one you have, or ask the seller, before you order it.", "parts": [{"part_number": n} for n in m["numbers"]]})
     from .build_draft import with_last_tests
 
     last = ((with_last_tests(state) if holder is job else {"result": {"result": _json(holder / "suite.json").get("verdict")}}).get("result") or {}).get("result") or {}
