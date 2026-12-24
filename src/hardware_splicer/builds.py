@@ -773,6 +773,10 @@ def _untested(tests: dict[str, Any], report: dict[str, Any]) -> list[dict[str, A
              for r in rules if r["result"] == "not tested" and plain(r["quote"]) not in said]
     left += [{"kind": "owned_part", "quote": str(f.get("thing")), "why": f"The design counts on this: {f.get('what')}, {f.get('assumed'):g} {f.get('unit')}. Nothing HS knows of it and nothing you measured shows that."}
              for f in owned_parts.not_shown(report.get("measure_first"))]
+    delivery, parts, most = (report.get("prices") or {}).get("delivery"), report.get("parts_ntd"), tests.get("budget_ntd")
+    if delivery and parts and most and parts <= most < parts + delivery["ntd"]:
+        left.append({"kind": "budget", "quote": f"NT${most:,.0f} in all", "why": f"The parts come to NT${parts:,.0f}. Delivery from {delivery['sellers']} sellers adds about NT${delivery['ntd']:,.0f}, "
+                     "which takes it over. HS holds only the parts to your limit; buying from fewer sellers costs less."})
     tried = [plain(r["quote"]) for r in rules]
     if tried:  # the older kinds of test do not say which words they answer, so nothing can be concluded there
         left += [{"kind": d.get("kind"), "quote": str(d.get("quote")), "why": "HS checked that the design has a part for this, not that it does it."}
@@ -781,13 +785,18 @@ def _untested(tests: dict[str, Any], report: dict[str, Any]) -> list[dict[str, A
     return left
 
 
+def _asked_for(state: dict[str, Any]) -> dict[str, Any]:
+    """The tests' own record, with the budget the person gave."""
+    return {**(state.get("tests") or {}), "budget_ntd": (state.get("request") or {}).get("budget_ntd")}
+
+
 def coverage(state: dict[str, Any]) -> dict[str, Any]:
     """What a card says of a design: whether HS had a test for what it must do, how much of the request nothing was run on, whether a
     second model read it (``blocking`` is None when it did not), and which designs answer the same request."""
     tests, result, request = state.get("tests") or {}, state.get("result") or {}, state.get("request") or {}
     review = result.get("review")
     words = f"kept {state['slug']}" if state.get("kept") else " ".join(re.findall(r"\w+", str(request.get("goal") or "").lower()))
-    return {"tested": bool(tests.get("class")), "untested": len(left := _untested(tests, (result.get("result") or {}).get("report") or {})),
+    return {"tested": bool(tests.get("class")), "untested": len(left := _untested(_asked_for(state), (result.get("result") or {}).get("report") or {})),
             "main_job_untested": any(n.get("kind") == "main_job" for n in left),
             "review": {"blocking": review.get("blocking")} if isinstance(review, dict) else None,
             "asks": hashlib.sha256(words.encode()).hexdigest()[:12], "after": state.get("after")}
@@ -808,7 +817,7 @@ def deliverables(state: dict[str, Any]) -> dict[str, Any]:
             "wiring": wiring(job, machine), "assembly": _text(job / "design/assembly.md"), "test_first": _text(job / "design/test_procedure.md"),
             "decisions": _text(job / "design/decisions.md"), "research": _json(job / "design_research.json"), "form": _text(job / "design/form.md"),
             "best_model": best_model(job), "tested": _scenarios(last.get("report") or {}), "failures": last.get("failures") or [],
-            "rules": _rules(last.get("report") or {}), "beside": _beside(last.get("report") or {}), "not_tested": _untested(tests, last.get("report") or {}), "machine_class": tests.get("class"),
+            "rules": _rules(last.get("report") or {}), "beside": _beside(last.get("report") or {}), "not_tested": _untested(_asked_for(state), last.get("report") or {}), "machine_class": tests.get("class"),
             "gate_problems": (state.get("buildability_gate") or {}).get("problems") or [], "claim_boundary": BOUNDARY}
 
 

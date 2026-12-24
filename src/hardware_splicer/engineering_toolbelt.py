@@ -880,7 +880,7 @@ def _price(args, _project):
             return _envelope(False, f"{shop} did not answer", [], problems=[f"{shop} did not answer: {exc}. Declare the price an estimate if no shop can be asked."])
         hits = [{**h, "page": h["url"]} for h in hits]
         return _envelope(bool(hits), f"{len(hits)} products", hits, problems=[] if hits else [f"{shop} has nothing for these words; try fewer, or Chinese ones"],
-                         boundary="Prices in NT$ (ntd: lowest and highest variant), without delivery. " + price_evidence.BOUNDARY)
+                         boundary="Prices in NT$ (ntd: lowest and highest variant; variants: what each costs, name the one you mean in the line's item), without delivery: every seller charges it once (delivery_ntd), so fewer sellers cost less. " + price_evidence.BOUNDARY)
     if args.get("lines"):
         res = jlcparts_lookup.price_bom(list(args["lines"]), boards=int(args.get("boards", 1)))
         problems = [f"not found: {m.get('query') or m.get('lcsc')}" for m in res["not_found"]]
