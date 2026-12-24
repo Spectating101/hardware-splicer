@@ -1,7 +1,7 @@
 """Check a circuit: one short list of what looks wrong, and who found it.
 
 Four open checkers and HS each read the same KiCad schematic. Alone, each buries its good remarks: KiCad's ERC shows
-about 180 lines a board, kicad-happy about 60. Here every remark about a connection is looked up in HS's own reading of
+a few hundred lines a board, kicad-happy 60 to 80. Here every remark about a connection is looked up in HS's own reading of
 the netlist (``circuit_facts``): one that is confirmed there becomes a line, with the names of all the tools that saw it;
 one that is not is counted, never silently dropped. With ``ask`` a language model then reads the whole netlist, given the
 confirmed lines as leads, and every connection it cites is looked up as well.
@@ -10,6 +10,11 @@ confirmed lines as leads, and every connection it cites is looked up as well.
 * kicad-happy (MIT, github.com/aklofas/kicad-happy)
 * akcli (MIT, github.com/tipoLi5890/akcli)
 * pcbkit of pcb-agent-kit (MIT, github.com/aaonhub/pcb-agent-kit)
+
+Measured once on 21 fresh boards with 33 known faults (examples/schematic_bug_benchmark/circuit_check_benchmark_20261224.json):
+11 faults named in the first ten lines, against 8 for the best outside checker (hwtool) and 4 for KiCad's ERC, with 1.3 grave
+lines on a corrected board against 6 to 10. 19 of the 33 were found by no checker at all: wrong pinouts, swapped signals and
+reversed parts need somebody who knows the part, which is what the reading is for.
 
 A tool that is not installed or fails is named in ``not_run`` with the reason. A finding is a reason to look; an empty
 list does not say the circuit is right, and nothing here approves a design.
@@ -179,8 +184,10 @@ def _joined_names(model: dict[str, Any], outside: dict[str, dict[str, Any]]) -> 
             volts = {v for n in rails if (v := rail_voltage(n)) is not None}
             # Tying an enable or a mode pin's net to a rail is ordinary; a data, clock or select line on one is a short.
             others = [n for n in names if n not in rails and re.search(r"(^|[^A-Z])(MOSI|MISO|SCK|SCLK|SCL|SDA|TXD?|RXD?|CS|D[+-]|DP|DM|RESET|RST)\d*(_?N)?($|[^A-Z])", n, re.I)]
-            net = next((n for n in model["nets"] if n.split("/")[-1] in names), None)
-            if net is None or not rails or not (others or len(volts) > 1):
+            there = [n for n in model["nets"] if n.split("/")[-1] in names]
+            net = there[0] if there else None
+            # KiCad keeps one name for a joined net, so two of the names still being nets of their own means they are not joined.
+            if net is None or len({n.split("/")[-1] for n in there}) > 1 or not rails or not (others or len(volts) > 1):
                 continue
             pair = tuple(sorted(rails[:2] if not others else [rails[0], others[0]]))
             row_ = found.setdefault((net,), {"tier": "stop", "rule": "nets_joined", "says": f"{' and '.join(pair)} are drawn as two nets but joined into one: "
@@ -210,6 +217,8 @@ def merge(model: dict[str, Any], outside: dict[str, dict[str, Any]]) -> dict[str
         connection = sum(bool(CONNECTION.match(r["rule"])) for r in got["findings"])
         also[name] = {"said": len(got["findings"]), "in_the_list": used, "about_connections_not_confirmed": connection - used,
                       "other_advice": len(got["findings"]) - connection}
+    for f in lines:
+        f["says"] = f["says"].replace("{slash}", "/")  # KiCad's spelling of a stroke inside a name
     lines.sort(key=lambda f: (TIERS.index(f["tier"]), -len(f["found_by"])))
     return {"lines": lines, "also_said": also}
 

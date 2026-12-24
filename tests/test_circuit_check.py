@@ -221,3 +221,9 @@ def test_the_workbench_route_reads_a_file_and_refuses_what_it_cannot(monkeypatch
     assert body["counts"]["stop"] == 1 and body["approved"] is False
     for payload, code in (({"name": "b.net", "text": " "}, 400), ({"name": "b.st", "text": "x"}, 422), ({"name": "../b.net", "text": "x"}, 422)):
         assert client.post("/v1/bench/circuit-check", json=payload).status_code == code
+
+
+def test_two_names_that_are_still_two_nets_are_not_called_joined():
+    model = board([("U1", "x", "X", "x", "")], [("GND", [("U1", "1", "a", P)]), ("+3V3", [("U1", "2", "b", P)])])
+    said = {"akcli": {"ran": True, "findings": [cc._row("ERC_NET_ALIAS", "note", "net carries 2 explicit names (+3V3, GND); merged into one net by name")]}}
+    assert [f for f in cc.merge(model, said)["lines"] if f["rule"] == "nets_joined"] == []
