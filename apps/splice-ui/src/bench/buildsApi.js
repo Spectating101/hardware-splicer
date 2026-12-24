@@ -75,6 +75,11 @@ export async function listDeviceMaps(signal) {
   const res = await fetch(`${API_BASE}/v1/splice-maps`, { signal });
   return res.ok ? (await res.json()).maps ?? [] : [];
 }
+/** The work going on in a project, whoever does it: {who, choices, state, now, says, changed}. */
+export const getSession = (id, signal) => ask(`/${encodeURIComponent(id)}/session`, { signal });
+export const sayTo = (id, text, about) => post(`/${encodeURIComponent(id)}/session/say`, { text, ...(about ? { about } : {}) });
+export const stopSession = (id) => post(`/${encodeURIComponent(id)}/session/stop`, {});
+export const whoWorks = (id, who) => post(`/${encodeURIComponent(id)}/session/who`, { id: who });
 /** The splice map of a kind of device (/v1/splice-maps). */
 export async function getDeviceMap(id, signal) {
   const res = await fetch(`${API_BASE}/v1/splice-maps/${encodeURIComponent(id)}`, { signal });

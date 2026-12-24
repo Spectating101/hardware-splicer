@@ -7,6 +7,7 @@ import { Icon } from "./icons.jsx";
 import { Have, JoinList, joinRows, Joins, JoinSheet } from "./Joins.jsx";
 import { Middle } from "./Middle.jsx";
 import { StepList } from "./StepList.jsx";
+import { Talk, useSession } from "./Talk.jsx";
 import { readDone } from "./Guide.jsx";
 import { DeskContext } from "./deskContext.jsx";
 import { DeviceSheet, PartSheet, useMaps } from "./Sheets.jsx";
@@ -35,6 +36,8 @@ function OpenStrip({ faults, onFault }) {
 export function Desk({ build, made, title, standing, action, panels: given, panel, onPanel, onTools, onSaved, pictures = [], show, steps = [], guide, step: open = null, onStep, onAgain, foot, drawn, howFar, live = null, look = null }) {
   const [units, setUnits] = useState([]);
   const [splice, setSplice] = useState(null);
+  const [turn, setTurn] = useState(0); // goes up when whoever works on it has changed something
+  const [session, look_] = useSession(build.id, () => { setTurn((n) => n + 1); onSaved?.(); });
   const [check, setCheck] = useState(null);
   const [wiring, setWiring] = useState(null);
   const [want, setWant] = useState(null); // a way of the middle asked for from beside it
@@ -47,7 +50,7 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
     getBuyCheck(build.id, stop.signal).then((s) => setCheck(s?.check && !s.changed ? s.check : null)).catch(() => {});
     getWiring(build.id, stop.signal).then(setWiring).catch(() => {}); // an engine from before this has none
     return () => stop.abort();
-  }, [build.id, live]);
+  }, [build.id, live, turn]);
   const [found, setFound] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -114,6 +117,8 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
                 <h2 className="sr-only">{now[1]}</h2>{now[2]}{foot && <p className="bd-boundary">{foot}</p>}</div></>}
         </section>
       </div>
+      <Talk id={build.id} session={session} look={look_} about={part ? { kind: "part", key: part.key, name: part.name } : device ? { kind: "device", key: device.key, name: device.name } : join ? { kind: "join", key: join.key, name: join.title } : fault ? { kind: "fault", key: fault.key, name: fault.says } : null}
+        onAbout={(name) => { const x = model.parts.find((p) => p.name === name) ?? model.devices.find((d) => d.name === name); if (x) setChosen(x.key); }} />
       <OpenStrip faults={faults} onFault={(f) => { onPanel("checks"); setChosen(f.key); }} />
     </div></DeskContext.Provider>
   );
