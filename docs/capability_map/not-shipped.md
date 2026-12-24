@@ -5,3 +5,4 @@ line claims them: wire, declare or delete each. Status meanings: [CAPABILITY_MAP
 
 | Module | Status | Area | Lines | Tests | Reached from | What it says it does |
 |---|---|---|---|---|---|---|
+| `work_agent_claude` | unreached | AI, agents and models | 113 | 0 | - | The plug for Claude Code, on the person's Claude plan and on nothing else. Who pays is settled by ``claude_designer``: i... |
