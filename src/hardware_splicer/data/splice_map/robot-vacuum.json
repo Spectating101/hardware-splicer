@@ -1,0 +1,1865 @@
+{
+ "schema": "hs.splice_map.v1",
+ "id": "robot-vacuum",
+ "name": "Robot vacuum, broken or with a dead battery",
+ "covers": "Household robot vacuums of about 2007 to 2022. Bump-and-go machines without turret (Roomba 500 to 800, Deebot and shop brands) and machines with a laser scanner (Neato XV and Botvac, Xiaomi first model and 1S, Roborock S5 and S6 family, Dreame D9 class, 3irobotix CRL-200S kind such as Xiaomi STYJ02YM). Roomba 900, e, i and j series: wheels fit the family, no serial socket, steered only by Wi-Fi. Not covered: camera-only cleverness, window and lawn robots, the insides of emptying and washing docks.",
+ "examined": [
+  {
+   "model": "Roomba 500 series",
+   "why": "service manual opened; faulty 561, 770, 780 at NT$400 to 1,000",
+   "sources": [
+    "e3",
+    "e4",
+    "e5",
+    "e51"
+   ]
+  },
+  {
+   "model": "Roomba 600 / Create 2",
+   "why": "maker's interface paper opened",
+   "sources": [
+    "e1",
+    "e2"
+   ]
+  },
+  {
+   "model": "Roborock S5 Max",
+   "why": "protocol, wheel module, fan and pack all documented; not seen faulty on Ruten that day, new parts are plenty",
+   "sources": [
+    "e14",
+    "e18",
+    "e35",
+    "e55"
+   ]
+  },
+  {
+   "model": "Xiaomi STYTJ02YM",
+   "why": "faulty at NT$350 to 1,400. Two numbers look alike: STYJ02YM is named by Valetudo as CRL-200S; sellers write STYTJ02YM",
+   "sources": [
+    "e52",
+    "e46"
+   ]
+  },
+  {
+   "model": "3irobotix CRL-200S",
+   "why": "best documented inside of all laser machines",
+   "sources": [
+    "e19",
+    "e20",
+    "e21"
+   ]
+  },
+  {
+   "model": "Neato XV-21",
+   "why": "followed step by step by one author from dead to driving; XV-11 at NT$1,600, D series NT$2,000",
+   "sources": [
+    "e40",
+    "e42",
+    "e44",
+    "e53"
+   ]
+  },
+  {
+   "model": "Ecovacs Deebot",
+   "why": "cheapest: NT$350; no measured inside found, taken as bump-and-go: wheels and motors only",
+   "sources": [
+    "e54"
+   ]
+  },
+  {
+   "model": "Dreame D9 laser",
+   "why": "reused with an ESP32; the robots themselves were not offered faulty that day",
+   "sources": [
+    "e30",
+    "e46"
+   ]
+  }
+ ],
+ "modules": [
+  {
+   "id": "wheel_modules",
+   "name": "Drive wheels: motor, gears, sprung arm, pulse sensor, drop switch",
+   "function": "Two strong slow wheels that report how far they turned",
+   "gives": [
+    "motor",
+    "gearbox",
+    "position sensor"
+   ],
+   "joined": {
+    "how": [
+     "screws",
+     "press connector",
+     "spring contacts"
+    ],
+    "to": [
+     "main_board",
+     "body"
+    ],
+    "say": "One closed module a side, three screws from below on Roombas. Left and right are different."
+   },
+   "needs": [
+    {
+     "what": "power",
+     "by": "two motor wires",
+     "say": "Made for a 14.4 V pack through a PWM bridge; the Roborock-type motor is marked 12 V. Running light 0.1 to 0.15 A. Held still, and for a moment at every start: Roomba 0.7 to 0.85 A, Roborock type 2.5 to 2.9 A, each wheel. 16.8 V is a full pack, the most it ever gets in its robot; we take that as its limit.",
+     "figures": {
+      "v": [
+       12,
+       14.4
+      ],
+      "limit_v": 16.8,
+      "a_min": 0.5,
+      "a_max": 2.93,
+      "a_free": 0.13,
+      "a_stall": 2.93
+     },
+     "evidence": [
+      "e3",
+      "e14"
+     ]
+    },
+    {
+     "what": "its own board",
+     "say": "A brushed-motor bridge a wheel: DRV8871 class, 3.6 A peak, about NT$50. Works for both kinds.",
+     "figures": {
+      "a_peak": 3.6,
+      "price_ntd": 49
+     },
+     "evidence": [
+      "e14",
+      "e56"
+     ]
+    },
+    {
+     "what": "power",
+     "by": "pulse sensor wires",
+     "say": "Roborock type proven at 3.3 V, 2.5 mA; Roomba module is marked 5 V. Never from the motor line.",
+     "figures": {
+      "v_by_model": [
+       3.3,
+       5.0
+      ],
+      "a_min": 0.0025
+     },
+     "evidence": [
+      "e15",
+      "e10"
+     ]
+    },
+    {
+     "what": "signal",
+     "by": "pulse wire",
+     "say": "One line: distance and speed, not direction. Roborock type needs a 10 kohm pull-up to the sensor's supply. 0.86 mm a pulse there, 0.80 on another man's S5 Max; a CRL-200S board gives 4464 counts a metre, four times as fine: never copy a figure between makes.",
+     "evidence": [
+      "e15",
+      "e18",
+      "e5",
+      "e17"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "motion",
+     "by": "wheel",
+     "say": "71.5 mm wheel, about 94 turns a minute and 0.35 m/s at 12 V, no load (Roborock type). Pull was not measured by anybody we found.",
+     "figures": {
+      "rpm": 94,
+      "v": 12
+     },
+     "evidence": [
+      "e14"
+     ]
+    }
+   ],
+   "alone": "with a bought driver",
+   "say": "The best part of any robot vacuum, also of a dead one. Read the marks on the module's own board (A, B, 5V, GND, ENC, WD on Roomba), not the wire colours.",
+   "size_mm": [
+    111,
+    73,
+    60
+   ],
+   "how_out": "Pack out first. Bottom cover, then the module's screws; pull straight out. Roborock: 7-pin plug, by the plug, not the wires.",
+   "models": [
+    "Roomba 500 series",
+    "Roborock S5 Max family wheel module (replacement part)"
+   ],
+   "evidence": [
+    "e4",
+    "e69",
+    "e14",
+    "e15",
+    "e10",
+    "e16",
+    "e17",
+    "e63"
+   ]
+  },
+  {
+   "id": "lidar",
+   "name": "Laser distance scanner under the round cap",
+   "function": "Measures the distance to everything around it, 5 times a second, 0.15 to 6 m or more",
+   "gives": [
+    "light sensor"
+   ],
+   "joined": {
+    "how": [
+     "screws",
+     "press connector"
+    ],
+    "to": [
+     "main_board",
+     "body"
+    ],
+    "say": "Four screws and one plug (Neato: a second plug for the motor). Only on machines with a round turret."
+   },
+   "needs": [
+    {
+     "what": "power",
+     "by": "laser supply pin",
+     "say": "Two worlds: XV-11 3.3 V, Botvac 5 V, Dreame D9 5 V, Xiaomi both kinds under nearly the same name. One builder killed his by guessing. About 0.12 A on the XV-11.",
+     "figures": {
+      "v_by_model": [
+       3.3,
+       5.0
+      ],
+      "a_min": 0.12
+     },
+     "evidence": [
+      "e25",
+      "e26",
+      "e27",
+      "e30"
+     ]
+    },
+    {
+     "what": "power",
+     "by": "laser motor wires",
+     "say": "XV-11: 3.0 V steady works. Others: 5 V through a transistor and PWM, held near 300 turns a minute by the speed that comes in the data. Current not found.",
+     "figures": {
+      "v_by_model": [
+       3.0,
+       5.0
+      ],
+      "rpm": 300
+     },
+     "evidence": [
+      "e26",
+      "e27",
+      "e25",
+      "e68"
+     ]
+    },
+    {
+     "what": "its own board",
+     "say": "A microcontroller that reads the stream and holds the speed; ESP32 with an open library knows most types.",
+     "evidence": [
+      "e23"
+     ]
+    },
+    {
+     "what": "signal",
+     "by": "laser plug",
+     "say": "Serial, 115200 baud, 3.3 V. Neato, LDS02RR, LDS01RR and S5 Max speak one language (packets start with FA), the Delta-2 family another. LD14P: 230400 baud by the same library.",
+     "figures": {
+      "logic_v": 3.3
+     },
+     "evidence": [
+      "e26",
+      "e18",
+      "e19",
+      "e23",
+      "e65"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "data",
+     "by": "laser plug",
+     "say": "360 distances a turn, 1800 points a second (LDS02RR). Scatter about 1 cm on the LDS01RR.",
+     "figures": {
+      "logic_v": 3.3
+     },
+     "evidence": [
+      "e24",
+      "e61"
+     ]
+    }
+   ],
+   "alone": "with a bought driver",
+   "say": "The best known salvage part here: read by hundreds. Look for the type on its board, then test the supply pin at 3.3 V first.",
+   "size_mm": [
+    107.7,
+    86.5,
+    54.1
+   ],
+   "how_out": "Pull off the cap (latches), unscrew the cage, then the four screws of the scanner, plug last. Do not press on the turning part or stretch the belt.",
+   "models": [
+    "Neato XV-11, Botvac",
+    "Xiaomi LDS",
+    "3irobotix CRL-200S",
+    "Dreame D9 laser",
+    "Roborock S5 Max"
+   ],
+   "evidence": [
+    "e23",
+    "e19",
+    "e27",
+    "e18",
+    "e30",
+    "e68",
+    "e63"
+   ]
+  },
+  {
+   "id": "suction_fan",
+   "name": "Suction blower with its own motor driver",
+   "function": "A strong quiet stream of air, 0.6 to 1 cubic metre a minute",
+   "gives": [
+    "fan"
+   ],
+   "joined": {
+    "how": [
+     "screws",
+     "press connector",
+     "clips"
+    ],
+    "to": [
+     "main_board",
+     "body"
+    ],
+    "say": "Behind the dust box. Lidar machines and newer ones: brushless Nidec type. Old Roombas: a small brushed one in the dust box, 0.05 to 0.23 A."
+   },
+   "needs": [
+    {
+     "what": "power",
+     "by": "fan plug, supply and ground",
+     "say": "Nidec 20N704 types 14.4 V, 1.6 to 2.2 A; 22N709 10 to 16.8 V, 4.5 A; one type only 12 V. Read the label.",
+     "figures": {
+      "v_by_model": [
+       12,
+       14.4
+      ],
+      "a_min": 2.2,
+      "a_max": 4.5
+     },
+     "evidence": [
+      "e31",
+      "e32"
+     ]
+    },
+    {
+     "what": "signal",
+     "by": "fan plug, PWM",
+     "say": "20N704: high means run. 22N709Q140: low means run, so an open wire may start or stop it. Speed comes back on another pin.",
+     "evidence": [
+      "e32"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "cooling",
+     "by": "air outlet",
+     "say": "2.6 to 4 kPa at no flow, 0.6 to 1 cubic metre a minute at no back pressure, 67 to 75 dB.",
+     "figures": {
+      "air_kpa": [
+       1.8,
+       4.0
+      ]
+     },
+     "evidence": [
+      "e31"
+     ]
+    }
+   ],
+   "alone": "yes",
+   "say": "No three-phase controller is needed: that sits on its back. Four pins: speed out, PWM in, ground, supply on the 20N704.",
+   "size_mm": [
+    88.6,
+    82,
+    37
+   ],
+   "how_out": "Bottom or top cover, two to four screws, pull the 4-pin plug. Pick hair out of the wheel, no oil.",
+   "models": [
+    "Nidec 20N704R310"
+   ],
+   "evidence": [
+    "e31",
+    "e32",
+    "e33",
+    "e57"
+   ]
+  },
+  {
+   "id": "brush_motors",
+   "name": "Brush motors with gears",
+   "function": "Slow strong turning: about 1000 turns a minute at the main brush of a Roomba, 300 at the side brush",
+   "gives": [
+    "motor",
+    "gearbox"
+   ],
+   "joined": {
+    "how": [
+     "screws",
+     "press connector"
+    ],
+    "to": [
+     "main_board",
+     "body"
+    ],
+    "say": "Roomba: whole brush box with motor. Others: motor block beside the roller, side-brush block with one screw to the brush."
+   },
+   "needs": [
+    {
+     "what": "power",
+     "by": "two brush-motor wires",
+     "say": "Fed from the 14.4 V pack by PWM (up to 18 V when full, taken as the limit). Roomba main brush 0.2 to 0.5 A, held still 1.25 to 1.4 A; side brush 0.03 to 0.12 A, held still 0.44 to 0.55 A.",
+     "figures": {
+      "v": [
+       12,
+       14.4
+      ],
+      "limit_v": 18,
+      "a_min": 0.5,
+      "a_max": 1.4,
+      "a_stall": 1.4
+     },
+     "evidence": [
+      "e3"
+     ]
+    },
+    {
+     "what": "its own board",
+     "say": "One transistor with diode, or a bridge for both directions; no pulse sensor inside.",
+     "evidence": [
+      "e56",
+      "e3"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "motion",
+     "by": "brush drive square or gear",
+     "say": "Two wires, polarity turns the direction.",
+     "evidence": [
+      "e3"
+     ]
+    }
+   ],
+   "alone": "with a bought driver",
+   "say": "Most worn part of the machine: hair in the bearings. Test cold and by hand first; more than 0.5 A free means dirt or worn brushes.",
+   "how_out": "Brushes out, box or block unscrewed from below.",
+   "models": [
+    "Roomba 500 series"
+   ],
+   "evidence": [
+    "e3",
+    "e4"
+   ]
+  },
+  {
+   "id": "bump_cliff_sensors",
+   "name": "Bumper switches, floor sensors",
+   "function": "Tell of a touch in front and of a missing floor",
+   "gives": [
+    "light sensor",
+    "buttons"
+   ],
+   "joined": {
+    "how": [
+     "press connector",
+     "screws",
+     "clips"
+    ],
+    "to": [
+     "main_board",
+     "body"
+    ],
+    "say": "Four or more floor sensors behind small windows under the front rim, two light barriers behind the bumper."
+   },
+   "needs": [
+    {
+     "what": "signal",
+     "by": "sensor wires",
+     "say": "Lamp through a resistor, receiver as an analogue value. An open project uses 100 ohm and 10 kohm. No pin list for loose Roomba or Roborock sensors was found.",
+     "evidence": [
+      "e5",
+      "e60"
+     ]
+    }
+   ],
+   "alone": "with a bought driver",
+   "say": "Fine when the whole front rim is reused with a microcontroller; loose ready-made sensors are less work.",
+   "how_out": "Bumper off, windows unclip. Mark left and right.",
+   "models": [
+    "Roomba 500 series"
+   ],
+   "evidence": [
+    "e5",
+    "e58"
+   ]
+  },
+  {
+   "id": "main_board",
+   "name": "Main board: motor drivers, charger, in lidar types a Linux computer",
+   "function": "Runs the whole robot for another computer: wheels, brushes, fan, sensors, charging",
+   "gives": [
+    "motor driver",
+    "battery charger",
+    "computer",
+    "wifi"
+   ],
+   "joined": {
+    "how": [
+     "screws",
+     "press connector"
+    ],
+    "to": [
+     "wheel_modules",
+     "lidar",
+     "suction_fan",
+     "brush_motors",
+     "bump_cliff_sensors",
+     "battery_pack",
+     "water_pump"
+    ],
+    "say": "In the middle, all plugs around it."
+   },
+   "needs": [
+    {
+     "what": "power",
+     "by": "battery bay",
+     "say": "Its own pack, with the temperature line: a Neato booted on foreign packs only with thermistor kept, and needed strong ones to run motors. Start-up current not measured.",
+     "figures": {
+      "v": [
+       13.5,
+       15.5
+      ]
+     },
+     "evidence": [
+      "e42",
+      "e43",
+      "e66"
+     ]
+    },
+    {
+     "what": "signal",
+     "by": "serial pins",
+     "say": "Roomba 500 to 800: round 7-pin socket, 5 V levels, 115200 baud; divider or level shifter for 3.3 V boards. Neato: USB, typed commands. Newer Roombas (900, i, e, j) only by Wi-Fi.",
+     "figures": {
+      "logic_v": 5
+     },
+     "evidence": [
+      "e1",
+      "e6",
+      "e8",
+      "e44",
+      "e9"
+     ]
+    },
+    {
+     "what": "firmware",
+     "say": "Roomba and Neato answer as they are. Xiaomi, Roborock, Dreame and CRL-200S need opened-up software (Valetudo, VacuumTiger); models and dates decide, a v8 may die.",
+     "evidence": [
+      "e46",
+      "e22"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "data",
+     "by": "serial pins",
+     "say": "Roomba: drive, brushes, fan, sounds and all sensors incl. battery current.",
+     "figures": {
+      "logic_v": 5
+     },
+     "evidence": [
+      "e1",
+      "e2"
+     ]
+    },
+    {
+     "what": "power",
+     "by": "serial socket, battery pins",
+     "say": "Raw battery voltage behind a small fuse: 0.2 A steady. Enough for an ESP with a step-down board, not for a Raspberry Pi.",
+     "figures": {
+      "v": [
+       10.8,
+       19.2
+      ],
+      "a_max": 0.2
+     },
+     "evidence": [
+      "e1",
+      "e36",
+      "e7"
+     ]
+    },
+    {
+     "what": "network",
+     "by": "Wi-Fi",
+     "say": "Wi-Fi Roombas inside the home network; Valetudo types by browser, REST and MQTT.",
+     "evidence": [
+      "e9",
+      "e47"
+     ]
+    }
+   ],
+   "alone": "with its own board",
+   "say": "Only useful with the rest of the robot round it. As a loose computer it is poor value: no screen, no plain power plug.",
+   "how_out": "Not needed for most uses. If so: pack out, photograph plugs, screws.",
+   "models": [
+    "Roomba 600 / Create 2",
+    "Neato XV-21",
+    "3irobotix CRL-200S",
+    "Roborock S5 Max"
+   ],
+   "evidence": [
+    "e1",
+    "e44",
+    "e20",
+    "e21",
+    "e22"
+   ]
+  },
+  {
+   "id": "battery_pack",
+   "name": "Battery pack, whole",
+   "function": "A 14.4 V pack of about 45 to 75 Wh with protection",
+   "gives": [
+    "battery"
+   ],
+   "joined": {
+    "how": [
+     "press connector",
+     "spring contacts"
+    ],
+    "to": [
+     "main_board"
+    ],
+    "say": "Two to four screws in the floor. Neato XV: two packs of 7.2 V, one each side, joined by the robot."
+   },
+   "needs": [
+    {
+     "what": "power",
+     "by": "its robot",
+     "say": "Charged only in its own robot, on its own dock or brick. Chemistry decides: nickel and lithium packs of the same shape exist for Roombas.",
+     "evidence": [
+      "e4",
+      "e35",
+      "e36"
+     ]
+    },
+    {
+     "what": "mechanical",
+     "say": "Never opened, cut, soldered. Contacts reached with a matching plug or a clamp, a fuse of 5 A right behind it.",
+     "evidence": [
+      "e35"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "power",
+     "by": "four-wire pack plug (Xiaomi 1 and 1S, Roborock S4 to S7)",
+     "say": "Red plus, black minus, yellow identity (105 kohm), white temperature (10 kohm). 5.2 A steady; the inner board cuts off at about 10 A or when a cell is empty. No waking needed according to the sheet; not tried by us.",
+     "figures": {
+      "v": [
+       10,
+       16.8
+      ],
+      "a_max": 5.2
+     },
+     "evidence": [
+      "e35"
+     ]
+    },
+    {
+     "what": "power",
+     "by": "Roomba pack contacts",
+     "say": "Nickel, 12 cells: 15.5 to 18 V when full. No current given; the robot itself draws under 1.5 A. No cut-off inside is described: stop at 12 V yourself.",
+     "figures": {
+      "v": [
+       10.8,
+       19.2
+      ]
+     },
+     "evidence": [
+      "e4",
+      "e36"
+     ]
+    }
+   ],
+   "alone": "with its own board",
+   "say": "Read the label for chemistry and volts. Under 10 V after a day in the robot: spent, to battery recycling.",
+   "size_mm": [
+    142.8,
+    44.4,
+    43.5
+   ],
+   "how_out": "Screws of the battery door, lift out by the strap, unplug by the plug, not the wires.",
+   "models": [
+    "BRR-2P4S-5200FL",
+    "Roomba 500 series",
+    "Neato XV-21"
+   ],
+   "evidence": [
+    "e35",
+    "e4",
+    "e41",
+    "e36",
+    "e63"
+   ]
+  },
+  {
+   "id": "charging_dock",
+   "name": "Charging dock or brick",
+   "function": "Charges its robot; not a general supply",
+   "gives": [
+    "battery charger",
+    "power supply"
+   ],
+   "joined": {
+    "how": "spring contacts",
+    "to": [
+     "battery_pack",
+     "main_board"
+    ],
+    "say": "Two metal strips. Roomba 500 to 700: closed brick and plug, dock without mains inside. Neato and some later Roomba docks: mains supply inside the dock."
+   },
+   "needs": [
+    {
+     "what": "power",
+     "by": "mains cord",
+     "say": "100 to 240 V. Docks with the cord going in stay shut.",
+     "figures": {
+      "v_ac": [
+       100,
+       240
+      ]
+     },
+     "evidence": [
+      "e4",
+      "e39"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "power",
+     "by": "round plug of the Roomba brick",
+     "say": "Roomba 500 to 700: a closed brick, 22.5 V and 1.25 A by the service manual. Too high for 12 and 19 V things: a step-down board first. Its voltage without load was not measured by us.",
+     "figures": {
+      "v": 22.5,
+      "a_max": 1.25
+     },
+     "evidence": [
+      "e4"
+     ]
+    },
+    {
+     "what": "power",
+     "by": "Roomba dock strips",
+     "say": "A test voltage of 2.3 to 3.8 V until a robot sits on it (one repairer found 2.87 V), then a constant 1.25 A at whatever the pack has, 22 V at most. A current source, not a voltage source. What exactly wakes it is not described anywhere we looked. So not a supply for anything else.",
+     "figures": {
+      "rest_v": [
+       2.3,
+       3.8
+      ],
+      "open_limit_v": 22,
+      "a_max": 1.25
+     },
+     "evidence": [
+      "e4",
+      "e37",
+      "e38"
+     ]
+    },
+    {
+     "what": "power",
+     "by": "Neato dock strips",
+     "say": "24 V all the time, upper strip plus, 1.67 A printed on the supply inside. Keep metal away.",
+     "figures": {
+      "v": 24,
+      "a_max": 1.67
+     },
+     "evidence": [
+      "e39",
+      "e40"
+     ]
+    },
+    {
+     "what": "power",
+     "by": "Xiaomi and Roborock dock strips",
+     "say": "About 20 V with the robot parked, brick 20 V, 1.2 A. What the strips carry without a robot is not known, so do not plan on them; the brick itself is the better supply.",
+     "figures": {
+      "a_max": 1.2
+     },
+     "evidence": [
+      "e50"
+     ]
+    }
+   ],
+   "alone": "yes",
+   "say": "Keep it with the robot. The Roomba brick (22.5 V, 1.25 A) by itself is a closed supply for a step-down board.",
+   "how_out": "Nothing to take apart.",
+   "models": [
+    "Roomba 500 series",
+    "Neato XV-12",
+    "Roborock S5 family"
+   ],
+   "evidence": [
+    "e4",
+    "e39",
+    "e50",
+    "e37"
+   ]
+  },
+  {
+   "id": "water_pump",
+   "name": "Water pump of mopping types",
+   "function": "A thin, metered trickle of water",
+   "gives": [
+    "pump"
+   ],
+   "joined": {
+    "how": [
+     "pipe or hose",
+     "screws",
+     "press connector"
+    ],
+    "to": [
+     "main_board"
+    ],
+    "say": "In the robot's body (Shark) or in the tank box (CRL-200S type). Many cheaper mops have none: a wick or a valve does it."
+   },
+   "needs": [
+    {
+     "what": "power",
+     "by": "two pump wires",
+     "say": "Only a seller's figure: 5 V for the pump of 360 robots. The CRL-200S sets its pump from 0 to 100 per cent. Measure what the robot gives before feeding it.",
+     "figures": {
+      "v": 5
+     },
+     "evidence": [
+      "e49",
+      "e21"
+     ]
+    },
+    {
+     "what": "its own board",
+     "say": "One transistor with diode and PWM. Membrane pumps with a magnet want pulses instead of steady current.",
+     "evidence": [
+      "e48",
+      "e56"
+     ]
+    }
+   ],
+   "alone": "with a bought driver",
+   "say": "80 ml a minute by the seller. A new one costs NT$38: worth it only if you have it already.",
+   "how_out": "Empty and dry the tank, hoses off, two screws.",
+   "models": [
+    "360, Xiaomi G1",
+    "Shark AI Ultra",
+    "3irobotix CRL-200S"
+   ],
+   "evidence": [
+    "e49",
+    "e48",
+    "e21"
+   ]
+  },
+  {
+   "id": "body",
+   "name": "Round body with caster, dust box and lid",
+   "function": "A low, stable, rolling platform of about 34 cm with room for boards",
+   "gives": [
+    "case"
+   ],
+   "joined": {
+    "how": [
+     "screws",
+     "clips"
+    ],
+    "to": [
+     "wheel_modules",
+     "battery_pack",
+     "bump_cliff_sensors"
+    ],
+    "say": "Everything screws into the lower shell."
+   },
+   "needs": [
+    {
+     "what": "mechanical",
+     "say": "Load low and central. On laser types nothing may stand in the turret's view; builders put things on the turret's fixed cap only.",
+     "evidence": [
+      "e43"
+     ]
+    }
+   ],
+   "alone": "yes",
+   "say": "The emptied dust-box bay is the place for a computer and its battery.",
+   "how_out": "Wash it first; hair, dust and mould inside. Mask and gloves.",
+   "models": [
+    "Neato XV-21",
+    "Roomba 500 series",
+    "3irobotix CRL-200S"
+   ],
+   "evidence": [
+    "e4",
+    "e43",
+    "e17"
+   ]
+  }
+ ],
+ "without": [
+  {
+   "remove": [
+    "battery_pack"
+   ],
+   "then": "works less well",
+   "say": "Only with another pack on the same plugs, thermistor lines kept: small packs ran the computer, strong ones a whole cleaning round. With nothing in the battery bay it was not tried.",
+   "models": [
+    "Neato XV-21"
+   ],
+   "evidence": [
+    "e42",
+    "e43"
+   ]
+  },
+  {
+   "remove": [
+    "battery_pack",
+    "charging_dock"
+   ],
+   "then": "not known",
+   "say": "Whether a Roomba runs from a bench supply on its pack contacts, or from its brick with an empty bay, is not shown on any page we opened.",
+   "models": [
+    "Roomba 500 series"
+   ],
+   "evidence": [
+    "e37"
+   ]
+  },
+  {
+   "remove": [
+    "charging_dock"
+   ],
+   "then": "works",
+   "say": "Charged straight from a 19.4 V, 1.25 A bench supply. More than 1.25 A gives charge error 2.",
+   "models": [
+    "Roomba, model not said"
+   ],
+   "evidence": [
+    "e37",
+    "e38"
+   ]
+  },
+  {
+   "remove": [
+    "bump_cliff_sensors"
+   ],
+   "then": "works less well",
+   "say": "A lifted wheel already stops it in Safe mode; steered by serial in Full mode it drives regardless, and off the stairs too.",
+   "models": [
+    "Roomba 600 series"
+   ],
+   "evidence": [
+    "e6",
+    "e2"
+   ]
+  },
+  {
+   "remove": [
+    "lidar"
+   ],
+   "then": "stops",
+   "say": "Seen only with a stuck or dead laser, not with one taken out: error 1, no cleaning until it turns again. Whether the wheels still obey by hand control is open.",
+   "models": [
+    "Xiaomi Mi Robot"
+   ],
+   "evidence": [
+    "e67",
+    "e55"
+   ]
+  },
+  {
+   "remove": [
+    "main_board"
+   ],
+   "then": "stops",
+   "say": "The robot is dead; wheels and laser work on with a bought driver and a microcontroller.",
+   "models": [
+    "Roborock S5 Max family wheel module (replacement part)",
+    "3irobotix CRL-200S"
+   ],
+   "evidence": [
+    "e14",
+    "e19"
+   ]
+  },
+  {
+   "remove": [
+    "brush_motors",
+    "suction_fan"
+   ],
+   "then": "not known",
+   "say": "A serial-steered Roomba should drive without them, by the maker's command list; nobody shows it.",
+   "models": [
+    "Roomba 600 / Create 2"
+   ],
+   "evidence": [
+    "e59"
+   ]
+  }
+ ],
+ "splices": [
+  {
+   "function": "driving base steered by a small computer over its serial socket",
+   "keep": [
+    "wheel_modules",
+    "main_board",
+    "battery_pack",
+    "charging_dock",
+    "bump_cliff_sensors",
+    "body",
+    "brush_motors",
+    "suction_fan"
+   ],
+   "leave_out": [
+    "lidar",
+    "water_pump"
+   ],
+   "supply": "Its own pack; step-down board on pins 1 and 2 for an ESP32 (0.2 A at most). A bigger computer brings its own battery.",
+   "control": "ESP32 or ESP8266 on the 7-pin socket, 115200 baud, 5 V side divided by 2 and 1 kohm, transistor on the weak output. Commands from iRobot's paper; ready libraries.",
+   "limits": "Roomba 500 to 800 without Wi-Fi. Send Stop and leave Full mode at the end, or the pack is emptied for good. Path drifts: no map.",
+   "done_before": "Simon Jansen (ESP8266 on a 600), authors of ArduRoomba (551, 605), otherguy (581)",
+   "effort": "2 to 4 h; soldering iron, multimeter",
+   "evidence": [
+    "e1",
+    "e2",
+    "e6",
+    "e7",
+    "e8"
+   ]
+  },
+  {
+   "function": "new robot on two salvaged wheels",
+   "keep": [
+    "wheel_modules"
+   ],
+   "leave_out": [
+    "lidar",
+    "suction_fan",
+    "brush_motors",
+    "bump_cliff_sensors",
+    "main_board",
+    "battery_pack",
+    "charging_dock",
+    "water_pump",
+    "body"
+   ],
+   "supply": "12 to 14.4 V, 3 A a wheel for Roborock type, 1 A for Roomba.",
+   "control": "Two DRV8871 boards, one pulse line a wheel, microcontroller that knows which way it drives.",
+   "limits": "The arm is sprung: the frame must sit at its working height, or the wheels push it up. Straight running wants a loop on the pulses. No direction signal, so hills and pushes mislead it.",
+   "done_before": "Jason (robot with TV remote, balancing robot from a 5xx), Dean Segovis (rover on four wheels)",
+   "effort": "5 h; screwdriver, soldering iron, wood or acrylic plate",
+   "evidence": [
+    "e11",
+    "e12",
+    "e13",
+    "e14",
+    "e15"
+   ]
+  },
+  {
+   "function": "distance scanner for a robot, room plan or warning zone",
+   "keep": [
+    "lidar"
+   ],
+   "leave_out": [
+    "wheel_modules",
+    "suction_fan",
+    "brush_motors",
+    "bump_cliff_sensors",
+    "main_board",
+    "battery_pack",
+    "charging_dock",
+    "water_pump",
+    "body"
+   ],
+   "supply": "3.3 or 5 V by type for the electronics, about 3 V or PWM from 5 V for its motor; 0.5 A supply.",
+   "control": "ESP32 with the open library, or a USB serial adapter at 3.3 V level and a Python or ROS program.",
+   "limits": "0.15 to 6 m, one flat slice, 5 turns a second; black, glass and sunlight weaken it. Turret, belt and motor wear: about 1100 h is given for one type. Not a safety device for people.",
+   "done_before": "Roger Cheng (XV-11 on his Phoebe robot), Mike McGurrin (3D scans on two servos), codetiger (Delta-2D), a Habr author (Dreame, LED ring), Gertlex (Botvac D)",
+   "effort": "2 to 5 h; soldering iron, multimeter",
+   "evidence": [
+    "e19",
+    "e23",
+    "e27",
+    "e28",
+    "e29",
+    "e30",
+    "e24"
+   ]
+  },
+  {
+   "function": "whole mapping robot under your own program",
+   "keep": [
+    "wheel_modules",
+    "lidar",
+    "suction_fan",
+    "brush_motors",
+    "bump_cliff_sensors",
+    "main_board",
+    "battery_pack",
+    "charging_dock",
+    "body"
+   ],
+   "leave_out": [
+    "water_pump"
+   ],
+   "supply": "Its own pack and dock.",
+   "control": "VacuumTiger on the robot's own Linux board: wheels, fan, brushes and laser over the network at 110 readings a second.",
+   "limits": "CRL-200S (Xiaomi STYJ02YM, Viomi V6 type) and S5 Max only; needs root first and Linux skill. The motor chip expects a heartbeat every 20 ms. A viomi.vacuum.v8 may be lost.",
+   "done_before": "codetiger, code and measurements published",
+   "effort": "Days; laptop with Linux, micro-USB cable",
+   "evidence": [
+    "e21",
+    "e22",
+    "e18",
+    "e46",
+    "e62"
+   ]
+  },
+  {
+   "function": "cleaning robot without maker's cloud, called by the house",
+   "keep": [
+    "wheel_modules",
+    "lidar",
+    "suction_fan",
+    "brush_motors",
+    "bump_cliff_sensors",
+    "main_board",
+    "battery_pack",
+    "charging_dock",
+    "water_pump",
+    "body"
+   ],
+   "leave_out": [],
+   "supply": "Its own pack and dock.",
+   "control": "Valetudo: web page, REST, MQTT. Wi-Fi Roombas: dorita980 in the home network with the robot's own password.",
+   "limits": "Only your own robot, reset by its last owner. Look up model and making date first; Xiaomi's first type after March 2020 must be taken apart fully.",
+   "done_before": "Valetudo's users on dozens of models; dorita980's users",
+   "effort": "1 to 3 h; laptop, for Dreame a small adapter board",
+   "evidence": [
+    "e46",
+    "e47",
+    "e9",
+    "e62"
+   ]
+  },
+  {
+   "function": "laser robot steered by typed commands over USB",
+   "keep": [
+    "wheel_modules",
+    "lidar",
+    "main_board",
+    "battery_pack",
+    "charging_dock",
+    "body",
+    "bump_cliff_sensors",
+    "brush_motors",
+    "suction_fan"
+   ],
+   "leave_out": [
+    "water_pump"
+   ],
+   "supply": "Its own packs or same-voltage nickel packs made for it.",
+   "control": "USB lead to a Raspberry Pi riding on the turret cap; test mode, then wheel distance and speed, laser scan back; ROS package after a small repair.",
+   "limits": "Neato XV. In test mode its own guards are off. The Pi needs its own 5 V battery.",
+   "done_before": "Roger Cheng (XV-21, with an external pack)",
+   "effort": "3 to 6 h; Linux",
+   "evidence": [
+    "e44",
+    "e45",
+    "e43"
+   ]
+  },
+  {
+   "function": "blower for a dust or fume box",
+   "keep": [
+    "suction_fan"
+   ],
+   "leave_out": [
+    "wheel_modules",
+    "lidar",
+    "brush_motors",
+    "bump_cliff_sensors",
+    "main_board",
+    "battery_pack",
+    "charging_dock",
+    "water_pump",
+    "body"
+   ],
+   "supply": "14.4 V, 3 A closed supply (22N709 types 5 A); 12 V should run a 14.4 V type slower.",
+   "control": "PWM from a microcontroller or a potentiometer board. First see which way its PWM works: 20N704 high is on, 22N709Q140 low is on.",
+   "limits": "Nobody we found has shown this with a robot's blower. 65 to 75 dB. Fumes of solvents and flour or wood dust can catch fire: motor sits in the air stream, so solder smoke only, filter before it.",
+   "done_before": null,
+   "effort": "2 h; multimeter",
+   "evidence": [
+    "e31",
+    "e32",
+    "e34",
+    "e57"
+   ]
+  },
+  {
+   "function": "14 volt pack for another machine",
+   "keep": [
+    "battery_pack",
+    "main_board",
+    "charging_dock",
+    "body"
+   ],
+   "leave_out": [
+    "wheel_modules",
+    "lidar",
+    "suction_fan",
+    "brush_motors",
+    "bump_cliff_sensors",
+    "water_pump"
+   ],
+   "supply": "Charged in its own robot on its own dock; carried over by plug.",
+   "control": "None. Fuse 5 A at the plug, low-voltage alarm at 12 V.",
+   "limits": "Pack whole, never opened. Robot must stay alive as the charger. Li-ion pack: 5.2 A steady. An old nickel pack often holds very little: load it first.",
+   "done_before": "Dean Segovis fed his rover from the Roomba's pack",
+   "effort": "1 h; matching plug, multimeter, 12 V bulb as test load",
+   "evidence": [
+    "e12",
+    "e35",
+    "e4"
+   ]
+  }
+ ],
+ "hazards": [
+  {
+   "say": "Packs of 45 to 75 Wh give many amperes; a pierced lithium cell burns.",
+   "rule": "Never open, cut, bend, solder or rewrap a pack. Swollen, leaking or dented: no charging, to battery recycling. Two builders cited here took packs apart for plugs: buy the plug instead.",
+   "evidence": [
+    "e35",
+    "e36",
+    "e41"
+   ]
+  },
+  {
+   "say": "Neato inlets lead nearly straight to nickel cells; a strong supply pushes in all it has. Lithium packs in a nickel robot are charged by the wrong rule.",
+   "rule": "Charge only with dock or brick of the same model and with the pack type the robot was sold with. No bench supply on a pack without its robot.",
+   "evidence": [
+    "e40",
+    "e36"
+   ]
+  },
+  {
+   "say": "Neato docks and some Roomba docks have the mains supply inside; emptying docks too, as far as we know.",
+   "rule": "Never open a dock with a mains cord. Neato strips always carry 24 V: no metal, no wet cloth on them.",
+   "evidence": [
+    "e39",
+    "e37"
+   ]
+  },
+  {
+   "say": "In Full mode or test mode the robot ignores stairs, lifted wheels and its charger, and runs its pack flat.",
+   "rule": "First runs with the wheels in the air on a box, hand at the pack or stop command, never near stairs. End every program with Stop.",
+   "evidence": [
+    "e2",
+    "e6",
+    "e44"
+   ]
+  },
+  {
+   "say": "The scanner holds an invisible laser, class 1 while whole and turning.",
+   "rule": "Do not open the turret, do not run it standing still with the cover off, no magnifier near it.",
+   "evidence": [
+    "e24"
+   ]
+  },
+  {
+   "say": "Blowers turn 15,000 to 29,000 times a minute; wheels and brush gears pull in fingers and hair.",
+   "rule": "Grille over the inlet, housing never opened while fed, hair tied back; 1 A limit at first trials.",
+   "evidence": [
+    "e31",
+    "e14"
+   ]
+  },
+  {
+   "say": "Used machines are full of fine dust, hair and mould, and may still hold the last owner's Wi-Fi name and floor plan.",
+   "rule": "Open outdoors with a mask, brush and vacuum it. Ask the seller to reset it and remove it from his account; one that stays tied to an account is used for wheels, laser and fan only.",
+   "evidence": [
+    "e64"
+   ]
+  }
+ ],
+ "open": [
+  {
+   "question": "Is the scanner board made for 3.3 V or 5 V?",
+   "matters_for": [
+    "lidar",
+    "distance scanner for a robot, room plan or warning zone"
+   ],
+   "cheapest_test": "Best while the robot still runs: measure at its plug. Loose: read the board's type; feed 3.3 V with a 0.2 A limit, look for data at 115200 baud; only if none comes and the current stays under 0.1 A try 5 V.",
+   "minutes": 15,
+   "ntd": 0,
+   "if_yes": "Data at 3.3 V: stay there.",
+   "if_no": "5 V type."
+  },
+  {
+   "question": "Which gears and how many pulses a metre has this wheel?",
+   "matters_for": [
+    "wheel_modules",
+    "new robot on two salvaged wheels"
+   ],
+   "cheapest_test": "Mark the tyre, count pulses for ten turns by hand, divide by ten times the wheel's circumference.",
+   "minutes": 10,
+   "ntd": 0,
+   "if_yes": "About 1160 a metre: Roborock type, 65 to 1.",
+   "if_no": "Write your own count into the program; the published ones differ by a factor of four between makes."
+  },
+  {
+   "question": "How hard does a wheel pull?",
+   "matters_for": [
+    "wheel_modules",
+    "new robot on two salvaged wheels"
+   ],
+   "cheapest_test": "Luggage scale on a cord round the tyre, 12 V with 1 A limit, reading as it stalls.",
+   "minutes": 15,
+   "ntd": 0,
+   "if_yes": "Over 10 N each: carries 5 kg on flat floor with ease.",
+   "if_no": "Light robots only."
+  },
+  {
+   "question": "What do the four fan pins do on this blower?",
+   "matters_for": [
+    "suction_fan",
+    "blower for a dust or fume box"
+   ],
+   "cheapest_test": "Label to the maker's sheet. Else: ground is joined to the board's big copper, supply to its big capacitor. Supply 12 V with 0.5 A limit, inlet clear, then touch the PWM pin to 3.3 V and to ground through 1 kohm.",
+   "minutes": 20,
+   "ntd": 0,
+   "if_yes": "Runs at one of the two: that is its sense; note it on the housing.",
+   "if_no": "Dead, or of a kind with bare three-phase wires: bin."
+  },
+  {
+   "question": "Does a Roomba run without its pack, or without brush box and blower?",
+   "matters_for": [
+    "battery_pack",
+    "charging_dock",
+    "brush_motors",
+    "suction_fan",
+    "driving base steered by a small computer over its serial socket"
+   ],
+   "cheapest_test": "Brush box unplugged: Full mode by serial, wheels in the air, drive command. Pack: with the pack out, brick in the socket, press Clean once.",
+   "minutes": 20,
+   "ntd": 0,
+   "if_yes": "Lighter base, more room.",
+   "if_no": "Leave the modules in, brushes themselves off."
+  },
+  {
+   "question": "What wakes the Roomba dock, and what do Roborock strips carry when empty?",
+   "matters_for": [
+    "charging_dock"
+   ],
+   "cheapest_test": "Voltmeter on the empty strips. Then a 1 kohm, then a 100 ohm 5 W resistor across them, watching the volts. Strips only, dock shut.",
+   "minutes": 10,
+   "ntd": 10,
+   "if_yes": "Voltage rises: a load wakes it; write down which.",
+   "if_no": "It wants the robot; use its brick instead."
+  },
+  {
+   "question": "How much does the pack still hold?",
+   "matters_for": [
+    "battery_pack",
+    "14 volt pack for another machine"
+   ],
+   "cheapest_test": "Charge in the robot, then a 12 V 21 W car bulb on the plug with a fuse; time until 12 V.",
+   "minutes": 120,
+   "ntd": 50,
+   "if_yes": "Over an hour and a half: 2.5 Ah or more, good.",
+   "if_no": "Under half an hour: recycling."
+  }
+ ],
+ "evidence": {
+  "e1": {
+   "kind": "maker",
+   "says": "iRobot interface paper for Roomba 600 and Create 2: 7-pin mini-DIN socket; pins 1 and 2 battery plus, unregulated, behind a 200 mA self-resetting fuse (500 mA peak); pin 3 in, pin 4 out, 0 to 5 V; pin 5 rate change; 6 and 7 ground; 115200 baud, 19200 on request; wheels -500 to 500 mm/s.",
+   "model": "Roomba 600 / Create 2",
+   "url": "https://cdn-shop.adafruit.com/datasheets/create_2_Open_Interface_Spec.pdf",
+   "seen_on": "2026-12-25"
+  },
+  "e2": {
+   "kind": "maker",
+   "says": "Same paper, modes: Safe mode stops everything and falls back when a cliff, a dropped wheel or the charger is noticed; Full mode ignores all three. Both never sleep and empty the battery deeply, even on the charger. Separate commands for each brush and the vacuum; reports voltage, current, temperature, cliff strength and encoder counts.",
+   "model": "Roomba 600 / Create 2",
+   "url": "https://cdn-shop.adafruit.com/datasheets/create_2_Open_Interface_Spec.pdf",
+   "seen_on": "2026-12-25"
+  },
+  "e3": {
+   "kind": "maker",
+   "says": "Roomba 500 service manual, table of electrical limits: wheel motor 75 to 150 mA running and 700 to 850 mA held still; main brush 200 to 500 mA, held 1250 to 1400; side brush 30 to 120, held 440 to 550; vacuum 50 to 230; charging 1000 to 1400 mA.",
+   "model": "Roomba 500 series",
+   "url": "https://hallaweb.jlab.org/tech/Detectors/public_html/manuals/data_sheets-manuals/G-I/I/irobot/roomba_570.pdf",
+   "seen_on": "2026-12-25"
+  },
+  "e4": {
+   "kind": "maker",
+   "says": "Same manual: pack of 12 NiMH cells, 15.5 to 18 V when full, with thermistor; supply brick 22.5 V, 1.25 A; dock open voltage must be 2.3 to 3.8 V and its Docked light off until the robot sits on it; charge error 2 means more than 1250 mA. Wheels (three screws each), side brush, caster and brush box come off as modules. Main brush about 1000 turns a minute, side brush 300, wheels 80.",
+   "model": "Roomba 500 series",
+   "url": "https://hallaweb.jlab.org/tech/Detectors/public_html/manuals/data_sheets-manuals/G-I/I/irobot/roomba_570.pdf",
+   "seen_on": "2026-12-25"
+  },
+  "e5": {
+   "kind": "maker",
+   "says": "Same manual, list of sensors: four infrared cliff sensors, four light-touch sensors, two optical bumper switches, Hall encoders with magnets on both wheels, mechanical wheel-drop switches, sensors for current, voltage and temperature.",
+   "model": "Roomba 500 series",
+   "url": "https://hallaweb.jlab.org/tech/Detectors/public_html/manuals/data_sheets-manuals/G-I/I/irobot/roomba_570.pdf",
+   "seen_on": "2026-12-25"
+  },
+  "e6": {
+   "kind": "measured",
+   "says": "Scope and laptop on the round socket of an old Roomba; two resistors, 2 and 1 kohm, bring its 5 V signal to 3.3 V. With the wheels hanging it refused to drive in Safe mode and obeyed in Full mode.",
+   "model": "Roomba 600 series",
+   "url": "https://hackaday.io/project/183524-controll-yer-roomba-600-series-with-esp8266/log/202538-interfacing",
+   "seen_on": "2026-12-25"
+  },
+  "e7": {
+   "kind": "maker",
+   "says": "Arduino library for the interface: tested on a 551 and a 605, said to fit 500 to 800 without Wi-Fi. ESP boards need a step-down from the 15 to 20 V battery line and a transistor to strengthen the weak transmit pin.",
+   "model": "Roomba 551, 605",
+   "url": "https://github.com/xthree/ArduRoomba",
+   "seen_on": "2026-12-25"
+  },
+  "e8": {
+   "kind": "reported",
+   "says": "Particle Photon project on a 581; states that the 900 series no longer has the round serial socket.",
+   "model": "Roomba 581",
+   "url": "https://www.github.com/otherguy/roomba-wifi",
+   "seen_on": "2026-12-25"
+  },
+  "e9": {
+   "kind": "maker",
+   "says": "Program library that starts, stops and reads Wi-Fi Roombas (675, 690, 960, 980, e5, i7, j7) inside the home network, without the cloud; new robot software may break it.",
+   "model": "Roomba 980, i7",
+   "url": "https://github.com/koalazak/dorita980",
+   "seen_on": "2026-12-25"
+  },
+  "e10": {
+   "kind": "reported",
+   "says": "Owner of a loose wheel module: five marked contacts beside the drop switch: A and B are the motor, 5V, GND, ENC the pulse line, WD the wheel-drop switch. By wire colour he had it wrong, by the marks on the board it worked.",
+   "model": "Roomba wheel module",
+   "url": "https://forum.arduino.cc/t/roomba-wheel-encoder-problem/525786",
+   "seen_on": "2026-12-25"
+  },
+  "e11": {
+   "kind": "teardown",
+   "says": "Parts of a broken 5xx made into a small robot steered by a TV remote and into one that balances on two wheels, with the wheels' own encoders. A reader says a Create told to drive squares drifted off after a dozen rounds.",
+   "model": "Roomba 500 series",
+   "url": "https://hackaday.com/2013/07/08/salvaging-parts-from-broken-roomba-robots",
+   "seen_on": "2026-12-25"
+  },
+  "e12": {
+   "kind": "teardown",
+   "says": "Rover on four Roomba wheel units with rocker suspension, fed by the Roomba's own pack and driven through the motor bridges of its main board by an Arduino.",
+   "model": "Roomba, older series",
+   "url": "https://hackaday.com/2010/03/23/all-terrain-roomba",
+   "seen_on": "2026-12-25"
+  },
+  "e13": {
+   "kind": "reported",
+   "says": "The same rover's story: wheel units strong and cool in use; the wheel sensor drifts, which he puts down to the slipping belt.",
+   "model": "Roomba, older series",
+   "url": "https://makezine.com/article/technology/robotics/roomba-bashing-for-bot-parts",
+   "seen_on": "2026-12-25"
+  },
+  "e14": {
+   "kind": "measured",
+   "says": "Replacement wheel module taken apart and measured: motor marked 12 V; 5.08 ohm plus 1.9 V brush drop, so 2.46 A held still at 14.4 V and 2.93 A at 16.8 V; 0.13 A free; gears counted 65.36 to 1; wheel 71.5 mm; about 94 turns a minute, 0.35 m/s at 12 V.",
+   "model": "Roborock S5 Max family wheel module (replacement part)",
+   "url": "https://raw.githubusercontent.com/makerspet/oomwoo/main/contributions/part-specs/IKsares/drive-wheel/README.md",
+   "seen_on": "2026-12-25"
+  },
+  "e15": {
+   "kind": "measured",
+   "says": "Same sheet, wires: 7-pin plug of 1.5 mm pitch, pins 1 and 2 drop switch (closed at rest), 3 orange sensor plus, 4 blue pulse, 5 brown ground, 6 black and 7 red motor. Works at 3.3 V with 2.5 mA; needs an outside 10 kohm pull-up; 0.859 mm a rising edge; one channel, so no direction.",
+   "model": "Roborock S5 Max family wheel module (replacement part)",
+   "url": "https://raw.githubusercontent.com/makerspet/oomwoo/main/contributions/part-specs/IKsares/drive-wheel/README.md",
+   "seen_on": "2026-12-25"
+  },
+  "e16": {
+   "kind": "inferred",
+   "says": "A derived figure of about 190 to 1 for the gears and 4464 counts a metre comes from the program constants of another make (3irobotix CRL-200S). The counted 65.36 to 1 belongs to the Roborock type. The two must not be mixed; it is our reading that they are different modules."
+  },
+  "e17": {
+   "kind": "reported",
+   "says": "Collected from program constants of the CRL-200S: 4464 counts a metre, wheels 0.233 m apart, robot radius 0.17 m, driver chip marked 8870; gears worked out at about 190 to 1, not counted.",
+   "model": "3irobotix CRL-200S",
+   "url": "https://raw.githubusercontent.com/makerspet/oomwoo/main/contributions/part-specs/OsakaTX/vacuumtiger-verified-specs.md",
+   "seen_on": "2026-12-25"
+  },
+  "e18": {
+   "kind": "measured",
+   "says": "Program notes for the S5 Max: laser on its own serial line at 115200 baud with Neato's packets (start byte FA); motor board at 1,152,000 baud; 0.798 mm a wheel count on his unit; watchdog of 16 seconds.",
+   "model": "Roborock S5 Max",
+   "url": "https://raw.githubusercontent.com/codetiger/VacuumTiger/HEAD/sangam-io/src/devices/roborock_s5max/PROTOCOL.md",
+   "seen_on": "2026-12-25"
+  },
+  "e19": {
+   "kind": "measured",
+   "says": "Laser unit Delta-2D out of the robot: 5 wires, motor plus, motor minus, supply, ground, data out, found with a meter; data at a USB serial adapter plotted live by a short Python program.",
+   "model": "3irobotix CRL-200S",
+   "url": "https://raw.githubusercontent.com/codetiger/VacuumRobot/HEAD/Research/Lidar/README.md",
+   "seen_on": "2026-12-25"
+  },
+  "e20": {
+   "kind": "measured",
+   "says": "Board of the CRL-200S photographed and listed: Allwinner A33 computer, GD32 motor chip, charger chip CN3704 for four lithium cells, separate 2-pin plugs for each wheel motor, 5-pin for the laser, 4-pin for the fan, 2-pin inlet from the dock.",
+   "model": "3irobotix CRL-200S",
+   "url": "https://raw.githubusercontent.com/codetiger/VacuumRobot/HEAD/Research/Motherboard/README.md",
+   "seen_on": "2026-12-25"
+  },
+  "e21": {
+   "kind": "measured",
+   "says": "Command list of its motor chip, tried by an open program: wheel speeds, fan, side and main brush, water pump 0 to 100 per cent, laser supply and speed, cliff lights, charger; heartbeat every 20 ms.",
+   "model": "3irobotix CRL-200S",
+   "url": "https://raw.githubusercontent.com/codetiger/VacuumTiger/HEAD/sangam-io/src/devices/crl200s/COMMANDS.md",
+   "seen_on": "2026-12-25"
+  },
+  "e22": {
+   "kind": "maker",
+   "says": "The open program: replaces the maker's one on the CRL-200S, gives wheels, fan, brushes and laser to any computer in the network; driver for the S5 Max added.",
+   "model": "3irobotix CRL-200S",
+   "url": "https://raw.githubusercontent.com/codetiger/VacuumTiger/HEAD/README.md",
+   "seen_on": "2026-12-25"
+  },
+  "e23": {
+   "kind": "maker",
+   "says": "Arduino library for lasers out of vacuums: XV-11 and Botvac, Xiaomi LDS02RR, LDS08RR, Delta-2A to 2G, Camsense X1, LD14P. Those of Neato, Xiaomi and 3irobotix have no motor control of their own and need a small extra board.",
+   "model": "general",
+   "url": "https://github.com/kaiaai/LDS",
+   "seen_on": "2026-12-25"
+  },
+  "e24": {
+   "kind": "reported",
+   "says": "Table of cheap scanners: LDS02RR 5 turns and 1800 points a second, 0.15 to 6 m; LDS01RR 0.15 to 9 m, life 1095 hours; Delta-2A 0.13 to 8 m; Camsense X1 0.1 to 8 m; laser class 1 for those that state one. Warns that entries may be wrong.",
+   "model": "general",
+   "url": "https://github.com/kaiaai/awesome-2d-lidars",
+   "seen_on": "2026-12-25"
+  },
+  "e25": {
+   "kind": "reported",
+   "says": "Builder of a flying-machine distance sensor from Xiaomi lasers: boards exist for 3.3 V and for 5 V; he killed his first; the seller's name 1S pointed to 3.3 V. Motor on 5 V through a transistor.",
+   "model": "Xiaomi LDS",
+   "url": "https://discuss.ardupilot.org/t/15-360-degree-xv-lidar-scanner/104887",
+   "seen_on": "2026-12-25"
+  },
+  "e26": {
+   "kind": "reported",
+   "says": "Robot club thread: the XV-11 laser is content with 3.3 V, the Botvac one must have 5 V; signals are 3.3 V in both; about 3 V on the motor spins it; hold it near 300 turns a minute; the Botvac one misbehaves with its input line left open.",
+   "model": "Neato XV-11, Botvac",
+   "url": "https://groups.google.com/g/hbrobotics/c/6FMVWCIH33k/m/V0M89E4SBAAJ",
+   "seen_on": "2026-12-25"
+  },
+  "e27": {
+   "kind": "measured",
+   "says": "XV-11 laser bought loose: motor on 3.0 V, electronics on a 3.3 V USB adapter (he quotes about 120 mA peak); picture of the room at the first try.",
+   "model": "Neato XV-11",
+   "url": "https://newscrewdriver.com/2018/08/18/neato-vacuum-laser-scanner-works-in-rviz/",
+   "seen_on": "2026-12-25"
+  },
+  "e28": {
+   "kind": "measured",
+   "says": "The same laser on a Raspberry Pi with a battery and two regulators, 5 V and 3 V, sends the scan over Wi-Fi.",
+   "model": "Neato XV-11",
+   "url": "https://newscrewdriver.com/2018/08/22/making-my-neato-lidar-mobile-again/",
+   "seen_on": "2026-12-25"
+  },
+  "e29": {
+   "kind": "measured",
+   "says": "XV-11 laser on two servos (pan and tilt) with a Teensy board that holds its speed: scans of a room in three dimensions, program published.",
+   "model": "Neato XV-11",
+   "url": "https://hackster.io/mike-mcgurrin/lidar-part-3-improvised-3d-scanning-with-neato-xv-11-lidar-c19679",
+   "seen_on": "2026-12-25"
+  },
+  "e30": {
+   "kind": "measured",
+   "says": "Parking-style warner: laser of a Dreame F9 or D9, 3-pin plug of 2 mm, 5 V, 115200 baud, read by an ESP32 that lights a ring of LEDs. In Russian.",
+   "model": "Dreame D9 laser",
+   "url": "https://habr.com/en/articles/889524",
+   "seen_on": "2026-12-25"
+  },
+  "e31": {
+   "kind": "maker",
+   "says": "Nidec's sheet of blowers for robot vacuums: 20N704R310 and R500 14.4 V, 2.2 A, 2.6 kPa, 0.78 cubic metres a minute, 70 dB; 22N709Q140 4.5 A, 4 kPa; one 12 V type of 1.7 A.",
+   "model": "Nidec 20N704R310",
+   "url": "https://file.elecfans.com/web1/M00/CC/89/o4YBAF-ZOBKAQBvyADDMAglsvTw020.pdf",
+   "seen_on": "2026-12-25"
+  },
+  "e32": {
+   "kind": "maker",
+   "says": "Drawings in the same sheet, read from the picture: 4-pin plug, 1 speed output, 2 PWM input (high is on), 3 ground, 4 supply. The bigger 22N709Q140: red 10.0 to 16.8 V, black ground, blue PWM (LOW is on), yellow speed output. Size about 89 x 82 x 37 mm.",
+   "model": "Nidec 20N704R310",
+   "url": "https://file.elecfans.com/web1/M00/CC/89/o4YBAF-ZOBKAQBvyADDMAglsvTw020.pdf",
+   "seen_on": "2026-12-25"
+  },
+  "e33": {
+   "kind": "reported",
+   "says": "Parts list of an open robot vacuum: fans 20N704R310, R500, P160, P200 fit Roborock S5, S6 and Xiaomi models (2 to 2.5 kPa); pack BRR-2P4S-5200 fits Xiaomi 1, 1S and Roborock S4 to S7; warns that a fan sold as fitting need not be the original.",
+   "model": "general",
+   "url": "https://raw.githubusercontent.com/makerspet/oomwoo/b7e37f61bfe62e18c69b6ae4a01a5dbd63d55a04/BOM.md",
+   "seen_on": "2026-12-25"
+  },
+  "e34": {
+   "kind": "reported",
+   "says": "Owner of a loose Eufy 11s blower with its own little board and four wires found nobody who could tell him the wires; no result.",
+   "model": "Eufy 11s",
+   "url": "https://forum.arduino.cc/t/using-a-eufy-11s-vacuum-brushless-motor/1380629",
+   "seen_on": "2026-12-25"
+  },
+  "e35": {
+   "kind": "maker",
+   "says": "Pack maker's specification: 14.4 V, 5.2 Ah, 75 Wh; charge to 16.8 V; end 11 V, lowest 10 V; 5.2 A steady, 9 A for 0.15 s; cuts off at about 10 A; charging 1 A usual, 2.5 A highest when warm. Plug: red P+ and C+, black P- and C-, yellow ID (105 kohm), white NTC (10 kohm). 383 g.",
+   "model": "BRR-2P4S-5200FL",
+   "url": "https://digitalcontent.target.com/vault/1770163200/CLOUD_985b6afa-8cb9-4794-a392-e3d0fac30072.pdf",
+   "seen_on": "2026-12-25"
+  },
+  "e36": {
+   "kind": "reported",
+   "says": "Lithium packs in Roombas made for nickel cells: the robot pushes a constant 1.3 A, the pack's own board cuts off at the end and the robot shows charge error 5. A nickel pack of 12 cells can stand between 10.8 and 19.2 V.",
+   "model": "Roomba 500 series",
+   "url": "https://github.com/nickshl/RoombaChargeLimiter",
+   "seen_on": "2026-12-25"
+  },
+  "e37": {
+   "kind": "measured",
+   "says": "Dock repair: 2.87 V on the contacts without robot, 13.4 V with it, the pack's own voltage. Robot also charged straight from a bench supply of 19.4 V, 1.25 A. A switching transistor had failed. This dock has a mains switching supply inside.",
+   "model": "Roomba, model not said",
+   "url": "https://www.ifixit.com/Guide/iRobot+Roomba+battery+not+charging/173367",
+   "seen_on": "2026-12-25"
+  },
+  "e38": {
+   "kind": "reported",
+   "says": "Repairer: the supply in the dock is a constant-current one, 1.2 A at up to 22 V; a stronger one gives charge error 2. He supposes the 2 V at rest serve to notice the robot.",
+   "model": "Roomba 600, 700",
+   "url": "https://www.ifixit.com/Answers/View/540622/What+is+the+voltage+DC+out+of+the+charger+I+am+getting+2+volts+DC.",
+   "seen_on": "2026-12-25"
+  },
+  "e39": {
+   "kind": "measured",
+   "says": "Neato dock: 24 V always on the two plates, upper one plus; nothing electronic behind the window, only a pattern of bright and dark stripes that the laser recognises. The mains supply is inside the dock.",
+   "model": "Neato XV-12",
+   "url": "https://newscrewdriver.com/2019/03/20/examining-neato-xv-12-charging-dock/",
+   "seen_on": "2026-12-25"
+  },
+  "e40": {
+   "kind": "measured",
+   "says": "Charging a Neato from a bench supply set to 24 V, 1.67 A: the voltage sank to a little over 14 V, so the inlet goes nearly straight to the cells and takes all the current it is offered. A supply with strict cut-off switched itself off.",
+   "model": "Neato XV-21",
+   "url": "https://newscrewdriver.com/2019/03/24/trying-to-charge-neato-xv-21-without-a-charging-dock/",
+   "seen_on": "2026-12-25"
+  },
+  "e41": {
+   "kind": "measured",
+   "says": "Two nickel packs of 7.2 V, 3.2 Ah, each with red, black and two yellow wires; the yellow pair is a thermistor.",
+   "model": "Neato XV-21",
+   "url": "https://newscrewdriver.com/2019/02/22/examining-battery-of-thrift-store-neato-xv-21/",
+   "seen_on": "2026-12-25"
+  },
+  "e42": {
+   "kind": "measured",
+   "says": "With small foreign packs on its battery plugs the robot booted and stayed on, but starting the motors was too much for them.",
+   "model": "Neato XV-21",
+   "url": "https://newscrewdriver.com/2019/02/28/usb-serial-communication-with-thrift-store-neato-xv-21/",
+   "seen_on": "2026-12-25"
+  },
+  "e43": {
+   "kind": "measured",
+   "says": "With stronger packs fixed on the laser's cap it ran a whole cleaning round.",
+   "model": "Neato XV-21",
+   "url": "https://newscrewdriver.com/2019/03/05/battery-replacement-options-for-thrift-store-neato-xv-21/",
+   "seen_on": "2026-12-25"
+  },
+  "e44": {
+   "kind": "measured",
+   "says": "USB socket gives a serial line with typed commands, no driver under Linux; after switching test mode on, single motors, laser and screen obey: wheel distances in mm and speed, brush and vacuum by themselves.",
+   "model": "Neato XV-21",
+   "url": "https://newscrewdriver.com/2019/03/03/sending-commands-to-neato-xv-21-via-usb/",
+   "seen_on": "2026-12-25"
+  },
+  "e45": {
+   "kind": "measured",
+   "says": "The robot driven from a computer with an old ROS package after a small repair of its program; laser and distance came back.",
+   "model": "Neato XV-21",
+   "url": "https://newscrewdriver.com/2019/03/27/neato-robot-ros-package-runs-after-adding-serial-communication-timeout/",
+   "seen_on": "2026-12-25"
+  },
+  "e46": {
+   "kind": "maker",
+   "says": "Valetudo's list: Xiaomi first model easy to open up if made before March 2020, later ones only taken fully apart; no lasting maps; STYJ02YM is a 3irobotix CRL-200S inside, done by micro-USB, but a viomi.vacuum.v8 is likely to die of it; many Dreame types over an inner serial plug.",
+   "model": "general",
+   "url": "https://github.com/Hypfer/Valetudo/blob/master/docs/pages/general/supported-robots.md",
+   "seen_on": "2026-12-25"
+  },
+  "e47": {
+   "kind": "maker",
+   "says": "Valetudo keeps the maker's program and replaces only the cloud: page in the browser, REST and MQTT for home automation, no account.",
+   "model": "general",
+   "url": "https://github.com/Hypfer/Valetudo",
+   "seen_on": "2026-12-25"
+  },
+  "e48": {
+   "kind": "maker",
+   "says": "Teardown by a design office: small brushed motors for wheels, brushes and mop, a brushless one for the blower; the mop pump is a magnet-driven membrane pump in the body, feeding three wetting points.",
+   "model": "Shark AI Ultra",
+   "url": "https://www.simplexitypd.com/blog/shark-ai-ultra-robot-teardown/",
+   "seen_on": "2026-12-25"
+  },
+  "e49": {
+   "kind": "reported",
+   "says": "Ruten's search service: pump FF-031PK sold for 360 robot vacuums, 5 V, 80 ml a minute, NT$38; pump for the Xiaomi G1 NT$389 (22510855720603).",
+   "model": "360, Xiaomi G1",
+   "url": "https://www.ruten.com.tw/item/22648263895926/",
+   "seen_on": "2026-12-25"
+  },
+  "e50": {
+   "kind": "reported",
+   "says": "Collected dock figures for the S5 family: adapter 20 V, 1.2 A; an owner measured 19.8 to 20 V on the contacts with the robot parked; two contacts, no data line.",
+   "model": "Roborock S5 family",
+   "url": "https://raw.githubusercontent.com/makerspet/oomwoo/main/contributions/part-specs/OsakaTX/side-brush-charging-contacts-specs.md",
+   "seen_on": "2026-12-25"
+  },
+  "e51": {
+   "kind": "reported",
+   "says": "Ruten's search service: Roomba 770 with charge error 3, NT$500; 780 for parts from NT$400 (22440862880194); 561 with charging fault NT$557 (22404719100448); 760 with aged pack NT$1,000 (22333490798505).",
+   "model": "Roomba 770",
+   "url": "https://www.ruten.com.tw/item/21935614553598/",
+   "seen_on": "2026-12-25"
+  },
+  "e52": {
+   "kind": "reported",
+   "says": "Ruten's search service: Xiaomi STYTJ02YM not working, NT$1,400; another untested NT$350 (22606134966184); S10 for parts NT$500 (22638672730725).",
+   "model": "Xiaomi STYTJ02YM",
+   "url": "https://www.ruten.com.tw/item/22611272355545/",
+   "seen_on": "2026-12-25"
+  },
+  "e53": {
+   "kind": "reported",
+   "says": "Ruten's search service: Neato XV-11 that holds no charge NT$1,600; Botvac D series NT$1,990 to 2,000 (22349340176124, 22048094434606); XV-21 NT$2,500 (22613355963960).",
+   "model": "Neato XV-11",
+   "url": "https://www.ruten.com.tw/item/22536832999525/",
+   "seen_on": "2026-12-25"
+  },
+  "e54": {
+   "kind": "reported",
+   "says": "Ruten's search service: Ecovacs Deebot for parts NT$350; LG Hom-Bot without pack NT$600 (22649332543968); Heran HVR-101E3 with dock NT$500 (22628103441441).",
+   "model": "Ecovacs Deebot",
+   "url": "https://www.ruten.com.tw/item/22352461828351/",
+   "seen_on": "2026-12-25"
+  },
+  "e55": {
+   "kind": "reported",
+   "says": "Ruten's search service, new parts: pair of Roomba 500 to 900 wheels about NT$560 to 690; Roborock S50 wheel NT$548 up (22546423488266); laser for Xiaomi 1S and S50 NT$338 to 576 (22646157336667); the laser's motor NT$285 (22525931995417, sold as the cure for error 1); pack NT$626 up (22631257604659).",
+   "model": "general",
+   "url": "https://www.ruten.com.tw/item/22348248239872/",
+   "seen_on": "2026-12-25"
+  },
+  "e56": {
+   "kind": "reported",
+   "says": "Ruten's search service: DRV8871 motor board, 3.6 A peak, NT$49.",
+   "model": "general",
+   "url": "https://www.ruten.com.tw/item/22638650977151/",
+   "seen_on": "2026-12-25"
+  },
+  "e57": {
+   "kind": "inferred",
+   "says": "The blowers carry their own three-phase driver and are plain four-wire things: supply, ground, PWM, speed. So any microcontroller with a strong 14.4 V supply should run one. We found no page where somebody did it with a blower out of a robot."
+  },
+  "e58": {
+   "kind": "inferred",
+   "says": "Bumpers and cliff sensors are lamps and light receivers of ordinary kind, so any microcontroller should read them once the pins are found; the only pin lists we saw are of whole robots, none for the loose Roomba sensors."
+  },
+  "e59": {
+   "kind": "inferred",
+   "says": "In Full mode the maker's paper gives each motor its own command and reports a stalled one, so a Roomba without brush box or blower should still drive when steered by serial. The paper does not say so and nobody we found shows it."
+  },
+  "e60": {
+   "kind": "maker",
+   "says": "Interface board drawing of the open project: cliff sensors as four infrared pairs read as analogue values, lamp through 100 ohm, receiver with 10 kohm; bumpers as light barriers. It is their own reference board, not a robot's.",
+   "model": "oomwoo reference board",
+   "url": "https://raw.githubusercontent.com/makerspet/oomwoo/main/contributions/part-specs/OsakaTX/io-board-sensors-and-motors-schematic.md",
+   "seen_on": "2026-12-25"
+  },
+  "e61": {
+   "kind": "maker",
+   "says": "Tests of an LDS01RR out of a robot: scatter about 1 cm at 3 to 9 m on a white wall, steady to 8.4 m on grey and 4.4 m on dark.",
+   "model": "Xiaomi LDS01RR",
+   "url": "https://github.com/iliasam/LDS01RR_lidar",
+   "seen_on": "2026-12-25"
+  },
+  "e62": {
+   "kind": "maker",
+   "says": "Root instructions: some CRL-200S robots have the second micro-USB socket in the battery bay, reached without harming a seal. Only for robots you can afford to lose.",
+   "model": "3irobotix CRL-200S",
+   "url": "https://github.com/Hypfer/valetudo-crl200s-root",
+   "seen_on": "2026-12-25"
+  },
+  "e63": {
+   "kind": "reported",
+   "says": "Open project's scanned models (folder lib). Outer sizes as HS noted them earlier from these files, not measured again today: Roborock wheel module 72.7 x 111.2 x 60.4 mm, LDS02RR 107.7 x 86.5 x 54.1 mm, pack 44.4 x 142.8 x 43.5 mm.",
+   "model": "general",
+   "url": "https://github.com/makerspet/oomwoo-cad",
+   "seen_on": "2026-12-25"
+  },
+  "e65": {
+   "kind": "maker",
+   "says": "Library source: baud rate 230400 for the LD14P. The Neato class, from which LDS02RR and LDS01RR are derived in the same folder, uses 115200 and 300 turns a minute.",
+   "model": "LDROBOT LD14P",
+   "url": "https://raw.githubusercontent.com/kaiaai/LDS/main/src/LDS_LDROBOT_LD14P.cpp",
+   "seen_on": "2026-12-25"
+  },
+  "e66": {
+   "kind": "measured",
+   "says": "Status bytes of the motor chip: battery voltage in tenths, 13.5 V taken as empty and 15.5 V as full; bits for left and right bumper and four floor sensors.",
+   "model": "3irobotix CRL-200S",
+   "url": "https://raw.githubusercontent.com/codetiger/VacuumTiger/HEAD/sangam-io/src/devices/crl200s/SENSORSTATUS.md",
+   "seen_on": "2026-12-25"
+  },
+  "e67": {
+   "kind": "maker",
+   "says": "Xiaomi's help page: error 1 means the laser scanner is abnormal; free it, restart, see that it turns, then cleaning can go on.",
+   "model": "Xiaomi Mi Robot",
+   "url": "https://www.mi.com/uk/support/faq/details/KA-07385/",
+   "seen_on": "2026-12-25"
+  },
+  "e68": {
+   "kind": "teardown",
+   "says": "Repair guide with photographs: cap on latches, cage, four screws, plug; several versions of the scanner exist, some with the motor soldered on. Its motor may be tried on 5 V; 12 V only for a moment. The rubber belt must not be stretched.",
+   "model": "Roborock S7",
+   "url": "https://www.ifixit.com/Guide/Roborock+S7:+Laser+Distance+Sensor+Replacement/177440",
+   "seen_on": "2026-12-25"
+  },
+  "e69": {
+   "kind": "teardown",
+   "says": "Repair guide: side brush, four screws, base plate, battery by its grey tabs, dust box, then three screws a wheel module, which is pulled straight out.",
+   "model": "Roomba 890",
+   "url": "https://www.ifixit.com/Guide/iRobot+Roomba+890+Motorized+Wheel+Module+Replacement/149169",
+   "seen_on": "2026-12-25"
+  },
+  "e64": {
+   "kind": "inferred",
+   "says": "Robots of the mapping kind store plans and network data on their board, and the maker's program ties them to an account; the seller can undo both, a buyer should not try to get round it."
+  }
+ }
+}
