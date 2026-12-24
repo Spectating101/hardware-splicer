@@ -18,11 +18,10 @@ from typing import Any
 from fastapi import APIRouter, Body, HTTPException
 from fastapi.responses import FileResponse, Response
 
-from . import bench_jobs
+from . import allowance, bench_jobs, salvage_judge
 from .agent_run_receipts import AgentRunReceipts, RunConflict, RunUnavailable
 from .arm_kinematics import read_kinematics
 from .board_geometry import read_board
-from .integrations import llm_text_client
 from .machine_story import build_story
 from .state_paths import repo_root, state_dir
 
@@ -262,17 +261,37 @@ def measures() -> dict[str, Any]:
     return out
 
 
+PAID_API = "HARDWARE_SPLICER_ALLOW_PAID_API"
+_WEB_READERS = {"web-neon:b": "Gemini Neon (cms)", "web-neon:a": "Gemini Neon (main)", "web-neon:skip": "Gemini Neon (skip)"}
+_NO_CHARGE = "on your Google plan, through Gemini's web page; nothing is charged for a call"
+
+
+def _refuse_paid(what: str) -> None:
+    """Anything that would bill an API key is refused unless whoever started this program allowed it. No key is looked for before that."""
+    if os.environ.get(PAID_API) != "1":
+        raise HTTPException(status_code=403, detail=f"{what} would spend paid API credit, and that is switched off. Nothing was sent and nothing was spent. "
+                                                    f"To allow it, start HS with {PAID_API}=1.")
+
+
+def _web_reader() -> tuple[str | None, float | None]:
+    """The signed-in Gemini page that has allowance left, best first, or when the first is back."""
+    ready, until = allowance.order(list(_WEB_READERS))
+    return (ready[0] if ready else None), until
+
+
 def ai_status() -> dict[str, Any]:
-    """Report which flat-rate or local AI text provider is active for the workbench Co-Engineer."""
-    mode = llm_text_client.llm_provider_mode()
-    configured = bool(llm_text_client.llm_configured())
-    cost_model = "flat-rate CLI (Claude Code / agy)" if mode in {"claude_then_agy", "claude_cli", "agy"} else mode
+    """Who answers a question on the workbench. Only the signed-in Gemini pages do: that road reads no API key, so it cannot bill one."""
+    configured = salvage_judge.gemini_page().is_file()
+    lane, until = _web_reader() if configured else (None, None)
     return {
         "mode": "live",
-        "provider_mode": mode,
+        "provider_mode": "gemini_web",
         "configured": configured,
-        "cost_model": cost_model,
-        "claim_boundary": "AI replies are candidate engineering guidance only — never a substitute for simulation, rules, or physical bench proof.",
+        "ready": bool(lane),
+        "until": until,
+        "answers": _WEB_READERS[lane] if lane else None,
+        "cost_model": _NO_CHARGE,
+        "claim_boundary": "An AI's answer is a suggestion. It was not simulated, checked or built.",
     }
 
 
@@ -453,28 +472,17 @@ def create_bench_router() -> APIRouter:
         action = str((payload or {}).get("action") or "ask").strip()
         context = payload.get("context") if isinstance(payload.get("context"), dict) else None
         system, prompt = _ai_assist_prompt(question, action, context)
-        res = llm_text_client.call_llm_chat(
-            prompt,
-            stage="bench_ai_assist",
-            system=system,
-            timeout_s=90,
-        )
-        boundary = "AI candidate guidance only — not simulated, checked by rules, or physically built."
-        if res.get("ok"):
-            return {
-                "ok": True,
-                "answer": str(res.get("content") or res.get("text") or ""),
-                "provider": res.get("provider"),
-                "model": res.get("model"),
-                "cached": bool(res.get("cached")),
-                "claim_boundary": boundary,
-            }
-        return {
-            "ok": False,
-            "error": res.get("error") or "llm_unavailable",
-            "message": res.get("message") or "No configured LLM provider answered.",
-            "claim_boundary": boundary,
-        }
+        lane, until = _web_reader()
+        boundary = "An AI's answer is a suggestion. It was not simulated, checked or built."
+        if lane is None:
+            back = f" The first is back at {allowance.clock(until)}." if until else ""
+            return {"ok": False, "error": "used_up", "message": f"Every Gemini account is used up for now.{back} Copy the prompt and ask another assistant.", "claim_boundary": boundary}
+        try:
+            said = salvage_judge.gemini_ask("neon", lane.split(":")[1], thinking="medium", timeout_s=600)(f"{system}\n\n{prompt}")
+        except Exception as exc:  # noqa: BLE001 - no answer is a reported state
+            return {"ok": False, "error": "no_answer", "message": f"{_WEB_READERS[lane]} did not answer ({str(exc)[:200]}). Try again, or copy the prompt and ask another assistant.",
+                    "claim_boundary": boundary}
+        return {"ok": True, "answer": str(said.get("text") or ""), "provider": _WEB_READERS[lane], "model": _NO_CHARGE, "cached": False, "claim_boundary": boundary}
 
     def receipts():
         return AgentRunReceipts(state_dir() / "agent-runs")
@@ -580,9 +588,18 @@ def create_bench_router() -> APIRouter:
         if not (job_dir / "brief.md").is_file() or not (job_dir / "acceptance.py").is_file():
             raise HTTPException(status_code=404, detail="job_dir missing brief.md or acceptance.py")
 
-        model = str((payload or {}).get("model") or "gemini-4-hydrogen-high").strip()
-        account = str((payload or {}).get("account") or "a").strip()
-        judge_model = str((payload or {}).get("judge_model") or "claude-api:sonnet").strip()
+        judge_model = str((payload or {}).get("judge_model") or "").strip()
+        if judge_model.startswith("claude-api"):
+            _refuse_paid("This reader")
+        model, account = (str((payload or {}).get(k) or "").strip() for k in ("model", "account"))
+        if not model:
+            from . import builds
+
+            ready, until = allowance.order([d["id"] for d in builds.designers() if d["id"].startswith("gemini-")])
+            if not ready:
+                raise HTTPException(status_code=409, detail="Every designer's account is used up for now." + (f" The first is back at {allowance.clock(until)}." if until else ""))
+            model, account = ready[0].rsplit(":", 1)
+        account = account or "a"
         turns = max(1, min(12, int((payload or {}).get("turns") or 6)))
         submissions = max(1, min(4, int((payload or {}).get("submissions") or 2)))
         timeout_s = max(60, min(900, int((payload or {}).get("timeout_s") or 480)))
@@ -664,8 +681,12 @@ def create_bench_router() -> APIRouter:
 
     @router.post("/agent/judge")
     def post_agent_judge(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
-        """Run a budget-capped adversarial Claude API review on a client job or scaffolded agent job."""
-        from . import machine_agent_loop as al
+        """A second model reads a client job or scaffolded agent job. It is one on a plan that is paid already; ``paid: true`` asks Claude's API."""
+        from . import builds, machine_agent_loop as al
+
+        paid = (payload or {}).get("paid") is True or str((payload or {}).get("model") or "").startswith("claude-api")
+        if paid:
+            _refuse_paid("This reader")
 
         job_name = str((payload or {}).get("job") or "").strip()
         job_dir_raw = str((payload or {}).get("job_dir") or "").strip()
@@ -687,23 +708,21 @@ def create_bench_router() -> APIRouter:
         if not (target_dir / "brief.md").is_file() or not (target_dir / "design").is_dir():
             raise HTTPException(status_code=404, detail="target missing brief.md or design/")
 
-        model = str((payload or {}).get("model") or "sonnet").strip()
+        model = str((payload or {}).get("model") or "sonnet").removeprefix("claude-api:").strip()
         max_usd = max(0.05, min(1.0, float((payload or {}).get("max_budget_usd") or 0.35)))
         question = str((payload or {}).get("question") or (
             "Audit brief.md and design/ for real-world hardware defects that passing simulations could miss: "
             "donor mismatches, BOM vs wiring/assembly omissions, electrical/thermal margins, and datasheet violations."
         )).strip()
-        judge = al.claude_api_judge(
-            model=model,
-            max_budget_usd=max_usd,
-            timeout_s=180,
-            purpose=f"HS workbench adversarial audit ({target_dir.name})",
-        )
-        answer = judge(target_dir, question)
+        if paid:
+            who, answer = "claude-api", al.claude_api_judge(model=model, max_budget_usd=max_usd, timeout_s=180, purpose=f"HS workbench adversarial audit ({target_dir.name})")(target_dir, question)
+        else:
+            who, answer = builds.review_design(target_dir, question)
+            model = "on a plan that is paid already"
         return {
-            "ok": not answer.startswith("claude_api_judge error"),
+            "ok": al.blocking_count(answer) is not None,
             "target": target_dir.name,
-            "provider": "claude-api",
+            "provider": who,
             "model": model,
             "answer": answer,
             "claim_boundary": "Independent AI adversarial review — findings must be verified against datasheets, tools, or bench tests.",

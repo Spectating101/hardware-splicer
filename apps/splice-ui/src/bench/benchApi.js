@@ -192,7 +192,7 @@ export const fetchAiStatus = (signal) => getJson("/v1/bench/ai-status", "ai_stat
 
 export async function askBenchAi({ question, action = "ask", context = null }, signal) {
   if (isStaticSnapshot()) {
-    throw new Error("Static showcase mode: live Claude/Gemini CLI inference requires hs-serve locally. Use the generated scoper & agent prompt below.");
+    throw new Error("This needs HS running on this machine. Copy the prompt instead.");
   }
   return getJsonRaw(`${API_BASE}/v1/bench/ai-assist`, {
     method: "POST",
@@ -204,7 +204,7 @@ export async function askBenchAi({ question, action = "ask", context = null }, s
 
 export async function auditBenchJob(job, signal) {
   if (isStaticSnapshot()) {
-    throw new Error("Static showcase mode: live buildability_gate audit requires hs-serve locally.");
+    throw new Error("This needs HS running on this machine.");
   }
   return getJsonRaw(`${API_BASE}/v1/bench/agent/audit-job`, {
     method: "POST",
@@ -214,42 +214,8 @@ export async function auditBenchJob(job, signal) {
   });
 }
 
-export async function launchAgentRun({ job_dir, model = "gemini-4-hydrogen-high", account = "a", turns = 6, submissions = 2 }, signal) {
-  if (isStaticSnapshot()) {
-    throw new Error("Static showcase mode: live agent runs require hs-serve locally.");
-  }
-  return getJsonRaw(`${API_BASE}/v1/bench/agent/run`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ job_dir, model, account, turns, submissions }),
-    signal,
-  });
-}
-
-export async function pollAgentRun(runId, signal) {
-  return getJsonRaw(`${API_BASE}/v1/bench/agent/runs/${encodeURIComponent(runId)}`, { signal });
-}
-
-export function agentRunBundleUrl(runId) {
-  return `${API_BASE}/v1/bench/agent/runs/${encodeURIComponent(runId)}/bundle`;
-}
-
-export async function judgeAgentDesign({ job = null, job_dir = null, model = "sonnet", max_budget_usd = 0.35 }, signal) {
-  if (isStaticSnapshot()) {
-    throw new Error("Static showcase mode: live Claude API adversarial audit requires hs-serve locally.");
-  }
-  return getJsonRaw(`${API_BASE}/v1/bench/agent/judge`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ job, job_dir, model, max_budget_usd }),
-    signal,
-  });
-}
-
-export async function forkAgentJob(job, signal) {
-  if (isStaticSnapshot()) throw new Error("A local engine is required");
-  return getJsonRaw(`${API_BASE}/v1/bench/agent/fork-job`, {method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({job}),signal});
-}
-export async function listAgentRuns(signal) {
-  return getJsonRaw(`${API_BASE}/v1/bench/agent/runs`, {signal});
+/** A second model reads a recorded design whole. The engine asks one on a plan that is paid already; it never bills an API. */
+export async function readDesign(job, signal) {
+  if (isStaticSnapshot()) throw new Error("This needs HS running on this machine.");
+  return getJsonRaw(`${API_BASE}/v1/bench/agent/judge`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ job }), signal });
 }

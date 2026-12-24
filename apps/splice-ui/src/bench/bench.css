@@ -1313,6 +1313,7 @@
   display: grid;
   gap: 8px;
 }
+.wb-ask-more { display: grid; gap: 8px; padding-top: 16px; border-top: 1px solid var(--b-line); } .wb-ask-more h2 { font-size: var(--b-fs-4); }
 .wb-ai-reply.is-error { border-color: var(--b-failed); color: var(--b-failed); }
 .wb-ai-reply-meta { font-size: var(--b-fs-1); color: var(--b-text-3); }
 .wb-ai-checklist { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: var(--b-fs-1); color: var(--b-text-2); }
