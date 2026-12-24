@@ -338,3 +338,67 @@ def test_a_pass_that_rests_on_an_unchecked_supply_says_what_it_rests_on(tmp_path
     assert builds.coverage(state)["untested"] == 1
     row["shown"] = True
     assert build_flow.status(state)["says"].startswith("Finished") and builds.coverage(state)["untested"] == 0
+
+
+# ------------------------------------------------------------------------------------------------- the first minute and a half
+
+def test_the_command_line_is_asked_first_then_the_shortest_line_and_the_person_hears_of_it(client, monkeypatch):
+    asked, told = [], []
+    monkeypatch.setattr(allowance, "in_line", lambda account: {"a": 5, "b": 2}.get(account, 0))
+    build_flow._TELL.set(told.append)
+    answers = iter([{"ran": False, "why": "no model answered (quota exhausted)"}, {"ran": True}])
+    lanes = (("helium", "a"), ("helium", "b"), ("cli-helium", "skip"))
+    assert build_flow.first_answer(lambda text, model, account: asked.append((model, account)) or next(answers), "x", lanes)["ran"]
+    assert asked == [("cli-helium", "skip"), ("helium", "b")] and told[-1] == "Standing in line for a reader: 2 calls ahead, about 4 minutes."
+    assert "agy:skip" in allowance.troubles()  # and not the web page of the same account
+    build_flow._TELL.set(lambda says: None)
+
+
+def test_calls_in_line_are_counted_from_the_programs_that_wait(monkeypatch, tmp_path):
+    import subprocess
+    import sys
+
+    monkeypatch.setenv("HARDWARE_SPLICER_ARGON_HOME", str(tmp_path))
+    script = tmp_path / "argon.py"
+    script.write_text("import time; time.sleep(30)")
+    running = [subprocess.Popen([sys.executable, str(script), "--account", "nobody", "-q"]) for _ in range(2)]
+    try:
+        time.sleep(0.3)
+        assert allowance.in_line("nobody") == 2 and allowance.in_line("someone") == 0
+    finally:
+        [p.kill() or p.wait() for p in running]
+
+
+def _slow_reader(monkeypatch, draft=0.1, by=60.0):
+    import threading
+
+    monkeypatch.setattr(builds, "DRAFT_AFTER_S", draft)
+    monkeypatch.setattr(builds, "UNDERSTOOD_BY_S", by)
+    gate = threading.Event()
+
+    def reads(goal, have):
+        build_flow._TELL.get()("Standing in line for a reader: 3 calls ahead, about 5 minutes.")
+        gate.wait(20)
+        return json.loads(json.dumps(IDEA))
+    return gate, reads
+
+
+def test_a_reader_that_is_slow_leaves_a_plain_draft_which_its_reading_replaces(client, monkeypatch):
+    gate, reads = _slow_reader(monkeypatch)
+    first = builds.start({"goal": "make the cat drink", "have": [{"name": "old aquarium pump"}]}, reader=lambda text: {"ran": True, "facts": []}, idea_of=reads, designer=designs)
+    end = time.time() + 10
+    while not ((seen := client.get(f"/v1/builds/{first['id']}").json())["idea"] or {}).get("plain") and time.time() < end:
+        time.sleep(0.05)
+    assert [line["from"] for line in seen["idea"]["lines"]][:3] == ["said", "said", "assumed"] and seen["idea"]["lines"][1]["en"] == "I have old aquarium pump."
+    assert "3 calls ahead, about 5 minutes" in seen["status"]["says"] and "plain draft" in seen["status"]["says"]
+    gate.set()
+    done = _until(first["id"], "done")
+    assert done["idea"]["title"] == "Curtain opener" and "I have old aquarium pump" not in (Path(done["job_dir"]) / "request.txt").read_text()
+
+
+def test_when_no_reader_answers_in_the_time_there_is_the_plain_draft_stands(client, monkeypatch):
+    gate, reads = _slow_reader(monkeypatch, by=0.2)
+    state = builds.start({"goal": "讓貓多喝水"}, reader=lambda text: {"ran": True, "facts": []}, idea_of=reads, designer=designs, wait=True)
+    gate.set()
+    assert state["result"]["ok"] and state["idea"]["plain"] and state["idea"]["lines"][1]["says"].startswith("由一個小控制器")
+    assert "It runs from a bought 5 V USB adapter." in (Path(state["job_dir"]) / "brief.md").read_text()

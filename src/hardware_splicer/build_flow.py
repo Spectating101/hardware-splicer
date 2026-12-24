@@ -7,6 +7,7 @@ build's state becomes a sentence a person reads. ``answer``, ``change``, ``now``
 from __future__ import annotations
 
 import contextlib
+import contextvars
 import importlib.util
 import json
 import os
@@ -36,6 +37,23 @@ def _slot(minutes: str) -> float:
     """Seconds until it is worth asking again. The page says "about N min" for anything from N - 1 to N, others are after the same slot, and
     a refusal costs no call: so be there early and ask often."""
     return max(20.0, 60.0 * (int(minutes) - 1))
+
+
+CLI = "cli-"        # a reading over the command line: "cli-helium" on "skip" draws on agy:skip, a web one on argon:skip
+CALL_S = 105.0      # one short call on a web account with the pause that has to follow it
+_TELL: contextvars.ContextVar[Callable[[str], None]] = contextvars.ContextVar("hs_tell", default=lambda says: None)
+
+
+def _about(seconds: float) -> str:
+    return "about a minute" if seconds < 90 else f"about {round(seconds / 60)} minutes"
+
+
+def _line(ahead: int, who: str = "a reader") -> str:
+    return f"Standing in line for {who}: {ahead} call{'' if ahead == 1 else 's'} ahead, {_about(ahead * CALL_S)}." if ahead else f"{who.capitalize()} has your request."
+
+
+def meter(model: str, account: str) -> str:
+    return f"{'agy' if model.startswith(CLI) else 'argon'}:{account}"
 
 
 class Wait(Exception):
@@ -83,6 +101,7 @@ class Relay:
                 lane = free
             if lane not in self.made:
                 self.made[lane] = self.make(lane)
+            _TELL.get()(_line(ahead, "a designer") if lane.startswith("web-") and (ahead := allowance.in_line(lane.rpartition(":")[2])) else "")
             said = self.made[lane](ws, prompt)
             if said.get("ok"):
                 self.failed = 0
@@ -113,21 +132,25 @@ def first_answer(read: Callable[..., dict], text: str, lanes: Any, patience_s: f
     while True:
         tried, waits, got = [], [], {}
         known, now_ = allowance.troubles(), time.time()
-        out = [lane for lane in lanes if (bad := known.get(f"argon:{lane[1]}")) and now_ - bad["at"] < (allowance.SIGNED_OUT_S if bad["signed_out"] else allowance.TROUBLE_S)]
-        for model, account in [*sorted((lane for lane in lanes if lane not in out), key=lambda lane: allowance.in_use(lane[1])), *out]:  # one that did not answer lately is asked last,
+        out = [lane for lane in lanes if (bad := known.get(meter(*lane))) and now_ - bad["at"] < (allowance.SIGNED_OUT_S if bad["signed_out"] else allowance.TROUBLE_S)]
+        fresh = [lane for lane in lanes if lane not in out]
+        # the command line answers in seconds and has no line to stand in; then whichever web account has the shortest line
+        for model, account in [*(lane for lane in fresh if lane[0].startswith(CLI)), *sorted((lane for lane in fresh if not lane[0].startswith(CLI)), key=lambda lane: allowance.in_line(lane[1])), *out]:  # one that did not answer lately is asked last,
             if waits and (model, account) in out:  # and not at all while another only has to wait its turn: it can hang for minutes
                 break
+            _TELL.get()(_line(0 if model.startswith(CLI) else allowance.in_line(account)))
             got = read(text, model=model, account=account)
             if got.get("ran"):
-                allowance.note(f"argon:{account}", None)
+                allowance.note(meter(model, account), None)
                 return {**got, "read_by": f"{model}:{account}"}
             tried.append(f"{model}:{account}: {got.get('why')}")
             if m := CAPPED.search(str(got.get("why"))):
                 waits.append(_slot(m[1]))
             elif "no model answered" in str(got.get("why")):
-                allowance.note(f"argon:{account}", str(got["why"]))
+                allowance.note(meter(model, account), str(got["why"]))
         if not waits or time.time() - began + min(waits) > patience_s:
             return {**got, "why": "; ".join(tried)}
+        _TELL.get()(f"Every reader has had its calls for the hour. The next one is free in {_about(min(waits))}.")
         sleep(min(waits))
 
 
@@ -169,8 +192,15 @@ def status(state: dict[str, Any], now: float | None = None) -> dict[str, Any]:
             return out("working", "Stopping when the step it is on ends.", None, [])
         turns = sum(1 for t in state.get("turns") or [] if t.get("kind") in ("tools", "submission"))
         says = _WORKING.get(str(stage), "HS is at work.")
+        if stage in ("understanding", "reading", "researching") and (line := state.get("line")) and now - float(line.get("at") or 0) < 1500:
+            says = f"{says} {line['says']}"
+        if stage == "understanding" and idea.get("plain"):
+            return out("working", f"{(state.get('line') or {}).get('says') or 'No reader has answered yet.'} Until then this is only a plain draft: your own words and HS's usual defaults.",
+                       "Change any line now if you like, or wait: it is replaced when the reading comes.", ["stop"])
         if stage == "designing" and turns:
             says = f"A designer is at work, round {turns + 1}."
+        if stage == "designing" and (line := state.get("line")) and now - float(line.get("at") or 0) < 1500:
+            says += f" {line['says']}"
         return out("working", says, "You can leave this page.", ["stop"])
     if where == "waiting" and stage == "question" or stage == "question" and not idea.get("questions"):
         n = len(idea.get("questions") or [])

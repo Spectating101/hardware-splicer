@@ -174,6 +174,24 @@ def read(goal: str, have: str = "", *, known: list[str] | None = None, ask: Call
     return {**base, "ran": True, **got}
 
 
+_PLAIN = (("A small controller runs it by itself, with no app, account or cloud.", "由一個小控制器自己運作，不需要 App、帳號或雲端。"),
+          ("When the button is pressed it starts, and when it is pressed again it stops.", "按一下按鈕開始，再按一下停止。"),
+          ("When the power is cut and comes back, it stays off until the button is pressed.", "停電後再來電時，它會保持關閉，直到有人按下按鈕。"),
+          ("It runs from a bought 5 V USB adapter.", "使用買來的 5 V USB 變壓器供電。"),
+          ("It stands indoors on a table or shelf.", "放在室內的桌子或架子上。"))
+
+
+def plain(goal: str, have: list[str] | None = None) -> dict[str, Any]:
+    """What can be said without any model, for when none answers in time: the person's own words, their things, and defaults that are plainly marked."""
+    zh = bool(re.search(r"[\u3400-\u9fff]", goal))
+    said = " ".join(goal.split())[:400]
+    rows = [{"en": said, "says": said, "from": "said", "quote": said}]
+    rows += [{"en": f"I have {h}.", "says": (f"我有：{h}。" if zh else f"I have {h}."), "from": "said", "quote": h} for h in have or []]
+    rows += [{"en": en, "says": tw if zh else en, "from": "assumed", "why": "HS 的一般預設" if zh else "HS's usual default"} for en, tw in _PLAIN]
+    return {"schema_version": SCHEMA, "ran": True, "plain": True, "language": "zh-TW" if zh else "en", "title": "", "understood": said, "verdict": "as_asked", "verdict_why": "",
+            "lines": [{"id": f"p{i}", **r} for i, r in enumerate(rows, 1)], "questions": [], "later": [], "left_out": []}
+
+
 def change(idea: dict[str, Any], lines: dict[str, str] | None = None, answers: dict[str, str] | None = None) -> dict[str, Any]:
     """The idea with the person's own changes: a line rewritten (or removed, if empty) and questions answered. What they write is theirs."""
     out = json.loads(json.dumps(idea))
