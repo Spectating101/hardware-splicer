@@ -17,6 +17,26 @@ export function StartingFrom({ have, maps = [] }) {
   return <p className="bd-quiet">Starting from {thingNames(have).map((name, i) => <span key={i}>{i > 0 && "; "}{maps[i] ? <>{name} (<a href={mapAddress(maps[i])}>what is inside</a>)</> : name}</span>)}.</p>;
 }
 
+const short = (name) => name.replace(/\s*\(.*\)\s*$/, "");
+
+/** Every device HS knows from the inside, each leading to its map. */
+export function MapList({ maps, title = "Devices HS knows from the inside" }) {
+  if (!maps?.length) return null;
+  return <section className="bd-list bd-map-list" aria-labelledby="bd-maps-title"><h2 id="bd-maps-title">{title}</h2>
+    <p className="bd-quiet">What is in them, what each part needs, and what they can become.</p>
+    <ul>{maps.map((m) => <li key={m.id}><a href={mapAddress(m.id)}><strong>{short(m.name)}</strong><span>{m.gives.slice(0, 5).join(", ")}{m.gives.length > 5 && ` and ${m.gives.length - 5} more`}</span><small>{m.splices} things it can become{m.made_by && ". Made by HS, not checked by a person"}</small></a></li>)}</ul></section>;
+}
+
+/** The form filled in from a map: the device alone, or one of the things it can become. */
+export function seedOf(map, splice) {
+  const thing = map.start ?? { name: short(map.name) };
+  const name = `${thing.name[0].toLowerCase()}${thing.name.slice(1)}`;
+  const its = /^[A-Z][a-z]/.test(thing.name) && !thing.kind ? thing.name : name;
+  const out = splice ? splice.leave_out.map((id) => (map.modules.find((x) => x.id === id)?.name ?? id).split(/[:,(]/)[0].trim().toLowerCase()) : [];
+  return { map: map.id, have: [{ name: thing.name, condition: "", ...(thing.kind ? { kind: thing.kind } : {}) }],
+    goal: splice ? `Make this out of my ${its}: ${splice.function}.${out.length ? ` It runs without its ${list(out)}.` : ""}` : "" };
+}
+
 /** What a claim rests on, in one line: the kinds of evidence, best first. Opened, each piece with its page. */
 function Proof({ map, refs }) {
   const rows = refs.map((r) => map.evidence[r]).filter(Boolean).sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
@@ -56,7 +76,7 @@ function Module({ map, m }) {
 }
 
 /** One device from the inside: its modules, what each needs, what happens without it, and what nobody has shown. */
-export function DeviceMap({ id }) {
+export function DeviceMap({ id, onStart }) {
   const [state, setState] = useState({ map: null, error: "" });
   useEffect(() => {
     const ctrl = new AbortController();
@@ -70,11 +90,13 @@ export function DeviceMap({ id }) {
   return (
     <div className="bd-page bd-map" data-testid="device-map">
       <header className="bd-plain-head"><h1>{map.name}</h1><p>{map.covers}</p>
-        <p className="bd-quiet">Seen on {list(map.examined.map((e) => e.model))}. Yours may differ, and HS has tried none of this itself.</p></header>
+        <p className="bd-quiet">Seen on {list(map.examined.map((e) => e.model))}. Yours may differ, and HS has tried none of this itself.</p>
+        {onStart && <button type="button" className="wb-btn is-primary" onClick={() => onStart(seedOf(map))}>Start from this</button>}</header>
       <section><h2>What is inside</h2>{map.modules.map((m) => <Module key={m.id} map={map} m={m} />)}</section>
       <section><h2>What it can become</h2>{map.splices.map((s) => <details className="bd-module" key={s.function}>
         <summary><strong>{s.function[0].toUpperCase() + s.function.slice(1)}</strong><span>{s.effort}</span><em>{s.done_before ? "Done before" : "Nobody found who did it"}</em></summary>
         <div className="bd-module-body"><dl className="bd-asks">{[["Keep", list(s.keep.map(name))], ["Leave out", list(s.leave_out.map(name))], ["Power", s.supply], ["Control", s.control], ["Limits", s.limits], ["Done by", s.done_before]].filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+          {onStart && <div><button type="button" className="wb-btn" onClick={() => onStart(seedOf(map, s))}>Start from this</button></div>}
           <Proof map={map} refs={s.evidence} /></div></details>)}</section>
       <section><h2>What is never done</h2><ul className="bd-never">{map.hazards.map((h, i) => <li key={i}><strong>{h.rule}</strong> {h.say}</li>)}</ul></section>
       <section><h2>What nobody knows yet</h2>{map.open.length ? <Tests rows={[...map.open].sort((a, b) => a.ntd - b.ntd || a.minutes - b.minutes)} /> : <p className="bd-quiet">Nothing is noted.</p>}</section>

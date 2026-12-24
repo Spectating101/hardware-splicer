@@ -474,3 +474,17 @@ def test_a_picture_that_is_still_being_taken_is_said_to_be_and_one_that_failed_s
 def test_a_thing_with_a_splice_map_points_to_it():
     state = {"request": {"have": [{"name": "broken inkjet printer"}, {"name": "biscuit tin"}, {"name": "Makita 18V battery"}]}}
     assert builds.maps_of(state) == ["inkjet-printer", None, "tool-battery-pack"] and builds.maps_of({}) == []
+
+
+def test_the_form_is_told_what_a_name_means_and_what_can_be_picked(client):
+    got = client.post("/v1/builds/salvage", json={"names": ["Xiaomi 11 Lite 5G", "Xiaomi", {"name": "Xiaomi", "kind": "wifi router"}]}).json()
+    phone, open_, router = got["items"]
+    assert phone["is"]["kind"] == "phone" and phone["match"]["mapped"]
+    assert open_["is"]["sure"] is False and "phone" in open_["is"]["choices"] and open_["match"] is None
+    assert router["match"]["id"] == "wifi-router" and {"kind": "phone", "say": "a phone"} in got["kinds"]
+    assert client.post("/v1/builds/salvage", json={"names": [{"name": "x", "kind": "spaceship"}]}).status_code == 422
+
+
+def test_every_map_says_how_a_design_starts_from_it(client):
+    for row in client.get("/v1/splice-maps").json()["maps"]:
+        assert (builds.match_donor(row["start"]["name"], row["start"].get("kind")) or {}).get("id") == row["id"]

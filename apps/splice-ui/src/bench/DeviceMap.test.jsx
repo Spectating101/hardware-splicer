@@ -13,11 +13,12 @@ const PHONE = JSON.parse(readFileSync(resolve(process.cwd(), "../../tests/fixtur
 beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(async (url) => {
     const { pathname } = new URL(String(url).replace(/^\/api/, ""), "http://x");
-    const body = { "/v1/builds": { designers: [], builds: [] }, "/v1/bench/jobs": { jobs: [], heldout_jobs: [] }, "/v1/bench/design-boards": { boards: [] }, "/v1/splice-maps/phone-android-cracked": PHONE }[pathname];
+    const body = { "/v1/builds": { designers: [], builds: [] }, "/v1/bench/jobs": { jobs: [], heldout_jobs: [] }, "/v1/bench/design-boards": { boards: [] }, "/v1/splice-maps/phone-android-cracked": { ...PHONE, start: { name: "Android phone", kind: "phone" } },
+      "/v1/splice-maps": { maps: [{ id: "phone-android-cracked", name: "Used Android phone (cracked)", gives: ["screen", "wifi"], splices: 2, open: 1 }] } }[pathname];
     return { ok: Boolean(body), status: body ? 200 : 404, json: async () => body ?? {} };
   }));
 });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); window.history.replaceState({}, "", "/"); });
+afterEach(() => { window.localStorage.clear(); cleanup(); vi.unstubAllGlobals(); window.history.replaceState({}, "", "/"); });
 const open = (id) => { window.history.replaceState({}, "", `/?map=${id}`); return render(<Bench />); };
 
 describe("a device from the inside", () => {
@@ -43,6 +44,27 @@ describe("a device from the inside", () => {
     expect(screen.getAllByText(/Reasoned, not shown/).length).toBeGreaterThan(0);
     expect(screen.getByText(/HS has tried none of this itself/)).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "Open the page", hidden: true })[0]).toHaveAttribute("rel", expect.stringContaining("noopener"));
+  });
+
+  it("is listed on the start page and in Help", async () => {
+    window.history.replaceState({}, "", "/");
+    render(<Bench />);
+    const list = await screen.findByRole("region", { name: "Devices HS knows from the inside" });
+    expect(within(list).getByRole("link", { name: /Used Android phone/ })).toHaveAttribute("href", "/?map=phone-android-cracked");
+    cleanup();
+    window.history.replaceState({}, "", "/?view=help");
+    render(<Bench />);
+    expect(await screen.findByRole("link", { name: /Used Android phone/ })).toBeInTheDocument();
+  });
+
+  it("starts a design from the device, and from one of the things it can become", async () => {
+    open("phone-android-cracked");
+    const starts = await screen.findAllByRole("button", { name: "Start from this", hidden: true });
+    expect(starts).toHaveLength(1 + PHONE.splices.length);
+    await userEvent.click(starts[1]);
+    expect(await screen.findByLabelText("Thing 1")).toHaveValue("Android phone");
+    expect(screen.getByLabelText("What it should do").value).toContain(PHONE.splices[0].function);
+    expect(JSON.parse(window.localStorage.getItem("hs.build.draft.v1")).have[0].kind).toBe("phone");
   });
 
   it("says plainly when there is no map", async () => {

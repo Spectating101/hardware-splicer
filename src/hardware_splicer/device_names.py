@@ -223,6 +223,13 @@ def recognise(name: str, kind: str | None = None) -> dict[str, Any]:
     return _open(name, [], "HS does not know this name.")
 
 
+def start_from(m: dict[str, Any]) -> dict[str, str]:
+    """A device with a map as a row of what a person has, so that a design can start from it: {name, kind}."""
+    kind = next((k for k, row in names()["kinds"].items() if row.get("donor") == m["id"]), None)
+    plain_ = names()["kinds"][kind]["plain"] if kind else m["name"]
+    return {"name": plain_[0].upper() + plain_[1:], **({"kind": kind} if kind else {})}
+
+
 def named_in(sentence: str) -> list[dict[str, Any]]:
     """The devices a sentence names by family or model ("a box that runs a Xiaomi 11 Lite 5G without its battery"), as ``recognise`` gives them. Plain words such as
     "phone" are not looked for: in a wish they are mostly what is to be made or served."""

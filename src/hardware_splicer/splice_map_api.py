@@ -5,7 +5,7 @@ from typing import Any
 
 from fastapi import APIRouter, Body, HTTPException, Query
 
-from . import splice_ask
+from . import device_names, splice_ask
 from .splice_map import maps
 
 
@@ -22,7 +22,7 @@ def create_splice_map_router() -> APIRouter:
 
     @router.get("")
     def list_maps() -> dict[str, Any]:
-        return {"maps": [{"id": m["id"], "name": m["name"], "covers": m["covers"], "gives": sorted({g for x in m["modules"] for g in x["gives"]}), "modules": len(m["modules"]),
+        return {"maps": [{"id": m["id"], "name": m["name"], "start": device_names.start_from(m), "covers": m["covers"], "gives": sorted({g for x in m["modules"] for g in x["gives"]}), "modules": len(m["modules"]),
                           "splices": len(m["splices"]), "open": len(m["open"])} for m in maps().values()]}
 
     @router.get("/ask")
@@ -39,6 +39,6 @@ def create_splice_map_router() -> APIRouter:
         """The whole map, as it is written."""
         if device_id not in maps():
             raise HTTPException(status_code=404, detail="HS has no splice map of that device.")
-        return maps()[device_id]
+        return {**maps()[device_id], "start": device_names.start_from(maps()[device_id])}
 
     return router

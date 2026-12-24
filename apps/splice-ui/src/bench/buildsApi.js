@@ -52,6 +52,11 @@ export async function readText(id, path, signal) {
   if (!res.ok) throw new Error(`${path.split("/").pop()} could not be opened (${res.status}).`);
   return res.text();
 }
+/** The devices HS has a map of: [{id, name, start, gives, splices, open}]. */
+export async function listDeviceMaps(signal) {
+  const res = await fetch(`${API_BASE}/v1/splice-maps`, { signal });
+  return res.ok ? (await res.json()).maps ?? [] : [];
+}
 /** The splice map of a kind of device (/v1/splice-maps). */
 export async function getDeviceMap(id, signal) {
   const res = await fetch(`${API_BASE}/v1/splice-maps/${encodeURIComponent(id)}`, { signal });

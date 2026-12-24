@@ -1,4 +1,4 @@
-import { mapAddress } from "./DeviceMap.jsx";
+import { MapList, mapAddress } from "./DeviceMap.jsx";
 import { useEffect, useRef, useState } from "react";
 import { cardUrl, claudeDesigner, claudeFloor, letClaudeDesign, lookUpSalvage, startBuild } from "./buildsApi.js";
 import { ago, draftSays, stands } from "./buildWords.js";
@@ -22,20 +22,39 @@ function loadDraft() {
   try {
     const d = JSON.parse(window.localStorage.getItem(DRAFT) || "null");
     if (!d || typeof d.goal !== "string" || !Array.isArray(d.have)) return EMPTY;
-    const have = d.have.filter((h) => typeof h?.name === "string").map((h) => ({ name: h.name, condition: String(h.condition || ""), ...(h.measured && typeof h.measured === "object" ? { measured: h.measured } : {}) }));
+    const have = d.have.filter((h) => typeof h?.name === "string").map((h) => ({ name: h.name, condition: String(h.condition || ""), ...(typeof h.kind === "string" ? { kind: h.kind } : {}), ...(h.measured && typeof h.measured === "object" ? { measured: h.measured } : {}) }));
     return { goal: d.goal, have: have.length ? have : EMPTY.have, budget: String(d.budget ?? ""), ...(typeof d.after === "string" ? { after: d.after } : {}) };
   } catch { return EMPTY; }
 }
 
-function Salvaged({ found }) {
+const OTHER = "other";
+const capital = (t) => `${t[0].toUpperCase()}${t.slice(1)}`;
+
+/** What HS takes a thing for, and the way to correct it. Where its name leaves the kind open HS asks, and says nothing about an inside. */
+function WhatItIs({ is, kinds, picked, onKind }) {
+  const [open, setOpen] = useState(false);
+  if (!is) return null;
+  const list = <select aria-label="What it is" value={picked || ""} onChange={(e) => { setOpen(false); onKind(e.target.value || null); }}>
+    <option value="">{picked ? "Let HS read the name" : "Choose what it is"}</option>{kinds.map((k) => <option key={k.kind} value={k.kind}>{capital(k.say)}</option>)}</select>;
+  if (is.sure) return <p>{picked ? "You said this is" : "HS takes this for"} {is.say}. {open ? list : <button type="button" className="bd-link" onClick={() => setOpen(true)}>{picked ? "Change" : "It is something else"}</button>}</p>;
+  if (!is.choices.length) return <p>HS does not know this name. {list}</p>;
+  const say = (kind) => kinds.find((k) => k.kind === kind)?.say ?? kind;
+  return <div className="bd-which"><p>What is it? HS is not sure from the name.</p>
+    <div role="group" aria-label="What is it?">{is.choices.filter((c) => c !== OTHER).map((c) => <button key={c} type="button" onClick={() => onKind(c)}>{capital(say(c))}</button>)}{list}</div></div>;
+}
+
+function Salvaged({ found, kinds, picked, onKind }) {
   if (!found) return null;
-  if (!found.match) return <p className="bd-found">HS does not know this one. The designer is told its parts and ratings are unknown.</p>;
+  const what = <WhatItIs is={found.is} kinds={kinds} picked={picked} onKind={onKind} />;
+  if (!found.match) return <div className="bd-found">{what}{found.is?.note ? <p>{found.is.note}</p> : (!found.is || found.is.sure || !found.is.choices.length) && <p>{found.is?.sure && found.is.kind !== OTHER ? "HS has nothing on the inside of this one." : "HS does not know this one."} The designer is told its parts and ratings are unknown.</p>}</div>;
   const { id, name, gives, first_tests: tests, hazards, mapped } = found.match;
   const parts = Object.keys(gives);
   if (!parts.length) return <p className="bd-found is-danger"><strong>Do not take this apart.</strong> {sentence(hazards[0])}</p>;
   return (
     <div className="bd-found">
+      {what}
       <p>Usually gives {parts.map(word).join(", ")}.{mapped && <> <a href={mapAddress(id)}>What is inside, and what each part needs</a></>}</p>
+      {found.is?.note && <p className="bd-hazard">{found.is.note}</p>}
       <details><summary>What to test first{hazards.length ? ", and what can hurt you" : ""}</summary>
         <p className="bd-quiet">Matched to: {name}. Check it is really the same kind of thing.</p>
         <ul>{tests.map((t) => <li key={t}>{t.replace(/^\[FT-[A-Z0-9-]+\]\s*/, "")}</li>)}</ul>
@@ -100,27 +119,34 @@ const OWN = "own"; // the person's own agent, in place of a designer of HS
 export function AskForm({ designers, startAt, seed, onStarted, live, focus, small = false }) {
   const [draft, setDraft] = useState(loadDraft);
   const [found, setFound] = useState({});
+  const [kinds, setKinds] = useState([]);
   const [who, setWho] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [mine, setMine] = useState(null); // what the person had written when they picked an example
   const [opened, setOpened] = useState(false);
   const goal = useRef(null);
+  useEffect(() => { if (seed?.map && (draft.goal.trim() || draft.have.some((h) => h.name.trim()))) setMine(draft); }, [seed]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (seed) setDraft({ goal: seed.goal || "", have: seed.have?.length ? seed.have : EMPTY.have, budget: seed.budget ? String(seed.budget) : "", ...(seed.after ? { after: seed.after } : {}) }); }, [seed]);
   useEffect(() => { if (focus) { goal.current?.focus({ preventScroll: true }); goal.current?.closest("form").scrollIntoView?.({ block: "start" }); } }, [focus]);
   useEffect(() => { try { window.localStorage.setItem(DRAFT, JSON.stringify(draft)); } catch { /* the draft is a convenience */ } }, [draft]);
-  const names = draft.have.map((h) => h.name.trim()).filter(Boolean).join("\n");
+  const names = draft.have.map((h) => `${h.name.trim()}\t${h.kind || ""}`).filter((n) => n.trim()).join("\n");
   useEffect(() => {
     if (!names || !live) return undefined;
     const ctrl = new AbortController();
     const wait = setTimeout(() => {
-      lookUpSalvage(names.split("\n"), ctrl.signal)
-        .then(({ items }) => setFound(Object.fromEntries(items.map((i) => [i.name, i]))))
+      const asked = names.split("\n");
+      lookUpSalvage(asked.map((n) => n.split("\t")).map(([name, kind]) => (kind ? { name, kind } : name)), ctrl.signal)
+        .then((got) => { setFound(Object.fromEntries(got.items.map((item, i) => [asked[i], item]))); setKinds(got.kinds ?? []); })
         .catch(() => { /* the lookup only helps; a design does not need it */ });
     }, 400);
     return () => { clearTimeout(wait); ctrl.abort(); };
   }, [names, live]);
-  const setItem = (i, key, value) => setDraft((d) => ({ ...d, have: d.have.map((h, n) => (n === i ? { ...h, [key]: value } : h)) }));
+  const setItem = (i, key, value) => setDraft((d) => ({ ...d, have: d.have.map((h, n) => {
+    if (n !== i) return h;
+    const { kind, ...rest } = h; // what somebody said it is belongs to the name they said it of
+    return { ...(key === "condition" && kind ? h : rest), ...(value == null ? {} : { [key]: value }) };
+  }) }));
   const dropItem = (i) => setDraft((d) => ({ ...d, have: d.have.length > 1 ? d.have.filter((_, n) => n !== i) : EMPTY.have }));
 
   async function go(e) {
@@ -157,7 +183,7 @@ export function AskForm({ designers, startAt, seed, onStarted, live, focus, smal
             placeholder="Keep my 12 L plant reservoir between 40% and 85% full. If the supply bucket runs dry, stop the pump and sound a buzzer." />
           <p id="bd-goal-help" className="bd-quiet">A rough sentence is enough. HS shows what it understood, and you can change it.</p>
           {draft.after && <p className="bd-quiet">This becomes a new version of the same project. <button type="button" className="bd-link" onClick={() => setDraft(({ after: _, ...d }) => d)}>Make it a project of its own</button></p>}
-          {mine && <p className="bd-quiet">This is an example. <button type="button" className="bd-link" onClick={() => { setDraft(mine); setMine(null); }}>Put back what I wrote</button></p>}
+          {mine && <p className="bd-quiet">{seed?.map ? "HS filled this in." : "This is an example."} <button type="button" className="bd-link" onClick={() => { setDraft(mine); setMine(null); }}>Put back what I wrote</button></p>}
         </div>
         <fieldset className="bd-field" disabled={busy}>
           <legend>What do you have, broken or not?</legend>
@@ -170,7 +196,7 @@ export function AskForm({ designers, startAt, seed, onStarted, live, focus, smal
                   {(draft.have.length > 1 || h.name || h.condition) && <button type="button" className="wb-btn" aria-label={`Remove ${h.name || `thing ${i + 1}`}`} onClick={() => dropItem(i)}><Icon name="close" size={14} /></button>}
                 </div>
                 {h.measured && Object.keys(h.measured).length > 0 && <p className="bd-found">You measured: {Object.entries(h.measured).map(([k, v]) => `${k} ${v}`).join(", ")}.</p>}
-                <Salvaged found={h.name.trim() ? found[h.name.trim()] : null} />
+                <Salvaged found={h.name.trim() ? found[`${h.name.trim()}\t${h.kind || ""}`] : null} kinds={kinds} picked={h.kind} onKind={(kind) => setItem(i, "kind", kind)} />
               </li>
             ))}
           </ul>
@@ -251,7 +277,7 @@ function MyProjects({ builds, saved, onOpen, onOpenSaved }) {
 }
 
 /** The start page: one question, what was made before, and what others asked for. */
-export function Home({ engine, list, saved, error, seed, focus, jobs, boards, onStarted, onOpen, onOpenSaved, onExample, onExamples, onTools }) {
+export function Home({ engine, maps, list, saved, error, seed, focus, jobs, boards, onStarted, onOpen, onOpenSaved, onExample, onExamples, onTools }) {
   const live = engine === "connected";
   const cards = exampleCards({ jobs, boards });
   return (
@@ -260,6 +286,7 @@ export function Home({ engine, list, saved, error, seed, focus, jobs, boards, on
       {error && <p className="bd-error" role="alert">{error}</p>}
       {live && <Now builds={list.builds} onOpen={onOpen} />}
       {live && <MyProjects builds={list.builds} saved={saved} onOpen={onOpen} onOpenSaved={onOpenSaved} />}
+      {live && maps?.length > 0 && <MapList maps={maps} />}
       <section className="bd-list" aria-labelledby="bd-ex-title">
         <div className="bd-list-head"><h2 id="bd-ex-title">Examples</h2><button type="button" className="bd-link" onClick={onExamples}>All {cards.length} examples</button></div>
         <ExampleGrid cards={cards.slice(0, 4)} onOpen={onExample} />
