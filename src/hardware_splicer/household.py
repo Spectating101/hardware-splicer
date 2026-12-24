@@ -20,13 +20,18 @@ CHINESE = (("3D列印|3D打印|三維列印", "3d printer"), ("掃地機|掃拖�
 # A catalogue entry that may be matched only when the name has the word that sets it apart from its everyday namesake.
 NEEDS = {"server-rack-fans": r"server|rack|blower|computer|\bpc\b|case fan|cooling fan|\b(?:80|92|120|140) ?mm", "printer-3d-broken": r"\b3-?d\b|ender|prusa|creality|bambu",
          "robot-vacuum": r"robot|roomba|robo", "robot-vacuum-lidar-xiaomi-roborock": r"robot|robo|xiaomi|mi vac", "robot-vacuum-lidar-neato": r"neato|botvac", "robot-vacuum-mop-crl200s": r"crl|conga|viomi",
-         "server-psu-12v": r"server|rack", "industrial-surplus-plc-vfd": r"plc|vfd|inverter|industrial", "office-copier-laser": r"copier|laser|office", "boat-bilge-pump": r"bilge|boat", "usb-keyboard": r"keyboard|keypad"}
+         "server-psu-12v": r"server|rack", "industrial-surplus-plc-vfd": r"plc|vfd|inverter|industrial", "office-copier-laser": r"copier|laser|office", "boat-bilge-pump": r"bilge|boat", "usb-keyboard": r"keyboard|keypad",
+         "aquarium-fountain-pump": r"\b(?:3|5|6|9|12|24) ?v\b|\busb\b|low.?voltage|solar"}
 
 _MAINS_MOTOR = ("Its motor is made for the wall socket (110 V AC). It does not run from 12 V, a battery or any DC supply, and a transistor or PWM cannot switch it. Keep it whole and "
                 "closed and switch its plug with a bought, approved smart plug or boxed relay; or take only the parts that carry no current ({parts}). A design that needs a low-voltage motor has to buy one.")
 _MAINS_HEAT = ("Its heater is made for the wall socket (110 V AC, several hundred watts and more). It does not run from 12 V or a battery. Keep it whole and closed and switch its plug with a bought, "
                "approved smart plug rated for its watts; its own thermostat and fuse stay in place.")
-FACTS = ((r"\busb (?:desk |mini |table )?fan\b", "It runs from 5 V DC: its small motor, blades and guard can be driven through a transistor."),
+_MAINS_PUMP = ("Most pumps for fish tanks and fountains plug into the wall (110 V AC) and are sealed. Such a pump does not run from 12 V or 5 V, and nobody opens it or switches its mains by hand near water. "
+               "Keep it whole and switch its plug with a bought, approved smart plug or remote socket that stays dry, or leave it unused and buy a 5 V pump (about NT$50 to 100). Only one whose label says "
+               "5 V or 12 V may be driven by a controller.")
+FACTS = ((r"^(?!.*(?:\b(?:3|5|6|9|12|24) ?v\b|\busb\b|low.?voltage|solar)).*(?:\b(?:aquarium|fish ?tank|fountain|pond)\b.*\bpump\b|\bpump\b.*\b(?:aquarium|fish ?tank|fountain|pond)\b)", _MAINS_PUMP),
+         (r"\busb (?:desk |mini |table )?fan\b", "It runs from 5 V DC: its small motor, blades and guard can be driven through a transistor."),
          (r"\b(?:desk|table|standing|stand|floor|box|tower|ceiling|electric|pedestal|wall|bathroom|exhaust)\b.{0,12}\bfan\b|^(?:an? |my |old |broken |dead )*fan\b", _MAINS_MOTOR.format(parts="the guard, the blades, the stand")),
          (r"^(?!.*\b(?:robot|cordless)\b).*\bvacuum\b", _MAINS_MOTOR.format(parts="the hose, the bin, the wheels")),
          (r"\b(?:blender|juicer|mixer|sewing machine)\b", _MAINS_MOTOR.format(parts="the bowl, the base, the gears")),

@@ -135,3 +135,16 @@ def test_from_a_thing_that_must_stay_shut_only_what_lifts_out():
     assert _check(_line(owned="own-2", part_number="PLATE", provides="turntable", measure=[plate]))[0] == []
     for provides in ("transformer", "stepper_linear", None):
         assert "can kill" in _check(_line(owned="own-2", provides=provides, measure=[plate]))[0][0]
+
+
+def test_a_supply_that_nothing_backs_is_not_shown():
+    def figures(thing, provides=None, *rows, **over):
+        owned = {"things": [{"id": "own-1", "name": thing, "condition": "", "donor": over.get("donor"), "measured": over.get("measured") or {}, "known": over.get("known")}]}
+        return op.check([_line(provides=provides, measure=(SHAFT, *rows))], owned, catalogue())[1]
+    volts = {"what": "motor voltage", "unit": "V", "assumed": 12, "works_from": 10, "works_to": 13, "how": "read the label on the motor"}
+    amps = {"what": "running current", "unit": "A", "assumed": 1, "works_from": 0.5, "works_to": 2, "how": "a meter in line with the supply"}
+    assert [f["what"] for f in op.not_shown(figures("gramophone", None, volts, amps))] == ["motor voltage", "running current"]
+    assert op.not_shown(figures("12 V boat motor", None, volts)) == []                                               # it says so itself
+    assert op.not_shown(figures("gramophone", None, volts, measured={"motor voltage": 12.0})) == []                  # the person read it
+    assert op.not_shown(figures("broken inkjet printer", "stepper_linear", volts, amps, donor="inkjet-printer")) == []  # HS's entry for the thing
+    assert op.not_shown(figures("broken inkjet printer", "stepper_linear", {**volts, "assumed": 5, "works_from": 4, "works_to": 6}, donor="inkjet-printer"))

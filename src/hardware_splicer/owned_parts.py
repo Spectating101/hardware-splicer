@@ -51,7 +51,7 @@ def is_owned(line: Any) -> bool:
     return isinstance(line, dict) and bool(line.get("owned"))
 
 
-def _measure(line: dict[str, Any], at: str, part: str, thing: dict[str, Any], kind: str) -> tuple[list[str], list[dict[str, Any]]]:
+def _measure(line: dict[str, Any], at: str, part: str, thing: dict[str, Any], kind: str, supply: tuple[float, float] | None = None) -> tuple[list[str], list[dict[str, Any]]]:
     """(failures, the figures to measure) of one line's ``measure`` rows."""
     fails: list[str] = []
     figures: list[dict[str, Any]] = []
@@ -77,9 +77,11 @@ def _measure(line: dict[str, Any], at: str, part: str, thing: dict[str, Any], ki
         units.add(unit.lower())
         entry = {"owned": thing["id"], "thing": thing.get("label") or thing["name"], "part": part, "what": what, "unit": unit, "assumed": guess,
                  "works_from": low, "works_to": high, "how": str(row["how"]).strip()}
+        # A supply that nothing backs: not the entry for this very thing, not its name, not the person's meter. The design may be right; nothing shows it.
+        entry["shown"] = _backed(unit.lower(), guess, thing, supply)
         given = next((_figure(v) for k, v in thing.get("measured", {}).items() if _key(k) in (_key(what), _key(f"{what} {unit}"))), None)
         if given is not None:
-            entry.update(measured=given, fits=low <= given <= high)
+            entry.update(measured=given, fits=low <= given <= high, shown=True)
             if not entry["fits"]:
                 fails.append(f"{at}: {what}: the client measured {given:g} {unit}; the design works from {low:g} to {high:g} {unit}")
         figures.append(entry)
@@ -88,6 +90,20 @@ def _measure(line: dict[str, Any], at: str, part: str, thing: dict[str, Any], ki
     if kind in MOVES_OR_POWERS and not units & ELECTRICAL:
         fails.append(f"{at}: it moves or powers something: give at least one electrical or motion figure to measure (V, A, rpm)")
     return fails, figures
+
+
+def _backed(unit: str, guess: float, thing: dict[str, Any], supply: tuple[float, float] | None) -> bool:
+    if unit not in ELECTRICAL:
+        return True
+    if unit != "v":
+        return supply is not None or "V DC" in str(thing.get("known"))
+    return supply is not None and supply[0] <= guess <= supply[1] or bool(re.search(rf"(?<![\d.]){guess:g} ?v(?: DC)?\b", f"{thing.get('name')} {thing.get('condition')}", re.I)) or f"from {guess:g} V DC" in str(thing.get("known"))
+
+
+def not_shown(figures: Any) -> list[dict[str, Any]]:
+    """Of the figures to measure, those about a supply that nothing HS knows of the thing and nothing the person measured backs. A design that rests on one has not been
+    shown to work, whatever its tests say (a fan for the wall socket on a 12 V rail passed all of them, 24 Dec 2026)."""
+    return [f for f in figures if isinstance(f, dict) and f.get("shown") is False] if isinstance(figures, list) else []
 
 
 def donor_lines(bom: list[Any], catalogue: dict[str, Any]) -> tuple[list[str], list[dict[str, Any]], set[str]]:
@@ -139,7 +155,10 @@ def check(bom: list[Any], owned: dict[str, Any], catalogue: dict[str, Any]) -> t
         low = low or ((m := _LOW_VOLTS.search(relied)) and m.group(0))
         if "does not run from 12 V" in str(thing.get("known")) and low:
             fails.append(f"{at}: the design runs it from {low}. {thing['known']}")
-        bad, entries = _measure(line, at, part, thing, kinds.get((thing.get("donor"), line.get("provides")), ""))
+        gives = next((p for p in (device or {}).get("provides") or [] if p.get("key") == line.get("provides")), None)
+        volts = ((gives or {}).get("params") or {}).get("v_nom") or ((gives or {}).get("params") or {}).get("v_out")
+        bad, entries = _measure(line, at, part, thing, kinds.get((thing.get("donor"), line.get("provides")), ""),
+                                (float(min(volts)), float(max(volts))) if volts else (-math.inf, math.inf) if gives else None)
         fails += bad
         figures += entries
     return fails, figures

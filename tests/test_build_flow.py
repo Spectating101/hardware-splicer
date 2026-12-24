@@ -328,3 +328,13 @@ def test_a_pass_nobody_read_says_so_and_can_be_read_again(client):
     done = _until(state["id"], "done")
     assert build_flow.status(done)["says"].startswith("Finished") and len(turns) == 1  # it was read, not designed again
     assert client.post(f"/v1/builds/{state['id']}/now").status_code == 409
+
+
+def test_a_pass_that_rests_on_an_unchecked_supply_says_what_it_rests_on(tmp_path):
+    row = {"thing": "old gramophone", "what": "motor voltage", "assumed": 12.0, "unit": "V", "shown": False}
+    state = {"job_dir": str(tmp_path), "state": "done", "stage": "finished", "result": {"ok": True, "review": {"blocking": 0}, "result": {"failures": [], "report": {"measure_first": [row]}}}}
+    said = build_flow.status(state)
+    assert "only if this is true of your old gramophone: motor voltage, 12 V" in said["says"] and "label" in said["next"]
+    assert builds.coverage(state)["untested"] == 1
+    row["shown"] = True
+    assert build_flow.status(state)["says"].startswith("Finished") and builds.coverage(state)["untested"] == 0

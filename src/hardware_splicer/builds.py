@@ -188,7 +188,8 @@ def known_of(names: list[str]) -> list[str]:
     out = []
     for name in names:
         d = match_donor(name)
-        if text := household.fact(name) if d is None else "; ".join([*(f"{k.replace('_', ' ')}: {v}" for k, v in (d.get("gives") or {}).items()), *(d.get("hazards") or [])[:2]]):
+        gives = [] if d is None else [*(f"{k.replace('_', ' ')}: {v}" for k, v in (d.get("gives") or {}).items()), *(d.get("hazards") or [])[:2]]
+        if text := "; ".join([*filter(None, [household.fact(name)]), *gives]):
             out.append(f"{name}: {text}")
     return out
 
@@ -391,7 +392,7 @@ def _prepare(state: dict[str, Any], job: Path, roles: dict[str, Any], stage: Cal
 
         owned = owned_parts.things(req["have"], [(match_donor(h["name"]) or {}).get("id") for h in req["have"]])
         for thing in owned["things"]:
-            if not thing["donor"] and (text := household.fact(thing["name"])):
+            if text := household.fact(thing["name"]):
                 thing["known"] = text
         (job / owned_parts.FILE).write_text(json.dumps(owned, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         with (job / "brief.md").open("a", encoding="utf-8") as fh:
@@ -671,6 +672,8 @@ def _untested(tests: dict[str, Any], report: dict[str, Any]) -> list[dict[str, A
     said = {plain(n.get("quote")) for n in left}
     left += [{"kind": "behaviour", "quote": r["quote"], "why": r["why"] or "It could not be tried on this design."}
              for r in rules if r["result"] == "not tested" and plain(r["quote"]) not in said]
+    left += [{"kind": "owned_part", "quote": str(f.get("thing")), "why": f"The design counts on this: {f.get('what')}, {f.get('assumed'):g} {f.get('unit')}. Nothing HS knows of it and nothing you measured shows that."}
+             for f in owned_parts.not_shown(report.get("measure_first"))]
     tried = [plain(r["quote"]) for r in rules]
     if tried:  # the older kinds of test do not say which words they answer, so nothing can be concluded there
         left += [{"kind": d.get("kind"), "quote": str(d.get("quote")), "why": "HS checked that the design has a part for this, not that it does it."}

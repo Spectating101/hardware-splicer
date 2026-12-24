@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-from . import allowance, idea_reader
+from . import allowance, idea_reader, owned_parts
 from .agent_run_receipts import RunConflict, RunUnavailable
 from .state_paths import repo_root
 
@@ -204,6 +204,10 @@ def status(state: dict[str, Any], now: float | None = None) -> dict[str, Any]:
     if result.get("ok"):
         left = _builds().coverage(state)["untested"]
         untried = f" {left} thing{'' if left == 1 else 's'} you asked for could not be tested." if left else ""
+        rests = next((f for f in owned_parts.not_shown((((result.get("result") or {}).get("report")) or {}).get("measure_first"))), None)
+        if rests:
+            return out("finished", f"It passes HS's tests on the computer, but only if this is true of your {rests['thing']}: {rests['what']}, {rests['assumed']:g} {rests['unit']}. Nothing shows that yet.",
+                       "Read the label on it, or have it measured, before you buy anything.", ["open", *(["now"] if _unread(state) else []), "again", "own_agent"])
         if _unread(state):
             return out("finished", f"It passes HS's tests on the computer.{untried} The second reader did not answer, so nobody has looked for what the tests miss.",
                        "Have it read before you buy anything.", ["now", "open", "again", "own_agent"])
