@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import tempfile
 import time
 from pathlib import Path
 from typing import Any, Callable
@@ -11,6 +12,32 @@ from .work_agents import Plug, Turn, parsed
 
 ACCOUNTS = ("b", "a")
 FULL, FULL_MOST_S = "hourly cap", 1500.0
+MOST_BYTES = 290_000
+
+
+def small(files: list[Path], folder: Path) -> list[Path]:
+    """The files as the page takes them: a large picture made smaller, a long text cut with a word that it is, anything else too large left out."""
+    from PIL import Image
+
+    out = []
+    for n, p in enumerate(files):
+        if p.stat().st_size <= MOST_BYTES:
+            out.append(p)
+        elif p.suffix.lower() in (".png", ".jpg", ".jpeg"):
+            with Image.open(p) as im:
+                im = im.convert("RGB")
+                for side, quality in ((1600, 85), (1300, 80), (1000, 75), (700, 70)):
+                    im.thumbnail((side, side))
+                    to = folder / f"{n}_{p.stem}.jpg"
+                    im.save(to, quality=quality)
+                    if to.stat().st_size <= MOST_BYTES:
+                        out.append(to)
+                        break
+        elif p.suffix.lower() in (".md", ".txt", ".json", ".csv", ".py"):
+            to = folder / f"{n}_{p.name}.txt"
+            to.write_text(p.read_text(encoding="utf-8", errors="replace")[:MOST_BYTES // 4] + "\n(cut off here: the file goes on)\n", encoding="utf-8")
+            out.append(to)
+    return out
 
 
 class GeminiWeb(Plug):
@@ -48,6 +75,10 @@ class GeminiWeb(Plug):
         return [act] if act.get("do") else []
 
     def think(self, text: str, files: list[Path], model: str, stopped: Callable[[], bool]) -> str:
+        with tempfile.TemporaryDirectory(prefix="hs-look-") as folder:
+            return self._ask(text, small(files, Path(folder)), model, stopped)
+
+    def _ask(self, text: str, files: list[Path], model: str, stopped: Callable[[], bool]) -> str:
         from .web_designer import argon_ask
 
         said: list[str] = []

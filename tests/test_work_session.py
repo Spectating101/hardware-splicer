@@ -544,3 +544,20 @@ def test_hs_measures_the_model_itself_once_for_each_file(tmp_path, monkeypatch):
     assert look("good")["state"] == "clear" and look("torn")["state"] == "not_known" and look("empty")["state"] == "not_known"
     model.unlink()
     assert work_judge._fit(tmp_path / "seen", tmp_path) == []
+
+
+def test_what_a_web_page_is_shown_is_small_enough_for_it(tmp_path):
+    import os
+
+    from PIL import Image
+
+    from hardware_splicer.work_agent_web import MOST_BYTES, small
+
+    Image.frombytes("RGB", (1600, 1000), os.urandom(1600 * 1000 * 3)).save(tmp_path / "big.png")
+    (tmp_path / "long.json").write_text("x" * 900_000)
+    (tmp_path / "model.step").write_text("x" * 900_000)
+    (tmp_path / "notes.md").write_text("short")
+    (tmp_path / "to").mkdir()
+    got = small([tmp_path / n for n in ("big.png", "long.json", "model.step", "notes.md")], tmp_path / "to")
+    assert [p.name for p in got] == ["0_big.jpg", "1_long.json.txt", "notes.md"] and all(p.stat().st_size <= MOST_BYTES for p in got)
+    assert got[1].read_text().endswith("(cut off here: the file goes on)\n")
