@@ -149,3 +149,5 @@ summary.dk-group-head { list-style: none; } summary.dk-group-head::-webkit-detai
 .dk-rest { border-top: 1px solid var(--b-line); } .dk-rest > summary { cursor: pointer; padding: 12px 0; color: var(--b-text-2); } .dk-rest ul { list-style: none; margin: 0; padding: 0; } .dk-rest li { display: flex; align-items: center; gap: 16px; border-top: 1px solid var(--b-line); padding: 8px 0; }
 
 .hs-bench .dk-new .bd-by { flex-direction: column; gap: 6px; width: 100%; } .dk-rest li > .wb-btn { flex: none; }
+
+.dk-said > li { grid-template-columns: 48px minmax(0, 76ch); } .dk-said time { color: var(--b-text-3); font: 400 var(--b-fs-1)/1.9 var(--b-mono); } .dk-said [data-by="changes"] { color: var(--b-text-2); } .dk-said [data-by="changes"] ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 2px; } .dk-said [data-by="changes"] li { display: list-item; } .dk-said summary { cursor: pointer; } .dk-said [data-by="person"] p { font-weight: 500; }

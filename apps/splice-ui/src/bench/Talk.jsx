@@ -27,6 +27,19 @@ export function useSession(id, onChanged) {
   return [session, look];
 }
 
+const SMALL = ["change", "file", "told"];
+/** What was said stands as it is; the many small changes between two sentences are one line that opens. */
+export function gathered(says) {
+  const out = [];
+  for (const s of says) {
+    if (!SMALL.includes(s.kind)) { out.push(s); continue; }
+    const last = out.at(-1);
+    if (last?.many) last.many.push(s); else out.push({ n: `m${s.n}`, many: [s] });
+  }
+  return out;
+}
+
+const time = (at) => (at ? new Date(at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }) : "");
 const BY = { person: "You", hs: "HS" };
 
 /** The strip at the foot: what is being done now, and a sentence to whoever works on it, about the thing that is chosen. */
@@ -48,7 +61,8 @@ export function Talk({ id, session, look, about, onAbout, onKept }) {
   const nobody = `Nobody is at work on it.${none ? ` ${session.choices[0].why ?? ""}` : ""}`;
   return (
     <section className="dk-talk" data-open={open || undefined} aria-label="The work on it">
-      {open && <ol className="dk-said">{says.map((s) => <li key={s.n} data-by={s.by}><strong>{BY[s.by] ?? session.who?.say ?? "Who works on it"}</strong><p>{s.text}</p>{s.about?.name && <button type="button" className="bd-link" onClick={() => onAbout?.(s.about.name)}>{s.about.name}</button>}</li>)}<li ref={end} aria-hidden="true" /></ol>}
+      {open && <ol className="dk-said">{gathered(says).map((s) => (s.many ? <li key={s.n} data-by="changes"><time>{time(s.many.at(-1).at)}</time><details><summary>{s.many.length === 1 ? s.many[0].text : `${s.many.length} changes`}</summary><ul>{s.many.map((x) => <li key={x.n}>{x.text}</li>)}</ul></details></li>
+        : <li key={s.n} data-by={s.by}><time>{time(s.at)}</time><div><strong>{BY[s.by] ?? session.who?.say ?? "Who works on it"}</strong><p>{s.text}</p>{s.about?.name && <button type="button" className="bd-link" onClick={() => onAbout?.(s.about.name)}>{s.about.name}</button>}</div></li>))}<li ref={end} aria-hidden="true" /></ol>}
       <div className="dk-now"><div className="dk-now-line"><i data-is={session.state} aria-hidden="true" /><p role="status">{working ? session.now || "At work." : session.state === "waiting" ? session.waiting?.says ?? session.now ?? "Waiting for you." : session.unkept ? "Changed, and not kept yet." : nobody}</p></div><div className="dk-now-do">
         {session.choices?.length > 0 && <label><span>Who works on it</span><select value={session.who?.id ?? ""} disabled={busy} onChange={(e) => act(() => whoWorks(id, e.target.value))}>{!session.who && <option value="">Choose</option>}{session.choices.map((c) => <option key={c.id} value={c.id} disabled={c.ready === false} title={c.why ?? undefined}>{c.say}</option>)}</select></label>}
         {says.length > 0 && <button type="button" className="wb-btn" aria-expanded={open} onClick={() => setOpen((o) => !o)}>{open ? "Hide what was said" : "What was said"}</button>}
