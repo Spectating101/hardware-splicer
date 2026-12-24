@@ -214,11 +214,13 @@ def test_the_prompt_holds_the_digest_and_asks_for_connections():
 
 
 def test_the_toolbelt_runs_the_model_read_only_when_asked_and_says_what_was_dropped(monkeypatch):
+    from hardware_splicer import circuit_check, kicad_design_review
     from hardware_splicer import engineering_toolbelt as tb
-    from hardware_splicer import kicad_design_review
 
     net = tb.REPO / "hardware/reference_designs/spi_flash_adapter_v1/spi_flash_adapter_v1.kicad_sch"
     monkeypatch.setattr(kicad_design_review, "review_schematic", lambda path, mates, also: {"findings": [], "also": {}})
+    monkeypatch.setattr(circuit_check, "check", lambda *a, **k: {"lines": [], "counts": {"look": 0}, "not_run": []})  # it needs KiCad
+    monkeypatch.setattr(circuit_check, "fresh_claude", lambda: (None, "switched off"))
     calls = []
 
     def read(path, **kwargs):
