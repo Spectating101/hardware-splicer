@@ -462,7 +462,7 @@ def create_bench_router() -> APIRouter:
 
     @router.post("/circuit-check")
     def post_circuit_check(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
-        """HS and the open circuit checkers on one file, on this computer: see ``circuit_check``."""
+        """HS and the open circuit checkers on one file, on this computer: see ``circuit_check``. ``read``: a fresh Claude reads it too."""
         from .circuit_check import check_text
         from .kicad_design_review import KicadReviewError
 
@@ -473,7 +473,7 @@ def create_bench_router() -> APIRouter:
         if len(text) + sum(map(len, others.values())) > 20_000_000:
             raise HTTPException(status_code=413, detail="the files are over 20 MB")
         try:
-            return check_text(name, text, others)
+            return check_text(name, text, others, read=payload.get("read") is True)
         except KicadReviewError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 

@@ -567,11 +567,20 @@ def review(model: dict[str, Any], mates: dict[str, Any] | None = None, library_c
                 return True
         return False
 
+    def far_ends(n: dict[str, str]) -> list[str]:
+        """The other pin of this resistor. In a pack it is the one of the same element (R4.1 and R4.2), or the common pin."""
+        pack = {q["function"]: q["pin"] for nodes in nets.values() for q in nodes if q["ref"] == n["ref"]}
+        if len(pack) > 2:
+            element = re.fullmatch(r"(R\d+)\.([12])", n["function"])
+            far = pack.get(f"{element[1]}.{3 - int(element[2])}") if element else pack.get("common")
+            return [far] if far and far != n["pin"] else []
+        return [p for p in ("1", "2") if p != n["pin"]]
+
     def resistor_to(net_name: str, pattern: re.Pattern) -> bool:
         for n in nets.get(net_name, []):
             if _kind(comps.get(n["ref"], {"lib": "", "part": "", "description": ""}), n["ref"]) != "resistor":
                 continue
-            other = [pin_net.get((n["ref"], p)) for p in ("1", "2") if p != n["pin"]]
+            other = [pin_net.get((n["ref"], p)) for p in far_ends(n)]
             # A solder jumper or net tie may sit between the resistor and the rail (AQEYE's I2C_PUE pull-up enable).
             other += [far for o in other if o for far in beyond_jumper(o)]
             if any(o and (pattern.search(o) or (pattern is SUPPLY and driven_supply(o))) for o in other):

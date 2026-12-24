@@ -721,6 +721,11 @@ class _Run:
                 args["modules"] = resolved_mods
             if name == "hs_machine_model":
                 args.setdefault("settle", True)
+            if name == "hs_review_kicad_schematic" and "also" not in args:
+                from . import claude_designer
+
+                if claude_designer.ready():  # a fresh Claude reads the circuit as well: it named 32 of 41 known faults where the rules named 21
+                    args["also"] = ["kicad_erc", "kicad_happy", "model_read"]
             if name == "hs_buildability_gate" and "design_dir" not in args:
                 args["design_dir"] = str((self.ws / "design").resolve())
             from . import engineering_toolbelt as tb
