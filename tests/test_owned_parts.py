@@ -144,6 +144,8 @@ def test_a_supply_that_nothing_backs_is_not_shown():
     volts = {"what": "motor voltage", "unit": "V", "assumed": 12, "works_from": 10, "works_to": 13, "how": "read the label on the motor"}
     amps = {"what": "running current", "unit": "A", "assumed": 1, "works_from": 0.5, "works_to": 2, "how": "a meter in line with the supply"}
     assert [f["what"] for f in op.not_shown(figures("gramophone", None, volts, amps))] == ["motor voltage", "running current"]
+    wall = {**volts, "what": "supply on the label", "assumed": 110, "works_from": 100, "works_to": 125}
+    assert op.not_shown(figures("old aquarium pump", None, wall, known="Most plug into the wall (110 V AC).")) == [] and op.not_shown(figures("gramophone", None, wall))
     assert op.not_shown(figures("12 V boat motor", None, volts)) == []                                               # it says so itself
     assert op.not_shown(figures("gramophone", None, volts, measured={"motor voltage": 12.0})) == []                  # the person read it
     assert op.not_shown(figures("broken inkjet printer", "stepper_linear", volts, amps, donor="inkjet-printer")) == []  # HS's entry for the thing

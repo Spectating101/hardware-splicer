@@ -23,13 +23,16 @@ NEEDS = {"server-rack-fans": r"server|rack|blower|computer|\bpc\b|case fan|cooli
          "server-psu-12v": r"server|rack", "industrial-surplus-plc-vfd": r"plc|vfd|inverter|industrial", "office-copier-laser": r"copier|laser|office", "boat-bilge-pump": r"bilge|boat", "usb-keyboard": r"keyboard|keypad",
          "aquarium-fountain-pump": r"\b(?:3|5|6|9|12|24) ?v\b|\busb\b|low.?voltage|solar"}
 
+# A wire from a pin to a smart plug does not exist: designers wrote "relay module, triggers the smart plug" and left it at that (24 Dec 2026).
+_REACH = (" A controller reaches such a plug without touching mains in one of two ways: over Wi-Fi, an ESP32 and a plug that takes commands on the home network (a Shelly plug, or one with Tasmota); or by radio, a bought "
+          "remote-controlled socket set whose hand-held remote has its ON and OFF buttons pressed by the controller through two optocouplers. A plain schedule needs no controller: the plug's own timer does it.")
 _MAINS_MOTOR = ("Its motor is made for the wall socket (110 V AC). It does not run from 12 V, a battery or any DC supply, and a transistor or PWM cannot switch it. Keep it whole and "
-                "closed and switch its plug with a bought, approved smart plug or boxed relay; or take only the parts that carry no current ({parts}). A design that needs a low-voltage motor has to buy one.")
+                "closed and switch its plug with a bought, approved smart plug or boxed relay; or take only the parts that carry no current ({parts}). A design that needs a low-voltage motor has to buy one." + _REACH.replace("{", "{{").replace("}", "}}"))
 _MAINS_HEAT = ("Its heater is made for the wall socket (110 V AC, several hundred watts and more). It does not run from 12 V or a battery. Keep it whole and closed and switch its plug with a bought, "
-               "approved smart plug rated for its watts; its own thermostat and fuse stay in place.")
+               "approved smart plug rated for its watts; its own thermostat and fuse stay in place." + _REACH)
 _MAINS_PUMP = ("Most pumps for fish tanks and fountains plug into the wall (110 V AC) and are sealed. Such a pump does not run from 12 V or 5 V, and nobody opens it or switches its mains by hand near water. "
                "Keep it whole and switch its plug with a bought, approved smart plug or remote socket that stays dry, or leave it unused and buy a 5 V pump (about NT$50 to 100). Only one whose label says "
-               "5 V or 12 V may be driven by a controller.")
+               "5 V or 12 V may be driven by a controller." + _REACH)
 FACTS = ((r"^(?!.*(?:\b(?:3|5|6|9|12|24) ?v\b|\busb\b|low.?voltage|solar)).*(?:\b(?:aquarium|fish ?tank|fountain|pond)\b.*\bpump\b|\bpump\b.*\b(?:aquarium|fish ?tank|fountain|pond)\b)", _MAINS_PUMP),
          (r"\busb (?:desk |mini |table )?fan\b", "It runs from 5 V DC: its small motor, blades and guard can be driven through a transistor."),
          (r"\b(?:desk|table|standing|stand|floor|box|tower|ceiling|electric|pedestal|wall|bathroom|exhaust)\b.{0,12}\bfan\b|^(?:an? |my |old |broken |dead )*fan\b", _MAINS_MOTOR.format(parts="the guard, the blades, the stand")),

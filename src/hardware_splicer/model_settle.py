@@ -9,9 +9,11 @@ designer drew, anything turned or held by ``on``, and anything that would have t
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import re
+from pathlib import Path
 from typing import Any, Callable
 
 ROUNDS = 5
@@ -76,7 +78,7 @@ def step(spec: dict[str, Any], m: Measured, first: bool) -> tuple[dict[str, Any]
     out = json.loads(json.dumps(spec))
     things = {re.sub(r"[^A-Za-z0-9_-]+", "_", str(t.get("name") or "")).strip("_"): t for t in out["parts"]}
     rooms = {n: r for n, t in things.items() if (r := _room({**t, "name": n}, m))}
-    wrong = set(m["loose"]) | {x for a, b, _, _ in m["clash"] for x in (a, b) if a != b}
+    wrong = set(panels_off(spec, m) if first else ()) | set(m["loose"]) | {x for a, b, _, _ in m["clash"] for x in (a, b) if a != b}
     boxes, moved = {n: list(b) for n, b in m["boxes"].items()}, []
 
     def shift(name: str, by: list[float], why: str) -> None:
@@ -140,12 +142,58 @@ def step(spec: dict[str, Any], m: Measured, first: bool) -> tuple[dict[str, Any]
     return out, list(dict.fromkeys(moved))
 
 
+def _named(spec: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    return {re.sub(r"[^A-Za-z0-9_-]+", "_", str(t.get("name") or "")).strip("_"): t for t in spec.get("parts") or [] if isinstance(t, dict)}
+
+
+def panels_off(spec: dict[str, Any], m: Measured) -> list[str]:
+    """Buttons and lamps that stand on or hang over a lid they should be set in. They touch it, so nothing else calls it a fault: a picture showed it (24 Dec 2026)."""
+    things = _named(spec)
+    rooms = [r for n, t in things.items() if (r := _room({**t, "name": n}, m)) and r["cuts"]]
+    off = []
+    for n, t in things.items():
+        x, y, z = [float(v) for v in t.get("at") or [0, 0, 0]] if n in m["boxes"] else (0, 0, 0)
+        if n in m["boxes"] and _free(t) and t["part"] in PANEL and not t.get("turn") and any(
+                r["x0"] < x < r["x1"] and r["y0"] < y < r["y1"] and 0.5 < abs(z - r["lid"]) < 40 for r in rooms):
+            off.append(n)
+    return off
+
+
+def stamp(spec: Path, beside: Path) -> None:
+    """Note in the model's own record which list it was made from."""
+    try:
+        side = json.loads(beside.read_text(encoding="utf-8"))
+        beside.write_text(json.dumps({**side, "made_from": _sum(json.loads(spec.read_text(encoding="utf-8")))}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    except (OSError, ValueError, TypeError):
+        pass
+
+
+def _sum(spec: Any) -> str:
+    return hashlib.sha256(json.dumps(spec, sort_keys=True).encode()).hexdigest()[:20]
+
+
+def out_of_date(design: Path) -> list[dict[str, Any]]:
+    """The model lists in a design that say something else than the model beside them was made from: [{"name", "spec"}]."""
+    out = []
+    for path in sorted(design.rglob("*.spec.json")):
+        try:
+            spec = json.loads(path.read_text(encoding="utf-8"))
+            step = path.with_name(path.name.removesuffix(".spec.json") + ".step")
+            made = json.loads(step.with_suffix(".parts.json").read_text(encoding="utf-8")).get("made_from") if step.is_file() else None
+        except (OSError, ValueError, AttributeError):
+            continue
+        if isinstance(spec, dict) and isinstance(spec.get("parts"), list) and "assembly" in path.name and made != _sum(spec):
+            out.append({"name": path.name.removesuffix(".spec.json"), "spec": spec})
+    return out
+
+
 def settle(spec: dict[str, Any], build: Callable[[dict[str, Any]], Measured], start: Measured) -> tuple[dict[str, Any], list[str]]:
     """The spec with its parts put where they fit, and what was moved. ``build`` makes the model of a spec and measures it."""
     best, state, told = spec, start, []
+    off = panels_off(spec, start)
     tried = {json.dumps(spec, sort_keys=True)}
     for n in range(ROUNDS):
-        if not state["faults"]:
+        if not state["faults"] and not (n == 0 and off):
             break
         new, moved = step(best, state, first=n == 0)
         far = any(math.dist(a.get("at") or [0, 0, 0], b.get("at") or [0, 0, 0]) > FAR for a, b in zip(spec["parts"], new["parts"]))
@@ -156,7 +204,7 @@ def settle(spec: dict[str, Any], build: Callable[[dict[str, Any]], Measured], st
             after = build(new)
         except (RuntimeError, ValueError, OSError):
             break
-        if (after["faults"], after["volume"]) >= (state["faults"], state["volume"]):
+        if (after["faults"], after["volume"]) >= (state["faults"], state["volume"]) and not (n == 0 and off and after["faults"] <= state["faults"] and not panels_off(new, after)):
             break
         best, state = new, after
         told += [x for x in moved if x not in told]

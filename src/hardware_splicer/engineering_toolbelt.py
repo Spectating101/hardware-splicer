@@ -2260,9 +2260,10 @@ def _machine_model(args, project):
 
     given, moved = args.get("spec") or {}, []
     res, fit = build(given)
-    if args.get("settle") and (start := model_settle.measured(res, fit))["faults"]:
+    if args.get("settle") and ((start := model_settle.measured(res, fit))["faults"] or model_settle.panels_off(given, start)):
         best, moved = model_settle.settle(given, lambda q: model_settle.measured(*build(q)), start)
         res, fit = build(best)  # the last one tried may not be the one that stands
+    model_settle.stamp(spec, out / f"{name}.parts.json")
     clash = [f"{q['a'].split('/', 1)[-1]} runs into {q['b'].split('/', 1)[-1]} by {q['overlap_mm3']} mm3" for q in fit["fit"]["pairs"] if q["kind"] == "overlap"]
     loose = [q.split("/", 1)[-1] for q in fit["fit"]["loose_parts"]]
     elsewhere = pose_problems(fit, f"{name}.step")
