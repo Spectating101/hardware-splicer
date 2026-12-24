@@ -11,15 +11,23 @@ const LINK = /^(!?)\[([^\]]*)\]\((\S+?)(?:\s+"[^"]*")?\)$/;
 /** The words of a line without its marks. */
 export const plainText = (text) => text.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*`]/g, "");
 
-/** ``links(href)`` gives the attributes of a link, or null where there is nothing to open; without it only web links are links. */
+/** ``links(href)`` gives the attributes of a link, or null where there is nothing to open; without it only web links are links.
+    ``links.words(text)``, where given, finds what plain words name: a list of texts and of {says, to}. */
 const web = (href) => (/^https?:\/\//i.test(href) ? { href, target: "_blank", rel: "noreferrer noopener" } : null);
+
+/** A piece of plain text, with what it names made into something to press. */
+export function named(text, links, key = "w") {
+  if (!links?.words) return [text];
+  return links.words(text).map((w, i) => (typeof w === "string" ? w : w.to.href ? <a key={`${key}${i}`} {...w.to}>{w.says}</a>
+    : <button key={`${key}${i}`} type="button" className="bd-link" {...w.to}>{w.says}</button>));
+}
 
 function inline(text, keyBase, links = web) {
   const out = [];
   let last = 0;
   let k = 0;
   for (const m of text.matchAll(MARKS)) {
-    if (m.index > last) out.push(text.slice(last, m.index));
+    if (m.index > last) out.push(...named(text.slice(last, m.index), links, `${keyBase}t${k}`));
     const tok = m[0];
     const key = `${keyBase}-${k++}`;
     const link = LINK.exec(tok);
@@ -34,7 +42,7 @@ function inline(text, keyBase, links = web) {
     else out.push(<em key={key}>{inline(tok.slice(1, -1), `${key}e`, links)}</em>);
     last = m.index + tok.length;
   }
-  if (last < text.length) out.push(text.slice(last));
+  if (last < text.length) out.push(...named(text.slice(last), links, `${keyBase}e`));
   return out;
 }
 

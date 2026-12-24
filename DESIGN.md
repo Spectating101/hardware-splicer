@@ -72,7 +72,7 @@ Tabular numerals (`font-variant-numeric: tabular-nums`) are enabled across `.hs-
 `.hs-bench` is a 48px bar over one scrolling place (`.hs-main`, container `wbview`, which every responsive rule asks). `address.js` says which place an address means and rewrites addresses from when the workbench was a second app.
 
 - **Bar** (`TopBar`, `.hs-bar`): the mark, `My projects`, `Examples`, `+ New`. Nothing else goes in it. It says something about the engine only when HS is not running.
-- **Start** (`Home`): the question at 30px over one white box with two halves, what it should do and what the person has; then what is being designed or waits for an answer (`Now`), `My projects` as 4:3 picture cards, three across, drafts that are not finished as a list with small pictures (older ones folded), and four examples. This is the only place a project is described.
+- **Start** (`Home`): the question at 30px over one white box with two halves, what it should do and what the person has; one line high until somebody goes to it once there are projects to show, so that eight of them stand on the first screen; then what is being designed or waits for an answer (`Now`), `My projects` as 16:10 picture cards, four across (two on a phone, without their summary), drafts that are not finished as a list with small pictures (older ones folded), and four examples. This is the only place a project is described.
 - **Project** (`Frame`): name and standing on one line; the look on the left, about two thirds; on the right five tabs (`Overview`, `Parts and cost`, `Build steps`, `Tests`, `Files`), and `Expert tools` standing under them. An example uses the same frame.
 - **Expert tools** (`ExpertTools`): a trail back to the project, then one tool over the whole width. The list offers only what can be opened on the project at hand, and names the file it opens on.
 
@@ -143,8 +143,8 @@ The frame of a finished project, holding only what has happened: the rules under
 A design made outside HS's own designers. The same frame, filled from its `project.json`:
 
 - **Pictures** (`Gallery`): one large, whole, never cropped (they carry words and sizes); its caption and a strip of the others under it; arrows, swipe, and a view over the whole window with `Full size` for drawings. `3D` and `Pull apart` stand beside it where there is a model.
-- **Overview**: what it is, why it stands where it does, `Still open` with what blocks first, one row for each other tab, what was asked.
-- **Build steps** (`Guide`): one step open at a time, its picture, its text, `It is right when`, one button. What is done is kept on the device under the project's slug, so a new version goes on from there. On a wide screen the large view follows the step; on a phone the picture is in the step and the button is 48px high.
+- **Overview**: what it is, why it stands where it does, `Settle before you build`, then `Not known yet, and can wait`, one row for each other tab, what was asked. A version that is not the newest says so and offers `Go back to this one`.
+- **Build steps** (`Guide`): one step open at a time, its picture, its text, `It is right when`, one button. What is done is kept on the device under the project's slug, so a new version goes on from there. A step carries the name its own guide gives it (`step_labels` in `kept_projects.py`: 0, 7, A), so "step 6" in a text is the step it means, and pressing it goes there (`projectLinks.js`). On a wide screen the large view follows the step; on a phone the picture is in the step and the button is 48px high.
 - **Tests**: `check out`, `do not`, `not tested`, counted first and listed with failures first and what checks out last, each with how it was found (calculated, simulated, read, by hand). Then who read it, what they found and what is still open of that.
 - **Documents** are read in the app at `?build=ID&doc=PATH`: 72ch text, tables at full width, the sections beside it. A link or a file name in the text opens when the project has that file.
 
@@ -163,6 +163,10 @@ Designs of one request share a card: those made from one another (`after`) and t
 ### Overview (`.bd-says`, `.bd-wrong`, `.bd-goes`)
 
 One sentence at 16px on what was shown and what was not (`meaning`), what is wrong if it is not finished (`whatIsWrong`), one row for each other tab with its key figure (`glance`), and what the person asked for. No jargon and no "evidence" or "authority" wording at this level.
+
+### Pulled apart (`parts3d.js`, `.bd-names`)
+
+A part is the unit, not the pieces it is drawn from: a display of 36 boxes moves as one. Large parts that lie in one another come apart along the stack's thin side, in their order; a small part stands off the face it sits on; what is printed on a part stays on it. The names stand beside the model, large first, copies counted, many alike as one line (`Key 75`), all fasteners last; pressing a name lights those parts up, and a part names itself under the pointer or a finger. On a phone the list opens with `Names`. A model that was drawn pulled apart is used as it is. While a CAD file is being converted the view says so and counts the seconds; a kept project's files are converted when its page is opened, before anybody asks for them.
 
 ### Wiring (`Wiring.jsx`)
 

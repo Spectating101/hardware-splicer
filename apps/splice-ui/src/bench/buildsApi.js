@@ -28,6 +28,8 @@ export const getBuild = (id, signal) => ask(`/${encodeURIComponent(id)}`, { sign
 export const getMade = (id, signal) => ask(`/${encodeURIComponent(id)}/made`, { signal });
 export const getProgress = (id, signal) => ask(`/${encodeURIComponent(id)}/progress`, { signal });
 export const sendMeasured = (id, values) => post(`/${encodeURIComponent(id)}/measured`, { values });
+/** An older version of a kept project as its newest one; the one it replaces stays in the list. */
+export const restoreVersion = (id) => post(`/${encodeURIComponent(id)}/restore`, {});
 export const stopBuild = (id) => post(`/${encodeURIComponent(id)}/stop`, {});
 export const answerBuild = (id, answers, lines) => post(`/${encodeURIComponent(id)}/answer`, { answers, lines });
 export const changeBuild = (id, lines) => post(`/${encodeURIComponent(id)}/change`, { lines });

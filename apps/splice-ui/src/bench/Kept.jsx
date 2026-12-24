@@ -1,11 +1,13 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { restoreVersion } from "./buildsApi.js";
 import { day, thingNames } from "./buildWords.js";
 import { Frame, Standing } from "./Frame.jsx";
 import { Gallery } from "./Gallery.jsx";
 import { Guide, nextStep, readDone } from "./Guide.jsx";
 import { Icon } from "./icons.jsx";
 import { Files } from "./ProjectPanels.jsx";
-import { READS } from "./Reader.jsx";
+import { named } from "./markdown.jsx";
+import { projectLinks, READS } from "./projectLinks.js";
 
 const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const ntd = (v) => `NT$${Math.round(v).toLocaleString("en-US")}`;
@@ -47,12 +49,12 @@ function KeptParts({ project }) {
   );
 }
 
-function TestList({ rows }) {
+function TestList({ rows, links }) {
   return <ul className="bd-tested">{rows.map((t, i) => <li key={i} data-is={t.result}><strong>{t.says}</strong>
-    <span>{t.result === "not_tested" ? t.how === "by hand" ? "To be tried by hand. " : "" : `${HOW[t.how] ?? t.how}. `}{t.note && sentence(t.note)}</span></li>)}</ul>;
+    <span>{t.result === "not_tested" ? t.how === "by hand" ? "To be tried by hand. " : "" : `${HOW[t.how] ?? t.how}. `}{t.note && named(sentence(t.note), links)}</span></li>)}</ul>;
 }
 
-function KeptTests({ project, onRead }) {
+function KeptTests({ project, links, onRead }) {
   const by = (result) => project.tests.filter((t) => t.result === result);
   const { worked, failed, open } = tally(project.tests);
   return (
@@ -61,9 +63,9 @@ function KeptTests({ project, onRead }) {
         <div><dt>{worked === 1 ? "checks out" : "check out"}</dt><dd>{worked}</dd></div>
         {failed > 0 && <div data-is="failed"><dt>{failed === 1 ? "does not" : "do not"}</dt><dd>{failed}</dd></div>}
         <div data-is={open ? "open" : undefined}><dt>not tested</dt><dd>{open}</dd></div></dl>}
-      {failed > 0 && <section><h3>Does not check out</h3><TestList rows={by("failed")} /></section>}
-      {open > 0 && <section><h3>Not tested</h3><TestList rows={by("not_tested")} /></section>}
-      {worked > 0 && <section><h3>Checks out</h3><TestList rows={by("passed")} /></section>}
+      {failed > 0 && <section><h3>Does not check out</h3><TestList links={links} rows={by("failed")} /></section>}
+      {open > 0 && <section><h3>Not tested</h3><TestList links={links} rows={by("not_tested")} /></section>}
+      {worked > 0 && <section><h3>Checks out</h3><TestList links={links} rows={by("passed")} /></section>}
       <section><h3>Who read it a second time</h3>{project.reviews.length === 0 ? <p>Nobody yet.</p> : <ul className="bd-reviews">{project.reviews.map((r, i) => <li key={i}>
         <div><strong>{r.by}</strong><span>{day(r.on)}</span></div><p>{r.verdict}</p>
         {r.found != null && <p className="bd-quiet">{r.found === 0 ? "Found nothing wrong." : `Found ${count(r.found, "problem")}${r.fixed != null ? `, ${r.fixed === r.found ? r.found === 1 ? "now mended" : "all mended" : `${r.fixed} mended, ${r.found - r.fixed} still open`}` : ""}.`}</p>}
@@ -72,18 +74,18 @@ function KeptTests({ project, onRead }) {
   );
 }
 
-function Open({ open }) {
-  if (!open.length) return null;
-  const rows = [...open].sort((a, b) => Number(Boolean(b.blocks)) - Number(Boolean(a.blocks)));
-  return <section><h3>Still open</h3><ul className="bd-open">{rows.map((o, i) => <li key={i} data-blocks={o.blocks || undefined}><span>{sentence(o.says)}</span>{o.blocks && <em>Settle this before you build</em>}</li>)}</ul></section>;
+/** What nobody knows yet: what has to be settled before anything is built, then what can wait. */
+function Open({ open, links }) {
+  return [["Settle before you build", open.filter((o) => o.blocks), true], ["Not known yet, and can wait", open.filter((o) => !o.blocks), false]].map(([title, rows, blocks]) => rows.length > 0
+    && <section key={title}><h3>{title}</h3><ul className="bd-open">{rows.map((o, i) => <li key={i} data-blocks={blocks || undefined}><span>{named(sentence(o.says), links)}</span></li>)}</ul></section>);
 }
 
-function KeptOverview({ build, project, files, onPanel, onAgain }) {
+function KeptOverview({ build, project, files, links, onPanel, onAgain }) {
   const { worked, failed, open } = tally(project.tests);
   const at = nextStep(project.steps, readDone(project.slug ?? build.id));
   const goes = [
     project.parts.length > 0 && ["parts", "Parts and cost", `${count(project.parts.length, "part")}, ${ntd(project.cost.total_ntd)}`],
-    project.steps.length > 0 && ["steps", "Build steps", at === 0 ? count(project.steps.length, "step") : at >= project.steps.length ? `All ${project.steps.length} done` : `You are at step ${at + 1} of ${project.steps.length}`],
+    project.steps.length > 0 && ["steps", "Build steps", at === 0 ? count(project.steps.length, "step") : at >= project.steps.length ? `All ${project.steps.length} done` : `${project.steps.length} steps, next: ${project.steps[at].title}`],
     ["tests", "Tests", project.tests.length ? [worked && `${worked} ${worked === 1 ? "checks" : "check"} out`, failed && `${failed} ${failed === 1 ? "does" : "do"} not`, open && `${open} not tested`].filter(Boolean).join(", ") : "Nothing tested"],
     ["files", "Files", `${count(files.length, "file")}${project.docs.length ? `, ${project.docs.length === 1 ? "1 document" : `${project.docs.length} documents`} to read` : ""}`],
   ].filter(Boolean);
@@ -92,7 +94,7 @@ function KeptOverview({ build, project, files, onPanel, onAgain }) {
     <>
       <p className="bd-says">{project.summary}</p>
       {project.standing.why && <p className="bd-quiet">{sentence(project.standing.why)}</p>}
-      <Open open={project.open} />
+      <Open open={project.open} links={links} />
       <ul className="bd-goes">{goes.map(([key, name, line]) => <li key={key}><button type="button" onClick={() => onPanel(key)}><strong>{name}</strong><span>{line}</span><Icon name="chevron" size={14} /></button></li>)}</ul>
       {project.goal && <section><h3>What you asked for</h3><p>{project.goal}</p>{have.length > 0 && <p className="bd-quiet">Starting from {thingNames(have).join("; ")}.</p>}</section>}
       <button type="button" className="bd-link" onClick={onAgain}>Have HS change it</button>
@@ -100,8 +102,18 @@ function KeptOverview({ build, project, files, onPanel, onAgain }) {
   );
 }
 
+/** Said on a version that is not the newest: what it is, and the two ways on from it. */
+function Older({ build, newest, onOpen }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const back = async () => { setBusy(true); setError(""); try { onOpen((await restoreVersion(build.id)).id); } catch (err) { setError(err.message); setBusy(false); } };
+  return <section className="bd-older"><p><strong>This is version {build.version}, not the newest.</strong></p>
+    <div><button type="button" className="wb-btn" onClick={() => onOpen(newest)}>Open the newest</button><button type="button" className="wb-btn" disabled={busy} onClick={back}>{busy ? "Going back…" : "Go back to this one"}</button></div>
+    {error && <p className="bd-error" role="alert">{error}</p>}</section>;
+}
+
 /** A finished design made outside HS's own designers: what it is, what is still open, and how to build it. */
-export function KeptPage({ build, made, action, panel, onPanel, onTools, onRead, onAgain }) {
+export function KeptPage({ build, made, action, newest, onOpen, panel, onPanel, onTools, onRead, onAgain }) {
   const { project } = made;
   const [show, setShow] = useState(null);
   const pictures = useMemo(() => {
@@ -109,15 +121,21 @@ export function KeptPage({ build, made, action, panel, onPanel, onTools, onRead,
     return [...project.pictures, ...project.steps.filter((s) => s.picture && !listed.has(s.picture) && listed.add(s.picture)).map((s) => ({ path: s.picture, caption: s.title, kind: "drawing" }))];
   }, [project]);
   const names = useMemo(() => new Map([...project.docs, ...project.models].map((d) => [d.path, d.name])), [project]);
+  const [ask, setAsk] = useState(null); // a step asked for by name somewhere else on the page
+  useEffect(() => { if (panel !== "steps") setAsk(null); }, [panel]);
+  const links = useCallback((more) => projectLinks({ id: build.id, files: made.files, from: "design/project.json", steps: project.steps, onRead, ...more }), [build.id, made.files, project]); // eslint-disable-line react-hooks/exhaustive-deps
+  const toStep = useMemo(() => links({ onStep: (step) => { setAsk({ step }); onPanel("steps"); }, onPicture: (_src, _caption) => {} }), [links]); // eslint-disable-line react-hooks/exhaustive-deps
   const hands = project.tests.filter((t) => t.result === "not_tested");
   const panels = [
-    ["overview", "Overview", <KeptOverview build={build} project={project} files={made.files} onPanel={onPanel} onAgain={onAgain} />],
+    ["overview", "Overview", <KeptOverview build={build} project={project} files={made.files} links={toStep} onPanel={onPanel} onAgain={onAgain} />],
     ["parts", "Parts and cost", <KeptParts project={project} />],
-    ["steps", "Build steps", project.steps.length ? <Guide name={project.slug ?? build.id} id={build.id} steps={project.steps} onShow={(path) => setShow({ path })}
+    ["steps", "Build steps", project.steps.length ? <Guide name={project.slug ?? build.id} id={build.id} steps={project.steps} links={links} ask={ask} onShow={(path) => setShow({ path })}
       end={hands.length > 0 && <section><h3>Now try what nobody has tested</h3><TestList rows={hands} /></section>} /> : <p className="bd-quiet">Nobody has written the steps down yet.</p>],
-    ["tests", "Tests", <KeptTests project={project} onRead={onRead} />],
+    ["tests", "Tests", <KeptTests project={project} links={toStep} onRead={onRead} />],
     ["files", "Files", <Files id={build.id} files={made.files} names={names} onRead={onRead} />],
   ];
+  const older = newest && newest !== build.id;
+  if (older) panels[0][2] = <><Older build={build} newest={newest} onOpen={onOpen} />{panels[0][2]}</>;
   return <Frame key={build.id} title={build.title} action={action} standing={<Standing of={build} made={made} />} panels={panels} panel={panel} onPanel={onPanel} onTools={onTools} foot={made.claim_boundary}
     look={<Gallery id={build.id} title={build.title} pictures={pictures} models={project.models} show={show} />} />;
 }
