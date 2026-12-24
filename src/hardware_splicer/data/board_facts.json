@@ -1,6 +1,6 @@
 {
  "schema": "hardware_splicer.board_facts.v1",
- "note": "What one board or bare part needs, gives and stands at each pin, one entry each, read from its maker's paper or page. `names`: how a parts list calls it. `called`: short words for it in a wiring table. A pin: `dir` is power_in, power_out, power_io (feeds or is fed), ground, in, out, io, open_drain, analog_out, analog_in, contact or load; `needs_v` [least, most] volts to work; `never_v` what it does not survive; `makes_v` volts it makes itself; `gives` the level of its HIGH, in volts or as the name of the pin that feeds it (\"VDD|VCC\": the first of them that is wired); `low_v` its other level where that is not 0 (RS-232); `stands` [least, most] volts it takes, in volts or as \"VCC+0.3\"; `high_from` from where it reads HIGH; `surely_off_v` up to here a transistor of this type may still be off; `gives_ma` [advised, never more]; `draws_ma`; `pulled_to` the supply its board pulls it up to; `needs_pull_up` it only pulls down. `by`: the evidence of these figures. `copies`: what sellers' boards do differently, and the cheap test. `guess`: those figures of a pin that no paper gives and HS estimated, on the safe side. `sure_from_v`: below this supply some copies do not work. `seldom`: mostly left open. `all_ma`: all pins together. `setting`: a value somebody has to set. `limits`: the same part for the check of a bare chip in a schematic. Evidence is quoted; `reasoned` is no source and says so. Add a part only from its data sheet or its maker's page.",
+ "note": "What one board or bare part needs, gives and stands at each pin, one entry each, read from its maker's paper or page. `names`: how a parts list calls it. `called`: short words for it in a wiring table. A pin: `dir` is power_in, power_out, power_io (feeds or is fed), ground, in, out, io, open_drain, analog_out, analog_in, contact or load; `needs_v` [least, most] volts to work; `never_v` what it does not survive; `makes_v` volts it makes itself; `gives` the level of its HIGH, in volts or as the name of the pin that feeds it (\"VDD|VCC\": the first of them that is wired); `low_v` its other level where that is not 0 (RS-232); `stands` [least, most] volts it takes, in volts or as \"VCC+0.3\"; `high_from` from where it reads HIGH; `surely_off_v` up to here a transistor of this type may still be off; `gives_ma` [advised, never more]; `draws_ma`; `pulled_to` the supply its board pulls it up to; `needs_pull_up` it only pulls down. `by`: the evidence of these figures. `copies`: what sellers' boards do differently, and the cheap test. `guess`: those figures of a pin that no paper gives and HS estimated, on the safe side. `sure_from_v`: below this supply some copies do not work. `varies_v`: between the upper end of `needs_v` and this, copies or pages differ, and the check asks. `seldom`: mostly left open. `all_ma`: all pins together. `setting`: a value somebody has to set. `limits`: the same part for the check of a bare chip in a schematic. Evidence is quoted; `reasoned` is no source and says so. Add a part only from its data sheet or its maker's page.",
  "parts": [
   {
    "id": "ESP32-S3",
@@ -1379,7 +1379,7 @@
     {"what": "a cell that rests while it is charged, or a board made to feed and charge at once", "kind": "note", "why": "while the cell feeds something the charger never sees the end of charging", "by": "n"}
    ],
    "pins": [
-    {"name": "IN+", "aka": ["5V", "VIN", "+"], "dir": "power_in", "needs_v": [4.5, 5.5], "never_v": 8.0, "draws_ma": 1000, "by": ["v"], "guess": ["needs_v"]},
+    {"name": "IN+", "aka": ["5V", "VIN", "+"], "dir": "power_in", "needs_v": [4.5, 5.5], "never_v": 8.0, "draws_ma": 1000, "by": ["in", "v", "i"]},
     {"name": "IN-", "aka": ["GND", "-"], "dir": "ground", "by": ["v"]},
     {"name": "B+", "aka": ["BAT+", "BAT"], "dir": "power_io", "needs_v": [2.5, 4.25], "makes_v": 4.2, "by": ["c"], "guess": ["needs_v"]},
     {"name": "B-", "aka": ["BAT-"], "dir": "ground", "by": ["c"]},
@@ -1387,6 +1387,7 @@
     {"name": "OUT-", "dir": "ground", "by": ["c"]}
    ],
    "evidence": {
+    "in": {"kind": "page of a third party", "url": "https://www.open-electronics.org/tp4056-module-with-protection-li-ion-and-li-po-charger/", "quote": "input: 4.5 to 5.5 V"},
     "rev": {"kind": "reasoned", "quote": "its sheet names no protection against a cell joined the wrong way round, and builders report chips that burn"},
     "form": {"kind": "data sheet", "url": "https://dlnmh9ip6v2uc.cloudfront.net/datasheets/Prototyping/TP4056.pdf", "page": 2, "quote": "PROG × 1200 (VPROG=1V)"},
     "fe": {"kind": "page of a third party", "url": "https://bluegrays.com/en/blog/tp4056-wiring-18650-charger-module", "quote": "Single-cell (1S) 3.7 V Li-ion and LiPo only; not LiFePO4"},
@@ -2034,7 +2035,7 @@
    "form": "part",
    "called": ["servo"],
    "pins": [
-    {"name": "red", "aka": ["VCC", "+", "V+"], "dir": "power_in", "needs_v": [4.8, 6.6], "draws_ma": 2500, "by": ["v", "i", "max"]},
+    {"name": "red", "aka": ["VCC", "+", "V+"], "dir": "power_in", "needs_v": [4.8, 6.6], "draws_ma": 2500, "by": ["max", "i", "why", "v"]},
     {"name": "brown", "aka": ["black", "GND", "-"], "dir": "ground", "by": ["v"]},
     {"name": "orange", "aka": ["yellow", "signal", "S", "PWM"], "dir": "in", "stands": [-0.3, 5.5], "high_from": 3.0, "by": ["s"], "guess": ["high_from", "stands"]}
    ],
@@ -2042,12 +2043,13 @@
     "v": {"kind": "data sheet", "url": "https://www.electronicoscaldas.com/datasheet/MG996R_Tower-Pro.pdf", "page": 2, "quote": "Operating voltage: 4.8 V a 7.2 V"},
     "i": {"kind": "data sheet", "url": "https://www.electronicoscaldas.com/datasheet/MG996R_Tower-Pro.pdf", "page": 2, "quote": "Stall Current 2.5 A (6V)"},
     "s": {"kind": "reasoned", "quote": "its signal wire reads anything from about 3 V as HIGH; no sheet gives the limit"},
-    "max": {"kind": "reasoned", "quote": "sellers write up to 7.2 V, the maker 4.8 to 6.6 V (towerpro.com.tw, page of the MG996R); the lower one counts here. 2.5 A is what it takes at 6 V when it is held fast"}
+    "max": {"kind": "maker's page", "url": "https://www.towerpro.com.tw/product/mg996r/", "quote": "Operating voltage: 4.8~ 6.6v"},
+    "why": {"kind": "reasoned", "quote": "sellers write up to 7.2 V, the maker 6.6 V: the lower one counts. For the current when it is held fast the maker writes 1.4 A and a seller 2.5 A at 6 V: the higher one counts"}
    }
   },
   {
    "id": "WS2812B",
-   "names": "WS281[0-9]\\w*|SK6812\\w*|neopixel\\w*",
+   "names": "WS281[23]\\w*|SK6812\\w*|neopixel\\w*",
    "what": "coloured lamps with a chip in each",
    "form": "part",
    "called": ["lamp strip", "LED strip", "LED ring"],
@@ -2099,7 +2101,8 @@
     "five": {"kind": "data sheet", "url": "https://www.sparkfun.com/datasheets/Components/SMD/nRF24L01Pluss_Preliminary_Product_Specification_v1_0.pdf", "page": 12, "quote": "VI -0.3 5.25 V"}
    },
    "copies": [
-    {"differs": "its inputs stand 5 V only while VCC is between 2.7 and 3.3 V; at 3.6 V they stand 3.6 V", "test": "meter VCC: 3.3 V or a little less", "pins": ["CE", "CSN", "SCK", "MOSI"], "by": "in"}
+    {"differs": "its inputs stand 5 V only while VCC is between 2.7 and 3.3 V; at 3.6 V they stand 3.6 V", "test": "meter VCC: 3.3 V or a little less", "pins": ["CE", "CSN", "SCK", "MOSI"], "by": "in"},
+    {"differs": "the long board with an antenna (PA and LNA) takes up to 115 mA when it sends, more than the 3V3 pin of an Arduino gives (50 mA); the small one takes 14 mA", "test": "an antenna socket or a second chip beside the first: give it a 3.3 V supply of its own, never 5 V", "pins": ["VCC"], "by": "i"}
    ]
   },
   {
@@ -2120,9 +2123,10 @@
     {"name": "SCK", "dir": "in", "stands": [-0.5, "3.3V+0.5"], "high_from": "0.7*3.3V", "by": ["in"]},
     {"name": "MOSI", "dir": "in", "stands": [-0.5, "3.3V+0.5"], "high_from": "0.7*3.3V", "by": ["in"]},
     {"name": "MISO", "dir": "out", "gives": "3.3V", "tri": true, "by": ["v"]},
-    {"name": "IRQ", "dir": "open_drain", "needs_pull_up": true, "by": ["irq"]}
+    {"name": "IRQ", "dir": "open_drain", "stands": [-0.5, "3.3V+0.5"], "needs_pull_up": true, "by": ["irq", "irqv"], "guess": ["stands"]}
    ],
    "evidence": {
+    "irqv": {"kind": "reasoned", "quote": "the sheet gives no limit for the pin IRQ alone; its other pins stand the supply and half a volt"},
     "v": {"kind": "data sheet", "url": "https://www.nxp.com/docs/en/data-sheet/MFRC522.pdf", "page": 74, "quote": "2.5 3.3 3.6 V"},
     "abs": {"kind": "data sheet", "url": "https://www.nxp.com/docs/en/data-sheet/MFRC522.pdf", "page": 74, "quote": "PVDD supply voltage"},
     "in": {"kind": "data sheet", "url": "https://www.nxp.com/docs/en/data-sheet/MFRC522.pdf", "page": 74, "quote": "input voltage all input pins except pins MFIN and"},
@@ -2137,10 +2141,11 @@
    "form": "part",
    "called": ["beeper", "buzzer"],
    "pins": [
-    {"name": "+", "aka": ["red", "VCC"], "dir": "power_in", "needs_v": [4, 7], "draws_ma": 30, "by": ["v", "i"]},
+    {"name": "+", "aka": ["red", "VCC"], "dir": "power_in", "needs_v": [4, 7], "draws_ma": 30, "by": ["v", "seven", "i"], "guess": ["needs_v"]},
     {"name": "-", "aka": ["black", "GND"], "dir": "ground", "by": ["v"]}
    ],
    "evidence": {
+    "seven": {"kind": "reasoned", "quote": "that page is of a 6 V beeper and gives 8 V; sellers give 4 to 7 V for the 5 V kind, so the lower one counts"},
     "v": {"kind": "page of a third party", "url": "https://components101.com/misc/buzzer-pinout-working-datasheet", "quote": "Operating Voltage: 4-8V DC"},
     "i": {"kind": "page of a third party", "url": "https://components101.com/misc/buzzer-pinout-working-datasheet", "quote": "Rated current: <30mA"}
    }
@@ -2176,6 +2181,9 @@
    "form": "part",
    "called": ["stepper motor"],
    "inductive": true,
+   "copies": [
+    {"differs": "the same motor is sold for 5 V and for 12 V; the 5 V one burns at 12 V", "test": "read the sticker, or meter in ohm from red to orange: about 50 ohm is the 5 V kind, clearly more the 12 V kind", "pins": ["red"], "by": "twelve"}
+   ],
    "pins": [
     {"name": "red", "aka": ["+"], "dir": "power_in", "needs_v": [4.5, 5.5], "draws_ma": 200, "by": ["v", "i"], "guess": ["draws_ma", "needs_v"]},
     {"name": "blue", "dir": "load_coil", "by": ["d"]},
@@ -2184,6 +2192,7 @@
     {"name": "orange", "dir": "load_coil", "by": ["d"]}
    ],
    "evidence": {
+    "twelve": {"kind": "seller's page", "url": "https://electropeak.com/28byj-48-4-phase-5-wire-stepper-motor-5v-12v-dc", "quote": "Voltage: 5V/12V DC"},
     "v": {"kind": "page of a third party", "url": "https://components101.com/motors/28byj-48-stepper-motor", "quote": "Rated Voltage: 5V DC"},
     "d": {"kind": "page of a third party", "url": "https://components101.com/motors/28byj-48-stepper-motor", "quote": "hence a driver IC like the ULN2003 is mandatory"},
     "i": {"kind": "reasoned", "quote": "coils of about 50 ohm: 100 mA each, two at a time"}

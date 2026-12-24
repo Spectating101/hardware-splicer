@@ -106,6 +106,36 @@ def test_a_wire_that_only_pulls_down_needs_something_to_pull_it_up():
     assert look([probe, NANO], [*wires, ("DS18B20 DQ", "NANO-V3 5V", "4.7 k")]) == {}
 
 
+@pytest.mark.parametrize("part, feed, pin, volts", [("L9110S", "VCC", "A-IA", 12), ("DRV8833", "VIN", "SLP", 9), ("MAX485", "VCC", "DI", 5)])
+def test_a_board_that_pulls_its_inputs_up_to_its_own_supply(part, feed, pin, volts):
+    wires = [("ESP32-S3 GPIO5", f"{part} {pin}"), (f"{part} {feed}", f"{volts} V"), *GROUNDS(part, "ESP32-S3")]
+    row = look([ESP, {"part_number": part}], wires)["wrong", "pulled_too_high"]
+    assert (row["gets"], row["stands"]) == (volts, 3.6) and row["at"][-1]["pin"] == "GPIO5"
+
+
+def test_a_supply_on_which_boards_differ_is_asked_about():
+    fed = lambda part, pin, volts: look([{"part_number": part}], [(f"{part} {pin}", f"{volts} V"), *GROUNDS(part)])  # noqa: E731
+    assert ("ask", "supply_too_high") in fed("LM2596", "IN+", 38) and ("wrong", "supply_too_high") in fed("LM2596", "IN+", 48)
+    assert "35 V is what it takes for sure" in fed("LM2596", "IN+", 38)["ask", "supply_too_high"]["why"]
+    assert not any(rule == "supply_too_high" for _, rule in fed("LM2596", "IN+", 24))
+
+
+def test_a_wire_that_passes_on_an_estimate_is_said_to_be_not_known():
+    got = bw.check([{"part_number": "HC-SR04"}, NANO], [{"from": "HC-SR04 ECHO", "to": "NANO-V3 D2"}, {"from": "HC-SR04 VCC", "to": "NANO-V3 5V"}])
+    assert any(x.startswith("HC-SR04 ECHO: its level is not known from any paper") for x in got["not_confirmed"])
+    assert not any("D2" in x for x in got["not_confirmed"]) and bw.check([NANO], [])["not_confirmed"] == []
+
+
+def test_a_lamp_strip_for_twelve_volts_is_not_taken_for_one_of_five():
+    assert bf.find("WS2812B strip")["id"] == "WS2812B" and bf.find("WS2811 strip, 12 V") is None and bf.find("WS2815 strip") is None
+
+
+def test_what_can_burn_or_hurt_stands_on_the_card():
+    assert "7 A at 240 V AC" in bf.look_up("4 channel relay board")["card"] and "mains" in bf.look_up("relay module")["card"]
+    charger = bf.look_up("TP4056")["card"]
+    assert "LiFePO4" in charger and "half its capacity" in charger and "metered before" in charger
+
+
 def test_grounds_have_to_meet():
     wires = [("HC-SR04 ECHO", "NANO-V3 D2"), ("HC-SR04 VCC", "NANO-V3 5V"), ("NANO-V3 GND", "GND")]
     assert ("wrong", "no_common_ground") in look([{"part_number": "HC-SR04"}, NANO], wires)
