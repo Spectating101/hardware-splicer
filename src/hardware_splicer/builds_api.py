@@ -200,7 +200,8 @@ def create_builds_router() -> APIRouter:
     @router.get("/{build_id}/splice")
     def get_splice(build_id: str) -> dict[str, Any]:
         """What the project says about its own splice: old devices, bodies, parts taken from a map, joins. Empty lists when nobody said."""
-        return splice_record.load(_job(build_id))
+        job = _job(build_id)
+        return {**splice_record.load(job), "drawn": splice_record.drawn(job)}
 
     @router.put("/{build_id}/splice")
     def put_splice(build_id: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
@@ -208,7 +209,8 @@ def create_builds_router() -> APIRouter:
         try:
             if bad := splice_joins.refused(splice_record.checked(payload), (state.get("request") or {}).get("have"), builds.maps_of(state)):
                 raise HTTPException(status_code=409, detail=f"{bad[0]['a']} is not joined to {bad[0]['b']}: {bad[0]['says']}")
-            return splice_record.save(Path(state["job_dir"]), payload)
+            job = Path(state["job_dir"])
+            return {**splice_record.save(job, payload), "drawn": splice_record.drawn(job)}
         except splice_record.BadRecord as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 

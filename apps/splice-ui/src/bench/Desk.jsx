@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import "./desk.css";
-import { getBuyCheck, getJoins, getSplice, saveSplice } from "./buildsApi.js";
+import { getBuyCheck, getJoins, getSplice, getWiring, saveSplice } from "./buildsApi.js";
+import { Checks, FaultList, FaultSheet } from "./Checks.jsx";
 import { Icon } from "./icons.jsx";
 import { Have, JoinList, joinRows, Joins, JoinSheet } from "./Joins.jsx";
 import { Middle } from "./Middle.jsx";
@@ -11,8 +12,8 @@ import { brief, FATES, faultsOf, pathOf, spliceOf, stepsOf } from "./splice.js";
 
 const STATE = { done: "done", open: "open", fault: "fault known", none: "not begun" };
 /** Which step of the way each page belongs to; the addresses of the old tabs still open what they showed. */
-export const STEP_OF = { have: "have", joins: "joins", overview: "design", parts: "design", tests: "checks", buy: "checks", steps: "build", files: "build" };
-const FIRST = { have: "have", joins: "joins", design: "overview", checks: "tests", build: "steps" };
+export const STEP_OF = { have: "have", joins: "joins", overview: "design", parts: "design", checks: "checks", tests: "checks", buy: "checks", steps: "build", files: "build" };
+const FIRST = { have: "have", joins: "joins", design: "overview", checks: "checks", build: "steps" };
 
 /** A device's colour, and its letter for whoever cannot tell the colours apart. */
 export function Chip({ device, from }) {
@@ -73,6 +74,7 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
   const [units, setUnits] = useState([]);
   const [splice, setSplice] = useState(null);
   const [check, setCheck] = useState(null);
+  const [wiring, setWiring] = useState(null);
   const [chosen, setChosen] = useState(null);
   const at = STEP_OF[panel] ? panel : "overview";
   const step = STEP_OF[at];
@@ -80,6 +82,7 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
     const stop = new AbortController();
     getSplice(build.id, stop.signal).then(setSplice).catch(() => { if (!stop.signal.aborted) setSplice({}); }); // an engine from before this has none
     getBuyCheck(build.id, stop.signal).then((s) => setCheck(s?.check && !s.changed ? s.check : null)).catch(() => {});
+    getWiring(build.id, stop.signal).then(setWiring).catch(() => {}); // an engine from before this has none
     return () => stop.abort();
   }, [build.id]);
   const [found, setFound] = useState(null);
@@ -94,10 +97,11 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
   const write = async (more) => { setBusy(true); setError(""); try { setSplice(await saveSplice(build.id, { ...splice, ...more })); } catch (err) { setError(err.message); } finally { setBusy(false); } };
   const maps = useMaps([...(splice?.devices ?? []).map((d) => d.map), ...(build.maps ?? [])]);
   const model = useMemo(() => spliceOf({ build, made, splice: splice ?? {}, units, maps }), [build, made, splice, units, maps]);
-  const faults = useMemo(() => faultsOf({ build, made, splice: splice ?? {}, model, check }), [build, made, splice, model, check]);
+  const faults = useMemo(() => faultsOf({ build, made, splice: splice ?? {}, model, check, wiring }), [build, made, splice, model, check, wiring]);
   const mounts = useMemo(() => stepsOf({ steps, splice: splice ?? {}, model }), [steps, splice, model]);
   const done = steps.filter((s) => readDone(guide).includes(s.title)).length;
   const rows = useMemo(() => joinRows(found), [found]);
+  const fault = faults.find((f) => f.key === chosen);
   const join = rows.find((r) => r.key === chosen);
   const path = pathOf({ made, model, faults, joins: rows, stepCount: steps.length, stepsDone: done, check });
   const part = model.parts.find((p) => p.key === chosen);
@@ -109,12 +113,12 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
   const paint = useMemo(() => {
     const of = (keys) => new Set(units.filter((u) => { const m = model.of(u); return m && (keys.has(m.part) || keys.has(m.device)); }));
     const ends = join && new Set(join.on.filter(Boolean).flatMap((name) => { const d = model.devices.find((x) => x.name === join.on[0]); return model.parts.filter((p) => p.name === name || p.device === d?.key && p.module && name.toLowerCase().startsWith(p.name.toLowerCase())).map((p) => p.key); }));
-    const one = ends ? of(ends) : chosen ? of(new Set([chosen])) : new Set();
-    const wrong = !chosen && step === "checks" ? of(new Set(faults.filter((f) => f.stops).flatMap((f) => f.on))) : new Set();
+    const one = fault ? new Set() : ends ? of(ends) : chosen ? of(new Set([chosen])) : new Set();
+    const wrong = fault ? of(new Set(fault.on)) : !chosen && step === "checks" ? of(new Set(faults.filter((f) => f.stops).flatMap((f) => f.on))) : new Set();
     return { colourOf: model.colourOf, chosen: one, bad: wrong };
-  }, [model, units, chosen, join, step, faults]);
+  }, [model, units, chosen, join, fault, step, faults]);
 
-  const panels = [["have", "Old devices", <Have model={model} onPick={setChosen} chip={Chip} />], ["joins", "Joins", <Joins found={found} rows={rows} />], ...given];
+  const panels = [["have", "Old devices", <Have model={model} onPick={setChosen} chip={Chip} />], ["joins", "Joins", <Joins found={found} rows={rows} />], ["checks", "Checks", <Checks faults={faults} check={check} wiring={wiring} bill={made.parts?.bill} made={made} rows={rows} onPanel={goTo} onStep={(k) => goTo(FIRST[k])} />], ...given];
   const mine = panels.filter(([k]) => STEP_OF[k] === step);
   const now = mine.find(([k]) => k === at) ?? mine[0];
   const desk = useMemo(() => ({ model, faults, pick: setChosen }), [model, faults]);
@@ -125,10 +129,10 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
       <header className="bd-head"><h1>{title}</h1>{action}{standing}</header>
       <Path path={path} at={step} onStep={(k) => goTo(FIRST[k])} onTools={onTools} />
       <div className="dk-dock">
-        {step === "joins" ? <JoinList rows={rows} chosen={chosen} onPick={pick} /> : <PartList model={model} faults={faults} chosen={chosen} onPick={pick} />}
+        {step === "checks" ? <FaultList faults={faults} chosen={chosen} onPick={pick} /> : step === "joins" ? <JoinList rows={rows} chosen={chosen} onPick={pick} /> : <PartList model={model} faults={faults} chosen={chosen} onPick={pick} />}
         <section className="dk-middle" aria-label="What it looks like"><Middle build={build} made={made} pictures={pictures} show={show} paint={paint} onPick={pickUnit} onUnits={setUnits} onSaved={onSaved} drawn={drawn} howFar={howFar} devices={model.devices} /></section>
         <section className="dk-side bd-side" aria-label="About this project">
-          {join ? <JoinSheet key={join.key} row={join} busy={busy} error={error} onClose={() => setChosen(null)} onPart={() => write({ joins: (splice.joins ?? []).filter((j) => j.need !== join.need.key) })}
+          {fault ? <FaultSheet fault={fault} model={model} onPick={setChosen} onClose={() => setChosen(null)} onPanel={goTo} /> : join ? <JoinSheet key={join.key} row={join} busy={busy} error={error} onClose={() => setChosen(null)} onPart={() => write({ joins: (splice.joins ?? []).filter((j) => j.need !== join.need.key) })}
             onJoin={(s) => write({ joins: [...(splice.joins ?? []), { a: s.name, b: join.need.part, need: join.need.key, state: s.state, says: s.why }] })}
             onAdd={(piece) => write({ made: [...(splice.made ?? []), { ...piece, buy: true }] })} />
             : part ? <PartSheet part={part} model={model} faults={faults} step={mounts.get(part.key)} steps={steps} joins={rows} onJoin={(key) => { onPanel("joins"); setChosen(key); }} onStep={toStep} onPick={setChosen} onClose={() => setChosen(null)} onPanel={goTo} />
@@ -139,7 +143,7 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
                 <h2 className="sr-only">{now[1]}</h2>{now[2]}{foot && <p className="bd-boundary">{foot}</p>}</div></>}
         </section>
       </div>
-      <OpenStrip faults={faults} onFault={(f) => goTo(f.step === "open" ? "overview" : f.step ?? "tests")} />
+      <OpenStrip faults={faults} onFault={(f) => { onPanel("checks"); setChosen(f.key); }} />
     </div></DeskContext.Provider>
   );
 }

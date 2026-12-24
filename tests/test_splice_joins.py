@@ -7,7 +7,7 @@ HAVE = [{"name": PHONE}, {"name": ADAPTER}]
 
 
 def record(**more):
-    return checked({"devices": [{"name": PHONE, "map": "phone-android-cracked", "modules": [{"module": "main_board", "state": "used"}, {"module": "display", "state": "used"}, {"module": "battery", "state": "out"}]}], **more})
+    return checked({"devices": [{"name": PHONE, "map": "phone-android-cracked", "modules": [{"module": "main_board", "state": "used"}, {"module": "display", "state": "used"}, {"module": "battery", "state": "out"}]}, {"name": ADAPTER, "map": None}], **more})
 
 
 def power(found):

@@ -65,3 +65,15 @@ def save(job: Path, data: Any) -> dict[str, Any]:
         tmp.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
         os.replace(tmp, job / FILE)
     return out
+
+
+def drawn(job: Path) -> dict[str, str]:
+    """{body in the 3D model: part number in the list}, where the model was made by HS from the list: that is written down, not matched."""
+    out: dict[str, str] = {}
+    for at in sorted((job / "design").rglob("*.parts.json"))[:4]:
+        try:
+            rows = json.loads(at.read_text(encoding="utf-8")).get("parts") or []
+            out.update({str(r["label"]): str(r["bom"]) for r in rows if isinstance(r, dict) and r.get("label") and r.get("bom")})
+        except (OSError, ValueError, AttributeError):
+            continue
+    return out

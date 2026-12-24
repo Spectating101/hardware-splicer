@@ -48,8 +48,9 @@ def _between(need: dict[str, Any], missing: str) -> dict[str, Any]:
 
 def look(record: dict[str, Any], have: list[dict[str, Any]] | None = None, have_maps: list[str | None] | None = None) -> dict[str, Any]:
     """{needs, without, unsaid}: what is still asked for, what a device does without what was taken out of it, and the devices nobody has said it of."""
+    # what the project says of its own devices stands for the words of the request, which name the same things otherwise
     named = {d["name"].lower() for d in record["devices"]}
-    devices = [*record["devices"], *({"name": h["name"], "map": (have_maps or [])[i] if i < len(have_maps or []) else None, "modules": []} for i, h in enumerate(have or []) if h["name"].lower() not in named)]
+    devices = [*record["devices"], *({"name": h["name"], "map": (have_maps or [])[i] if i < len(have_maps or []) else None, "modules": []} for i, h in enumerate(have or []) if not record["devices"] and h["name"].lower() not in named)]
     for t in record["taken"]:  # "Take this" is the word of the person: that module is used
         d = next((d for d in devices if d["name"] == t.get("device")), None)
         if d is None:
