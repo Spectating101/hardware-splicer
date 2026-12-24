@@ -2308,6 +2308,20 @@ def _assembly_quality(args, project):
     return _envelope(res["ok"], f"{len(res['failures'])} things missing or only blocks; {res['bodies']} bodies", res, problems=res["failures"], boundary=res["claim_boundary"])
 
 
+def _boards_check(args):
+    """A parts list and its connections held to what each board's pins give and stand (see ``board_wiring``)."""
+    from . import board_wiring as bw
+
+    parts, wires = args.get("parts"), args.get("connections")
+    if not isinstance(parts, list) or not parts or not isinstance(wires, list) or not wires:
+        raise ValueError(f"parts is a parts list, [{{\"part_number\": \"MAX3232\", \"item\": \"...\"}}], and connections its wires: {bw.FORM}")
+    res = bw.check([{"item": p} if isinstance(p, str) else p for p in parts], wires, words=str(args.get("words") or ""))
+    problems = [f"{'WRONG' if r['level'] == 'wrong' else 'ASK'}: {r['says']}" + (f" {r['why']}" if r["why"] else "") + (f" Passes when {r['passes_when']}." if r["passes_when"] else "") for r in res["rows"]]
+    named = ", ".join(p["part"] for p in res["parts"]) or "none"
+    return _envelope(bool(res["parts"]), f"{res['connections']} connections, {res['wrong']} wrong, {res['ask']} to ask; boards HS knows: {named}", res,
+                     problems=problems + [f"the pin is not known: {p}" for p in res["pins_not_known"]], sources=[r["from"].split(",")[0].split(": ")[0] for r in res["rows"] if r["from"].startswith("http")], boundary=res["claim_boundary"])
+
+
 def _harness_check(args, project):
     """Standalone point-to-point wiring harness check, without a stored machine project or KiCad board."""
     from pydantic import ValidationError
@@ -2320,8 +2334,12 @@ def _harness_check(args, project):
         raise ValueError("name must match [A-Za-z0-9_-]{1,64}")
     spec = args.get("specification")
     spec_file = args.get("specification_file")
+    if args.get("connections") is not None:
+        if spec is not None or spec_file is not None:
+            raise ValueError("give connections with parts, or a specification, not both")
+        return _boards_check(args)
     if (spec is None) == (spec_file is None):
-        raise ValueError("give exactly one of specification or specification_file")
+        raise ValueError("give exactly one of specification or specification_file, or parts with connections")
     if spec_file is not None:
         if not isinstance(spec_file, str) or not spec_file.strip():
             raise ValueError("specification_file must be a file path")
@@ -2349,8 +2367,8 @@ def _harness_check(args, project):
         )
         res["files_in_project"] = sorted(str(p.relative_to(project.root)) for p in out.rglob("*") if p.is_file())
     problems = [
-        f"{row['severity']} {row['code']} {row['target']}"
-        for row in res["harness_issues"]
+        f"{row['severity']} {row['code']} {row['target']}" + (f": {row['reason']}" if row["code"].startswith("board_") else "")
+        for row in sorted(res["harness_issues"], key=lambda r: (r["severity"] != "blocked", not r["code"].startswith("board_")))
         if row.get("severity") in ("blocked", "unresolved")
     ]
     if len(problems) > 39:
@@ -2370,9 +2388,19 @@ def _harness_check(args, project):
 
 
 def _part_signal(args, _project):
+    from . import board_facts as bf
     from .signal_match import look_up
 
-    return look_up(str(args.get("query") or ""), str(args.get("senses") or ""), str(args.get("reads") or ""))
+    query = str(args.get("query") or "")
+    got = look_up(query, str(args.get("senses") or ""), str(args.get("reads") or ""))
+    if not query:
+        return got | _envelope(got["found"], f"{len(got['parts'])} parts fit" if got["found"] else "Not known: no part HS knows fits. Ask with fewer words", got)
+    pins = bf.look_up(query)
+    if not got["found"] and not pins["found"]:
+        return got | _envelope(False, pins["says"], {"found": False, "near": pins["near"]})
+    says = "; ".join(g["means"] for g in got.get("gives", [])) if got["found"] else ""
+    return got | {"found": True} | _envelope(True, f"{pins['what'] if pins['found'] else got.get('what')}" + (f": {says}" if says else ""), {**({"signal": got} if got["found"] else {}), **({"pins": pins["card"].splitlines()} if pins["found"] else {"pins": [f"not known: {pins['says']}"]})},
+                     boundary=bf.BOUNDARY)
 
 
 def _bom_check(args, _project):
@@ -2927,7 +2955,7 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              _obj({"query": {"type": "string"}, "shop": {"type": "string", "enum": ["lcsc", "ruten", "pchome"], "description": "where to look for query; lcsc when left out. Chinese words find more on Ruten and PChome."}, "lines": {"type": "array", "description":
                    "[{part: 'part number or words', qty: how many per board} or {lcsc: 'C8690', qty}]"}, "boards": {"type": "integer"},
                    "qty": {"type": "integer"}, "limit": {"type": "integer"}}), _price),
-    ToolSpec("hs_part_signal", "What a sensor or switch puts on its signal wire, with the source: a level, contact, voltage, pulse, or data (I2C, SPI, 1-Wire). Ask before choosing one. "
+    ToolSpec("hs_part_signal", "What a part's pins do, with the source: for some 80 boards every pin (volts it needs, gives and stands, what stands beside it, what has to be set, how copies differ), for a sensor or switch what it puts on its signal wire. Ask before choosing or wiring one. "
              "query: a part or a shop's title. Or senses (distance, motion, level, current, temperature, ...) with reads (on_off, analog, pulses): the parts that fit.",
              _obj({"query": {"type": "string"}, "senses": {"type": "string"}, "reads": {"type": "string", "enum": ["on_off", "analog", "pulses"]}}), _part_signal),
     ToolSpec("hs_bom_check", "Total a parts list against a budget and report what was salvaged: every bought line needs a price "
@@ -3254,8 +3282,13 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
     ToolSpec("hs_harness_check", "Check a declared point-to-point harness (endpoints with pin contracts, wires between pins) "
              "for shorted supplies, missing references, voltage and current limits on whole nets and single-driver signals, "
              "without a KiCad board; writes a cut list and a WireViz document. A standalone check never passes because "
-             "materials and contract sources are not assessed.",
-             _obj({"specification": {"type": "object", "description":
+             "materials and contract sources are not assessed. Short form: parts (a parts list) with connections "
+             "([{from: 'ESP32-S3 GPIO9', to: 'MAX3232 RX', through?: '1 k'}]); HS knows the levels of some 80 common boards, "
+             "so no pin voltage has to be typed.",
+             _obj({"parts": {"type": "array", "description": "parts list for the short form: [{part_number, item, qty?, pins?}]"},
+                   "connections": {"type": "array", "description": "the wires for the short form"},
+                   "words": {"type": "string", "description": "the text of the guide, where settings such as VREF are named"},
+                   "specification": {"type": "object", "description":
                                      "{description?, endpoints: [2..50], wires: [1..200]}; give this or specification_file, "
                                      "not both. An endpoint is {endpoint_id, material_id, contract: {manufacturer?, mpn?, "
                                      "specification?, pin_view?, pins: [...]}}. A pin is {pin_id, role: power_out | power_in | "

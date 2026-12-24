@@ -20,6 +20,7 @@ Identifier = Annotated[str, Field(min_length=1, max_length=96, pattern=r"^[A-Za-
 Text = Annotated[str, Field(max_length=512)]
 Number = Annotated[Decimal, Field(ge=0, le=1_000_000, allow_inf_nan=False, max_digits=16, decimal_places=6)]
 Voltage = Annotated[Decimal, Field(ge=0, le=60, allow_inf_nan=False, max_digits=10, decimal_places=6)]
+Level = Annotated[Decimal, Field(ge=-60, le=60, allow_inf_nan=False, max_digits=10, decimal_places=6)]  # RS-232 rests below ground
 
 
 class WiringModel(BaseModel):
@@ -44,6 +45,11 @@ class VoltageRange(WiringModel):
         return self
 
 
+class LevelRange(VoltageRange):
+    minimum: Level
+    maximum: Level
+
+
 class PinContract(WiringModel):
     pin_id: Identifier
     label: Text = ""
@@ -53,8 +59,8 @@ class PinContract(WiringModel):
     voltage: VoltageRange | None = None
     current_a: Number | None = None  # output capacity / input worst-case demand
     signal: Text = ""  # e.g. UART-data, not an inferred protocol implementation
-    high: VoltageRange | None = None
-    low: VoltageRange | None = None
+    high: LevelRange | None = None
+    low: LevelRange | None = None
     reference_pin: Identifier | None = None
     required: Literal["yes", "no"] = "no"
 
@@ -479,6 +485,14 @@ def assess_standalone(specification: dict | HarnessSpecification) -> dict:
         ]
     ]
     report = assess_harness(spec, material_lines, source_checks)
+    from .board_wiring import of_harness
+
+    boards = of_harness(spec)  # nobody has to type what the pins of a known board do
+    for row in boards["rows"]:
+        if row["level"] == "wrong":
+            report["issues"].append({"severity": "blocked", "code": f"board_{row['rule']}", "target": ".".join(filter(None, (row["at"][-1]["part"], row["at"][-1]["pin"]))) if row["at"] else "harness", "reason": row["says"], "source": row["from"]})
+            report["status"] = "blocked"
+    report["summary"]["blocked_count"] = sum(row["severity"] == "blocked" for row in report["issues"])
     # assess_harness compares each row with the one material line, which here was copied from the first row; a blank
     # field on that first row would let a differing later row through, so the comparison is made here in full.
     already = {(row["target"], row.get("material_id")) for row in report["issues"]
@@ -506,6 +520,7 @@ def assess_standalone(specification: dict | HarnessSpecification) -> dict:
         "status": report["status"],
         "source_checks": source_checks,
         "inherent_codes": list(STANDALONE_INHERENT_CODES),
+        "boards": {k: boards[k] for k in ("parts", "rows", "pins_not_known")},
         "harness_issues": [row for row in report["issues"] if row["code"] not in STANDALONE_INHERENT_CODES],
         "cut_list_csv": cut_list_csv(spec),
         "wireviz_document": wireviz_document(spec, report),
