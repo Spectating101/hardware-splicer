@@ -342,12 +342,33 @@ def start(payload: dict[str, Any], *, reader: Callable[[str], dict] | None = Non
     journal = receipts()
     if re.fullmatch(r"[0-9a-f]{12}", str(payload.get("after") or "")):
         state["after"] = payload["after"]  # the design this one is a new version of
+    if payload.get("work") == "session":
+        return _on_the_desk(state, journal, record)
     if idea is None and len(goal) <= ROUGH_UP_TO and (idea_of or reader is None):
         state["stage"] = "understanding"
     lease = journal.begin(state)
     (job / "inventory.json").write_text(json.dumps(inventory(things_of(have, goal)), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return _launch(state, journal, lease, {"reader": reader, "rule_reader": rule_reader, "researcher": researcher, "designer": designer,
                                            "reviewer": reviewer, "idea_of": idea_of}, wait)
+
+
+def _on_the_desk(state: dict[str, Any], journal: AgentRunReceipts, record: dict[str, Any] | None) -> dict[str, Any]:
+    """A new project that is worked on live from its first line (``work_session``): its brief and the tests that follow from the words by rule, and an empty design. No model is asked."""
+    from . import agent_job
+
+    job, req = Path(state["job_dir"]), state["request"]
+    try:
+        agent_job.new(job, req["goal"], have=req["have"], budget_ntd=req["budget_ntd"], title=state["title"], self_check=False)
+    except agent_job.JobError as exc:
+        shutil.rmtree(job, ignore_errors=True)
+        raise BuildError(f"{str(exc)[0].upper()}{str(exc)[1:]}.") from exc
+    if record:
+        with (job / "brief.md").open("a", encoding="utf-8") as fh:
+            fh.write("\n" + splice_joins.for_brief(record).strip() + "\n")
+    (job / "design").mkdir(exist_ok=True)
+    state.update(state="waiting", stage="session", wait={"since": time.time(), "until": None})
+    os.close(journal.begin(state))
+    return state
 
 
 def go_on(build_id: str, wait: bool = False, **roles: Callable | None) -> dict[str, Any]:

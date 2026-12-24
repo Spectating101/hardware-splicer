@@ -251,6 +251,35 @@ def test_an_agent_from_outside_writes_the_same_events(project):
     assert any(e["kind"] == "file" and e["files"][0] == {"path": "design/lid.stl", "is": "new", "shows": "model"} for e in s.events) and s.state == "resting"
 
 
+def test_a_new_project_begins_on_the_desk_with_the_persons_own_words(project, monkeypatch):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from hardware_splicer.builds_api import create_builds_router
+    from hardware_splicer.work_api import create_work_router
+
+    monkeypatch.setenv("HARDWARE_SPLICER_AUTOSTART", "0")
+    monkeypatch.setattr(builds, "designers", lambda: [])
+    app = FastAPI()
+    app.include_router(create_work_router()), app.include_router(create_builds_router())
+    web = TestClient(app)
+    asked = {"goal": "A box that runs an old phone without its battery", "have": [{"name": "Xiaomi 11 Lite 5G"}], "budget_ntd": 600, "work": "session", "splice": {"taken": [{"name": "Main board", "module": "main_board", "device": "Xiaomi 11 Lite 5G"}]}}
+    made = web.post("/v1/builds", json=asked).json()
+    assert made["state"] == "waiting" and "no agent" in made["session_waits"]  # nobody is there: the project is, all the same
+    work_agents.add(Fake("ann"))
+    made = web.post("/v1/builds", json=asked).json()
+    at = f"/v1/builds/{made['id']}"
+    assert made["session_waits"] is None and web.get(at).json()["state"] != "running"
+    s = work_session.of(builds.receipts().get(made["id"]))
+    rests(s)
+    got = web.get(f"{at}/session").json()
+    assert got["says"][0]["by"] == "person" and got["says"][0]["text"] == asked["goal"] and got["state"] == "waiting" and got["who"]["say"] == "Ann"
+    assert "Main board" in (s.desk / "brief.md").read_text() and web.get(f"{at}/splice").json()["taken"][0]["name"] == "Main board"
+    assert web.post(f"{at}/session/say", json={"text": "RUN: echo '{\"bom\": [{\"item\": \"Fuse, 5 A\", \"qty\": 1}]}' > design/machine.json"}).status_code == 200
+    rests(s)
+    assert web.get(f"{at}/made").json()["live"] and "Fuse, 5 A" in web.get(f"{at}/made").text
+
+
 def test_no_agent_is_named_in_the_core():
     src = Path(work_session.__file__).parent
     for name in ("work_session", "work_brief", "work_words", "work_wall", "work_web", "work_judge", "work_door", "work_api"):

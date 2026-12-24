@@ -297,6 +297,8 @@ def _status(state: dict[str, Any], now: float | None = None) -> dict[str, Any]:
         n = len(idea.get("questions") or [])
         return out("asking", "HS needs an answer before it starts." if n < 2 else "HS needs two answers before it starts.",
                    "Answer, or take the suggested answer.", ["answer", "accept", "stop"] if n else ["again"])
+    if where == "waiting" and stage == "session":
+        return out("working_together", "You and an agent work on this one together.", "Write what should happen next.", ["open"])
     if where == "waiting" and stage == "own_agent":
         if state.get("error"):
             return out("waiting", state["error"], "Mend the folder and bring the design back again.", ["hand_back", "now", "stop"])

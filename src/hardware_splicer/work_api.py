@@ -28,7 +28,7 @@ def live(state: dict[str, Any]) -> dict[str, Any]:
     if not work_session.begun(state):
         return state
     s = work_session.of(state)
-    if s.meta.get("build") != state["id"] or not s.meta.get("changed"):
+    if s.meta.get("build") != state["id"] or not s.meta.get("changed") and state.get("stage") != "session":
         return state
     judged = s.about()["judged"] or {}
     last = {"ok": bool(judged["result"].get("ok")), "result": judged["result"]} if judged.get("result") and judged["at"] >= _changed_at(s) else None
@@ -86,6 +86,17 @@ def _from_here(request: Request) -> None:
     """An agent with a shell answers to the person at this machine and to nobody on the network, however the server was started."""
     if request.client and request.client.host not in ("127.0.0.1", "::1", "testclient"):
         raise HTTPException(status_code=403, detail="Agents can be spoken to from this machine only.")
+
+
+def first_words(state: dict[str, Any], payload: dict[str, Any]) -> dict[str, Any]:
+    """Begin the session of a new project with the person's own words. The project is there either way; ``session_waits`` says why nobody has begun."""
+    s = work_session.of(state)
+    s.set_up(state)
+    try:
+        s.say(state, state["request"]["goal"], agent=str(payload.get("who") or ""), model=str(payload.get("model") or ""))
+        return {"session_waits": None}
+    except work_session.NotNow as exc:
+        return {"session_waits": str(exc)}
 
 
 def create_work_router() -> APIRouter:
