@@ -124,7 +124,7 @@ def about(text: str, names: list[dict[str, str]]) -> dict[str, str] | None:
                 scored.append((1000, row))
             continue
         head = re.split(r"[,(:]", name)[0].strip()
-        if len(head) > 3 and re.search(rf"(?<!\w){re.escape(head)}(?!\w)", low):
+        if len(head) > 2 and head not in _COMMON and re.search(rf"(?<!\w){re.escape(head)}(?!\w)", low):
             scored.append((100 + len(head), row))
         elif (mine := _words(head)) and len(mine) > 1 and mine <= words:
             scored.append((len(mine), row))

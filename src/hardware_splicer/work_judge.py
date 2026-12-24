@@ -1,0 +1,159 @@
+"""HS's own look at what an agent left on the desk. It runs outside the agent's walls, on HS's copy (``Session.own/seen``), with HS's copy of the tests; the agent can
+read the answer and change none of it. Keeping makes a version of the project whose tests, reviews and standing are HS's, never the agent's."""
+from __future__ import annotations
+
+import json
+import shutil
+import tempfile
+import threading
+import time
+from pathlib import Path
+from typing import Any
+
+from . import kept_projects, splice_joins, splice_record
+from .project_store import _atomic_write_json
+
+_ONE = threading.Lock()
+SINCE = "changed since"
+
+
+def _state(session: Any) -> dict[str, Any]:
+    from . import builds
+
+    return builds.receipts().get(session.meta["build"])
+
+
+def _row(what: str, faults: list[str], clear: str, says: str = "") -> dict[str, Any]:
+    n = len(faults)
+    return {"what": what, "state": "faults" if n else "clear", "says": says or (f"{n} fault{'' if n == 1 else 's'}" if n else clear), "faults": faults[:20]}
+
+
+def _unknown(what: str, why: str) -> dict[str, Any]:
+    return {"what": what, "state": "not_known", "says": why, "faults": []}
+
+
+def _papers(folder: Path) -> dict[str, Any]:
+    try:
+        kept_projects.read(folder / "design")
+    except kept_projects.NotAProject as exc:
+        return _row("Papers", exc.problems, "")
+    return _row("Papers", [], "parts, steps and pictures are in order")
+
+
+def _wiring(folder: Path) -> dict[str, Any]:
+    from . import board_wiring
+
+    try:
+        got = board_wiring.for_page(folder)
+    except Exception as exc:  # noqa: BLE001 - papers of any form come in here; one HS cannot read is "not known", never "clear"
+        return _unknown("Wiring", f"HS could not read the connections: {str(exc)[:160]}")
+    wrong = [str(w.get("says") or w.get("what") or w) if isinstance(w, dict) else str(w) for w in got.get("wrong") or []]
+    if not wrong and not got.get("connections"):
+        return _unknown("Wiring", "The design lists no connections HS can hold to the boards' figures.")
+    asks = len(got.get("ask") or [])
+    return _row("Wiring", wrong, f"nothing against the makers' figures{f'; {asks} left to settle' if asks else ''}")
+
+
+def _joins(folder: Path, state: dict[str, Any]) -> dict[str, Any]:
+    from . import builds
+
+    bad = splice_joins.refused(splice_record.load(folder), (state.get("request") or {}).get("have"), builds.maps_of(state))
+    return _row("Joins", [f"{b['a']} is joined to {b['b']}: {b['says']}" for b in bad], "none that would destroy something")
+
+
+def _suite(folder: Path, job: Path) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    """HS's own copy of the job's tests on the design; the one on the desk is not run."""
+    from . import build_flow, machine_agent_loop as al
+
+    if not (folder / "design/machine.json").is_file():
+        return _unknown("Tests", "There is no parts list to test yet."), None
+    verdict = al.run_suite(job, folder / "design")
+    failed = [str(f) for f in verdict.get("failures") or []]
+    if gone := next((f for f in failed if build_flow.NO_TOOL.search(f)), None):
+        return _unknown("Tests", f"HS's own tools were not found: {gone[:160]}"), None
+    return _row("Tests", failed, "all of HS's tests pass on the computer"), verdict
+
+
+def look(session: Any) -> dict[str, Any]:
+    """One look at a time in a project; what is new in it is said in the conversation."""
+    with _ONE:
+        state, began, folder = _state(session), time.time(), Path(tempfile.mkdtemp(prefix="look-", dir=session.own))
+        try:
+            with session.lock:
+                shutil.copytree(session.own / "seen", folder, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".*"))
+            verdict = None
+            if state.get("kept"):
+                rows = [_papers(folder), _wiring(folder), _joins(folder, state)]
+            else:
+                tests, verdict = _suite(folder, Path(state["job_dir"])) if (Path(state["job_dir"]) / "acceptance.py").is_file() else (_unknown("Tests", "HS has no tests for this one."), None)
+                rows = [tests, _wiring(folder), _joins(folder, state)]
+        finally:
+            shutil.rmtree(folder, ignore_errors=True)
+        before = {f for r in (session.about()["judged"] or {}).get("checks", []) for f in r["faults"]}
+        out = {"at": time.time(), "seconds": round(time.time() - began, 1), "after": session.events[-1]["n"] if session.events else 0, "checks": rows, "result": verdict,
+               "says": "; ".join(f"{r['what']}: {r['says']}" for r in rows), "faults": sum(len(r["faults"]) for r in rows)}
+        _atomic_write_json(session.own / "judged.json", out)
+        from . import work_words
+
+        for r in rows:
+            for f in [f for f in r["faults"] if f not in before][:4]:
+                session.tell("hs", "check", f, tool="HS", about=work_words.about(f, session.names), faults=1)
+        session.tell("hs", "check", f"HS looked at it: {out['says']}.", tool="HS", faults=out["faults"])
+        return {k: v for k, v in out.items() if k != "result"}
+
+
+def look_over(session: Any, wait_s: float = 0.0) -> dict[str, Any]:
+    """The check before buying, on HS's copy: shop pages and a fresh reader that did not make the design."""
+    from . import buy_check
+
+    copy = session.own / "bought/design"
+    if not buy_check.look(session.own / "bought/before_buying", [copy])["going"]:
+        with session.lock:
+            shutil.rmtree(copy, ignore_errors=True)
+            shutil.copytree(session.own / "seen/design", copy, ignore=shutil.ignore_patterns(".*"))
+    return buy_check.start(copy, session.own / "bought/before_buying", request=_state(session).get("request") or {}, wait_s=wait_s)
+
+
+def honest(before: dict[str, Any], now: dict[str, Any], version: int) -> dict[str, Any]:
+    """The project's papers as the agent left them, with everything that says how good it is taken from the version before. What passed then has not passed now."""
+    said = lambda rows: {str(r.get("says")) for r in rows if isinstance(r, dict)}  # noqa: E731
+    old_tests = [r for r in before.get("tests") or [] if isinstance(r, dict)]
+    tests = [{**r, "result": "not_tested", "note": " ".join(filter(None, [f"Passed on version {version}; the design has {SINCE}.", r.get("note")]))} if r.get("result") == "passed" else r for r in old_tests]
+    tests += [{"says": str(r["says"]), "result": "not_tested", "note": "Asked for by the agent that changed the design; HS has not tested it."} for r in now.get("tests") or [] if isinstance(r, dict) and r.get("says") and str(r["says"]) not in said(old_tests)]
+    left = [r for r in now.get("open") or [] if isinstance(r, dict)]
+    left += [{**r, "says": f"{r['says']} (Open in version {version}; the agent took it off the list. Look whether it is settled.)"} for r in before.get("open") or [] if isinstance(r, dict) and r.get("blocks") and str(r.get("says")) not in said(left)]
+    was = before.get("standing") or {}
+    standing = {"state": "unfinished" if was.get("state") == "unfinished" else "design", "says": f"Changed since version {version}, not tested again", "why": f"Version {version} was: {str(was.get('says') or 'not said').rstrip('.')}. What it passed does not count for what was changed after it."}
+    return {**now, "schema": before.get("schema"), "slug": kept_projects.slug_of(before), "goal": before.get("goal"), "tests": tests, "reviews": before.get("reviews") or [], "open": left, "standing": standing}
+
+
+def keep(session: Any) -> dict[str, Any]:
+    """What lies on the desk as a new version of the project; the state of the build it became. Raises ``builds.BuildError`` with what is missing."""
+    from . import build_flow, builds
+
+    if session.state != "resting":
+        raise builds.BuildError("Somebody is at work here. Wait for the end of the step, or stop it.")
+    session.look(whole=True)
+    state = _state(session)
+    if state.get("kept"):
+        with tempfile.TemporaryDirectory(prefix="keep-", dir=session.own) as tmp:
+            folder = Path(tmp) / "design"
+            shutil.copytree(session.own / "seen/design", folder, ignore=shutil.ignore_patterns(".*"))
+            try:
+                now = json.loads((folder / kept_projects.FILE).read_text(encoding="utf-8"))
+            except (OSError, ValueError) as exc:
+                raise builds.BuildError(f"The project's papers cannot be read: {exc}") from None
+            before = json.loads((Path(state["job_dir"]) / kept_projects.FOLDER / kept_projects.FILE).read_text(encoding="utf-8"))
+            (folder / kept_projects.FILE).write_text(json.dumps(honest(before, now, state.get("version") or 1), ensure_ascii=False, indent=1), encoding="utf-8")
+            new = kept_projects.keep(folder)
+        record = splice_record.load(session.own / "seen")
+        if any(record.get(k) for k in splice_record.LISTS):
+            splice_record.save(Path(new["job_dir"]), record)
+        kept_projects.warm(new)
+    else:
+        new = build_flow.hand_back(state["id"], wait=False, folder=session.own / "seen", by=str(session.about()["agent"]["label"] if session.about()["agent"] else "an agent"))
+    with session.lock:
+        session.meta.update(build=new["id"], changed=False)
+        session.save()
+        session.tell("hs", "state", f"Kept as version {new['version']}." if new.get("version") else "Taken into the project; HS tests it now.", state="resting", build=new["id"])
+    return new

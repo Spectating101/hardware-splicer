@@ -155,6 +155,7 @@ class Session:
         self.born = self.quiet_since = 0.0
         self.turn = 0
         self.waiting: list[dict[str, Any]] = []
+        self.between: list[int] = []  # sentences given in the middle of this turn: a turn that is cut off may not have come to them
         self.why_ended = ""
         self.doing: dict[str, float] = {}
         self.copy: Copy | None = None
@@ -261,12 +262,40 @@ class Session:
             item = {"n": row["n"], "text": work_brief.pointed(text, about)}
             if busy:
                 if plug.can.get("hears") and self._write(plug.say(item["text"], [])):
+                    self.between.append(row["n"])
                     return row
                 self.waiting.append(item)
                 self.tell("hs", "state", f"{plug.label} takes this up when it has finished what it is at.", state=self.state)
                 return row
             self._begin(plug, model or (self.model if plug is self.plug else "") or (str(self.meta.get("model") or "") if plug.id == self.meta.get("agent") else "") or (plug.models[0] if plug.models else ""), [item])
             return row
+
+    def choose(self, state: dict[str, Any], plug: work_agents.Plug, model: str = "") -> None:
+        """Who takes the next sentence. The one at work finishes or is stopped first."""
+        with self.lock:
+            if self.state != "resting" and self.plug is not plug:
+                raise NotNow(f"{self.plug.label if self.plug else 'Another agent'} is still at work here. Stop it first, then {plug.label} can take over.")
+            self.set_up(state)
+            if self.plug is not None and self.plug is not plug:
+                self.leave_program()
+            before, self.plug = self.meta.get("agent"), plug
+            self.model = model or (self.model if before == plug.id else "") or (plug.models[0] if plug.models else "")
+            if before != plug.id or model:
+                self.tell("hs", "state", f"{plug.label} works on it from now on.", state=self.state, agent=plug.id)
+            self.meta.update(agent=plug.id, model=self.model)
+            self.save()
+
+    def drop(self, state: dict[str, Any]) -> None:
+        with self.lock:
+            if self.state != "resting":
+                raise NotNow("Somebody is at work here. Stop it first.")
+            work_brief.lay(state, self.desk)
+            self.look(whole=True)
+            self.meta.update(build=state["id"], changed=False)
+            (self.own / "judged.json").unlink(missing_ok=True)
+            self.save()
+            self.leave_program()  # its folder was taken from under it
+            self.tell("hs", "told", "The changes that were not kept are gone; the design lies here as it was last kept.")
 
     def told(self, says: str, about: dict[str, Any] | None = None) -> dict[str, Any]:
         """Something the person changed on the screen: the agent hears of it now if it can, else with the next sentence."""
@@ -277,6 +306,20 @@ class Session:
                 self._write(self.plug.say(work_brief.on_screen(says), []))
             return row
 
+    def joined(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """What was taken and joined on the screen, laid on the desk; the agent is told what is different."""
+        with self.lock:
+            before, now = splice_record.load(self.desk), splice_record.checked(payload)
+            splice_record.save(self.desk, payload)
+            name = {"taken": lambda r: r["name"], "made": lambda r: r["name"], "devices": lambda r: r["name"], "joins": lambda r: f"{r.get('a')} to {r.get('b')}"}
+            words = {"taken": ("took {} into the design", "took {} out of the design"), "joins": ("joined {}", "undid the join of {}"), "devices": ("added the old device {}", "took the old device {} away"), "made": ("added {}, made by hand", "took {} away")}
+            for key, of_ in name.items():
+                a, z = {of_(r): r for r in before[key]}, {of_(r): r for r in now[key]}
+                says = [(words[key][0].format(n), n) for n in z if n not in a] + [(words[key][1].format(n), n) for n in a if n not in z] + [(f"changed {n}", n) for n in z if n in a and a[n] != z[n]]
+                for line, n in says[:12]:
+                    self.told(line, {"kind": {"joins": "join", "devices": "device"}.get(key, "part"), "name": n})
+            return now
+
     def stop(self) -> None:
         self._end("You stopped it.")
 
@@ -286,7 +329,7 @@ class Session:
                 return
             self.state, self.why_ended, self.waiting = "stopping", why, []
             proc, turn = self.proc, self.turn
-            soft = self.plug.interrupt() if self.plug and self.plug.stays else None
+            soft = self.plug.interrupt() if self.plug and self.plug.stays and not self.between else None  # with sentences in line it would only go on to the next
             if soft is None or not self._write(soft):
                 _kill(proc)
                 return
@@ -363,7 +406,7 @@ class Session:
         self.plug, self.model, self.why_ended = plug, model, ""
         self.meta.update(agent=plug.id, model=model, outside=None)
         self.save()
-        self.state, self.touched, self.turn = "working", False, self.turn + 1
+        self.state, self.touched, self.turn, self.between = "working", False, self.turn + 1, []
         self.doing.clear()
         self.tell("hs", "state", f"{plug.label} takes over from where the other left off." if new_hand else f"{plug.label} is at work.", state="working", agent=plug.id, model=model or None)
         threading.Thread(target=self._watch, args=(self.turn,), daemon=True, name=f"hs-work-watch-{self.key}").start()
@@ -418,6 +461,11 @@ class Session:
 
     def _act(self, plug: work_agents.Plug, act: dict[str, Any], proc: subprocess.Popen) -> None:
         what = act.get("do")
+        if self.state == "resting" and what in ("text", "step") and self.proc is proc:  # it goes on by itself, with a sentence it had in line
+            with self.lock:
+                self.state, self.touched, self.turn, self.between = "working", False, self.turn + 1, []
+                self.tell("hs", "state", f"{plug.label} goes on.", state="working", agent=plug.id)
+                threading.Thread(target=self._watch, args=(self.turn,), daemon=True).start()
         if what == "session":
             self.meta["sessions"][plug.id]["id"] = act["id"]
             self.save()
@@ -458,7 +506,7 @@ class Session:
                 self.tell("agent", "did", "Cut off" if stopped else "", id=step, ok=not stopped, seconds=round(time.time() - self.doing.pop(step), 1))
             self.state, self.why_ended, self.quiet_since = "resting", "", time.time()
             self.tell("hs", "state", why if stopped or why else f"{plug.label} has finished; it is your turn.", state="stopped" if stopped or not ok else "resting")
-            self.meta["sessions"][plug.id]["seen"] = self.events[-1]["n"]
+            self.meta["sessions"][plug.id]["seen"] = min(self.between) - 1 if stopped and self.between else self.events[-1]["n"]
             self.save()
             touched, items, self.waiting = self.touched, self.waiting, []
             if items and not stopped:

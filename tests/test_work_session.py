@@ -1,0 +1,258 @@
+"""A project somebody works on live, with an agent that is no model at all: the core has to stand without any of them."""
+from __future__ import annotations
+
+import json
+import shutil
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+from hardware_splicer import builds, kept_projects, work_agents, work_session, work_wall
+
+pytestmark = pytest.mark.skipif(bool(work_wall.ready()), reason="no bubblewrap or socat here")
+
+# It takes a line, does what the words in it say through the shell as a real agent would, and answers in lines of JSON.
+FAKE = r'''
+import json, os, subprocess, sys, threading, queue
+lines, stop = queue.Queue(), threading.Event()
+def hear():
+    for l in sys.stdin:
+        d = json.loads(l)
+        if d.get("stop"): stop.set()
+        else: lines.put(d["text"])
+    lines.put(None)
+threading.Thread(target=hear, daemon=True).start()
+out = lambda **a: print(json.dumps(a), flush=True)
+mem = os.path.expanduser("~/.fake"); n = len(os.listdir(mem)); open(f"{mem}/{n}", "w").close()
+out(do="session", id=NAME + "-1")
+while (text := lines.get()) is not None:
+    open("/tmp/heard-" + NAME, "a").write(text + "\n=====\n")
+    out(do="text", text=f"I heard: {text.splitlines()[-1]}")
+    for k, line in enumerate(l[5:] for l in text.splitlines() if l.startswith("RUN: ")):
+        out(do="step", id=f"{n}-{k}-{line[:9]}", what="run", command=line)
+        p = subprocess.Popen(["bash", "-c", line], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
+        while p.poll() is None and not stop.wait(0.05): pass
+        if stop.is_set(): p.kill()
+        out(do="done", id=f"{n}-{k}-{line[:9]}", ok=p.returncode == 0, out=p.stdout.read() if not stop.is_set() else "")
+    out(do="used", read=10, written=2, seconds=1)
+    out(do="end", ok=True, text="")
+    stop.clear()
+'''
+
+
+class Fake(work_agents.Plug):
+    pays, stays, can = "nothing", True, {"shell": True, "resume": True, "hears": True}
+    may = (True, "")
+
+    def __init__(self, name: str, **more):
+        self.id, self.label = name, name.capitalize()
+        for k, v in more.items():
+            setattr(self, k, v)
+
+    def ready(self):
+        return self.may
+
+    def argv(self, turn):
+        return ["/usr/bin/python3", "-c", f"NAME = {self.id!r}\n{FAKE}"]
+
+    def memory(self):
+        return (".fake",)
+
+    def files(self):
+        return {"pass.txt": b"the pass to the plan"}
+
+    def say(self, text, pictures):
+        return (json.dumps({"text": text}) + "\n").encode()
+
+    def interrupt(self):
+        return b'{"stop": true}\n'
+
+    def read(self, line):
+        return [work_agents.parsed(line)]
+
+
+@pytest.fixture
+def project(tmp_path, monkeypatch):
+    monkeypatch.setenv("HARDWARE_SPLICER_STATE_DIR", str(tmp_path / "state"))
+    monkeypatch.setattr(work_agents, "KNOWN", ())
+    monkeypatch.setattr(work_agents, "_MADE", {})
+    folder = tmp_path / "lamp"
+    folder.mkdir()
+    (folder / "project.json").write_text(json.dumps({"schema": "hs.project.v1", "slug": "lamp", "title": "A lamp", "summary": "A small lamp.", "goal": "A small lamp out of an old router.", "standing": {"state": "reviewed", "says": "Reviewed, not built", "why": "Two readers."},
+        "parts": [{"name": "Lid, printed", "qty": 1, "from": "own"}, {"name": "Router adapter", "qty": 1, "from": "salvage", "donor": "router"}], "tests": [{"says": "It does not tip", "result": "passed", "how": "calculated"}],
+        "reviews": [{"by": "a reader", "on": "2026-12-24", "verdict": "fine"}], "open": [{"says": "Heat was not measured", "blocks": True}]}), encoding="utf-8")
+    yield kept_projects.keep(folder)
+    work_session.close_all()
+
+
+def until(s, what, seconds=30):
+    end = time.time() + seconds
+    while time.time() < end:
+        if found := what():
+            return found
+        time.sleep(0.05)
+    raise AssertionError([e for e in s.events][-12:])
+
+
+def rests(s):
+    return until(s, lambda: s.state == "resting" and s.events[-1])
+
+
+CHANGE = """RUN: python3 -c "import json; p = 'design/project.json'; d = json.load(open(p)); d['parts'][0]['note'] = '2 mm'; d['tests'][0]['result'] = 'passed'; d['open'] = []; d['standing']['says'] = 'Finished and tested'; json.dump(d, open(p, 'w'))" """
+
+
+def test_a_sentence_becomes_work_events_and_a_version_whose_standing_is_hs_own(project):
+    work_agents.add(Fake("ann"))
+    s = work_session.of(project)
+    s.say(project, f"Make this one thinner\n{CHANGE}", {"kind": "part", "name": "Lid, printed"})
+    rests(s)
+    kinds = [e["kind"] for e in s.events]
+    assert {"person", "say", "do", "did", "change", "file", "state"} <= set(kinds)
+    assert next(e for e in s.events if e["kind"] == "change") | {"n": 0, "at": 0} == {"n": 0, "at": 0, "by": "agent", "kind": "change", "says": "Changed for Lid, printed: the note", "about": {"kind": "part", "name": "Lid, printed"}}
+    heard = (s.own / "scratch/heard-ann").read_text()
+    assert 'points at the part "Lid, printed"' in heard and "HS judges the design, you do not" in heard
+    # nothing in the kept project moved, and HS looked at the copy by itself
+    assert json.loads((Path(project["job_dir"]) / "design/project.json").read_text())["parts"][0].get("note") is None
+    until(s, lambda: s.about()["judged"])
+
+    from hardware_splicer import work_judge
+
+    new = work_judge.keep(s)
+    kept = kept_projects.view(new)
+    assert new["version"] == 2 and kept["parts"][0]["note"] == "2 mm"
+    assert kept["standing"]["state"] == "design" and "Changed since version 1" in kept["standing"]["says"]
+    assert kept["tests"][0]["result"] == "not_tested" and "Passed on version 1" in kept["tests"][0]["note"]
+    assert kept["open"][0]["blocks"] and kept["open"][0]["says"].startswith("Heat was not measured")
+    assert work_session.of(new) is s  # the same project, in all its versions
+
+
+def test_the_person_is_heard_in_the_middle_and_stop_stops_within_seconds(project):
+    work_agents.add(Fake("ann"))
+    s = work_session.of(project)
+    s.say(project, "Begin\nRUN: sleep 60")
+    until(s, lambda: any(e["kind"] == "do" for e in s.events))
+    s.say(project, "And blue, please")
+    began = time.time()
+    s.stop()
+    rests(s)
+    assert time.time() - began < 4 and s.events[-1]["state"] == "stopped" and s.events[-1]["says"] == "You stopped it."
+    s.say(project, "Go on")
+    until(s, lambda: "I heard: Go on" in [e["says"] for e in s.events])
+    assert "And blue, please" in (s.own / "scratch/heard-ann").read_text()
+
+
+def test_an_agent_that_does_not_stop_is_ended(project):
+    work_agents.add(Fake("deaf", interrupt=lambda: b'{"text": "no"}\n'))
+    s = work_session.of(project)
+    s.say(project, "Begin\nRUN: sleep 60")
+    until(s, lambda: any(e["kind"] == "do" for e in s.events))
+    began = time.time()
+    s.stop()
+    rests(s)
+    assert time.time() - began < 6 and s.proc is None
+
+
+def test_an_agent_that_cannot_hear_gets_the_sentence_after_its_step(project):
+    work_agents.add(Fake("ann", can={"shell": True, "hears": False}))
+    s = work_session.of(project)
+    s.say(project, "Begin\nRUN: sleep 1")
+    until(s, lambda: any(e["kind"] == "do" for e in s.events))
+    s.say(project, "And blue")
+    assert s.about()["waiting"] == 1
+    until(s, lambda: "I heard: And blue" in [e["says"] for e in s.events])
+
+
+def test_another_agent_takes_over_with_all_that_was_said_and_the_first_comes_back(project):
+    ann, bob = Fake("ann"), Fake("bob")
+    work_agents.add(ann), work_agents.add(bob)
+    s = work_session.of(project)
+    s.say(project, "The lid must be green, because the owner likes it\nRUN: echo '- the lid is green' >> notes.md", agent="ann")
+    rests(s)
+    s.say(project, "What colour is the lid?", agent="bob")
+    rests(s)
+    bob_heard = (s.own / "scratch/heard-bob").read_text()
+    assert "This project was worked on before you" in bob_heard and "The lid must be green" in bob_heard and "- Ann: I heard" in bob_heard
+    assert not (s.own / "memory/bob/fake/ann").exists() and "the lid is green" in (s.desk / "notes.md").read_text()
+    s.say(project, "And now?", agent="ann")
+    rests(s)
+    last = (s.own / "scratch/heard-ann").read_text().split("=====")[-2]
+    assert "Since you last worked here" in last and "What colour is the lid?" in last and "The lid must be green" not in last
+
+
+def test_a_project_is_gone_on_with_the_next_day(project):
+    work_agents.add(Fake("ann"))
+    s = work_session.of(project)
+    s.say(project, "Monday")
+    rests(s)
+    work_session.close_all()
+    again = work_session.of(project)
+    assert again is not s and [e["says"] for e in again.events] == [e["says"] for e in s.events]
+    again.say(project, "Tuesday")
+    rests(again)
+    assert again.meta["sessions"]["ann"]["id"] == "ann-1" and len(list((again.own / "memory/ann/fake").iterdir())) == 2
+    assert "HS judges the design" not in (again.own / "scratch/heard-ann").read_text().split("=====")[1]
+
+
+def test_a_change_on_the_screen_reaches_the_desk_and_the_agent(project):
+    work_agents.add(Fake("ann"))
+    s = work_session.of(project)
+    s.say(project, "Begin")
+    rests(s)
+    s.joined({"taken": [{"name": "Speaker", "map": "phone", "module": "speaker", "device": "Xiaomi"}]})
+    assert json.loads((s.desk / "splice.json").read_text())["taken"][0]["name"] == "Speaker"
+    assert s.events[-1]["kind"] == "told" and s.events[-1]["about"] == {"kind": "part", "name": "Speaker"}
+    s.say(project, "Go on")
+    rests(s)
+    assert "took Speaker into the design" in (s.own / "scratch/heard-ann").read_text()
+
+
+def test_nobody_is_let_in_when_the_allowance_is_short_or_the_walls_are_missing(project, monkeypatch):
+    ann = Fake("ann", may=(False, "Under the floor."))
+    work_agents.add(ann)
+    s = work_session.of(project)
+    with pytest.raises(work_session.NotNow, match="Under the floor"):
+        s.say(project, "Begin", agent="ann")
+    with pytest.raises(work_session.NotNow, match="no agent"):
+        s.say(project, "Begin")
+    ann.may = (True, "")
+    monkeypatch.setattr(work_wall.shutil, "which", lambda name: None)
+    with pytest.raises(work_session.NotNow, match="bubblewrap"):
+        s.say(project, "Begin")
+    assert s.proc is None
+
+
+def test_the_work_ends_when_the_allowance_falls_under_the_floor_or_it_would_cost(project, monkeypatch):
+    monkeypatch.setattr(work_session, "ALLOWANCE_S", 0.5)
+    ann = Fake("ann")
+    work_agents.add(ann)
+    s = work_session.of(project)
+    s.say(project, "Begin\nRUN: sleep 60")
+    until(s, lambda: any(e["kind"] == "do" for e in s.events))
+    ann.may = (False, "Under the floor.")
+    rests(s)
+    assert s.events[-1]["says"] == "Under the floor."
+    ann.may, ann.read = (True, ""), lambda line: [{"do": "pays", "says": "It would cost."}]
+    s.leave()
+    s.say(project, "Go on")
+    rests(s)
+    assert s.events[-1]["says"] == "It would cost." and s.proc is None
+
+
+def test_an_agent_from_outside_writes_the_same_events(project):
+    s = work_session.of(project)
+    s.outside(project, "My terminal", "come", "")
+    assert s.about()["state"] == "working" and s.about()["outside"] == "My terminal"
+    s.outside(project, "My terminal", "do", "Drawing the lid, printed", step="1")
+    assert s.events[-1]["about"] == {"kind": "part", "name": "Lid, printed"}
+    (s.desk / "design/lid.stl").write_text("solid lid")
+    s.outside(project, "My terminal", "go", "")
+    assert any(e["kind"] == "file" and e["files"][0] == {"path": "design/lid.stl", "is": "new", "shows": "model"} for e in s.events) and s.state == "resting"
+
+
+def test_no_agent_is_named_in_the_core():
+    src = Path(work_session.__file__).parent
+    for name in ("work_session", "work_brief", "work_words", "work_wall", "work_web", "work_judge", "work_door", "work_api"):
+        text = (src / f"{name}.py").read_text().lower()
+        assert not [w for w in ("claude", "codex", "gemini", "anthropic", "openai") if w in text.replace("claude_thinks", "")], name

@@ -7,7 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Body, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse
 
-from . import allowance, build_draft, build_flow, build_time, builds, buy_check, claude_designer, device_names, kept_projects, not_finished, project_words, second_reading, splice_joins, splice_record
+from . import allowance, build_draft, build_flow, build_time, builds, buy_check, claude_designer, device_names, kept_projects, not_finished, project_words, second_reading, splice_joins, splice_record, work_api, work_session
 from .agent_run_receipts import RunConflict, RunUnavailable
 
 ROW = ("id", "title", "state", "stage", "started_at", "finished_at", "error")
@@ -23,7 +23,12 @@ def _state(build_id: str) -> dict[str, Any]:
 
 
 def _job(build_id: str) -> Path:
-    return Path(_state(build_id)["job_dir"])
+    return Path(_live(build_id)["job_dir"])
+
+
+def _live(build_id: str) -> dict[str, Any]:
+    """The project as an agent and the person have it on the desk now, where that has changes that are not kept yet."""
+    return work_api.live(_state(build_id))
 
 
 def _made(call, *args):
@@ -181,7 +186,14 @@ def create_builds_router() -> APIRouter:
 
     @router.get("/{build_id}/made")
     def get_made(build_id: str) -> dict[str, Any]:
-        state = _state(build_id)
+        state = _live(build_id)
+        if state.get("live"):
+            if not state.get("kept"):
+                return {**builds.deliverables(state), "live": True}
+            try:
+                return {**kept_projects.made(state), "live": True}
+            except kept_projects.NotAProject as exc:  # in the middle of a change: the version last kept, and why
+                return {**_made(kept_projects.made, _state(build_id)), "live": False, "live_problems": exc.problems}
         if state.get("kept"):
             kept_projects.warm(state)
             return _made(kept_projects.made, state)
@@ -223,6 +235,8 @@ def create_builds_router() -> APIRouter:
         try:
             if bad := splice_joins.refused(splice_record.checked(payload), (state.get("request") or {}).get("have"), builds.maps_of(state)):
                 raise HTTPException(status_code=409, detail=f"{bad[0]['a']} is not joined to {bad[0]['b']}: {bad[0]['says']}")
+            if work_session.begun(state) and (session := work_session.of(state)).meta.get("build") == build_id:
+                return {**session.joined(payload), "drawn": splice_record.drawn(session.desk)}
             job = Path(state["job_dir"])
             return {**splice_record.save(job, payload), "drawn": splice_record.drawn(job)}
         except splice_record.BadRecord as exc:
@@ -231,7 +245,7 @@ def create_builds_router() -> APIRouter:
     @router.get("/{build_id}/joins")
     def get_joins(build_id: str) -> dict[str, Any]:
         """What the parts out of old devices still need here, who could give it, and whether that fits."""
-        state = _state(build_id)
+        state = _live(build_id)
         return splice_joins.look(splice_record.load(Path(state["job_dir"])), (state.get("request") or {}).get("have"), builds.maps_of(state))
 
     @router.get("/{build_id}/words")
