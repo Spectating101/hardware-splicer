@@ -94,7 +94,8 @@ def create_builds_router() -> APIRouter:
     @router.post("")
     def post_build(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
         try:
-            return _public(builds.start(payload))
+            state = builds.start(payload)
+            return _public(state) | (work_api.first_words(state, payload) if payload.get("work") == "session" else {})
         except builds.BuildError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         except (RunUnavailable, RuntimeError, OSError) as exc:
