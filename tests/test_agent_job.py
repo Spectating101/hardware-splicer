@@ -318,6 +318,12 @@ def test_a_review_goes_from_a_pack_to_answers_to_a_second_reading(job, monkeypat
     assert {"brief.md", "tested.md", "machine.json", "fw.ino"} <= names and "notes.md" not in names
     with pytest.raises(aj.JobError, match="must be somebody who did not design"):
         rl.reading(job, answer_of(job, [BAD]), "myself")
+    was = (job / "design/machine.json").read_text()
+    (job / "design/machine.json").write_text(was + " ")
+    with pytest.raises(aj.JobError, match="kept in"):  # it does not count, and is not thrown away either
+        rl.reading(job, answer_of(job, [BAD]), "a fresh sub-agent")
+    assert "relay" in (job / "reviews/R1/reading-of-the-design-before.md").read_text()
+    (job / "design/machine.json").write_text(was)
     got = rl.reading(job, answer_of(job, [BAD, {"blocking": False, "claim": "The label is crooked."}]), "a fresh sub-agent")
     assert got["blocking"] == 1 and [f["id"] for f in got["findings"]] == ["R1-1", "R1-2"]
     with pytest.raises(aj.JobError, match="no answer yet"):
@@ -465,11 +471,13 @@ def test_the_mcp_server_lists_the_workshop_and_can_list_nothing_else(monkeypatch
 
 
 def test_a_reader_at_its_hourly_limit_is_asked_again_and_a_missing_one_is_not(monkeypatch):
-    from hardware_splicer import salvage_judge
+    from hardware_splicer import allowance, salvage_judge
 
+    monkeypatch.setattr(allowance, "accounts", lambda: ("b", "a", "skip"))
     asked, slept = [], []
 
-    def gemini(model, account):
+    def gemini(model, account, **limits):
+        assert (limits.get("most_s") == 60) is (account == "skip")
         def answer(prompt):
             asked.append(account)
             if account == "b" and len(asked) > 3:
@@ -507,3 +515,10 @@ def test_a_fresh_claude_reads_first_where_the_owner_turned_it_on_and_the_result_
     got = aj.standing(job)
     assert got["state"] == "reviewed" and "last by a fresh Claude, on your plan" in got["why"] and {"tested.md", "fw.ino"} <= seen["files"] and "notes.md" not in seen["files"]
     assert kp.document(job, "It stops an old bench grinder when its guard is open.")["reviews"][0]["by"] == "a fresh Claude, on your plan (asked by HS)"
+
+
+def test_help_about_owned_things_reads_the_list_when_there_is_no_page(tmp_path):
+    from hardware_splicer import agent_job_help as help_, owned_parts
+
+    aj.save(tmp_path / owned_parts.FILE, owned_parts.things([{"name": "old aquarium pump", "condition": "hums"}], [None]))
+    assert "old aquarium pump" in help_._owned(tmp_path) and "names nothing" in help_._owned(None)

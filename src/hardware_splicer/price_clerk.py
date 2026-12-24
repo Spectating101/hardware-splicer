@@ -29,7 +29,7 @@ def _own_price(line: dict[str, Any]) -> float | None:
     return pe._price_ntd(line)
 
 
-_VOLTS = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?)(?:\s*[-~～至到]\s*(\d+(?:\.\d+)?))?\s*[Vv伏](?![\dA-Za-z])")
+_VOLTS = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?)(?:\s*[Vv伏]?\s*[-~～至到]\s*(\d+(?:\.\d+)?))?\s*[Vv伏](?![\dA-Za-z])")
 
 
 def _other_volts(line: dict[str, Any], name: str) -> bool:

@@ -1451,8 +1451,16 @@ def make(name: str, params: dict[str, Any] | None = None, part_number: str = "")
                "size_mm": [round(b[i + 3] - b[i], 2) for i in range(3)], "bodies": [n for n, _, _, _ in p.bodies], "left_out": p.left_out, "credits": p.credits}
 
 
+def extent(solid: Any) -> Any:
+    """A solid's exact box, worked out once: it takes 20 ms and more, and the room check asked again for every body at every socket and button (24 Dec 2026)."""
+    known = getattr(solid, "_hs_box", None)
+    if known is None:
+        known = solid._hs_box = solid.BoundingBox()
+    return known
+
+
 def _bounds(solids: list) -> list[float]:
-    bs = [s.BoundingBox() for s in solids]
+    bs = [extent(s) for s in solids]
     return [round(v, 2) for v in (min(b.xmin for b in bs), min(b.ymin for b in bs), min(b.zmin for b in bs), max(b.xmax for b in bs), max(b.ymax for b in bs), max(b.zmax for b in bs))]
 
 

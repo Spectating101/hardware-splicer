@@ -305,15 +305,31 @@ def argon_reason(stderr: str) -> str:
     return " ".join(said)[-300:] or "it gave no reason"
 
 
+def argon_home(env: Mapping[str, str] | None = None) -> str:
+    """The home folder that holds argon.py and its signed-in browsers. A Claude Code session may have a HOME of its own inside the person's home, where neither is
+    (24 Dec 2026: a strong agent's second reading found no reader)."""
+    env = os.environ if env is None else env
+    if env.get("HARDWARE_SPLICER_ARGON_HOME"):
+        return str(env["HARDWARE_SPLICER_ARGON_HOME"])
+    home = Path(env.get("HOME") or Path.home())
+    if not (home / ".local/share/argon/argon.py").is_file() and any(p.name == ".claude-home" for p in home.parents):
+        import pwd
+
+        real = Path(pwd.getpwuid(os.getuid()).pw_dir)
+        if (real / ".local/share/argon/argon.py").is_file():
+            return str(real)
+    return str(home)
+
+
 def gemini_page(env: dict | None = None) -> Path:
     """Where the program that types into the signed-in Gemini page stands: $HARDWARE_SPLICER_ARGON, else in the home folder."""
     env = os.environ if env is None else env
-    return Path(env.get("HARDWARE_SPLICER_ARGON") or Path(env.get("HOME") or Path.home()) / ".local/share/argon/argon.py")
+    return Path(env.get("HARDWARE_SPLICER_ARGON") or Path(argon_home(env)) / ".local/share/argon/argon.py")
 
 
 def gemini_ask(model: str = "neon", account: str = "", thinking: str = "high", timeout_s: int = 1200,
-               argon: str | None = None, env: dict | None = None) -> Ask:
-    """Ask Gemini through the Gemini web app (argon.py, free web quota). ``argon`` is the path to argon.py
+               argon: str | None = None, env: dict | None = None, most_s: int | None = None) -> Ask:
+    """``most_s``: given up after so long whatever it waits for. Ask Gemini through the Gemini web app (argon.py, free web quota). ``argon`` is the path to argon.py
     (default $HARDWARE_SPLICER_ARGON, else $HOME/.local/share/argon/argon.py, both read from ``env`` when given), run by
     $HARDWARE_SPLICER_ARGON_PYTHON or the python3 on PATH. A prompt over
     GEMINI_MAX_PROMPT_CHARS is refused rather than sent, since a cut prompt leaves items without a verdict."""
@@ -335,8 +351,8 @@ def gemini_ask(model: str = "neon", account: str = "", thinking: str = "high", t
             cmd += ["--account", account]
         from . import stoppable
 
-        proc = stoppable.run(cmd, input=prompt, timeout=timeout_s + 600,
-                              env=env if env is not None else dict(os.environ))
+        proc = stoppable.run(cmd, input=prompt, timeout=most_s or timeout_s + 600,
+                              env={**run_env, "HOME": argon_home(run_env)})
         if proc.returncode != 0:
             raise RuntimeError(f"argon exited {proc.returncode}: {argon_reason(proc.stderr or proc.stdout or '')}")
         return {"text": proc.stdout, "usd": 0.0}

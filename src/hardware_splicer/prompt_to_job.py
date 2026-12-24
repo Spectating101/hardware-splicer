@@ -946,6 +946,9 @@ def run(design_dir: Path, generic_only: bool = False, only: set[str] | None = No
 
 
 if __name__ == "__main__":
+    from hardware_splicer.outside_tools_setup import load_tools_env
+
+    load_tools_env()  # run by hand or by a person's own agent, it finds HS's compiler and simulator all the same
     try:
         res = run(Path(sys.argv[1]), generic_only="--generic-only" in sys.argv[2:])
     except (subprocess.TimeoutExpired, TimeoutError) as exc:

@@ -40,7 +40,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-from . import bounded_process, build_draft, model_settle, price_clerk, stoppable
+from . import bounded_process, build_draft, model_settle, price_clerk, run_cache, stoppable
 from .acceptance_trace import suite_fingerprint
 from .machine_loop import Designer, _has_symlink, _normalize_verdict, agy_designer, design_files, group_failures, load_agy_runner
 from .state_paths import repo_root
@@ -104,6 +104,7 @@ ALLOWED_HS_TOOLS = frozenset({
     "hs_fem_link_check",
     "hs_fem_build_cases",
     # Wiring and firmware verification
+    "hs_part_signal",
     "hs_harness_check",
     "hs_firmware_compile",
     "hs_firmware_sim",
@@ -252,6 +253,7 @@ get another turn. Calls:
                               hs_circuit_acceptance, hs_check_board_parts, hs_check_design_brief
       - CAD/mech/FEM/print:   hs_adapter_bracket, hs_arm_kinematics, hs_motion_sweep, hs_print_check,
                               hs_printed_part_check, hs_fem_screen, hs_fem_link_check, hs_fem_build_cases
+      - hs_part_signal:       {"query": "HC-SR04"} or {"senses": "distance", "reads": "analog"}: what a sensor puts on its wire. Ask before you choose one
       - Wiring/firmware:      hs_harness_check, hs_firmware_compile, hs_firmware_sim, hs_firmware_c3_check
       - hs_part_model:        {} lists real parts to show; {"find": ["parts-list line", ...]} names the kind for each
       - hs_machine_model:     {"spec": {"parts": [{"name": "pump", "part": "submersible_pump", "bom": "JT-160A", "at": [0,0,0]}, ...], "acts_on": [...]}}
@@ -493,6 +495,8 @@ def _already_measured(design: Path, verdict: dict | None) -> str:
         said.append("NOT tried, so look at it closely: " + "; ".join(untried) + ".")
     if (report.get("prices") or {}).get("ok"):
         said.append("Every shop link was opened and leads to a product of that kind at that price.")
+    if report.get("parts_ntd"):
+        said.append(f"HS added the parts up: NT${report['parts_ntd']:,}, without delivery. No need to add them again.")
     return "\n\nWhat HS has already measured itself:\n" + "\n".join(f"- {s}" for s in said) if said else ""
 
 
@@ -538,7 +542,7 @@ def browser_judge(model: str = "neon", account: str = "", thinking: str = "high"
     def send(prompt: str, attach: list[Path] | None = None) -> str:
         from . import salvage_judge
 
-        home = os.environ.get("HARDWARE_SPLICER_ARGON_HOME") or os.environ.get("HOME") or str(Path.home())
+        home = salvage_judge.argon_home()
         path = os.environ.get("HARDWARE_SPLICER_ARGON") or str(Path(home) / ".local/share/argon/argon.py")
         cmd = [salvage_judge.argon_python(os.environ), path, "--model", model, "--thinking", thinking,
                "--timeout", str(timeout_s), "-q"] + (["--account", account] if account else []) + [x for p in attach or [] for x in ("--attach", str(p))]
@@ -884,6 +888,14 @@ such a line is NOT a reason to call it wrong, and an answer that says so is not 
 situation where a machine that does what the line says would pass.
 """
 _NOT_THEIR_WORDS = re.compile(r"never asked|did(?: not|n't) (?:ask|request|say|mention)|says nothing (?:about|of)|paraphras|not (?:in )?the client'?s (?:own |actual )?(?:words|request)|(?:HS|Splicer)'?s own (?:words|line|addition)", re.I)
+
+
+def tests_mark(job: Path) -> str:
+    """HS's code and this job's own test files, in one mark: a verdict given under another mark is an old one."""
+    files = [*Path(__file__).parent.glob("*.py"), *(job / n for n in ("acceptance.py", "function_spec.json", "job_spec.json"))]
+    return hashlib.sha256(json.dumps(run_cache.of_files(files)).encode()).hexdigest()[:16]
+
+
 PASSED = "passed"     # the best version so far that passed the whole suite, kept in the job until the run ends
 FAILED_IN_A_ROW = 5   # a designer that errors this many turns running is not there (three running has recovered)
 SPARE_TURNS = 3       # a turn the designer's tool lost to an error did no design work, so up to this many are given back
@@ -943,7 +955,7 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
         # and in the job, where a restart does not lose it: on 24 Dec 2026 two versions that passed were lost to one, and what was mended from then on was worse
         shutil.rmtree(job / PASSED, ignore_errors=True)
         shutil.copytree(copy, job / PASSED / "design")
-        (job / PASSED / "record.json").write_text(json.dumps({"blocking": best[0], "verdict": last, "reviewed": reviewed, "rounds": rounds}, ensure_ascii=False, default=str), encoding="utf-8")
+        (job / PASSED / "record.json").write_text(json.dumps({"blocking": best[0], "verdict": last, "reviewed": reviewed, "rounds": rounds, "tests": tests_mark(job)}, ensure_ascii=False, default=str), encoding="utf-8")
 
     def take_up() -> None:
         """The best version of an earlier run that was cut short, if there was one."""
@@ -953,6 +965,10 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
             copy = Path(tempfile.mkdtemp(prefix="hs_agent_passed_")) / "design"
             shutil.copytree(job / PASSED / "design", copy)
             best, reviewed, rounds = (int(had["blocking"]), had["verdict"], copy), had["reviewed"], int(had["rounds"])
+            # HS's tests may have learned something since: a version without a switch for its pump, which passed before HS looked for one, was put back over the mended one (24 Dec 2026)
+            if had.get("tests") != tests_mark(job):
+                again = run_suite(job, copy)
+                best = (best[0], again, copy) if again.get("ok") else None
 
     def put_back() -> None:
         nonlocal last

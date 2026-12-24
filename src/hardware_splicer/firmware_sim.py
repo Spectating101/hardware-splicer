@@ -75,6 +75,9 @@ USB serial port appears in ``uart`` and ``uart_lines``.
 ``"power_cuts": [t, ...]`` restarts the chip from reset at each time with its EEPROM kept (the supply drops and comes
 back): settings the firmware keeps in EEPROM survive, anything it holds only in RAM starts over.
 
+``"keep_run": true`` puts the whole run in the answer under ``run``: for each pin named, ``rises`` (the time of every rising edge) and ``states``
+(``[time, level]`` at every change). Without it the answer has only how often each pin rose.
+
 The simulator models the CPU, timers, ports, ADC and UART of the chip, not the board around it: a passing run says the
 firmware drives its pins as intended, not that the motor turns (unless a plant model says what the motor does).
 """
@@ -519,6 +522,9 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("spec", type=Path)
     ns = ap.parse_args(argv)
+    from .outside_tools_setup import load_tools_env
+
+    load_tools_env()  # run by hand it finds the simulator as hs-job does
     res = simulate(json.loads(ns.spec.read_text()), ns.spec.parent)
     print(json.dumps(res, indent=2))
     return 0 if res["ok"] else 1

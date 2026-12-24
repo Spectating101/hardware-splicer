@@ -29,7 +29,7 @@ MODEL = """The 3D model, `design/cad/assembly.step`: the whole machine in use, w
   cylinder, fails, unless `plain` gives the reason it really is one.
 - `moves` names what moves; `poses` says where it is at the other end of its travel and wherever parts come closest. HS looks for clashes and loose parts in every one.
 - Made parts get rounded edges, seams, fixings and a colour for each material. Never draw a part as more finished than the design is.
-- `hs-job check fit model` says which two parts overlap, where and by how much, and what nothing holds. `hs-job picture` makes a picture to look at. Look at it.
+- `hs-job check fit model` says which two parts overlap, where and by how much, and what nothing holds. `hs-job picture` makes a picture to look at, from the front left and a little above: the front of the machine faces -y, and a wall behind it stands at +y. Look at it.
 """
 RULES = """Rules: what the machine must do, written from the request before anything is designed.
 
@@ -99,7 +99,15 @@ def _keys(job: Path | None) -> str:
 
 
 def _owned(job: Path | None) -> str:
-    return (job / "owned.md").read_text(encoding="utf-8") if job and (job / "owned.md").is_file() else "This job names nothing the person owns.\n"
+    from . import owned_parts
+    from .junk_catalogue import catalogue
+
+    if job and (job / "owned.md").is_file():
+        return (job / "owned.md").read_text(encoding="utf-8")
+    things = aj.load(job / owned_parts.FILE) if job else None  # a job from the app has the list and not the page
+    if isinstance(things, dict) and things.get("things"):
+        return owned_parts.brief(things, catalogue()).strip() + "\n"
+    return "This job names nothing the person owns.\n"
 
 
 def _faults(job: Path | None) -> str:

@@ -90,13 +90,60 @@ describe("the question on the start page", () => {
     render(<Bench />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Who designs it" }));
-    expect(screen.getAllByRole("radio").map((r) => r.parentElement.textContent)).toEqual(["HS picksThe best one that has something left", expect.stringMatching(/^Gemini HeliumUsed up, back on/), "Gemini Neon97% of the week left"]);
+    expect(within(screen.getByRole("group", { name: "Who designs it" })).getAllByRole("radio").map((r) => r.parentElement.textContent)).toEqual(["HS picksThe best one that has something left", expect.stringMatching(/^Gemini HeliumUsed up, back on/), "Gemini Neon97% of the week left"]);
     const claude = await screen.findByRole("checkbox", { name: "Let Claude Code design too, on my own plan" });
     expect(claude).not.toBeChecked();
     await user.click(claude);
     expect(last("POST /v1/builds/designers/claude")).toEqual({ on: true });
     await user.keyboard("{Escape}");
-    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.queryByRole("group", { name: "Who designs it" })).toBeNull();
+  });
+
+  it("shows how much of the Claude plan stays the person's own, and lets them change it", async () => {
+    answers["GET /v1/builds/designers/claude"] = { on: true, can: true, why: null, explain: "It uses your plan.", floor: 25, left: 62, week: 58, rests: null };
+    window.history.replaceState({}, "", "/");
+    render(<Bench />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Who designs it" }));
+    expect(await screen.findByText("62% is left now, 58% of the week.")).toBeVisible();
+    const box = screen.getByRole("spinbutton", { name: "Per cent of my five hours that stay mine" });
+    expect(box).toHaveValue(25);
+    answers["POST /v1/builds/designers/claude"] = { on: true, can: true, explain: "It uses your plan.", floor: 70, left: 62, week: 58, rests: "Claude's five hours are under the floor you set: 62% left, and HS stops at 70%." };
+    await user.clear(box);
+    await user.type(box, "70{Enter}");
+    expect(last("POST /v1/builds/designers/claude")).toEqual({ floor: 70 });
+    expect(await screen.findByText(/under the floor you set/)).toBeVisible();
+  });
+
+  it("says what a design took of the Claude plan", async () => {
+    await open({ state: "running", stage: "designing", claude_says: "Claude was asked 3 times for this: 412,000 tokens read.", status: { kind: "working", says: "x", do: ["stop"], line: null } });
+    expect(screen.getByText(/Claude was asked 3 times/)).toBeVisible();
+  });
+
+  it("lets a person's own agent design from the start, so that nobody waits for a designer they will not use", async () => {
+    answers["POST /v1/builds"] = { id: "w1" };
+    window.history.replaceState({}, "", "/");
+    render(<Bench />);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText("What it should do"), "water for my cat");
+    await user.click(screen.getByRole("radio", { name: "My own agent does" }));
+    expect(screen.getByText(/You get one line to paste/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Who designs it" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Write the job" }));
+    expect(last("POST /v1/builds")).toMatchObject({ goal: "water for my cat", designer: "own" });
+  });
+
+  it("hands a design that is being made to the person's own agent with one click", async () => {
+    const user = await open({ state: "running", stage: "designing", status: { kind: "working", says: "x", do: ["own_agent", "stop"], line: null } });
+    answers["POST /v1/builds/w1/own-agent"] = { pending: true, says: "HS stops here, and your own agent takes over as soon as the step it is on has ended." };
+    await user.click(screen.getByRole("button", { name: "Stop HS and hand it to my own agent" }));
+    expect(await screen.findByText(/your own agent takes over/)).toBeVisible();
+  });
+
+  it("shows the line to paste without another click", async () => {
+    await open({ state: "waiting", stage: "own_agent", handed: { folder: "~/handoff/w1", paste: "cd ~/handoff/w1 && claude" }, status: { kind: "waiting", says: "Handed to your own agent.", next: "Paste the line.", do: ["hand_back", "now", "stop"] } });
+    expect(screen.getByText("cd ~/handoff/w1 && claude")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Show the line to paste" })).toBeNull();
   });
 
   it("says where a request stands in line, and that a plain draft is only that", async () => {

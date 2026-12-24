@@ -720,3 +720,17 @@ def test_mending_is_not_handed_in_at_the_first_step_that_passes(tmp_path, monkey
     job = _job(tmp_path)
     got = al.run_agent_loop(job, designer, turns=3, submissions=2, review=lambda view, q: next(said))
     assert got["ok"] and len(turns) == 3 and (job / "design/a.md").read_text() == "3" and got["review"]["counts"] == [2, 0]
+
+
+def test_a_kept_version_that_no_longer_passes_is_not_put_back(tmp_path, monkeypatch):
+    """HS learned to look for a pump's switch while a build ran; stopping it then put the kept version without one back over the mended design (24 Dec 2026)."""
+    monkeypatch.setattr(al, "run_suite", lambda job, design, only=None: {"ok": (ok := "switch" in (design / "a.md").read_text()), "failures": [] if ok else ["no switch"], "report": {}})
+    job = _job(tmp_path)
+    for at, text in ((job / al.PASSED / "design", "pump"), (job / "design", "pump, switch")):
+        at.mkdir(parents=True, exist_ok=True)
+        (at / "a.md").write_text(text)
+    old = {"blocking": 1, "verdict": {"ok": True, "failures": [], "report": {}}, "reviewed": {"blocking": 1, "text": "Blocking: 1", "revised": True, "counts": [1]}, "rounds": 1}
+    (job / al.PASSED / "record.json").write_text(json.dumps({**old, "tests": "before"}))
+    got = al.run_agent_loop(job, lambda ws, prompt: {"ok": True, "said": ""}, turns=1, submissions=1, resume=True, review=lambda view, q: "Blocking: 3")
+    assert got["ok"] and (job / "design/a.md").read_text() == "pump, switch"
+    assert al.tests_mark(job) == al.tests_mark(job)

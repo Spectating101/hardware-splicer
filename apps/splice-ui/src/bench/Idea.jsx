@@ -100,6 +100,20 @@ export function Questions({ build, onMoved }) {
   );
 }
 
+/** One click hands a design that is still being made to the person's own agent; HS stops first. */
+export function HandOver({ build, onMoved }) {
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState("");
+  const [error, setError] = useState("");
+  if (!build.status?.do?.includes("own_agent")) return null;
+  const go = async () => {
+    setBusy(true); setError("");
+    try { const got = await toOwnAgent(build.id); if (got.pending) setSaid(got.says); await onMoved?.(); } catch (err) { setError(err.message); } finally { setBusy(false); }
+  };
+  return <div className="bd-hand-over">{said ? <p role="status">{said}</p> : <button type="button" className="wb-btn" disabled={busy} onClick={go}>{busy ? "Stopping HS and writing the job folder…" : "Stop HS and hand it to my own agent"}</button>}
+    {error && <p className="bd-error" role="alert">{error}</p>}</div>;
+}
+
 function Handed({ given }) {
   const [copied, setCopied] = useState(false);
   const copy = () => navigator.clipboard?.writeText(given.paste).then(() => setCopied(true)).catch(() => {});
@@ -117,12 +131,12 @@ export function Actions({ build, onMoved, onAgain }) {
   const handed = build.state === "waiting" && build.stage === "own_agent";
   const act = (key, call) => async () => {
     setBusy(key); setError("");
-    try { const got = await call(build.id); if (key === "own_agent") setGiven(got); await onMoved(); } catch (err) { setError(err.message); } finally { setBusy(null); }
+    try { const got = await call(build.id); if (key === "own_agent" && !got.pending) setGiven(got); await onMoved(); } catch (err) { setError(err.message); } finally { setBusy(null); }
   };
   const all = [
     can.includes("hand_back") && ["hand_back", "Bring the design back", handBack, "Bringing it back…"],
     can.includes("now") && ["now", handed ? "Let HS design it instead" : kind === "waiting" ? "Try now" : "Go on with this one", goOnNow, "Starting…"],
-    (can.includes("own_agent") || handed) && !given && ["own_agent", handed ? "Show the line to paste" : "Hand it to my own agent", toOwnAgent, "Writing the job folder…"],
+    (can.includes("own_agent") || handed) && !given && !build.handed && ["own_agent", handed ? "Show the line to paste" : "Hand it to my own agent", toOwnAgent, "Writing the job folder…"],
     can.includes("stop") && kind === "waiting" && ["stop", "Cancel this request", stopBuild, "Cancelling…"],
   ].filter(Boolean);
   if (!all.length && !can.includes("again")) return null;
@@ -131,7 +145,7 @@ export function Actions({ build, onMoved, onAgain }) {
     <div className="bd-actions">
       <div>{all.map(([key, name, call, doing]) => <button key={key} type="button" className={`wb-btn${key === first ? " is-primary" : ""}`} disabled={Boolean(busy)} onClick={act(key, call)}>{busy === key ? doing : name}</button>)}
         {can.includes("again") && <button type="button" className={`wb-btn${all.length ? "" : " is-primary"}`} disabled={Boolean(busy)} onClick={onAgain}>{kind === "refused" ? "Ask for something else" : "Change it and start again"}</button>}</div>
-      {given && <Handed given={given} />}
+      {(build.handed || given) && <Handed given={build.handed || given} />}
       {error && <p className="bd-error" role="alert">{error}</p>}
     </div>
   );

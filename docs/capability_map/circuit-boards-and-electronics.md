@@ -5,7 +5,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
-| `part_models` | 1504 | 2 | product | TMRC | Believable solids of the parts machines are built from: motors, pumps, switches, boards, fans, extrusion, tanks and the rest. python -m hardware_splicer.part_models list python -m hardware_splicer.par... |
+| `part_models` | 1512 | 2 | product | TMRC | Believable solids of the parts machines are built from: motors, pumps, switches, boards, fans, extrusion, tanks and the rest. python -m hardware_splicer.part_models list python -m hardware_splicer.par... |
 | `project_candidates` | 1453 | 7 | product | TMRC | Candidate proposals: apply KiCad edits to a retained revision and open review. A candidate is a proposal. The service never writes a revision, pin, thread, or review decision. Authority is never impli... |
 | `kicad_diff` | 1403 | 8 | product | TMRC | Pure structural diff for KiCad schematic and PCB s-expression files. Read on a board: footprints, straight and curved tracks, vias, zones, free text, text boxes and drawn shapes. Read on a schematic: ... |
 | `part_lookup` | 979 | 7 | product | TMRC | Look a marking up in KiCad's own libraries, offline. KiCad ships about twenty thousand symbols with a description, a datasheet link, a default footprint and every pin's name and type, and thousands of... |
@@ -119,9 +119,9 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `part_access` | 128 | 1 | product | TMRC | Room to use a part: for the plug that goes into a socket, the finger that presses a button, the driver that turns a screw. A clash test sees only what is in the model. A board whose USB socket looks a... |
 | `integrations.qwen_jarvis_narrative` | 125 | 0 | product | TMRC | Qwen plain-language JARVIS summary over electrical trust artifacts. |
 | `pcb.kicad_cli_views` | 125 | 1 | product | MRC | Human-readable schematic/PCB exports via kicad-cli (on-demand, not compile-critical). |
+| `circuit_read` | 121 | 2 | product | TMRC | A language model reads the whole netlist, part by part, and HS looks up every connection it cites. The rule checks know connections; most real mistakes need knowing the parts: a sensor's connector wit... |
 | `kicad_sidecar_recheck` | 121 | 1 | product | MRC | Re-run KiCad truth checks after human edits in KiCad (MCP sidecar workflow). |
 | `usb_hid` | 120 | 1 | product | TMRC | Read what a simulated USB device told its host: a HID report descriptor and its reports as named controls. ``firmware_sim`` with ``"usb": true`` records the descriptor and every report an ATmega32U4 b... |
-| `circuit_read` | 119 | 1 | product | TMRC | A language model reads the whole netlist, part by part, and HS looks up every connection it cites. The rule checks know connections; most real mistakes need knowing the parts: a sensor's connector wit... |
 | `restoration_engineering_assist` | 119 | 1 | research | - | Real HS engineering source graph as an auditable, outcome-free LLM aide. No reverse engineered board schematics or fake manufacturer data. Every claim comes from native video-caption evidence, with DE... |
 | `firmware_coverage` | 115 | 1 | product | TMRC | Check that firmware names every microcontroller pin the design wires to a signal. A composed design can have two servos wired to GPIO15 and GPIO16 while its firmware only blinks the built-in LED, and ... |
 | `commercial_materials` | 111 | 1 | product | TMRC | Material and outsourcing cost reconciliation for HS commercial build routes. An itemized material plan is not a verified engineering BOM or proof of safe electrical compatibility. All planning costs s... |

@@ -56,7 +56,9 @@ def fresh_claude() -> tuple[Callable[[str], dict[str, Any]] | None, str]:
 
     if not claude_designer.is_on():
         return None, "Claude is switched off here. Let it in on the first page (Let Claude Code design too); it reads on your own Claude plan"
-    sure, why = claude_designer.certain()
+    sure, why = claude_designer.enough()
+    if sure:
+        sure, why = claude_designer.certain()
     if not sure:
         return None, why
 
@@ -64,7 +66,7 @@ def fresh_claude() -> tuple[Callable[[str], dict[str, Any]] | None, str]:
         key = hashlib.sha256(prompt.encode()).hexdigest()
         if key not in _KEPT:
             with tempfile.TemporaryDirectory(prefix="hs_circuit_read_") as empty:
-                got = claude_designer.claude_designer("opus", 1200, max_turns=6, tools="Read", most_chars=60_000)(Path(empty), prompt)
+                got = claude_designer.claude_designer("opus", 1200, max_turns=6, tools="Read", most_chars=60_000, what="a circuit")(Path(empty), prompt)
             if not got["ok"]:
                 return {"ok": False, "error": f"Claude did not answer: {got['error']}"}
             _KEPT[key] = {"ok": True, "content": got["said"], "model": "opus"}

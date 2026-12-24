@@ -106,7 +106,7 @@ def argon_ask(model: str, account: str, timeout_s: int = 1150) -> Callable[[str,
     def ask(prompt: str, files: list[Path]) -> str:
         from . import salvage_judge, stoppable
 
-        home = os.environ.get("HARDWARE_SPLICER_ARGON_HOME") or os.environ.get("HOME") or str(Path.home())
+        home = salvage_judge.argon_home()
         path = os.environ.get("HARDWARE_SPLICER_ARGON") or str(Path(home) / ".local/share/argon/argon.py")
         cmd = [salvage_judge.argon_python(os.environ), path, "--model", model, "--thinking", "high", "--account", account, "--timeout", str(timeout_s), "-q"]
         packed = False
