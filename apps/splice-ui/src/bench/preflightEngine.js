@@ -536,6 +536,67 @@ function checkKicadSchematic(tree, filename) {
   });
 }
 
+const PICTURE = /\.(png|jpe?g|gif|webp|bmp|heic|tiff?|svg|dxf|pdf|step|stp|stl|glb|zip|docx?|xlsx?)$/i;
+
+/** Why a file cannot be a circuit, in one plain sentence, or "" when HS can read it. A picture was once read as a circuit and its bytes listed as errors. */
+export function notACircuit(name = "", text = "") {
+  const ask = "Give the circuit file itself: KiCad .kicad_sch or .net, SPICE .cir, PLC .st or HS design.json.";
+  if (PICTURE.test(name)) return `${name} is ${/\.(png|jpe?g|gif|webp|bmp|heic|tiff?|svg)$/i.test(name) ? "a picture" : /\.(dxf|step|stp|stl|glb)$/i.test(name) ? "a drawing of a shape" : "a document"}, and HS cannot read a circuit from that. ${ask}`;
+  const head = String(text).slice(0, 4000);
+  if (/\u0000/.test(head) || (head.match(/\uFFFD/g) || []).length > 8) return `${name || "This file"} is not a text file, so there is no circuit in it that HS can read. ${ask}`;
+  if (/^\s*\{/.test(head)) {
+    try {
+      const data = JSON.parse(text);
+      if (!Array.isArray(data.parts) && typeof data.nets !== "object") return `${name || "This file"} holds no circuit: it lists neither parts nor connections. ${ask}`;
+    } catch { return ""; } // broken JSON is a finding of its own
+  }
+  return "";
+}
+
+const NODES = { R: 2, C: 2, L: 2, V: 2, I: 2, D: 2, F: 2, H: 2, B: 2, Q: 3, J: 3, M: 4, S: 4, E: 4, G: 4, W: 2 };
+const MODELLED = { D: 3, Q: 4, J: 4, M: 5, S: 5, W: 4 }; // where the model's name stands
+
+/**
+ * A file that runs a simulation by itself: it has its own supply, models and run. The rules for a panel netlist, which HS puts into a simulation of its
+ * own, do not hold for it: on 24 Dec 2026 they called a good test box wrong sixteen times. What is looked at is whether the file is whole.
+ */
+function checkSpiceDeck(logical, filename) {
+  const findings = [];
+  let control = false; // what stands between .control and .endc are commands to the simulator, not parts
+  const body = logical.filter(({ line }) => { if (/^\.control\b/i.test(line)) control = true; const part = !control && !line.startsWith("."); if (/^\.endc\b/i.test(line)) control = false; return part; });
+  const outside = logical.some(({ line }) => /^\.(?:include|inc|lib)\b/i.test(line));
+  const models = new Set(logical.map(({ line }) => /^\.model\s+(\S+)/i.exec(line)?.[1]?.toUpperCase()).filter(Boolean));
+  const subs = new Set(logical.map(({ line }) => /^\.subckt\s+(\S+)/i.exec(line)?.[1]?.toUpperCase()).filter(Boolean));
+  const at = new Map();
+  let whole = !outside && !subs.size;
+  for (const { n, line } of body) {
+    const words = line.split(/\s+/);
+    const letter = words[0][0].toUpperCase();
+    if (letter === "K") continue;
+    if (letter === "X") {
+      const name = [...words].reverse().find((w) => !w.includes("="))?.toUpperCase() ?? "";
+      whole = false;
+      if (!outside && !subs.has(name)) findings.push({ rule: "spice_unknown_subckt", severity: "error", subject: `line ${n} (${words[0]})`, target: { kind: "part", ref: words[0] }, title: `${words[0]} uses a part the file does not describe: ${name}`,
+        detail: "No .subckt of that name and no included library is in the file, so the simulation cannot run.", fix: `Add the .subckt ${name}, or the .include line of its library.` });
+      continue;
+    }
+    if (!NODES[letter]) { whole = false; continue; }
+    const known = MODELLED[letter] ? words.findIndex((w, i) => i > 2 && models.has(w.toUpperCase())) : -1; // a power transistor may have three ends and a chip's four
+    const model = MODELLED[letter] && words[known > 0 ? known : MODELLED[letter]];
+    if (model && !outside && !models.has(model.toUpperCase())) findings.push({ rule: "spice_unknown_model", severity: "error", subject: `line ${n} (${words[0]})`, target: { kind: "part", ref: words[0] }, title: `${words[0]} uses a model the file does not have: ${model}`,
+      detail: "No .model of that name and no included library is in the file, so the simulation cannot run.", fix: `Add the .model line for ${model}, or the .include line of its library.` });
+    const ends = "EG".includes(letter) && /=|\bvalue\b|\bvol\b|\bcur\b/i.test(line) ? 2 : known > 0 ? known - 1 : NODES[letter]; // given as a formula, it has no pair of nodes that steers it
+    for (const node of words.slice(1, 1 + ends)) at.set(node.toLowerCase(), [...(at.get(node.toLowerCase()) || []), words[0]]);
+  }
+  for (const { line } of logical) for (const [, pair] of line.matchAll(/\bv\(([^)]+)\)/gi)) for (const node of pair.toLowerCase().split(/[\s,]+/)) if (at.has(node)) at.set(node, [...at.get(node), "a formula"]); // looked at, so it is not a loose end
+  if (body.length && !at.has("0") && !at.has("gnd") && whole) findings.push({ rule: "spice_no_ground", severity: "error", subject: filename || "the file", title: "Nothing in it is connected to ground", detail: "A simulation needs one node called 0 that every voltage is counted from.", fix: "Name the ground node 0." });
+  if (whole) for (const [node, refs] of at) if (refs.length === 1 && node !== "0" && node !== "gnd") findings.push({ rule: "spice_loose_end", severity: "warning", subject: `${node} (${refs[0]})`, target: { kind: "part", ref: refs[0] },
+    title: `One end of ${refs[0]} hangs on nothing: ${node}`, detail: "Only one part is on this node. That is often a slip in a node's name.", fix: `Check the spelling of ${node}.` });
+  return { ...finalize({ format: "spice_deck", format_label: "Simulation file (SPICE)", board_name: filename || "simulation.cir", components: body.length, nets: at.size }, findings, {
+    kind: "spice", instances: body.map(({ line }) => { const w = line.split(/\s+/); return { ref: w[0], model: w[3] || w[0][0], nodes: w.slice(1, 1 + (NODES[w[0][0].toUpperCase()] || 2)) }; }), subcircuits: [...subs],
+  }), claim_boundary: "This is a simulation file, not a wiring drawing. HS looked at whether it is whole: every part's model is there, there is a ground, no end is loose. It did not run it, and whether the figures in it are those of the real parts is for a person to check." };
+}
+
 function checkSpiceNetlist(text, filename) {
   const findings = [];
   const logical = [];
@@ -548,6 +609,10 @@ function checkSpiceNetlist(text, filename) {
       logical.push({ n: idx + 1, line });
     }
   });
+
+  const runs = logical.some(({ line }) => /^\.(?:tran|ac|dc|op|noise|control|meas(?:ure)?)\b/i.test(line));
+  const panel = logical.some(({ line }) => /^x/i.test(line) && line.split(/\s+/).some((w) => WORLD_MODELS.has(w.toUpperCase()) || WORLD_MODEL_PREFIXES.some((p) => w.toUpperCase().startsWith(p))));
+  if (runs && !panel) return checkSpiceDeck(logical, filename);
 
   const ownSubckts = new Set();
   let partCount = 0;
