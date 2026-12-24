@@ -593,7 +593,7 @@ function checkSpiceDeck(logical, filename) {
   if (whole) for (const [node, refs] of at) if (refs.length === 1 && node !== "0" && node !== "gnd") findings.push({ rule: "spice_loose_end", severity: "warning", subject: `${node} (${refs[0]})`, target: { kind: "part", ref: refs[0] },
     title: `One end of ${refs[0]} hangs on nothing: ${node}`, detail: "Only one part is on this node. That is often a slip in a node's name.", fix: `Check the spelling of ${node}.` });
   return { ...finalize({ format: "spice_deck", format_label: "Simulation file (SPICE)", board_name: filename || "simulation.cir", components: body.length, nets: at.size }, findings, {
-    kind: "spice", instances: body.map(({ line }) => { const w = line.split(/\s+/); return { ref: w[0], model: w[3] || w[0][0], nodes: w.slice(1, 1 + (NODES[w[0][0].toUpperCase()] || 2)) }; }), subcircuits: [...subs],
+    kind: "spice", deck: true, instances: body.map(({ line }) => { const w = line.split(/\s+/); const ends = NODES[w[0][0].toUpperCase()] || 2; return { ref: w[0], model: w[1 + ends] || w[0][0], nodes: w.slice(1, 1 + ends) }; }), subcircuits: [...subs],
   }), claim_boundary: "This is a simulation file, not a wiring drawing. HS looked at whether it is whole: every part's model is there, there is a ground, no end is loose. It did not run it, and whether the figures in it are those of the real parts is for a person to check." };
 }
 
