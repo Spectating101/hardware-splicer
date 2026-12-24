@@ -200,7 +200,10 @@ _CLI = tuple((f"{build_flow.CLI}helium", account) for account in ("b", "a"))
 
 
 def read_idea(goal: str, have: str, lanes: tuple = (("claude", "main"), *_CLI, ("helium", "b"), ("helium", "a"), ("cli-helium", "skip"), ("helium", "skip"))) -> dict[str, Any]:
-    known = known_of([h for h in have.split("; ") if h])
+    names = [h for h in have.split("; ") if h]
+    # what a map says of this very model comes to the person as lines of its own (``with_devices``); the reader's lines must agree with them
+    facts = [row["en"] for thing in owned_things([{"name": n} for n in names], goal)["things"] for row in splice_facts.lines(thing)]
+    known = known_of(names) + ([f"HS adds these lines itself. Say nothing that disagrees with them, and do not repeat them: {' '.join(facts)}"] if facts else [])
     return _first(lambda text, **lane: idea_reader.read(text, have, known=known, **_asking(lane)), goal, lanes)
 
 

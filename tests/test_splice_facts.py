@@ -117,6 +117,14 @@ def test_a_device_only_the_request_names_counts_and_hs_says_that_it_assumes_the_
     assert builds.owned_things([], "A lamp that lights when I press a button.")["things"] == []
 
 
+def test_whoever_reads_the_request_knows_them_and_does_not_guess_another_resistor(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(builds, "_first", lambda ask, text, lanes: ask(text, model="claude", account="main"))
+    monkeypatch.setattr(idea_reader, "read", lambda goal, have, known, **_: seen.update(known=known))
+    builds.read_idea(GOAL, "Xiaomi 11 Lite 5G (dead); 12 V adapter")
+    assert "2 to 14 kohm" in seen["known"][-1] and "do not repeat" in seen["known"][-1]
+
+
 def test_an_agents_brief_holds_them_too(tmp_path):
     agent_job.new(tmp_path / "job", GOAL, have=HAVE, budget_ntd=600, self_check=False)
     brief = (tmp_path / "job/brief.md").read_text(encoding="utf-8")

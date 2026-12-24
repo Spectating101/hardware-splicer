@@ -247,7 +247,8 @@ def start_from(m: dict[str, Any]) -> dict[str, str]:
         return {"name": m["for_name"], **({"kind": m["kind"]} if m.get("kind") in names()["kinds"] else {})}
     kind = next((k for k, row in names()["kinds"].items() if row.get("donor") == m["id"]), None)
     plain_ = names()["kinds"][kind]["plain"] if kind else m["name"]
-    return {"name": plain_[0].upper() + plain_[1:], **({"kind": kind} if kind else {})}
+    name = re.sub(r"^wifi\b", "Wi-Fi", plain_[0].upper() + plain_[1:], flags=re.I)
+    return {"name": name, **({"kind": kind} if kind and recognise(name)["kind"] != kind else {})}
 
 
 def named_in(sentence: str) -> list[dict[str, Any]]:

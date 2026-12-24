@@ -56,7 +56,7 @@ export function HaveItLookedUp({ name, kind }) {
 export function seedOf(map, splice) {
   const thing = map.start ?? { name: short(map.name) };
   const name = `${thing.name[0].toLowerCase()}${thing.name.slice(1)}`;
-  const its = /^[A-Z][a-z]/.test(thing.name) && !thing.kind ? thing.name : name;
+  const its = /\d|^(Android|Wi-Fi)/.test(thing.name) ? thing.name : name;
   const out = splice ? splice.leave_out.map((id) => id.replace(/_/g, " ")) : [];
   return { map: map.id, have: [{ name: thing.name, condition: "", ...(thing.kind ? { kind: thing.kind } : {}) }],
     goal: splice ? `Make this out of my ${its}: ${splice.function}.${out.length ? ` It runs without its ${list(out)}.` : ""}` : "" };
