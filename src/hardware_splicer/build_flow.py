@@ -41,15 +41,29 @@ def _slot(minutes: str) -> float:
 
 CLI = "cli-"        # a reading over the command line: "cli-helium" on "skip" draws on agy:skip, a web one on argon:skip
 CALL_S = 105.0      # one short call on a web account with the pause that has to follow it
-_TELL: contextvars.ContextVar[Callable[[str], None]] = contextvars.ContextVar("hs_tell", default=lambda says: None)
+_TELL: contextvars.ContextVar[Callable[[dict[str, Any] | None], None]] = contextvars.ContextVar("hs_tell", default=lambda line: None)
 
 
 def _about(seconds: float) -> str:
     return "about a minute" if seconds < 90 else f"about {round(seconds / 60)} minutes"
 
 
-def _line(ahead: int, who: str = "a reader") -> str:
-    return f"Standing in line for {who}: {ahead} call{'' if ahead == 1 else 's'} ahead, {_about(ahead * CALL_S)}." if ahead else f"{who.capitalize()} has your request."
+def _line(ahead: int, who: str = "a reader") -> dict[str, Any]:
+    return {"who": who, "ahead": ahead, "at": time.time(), "s": ahead * CALL_S}
+
+
+def line_says(line: dict[str, Any] | None, now: float) -> str:
+    """Where a call stands, as it is now and not as it was when it joined the line."""
+    if not line or now - float(line.get("at") or 0) > 3600:
+        return ""
+    gone, left = now - line["at"], line["s"] - (now - line["at"])
+    if line.get("full"):
+        return f"Every reader has had its calls for the hour. The next one is free in {_about(max(left, 30))}."
+    if not line["ahead"]:
+        return f"{line['who'].capitalize()} has your request."
+    if left > 20:
+        return f"Standing in line for {line['who']}: {line['ahead']} call{'' if line['ahead'] == 1 else 's'} ahead, {_about(left)}."
+    return f"Standing in line for {line['who']} for {_about(gone)} now, longer than usual: others are using the same accounts."
 
 
 def meter(model: str, account: str) -> str:
@@ -83,13 +97,14 @@ class Relay:
     def __call__(self, ws: Path, prompt: str) -> dict:
         while self.left:
             lane = self.left[0]
-            if lane.startswith("web-") and allowance.in_use(lane.rpartition(":")[2]):  # the turns are whole, so the idle page takes this one
-                idle = next((x for x in self.left[1:] if x.startswith("web-") and self.free_at.get(x, 0) <= time.time() and not allowance.in_use(x.rpartition(":")[2])), None)
-                if idle:
-                    self.left.remove(idle)
-                    self.left.insert(0, idle)
+            if lane.startswith("web-"):  # the turns are whole, so the page with the shortest line takes this one
+                lines = {x: allowance.in_line(x.rpartition(":")[2]) for x in self.left if x.startswith("web-") and self.free_at.get(x, 0) <= time.time()}
+                best = min(lines, key=lines.get, default=lane)
+                if lines.get(best, 0) < lines.get(lane, 10**6):
+                    self.left.remove(best)
+                    self.left.insert(0, best)
                     self._next()
-                    lane = idle
+                    lane = best
             if self.free_at.get(lane, 0) > time.time():
                 free = next((x for x in self.left if self.free_at.get(x, 0) <= time.time()), None)
                 if free is None:
@@ -101,7 +116,7 @@ class Relay:
                 lane = free
             if lane not in self.made:
                 self.made[lane] = self.make(lane)
-            _TELL.get()(_line(ahead, "a designer") if lane.startswith("web-") and (ahead := allowance.in_line(lane.rpartition(":")[2])) else "")
+            _TELL.get()(_line(ahead, "a designer") if lane.startswith("web-") and (ahead := allowance.in_line(lane.rpartition(":")[2])) else None)
             said = self.made[lane](ws, prompt)
             if said.get("ok"):
                 self.failed = 0
@@ -152,7 +167,7 @@ def first_answer(read: Callable[..., dict], text: str, lanes: Any, patience_s: f
                 allowance.note(meter(model, account), str(got["why"]))
         if not waits or time.time() - began + min(waits) > patience_s:
             return {**got, "why": "; ".join(tried)}
-        _TELL.get()(f"Every reader has had its calls for the hour. The next one is free in {_about(min(waits))}.")
+        _TELL.get()({"full": True, "at": time.time(), "s": min(waits)})
         sleep(min(waits))
 
 
@@ -194,15 +209,16 @@ def status(state: dict[str, Any], now: float | None = None) -> dict[str, Any]:
             return out("working", "Stopping when the step it is on ends.", None, [])
         turns = sum(1 for t in state.get("turns") or [] if t.get("kind") in ("tools", "submission"))
         says = _WORKING.get(str(stage), "HS is at work.")
-        if stage in ("understanding", "reading", "researching") and (line := state.get("line")) and now - float(line.get("at") or 0) < 1500:
-            says = f"{says} {line['says']}"
+        line = line_says(state.get("line"), now)
+        if stage in ("understanding", "reading", "researching") and line:
+            says = f"{says} {line}"
         if stage == "understanding" and idea.get("plain"):
-            return out("working", f"{(state.get('line') or {}).get('says') or 'No reader has answered yet.'} Until then this is only a plain draft: your own words and HS's usual defaults.",
+            return out("working", f"{line or 'No reader has answered yet.'} Until then this is only a plain draft: your own words and HS's usual defaults.",
                        "Change any line now if you like, or wait: it is replaced when the reading comes.", ["stop"])
         if stage == "designing" and turns:
             says = f"A designer is at work, round {turns + 1}."
-        if stage == "designing" and (line := state.get("line")) and now - float(line.get("at") or 0) < 1500:
-            says += f" {line['says']}"
+        if stage == "designing" and line:
+            says += f" {line}"
         return out("working", says, "You can leave this page.", ["stop"])
     if where == "waiting" and stage == "question" or stage == "question" and not idea.get("questions"):
         n = len(idea.get("questions") or [])

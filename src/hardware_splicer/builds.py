@@ -520,10 +520,10 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, roles: dict[str, A
     saving = threading.Lock()
     state["line"] = None
 
-    def tell(says: str) -> None:
+    def tell(line: dict[str, Any] | None) -> None:
         """Where the call that is being waited for stands in line, for the person who waits with it."""
         with saving:
-            state["line"] = {"says": says, "at": time.time()} if says else None
+            state["line"] = line
             journal.save(state)
     build_flow._TELL.set(tell)
 

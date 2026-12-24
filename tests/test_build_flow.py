@@ -349,13 +349,15 @@ def test_the_command_line_is_asked_first_then_the_shortest_line_and_the_person_h
     answers = iter([{"ran": False, "why": "no model answered (quota exhausted)"}, {"ran": True}])
     lanes = (("helium", "a"), ("helium", "b"), ("cli-helium", "skip"))
     assert build_flow.first_answer(lambda text, model, account: asked.append((model, account)) or next(answers), "x", lanes)["ran"]
-    assert asked == [("cli-helium", "skip"), ("helium", "b")] and told[-1] == "Standing in line for a reader: 2 calls ahead, about 4 minutes."
+    assert asked == [("cli-helium", "skip"), ("helium", "b")] and build_flow.line_says(told[-1], time.time()) == "Standing in line for a reader: 2 calls ahead, about 3 minutes."
     assert "agy:skip" in allowance.troubles()  # and not the web page of the same account
     monkeypatch.setattr(allowance, "read", lambda fresh=False: {"agy:b": {"week": {"left": 0.0, "resets_at": time.time() + 99}}})
     asked.clear()
     build_flow.first_answer(lambda text, model, account: asked.append((model, account)) or {"ran": True}, "x", (("cli-helium", "b"), ("helium", "b")))
     assert asked == [("helium", "b")]  # nothing left at all: not even asked
-    build_flow._TELL.set(lambda says: None)
+    build_flow._TELL.set(lambda line: None)
+    now = told[-1]["at"]
+    assert "about a minute" in build_flow.line_says(told[-1], now + 150) and "for about 5 minutes now, longer than usual" in build_flow.line_says(told[-1], now + 300)
 
 
 def test_calls_in_line_are_counted_from_the_programs_that_wait(monkeypatch, tmp_path):
@@ -381,7 +383,7 @@ def _slow_reader(monkeypatch, draft=0.1, by=60.0):
     gate = threading.Event()
 
     def reads(goal, have):
-        build_flow._TELL.get()("Standing in line for a reader: 3 calls ahead, about 5 minutes.")
+        build_flow._TELL.get()(build_flow._line(3))
         gate.wait(20)
         return json.loads(json.dumps(IDEA))
     return gate, reads
