@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .agent_run_receipts import AgentRunReceipts, RunConflict, RunUnavailable
-from . import allowance, build_flow, claude_designer, household, idea_reader, owned_parts, price_evidence, splice_ask, splice_lines, stoppable
+from . import allowance, build_flow, build_time, claude_designer, household, idea_reader, not_finished, owned_parts, price_evidence, second_reading, splice_ask, splice_lines, stoppable, whole_bill
 from .build_flow import first_answer as _first
 from .state_paths import state_dir
 
@@ -287,7 +287,10 @@ def go_on(build_id: str, wait: bool = False, **roles: Callable | None) -> dict[s
     except RunConflict as exc:
         raise BuildError("This one is already going.") from exc
     (Path(state["job_dir"]) / ".stop").unlink(missing_ok=True)
-    state.update(error=None, finished_at=None)
+    # what it lay still is no time it was worked on
+    if lay := (state.get("wait") or {}).get("since"):
+        state["waited_s"] = float(state.get("waited_s") or 0) + max(0.0, time.time() - float(lay))
+    state.update(error=None, finished_at=None, wait=None)
     return _launch(state, journal, lease, {**_GIVEN.get(build_id, {}), **roles}, wait)
 
 
@@ -541,7 +544,8 @@ def _designers(state: dict[str, Any]) -> list[str]:
     lanes, until = allowance.order(ids, first, meters)
     if not lanes:
         raise build_flow.Wait("allowance", until)
-    state["model"] = lanes[0]
+    was = str(state.get("model") or "") if state.get("turns") else ""
+    build_time.moved(state, lanes[0], allowance.lane(was, meters)["says"] if was and was != lanes[0] else "")
     if first and lanes[0] != first:
         state["instead_of"] = {"id": first, "why": allowance.lane(first, meters)["says"]}
     return lanes
@@ -619,14 +623,15 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, roles: dict[str, A
                     return claude_designer.claude_designer()
                 return ml.agy_designer(model=model, account=account, timeout_s=1500)
 
-            designer = relay = build_flow.Relay(_designers(state), make, lambda lane: state.update(model=lane), sleep=nap, chosen=str(state.get("chosen") or ""))
+            designer = relay = build_flow.Relay(_designers(state), make, lambda lane: build_time.moved(state, lane, relay.why), sleep=nap, chosen=str(state.get("chosen") or ""))
         stage("designing")
 
         read_by = [""]
 
         def second_reader(view: Path, question: str) -> str:
             stage("reviewing")
-            read_by[0], text = reviewer(view, question, str(state.get("model") or ""))
+            read_by[0], text = reviewer(view, question + second_reading.PLAIN_ASK + not_finished.for_the_reader(job, view / "design/machine.json") + second_reading.ask_again(job), str(state.get("model") or ""))
+            second_reading.record(job, view, read_by[0], text)  # at once: a run that is stopped later must not take what was found with it
             stage("designing")
             return text
         res = al.run_agent_loop(job, designer, turns=18 if str(state["model"]).startswith("web-") else 12, submissions=4, on_turn=on_turn, resume=bool(state["turns"]), ruler=(lambda case: rule_on(case, str(state.get("model") or ""))) if relay is not None else None, review=second_reader if reviewer is not None else None)
@@ -735,9 +740,10 @@ def files(job: Path) -> list[dict[str, Any]]:
 PRICE_WORDS = {"found": "found at a shop", "estimate": "an estimate", "not_checked": "not checked", "wrong": "not to be trusted"}
 
 
-def _parts(machine: dict[str, Any], owned: set[str], names: dict[str, str], job: Path | None = None) -> dict[str, Any]:
+def _parts(machine: dict[str, Any], owned: set[str], names: dict[str, str], job: Path | None = None, budget: float | None = None) -> dict[str, Any]:
     """The parts list. Each bought row has ``price``: {state: found, estimate, not_checked or wrong; says; why; shop, shop_name, seen}, and a ``link``
-    only where it leads to a product or could not be checked: a link that was made up is not handed on. ``prices`` adds up the bill by state."""
+    only where it leads to a product or could not be checked: a link that was made up is not handed on. ``prices`` adds up the bill by state, ``bill`` by seller with
+    the delivery (``whole_bill``). ``needed`` marks a bought part that the thing hangs on and that nobody has found for sale."""
     from .junk_catalogue import catalogue
 
     donors = {d["id"]: str(d.get("name") or "").split(" (")[0] for d in catalogue().get("devices") or []}
@@ -769,9 +775,10 @@ def _parts(machine: dict[str, Any], owned: set[str], names: dict[str, str], job:
                      "link": (source if source.startswith(("https://", "http://")) else None) if proof is None else
                      proof["link"] if proof["state"] in ("found", "not_checked") else None,
                      "price": None if proof is None else {"state": proof["state"], "says": PRICE_WORDS[proof["state"]],
-                                                          **{k: proof.get(k) for k in ("why", "shop", "shop_name", "seen")}},
+                                                          **{k: proof.get(k) for k in ("why", "shop", "shop_name", "seen", "look")}},
+                     "needed": proof is not None and proof["state"] in ("estimate", "wrong") and not_finished.hangs_on(line),
                      "why_new": None if reused else line.get("why_not_salvaged")})
-    return {"rows": rows, "total_ntd": round(bought), "prices": {s: {"lines": b["lines"], "ntd": round(b["ntd"])} for s, b in bills.items()}, "unpriced": sum(1 for r in rows if r["unit_ntd"] is None),
+    return {"rows": rows, "total_ntd": round(bought), "bill": whole_bill.bill(machine.get("bom"), answers, checks, budget), "prices": {s: {"lines": b["lines"], "ntd": round(b["ntd"])} for s, b in bills.items()}, "unpriced": sum(1 for r in rows if r["unit_ntd"] is None),
             "reused": sum(1 for r in rows if r["reused"]), "to_find": sum(1 for r in rows if r["reused"] and not r["yours"])}
 
 
@@ -804,6 +811,11 @@ def _beside(report: dict[str, Any]) -> dict[str, Any] | None:
             "lines": [{"says": str(x.get("says") or ""), "verdict": str(x.get("verdict") or "unknown"), "reason": x.get("reason")} for x in rows]}
 
 
+def sentence_of(text: Any) -> str:
+    said = " ".join(str(text or "").split()).rstrip(".")
+    return f"{said[:1].upper()}{said[1:]}." if said else ""
+
+
 def _untested(tests: dict[str, Any], report: dict[str, Any]) -> list[dict[str, Any]]:
     """Everything asked for that nothing was run on: what the reading left out, a rule that could not be tried on this design, and
     words HS only looked for a part for (``declared_only``) where no rule comes from the same words."""
@@ -816,6 +828,9 @@ def _untested(tests: dict[str, Any], report: dict[str, Any]) -> list[dict[str, A
              for r in rules if r["result"] == "not tested" and plain(r["quote"]) not in said]
     left += [{"kind": "owned_part", "quote": str(f.get("thing")), "why": f"The design counts on this: {f.get('what')}, {f.get('assumed'):g} {f.get('unit')}. Nothing HS knows of it and nothing you measured shows that."}
              for f in owned_parts.not_shown(report.get("measure_first"))]
+    if (job := not_finished.main_job(report)) and not any(n.get("kind") == "main_job" for n in left):  # it was seen switching on, and the figures it is for were never tried
+        same = [n for n in left if plain(n.get("quote")) in {plain(q) for q in not_finished.figures_untried(report)}]
+        left = [{"kind": "main_job", "quote": job, "why": "This is what the machine is for, and no test has shown it doing it. " + " ".join(sentence_of(n.get("why")) for n in same)}, *(n for n in left if n not in same)]
     left += splice_lines.not_shown(report.get("splices"))
     left += [x for x in report.get("loads_open") or [] if isinstance(x, dict)]
     delivery, parts, most = (report.get("prices") or {}).get("delivery"), report.get("parts_ntd"), tests.get("budget_ntd")
@@ -837,13 +852,16 @@ def _asked_for(state: dict[str, Any]) -> dict[str, Any]:
 
 def coverage(state: dict[str, Any]) -> dict[str, Any]:
     """What a card says of a design: whether HS had a test for what it must do, how much of the request nothing was run on, whether a
-    second model read it (``blocking`` is None when it did not), and which designs answer the same request."""
+    second model read it (``blocking`` is None when it did not), and which designs answer the same request. ``known_faults`` counts the serious ones known in it as it is
+    now, and ``unfinished`` says whether something known keeps it from being finished though its tests pass."""
     tests, result, request = state.get("tests") or {}, state.get("result") or {}, state.get("request") or {}
     review = result.get("review")
+    reading = second_reading.of(state)
     words = f"kept {state['slug']}" if state.get("kept") else " ".join(re.findall(r"\w+", str(request.get("goal") or "").lower()))
     return {"tested": bool(tests.get("class")), "untested": len(left := _untested(_asked_for(state), (result.get("result") or {}).get("report") or {})),
             "main_job_untested": any(n.get("kind") == "main_job" for n in left),
             "review": {"blocking": review.get("blocking")} if isinstance(review, dict) else None,
+            "known_faults": reading["known"], "unfinished": any(p["blocks"] for p in not_finished.open_points(state, reading)),
             "asks": hashlib.sha256(words.encode()).hexdigest()[:12], "after": state.get("after")}
 
 
@@ -858,7 +876,7 @@ def deliverables(state: dict[str, Any]) -> dict[str, Any]:
     request = state.get("request") or {}
     names = {f"own-{i}": n for i, n in enumerate(owned_parts.labels(request.get("have") or []), 1)}
     owned = {m["id"] for h in request.get("have") or [] if (m := match_donor(h["name"]))} | set(_named_donors(request.get("goal") or ""))
-    return {"id": state["id"], "files": files(job), "parts": _parts(machine, owned, names, job), "measure_first": measure_first(state, machine),
+    return {"id": state["id"], "files": files(job), "parts": _parts(machine, owned, names, job, request.get("budget_ntd")), "measure_first": measure_first(state, machine),
             "wiring": wiring(job, machine), "assembly": _text(job / "design/assembly.md"), "test_first": _text(job / "design/test_procedure.md"),
             "decisions": _text(job / "design/decisions.md"), "research": _json(job / "design_research.json"), "form": _text(job / "design/form.md"),
             "best_model": best_model(job), "tested": _scenarios(last.get("report") or {}), "failures": last.get("failures") or [],

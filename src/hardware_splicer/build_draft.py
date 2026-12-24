@@ -55,7 +55,13 @@ def with_last_tests(state: dict[str, Any]) -> dict[str, Any]:
     """A build that was stopped has no verdict of its own; what its last test run said is still true of its draft."""
     if state.get("result") or state.get("state") == "running":
         return state
-    said = _read(Path(state["job_dir"]) / FOLDER / "suite.json")
+    job = Path(state["job_dir"])
+    if had := _read(job / "passed/record.json"):  # the version that passed was put back: what the draft beside it failed or passed is not said of this one
+        from .second_reading import mark
+
+        if had.get("verdict") and mark(job / "passed") == mark(job):
+            return {**state, "result": {"ok": False, "result": had["verdict"]}}
+    said = _read(job / FOLDER / "suite.json")
     return {**state, "result": {"ok": False, "result": said["verdict"]}} if said and said.get("verdict") else state
 
 

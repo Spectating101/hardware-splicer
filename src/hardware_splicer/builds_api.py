@@ -7,7 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Body, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse
 
-from . import allowance, build_draft, build_flow, builds, buy_check, claude_designer, kept_projects, splice_joins, splice_record
+from . import allowance, build_draft, build_flow, build_time, builds, buy_check, claude_designer, kept_projects, not_finished, project_words, second_reading, splice_joins, splice_record
 from .agent_run_receipts import RunConflict, RunUnavailable
 
 ROW = ("id", "title", "state", "stage", "started_at", "finished_at", "error")
@@ -38,8 +38,9 @@ def _made(call, *args):
 
 
 def _public(state: dict[str, Any]) -> dict[str, Any]:
-    return {k: v for k, v in state.items() if k != "job_dir"} | {"folder": state["job_dir"], "maps": builds.maps_of(state), "picture": builds.pictured(state), "picture_state": builds.picture_state(state), "status": build_flow.status(state),
-        "handed": build_flow.handed(state), "claude_says": claude_designer.spent_says(state.get("claude"))}
+    reading = second_reading.of(state)
+    return {k: v for k, v in state.items() if k != "job_dir"} | {"reading": reading, "open_points": not_finished.open_points(state, reading), "folder": state["job_dir"], "maps": builds.maps_of(state), "picture": builds.pictured(state), "picture_state": builds.picture_state(state), "status": build_flow.status(state),
+        "handed": build_flow.handed(state), "took": build_time.so_far(state, build_time.past(builds.every()[0])) if state.get("state") == "running" else None, "move_says": build_time.move_says(state), "claude_says": claude_designer.spent_says(state.get("claude"))}
 
 
 def _designers() -> tuple[list[dict[str, Any]], float | None]:
@@ -56,10 +57,11 @@ def create_builds_router() -> APIRouter:
     def list_builds() -> dict[str, Any]:
         """Every build and kept project in the order to show them; ``fold`` marks old drafts that came to nothing."""
         rows, unreadable = builds.every()
+        rows_by_age = rows
         rows = kept_projects.in_order(rows)
         pictures = {r["id"]: builds.pictured(r) for r in rows}
         designers, can_start_at = _designers()
-        return {"designers": designers, "can_start_at": can_start_at, "unreadable": unreadable,
+        return {"designers": designers, "can_start_at": can_start_at, "takes": build_time.past(rows_by_age)["short"], "unreadable": unreadable,
                 "builds": [{k: r.get(k) for k in ROW} | {"ok": (r.get("result") or {}).get("ok"), **builds.coverage(r), "picture": pictures[r["id"]], "picture_state": builds.picture_state(r), "status": build_flow.status(r),
                             "pins": [] if pictures[r["id"]] else builds.glance(r),
                             "have": [h["name"] for h in (r.get("request") or {}).get("have") or []],
@@ -219,6 +221,11 @@ def create_builds_router() -> APIRouter:
         """What the parts out of old devices still need here, who could give it, and whether that fits."""
         state = _state(build_id)
         return splice_joins.look(splice_record.load(Path(state["job_dir"])), (state.get("request") or {}).get("have"), builds.maps_of(state))
+
+    @router.get("/{build_id}/words")
+    def get_words(build_id: str) -> dict[str, Any]:
+        """What the project's files say, as one text for an assistant that cannot open them, and which files that is."""
+        return project_words.contents(_state(build_id))
 
     @router.get("/{build_id}/progress")
     def get_progress(build_id: str) -> dict[str, Any]:

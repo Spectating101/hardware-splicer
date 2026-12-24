@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { modelUrl } from "./buildsApi.js";
 import { byQuote, didWhat, lasted, priceSays, thingNames } from "./buildWords.js";
 import { Standing } from "./Frame.jsx";
+import { Faults } from "./Reading.jsx";
 import { ChangeIdea, HandOver } from "./Idea.jsx";
 import { Wiring } from "./Wiring.jsx";
 
@@ -57,7 +58,7 @@ function LookedUp({ build, research }) {
   );
 }
 
-/** A design while it is being made. Everything here has happened; nothing is a forecast, so there is no percentage and no end time. */
+/** A design while it is being made. Everything here has happened: the time is the time so far, beside what past designs took, so there is no percentage and no end time. */
 export function Making({ build, progress, versions, onStop, onMoved, onOpen, error }) {
   const [now, setNow] = useState(Date.now() / 1000);
   useEffect(() => { const t = setInterval(() => setNow(Date.now() / 1000), 1000); return () => clearInterval(t); }, []);
@@ -91,12 +92,15 @@ export function Making({ build, progress, versions, onStop, onMoved, onOpen, err
           <ol className="bd-stages">{stages.map(([key, label], i) => <li key={key} className={i < at ? "is-done" : i === at ? "is-now" : ""} aria-current={i === at ? "step" : undefined}>{label}</li>)}</ol>
           {build.status?.line && <p role="status"><strong>{build.status.line}</strong></p>}
           {build.stage === "understanding" && build.idea?.plain && <p>What you see is a plain draft: your own words and HS&apos;s usual defaults. It is replaced when the reader answers. You can change a line now.</p>}
-          <p>{round > 0 && <><strong>Round {round}.</strong> </>}Running for {lasted(build.started_at, now)}. It is safe to leave: it goes on without you and shows up under My projects.</p>
+          {build.move_says && <p role="status">{build.move_says}</p>}
+          <p>{round > 0 && <><strong>Round {round}.</strong> </>}{build.took ?? `Running for ${lasted(build.started_at, now)}.`} It is safe to leave: it goes on without you and shows up under My projects.</p>
           {build.claude_says && <p className="bd-quiet">{build.claude_says}</p>}
           <HandOver build={build} onMoved={onMoved} />
           <Stop stopping={stopping} onStop={onStop} />
           {build.reading && !build.reading.ran && at > 0 && <p className="bd-error">No model could read your request ({build.reading.why}), so HS has no tests for what it must do.</p>}
-          {ran.length > 0 && <section><h3>Works so far</h3><p>{works} of {ran.length} {ran.length === 1 ? "thing" : "things"}{testedIn ? `, when it was last tested in round ${testedIn}` : ""}.</p></section>}
+          {ran.length > 0 && <section><h3>HS&apos;s own tests so far</h3><p>{works} of {ran.length} {ran.length === 1 ? "thing" : "things"} HS could try {ran.length === 1 ? "works" : "work"}{testedIn ? `, when it was last tested in round ${testedIn}` : ""}.
+            {draft?.not_tested?.length > 0 && ` ${count(draft.not_tested.length, "thing")} you asked for could not be tried${draft.not_tested.some((n) => n.kind === "main_job") ? ", its main job among them" : ""}.`}</p></section>}
+          {build.reading?.readings > 0 && <section className={build.reading.known ? "bd-wrong" : undefined}><h3>Second reader</h3><p>{build.reading.says}</p><Faults reading={build.reading} /></section>}
           {(drawn || build.idea?.lines?.length > 0) && must && <details className="bd-fold" open={drawn || undefined}><summary>What it must do <span className="bd-n">{build.tests.rules?.length || 0}</span></summary><MustDo build={build} draft={draft} /></details>}
           {parts.length > 0 && <section><h3>Parts so far</h3><p>{count(parts.length, "part")}, {parts.length - buy.length > 0 ? `${parts.length - buy.length} reused, ` : ""}NT${draft.parts.total_ntd.toLocaleString()} to buy.
             {" "}{checked ? `${checked} of ${buy.length} prices found at a shop.` : buy.length ? "No price checked at a shop yet." : ""}</p></section>}

@@ -376,6 +376,73 @@ def power(mj: dict[str, Any], bom: Any) -> tuple[list[str], list[dict[str, str]]
     return fails, open_
 
 
+_STORES = re.compile(r"\bbatter(?:y|ies)\b|\b(?:18650|21700|26650|14500|LiFePO4|LiPo|Li-?ion|NiMH|power ?banks?|super-?cap\w*)\b|\bcells?\b|電池|电池|行動電源", re.I)
+_ONLY_NEAR = re.compile(r"\b(?:holders?|chargers?|charging|protection|BMS|clips?|snaps?|straps?|connectors?|plugs?|sockets?|leads?|cables?|trays?|box(?:es)?|cases?|boards?|modules?|testers?|gauges?|solar)\b|保護板|座|盒", re.I)
+
+
+def _wh(line: dict[str, Any]) -> float | None:
+    """The watt-hours one piece holds, as its own line says them."""
+    for key in ("energy_wh", "capacity_wh", "usable_energy_wh"):
+        if v := _number(line.get(key)):
+            return v
+    text = _words(line)
+    volts = volts_of(line)
+    volt = 3.7 if re.search(r"power ?bank|行動電源", text, re.I) else volts[1] if volts else 3.7 if re.search(r"18650|21700|26650|14500|LiPo|Li-?ion", text, re.I) else None
+    for r in _rows(line, "measure"):
+        unit, v = str(r.get("unit") or "").strip().lower(), _number(r.get("assumed"))
+        if v and unit == "wh":
+            return v
+        if v and unit in ("mah", "ah") and volt:
+            return v * (1e-3 if unit == "mah" else 1) * volt
+    if m := re.search(r"(?<![\d.])(\d+(?:\.\d+)?)\s*Wh\b", text, re.I):
+        return float(m[1])
+    if (m := re.search(r"(?<![\d.])(\d+(?:\.\d+)?)\s*(m)?Ah\b", text, re.I)) and volt:
+        return float(m[1]) * (1e-3 if m[2] else 1) * volt
+    return None
+
+
+def stored(mj: dict[str, Any], bom: Any) -> list[str]:
+    """The energy a design counts on is in a battery of its list. A mains box asked for two hours passed on 24 Dec 2026 with 124 Wh "that the adapter delivers in a day"."""
+    budget = mj.get("power_budget") if isinstance(mj.get("power_budget"), dict) else {}
+    claim = _number(budget.get("usable_energy_wh"))
+    if not claim:
+        return []  # then the runtime is zero and fails by itself
+    at, passes = "design/machine.json power_budget.usable_energy_wh", "a line of the list is the battery, says its mAh and V or its Wh, and holds that much"
+    holds = [x for x in bom if isinstance(x, dict) and (str(x.get("provides") or "") == "battery_pack" or _STORES.search(_head(x)) and not _ONLY_NEAR.search(_head(x)))] if isinstance(bom, list) else []
+    if not holds:
+        return [failure(f"power: power_budget counts on {claim:g} Wh, and nothing in the parts list stores energy. If the machine runs from an adapter or the mains, no runtime applies: say so in notes.md and dispute this test, do not write in a figure", at=at, passes=passes)]
+    if dark := [_name(x) for x in holds if _wh(x) is None]:
+        return [failure(f"power: power_budget counts on {claim:g} Wh, and the line of {', '.join(dark)} does not say how much it holds", at=at, passes=passes)]
+    has = sum((_wh(x) or 0.0) * (_number(x.get("qty")) or 1) for x in holds)
+    if claim > has * 1.02:
+        return [failure(f"power: power_budget counts on {claim:g} Wh, and {' and '.join(_name(x) for x in holds)} hold{'s' if len(holds) == 1 else ''} {has:.3g} Wh", at=at, off=f"{claim - has:.3g} Wh too much", passes=passes)]
+    return []
+
+
+def from_adapter(mj: dict[str, Any], bom: Any) -> list[str]:
+    """For a machine that runs from an adapter: what it draws and its peak at start-up are given, and the adapter's own figures carry both."""
+    budget = mj.get("power_budget") if isinstance(mj.get("power_budget"), dict) else {}
+    steady, peak = _number(budget.get("sustained_load_w")), _number(budget.get("peak_load_w"))
+    at = "design/machine.json power_budget"
+    fails = []
+    if not steady or not peak or peak < steady:
+        fails.append(failure(f"power: this runs from an adapter: power_budget gives sustained_load_w {budget.get('sustained_load_w', 'missing')} and peak_load_w {budget.get('peak_load_w', 'missing')}", at=at,
+                             passes="both are above 0, and the peak is the most it draws, the moment it is switched on included"))
+    if len(str(budget.get("basis") or "").strip()) < 20:
+        fails.append(failure("power: power_budget.basis does not say how the steady draw and the start-up peak were reached", at=at, passes="it names what draws the watts and what happens at switch-on"))
+    lines = [x for x in bom if isinstance(x, dict) and is_source(x) and not _STORES.search(_head(x))] if isinstance(bom, list) else []
+    if not lines:
+        return [*fails, failure("power: this runs from an adapter, and no line of the list is one", at=AT, passes="the adapter is in the list, the client's own or a bought one, with its volts and amps")]
+    rows = [(x, volts_of(x), _gives_a(x)) for x in lines]
+    if dark := [_name(x) for x, v, a in rows if v is None or a is None]:
+        return [*fails, failure(f"power: no line says how many volts and amps {', '.join(dark)} gives", at=AT, passes="its `measure` (what its label says) or its name gives both")]
+    has = sum(v[1] * a[0] * (_number(x.get("qty")) or 1) for x, v, a in rows if v and a)
+    if steady and peak and steady <= has * 1.02 < peak:
+        fails.append(failure(f"power: {' and '.join(_name(x) for x in lines)} gives {has:.3g} W, and the machine takes {peak:g} W at its peak", at=at, off=f"{peak - has:.2g} W short",
+                             passes="the adapter carries the start-up peak too, or the peak is made smaller (a soft start, loads switched on one after the other)"))
+    return fails
+
+
 def cases(bom: Any) -> list[str]:
     """Mains supplies that a line takes out of their case."""
     out = []

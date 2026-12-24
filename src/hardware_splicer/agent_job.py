@@ -560,7 +560,7 @@ def renumber(spec: dict[str, Any] | None, old: list[dict[str, Any]]) -> None:
 
 def standing(path: Path | str) -> dict[str, Any]:
     """What has been shown of the design as it is now, in the words of the kept-project contract: reviewed, design or unfinished."""
-    from . import agent_job_rulings as rulings
+    from . import agent_job_rulings as rulings, not_finished, price_evidence
 
     job = folder(path)
     mark, tests = design_mark(job), tests_mark(job)
@@ -579,6 +579,8 @@ def standing(path: Path | str) -> dict[str, Any]:
         why.append("HS's own test files were changed by hand")
     if not (load(job / SPEC) or {}).get("rules") and not (load(job / SPEC) or {}).get("class"):
         why.append("no rule says what the machine must do, so nothing was tested of it")
+    if gone := not_finished.without_product(bom_of(load(job / "design/machine.json") or {}), *price_evidence.recorded(job)):
+        why.append(f"nobody has found {'this part' if len(gone) == 1 else 'these parts'} for sale, and it does not work without: {'; '.join(p['part'] for p in gone)}")
     passed = bool(result.get("ok")) and current and not touched_by_hand(job)
     if passed and not why:
         state = "reviewed" if review["done"] else "design"
@@ -596,5 +598,11 @@ def standing(path: Path | str) -> dict[str, Any]:
     if state != "unfinished" and result.get("risks"):  # before all that passed
         why.insert(0, "not covered by any test of HS: " + "; ".join(r.split(" -> ")[0].rstrip(".") for r in result["risks"][:3]))
     says = {"reviewed": "Reviewed, not built", "design": "Passes HS's tests, not reviewed, not built", "unfinished": "Not finished"}[state]
+    if state == "design":  # it passes, and what is known all the same is said in the same line
+        known, untried = len(review.get("open_blocking") or []), not_finished.main_job(result.get("report") or {})
+        if known:
+            says = f"{known} serious fault{'' if known == 1 else 's'} known, not built"
+        elif untried:
+            says = "Passes HS's tests but its main job was not tested, not reviewed, not built"
     return {"state": state, "says": says, "why": "; ".join(w for w in why if w) or "the whole suite passes and a reader who did not design it has no open objection", "tests_pass": passed, "current": current,
             "last_run": {k: result.get(k) for k in ("at", "ok", "seconds", "kept", "done")} if result else None, "review": review, "set_aside": aside, "nothing_built": NOTHING_BUILT}

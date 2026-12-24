@@ -97,7 +97,7 @@ function Settings({ named, who, setWho, busy, live }) {
 
 const OWN = "own"; // the person's own agent, in place of a designer of HS
 
-export function AskForm({ designers, startAt, seed, onStarted, live, focus, small = false }) {
+export function AskForm({ designers, takes, startAt, seed, onStarted, live, focus, small = false }) {
   const [draft, setDraft] = useState(loadDraft);
   const [found, setFound] = useState({});
   const [who, setWho] = useState("");
@@ -183,7 +183,7 @@ export function AskForm({ designers, startAt, seed, onStarted, live, focus, smal
             <label><input type="radio" name="by" checked={who !== OWN} onChange={() => setWho("")} />HS designs it</label>
             <label><input type="radio" name="by" checked={who === OWN} onChange={() => setWho(OWN)} />My own agent does</label></fieldset>
           {named.length > 0 && who !== OWN && <Settings named={named} who={who} setWho={setWho} busy={busy} live={live} />}
-          <p className="bd-quiet bd-ask-time">{!live ? "Start hs-serve to design something." : who === OWN ? "You get one line to paste. HS tests what comes back." : startAt ? `Every designer is used up. Your request is kept and starts by itself ${clock(startAt)}.` : "Takes about an hour, longer when the free accounts are busy. You can leave this page."}</p>
+          <p className="bd-quiet bd-ask-time">{!live ? "Start hs-serve to design something." : who === OWN ? "You get one line to paste. HS tests what comes back." : startAt ? `Every designer is used up. Your request is kept and starts by itself ${clock(startAt)}.` : `${takes ?? "It can take from half an hour to more than two hours."} You can leave this page.`}</p>
           <button type="submit" className="wb-btn is-primary" disabled={busy || !live || draft.goal.trim().length < 2}>{busy ? "Starting…" : who === OWN ? "Write the job" : "Design it"}</button>
         </div>
       </div>
@@ -256,7 +256,7 @@ export function Home({ engine, list, saved, error, seed, focus, jobs, boards, on
   const cards = exampleCards({ jobs, boards });
   return (
     <div className="bd-page bd-home" data-testid="home">
-      <AskForm designers={list.designers} startAt={list.can_start_at} seed={seed} focus={focus} live={live} small={list.builds.length > 0} onStarted={onStarted} />
+      <AskForm designers={list.designers} takes={list.takes} startAt={list.can_start_at} seed={seed} focus={focus} live={live} small={list.builds.length > 0} onStarted={onStarted} />
       {error && <p className="bd-error" role="alert">{error}</p>}
       {live && <Now builds={list.builds} onOpen={onOpen} />}
       {live && <MyProjects builds={list.builds} saved={saved} onOpen={onOpen} onOpenSaved={onOpenSaved} />}

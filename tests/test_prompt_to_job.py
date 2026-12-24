@@ -85,7 +85,7 @@ elif turn == 2:
         "project": "sensor-node",
         "bom": [
             {"item": "MCU", "maker": "RPi", "part_number": "RP2040-ZERO", "qty": 1, "unit_usd": 8.0, "unit_price_ntd": 256, "origin": "new", "mass_g": 15.0, "source": "https://www.lcsc.com/product-detail/C2040.html"},
-            {"item": "Power bank, whole", "maker": "Salvage", "part_number": "POWER-BANK", "qty": 1, "unit_usd": 0.0, "unit_price_ntd": 0, "origin": "salvaged", "donor": "power-bank", "provides": "battery_pack", "requires": {"v_out": 5, "i_out_a": 1.0}, "mass_g": 45.0, "source": "donor:power-bank"},
+            {"item": "Power bank, whole, 5000 mAh on its label", "maker": "Salvage", "part_number": "POWER-BANK", "qty": 1, "unit_usd": 0.0, "unit_price_ntd": 0, "origin": "salvaged", "donor": "power-bank", "provides": "battery_pack", "requires": {"v_out": 5, "i_out_a": 1.0}, "mass_g": 45.0, "source": "donor:power-bank"},
         ],
         "power_budget": {"usable_energy_wh": 14.0, "boost_efficiency": 0.92, "sustained_load_w": 5.0},
         "enclosure": {"closed_dimensions_mm": {"w": 90, "d": 55, "h": 22}, "min_wall_thickness_mm": 1.8, "total_mass_g": 120.0},
@@ -593,6 +593,26 @@ def test_a_battery_the_machine_tests_is_not_the_one_it_runs_from():
     "A router box that runs from a 12 V adapter, with a battery for power cuts."])
 def test_a_machine_with_a_battery_of_its_own_is_still_held_to_a_runtime(text):
     assert ptj.scope_prompt(text)["constraints"]["min_runtime_h"] == {"value": 2.0, "source": "default"}
+
+
+XIAOMI = ("A small box that runs a Xiaomi 11 Lite 5G without its battery, from a 12 V adapter, so I can test phones on my bench: 4.0 V up to 3 A at the battery connector, "
+          "the right resistors on the small pins, a fuse, a switch and a light that shows it is on.")
+
+
+def test_a_box_that_stands_in_for_a_battery_is_asked_what_fits_its_adapter():
+    scope = ptj.scope_prompt(XIAOMI)
+    assert "min_runtime_h" not in scope["constraints"] and scope["constraints"]["supply"]["value"] == "adapter"
+    brief = ptj._render_brief(scope, "Box")
+    assert "Battery Runtime" not in brief and "The adapter carries it" in brief
+    assert "supply" not in ptj.scope_prompt("A portable tester that runs from a 12 V adapter or its battery.")["constraints"]
+    assert "supply" not in ptj.scope_prompt("A battery lamp for the shed.")["constraints"]
+
+
+@pytest.mark.parametrize("text", [XIAOMI, "A battery lamp for the shed, 5 V."])
+def test_the_suite_refuses_power_that_nothing_in_the_list_gives(tmp_path, text):
+    out = ptj.scaffold_job(text, tmp_path / "job")
+    assert out["ok"], out
+    assert next(m for m in out["mutation_check"]["mutants"] if m["fault"] == "power_from_nowhere")["caught"]
 
 
 def test_mains_is_read_where_it_is_the_supply():

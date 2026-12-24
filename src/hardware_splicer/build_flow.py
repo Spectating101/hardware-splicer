@@ -126,6 +126,7 @@ class Relay:
         self.free_at: dict[str, float] = {}
         self.failed = 0
         self.out = False
+        self.why = ""  # what the one before said when it was left, for the person who sees another at work
 
     def _last(self, lane: str) -> bool:
         return lane != self.chosen and lane.rpartition(":")[2] in allowance.LAST
@@ -142,6 +143,7 @@ class Relay:
                 lines = {x: allowance.in_line(x.rpartition(":")[2]) for x in self.left if x.startswith("web-") and self.free_at.get(x, 0) <= time.time() and (x == lane or not self._last(x))}
                 best = min(lines, key=lines.get, default=lane)
                 if lines.get(best, 0) < lines.get(lane, 10**6):
+                    self.why = "the other page has the shorter line"
                     self.left.remove(best)
                     self.left.insert(0, best)
                     self._next()
@@ -151,12 +153,14 @@ class Relay:
                 if free is None:
                     self.sleep(max(5.0, min(self.free_at[x] for x in self.left) - time.time()))
                     continue
+                self.why = "hourly cap: next slot in about 60 min"
                 self.left.remove(free)
                 self.left.insert(0, free)
                 self._next()
                 lane = free
             if lane not in self.made:
                 if self._last(lane) and not awake(lane.rpartition(":")[2]):
+                    self.why = "no answer within a minute"
                     self.left.remove(lane)
                     self._next()
                     continue
@@ -180,6 +184,7 @@ class Relay:
             if not spent and (self.failed < 2 or len(self.left) == 1):
                 return said
             self.left.pop(0)
+            self.why = words
             self._next()
             if not spent:
                 return said  # what went wrong is told to the next one, whose turn it is
@@ -253,7 +258,11 @@ def status(state: dict[str, Any], now: float | None = None) -> dict[str, Any]:
 def _status(state: dict[str, Any], now: float | None = None) -> dict[str, Any]:
     now = time.time() if now is None else now
     where, stage, job = state.get("state"), state.get("stage"), Path(str(state.get("job_dir") or "."))
+    from . import not_finished, second_reading
+
     result, idea = state.get("result") or {}, state.get("idea") or {}
+    reading = second_reading.of(state)
+    known = f" {second_reading.count(reading['known'], 'serious fault')} {'is' if reading['known'] == 1 else 'are'} known in it." if reading["known"] else ""
     has_design = (job / "design/machine.json").is_file()
     wait = state.get("wait") or {}
 
@@ -304,11 +313,11 @@ def _status(state: dict[str, Any], now: float | None = None) -> dict[str, Any]:
     if stage == "refused":
         return out("refused", idea.get("verdict_why") or "HS does not make this.", "Ask for something else.", ["again"])
     if stage == "stopped":
-        return out("stopped", "You stopped this. What was designed so far is kept." if has_design else "You stopped this before there was a design.", "Go on where it stopped, or start it again.", ["now", "own_agent", "again"])
+        return out("stopped", f"You stopped this. What was designed so far is kept.{known}" if has_design else "You stopped this before there was a design.", "Go on where it stopped, or start it again.", ["now", "own_agent", "again"])
     if _cut_short(state, now):
         return out("waiting", "HS was restarted while this was being made. It goes on by itself within a minute or two.", None, ["now", "stop"])
     if where == "interrupted":
-        return out("stopped", "HS was restarted while this was being made. What was made so far is kept.", "Go on where it stopped.", ["now", "own_agent", "again"])
+        return out("stopped", f"HS was restarted while this was being made. What was made so far is kept.{known}", "Go on where it stopped.", ["now", "own_agent", "again"])
     if where == "error":
         says, next_ = _failure(str(state.get("error") or ""))
         return out("failed", says, next_, ["now", "own_agent", "again"])
@@ -316,21 +325,23 @@ def _status(state: dict[str, Any], now: float | None = None) -> dict[str, Any]:
     if result.get("ok"):
         left = _builds().coverage(state)["untested"]
         untried = f" {left} thing{'' if left == 1 else 's'} you asked for could not be tested." if left else ""
+        points = not_finished.open_points(state, reading)
+        if any(p["blocks"] for p in points):  # HS's tests saw nothing, and something is known all the same: then it is not said that it passes
+            unread = " The second reader did not answer, so nobody has looked for what the tests miss." if _unread(state) else ""
+            return out("unfinished", f"Not finished. {not_finished.line(points)}{unread}{untried}", " ".join(dict.fromkeys(p["next"] for p in points if p["blocks"])), ["now", "open", "again", "own_agent"])
+        untested = next((f" Its main job, \"{p['quote']}\", was not tested." for p in points if p["kind"] == "main_job"), "")
         rests = next((f for f in owned_parts.not_shown((((result.get("result") or {}).get("report")) or {}).get("measure_first"))), None)
         if rests:
-            return out("finished", f"It passes HS's tests on the computer, but only if this is true of your {rests['thing']}: {rests['what']}, {rests['assumed']:g} {rests['unit']}. Nothing shows that yet.",
+            return out("finished", f"It passes HS's tests on the computer, but only if this is true of your {rests['thing']}: {rests['what']}, {rests['assumed']:g} {rests['unit']}. Nothing shows that yet.{untested}",
                        "Read the label on it, or have it measured, before you buy anything.", ["open", *(["now"] if _unread(state) else []), "again", "own_agent"])
         if _unread(state):
-            return out("finished", f"It passes HS's tests on the computer.{untried} The second reader did not answer, so nobody has looked for what the tests miss.",
+            return out("finished", f"HS's tests on the computer found nothing wrong.{untested}{untried} The second reader did not answer, so nobody has looked for what the tests miss.",
                        "Have it read before you buy anything.", ["now", "open", "again", "own_agent"])
-        blocks = (result.get("review") or {}).get("blocking") or 0
-        if blocks:
-            return out("finished", f"It passes HS's tests on the computer, but the second reader still sees {blocks} fault{'' if blocks == 1 else 's'} in it.{untried}", "Let a designer mend them, or read them yourself. Buy nothing before that.", ["now", "open", "again", "own_agent"])
-        return out("finished", f"Finished: it passes HS's tests on the computer.{untried} Nobody has built it yet.", "Look at what HS could not test, then at what to buy.", ["open", "again", "own_agent"])
+        return out("finished", f"Finished: HS's tests on the computer found nothing wrong.{untried} {not_finished.line(points) + ' ' if points else ''}Nobody has built it yet.", points[0]["next"] if points else "Look at what HS could not test, then at what to buy.", ["open", "again", "own_agent"])
     if has_design:
         short = str(result.get("stopped") or "")
-        return out("finished", (f"There is a design, but {failures} of HS's tests still {'fails' if failures == 1 else 'fail'}." if failures else "There is a design, but it does not pass HS's tests yet.")
-                   + (" The designer stopped early." if short else ""), "Let a designer go on with it, or hand it to your own agent.", ["now", "own_agent", "open", "again"])
+        return out("unfinished", (f"There is a design, but {failures} of HS's tests still {'fails' if failures == 1 else 'fail'}." if failures else "There is a design, but it does not pass HS's tests yet.")
+                   + (" The designer stopped early." if short else "") + known, "Let a designer go on with it, or hand it to your own agent.", ["now", "own_agent", "open", "again"])
     return out("failed", "No designer answered, so there is no design yet." if result.get("stopped") else "The designers gave nothing HS could use.", "Go on with this one, or hand it to your own agent.", ["now", "own_agent", "again"])
 
 
@@ -412,7 +423,9 @@ def now(build_id: str) -> dict[str, Any]:
         raise b.BuildError("This one is already going.")
     if state["state"] == "waiting" and state.get("stage") == "question":
         raise b.BuildError("HS needs an answer first.")
-    if (state.get("result") or {}).get("ok") and not _unread(state) and not ((state["result"].get("review") or {}).get("blocking")):
+    from .not_finished import open_points
+
+    if (state.get("result") or {}).get("ok") and not _unread(state) and not any(p["blocks"] for p in open_points(state)):
         raise b.BuildError("This one is finished. Change something to get a new version.")
     if state.get("kept"):
         raise b.BuildError("This project was brought in from outside; HS did not design it.")
@@ -424,6 +437,8 @@ def now(build_id: str) -> dict[str, Any]:
     state.pop("waits", None)
     if state.get("chosen") == OWN_AGENT:  # going on here means that HS designs it after all
         state.update(chosen="", model="")
+    if lay := (state.get("wait") or {}).get("since") or state.get("finished_at") or (state.get("updated_at") if state["state"] == "interrupted" else None):
+        state["waited_s"] = float(state.get("waited_s") or 0) + max(0.0, time.time() - float(lay))  # nobody worked on it since
     _keep_waiting(state, "allowance")
     return b.go_on(build_id)
 
@@ -484,9 +499,13 @@ def _pasted(folder: Path) -> dict[str, Any]:
     return {"folder": str(folder), "paste": f"cd {shlex.quote(str(folder))} && claude \"Read START.md and do what it says.\"", "says": "Paste this line into a terminal. It starts your own agent on this job."}
 
 
+def handoff_folder(state: dict[str, Any]) -> Path:
+    return Path(os.environ.get("HARDWARE_SPLICER_HANDOFF_DIR") or _builds().root().parent / "handoff") / str(state.get("id"))
+
+
 def handed(state: dict[str, Any]) -> dict[str, Any] | None:
     """Where the job of a build that is with the person's own agent is, and the line that starts it."""
-    folder = Path(os.environ.get("HARDWARE_SPLICER_HANDOFF_DIR") or _builds().root().parent / "handoff") / str(state.get("id"))
+    folder = handoff_folder(state)
     return _pasted(folder) if state.get("state") == "waiting" and state.get("stage") == "own_agent" and folder.is_dir() else None
 
 
@@ -500,7 +519,7 @@ def write_handoff(state: dict[str, Any]) -> Path:
     from . import machine_agent_loop as al
 
     b, build_id, job = _builds(), state["id"], Path(state["job_dir"])
-    folder = Path(os.environ.get("HARDWARE_SPLICER_HANDOFF_DIR") or b.root().parent / "handoff") / build_id
+    folder = handoff_folder(state)
     if not folder.is_dir():  # handing it over twice must not undo what the agent did
         folder.mkdir(parents=True)
         for name in ("brief.md", "acceptance.py", "inventory.json", "owned.json", "design_research.json", "function_spec.json", "job_spec.json", "request.txt"):
@@ -524,7 +543,7 @@ def hand_back(build_id: str, wait: bool = True) -> dict[str, Any]:
     """Take the design out of the handed-over folder, run HS's own copy of the whole suite on it, and finish the build."""
     b = _builds()
     state = _get(build_id)
-    folder = Path(os.environ.get("HARDWARE_SPLICER_HANDOFF_DIR") or b.root().parent / "handoff") / build_id
+    folder = handoff_folder(state)
     if not (folder / "design/machine.json").is_file():
         raise b.BuildError("There is no design in the handed-over folder yet: design/machine.json is missing.")
     journal = b.receipts()
@@ -552,6 +571,9 @@ def _check(state: dict[str, Any], journal: Any, lease: int, folder: Path) -> Non
         al._deliver(folder / "design", job)
         if (folder / "notes.md").is_file() and not (folder / "notes.md").is_symlink():
             shutil.copy2(folder / "notes.md", job / "design_notes.md")
+        if (folder / "reviews").is_dir():  # the readings its agent had made are part of what is known of this design
+            shutil.rmtree(job / "reviews", ignore_errors=True)
+            shutil.copytree(folder / "reviews", job / "reviews", ignore=shutil.ignore_patterns("pack"))
         al.ask_shops(job, job / "design")
         verdict = al.run_suite(job, job / "design")
         failures = verdict.get("failures") or []

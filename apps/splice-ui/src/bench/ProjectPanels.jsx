@@ -3,10 +3,11 @@ import { Icon } from "./icons.jsx";
 import { Markdown } from "./markdown.jsx";
 import { sendMeasured } from "./buildsApi.js";
 import { StartingFrom } from "./DeviceMap.jsx";
-import { billSays, byQuote, counts, glance, inTheirWords, meaning, outcome, priceSays, reviewed, ruling, sectionsOf, size, thingNames, whyNot } from "./buildWords.js";
+import { billSays, byQuote, costSays, counts, glance, inTheirWords, meaning, knownFaults, outcome, priceSays, ruling, sectionsOf, size, thingNames, whyNot } from "./buildWords.js";
 import { Actions, ChangeIdea } from "./Idea.jsx";
 import { obstacles, whyPrice } from "./obstacles.js";
 import { READS } from "./projectLinks.js";
+import { Faults, SecondReader, StillOpen } from "./Reading.jsx";
 import { Wiring } from "./Wiring.jsx";
 
 const sentence = (t = "") => `${t[0]?.toUpperCase() ?? ""}${t.slice(1).replace(/\.$/, "")}.`;
@@ -22,6 +23,8 @@ function PartRows({ rows, own }) {
           <th scope="row">{r.name}
             <small>{r.says ?? (r.reused ? r.thing ? `Out of your ${r.thing}` : r.donor_name || r.donor || "a donor HS does not name" : [r.maker, r.part_number].filter(Boolean).join(" "))}
               {r.link && <> <a href={r.link} target="_blank" rel="noreferrer noopener">Shop page</a></>}</small>
+            {r.needed && <small className="bd-needed">No product found, and it does not work without this part. Find it for sale before you buy the rest.</small>}
+            {r.price?.look && <small className="bd-needed">{r.price.look}</small>}
             {r.price?.why && r.price.state !== "found" && <small>{whyPrice(r.price.why)}</small>}</th>
           <td className="num">{r.qty}</td>
           {own ? <td className="bd-own">{r.yours ? "yours, test it first" : "find one, test it first"}</td>
@@ -40,6 +43,25 @@ export function InTheWay({ failures, open = false }) {
     </details>))}</div>;
 }
 
+/** What it costs to have it all in the house: by seller with the delivery, held against the budget, and where a parcel could be saved. */
+function Bill({ bill }) {
+  if (!bill?.sellers.length) return null;
+  const { sellers, no_shop: loose, elsewhere } = bill;
+  const ntd = (v) => `NT$${v.toLocaleString()}`;
+  return (
+    <>
+      <details className="bd-fold"><summary>By seller <span className="bd-n">{sellers.length}</span></summary>
+        <div className="wb-table-scroll"><table className="wb-table bd-parts"><thead><tr><th scope="col">Seller</th><th scope="col" className="num">Parts</th><th scope="col" className="num">Delivery</th></tr></thead>
+          <tbody>{sellers.map((s, i) => <tr key={i}><th scope="row">{s.shop}{s.name && <small>{s.name}</small>}<small>{count(s.parts, "part")}{s.at_least && ". HS does not know whether they are all from one seller"}</small></th>
+            <td className="num">{ntd(s.parts_ntd)}</td><td className="num">{ntd(s.delivery_ntd)}{s.estimated && <small className="bd-price is-estimate">{s.at_least ? "an estimate, at least" : "an estimate"}</small>}</td></tr>)}
+            {loose.parts > 0 && <tr><th scope="row">No shop yet<small>{count(loose.parts, "part")}, at a guessed price</small></th><td className="num">{ntd(loose.parts_ntd)}</td><td className="num"><small>not counted</small></td></tr>}</tbody></table></div>
+        {bill.delivery_estimated > 0 && <p className="bd-quiet">{bill.basis}.</p>}</details>
+      {elsewhere.length > 0 && <section><h3>One parcel less</h3><p className="bd-quiet">HS saw these at a seller who is on the list already.</p>
+        <ul>{elsewhere.map((e) => <li key={e.part}>{e.part}: {ntd(e.ntd)} at {e.name || e.shop}, saves about {ntd(e.saves_ntd)}. {e.link && <a href={e.link} target="_blank" rel="noreferrer noopener">Shop page</a>}</li>)}</ul></section>}
+    </>
+  );
+}
+
 /** What comes out of things people already have, and what has to be bought. A reused part has no price; it has a test to pass. */
 export function Parts({ parts }) {
   if (!parts.rows.length) return <p className="bd-quiet">There is no parts list yet.</p>;
@@ -53,7 +75,9 @@ export function Parts({ parts }) {
       {find.length > 0 && <section><h3>To find second-hand <span className="bd-n">{find.length}</span></h3><p className="bd-quiet">These come out of things you did not say you have.</p><PartRows rows={find} own /></section>}
       {old.length > 0 && <section><h3>Out of old devices <span className="bd-n">{old.length}</span></h3><p className="bd-quiet">The price is what such a device was reckoned to cost.</p><PartRows rows={old} /></section>}
       {buy.length > 0 && <section><h3>To buy <span className="bd-n">{buy.length}</span></h3>
-        <p><strong>NT${parts.total_ntd.toLocaleString()} in all{old.length > 0 && ", old devices included"}{parts.unpriced ? `, not counting ${count(parts.unpriced, "part")} without a price` : ""}.</strong> {billSays(parts)}</p><PartRows rows={buy} /></section>}
+        {parts.bill?.sellers.length > 0 && <p className={parts.bill.over_ntd ? "bd-wrong" : undefined}><strong>{parts.bill.delivery_estimated ? "About " : ""}NT${parts.bill.total_ntd.toLocaleString()} with delivery.</strong> {costSays(parts.bill)}</p>}
+        <p><strong>NT${parts.total_ntd.toLocaleString()} {parts.bill?.sellers.length ? "for the parts" : "in all"}{old.length > 0 && ", old devices included"}{parts.unpriced ? `, not counting ${count(parts.unpriced, "part")} without a price` : ""}.</strong> {billSays(parts)}</p><PartRows rows={buy} /></section>}
+      <Bill bill={parts.bill} />
     </>
   );
 }
@@ -120,23 +144,6 @@ function Beside({ beside }) {
   );
 }
 
-const REVIEW = { none: "Nobody has read this design a second time. HS's tests only find what they look for.", unread: "A second reader was asked, but it did not read the design. Treat it as not reviewed." };
-
-/** What the second reader said, in its own words. It can be wrong, and so can the design. */
-function Review({ build }) {
-  const is = reviewed(build);
-  const review = build.result?.review;
-  if (is === "none" || is === "unread") return <section><h3>Second reader</h3><p>{REVIEW[is]}</p></section>;
-  return (
-    <section className={is === "problems" ? "bd-wrong" : undefined}>
-      <h3>{is === "problems" ? `What the second reader found: ${count(review.blocking, "problem")}` : "The second reader found nothing that stops it"}</h3>
-      {review.first?.blocking > 0 && <p>An earlier reading found {count(review.first.blocking, "problem")}. The designer worked on {review.first.blocking === 1 ? "it" : "them"}, and this is what was read after that.</p>}
-      {review.text && (is === "problems" ? <Markdown text={review.text} /> : <details><summary>What it said</summary><Markdown text={review.text} /></details>)}
-      <p className="bd-quiet">{review.by ? `Read by ${review.by}, not by a person. ` : ""}It can be wrong. Check each point before you build.</p>
-    </section>
-  );
-}
-
 /** Understood in five seconds: how much ran and worked, how much nothing was run on, how much was only assumed. Then why. */
 export function Tests({ build, made, onPanel }) {
   const c = counts(made);
@@ -146,20 +153,22 @@ export function Tests({ build, made, onPanel }) {
   return (
     <>
       <dl className="bd-counts">
+        {knownFaults(build) > 0 && <div data-is="failed"><dt>serious {knownFaults(build) === 1 ? "fault" : "faults"} known</dt><dd>{knownFaults(build)}</dd></div>}
         {c.failed > 0 && <div data-is="failed"><dt>did not work</dt><dd>{c.failed}</dd></div>}
-        <div data-is={ran && !c.untested && !c.failed && !failures.length ? "all" : undefined}><dt>ran and worked</dt><dd>{c.worked}</dd></div>
+        <div data-is={ran && !c.untested && !c.failed && !failures.length && !knownFaults(build) ? "all" : undefined}><dt>ran and worked</dt><dd>{c.worked}</dd></div>
         <div data-is={c.untested ? "open" : undefined}><dt>not tested</dt><dd>{c.untested}</dd></div>
         <div data-is={c.assumed ? "open" : undefined}><dt>{c.assumed === 1 ? "figure" : "figures"} assumed</dt><dd>{c.assumed}</dd></div>
       </dl>
       {failures.length > 0 && <section><h3>What stands in the way</h3><InTheWay failures={failures} />
         <details className="bd-raw"><summary>As HS wrote it for the designer</summary><ul className="wb-problems">{failures.map((f, i) => <li key={i}>{f}</li>)}</ul></details></section>}
+      {knownFaults(build) > 0 && <SecondReader build={build} />}
       <section><h3>Not tested</h3>
         {made.not_tested.length ? <ul className="bd-untested">{made.not_tested.map((n, i) => <li key={i}><q>{n.quote}</q><span>{n.why}</span></li>)}</ul>
           : <p>{build.tests?.class && ran ? "Nothing you asked for was left out." : "What the machine must do was not tested."}</p>}</section>
       {(hands.length > 0 || c.assumed > 0) && <section><h3>Check with your own hands before you power it</h3>
         {c.assumed > 0 && <p>{count(c.assumed, "figure")} about your own things {c.assumed === 1 ? "was" : "were"} assumed. <button type="button" className="bd-link" onClick={() => onPanel?.("steps")}>Measure them first</button></p>}
         {hands.length === 1 ? <Markdown text={hands[0].text} /> : hands.map((h, i) => <details key={i} className="bd-fold"><summary>{h.title || "Before you start"}</summary><Markdown text={h.text} /></details>)}</section>}
-      <Review build={build} />
+      {!knownFaults(build) && <SecondReader build={build} />}
       {ran > 0 && <details className="bd-fold"><summary>{made.rules?.length ? "Everything it was asked to do, one by one" : "Everything that ran, one by one"}</summary>
         {made.rules?.length ? <Rules rules={made.rules} ruled />
           : <div className="wb-table-scroll"><table className="wb-table"><thead><tr><th scope="col">Situation</th><th scope="col" className="num">Runs that worked</th></tr></thead>
@@ -203,16 +212,22 @@ export function Overview({ build, made, onPanel, onAgain, onMoved, onOpen }) {
   const goes = glance(build, made);
   const { goal, have } = build.request;
   const rows = [["parts", "Parts and cost"], ["steps", "Build steps"], ["tests", "Tests"], ["files", "Files"]];
-  const failed = outcome(build, made).label === "Not finished";
+  const failed = outcome(build, made).label === "Not finished"; // HS's own tests, or what is known beside them
+  const points = build.open_points ?? [];
+  const passes = failed && !outcome(build, made).draft;
   const waits = build.state === "waiting"; // it goes on by itself from the draft it has
   const acts = build.status && (failed || waits);
   return (
     <>
-      <p className="bd-says">{acts ? build.status.says : meaning(build, made)}</p>
-      {reviewed(build) === "problems" && !failed && <section className="bd-wrong"><h3>The second reader found {count(build.result.review.blocking, "problem")}</h3><p>HS's own tests did not see {build.result.review.blocking === 1 ? "it" : "them"}.</p>
+      <p className="bd-says">{passes && points.length ? "Not finished. HS's own tests found nothing wrong, but they do not see everything." : acts ? build.status.says : meaning(build, made)}</p>
+      <StillOpen points={points.filter((p) => p.kind !== "fault" || !build.reading)} />
+      {knownFaults(build) > 0 && <section className="bd-wrong"><h3>{count(knownFaults(build), "serious fault")} known</h3><p>{build.reading?.says ?? "A second reader found them; HS's own tests did not."}</p>
+        {build.reading && <Faults reading={{ ...build.reading, earlier: [] }} />}
         <button type="button" className="bd-link" onClick={() => onPanel("tests")}>Read what it found</button></section>}
       {ended.length > 0 && !build.status && <section className="bd-wrong"><h3>Why it ended</h3>{ended.map((w) => <p key={w}>{w}</p>)}</section>}
       {failures.length > 0 && <section className="bd-stands"><h3>What stands in the way</h3><InTheWay failures={failures} /></section>}
+      {!knownFaults(build) && build.reading && build.files !== 0 && <p className="bd-quiet">{build.reading.says}</p>}
+      {build.move_says && <p className="bd-quiet">{build.move_says}</p>}
       {acts ? <Actions build={build} onMoved={onMoved} onAgain={onAgain} /> : failed && <button type="button" className="wb-btn is-primary" onClick={onAgain}>Change it and try again</button>}
       {made.files.length > 0 && <ul className="bd-goes">{rows.map(([key, name]) => <li key={key}><button type="button" onClick={() => onPanel(key)}>
         <strong>{name}</strong><span>{goes[key]}</span><Icon name="chevron" size={14} /></button></li>)}</ul>}

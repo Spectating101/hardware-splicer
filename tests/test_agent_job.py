@@ -32,8 +32,8 @@ def design(job, sketch=None, **more):
     mj = json.loads(json.dumps(GRINDER["machine"]))
     for s in mj["function"]["behaviour"]["signals"].values():
         s |= {"part_number": "PART-1", "how": "a switch to ground with a pull-up"}
-    mj |= {"bom": [{"part_number": "PART-1", "item": "Relay module 5 V", "maker": "generic", "qty": 1, "unit_price_ntd": 60, "price_basis": "estimate", "estimate_why": "a usual price for one of these"},
-                   {"part_number": "UNO", "item": "Arduino Uno board", "maker": "generic", "qty": 1, "unit_price_ntd": 150, "price_basis": "estimate", "estimate_why": "a usual price for a clone"}],
+    mj |= {"bom": [{"part_number": "PART-1", "item": "Relay module 5 V", "maker": "generic", "qty": 1, "unit_price_ntd": 60, "source": "https://www.ruten.com.tw/item/show?22645085327183"},
+                   {"part_number": "UNO", "item": "Arduino Uno board", "maker": "generic", "qty": 1, "unit_price_ntd": 150, "source": "https://www.ruten.com.tw/item/show?22415288768261"}],
            "salvage_rejected_because": "nothing at hand", **more}
     home = job / "design/firmware/fw"
     home.mkdir(parents=True, exist_ok=True)
@@ -334,7 +334,9 @@ def test_a_review_goes_from_a_pack_to_answers_to_a_second_reading(job, monkeypat
     (job / "design/assembly.md").write_text("## What can still go wrong\n\n- The relay hums.\n- The box is thin.\n- Nobody likes it.\n\n## Wire it\n\nRed to red, a 1N4007 across the coil.\n")
     rl.answer(job, "R1-1", "mended", "a diode across the coil, step 4")
     checks.run(job)
-    assert aj.standing(job)["state"] == "design", "answered is not closed: a reader has to look"
+    told = aj.standing(job)
+    assert told["state"] == "design", "answered is not closed: a reader has to look"
+    assert "serious fault" in told["says"] and "Passes" not in told["says"]
     rl.review(job)
     assert "a diode across the coil, step 4" in (job / "reviews/R2/pack/claims.md").read_text()
     rl.answer(job, "R1-1", "mended", "a 1N4007 across the coil, step 4")  # put right before anybody has read it
@@ -595,3 +597,13 @@ def test_a_switching_point_is_not_the_rooms_temperature():
     for text in ("The fan comes on when it is hotter than 32 C.", "It cools once it is warmer than 40 C.", "The alarm turns on at 45 C.", "It opens under 20 C."):
         assert ambient(text)["source"] == "default", text
     assert ambient("It stands in a shed that gets up to 38 C.") == {"value": 38.0, "source": "prompt"}
+
+
+def test_a_part_nobody_sells_keeps_it_unfinished(job, monkeypatch):
+    plug = {"part_number": "BTB", "item": "Battery plug on a flex tail that mates with one phone", "maker": "?", "qty": 1, "unit_price_ntd": 80, "price_basis": "estimate", "estimate_why": "a guess from repair shops"}
+    design(job)
+    mj = json.loads((job / "design/machine.json").read_text())
+    design(job, bom=[*mj["bom"], plug])
+    _fake_run(monkeypatch)
+    got = checks.run(job)["standing"]
+    assert got["state"] == "unfinished" and got["says"] == "Not finished" and "Battery plug on a flex tail" in got["why"]

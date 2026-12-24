@@ -190,14 +190,14 @@ export function runTool(name, args, signal) {
 
 export const fetchAiStatus = (signal) => getJson("/v1/bench/ai-status", "ai_status.json", { signal });
 
-export async function askBenchAi({ question, action = "ask", context = null }, signal) {
+export async function askBenchAi({ question, action = "ask", context = null, build = null }, signal) {
   if (isStaticSnapshot()) {
     throw new Error("This needs HS running on this machine. Copy the prompt instead.");
   }
   return getJsonRaw(`${API_BASE}/v1/bench/ai-assist`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ question, action, context }),
+    body: JSON.stringify({ question, action, context, ...(build ? { build } : {}) }),
     signal,
   });
 }

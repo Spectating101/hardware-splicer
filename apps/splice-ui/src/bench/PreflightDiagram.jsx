@@ -163,8 +163,8 @@ function SpiceDiagram({ artifact, findings, selectedIndex, onSelectFinding }) {
   return (
     <div className="wb-pf-diagram" data-testid="preflight-diagram">
       <div className="wb-pf-diagram-head">
-        <span className="wb-eyebrow mono">SPICE world-model block map</span>
-        <span className="wb-note">Blocked ideal sources, unknown subcircuits, and shadowed world parts are marked.</span>
+        <span className="wb-eyebrow mono">{artifact.deck ? "The parts of the simulation" : "SPICE world-model block map"}</span>
+        <span className="wb-note">{artifact.deck ? "Each part with the points it is joined to." : "Blocked ideal sources, unknown subcircuits, and shadowed world parts are marked."}</span>
       </div>
       <svg viewBox={`0 0 520 ${h}`} role="img" aria-label="SPICE instances and sandbox check diagram">
         {insts.map((inst, i) => {
