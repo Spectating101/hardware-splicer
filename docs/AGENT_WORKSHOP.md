@@ -45,6 +45,11 @@ hs-job new ~/jobs/lamp "A bedside lamp that comes on slowly over 20 s when I tap
 This makes the folder in about ten seconds. Read `brief.md` (two pages): what is asked, what is tested, what cannot be, where things go.
 Every figure HS assumed is marked as HS's own.
 
+Give each thing under `--have` the name that stands on it ("Xiaomi 11 Lite 5G", "Epson L3110"). The answer says what HS took it for; where the name leaves the kind open it says
+"not sure" and never guesses: then say it, `--have "Xiaomi 4C = wifi router: dead"`. Where HS has a map made on that very model, the brief holds its figures with their sources, and HS's tests
+hold the parts list to them. For a device without a map, `hs-job map-device "Casio XJ-A142"` (`hs_job_map_device`) has a fresh Claude look it up on the owner's plan, where he turned that on, in twenty to forty
+minutes; the map says of itself that nobody checked it.
+
 **2. Design.** Everything goes under `design/`. Copy `machine.example.json` to `design/machine.json` and fill it in: it has every field and
 every signal name this job needs.
 
