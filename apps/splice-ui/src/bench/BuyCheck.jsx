@@ -72,7 +72,7 @@ export function BuyCheck({ id, files, onRead }) {
     const timer = setInterval(() => look(getBuyCheck, stop.signal), 5000);
     return () => { clearInterval(timer); stop.abort(); };
   }, [Boolean(going), look]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!seen) return error ? <p className="bd-error" role="alert">{error}</p> : null;
+  if (!seen) return error ? <p className="bd-error" role="alert">{error}</p> : <p className="bd-quiet">Looking for an earlier check…</p>;
   const { check, changed, claude, failed, older } = seen;
   return (
     <section className="bd-buy" aria-label="Check before I buy">

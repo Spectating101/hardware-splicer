@@ -5,6 +5,11 @@ together by somebody who knows what such a part is. The reader gets a folder wit
 what the shops show; it has no memory of the design's making and is not told what the rules found, so where both say the same,
 neither has it from the other. It has to answer for every bought line, so a line it passed over is known.
 
+Tried on 24 December 2026. On two designs with 16 known errors: 6 with the first prompt and one wrong claim; after the prompt was
+changed on those same two, 9 and no wrong claim (rules and reader together). On a third design nobody had checked: 7 claims, 6 true;
+the wrong one was HS's fault, which had not shown the reader a file. Three of the 16 lay behind links that were only searches;
+``look_for`` is the answer to that and has not been tried with a reader. Two readings of one design do not find the same things.
+
 What it says stays a claim. A claim about a part, a file or a picture that is not there is thrown away; words it quotes that HS
 does not find again are marked so.
 """
