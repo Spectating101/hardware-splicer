@@ -525,3 +525,5 @@ li[data-is="done"]:not([data-open]) .bd-guide-step strong { color: var(--b-text-
   .bd-page .bd-module > summary { grid-template-columns: minmax(0, 1fr); padding: 12px 4px; }
   .bd-asks > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
+.bd-side-body .bd-faults { margin: 0; padding-left: 20px; display: grid; gap: 6px; } .bd-faults small { display: block; color: var(--b-text-2); } .bd-faults summary { font-weight: 400; }
+.bd-parts .bd-needed { color: var(--b-unknown); }

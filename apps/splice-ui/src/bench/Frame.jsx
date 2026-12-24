@@ -4,7 +4,7 @@ import { outcome } from "./buildWords.js";
 /** Where a design stands, how many serious faults are known in it, and how much of what was asked for nothing was run on. Only one with nothing left out is green. */
 export function Standing({ of, made, as }) {
   const { tone, label, open, faults, settle } = as ?? outcome(of, made);
-  return <span className={`bd-standing is-${tone}`}>{label}{faults ? <em>, {faults} serious {faults === 1 ? "fault" : "faults"} known</em> : null}{settle ? <em>, {settle} to settle before you build</em> : null}{open ? <em>, {open} not tested</em> : null}</span>;
+  return <span className={`bd-standing is-${tone}`}>{label}{faults ? <em>, {faults} serious {faults === 1 ? "fault" : "faults"} known</em> : null}{settle ? <em>, {settle} to settle first</em> : null}{open ? <em>, {open} not tested</em> : null}</span>;
 }
 
 /**

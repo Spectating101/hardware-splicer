@@ -109,7 +109,7 @@ function KeptOverview({ build, project, files, links, onPanel, onAgain }) {
     <>
       <p className="bd-says">{project.summary}</p>
       {project.standing.why && <p className="bd-quiet">{sentence(project.standing.why)}</p>}
-      <p className="bd-quiet">{project.reviews.length ? `Read ${project.reviews.length === 1 ? "once" : `${project.reviews.length} times`} by somebody who did not design it. What they found is under Tests; what is still open stands here.` : "Nobody has read this design a second time."}</p>
+      <p className="bd-quiet">{build.reading?.says ?? (project.reviews.length ? "" : "Nobody has read this design a second time.")}</p>
       <Open open={project.open} links={links} />
       <ul className="bd-goes">{goes.map(([key, name, line]) => <li key={key}><button type="button" onClick={() => onPanel(key)}><strong>{name}</strong><span>{line}</span><Icon name="chevron" size={14} /></button></li>)}</ul>
       {project.goal && <section><h3>What you asked for</h3><p>{project.goal}</p><StartingFrom have={have} maps={build.maps} /></section>}

@@ -90,7 +90,8 @@ def mark(holder: Path) -> str:
         return ""
     seen = tuple((str(p), (s := p.stat()).st_mtime_ns, s.st_size) for p in files)
     had = _MARKS.get(str(holder))
-    if had is None or had[0] != seen:
+    fresh = max(at for _, at, _ in seen) / 1e9 > time.time() - 2  # written this moment: a second write in the same tick of the clock would not show
+    if had is None or had[0] != seen or fresh:
         if len(_MARKS) > 400:
             _MARKS.clear()
         had = _MARKS[str(holder)] = (seen, design_mark(holder))
@@ -238,10 +239,22 @@ def count(n: int, one: str) -> str:
     return f"{n} {one}{'' if n == 1 else 's'}"
 
 
+def _kept(job: Path) -> dict[str, Any]:
+    """A kept project tells its readings itself. What still blocks it stands in its own open points, whoever found it, so none is counted as a reader's."""
+    project = _load(job / "design/project.json")
+    project = project if isinstance(project, dict) else {}
+    read, blocks = _rows(project.get("reviews")), sum(1 for o in _rows(project.get("open")) if o.get("blocks"))
+    says = f"Read {'once' if len(read) == 1 else 'twice' if len(read) == 2 else f'{len(read)} times'} by somebody who did not design it, last by {read[-1].get('by')}." if read else "Nobody has read this design a second time."
+    return {"readings": len(read), "tried": False, "of_this": bool(read), "changed_since": False, "at": None, "by": str(read[-1].get("by") or "") if read else "", "known": None, "open": [], "earlier": [],
+            "says": says + (f" {count(blocks, 'point')} {'is' if blocks == 1 else 'are'} to be settled before it is built." if blocks else ""), "line": f"{blocks} to settle before you build" if blocks else ""}
+
+
 def of(state: dict[str, Any]) -> dict[str, Any]:
     """{readings, tried, of_this, changed_since, at, by, known, open, earlier, says, line}: ``known`` is the number of serious faults known of the version
     there is now, None when nobody read any; ``open`` names them, each with the ``parts`` of the list it is about (``index`` counts the list's lines from 0); ``earlier`` is what readings before found, each with what is known of it."""
     job = Path(str(state.get("job_dir") or "."))
+    if state.get("kept"):
+        return _kept(job)
     running = state.get("state") == "running"
     holder = job / "draft" if running and (job / "draft/design").is_dir() else job
     every = readings(state)

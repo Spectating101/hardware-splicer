@@ -320,6 +320,29 @@ describe("Start page and project page", () => {
       expect(document.body).not.toHaveTextContent(/Nobody has read/);
     });
 
+  it("says what it costs with delivery, which part nobody sells, and where to look twice", async () => {
+    const bill = { sellers: [{ shop: "Ruten", name: "seller 7", parts: 2, parts_ntd: 79, delivery_ntd: 65, estimated: false, at_least: false }, { shop: "PChome", name: "", parts: 1, parts_ntd: 11, delivery_ntd: 60, estimated: true, at_least: false }],
+      no_shop: { parts: 1, parts_ntd: 80 }, parts_ntd: 170, delivery_ntd: 125, delivery_estimated: 1, total_ntd: 295, budget_ntd: 200, over_ntd: 95, basis: "HS reckons NT$60 for a parcel",
+      elsewhere: [{ part: "Cable gland", shop: "Ruten", name: "seller 7", ntd: 15, link: "https://x.example", saves_ntd: 56 }] };
+    const row = (name, more) => ({ name, qty: 1, unit_ntd: 80, reused: false, yours: false, link: null, ...more });
+    answers[`GET /v1/builds/${DONE.id}/made`] = { ...MADE, parts: { ...MADE.parts, total_ntd: 170, unpriced: 0, bill, rows: [row("Battery plug", { needed: true, price: { state: "estimate", why: "a guess" } }), row("Cable", { price: { state: "found", shop: "Ruten", look: "Look at the page before you buy: it has a plug on it." } })] } };
+    window.history.replaceState({}, "", `/?build=${DONE.id}&panel=parts`);
+    render(<Bench />);
+    expect(await screen.findByText("About NT$295 with delivery.")).toBeInTheDocument();
+    expect(screen.getByText(/about NT\$125 for delivery from 2 sellers, of which 1 is an estimate. That is NT\$95 over your NT\$200/)).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /Battery plug No product found, and it does not work without this part/ })).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /Cable Look at the page before you buy: it has a plug on it/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "One parcel less" }).parentElement).toHaveTextContent("Cable gland: NT$15 at seller 7, saves about NT$56");
+  });
+
+  it("says the true time while it works, and who took over and why", async () => {
+    answers[`GET /v1/builds/${DONE.id}`] = { ...DONE, state: "running", stage: "designing", result: null, took: "2 h 1 min so far. The last 8 designs took between 14 min and 2 h 3 min.", move_says: "Gemini Neon has gone on with it in place of Claude since 22:55: its allowance is used up." };
+    window.history.replaceState({}, "", `/?build=${DONE.id}`);
+    render(<Bench />);
+    expect(await screen.findByText(/2 h 1 min so far. The last 8 designs took between/)).toBeInTheDocument();
+    expect(screen.getByText(/in place of Claude since 22:55/)).toBeInTheDocument();
+  });
+
   it("says when the design was changed after it was read clean", async () => {
     answers[`GET /v1/builds/${DONE.id}`] = { ...DONE, reading: { ...READING, of_this: false, known: 0, open: [], says: "A second reader has read this design twice, but it has changed since and nobody has read this version." } };
     window.history.replaceState({}, "", `/?build=${DONE.id}&panel=tests`);

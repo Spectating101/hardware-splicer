@@ -93,7 +93,7 @@ def open_points(state: dict[str, Any], reading: dict[str, Any] | None = None) ->
     out: list[dict[str, Any]] = []
     if reading.get("known"):
         n = reading["known"]
-        out.append({"kind": "fault", "blocks": True, "says": f"{second_reading.count(n, 'serious fault')} {'is' if n == 1 else 'are'} known", "next": f"Let a designer mend {'it' if n == 1 else 'them'}, or read about {'it' if n == 1 else 'them'} under Tests. Buy nothing before that."})
+        out.append({"kind": "fault", "blocks": True, "says": f"{second_reading.count(n, 'serious fault')} {'is' if n == 1 else 'are'} known" + (" from the last reading, and nobody has looked whether they are mended" if reading.get("changed_since") and state.get("state") != "running" else ""), "next": f"Let a designer mend {'it' if n == 1 else 'them'}, or read about {'it' if n == 1 else 'them'} under Tests. Buy nothing before that."})
     answers, checks = pe.recorded(holder)
     bom = machine.get("bom") or machine.get("bom_lines")
     for part in without_product(bom, answers, checks)[:4]:

@@ -340,7 +340,7 @@ def _status(state: dict[str, Any], now: float | None = None) -> dict[str, Any]:
         return out("finished", f"Finished: HS's tests on the computer found nothing wrong.{untried} {not_finished.line(points) + ' ' if points else ''}Nobody has built it yet.", points[0]["next"] if points else "Look at what HS could not test, then at what to buy.", ["open", "again", "own_agent"])
     if has_design:
         short = str(result.get("stopped") or "")
-        return out("finished", (f"There is a design, but {failures} of HS's tests still {'fails' if failures == 1 else 'fail'}." if failures else "There is a design, but it does not pass HS's tests yet.")
+        return out("unfinished", (f"There is a design, but {failures} of HS's tests still {'fails' if failures == 1 else 'fail'}." if failures else "There is a design, but it does not pass HS's tests yet.")
                    + (" The designer stopped early." if short else "") + known, "Let a designer go on with it, or hand it to your own agent.", ["now", "own_agent", "open", "again"])
     return out("failed", "No designer answered, so there is no design yet." if result.get("stopped") else "The designers gave nothing HS could use.", "Go on with this one, or hand it to your own agent.", ["now", "own_agent", "again"])
 

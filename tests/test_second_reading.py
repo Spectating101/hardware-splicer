@@ -114,6 +114,16 @@ def test_readings_of_the_persons_own_agent_count(tmp_path):
     assert got["known"] == 1 and got["open"][0]["says"] == "The pump can stay on." and "radio is one way" in got["open"][0]["more"]
 
 
+def test_a_kept_project_tells_its_own_readings(tmp_path):
+    (tmp_path / "design").mkdir()
+    project = {"reviews": [{"by": "A builder", "on": "2026-12-24", "verdict": "Fine."}], "open": [{"says": "Which plug", "blocks": True}, {"says": "Colour", "blocks": False}]}
+    (tmp_path / "design/project.json").write_text(json.dumps(project))
+    got = sr.of(_state(tmp_path, kept=True))
+    assert got["readings"] == 1 and got["known"] is None and "last by A builder" in got["says"] and got["line"] == "1 to settle before you build"
+    (tmp_path / "design/project.json").write_text(json.dumps({"reviews": [], "open": []}))
+    assert sr.of(_state(tmp_path, kept=True))["says"] == "Nobody has read this design a second time."
+
+
 PLUG = {"item": "Female board-to-board battery plug on a short flex tail that mates with the battery socket of the Xiaomi 11 Lite 5G", "part_number": "BTB", "qty": 1, "unit_price_ntd": 80,
         "price_basis": "estimate", "estimate_why": "sells for about NT$50 to 100 in repair shops"}
 
