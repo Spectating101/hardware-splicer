@@ -5,7 +5,7 @@
 A 3.3 V sensor drawn on +5 V passed the schematic review with "0 to stop" on 24 Dec 2026, because only a language model was asked. No judgement is needed to
 see it, only the part's limit. Where a limit comes from, in this order:
 
-1. ``data/part_limits.json``: one maker's document for each part, its words quoted;
+1. ``data/part_limits.json``: one maker's document for each part, its words quoted; then the ``limits`` in ``board_facts``, the library of whole boards;
 2. KiCad's own library, whose descriptions give the supply range of most sensors, radios, memories and controllers ("I2C and SPI interface, 1.71-3.6V").
 
 A part neither knows is counted and named: "0 to stop" with four parts of unknown limit is not the same as "0 to stop".
@@ -13,7 +13,8 @@ A part neither knows is counted and named: "0 to stop" with four parts of unknow
 * ``supply_above_limit``: a supply pin on a net whose voltage HS knows (a rail's name, a battery, a fixed regulator, a divider) above the part's limit;
 * ``signal_above_limit``: a signal pin of a part whose pin limit is known, pulled up to more, tied to more, or driven straight by an output on 4.5 V or more.
 
-A ready-made board is not its chip: a sensor board may carry a regulator, so its chip's figure is not held against it.
+A ready-made board is not its chip: a sensor board may carry a regulator, so its chip's figure is not held against it. Where ``board_facts`` knows the board, its
+pins are held to that (``board_wiring``): a level, two outputs on a net, a missing pull-up or ground.
 """
 from __future__ import annotations
 
@@ -37,7 +38,10 @@ _FIVE_VOLT_BOARD = re.compile(r"arduino[ _]?(?:uno|nano(?!.{0,6}(?:33|esp|every.
 
 @functools.lru_cache(maxsize=1)
 def library() -> list[dict[str, Any]]:
-    return json.loads((Path(__file__).with_name("data") / "part_limits.json").read_text(encoding="utf-8"))["parts"]
+    from .board_facts import limits
+
+    own = json.loads((Path(__file__).with_name("data") / "part_limits.json").read_text(encoding="utf-8"))["parts"]
+    return own + [p for p in limits() if p["id"] not in {q["id"] for q in own}]
 
 
 def named(text: str, first: bool = False) -> dict[str, Any] | None:
@@ -158,6 +162,15 @@ def review(model: dict[str, Any]) -> dict[str, Any]:
             dark.append(ref)
         if limit.get("pin_v"):
             _signals(ref, who, limit, comps, nets, pins[ref], volts, level, ends, say, (GROUND, NOT_PUSH_PULL, _part_text, _role))
+    from . import board_wiring
+
+    told = {(f["components"][0], f["net"]) for f in findings}
+    for r in board_wiring.of_schematic(model, volts):
+        if r["level"] != "wrong" or any(ref == q for ref, _ in told for q in r["refs"]) and r["rule"] == "supply_too_high":
+            continue
+        net = next((n for n, nodes in nets.items() if len({x["ref"] for x in nodes} & set(r["refs"])) == len(r["refs"]) and n in r["says"]), next((n for n, nodes in nets.items() if set(r["refs"]) <= {x["ref"] for x in nodes}), ""))
+        say("error", f"board_{r['rule']}", f"{r['says']} ({r['on']}). It passes when {r['passes_when']}.", r["from"] or "board_facts", r["refs"], net)
+    unknown = [ref for ref in unknown if not board_wiring.knows({**comps[ref], "ref": ref})]
     return {"findings": findings, "powered": powered, "unknown": sorted(unknown), "no_voltage": sorted(dark)}
 
 
