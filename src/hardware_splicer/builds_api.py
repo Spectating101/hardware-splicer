@@ -267,7 +267,7 @@ def create_builds_router() -> APIRouter:
     @router.post("/{build_id}/before-buying")
     def post_before_buying(build_id: str) -> dict[str, Any]:
         """Hold every bought part against its shop page and have a fresh Claude read the design; minutes, in the background."""
-        state = _state(build_id)
+        state = _live(build_id)
         if state["state"] == "running":
             raise HTTPException(status_code=409, detail="Wait for the design to finish; its parts can still change.")
         try:
