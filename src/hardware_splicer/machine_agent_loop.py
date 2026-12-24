@@ -40,7 +40,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-from . import bounded_process, build_draft, price_clerk, stoppable
+from . import bounded_process, build_draft, model_settle, price_clerk, stoppable
 from .acceptance_trace import suite_fingerprint
 from .machine_loop import Designer, _has_symlink, _normalize_verdict, agy_designer, design_files, group_failures, load_agy_runner
 from .state_paths import repo_root
@@ -478,8 +478,9 @@ def _already_measured(design: Path, verdict: dict | None) -> str:
     rules = [r for r in ((report.get("function") or {}).get("rules") or []) if isinstance(r, dict)]
     said = []
     if any(design.rglob("*assembly*.step")):
-        said.append("The 3D model was built and measured: no two bodies run through each other and none is loose. In design/cad/*.spec.json each part has an origin of its own, so its `at` does not tell where its "
-                    "edges are: report nothing about clashes or heights worked out from those numbers. Do report what the model leaves out or what could not be put together in that order.")
+        said.append("The 3D model was built and measured: no two bodies run through each other and each touches another. In design/cad/*.spec.json each part has an origin of its own (a button's is the "
+                    "front of its panel, a box's its underside), so clashes cannot be worked out from `at` alone. HS did not check that a thing sits where it belongs: a button set in its panel, a board on its posts, feet "
+                    "under the box. Report that, what the model leaves out, and what could not be put together in that order.")
     if passed := [str(r.get("says")) for r in rules if r.get("result") == "passed"]:
         said.append("The compiled firmware was run and did this: " + "; ".join(passed) + ".")
     if untried := [str(r.get("says")) for r in rules if r.get("result") != "passed"]:
@@ -635,7 +636,7 @@ class _Run:
             only = c.get("only") or None
             if only is not None and not (isinstance(only, list) and all(isinstance(x, str) for x in only)):
                 return {"error": "only must be a list of scenario names"}
-            bought = price_clerk.says(price_clerk.settle(self.job, self.ws / "design")) if not only else ""
+            bought = " ".join(filter(None, [self.bring_up_to_date(), price_clerk.says(price_clerk.settle(self.job, self.ws / "design")).strip()])) if not only else ""
             if not only:
                 ask_shops(self.job, self.ws / "design")
             r = run_suite(self.job, self.ws / "design", only)
@@ -752,6 +753,14 @@ class _Run:
             finally:
                 shutil.rmtree(view, ignore_errors=True)
         return {"error": f"unknown tool {tool!r}"}
+
+    def bring_up_to_date(self) -> str:
+        """Build the 3D model again where its list was changed and the model was not: what is tested, read and pictured must be what the list says."""
+        did = []
+        for m in model_settle.out_of_date(self.ws / "design"):
+            got = self.call({"tool": "hs_machine_model", **m})
+            did.append(f"HS built {m['name']}.step again, because its list had changed: {got.get('summary') or got.get('error')}" + (f" ({'; '.join(moved)})" if (moved := (got.get("result") or {}).get("moved")) else ""))
+        return " ".join(did)
 
     def answer(self, req: Path) -> list[dict]:
         try:
@@ -895,6 +904,7 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
             if reviewed and best and best[0]:
                 news = f"A version of it has passed HS's whole suite and is kept safe. A second model read that one; it can be wrong. Mend what is true of what it said:\n\n{reviewed.get('text_after') or reviewed.get('text')}"
         if resume and design_files(run.ws / "design"):  # taken up again: the designer hears where the design stands before it changes anything
+            run.bring_up_to_date()
             price_clerk.settle(job, run.ws / "design")
             ask_shops(job, run.ws / "design")
             run.verdict = run_suite(job, run.ws / "design")
@@ -939,7 +949,7 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
                 else:
                     submitted += 1
                     started = time.time()
-                    bought = price_clerk.says(price_clerk.settle(job, run.ws / "design"))
+                    bought = " ".join(filter(None, [run.bring_up_to_date(), price_clerk.says(price_clerk.settle(job, run.ws / "design")).strip()]))
                     _deliver(run.ws / "design", job)
                     ask_shops(job, job / "design")
                     last = run.verdict = run_suite(job, job / "design")
@@ -975,6 +985,7 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
             passes = False
             if not (last and last.get("ok")) and history and history[-1].get("kind") != "submission":
                 # turns ran out mid-exploration: judge the latest design too, and let it replace a submitted one only if it passes
+                run.bring_up_to_date()
                 price_clerk.settle(job, run.ws / "design")
                 ask_shops(job, run.ws / "design")
                 final = run_suite(job, run.ws / "design")

@@ -661,5 +661,5 @@ def test_the_second_reader_hears_what_was_measured_and_what_was_not(tmp_path, mo
         (ws / "design/cad/assembly.step").write_text("x")
         return {"ok": True, "said": ""}
     al.run_agent_loop(_job(tmp_path), designer, turns=2, submissions=1, review=lambda view, q: asked.append(q) or "Blocking: 0")
-    assert "none is loose" in asked[0] and "did this: At 08:00: beeper is on." in asked[0] and "NOT tried, so look at it closely: When jammed" in asked[0]
+    assert "each touches another" in asked[0] and "did this: At 08:00: beeper is on." in asked[0] and "NOT tried, so look at it closely: When jammed" in asked[0]
     assert al._already_measured(tmp_path / "nothing", {"ok": True}) == ""
