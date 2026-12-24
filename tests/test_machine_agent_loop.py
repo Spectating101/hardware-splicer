@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -688,10 +689,16 @@ def test_a_rule_that_keeps_failing_can_go_to_a_second_reader(tmp_path, monkeypat
         (ws / "design/a.md").write_text(str(n))
         (ws / f"requests/{n:03d}.json").write_text('{"calls": [{"tool": "suite"}' + (', {"tool": "dispute", "rule": "r6", "why": "the pump only turns when the cat is near"}' if n == 4 else "") + "]}")
         return {"ok": True, "said": ""}
-    al.run_agent_loop(job, designer, turns=5, submissions=1, ruler=lambda case: (f"I read: {case}", "Gemini Helium"))
+    al.run_agent_loop(job, designer, turns=5, submissions=1, ruler=lambda case: (json.dumps({"because": f"I read: {case[:20]}" if "They count as the client's words" in case else "?"}), "Gemini Helium"))
     assert "dispute" not in told[2].split("How you work here")[0] and '"rule": "r6"' in told[3].split("How you work here")[0]
     said = (job / "brief.md").read_text()
     assert said.startswith("the brief") and "Gemini Helium) found HS's test of r6 wrong" in said and "r6 is taken away." in said
+    shutil.rmtree(job / "disputes")
+    run = al._Run(job, [], None, ruler=lambda case: (json.dumps({"ruling": "test_wrong", "because": "The client's actual request says nothing about this; it is HS's own paraphrase."}), "Gemini Helium"))
+    try:
+        assert "no reason to drop a test" in run.call({"tool": "dispute", "rule": "r6", "why": "x"})["error"] and run.disputes == 1
+    finally:
+        run.close()
     run = al._Run(job, [], None)
     try:
         assert "nobody is there to rule" in run.call({"tool": "dispute", "rule": "r6", "why": "x"})["error"]

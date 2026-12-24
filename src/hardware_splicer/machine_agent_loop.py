@@ -773,7 +773,9 @@ class _Run:
             _deliver(self.ws / "design", self.job)
             case = rl.dispute(self.job, rule, why)
             self.disputes += 1
-            text, who = self.ruler((self.job / "disputes" / case["case"] / "case.md").read_text(encoding="utf-8"))
+            text, who = self.ruler((self.job / "disputes" / case["case"] / "case.md").read_text(encoding="utf-8") + ASSUMED_STANDS)
+            if _NOT_THEIR_WORDS.search(str(rl.answer_json(text).get("because") or "")):
+                raise ValueError("the reader only objected that HS wrote the line. The client saw those lines and could change them, so they count; that is no reason to drop a test")
             out = rl.ruling(self.job, case["case"], text, who, asked_by_hs=True)
         except (aj.JobError, RuntimeError, ValueError, OSError, KeyError) as exc:
             return {"error": f"the test stands: {str(exc)[:600]}"}
@@ -864,6 +866,16 @@ QUOTA = re.compile(r"quota (?:is )?(?:reached|exhausted|exceeded)|resets in \d",
 NO_DESIGNER = re.compile(r"not eligible|verify your account|sign(?:ed)? ?in|log ?in|unauthori[sz]ed", re.I)
 Ruler = Callable[[str], "tuple[str, str]"]  # the case of a disputed test -> (the reader's answer, who read it)
 DISPUTES, STUCK = 2, 3
+# The first ruling on a build (24 Dec 2026) called a test wrong because "the client never asked for it": by that every line HS assumed could be argued away.
+ASSUMED_STANDS = """
+
+## How to take the request
+
+Lines under "What HS takes this to mean" were written by HS and shown to the client, who can change each one. They count as the client's words. That a test rests on
+such a line is NOT a reason to call it wrong, and an answer that says so is not used. The question is only whether the test asks for what the line says, in a
+situation where a machine that does what the line says would pass.
+"""
+_NOT_THEIR_WORDS = re.compile(r"never asked|did(?: not|n't) (?:ask|request|say|mention)|says nothing (?:about|of)|paraphras|not (?:in )?the client'?s (?:own |actual )?(?:words|request)|(?:HS|Splicer)'?s own (?:words|line|addition)", re.I)
 PASSED = "passed"     # the best version so far that passed the whole suite, kept in the job until the run ends
 FAILED_IN_A_ROW = 5   # a designer that errors this many turns running is not there (three running has recovered)
 SPARE_TURNS = 3       # a turn the designer's tool lost to an error did no design work, so up to this many are given back
