@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./desk.css";
-import { getBuyCheck, getJoins, getSizes, getSplice, getWiring, saveSplice } from "./buildsApi.js";
+import { getBuyCheck, getJoins, getSizes, getSplice, getWiring, saveSplice, sayTo } from "./buildsApi.js";
 import { Checks, FaultList, FaultSheet } from "./Checks.jsx";
 import { Chip, PartList, Path } from "./DeskParts.jsx";
 import { Icon } from "./icons.jsx";
@@ -12,7 +12,7 @@ import { LastSaid, Talk, useSession } from "./Talk.jsx";
 import { readDone } from "./Guide.jsx";
 import { DeskContext } from "./deskContext.jsx";
 import { DeviceSheet, PartSheet, useMaps } from "./Sheets.jsx";
-import { brief, faultsOf, pathOf, spliceOf, stepsOf } from "./splice.js";
+import { brief, faultsOf, pathOf, spliceOf, stepsOf, toMend } from "./splice.js";
 
 /** Which step of the way each page belongs to; the addresses of the old tabs still open what they showed. */
 export const STEP_OF = { have: "have", joins: "joins", overview: "design", parts: "design", checks: "checks", tests: "checks", buy: "checks", steps: "build", sizes: "build", files: "build" };
@@ -94,7 +94,7 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
     return { colourOf: model.colourOf, chosen: one.size || now == null ? one : mounted((k) => k === now), bad: wrong, later: now == null ? null : mounted((k) => k > now) };
   }, [model, units, chosen, join, fault, step, at, open, mounts, faults]);
 
-  const panels = [["have", "Old devices", <Have model={model} onPick={setChosen} chip={Chip} />], ["joins", "Joins", <Joins found={found} rows={rows} />], ["checks", "Checks", <Checks faults={faults} check={check} wiring={wiring} bill={made.parts?.bill} made={made} rows={rows} onPanel={goTo} onStep={(k) => goTo(FIRST[k])} />], ...given, ...(sizes ? [["sizes", "Sizes", <Sizes key="s" id={build.id} found={sizes} onVersion={onOpen} />]] : [])];
+  const panels = [["have", "Old devices", <Have model={model} onPick={setChosen} chip={Chip} />], ["joins", "Joins", <Joins found={found} rows={rows} />], ["checks", "Checks", <Checks faults={faults} check={check} wiring={wiring} bill={made.parts?.bill} made={made} rows={rows} onPanel={goTo} onStep={(k) => goTo(FIRST[k])} onPick={setChosen} onMend={session?.who && session.state !== "working" && toMend(faults) ? () => sayTo(build.id, toMend(faults)).then(() => look_()).catch((err) => setError(err.message)) : null} />], ...given, ...(sizes ? [["sizes", "Sizes", <Sizes key="s" id={build.id} found={sizes} onVersion={onOpen} />]] : [])];
   const side = useRef(null);
   useEffect(() => { if (chosen && window.matchMedia?.("(max-width: 900px)").matches) side.current?.scrollIntoView?.({ block: "start", behavior: "smooth" }); }, [chosen]); // on a phone it stands under the model
   const mine = panels.filter(([k]) => STEP_OF[k] === step);

@@ -156,3 +156,9 @@ summary.dk-group-head { list-style: none; } summary.dk-group-head::-webkit-detai
 
 .dk-last { display: grid; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--b-line); } .dk-last time { font: 400 var(--b-fs-1) var(--b-mono); color: var(--b-text-3); margin-left: 6px; }
 @media (min-width: 901px) { .dk-talk[data-rest] { grid-template-columns: minmax(160px, auto) minmax(0, 1fr); } .dk-talk[data-rest] .dk-now-do { grid-column: 2; justify-self: end; } .dk-talk[data-rest] .dk-say { grid-column: 1 / -1; grid-row: 3; } .dk-talk[data-rest] .bd-error { grid-row: 4; } }
+
+.dk-this > span { overflow: hidden; text-overflow: ellipsis; } .dk-this button { flex: none; }
+
+@media (max-width: 900px) { .dk-talk { grid-template-columns: minmax(0, 1fr); padding: 8px 16px 10px; } .dk-this { max-width: 104px; } }
+
+.dk-mend { display: grid; gap: 6px; justify-items: start; }

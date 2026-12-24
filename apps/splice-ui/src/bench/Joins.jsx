@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Icon } from "./icons.jsx";
+import { shortName } from "./splice.js";
 
 const SAYS = { reckoned: "Holds by the design's own figures", fits: "It fits", refused: "Refused", not_known: "Not known", missing: "Something is missing", open: "Still needed" };
 const ASKS = { power: "power", signal: "a signal", cooling: "cooling" };
@@ -19,10 +20,10 @@ export function Have({ model, onPick, chip: Chip }) {
 export function joinRows(found, parts = []) {
   if (!found) return [];
   // a design names its lines by their numbers ("LEAD-1 identity contact"); a person reads what the thing is
-  const plain = (text = "") => { const first = text.split(" ")[0]; const p = parts.find((x) => x.number && x.number === first); return p ? [p.name.split(/[,(]/)[0].trim(), text.slice(first.length)].join("") : text; };
+  const plain = (text = "") => { const first = text.split(" ")[0]; const p = parts.find((x) => x.number && x.number === first); return p ? `${shortName(p.name)}${text.slice(first.length)}` : text; };
   const joined = new Map((found.joins ?? []).filter((j) => j.need).map((j) => [j.need, j]));
   return [
-    ...(found.needs ?? []).map((n) => { const j = joined.get(n.key); return { key: `n:${n.key}`, need: n, join: j ?? null, state: j ? j.state : "open", title: j ? `${j.a} → ${n.part}` : asks(n), on: [n.device, n.part, j?.a] }; }),
+    ...(found.needs ?? []).map((n) => { const j = joined.get(n.key); return { key: `n:${n.key}`, need: n, join: j ?? null, state: j ? j.state : "open", title: j ? `${shortName(j.a)} → ${n.part}${n.by ? `, ${n.by}` : ""}` : asks(n), on: [n.device, n.part, j?.a] }; }),
     ...(found.without ?? []).map((w) => { const own = w.models.some((m) => m.length > 4 && w.device.toLowerCase().includes(m.toLowerCase().replace(/^xiaomi /, "").replace(/ \(.*/, "")));
       return { key: `w:${w.device}`, without: w, own, state: w.then === "stops" ? "refused" : w.then === "works" && own ? "fits" : "not_known", title: `${w.device} without ${w.names.map((n) => n.split(/ with | \(/)[0].toLowerCase()).join(", ")}`, on: [w.device, ...w.names] }; }),
     ...(found.joins ?? []).filter((j) => !j.need).map((j, i) => ({ key: `j:${i}`, join: { ...j, a: plain(j.a), b: plain(j.b) }, state: j.state ?? "not_known", title: `${plain(j.a)} → ${plain(j.b)}`, on: [plain(j.a), plain(j.b)] })),
@@ -42,6 +43,15 @@ function Ends({ from, to, state, missing }) {
   return <div className="dk-ends" data-state={state}><div><small>Gives</small><strong>{from}</strong></div><p>{state === "reckoned" ? "holds by the design's figures; nothing is measured" : state === "fits" ? "fits" : state === "refused" ? "does not go" : "not known"}{missing && <em>missing: {missing}</em>}</p><div><small>Needs</small><strong>{to}</strong></div></div>;
 }
 
+/** HS's own sum of a supply at full load: what arrives, what is taken on the way, what of it nobody has measured, and the setting with more room. */
+function LoadSum({ f }) {
+  return <section><h3>HS&apos;s own sum at {f.at_a} A</h3>
+    <dl className="dk-facts"><div><dt>Arrives</dt><dd>{f.least_v} to {f.most_v} V, set to {f.set_v} V</dd></div><div><dt>Allowed</dt><dd>{f.asked_v[0]} to {f.asked_v[1]} V</dd></div>{f.wanted && <div><dt>You asked</dt><dd>{f.wanted.v} V up to {f.wanted.a} A</dd></div>}<div><dt>Room left</dt><dd>{f.margin_v} V. It holds while the way costs less than {f.holds_up_to_mohm} thousandths of an ohm; reckoned with {f.mohm}</dd></div></dl>
+    <table className="wb-table"><thead><tr><th scope="col">On the way</th><th scope="col" className="num">0.001 ohm</th></tr></thead><tbody>{f.way.map((w, i) => <tr key={i}><th scope="row">{w.part}{w.basis && <small>{w.basis}</small>}</th><td className="num">{w.mohm}</td></tr>)}</tbody></table>
+    <details className="bd-fold"><summary>Assumed, not measured <span className="bd-n">{f.assumed.length}</span></summary><ul>{[...f.assumed, ...f.left_out].map((a) => <li key={a}>{a}</li>)}</ul></details>
+    {f.better && <p><strong>Set to {f.better.set_v} V it has more room:</strong> {f.better.least_v} to {f.better.most_v} V would arrive.</p>}</section>;
+}
+
 /** One join: whether it holds and why; for a need, everything here that could feed it. What would destroy a part cannot be joined. */
 export function JoinSheet({ row, onClose, onJoin, onPart, onAdd, busy, error }) {
   const [open, setOpen] = useState(null);
@@ -49,15 +59,17 @@ export function JoinSheet({ row, onClose, onJoin, onPart, onAdd, busy, error }) 
   const w = row.without;
   return (
     <div className="dk-sheet" data-testid="join-sheet">
-      <header className="dk-sheet-head"><div><h2>{n ? asks(n) : row.title}</h2><p>{n ? n.device : SAYS[row.state]}</p></div><button type="button" className="wb-btn" aria-label="Close" onClick={onClose}><Icon name="close" size={14} /></button></header>
+      <header className="dk-sheet-head"><div><h2>{n ? asks(n) : row.title}</h2><p>{n ? `${n.device}${row.join ? `. ${SAYS[row.state]}` : ""}` : SAYS[row.state]}</p></div><button type="button" className="wb-btn" aria-label="Close" onClick={onClose}><Icon name="close" size={14} /></button></header>
       <div className="dk-sheet-body">
         {w && <><p><strong>{row.own || w.then !== "works" ? `It ${THEN[w.then] ?? w.then}.` : "It works on others; nobody has shown it on yours."}</strong> {w.why}</p>{w.models.length > 0 && <p className="bd-quiet">Seen on {w.models.join(", ")}.</p>}</>}
-        {n && <p>{n.say}</p>}
-        {row.join && <Ends from={row.join.a} to={n?.part ?? row.join.b} state={row.state} missing={row.join.missing?.name ?? (typeof row.join.missing === "string" ? row.join.missing : null)} />}
-        {row.join?.figures?.least_v != null && <dl className="dk-facts"><div><dt>Arrives</dt><dd>{row.join.figures.least_v} V at {row.join.figures.at_a} A, {row.join.figures.most_v} V at most</dd></div><div><dt>Allowed</dt><dd>{row.join.figures.asked_v[0]} to {row.join.figures.asked_v[1]} V</dd></div><div><dt>On the way</dt><dd>{row.join.figures.mohm} thousandths of an ohm, as the design states them</dd></div></dl>}
+        {n && !row.join && <p>{n.say}</p>}
+        {row.join && <Ends from={shortName(row.join.a, 60)} to={n ? `${n.part}${n.by ? `, ${n.by}` : ""}` : row.join.b} state={row.state} missing={row.join.missing?.name ?? (typeof row.join.missing === "string" ? row.join.missing : null)} />}
+        {row.join?.figures?.least_v != null && <LoadSum f={row.join.figures} />}
+        {row.join?.fails && <section className={row.join.fails.answered ? undefined : "bd-wrong"}><h3>What happens when it breaks?</h3><p>{row.join.fails.from} gives {row.join.fails.gives_v} V, and {n?.part ?? "the part"} stands {row.join.fails.stands_v} V. {row.join.fails.answered ? `${row.join.fails.by_name} stops it at ${row.join.fails.stops_at_v} V. ` : ""}{row.join.fails.why}</p>{row.join.fails.how && <p>{row.join.fails.how}</p>}</section>}
         {row.join?.figures?.ohm != null && <dl className="dk-facts"><div><dt>Resistor</dt><dd>{row.join.figures.ohm.toLocaleString("en-US")} ohm</dd></div><div><dt>Allowed</dt><dd>{row.join.figures.asked_ohm.map((x) => x.toLocaleString("en-US")).join(" to ")} ohm</dd></div></dl>}
         {row.join?.claimed === "fits" && <p>The design says that it fits. HS has nothing to hold that against.</p>}
         {row.join?.says && <p>{cap(row.join.says.replace(/\.$/, ""))}.</p>}
+        {row.join && n && <details className="bd-fold"><summary>What it needs, from the map</summary><p>{n.say}</p></details>}
         {row.join && n && row.join.by !== "design" && <button type="button" className="wb-btn" disabled={busy} onClick={onPart}>Take this join apart</button>}
         {n && !row.join && (n.what !== "power" ? <p className="bd-quiet">HS has no list of what could serve this. It stays open until somebody says how it is met.</p> : <section><h3>What could feed it</h3>
           {!n.sources.length && <p>Nothing you have here gives a supply.</p>}

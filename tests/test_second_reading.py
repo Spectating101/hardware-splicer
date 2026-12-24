@@ -144,6 +144,22 @@ def test_what_a_line_says_of_itself_can_only_make_it_stricter():
     assert not nf.hangs_on({"item": "M3 nylon screws"})
 
 
+def test_a_bought_plug_for_ones_own_device_needs_words_from_its_page():
+    lead = {"part_number": "LEAD-1", "item": "boot lead for Android phones", "qty": 1, "unit_price_ntd": 230, "source": "https://www.ruten.com.tw/item/show?1"}
+    phone = {"part_number": "PHONE-1", "item": "Xiaomi 11 Lite 5G", "qty": 1, "origin": "salvaged", "source": "donor:own-1"}
+    machine = {"bom": [lead, phone, {**lead, "part_number": "WIRE-1", "item": "wire"}], "connections": [{"from": "LEAD-1 plug", "to": "PHONE-1 battery connector"}, {"from": "WIRE-1", "to": "LEAD-1 plus"}]}
+    assert nf.unshown_mates(machine, {}, {}) == [{"part": "boot lead for Android phones", "to": "Xiaomi 11 Lite 5G", "at": "battery connector", "numbers": ["LEAD-1", "PHONE-1"]}]
+    lead["mates"] = {"with": "PHONE-1", "page_says": "適用 小米11 Lite BP42"}
+    assert nf.unshown_mates(machine, {}, {})  # the designer's word for what a page says is no page
+    assert nf.unshown_mates(machine, {}, {"https://elsewhere.example/": {"name": "開機線 適用 小米11 Lite BP42"}})  # nor is another product's page
+    assert not nf.unshown_mates(machine, {}, {lead["source"]: {"name": "開機線 適用 小米11 Lite BP42"}})
+
+
+def test_a_maker_alone_is_no_name_for_a_part():
+    assert nf._named({"item": "Mechanic (iBoot AD) Android boot lead; 8 plugs"}) == "Mechanic (iBoot AD) Android boot lead"
+    assert nf._named({"item": "boot lead (Mechanic)"}) == "boot lead"
+
+
 def test_switching_on_is_not_the_main_job():
     rules = [{"id": "r1", "says": "When switch on: power out is on", "quote": "a switch", "result": "passed"}, {"id": "r3", "says": "When switch on: hold output voltage at 4 V", "quote": "4.0 V up to 3 A", "result": "not tested"}]
     report = {"function": {"main_job": {"quote": "runs a phone without its battery", "tested": True}, "rules": rules}}

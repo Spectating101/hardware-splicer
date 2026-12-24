@@ -28,10 +28,10 @@ def _sources(devices: list[dict[str, Any]], record: dict[str, Any]) -> list[dict
         m = maps().get(d.get("map") or "")
         if m:
             fate = {x.get("module"): "out" if x.get("broken") and x.get("state") == "open" else x.get("state") for x in d.get("modules") or []}  # a dead battery feeds nothing
-            out += [{"name": f"{x['name'].split(':')[0]} of {d['name']}", "device": d["name"], "module": x["id"], "what": o["what"], "by": o.get("by"), "figures": o.get("figures") or {}}
+            out += [{"name": f"{x['name'].split(':')[0]} of {d['name']}", "device": d["name"], "id": d.get("id"), "module": x["id"], "what": o["what"], "by": o.get("by"), "figures": o.get("figures") or {}}
                     for x in m["modules"] if fate.get(x["id"]) not in ("out", "replaced") for o in x.get("offers") or [] if o["what"] == "power"]
         elif _AT.search(d["name"]):
-            out.append({"name": d["name"], "device": d["name"], "what": "power", "by": None, **splice_ask._supply(d["name"])})
+            out.append({"name": d["name"], "device": d["name"], "id": d.get("id"), "what": "power", "by": None, **splice_ask._supply(d["name"])})
     out += [{"name": t["name"], "device": None, "what": "power", "by": None, "figures": t["figures"], "between": True} for t in record["made"] if isinstance(t.get("figures"), dict)]
     return out
 
@@ -54,7 +54,55 @@ def _held(owned: dict[str, Any] | None, device: str, module: str, by: str | None
     return {}
 
 
-def designed(need: dict[str, Any], bom: Any, owned: dict[str, Any] | None = None) -> dict[str, Any] | None:
+SETTING_OFF = 0.02  # how far a trimmed or bought converter's voltage is taken to stand off its setting
+
+
+def load_sum(volts: float, amps: float, way: list[dict[str, Any]], window: tuple[float, float], asked: dict[str, float] | None = None) -> dict[str, Any]:
+    """HS's own sum of a supply at full load with the worst of its figures: what arrives at least and at most, what the way may cost before it fails, which of the
+    figures nobody measured, and the setting that leaves the most room on both sides. ``way``: [{part, mohm, basis, measured?, page?}]."""
+    total, (low, high) = sum(w["mohm"] for w in way) / 1000, window
+    least, most = volts * (1 - SETTING_OFF) - amps * total, volts * (1 + SETTING_OFF)
+    out = {"set_v": volts, "at_a": amps, "least_v": round(least, 2), "most_v": round(most, 2), "asked_v": [low, high], "mohm": round(total * 1000), "margin_v": round(min(least - low, high - most), 2),
+           "holds_up_to_mohm": max(0, int((volts * (1 - SETTING_OFF) - low) / amps * 1000)), "way": way,
+           "assumed": [f"the setting is true to {SETTING_OFF:.0%}", *(f"{w['part']}: {w['mohm']:g} mohm" + (f" ({w['basis']})" if w.get("basis") else "") for w in way if w.get("measured") is not True and not w.get("page"))],
+           "left_out": ["the peak while the phone starts: no figure for it is known"]}
+    if asked:
+        out["wanted"] = asked
+    best = round((low + high + amps * total) / 2, 2)  # as far from the one end as from the other
+    b_least, b_most = best * (1 - SETTING_OFF) - amps * total, best * (1 + SETTING_OFF)
+    if b_least >= low and b_most <= high and min(b_least - low, high - b_most) > min(least - low, high - most) + 0.03:
+        out["better"] = {"set_v": best, "least_v": round(b_least, 2), "most_v": round(b_most, 2)}
+    return out
+
+
+def on_failure(need: dict[str, Any], row: dict[str, Any], numbers: set[str], used: set[str]) -> dict[str, Any] | None:
+    """What stands behind a converter whose input would destroy it asks: what happens when the converter breaks? A switch that fails shorted puts the whole input through,
+    and a fuse alone stops no voltage. Known from the join itself: something here gives more than the part stands, and the design puts a piece between.
+    The design answers with ``if_it_fails`` in the row of ``meets``: {by: a part of the list, stops_at_v, how}. None where nothing here gives too much."""
+    above = [s for s in need["sources"] if s["verdict"] == splice_ask.DESTROYS and not s.get("between") and s.get("gives_v") and s.get("device") != need["device"] and (not s.get("id") or s["id"] in used)]  # only what the design uses, and not the part's own device
+    if not above:
+        return None
+    worst = max(above, key=lambda s: s["gives_v"])
+    figures = need["figures"]
+    stands = figures.get("limit_v") or (splice_ask._range(figures, "v") or [None])[-1]
+    out = {"gives_v": worst["gives_v"], "from": worst["name"], "stands_v": stands, "answered": False}
+    said = row.get("if_it_fails")
+    if not isinstance(said, dict):
+        return {**out, "why": "The design does not say."}
+    by, at = str(said.get("by") or ""), said.get("stops_at_v")
+    if by not in numbers:
+        return {**out, "why": f"It names {by!r}, which is no part of the list." if by else "It names no part that stops it."}
+    if by == str(row.get("by")):
+        return {**out, "why": "It names the converter itself, and that is the part that has failed."}
+    if not isinstance(at, (int, float)) or isinstance(at, bool) or not stands or at > stands:
+        return {**out, "why": f"It does not stop it below the {stands:g} V the part stands." if stands else "What the part stands is not known."}
+    set_to = row.get("v")
+    if isinstance(set_to, (int, float)) and at <= set_to * (1 + SETTING_OFF):
+        return {**out, "why": f"It stops at {at:g} V, and the converter gives up to {set_to * (1 + SETTING_OFF):.2f} V when nothing is wrong."}
+    return {**out, "answered": True, "by": by, "stops_at_v": at, "how": str(said.get("how") or ""), "why": "By the design's own figures. Nobody has tried it: break it on purpose with a load in place of the real part."}
+
+
+def designed(need: dict[str, Any], bom: Any, owned: dict[str, Any] | None = None, asked: dict[str, float] | None = None) -> dict[str, Any] | None:
     """What the design itself says meets this need (``meets`` in a line of its parts list), held to the figures it gives there. ``reckoned`` means that they add
     up: nothing was measured, and the resistances and settings are the designer's word."""
     lines = [x for x in bom if isinstance(x, dict)] if isinstance(bom, list) else []
@@ -69,23 +117,25 @@ def designed(need: dict[str, Any], bom: Any, owned: dict[str, Any] | None = None
     number = lambda v: float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None  # noqa: E731
     volts, amps, ohm = number(r.get("v")), number(r.get("a")), number(r.get("ohm"))
     if need["what"] == "power" and volts and amps:
-        way = [number(w.get("mohm")) for w in r["in_the_way"] if isinstance(w, dict)] if isinstance(r.get("in_the_way"), list) else []
-        asks = limit.get("a") or max((a for a in splice_ask._draw(need["figures"]) if a), default=None)
+        way = [{"part": named.get(str(w.get("part")), str(w.get("part"))).split(",")[0], "mohm": number(w.get("mohm")), "basis": str(w.get("basis") or ""), "measured": w.get("measured"), "page": w.get("page")}
+               for w in r["in_the_way"] if isinstance(w, dict)] if isinstance(r.get("in_the_way"), list) else []
+        draws = limit.get("a") or max((a for a in splice_ask._draw(need["figures"]) if a), default=None)
         low, high = limit.get("v") or splice_ask._range(need["figures"], "v") or (None, None)
-        if way and all(way) and asks and low:
-            least, most = volts * 0.98 - asks * sum(way) / 1000, volts * 1.02
-            out["figures"] = {"least_v": round(least, 2), "most_v": round(most, 2), "at_a": asks, "asked_v": [low, high], "mohm": round(sum(way))}
-            out["state"] = "reckoned" if low <= least and most <= max(high, need["figures"].get("limit_v") or 0) and amps >= asks else "refused"
+        if way and all(w["mohm"] for w in way) and draws and low:
+            out["figures"] = load_sum(volts, draws, way, (low, max(high, need["figures"].get("limit_v") or 0)), asked)
+            out["state"] = "reckoned" if out["figures"]["margin_v"] >= 0 and amps >= draws else "refused"
         elif (found := splice_ask.compare(need, {"figures": {"v": volts, "a": amps}}))["verdict"] in splice_ask.REFUSED:
             out.update(state="refused", says=found["why"])
-    elif ohm is not None and limit.get("ohm"):
+    if need["what"] == "power" and (fails := on_failure(need, r, set(named), {str(x["owned"]) for x in lines if x.get("owned")})):
+        out["fails"] = fails | ({"by_name": named.get(fails["by"], fails["by"])} if fails.get("by") else {})
+    if ohm is not None and limit.get("ohm"):
         low, high = limit["ohm"]
         out["figures"] = {"ohm": ohm, "asked_ohm": [low, high]}
         out["state"] = "reckoned" if low <= ohm <= high else "refused"
     return out
 
 
-def look(record: dict[str, Any], have: list[dict[str, Any]] | None = None, have_maps: list[str | None] | None = None, bom: Any = None, owned: dict[str, Any] | None = None) -> dict[str, Any]:
+def look(record: dict[str, Any], have: list[dict[str, Any]] | None = None, have_maps: list[str | None] | None = None, bom: Any = None, owned: dict[str, Any] | None = None, goal: str = "") -> dict[str, Any]:
     """{needs, without, unsaid}: what is still asked for, what a device does without what was taken out of it, and the devices nobody has said it of.
     ``bom``: the design's parts list; what it says meets a need stands as that need's join, unless a person joined something else."""
     # what the project says of its own devices stands for the words of the request, which name the same things otherwise
@@ -107,6 +157,7 @@ def look(record: dict[str, Any], have: list[dict[str, Any]] | None = None, have_
         fate = {x.get("module"): x.get("state") for x in d.get("modules") or []}
         kept = [x for x in m["modules"] if fate.get(x["id"]) in KEPT]
         gone = [x["id"] for x in m["modules"] if fate.get(x["id"]) in ("out", "replaced")]
+        works = {x.get("module") for x in d.get("modules") or [] if x.get("needed_by")}
         if not kept:
             unsaid.append(d["name"])
             continue
@@ -115,8 +166,8 @@ def look(record: dict[str, Any], have: list[dict[str, Any]] | None = None, have_
             without.append({"device": d["name"], "removed": gone, "names": [x["name"].split(":")[0] for x in m["modules"] if x["id"] in gone], "then": found["then"], "why": found["why"],
                             "models": sorted({n for p in found.get("parts") or [] for n in p.get("models") or []}), "nobody_says": found.get("nobody_says") or []})
         for x, n in splice_ask.met_outside(kept):
-            if n["what"] not in ASKED or fate.get(x["id"]) != "used" and not any((j.get("need") or "").startswith(f"{d['name']}/{x['id']}/") for j in record["joins"]):
-                continue  # what only stays in its device asks for nothing here, unless somebody joined it
+            if n["what"] not in ASKED or fate.get(x["id"]) != "used" and x["id"] not in works and not any((j.get("need") or "").startswith(f"{d['name']}/{x['id']}/") for j in record["joins"]):
+                continue  # what only stays in its device asks for nothing here, unless a used part works through it or somebody joined it
             key = f"{d['name']}/{x['id']}/{x['needs'].index(n)}"
             row = {"key": key, "device": d["name"], "module": x["id"], "part": x["name"].split(":")[0], "what": n["what"], "by": n.get("by"), "say": n["say"], "figures": n.get("figures") or {},
                    "instead_of": n.get("instead_of"), "sources": []}
@@ -127,14 +178,38 @@ def look(record: dict[str, Any], have: list[dict[str, Any]] | None = None, have_
                     found = splice_ask.compare(n, s)
                     if s.get("between") and found["verdict"] == splice_ask.FITS:  # a piece nobody has chosen has figures to meet, not figures it was seen to give
                         found = {"verdict": "would fit; no product is chosen yet", "why": "these are the figures it has to give. Which one does, and that it is set to them, is still to be shown"}
-                    row["sources"].append({"name": s["name"], "between": bool(s.get("between")), "verdict": found["verdict"], "state": state_of(found["verdict"]), "why": found["why"],
+                    row["sources"].append({"name": s["name"], "device": s.get("device"), "id": s.get("id"), "between": bool(s.get("between")), "verdict": found["verdict"], "state": state_of(found["verdict"]), "why": found["why"], "gives_v": (splice_ask._range(s["figures"], "v") or [None])[-1],
                                            "missing": _between(n, found["missing"]) if found.get("missing") else None})
                 row["sources"].sort(key=lambda s: splice_ask._ORDER.index(s["verdict"]) if s["verdict"] in splice_ask._ORDER else 1)
             needs.append(row)
     joins = judged(record, needs)
     done = {j.get("need") for j in joins}
-    joins += [j for n in needs if n["key"] not in done and (j := designed(n, bom, owned))]
+    joins += [j for n in needs if n["key"] not in done and (j := designed(n, bom, owned, _asked(goal)))]
     return {"needs": needs, "without": without, "unsaid": unsaid, "joins": joins, "rule": RULE}
+
+
+def _asked(goal: str) -> dict[str, float] | None:
+    """The first volts and amps written in the request, both or nothing."""
+    found = splice_ask._supply(goal)["figures"] if goal else {}
+    return found if {"v", "a"} <= set(found) else None
+
+
+def of_job(state: dict[str, Any], have_maps: list[str | None], home: Any = None) -> dict[str, Any]:
+    """``look`` for a project of the app, with what its design says itself. ``home``: where its papers lie when ``job_dir`` is only what is seen of it."""
+    import json
+    from pathlib import Path
+
+    from . import splice_record
+
+    def read(at: Path) -> Any:
+        try:
+            return json.loads(at.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+
+    job, request = Path(state["job_dir"]), state.get("request") or {}
+    owned = next((found for at in (job, Path(home or job)) if (found := read(at / "owned.json"))), None)
+    return look(splice_record.load(job), request.get("have"), have_maps, (read(job / "design/machine.json") or {}).get("bom"), owned, str(request.get("goal") or ""))
 
 
 def judged(record: dict[str, Any], needs: list[dict[str, Any]]) -> list[dict[str, Any]]:

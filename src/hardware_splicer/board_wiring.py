@@ -103,7 +103,8 @@ def _ohms(words: str) -> float | None:
 
 def _own(line: dict[str, Any]) -> dict[str, Any] | None:
     """The facts a design writes on its own line, marked as its own words."""
-    pins = [{"by": "own", "aka": [], **p, "name": str(p["name"])} for p in line.get("pins") or [] if isinstance(p, dict) and p.get("name") and p.get("dir")] if isinstance(line.get("pins"), list) else []
+    pair = lambda p: {**p, "needs_v": [p["needs_v"]] * 2} if isinstance(p.get("needs_v"), (int, float)) and not isinstance(p.get("needs_v"), bool) else p  # noqa: E731 - one figure is a range of one
+    pins = [{"by": "own", "aka": [], **pair(p), "name": str(p["name"])} for p in line.get("pins") or [] if isinstance(p, dict) and p.get("name") and p.get("dir")] if isinstance(line.get("pins"), list) else []
     if not pins:
         return None
     basis = next((str(p["basis"]) for p in pins if p.get("basis")), "")

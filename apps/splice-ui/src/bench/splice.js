@@ -153,9 +153,15 @@ export function spliceOf({ build, made, splice = {}, units = [], maps = {} }) {
   return { devices, parts: all, groups, of: (unit) => by.get(unit) ?? null, colourOf, find, listed: parts };
 }
 
+/** What a line of the list is, short enough to stand in a list: up to the first comma, cut at a word. */
+export function shortName(name = "", most = 40) {
+  const head = name.split(/[,(]/)[0].trim();
+  return head.length <= most ? head : `${head.slice(0, most).replace(/\s+\S*$/, "")}…`;
+}
+
 /** A text with the numbers a design gives its lines ("SW-1") said as what they are. Only whole numbers of this very list are changed. */
 export function inWords(text = "", parts = []) {
-  const names = new Map(parts.filter((p) => p.number).map((p) => [p.number, p.name.split(/[,(]/)[0].trim()]));
+  const names = new Map(parts.filter((p) => p.number).map((p) => [p.number, shortName(p.name)]));
   return text.split(/(\s+)/).map((w) => { const [, bare, tail] = /^(.*?)([.,;:)?!]*)$/.exec(w); return names.has(bare) ? names.get(bare) + tail : w; }).join("");
 }
 
@@ -167,7 +173,7 @@ export function faultsOf({ build, made, splice = {}, model, check, wiring }) {
     if (said) return said.on.flatMap((name) => [...model.devices.filter((d) => near(d.name, name)).map((d) => d.key), ...model.parts.filter((p) => near(p.name, name)).map((p) => p.key)]);
     return model.find.spokenOf(says).slice(0, 3).map((i) => model.listed[i].key);
   };
-  const put = (says, by, stops, more = {}) => out.push({ key: `f${out.length}`, says, by, stops, on: more.lines?.length ? more.lines.map((l) => model.listed.find((p) => l.part_number && p.number === l.part_number)?.key ?? model.listed[l.index]?.key).filter(Boolean) : about(`${more.name ?? ""} ${says}`.trim().startsWith(says) ? says : `${more.name} ${says}`), ...more });
+  const put = (says, by, stops, more = {}) => out.push({ key: `f${out.length}`, says, by, stops, on: more.lines?.length ? more.lines.map((l) => (l.part_number && (model.listed.find((p) => p.number === l.part_number)?.is?.[0] ?? model.listed.find((p) => p.number === l.part_number)?.key)) ?? model.listed[l.index]?.key).filter(Boolean) : about(`${more.name ?? ""} ${says}`.trim().startsWith(says) ? says : `${more.name} ${says}`), ...more });
   if (made.project) {
     for (const t of made.project.tests) if (t.result === "failed") put(t.says, "A test of the design", true, { step: "tests" });
     for (const o of made.project.open) put(o.says, o.blocks ? "Settle before you build" : "Can wait", Boolean(o.blocks), { waits: !o.blocks, step: "open" });
@@ -179,12 +185,18 @@ export function faultsOf({ build, made, splice = {}, model, check, wiring }) {
     if (read.length) for (const o of read) put(o.says, "Second reader", true, { step: "tests", more: o.more, lines: o.parts });
     else if (build.reading?.known > 0) put(build.reading.says, "Second reader", true, { step: "tests" });
     else if (review?.blocking > 0) put(`The second reader found ${review.blocking} ${review.blocking === 1 ? "problem" : "problems"} that ${review.blocking === 1 ? "stops" : "stop"} it.`, "Second reader", true, { step: "tests" });
-    for (const o of build.open_points ?? []) if (o.kind !== "fault") put(o.says.replace(/^./, (c) => c.toUpperCase()), "Settle before you buy", Boolean(o.blocks), { step: "tests", instead: o.next, name: o.part });
+    for (const o of build.open_points ?? []) if (o.kind !== "fault") put(o.says.replace(/^./, (c) => c.toUpperCase()), o.first ? "What you asked for" : "Settle before you buy", Boolean(o.blocks || o.first), { lines: o.parts, first: Boolean(o.first), step: "tests", instead: o.next, name: o.part });
     for (const n of made.not_tested ?? []) put(inWords(`${n.quote}: ${n.why}`, model.listed), "Not tested", false, { waits: true, step: "tests" });
   }
   for (const w of wiring?.rows ?? []) put(w.says.replace(/^./, (c) => c.toUpperCase()), "Wiring, by the makers' figures", w.level === "wrong", { step: "checks", more: w.why, instead: w.do, gets: w.gets, stands: w.stands, unit: w.unit, source: w.from, lines: w.at.filter((x) => x.line != null).map((x) => ({ index: x.line })) });
   for (const f of check?.wrong ?? []) put(f.title, "Check before I buy", f.harm !== "delay", { step: "buy", name: f.name, instead: f.instead, what: f.what });
-  return out;
+  return out.sort((a, b) => Boolean(b.first) - Boolean(a.first)); // what the thing is for stands above everything else
+}
+
+/** What was found, as one sentence to whoever works on it: every point in full, with what the finder would do instead. */
+export function toMend(faults) {
+  const rows = faults.filter((f) => f.by !== "Not tested");
+  return rows.length ? `Please settle what was found, or say why it stays:\n${rows.map((f, i) => `${i + 1}. ${[f.name && !f.says.includes(f.name) ? f.name.split(/[,(]/)[0] : null, f.says].filter(Boolean).join(": ")}${f.what ? ` ${f.what}` : ""}${f.instead ? ` Instead: ${f.instead}` : ""} (${f.by})`).join("\n")}`.slice(0, 5900) : "";
 }
 
 /** The step that puts a part in: the first one whose title or text speaks of it. */
@@ -212,7 +224,7 @@ export function pathOf({ made, model, faults, joins = [], stepCount = 0, stepsDo
   return [
     { key: "have", name: "What I have", state: !model.devices.length ? "none" : unknown ? "open" : "done", says: !model.devices.length ? "nothing named" : `${many(model.devices.length, "old device")}${unknown ? `, ${unknown} without a map` : ""}` },
     { key: "joins", name: "Joins", state: !joins.length ? "none" : bad ? "fault" : unsure || reckoned ? "open" : "done", says: !joins.length ? "not looked at" : bad ? `${bad} refused, ${joins.length} in all` : unsure ? `${unsure} of ${joins.length} not sure` : reckoned ? `${joins.length} hold by figures` : `${joins.length}, all fit` },
-    { key: "design", name: "Design", state: !parts ? "none" : drawn ? "done" : "open", says: parts ? `${many(parts, "part")}${drawn ? "" : ", not drawn"}` : "nothing yet" },
+    { key: "design", name: "Design", state: !parts ? "none" : drawn && !stops.length ? "done" : "open", says: parts ? `${many(parts, "part")}${drawn ? stops.length ? ", not settled" : "" : ", not drawn"}` : "nothing yet" },
     { key: "checks", name: "Checks", state: stops.length ? "fault" : check && !check.wrong?.length && check.read_by ? "done" : parts ? "open" : "none", says: stops.length ? `${stops.length} to settle` : check ? "nothing found" : "not checked to buy" },
     { key: "build", name: "Build and change", state: stepCount && stepsDone >= stepCount ? "done" : stepsDone ? "open" : "none", says: stepCount ? (stepsDone ? `${stepsDone} of ${stepCount} done` : `${many(stepCount, "step")}, none done`) : "no steps yet" },
   ];

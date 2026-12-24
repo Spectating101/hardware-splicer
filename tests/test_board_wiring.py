@@ -283,3 +283,14 @@ def test_the_check_of_bare_chips_knows_more_of_them_now():
     assert {"WS2812B", "MAX3232", "TMC2209", "INMP441", "XL6009"} <= {p["id"] for p in part_limits.library()}
     lamp = ("D1", "WS2812B", "LED", "WS2812B", "RGB LED with integrated controller")
     assert part_limits.of({"value": lamp[1], "part": lamp[3], "lib": lamp[2], "description": lamp[4], "fields": {}})["supply"]["work_v"] == 5.3
+
+
+def test_a_pin_a_design_describes_with_one_figure_does_not_break_the_page(tmp_path):
+    import json
+
+    from hardware_splicer import board_wiring
+
+    lead = {"part_number": "LEAD-1", "item": "boot lead", "pins": [{"name": "red plug", "dir": "power_in", "stands": [0, 5.0], "needs_v": 3.7, "basis": "sellers' figure"}]}
+    (tmp_path / "design").mkdir()
+    (tmp_path / "design/machine.json").write_text(json.dumps({"bom": [lead, {"part_number": "BUCK-1", "item": "XL4015"}], "connections": [{"from": "BUCK-1 OUT+", "to": "LEAD-1 red plug"}]}))
+    assert "3.7" in next(p["says"] for p in board_wiring.for_page(tmp_path)["facts"]["LEAD-1"]["pins"])

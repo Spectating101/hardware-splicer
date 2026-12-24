@@ -171,6 +171,10 @@ def start(design: Path, home: Path, *, also: list[Path] | None = None, request: 
 
 def _of_build(state: dict[str, Any]) -> tuple[Path, Path, list[Path]]:
     job = Path(state["job_dir"])
+    if state.get("live"):  # what lies on the desk is laid out anew at every change, so the answer is kept with the project
+        from . import builds
+
+        return job / "design", builds.root() / str(state["id"]) / FOLDER, [job / "edits", job / "owned.json"]
     return job / "design", job / FOLDER, [job / "edits", job / "owned.json"]
 
 

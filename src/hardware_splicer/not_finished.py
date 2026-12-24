@@ -25,7 +25,8 @@ _FIGURE = re.compile(r"\bhold\b.* at -?\d|^Never: .*\b(?:above|below)\b -?\d", r
 
 def _named(line: dict[str, Any], most: int = 90) -> str:
     text = str(line.get("item") or line.get("description") or line.get("part") or line.get("part_number") or "a part")
-    text = re.split(r"\s*[(;]", text)[0].strip()
+    head = re.split(r"\s*[(;]", text)[0].strip()
+    text = head if " " in head else text.split(";")[0].strip()  # one word before a bracket ("Mechanic (...) boot lead") names nothing
     return text if len(text) <= most else text[:most - 3].rsplit(" ", 1)[0] + "..."
 
 
@@ -51,6 +52,29 @@ def without_product(bom: Any, answers: dict[str, Any], checks: dict[str, Any]) -
         if got["state"] in (pe.ESTIMATE, pe.WRONG):
             out.append({"part": _named(q), "ntd": got["ntd"], "why": got["why"]})
     return out
+
+
+def unshown_mates(machine: dict[str, Any], answers: dict[str, Any], checks: dict[str, Any]) -> list[dict[str, str]]:
+    """Bought parts that are plugged straight into something the person has, where nothing shows that the two go together: [{part, to, at, numbers}]. From the design's written
+    ``connections``. A shop page proves it only where the line quotes it (``mates: {with, page_says}``) and HS finds those very words in what it read of that page."""
+    bom = [x for x in machine.get("bom") or machine.get("bom_lines") or [] if isinstance(x, dict)]
+    lines = {str(x["part_number"]): x for x in bom if x.get("part_number")}
+    out: dict[tuple[str, str], dict[str, str]] = {}
+    for c in machine.get("connections") or []:
+        if not isinstance(c, dict):
+            continue
+        ends = [str(c.get(k) or "").strip() for k in ("from", "to")]
+        known = [next((n for n in lines if e == n or e.startswith(n + " ")), None) for e in ends]
+        if None in known or known[0] == known[1]:
+            continue
+        for mine, other in ((0, 1), (1, 0)):
+            new, own = lines[known[mine]], lines[known[other]]
+            if not pe.bought(new) or pe.bought(own):
+                continue
+            quote = (new.get("mates") or {}).get("page_says") if isinstance(new.get("mates"), dict) else None
+            if not (isinstance(quote, str) and len(quote.strip()) >= 4 and quote.strip() in json.dumps(pe.record_of(new, answers, checks) or {}, ensure_ascii=False)):
+                out.setdefault((known[mine], known[other]), {"part": _named(new, 60), "to": _named(own, 60), "at": ends[other].removeprefix(known[other]).strip(), "numbers": [known[mine], known[other]]})
+    return list(out.values())
 
 
 def figures_untried(report: dict[str, Any]) -> list[str]:
@@ -84,6 +108,26 @@ def ntd(value: float) -> str:
     return f"NT${value:,.0f}"
 
 
+def _joins(state: dict[str, Any]) -> list[dict[str, Any]]:
+    from . import builds, splice_joins
+
+    try:
+        return splice_joins.of_job(state, builds.maps_of(state), builds.root() / str(state.get("id")))["joins"]
+    except (KeyError, OSError, ValueError, TypeError):
+        return []
+
+
+def _set_aside(goal: str, joins: list[dict[str, Any]]) -> dict[str, Any]:
+    """No rule says what the thing must do, so no run tried it, and that is said before anything else. HS's own sum of the supply stands beside it where there is one."""
+    sums = [j for j in joins if (j.get("figures") or {}).get("least_v") is not None]
+    says, holds = "", bool(sums) and all(j["state"] == "reckoned" for j in sums)
+    for f in (j["figures"] for j in sums):
+        says += (f" HS's own sum at {f['at_a']:g} A: at least {f['least_v']:g} V and at most {f['most_v']:g} V arrive, where {f['asked_v'][0]:g} to {f['asked_v'][1]:g} V are needed." + (f" You asked for {f['wanted']['v']:g} V." if f.get("wanted") else "")
+                 + f" It rests on {len(f['assumed'])} figures nobody has measured, and holds while the way costs less than {f['holds_up_to_mohm']} mohm; now it is reckoned with {f['mohm']}."
+                 + (f" Set to {f['better']['set_v']:g} V it has more room: {f['better']['least_v']:g} to {f['better']['most_v']:g} V." if f.get("better") else ""))
+    return {"kind": "main_job", "blocks": not holds, "first": True, "quote": goal, "says": "the main thing you asked for was not tested: whoever designed it set no test for it." + says, "next": "Measure the figures that are only assumed, and try it on the bench with a load before the real part is joined."}
+
+
 def open_points(state: dict[str, Any], reading: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     """[{kind, blocks, says, next}] for a build with a design: faults a reader knows of, parts nobody has found, the main job untried, the money. Empty for a kept project,
     whose own papers say where it stands."""
@@ -105,10 +149,20 @@ def open_points(state: dict[str, Any], reading: dict[str, Any] | None = None) ->
         guess = f" (its {ntd(part['ntd'])} is a guess)" if part["ntd"] else ""
         out.append({"kind": "part", "blocks": True, "part": part["part"], "says": f"no product is found for the part \"{part['part']}\"{guess}",
                     "next": f"Find this part for sale first; the rest is of no use without it: {part['part']}."})
+    joins = _joins(state)
+    for f in (j | j["fails"] for j in joins if j.get("fails") and not j["fails"]["answered"]):
+        out.append({"kind": "failure", "blocks": True, "says": f"what happens to {f['b']} when \"{_named({'item': f['a']}, 60)}\" fails? {f['from']} gives {f['gives_v']:g} V, and it stands {f['stands_v']:g} V. {f['why']}",
+                    "next": "Put something between that cuts off or clamps below that voltage, and name it in the parts list. A fuse alone stops no voltage."})
+    for m in unshown_mates(machine, answers, checks)[:4]:
+        out.append({"kind": "mate", "blocks": True, "part": m["part"], "says": f"nothing shows that \"{m['part']}\" fits {m['to']}" + (f", {m['at']}" if m["at"] else ""),
+                    "next": "Measure the one you have, or ask the seller, before you order it.", "parts": [{"part_number": n} for n in m["numbers"]]})
     from .build_draft import with_last_tests
 
     last = ((with_last_tests(state) if holder is job else {"result": {"result": _json(holder / "suite.json").get("verdict")}}).get("result") or {}).get("result") or {}
-    if quote := main_job(last.get("report") or {}):
+    report = last.get("report") or {}
+    if not report.get("function") and state.get("stage") == "session" and (goal := " ".join(str((state.get("request") or {}).get("goal") or "").split())):
+        out.append(_set_aside(goal, joins))
+    elif quote := main_job(report):
         out.append({"kind": "main_job", "blocks": False, "quote": quote, "says": f"its main job, \"{quote}\", was not tested", "next": "Try its main job on the bench before you rely on it."})
     from .whole_bill import bill
 
