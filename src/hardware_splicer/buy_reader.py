@@ -15,12 +15,13 @@ import re
 import shutil
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qsl, unquote, urlsplit
 
-from . import before_buying, bought_part_check as bp, shop_card
+from . import before_buying, bought_part_check as bp, price_evidence as pe, shop_card
 from .design_papers import Line, Papers
 
 HARM = {"danger": "Can hurt somebody or start a fire", "stops": "It will not work or not go together", "money": "Money spent for nothing", "delay": "Costs time"}
-_PAPERS = {".md", ".txt", ".csv", ".json", ".ino", ".cir", ".kicad_sch", ".net"}
+_PAPERS = {".md", ".txt", ".csv", ".json", ".ino", ".h", ".c", ".cpp", ".py", ".js", ".html", ".cir", ".kicad_sch", ".net"}
 _DRAWN = {".png", ".jpg", ".jpeg", ".pdf"}
 _DOTS = re.compile(r"\s*(?:\.\.\.|…|\[\.\.\.\])\s*")
 
@@ -82,6 +83,40 @@ def _pages(p: Papers, rows: list[dict[str, Any]]) -> list[tuple[Line, dict[str, 
     return out
 
 
+def searched(link: str) -> str:
+    """The words a link searches a shop or a price comparer for; empty where it is no search."""
+    at = urlsplit(link)
+    asked = next((v for k, v in parse_qsl(at.query) if k in ("q", "k", "kw", "keyword", "keywords", "search", "s", "query")), "")
+    path = [unquote(s) for s in at.path.split("/") if s]
+    return " ".join((asked or next((b for a, b in zip(path, path[1:]) if a in ("s", "search", "find")), "")).split())
+
+
+def look_for(rows: list[dict[str, Any]], most: int = 3) -> None:
+    """Where a line's link is only a search: the first products Ruten shows for the same words, into the row as ``offers``. Nobody chose them."""
+    for r in rows:
+        words = "" if r.get("page") or r.get("unread") else searched(r["link"])
+        if not words or not pe.allowed():
+            continue
+        try:
+            found = pe.search("ruten", words, most)
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        cards = [(f["url"], shop_card.kept(f["url"])) for f in found]
+        r["searched"], r["offers"] = words, [{"link": link, **card} for link, card in cards if card and card.get("name")]
+
+
+def _offers(r: dict[str, Any], i: int, room: Path) -> list[str]:
+    said = [f"HS searched the shop Ruten for the same words, \"{r['searched']}\". The first it shows, chosen by nobody; they tell what is sold, in which sizes and at what price:"]
+    shown = []
+    for o in r["offers"]:
+        kinds = "; ".join(f"{v['name']} NT${v['ntd']:g}" for v in o["variants"][:16]) or (f"NT${o['ntd'][0]:g}" if o.get("ntd") else "no price")
+        said.append(f"- {o['link']} {o['name']} (seller {o.get('seller') or 'not named'}): {kinds}. {o['says'][:500]}")
+        shown += shop_card.pictures({"pictures": o["pictures"], "url": o["link"]}, shop_card.cache_folder() / "pictures", most=2)
+    if shown and shop_card.sheet(shown, room / f"pictures/{i:02d}.jpg", cell=390):
+        said.append(f"Pictures of these, two of each: pictures/{i:02d}.jpg")
+    return said
+
+
 def write_room(p: Papers, solids: list[dict[str, Any]], rows: list[dict[str, Any]], project: dict[str, Any], room: Path) -> None:
     """The folder the reader gets. Nothing of what the rules found is in it."""
     if room.exists():
@@ -112,6 +147,7 @@ def write_room(p: Papers, solids: list[dict[str, Any]], rows: list[dict[str, Any
                     said.append("The page's pictures could not be had.")
             elif not r.get("unread"):
                 said.append("THE LINK IS A SEARCH OR A LIST, so nobody has seen the page of the product that will come.")
+                said += _offers(r, i, room) if r.get("offers") else []
             said += [f"The papers say of it: {u}" for u in r["uses"]]
         parts.append("\n".join(filter(None, said)))
     (room / "parts.md").write_text("\n\n".join(parts) + "\n", encoding="utf-8")
@@ -120,17 +156,23 @@ def write_room(p: Papers, solids: list[dict[str, Any]], rows: list[dict[str, Any
     (room / "steps.md").write_text(f"# The steps{f' (the same text as {same})' if same else ''}\n{steps or 'There are none.'}\n\n# Bodies in the 3D model\n{before_buying.bodies(solids) or 'There is no model HS could measure.'}\n", encoding="utf-8")
     others = {str(r.get("path")) for r in project.get("reviews") or [] if isinstance(r, dict)}  # what somebody else found is not for this reader
     texts = {rel: text for rel, text in p.texts.items() if rel not in others}
+    left: list[str] = []
     for rel in p.files:
         at = p.folder / rel
         kind = at.suffix.lower()
         if not at.is_file() or at.name == "project.json" or rel in others or rel in texts and kind == ".md" or re.search(r"_v\d+\.", at.name):
             continue
-        if kind in _PAPERS and at.stat().st_size < 200_000 or kind in _DRAWN and at.stat().st_size < 6_000_000:
+        if kind in _PAPERS and at.stat().st_size < 60_000 or kind in _DRAWN and at.stat().st_size < 6_000_000:
             (room / "papers" / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(at, room / "papers" / rel)
+        else:
+            left.append(rel)
     for rel, text in texts.items():
         (room / "papers" / rel).parent.mkdir(parents=True, exist_ok=True)
         (room / "papers" / rel).write_text(text, encoding="utf-8")
+    if left:  # what is not copied must not look as if it were missing
+        with (room / "about.md").open("a", encoding="utf-8") as fh:
+            fh.write("\n## Files the design also has, not copied here for their size or kind\n" + "\n".join(f"- {rel}" for rel in left[:200]) + "\n")
 
 
 def answer_json(text: str) -> dict[str, Any]:
@@ -162,12 +204,17 @@ def _place(seen: dict[str, Any], part: int | None, pairs: list[tuple[Line, dict[
     words = [w for w in map(_flat, _DOTS.split(_say(seen.get("words"), 2000))) if len(w) > 2]
     quoted = lambda text: bool(words) and all(w in _flat(text) for w in words)  # noqa: E731
     read = lambda name: (room / name).read_text(encoding="utf-8", errors="replace")  # noqa: E731
-    if on == "pictures":
-        at = next((f for f in (f"{file}", f"pictures/{file}", f"pictures/{part or 0:02d}.jpg", f"papers/{file}") if f and not f.startswith("/") and ".." not in f and (room / f).is_file()), None)
+    drawn = (room / "papers" / file).is_file() and Path(file).suffix.lower() in _DRAWN if file and ".." not in file else False
+    if on == "pictures" or drawn:  # a drawing among the papers, whatever the reader calls it
+        at = next((f for f in ((f"papers/{file}", file, f"pictures/{file}") if file else (f"pictures/{part or 0:02d}.jpg",)) if not f.startswith("/") and ".." not in f and (room / f).is_file()), None)
         if at is None:
             return None
         return ({"says": "a drawing of the design", "file": file} if at.startswith("papers/") else {"says": "the pictures on the shop page", **({"link": r["link"]} if r else {})}), True
     if on == "page":
+        if r is not None and r.get("offers"):  # the design names no product; what HS found for its words is what there is to read
+            said = lambda o: " ".join([o["name"], o["says"], *(f"{v['name']} NT${v['ntd']:g}" for v in o["variants"])])  # noqa: E731
+            o = next((o for o in r["offers"] if quoted(said(o))), r["offers"][0])
+            return {"says": "a page HS found for the same words", "link": o["link"]}, quoted(said(o))
         if r is None or not r.get("page"):
             return None
         return {"says": "the shop page", "link": r["link"]}, quoted(" ".join([r["page"], *r["variants"], r["says"]]))

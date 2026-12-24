@@ -59,6 +59,10 @@ def papers(home):
     (home / "STEPS.md").write_text(STEPS)
     (home / "project.json").write_text(json.dumps({"goal": "Water my plant", "budget_ntd": 300, "open": [{"says": "Which plant"}], "reviews": [{"verdict": "somebody else's verdict", "path": "review.md"}]}))
     (home / "review.md").write_text("The verdict of somebody else")
+    (home / "pictures").mkdir(exist_ok=True)
+    (home / "pictures/wiring.png").write_bytes(b"a drawing")
+    (home / "pump.h").write_text("#define PUMP 5")
+    (home / "page.h").write_text("x" * 70_000)
 
 
 def seen(**place):
@@ -72,6 +76,7 @@ def test_the_reader_gets_the_papers_and_the_pages_and_nothing_of_what_the_rules_
     assert asked["tools"] == "Read,Glob,Grep"
     assert {"about.md", "parts.md", "steps.md", "papers/STEPS.md", "papers/parts.csv", "pictures/01.jpg", "pictures/01/1.jpg"} <= set(asked["files"])
     assert "12V 水泵" in asked["all"] and "STEPS.md:4: Push the pump's 6 mm hose on." in asked["all"] and "Water my plant" in asked["all"] and "Which plant" in asked["all"]
+    assert "papers/pump.h" in asked["files"] and "- page.h" in asked["all"]  # too large to copy, and told as there
     assert "asks for 5 V" not in asked["all"] and "WRONG" not in asked["all"] and "verdict" not in asked["all"]
     assert [f["by"] for f in out["wrong"]] == ["Claude"] and "asks for 5 V" in out["wrong"][0]["also"][0]
 
@@ -95,6 +100,7 @@ def test_a_line_the_reader_passed_over_is_not_a_line_that_fits(desk):
     ({"on": "steps", "file": "papers/STEPS.md", "line": None, "words": "Glue ... lid down."}, "STEPS.md", True),
     ({"on": "page", "words": "出水口 外徑 9mm"}, "the shop page", False),
     ({"on": "pictures", "file": "pictures/01.jpg", "words": "a barbed end"}, "the pictures on the shop page", True),
+    ({"on": "papers", "file": "pictures/wiring.png", "words": "5 V on the pin"}, "a drawing of the design", True),
 ])
 def test_a_place_is_looked_up(desk, place, says, again):
     desk.said = seen(**place)
@@ -188,7 +194,8 @@ def test_an_empty_folder_is_refused_in_words(tmp_path, desk):
         bc.check(tmp_path / "empty", desk.kept)
 
 
-def test_a_search_link_is_not_a_fault_but_a_part_nobody_has_seen(desk):
+def test_a_search_link_is_not_a_fault_but_a_part_nobody_has_seen(desk, monkeypatch):
+    monkeypatch.setattr(bc.buy_reader.pe, "allowed", lambda: False)
     (desk.home / "parts.csv").write_text((desk.home / "parts.csv").read_text().replace(R + "2", "https://biggo.com.tw/s/hose"))
     out = bc.check(desk.home, desk.kept)
     assert len(out["wrong"]) == 1 and any("search or a list" in u["why"] for u in out["not_checked"] if u["what"] == "Hose 6 mm")
@@ -200,3 +207,20 @@ def test_what_the_reader_noted_in_its_working_and_did_not_tell_is_not_lost(desk)
                  "things": [{"thing": "3 mm drill bit", "at": "STEPS.md 4", "from": "NOWHERE"}, {"thing": "Glue", "at": "STEPS.md 7", "from": "list 4"}], "amounts": "nonsense"}
     said = {u["what"]: u["why"] for u in bc.check(desk.home, desk.kept)["not_checked"]}
     assert "in no list" in said["3 mm drill bit"] and "7 mm; really 4 mm" in said["Cable through gland"] and "Hose on pump" not in said
+
+
+def test_what_the_shop_shows_for_a_searchs_own_words_stands_beside_the_line(desk, monkeypatch):
+    (desk.home / "parts.csv").write_text((desk.home / "parts.csv").read_text().replace(R + "2", "https://biggo.com.tw/s/%E7%9F%BD%E8%86%A0%E7%AE%A1%206mm/"))
+    asked = []
+    monkeypatch.setattr(br.pe, "allowed", lambda: True)
+    monkeypatch.setattr(br.pe, "search", lambda shop, words, most: asked.append(words) or [{"url": R + "2"}, {"url": R + "9"}])
+    desk.said = seen(on="page", words="長 1 米", part=2)
+    out = bc.check(desk.home, desk.kept)
+    assert asked == ["矽膠管 6mm"] and "chosen by nobody" in desk.asked[0]["all"] and "長 1 米" in desk.asked[0]["all"]
+    assert out["wrong"][0]["where"] == {"says": "a page HS found for the same words", "link": R + "2"} and out["wrong"][0]["found_again"]
+    assert any("search or a list" in u["why"] for u in out["not_checked"] if u["what"] == "Hose 6 mm")
+
+
+@pytest.mark.parametrize("link, words", [("https://biggo.com.tw/s/3M%20DP420", "3M DP420"), ("https://shop.example/find?q=brass+rod&page=2", "brass rod"), (R + "1", "")])
+def test_the_words_of_a_search_link(link, words):
+    assert br.searched(link) == words

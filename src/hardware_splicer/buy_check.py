@@ -47,11 +47,13 @@ def _about(p: Papers) -> dict[str, Any]:
     return _json(p.folder / "project.json") or _json(p.folder.parent / "project.json")
 
 
-def _read(p: Papers, solids: list[dict[str, Any]], rows: list[dict[str, Any]], request: dict[str, Any], home: Path) -> tuple[dict[str, Any] | None, str, dict[str, Any]]:
+def _read(p: Papers, solids: list[dict[str, Any]], rows: list[dict[str, Any]], request: dict[str, Any], home: Path, ask: bool) -> tuple[dict[str, Any] | None, str, dict[str, Any]]:
     """(what Claude found with its places looked up, or None; why not; what the call took)."""
     if why := claude_designer.why_not():
         return None, why, {}
     room, took = home / "room", {}
+    if ask:
+        buy_reader.look_for(rows)
     buy_reader.write_room(p, solids, rows, {**request, **_about(p)}, room)
     told = claude_designer.USED.set(took.update)
     try:
@@ -97,7 +99,7 @@ def check(design: Path, home: Path, *, also: list[Path] | None = None, request: 
     ruled, p, solids, rows = before_buying.gather(design, ask=ask, into=home)
     if ruled.get("why"):
         raise ValueError(ruled["why"][0].upper() + ruled["why"][1:] + ".")
-    got, why, took = _read(p, solids, rows, request or {}, home) if read else (None, "Nobody asked Claude to read it.", {})
+    got, why, took = _read(p, solids, rows, request or {}, home, ask) if read else (None, "Nobody asked Claude to read it.", {})
     unseen = [{"what": q.name, "why": "No shop page is named for it."} for q in p.bought() if not q.link] + [{"what": r["part"], "why": f"Its page could not be read: {r['unread']}."} for r in rows if r.get("unread")]
     unseen += [{"what": r["part"], "why": "The link is a search or a list, so nobody has seen the page of the one that will come."} for r in rows if any(w.endswith(_UNSEEN) for w in r["wrong"])]
     if not solids:
