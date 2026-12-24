@@ -1,0 +1,1101 @@
+{
+ "schema": "hs.splice_map.v1",
+ "id": "wifi-router",
+ "name": "Old Wi-Fi router or mesh access point",
+ "covers": "Mains-adapter home routers and mesh points of about 2013 to 2024 with a MediaTek MT7621 / MT7986 or Qualcomm QCA9558 chip, above all the ones that Chunghwa Telecom hands out in Taiwan. Not the fibre or cable modem itself ('small turtle', ONT), not 4G/5G routers with a battery, not routers with the mains supply inside. Far EasTone, Taiwan Mobile and cable company models were searched for and not identified.",
+ "examined": [
+  {
+   "model": "Arcadyan WG630223-TC",
+   "why": "Chunghwa Wi-Fi 6 2T2R point, lent free or for a small rent; one seen at NT$800 in a search extract",
+   "sources": [
+    "e1",
+    "e2",
+    "e3",
+    "e5",
+    "e6",
+    "e25"
+   ]
+  },
+  {
+   "model": "Arcadyan WG620443-TC",
+   "why": "Chunghwa Wi-Fi 6 4T4R point, the strongest of the family",
+   "sources": [
+    "e4",
+    "e5"
+   ]
+  },
+  {
+   "model": "Arcadyan WE410443",
+   "why": "Chunghwa lends it as WE410443-TC (Wi-Fi 5 4T4R). What is said here comes from the KPN / BT version in OpenWrt; that the Chunghwa one is the same inside was not shown",
+   "sources": [
+    "e5",
+    "e7",
+    "e8"
+   ]
+  },
+  {
+   "model": "Arcadyan WG420223-TC",
+   "why": "Chunghwa Wi-Fi 5 2T2R point; example of one that stays locked as far as we know",
+   "sources": [
+    "e5",
+    "e9",
+    "e10"
+   ]
+  },
+  {
+   "model": "TP-Link Archer C7 v2",
+   "why": "shop router with two USB sockets and years of OpenWrt use",
+   "sources": [
+    "e11",
+    "e12",
+    "e13"
+   ]
+  },
+  {
+   "model": "TOTOLINK X5000R",
+   "why": "shop router that takes OpenWrt from its own upgrade page",
+   "sources": [
+    "e14"
+   ]
+  },
+  {
+   "model": "Xiaomi Mi Router 4A Gigabit",
+   "why": "example of a console that is there but does not listen",
+   "sources": [
+    "e15"
+   ]
+  }
+ ],
+ "modules": [
+  {
+   "id": "main_board",
+   "name": "Main board with processor, memory and firmware",
+   "function": "a small always-on Linux computer without a screen",
+   "gives": [
+    "computer",
+    "heat sink"
+   ],
+   "joined": {
+    "how": "screws",
+    "to": [
+     "case"
+    ],
+    "say": "The heat sink may cover the flash chip (WE410443)."
+   },
+   "needs": [
+    {
+     "what": "power",
+     "by": "round socket 5.5 / 2.1 mm",
+     "say": "12 V, middle contact plus (check on the label). The guide of the WG630223-TC lists a 1.5 A brick, the OpenWrt text 1 A.",
+     "figures": {
+      "v": 12,
+      "a_max": 1.5
+     },
+     "evidence": [
+      "e1",
+      "e3",
+      "e6"
+     ]
+    },
+    {
+     "what": "firmware",
+     "say": "For your own programs OpenWrt must run on this exact model and hardware version. State on 24 December 2026: Archer C7 v2, X5000R, Mi 4A Gigabit and WE410443 are in OpenWrt; WG630223 was offered twice and both offers were closed without being taken in; WG620443 is an open proposal; for WG420223-TC nothing was found, only for a sister model.",
+     "evidence": [
+      "e1",
+      "e2",
+      "e4",
+      "e7",
+      "e10",
+      "e11",
+      "e14",
+      "e15"
+     ]
+    },
+    {
+     "what": "cooling",
+     "say": "Keep the heat sink and some air; do not close it into a tight box.",
+     "evidence": [
+      "e7",
+      "e20"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "data",
+     "by": "network, serial console, USB where fitted",
+     "say": "Room for programs: 16 MB flash and 128 MB memory on the Mi 4A, 16 / 256 on the X5000R, 32 / 128 on the WE410443, 128 / 256 on the WG630223, 128 / 512 on the WG620443. Shell scripts, Lua, a small web page, MQTT; no desktop, no video processing.",
+     "figures": {
+      "flash_mb": [
+       16,
+       128
+      ],
+      "ram_mb": [
+       128,
+       512
+      ]
+     },
+     "evidence": [
+      "e1",
+      "e4",
+      "e7",
+      "e14",
+      "e15"
+     ]
+    }
+   ],
+   "alone": "yes",
+   "say": "Runs on a bench with only 12 V; worth it when OpenWrt runs on it, otherwise it stays what the seller made it.",
+   "how_out": "Clips and one to four screws, often under the rubber feet; unplug or unscrew antennas.",
+   "models": [
+    "Arcadyan WG630223-TC",
+    "Arcadyan WG620443-TC",
+    "Arcadyan WE410443",
+    "TP-Link Archer C7 v2",
+    "TOTOLINK X5000R",
+    "Xiaomi Mi Router 4A Gigabit"
+   ],
+   "evidence": [
+    "e1",
+    "e4",
+    "e7",
+    "e11",
+    "e14",
+    "e15"
+   ]
+  },
+  {
+   "id": "serial_console",
+   "name": "Serial console (4 holes or pins on the board)",
+   "function": "shows every start message; gives a command line where the firmware allows it; the way back after a bad flash",
+   "gives": [
+    "wires and connectors"
+   ],
+   "joined": {
+    "how": "part of the main board",
+    "to": [
+     "main_board"
+    ],
+    "say": "Often four bare holes in a row, sometimes marked J4, GND, TX, RX."
+   },
+   "needs": [
+    {
+     "what": "signal",
+     "by": "USB-to-serial adapter set to 3.3 V",
+     "say": "Three wires: ground, and TX and RX crossed. The 3.3 V pin stays free. Never a real RS-232 plug, never 5 V. MEASURE the TX pin first: 3.3 V on the model in the guide, but other chips use less.",
+     "figures": {
+      "logic_v": 3.3,
+      "pins": 3
+     },
+     "evidence": [
+      "e1",
+      "e16"
+     ]
+    },
+    {
+     "what": "firmware",
+     "say": "The console may be deaf. The Mi 4A takes no typing until two settings are changed from inside; the WE410443 start program has a password.",
+     "evidence": [
+      "e7",
+      "e15"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "data",
+     "by": "TX, RX, ground",
+     "say": "115200 baud, 8N1 on the WG630223: near the reset button, from the arrow PWR, TX, RX, GND. Join RX only once text is coming, or it stays silent.",
+     "figures": {
+      "logic_v": 3.3
+     },
+     "evidence": [
+      "e1"
+     ]
+    }
+   ],
+   "alone": "no",
+   "say": "The first thing to look for on an unknown router: 20 minutes tell you chip, memory and how locked it is.",
+   "how_out": "Solder three thin wires or press pins in; the board stays whole. Ground is the pin that beeps against the metal shield; TX jumps while it starts.",
+   "models": [
+    "Arcadyan WG630223-TC",
+    "Xiaomi Mi Router 4A Gigabit",
+    "Arcadyan WE410443"
+   ],
+   "evidence": [
+    "e1",
+    "e7",
+    "e15",
+    "e16"
+   ]
+  },
+  {
+   "id": "ethernet",
+   "name": "Network sockets and switch",
+   "function": "joins one to four wired devices",
+   "gives": [
+    "wired network"
+   ],
+   "joined": {
+    "how": "part of the main board",
+    "to": [
+     "main_board"
+    ]
+   },
+   "needs": [
+    {
+     "what": "power",
+     "say": "Lives only with the running board; not a part to take out.",
+     "evidence": [
+      "e20"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "network",
+     "by": "RJ45",
+     "say": "Gigabit. WG630223: 3 sockets, WG620443: 2, WE410443: 1, X5000R: 5, Mi 4A: 3. No power over the cable was mentioned for any of them.",
+     "figures": {
+      "ports": [
+       1,
+       5
+      ]
+     },
+     "evidence": [
+      "e1",
+      "e4",
+      "e7",
+      "e14",
+      "e15"
+     ]
+    }
+   ],
+   "alone": "no",
+   "say": "Useful at once, also with locked firmware.",
+   "how_out": "Stays on the board.",
+   "models": [
+    "Arcadyan WG630223-TC",
+    "Arcadyan WG620443-TC",
+    "Arcadyan WE410443",
+    "TOTOLINK X5000R",
+    "Xiaomi Mi Router 4A Gigabit"
+   ],
+   "evidence": [
+    "e1",
+    "e4",
+    "e7",
+    "e14",
+    "e15"
+   ]
+  },
+  {
+   "id": "wifi_radios",
+   "name": "Wi-Fi radios (2.4 and 5 GHz)",
+   "function": "makes a wireless network or joins one",
+   "gives": [
+    "wifi"
+   ],
+   "joined": {
+    "how": "part of the main board",
+    "to": [
+     "main_board",
+     "antennas"
+    ]
+   },
+   "needs": [
+    {
+     "what": "antenna",
+     "say": "Every radio path keeps its antenna.",
+     "evidence": [
+      "e20"
+     ]
+    },
+    {
+     "what": "firmware",
+     "say": "Making a network works with the seller's firmware. Joining somebody else's network as a client, to give a wired machine Wi-Fi, needs OpenWrt or a menu entry for it.",
+     "evidence": [
+      "e6",
+      "e9",
+      "e20"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "network",
+     "by": "Wi-Fi",
+     "say": "Two bands on all models looked at; Wi-Fi 5 or 6. Bluetooth was not listed for any.",
+     "evidence": [
+      "e1",
+      "e4",
+      "e7",
+      "e14",
+      "e15"
+     ]
+    }
+   ],
+   "alone": "no",
+   "say": "Works as a part of the board only.",
+   "how_out": "Stays on the board.",
+   "models": [
+    "Arcadyan WG630223-TC",
+    "Arcadyan WE410443",
+    "TOTOLINK X5000R",
+    "Xiaomi Mi Router 4A Gigabit"
+   ],
+   "evidence": [
+    "e1",
+    "e7",
+    "e14",
+    "e15"
+   ]
+  },
+  {
+   "id": "usb_host",
+   "name": "USB sockets",
+   "function": "take a microcontroller, a camera, a disk or a serial adapter",
+   "gives": [
+    "usb ports"
+   ],
+   "joined": {
+    "how": "part of the main board",
+    "to": [
+     "main_board"
+    ],
+    "say": "Two on the Archer C7 v2. The WG630223 has none, and none is listed for the other Chunghwa points."
+   },
+   "needs": [
+    {
+     "what": "firmware",
+     "say": "OpenWrt with the driver package of the device: a serial chip driver for Arduino-type boards, a camera driver for webcams.",
+     "evidence": [
+      "e13",
+      "e17"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "data",
+     "by": "USB-A",
+     "say": "USB host.",
+     "figures": {
+      "ports": 2
+     },
+     "evidence": [
+      "e11"
+     ]
+    },
+    {
+     "what": "power",
+     "by": "USB-A",
+     "say": "5 V; on the Archer C7 v2 a program can switch each socket's supply (lines 21 and 22). How many amps they give is not known here: plan for a small board only and feed anything bigger by itself.",
+     "figures": {
+      "v": 5
+     },
+     "evidence": [
+      "e11",
+      "e20"
+     ]
+    }
+   ],
+   "alone": "no",
+   "say": "The reason to choose an older shop router over a newer handed-out one.",
+   "how_out": "Stays on the board.",
+   "models": [
+    "TP-Link Archer C7 v2"
+   ],
+   "evidence": [
+    "e1",
+    "e11"
+   ]
+  },
+  {
+   "id": "gpio_lines",
+   "name": "Button and light lines",
+   "function": "two to six slow on/off signals under control of a program",
+   "gives": [
+    "buttons",
+    "light"
+   ],
+   "joined": {
+    "how": "part of the main board",
+    "to": [
+     "main_board"
+    ],
+    "say": "Reached at the button's legs or at a light's resistor."
+   },
+   "needs": [
+    {
+     "what": "firmware",
+     "say": "OpenWrt; the line numbers are in its description of the board. WE410443: lights on 41, 42, 44 (high = on), buttons on 3 and 18 (low = pressed). Archer C7 v2: lights on 14, 15, 17, 18, 19 (low = on), reset on 16, slide switch on 23.",
+     "evidence": [
+      "e8",
+      "e11"
+     ]
+    },
+    {
+     "what": "its own board",
+     "say": "A transistor for anything beyond a light: about 4 mA a pin is the limit named by OpenWrt's guide; 3.3 V only, 5 V on a pin can kill the chip.",
+     "figures": {
+      "ma_max": 4,
+      "logic_v": 3.3
+     },
+     "evidence": [
+      "e18",
+      "e20"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "data",
+     "by": "solder point",
+     "say": "On or off, milliseconds at best. During start-up a line may stand high or flicker, so nothing that moves or heats may hang on it directly. On one router (GL.iNet AR150) a relay board joined at power-up even kept it from starting; joined after the start it worked, and 250 ohm to minus on that line cured it.",
+     "figures": {
+      "logic_v": 3.3
+     },
+     "evidence": [
+      "e19",
+      "e20"
+     ]
+    }
+   ],
+   "alone": "no",
+   "say": "Enough to notice a door contact or to switch one relay through a transistor. For more, a small microcontroller on USB or serial is less work.",
+   "how_out": "One thin wire soldered at the light's resistor and one at ground.",
+   "models": [
+    "Arcadyan WE410443",
+    "TP-Link Archer C7 v2"
+   ],
+   "evidence": [
+    "e8",
+    "e11",
+    "e18"
+   ]
+  },
+  {
+   "id": "power_brick",
+   "name": "Mains adapter",
+   "function": "closed 12 V supply",
+   "gives": [
+    "power supply"
+   ],
+   "joined": {
+    "how": "socket",
+    "to": [
+     "main_board"
+    ],
+    "say": "Round plug 5.5 / 2.1 mm on both Wi-Fi 6 Chunghwa models."
+   },
+   "needs": [
+    {
+     "what": "mechanical",
+     "say": "Its case stays shut; a cracked or humming one is thrown away.",
+     "evidence": [
+      "e20"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "power",
+     "by": "round plug 5.5 / 2.1 mm",
+     "say": "12 V at 1.0 A (WG420223-TC) or 1.5 A (WG630223-TC, WE410443). Other routers have 5 V or 9 V bricks with the same plug: read the label, then measure voltage and polarity.",
+     "figures": {
+      "v": 12,
+      "a_max": [
+       1.0,
+       1.5
+      ]
+     },
+     "evidence": [
+      "e1",
+      "e4",
+      "e6",
+      "e7",
+      "e9"
+     ]
+    }
+   ],
+   "alone": "yes",
+   "say": "Good for 12 to 18 W: lights, a fan, a small controller. Not for a motor that starts hard.",
+   "how_out": "Unplug.",
+   "models": [
+    "Arcadyan WG630223-TC",
+    "Arcadyan WG420223-TC",
+    "Arcadyan WE410443"
+   ],
+   "evidence": [
+    "e6",
+    "e7",
+    "e9"
+   ]
+  },
+  {
+   "id": "antennas",
+   "name": "Antennas",
+   "function": "carry the radio signal",
+   "gives": [
+    "antenna"
+   ],
+   "joined": {
+    "how": [
+     "press connector",
+     "solder"
+    ],
+    "to": [
+     "wifi_radios"
+    ],
+    "say": "Hidden inside the Chunghwa points; four outside and not removable on the Mi 4A. Tiny press-on plugs or solder, by model."
+   },
+   "needs": [
+    {
+     "what": "antenna",
+     "by": "matching plug",
+     "say": "Only for another 2.4 / 5 GHz radio with the same tiny plug; plug families look alike and do not fit each other.",
+     "evidence": [
+      "e20"
+     ]
+    }
+   ],
+   "alone": "yes",
+   "say": "Worth pulling only if you have a Wi-Fi card that lacks one.",
+   "how_out": "Lift the tiny plug straight up with a plastic tool; never by the cable.",
+   "models": [
+    "Arcadyan WE410443",
+    "Xiaomi Mi Router 4A Gigabit"
+   ],
+   "evidence": [
+    "e7",
+    "e15",
+    "e20"
+   ]
+  },
+  {
+   "id": "case",
+   "name": "Case",
+   "function": "ventilated radio-transparent plastic box",
+   "gives": [
+    "case"
+   ],
+   "joined": {
+    "how": [
+     "clips",
+     "screws"
+    ],
+    "to": [
+     "main_board"
+    ]
+   },
+   "needs": [],
+   "alone": "yes",
+   "say": "Ready-made box for a sensor; keep the slots open if the board stays inside.",
+   "how_out": "Look under feet and label for screws, then run a plastic card along the seam.",
+   "models": [
+    "Arcadyan WE410443"
+   ],
+   "evidence": [
+    "e7"
+   ]
+  }
+ ],
+ "without": [
+  {
+   "remove": [
+    "case"
+   ],
+   "then": "works",
+   "say": "The WG630223 was started and flashed with the board open and wires on it. For lasting use the board needs cover against touch and metal, and its heat sink.",
+   "models": [
+    "Arcadyan WG630223-TC"
+   ],
+   "evidence": [
+    "e1"
+   ]
+  },
+  {
+   "remove": [
+    "power_brick"
+   ],
+   "then": "works",
+   "say": "Any clean 12 V supply of the same polarity and at least the same current should do; reasoned from the label, not tried by us. More volts are not allowed: the upper limit of these boards is not published.",
+   "models": [
+    "Arcadyan WG630223-TC",
+    "Arcadyan WE410443"
+   ],
+   "evidence": [
+    "e20"
+   ]
+  },
+  {
+   "remove": [
+    "antennas"
+   ],
+   "then": "not known",
+   "say": "Network sockets should not care. What the radio does without its antennas over months was not found.",
+   "models": [
+    "Arcadyan WE410443"
+   ],
+   "evidence": [
+    "e20"
+   ]
+  },
+  {
+   "remove": [
+    "main_board"
+   ],
+   "then": "stops",
+   "say": "Radios, sockets, USB and lines are parts of this board; nothing but brick, antennas and case has a life of its own.",
+   "models": [
+    "Arcadyan WE410443",
+    "Arcadyan WG630223-TC"
+   ],
+   "evidence": [
+    "e1",
+    "e7"
+   ]
+  }
+ ],
+ "splices": [
+  {
+   "function": "wireless access point and small switch with the firmware it has",
+   "keep": [
+    "main_board",
+    "ethernet",
+    "wifi_radios",
+    "antennas",
+    "power_brick",
+    "case"
+   ],
+   "leave_out": [
+    "serial_console",
+    "usb_host",
+    "gpio_lines"
+   ],
+   "supply": "Its own brick.",
+   "control": "Web page or button; bridge or router mode on the Chunghwa points.",
+   "limits": "What a locked router is still good for: a network between your own machines that needs no internet at all, for example robot, tablet and camera. The Chunghwa service is meant for its own lines; whether every function runs without one is an open question below. No own programs.",
+   "done_before": "Its normal use; a blog shows two WG630223-TC joined into one network by hand",
+   "effort": "15 minutes; pin for the reset button",
+   "evidence": [
+    "e6",
+    "e9",
+    "e24"
+   ]
+  },
+  {
+   "function": "Wi-Fi for a machine that has only a network socket",
+   "keep": [
+    "main_board",
+    "ethernet",
+    "wifi_radios",
+    "antennas",
+    "power_brick",
+    "case"
+   ],
+   "leave_out": [
+    "usb_host",
+    "gpio_lines",
+    "serial_console"
+   ],
+   "supply": "Its own brick, or 12 V from the machine.",
+   "control": "OpenWrt set as client of the house network, the machine on the LAN socket.",
+   "limits": "Needs OpenWrt on that model. The simplest form puts the machine into a network of its own behind the router, so others cannot reach it without a port rule. Ready-made wireless bridges are cheap: do it only when the router is at hand. Standard OpenWrt use; not tried by us.",
+   "done_before": null,
+   "effort": "1 to 2 hours, most of it flashing; laptop, network cable",
+   "evidence": [
+    "e14",
+    "e15",
+    "e20"
+   ]
+  },
+  {
+   "function": "small Linux controller that commands a microcontroller",
+   "keep": [
+    "main_board",
+    "usb_host",
+    "ethernet",
+    "wifi_radios",
+    "antennas",
+    "power_brick"
+   ],
+   "leave_out": [
+    "gpio_lines",
+    "serial_console",
+    "case"
+   ],
+   "supply": "12 V for the router; motors and relays have their own supply, joined only at ground.",
+   "control": "Router over USB serial to an Arduino or ESP32, which does the timing and the switching; web page or MQTT on the router.",
+   "limits": "The router is not real-time and takes a minute or so to start: the microcontroller must stop everything by itself when the router is silent. 16 MB flash is tight for Python; use shell, Lua or C.",
+   "done_before": "Users in the OpenWrt forum got USB serial adapters running (search extract only)",
+   "effort": "3 to 6 hours; Archer C7 class router, USB cable",
+   "evidence": [
+    "e11",
+    "e17",
+    "e20"
+   ]
+  },
+  {
+   "function": "network camera from a USB webcam",
+   "keep": [
+    "main_board",
+    "usb_host",
+    "wifi_radios",
+    "ethernet",
+    "antennas",
+    "power_brick"
+   ],
+   "leave_out": [
+    "gpio_lines",
+    "serial_console",
+    "case"
+   ],
+   "supply": "12 V for the router; the camera from the USB socket if it runs steadily.",
+   "control": "mjpg-streamer on the router; picture in any browser at port 8080.",
+   "limits": "The webcam must give ready JPEG pictures (UVC type); the router cannot compress video. The guide is of 2016: package names have changed since. Never open it to the internet. An old phone does this with less work and a better picture.",
+   "done_before": "A blogger with two old webcams, 2016",
+   "effort": "2 to 3 hours",
+   "evidence": [
+    "e13",
+    "e20"
+   ]
+  },
+  {
+   "function": "door contact in, one relay out",
+   "keep": [
+    "main_board",
+    "gpio_lines",
+    "wifi_radios",
+    "ethernet",
+    "antennas",
+    "power_brick",
+    "case"
+   ],
+   "leave_out": [
+    "usb_host",
+    "serial_console"
+   ],
+   "supply": "Its own brick; the relay coil from the 12 V input, not from the 3.3 V rail.",
+   "control": "Button line reads the contact to ground; light line through a resistor of about 1 kOhm to a transistor, relay with a diode across its coil.",
+   "limits": "The relay may click at every start, so nothing that heats, moves or unlocks. Low voltage only on the relay. The router's own programs may use the same light: switch its trigger off first.",
+   "done_before": "Described in the OpenWrt forum for a TP-Link WR741ND with a transistor and a 5 V relay (search extract only)",
+   "effort": "2 to 3 hours; fine soldering",
+   "evidence": [
+    "e8",
+    "e11",
+    "e18",
+    "e19",
+    "e20"
+   ]
+  },
+  {
+   "function": "closed 12 V supply for lights, a fan or a controller",
+   "keep": [
+    "power_brick"
+   ],
+   "leave_out": [
+    "main_board",
+    "serial_console",
+    "ethernet",
+    "wifi_radios",
+    "usb_host",
+    "gpio_lines",
+    "antennas",
+    "case"
+   ],
+   "supply": "Mains, through its closed case.",
+   "control": "Bought 5.5 / 2.1 mm socket with screw terminals.",
+   "limits": "Stay at two thirds of the label for hours of use: 1 A from a 1.5 A brick. Not tried by us with any motor.",
+   "done_before": null,
+   "effort": "10 minutes; multimeter",
+   "evidence": [
+    "e6",
+    "e7",
+    "e9",
+    "e20"
+   ]
+  }
+ ],
+ "hazards": [
+  {
+   "say": "Routers without updates are taken over from outside and used for attacks; Hong Kong's warning of April 2026 names discontinued D-Link models and says that TP-Link and ZTE devices are attacked too.",
+   "rule": "An old router with old firmware never faces the internet. Behind the house router, remote management off, new passwords; or current OpenWrt; or a network of its own without internet.",
+   "evidence": [
+    "e21"
+   ]
+  },
+  {
+   "say": "A handed-out router may belong to Chunghwa Telecom, not to the seller: customers pay for lost or damaged sets and an early end costs NT$1,000 to 2,000 each.",
+   "rule": "Do not open or flash one that is still under somebody's contract; ask the seller.",
+   "evidence": [
+    "e5"
+   ]
+  },
+  {
+   "say": "Wrong image or a power cut while flashing leaves a dead router.",
+   "rule": "Exact model and hardware version; save the old firmware first; find the console and the way back before the first flash. The WE410443 can be restored only at its flash chip.",
+   "evidence": [
+    "e1",
+    "e7",
+    "e20"
+   ]
+  },
+  {
+   "say": "5 V or RS-232 on the 3.3 V console or on a light line kills the chip.",
+   "rule": "Measure first, adapter on 3.3 V, supply pin left free.",
+   "evidence": [
+    "e1",
+    "e16",
+    "e18"
+   ]
+  },
+  {
+   "say": "The brick is mains equipment.",
+   "rule": "Never opened. Relays on a router's lines switch low voltage only.",
+   "evidence": [
+    "e20"
+   ]
+  },
+  {
+   "say": "Published factory passwords exist for the Chunghwa models, made from the label address.",
+   "rule": "Reset a used one and change them before it joins any network.",
+   "evidence": [
+    "e1",
+    "e24"
+   ]
+  }
+ ],
+ "open": [
+  {
+   "question": "Does a WG630223-TC or WG620443-TC work as a plain access point without a Chunghwa line?",
+   "matters_for": [
+    "wireless access point and small switch with the firmware it has"
+   ],
+   "cheapest_test": "Reset (10 seconds), 12 V, laptop on the LAN socket, open its page, set a name and password, let two phones reach each other with no internet joined.",
+   "minutes": 20,
+   "ntd": 0,
+   "if_yes": "Every handed-out point is a ready network for a machine.",
+   "if_no": "Flash it with the community image or leave it."
+  },
+  {
+   "question": "Will this WG630223-TC take OpenWrt from its web page?",
+   "matters_for": [
+    "main_board",
+    "Wi-Fi for a machine that has only a network socket"
+   ],
+   "cheapest_test": "Not a test but a build: the image has to be built from the closed proposal, since OpenWrt does not publish one. Look at the firmware version first and find the serial pins, so there is a way back.",
+   "minutes": 240,
+   "ntd": 60,
+   "if_yes": "128 MB flash and 256 MB memory: the best cheap Linux box of this list, without USB.",
+   "if_no": "Use it as an access point."
+  },
+  {
+   "question": "Which chip is in the WG420223-TC, and is it the sister model's?",
+   "matters_for": [
+    "main_board"
+   ],
+   "cheapest_test": "Open it, read the big chip, or watch the first lines on the serial console at 115200.",
+   "minutes": 30,
+   "ntd": 0,
+   "if_yes": "The sister model's OpenWrt work may be a start for somebody who builds firmware; do not flash its image as it is.",
+   "if_no": "Access point only."
+  },
+  {
+   "question": "How much current do the USB sockets give?",
+   "matters_for": [
+    "usb_host",
+    "network camera from a USB webcam"
+   ],
+   "cheapest_test": "Bought USB load or two 10 Ohm 5 W resistors, one after the other, and a multimeter on the 5 V: stop when it falls under 4.75 V. Use an old router, not the only one.",
+   "minutes": 20,
+   "ntd": 100,
+   "if_yes": "0.5 A or more: camera or small board directly.",
+   "if_no": "USB hub with its own supply."
+  },
+  {
+   "question": "Does the radio stay healthy with its antennas taken off?",
+   "matters_for": [
+    "antennas"
+   ],
+   "cheapest_test": "Do not find out: switch the radio off in the settings, or leave the antennas on.",
+   "minutes": 5,
+   "ntd": 0,
+   "if_yes": "Nothing gained.",
+   "if_no": "A lost radio."
+  },
+  {
+   "question": "Do the light and button lines jump while it starts?",
+   "matters_for": [
+    "gpio_lines",
+    "door contact in, one relay out"
+   ],
+   "cheapest_test": "A light with 1 kOhm on the transistor's output instead of the relay; film three cold starts.",
+   "minutes": 20,
+   "ntd": 0,
+   "if_yes": "Add a second condition, such as a microcontroller that waits for a pattern.",
+   "if_no": "A plain transistor is enough."
+  }
+ ],
+ "evidence": {
+  "e1": {
+   "kind": "measured",
+   "says": "OpenWrt proposal for the WG630223 by somebody who ran it: MT7621AT, 256 MB memory, 128 MB flash, three gigabit sockets, no USB, 12 V 1 A; flashing over ssh or over the console; pin order PWR TX RX GND, 115200, RX only after text appears, never the power pin. State: closed, not taken in.",
+   "model": "Arcadyan WG630223-TC",
+   "url": "https://github.com/openwrt/openwrt/pull/10535",
+   "seen_on": "2026-12-24"
+  },
+  "e2": {
+   "kind": "measured",
+   "says": "Second proposal for the same model, with a way to install the first image from the Chunghwa web page. State: closed, not taken in; no file for this model is in OpenWrt's list of boards.",
+   "model": "Arcadyan WG630223-TC",
+   "url": "https://github.com/openwrt/openwrt/pull/18127",
+   "seen_on": "2026-12-24"
+  },
+  "e3": {
+   "kind": "measured",
+   "says": "The same text gives the power socket as 12 V, 1 A, 5.5 / 2.1 mm.",
+   "model": "Arcadyan WG630223-TC",
+   "url": "https://github.com/openwrt/openwrt/pull/18127",
+   "seen_on": "2026-12-24"
+  },
+  "e4": {
+   "kind": "measured",
+   "says": "Open proposal for the WG620443, tried on the Chunghwa variant: MT7986A, 512 MB, 128 MB flash, 4x4 Wi-Fi 6, two sockets, 12 V 1 A, 5.5 / 2.1 mm; going back to the original was not tested.",
+   "model": "Arcadyan WG620443-TC",
+   "url": "https://github.com/openwrt/openwrt/pull/22791",
+   "seen_on": "2026-12-24"
+  },
+  "e5": {
+   "kind": "maker",
+   "says": "Chunghwa Telecom's page: list of its models (WG420223-TC, WE410443-TC, WG630223-TC, WG620443-TC, Zyxel WX3400-T0), rent, fees for ending early, payment for loss or damage, service meant for its own lines.",
+   "model": "general",
+   "url": "https://www.cht.com.tw/home/consumer/broadband/cht-wifi/863",
+   "seen_on": "2026-12-24"
+  },
+  "e6": {
+   "kind": "maker",
+   "says": "Guide of the WG630223-TC: 12 V / 1.5 A supply in the box; router mode and bridge mode; reset by holding the button for 10 seconds.",
+   "model": "Arcadyan WG630223-TC",
+   "url": "https://www.cht.com.tw/home/campaign/broadbandhomewi-fi/download/Wi-Fi6_2T2R_WG630223-TC.pdf",
+   "seen_on": "2026-12-24"
+  },
+  "e7": {
+   "kind": "measured",
+   "says": "OpenWrt's accepted text for the WE410443: MT7621AT, 32 MB flash, 128 MB memory, one gigabit socket, four inside antennas, 12 V 1.5 A; the start program is locked with a password, so the flash chip under the heat sink must be written with clip or wires. It names KPN and BT versions, not Chunghwa's.",
+   "model": "Arcadyan WE410443",
+   "url": "https://github.com/openwrt/openwrt/commit/b6a07dd091",
+   "seen_on": "2026-12-24"
+  },
+  "e8": {
+   "kind": "measured",
+   "says": "OpenWrt's board file: lights on lines 41, 42, 44 active high; buttons on 3 and 18 active low.",
+   "model": "Arcadyan WE410443",
+   "url": "https://github.com/openwrt/openwrt/blob/main/target/linux/ramips/dts/mt7621_arcadyan_we410443.dts",
+   "seen_on": "2026-12-24"
+  },
+  "e9": {
+   "kind": "maker",
+   "says": "Guide of the WG420223-TC: Wi-Fi 5, 12 V / 1.0 A supply, repeater and access point, power switch.",
+   "model": "Arcadyan WG420223-TC",
+   "url": "https://www.cht.com.tw/home/campaign/broadbandhomewi-fi/download/Wi-Fi5_2T2R_WG420223-TC.pdf",
+   "seen_on": "2026-12-24"
+  },
+  "e10": {
+   "kind": "reported",
+   "says": "Sister model WE420223-99 (KPN) is in OpenWrt; developers there were not sure that the Chunghwa WG420223-TC has the same inside. Search extract only.",
+   "model": "Arcadyan WG420223-TC",
+   "url": "https://forum.openwrt.org/t/adding-openwrt-support-for-arcadyan-we420223-99-kpn-experia-wifi/132653",
+   "seen_on": "2026-12-24"
+  },
+  "e11": {
+   "kind": "measured",
+   "says": "OpenWrt's board files for the Archer C7 v2: QCA9558, two USB sockets whose supply hangs on lines 21 and 22, lights 14, 15, 17, 18, 19 active low, reset 16, radio switch 23.",
+   "model": "TP-Link Archer C7 v2",
+   "url": "https://github.com/openwrt/openwrt/blob/main/target/linux/ath79/dts/qca9558_tplink_archer-c.dtsi",
+   "seen_on": "2026-12-24"
+  },
+  "e12": {
+   "kind": "measured",
+   "says": "A developer ran an Archer C7 v2 through cold and warm starts and radio tests for a change that was taken in: it is still looked after.",
+   "model": "TP-Link Archer C7 v2",
+   "url": "https://github.com/openwrt/openwrt/commit/7efbba7631b5401b9f470e28fca0d6a18f579f83",
+   "seen_on": "2026-12-24"
+  },
+  "e13": {
+   "kind": "measured",
+   "says": "Blog of 2016: two old USB webcams on an OpenWrt router with mjpg-streamer, packages and commands shown, picture on port 8080. The router model is not one of ours.",
+   "model": "general",
+   "url": "https://stantsui.blogspot.com/2016/01/install-usb-web-camera-on-openwrt.html",
+   "seen_on": "2026-12-24"
+  },
+  "e14": {
+   "kind": "measured",
+   "says": "OpenWrt's text for the X5000R: MT7621AT, 256 MB, 16 MB flash, five gigabit sockets, Wi-Fi 6; flashed from the maker's own upgrade page.",
+   "model": "TOTOLINK X5000R",
+   "url": "https://github.com/openwrt/openwrt/commit/23be410b3d1267c752bf9f6e5c8f5a514dc562c4",
+   "seen_on": "2026-12-24"
+  },
+  "e15": {
+   "kind": "measured",
+   "says": "OpenWrt's text for the Mi 4A Gigabit: MT7621, 16 MB flash, 128 MB, three sockets, four fixed antennas; neither start program nor firmware takes console typing until settings are changed through a known hole in the old firmware.",
+   "model": "Xiaomi Mi Router 4A Gigabit",
+   "url": "https://github.com/openwrt/openwrt/commit/a51e46e543ef2e923fb97fb092d04355dfca7d7d",
+   "seen_on": "2026-12-24"
+  },
+  "e16": {
+   "kind": "measured",
+   "says": "Walk-through on a TP-Link N300: ground found by beep against the shield, pin voltage measured before the adapter is set to 3.3 V, supply pin not joined, RX found last. 5 V may ruin the chip.",
+   "model": "general",
+   "url": "https://riverloopsecurity.com/blog/2020/01/hw-101-uart/",
+   "seen_on": "2026-12-24"
+  },
+  "e17": {
+   "kind": "reported",
+   "says": "Forum: the CH341 serial driver package brings up /dev/ttyUSB0 for Arduino-type boards. Search extract only.",
+   "model": "general",
+   "url": "https://forum.openwrt.org/t/solved-dev-ttyusb0-where-is-it/17652",
+   "seen_on": "2026-12-24"
+  },
+  "e18": {
+   "kind": "reported",
+   "says": "OpenWrt's buzzer guide: no more than 4 mA straight from a pin, more can damage the chip. Search extract only, the site does not let programs in; the chip's own data sheet was not found.",
+   "model": "general",
+   "url": "https://openwrt.org/docs/guide-user/hardware/buzzer-mod",
+   "seen_on": "2026-12-24"
+  },
+  "e19": {
+   "kind": "reported",
+   "says": "On a GL.iNet AR150 the pins stand at about 2.7 V from switching on until the system sets them. With a relay board joined at power-up it did not start; another user cured that with 250 ohm to minus on line 14.",
+   "model": "general",
+   "url": "https://forum.gl-inet.com/t/gl-inet-ar150-gpio-outputs/3901",
+   "seen_on": "2026-12-24"
+  },
+  "e20": {
+   "kind": "inferred",
+   "says": "Reasoning from how such boards are built: everything sits on one board, so only brick, antennas and case are parts; the pins are 3.3 V logic; the input converter is chosen for 12 V and its upper limit is not printed; the program load leaves no room for video work. Nobody tried these points for this map."
+  },
+  "e21": {
+   "kind": "reported",
+   "says": "Hong Kong's computer emergency centre, 23 April 2026: a new Mirai variant goes for discontinued D-Link routers; replace them, turn remote management off, change passwords. The part about TP-Link and ZTE was read in the search extract.",
+   "model": "general",
+   "url": "https://www.hkcert.org/tc/security-bulletin/botnet-alert-mirai-botnet-targets-end-of-life-d-link-routers_20260423",
+   "seen_on": "2026-12-24"
+  },
+  "e24": {
+   "kind": "reported",
+   "says": "Taiwan blog of 2023: the WG630223-TC is lent at 0 rent with faster lines; how to join two of them; how the factory login is formed.",
+   "model": "Arcadyan WG630223-TC",
+   "url": "https://www.fox-saying.com/blog/posts/48907064",
+   "seen_on": "2026-12-24"
+  },
+  "e25": {
+   "kind": "reported",
+   "says": "One used WG630223-TC at NT$800 on Yahoo auctions. Search extract only; the page did not load. Too much for what it is.",
+   "model": "Arcadyan WG630223-TC",
+   "url": "https://tw.bid.yahoo.com/item/101720415886",
+   "seen_on": "2026-12-24"
+  }
+ }
+}

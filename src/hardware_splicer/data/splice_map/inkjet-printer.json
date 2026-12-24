@@ -1,0 +1,1702 @@
+{
+ "schema": "hs.splice_map.v1",
+ "id": "inkjet-printer",
+ "name": "Broken inkjet printer or all-in-one",
+ "covers": "Home and small-office inkjets of about 2005 to 2020: Epson Stylus and L ink-tank series, HP DeskJet and OfficeJet, Canon PIXMA, with or without scanner. Printers before about 2002 move everything with steppers. Not laser printers or copiers, and not large-format plotters.",
+ "examined": [
+  {
+   "model": "Epson Stylus CX7300 to TX400 family",
+   "why": "all-in-ones; service manual opened; the older sister CX3900 is listed at NT$499 with a foreign-object error",
+   "sources": [
+    "e1",
+    "e2"
+   ]
+  },
+  {
+   "model": "Epson Stylus C110",
+   "why": "printer only; service manual opened, with circuits",
+   "sources": [
+    "e3"
+   ]
+  },
+  {
+   "model": "Epson Artisan 810 / TX710W",
+   "why": "newer all-in-one; service manual opened",
+   "sources": [
+    "e4"
+   ]
+  },
+  {
+   "model": "Epson Stylus Photo R220",
+   "why": "the exception: stepper for the paper; service manual opened",
+   "sources": [
+    "e5"
+   ]
+  },
+  {
+   "model": "Epson L3110",
+   "why": "the kind mostly sold now: ink tank, faulty but powering up, NT$600; L200 NT$300. We found no open service manual, so nothing about its inside is claimed",
+   "sources": [
+    "e6"
+   ]
+  },
+  {
+   "model": "Canon PIXMA MX340",
+   "why": "taken apart and measured step by step by one author; no faulty Canon MG was listed on Ruten that day",
+   "sources": [
+    "e7",
+    "e8",
+    "e9"
+   ]
+  },
+  {
+   "model": "HP Deskjet 2050",
+   "why": "axis reused with photographs; a faulty DeskJet 2540 is listed at NT$450, a 1510 at NT$80",
+   "sources": [
+    "e10",
+    "e11"
+   ]
+  }
+ ],
+ "modules": [
+  {
+   "id": "carriage_axis",
+   "name": "Print-head carriage: steel rod or rail, toothed belt, DC motor",
+   "function": "Moves something light left and right over 30 to 38 cm, fast",
+   "gives": [
+    "motor",
+    "straight-line motion"
+   ],
+   "joined": {
+    "how": [
+     "screws",
+     "clips"
+    ],
+    "to": [
+     "carriage_encoder",
+     "print_head",
+     "main_board"
+    ],
+    "say": "Rod, belt, motor and strip sit on one sheet-metal frame. Keep them together: the frame is the precision."
+   },
+   "needs": [
+    {
+     "what": "its own board",
+     "say": "A bought H-bridge for a brushed motor plus a microcontroller. For 6.5 to 24 V a DRV8871 board (3.6 A peak, about NT$50); up to 12 V a TB6612 board (NT$34 to 50).",
+     "figures": {
+      "v": [
+       6.5,
+       45
+      ],
+      "a_peak": 3.6,
+      "price_ntd": [
+       34,
+       57
+      ]
+     },
+     "evidence": [
+      "e12",
+      "e13",
+      "e14"
+     ]
+    },
+    {
+     "what": "power",
+     "by": "two motor wires",
+     "say": "Epson: driver fed with 42 V, which chops the current; coil 19.7 to 28.8 ohm. Canon MX340: 24 V. HP 2050: runs well and cool from 12 V, creeps at 0.5 V. Start at 12 V with a 1 A limit; an Epson motor held still at 12 V takes about 0.5 A, at 24 V about 1 A.",
+     "figures": {
+      "v": [
+       12,
+       24
+      ],
+      "coil_ohm": [
+       19.7,
+       28.8
+      ],
+      "a_max": 1.1
+     },
+     "evidence": [
+      "e1",
+      "e3",
+      "e4",
+      "e15",
+      "e10",
+      "e16"
+     ]
+    },
+    {
+     "what": "signal",
+     "by": "carriage encoder",
+     "say": "Without its encoder the motor only runs or stops: no position.",
+     "evidence": [
+      "e3"
+     ]
+    },
+    {
+     "what": "signal",
+     "by": "stepper, machines of the 1990s",
+     "say": "No strip behind the carriage means stepper: the Epson Stylus Pro XL has 200-pole carriage and 96-pole paper steppers on 35 V. Then a stepper driver replaces bridge and encoder.",
+     "evidence": [
+      "e43"
+     ]
+    },
+    {
+     "what": "mechanical",
+     "say": "No end switch is fitted: home is found by driving gently against the stop and watching the count stand still or the current rise. Keep a trace of oil on the rod.",
+     "evidence": [
+      "e3",
+      "e10",
+      "e14"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "motion",
+     "by": "carriage on the belt",
+     "say": "Travel measured: 323 mm (MX340), about 380 mm (D2560). Pushing force and load: nobody we found measured them. It was made to carry a light head sideways (we guess 50 to 300 g), not to press or lift.",
+     "figures": {
+      "travel_mm": [
+       323,
+       380
+      ]
+     },
+     "evidence": [
+      "e9",
+      "e17",
+      "e16"
+     ]
+    }
+   ],
+   "alone": "with a bought driver",
+   "say": "The best part of the printer: a finished belt axis with position sensor, for the price of a driver and a microcontroller.",
+   "how_out": "Case off (clips, a few Torx or cross screws), scanner off, then the screws of the metal frame. Do not pull rod, belt or strip out of it. Cut the plastic tub away if it is in the way.",
+   "models": [
+    "Epson Stylus C110",
+    "Epson Stylus CX7300 to TX400 family",
+    "Epson Artisan 810 / TX710W",
+    "Canon PIXMA MX340",
+    "HP Deskjet 2050"
+   ],
+   "evidence": [
+    "e3",
+    "e1",
+    "e4",
+    "e9",
+    "e10"
+   ]
+  },
+  {
+   "id": "carriage_encoder",
+   "name": "Clear strip with fine lines and its reader on the carriage",
+   "function": "Tells how far the carriage has moved and which way",
+   "gives": [
+    "position sensor"
+   ],
+   "joined": {
+    "how": [
+     "spring contacts",
+     "solder",
+     "clips"
+    ],
+    "to": [
+     "carriage_axis",
+     "print_head"
+    ],
+    "say": "The strip hangs on a spring between two hooks. The reader is soldered to the small board in the carriage."
+   },
+   "needs": [
+    {
+     "what": "power",
+     "by": "reader pins",
+     "say": "3.3 V on Epson C110 and Canon MX340. The reader's lamp needs a resistor (about 80 ohm found in the MX340, 200 ohm used with the HP); if you wire the bare 6-pin part, add it. Try 3.3 V before 5 V.",
+     "figures": {
+      "v": 3.3,
+      "resistor_ohm": [
+       80,
+       200
+      ]
+     },
+     "evidence": [
+      "e3",
+      "e8",
+      "e10",
+      "e18"
+     ]
+    },
+    {
+     "what": "signal",
+     "by": "outputs A and B",
+     "say": "Two square waves, a quarter step apart, so direction is known. Read them with interrupts or a counter unit. Epson 180 lines per inch, HP CB760 strip 150 lines per inch: 7.1 and 5.9 lines per mm, times four counts.",
+     "figures": {
+      "lpi": [
+       150,
+       180
+      ],
+      "wires": 4
+     },
+     "evidence": [
+      "e3",
+      "e1",
+      "e10",
+      "e9"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "data",
+     "by": "outputs A and B",
+     "say": "One count is 0.035 mm (180 lpi) or 0.042 mm (150 lpi, measured as 600 counts per inch on the MX340). That is the step, not the accuracy.",
+     "figures": {
+      "step_mm": [
+       0.035,
+       0.042
+      ],
+      "cpi": [
+       600,
+       720
+      ]
+     },
+     "evidence": [
+      "e9",
+      "e3",
+      "e16"
+     ]
+    }
+   ],
+   "alone": "yes",
+   "say": "Leave reader and strip in place and solder four wires to the reader: 3.3 V, ground, A, B. The strip must run through the slot without touching.",
+   "how_out": "Better not. If it must move, take strip and reader as a pair and wipe with a dry soft cloth: fingerprints and ink make it skip. Alcohol may take the lines off.",
+   "models": [
+    "Epson Stylus C110",
+    "Canon PIXMA MX340",
+    "HP Deskjet 2050"
+   ],
+   "evidence": [
+    "e3",
+    "e8",
+    "e9",
+    "e10"
+   ]
+  },
+  {
+   "id": "paper_feed",
+   "name": "Paper feed: rubber or grit roller, gears, DC motor",
+   "function": "Turns a long roller slowly and exactly; moves sheet, film or a thin belt",
+   "gives": [
+    "motor",
+    "gearbox",
+    "paper feed"
+   ],
+   "joined": {
+    "how": [
+     "screws",
+     "shaft or gear"
+    ],
+    "to": [
+     "feed_encoder",
+     "ink_pump",
+     "main_board",
+     "paper_sensors"
+    ],
+    "say": "One motor often drives the rollers, the sheet pick-up and, turning backwards, the pump and wiper."
+   },
+   "needs": [
+    {
+     "what": "its own board",
+     "say": "DC models: the same H-bridge as the carriage. Stylus Photo R220: a two-phase stepper of 3.0 ohm a phase, which wants a current-limiting stepper driver, never a plain voltage.",
+     "figures": {
+      "v": [
+       12,
+       24
+      ],
+      "coil_ohm": [
+       3.0,
+       21.2
+      ]
+     },
+     "evidence": [
+      "e3",
+      "e1",
+      "e4",
+      "e5"
+     ]
+    },
+    {
+     "what": "signal",
+     "by": "feed encoder",
+     "say": "DC models need the encoder disc for any exact turn.",
+     "evidence": [
+      "e3",
+      "e19"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "motion",
+     "by": "roller shaft",
+     "say": "MX340: roller 9.75 mm thick, 30.6 mm a turn. A D2560 feed motor took about 0.6 to 1 W free and 1.2 to 2 W when braked by hand. Torque at the roller was not measured by anybody we found.",
+     "figures": {
+      "roller_mm": 9.75,
+      "w": [
+       0.6,
+       2.0
+      ]
+     },
+     "evidence": [
+      "e9",
+      "e17"
+     ]
+    }
+   ],
+   "alone": "with a bought driver",
+   "say": "Good for a slow, exact turn: small turntable, film or thread drive, screw drive. Take motor, gears, disc and side plate as one piece.",
+   "how_out": "After the carriage frame. Photograph the gears; the big white gear with the clear disc must not be bent.",
+   "models": [
+    "Epson Stylus C110",
+    "Epson Stylus CX7300 to TX400 family",
+    "Canon PIXMA MX340",
+    "Epson Stylus Photo R220",
+    "HP Deskjet D2560"
+   ],
+   "evidence": [
+    "e3",
+    "e1",
+    "e19",
+    "e5",
+    "e17"
+   ]
+  },
+  {
+   "id": "feed_encoder",
+   "name": "Clear disc with fine lines and its reader",
+   "function": "Reads the angle of the roller very finely",
+   "gives": [
+    "position sensor"
+   ],
+   "joined": {
+    "how": [
+     "screws",
+     "shaft or gear"
+    ],
+    "to": [
+     "paper_feed"
+    ],
+    "say": "Disc pressed on the roller or a gear; reader on its own small board with a four-wire lead: the easiest encoder to reuse."
+   },
+   "needs": [
+    {
+     "what": "power",
+     "by": "four-wire lead",
+     "say": "MX340: pin 1 is 3.3 V, pin 4 ground, A and B between them, outputs pull to ground.",
+     "figures": {
+      "v": 3.3,
+      "wires": 4
+     },
+     "evidence": [
+      "e19"
+     ]
+    },
+    {
+     "what": "signal",
+     "say": "Many counts: 8640 a turn on the MX340; another printer's disc had about 3000 lines, so 12,000 counts a turn. An Arduino loses counts at speed; use a chip with a counter unit (ESP32, RP2040, STM32).",
+     "figures": {
+      "counts_per_turn_count": [
+       8640,
+       12000
+      ]
+     },
+     "evidence": [
+      "e9",
+      "e18"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "data",
+     "by": "outputs A and B",
+     "say": "0.0035 mm of paper per count on the MX340 by calculation, before gear play.",
+     "figures": {
+      "step_mm": 0.0035
+     },
+     "evidence": [
+      "e9",
+      "e16"
+     ]
+    }
+   ],
+   "alone": "yes",
+   "say": "Disc and reader belong together: this reader does not read the straight strip of the carriage, whose line spacing differs, and one builder lost counts that way.",
+   "how_out": "Unscrew the reader before the disc and slide it off sideways.",
+   "models": [
+    "Canon PIXMA MX340",
+    "Epson Stylus C110"
+   ],
+   "evidence": [
+    "e19",
+    "e9",
+    "e20"
+   ]
+  },
+  {
+   "id": "scanner_axis",
+   "name": "Scanner drive: small motor, belt or rack",
+   "function": "Moves a light bar slowly over about 30 cm",
+   "gives": [
+    "motor",
+    "straight-line motion",
+    "gearbox"
+   ],
+   "joined": {
+    "how": [
+     "clips",
+     "screws"
+    ],
+    "to": [
+     "scan_bar",
+     "scanner_glass",
+     "main_board"
+    ],
+    "say": "Cheap ones: the motor rides with the bar and climbs a plastic rack. Epson: belt."
+   },
+   "needs": [
+    {
+     "what": "its own board",
+     "say": "Count the wires. Four (plus shield) in two pairs is a stepper: a current-limiting stepper driver. Two is a DC motor and there is an encoder beside it.",
+     "figures": {
+      "wires": [
+       2,
+       5
+      ]
+     },
+     "evidence": [
+      "e21",
+      "e1",
+      "e4",
+      "e22"
+     ]
+    },
+    {
+     "what": "power",
+     "say": "Stepper of the CX7300 to TX400 family: 43 or 48 ohm a phase, fed from 42 V. MX340: 15 ohm, fed from 24 V in short pulses. Set the driver to 0.2 to 0.3 A and feel the motor.",
+     "figures": {
+      "v": [
+       12,
+       24
+      ],
+      "coil_ohm": [
+       15,
+       48
+      ],
+      "a": [
+       0.2,
+       0.3
+      ]
+     },
+     "evidence": [
+      "e1",
+      "e21",
+      "e16"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "motion",
+     "by": "bar holder",
+     "say": "Travel of an A4 length, about 300 mm. Force not known, small.",
+     "figures": {
+      "travel_mm": 300
+     },
+     "evidence": [
+      "e1",
+      "e16"
+     ]
+    }
+   ],
+   "alone": "with a bought driver",
+   "say": "Where a stepper is inside, this is the simplest axis of the machine: no encoder needed. DC scanner drives: TX710W and some HP.",
+   "how_out": "Glass frame off (four to six screws or clips), bar and motor lift out.",
+   "models": [
+    "Epson Stylus CX7300 to TX400 family",
+    "Canon PIXMA MX340",
+    "Epson Artisan 810 / TX710W"
+   ],
+   "evidence": [
+    "e1",
+    "e21",
+    "e4",
+    "e22"
+   ]
+  },
+  {
+   "id": "scan_bar",
+   "name": "Scan bar (contact image sensor) with red, green and blue light",
+   "function": "A 22 cm line of light sensors and an even line of coloured light",
+   "gives": [
+    "light sensor",
+    "light"
+   ],
+   "joined": {
+    "how": [
+     "press connector",
+     "clips"
+    ],
+    "to": [
+     "scanner_axis",
+     "main_board"
+    ],
+    "say": "12-wire flat cable."
+   },
+   "needs": [
+    {
+     "what": "power",
+     "by": "flat cable",
+     "say": "MX340: 5.5 V for the light, each colour switched to ground; 3.3 V for the sensor. The printer lit one colour at a time in turn. Limit the current with resistors, start at 5 mA.",
+     "figures": {
+      "v": [
+       3.3,
+       5.5
+      ],
+      "wires": 12
+     },
+     "evidence": [
+      "e23",
+      "e24",
+      "e16"
+     ]
+    },
+    {
+     "what": "signal",
+     "say": "Clock, start pulse, one analogue line. In the MX340 2.4 MHz and 425 lines a second, 5582 clocks a line: too fast for an Arduino's converter. Pin order differs by maker and model.",
+     "figures": {
+      "clock_mhz": 2.375,
+      "line_hz": 425.5
+     },
+     "evidence": [
+      "e24",
+      "e25",
+      "e26"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "data",
+     "by": "analogue output",
+     "say": "Brightness along the line, about 1 to 3.3 V. It sees sharply only at the distance of the glass, 1:1.",
+     "figures": {
+      "v": [
+       1.0,
+       3.3
+      ]
+     },
+     "evidence": [
+      "e24",
+      "e1"
+     ]
+    }
+   ],
+   "alone": "with a bought driver",
+   "say": "As a lamp: easy. As a camera line: possible with a fast microcontroller and only once you know the pins of your own bar; the HP CB376 pins are published. Others gave up on theirs.",
+   "how_out": "Lift from its holder, open the flat cable's latch. Do not scratch the row of tiny lenses.",
+   "models": [
+    "Canon PIXMA MX340",
+    "Epson Stylus CX7300 to TX400 family",
+    "HP CB376"
+   ],
+   "evidence": [
+    "e24",
+    "e1",
+    "e26"
+   ]
+  },
+  {
+   "id": "scanner_glass",
+   "name": "Scanner glass and its flat box",
+   "function": "A flat, thick glass plate of about A4 in a shallow frame",
+   "gives": [
+    "case"
+   ],
+   "joined": {
+    "how": [
+     "glue",
+     "screws"
+    ],
+    "to": [
+     "scanner_axis"
+    ]
+   },
+   "needs": [
+    {
+     "what": "mechanical",
+     "say": "Support on all four sides. It is ordinary glass: no heat, no point loads.",
+     "evidence": [
+      "e16"
+     ]
+    }
+   ],
+   "alone": "yes",
+   "say": "Bevelled edges, thicker than screen glass; good as light table or flat base.",
+   "how_out": "Held with double-sided tape. Old tape lets go with a blade pushed in slowly; warm young tape with a hair dryer.",
+   "models": [
+    "Canon PIXMA MX340"
+   ],
+   "evidence": [
+    "e27",
+    "e16"
+   ]
+  },
+  {
+   "id": "power_supply",
+   "name": "Power supply",
+   "function": "A mains supply of about 10 to 40 W: 42 V (Epson), 24 V or 24 and 32 V (Canon), 32, 22 or 12 V (HP)",
+   "gives": [
+    "power supply"
+   ],
+   "joined": {
+    "how": [
+     "clips",
+     "screws",
+     "press connector"
+    ],
+    "to": [
+     "main_board"
+    ],
+    "say": "HP and Canon: a closed plastic box in or beside the printer. Epson: a unit held by two screws, in some models an open circuit board behind metal sheets."
+   },
+   "needs": [
+    {
+     "what": "signal",
+     "by": "control pin",
+     "say": "Canon MP640, five pins: 1 control, 2 and 4 ground, 3 is 24 V, 5 is 32 V. Alone it gave 8.3 and 11.0 V; with +3 V on pin 1 it gave 24 and 32 V. Canon MX340, three pins: 1 ground, 2 control, 3 output 8.5 V at rest, 24.2 V with 3.24 V on pin 2.",
+     "figures": {
+      "control_v": [
+       3.0,
+       3.24
+      ],
+      "v": [
+       24,
+       32
+      ]
+     },
+     "evidence": [
+      "e28",
+      "e29"
+     ]
+    },
+    {
+     "what": "signal",
+     "by": "sleep pin of HP boxes",
+     "say": "Many HP boxes also have a third contact for sleep, near 3 V when open according to one owner. Whether it must be left open, held high or low on yours is not settled.",
+     "evidence": [
+      "e30",
+      "e31"
+     ]
+    },
+    {
+     "what": "signal",
+     "by": "PSC pin of Epson supplies",
+     "say": "Epson 42 V units with a PSC pin: on a C655 unit PSC joined to ground brought up 43, 5 and 3.3 V; on another model grounding is said to have lowered the voltage. Try it through 1 kilohm. The C110 and Artisan 810 plugs show only 42 V and ground.",
+     "evidence": [
+      "e32",
+      "e3",
+      "e4"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "power",
+     "by": "output plug",
+     "say": "Read the label. Epson 42 V plus or minus 5 per cent, no current given in the manuals. Labels seen: HP 32 V 1.09 A with 12 V 0.25 A; HP 22 V 0.455 A; Canon 24 V 0.5 A with 32 V 0.75 A.",
+     "figures": {
+      "v": [
+       22,
+       42
+      ],
+      "a_max": [
+       0.455,
+       1.094
+      ]
+     },
+     "evidence": [
+      "e4",
+      "e3",
+      "e33",
+      "e34",
+      "e35"
+     ]
+    }
+   ],
+   "alone": "yes",
+   "say": "Closed Canon and HP boxes are useful 24 to 32 V supplies once their control pin is held. 42 V is awkward: many cheap converters and motor drivers end at 24 to 40 V.",
+   "how_out": "Mains plug out and wait. Canon MP640: two clips. If what comes out is a bare circuit board, put it back or bin it.",
+   "models": [
+    "Canon PIXMA MP640",
+    "Canon PIXMA MX340",
+    "Epson Artisan 810 / TX710W",
+    "Epson Stylus C110"
+   ],
+   "evidence": [
+    "e28",
+    "e29",
+    "e4",
+    "e3"
+   ]
+  },
+  {
+   "id": "ink_pump",
+   "name": "Cleaning station with pump",
+   "function": "Sucks a little liquid or air through a soft tube (roller pump)",
+   "gives": [
+    "pump"
+   ],
+   "joined": {
+    "how": [
+     "screws",
+     "shaft or gear",
+     "pipe or hose"
+    ],
+    "to": [
+     "paper_feed"
+    ],
+    "say": "In the CX7300 to TX400 family the paper motor drives it when turning one way; other models have a separate pump motor."
+   },
+   "needs": [
+    {
+     "what": "mechanical",
+     "say": "A slow turn at its gear: keep the paper motor and gears, or fit a small gear motor. It pumps in one direction and lets go in the other.",
+     "evidence": [
+      "e1",
+      "e36"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "motion",
+     "by": "tube",
+     "say": "Only figure found, for the pump of the big Stylus Pro 7600: 0.15 ml/s at 0.46 turns a second to 1.2 ml/s at 5 turns a second. Home models are smaller; not measured.",
+     "figures": {
+      "flow_ml_per_s": [
+       0.15,
+       1.2
+      ],
+      "turns_per_s": [
+       0.46,
+       5.0
+      ]
+     },
+     "evidence": [
+      "e37"
+     ]
+    }
+   ],
+   "alone": "no",
+   "say": "Works in principle as a small sucking pump, but it is full of ink and its tube is worn flat. A new roller pump costs little: take this only when nothing else is there.",
+   "how_out": "Gloves and paper. Lift the station out with its tube; do not shake it.",
+   "models": [
+    "Epson Stylus CX7300 to TX400 family",
+    "Epson Stylus Pro 7600"
+   ],
+   "evidence": [
+    "e1",
+    "e37"
+   ]
+  },
+  {
+   "id": "print_head",
+   "name": "Print head or cartridge holder",
+   "function": "Nothing for another machine",
+   "gives": [],
+   "joined": {
+    "how": [
+     "screws",
+     "press connector"
+    ],
+    "to": [
+     "carriage_axis",
+     "main_board"
+    ]
+   },
+   "needs": [
+    {
+     "what": "its own board",
+     "say": "Shaped 42 V pulses from the printer's own electronics (Epson), or cartridges with checked chips.",
+     "evidence": [
+      "e3",
+      "e7"
+     ]
+    }
+   ],
+   "alone": "no",
+   "say": "Take it off the carriage: less weight and a flat place to bolt your own thing on. Leave the encoder reader, which sits in the same plastic.",
+   "how_out": "Cartridges first, then two or three screws. Ink stains for days.",
+   "models": [
+    "Epson Stylus C110",
+    "Canon PIXMA MX340"
+   ],
+   "evidence": [
+    "e3",
+    "e7",
+    "e8"
+   ]
+  },
+  {
+   "id": "paper_sensors",
+   "name": "Light barriers and switches",
+   "function": "Tell that something is there: end switches, flags, cover switch",
+   "gives": [
+    "light sensor",
+    "buttons"
+   ],
+   "joined": {
+    "how": [
+     "clips",
+     "press connector"
+    ],
+    "to": [
+     "main_board",
+     "paper_feed"
+    ],
+    "say": "Two to six in a printer, each with a small plastic flag."
+   },
+   "needs": [
+    {
+     "what": "power",
+     "by": "three-wire lead",
+     "say": "3.3 V in the Epson C110: supply, ground, output; low without paper, high with. The Canon MX340's work at 5.5 V, so do not join them to a 3.3 V chip without a divider.",
+     "figures": {
+      "v": [
+       3.3,
+       5.5
+      ],
+      "wires": 3
+     },
+     "evidence": [
+      "e3",
+      "e4",
+      "e19"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "data",
+     "by": "output wire",
+     "say": "Under 0.4 V or over 2.4 V on the Epson ones.",
+     "figures": {
+      "v": [
+       0.4,
+       2.4
+      ]
+     },
+     "evidence": [
+      "e4"
+     ]
+    }
+   ],
+   "alone": "yes",
+   "say": "Ready-made home switches for the axes above.",
+   "how_out": "Squeeze the clips from behind, keep the lead.",
+   "models": [
+    "Epson Stylus C110",
+    "Epson Artisan 810 / TX710W",
+    "Canon PIXMA MX340"
+   ],
+   "evidence": [
+    "e3",
+    "e4",
+    "e19"
+   ]
+  },
+  {
+   "id": "control_panel",
+   "name": "Operating panel with buttons and small display",
+   "function": "Buttons, lamps and a small display for your own machine",
+   "gives": [
+    "buttons",
+    "screen"
+   ],
+   "joined": {
+    "how": [
+     "press connector",
+     "clips"
+    ],
+    "to": [
+     "main_board"
+    ]
+   },
+   "needs": [
+    {
+     "what": "signal",
+     "by": "flat cable",
+     "say": "Differs by model and is nowhere described by the maker. MX340 was worked out: 3.3 V, serial data to one chip, two buttons and two lamps wired directly.",
+     "figures": {
+      "v": 3.3
+     },
+     "evidence": [
+      "e38",
+      "e39"
+     ]
+    }
+   ],
+   "alone": "with a bought driver",
+   "say": "Only for the MX340 is the recipe published. On others use the bare buttons, not the display.",
+   "how_out": "Clips along the front edge.",
+   "models": [
+    "Canon PIXMA MX340"
+   ],
+   "evidence": [
+    "e38",
+    "e39"
+   ]
+  },
+  {
+   "id": "main_board",
+   "name": "Main board",
+   "function": "Runs the printer; no use elsewhere",
+   "gives": [
+    "motor driver"
+   ],
+   "joined": {
+    "how": [
+     "screws",
+     "press connector"
+    ],
+    "to": [
+     "power_supply",
+     "carriage_axis",
+     "paper_feed",
+     "control_panel"
+    ]
+   },
+   "needs": [
+    {
+     "what": "firmware",
+     "say": "Closed program; the motor chips on it take commands only from it.",
+     "evidence": [
+      "e3",
+      "e16"
+     ]
+    }
+   ],
+   "alone": "no",
+   "say": "Keep it until everything is measured: a printer that still powers up shows you every voltage and signal. Then recycle it.",
+   "how_out": "Last.",
+   "models": [
+    "Canon PIXMA MX340"
+   ],
+   "evidence": [
+    "e7",
+    "e16"
+   ]
+  }
+ ],
+ "without": [
+  {
+   "remove": [
+    "print_head"
+   ],
+   "then": "works less well",
+   "say": "Spread out on a table without cartridges the printer switched on and ran its motors through the self test, then stopped with a cartridge message.",
+   "models": [
+    "Canon PIXMA MX340"
+   ],
+   "evidence": [
+    "e7"
+   ]
+  },
+  {
+   "remove": [
+    "scanner_axis",
+    "scan_bar"
+   ],
+   "then": "works less well",
+   "say": "It starts, but the scanner's search for its home mark fails.",
+   "models": [
+    "Canon PIXMA MX340"
+   ],
+   "evidence": [
+    "e7"
+   ]
+  },
+  {
+   "remove": [
+    "carriage_encoder"
+   ],
+   "then": "stops",
+   "say": "The maker describes a fatal error as soon as no position comes from strip or reader.",
+   "models": [
+    "Epson Stylus C110"
+   ],
+   "evidence": [
+    "e3"
+   ]
+  },
+  {
+   "remove": [
+    "paper_sensors"
+   ],
+   "then": "works",
+   "say": "With something opaque pushed into the loose light barriers the self test went on.",
+   "models": [
+    "Canon PIXMA MX340"
+   ],
+   "evidence": [
+    "e7"
+   ]
+  },
+  {
+   "remove": [
+    "main_board"
+   ],
+   "then": "stops",
+   "say": "The printer is dead and Canon supplies stay at their low resting voltage; motors, encoders and sensors work on with bought drivers.",
+   "models": [
+    "Canon PIXMA MP640",
+    "HP Deskjet 2050"
+   ],
+   "evidence": [
+    "e28",
+    "e10"
+   ]
+  },
+  {
+   "remove": [
+    "ink_pump"
+   ],
+   "then": "not known",
+   "say": "Not found. On machines where the pump also locks the carriage, a missing one probably gives an error at the start.",
+   "models": [
+    "Epson Stylus CX7300 to TX400 family"
+   ],
+   "evidence": [
+    "e1"
+   ]
+  }
+ ],
+ "splices": [
+  {
+   "function": "belt axis of 30 to 38 cm that knows its position",
+   "keep": [
+    "carriage_axis",
+    "carriage_encoder",
+    "paper_sensors"
+   ],
+   "leave_out": [
+    "paper_feed",
+    "feed_encoder",
+    "scanner_axis",
+    "scan_bar",
+    "scanner_glass",
+    "power_supply",
+    "ink_pump",
+    "print_head",
+    "control_panel",
+    "main_board"
+   ],
+   "supply": "12 V to begin with, 24 V for speed; 1 A.",
+   "control": "Microcontroller with a counter unit reads A and B at 3.3 V, a PID loop drives the H-bridge by PWM; or step and direction in, as with a stepper driver.",
+   "limits": "Step 0.035 to 0.042 mm. Accuracy reached: one builder says about 0.047 mm per reading, calculated and tested, without showing how; nobody we found measured repeatability or force. Side loads only; it does not hold still without power and can be pushed.",
+   "done_before": "Michele Lizzit (3D printer from three inkjets), rklauco (RepRap forum), One Transistor (HP 2050)",
+   "effort": "4 to 8 h, half of it tuning; screwdrivers, fine soldering, multimeter",
+   "evidence": [
+    "e10",
+    "e14",
+    "e40",
+    "e9",
+    "e3",
+    "e12"
+   ]
+  },
+  {
+   "function": "slow exact turntable or roller drive",
+   "keep": [
+    "paper_feed",
+    "feed_encoder"
+   ],
+   "leave_out": [
+    "carriage_axis",
+    "carriage_encoder",
+    "scanner_axis",
+    "scan_bar",
+    "scanner_glass",
+    "power_supply",
+    "ink_pump",
+    "print_head",
+    "paper_sensors",
+    "control_panel",
+    "main_board"
+   ],
+   "supply": "12 V, 1 A.",
+   "control": "As the belt axis; 8640 or more counts a turn need a counter unit.",
+   "limits": "Gear play, not the encoder, sets the error: measure it by turning both ways to the same mark. Torque unknown; keep the load balanced and under about 500 g until tested (our guess).",
+   "done_before": "HomoFaciens drives a printer motor with its 3000-line disc by Arduino, slowed down so that no pulse is lost",
+   "effort": "3 to 6 h",
+   "evidence": [
+    "e18",
+    "e19",
+    "e9",
+    "e17"
+   ]
+  },
+  {
+   "function": "simple stepper slide from the scanner",
+   "keep": [
+    "scanner_axis",
+    "paper_sensors"
+   ],
+   "leave_out": [
+    "carriage_axis",
+    "carriage_encoder",
+    "paper_feed",
+    "feed_encoder",
+    "scan_bar",
+    "scanner_glass",
+    "power_supply",
+    "ink_pump",
+    "print_head",
+    "control_panel",
+    "main_board"
+   ],
+   "supply": "12 to 24 V through a current-limiting stepper driver set to 0.2 to 0.3 A.",
+   "control": "Step and direction; a light barrier as home switch.",
+   "limits": "Only where the motor has two coils. Light things only: it moved a plastic bar. Lizzit used a scanner stepper for the up-and-down axis of his printer.",
+   "done_before": "Michele Lizzit, scanner drive as vertical axis",
+   "effort": "2 to 3 h",
+   "evidence": [
+    "e40",
+    "e1",
+    "e21"
+   ]
+  },
+  {
+   "function": "24 or 32 volt supply in its closed box",
+   "keep": [
+    "power_supply"
+   ],
+   "leave_out": [
+    "carriage_axis",
+    "carriage_encoder",
+    "paper_feed",
+    "feed_encoder",
+    "scanner_axis",
+    "scan_bar",
+    "scanner_glass",
+    "ink_pump",
+    "print_head",
+    "paper_sensors",
+    "control_panel",
+    "main_board"
+   ],
+   "supply": "Mains, box shut.",
+   "control": "Canon MP640 and MX340: hold the control pin at 3.0 to 3.3 V against ground, for instance from a 3.3 V regulator behind the resting output.",
+   "limits": "Proven unloaded on the MP640 and in the running printer on the MX340. 10 to 40 W. A bought 24 V 2 A brick is easier if you must pay for the printer. Not for bare boards.",
+   "done_before": "PeterBJ held pin 1 of an MP640 supply at 3 V with two batteries",
+   "effort": "1 h; multimeter, thin probes",
+   "evidence": [
+    "e28",
+    "e29",
+    "e35"
+   ]
+  },
+  {
+   "function": "coloured light line or coarse line light sensor",
+   "keep": [
+    "scan_bar"
+   ],
+   "leave_out": [
+    "carriage_axis",
+    "carriage_encoder",
+    "paper_feed",
+    "feed_encoder",
+    "scanner_axis",
+    "scanner_glass",
+    "power_supply",
+    "ink_pump",
+    "print_head",
+    "paper_sensors",
+    "control_panel",
+    "main_board"
+   ],
+   "supply": "5 V for the light through one resistor a colour, 3.3 V for the sensor.",
+   "control": "Light: three transistors. Sensor: start pulse, clock, one analogue input; run it slowly and read every tenth or hundredth point.",
+   "limits": "Focus at one distance only, a few millimetres. At slow speed bright places overflow: one builder saw his Canon bar give usable values only near 1000 lines a second.",
+   "done_before": "jean.perardel read an HP CB376 bar with a Teensy 3.2; bktemp another with an AVR (no details). Roger Cheng measured the MX340 bar but did not reuse it",
+   "effort": "Lamp 1 h; sensor 10 h or more with a logic analyser",
+   "evidence": [
+    "e23",
+    "e24",
+    "e25",
+    "e26",
+    "e41",
+    "e42"
+   ]
+  },
+  {
+   "function": "panel with buttons and display for a machine",
+   "keep": [
+    "control_panel"
+   ],
+   "leave_out": [
+    "carriage_axis",
+    "carriage_encoder",
+    "paper_feed",
+    "feed_encoder",
+    "scanner_axis",
+    "scan_bar",
+    "scanner_glass",
+    "power_supply",
+    "ink_pump",
+    "print_head",
+    "paper_sensors",
+    "main_board"
+   ],
+   "supply": "3.3 V, 5 V for one lamp.",
+   "control": "Serial lines and four direct wires to a Pi Pico.",
+   "limits": "MX340 only; every other panel is a new puzzle.",
+   "done_before": "Roger Cheng, code and pin list published",
+   "effort": "3 h with his notes",
+   "evidence": [
+    "e38",
+    "e39"
+   ]
+  }
+ ],
+ "hazards": [
+  {
+   "say": "The supply is mains inside and holds its charge after unplugging.",
+   "rule": "Never open it, never use one that comes out as a bare board, never probe its mains side. Take the plug out before the case comes off.",
+   "evidence": [
+    "e16",
+    "e5"
+   ]
+  },
+  {
+   "say": "42 V is over the limit of many cheap parts and leaves large capacitors charged on the main board.",
+   "rule": "Do not feed 42 V into 24 V parts. Wait a minute after switching off before touching the main board.",
+   "evidence": [
+    "e4",
+    "e12",
+    "e16"
+   ]
+  },
+  {
+   "say": "Fast carriage and belt pinch fingers; a lost encoder signal sends the motor to the end stop at full force.",
+   "rule": "First runs at 5 to 6 V with a current limit; the program stops the motor when it drives and no counts come.",
+   "evidence": [
+    "e3",
+    "e16"
+   ]
+  },
+  {
+   "say": "Ink, waste-ink pads and the pump stain and are not food-safe.",
+   "rule": "Never use pump or hoses for drink, medicine, dosing or animals. Pads go to the bin in a bag.",
+   "evidence": [
+    "e16",
+    "e9"
+   ]
+  },
+  {
+   "say": "Metal sheets inside have sharp edges.",
+   "rule": "Gloves for the frame, glasses when cutting plastic or taking glass out.",
+   "evidence": [
+    "e16"
+   ]
+  }
+ ],
+ "open": [
+  {
+   "question": "Which motors are inside, DC or stepper?",
+   "matters_for": [
+    "carriage_axis",
+    "paper_feed",
+    "scanner_axis",
+    "belt axis of 30 to 38 cm that knows its position",
+    "simple stepper slide from the scanner"
+   ],
+   "cheapest_test": "Before opening: move the carriage by hand and look through the lid with a torch for a clear strip behind it; a strip means DC motor. Inside: two wires are DC, four or five are a stepper (two pairs with equal ohms).",
+   "minutes": 5,
+   "ntd": 0,
+   "if_yes": "Strip and two wires: H-bridge and encoder.",
+   "if_no": "No strip: older stepper machine, use a stepper driver."
+  },
+  {
+   "question": "How many lines per inch has the strip or disc?",
+   "matters_for": [
+    "carriage_encoder",
+    "feed_encoder"
+   ],
+   "cheapest_test": "Scan the strip at 1200 dpi, or phone macro next to a ruler, and count lines in 10 mm: 59 is 150 lpi, 71 is 180 lpi. Then push the carriage 200 mm and compare the counts.",
+   "minutes": 20,
+   "ntd": 0,
+   "if_yes": "Enter counts per mm in the program.",
+   "if_no": "If counts differ between runs, the strip is dirty or the reader is not the one made for it."
+  },
+  {
+   "question": "How hard can the carriage push and how well does it come back to a place?",
+   "matters_for": [
+    "belt axis of 30 to 38 cm that knows its position",
+    "carriage_axis"
+   ],
+   "cheapest_test": "Luggage scale on the carriage at 12 V with 1 A limit, reading at standstill. Then 20 returns to one count with a dial gauge or a pen dot under a phone macro.",
+   "minutes": 45,
+   "ntd": 0,
+   "if_yes": "Write both figures on the axis; this would be the first published measurement we know of.",
+   "if_no": "Under 3 N: only for light or camera, not for a pen under pressure or a tool."
+  },
+  {
+   "question": "What does the supply give alone, and what wakes it?",
+   "matters_for": [
+    "power_supply",
+    "24 or 32 volt supply in its closed box"
+   ],
+   "cheapest_test": "Closed box only. Best: measure all output wires at the board plug while the printer still runs and again in standby. Alone: note resting volts, then 3.3 V through 1 kilohm on the control wire. Then load it with a 24 V bulb.",
+   "minutes": 20,
+   "ntd": 0,
+   "if_yes": "Hold the control wire for good.",
+   "if_no": "If neither open, high through 1 kilohm nor low through 1 kilohm wakes it, bin it."
+  },
+  {
+   "question": "What is inside an Epson L3110 or L200, the ones sold most?",
+   "matters_for": [
+    "carriage_axis",
+    "paper_feed",
+    "power_supply"
+   ],
+   "cheapest_test": "Photograph the labels of the next faulty one: supply label, both motors, wires; count the strip.",
+   "minutes": 60,
+   "ntd": 600,
+   "if_yes": "If like the C110: 42 V, two DC motors, 180 lpi.",
+   "if_no": "Correct this map."
+  },
+  {
+   "question": "Does the pump still suck, and how much?",
+   "matters_for": [
+    "ink_pump"
+   ],
+   "cheapest_test": "Gloves. Turn its gear by hand with the tube in water, 20 turns, weigh the water.",
+   "minutes": 20,
+   "ntd": 0,
+   "if_yes": "Usable for clean water in small amounts.",
+   "if_no": "Worn or clogged: bin."
+  },
+  {
+   "question": "Does the printer still power up when it is bought?",
+   "matters_for": [
+    "main_board",
+    "power_supply"
+   ],
+   "cheapest_test": "Ask the seller for 有過電 (powers up) and the error shown. Ink, head or foreign-object errors leave motors and supply healthy.",
+   "minutes": 5,
+   "ntd": 0,
+   "if_yes": "Buy, and measure everything before taking it apart.",
+   "if_no": "Worth only the mechanics: do not pay more than the postage."
+  }
+ ],
+ "evidence": {
+  "e1": {
+   "kind": "maker",
+   "says": "Service manual: two DC motors at 42 V (carriage 28.8 ohm, 20.1 mH; paper 21.2 ohm, 17.2 mH), both encoders 180 pulses an inch; scanner motor a two-phase stepper, 43 or 48 ohm, 42 V driver; contact sensor of 10,200 points with red, green, blue light, focus at the glass; the paper motor also drives the pump, which presses a tube.",
+   "model": "Epson Stylus CX7300 to TX400 family",
+   "url": "https://wiki.hsbne.org/_media/tools/craftpunk/epson_stylus_tx400_service_manual.pdf",
+   "seen_on": "2026-12-24"
+  },
+  "e2": {
+   "kind": "reported",
+   "says": "Listing noted in our own market survey of the same day: always reports a foreign object, NT$499 plus NT$100 post.",
+   "model": "Epson CX3900",
+   "url": "https://www.ruten.com.tw/item/22444078424483/",
+   "seen_on": "2026-12-24"
+  },
+  "e3": {
+   "kind": "maker",
+   "says": "Service manual with circuits: carriage motor 22.7 ohm, 15.9 mH; paper motor 21.2 ohm; both DC, 42 V at the driver, current chopped; both encoders 180 pulses an inch, fed with 3.3 V, outputs A and B; home found by driving against the right frame; fatal error without position; supply unit gives 42 V and is held by two screws; paper sensor on 3.3 V.",
+   "model": "Epson Stylus C110",
+   "url": "https://people.csail.mit.edu/pitchaya/service_manual/C_110_B.pdf",
+   "seen_on": "2026-12-24"
+  },
+  "e4": {
+   "kind": "maker",
+   "says": "Service manual: carriage and paper motors 19.7 ohm, small vacuum pump motor 88 ohm, scanner motor also brushed DC with its own encoder board; only the sheet feeder has a stepper (28 ohm). Supply 42 V plus or minus 5 per cent on two pairs of contacts. Sensors under 0.4 V or over 2.4 V.",
+   "model": "Epson Artisan 810 / TX710W",
+   "url": "https://people.csail.mit.edu/pitchaya/service_manual/stylus%20photo%20TX710%20TX810FW%20PX710W%20PX810%20Artisan%20710%20810%20servce%20manual.pdf",
+   "seen_on": "2026-12-24"
+  },
+  "e5": {
+   "kind": "maker",
+   "says": "Service manual: carriage motor DC, but paper, sheet feeder and pump share one motor of 3.0 ohm a phase measured on pins 1 and 3, 2 and 4, so a stepper. The supply is a circuit board between two shield plates.",
+   "model": "Epson Stylus Photo R220",
+   "url": "https://people.csail.mit.edu/pitchaya/service_manual/R220-R230.pdf",
+   "seen_on": "2026-12-24"
+  },
+  "e6": {
+   "kind": "reported",
+   "says": "Seller's listings, read through the shop's search service: L3110 powers up, faulty, NT$600; L200 (22240488233064) powers up, NT$300; L555 NT$550.",
+   "model": "Epson L3110",
+   "url": "https://www.ruten.com.tw/item/22511945156012/",
+   "seen_on": "2026-12-24"
+  },
+  "e7": {
+   "kind": "measured",
+   "says": "All electronics laid out without the mechanics: it switched on, ran both DC motors with their encoders, accepted blocked light barriers, failed at the scanner's homing and complained of missing cartridges.",
+   "model": "Canon PIXMA MX340",
+   "url": "https://newscrewdriver.com/2024/03/15/mx340-disembodied-but-still-runs/",
+   "seen_on": "2026-12-24"
+  },
+  "e8": {
+   "kind": "measured",
+   "says": "Carriage encoder has the same pins as the paper encoder: A and B outside, supply, about 80 ohm to the lamp, two grounds. Easier to solder at the carriage than at the main board.",
+   "model": "Canon PIXMA MX340",
+   "url": "https://newscrewdriver.com/2024/03/11/mx340-print-carriage-encoder-pinout/",
+   "seen_on": "2026-12-24"
+  },
+  "e9": {
+   "kind": "measured",
+   "says": "Arduino at 3.3 V counted 7637 over the whole travel, 600 counts an inch; the paper encoder gives 8640 a turn on a 9.75 mm shaft, twelve times finer.",
+   "model": "Canon PIXMA MX340",
+   "url": "https://newscrewdriver.com/2024/03/12/mx340-print-carriage-encoder-delivers-600-counts-per-inch/",
+   "seen_on": "2026-12-24"
+  },
+  "e10": {
+   "kind": "measured",
+   "says": "Slide unit CB760 with Mabuchi motor: strip scanned at 1200 dpi shows 150 lines an inch; motor moves from 0.5 V, good and cool on 12 V PWM, printer supply was 33 V; reader rewired with 200 ohm at 3.3 V gave clean A and B; homes by running left until the count stops.",
+   "model": "HP Deskjet 2050",
+   "url": "https://www.onetransistor.eu/2020/07/optical-encoder-motor-printer-slide-unit.html",
+   "seen_on": "2026-12-24"
+  },
+  "e11": {
+   "kind": "reported",
+   "says": "Seller's listings, read through the shop's search service: DeskJet 2540 faulty NT$450; Deskjet 1510 that only scans (22539050568487) NT$80.",
+   "model": "HP DeskJet 2540",
+   "url": "https://www.ruten.com.tw/item/22619669900459/",
+   "seen_on": "2026-12-24"
+  },
+  "e12": {
+   "kind": "maker",
+   "says": "TI data sheet: brushed-motor bridge for 6.5 to 45 V, 3.6 A peak, PWM inputs, limits the current itself. 42 V plus 5 per cent is 44.1 V, right at its end.",
+   "model": "DRV8871",
+   "url": "https://www.ti.com/lit/ds/symlink/drv8871.pdf",
+   "seen_on": "2026-12-24"
+  },
+  "e13": {
+   "kind": "reported",
+   "says": "Ruten, read through the shop's search service: DRV8871 board NT$49 to 57; TB6612 board NT$34 to 50 (21603730277019).",
+   "model": "general",
+   "url": "https://www.ruten.com.tw/item/22638650977151/",
+   "seen_on": "2026-12-24"
+  },
+  "e14": {
+   "kind": "reported",
+   "says": "rklauco drives inkjet carriages with an ATtiny85 or Arduino, a TB6612 and PID: about 0.047 mm a reading, which he calls calculated and tested; finds both ends without switches; 20 h of dry runs.",
+   "model": "general",
+   "url": "https://reprap.org/forum/read.php?1,659992",
+   "seen_on": "2026-12-24"
+  },
+  "e15": {
+   "kind": "measured",
+   "says": "Oscilloscope on both DC motors: 24 V, switched forward and backward in quick turns, the ratio sets the speed; the motors get warm.",
+   "model": "Canon PIXMA MX340",
+   "url": "https://newscrewdriver.com/2023/12/12/canon-pixma-mx340-motors-for-print-carriage-and-paper-feed/",
+   "seen_on": "2026-12-24"
+  },
+  "e16": {
+   "kind": "inferred",
+   "says": "Our arithmetic and workshop sense: volts divided by coil ohms gives the standstill current; 25.4 mm divided by lines and by four gives the step; an A4 scan needs about 300 mm; a mains supply holds charge; used ink parts are dirty; plain glass breaks under point loads."
+  },
+  "e17": {
+   "kind": "measured",
+   "says": "Teardown log of November 2026: carriage travel about 38 cm; paper motor took 0.6 and 1.0 W free, 1.2 and 2.0 W when braked by hand, at two settings; he warns not to read a rating from it.",
+   "model": "HP Deskjet D2560",
+   "url": "https://hackaday.io/project/207312-disassembly-an-old-printer",
+   "seen_on": "2026-12-24"
+  },
+  "e18": {
+   "kind": "measured",
+   "says": "HomoFaciens on a printer's disc reader: how to find the six pins, 3.3 V first and then 5 V; disc of about 3000 lines gives 12,000 changes a turn and the Arduino needed interrupts and a slowed motor.",
+   "model": "general",
+   "url": "https://homofaciens.de/technics-base-circuits-encoder-disc_en.htm",
+   "seen_on": "2026-12-24"
+  },
+  "e19": {
+   "kind": "measured",
+   "says": "Paper encoder on its own board, four wires: 1 is 3.3 V, 4 ground, A and B between, outputs pull down. The photo sensors of the same machine run at 5.5 V.",
+   "model": "Canon PIXMA MX340",
+   "url": "https://newscrewdriver.com/2023/12/13/canon-pixma-mx340-paper-feed-shaft-encoder/",
+   "seen_on": "2026-12-24"
+  },
+  "e20": {
+   "kind": "reported",
+   "says": "A student put paper-feed readers on carriage strips: the count differed at every run because the sensor spacing did not fit; he then printed his own coarser strips.",
+   "model": "general",
+   "url": "https://mason.gmu.edu/~hiankov/projects/PrintMachine.html",
+   "seen_on": "2026-12-24"
+  },
+  "e21": {
+   "kind": "measured",
+   "says": "Scanner motor: five wires, one is shield, two coils of 15 ohm, driven with 24 V in short pulses and never held still under current. The sheet feeder's stepper has 8.8 ohm coils.",
+   "model": "Canon PIXMA MX340",
+   "url": "https://newscrewdriver.com/2023/12/04/canon-pixma-mx340-scanner-motor/",
+   "seen_on": "2026-12-24"
+  },
+  "e22": {
+   "kind": "teardown",
+   "says": "Matthias Wandel's all-in-one: scanner bar with a small DC motor on a rack; carriage on an 8 mm polished rod with DC motor and strip; paper drive DC with a fine disc.",
+   "model": "general",
+   "url": "https://woodgears.ca/tech/printer.html",
+   "seen_on": "2026-12-24"
+  },
+  "e23": {
+   "kind": "measured",
+   "says": "Light of the scan bar: common 5.5 V, red, green and blue pulled down one after the other in under 2.5 ms.",
+   "model": "Canon PIXMA MX340",
+   "url": "https://newscrewdriver.com/2023/12/05/canon-pixma-mx340-scanner-led/",
+   "seen_on": "2026-12-24"
+  },
+  "e24": {
+   "kind": "measured",
+   "says": "Twelve pins of the scan bar with their likely use: light on 1 to 5, clock 2.375 MHz at 3.3 V, line start 425.5 Hz, 3.3 V supply, analogue output of about 1 to 3.3 V with its own reference.",
+   "model": "Canon PIXMA MX340",
+   "url": "https://newscrewdriver.com/2023/12/09/canon-pixma-mx340-scanner-image-sensor-pinout/",
+   "seen_on": "2026-12-24"
+  },
+  "e25": {
+   "kind": "reported",
+   "says": "The same author lists why he does not reuse the bar: it is not proven which side makes the clock, and the data are far too fast for an Arduino.",
+   "model": "Canon PIXMA MX340",
+   "url": "https://newscrewdriver.com/2023/12/10/canon-pixma-mx340-scanner-image-sensor-reuse-challenges/",
+   "seen_on": "2026-12-24"
+  },
+  "e26": {
+   "kind": "measured",
+   "says": "jean.perardel bought two HP CB376 bars, watched one in a running scanner, then read one with a Teensy 3.2: fingers visible on the oscilloscope as peaks. Pins: 1 output, 2 and 3 supply (3.3 V works), 4, 6, 8 ground, 5 line start, 7 inverted clock, 9 clock, 10 supply, 11 to 14 light. He damaged one bar; a second bar type (CE841) stayed unsolved, and a reader got only a fifth of the line.",
+   "model": "HP CB376",
+   "url": "https://hackaday.io/project/27155/log/68886",
+   "seen_on": "2026-12-24"
+  },
+  "e27": {
+   "kind": "teardown",
+   "says": "Two panes held with double-sided tape that had dried out; thicker than screen glass, edges bevelled, came off easily.",
+   "model": "Canon PIXMA MX340",
+   "url": "https://newscrewdriver.com/2024/03/17/mx340-scanner-glass/",
+   "seen_on": "2026-12-24"
+  },
+  "e28": {
+   "kind": "measured",
+   "says": "PeterBJ on the loose supply: five pins; at rest 8.3 and 11.0 V; with +3 V from two batteries on pin 1 it gave 24 and 32 V. Comes out by two clips.",
+   "model": "Canon PIXMA MP640",
+   "url": "https://www.printerknowledge.com/threads/canon-pixma-mp640-won%E2%80%99t-turn-on.13967/page-2",
+   "seen_on": "2026-12-24"
+  },
+  "e29": {
+   "kind": "measured",
+   "says": "Three wires at the running board: ground, control, output. On: 3.24 V control, 24.21 V output. Standby: 0 V control, 8.50 V output.",
+   "model": "Canon PIXMA MX340",
+   "url": "https://newscrewdriver.com/2023/11/29/canon-pixma-mx340-cover-switch-and-power-supply/",
+   "seen_on": "2026-12-24"
+  },
+  "e30": {
+   "kind": "reported",
+   "says": "Printer-parts shop: many HP boxes give a low resting voltage until the board signals them; colours are no guide. No pin values.",
+   "model": "HP A9T80-60008",
+   "url": "https://bchtechnologies.com/blogs/questions-and-answers/how-to-get-32v-from-an-hp-32v-12v-printer-power-supply-a9t80-60008-which-wires-to-use-and-why-it-wont-output-32v-at-first",
+   "seen_on": "2026-12-24"
+  },
+  "e31": {
+   "kind": "reported",
+   "says": "Search extract only, the page refused us: three contacts for 32/12 V, ground and sleep; about 2.6 to 3.2 V on the sleep contact without load.",
+   "model": "HP 0957-2304",
+   "url": "https://h30434.www3.hp.com/t5/Printing-Errors-or-Lights-Stuck-Print-Jobs/Can-0957-2304-AC-Power-Adapter-be-tested-with-a-DMM/td-p/7737885",
+   "seen_on": "2026-12-24"
+  },
+  "e32": {
+   "kind": "reported",
+   "says": "Repair thread: the output plug has 42 V, 5 V and 3.3 V lines and a PSC pin that the processor uses to switch. With the shorted parts taken off the main board, the owner joined PSC to ground and read 43, 5 and 3.3 V. In another thread about another model, seen only as search extract, grounding PSC lowered the 42 V.",
+   "model": "Epson C655 supply",
+   "url": "https://www.badcaps.net/forum/troubleshooting-hardware-devices-and-electronics-theory/troubleshooting-power-supplies-and-power-supply-design/90523-need-some-help-with-epson-printer-power-supply-c655-main",
+   "seen_on": "2026-12-24"
+  },
+  "e33": {
+   "kind": "reported",
+   "says": "Search extract of shop listings: 32 V 1094 mA and 12 V 250 mA on the label.",
+   "model": "HP 0957-2304",
+   "url": "https://printergenie.co.uk/products/0957-2304-ac-adapter",
+   "seen_on": "2026-12-24"
+  },
+  "e34": {
+   "kind": "reported",
+   "says": "Search extract of a teardown, the page refused us: external supply of 22 V 455 mA, 10 W.",
+   "model": "HP DeskJet 3755",
+   "url": "https://electronics360.globalspec.com/article/8677/teardown-hp-deskjet-3755-all-in-one-printer",
+   "seen_on": "2026-12-24"
+  },
+  "e35": {
+   "kind": "reported",
+   "says": "Search extract, the page did not open: box marked K30304, 32 V 0.75 A and 24 V 0.5 A.",
+   "model": "Canon K30304 supply",
+   "url": "https://community.element14.com/technologies/power-management/f/forum/29820/power-supply-pinout",
+   "seen_on": "2026-12-24"
+  },
+  "e36": {
+   "kind": "maker",
+   "says": "Service manual of an office Epson: one pump motor drives lock, wiper, cap and pump; one direction flattens the tube and sucks, the other releases.",
+   "model": "Epson WF-M5899",
+   "url": "https://www.channel.epson.com.au/downloads/ServiceManual/WF-M5899_WF-M5899a_WF-M5399_WF-M5399a_RevB/content/154130397.html",
+   "seen_on": "2026-12-24"
+  },
+  "e37": {
+   "kind": "maker",
+   "says": "Service manual table of pump speeds: 0.46 turns a second gives 0.15 ml/s, 1.6 gives 0.6, 5 gives 1.2 ml/s. A 24 inch machine.",
+   "model": "Epson Stylus Pro 7600",
+   "url": "https://cellphone.manualsonline.com/manuals/mfg/epson/7600_6.html?p=115",
+   "seen_on": "2026-12-24"
+  },
+  "e38": {
+   "kind": "measured",
+   "says": "All of the panel, buttons, lamps and display, under control of a Pi Pico through a flat-cable adapter.",
+   "model": "Canon PIXMA MX340",
+   "url": "https://newscrewdriver.com/2024/06/23/mx340-control-panel-under-rp2040-control/",
+   "seen_on": "2026-12-24"
+  },
+  "e39": {
+   "kind": "measured",
+   "says": "Wiring for a first test: serial in, serial out, chip enable, 3.3 V and ground to the panel's NEC chip.",
+   "model": "Canon PIXMA MX340",
+   "url": "https://newscrewdriver.com/2024/05/27/circuitpython-test-run-mx340-control-panel/",
+   "seen_on": "2026-12-24"
+  },
+  "e40": {
+   "kind": "reported",
+   "says": "Working 3D printer for 10 euro from three inkjets and a scanner: carriages with strips and DC motors for two axes, scanner stepper for height; he blames the cardboard frame for most of the error and gives no measured accuracy.",
+   "model": "general",
+   "url": "https://www.lizzit.it/printer",
+   "seen_on": "2026-12-24"
+  },
+  "e41": {
+   "kind": "reported",
+   "says": "bktemp has a module on an AVR sending the image over a serial line: start, clock, output; one point a clock; the colours come from switching the lamps.",
+   "model": "general",
+   "url": "https://www.eevblog.com/forum/projects/hacking-a-cis-scanner-module-need-some-help/",
+   "seen_on": "2026-12-24"
+  },
+  "e42": {
+   "kind": "reported",
+   "says": "Canon bar: start pulse of 4 clocks for 300 dpi, 6 for 600; at one scan a second it saturates, at 1000 a second it works; still unreliable for him.",
+   "model": "Canon PIXMA MG2960",
+   "url": "https://www.eevblog.com/forum/projects/cannon-contact-image-sensor-reverse-engineering-cannon-cis-datasheet-request/",
+   "seen_on": "2026-12-24"
+  },
+  "e43": {
+   "kind": "maker",
+   "says": "Service manual of an A3 Epson of the 1990s: carriage on a 4-phase 200-pole stepper and paper on a 4-phase 96-pole stepper, both at 35 V; the text we searched names no encoder strip.",
+   "model": "Epson Stylus Pro XL",
+   "url": "https://archive.org/download/manualsonline-id-df54baeb-b211-4346-99d4-1eb095496abd/df54baeb-b211-4346-99d4-1eb095496abd.pdf",
+   "seen_on": "2026-12-24"
+  }
+ }
+}

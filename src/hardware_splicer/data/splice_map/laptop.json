@@ -1,0 +1,1898 @@
+{
+ "schema": "hs.splice_map.v1",
+ "id": "laptop",
+ "name": "Used or broken laptop (sold as 零件機 or 故障機)",
+ "covers": "Windows laptops of about 2010 to 2020 as sold for parts in Taiwan: ThinkPad T and X, Latitude E and 5000/7000, and consumer ASUS and Lenovo. Not for Apple, tablets with a keyboard, gaming machines over 135 W, or laptops before 2008 with a tube backlight.",
+ "examined": [
+  {
+   "model": "ThinkPad T440",
+   "why": "business 14 inch with a rear pack that comes off by hand; the maker's manual shows how to test pack and charger",
+   "sources": [
+    "e1"
+   ]
+  },
+  {
+   "model": "ThinkPad T480",
+   "why": "same family, USB-C charging; the closely related X270 is sold for parts at about NT$2,176 by resellers with 999 in stock, so the price says little",
+   "sources": [
+    "e2",
+    "e3",
+    "e4"
+   ]
+  },
+  {
+   "model": "Latitude E7440",
+   "why": "listed for parts at NT$1,990; its small sister E7240 at NT$1,500, powers up and starts",
+   "sources": [
+    "e5",
+    "e6",
+    "e7"
+   ]
+  },
+  {
+   "model": "Latitude 5580",
+   "why": "15.6 inch; the 14 inch 5480 is listed dead at NT$1,500",
+   "sources": [
+    "e8",
+    "e9"
+   ]
+  },
+  {
+   "model": "ASUS X550",
+   "why": "the common consumer line; an X550V is listed dead and without battery at NT$1,000. ASUS gives no public service manual",
+   "sources": [
+    "e10",
+    "e11"
+   ]
+  }
+ ],
+ "modules": [
+  {
+   "id": "screen",
+   "name": "Screen panel with its cable",
+   "function": "A flat monitor of 11 to 17 inches for another computer, a phone with HDMI adapter, or a machine",
+   "gives": [
+    "screen",
+    "light"
+   ],
+   "joined": {
+    "how": [
+     "screws",
+     "press connector",
+     "glue"
+    ],
+    "to": [
+     "main_board",
+     "hinges"
+    ],
+    "say": "Screws or stretch-release tape hold the panel in the lid. One small plug under a strip of tape is on its back."
+   },
+   "needs": [
+    {
+     "what": "its own board",
+     "say": "A bought driver board made for this panel's plug and resolution, HDMI or USB-C in. LVDS and eDP boards are not interchangeable. NT$360 to 610 for a 30-pin eDP board, NT$620 to 1,560 with a case.",
+     "figures": {
+      "price_ntd": [
+       360,
+       610
+      ]
+     },
+     "evidence": [
+      "e12",
+      "e13",
+      "e14"
+     ]
+    },
+    {
+     "what": "power",
+     "by": "logic pins of the panel plug",
+     "say": "3.3 V for the electronics; absolute limit 4.0 V. A board set to 5 V kills it.",
+     "figures": {
+      "v": [
+       3.0,
+       3.6
+      ],
+      "w_max": 0.9
+     },
+     "evidence": [
+      "e15",
+      "e16",
+      "e17",
+      "e14"
+     ]
+    },
+    {
+     "what": "power",
+     "by": "backlight pins of the panel plug",
+     "say": "LED backlight with its converter on the panel: 12 V typical, 5 or 6 to 21 V allowed, about 2 to 3 W.",
+     "figures": {
+      "v": [
+       6,
+       21
+      ],
+      "w_max": 3.2
+     },
+     "evidence": [
+      "e15",
+      "e16",
+      "e17"
+     ]
+    },
+    {
+     "what": "signal",
+     "by": "30-pin eDP plug",
+     "say": "HD and Full HD eDP panels: 30 pins, one lane (1366 x 768 example) or two lanes (1920 x 1080 example).",
+     "figures": {
+      "pins": 30,
+      "lanes": [
+       1,
+       2
+      ]
+     },
+     "evidence": [
+      "e15",
+      "e18",
+      "e13"
+     ]
+    },
+    {
+     "what": "signal",
+     "by": "40-pin plug",
+     "say": "40 pins means one of THREE things: an older LVDS panel with LED backlight, eDP with touch, or eDP with four lanes. They share a connector family; 3.3 V sits on pins 2 and 3 and the backlight on 38 to 40 of the LVDS kind.",
+     "figures": {
+      "pins": 40
+     },
+     "evidence": [
+      "e16",
+      "e17",
+      "e13"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "picture",
+     "by": "HDMI or USB-C of the bought board",
+     "say": "Shows whatever the board accepts.",
+     "evidence": [
+      "e12",
+      "e19"
+     ]
+    }
+   ],
+   "alone": "with a bought driver",
+   "say": "Read the full type number on the back of the panel (for example NV140FHM-N41), look up its data sheet for LVDS or eDP, pins and lanes, and only then buy the board for that number.",
+   "size_mm": [
+    320.4,
+    205.1,
+    3.0
+   ],
+   "how_out": "Battery off first. Lift the bezel with a plastic card, undo the panel screws, lay it face down, lift the tape and pull the plug straight out in the plane of the panel. No bending: the glass is 0.4 mm.",
+   "models": [
+    "NV140FHM-N41",
+    "LP156WHB-TPC1",
+    "N140BGE-L21",
+    "B156XTN03.2"
+   ],
+   "evidence": [
+    "e15",
+    "e18",
+    "e16",
+    "e17"
+   ]
+  },
+  {
+   "id": "main_board",
+   "name": "Main board with processor",
+   "function": "A complete x86 computer with USB, video, SATA or PCIe and network",
+   "gives": [
+    "computer",
+    "usb ports",
+    "wired network",
+    "battery charger"
+   ],
+   "joined": {
+    "how": [
+     "screws",
+     "press connector"
+    ],
+    "to": [
+     "screen",
+     "battery_pack",
+     "keyboard",
+     "touchpad",
+     "cooler",
+     "memory",
+     "drive",
+     "wifi_card",
+     "speakers",
+     "webcam",
+     "charger"
+    ],
+    "say": "About a dozen screws and as many small plugs. The power button is often on the keyboard, the palm rest or a small side board."
+   },
+   "needs": [
+    {
+     "what": "power",
+     "by": "charger socket",
+     "say": "19.5 V (Dell) or 20 V (Lenovo). Over 25 V may burst input parts. The third contact tells the charger's size: Dell a one-wire memory chip, HP and Lenovo a resistor. Without it the board may run slowly and not charge.",
+     "figures": {
+      "v": [
+       18,
+       20
+      ],
+      "a_max": 4.62
+     },
+     "evidence": [
+      "e8",
+      "e20",
+      "e21",
+      "e22"
+     ]
+    },
+    {
+     "what": "power",
+     "by": "USB-C",
+     "say": "T480 class: USB-C is the charger socket. It wants a USB-C power brick, not a plain 5 V charger.",
+     "evidence": [
+      "e3"
+     ],
+     "instead_of": "charger socket"
+    },
+    {
+     "what": "power",
+     "by": "battery contacts",
+     "say": "Runs from its own pack. It does not accept a home-made pack: the T540 asked for the pack's data lines and reported no battery.",
+     "evidence": [
+      "e23"
+     ],
+     "instead_of": "charger socket"
+    },
+    {
+     "what": "cooling",
+     "say": "Its own heat sink and fan, which fit only this board. Never run it without.",
+     "evidence": [
+      "e20"
+     ]
+    },
+    {
+     "what": "signal",
+     "by": "power button",
+     "say": "A momentary contact. If the button sits on another part, keep that part or bring two wires out. Dell setup has Wake on AC, off by default.",
+     "evidence": [
+      "e24",
+      "e25",
+      "e7",
+      "e11"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "picture",
+     "by": "HDMI, DisplayPort or VGA",
+     "say": "Works in the operating system. On some boards the start-up picture comes only on the inner screen or only on one of the outputs.",
+     "evidence": [
+      "e24"
+     ]
+    },
+    {
+     "what": "data",
+     "by": "USB",
+     "say": "Ordinary USB sockets; also I2C on the HDMI or VGA plug for sensors.",
+     "evidence": [
+      "e24"
+     ]
+    },
+    {
+     "what": "power",
+     "by": "USB",
+     "say": "5 V, 0.5 A from a USB 2 socket, more from USB 3. On some boards also in sleep.",
+     "figures": {
+      "v": 5,
+      "a_max": 0.5
+     },
+     "evidence": [
+      "e56"
+     ]
+    },
+    {
+     "what": "network",
+     "by": "Ethernet socket",
+     "say": "Where the model has one.",
+     "evidence": [
+      "e20"
+     ]
+    }
+   ],
+   "alone": "yes",
+   "say": "Memory, cooler, charger and a way to press the button are enough on most boards; test yours with everything else unplugged before planning on it.",
+   "how_out": "Pack off, then every plug, then the screws. Photograph each step. Fasten to wood or acrylic by its own holes, without bending, no metal under it.",
+   "models": [
+    "general",
+    "ASUS X550CA",
+    "ThinkPad E590"
+   ],
+   "evidence": [
+    "e24",
+    "e20",
+    "e11",
+    "e25"
+   ]
+  },
+  {
+   "id": "battery_pack",
+   "name": "Battery pack, whole",
+   "function": "A 25 to 90 Wh lithium battery with its own protection and fuel gauge",
+   "gives": [
+    "battery"
+   ],
+   "joined": {
+    "how": [
+     "press connector",
+     "screws",
+     "clips"
+    ],
+    "to": [
+     "main_board"
+    ],
+    "say": "Older: slides out by hand, blade contacts. Newer: inside, two to six screws and a plug."
+   },
+   "needs": [
+    {
+     "what": "signal",
+     "by": "enable or system-present contact",
+     "say": "Many packs give 0 V at their contacts until one pin is pulled to ground, as the laptop does. Toshiba C675D: a resistor from pin 6 to ground (pin 1) switched the output on. Lists give such a pin for several Dell, ASUS, Acer, MSI and Fujitsu packs. A quiet pack is not proof of a dead one.",
+     "evidence": [
+      "e26",
+      "e27",
+      "e28"
+     ]
+    },
+    {
+     "what": "signal",
+     "by": "ThinkPad rear pack",
+     "say": "T440, T450, T470: contacts 1 and 2 plus, 6 and 7 minus; the maker's test measures the voltage on the loose pack with nothing connected, so no enable pin is needed to see it. 5 to 7 is a 4 to 30 kilohm temperature sensor.",
+     "figures": {
+      "v": [
+       11.0,
+       12.6
+      ],
+      "contacts": 7
+     },
+     "evidence": [
+      "e1",
+      "e54",
+      "e55",
+      "e27"
+     ]
+    },
+    {
+     "what": "its own board",
+     "say": "Charging: only in its laptop or the maker's charger. Many packs refuse charge without the data lines; some Dell packs must hear them every 30 s.",
+     "evidence": [
+      "e27",
+      "e23"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "power",
+     "by": "pack contacts",
+     "say": "Three cells in series: 9 to 12.6 V. Four: up to 16.8 V. Two: up to 8.4 V. Read the label: one Latitude 5580 came with 11.4 V packs and with a 7.6 V pack. Measured: a C675D pack gave 1.5 A for 2.5 h, about 4 Ah of 4.4 Ah.",
+     "figures": {
+      "v": [
+       7.6,
+       11.4
+      ],
+      "a": 1.5,
+      "ah": 4.0
+     },
+     "evidence": [
+      "e8",
+      "e26",
+      "e29"
+     ]
+    }
+   ],
+   "alone": "yes",
+   "say": "Use it closed, through its own contacts, with a fuse and a converter behind it, and recharge it in the laptop it came from.",
+   "size_mm": [
+    181,
+    95.9,
+    7.05
+   ],
+   "how_out": "Slide the latches, or take the bottom off, pull the plug first and then undo the screws. If it is glued or swollen, stop: do not pry.",
+   "models": [
+    "ThinkPad T440",
+    "ThinkPad T450",
+    "ThinkPad T470",
+    "Toshiba C675D",
+    "Latitude 5580"
+   ],
+   "evidence": [
+    "e1",
+    "e26",
+    "e27",
+    "e8",
+    "e54",
+    "e55"
+   ]
+  },
+  {
+   "id": "charger",
+   "name": "Charger brick",
+   "function": "A closed, isolated 19 to 20 V supply of 45 to 135 W",
+   "gives": [
+    "power supply"
+   ],
+   "joined": {
+    "how": "socket",
+    "to": [
+     "main_board"
+    ]
+   },
+   "needs": [
+    {
+     "what": "power",
+     "by": "mains cord",
+     "say": "100 to 240 V. The case stays shut.",
+     "figures": {
+      "v_ac": [
+       100,
+       240
+      ]
+     },
+     "evidence": [
+      "e8"
+     ]
+    },
+    {
+     "what": "signal",
+     "by": "USB-C",
+     "say": "USB-C bricks give only 5 V until the other side asks for more; a trigger board (bought, set to 20 V) asks.",
+     "evidence": [
+      "e30"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "power",
+     "by": "barrel or slim tip",
+     "say": "Dell 5580: 19.5 V, 3.34 A or 4.62 A. ThinkPad: 20 V. The thin middle contact is only the identity line: leave it unconnected. Find plus and minus with the multimeter.",
+     "figures": {
+      "v": [
+       18.5,
+       20.5
+      ],
+      "a_max": 4.62
+     },
+     "evidence": [
+      "e8",
+      "e22"
+     ]
+    }
+   ],
+   "alone": "yes",
+   "say": "A ready 19 to 20 V supply. Cut the lead or, better, solder to a matching socket. Fuse the output.",
+   "how_out": "Unplug it.",
+   "models": [
+    "Latitude 5580",
+    "ThinkPad T440"
+   ],
+   "evidence": [
+    "e8",
+    "e1",
+    "e22"
+   ]
+  },
+  {
+   "id": "webcam",
+   "name": "Camera strip above the screen",
+   "function": "A small USB camera, 640 x 480 to 1920 x 1080, often with a microphone",
+   "gives": [
+    "camera",
+    "microphone"
+   ],
+   "joined": {
+    "how": [
+     "press connector",
+     "clips",
+     "glue"
+    ],
+    "to": [
+     "screen"
+    ],
+    "say": "Glued or clipped in the lid; its wires share the screen cable on many models."
+   },
+   "needs": [
+    {
+     "what": "power",
+     "say": "3.3 V, not the 5 V of a USB lead. A small regulator, or two ordinary diodes (1N4007) in series. One owner's camera survived 5 V but ran hot with a poor picture.",
+     "figures": {
+      "v": 3.3
+     },
+     "evidence": [
+      "e31",
+      "e32"
+     ]
+    },
+    {
+     "what": "signal",
+     "by": "USB data pair",
+     "say": "Four wires: 3.3 V, ground, D+, D-. The data pair is often twisted; swapped data wires do no harm. A fifth wire may be an enable: on an EliteBook 8530p it had to go to 3.3 V.",
+     "figures": {
+      "wires": 4
+     },
+     "evidence": [
+      "e31",
+      "e33"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "data",
+     "by": "USB",
+     "say": "Seen by Linux as an ordinary camera; eight modules of HP, Acer, Lenovo, Toshiba and ASUS worked, one Microdia did not.",
+     "evidence": [
+      "e33"
+     ]
+    }
+   ],
+   "alone": "with a bought driver",
+   "say": "A cut USB lead and a 3.3 V regulator (tens of NT$) make it a USB camera. The microphone wires are separate and usually left out.",
+   "how_out": "Bezel off, lift the strip with a plastic card, unplug. Keep 5 cm of its own wires if you cut.",
+   "models": [
+    "general",
+    "EliteBook 8530p"
+   ],
+   "evidence": [
+    "e31",
+    "e33"
+   ]
+  },
+  {
+   "id": "wifi_card",
+   "name": "Wi-Fi card and its two antennas",
+   "function": "Wi-Fi and Bluetooth for another PC with the same slot",
+   "gives": [
+    "wifi",
+    "bluetooth",
+    "antenna"
+   ],
+   "joined": {
+    "how": [
+     "socket",
+     "screws"
+    ],
+    "to": [
+     "main_board"
+    ],
+    "say": "One screw, two snap-on antenna leads that run round the screen."
+   },
+   "needs": [
+    {
+     "what": "signal",
+     "by": "M.2 or mini PCIe slot",
+     "say": "Intel cards whose number ends in 1 (AX201, AX211) hold only the radio half and need an Intel processor with CNVi. Those ending in 0 (AX200, AX210) are ordinary PCIe cards.",
+     "evidence": [
+      "e34",
+      "e35"
+     ]
+    },
+    {
+     "what": "firmware",
+     "say": "Older ThinkPads stop at start with error 1802 when the card is not on Lenovo's list; the T480 manual still lists that error.",
+     "evidence": [
+      "e36",
+      "e2"
+     ]
+    },
+    {
+     "what": "antenna",
+     "say": "Take the antennas with it.",
+     "evidence": [
+      "e9"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "network",
+     "by": "Wi-Fi",
+     "say": "Only through a PC's slot and driver, not on a microcontroller.",
+     "evidence": [
+      "e35"
+     ]
+    }
+   ],
+   "alone": "no",
+   "say": "Worth keeping only for another PC or mini PC with a matching slot; for a microcontroller a new ESP32 board is the right part.",
+   "how_out": "Snap the two leads straight up, undo the screw, slide out.",
+   "models": [
+    "AX201",
+    "AX200",
+    "Latitude 5580"
+   ],
+   "evidence": [
+    "e35",
+    "e34",
+    "e9"
+   ]
+  },
+  {
+   "id": "keyboard",
+   "name": "Keyboard",
+   "function": "A thin 80 to 100 key keyboard",
+   "gives": [
+    "keyboard"
+   ],
+   "joined": {
+    "how": [
+     "screws",
+     "press connector",
+     "clips"
+    ],
+    "to": [
+     "main_board"
+    ],
+    "say": "Flat cable. On many slim consumer models it is melted to the top cover with dozens of plastic rivets."
+   },
+   "needs": [
+    {
+     "what": "its own board",
+     "say": "It is a bare grid of contacts. A microcontroller with up to 34 free pins (Teensy 4.1 on an adapter) scans it and speaks USB. The grid differs by model: a sketch prints which two pins each key joins.",
+     "figures": {
+      "pins": [
+       24,
+       34
+      ],
+      "pitch_mm": [
+       0.5,
+       1.0
+      ]
+     },
+     "evidence": [
+      "e37",
+      "e38"
+     ]
+    }
+   ],
+   "alone": "with a bought driver",
+   "say": "About 8 h with a Teensy and an FPC adapter. A new USB keyboard is cheaper; do it for the shape, not for the money.",
+   "how_out": "Screws from below, slide or lift, open the latch of the flat cable. If riveted, leave it in the top cover and use both.",
+   "models": [
+    "HP DV9000",
+    "general"
+   ],
+   "evidence": [
+    "e37",
+    "e38"
+   ]
+  },
+  {
+   "id": "touchpad",
+   "name": "Touchpad",
+   "function": "A flat pointing pad",
+   "gives": [
+    "pointer",
+    "touch"
+   ],
+   "joined": {
+    "how": [
+     "screws",
+     "glue",
+     "press connector"
+    ],
+    "to": [
+     "main_board"
+    ]
+   },
+   "needs": [
+    {
+     "what": "its own board",
+     "say": "Older pads speak PS/2 at 5 V or 3.3 V: the same Teensy that scans the keys can read them, with level shifters at 5 V. Newer pads may speak I2C, for which this project gives no recipe we saw.",
+     "figures": {
+      "logic_v": [
+       3.3,
+       5
+      ]
+     },
+     "evidence": [
+      "e37",
+      "e38"
+     ]
+    }
+   ],
+   "alone": "with a bought driver",
+   "say": "Good together with the keyboard; alone not worth the hours.",
+   "how_out": "Usually from below, after the pack.",
+   "models": [
+    "general"
+   ],
+   "evidence": [
+    "e37",
+    "e38"
+   ]
+  },
+  {
+   "id": "speakers",
+   "name": "Speaker pair",
+   "function": "Two thin speakers in tuned plastic boxes",
+   "gives": [
+    "speaker"
+   ],
+   "joined": {
+    "how": [
+     "screws",
+     "press connector"
+    ],
+    "to": [
+     "main_board"
+    ]
+   },
+   "needs": [
+    {
+     "what": "its own board",
+     "say": "A small 5 V stereo amplifier (PAM8403 class). Both wires of each speaker go to the amplifier, none to ground. Rated power is printed on some; start quietly.",
+     "figures": {
+      "v": 5
+     },
+     "evidence": [
+      "e39",
+      "e40"
+     ]
+    }
+   ],
+   "alone": "with a bought driver",
+   "say": "Measure each speaker first: 4 or 8 ohm is what to expect, open means dead. Keep the plastic box, it makes the sound.",
+   "how_out": "Screws with rubber rings; free the wires from their channel.",
+   "models": [
+    "ThinkPad W530"
+   ],
+   "evidence": [
+    "e39",
+    "e40"
+   ]
+  },
+  {
+   "id": "cooler",
+   "name": "Fan with heat pipe",
+   "function": "Moves 15 to 45 W of heat from a flat chip to the edge of a case",
+   "gives": [
+    "fan",
+    "heat sink"
+   ],
+   "joined": {
+    "how": [
+     "screws",
+     "press connector"
+    ],
+    "to": [
+     "main_board"
+    ]
+   },
+   "needs": [
+    {
+     "what": "power",
+     "by": "fan plug",
+     "say": "5 V. One common blower is sold as 5 V 0.4 A with four wires (supply, ground, speed out, speed in); wire colours are not a standard.",
+     "figures": {
+      "v": 5,
+      "a": 0.4
+     },
+     "evidence": [
+      "e41"
+     ]
+    },
+    {
+     "what": "mechanical",
+     "say": "The copper face needs flat contact, paste and spring screws; its hole pattern is this board's own.",
+     "evidence": [
+      "e20",
+      "e42"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "cooling",
+     "by": "copper face",
+     "say": "The board it came from was a 15 W processor in most business models, 35 W in the faster 5580.",
+     "figures": {
+      "w": [
+       15,
+       35
+      ]
+     },
+     "evidence": [
+      "e9"
+     ]
+    }
+   ],
+   "alone": "yes",
+   "say": "The blower alone runs from 5 V. With the pipe it suits a hot chip or LED of the same size.",
+   "how_out": "Loosen the screws in the numbered order, crosswise. Do not bend the pipe.",
+   "models": [
+    "Latitude 5580",
+    "ADDA AB5005UX"
+   ],
+   "evidence": [
+    "e9",
+    "e41"
+   ]
+  },
+  {
+   "id": "hinges",
+   "name": "Pair of friction hinges",
+   "function": "Hold a lid or small screen at any angle",
+   "gives": [
+    "hinge"
+   ],
+   "joined": {
+    "how": "screws",
+    "to": [
+     "screen",
+     "main_board"
+    ],
+    "say": "To the lid and the lower case."
+   },
+   "needs": [
+    {
+     "what": "mechanical",
+     "say": "Steel plates or thick screws at both ends; torn-out plastic posts are the usual fault of the laptop, not of the hinge.",
+     "evidence": [
+      "e42"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "motion",
+     "by": "hinge shaft",
+     "say": "Only one maker gives a figure: Framework 13, 3.3 kg nominal, plus or minus 0.5, and a stiffer 4.0 kg kit. Read as kgf cm that is about 32 and 39 N cm; Framework does not write the unit out.",
+     "figures": {
+      "kg": [
+       3.3,
+       4.0
+      ],
+      "ncm": [
+       32,
+       39
+      ]
+     },
+     "evidence": [
+      "e43",
+      "e44"
+     ]
+    }
+   ],
+   "alone": "yes",
+   "say": "At 3.3 kgf cm it just holds 300 g sitting 10 cm out. Measure yours with a luggage scale.",
+   "how_out": "Screen assembly off, then two to four screws a side.",
+   "models": [
+    "Framework Laptop 13"
+   ],
+   "evidence": [
+    "e43",
+    "e44"
+   ]
+  },
+  {
+   "id": "drive",
+   "name": "Disk or solid-state drive",
+   "function": "Storage",
+   "gives": [
+    "storage"
+   ],
+   "joined": {
+    "how": [
+     "socket",
+     "screws"
+    ],
+    "to": [
+     "main_board"
+    ]
+   },
+   "needs": [
+    {
+     "what": "signal",
+     "by": "SATA or M.2 slot",
+     "say": "2.5 inch SATA or M.2. M.2 comes as SATA or as PCIe: a USB case must match.",
+     "evidence": [
+      "e9"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "data",
+     "by": "USB case",
+     "say": "With a bought case an ordinary USB drive.",
+     "evidence": [
+      "e45"
+     ]
+    }
+   ],
+   "alone": "with a bought driver",
+   "say": "Wipe it before anything else: it may hold somebody's data. A drive password makes it useless.",
+   "how_out": "One screw, slide out.",
+   "models": [
+    "Latitude 5580",
+    "ThinkPad T480"
+   ],
+   "evidence": [
+    "e9",
+    "e2"
+   ]
+  },
+  {
+   "id": "memory",
+   "name": "Memory modules",
+   "function": "Memory for another laptop or mini PC",
+   "gives": [],
+   "joined": {
+    "how": "socket",
+    "to": [
+     "main_board"
+    ]
+   },
+   "needs": [
+    {
+     "what": "signal",
+     "by": "SO-DIMM socket",
+     "say": "Same generation only; the 5580 takes DDR4. Slim models have it soldered.",
+     "evidence": [
+      "e9"
+     ]
+    }
+   ],
+   "alone": "no",
+   "say": "Move it to a machine of the same generation or sell it.",
+   "how_out": "Spread the two clips.",
+   "models": [
+    "Latitude 5580"
+   ],
+   "evidence": [
+    "e9"
+   ]
+  }
+ ],
+ "without": [
+  {
+   "remove": [
+    "battery_pack"
+   ],
+   "then": "works",
+   "say": "Runs from the charger alone, says a reply on Dell's forum (read in a search extract, the page refused us). Owners of the related E7440 and 7470 tell of a processor stuck near 0.8 GHz, blamed on battery or charger; so check the clock under load.",
+   "models": [
+    "Latitude 7480"
+   ],
+   "evidence": [
+    "e46",
+    "e6"
+   ]
+  },
+  {
+   "remove": [
+    "battery_pack"
+   ],
+   "then": "works less well",
+   "say": "Measured: 36 to 52 per cent slower, because the maker lowers the clock when only the charger feeds it.",
+   "models": [
+    "MacBook Pro 2008"
+   ],
+   "evidence": [
+    "e47"
+   ]
+  },
+  {
+   "remove": [
+    "battery_pack"
+   ],
+   "then": "not known",
+   "say": "We found no page that shows it for these. Expect a slower first start and lost clock settings where the pack also feeds the clock.",
+   "models": [
+    "ThinkPad T440",
+    "ThinkPad T480",
+    "ASUS X550"
+   ],
+   "evidence": [
+    "e24"
+   ]
+  },
+  {
+   "remove": [
+    "screen"
+   ],
+   "then": "works",
+   "say": "Boards start without a panel. Some show no picture on HDMI or VGA until the operating system runs, so install the system before taking the panel off.",
+   "models": [
+    "general"
+   ],
+   "evidence": [
+    "e24"
+   ]
+  },
+  {
+   "remove": [
+    "screen",
+    "keyboard",
+    "drive"
+   ],
+   "then": "works",
+   "say": "One owner started it by bridging the power button's plug; it came up with or without these three.",
+   "models": [
+    "ASUS X550CA"
+   ],
+   "evidence": [
+    "e11"
+   ]
+  },
+  {
+   "remove": [
+    "keyboard"
+   ],
+   "then": "not known",
+   "say": "Where the power button is part of the keyboard or a side board, there is nothing left to press. On an E590 the machine kept running when that board was unplugged after the start, but could not be started without it.",
+   "models": [
+    "ThinkPad E590"
+   ],
+   "evidence": [
+    "e25"
+   ]
+  },
+  {
+   "remove": [
+    "wifi_card"
+   ],
+   "then": "works",
+   "say": "Taking the card out is the maker's own first step against error 1802.",
+   "models": [
+    "ThinkPad T480"
+   ],
+   "evidence": [
+    "e2"
+   ]
+  },
+  {
+   "remove": [
+    "drive"
+   ],
+   "then": "works",
+   "say": "Starts from a USB stick; use a USB 2 socket if it does not see the stick.",
+   "models": [
+    "general"
+   ],
+   "evidence": [
+    "e24"
+   ]
+  },
+  {
+   "remove": [
+    "cooler"
+   ],
+   "then": "stops",
+   "say": "The T480 has a start-up message for a dead fan, cured by a new fan. Without the heat sink the processor has nowhere to put its heat.",
+   "models": [
+    "ThinkPad T480"
+   ],
+   "evidence": [
+    "e2",
+    "e42"
+   ]
+  },
+  {
+   "remove": [
+    "memory"
+   ],
+   "then": "stops",
+   "say": "No memory, no start, unless part of it is soldered on the board.",
+   "models": [
+    "general"
+   ],
+   "evidence": [
+    "e24",
+    "e42"
+   ]
+  },
+  {
+   "remove": [
+    "webcam",
+    "speakers",
+    "touchpad",
+    "hinges"
+   ],
+   "then": "works",
+   "say": "Reasoned, not tested on a named model: these hang on plugs the start-up does not wait for.",
+   "models": [
+    "general"
+   ],
+   "evidence": [
+    "e42"
+   ]
+  }
+ ],
+ "splices": [
+  {
+   "function": "monitor for another computer or a machine",
+   "keep": [
+    "screen"
+   ],
+   "leave_out": [
+    "main_board",
+    "battery_pack",
+    "charger",
+    "webcam",
+    "wifi_card",
+    "keyboard",
+    "touchpad",
+    "speakers",
+    "cooler",
+    "hinges",
+    "drive",
+    "memory"
+   ],
+   "supply": "12 V to most HDMI boards (5.5/2.1 mm plug), USB-C 5 V or more to the thin ones; panel and light take about 4 W.",
+   "control": "HDMI or USB-C from the other device into the bought board.",
+   "limits": "Panel 3 to 5.2 mm thick, but board, plugs and a stiff back add 8 to 12 mm (our estimate). Board plus case is about NT$620 to 1,560; a new 15.6 inch portable monitor was NT$1,999. Pays only with a good Full HD panel and the old lid as case.",
+   "done_before": "RedBlack7 on smzdm (panel left in its old lid, board stuck on the back); Arya on hackaday.io",
+   "effort": "1 to 2 h; screwdrivers, plastic card, tape",
+   "evidence": [
+    "e19",
+    "e12",
+    "e13",
+    "e14",
+    "e16",
+    "e48"
+   ]
+  },
+  {
+   "function": "small computer from the bare board",
+   "keep": [
+    "main_board",
+    "cooler",
+    "memory",
+    "drive",
+    "wifi_card",
+    "charger"
+   ],
+   "leave_out": [
+    "screen",
+    "battery_pack",
+    "keyboard",
+    "touchpad",
+    "webcam",
+    "speakers",
+    "hinges"
+   ],
+   "supply": "Its own charger with the identity contact working.",
+   "control": "Network, USB, HDMI. Set start on power return in the setup first (Dell: Wake on AC).",
+   "limits": "Do the setup while screen and keyboard are still on. No control pins: add a USB microcontroller. Mount on wood, nothing metal behind. Clock may drop without the pack.",
+   "done_before": "Arya Voronova, several boards on birch sheet; she lost one board to loose metal",
+   "effort": "3 to 5 h; soldering of two wires for the button",
+   "evidence": [
+    "e24",
+    "e20",
+    "e7",
+    "e47"
+   ]
+  },
+  {
+   "function": "server that rides through a power cut",
+   "keep": [
+    "main_board",
+    "battery_pack",
+    "charger",
+    "cooler",
+    "memory",
+    "drive",
+    "wifi_card",
+    "screen",
+    "keyboard",
+    "touchpad",
+    "hinges",
+    "speakers",
+    "webcam"
+   ],
+   "leave_out": [],
+   "supply": "Its charger; the pack covers a power cut.",
+   "control": "SSH; lid switch ignored in the system settings; charge stopped at 80 per cent where the system can.",
+   "limits": "A cracked screen or dead keyboard does not matter. 8 to 12 W idle on a Latitude 7400. Look at the pack every few months: if it swells, take it out.",
+   "done_before": "zolty runs several Latitude 7400 this way",
+   "effort": "1 h, no tools",
+   "evidence": [
+    "e49",
+    "e50"
+   ]
+  },
+  {
+   "function": "11 to 12.6 volt battery for a machine",
+   "keep": [
+    "battery_pack"
+   ],
+   "leave_out": [
+    "screen",
+    "main_board",
+    "charger",
+    "webcam",
+    "wifi_card",
+    "keyboard",
+    "touchpad",
+    "speakers",
+    "cooler",
+    "hinges",
+    "drive",
+    "memory"
+   ],
+   "supply": "ThinkPad T440 to T470 rear pack: plus on 1 and 2, minus on 6 and 7. Fuse of 3 A close to the contacts, then a converter to 5 or 12 V.",
+   "control": "The pack's own board cuts off when empty or shorted. Clock and data lines tell charge and cells to a microcontroller (SMBus, address 0x0B).",
+   "limits": "Start at 1.5 A, the current that was really measured, on another make; for the ThinkPad pack no load test was found. Charge only in the laptop or Lenovo's charger, so keep a working laptop of the family. The contacts are blades: use the socket cut from a dead board.",
+   "done_before": "reagle ran a Toshiba C675D pack at 1.5 A for 2.5 h on the bench",
+   "effort": "2 h; multimeter, fuse holder, converter board",
+   "evidence": [
+    "e1",
+    "e26",
+    "e27",
+    "e51"
+   ]
+  },
+  {
+   "function": "USB camera",
+   "keep": [
+    "webcam"
+   ],
+   "leave_out": [
+    "screen",
+    "main_board",
+    "battery_pack",
+    "charger",
+    "wifi_card",
+    "keyboard",
+    "touchpad",
+    "speakers",
+    "cooler",
+    "hinges",
+    "drive",
+    "memory"
+   ],
+   "supply": "USB 5 V through a 3.3 V regulator.",
+   "control": "USB; an ordinary camera to Linux and Windows.",
+   "limits": "Mostly 640 x 480 at 30 frames, fixed focus from about half a metre (focus is our experience, not measured). Wire of 1 m at most, twisted pair.",
+   "done_before": "Arya, eight modules listed with their USB numbers",
+   "effort": "1 h; fine soldering",
+   "evidence": [
+    "e31",
+    "e33",
+    "e32"
+   ]
+  },
+  {
+   "function": "USB keyboard with touchpad",
+   "keep": [
+    "keyboard",
+    "touchpad"
+   ],
+   "leave_out": [
+    "screen",
+    "main_board",
+    "battery_pack",
+    "charger",
+    "webcam",
+    "wifi_card",
+    "speakers",
+    "cooler",
+    "hinges",
+    "drive",
+    "memory"
+   ],
+   "supply": "USB 5 V.",
+   "control": "Teensy as USB keyboard and mouse.",
+   "limits": "Hours per model: the key grid must be read out key by key. Not cheaper than a new one.",
+   "done_before": "Frank Adams (thedalles77), many models, open code",
+   "effort": "8 h by its author's estimate; soldering, FPC adapter",
+   "evidence": [
+    "e37",
+    "e38"
+   ]
+  },
+  {
+   "function": "19 to 20 volt supply for a machine",
+   "keep": [
+    "charger"
+   ],
+   "leave_out": [
+    "screen",
+    "main_board",
+    "battery_pack",
+    "webcam",
+    "wifi_card",
+    "keyboard",
+    "touchpad",
+    "speakers",
+    "cooler",
+    "hinges",
+    "drive",
+    "memory"
+   ],
+   "supply": "Mains.",
+   "control": "None for barrel and slim plugs; USB-C needs a trigger board.",
+   "limits": "3.34 A at 65 W, 4.62 A at 90 W. Motors that brake push voltage back: add a capacitor and a diode. That a loose Dell or Lenovo brick gives full voltage without a laptop is our reasoning from the identity line being separate: measure before use.",
+   "done_before": null,
+   "effort": "30 min; multimeter, soldering iron",
+   "evidence": [
+    "e8",
+    "e22",
+    "e52"
+   ]
+  },
+  {
+   "function": "friction hinge for a lid or small screen",
+   "keep": [
+    "hinges"
+   ],
+   "leave_out": [
+    "screen",
+    "main_board",
+    "battery_pack",
+    "charger",
+    "webcam",
+    "wifi_card",
+    "keyboard",
+    "touchpad",
+    "speakers",
+    "cooler",
+    "drive",
+    "memory"
+   ],
+   "supply": "None.",
+   "control": "None.",
+   "limits": "Nobody has tried this with a named hinge in what we read. About 30 N cm for a pair or for one hinge is not said. Too stiff for a phone-sized fold unless both halves are clamped in metal.",
+   "done_before": null,
+   "effort": "1 h; drill, small screws, steel or aluminium strip",
+   "evidence": [
+    "e43",
+    "e42"
+   ]
+  }
+ ],
+ "hazards": [
+  {
+   "say": "A swollen, punctured or bent pack can burn.",
+   "rule": "Never open, cut, pierce, bend, pry at or solder on a pack or cell. A swollen pack is not used and not charged: outside, on stone, then to battery recycling.",
+   "evidence": [
+    "e30",
+    "e9"
+   ]
+  },
+  {
+   "say": "The big contacts of a pack can melt a screwdriver.",
+   "rule": "Pull the pack's plug before any other work. Insulate its contacts with tape. Always a fuse next to the pack.",
+   "evidence": [
+    "e30",
+    "e42"
+   ]
+  },
+  {
+   "say": "Charging a pack around its own data lines defeats the checks its maker built in.",
+   "rule": "Never feed a pack from a bench supply; charge only in its laptop or the maker's charger.",
+   "evidence": [
+    "e27",
+    "e42"
+   ]
+  },
+  {
+   "say": "The charger is mains inside.",
+   "rule": "Never open the brick, never use one with a cracked case or a burnt smell.",
+   "evidence": [
+    "e42"
+   ]
+  },
+  {
+   "say": "Laptops with a tube backlight have a small board that makes many hundred volts.",
+   "rule": "Leave tube-backlit panels and their inverter alone; take LED panels only.",
+   "evidence": [
+    "e48",
+    "e42"
+   ]
+  },
+  {
+   "say": "Password locks: Lenovo says a forgotten supervisor password means a new main board; Dell sends you to its support.",
+   "rule": "Switch on and enter the setup before paying for a board. Never buy a locked one for its board, and do not try to get round a lock: it may be stolen.",
+   "evidence": [
+    "e2",
+    "e53"
+   ]
+  },
+  {
+   "say": "A used drive holds a stranger's data.",
+   "rule": "Do not read it. Wipe it first.",
+   "evidence": [
+    "e42"
+   ]
+  }
+ ],
+ "open": [
+  {
+   "question": "Does this laptop start and keep its speed without its pack?",
+   "matters_for": [
+    "battery_pack",
+    "small computer from the bare board"
+   ],
+   "cheapest_test": "Before opening further: pack out or unplugged, charger in, start, run a load for 5 min and read the clock (Task Manager, or lscpu).",
+   "minutes": 20,
+   "ntd": 0,
+   "if_yes": "Leave the pack out for good.",
+   "if_no": "Try the bigger original charger; if still slow, keep a healthy pack connected or accept the speed."
+  },
+  {
+   "question": "Where is the power button, and does the board start with it bridged?",
+   "matters_for": [
+    "keyboard",
+    "main_board",
+    "small computer from the bare board"
+   ],
+   "cheapest_test": "Look which part the button is on and follow its flat cable. With charger in, find the contact that sits near 3.3 V and drops to 0 V when pressed; solder two thin wires there.",
+   "minutes": 30,
+   "ntd": 0,
+   "if_yes": "Keyboard and top cover can go.",
+   "if_no": "Keep the button's board, or set start on power return."
+  },
+  {
+   "question": "Is the panel LVDS or eDP, and with how many lanes?",
+   "matters_for": [
+    "screen",
+    "monitor for another computer or a machine"
+   ],
+   "cheapest_test": "Photograph the label on the panel's back, find the data sheet of exactly that number, read interface and pin table. Do not judge by 40 or 30 pins.",
+   "minutes": 15,
+   "ntd": 0,
+   "if_yes": "Order the board for that type number and ask the shop to confirm it.",
+   "if_no": "No data sheet, no board: do not guess, a wrong one can kill the panel."
+  },
+  {
+   "question": "Does the pack give its voltage and hold it under load outside the laptop?",
+   "matters_for": [
+    "battery_pack",
+    "11 to 12.6 volt battery for a machine"
+   ],
+   "cheapest_test": "Look up the pin list for the pack's part number. Measure plus to minus. If only a few hundred millivolts: 1 to 10 kilohm from the listed enable pin to ground. Then a 12 V 10 W car bulb through a 3 A fuse for 10 min, voltage every minute.",
+   "minutes": 40,
+   "ntd": 60,
+   "if_yes": "Usable at that current. Go up in steps, feeling the pack: it must stay hand-warm.",
+   "if_no": "Protection has shut it down or it is worn out: recycle it."
+  },
+  {
+   "question": "Does the loose charger give full voltage with nothing on the identity pin?",
+   "matters_for": [
+    "charger",
+    "19 to 20 volt supply for a machine"
+   ],
+   "cheapest_test": "Multimeter on the plug, then a 12 V bulb pair in series as load.",
+   "minutes": 5,
+   "ntd": 0,
+   "if_yes": "Use it.",
+   "if_no": "USB-C type: needs a 20 V trigger board (NT$29 to 62 on Ruten, 24 December)."
+  },
+  {
+   "question": "How stiff are these hinges?",
+   "matters_for": [
+    "hinges",
+    "friction hinge for a lid or small screen"
+   ],
+   "cheapest_test": "Clamp the base, pull at 10 cm from the axis with a luggage or kitchen scale: grams times 10 gives gram-force centimetres.",
+   "minutes": 10,
+   "ntd": 0,
+   "if_yes": "3 kgf cm holds a 300 g lid whose middle is 10 cm out.",
+   "if_no": "Too weak: use both hinges of the pair or a second pair."
+  },
+  {
+   "question": "What do the speakers and the fan want?",
+   "matters_for": [
+    "speakers",
+    "cooler"
+   ],
+   "cheapest_test": "Ohmmeter on each speaker. Fan: label for volts and amps, then 5 V from a USB lead on the two thicker wires.",
+   "minutes": 10,
+   "ntd": 0,
+   "if_yes": "Use a 5 V amplifier; the fan may need the speed wire tied or driven.",
+   "if_no": "Open speaker or silent fan: scrap."
+  },
+  {
+   "question": "Is the board free of a password lock?",
+   "matters_for": [
+    "main_board"
+   ],
+   "cheapest_test": "Ask for a photo of the setup screen before buying; on the spot F1 (Lenovo) or F2 (Dell, ASUS).",
+   "minutes": 3,
+   "ntd": 0,
+   "if_yes": "Buy.",
+   "if_no": "Pay for screen, pack and charger only."
+  }
+ ],
+ "evidence": {
+  "e1": {
+   "kind": "maker",
+   "says": "Service manual. Loose rear pack: contacts 1 and 2 plus, 6 and 7 ground, 0 to 12.6 V; under 11.0 V counts as empty; 4 to 30 kilohm between 5 and 7. Charger plug: contact 1 gives 20 V, 3 is ground, 2 is the identity contact.",
+   "model": "ThinkPad T440",
+   "url": "https://download.lenovo.com/pccbbs/mobiles_pdf/t440_hmm_en.pdf",
+   "seen_on": "2026-12-24"
+  },
+  "e2": {
+   "kind": "maker",
+   "says": "Service manual: a forgotten supervisor password cannot be reset and the board must be replaced; error 1802 for a network card not on the list, first step take it out; a Fan error message whose first cure is a new fan; drive passwords cannot be removed by service.",
+   "model": "ThinkPad T480",
+   "url": "https://download.lenovo.com/pccbbs/mobiles_pdf/t480_hmm_en.pdf",
+   "seen_on": "2026-12-24"
+  },
+  "e3": {
+   "kind": "maker",
+   "says": "User guide: the USB-C sockets are the power sockets, the brick supplied is USB-C.",
+   "model": "ThinkPad T480",
+   "url": "https://download.lenovo.com/pccbbs/mobiles_pdf/t480_ug_en.pdf",
+   "seen_on": "2026-12-24"
+  },
+  "e4": {
+   "kind": "reported",
+   "says": "Seller's listing, read through the shop's search service: X270, i5 of the 7th generation, does not start, no charger, NT$2,176, stock 999.",
+   "model": "ThinkPad X270",
+   "url": "https://www.ruten.com.tw/item/22631245763203/",
+   "seen_on": "2026-12-24"
+  },
+  "e5": {
+   "kind": "reported",
+   "says": "Seller's listing, read through the shop's search service: parts machine, i7-4600U, NT$1,990. E7240 (22645086367436) powers up and starts, NT$1,500.",
+   "model": "Latitude E7440",
+   "url": "https://www.ruten.com.tw/item/22631246632456/",
+   "seen_on": "2026-12-24"
+  },
+  "e6": {
+   "kind": "reported",
+   "says": "Search extract only, the page refused us: owners with the processor stuck near 0.8 GHz; one got it back by restarting without the battery and entering the setup.",
+   "model": "Latitude E7440",
+   "url": "https://dell.com/community/Latitude/CPU-Core-Speed-stuck-at-0-80GHz-Latitude-e7440/td-p/6069483",
+   "seen_on": "2026-12-24"
+  },
+  "e7": {
+   "kind": "maker",
+   "says": "Owner's manual: the setup has Wake on AC, which starts the machine when the charger is plugged in; off by default. Also a switch for charger warnings.",
+   "model": "Latitude E7240",
+   "url": "https://dl.dell.com/topicspdf/latitude-e7240-ultrabook_owners-manual_en-us.pdf",
+   "seen_on": "2026-12-24"
+  },
+  "e8": {
+   "kind": "maker",
+   "says": "Owner's manual, specifications: packs of 42, 51 and 92 Wh at 11.4 V and one of 68 Wh at 7.6 V; 42 Wh pack 181 x 95.9 x 7.05 mm, 210 g; chargers 19.5 V, 3.34 A or 4.62 A, input 100 to 240 V.",
+   "model": "Latitude 5580",
+   "url": "https://dl.dell.com/topicspdf/latitude-15-5580-laptop_owners-manual_en-us.pdf",
+   "seen_on": "2026-12-24"
+  },
+  "e9": {
+   "kind": "maker",
+   "says": "Owner's manual: processors of 15 W and 35 W, DDR4, M.2 or 7 mm SATA drive, separate Wi-Fi card with two antenna leads; a swollen pack must not be pried, bent or pierced. A sister model is listed dead at NT$1,500.",
+   "model": "Latitude 5580",
+   "url": "https://dl.dell.com/topicspdf/latitude-15-5580-laptop_owners-manual_en-us.pdf",
+   "seen_on": "2026-12-24"
+  },
+  "e10": {
+   "kind": "reported",
+   "says": "Seller's listing, read through the shop's search service: X550V, does not power up, no battery, NT$1,000.",
+   "model": "ASUS X550",
+   "url": "https://www.ruten.com.tw/item/22521602247722/",
+   "seen_on": "2026-12-24"
+  },
+  "e11": {
+   "kind": "reported",
+   "says": "An owner bridged the contacts of the power button's short flat cable at the board; he says it then starts with or without keyboard, disk and display connected. A second reader confirms the bridging.",
+   "model": "ASUS X550CA",
+   "url": "https://www.ifixit.com/Answers/View/247360/No+power+to+laptop",
+   "seen_on": "2026-12-24"
+  },
+  "e12": {
+   "kind": "reported",
+   "says": "Ruten search results: HDMI to 30-pin eDP boards with keys and cable at NT$567 to 606; USB-C types from NT$360; with case NT$618 to 1,560.",
+   "model": "general",
+   "url": "https://www.ruten.com.tw/item/22651422818775/",
+   "seen_on": "2026-12-24"
+  },
+  "e13": {
+   "kind": "reported",
+   "says": "Arya's collection: 30 pins is the usual eDP plug with two lanes; 40 pins can be two lanes plus touch or four lanes. LED-lit LVDS and eDP panels use the same I-PEX 20455 connector family. Common boards take 12 V.",
+   "model": "general",
+   "url": "https://hackaday.io/project/179868/logs",
+   "seen_on": "2026-12-24"
+  },
+  "e14": {
+   "kind": "reported",
+   "says": "The author killed some of her own panels with the driver board's voltage jumper in the wrong place; most panels want 3.3 V.",
+   "model": "general",
+   "url": "https://hackaday.com/2024/05/08/displays-we-love-hacking-lvds-and-edp",
+   "seen_on": "2026-12-24"
+  },
+  "e15": {
+   "kind": "maker",
+   "says": "BOE data sheet: 1920 x 1080, two-lane eDP, 30-pin plug, 320.4 x 205.1 x 3.0 mm at most, 290 g, logic 0.9 W and backlight 3.2 W at most, backlight 5 to 21 V, 12 V typical.",
+   "model": "NV140FHM-N41",
+   "url": "https://e2e.ti.com/cfs-file/__key/communityserver-discussions-components-files/138/NV140FHM_2D00_N41-Final-Product-spe.pdf",
+   "seen_on": "2026-12-24"
+  },
+  "e16": {
+   "kind": "maker",
+   "says": "Chimei data sheet: 14 inch LVDS panel with a 40-pin I-PEX 20455-040E plug; pins 2 and 3 are 3.3 V (limit 4.0 V), 38 to 40 backlight 6 to 21 V; thickness 5.2 mm at most; 4 W.",
+   "model": "N140BGE-L21",
+   "url": "https://community.nxp.com/pwmxy87654/attachments/pwmxy87654/imx-processors/98552/1/N140BGE-L21_Ver3.1_20110624_201301096321.pdf",
+   "seen_on": "2026-12-24"
+  },
+  "e17": {
+   "kind": "maker",
+   "says": "AUO data sheet: 15.6 inch LVDS panel, 40 pins, 3.2 mm thick, glass 0.4 mm, logic 3.0 to 3.6 V, backlight supply 6 to 21 V on pins 38 to 40, 3.6 W at most.",
+   "model": "B156XTN03.2",
+   "url": "https://displaytech.org/download/specs/AUO/B156XTN03.2.pdf",
+   "seen_on": "2026-12-24"
+  },
+  "e18": {
+   "kind": "maker",
+   "says": "LG data sheet: 15.6 inch 1366 x 768 panel with one-lane eDP on 30 pins: supply on 12 and 13, backlight on 26 to 29 (12 V typical), enable 22, dimming 23.",
+   "model": "LP156WHB-TPC1",
+   "url": "https://community.nxp.com/pwmxy87654/attachments/pwmxy87654/imx-processors/144763/1/LP156WHB-TPC1-LG.pdf",
+   "seen_on": "2026-12-24"
+  },
+  "e19": {
+   "kind": "teardown",
+   "says": "Chinese build with photographs: panel of a dead laptop left in its lid, new cable plugged on, HDMI and VGA board with 12 V supply stuck on the back; it lit at the first try. He sent the type number to the shop first. About 130 yuan with stand.",
+   "model": "general",
+   "url": "https://post.smzdm.com/p/ao9rxnkm/",
+   "seen_on": "2026-12-24"
+  },
+  "e20": {
+   "kind": "reported",
+   "says": "Arya Voronova on buying boards: never without the heat sink, take the daughterboards; any 18 to 20 V charger works electrically; HP, Dell and Lenovo read a third contact (resistor, or a one-wire chip at Dell); avoid 24 V because input parts may be rated 25 V.",
+   "model": "general",
+   "url": "https://hackaday.com/2023/02/27/laptop-motherboard-no-x86-single-board-computer",
+   "seen_on": "2026-12-24"
+  },
+  "e21": {
+   "kind": "reported",
+   "says": "An Inspiron 7559 owner: with the identity pin broken it does not charge, shows a charger warning and crawls at about 700 MHz.",
+   "model": "Inspiron 7559",
+   "url": "https://www.ifixit.com/Guide/Terrible+guide+to+-+Dell+Laptop+Charger+Cable+repairing/151250",
+   "seen_on": "2026-12-24"
+  },
+  "e22": {
+   "kind": "reported",
+   "says": "ThinkWiki tables: 20 V; round plug identity to ground 10 kilohm for 65 W, open for 90 W; slim plug 120 ohm for 45 W, 280 ohm for 65 W, 550 ohm for 90 W, 1 kilohm for 135 W. Too small a charger lowers the clock.",
+   "model": "general",
+   "url": "https://www.thinkwiki.org/wiki/Power_Connector",
+   "seen_on": "2026-12-24"
+  },
+  "e23": {
+   "kind": "reported",
+   "says": "A home-made pack on the T540's battery contacts was refused: the laptop says no battery is there, because the data lines are silent.",
+   "model": "ThinkPad T540",
+   "url": "https://hackaday.io/page/13419",
+   "seen_on": "2026-12-24"
+  },
+  "e24": {
+   "kind": "reported",
+   "says": "Arya Voronova, from many boards: memory, charger and the button are enough; first start can be slow; some boards need the clock battery; some give no start-up picture outside; USB 2 sockets for sticks; extend the button by soldering; one board died of loose metal.",
+   "model": "general",
+   "url": "https://hackaday.com/2023/03/07/laptop-motherboard-lets-boot-and-tinker",
+   "seen_on": "2026-12-24"
+  },
+  "e25": {
+   "kind": "reported",
+   "says": "Project log: the side board with USB also carries the power button; unplugged after the start the laptop went on, but it cannot be started without.",
+   "model": "ThinkPad E590",
+   "url": "https://hackaday.io/project/169697-x60s-2020-thinkpad",
+   "seen_on": "2026-12-24"
+  },
+  "e26": {
+   "kind": "measured",
+   "says": "Loose pack showed 0 V; the laptop pulls pin 6 to ground; a resistor from pin 6 to pin 1 brought the voltage up. Loaded with 1.5 A it ran 2.5 h; the gauge then read 4.0 of 4.4 Ah. Charged in the laptop.",
+   "model": "Toshiba C675D",
+   "url": "https://kuzyatech.com/?p=1747",
+   "seen_on": "2026-12-24"
+  },
+  "e27": {
+   "kind": "reported",
+   "says": "Lötlabor Jena table of about 60 packs with pins: ThinkPad X200 to T450s without an enable pin; enable pins at Acer, ASUS A32-K72, Dell E4300 and Inspiron 6400, MSI, Fujitsu, Toshiba; how to find it (about 2 to 3.5 V, pull down with 1 to 10 kilohm); some Dell packs take charge only with messages every 30 s.",
+   "model": "general",
+   "url": "https://www.computerbase.de/forum/attachments/pinouts_of_laptop_notebook_batteries-pdf.1696315/",
+   "seen_on": "2026-12-24"
+  },
+  "e28": {
+   "kind": "maker",
+   "says": "TI data sheet of a common gauge chip for such packs: its PRES input is grounded by the host and the chip looks at it regularly to know whether the pack sits in a device.",
+   "model": "bq40z50-R1",
+   "url": "https://www.ti.com/lit/gpn/bq40z50-r1",
+   "seen_on": "2026-12-24"
+  },
+  "e29": {
+   "kind": "maker",
+   "says": "Service manual: for its pack the same test allows up to 16.8 V, so four cells in series exist beside three.",
+   "model": "ThinkPad X230 Tablet",
+   "url": "https://download.lenovo.com/pccbbs/mobiles_pdf/x230t_x230it_hmm_en_0b48730_02.pdf",
+   "seen_on": "2026-12-24"
+  },
+  "e30": {
+   "kind": "maker",
+   "says": "Owner's manual: do not crush, bend, pierce, heat or pry at the pack; swollen ones must not be used. Explains USB-C power delivery, where devices agree on the power.",
+   "model": "Latitude 5400",
+   "url": "https://dl.dell.com/topicspdf/latitude-14-5400-laptop_Owners-Manual_en-us.pdf",
+   "seen_on": "2026-12-24"
+  },
+  "e31": {
+   "kind": "reported",
+   "says": "Arya's guide: how to find ground, 3.3 V and the data pair; feed 3.3 V, since 5 V overheats or burns most; regulator or two plain diodes, not Schottky; a possible fifth enable wire.",
+   "model": "general",
+   "url": "https://hackaday.io/project/110436/log/164045",
+   "seen_on": "2026-12-24"
+  },
+  "e32": {
+   "kind": "reported",
+   "says": "An owner put 5 V on a 3.3 V laptop camera: it lived, but ran hot and with low resolution.",
+   "model": "Framework Laptop 13",
+   "url": "https://community.frame.work/t/12-pin-webcam-cable-pinouts/19791.md",
+   "seen_on": "2026-12-24"
+  },
+  "e33": {
+   "kind": "measured",
+   "says": "List of eight laptop cameras run over USB with number, picture size and frame rate as read from the device; the EliteBook 8530p one needs its fifth wire at supply; one Microdia did not work on a Pi Zero.",
+   "model": "EliteBook 8530p",
+   "url": "https://hackaday.io/project/110436/log/164054-successfully-reused-cameras-not-working-cameras",
+   "seen_on": "2026-12-24"
+  },
+  "e34": {
+   "kind": "maker",
+   "says": "Intel brief: the card's connector is CNVio2, the network half sits in Intel's processor or chipset.",
+   "model": "AX201",
+   "url": "https://www.intel.com/content/dam/www/central-libraries/us/en/documents/607008-intel-wi-fi-6-ax201-harrison-peak-2-product-brief-v1-61.pdf",
+   "seen_on": "2026-12-24"
+  },
+  "e35": {
+   "kind": "reported",
+   "says": "Encyclopedia page: numbers ending in 0 are PCIe cards, ending in 1 are CNVio2 and need Intel chipset and processor.",
+   "model": "AX200",
+   "url": "https://en.wikipedia.org/wiki/CNVi",
+   "seen_on": "2026-12-24"
+  },
+  "e36": {
+   "kind": "reported",
+   "says": "ThinkWiki: older ThinkPads halt with 1802 when the card's number is not on the list in the firmware.",
+   "model": "general",
+   "url": "https://www.thinkwiki.org/wiki/Problem_with_unauthorized_MiniPCI_network_card",
+   "seen_on": "2026-12-24"
+  },
+  "e37": {
+   "kind": "reported",
+   "says": "Frank Adams: Teensy 4.1 on a board for flat cables of up to 34 pins and 0.5, 0.8 or 1 mm pitch works with most laptop keyboards; a sketch finds the grid; 8 hours; 5 V touchpads over PS/2 need level shifters.",
+   "model": "HP DV9000",
+   "url": "https://www.hackster.io/frank-adams/laptop-keyboard-conversion-to-usb-0771f1",
+   "seen_on": "2026-12-24"
+  },
+  "e38": {
+   "kind": "reported",
+   "says": "His repository with example keyboards, touchpads, board layouts and the matrix finder.",
+   "model": "general",
+   "url": "https://github.com/thedalles77/USB_Laptop_Keyboard_Controller",
+   "seen_on": "2026-12-24"
+  },
+  "e39": {
+   "kind": "reported",
+   "says": "A W530 owner plans a 5 V PAM8403 amplifier between board and the original speakers, about 1.5 A at full load; no finished result on the page.",
+   "model": "ThinkPad W530",
+   "url": "https://hackaday.io/project/178163/logs",
+   "seen_on": "2026-12-24"
+  },
+  "e40": {
+   "kind": "inferred",
+   "says": "Laptop amplifiers run from 5 V and drive both speaker wires, so the speakers must be low-ohm and must not share a ground; the value differs by model, hence the ohmmeter first."
+  },
+  "e41": {
+   "kind": "reported",
+   "says": "Search extract only: a shop listing for the notebook blower AB5005UX, 5 V 0.4 A, four wires. The shop refused the page, and this link is the one of two the search gave that seems to be it.",
+   "model": "ADDA AB5005UX",
+   "url": "https://www.newegg.com/p/1DR-002T-00246",
+   "seen_on": "2026-12-24"
+  },
+  "e42": {
+   "kind": "inferred",
+   "says": "General workshop reasoning: a processor of 15 W or more without a heat path overheats in seconds; loose lithium packs deliver very high short-circuit current; a mains brick holds charge inside; parts on side plugs are not part of the start-up chain."
+  },
+  "e43": {
+   "kind": "maker",
+   "says": "Framework explains its lid hinges: nominal 3.3 kg, tolerance 0.5 kg, a stiffer kit of 4.0 kg; the first can be opened with one hand and holds the lid at rest.",
+   "model": "Framework Laptop 13",
+   "url": "https://knowledgebase.frame.work/en_us/explainer-lid-rigidity-hinge-force-the-cnc-top-cover-and-the-new-4-0kg-hinge-kit-ByAxb0Ia9.md",
+   "seen_on": "2026-12-24"
+  },
+  "e44": {
+   "kind": "reported",
+   "says": "Readers of the same explanation take the figure as a torque in kilograms at one centimetre.",
+   "model": "Framework Laptop 13",
+   "url": "https://community.frame.work/t/explainer-lid-rigidity-hinge-force-the-cnc-top-cover-and-the-new-4-0kg-hinge-kit/19157?page=2",
+   "seen_on": "2026-12-24"
+  },
+  "e45": {
+   "kind": "reported",
+   "says": "The same Chinese builder first turned the laptop's solid-state drive into a USB drive with a bought case.",
+   "model": "general",
+   "url": "https://post.smzdm.com/p/ao9rxnkm/",
+   "seen_on": "2026-12-24"
+  },
+  "e46": {
+   "kind": "reported",
+   "says": "Search extract only, the page refused us: an answer that the 7480 runs on its charger without a battery, like a desktop.",
+   "model": "Latitude 7480",
+   "url": "https://www.dell.com/community/en/conversations/latitude/does-latitude-7480-work-without-a-battery/647f9e97f4ccf8a8de334e6d",
+   "seen_on": "2026-12-24"
+  },
+  "e47": {
+   "kind": "measured",
+   "says": "Magazine test with and without the pack: 36 per cent slower in one lab, 50 to 52 per cent in rendering and 40 per cent in graphics in the other; Apple confirms it lowers the clock because the charger alone may be too weak.",
+   "model": "MacBook Pro 2008",
+   "url": "https://www.tomshardware.com/news/apple-macbook-pro-battery-benchmarks,6643.html",
+   "seen_on": "2026-12-24"
+  },
+  "e48": {
+   "kind": "reported",
+   "says": "Report on a builder who made portable monitors from old panels: look the number up on panelook first, leave tube-lit panels, and the case is the hard part.",
+   "model": "general",
+   "url": "https://hackaday.com/2026/05/17/turning-a-junk-laptop-screen-into-a-portable-monitor/",
+   "seen_on": "2026-12-24"
+  },
+  "e49": {
+   "kind": "reported",
+   "says": "He runs Latitude 7400 with closed lid as servers at 8 to 12 W, start on power return set, pack as backup of about 90 minutes even at 70 per cent health. He also sells them.",
+   "model": "Latitude 7400",
+   "url": "https://blog.zolty.systems/posts/2026-04-25-latitude-7400-homelab-node/",
+   "seen_on": "2026-12-24"
+  },
+  "e50": {
+   "kind": "reported",
+   "says": "A small Debian package that ignores the lid, forbids sleep and stops charging at 80 per cent; lists which brands support the limit.",
+   "model": "general",
+   "url": "https://github.com/Gooder24/laptop-server",
+   "seen_on": "2026-12-24"
+  },
+  "e51": {
+   "kind": "measured",
+   "says": "Listened to a genuine L460 pack: it answers on SMBus at address 0x0B; its gauge was wrong and it lasted 20 minutes although it claimed full.",
+   "model": "ThinkPad L460",
+   "url": "https://hackaday.io/project/201771-investigating-thinkpad-l460-battery-bms",
+   "seen_on": "2026-12-24"
+  },
+  "e52": {
+   "kind": "inferred",
+   "says": "The identity contact is read by the laptop and does not control the brick, since any 18 to 20 V supply runs the laptop; so the two power contacts should be live without a laptop, except with USB-C."
+  },
+  "e53": {
+   "kind": "maker",
+   "says": "Owner's manual: to clear a setup or system password one has to ask Dell's support.",
+   "model": "Latitude 5580",
+   "url": "https://dl.dell.com/topicspdf/latitude-15-5580-laptop_owners-manual_en-us.pdf",
+   "seen_on": "2026-12-24"
+  },
+  "e54": {
+   "kind": "maker",
+   "says": "Service manual: same test on the loose rear pack, 1 and 2 plus, 6 and 7 ground, up to 12.6 V, empty under 11.0 V.",
+   "model": "ThinkPad T450",
+   "url": "https://download.lenovo.com/pccbbs/mobiles_pdf/t450_hmm_en_sp40a27225.pdf",
+   "seen_on": "2026-12-24"
+  },
+  "e55": {
+   "kind": "maker",
+   "says": "Service manual: same test, same contacts and limits on the removable pack.",
+   "model": "ThinkPad T470",
+   "url": "https://download.lenovo.com/pccbbs/mobiles_pdf/t470_hmm_en.pdf",
+   "seen_on": "2026-12-24"
+  },
+  "e56": {
+   "kind": "inferred",
+   "says": "The USB 2 standard lets a socket give 5 V and 0.5 A; the figure for a given board was not measured."
+  }
+ }
+}

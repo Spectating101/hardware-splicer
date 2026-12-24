@@ -1,0 +1,1734 @@
+{
+ "schema": "hs.splice_map.v1",
+ "id": "phone-android-cracked",
+ "name": "Used or broken Android phone (cracked screen, dead touch, dead battery or broken back)",
+ "covers": "Glued Android phones with USB-C from about 2017 to 2024 and one lithium cell of about 3.85 V. Deepest on the Xiaomi 11 Lite 5G (renoir), whose own firmware was read. Older phones with a battery that lifts out behave better without it and are only touched on. Not for iPhones, not for phones with two cells in series (many 65 W and faster OPPO, OnePlus and realme phones, Xiaomi models K8 and K3S in the same firmware): their battery connector carries about 7.7 V, and every voltage here is wrong for them.",
+ "examined": [
+  {
+   "model": "Xiaomi 11 Lite 5G (renoir)",
+   "why": "One cell, flat screen, everything on press connectors, official LineageOS. Asked at NT$2,200 to 3,300 used in Taiwan on 24 Dec 2026.",
+   "sources": [
+    "e1",
+    "e2",
+    "e3",
+    "e4",
+    "e5",
+    "e10",
+    "e11",
+    "e29",
+    "e39",
+    "e51"
+   ]
+  },
+  {
+   "model": "Samsung Galaxy S8",
+   "why": "Common old phone; the one model here for which somebody reports running from USB with the battery unplugged, and for which ready battery-less leads are sold. No Taiwan price found today.",
+   "sources": [
+    "e16",
+    "e18",
+    "e28"
+   ]
+  },
+  {
+   "model": "Google Pixel 3a",
+   "why": "The phone with the best published measurements as a small computer, and one that postmarketOS runs from a bench supply. No Taiwan price found today.",
+   "sources": [
+    "e14",
+    "e42"
+   ]
+  },
+  {
+   "model": "OnePlus 6T",
+   "why": "Runs from a bench supply in the postmarketOS test rig; one cell. No Taiwan price found today.",
+   "sources": [
+    "e13",
+    "e12"
+   ]
+  },
+  {
+   "model": "Motorola Edge 30",
+   "why": "Nearest relative of the 11 Lite 5G that was shown running from a supply (same Snapdragon 7 family). Looked at only for that.",
+   "sources": [
+    "e15",
+    "e12"
+   ]
+  }
+ ],
+ "modules": [
+  {
+   "id": "display",
+   "name": "Screen with its touch layer and front glass",
+   "function": "A bright 6 to 6.7 inch touch screen, but only while its own phone drives it",
+   "gives": [
+    "screen",
+    "touch"
+   ],
+   "joined": {
+    "how": [
+     "glue",
+     "press connector"
+    ],
+    "to": [
+     "main_board"
+    ],
+    "say": "On the 11 Lite the screen is glued to the frame. Its short cable passes through a slot at the bottom of the phone and plugs into a longer flex marked LCM, which runs under the battery up to the main board. The SIM board is screwed down on top of that plug."
+   },
+   "needs": [
+    {
+     "what": "its own board",
+     "say": "The picture is a compressed stream (DSC) over four fast MIPI pairs, after start-up commands known only to this panel. The phone's processor and its panel file do that. On this phone the panel is a command-mode type: it is fed a frame at a time.",
+     "by": "press connector",
+     "figures": {
+      "lanes": 4,
+      "width_px": 1080,
+      "height_px": 2400,
+      "refresh_hz": [
+       60,
+       90
+      ]
+     },
+     "evidence": [
+      "e5"
+     ]
+    },
+    {
+     "what": "signal",
+     "say": "Touch is a second, separate link (SPI on this phone, with a Goodix or Focaltech chip and its own firmware file). A bridge board for the picture does not bring the touch back.",
+     "evidence": [
+      "e4b"
+     ]
+    },
+    {
+     "what": "mechanical",
+     "say": "The screen is about as stiff as a sheet of glass and must keep its frame plate or another flat, stiff backing. Prying a glued OLED off often kills it.",
+     "evidence": [
+      "i1"
+     ]
+    }
+   ],
+   "alone": "with its own board",
+   "say": "Keep the screen, its frame and its main board together and send the picture to the phone by USB or Wi-Fi. Driving a bare phone panel from something else needs a bridge board programmed for exactly that panel. Boards of this kind exist for panels sold with them; none was found for this one.",
+   "how_out": "Do not take it out if you want to use it. If you must: back off with heat and picks, SIM board off (four screws), lift the plug, then heat the front and cut the glue with thin picks.",
+   "models": [
+    "Xiaomi 11 Lite 5G (renoir)"
+   ],
+   "evidence": [
+    "e5",
+    "e11",
+    "e34",
+    "e36"
+   ]
+  },
+  {
+   "id": "main_board",
+   "name": "Main board: processor, memory, storage, radios, charger, motion sensors",
+   "function": "A small computer with Wi-Fi, Bluetooth, mobile data, GPS, motion sensors, video coding and a complete one-cell charger",
+   "gives": [
+    "computer",
+    "wifi",
+    "bluetooth",
+    "mobile network",
+    "storage",
+    "motion sensor",
+    "battery charger"
+   ],
+   "joined": {
+    "how": [
+     "screws",
+     "press connector"
+    ],
+    "to": [
+     "display",
+     "battery",
+     "charging_board",
+     "rear_cameras",
+     "front_camera",
+     "sim_board",
+     "antennas",
+     "fingerprint_key"
+    ],
+    "say": "Under a plastic cover held by eleven screws on the 11 Lite. The cover also presses antenna contacts onto the board."
+   },
+   "needs": [
+    {
+     "what": "power",
+     "by": "battery connector",
+     "say": "A steady source at the battery contacts that behaves like one cell. On the 11 Lite 5G the boot program goes on to Android only from about 3.6 V up and shuts down near 3.2 V; its charge limit is 4.45 V. Use 3.9 to 4.2 V. The peak current is a rule of thumb: allow 3 A and keep the wires short and thick; too little current shows as a restart at the logo.",
+     "figures": {
+      "v": [
+       3.7,
+       4.4
+      ],
+      "a_peak": 3.0,
+      "boot_min_v": 3.6,
+      "shutdown_v": 3.2
+     },
+     "evidence": [
+      "e1",
+      "e10",
+      "i2"
+     ]
+    },
+    {
+     "what": "signal",
+     "by": "battery connector, identity contact",
+     "say": "11 Lite 5G: this contact decides whether a battery is there at all. Its firmware sorts the resistance to minus: 2 to 14 kohm is a test supply and is told to boot; 15 to 137 kohm is an ordinary pack; 240 to 450 kohm is a pack with a security chip. Which one the real pack (BP42) shows was not measured. Other phones have other values.",
+     "figures": {
+      "test_supply_kohm": [
+       2,
+       14
+      ],
+      "ordinary_pack_kohm": [
+       15,
+       137
+      ],
+      "chip_pack_kohm": [
+       240,
+       450
+      ]
+     },
+     "evidence": [
+      "e1"
+     ]
+    },
+    {
+     "what": "signal",
+     "by": "battery connector, temperature contact",
+     "say": "A thermistor inside the pack, to minus. Left open it reads as very cold: charging stops and a warning may appear. The 11 Lite 5G treats -20 to 68 C as usable. A fixed resistor equal to the pack's own reading at room temperature stands in for it; that reading must be measured, 10 kohm is only the usual guess.",
+     "figures": {
+      "usable_temp_c": [
+       -20,
+       68
+      ]
+     },
+     "evidence": [
+      "e1",
+      "e16",
+      "i3"
+     ]
+    },
+    {
+     "what": "cooling",
+     "say": "The metal lids and graphite film spread the heat. A Pixel 3a took 0.8 W idle and 2.5 W with all cores busy, screen off. Old phones in a closed box shut themselves down at 75 to 80 C inside.",
+     "figures": {
+      "idle_w": 0.8,
+      "busy_w": 2.5
+     },
+     "evidence": [
+      "e42"
+     ]
+    },
+    {
+     "what": "firmware",
+     "say": "A phone locked to somebody's Google or Mi account is useless as a computer. Unlocking the boot program erases the phone, so do it before anything else depends on it.",
+     "evidence": [
+      "i4"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "network",
+     "by": "Wi-Fi",
+     "say": "Shares mobile data as a hotspot, or serves pages and video to anything on the same network.",
+     "evidence": [
+      "e46"
+     ]
+    },
+    {
+     "what": "data",
+     "by": "Wi-Fi",
+     "say": "Movement, light, position and touch readings as a live stream to any program, with a free app.",
+     "evidence": [
+      "e45"
+     ]
+    }
+   ],
+   "alone": "yes",
+   "say": "The board alone is a computer once it has a source at the battery contacts and either USB or Wi-Fi to talk through. Bare Pixel Fold boards run Linux in a university cluster. That Android itself also starts with no screen plugged in was not found for any model here.",
+   "how_out": "Battery plug first, then every other press connector straight up with a plastic tool, eleven cover screws, lift the board. Leave the metal lids on.",
+   "models": [
+    "Xiaomi 11 Lite 5G (renoir)",
+    "Google Pixel 3a",
+    "Pixel Fold"
+   ],
+   "evidence": [
+    "e1",
+    "e10",
+    "e22",
+    "e42"
+   ]
+  },
+  {
+   "id": "battery",
+   "name": "Battery pack with its small protection board (BP42 in the 11 Lite)",
+   "function": "About 16 Wh of flat rechargeable battery at 3.87 V, safe only as a whole pack and with a proper charger",
+   "gives": [
+    "battery"
+   ],
+   "joined": {
+    "how": [
+     "press connector",
+     "glue"
+    ],
+    "to": [
+     "main_board"
+    ],
+    "say": "One press connector; two orange pull strips hold it in its tray on the 11 Lite. Most Samsung packs are glued hard."
+   },
+   "needs": [
+    {
+     "what": "its own board",
+     "say": "A charger that stops at 4.45 V and watches the pack's thermistor. The charger on the phone's main board is that charger, so the best use of the pack is inside its phone.",
+     "figures": {
+      "charge_max_v": 4.45,
+      "capacity_mah": 4250,
+      "cells": 1
+     },
+     "evidence": [
+      "e10",
+      "e1"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "power",
+     "by": "its press connector",
+     "say": "One cell: from about 4.45 V full to about 3.4 V empty. Take it only through the plug, with a fuse in the plus wire close to the pack. How much current it gives without harm was not found; the main board alone may ask 3 A for moments.",
+     "figures": {
+      "v": [
+       3.4,
+       4.45
+      ]
+     },
+     "evidence": [
+      "e10"
+     ]
+    }
+   ],
+   "alone": "with its own board",
+   "say": "Leave it in the phone and take 5 V from the phone's USB-C socket, or lead it out through a socket for its own plug. Never solder to it, never cut its lead.",
+   "size_mm": [
+    86,
+    65,
+    5
+   ],
+   "how_out": "Below 25 % charge. Unplug, peel strips A and B, pull upwards; if it resists, warm the front with a heat pad. Never lever with metal.",
+   "models": [
+    "Xiaomi 11 Lite 5G (renoir)"
+   ],
+   "evidence": [
+    "e10"
+   ]
+  },
+  {
+   "id": "charging_board",
+   "name": "Bottom board with the USB-C socket and a microphone",
+   "function": "The only wired way in and out: charging, data, and 5 V for small things",
+   "gives": [
+    "usb ports",
+    "microphone"
+   ],
+   "joined": {
+    "how": "press connector",
+    "to": [
+     "main_board"
+    ],
+    "say": "A wide flex runs under the battery to the main board."
+   },
+   "needs": [
+    {
+     "what": "power",
+     "by": "USB-C",
+     "say": "What the phone is charged with. Plain 5 V does; the phone itself limits what it takes, and a resistor on the socket tells it that 1.5 A or 3 A is there. On how little it still gains charge while its screen is on was not measured.",
+     "figures": {
+      "v": 5,
+      "a_max": 3.0
+     },
+     "evidence": [
+      "e30",
+      "i11"
+     ]
+    },
+    {
+     "what": "its own board",
+     "say": "All charging and USB electronics are on the main board; this one carries the socket.",
+     "evidence": [
+      "e4",
+      "e10"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "power",
+     "by": "USB-C",
+     "say": "The 11 Lite 5G can feed another phone or USB things from its battery, says Xiaomi. How much current is not stated; Android only recommends 1.5 A. Count on 0.5 A until measured.",
+     "figures": {
+      "v": 5,
+      "a": 0.5
+     },
+     "evidence": [
+      "e29",
+      "e30"
+     ]
+    },
+    {
+     "what": "data",
+     "by": "USB-C",
+     "say": "USB 2.0 speed on the 11 Lite 5G, as host or as device. No picture comes out of this socket: that part of the chip is switched off.",
+     "figures": {
+      "data_mbps": 480
+     },
+     "evidence": [
+      "e4"
+     ]
+    }
+   ],
+   "alone": "with its own board",
+   "say": "Not worth taking out: a bought USB-C socket does more. Keep it with its phone.",
+   "how_out": "Loudspeaker box off, one flex and one or two thin antenna cables unplugged, screws out.",
+   "models": [
+    "Xiaomi 11 Lite 5G (renoir)"
+   ],
+   "evidence": [
+    "e4",
+    "e10",
+    "e29"
+   ]
+  },
+  {
+   "id": "rear_cameras",
+   "name": "Rear cameras (64, 8 and 5 megapixel on the 11 Lite)",
+   "function": "Good pictures and video through the phone; nothing without it",
+   "gives": [
+    "camera"
+   ],
+   "joined": {
+    "how": "press connector",
+    "to": [
+     "main_board"
+    ],
+    "say": "Each camera has its own small plug and lies loose in the frame once the cover is off."
+   },
+   "needs": [
+    {
+     "what": "its own board",
+     "say": "Fast MIPI links, several supply voltages and secret set-up tables, all in the phone. A camera module out of a phone does not fit a Raspberry Pi or an ESP32.",
+     "evidence": [
+      "e7",
+      "i5"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "picture",
+     "by": "Wi-Fi",
+     "say": "Through the phone: any network-camera app gives a video address that a browser or recorder opens.",
+     "evidence": [
+      "i6"
+     ]
+    }
+   ],
+   "alone": "with its own board",
+   "say": "Use the whole phone as the camera. If the cameras are not wanted, they unplug in seconds, but whether the 11 Lite 5G then starts calmly has not been tried.",
+   "how_out": "Back glass and board cover off, battery unplugged, then each camera plug straight up with a plastic tool.",
+   "models": [
+    "Xiaomi 11 Lite 5G (renoir)"
+   ],
+   "evidence": [
+    "e10",
+    "e7"
+   ]
+  },
+  {
+   "id": "front_camera",
+   "name": "Front camera",
+   "function": "A small wide camera facing the user, through the phone only",
+   "gives": [
+    "camera"
+   ],
+   "joined": {
+    "how": "press connector",
+    "to": [
+     "main_board"
+    ],
+    "say": "Not shown separately in the guides that were read; the plug is assumed."
+   },
+   "needs": [
+    {
+     "what": "its own board",
+     "say": "Same as the rear cameras: it works only on its own main board.",
+     "evidence": [
+      "e7"
+     ]
+    }
+   ],
+   "alone": "with its own board",
+   "say": "It takes almost no room. Leave it in; tape over it if it must not see.",
+   "how_out": "After the board cover, unplug and lift. The hole in the screen stays.",
+   "models": [
+    "Xiaomi 11 Lite 5G (renoir)"
+   ],
+   "evidence": [
+    "e7",
+    "i5"
+   ]
+  },
+  {
+   "id": "loudspeaker",
+   "name": "Bottom loudspeaker box",
+   "function": "A small, loud speaker in a closed box",
+   "gives": [
+    "speaker"
+   ],
+   "joined": {
+    "how": [
+     "screws",
+     "spring contacts"
+    ],
+    "to": [
+     "antennas"
+    ],
+    "say": "Screwed down at the bottom. On the 11 Lite an antenna is reported to be printed on this same box."
+   },
+   "needs": [
+    {
+     "what": "signal",
+     "say": "Any small speaker amplifier of 1 to 2 W. In the 11 Lite the amplifier chips (TFA98xx, one each for the top and bottom speaker) are on the main board.",
+     "figures": {
+      "amp_w": [
+       1,
+       2
+      ]
+     },
+     "evidence": [
+      "e4b",
+      "i7"
+     ]
+    }
+   ],
+   "alone": "with a bought driver",
+   "say": "Two wires on its spring contacts and a cheap amplifier board make it a speaker for any project. For the phone that stays in use, leave it in because of the antenna.",
+   "how_out": "Back off, screws out, lift. No plug.",
+   "models": [
+    "Xiaomi 11 Lite 5G (renoir)"
+   ],
+   "evidence": [
+    "e4b",
+    "e10",
+    "e52"
+   ]
+  },
+  {
+   "id": "earpiece_motor",
+   "name": "Earpiece and vibration motor",
+   "function": "A quiet speaker and a buzzer; cheap to buy, not worth the work",
+   "gives": [
+    "speaker",
+    "vibration"
+   ],
+   "joined": {
+    "how": [
+     "press connector",
+     "spring contacts"
+    ],
+    "to": [
+     "main_board"
+    ],
+    "say": "How exactly was not seen on the 11 Lite 5G."
+   },
+   "needs": [
+    {
+     "what": "signal",
+     "say": "The motor in this phone is a linear one: it wants a short alternating drive, not plain DC. The driver is on the main board.",
+     "evidence": [
+      "e4",
+      "i7"
+     ]
+    }
+   ],
+   "alone": "with a bought driver",
+   "say": "Leave both in the phone; they are flat, light and in nobody's way.",
+   "how_out": "Lift out after the board cover; the motor is glued.",
+   "models": [
+    "Xiaomi 11 Lite 5G (renoir)"
+   ],
+   "evidence": [
+    "e4",
+    "i7"
+   ]
+  },
+  {
+   "id": "fingerprint_key",
+   "name": "Power key with the fingerprint reader in it",
+   "function": "Switches the phone on; unlocks it with one press",
+   "gives": [
+    "buttons"
+   ],
+   "joined": {
+    "how": "press connector",
+    "to": [
+     "main_board"
+    ],
+    "say": "A thin flex in the right-hand side of the frame."
+   },
+   "needs": [
+    {
+     "what": "its own board",
+     "say": "The reader is paired with its own phone and is of no use elsewhere.",
+     "evidence": [
+      "e6",
+      "i8"
+     ]
+    }
+   ],
+   "alone": "no",
+   "say": "Leave it plugged in. It is also the power key.",
+   "how_out": "Do not. If the frame must go, move the whole flex along with it.",
+   "models": [
+    "Xiaomi 11 Lite 5G (renoir)"
+   ],
+   "evidence": [
+    "e6",
+    "e26"
+   ]
+  },
+  {
+   "id": "sim_board",
+   "name": "SIM and memory card board",
+   "function": "Holds the SIM and, on the 11 Lite, a microSD card",
+   "gives": [
+    "storage"
+   ],
+   "joined": {
+    "how": [
+     "screws",
+     "press connector"
+    ],
+    "to": [
+     "main_board",
+     "display"
+    ],
+    "say": "Four screws. It lies over the screen's plug and holds it down."
+   },
+   "needs": [
+    {
+     "what": "its own board",
+     "say": "Only contacts; the electronics are on the main board.",
+     "evidence": [
+      "e11"
+     ]
+    }
+   ],
+   "alone": "no",
+   "say": "Leave the board in and simply use the phone without a SIM card. It weighs little and presses on the screen's plug.",
+   "how_out": "Tray out, flex off the main board, four screws.",
+   "models": [
+    "Xiaomi 11 Lite 5G (renoir)"
+   ],
+   "evidence": [
+    "e11",
+    "e39"
+   ]
+  },
+  {
+   "id": "antennas",
+   "name": "Antennas in the frame, the board cover and the speaker box, with a thin coaxial cable",
+   "function": "Range for Wi-Fi, Bluetooth, GPS and mobile data",
+   "gives": [
+    "antenna"
+   ],
+   "joined": {
+    "how": [
+     "spring contacts",
+     "press connector"
+    ],
+    "to": [
+     "main_board"
+    ],
+    "say": "Spring contacts under the screwed cover; one white coaxial cable runs beside the battery to the bottom."
+   },
+   "needs": [
+    {
+     "what": "mechanical",
+     "say": "They are tuned to this frame. Metal, brass foil or a hand close to them detunes them, so keep new metal away from both short ends.",
+     "evidence": [
+      "i9"
+     ]
+    }
+   ],
+   "alone": "no",
+   "say": "Put the cover back with all its screws: a missing cover means weak Wi-Fi. A bare board needs a bought antenna on its tiny test socket.",
+   "how_out": "Stay with the frame.",
+   "models": [
+    "Xiaomi 11 Lite 5G (renoir)"
+   ],
+   "evidence": [
+    "e10",
+    "e52",
+    "i9"
+   ]
+  }
+ ],
+ "without": [
+  {
+   "remove": [
+    "battery"
+   ],
+   "then": "works",
+   "say": "Fed at the battery connector, through the pack's own small board with its cell gone or through a ready lead, these phones start and run in test rigs and phone racks built for that. The rigs give the voltage of a charged battery with amps to spare. Those builders mostly cut the cell off to get the small board; that is not done here: use a bought lead. The clock is lost at each power cut, and nothing starts by itself unless arranged.",
+   "models": [
+    "OnePlus 6T",
+    "Google Pixel 3a",
+    "Motorola Edge 30",
+    "Samsung Galaxy S8"
+   ],
+   "evidence": [
+    "e12",
+    "e13",
+    "e14",
+    "e15",
+    "e18",
+    "e21"
+   ]
+  },
+  {
+   "remove": [
+    "battery"
+   ],
+   "then": "not known",
+   "say": "11 Lite 5G, fed at the battery connector: nobody was found who did it. Its own boot program speaks for it: it tells a battery by the identity contact alone, has a rule for a test supply (2 to 14 kohm to minus, boot to Android from 3.6 V), and even an unknown battery is accepted. With the identity contact open it will probably say there is no battery. The showing would be odd: a fixed percentage, and charging switched off with the test-supply value. Speed: no sign of a slow-down was found, nor of the opposite.",
+   "models": [
+    "Xiaomi 11 Lite 5G (renoir)"
+   ],
+   "evidence": [
+    "e1",
+    "e2",
+    "e8",
+    "e9"
+   ]
+  },
+  {
+   "remove": [
+    "battery",
+    "rear_cameras"
+   ],
+   "then": "not known",
+   "say": "11 Lite 5G fed only at the USB-C socket, with no battery and no cameras: not tried. One owner ran a Galaxy S8 for a while from USB with the battery unplugged: it worked, with a repeated 'too cold, charging stopped' message, but after a change of software it died at the logo because the socket alone could not deliver the peaks. Many others report that phones do not start this way. Do not plan on it.",
+   "models": [
+    "Xiaomi 11 Lite 5G (renoir)",
+    "Samsung Galaxy S8"
+   ],
+   "evidence": [
+    "e16",
+    "e19",
+    "e21"
+   ]
+  },
+  {
+   "remove": [
+    "rear_cameras"
+   ],
+   "then": "works",
+   "say": "Two makers sell phones with the rear or all cameras taken out (SHIFTphone 8.1, Pixel 10). A Fairphone 3 owner says it runs without the camera module. The camera app then shows an error.",
+   "models": [
+    "SHIFTphone 8.1",
+    "Pixel 10",
+    "Fairphone 3"
+   ],
+   "evidence": [
+    "e23",
+    "e24",
+    "e25"
+   ]
+  },
+  {
+   "remove": [
+    "rear_cameras",
+    "front_camera"
+   ],
+   "then": "not known",
+   "say": "11 Lite 5G: nobody was found who tried. Its open camera driver, when a camera does not answer, switches that camera's power off and reports a failure; it does not stop the phone. Xiaomi's closed camera service above it may still retry and use some battery. A good sign, not a proof.",
+   "models": [
+    "Xiaomi 11 Lite 5G (renoir)"
+   ],
+   "evidence": [
+    "e7",
+    "e23"
+   ]
+  },
+  {
+   "remove": [
+    "loudspeaker"
+   ],
+   "then": "works less well",
+   "say": "Inferred, not tried on the 11 Lite 5G: no sound from the bottom, and on this phone probably weaker radio, because an antenna is reported to sit on the same box. The amplifier is on the main board, so nothing is missing for the software. A Fairphone 3 owner says that phone runs without its speaker module.",
+   "models": [
+    "Xiaomi 11 Lite 5G (renoir)"
+   ],
+   "evidence": [
+    "i7",
+    "e25",
+    "e4b",
+    "e52"
+   ]
+  },
+  {
+   "remove": [
+    "earpiece_motor"
+   ],
+   "then": "not known",
+   "say": "11 Lite 5G: no report. Both are plain loads on drivers that sit on the main board, so no trouble is expected: quiet calls, no buzz.",
+   "models": [
+    "Xiaomi 11 Lite 5G (renoir)"
+   ],
+   "evidence": [
+    "i7",
+    "e25"
+   ]
+  },
+  {
+   "remove": [
+    "fingerprint_key"
+   ],
+   "then": "not known",
+   "say": "Leave it in. On this phone it is the power key too. Its kernel driver never looks for the sensor at start, which is a good sign. But on a Galaxy A71 one version of a home-made system crashed at start without the sensor, while the version before it ran: the software decides, not the hardware.",
+   "models": [
+    "Xiaomi 11 Lite 5G (renoir)",
+    "Samsung Galaxy A71"
+   ],
+   "evidence": [
+    "e6",
+    "e26"
+   ]
+  },
+  {
+   "remove": [
+    "sim_board"
+   ],
+   "then": "not known",
+   "say": "Without a SIM card every phone runs, with Wi-Fi. Without the board: not tried on the 11 Lite 5G. You lose the SIM and the microSD slot, and also the part that holds the screen's plug down; that plug then needs a pad and a plate over it.",
+   "models": [
+    "Xiaomi 11 Lite 5G (renoir)"
+   ],
+   "evidence": [
+    "e11",
+    "i10"
+   ]
+  },
+  {
+   "remove": [
+    "charging_board"
+   ],
+   "then": "works less well",
+   "say": "Repairers unplug this board on a Pixel 8a on purpose to see whether the phone then starts, and it is expected to. No USB, no charging, no bottom microphone. The phone must then get its power at the battery connector. Not tried on the 11 Lite 5G.",
+   "models": [
+    "Pixel 8a"
+   ],
+   "evidence": [
+    "e27"
+   ]
+  },
+  {
+   "remove": [
+    "antennas"
+   ],
+   "then": "works less well",
+   "say": "Reasoned, not measured: the phone runs, but Wi-Fi, Bluetooth, GPS and mobile data reach only a short way. Wi-Fi itself is part of the main board and cannot be taken out; it can be switched off.",
+   "models": [
+    "Xiaomi 11 Lite 5G (renoir)"
+   ],
+   "evidence": [
+    "i9"
+   ]
+  },
+  {
+   "remove": [
+    "display",
+    "battery",
+    "rear_cameras",
+    "front_camera"
+   ],
+   "then": "works",
+   "say": "Bare Pixel Fold main boards run ordinary Linux, without screen, battery, cameras or case. That was with Android replaced. It shows what the board needs, not that Android starts blind.",
+   "models": [
+    "Pixel Fold"
+   ],
+   "evidence": [
+    "e22"
+   ]
+  },
+  {
+   "remove": [
+    "display"
+   ],
+   "then": "not known",
+   "say": "Android on the 11 Lite 5G with the screen unplugged: not found. Its boot program does check for a panel, and the system watches the panel's fault line. A screen that is black or cracked but still plugged in is the safer case.",
+   "models": [
+    "Xiaomi 11 Lite 5G (renoir)"
+   ],
+   "evidence": [
+    "e3",
+    "e5"
+   ]
+  }
+ ],
+ "splices": [
+  {
+   "function": "second screen of another phone",
+   "keep": [
+    "display",
+    "main_board",
+    "battery",
+    "charging_board",
+    "fingerprint_key",
+    "antennas",
+    "sim_board",
+    "front_camera",
+    "loudspeaker",
+    "earpiece_motor"
+   ],
+   "leave_out": [
+    "rear_cameras"
+   ],
+   "supply": "Its own battery and its own USB-C socket. By Wi-Fi the socket is free for charging. By cable the screen phone must be the USB host, and a host normally feeds the other phone, so it empties first.",
+   "control": "Pantalla Dual on the screen phone (free, Apache licence): the first phone makes a virtual display and sends it as video, touches go back. The first phone needs USB debugging on and a fitting Android version (see limits). To make it only a screen: wipe it, no Google account, no lock code, screen never off, and set the screen app as the home app with one command from a PC (dpm set-device-owner); then it opens after every start with nothing to unlock. This needs an app written for that role, or a small free kiosk app; Pantalla Dual itself still wants one tap for the mode. On an unlocked 11 Lite 5G the boot program also knows 'fastboot oem off-mode-charge 0', meant to make a phone start as soon as power arrives.",
+   "limits": "Leave the cameras in until test 4 has passed. Delay phone to phone was never measured; phone to PC the picture took 45 to 55 ms by cable and 55 to 65 ms by Wi-Fi, and touch to seeing it 81 and 124 ms. Protected video and bank apps stay black. The Android version matters on the first phone only: 13, 14 and 16 carry the needed permission, 12 and one update of 15 do not, and on a Xiaomi with 17 scrcpy 5.1 needed the switch --no-vd-system-decorations (5.0.1 did not). A changed system such as LineageOS on the screen phone gives a clean start, root and a charge limit. It cannot turn the USB-C socket into a picture input, take away the start-up time, or make the phone appear as a plain monitor.",
+   "done_before": "The author of Pantalla Dual (Galaxy S24 with a Moto Z2 Play); a OnePlus 8T with a Pixel 3 through a browser. Not with two 11 Lite 5G.",
+   "effort": "1 hour, no tools, NT$0 with a data cable in the shop",
+   "evidence": [
+    "e31",
+    "e31b",
+    "e32",
+    "e33",
+    "e38",
+    "e3",
+    "e39",
+    "e54",
+    "e55"
+   ]
+  },
+  {
+   "function": "small monitor for anything with HDMI",
+   "keep": [
+    "display",
+    "main_board",
+    "battery",
+    "charging_board",
+    "rear_cameras",
+    "front_camera",
+    "loudspeaker",
+    "earpiece_motor",
+    "fingerprint_key",
+    "sim_board",
+    "antennas"
+   ],
+   "leave_out": [],
+   "supply": "Its battery. The adapter takes its power from the phone's socket, so running time is hours, unless the phone can charge while it is host (see the open question).",
+   "control": "A cheap HDMI-to-USB capture stick on an OTG adapter. The phone sees a webcam; a USB camera app shows it full screen. This is the easiest way to use a phone's screen for a laptop, a camera or a Raspberry Pi: no soldering, no driver on the other side.",
+   "limits": "No touch back to the source. Delay was not measured by anyone found; expect it to be visible. The phone must have USB host mode, and the app must stay open.",
+   "done_before": "Neon Airship, shown on Hackaday in 2020",
+   "effort": "15 minutes; a capture stick was US$11 in 2020",
+   "evidence": [
+    "e37",
+    "e29"
+   ]
+  },
+  {
+   "function": "Wi-Fi camera with its own computer",
+   "keep": [
+    "rear_cameras",
+    "main_board",
+    "charging_board",
+    "antennas",
+    "battery",
+    "display",
+    "front_camera",
+    "loudspeaker",
+    "earpiece_motor",
+    "fingerprint_key",
+    "sim_board"
+   ],
+   "leave_out": [],
+   "supply": "USB charger of 5 V 2 A. For months on end, do not hold the battery at 100 %: limit the charge, or use a timer socket.",
+   "control": "A network-camera app gives a video address. With a dead screen, set the phone up blind first: a PC with 'scrcpy --otg' acts as keyboard and mouse over the cable without USB debugging; once debugging is on, ordinary scrcpy shows the picture on the PC. A phone with a lock code nobody knows is lost for this.",
+   "limits": "Blind set-up works only if you can guess the menus, or if debugging was already on. Batteries of always-charged phones swell, within a month in one report. A dead screen stays plugged in; whether the phone starts with it unplugged is an open question.",
+   "done_before": "Common use; a reader of Hackaday watches a 3D printer with a cracked phone",
+   "effort": "30 minutes with a working screen, an evening with a dead one",
+   "evidence": [
+    "e37",
+    "e41",
+    "e19",
+    "e43"
+   ]
+  },
+  {
+   "function": "brain, eyes and network of a machine with a microcontroller",
+   "keep": [
+    "main_board",
+    "charging_board",
+    "rear_cameras",
+    "battery",
+    "antennas",
+    "display",
+    "front_camera",
+    "loudspeaker",
+    "earpiece_motor",
+    "fingerprint_key",
+    "sim_board"
+   ],
+   "leave_out": [],
+   "supply": "The phone's battery; the phone also feeds the small board through the cable. Motors get their own supply and share only minus.",
+   "control": "OTG cable from the phone to an Arduino, ESP32 or Pico with a USB serial chip. The phone is host. Free library usb-serial-for-android, or the OpenBot app and firmware as a ready example.",
+   "limits": "On most phones the socket is then taken and the phone does not charge. Reported to charge while host: Galaxy S8, S20 FE, S21 5G, Note 10+, Pixel 2 XL, Huawei P30 Pro, Xperia XZ1 Compact. Reported not to: OnePlus 3T, Nord N200, Galaxy A01, Huawei P9. The 11 Lite 5G is not on either list. Way round it: talk to the board by Bluetooth or Wi-Fi and keep the socket for charging.",
+   "done_before": "Intel's OpenBot; octo4a for 3D printers",
+   "effort": "2 to 4 hours, no opening",
+   "evidence": [
+    "e44",
+    "e44b",
+    "e28"
+   ]
+  },
+  {
+   "function": "always-on small computer without a battery",
+   "keep": [
+    "main_board",
+    "charging_board",
+    "antennas",
+    "fingerprint_key",
+    "display",
+    "rear_cameras",
+    "front_camera",
+    "loudspeaker",
+    "earpiece_motor",
+    "sim_board"
+   ],
+   "leave_out": [
+    "battery"
+   ],
+   "supply": "A bench-type or step-down supply set to 4.0 V, 3 A, fuse 3 A, wires of 0.75 mm2 and as short as possible, to a bought battery-connector lead. Keep USB for data; do not let a charger and the supply push against each other.",
+   "control": "USB debugging or SSH over Wi-Fi. Android with Termux, or postmarketOS on phones that it supports.",
+   "limits": "Shown on other models, not on the 11 Lite 5G. No reserve: a pulled plug is a hard stop. Capacitors instead of a battery held one phone about 10 seconds and must be filled to about 4 V first, or the phone refuses them. Often better: leave the battery in and stop charging at a middle level by software, which measured near zero battery current on a rooted Mi Note 3.",
+   "done_before": "postmarketOS test rigs; Cellhasher racks of 20 Samsung phones; a writer on sspai with 3.8 V from a USB regulator",
+   "effort": "2 to 3 hours, soldering on the lead only; lead about NT$600",
+   "evidence": [
+    "e12",
+    "e18",
+    "e17",
+    "e43",
+    "e53"
+   ]
+  },
+  {
+   "function": "both halves of a two-phone device charged from one plug",
+   "keep": [
+    "main_board",
+    "battery",
+    "charging_board",
+    "display",
+    "rear_cameras",
+    "front_camera",
+    "loudspeaker",
+    "earpiece_motor",
+    "fingerprint_key",
+    "sim_board",
+    "antennas"
+   ],
+   "leave_out": [],
+   "supply": "Outside the device: a charger with two sockets, or one plug and a bought cable that splits to two USB-C ends. Inside: one socket that asks for plain 5 V, a fuse, and its 5 V led to both phones' sockets, each with its own resistor on the CC contact: 22 kohm to 5 V says 1.5 A is there. Every phone must be able to read that signal.",
+   "control": "Nothing to control: each phone keeps its own battery and its own charger. Only plus 5 V and minus are shared.",
+   "limits": "The inner version was not tried here; add no data wires to a bare splitter. Slow charging only: 5 V at 1.5 A each is about 7 W a phone, 3 hours or more for an 11 Lite 5G. While one phone is USB host for the other, this charging does not work, except on phones that can do both.",
+   "done_before": null,
+   "effort": "0 with a bought cable; 2 hours for the inner version",
+   "evidence": [
+    "e30",
+    "i11"
+   ]
+  },
+  {
+   "function": "second phone fed from the first one's battery",
+   "keep": [
+    "display",
+    "main_board",
+    "battery",
+    "charging_board",
+    "rear_cameras",
+    "front_camera",
+    "loudspeaker",
+    "earpiece_motor",
+    "fingerprint_key",
+    "sim_board",
+    "antennas"
+   ],
+   "leave_out": [],
+   "supply": "Gentle way: a USB-C cable between them; the 11 Lite 5G can charge other phones, says Xiaomi, and both batteries stay in. Hard way, for a half without a battery: the pack stays plugged into the first phone; two wires soldered to the plus and minus pads of the first phone's main board (pack out of the room while soldering) go through a 3 A fuse to the second board's battery contacts, with a 7.5 kohm resistor from its identity contact to minus, so that it takes the pack for a test supply and is expected not to charge it.",
+   "control": "The first phone alone charges the pack. The second phone's own USB-C socket must never see a charger.",
+   "limits": "Nobody was found who ran two phones from one pack; the hard way is reasoning from the firmware. The first phone measures current only through itself, so its percentage will drift and it cannot see the second one's use. Two phones at full load may take 4 to 5 A together. Half the running time. It saves one battery's thickness and nothing else.",
+   "done_before": null,
+   "effort": "gentle 5 minutes; hard an evening after the bench tests below have passed",
+   "evidence": [
+    "e29",
+    "e1",
+    "e9",
+    "i12"
+   ]
+  },
+  {
+   "function": "hotspot, GPS and movement sensor box",
+   "keep": [
+    "main_board",
+    "battery",
+    "sim_board",
+    "antennas",
+    "charging_board",
+    "display",
+    "rear_cameras",
+    "front_camera",
+    "loudspeaker",
+    "earpiece_motor",
+    "fingerprint_key"
+   ],
+   "leave_out": [],
+   "supply": "USB charger; the battery bridges power cuts.",
+   "control": "Android's own hotspot for the network; the free app SensorServer sends movement, light and position readings to any program on the same Wi-Fi.",
+   "limits": "A dead screen is fine once it is set up. The hotspot has to be switched on again after a restart unless an app does it. GPS needs a view of the sky.",
+   "done_before": "A V2EX user ran a lock and cameras for two months from an old Xiaomi with a data SIM",
+   "effort": "30 minutes, no opening",
+   "evidence": [
+    "e46",
+    "e45",
+    "e39"
+   ]
+  }
+ ],
+ "hazards": [
+  {
+   "say": "A swollen pack: back or screen lifting, a pillow shape, a sweet smell. Phones left on the charger for months do this, one within a month.",
+   "rule": "Do not charge, press, open or use it. Take it out only if it comes easily, keep it off anything that burns, bring it to battery recycling.",
+   "evidence": [
+    "e19",
+    "e46"
+   ]
+  },
+  {
+   "say": "Most guides for running a phone without a battery begin by cutting the cell off its small board. One writer shorted it that way: a bang, sparks and smoke.",
+   "rule": "Never cut, solder, bend or pierce a pack or its lead. Buy a lead with the right connector, or solder to the phone's board with the pack out of the room.",
+   "evidence": [
+    "e17",
+    "e12"
+   ]
+  },
+  {
+   "say": "Two packs joined plus to plus push current into each other with nothing to stop it but the fuse.",
+   "rule": "Never connect two packs together, not even two of the same type, not even for a second.",
+   "evidence": [
+    "i13"
+   ]
+  },
+  {
+   "say": "A charger in the second phone's socket would push current into the shared pack, or into the bench supply, past the first phone's control.",
+   "rule": "One pack, one charger. Close the second socket with glue or take its board out before the pack is shared.",
+   "evidence": [
+    "i12"
+   ]
+  },
+  {
+   "say": "Some people feed 5 V straight into the battery contacts and it lasted for them. The 11 Lite 5G is made for at most 4.45 V there.",
+   "rule": "Never more than the charging voltage printed on that phone's own pack. Set and measure the supply before plugging in. Check plus and minus twice; reversed it kills the board.",
+   "evidence": [
+    "e16",
+    "e10",
+    "e1"
+   ]
+  },
+  {
+   "say": "A thin wire carrying a phone battery can glow.",
+   "rule": "A fuse of 3 A in the plus wire within 5 cm of the pack or supply, wires no thinner than AWG 22 for 3 A, no battery current through a hinge ribbon.",
+   "evidence": [
+    "i12"
+   ]
+  },
+  {
+   "say": "Rebuilt phones on a charger while everybody sleeps.",
+   "rule": "First three charges watched, on a tile. Later never on bedding or paper, and limited to a middle charge level where the software allows it.",
+   "evidence": [
+    "e19",
+    "e40"
+   ]
+  }
+ ],
+ "open": [
+  {
+   "question": "Test 1, phone closed: does the 11 Lite 5G charge while it is USB host?",
+   "matters_for": [
+    "charging_board",
+    "second screen of another phone",
+    "brain, eyes and network of a machine with a microcontroller",
+    "both halves of a two-phone device charged from one plug"
+   ],
+   "cheapest_test": "A USB-C hub with a charging input, a mouse in it, a PD charger in the hub. Does the pointer move while the phone shows charging? Note the percentage for 20 minutes. Pull the charger and plug it back: does the mouse survive? The phone's charger firmware can swap power roles, but it also has a note that it sets the input current to zero when an OTG device is connected.",
+   "minutes": 25,
+   "ntd": 0,
+   "if_yes": "A cable link with both halves charging is possible with one hub.",
+   "if_no": "Link by Wi-Fi and keep both sockets for charging, which needs no socket at all."
+  },
+  {
+   "question": "Test 2, phone closed: with two 11 Lite 5G on one C-to-C cable, which one feeds which, and with how much?",
+   "matters_for": [
+    "second phone fed from the first one's battery",
+    "second screen of another phone"
+   ],
+   "cheapest_test": "Join them, with a USB meter in between if the shop has one. See which one shows charging, change the role in the USB menu, wait 10 minutes. The firmware has a Xiaomi function that compares both charge levels and swaps roles; watch whether the direction turns by itself.",
+   "minutes": 15,
+   "ntd": 0,
+   "if_yes": "The fuller phone holds up the other one without opening anything.",
+   "if_no": "Each phone gets its own cable."
+  },
+  {
+   "question": "Test 3, phone closed: what do the identity and temperature contacts of the real BP42 pack show?",
+   "matters_for": [
+    "battery",
+    "main_board",
+    "always-on small computer without a battery"
+   ],
+   "cheapest_test": "With USB debugging on: adb shell cat /sys/class/qcom-battery/resistance_id, and the same for authentic. If refused, wait until the phone is open, unplug the pack and measure in ohms from each small contact to minus with a fine insulated probe, one contact at a time, never bridging two.",
+   "minutes": 15,
+   "ntd": 0,
+   "if_yes": "You know the resistor that copies the real pack.",
+   "if_no": "Use 7.5 kohm for identity, 10 kohm for temperature and watch for warnings."
+  },
+  {
+   "question": "Test 4, on a junk phone: does the 11 Lite 5G start and stay calm without its rear cameras, then without the front one?",
+   "matters_for": [
+    "rear_cameras",
+    "front_camera"
+   ],
+   "cheapest_test": "Back off, battery unplugged, one camera plug off, battery in, start. Wait 10 minutes with Wi-Fi on, open the camera app, restart once. Then the next camera. Put a camera back if it loops. Compare battery use over one hour in standby.",
+   "minutes": 60,
+   "ntd": 0,
+   "if_yes": "The bump can go.",
+   "if_no": "Note which camera it wants and leave that one plugged in."
+  },
+  {
+   "question": "Test 5, same phone: does it start without loudspeaker, earpiece, motor, SIM board?",
+   "matters_for": [
+    "loudspeaker",
+    "earpiece_motor",
+    "sim_board"
+   ],
+   "cheapest_test": "Same way, one part at a time, battery unplugged for each step, compare Wi-Fi strength at the same spot with and without the speaker box. When the SIM board is off, press a folded paper pad onto the screen's plug.",
+   "minutes": 40,
+   "ntd": 0,
+   "if_yes": "Room is free if it is ever needed.",
+   "if_no": "The part stays; none of them makes the device thicker."
+  },
+  {
+   "question": "Test 6, same phone: does it start with the battery unplugged and only a charger in the socket?",
+   "matters_for": [
+    "battery",
+    "rear_cameras",
+    "charging_board"
+   ],
+   "cheapest_test": "Battery plug off and covered with tape. A 5 V 3 A charger in the socket, wait 1 minute, hold the power key 10 seconds. If it starts: brightness full, camera app open, Wi-Fi on for 10 minutes, note warnings and restarts. Nothing can be harmed by a no.",
+   "minutes": 20,
+   "ntd": 0,
+   "if_yes": "A half without a battery needs only a charger cable, on this model.",
+   "if_no": "Expected. Go on with test 7."
+  },
+  {
+   "question": "Test 7, same phone: does it run fed at the battery connector, with which resistors, and how fast is it?",
+   "matters_for": [
+    "battery",
+    "main_board",
+    "always-on small computer without a battery",
+    "second phone fed from the first one's battery"
+   ],
+   "cheapest_test": "Battery out of the room. Repair-shop boot lead for Xiaomi on the connector, or two short wires on the board's plus and minus pads. Supply 4.0 V, limit 3 A. Identity contact as measured in test 3, or 7.5 kohm to minus; temperature 10 kohm to minus. Start, 30 minutes with a benchmark, screen full. Write down current, percentage shown (67 or 50 fixed would be the test-supply and no-battery signs), benchmark against the same phone with its battery, clock after a power cut. Then 3.7 V. Then once with the identity contact open.",
+   "minutes": 75,
+   "ntd": 600,
+   "if_yes": "The thin half without a battery is possible; the peak current gives fuse and wire size.",
+   "if_no": "Every half keeps its own battery. Try the other resistor range once before giving up."
+  },
+  {
+   "question": "Test 8, only after test 7 passed: do two boards run from one source, then from one pack?",
+   "matters_for": [
+    "second phone fed from the first one's battery"
+   ],
+   "cheapest_test": "First both boards on the bench supply at 4.0 V, limit 5 A, both at full brightness for 20 minutes. Then the second board, with its 7.5 kohm, on the first phone's battery pads through a 3 A fuse; the wires are soldered to the first phone's board while its pack is out of the room. Second socket closed. Watch the first phone's percentage against the pack's voltage and feel the wires. Then charge the first phone, watched, with the second one off.",
+   "minutes": 90,
+   "ntd": 0,
+   "if_yes": "One battery for two is a real choice, at half the time.",
+   "if_no": "Two batteries."
+  },
+  {
+   "question": "Test 9, near the end because plugs wear: does Android start with the screen unplugged?",
+   "matters_for": [
+    "display",
+    "main_board"
+   ],
+   "cheapest_test": "USB debugging allowed beforehand on this PC. Unplug battery, unplug the screen, power on. Does 'adb devices' show it after 2 minutes, does scrcpy show a picture, does it still run after 15 minutes?",
+   "minutes": 25,
+   "ntd": 0,
+   "if_yes": "A phone with a shattered screen becomes a flat computer about as thick as its board.",
+   "if_no": "Leave the dead screen plugged in, or use a phone that postmarketOS supports."
+  },
+  {
+   "question": "Test 10, last because unlocking erases the phone and Xiaomi makes you wait: does 'fastboot oem off-mode-charge 0' make the 11 Lite 5G start when power arrives?",
+   "matters_for": [
+    "second screen of another phone",
+    "always-on small computer without a battery",
+    "charging_board",
+    "fingerprint_key"
+   ],
+   "cheapest_test": "Ask for the unlock days before. Then the command, switch off, plug a charger in. If nothing: the free Magisk module magisk-autoboot does it from a rooted system. If it works, unplug the fingerprint key once and see whether the phone still starts; without that key there is no other way to switch it on, which is why this cannot be tested earlier.",
+   "minutes": 45,
+   "ntd": 0,
+   "if_yes": "A pure screen that wakes with its power.",
+   "if_no": "One press on the power key, which therefore stays reachable."
+  },
+  {
+   "question": "How long is the delay from phone to phone, and does an all-Wi-Fi link feel good enough?",
+   "matters_for": [
+    "second screen of another phone",
+    "small monitor for anything with HDMI"
+   ],
+   "cheapest_test": "Two closed phones with the link running, a third phone filming both in slow motion at 240 frames a second while a finger taps. Each frame is about 4 ms. Same for the HDMI stick with a stopwatch on the source.",
+   "minutes": 30,
+   "ntd": 0,
+   "if_yes": "Under about 130 ms: maps, notes, menus and typing are fine.",
+   "if_no": "Use the second phone for its own apps and keep the link for text."
+  },
+  {
+   "question": "Does the 11 Lite 5G take 1.5 A from a shared 5 V rail with one resistor on its CC contact?",
+   "matters_for": [
+    "both halves of a two-phone device charged from one plug"
+   ],
+   "cheapest_test": "A bought cable from one plug to two USB-C ends first: both phones on it at 30 %, a meter on the plug, 30 minutes. That already answers whether the bought cable is enough.",
+   "minutes": 40,
+   "ntd": 200,
+   "if_yes": "One socket can serve both halves.",
+   "if_no": "Half an ampere each is an overnight charge; use a two-socket charger."
+  }
+ ],
+ "evidence": {
+  "e1": {
+   "kind": "maker",
+   "says": "Read out of the phone's own firmware (xbl.img, global 14.0.7.0), file QcomChargerCfg, section PlatformK9: battery missing is judged by the identity contact; identity ranges 2-14, 15-137 and 240-450 kohm; test supply: boot to the system; unknown battery: regular charging; boot threshold 3600 mV; emergency shutdown 3200 mV; charge limit 4450 mV; critical temperatures -20 and 68 C. That K9 means this phone follows from its board and panel names. The values are the boot stage's; the running system may add its own.",
+   "model": "Xiaomi 11 Lite 5G (renoir)",
+   "url": "https://github.com/XiaomiFirmwareUpdaterReleases/firmware_xiaomi_renoir/releases/tag/stable-12.01.2024",
+   "seen_on": "2026-12-24"
+  },
+  "e2": {
+   "kind": "maker",
+   "says": "Texts in the charger program of the same firmware (modem.img, adsp): code for a DS28E16 security chip in the pack, a current gauge inside the power chip, separate actions for a missing, unknown or debug battery, USB power role swap, a Xiaomi function that compares two phones' charge and swaps roles, and a line saying the input current is voted to zero on OTG connect. Texts show that the code is there, not when it runs, and not that the BP42 pack holds the chip.",
+   "model": "Xiaomi 11 Lite 5G (renoir)",
+   "url": "https://github.com/XiaomiFirmwareUpdaterReleases/firmware_xiaomi_renoir/releases/tag/stable-12.01.2024",
+   "seen_on": "2026-12-24"
+  },
+  "e3": {
+   "kind": "maker",
+   "says": "The boot loader of the same firmware (abl.img) contains the command oem off-mode-charge with its help text 0/1, and messages about a disconnected panel. Not run.",
+   "model": "Xiaomi 11 Lite 5G (renoir)",
+   "url": "https://github.com/XiaomiFirmwareUpdaterReleases/firmware_xiaomi_renoir/releases/tag/stable-12.01.2024",
+   "seen_on": "2026-12-24"
+  },
+  "e4": {
+   "kind": "maker",
+   "says": "Device description in the kernel: USB limited to high speed (USB 2.0), the USB 3 and DisplayPort part disabled, haptics and flash drivers in the power chips on the board.",
+   "model": "Xiaomi 11 Lite 5G (renoir)",
+   "url": "https://github.com/renoir-development/android_kernel_xiaomi_sm8350/blob/lineage-19.1/arch/arm64/boot/dts/vendor/qcom/xiaomi-sm7350-common.dtsi",
+   "seen_on": "2026-12-24"
+  },
+  "e4b": {
+   "kind": "maker",
+   "says": "Device description in the kernel: touch chip on its own SPI link with Goodix or Focaltech settings and firmware names, two TFA98xx speaker amplifiers on the board, a fingerprint reader with only a reset and an interrupt line.",
+   "model": "Xiaomi 11 Lite 5G (renoir)",
+   "url": "https://github.com/renoir-development/android_kernel_xiaomi_sm8350/blob/lineage-19.1/arch/arm64/boot/dts/vendor/qcom/renoir-sm7350.dtsi",
+   "seen_on": "2026-12-24"
+  },
+  "e5": {
+   "kind": "maker",
+   "says": "Panel file in the kernel: 1080 x 2400, 60 and 90 Hz, four lanes, command mode, DSC compression at 8 bits a pixel, long start-up command lists, a fault line that the system watches.",
+   "model": "Xiaomi 11 Lite 5G (renoir)",
+   "url": "https://github.com/renoir-development/android_kernel_xiaomi_sm8350/blob/lineage-19.1/arch/arm64/boot/dts/vendor/qcom/display/dsi-panel-k9-36-02-0a-dsc-cmd.dtsi",
+   "seen_on": "2026-12-24"
+  },
+  "e6": {
+   "kind": "maker",
+   "says": "Fingerprint driver of this phone's LineageOS kernel: at start it only claims pins and a supply; it does not ask the sensor whether it is there.",
+   "model": "Xiaomi 11 Lite 5G (renoir)",
+   "url": "https://github.com/renoir-development/android_kernel_xiaomi_sm8350/blob/lineage-19.1/drivers/input/fingerprint/fpc_tee/fpc1020_tee.c",
+   "seen_on": "2026-12-24"
+  },
+  "e7": {
+   "kind": "maker",
+   "says": "Qualcomm camera driver for this chip: a camera is looked for only when the camera service asks; if the sensor does not answer, its power is switched off and an error returned.",
+   "model": "Xiaomi 11 Lite 5G (renoir)",
+   "url": "https://github.com/ianchb/android_kernel_xiaomi_sm7350-modules/blob/HEAD/qcom/opensource/camera-kernel/drivers/cam_sensor_module/cam_sensor/cam_sensor_core.c",
+   "seen_on": "2026-12-24"
+  },
+  "e8": {
+   "kind": "maker",
+   "says": "Qualcomm gauge driver of a sister chip: with a missing or unknown battery it shows a fixed 50 %, with a test-supply identity (6 to 8.5 kohm) a fixed 67 %. In the 11 Lite 5G this work is done in closed firmware, so the numbers may differ.",
+   "model": "OnePlus 9 (SM8350)",
+   "url": "https://github.com/arter97/android_kernel_oneplus_sm8350/blob/HEAD/drivers/power/supply/qcom/qti-qbg.c",
+   "seen_on": "2026-12-24"
+  },
+  "e9": {
+   "kind": "maker",
+   "says": "Qualcomm charger driver of an older generation: when the test-supply identity is seen, charging (or the whole USB input) is switched off.",
+   "model": "OnePlus 7 (SM8150)",
+   "url": "https://github.com/arter97/android_kernel_oneplus_sm8150/blob/HEAD/drivers/power/supply/qcom/smb5-lib.c",
+   "seen_on": "2026-12-24"
+  },
+  "e10": {
+   "kind": "teardown",
+   "says": "Battery guide with photographs, mostly of the 4G sister: eleven cover screws, one press connector for the pack, separate plugs for each camera, pull strips A and B; the label reads BP42, 1ICP5/65/86, 3.87 V, charging limit 4.45 V, 4250 mAh.",
+   "model": "Xiaomi Mi 11 Lite",
+   "url": "https://www.ifixit.com/Guide/Xiaomi+Mi+11+Lite+Battery+Replacement/147791",
+   "seen_on": "2026-12-24"
+  },
+  "e11": {
+   "kind": "teardown",
+   "says": "Screen guide with photographs: the SIM board (four screws) lies over the screen's plug; the screen's own cable goes through the frame and meets a longer flex marked LCM.",
+   "model": "Xiaomi Mi 11 Lite",
+   "url": "https://www.ifixit.com/Guide/Xiaomi+Mi+11+Lite+Screen+Replacement/147792",
+   "seen_on": "2026-12-24"
+  },
+  "e12": {
+   "kind": "measured",
+   "says": "Test rig that replaces the cell and can switch the phone on and off; asks for a 5 A supply, wires of 0.75 mm2 at about 10 cm; says phones do not work properly without the pack's small board; lists phones already connected. The method cuts the cell off, which this map does not follow.",
+   "model": "general",
+   "url": "https://docs.postmarketos.org/phone-harness/main/connecting-devices.html",
+   "seen_on": "2026-12-24"
+  },
+  "e13": {
+   "kind": "measured",
+   "says": "Photographs of the pack's small board wired to the test rig, on the page of tested phones.",
+   "model": "OnePlus 6T",
+   "url": "https://docs.postmarketos.org/phone-harness/main/connecting-devices/oneplus-6t.html",
+   "seen_on": "2026-12-24"
+  },
+  "e14": {
+   "kind": "measured",
+   "says": "Same rig: the small board sits in the empty battery bay, wires leave through a hole in the back.",
+   "model": "Google Pixel 3a",
+   "url": "https://docs.postmarketos.org/phone-harness/main/connecting-devices/pixel-3a.html",
+   "seen_on": "2026-12-24"
+  },
+  "e15": {
+   "kind": "measured",
+   "says": "On the same list of phones already connected to the rig; the page itself shows only the opening and the test points.",
+   "model": "Motorola Edge 30",
+   "url": "https://docs.postmarketos.org/phone-harness/main/connecting-devices/motorola-edge-30.html",
+   "seen_on": "2026-12-24"
+  },
+  "e16": {
+   "kind": "reported",
+   "says": "Owner unplugged a bad battery and ran the phone from USB alone, with repeated too-cold messages; later, rooted, it died at the logo until a 350 mAh cell was added. Others there: most phones do not start this way; one runs an HTC and a Redmi at 5 V on the pack board for years; one had restarts at full brightness.",
+   "model": "Samsung Galaxy S8",
+   "url": "https://v2ex.com/t/1218179",
+   "seen_on": "2026-12-24"
+  },
+  "e17": {
+   "kind": "measured",
+   "says": "Two old phones, models not named: a 5.5 V 10 F capacitor failed at 0.42 V with a battery error and a boot loop, worked once pre-charged to about 4.1 V, and lasted about 10 seconds; a USB regulator at 3.8 V on the pack board started the other. The writer shorted a pack with scissors on the way.",
+   "model": "general",
+   "url": "https://sspai.com/post/98174",
+   "seen_on": "2026-12-24"
+  },
+  "e18": {
+   "kind": "maker",
+   "says": "Set-up guide for a rack of 20 phones without batteries: set the supply to the charge voltage printed on the pack; ready battery leads supplied for Galaxy S6 to S10, Note 5, 8 and 9; others made by cutting a pack's circuit off.",
+   "model": "Samsung Galaxy S8",
+   "url": "https://cellhasher.gitbook.io/cellhasher-docs/cellhasher-chassis",
+   "seen_on": "2026-12-24"
+  },
+  "e19": {
+   "kind": "reported",
+   "says": "LG G3 runs with a capacitor in place of the cell, needs up to 30 s of charging before it starts and does not start by itself after a power cut. Others report packs swollen after one to six months on the charger.",
+   "model": "LG G3",
+   "url": "https://v2ex.com/t/787737",
+   "seen_on": "2026-12-24"
+  },
+  "e21": {
+   "kind": "reported",
+   "says": "An Alcatel phone ran from 5 V USB wired to the battery contacts; most phones stop during start without a battery; some want a resistor on the sensing contact; the clock is lost at each restart.",
+   "model": "Alcatel, Android 5",
+   "url": "https://www.makeuseof.com/swollen-battery-replace-run-smartphone-without-battery/",
+   "seen_on": "2026-12-24"
+  },
+  "e22": {
+   "kind": "reported",
+   "says": "Google and UC San Diego strip Pixel phones to the main board, replace Android's upper part with ordinary Linux and join them in clusters; speed was measured on a Pixel Fold; 2,000 are planned. How the boards are fed is not said.",
+   "model": "Pixel Fold",
+   "url": "https://research.google/blog/a-low-carbon-computing-platform-from-your-retired-phones/",
+   "seen_on": "2026-12-24"
+  },
+  "e23": {
+   "kind": "maker",
+   "says": "Seller removes the front camera, the rear cameras or both on request and ships the phone.",
+   "model": "SHIFTphone 8.1",
+   "url": "https://novacustom.com/smartphone-without-camera/",
+   "seen_on": "2026-12-24"
+  },
+  "e24": {
+   "kind": "maker",
+   "says": "Seller offers this phone with cameras, microphones, motion sensors and even the radio part removed.",
+   "model": "Pixel 10",
+   "url": "https://shop.nitrokey.com/shop/nitrophone-10-880",
+   "seen_on": "2026-12-24"
+  },
+  "e25": {
+   "kind": "reported",
+   "says": "A forum member says the phone can be used without any of its four small modules: top, camera, speaker, bottom.",
+   "model": "Fairphone 3",
+   "url": "https://forum.fairphone.com/t/fairphone-3-using-without-the-camera/60204",
+   "seen_on": "2026-12-24"
+  },
+  "e26": {
+   "kind": "reported",
+   "says": "With the fingerprint reader missing, a home-made kernel of September 2026 loops at start; the one of August 2026 ran; the author has since rewritten that part.",
+   "model": "Samsung Galaxy A71",
+   "url": "https://github.com/pascua28/android_kernel_samsung_sm7150/issues/5",
+   "seen_on": "2026-12-24"
+  },
+  "e27": {
+   "kind": "reported",
+   "says": "Repair shop guide: unplug the bottom board and start the phone; if it now reaches the lock screen, that board was the fault.",
+   "model": "Pixel 8a",
+   "url": "https://www.phonerepair.co.uk/guides/fix-a-pixel-8a-that-won-t-boot-past-the-google-logo-by-replacing-the-faulty-charging-flex-cable",
+   "seen_on": "2026-12-24"
+  },
+  "e28": {
+   "kind": "reported",
+   "says": "List by users of who charges while USB host. Yes: S8, S20 FE, S21 5G, Note 10+, Pixel 2 XL, P30 Pro, XZ1 Compact; by wireless charger S7 and Note 8. No: OnePlus 3T, Nord N200, Galaxy A01, Blu View 3, Huawei P9.",
+   "model": "Samsung Galaxy S8",
+   "url": "https://github.com/feelfreelinux/octo4a/discussions/121",
+   "seen_on": "2026-12-24"
+  },
+  "e29": {
+   "kind": "maker",
+   "says": "Xiaomi's questions and answers: OTG is supported, and wired reverse charging of other phones; no current is given. Charger up to 33 W; Type-C analogue headsets work.",
+   "model": "Xiaomi 11 Lite 5G (renoir)",
+   "url": "https://www.mi.com/global/support/faq/details/KA-07247/",
+   "seen_on": "2026-12-24"
+  },
+  "e30": {
+   "kind": "maker",
+   "says": "Android's rules for makers: a phone must recognise 1.5 A and 3 A chargers by the resistor on the Type-C socket; as host it should, not must, offer 1.5 A; swapping power roles is recommended.",
+   "model": "general",
+   "url": "https://android.googlesource.com/platform/compatibility/cdd/+/refs/heads/main/7_hardware-compatibility/7_7_usb.md",
+   "seen_on": "2026-12-24"
+  },
+  "e31": {
+   "kind": "reported",
+   "says": "The app's own page: the screen phone is USB host and talks to the first phone's debugging port; cable or Wi-Fi; Android 7 or later on the screen phone; touches go back.",
+   "model": "general",
+   "url": "https://github.com/ISoledadSS/pantalla-dual",
+   "seen_on": "2026-12-24"
+  },
+  "e31b": {
+   "kind": "reported",
+   "says": "The same author tests with a Galaxy S24 as first phone and a Moto Z2 Play as the screen. Other users run a second phone as a display through a browser app.",
+   "model": "Moto Z2 Play",
+   "url": "https://github.com/igawa6/peanuts-native/issues/2165",
+   "seen_on": "2026-12-24"
+  },
+  "e32": {
+   "kind": "reported",
+   "says": "One user's figures, phone to PC: 45 to 55 ms by USB 2.0, 55 to 65 ms by 5 GHz Wi-Fi.",
+   "model": "general",
+   "url": "https://github.com/Genymobile/scrcpy/issues/4746",
+   "seen_on": "2026-12-24"
+  },
+  "e33": {
+   "kind": "measured",
+   "says": "Touch to picture, phone to PC, in-app probe: 81 ms typical by USB, 124 ms by Wi-Fi, worst cases 100 and 163 to 215 ms.",
+   "model": "POCO, Android 16",
+   "url": "https://github.com/rianprei/scrcpy-next",
+   "seen_on": "2026-12-24"
+  },
+  "e34": {
+   "kind": "reported",
+   "says": "Phone panels driven from HDMI with a Toshiba TC358870 (works imperfectly) or a Longxun LT6911 chip; for the second the maker's own code needs a secrecy contract, so the author gives out a ready-made firmware.",
+   "model": "general",
+   "url": "https://hackaday.com/2021/07/05/how-to-drive-smartphone-screens-over-hdmi",
+   "seen_on": "2026-12-24"
+  },
+  "e36": {
+   "kind": "reported",
+   "says": "A 6.67 inch phone-type OLED of the same resolution is sold together with the HDMI board made for it.",
+   "model": "general",
+   "url": "https://www.cnx-software.com/2026/05/08/6-67-inch-flexible-amoled-display-works-with-raspberry-pi-lattepanda-sbc-hdmi/",
+   "seen_on": "2026-12-24"
+  },
+  "e37": {
+   "kind": "reported",
+   "says": "An HDMI capture stick on an OTG cable turns a phone into a camera monitor; a reader uses a phone with a cracked screen to watch a 3D printer.",
+   "model": "general",
+   "url": "https://hackaday.com/2020/07/18/an-hdmi-monitor-from-your-phone",
+   "seen_on": "2026-12-24"
+  },
+  "e38": {
+   "kind": "maker",
+   "says": "Android's recipes for single-purpose devices: an app can be made the home app that opens at start, keep the screen on, and be set as device owner by one adb command on a phone without accounts.",
+   "model": "general",
+   "url": "https://developer.android.com/work/dpc/dedicated-devices/cookbook",
+   "seen_on": "2026-12-24"
+  },
+  "e39": {
+   "kind": "maker",
+   "says": "Official LineageOS page: version 24.0 (Android 17) now, earlier 19.1 to 23.2; microSD in a shared SIM slot, dual-frequency GPS, compass, gyroscope, infrared sender, USB OTG.",
+   "model": "Xiaomi 11 Lite 5G (renoir)",
+   "url": "https://wiki.lineageos.org/devices/renoir/",
+   "seen_on": "2026-12-24"
+  },
+  "e40": {
+   "kind": "maker",
+   "says": "LineageOS builds its charge-limit service for this phone's family and sets the option for running past the battery to false; read as: the limit works by letting the battery cycle a little.",
+   "model": "Xiaomi 11 Lite 5G (renoir)",
+   "url": "https://github.com/LineageOS/android_device_xiaomi_sm8350-common/blob/lineage-24.0/common.mk",
+   "seen_on": "2026-12-24"
+  },
+  "e41": {
+   "kind": "maker",
+   "says": "scrcpy's OTG mode: a PC acts as keyboard and mouse over the cable without USB debugging; no picture.",
+   "model": "general",
+   "url": "https://github.com/Genymobile/scrcpy/blob/master/doc/otg.md",
+   "seen_on": "2026-12-24"
+  },
+  "e42": {
+   "kind": "measured",
+   "says": "USB power meter, screen and radios off: 0.8 W idle, 1.4 W at 10 %, 2.5 W at full load; ten of them serve web applications. Nexus phones in a sealed box switched off at 75 to 80 C inside.",
+   "model": "Google Pixel 3a",
+   "url": "https://kastner.ucsd.edu/wp-content/uploads/2023/03/admin/asplos23-junkyard.pdf",
+   "seen_on": "2026-12-24"
+  },
+  "e43": {
+   "kind": "measured",
+   "says": "Rooted phone with the free tool ACC: with charging switched off the battery current was about 6 mA while the charger ran the phone. Which switch works differs by model.",
+   "model": "Xiaomi Mi Note 3",
+   "url": "https://sspai.com/post/112889",
+   "seen_on": "2026-12-24"
+  },
+  "e44": {
+   "kind": "reported",
+   "says": "OpenBot: a phone app does the seeing and steering, an Arduino Nano on USB serial drives the motors; the body costs about US$50.",
+   "model": "general",
+   "url": "https://blog.arduino.cc/2020/08/27/openbot-leverages-smartphones-as-brains-for-low-cost-robots/",
+   "seen_on": "2026-12-24"
+  },
+  "e44b": {
+   "kind": "maker",
+   "says": "Library that lets an Android app talk to Arduinos and other USB serial devices without root.",
+   "model": "general",
+   "url": "https://github.com/mik3y/usb-serial-for-android",
+   "seen_on": "2026-12-24"
+  },
+  "e45": {
+   "kind": "maker",
+   "says": "Free app that sends every sensor of the phone, position and touches to several programs over Wi-Fi; Android 6 or later.",
+   "model": "general",
+   "url": "https://github.com/umer0586/SensorServer",
+   "seen_on": "2026-12-24"
+  },
+  "e46": {
+   "kind": "reported",
+   "says": "One user ran an old Xiaomi with a data SIM as hotspot for a door lock and cameras, on the charger for two months without trouble; others in the thread report swollen packs, and one uses a ready supply lead on the battery plug.",
+   "model": "general",
+   "url": "https://v2ex.com/t/1079420",
+   "seen_on": "2026-12-24"
+  },
+  "e51": {
+   "kind": "reported",
+   "says": "Price search: used 11 Lite 5G asked at NT$2,200 to 3,300.",
+   "model": "Xiaomi 11 Lite 5G (renoir)",
+   "url": "https://biggo.com.tw/s/%E5%B0%8F%E7%B1%B3%2011%20Lite%205G%20%E4%BA%8C%E6%89%8B/",
+   "seen_on": "2026-12-24"
+  },
+  "e52": {
+   "kind": "reported",
+   "says": "A Chinese teardown, read some days earlier, is said to show antennas on the speaker box and on the main-board cover. The page refused this visit, so it was not checked again.",
+   "model": "Xiaomi 11 Lite 5G (renoir)",
+   "url": "https://mp.ofweek.com/mobile/a156714025197",
+   "seen_on": "2026-12-24"
+  },
+  "e53": {
+   "kind": "reported",
+   "says": "Price search: a boot lead for Huawei, VIVO, OPPO and Xiaomi at NT$599, clip leads from NT$303. Whether its Xiaomi plug fits the BP42 socket was not checked.",
+   "model": "general",
+   "url": "https://biggo.com.tw/s/%E6%89%8B%E6%A9%9F%20%E9%96%8B%E6%A9%9F%E7%B7%9A%20%E5%AE%89%E5%8D%93/",
+   "seen_on": "2026-12-24"
+  },
+  "i1": {
+   "kind": "inferred",
+   "says": "A phone OLED is about a millimetre of glass and foil glued all round; bending or point pressure cracks it, which is why repairers replace it instead of reusing it."
+  },
+  "i2": {
+   "kind": "inferred",
+   "says": "Peaks: the rigs above provide 3 to 5 A, a Galaxy S8 fell over on USB alone, and average use is only 1 to 3 W, so short peaks and not the average decide; 3 A is a guess with reserve."
+  },
+  "i3": {
+   "kind": "inferred",
+   "says": "A thermistor of this kind rises in resistance with cold, so an open contact looks like deep frost; that agrees with the too-cold message on the Galaxy S8."
+  },
+  "i4": {
+   "kind": "inferred",
+   "says": "Android wipes the user data at unlocking by design, and a reset phone still asks for the old account, so an unknown account ends the project."
+  },
+  "i5": {
+   "kind": "inferred",
+   "says": "The kernel gives these cameras MIPI links and leaves the set-up tables to closed vendor files, and no maker publishes them, so another computer cannot start the sensor."
+  },
+  "i6": {
+   "kind": "inferred",
+   "says": "Many free apps turn the running camera into a video address; none was tested on this phone, and any Android phone with a working camera can do it."
+  },
+  "i7": {
+   "kind": "inferred",
+   "says": "Speaker, earpiece and motor are coils fed by drivers on the main board, seen in the kernel description; the software talks to the drivers, which stay, so an absent coil should go unnoticed."
+  },
+  "i8": {
+   "kind": "inferred",
+   "says": "Fingerprint readers of this kind talk only to the protected part of their own processor, so another device cannot read them."
+  },
+  "i9": {
+   "kind": "inferred",
+   "says": "Antennas are tuned to the frame around them and joined by springs under the cover; without cover or springs the radio still works but with little range."
+  },
+  "i10": {
+   "kind": "inferred",
+   "says": "The SIM board carries contacts only, and phones run without a card, so a missing board should look like an empty tray; the plug it covers is the real worry."
+  },
+  "i11": {
+   "kind": "inferred",
+   "says": "Each phone regulates its own charging, so two phones on one 5 V rail are two ordinary loads; the USB-C standard assigns 22 kohm to 5 V to a 1.5 A offer and every Android phone must read it."
+  },
+  "i12": {
+   "kind": "inferred",
+   "says": "The gauge sits inside the first phone's power chip and sees only current through that phone; whatever is taken beside it is uncounted, and a second charger on the same pack is outside its control."
+  },
+  "i13": {
+   "kind": "inferred",
+   "says": "Two lithium packs at different charge differ by up to a volt and have a few hundredths of an ohm between them, which makes tens of amperes at the moment of contact."
+  },
+  "e54": {
+   "kind": "maker",
+   "says": "The shell's permission list in Android's source, looked up for each release: the permission for a full virtual display is there in 13, 14, 15 and 16, and absent in 12 and in the second quarterly update of 15.",
+   "model": "general",
+   "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android13-release/packages/Shell/AndroidManifest.xml",
+   "seen_on": "2026-12-24"
+  },
+  "e55": {
+   "kind": "reported",
+   "says": "On a Xiaomi with Android 17 scrcpy 5.1 could not start an app on a virtual display; version 5.0.1 could, and so could 5.1 with the switch --no-vd-system-decorations. The maintainer thinks it is Xiaomi's system and not Android 17 as such.",
+   "model": "Xiaomi, Android 17",
+   "url": "https://github.com/Genymobile/scrcpy/issues/7208",
+   "seen_on": "2026-12-24"
+  }
+ }
+}
