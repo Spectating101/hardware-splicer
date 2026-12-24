@@ -24,7 +24,8 @@ export function FaultSheet({ fault, model, onPick, onClose, onPanel }) {
         {(fault.gets != null || fault.stands != null) && <dl className="dk-facts"><div><dt>Arrives</dt><dd>{fault.gets ?? "not known"} {fault.unit}</dd></div><div><dt>Allowed</dt><dd>{fault.stands ?? "not known"} {fault.unit}</dd></div></dl>}
         {fault.more && <Markdown text={fault.more} />}{fault.what && <p>{fault.what}</p>}
         {fault.instead && <section><h3>What to do</h3><p>{fault.instead}</p></section>}
-        <section><h3>It is about</h3>{on.length ? <ul className="dk-plain">{on.map((x) => <li key={x.key}><button type="button" className="bd-link" onClick={() => onPick(x.key)}>{x.name}</button></li>)}</ul> : <p>It does not say which part.</p>}</section>
+        {fault.first && <button type="button" className="bd-link" onClick={() => onPanel("joins")}>See the joins and HS&apos;s sum</button>}
+        {!(fault.first && !on.length) && <section><h3>It is about</h3>{on.length ? <ul className="dk-plain">{on.map((x) => <li key={x.key}><button type="button" className="bd-link" onClick={() => onPick(x.key)}>{x.name}</button></li>)}</ul> : <p>It does not say which part.</p>}</section>}
         {fault.source && <p className="bd-quiet">{fault.source}</p>}
         {place && <button type="button" className="bd-link" onClick={() => onPanel(place[0])}>{place[1]}</button>}
       </div>
