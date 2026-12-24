@@ -301,3 +301,13 @@ def test_a_step_is_told_by_its_program_and_file_not_by_the_agents_sentence(tmp_p
     (tmp_path / "notes.md").write_text("x")
     got = work_words.doing_of(act, tmp_path)
     assert (got["doing"], got["says"]) == (doing, says) and got["doing"] in work_words.DOING
+
+
+def test_a_project_on_the_desk_keeps_what_the_person_has_when_its_rules_change(project):
+    from hardware_splicer import agent_job
+
+    made = builds.start({"goal": "A box that runs an old phone without its battery", "have": [{"name": "Xiaomi 11 Lite 5G"}, {"name": "12 V 3 A adapter"}], "budget_ntd": 600, "work": "session"})
+    s = work_session.of(made)
+    s.set_up(made)
+    agent_job.change(s.desk, add="It should also have a light")
+    assert "12 V 3 A adapter" in (s.desk / "inventory.json").read_text()

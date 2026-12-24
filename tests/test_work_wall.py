@@ -181,3 +181,50 @@ q = subprocess.run(['bash', '-c', 'cat; echo err >&2; echo $GIVEN'], input='thro
 def test_a_command_cannot_reach_the_door_it_came_through(inside):
     assert inside.command("ls -A /hs/run 2>&1; ls /proc/self/fd | wc -l").stdout.split()[-1] in ("3", "4")
     assert "bench.sock" not in inside.command("ls -AR /hs/run /tmp /hs/net 2>&1; cat /proc/net/unix").stdout
+
+
+def test_hs_own_page_readers_work_from_the_bench_and_are_refused_what_is_not_the_open_web(inside, monkeypatch):
+    """There are no names to look up on the bench, so HS's code there leaves that to the reader, which refuses this machine and the house at every step."""
+    import socket
+
+    class Shop(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            to = {"/to-here": "http://127.0.0.1:80/", "/to-house": "http://house.example/"}.get(self.path)
+            self.send_response(302 if to else 200)
+            if to:
+                self.send_header("Location", to)
+            self.end_headers()
+            self.wfile.write(b"A-PRODUCT")
+
+        def log_message(self, *a):
+            pass
+    shop = http.server.HTTPServer(("127.0.0.1", 0), Shop)
+    threading.Thread(target=shop.serve_forever, daemon=True).start()
+    real, asked = work_web._connect, []
+    looked_up = {"house.example": "192.168.1.5"}
+    monkeypatch.setattr(work_web.socket, "getaddrinfo", lambda host, port, *a, _real=socket.getaddrinfo, **k: [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (looked_up[host], port))] if host in looked_up else _real(host, port, *a, **k))
+    monkeypatch.setattr(work_web, "_connect", lambda host, port: asked.append(host) or (socket.create_connection(("127.0.0.1", shop.server_port)) if host == "shop.example" else real(host, port)))
+    try:
+        code = """import sys
+from hardware_splicer import price_evidence, map_maker, design_researcher
+for at in sys.argv[1:]:
+    try: print('page', price_evidence.web_get(at)[::2])
+    except OSError as e: print('page', e)
+    print('map', map_maker.open_page(at))
+    print('fetch', design_researcher.fetch(at))"""
+        run = lambda *at: inside.command(f"python3 -c \"{code}\" {' '.join(at)}").stdout  # noqa: E731
+        assert run("http://shop.example/p").count("A-PRODUCT") == 3
+        for at in ("http://127.0.0.1/", "http://localhost/", "http://192.168.1.5/", "http://house.example/", "http://shop.example/to-here", "http://shop.example/to-house"):
+            got = run(at)
+            assert "A-PRODUCT" not in got and "page (200" not in got and "opens" not in got, (at, got)
+        assert "house.example" in asked  # it did come to the reader, and was refused there
+    finally:
+        shop.shutdown()
+
+
+def test_outside_the_room_a_name_is_looked_up_as_before(monkeypatch):
+    from hardware_splicer import design_researcher as d
+
+    assert not d.in_room()
+    monkeypatch.setattr(d.socket, "getaddrinfo", lambda host, port: [(2, 1, 6, "", ("192.168.1.5", 0))])
+    assert not d._public("http://house.example/")
