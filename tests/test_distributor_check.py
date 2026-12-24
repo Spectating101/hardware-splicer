@@ -71,6 +71,28 @@ def test_a_listing_that_contradicts_itself_is_a_note_not_an_error():
     assert [(f["rule"], f["severity"]) for f in report["findings"]] == [("listing_inconsistent", "info")]
 
 
+def test_a_code_of_another_kind_of_part_is_an_error():
+    """24 Dec 2026: a USB socket with the order code of an FT232 chip read "0 errors, fine if it is an approved equivalent"."""
+    ft232 = {"code": "C8690", "found": True, "model": "FT232RL-REEL", "package": "SSOP-28-208mil", "name": "USB UART interface integrated circuit device", "stock": 1258,
+             "shelf": ["Interface", "Interface Controllers"], "params": {}, "fetched": "2026-12-24"}
+    socket = {"value": "USB4105", "lib": "Connector", "part": "USB_C_Receptacle", "footprint": "Connector_USB:USB_C_Receptacle_GCT_USB4105", "fields": {"LCSC": "C8690", "MPN": "USB4105-GF-A"}}
+    (bad,) = check_components({"J1": socket}, {"C8690": ft232}.get)["findings"]
+    assert (bad["rule"], bad["severity"]) == ("other_kind_of_part", "error") and "connector" in bad["message"] and "approved equivalent" not in bad["message"]
+    chip = {"value": "FT232RNL", "lib": "Interface_USB", "part": "FT232RL", "footprint": "Package_SO:SSOP-28_5.3x10.2mm_P0.65mm", "fields": {"LCSC": "C8690", "MPN": "FT232RNL"}}
+    assert [f["rule"] for f in check_components({"U1": chip}, {"C8690": ft232}.get)["findings"]] == ["mpn_differs"]
+
+
+def test_what_shops_file_elsewhere_is_not_another_kind():
+    from hardware_splicer.distributor_check import our_kind, their_kind
+
+    tvs = {"shelf": ["Transistors/Thyristors", "TVS Diodes"]}
+    assert their_kind(tvs) == "diode" and their_kind({"shelf": ["Optoelectronics", "LED Addressable, Specialty"]}) == "LED"
+    record = {**tvs, "code": "C7519", "found": True, "model": "USBLC6-2SC6", "package": "SOT-23-6L", "params": {}, "stock": 1}
+    for lib, part in (("Power_Protection", "USBLC6-2SC6"), ("Diode", "ESDA6V1"), ("ownlib", "USBLC6")):
+        assert check_components({"U4": {"value": "USBLC6-2SC6", "lib": lib, "part": part, "footprint": "", "fields": {"LCSC": "C7519"}}}, {"C7519": record}.get)["counts"]["error"] == 0
+    assert our_kind("U7", {"lib": "ownlib", "part": "thing", "footprint": ""}) is None
+
+
 def test_lcsc_code_fields_include_multiword_names():
     from hardware_splicer.distributor_check import CODE_FIELDS
 
