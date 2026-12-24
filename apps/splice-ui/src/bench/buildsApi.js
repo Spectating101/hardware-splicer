@@ -30,6 +30,9 @@ export const getProgress = (id, signal) => ask(`/${encodeURIComponent(id)}/progr
 export const sendMeasured = (id, values) => post(`/${encodeURIComponent(id)}/measured`, { values });
 /** An older version of a kept project as its newest one; the one it replaces stays in the list. */
 export const restoreVersion = (id) => post(`/${encodeURIComponent(id)}/restore`, {});
+/** The check before buying: {going, failed, check, changed, older, claude: why Claude cannot read now}. */
+export const getBuyCheck = (id, signal) => ask(`/${encodeURIComponent(id)}/before-buying`, { signal });
+export const checkBeforeBuying = (id) => post(`/${encodeURIComponent(id)}/before-buying`, {});
 export const stopBuild = (id) => post(`/${encodeURIComponent(id)}/stop`, {});
 export const answerBuild = (id, answers, lines) => post(`/${encodeURIComponent(id)}/answer`, { answers, lines });
 export const changeBuild = (id, lines) => post(`/${encodeURIComponent(id)}/change`, { lines });
@@ -48,6 +51,12 @@ export async function readText(id, path, signal) {
   const res = await fetch(fileUrl(id, path), { signal });
   if (!res.ok) throw new Error(`${path.split("/").pop()} could not be opened (${res.status}).`);
   return res.text();
+}
+/** The splice map of a kind of device (/v1/splice-maps). */
+export async function getDeviceMap(id, signal) {
+  const res = await fetch(`${API_BASE}/v1/splice-maps/${encodeURIComponent(id)}`, { signal });
+  if (!res.ok) throw new Error(res.status === 404 ? "HS has no map of that device." : `HS answered ${res.status}.`);
+  return res.json();
 }
 /** Projects kept by the older project workspace. */
 export async function listSaved(signal) {

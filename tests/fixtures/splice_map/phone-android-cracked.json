@@ -1,0 +1,418 @@
+{
+ "schema": "hs.splice_map.v1",
+ "id": "phone-android-cracked",
+ "name": "Phone made up for the tests",
+ "covers": "Nothing real: these findings are invented so that the tests have something to ask.",
+ "examined": [
+  {
+   "model": "Model A",
+   "why": "invented",
+   "sources": [
+    "e1"
+   ]
+  },
+  {
+   "model": "Model B",
+   "why": "invented",
+   "sources": [
+    "e2"
+   ]
+  }
+ ],
+ "modules": [
+  {
+   "id": "main_board",
+   "name": "main board",
+   "function": "runs programs and joins networks",
+   "gives": [
+    "computer",
+    "wifi",
+    "bluetooth"
+   ],
+   "joined": {
+    "how": "screws",
+    "to": [
+     "display",
+     "battery"
+    ]
+   },
+   "needs": [
+    {
+     "what": "power",
+     "say": "runs from the battery contacts",
+     "evidence": [
+      "e1"
+     ],
+     "by": "battery contacts",
+     "figures": {
+      "v": [
+       3.4,
+       4.4
+      ],
+      "a_peak": 3.0
+     }
+    },
+    {
+     "what": "power",
+     "say": "or from its socket, with the battery in",
+     "evidence": [
+      "e2"
+     ],
+     "by": "USB-C",
+     "figures": {
+      "v": 5,
+      "a_max": 1.5
+     },
+     "instead_of": "battery contacts"
+    }
+   ],
+   "offers": [
+    {
+     "what": "power",
+     "by": "USB-C",
+     "say": "as host",
+     "figures": {
+      "v": 5,
+      "a_max": 0.5
+     },
+     "evidence": [
+      "e2"
+     ]
+    },
+    {
+     "what": "data",
+     "by": "Wi-Fi",
+     "say": "joins a network",
+     "evidence": [
+      "e1"
+     ]
+    }
+   ],
+   "alone": "yes",
+   "say": "It is the computer.",
+   "how_out": "Made up for the tests.",
+   "models": [
+    "Model A"
+   ],
+   "evidence": [
+    "e1"
+   ]
+  },
+  {
+   "id": "display",
+   "name": "screen with touch",
+   "function": "shows a picture and feels a finger",
+   "gives": [
+    "screen",
+    "touch"
+   ],
+   "joined": {
+    "how": [
+     "glue",
+     "press connector"
+    ],
+    "to": [
+     "main_board"
+    ]
+   },
+   "needs": [
+    {
+     "what": "its own board",
+     "say": "lit only by its own main board",
+     "evidence": [
+      "e1"
+     ]
+    },
+    {
+     "what": "signal",
+     "say": "MIPI DSI with its own start-up commands",
+     "evidence": [
+      "e4"
+     ],
+     "by": "MIPI DSI"
+    }
+   ],
+   "alone": "with its own board",
+   "say": "Keep it with its board.",
+   "how_out": "Made up for the tests.",
+   "models": [
+    "Model A"
+   ],
+   "evidence": [
+    "e1"
+   ],
+   "size_mm": [
+    150,
+    70,
+    2
+   ]
+  },
+  {
+   "id": "battery",
+   "name": "battery",
+   "function": "holds the charge",
+   "gives": [
+    "battery"
+   ],
+   "joined": {
+    "how": [
+     "glue",
+     "press connector"
+    ],
+    "to": [
+     "main_board"
+    ]
+   },
+   "needs": [
+    {
+     "what": "power",
+     "say": "charged by the main board",
+     "evidence": [
+      "e1"
+     ]
+    }
+   ],
+   "alone": "no",
+   "say": "Stays in the phone.",
+   "how_out": "Made up for the tests.",
+   "models": [
+    "Model A"
+   ],
+   "evidence": [
+    "e1"
+   ]
+  },
+  {
+   "id": "rear_cameras",
+   "name": "rear cameras",
+   "function": "takes pictures",
+   "gives": [
+    "camera"
+   ],
+   "joined": {
+    "how": "press connector",
+    "to": [
+     "main_board"
+    ]
+   },
+   "needs": [
+    {
+     "what": "its own board",
+     "say": "read by its own board",
+     "evidence": [
+      "e4"
+     ]
+    }
+   ],
+   "alone": "with its own board",
+   "say": "Through an app.",
+   "how_out": "Made up for the tests.",
+   "models": [
+    "Model A"
+   ],
+   "evidence": [
+    "e1"
+   ]
+  },
+  {
+   "id": "speaker",
+   "name": "loudspeaker",
+   "function": "plays sound",
+   "gives": [
+    "speaker"
+   ],
+   "joined": {
+    "how": "spring contacts",
+    "to": [
+     "main_board"
+    ]
+   },
+   "needs": [
+    {
+     "what": "signal",
+     "say": "an audio amplifier",
+     "evidence": [
+      "e2"
+     ]
+    }
+   ],
+   "alone": "with a bought driver",
+   "say": "A small amplifier drives it.",
+   "how_out": "Made up for the tests.",
+   "models": [
+    "Model A"
+   ],
+   "evidence": [
+    "e2"
+   ]
+  }
+ ],
+ "without": [
+  {
+   "remove": [
+    "rear_cameras"
+   ],
+   "then": "works",
+   "say": "Starts and runs; the camera app fails.",
+   "models": [
+    "Model A"
+   ],
+   "evidence": [
+    "e1"
+   ]
+  },
+  {
+   "remove": [
+    "speaker"
+   ],
+   "then": "works",
+   "say": "Starts; nobody has tried it, reasoned from the connector.",
+   "models": [
+    "Model A"
+   ],
+   "evidence": [
+    "e4"
+   ]
+  },
+  {
+   "remove": [
+    "battery"
+   ],
+   "then": "stops",
+   "say": "Restarts over and over on the socket alone.",
+   "models": [
+    "Model A"
+   ],
+   "evidence": [
+    "e2"
+   ]
+  },
+  {
+   "remove": [
+    "battery"
+   ],
+   "then": "works less well",
+   "say": "Runs from the socket, dimmed.",
+   "models": [
+    "Model B"
+   ],
+   "evidence": [
+    "e3"
+   ]
+  },
+  {
+   "remove": [
+    "display"
+   ],
+   "then": "stops",
+   "say": "Does not finish starting.",
+   "models": [
+    "Model A"
+   ],
+   "evidence": [
+    "e2"
+   ]
+  }
+ ],
+ "splices": [
+  {
+   "function": "second screen of another device",
+   "keep": [
+    "display",
+    "main_board",
+    "battery"
+   ],
+   "leave_out": [
+    "rear_cameras",
+    "speaker"
+   ],
+   "supply": "its own socket, 5 V",
+   "control": "a viewer app over Wi-Fi",
+   "limits": "a delay nobody measured",
+   "done_before": "a forum user",
+   "effort": "2 hours",
+   "evidence": [
+    "e2"
+   ]
+  },
+  {
+   "function": "camera that watches a room",
+   "keep": [
+    "rear_cameras",
+    "main_board",
+    "battery",
+    "display"
+   ],
+   "leave_out": [],
+   "supply": "its own socket",
+   "control": "a streaming app",
+   "limits": "needs Wi-Fi",
+   "done_before": null,
+   "effort": "1 hour",
+   "evidence": [
+    "e1"
+   ]
+  }
+ ],
+ "hazards": [
+  {
+   "say": "A pouch cell burns when bent.",
+   "rule": "The cell is never opened.",
+   "evidence": [
+    "e1"
+   ]
+  }
+ ],
+ "open": [
+  {
+   "question": "Does it stay on without its battery, fed on the battery contacts?",
+   "matters_for": [
+    "battery"
+   ],
+   "cheapest_test": "Bench supply at 3.9 V, limited to 3 A, on the contacts.",
+   "minutes": 20,
+   "ntd": 0,
+   "if_yes": "leave the battery out",
+   "if_no": "keep it"
+  },
+  {
+   "question": "How long is the delay of the picture?",
+   "matters_for": [
+    "second screen of another device"
+   ],
+   "cheapest_test": "Film both screens showing a clock.",
+   "minutes": 10,
+   "ntd": 0,
+   "if_yes": "good enough",
+   "if_no": "use a cable"
+  }
+ ],
+ "evidence": {
+  "e1": {
+   "kind": "measured",
+   "says": "ran it on the bench",
+   "model": "Model A",
+   "url": "https://example.org/measured",
+   "seen_on": "2026-12-24"
+  },
+  "e2": {
+   "kind": "reported",
+   "says": "says so in a post",
+   "model": "Model A",
+   "url": "https://example.org/reported",
+   "seen_on": "2026-12-24"
+  },
+  "e3": {
+   "kind": "reported",
+   "says": "says so in a post",
+   "model": "Model B",
+   "url": "https://example.org/b",
+   "seen_on": "2026-12-24"
+  },
+  "e4": {
+   "kind": "inferred",
+   "says": "it hangs on its own connector, so the board only misses an answer",
+   "model": "Model A"
+  }
+ }
+}

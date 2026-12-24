@@ -1,0 +1,59 @@
+"""The six maps HS ships: complete, tied to the donor catalogue, without advice against the battery rule, and able to answer what they were made for."""
+from __future__ import annotations
+
+import json
+import re
+
+import pytest
+
+from hardware_splicer import splice_ask as sa
+from hardware_splicer.junk_catalogue import catalogue
+from hardware_splicer.splice_map import DATA, check, maps
+
+DEVICES = ("cordless-drill-dead-battery", "inkjet-printer", "laptop", "phone-android-cracked", "tool-battery-pack", "wifi-router")
+
+
+def test_the_six_maps_are_there_in_order_and_in_the_catalogue():
+    assert tuple(maps()) == DEVICES
+    assert {d["id"] for d in catalogue()["devices"]} >= set(DEVICES)
+    for name, m in maps().items():
+        assert check(m, name)[0] == [], name
+        assert 5 <= len(m["modules"]) and 4 <= len(m["splices"]) and m["open"] and m["hazards"], name
+
+
+def test_no_map_tells_anybody_to_touch_a_cell():
+    for name, m in maps().items():
+        for row in [*m["splices"], *m["modules"], *m["open"]]:
+            for sentence in re.split(r"(?<=[.;])\s", " ".join(str(v) for v in row.values() if isinstance(v, str))):
+                assert not re.search(r"\b(?:cut|solder|open(?! until)|pierce|desolder)(?:s|ing)?\b (?:open |into |up |to |on )?(?:the )?[^.;]{0,12}\b(?:cells?|the pack|a pack|battery pack)\b", sentence, re.I) or re.search(r"\b(?:never|not|no|without)\b", sentence, re.I), (name, sentence)
+    for name in ("phone-android-cracked", "laptop", "tool-battery-pack", "cordless-drill-dead-battery"):
+        assert re.search(r"never[^.]{0,60}(?:cut|open)|not opened|do not", " ".join(h["rule"] for h in maps()[name]["hazards"]), re.I), name
+
+
+def test_nothing_private_is_in_them():
+    text = "".join(p.read_text(encoding="utf-8") for p in DATA.glob("*.json"))
+    assert not re.search(r"/home/phy|slim deck|gmail|127\.0\.0\.1", text)
+
+
+@pytest.mark.parametrize("question, understood", [
+    ("Can the second phone lose its battery, cameras, speaker, SIM, Wi-Fi?", "phone-android-cracked without battery, rear_cameras, front_camera, loudspeaker, sim_board, Wi-Fi"),
+    ("Can the second phone run fed from the first phone?", "phone-android-cracked gets power supply out of phone-android-cracked"),
+    ("Can one port charge both phones?", "battery charger of phone-android-cracked"), ("Can the phone be only a screen?", "screen of phone-android-cracked"),
+    ("What can I take out of a dead laptop?", "what laptop gives"), ("I need a motor with a position sensor", "who gives motor and position sensor")])
+def test_the_questions_it_was_made_for_are_understood_and_answered_with_evidence(question, understood):
+    got = sa.ask(question)
+    assert got["understood"] == understood
+    assert "https://" in json.dumps(got) and sa.plain(got)
+
+
+def test_what_nobody_showed_is_not_said_to_work():
+    got = sa.ask("Android phone without battery and cameras: does it run?")
+    assert got["then"] == "not known" and got["find_out"] and all(q["cheapest_test"] for q in got["find_out"])
+    assert sa.without("phone-android-cracked", ["Wi-Fi"])["then"] == "cannot come out"
+    assert [w["device"] for w in sa.need("a motor with a position sensor")["ways"]] == ["inkjet-printer"]
+
+
+def test_a_packs_fuse_and_cut_off_are_never_met_by_its_own_contacts():
+    pack = {x["id"]: x for x in maps()["tool-battery-pack"]["modules"]}
+    asked = [n.get("by") for _, n in sa.met_outside([pack["pack"], pack["power_contacts"]]) if n["what"] == "its own board"]
+    assert len(asked) == 2 and any("holder" in by for by in asked)

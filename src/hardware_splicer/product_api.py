@@ -65,6 +65,7 @@ from .project_review_packet_api import create_project_review_packet_router
 from .device_api import create_device_router
 from .donor_api import create_donor_router
 from .parts_lookup_api import create_parts_lookup_router
+from .splice_map_api import create_splice_map_router
 from .project_assembly_api import create_project_assembly_router
 from .project_model3d_api import create_project_model3d_router
 from .project_parts_api import create_project_parts_router
@@ -143,6 +144,7 @@ def create_product_app(
     app.include_router(create_bench_router())
     app.include_router(create_builds_router())
     app.include_router(create_parts_lookup_router())
+    app.include_router(create_splice_map_router())
     app.include_router(create_project_parts_router(resolved_store))
     from .project_part_substitutions_api import create_project_part_substitutions_router
     app.include_router(create_project_part_substitutions_router(resolved_store))

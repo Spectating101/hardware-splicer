@@ -1,3 +1,4 @@
+import { mapAddress } from "./DeviceMap.jsx";
 import { useEffect, useRef, useState } from "react";
 import { cardUrl, claudeDesigner, claudeFloor, letClaudeDesign, lookUpSalvage, startBuild } from "./buildsApi.js";
 import { ago, draftSays, stands } from "./buildWords.js";
@@ -12,8 +13,8 @@ import { SavedProjects } from "../projectSession/SavedProjects.jsx";
 
 const DRAFT = "hs.build.draft.v1";
 const EMPTY = { goal: "", have: [{ name: "", condition: "" }], budget: "" };
-const GIVES = { drive_motors: "drive motors", drive_motors_encoded: "motors with encoders", battery_cells: "battery cells", battery_pack: "battery pack", wifi_compute: "Wi-Fi computer",
-  psu_24v: "24 V supply", psu_12v: "12 V supply", charger_5v: "5 V charger", speaker_mic: "speaker and mic", lidar_2d: "laser scanner", stepper_linear: "stepper motors" };
+const GIVES = { drive_motors: "drive motors", drive_motors_encoded: "motors with encoders", battery_pack: "battery pack, used whole", wifi_compute: "Wi-Fi computer",
+  psu_24v: "24 V supply", psu_12v: "12 V supply", charger_5v: "5 V charger", speaker_mic: "speaker and mic", lidar_2d: "laser scanner", stepper_linear: "stepper motors", dc_motor_axis: "a motor axis with an encoder" };
 const word = (key) => GIVES[key] || key.replace(/_/g, " ");
 const sentence = (t = "") => `${t[0]?.toUpperCase() ?? ""}${t.slice(1).replace(/\.$/, "")}.`;
 
@@ -29,12 +30,12 @@ function loadDraft() {
 function Salvaged({ found }) {
   if (!found) return null;
   if (!found.match) return <p className="bd-found">HS does not know this one. The designer is told its parts and ratings are unknown.</p>;
-  const { name, gives, first_tests: tests, hazards } = found.match;
+  const { id, name, gives, first_tests: tests, hazards, mapped } = found.match;
   const parts = Object.keys(gives);
   if (!parts.length) return <p className="bd-found is-danger"><strong>Do not take this apart.</strong> {sentence(hazards[0])}</p>;
   return (
     <div className="bd-found">
-      <p>Usually gives {parts.map(word).join(", ")}.</p>
+      <p>Usually gives {parts.map(word).join(", ")}.{mapped && <> <a href={mapAddress(id)}>What is inside, and what each part needs</a></>}</p>
       <details><summary>What to test first{hazards.length ? ", and what can hurt you" : ""}</summary>
         <p className="bd-quiet">Matched to: {name}. Check it is really the same kind of thing.</p>
         <ul>{tests.map((t) => <li key={t}>{t.replace(/^\[FT-[A-Z0-9-]+\]\s*/, "")}</li>)}</ul>

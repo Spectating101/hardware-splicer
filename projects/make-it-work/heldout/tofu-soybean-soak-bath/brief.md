@@ -8,7 +8,7 @@ Follow Hardware Splicer's priority order: (1) salvage/adapt parts from discarded
 Suggested salvage donors from `hs_junk_lookup` (showing `provides` keys & ranges):
 - **hot-water-dispenser-kettle**: provides `heater_element` (heater: {"v_nom": [110, 110], "power_w": [600, 1500]}); `thermal_cutoff` (thermal_cutoff: {"v_nom": [110, 110], "temp_c": [95, 185]}); `pump` (pump: {"v_nom": [12, 110], "flow_l_min": [1.0, 6.0]})
 - **washing-machine-top-load**: provides `solenoid_valve` (valve: {"v_nom": [110, 110], "i_draw_a": [0.05, 0.2]}); `level_switch` (level_switch: {"v_nom": [5, 110]}); `ac_motor` (motor: {"v_nom": [110, 110], "power_w": [90, 350]})
-- **phone-android-cracked**: provides `camera` (sensor: {"res_mp": [5, 16]}); `wifi_compute` (compute: {"android_sdk": [24, 34]}); `battery_cells` (battery: {"v_nom": [3.7, 3.85], "capacity_ah": [2.0, 4.5]}); `charger_5v` (charger: {"v_out": [5, 5], "i_out_a": [0.5, 2.0]}); `display` (display: {"diag_in": [4.5, 6.5]}); `speaker_mic` (audio: {})
+- **phone-android-cracked**: provides `camera` (sensor: {"res_mp": [5, 16]}); `wifi_compute` (compute: {"android_sdk": [24, 34]}); `battery_pack` (battery, whole and closed; its cells are never taken out); `charger_5v` (charger: {"v_out": [5, 5], "i_out_a": [0.5, 2.0]}); `display` (display: {"diag_in": [4.5, 6.5]}); `speaker_mic` (audio: {})
 
 ## Verifiable Requirements (checked by `acceptance.py`)
 1. **Budget:** Total BOM cost <= NT$1,800 (prompt). Salvage build time (2 h per donor device stripped, 0.5 h per salvaged line first-tested) is reported.

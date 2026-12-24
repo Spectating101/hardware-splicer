@@ -14,7 +14,7 @@ alias hs-job='python -m hardware_splicer.agent_job_cli'
 Python 3.11 or later. The outside tools (arduino-cli, the AVR simulator, a CAD Python, ngspice, Blender) come from `hs-tools`;
 `hs-job` finds them by itself. What is missing is said in the answer and never counted as a pass.
 
-Over MCP: `python -m hardware_splicer.mcp_server --workshop` lists ten tools, `hs_job_new` to `hs_job_keep`, which do what the
+Over MCP: `python -m hardware_splicer.mcp_server --workshop` lists eleven tools, `hs_job_new` to `hs_job_keep`, which do what the
 commands below do. Every other HS tool is found with `hs_job_tools` and run with `hs_job_use`.
 
 ## What HS does not test
@@ -28,6 +28,9 @@ of an old device, a shop part, the person), and try the cheapest test of each: y
 
 `hs-job before-buying path/to/design` works on any folder with a parts list and steps, no job needed. It opens each bought line's page and writes three things to read: each part beside
 what its page says and shows, the joints, and the order of work. What rules can see it says itself (`WRONG`, `look`); **most real errors are found by reading**, so do that, or give each page to a fresh sub-agent.
+
+`--read` has a fresh Claude read it all, with the shops' pictures (the owner's plan, where he turned that on; about ten to fifteen minutes). It answers with what is wrong, where it was seen and what to do instead, what
+could not be checked, and the three things most likely to make it fail. In the app the same is the button "Check before I buy" on a project's parts page; over MCP it is `hs_job_before_buying` with `read: true`.
 
 ## From a sentence to a design somebody has read
 

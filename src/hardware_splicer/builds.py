@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .agent_run_receipts import AgentRunReceipts, RunConflict, RunUnavailable
-from . import allowance, build_flow, claude_designer, household, idea_reader, owned_parts, price_evidence, stoppable
+from . import allowance, build_flow, claude_designer, household, idea_reader, owned_parts, price_evidence, splice_ask, splice_lines, stoppable
 from .build_flow import first_answer as _first
 from .state_paths import state_dir
 
@@ -105,6 +105,8 @@ def match_donor(name: str) -> dict[str, Any] | None:
     said, best, score = _words(household.english(name)), None, 0.0
     if not said:
         return None
+    if own := household.battery(name):
+        return next((d for d in catalogue().get("devices") or [] if d["id"] == own), None)
     for device in catalogue().get("devices") or []:
         ids = _words(str(device["id"]).replace("-", " "))
         hits = len(said & ids) * 2 + len(said & _words(str(device.get("name")))) - 0.1 * len(ids)
@@ -115,13 +117,23 @@ def match_donor(name: str) -> dict[str, Any] | None:
 
 def salvage(names: list[str]) -> list[dict[str, Any]]:
     """What each thing a person has usually gives, what to test first and what can hurt them."""
+    from .splice_map import maps
+
     out = []
     for name in names:
         d = match_donor(name)
         out.append({"name": name, "match": None if d is None else {
             "id": d["id"], "name": d["name"], "gives": d.get("gives") or {}, "first_tests": d.get("first_tests") or [],
-            "hazards": d.get("hazards") or [], "skip_if": d.get("skip_if") or []}})
+            "hazards": d.get("hazards") or [], "skip_if": d.get("skip_if") or [], "mapped": d["id"] in maps()}})
     return out
+
+
+def maps_of(state: dict[str, Any]) -> list[str | None]:
+    """For each thing the person has, in their order, the id of the splice map HS has of that kind of device."""
+    from .splice_map import maps
+
+    found = [match_donor(str(h.get("name") or "")) for h in (state.get("request") or {}).get("have") or [] if isinstance(h, dict)]
+    return [d["id"] if d and d["id"] in maps() else None for d in found]
 
 
 def _have(rows: Any) -> list[dict[str, str]]:
@@ -148,6 +160,8 @@ def request_text(goal: str, have: list[dict[str, str]], budget_ntd: float | None
 
 
 def inventory(have: list[dict[str, str]]) -> list[dict[str, Any]]:
+    from .splice_map import maps
+
     rows = []
     for item, found in zip(have, salvage([h["name"] for h in have])):
         m = found["match"]
@@ -155,7 +169,7 @@ def inventory(have: list[dict[str, str]]) -> list[dict[str, Any]]:
                       "condition": item["condition"] or "not stated", "tested": False,
                      **({"catalogue_donor": m["id"], "catalogue_name": m["name"], "usually_gives": m["gives"],
                          "test_first": m["first_tests"], "hazards": m["hazards"],
-                         "note": "HS matched this by name; the actual device is not confirmed"} if m else
+                         **({"splice_map": m["id"]} if m["id"] in maps() else {}), "note": "HS matched this by name; the actual device is not confirmed"} if m else
                         {"note": household.fact(item["name"]) or "not in HS's donor catalogue: its parts and ratings are unknown"})})
     return rows
 
@@ -219,6 +233,8 @@ def known_of(names: list[str]) -> list[str]:
     for name in names:
         d = match_donor(name)
         gives = [] if d is None else [*(f"{k.replace('_', ' ')}: {v}" for k, v in (d.get("gives") or {}).items()), *(d.get("hazards") or [])[:2]]
+        if m := splice_ask.for_donor(d and d["id"]):
+            gives.append("known splices: " + ", ".join(s["function"] for s in m["splices"]))
         if text := "; ".join([*filter(None, [household.fact(name)]), *gives]):
             out.append(f"{name}: {text}")
     return out
@@ -789,6 +805,7 @@ def _untested(tests: dict[str, Any], report: dict[str, Any]) -> list[dict[str, A
              for r in rules if r["result"] == "not tested" and plain(r["quote"]) not in said]
     left += [{"kind": "owned_part", "quote": str(f.get("thing")), "why": f"The design counts on this: {f.get('what')}, {f.get('assumed'):g} {f.get('unit')}. Nothing HS knows of it and nothing you measured shows that."}
              for f in owned_parts.not_shown(report.get("measure_first"))]
+    left += splice_lines.not_shown(report.get("splices"))
     delivery, parts, most = (report.get("prices") or {}).get("delivery"), report.get("parts_ntd"), tests.get("budget_ntd")
     if delivery and parts and most and parts <= most < parts + delivery["ntd"]:
         left.append({"kind": "budget", "quote": f"NT${most:,.0f} in all", "why": f"The parts come to NT${parts:,.0f}. Delivery from {delivery['sellers']} sellers adds about NT${delivery['ntd']:,.0f}, "

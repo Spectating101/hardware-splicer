@@ -1,0 +1,83 @@
+import { useEffect, useState } from "react";
+import { thingNames } from "./buildWords.js";
+import { getDeviceMap } from "./buildsApi.js";
+import { addressOf } from "./address.js";
+
+const KIND = { measured: "Measured", maker: "From the maker", teardown: "Seen in a teardown", reported: "Reported", inferred: "Reasoned, not shown" };
+const ORDER = Object.keys(KIND);
+const ALONE = { yes: "Works by itself", "with its own board": "Keep it with its board", "with a bought driver": "Needs a bought driver", no: "Not outside the device" };
+const THEN = { works: "It still works", "works less well": "It works less well", stops: "It stops", "not known": "Nobody knows" };
+const ASKS = { power: "Power", signal: "Signal", "its own board": "A board", firmware: "Program", cooling: "Cooling", antenna: "Antenna", mechanical: "Mounting", picture: "Picture", sound: "Sound", data: "Data", network: "Network", motion: "Movement" };
+const list = (names) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
+export const mapAddress = (id) => addressOf({ at: "map", id }, window.location.search);
+
+/** "Starting from ...", where a thing HS has a map of leads to it. */
+export function StartingFrom({ have, maps = [] }) {
+  if (!have.length) return null;
+  return <p className="bd-quiet">Starting from {thingNames(have).map((name, i) => <span key={i}>{i > 0 && "; "}{maps[i] ? <>{name} (<a href={mapAddress(maps[i])}>what is inside</a>)</> : name}</span>)}.</p>;
+}
+
+/** What a claim rests on, in one line: the kinds of evidence, best first. Opened, each piece with its page. */
+function Proof({ map, refs }) {
+  const rows = refs.map((r) => map.evidence[r]).filter(Boolean).sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
+  const kinds = ORDER.map((k) => [k, rows.filter((e) => e.kind === k).length]).filter(([, n]) => n).map(([k, n]) => `${KIND[k]}${n > 1 ? ` (${n})` : ""}`);
+  return <details className="bd-proof"><summary>{kinds.join(", ")}</summary><ul>{rows.map((e, i) => <li key={i}><strong>{KIND[e.kind]}{e.model && e.model !== "general" ? `, ${e.model}` : ""}.</strong> {e.says} {e.url && <a href={e.url} target="_blank" rel="noreferrer noopener">Open the page</a>}</li>)}</ul></details>;
+}
+
+function Asked({ rows }) {
+  return <dl className="bd-asks">{rows.map((n, i) => <div key={i}><dt>{ASKS[n.what] ?? n.what}</dt><dd>{n.by && <strong>{n.by[0].toUpperCase() + n.by.slice(1)}. </strong>}{n.say}</dd></div>)}</dl>;
+}
+
+function Tests({ rows }) {
+  return <ul className="bd-map-tests">{rows.map((q, i) => <li key={i}><details><summary>{q.question}</summary><p>{q.cheapest_test}</p>
+    <p className="bd-quiet">About {q.minutes} minutes{q.ntd ? `, NT$${q.ntd}` : ", nothing to buy"}. If yes: {q.if_yes} If no: {q.if_no}</p></details></li>)}</ul>;
+}
+
+function Module({ map, m }) {
+  const without = map.without.filter((w) => w.remove.includes(m.id));
+  const tests = map.open.filter((q) => q.matters_for.includes(m.id));
+  const name = (id) => map.modules.find((x) => x.id === id)?.name ?? id;
+  return (
+    <details className="bd-module" data-testid={`module-${m.id}`}>
+      <summary><strong>{m.name}</strong><span>{m.function}</span><em data-alone={m.alone}>{ALONE[m.alone]}</em></summary>
+      <div className="bd-module-body">
+        <p>{m.say}</p>
+        <h3>What it needs</h3>{m.needs.length ? <Asked rows={m.needs} /> : <p className="bd-quiet">Nothing is noted.</p>}
+        {m.offers?.length > 0 && <><h3>What it gives to another device</h3><Asked rows={m.offers} /></>}
+        <h3>The device without it</h3>
+        {without.length ? <ul className="bd-without">{without.map((w, i) => <li key={i} data-then={w.then}><strong>{THEN[w.then]}{w.remove.length > 1 ? `, with ${list(w.remove.filter((r) => r !== m.id).map(name))} gone too` : ""}.</strong> {w.say} <small>{w.models.join(", ")}</small><Proof map={map} refs={w.evidence} /></li>)}</ul>
+          : <p className="bd-quiet">The map does not say.</p>}
+        <h3>How it comes out</h3><p>{m.how_out}{m.size_mm && ` About ${m.size_mm.join(" x ")} mm.`}</p>
+        {tests.length > 0 && <><h3>Find out first</h3><Tests rows={tests} /></>}
+        <Proof map={map} refs={m.evidence} />
+      </div>
+    </details>
+  );
+}
+
+/** One device from the inside: its modules, what each needs, what happens without it, and what nobody has shown. */
+export function DeviceMap({ id }) {
+  const [state, setState] = useState({ map: null, error: "" });
+  useEffect(() => {
+    const ctrl = new AbortController();
+    setState({ map: null, error: "" });
+    getDeviceMap(id, ctrl.signal).then((map) => setState({ map, error: "" })).catch((err) => { if (!ctrl.signal.aborted) setState({ map: null, error: err.message }); });
+    return () => ctrl.abort();
+  }, [id]);
+  const { map, error } = state;
+  if (!map) return <div className="bd-page bd-one">{error ? <p className="bd-error" role="alert">{error}</p> : <p className="bd-quiet" role="status">Opening…</p>}</div>;
+  const name = (m) => map.modules.find((x) => x.id === m)?.name ?? m;
+  return (
+    <div className="bd-page bd-map" data-testid="device-map">
+      <header className="bd-plain-head"><h1>{map.name}</h1><p>{map.covers}</p>
+        <p className="bd-quiet">Seen on {list(map.examined.map((e) => e.model))}. Yours may differ, and HS has tried none of this itself.</p></header>
+      <section><h2>What is inside</h2>{map.modules.map((m) => <Module key={m.id} map={map} m={m} />)}</section>
+      <section><h2>What it can become</h2>{map.splices.map((s) => <details className="bd-module" key={s.function}>
+        <summary><strong>{s.function[0].toUpperCase() + s.function.slice(1)}</strong><span>{s.effort}</span><em>{s.done_before ? "Done before" : "Nobody found who did it"}</em></summary>
+        <div className="bd-module-body"><dl className="bd-asks">{[["Keep", list(s.keep.map(name))], ["Leave out", list(s.leave_out.map(name))], ["Power", s.supply], ["Control", s.control], ["Limits", s.limits], ["Done by", s.done_before]].filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+          <Proof map={map} refs={s.evidence} /></div></details>)}</section>
+      <section><h2>What is never done</h2><ul className="bd-never">{map.hazards.map((h, i) => <li key={i}><strong>{h.rule}</strong> {h.say}</li>)}</ul></section>
+      <section><h2>What nobody knows yet</h2>{map.open.length ? <Tests rows={[...map.open].sort((a, b) => a.ntd - b.ntd || a.minutes - b.minutes)} /> : <p className="bd-quiet">Nothing is noted.</p>}</section>
+    </div>
+  );
+}

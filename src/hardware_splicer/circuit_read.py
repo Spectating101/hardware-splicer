@@ -54,12 +54,7 @@ def fresh_claude() -> tuple[Callable[[str], dict[str, Any]] | None, str]:
     ``claude_designer`` makes no turn that could cost money. The same circuit is not read twice while HS runs."""
     from . import claude_designer
 
-    if not claude_designer.is_on():
-        return None, "Claude is switched off here. Let it in on the first page (Let Claude Code design too); it reads on your own Claude plan"
-    sure, why = claude_designer.enough()
-    if sure:
-        sure, why = claude_designer.certain()
-    if not sure:
+    if why := claude_designer.why_not():
         return None, why
 
     def ask(prompt: str) -> dict[str, Any]:

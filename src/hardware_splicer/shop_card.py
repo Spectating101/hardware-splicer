@@ -18,7 +18,7 @@ from urllib.parse import urljoin
 from . import price_evidence as pe
 from .state_paths import scratch_dir
 
-SCHEMA = 1
+SCHEMA = 2
 PICTURES = 8
 
 
@@ -55,7 +55,7 @@ def _ruten(url: str, number: str, get: pe.Get) -> dict[str, Any]:
             pictures += [urljoin(link, u) for u in re.findall(r"<img[^>]+src=[\"']([^\"']+)", body)]
         except OSError:
             pass
-    return {"name": item.get("name"), "ntd": [float(item["priceRange"]["min"]), float(item["priceRange"]["max"])] if item.get("priceRange") else None,
+    return {"name": item.get("name"), "seller": str((page.get("seller") or {}).get("nick") or "") if isinstance(page.get("seller"), dict) else "", "ntd": [float(item["priceRange"]["min"]), float(item["priceRange"]["max"])] if item.get("priceRange") else None,
             "variants": [{"name": html.unescape(named(v)), "ntd": float(v["spec_price"])} for v in specs.values() if not v.get("childs") and isinstance(v.get("spec_price"), (int, float))],
             "says": re.sub(r"^露天市集 \| \S+\s*", "", says), "pictures": pictures}
 
@@ -93,7 +93,7 @@ def _any(url: str, get: pe.Get) -> dict[str, Any]:
 def look(url: str, get: pe.Get = pe.web_get) -> dict[str, Any]:
     """The card of the product at ``url``; ``why`` says so where there is none."""
     ref = pe.read_link(url)
-    out: dict[str, Any] = {"schema": SCHEMA, "url": url, "shop": ref["shop"], "name": "", "ntd": None, "variants": [], "says": "", "pictures": [], "why": "", "at": time.strftime("%Y-%m-%d %H:%M")}
+    out: dict[str, Any] = {"schema": SCHEMA, "url": url, "shop": ref["shop"], "seller": "", "name": "", "ntd": None, "variants": [], "says": "", "pictures": [], "why": "", "at": time.strftime("%Y-%m-%d %H:%M")}
     if ref["kind"] != "product":
         return out | {"why": f"this is the shop's {ref['kind']}, not a product"}
     try:

@@ -14,11 +14,11 @@ CHINESE = (("3D列印|3D打印|三維列印", "3d printer"), ("掃地機|掃拖�
            ("電風扇|電扇|風扇|立扇|桌扇|风扇", "desk fan"), ("印表機|打印机|噴墨", "inkjet printer"), ("影印機|複合機", "office copier laser"), ("洗衣機|洗衣机", "washing machine"), ("吸塵器|吸尘器", "vacuum cleaner"),
            ("吹風機|吹风机", "hair dryer"), ("微波爐|微波炉", "microwave oven"), ("電鍋|電子鍋|電飯煲", "rice cooker"), ("熱水瓶|開飲機|飲水機", "hot water dispenser"), ("快煮壺|電熱水壺|電水壺", "electric kettle"),
            ("路由器|分享器", "wifi router"), ("行動電源|充電寶", "power bank"), ("電鑽|起子機", "cordless drill"), ("除濕機", "dehumidifier"), ("小烤箱|烤箱", "toaster oven"), ("鍵盤", "usb keyboard"),
-           ("掃描器|掃描機", "flatbed scanner"), ("滑板車|電動車|電動自行車", "electric scooter ebike"), ("平衡車", "hoverboard"), ("遙控車|玩具車", "rc toy car"), ("沉水馬達|水族.{0,2}馬達|魚缸.{0,2}(?:馬達|幫浦)", "aquarium pump"),
+           ("掃描器|掃描機", "flatbed scanner"), ("(?:電動)?工具.{0,3}電池|電鑽電池|牧田.{0,12}電池", "tool battery pack"), ("滑板車|電動車|電動自行車", "electric scooter ebike"), ("平衡車", "hoverboard"), ("遙控車|玩具車", "rc toy car"), ("沉水馬達|水族.{0,2}馬達|魚缸.{0,2}(?:馬達|幫浦)", "aquarium pump"),
            ("雨刷", "car wiper motor"), ("光碟機", "optical drive"), ("電源供應器", "pc power supply"), ("空拍機|無人機", "drone"), ("檯燈|桌燈|電燈", "desk lamp"), ("電視", "tv"), ("螢幕|顯示器", "monitor"),
            ("喇叭|音箱|音響", "speaker"), ("電暖器|暖爐", "electric heater"), ("果汁機", "blender"), ("鬧鐘", "alarm clock"), ("不斷電", "ups"))
 # A catalogue entry that may be matched only when the name has the word that sets it apart from its everyday namesake.
-NEEDS = {"server-rack-fans": r"server|rack|blower|computer|\bpc\b|case fan|cooling fan|\b(?:80|92|120|140) ?mm", "printer-3d-broken": r"\b3-?d\b|ender|prusa|creality|bambu",
+NEEDS = {"tool-battery-pack": r"(?:tool|drill|makita|bosch|dewalt|milwaukee|ryobi|1[0-9](?:\.\d)? ?v|20 ?v)\b.*\b(?:battery|batteries|pack)", "laptop-battery-pack": r"battery|batteries|pack", "server-rack-fans": r"server|rack|blower|computer|\bpc\b|case fan|cooling fan|\b(?:80|92|120|140) ?mm", "printer-3d-broken": r"\b3-?d\b|ender|prusa|creality|bambu",
          "robot-vacuum": r"robot|roomba|robo", "robot-vacuum-lidar-xiaomi-roborock": r"robot|robo|xiaomi|mi vac", "robot-vacuum-lidar-neato": r"neato|botvac", "robot-vacuum-mop-crl200s": r"crl|conga|viomi",
          "server-psu-12v": r"server|rack", "industrial-surplus-plc-vfd": r"plc|vfd|inverter|industrial", "office-copier-laser": r"copier|laser|office", "boat-bilge-pump": r"bilge|boat", "usb-keyboard": r"keyboard|keypad",
          "aquarium-fountain-pump": r"\b(?:3|5|6|9|12|24) ?v\b|\busb\b|low.?voltage|solar"}
@@ -45,6 +45,17 @@ FACTS = ((r"^(?!.*(?:\b(?:3|5|6|9|12|24) ?v\b|\busb\b|low.?voltage|solar)).*(?:\
          (r"\b(?:drone|quadcopter)\b", "Its motors are brushless: each needs an electronic speed controller, and most makes lock theirs to their own flight board. What usually still serves: the propeller motors with bought speed "
                                        "controllers, the frame, the charger. A lithium battery that is swollen or was in a crash goes to recycling."),
          (r"\bspeaker\b", "A Bluetooth or active speaker is best used whole, through its line input or over Bluetooth: it has the amplifier and battery already."))
+
+
+# A battery named by what it belongs to is the battery, not that thing: "laptop battery" is no laptop, "laptop with a dead battery" is one.
+_BATTERIES = ((r"\b(?:laptop|notebook)(?:'s)?(?: computer)? (?:battery|batteries|pack)\b", "laptop-battery-pack"),
+              (r"\b(?:power ?tool|tool|drill|makita|bosch|dewalt|milwaukee|ryobi)(?:'s)?(?: 1[0-9](?:\.\d)? ?v| 20 ?v)? (?:battery|batteries|pack)\b", "tool-battery-pack"))
+
+
+def battery(name: str) -> str | None:
+    """The catalogue id of a battery that is named by itself."""
+    said = english(name)
+    return next((i for pattern, i in _BATTERIES if re.search(pattern, said, re.I)), None)
 
 
 def english(name: str) -> str:

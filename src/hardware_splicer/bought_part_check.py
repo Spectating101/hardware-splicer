@@ -206,7 +206,7 @@ def check(p: Papers, solids: list[dict[str, Any]], ask: bool = True) -> dict[str
                 fails += got[0]
                 row["look"] += got[1]
             named = variant(q, card)[0]
-            row |= {"page": card["name"], "variants": [f"{v['name']} NT${v['ntd']:g}" for v in ([named] if named else card["variants"])][:24], "says": card["says"][:900], "pictures": card["pictures"]}
+            row |= {"page": card["name"], "seller": card.get("seller") or "", "variants": [f"{v['name']} NT${v['ntd']:g}" for v in ([named] if named else card["variants"])][:24], "says": card["says"], "pictures": card["pictures"]}
         found += fails
         rows.append(row | {"wrong": [str(f) for f in fails]})
     return {"found": found, "look": [s for r in rows for s in r["look"]], "rows": rows}

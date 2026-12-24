@@ -1,17 +1,17 @@
 {
  "schema_version": "hardware_splicer.junk_devices.v1",
- "rule": "Whole discarded devices and the working modules they usually give. Typical contents, not a promise: a donor's parts are unknown until it is opened and tested. Prices are what was seen on the date given, unopened and untested listings.",
+ "rule": "Whole discarded devices and the working modules they usually give. Typical contents, not a promise: a donor's parts are unknown until it is opened and tested. Prices are what was seen on the date given, unopened and untested listings. Battery cells are never opened, cut, bent or soldered: a pack is used whole, through its own contacts and its own protection, and a swollen, dented or dead one goes to battery recycling.",
  "capabilities": {
   "drive_motors": "small DC gearmotors with wheels or tracks",
   "drive_motors_encoded": "gearmotors with wheel encoders",
   "high_power_drive": "brushless hub motors for a person-sized load",
   "camera": "a working camera",
   "wifi_compute": "a computer with Wi-Fi that can run an app or a program",
-  "battery_cells": "rechargeable lithium cells",
-  "battery_pack": "a ready lithium pack with its protection board",
+  "battery_pack": "a rechargeable pack used whole and closed, through its own contacts, with its own protection board",
   "charger_5v": "a 5 V charger or USB power path",
   "power_supply_mains": "a mains-powered DC supply",
   "stepper_linear": "stepper motors, lead screws, rails or belts for straight-line motion",
+  "dc_motor_axis": "a carriage axis for straight-line motion: a DC motor, belt and rod with the encoder strip that tells its place; no stepper",
   "bump_cliff_sensors": "bump switches and floor (cliff) sensors",
   "display": "a screen",
   "speaker_mic": "speaker and microphone",
@@ -44,15 +44,10 @@
   {
    "id": "phone-android-cracked",
    "name": "Android phone with a cracked screen or dead touch, still powers up",
-   "search_tw": [
-    "二手手機 螢幕破",
-    "手機 故障機",
-    "零件機"
-   ],
+   "search_tw": ["二手手機 螢幕破", "手機 故障機", "零件機"],
    "gives": {
     "camera": "rear camera, used through a streaming app",
     "wifi_compute": "the whole phone",
-    "battery_cells": "its pouch cell, only inside the phone",
     "charger_5v": "its own USB charging",
     "display": "if the screen still shows",
     "speaker_mic": "yes"
@@ -60,12 +55,12 @@
    "provides": [
     {"key": "camera", "kind": "sensor", "params": {"res_mp": [5, 16]}, "basis": "catalogue text"},
     {"key": "wifi_compute", "kind": "compute", "params": {"android_sdk": [24, 34]}, "basis": "catalogue text"},
-    {"key": "battery_cells", "kind": "battery", "params": {"v_nom": [3.7, 3.85], "capacity_ah": [2.0, 4.5]}, "basis": "catalogue text"},
     {"key": "charger_5v", "kind": "charger", "params": {"v_out": [5, 5], "i_out_a": [0.5, 2.0]}, "basis": "catalogue text"},
     {"key": "display", "kind": "display", "params": {"diag_in": [4.5, 6.5]}, "basis": "catalogue text"},
     {"key": "speaker_mic", "kind": "audio", "params": {}, "basis": "catalogue text"}
    ],
    "hazards": [
+    "its battery stays whole and in the phone, never opened, cut or soldered; another machine gets current from the phone's own socket only",
     "a swollen battery (case bulging, screen lifting): do not charge, do not use, take it to a battery recycling point"
    ],
    "first_tests": [
@@ -74,15 +69,13 @@
     "[FT-PHONE-WIFI] joins Wi-Fi",
     "[FT-PHONE-SDK] Android version: 7.0 or newer runs OpenBot (MIT phone-robot app, minSdkVersion 24); older phones can only stream video"
    ],
-   "first_tests_of": {"FT-PHONE-CAM": ["camera"], "FT-PHONE-WIFI": ["wifi_compute", "camera"], "FT-PHONE-SDK": ["wifi_compute", "camera", "display"]},
-   "reuse": [
-    "https://github.com/ob-f/OpenBot"
-   ],
-   "skip_if": [
-    "will not power up",
-    "battery swollen",
-    "Android too old for any streaming app"
-   ],
+   "first_tests_of": {
+    "FT-PHONE-CAM": ["camera"],
+    "FT-PHONE-WIFI": ["wifi_compute", "camera"],
+    "FT-PHONE-SDK": ["wifi_compute", "camera", "display"]
+   },
+   "reuse": ["https://github.com/ob-f/OpenBot"],
+   "skip_if": ["will not power up", "battery swollen", "Android too old for any streaming app"],
    "know": [
     {"fact": "Reuse a phone's screen by keeping the whole phone (main board, screen, battery) together. A bare phone panel is a MIPI DSI part with its own start-up commands and connector; no hobby controller drives it.", "source": "HS engineering rule"},
     {"fact": "A phone can be another phone's second screen with no root: scrcpy's virtual display carries Android's PRESENTATION flag, and the Azahar (3DS) and melonDS (DS) emulators draw their second screen on any such display, touch included. The phone that runs the game is the scrcpy server; the other phone runs a client such as ScrcpyForAndroid (Apache-2.0, Android 8 or newer) and joins the first one's Wi-Fi hotspot.", "source": "https://github.com/Genymobile/scrcpy (NewDisplayCapture.java); https://github.com/azahar-emu/azahar (SecondaryDisplay.kt); https://github.com/rafaelvcaetano/melonDS-android (SecondaryDisplaySelector.kt); https://github.com/Miuzarte/ScrcpyForAndroid. Read in their source on 2026-12-22, not tried on two phones; the delay is not measured."},
@@ -93,10 +86,7 @@
     {"fact": "Many phones cannot charge while they are the USB host for a gamepad; it depends on the model and the adapter. Test this on the actual phone with the actual hub or adapter before designing around it.", "source": "https://e2e.ti.com/support/interface/f/interface-forum/950863/simultaneously-charging-and-otg-in-type-c"}
    ],
    "price_seen": {
-    "ntd": [
-     100,
-     340
-    ],
+    "ntd": [100, 340],
     "where": "Ruten",
     "date": "2026-11-26",
     "note": "an Android 7 Galaxy Note 5 sold as boots and holds a charge: NT$340"
@@ -356,80 +346,62 @@
   },
   {
    "id": "laptop-battery-pack",
-   "name": "Dead laptop battery pack (older, cylindrical-cell packs)",
-   "search_tw": [
-    "筆電電池 拆機 18650",
-    "18650 鋰電池 拆機"
-   ],
+   "name": "Laptop battery pack, used whole",
+   "search_tw": ["筆電電池 原廠", "筆電 電池 二手 可充電"],
    "gives": {
-    "battery_cells": "usually 4 to 9 cylindrical 18650 cells; newer packs use flat pouch cells instead"
+    "battery_pack": "the closed pack through its own contacts and its own protection; many give 0 V until one contact is pulled to minus, as the laptop does"
    },
    "provides": [
-    {"key": "battery_cells", "kind": "battery", "params": {"v_nom": [3.6, 3.7], "cell_count": [4, 9], "capacity_ah": [1.5, 2.6]}, "basis": "catalogue text"}
+    {"key": "battery_pack", "kind": "battery", "params": {"v_nom": [7.6, 14.8], "capacity_wh": [25, 92]}, "basis": "packs of ThinkPad, Latitude and Toshiba machines in the splice map of the laptop"}
    ],
    "hazards": [
-    "cutting the case can short or puncture a cell: work slowly, no metal blades into cells",
-    "cells below about 2.0 V may be damaged inside: recycle, do not revive",
-    "never charge a cell that got hot, smells or is dented"
+    "a pack is never opened, cut or soldered: its cells burn when shorted or pierced",
+    "a swollen, dented, hot or smelling pack: do not charge, do not use, take it to battery recycling",
+    "nothing but its own laptop or the maker's charger charges it"
    ],
    "first_tests": [
-    "[FT-LAPTOP-CELL-V] resting voltage of each cell",
-    "[FT-LAPTOP-CELL-CAP] charge in a charger that shows capacity, then measure capacity",
-    "[FT-LAPTOP-CELL-SD] self-discharge: voltage after a week"
+    "[FT-LAPTOP-PACK-LOOK] flat, dry, no dent, no smell; the voltage and Wh on its label",
+    "[FT-LAPTOP-PACK-PINS] part number looked up, plus and minus and any enable contact found; a quiet pack may only be waiting for that contact",
+    "[FT-LAPTOP-PACK-LOAD] through a fuse, a car lamp for ten minutes: the voltage holds and the pack stays cool",
+    "[FT-LAPTOP-PACK-CHARGE] it takes a full charge in the laptop it belongs to"
    ],
    "skip_if": [
-    "any cell under about 2.0 V",
-    "dents, leaks, rust"
+    "swollen, dented, leaking or rusty",
+    "it does not charge in its laptop: a dead pack is recycled, not revived"
    ],
-   "price_seen": {
-    "ntd": [
-     99,
-     128
-    ],
-    "where": "Ruten",
-    "date": "2026-11-26",
-    "note": "sold as lots of dead packs"
-   }
+   "price_seen": null
   },
   {
    "id": "power-bank",
-   "name": "Dead or broken power bank",
-   "search_tw": [
-    "行動電源 故障"
-   ],
+   "name": "Power bank with a worn plug, a weak battery or no box",
+   "search_tw": ["行動電源 二手"],
    "gives": {
-    "battery_cells": "18650 or pouch cells",
-    "charger_5v": "a USB charge and 5 V boost board, if it still works"
+    "charger_5v": "the closed power bank as a 5 V supply through its own USB sockets, if it still charges and gives 5 V",
+    "battery_pack": "the closed power bank as a rechargeable 5 V battery, through its own USB sockets"
    },
    "provides": [
-    {"key": "battery_cells", "kind": "battery", "params": {"v_nom": [3.6, 3.8], "capacity_ah": [2.0, 10.0]}, "basis": "catalogue text"},
+    {"key": "battery_pack", "kind": "battery", "params": {"v_out": [5, 5], "i_out_a": [1.0, 2.4]}, "basis": "catalogue text"},
     {"key": "charger_5v", "kind": "psu", "params": {"v_out": [5, 5], "i_out_a": [1.0, 2.4]}, "basis": "catalogue text"}
    ],
    "hazards": [
-    "swollen pouch cells: recycle",
-    "cheap packs may hold fewer or worse cells than labelled"
+    "never opened: the cells inside burn when shorted or pierced",
+    "swollen, hot or smelling: do not charge, take it to battery recycling",
+    "many switch off by themselves when little current is drawn"
    ],
    "first_tests": [
-    "[FT-POWERBANK-CELLS] cell voltages",
-    "[FT-POWERBANK-5V] does the board still charge and give 5 V"
+    "[FT-POWERBANK-LOOK] flat, no bulge, no burn mark, no smell",
+    "[FT-POWERBANK-5V] closed: it takes a full charge and gives 5 V at the current the design needs, without getting hot"
    ],
-   "first_tests_of": {"FT-POWERBANK-CELLS": ["battery_cells"], "FT-POWERBANK-5V": ["charger_5v"]},
-   "skip_if": [
-    "swollen",
-    "burn marks"
-   ],
+   "skip_if": ["swollen", "burn marks", "it no longer charges or gives 5 V: a dead one is recycled, not opened"],
    "price_seen": null
   },
   {
    "id": "hoverboard",
    "name": "Broken self-balancing hoverboard",
-   "search_tw": [
-    "平衡車 故障",
-    "平衡車 二手"
-   ],
+   "search_tw": ["平衡車 故障", "平衡車 二手"],
    "gives": {
     "high_power_drive": "two brushless hub motors with tyres and hall sensors",
-    "battery_pack": "usually a 36 V (10-cell) lithium pack",
+    "battery_pack": "usually a 36 V lithium pack, whole and closed",
     "power_supply_mains": "its charger"
    },
    "provides": [
@@ -440,79 +412,68 @@
    "interfaces": [
     "hoverboard-firmware-hack-FOC (GPL-3.0) re-flashes many of the original controller boards to take commands over serial; run it as its own program, never copy its code into HS"
    ],
-   "reuse": [
-    "https://github.com/EFeru/hoverboard-firmware-hack-FOC"
-   ],
+   "reuse": ["https://github.com/EFeru/hoverboard-firmware-hack-FOC"],
    "hazards": [
-    "36 V pack holds a lot of energy: a short can start a fire",
+    "36 V pack holds a lot of energy: a short can start a fire; it is used whole and never opened",
     "re-flashing needs an ST-Link and care"
    ],
    "first_tests": [
-    "[FT-HOVERBOARD-PACK] pack voltage and cell balance",
+    "[FT-HOVERBOARD-PACK] pack closed: voltage at its own plug, at rest and under load",
     "[FT-HOVERBOARD-WHEEL] each wheel spins freely",
     "[FT-HOVERBOARD-CTRL] which controller board it has (supported by the open firmware or not)"
    ],
-   "first_tests_of": {"FT-HOVERBOARD-WHEEL": ["high_power_drive"], "FT-HOVERBOARD-CTRL": ["high_power_drive"], "FT-HOVERBOARD-PACK": ["battery_pack", "power_supply_mains"]},
-   "skip_if": [
-    "pack swollen or damaged",
-    "controller board not supported and you cannot drive the motors otherwise"
-   ],
-   "price_seen": {
-    "ntd": [
-     2000,
-     2000
-    ],
-    "where": "Ruten",
-    "date": "2026-11-26",
-    "note": "one listing"
-   }
+   "first_tests_of": {
+    "FT-HOVERBOARD-WHEEL": ["high_power_drive"],
+    "FT-HOVERBOARD-CTRL": ["high_power_drive"],
+    "FT-HOVERBOARD-PACK": ["battery_pack", "power_supply_mains"]
+   },
+   "skip_if": ["pack swollen or damaged", "controller board not supported and you cannot drive the motors otherwise"],
+   "price_seen": {"ntd": [2000, 2000], "where": "Ruten", "date": "2026-11-26", "note": "one listing"}
   },
   {
    "id": "inkjet-printer",
    "name": "Broken inkjet printer or all-in-one",
-   "search_tw": [
-    "印表機 故障機"
-   ],
+   "search_tw": ["印表機 故障機"],
    "gives": {
-    "stepper_linear": "carriage rod, belt, pulleys, DC motors with optical encoder strips (some have steppers)",
+    "dc_motor_axis": "carriage rod, belt and DC motor with its encoder strip (150 or 180 lines an inch), 320 to 380 mm of travel; a paper roller with its own DC motor and encoder. In every model looked at since about 2005 these are not steppers, but for the paper motor of one Epson",
     "display": "small panel on some models",
-    "power_supply_mains": "internal supply on many models"
+    "power_supply_mains": "the closed supply: 22 to 32 V on HP and Canon, 42 V on Epson; many stay low until a control contact is told to start"
    },
    "provides": [
-    {"key": "stepper_linear", "kind": "motion", "params": {"v_nom": [12, 32], "i_draw_a": [0.5, 1.5]}, "basis": "catalogue text"},
+    {"key": "dc_motor_axis", "kind": "motion", "params": {"v_nom": [12, 24], "i_stall_a": [0.4, 1.2], "travel_mm": [320, 380]}, "basis": "splice map of the printer: windings of 20 to 29 ohm in Epson service manuals"},
     {"key": "display", "kind": "display", "params": {}, "basis": "catalogue text"},
-    {"key": "power_supply_mains", "kind": "psu", "params": {"v_out": [16, 32], "i_out_a": [0.5, 1.5]}, "basis": "catalogue text"}
+    {"key": "power_supply_mains", "kind": "psu", "params": {"v_out": [16, 42], "i_out_a": [0.45, 1.5]}, "basis": "catalogue text"}
    ],
    "hazards": [
-    "ink is messy; mains supply inside: unplug and wait before opening"
+    "ink is messy",
+    "mains supply inside: unplug, wait, and never open the supply's own case",
+    "an Epson supply gives 42 V: enough to destroy a 24 V driver or converter"
    ],
    "first_tests": [
-    "[FT-INKJET-MOTOR] motor type and voltage from its label",
-    "[FT-INKJET-ENC] encoder strip intact"
+    "[FT-INKJET-MOTOR] motor kind: two wires and an encoder strip is a DC motor, four or more a stepper; winding by ohmmeter, since its label gives no voltage",
+    "[FT-INKJET-ENC] encoder strip clean and whole, reader gives two signals at 3.3 V",
+    "[FT-INKJET-PSU] supply closed: voltage on its label and at its plug, with its control contact told to start"
    ],
-   "skip_if": [
-    "you need precision: printer DC motors need encoder feedback to position"
-   ],
-   "price_seen": null
+   "skip_if": ["you need a known force, or a hold without power: nobody has published the force of a carriage axis"],
+   "price_seen": null,
+   "first_tests_of": {
+    "FT-INKJET-MOTOR": ["dc_motor_axis"],
+    "FT-INKJET-ENC": ["dc_motor_axis"],
+    "FT-INKJET-PSU": ["power_supply_mains"]
+   }
   },
   {
    "id": "flatbed-scanner",
    "name": "Old flatbed scanner",
-   "search_tw": [
-    "掃描器 故障"
-   ],
+   "search_tw": ["掃描器 故障"],
    "gives": {
-    "stepper_linear": "a stepper motor, gearbox, smooth rod and belt over the bed length"
+    "stepper_linear": "a stepper motor, gearbox, smooth rod and belt over the bed length (some have a DC motor with an encoder, or a small DC motor on a rack)"
    },
    "provides": [
-    {"key": "stepper_linear", "kind": "motion", "params": {"v_nom": [12, 24], "i_phase_a": [0.3, 0.8]}, "basis": "catalogue text"}
+    {"key": "stepper_linear", "kind": "motion", "params": {"v_nom": [12, 24], "i_phase_a": [0.25, 0.8]}, "basis": "catalogue text"}
    ],
-   "hazards": [
-    "glass bed: handle with care"
-   ],
-   "first_tests": [
-    "[FT-SCANNER-COILS] stepper coils by resistance"
-   ],
+   "hazards": ["glass bed: handle with care"],
+   "first_tests": ["[FT-SCANNER-COILS] four or five wires: a stepper, coils by resistance; two wires: a DC motor"],
    "skip_if": [],
    "price_seen": null
   },
@@ -538,52 +499,48 @@
   {
    "id": "wifi-router",
    "name": "Old Wi-Fi router",
-   "search_tw": [
-    "路由器 二手"
-   ],
+   "search_tw": ["路由器 二手"],
    "gives": {
-    "router_linux": "many models run OpenWrt",
+    "router_linux": "a network link and switch as it stands; a computer for your own programs only where OpenWrt runs on this very model and version (of the points Chunghwa Telecom hands out, few do)",
     "power_supply_mains": "its 12 V or 5 V adapter"
    },
    "provides": [
     {"key": "router_linux", "kind": "compute", "params": {}, "basis": "catalogue text"},
     {"key": "power_supply_mains", "kind": "psu", "params": {"v_out": [5, 12], "i_out_a": [0.5, 2.0]}, "basis": "catalogue text"}
    ],
-   "hazards": [],
+   "hazards": [
+    "old firmware with known holes: never the way to the internet, only a machine's own network",
+    "it may belong to the telephone company"
+   ],
    "first_tests": [
-    "[FT-ROUTER-OPENWRT] model is on OpenWrt's supported list",
+    "[FT-ROUTER-OPENWRT] exact model and hardware version from the label; for own programs it must be in OpenWrt",
     "[FT-ROUTER-PSU] adapter voltage and current from its label"
    ],
    "first_tests_of": {"FT-ROUTER-OPENWRT": ["router_linux"]},
-   "skip_if": [
-    "not supported by OpenWrt and you need custom software"
-   ],
+   "skip_if": ["you need your own programs on it and OpenWrt does not run on this model"],
    "price_seen": null
   },
   {
    "id": "laptop",
    "name": "Dead laptop",
-   "search_tw": [
-    "筆電 零件機"
-   ],
+   "search_tw": ["筆電 零件機"],
    "gives": {
-    "display": "eDP panel (needs a controller board to reuse)",
+    "display": "the panel: eDP, or LVDS on machines to about 2013; needs a bought driver board chosen by the panel's type number, never by its pin count",
     "camera": "USB webcam module (often usable with a USB lead)",
-    "wifi_compute": "if the board still boots",
-    "battery_cells": "see laptop battery pack",
-    "power_supply_mains": "its charger (often 19-20 V)",
+    "wifi_compute": "the main board, if it still boots: a computer without a screen",
+    "power_supply_mains": "its charger (19 to 20 V, with an identity contact on many makes; newer ones are USB-C and give 5 V until asked for more)",
     "keyboard": "a key matrix on a ribbon cable; needs a microcontroller to scan it (no USB on its own)"
    },
    "provides": [
     {"key": "display", "kind": "display", "params": {}, "basis": "catalogue text"},
-    {"key": "camera", "kind": "sensor", "params": {"v_nom": [3.3, 5]}, "basis": "catalogue text"},
+    {"key": "camera", "kind": "sensor", "params": {"v_nom": [3.3, 3.3]}, "basis": "splice map of the laptop: 5 V may destroy it"},
     {"key": "wifi_compute", "kind": "compute", "params": {}, "basis": "catalogue text"},
-    {"key": "battery_cells", "kind": "battery", "params": {"v_nom": [3.6, 3.7], "cell_count": [4, 9], "capacity_ah": [1.5, 2.6]}, "basis": "catalogue text"},
+    {"key": "battery_pack", "kind": "battery", "params": {"v_nom": [7.6, 14.8], "capacity_wh": [25, 92]}, "basis": "packs in the splice map of the laptop"},
     {"key": "power_supply_mains", "kind": "psu", "params": {"v_out": [19, 20], "i_out_a": [2.25, 4.5]}, "basis": "catalogue text"},
     {"key": "keyboard", "kind": "input", "params": {}, "basis": "catalogue text"}
    ],
    "hazards": [
-    "battery: see laptop battery pack",
+    "battery: its pack is worth an entry of its own (laptop-battery-pack), whole and closed, charged in the laptop; never opened, cut or soldered; swollen: do not charge or pry, take it to battery recycling",
     "panel backlight inverter on old models carries high voltage"
    ],
    "first_tests": [
@@ -591,8 +548,8 @@
     "[FT-LAPTOP-CAM] webcam module pinout read from the cable or board marking"
    ],
    "first_tests_of": {"FT-LAPTOP-CAM": ["camera"]},
-   "skip_if": [],
-   "price_seen": null
+   "skip_if": ["a start-up password nobody knows, if you need its computer"],
+   "price_seen": {"ntd": [1000, 1600], "where": "Ruten", "date": "2026-12-24", "note": "for parts; most of them, the whole range was NT$400 to 2,000"}
   },
   {
    "id": "pc-power-supply",
@@ -624,11 +581,7 @@
   {
    "id": "rc-models-servos",
    "name": "Broken RC plane, car or robot kit with servos",
-   "search_tw": [
-    "遙控飛機 故障",
-    "舵機 二手",
-    "總線舵機 二手"
-   ],
+   "search_tw": ["遙控飛機 故障", "舵機 二手", "總線舵機 二手"],
    "gives": {
     "servo_actuators": "micro or standard PWM servos, or serial bus servos in robot kits",
     "drive_motors": "car motors; planes give small brushless motors and speed controllers"
@@ -637,23 +590,16 @@
     {"key": "servo_actuators", "kind": "servo", "params": {"v_nom": [4.8, 7.4]}, "basis": "catalogue text"},
     {"key": "drive_motors", "kind": "motor", "params": {"v_nom": [7.2, 14.8]}, "basis": "catalogue text"}
    ],
-   "hazards": [
-    "LiPo packs in RC models: check for swelling, never charge a damaged one"
-   ],
+   "hazards": ["LiPo packs in RC models: check for swelling, never charge a damaged one, never open one"],
    "first_tests": [
     "[FT-RCSERVO-SWEEP] each servo sweeps on its rated voltage with a servo tester or a microcontroller",
     "[FT-RCSERVO-GEARS] gears not stripped (no slipping under hand load)",
     "[FT-RCSERVO-BUS] bus servos answer on their serial bus"
    ],
    "first_tests_of": {"FT-RCSERVO-SWEEP": ["servo_actuators"], "FT-RCSERVO-BUS": ["servo_actuators"]},
-   "skip_if": [
-    "stripped gears you cannot replace"
-   ],
+   "skip_if": ["stripped gears you cannot replace"],
    "price_seen": {
-    "ntd": [
-     350,
-     400
-    ],
+    "ntd": [350, 400],
     "where": "Ruten",
     "date": "2026-11-26",
     "note": "used Hiwonder LX-824 bus servos NT$350 each (19 available); broken RC plane NT$400"
@@ -1317,39 +1263,50 @@
   {
    "id": "cordless-drill-dead-battery",
    "name": "Cordless drill with a dead battery (12-20 V DC)",
-   "search_tw": [
-    "電鑽 故障",
-    "充電電鑽 單機",
-    "電鑽 二手"
-   ],
+   "search_tw": ["電鑽 故障", "充電電鑽 單機", "電鑽 二手"],
    "gives": {
-    "brushed_gearmotor_tool": "12-20 V brushed motor, planetary gearbox and chuck, with the trigger speed control"
+    "brushed_gearmotor_tool": "12-20 V brushed motor, planetary gearbox and chuck; the trigger is a hand control and cannot be driven by a controller. Newer drills are brushless: their motor is of no use without its own board"
    },
    "provides": [
-    {
-     "key": "brushed_gearmotor_tool",
-     "kind": "motor",
-     "params": {
-      "v_nom": [12, 20],
-      "i_draw_a": [2.0, 25.0],
-      "rpm": [350, 1800]
-     },
-     "basis": "catalogue text"
-    }
+    {"key": "brushed_gearmotor_tool", "kind": "motor", "params": {"v_nom": [12, 20], "i_draw_a": [1.2, 30.0], "i_stall_a": [85, 250], "rpm": [350, 2000]}, "basis": "splice map of the drill: 85 A stalled at 12 V on the maker's sheet of the usual motor, 155 to 250 A from builders for larger ones"}
    ],
    "hazards": [
-    "its lithium pack, if swollen, crushed or shorted: do not charge it, take it to battery recycling",
+    "its lithium pack: never opened, cut or soldered; swollen, crushed or shorted: do not charge it, take it to battery recycling",
     "the spinning chuck and torque kick on the bench",
-    "a shorted trigger MOSFET runs the motor at full speed"
+    "a shorted trigger MOSFET runs the motor at full speed",
+    "a jammed motor draws 85 A and more: a fuse, and a driver that limits its current",
+    "the gearbox runs backwards under load: it does not hold a hanging weight"
    ],
    "first_tests": [
+    "[FT-DRILL-KIND] brushed or brushless: two thick wires to the motor, or three",
     "[FT-DRILL-MOTOR] motor and trigger on a current-limited bench supply at the pack voltage",
     "[FT-DRILL-CHUCK] chuck opens, closes and runs true"
    ],
-   "skip_if": [
-    "melted brush holder or shorted rotor",
-    "cracked gearbox housing or seized planetary gears"
+   "skip_if": ["melted brush holder or shorted rotor", "cracked gearbox housing or seized planetary gears"],
+   "price_seen": null
+  },
+  {
+   "id": "tool-battery-pack",
+   "name": "Good battery pack of a cordless tool (18 V), used whole",
+   "search_tw": ["電動工具 電池 18V 原廠 二手", "牧田 BL1850B 二手"],
+   "gives": {
+    "battery_pack": "the closed pack through a bought holder of its family, with a fuse at the holder and a cut-off of your own at 15 to 16 V: many packs only signal the tool to stop and do not switch off by themselves"
+   },
+   "provides": [
+    {"key": "battery_pack", "kind": "battery", "params": {"v_nom": [18, 18], "v_range": [15, 21], "i_out_a": [10, 30]}, "basis": "splice map of the pack"}
    ],
+   "hazards": [
+    "never opened, cut or soldered; swollen, wet, dropped or hot: do not charge, take it to battery recycling",
+    "run below 15 V it is ruined, and charging it afterwards is dangerous",
+    "charged only by its own maker's charger",
+    "one pack at a time: never two side by side or in a row"
+   ],
+   "first_tests": [
+    "[FT-TOOLPACK-LOOK] whole case, clean contacts, no swelling, 15 to 21 V at its main contacts",
+    "[FT-TOOLPACK-CHARGE] its own charger takes it to full",
+    "[FT-TOOLPACK-CUTOFF] your cut-off opens at 15 to 16 V, tried on a bench supply before the pack is put in"
+   ],
+   "skip_if": ["a nameless copy: some have no protection at all", "its own charger refuses it"],
    "price_seen": null
   },
   {

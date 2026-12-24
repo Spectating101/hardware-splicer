@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { bundleUrl, restoreVersion } from "./buildsApi.js";
-import { day, thingNames } from "./buildWords.js";
+import { BuyCheck } from "./BuyCheck.jsx";
+import { day } from "./buildWords.js";
+import { StartingFrom } from "./DeviceMap.jsx";
 import { Frame, Standing } from "./Frame.jsx";
 import { Gallery } from "./Gallery.jsx";
 import { Guide, nextStep, readDone } from "./Guide.jsx";
@@ -109,7 +111,7 @@ function KeptOverview({ build, project, files, links, onPanel, onAgain }) {
       {project.standing.why && <p className="bd-quiet">{sentence(project.standing.why)}</p>}
       <Open open={project.open} links={links} />
       <ul className="bd-goes">{goes.map(([key, name, line]) => <li key={key}><button type="button" onClick={() => onPanel(key)}><strong>{name}</strong><span>{line}</span><Icon name="chevron" size={14} /></button></li>)}</ul>
-      {project.goal && <section><h3>What you asked for</h3><p>{project.goal}</p>{have.length > 0 && <p className="bd-quiet">Starting from {thingNames(have).join("; ")}.</p>}</section>}
+      {project.goal && <section><h3>What you asked for</h3><p>{project.goal}</p><StartingFrom have={have} maps={build.maps} /></section>}
       <button type="button" className="bd-link" onClick={onAgain}>Have HS change it</button>
     </>
   );
@@ -141,7 +143,7 @@ export function KeptPage({ build, made, action, newest, onOpen, panel, onPanel, 
   const hands = project.tests.filter((t) => t.result === "not_tested");
   const panels = [
     ["overview", "Overview", <KeptOverview build={build} project={project} files={made.files} links={toStep} onPanel={onPanel} onAgain={onAgain} />],
-    ["parts", "Parts and cost", <KeptParts project={project} />],
+    ["parts", "Parts and cost", <>{project.parts.length > 0 && <BuyCheck id={build.id} files={made.files} onRead={onRead} />}<KeptParts project={project} /></>],
     ["steps", "Build steps", project.steps.length ? <Guide name={project.slug ?? build.id} id={build.id} steps={project.steps} links={links} ask={ask} onShow={(path) => setShow({ path })}
       end={hands.length > 0 && <section><h3>Now try what nobody has tested</h3><TestList rows={hands} /></section>} /> : <p className="bd-quiet">Nobody has written the steps down yet.</p>],
     ["tests", "Tests", <KeptTests project={project} links={toStep} onRead={onRead} />],

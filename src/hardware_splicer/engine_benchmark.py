@@ -42,7 +42,7 @@ CHECKS: dict[str, str | None] = {
     "tether_comms": None,                # tethered video/control link over a length
     "linear_axis_sizing": None,          # stepper, lead screw or belt axis speed and force
     "pump_flow": None,                   # pump head and flow for a lift and pipe
-    "battery_pack_from_cells": None,     # series/parallel pack from tested salvaged cells, with protection
+    "whole_battery_pack": None,          # a used pack taken whole: its contacts, fuse, cut-off and charging; cells are never taken out
     "rf_antenna_placement": None,
     "structural_frame": None,            # drone or cart frame under load
 }
@@ -57,7 +57,7 @@ BRIEFS: list[dict[str, Any]] = [
      "printed_part_strength"]},
     {"id": "fielddeck", "objective": "A handheld field computer (Linux, keyboard, screen, battery) for outdoor work",
      "market_query": "rugged handheld linux computer", "checks": ["prior_art", "junk_donors", "parts_cost", "energy_runtime",
-     "enclosure_fit_cad", "thermal", "custom_board", "battery_pack_from_cells", "rf_antenna_placement"]},
+     "enclosure_fit_cad", "thermal", "custom_board", "whole_battery_pack", "rf_antenna_placement"]},
     {"id": "underwater-drone", "objective": "A tethered underwater camera drone for 10 m depth (ponds, harbours, hulls)",
      "market_query": "underwater ROV drone camera", "checks": ["prior_art", "junk_donors", "parts_cost", "energy_runtime",
      "buoyancy_trim", "underwater_thrust", "pressure_housing", "tether_comms", "enclosure_fit_cad"]},
@@ -73,8 +73,8 @@ BRIEFS: list[dict[str, Any]] = [
     {"id": "small-drone", "objective": "A small camera drone from obtainable parts",
      "market_query": "camera drone", "checks": ["prior_art", "junk_donors", "parts_cost", "multirotor_propulsion",
      "energy_runtime", "structural_frame"]},
-    {"id": "power-bank", "objective": "A power bank or tool battery from salvaged laptop cells",
-     "market_query": "18650 power bank", "checks": ["prior_art", "junk_donors", "parts_cost", "battery_pack_from_cells",
+    {"id": "power-bank", "objective": "A 5 V and 12 V field supply from a whole used tool battery",
+     "market_query": "18V tool battery USB adapter", "checks": ["prior_art", "junk_donors", "parts_cost", "whole_battery_pack",
      "enclosure_fit_cad", "thermal"]},
     {"id": "controller-board", "objective": "A custom controller board for two pumps, two fans and four temperature sensors",
      "market_query": "hydronic heating controller board", "checks": ["prior_art", "parts_cost", "board_parts_price",

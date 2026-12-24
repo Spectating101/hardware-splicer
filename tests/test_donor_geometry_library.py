@@ -43,9 +43,6 @@ def test_every_donor_geometry_entry_matches_junk_devices_catalogue():
         "optical-drive",
         "server-rack-fans",
         "pc-power-supply",
-        "laptop-battery-pack",
-        "power-bank",
-        "laptop",
         "rc-models-servos",
         "rc-toy-car",
         "cordless-drill-dead-battery",
@@ -83,7 +80,6 @@ def test_new_tapped_donor_interfaces_require_matching_fastener_and_bom_screw(
 
 
 @pytest.mark.parametrize("donor,key,iface,bad_diameter", [
-    ("laptop-battery-pack", "battery_cells", "cell18650.holder_bore", 17.5),
     ("rc-models-servos", "servo_actuators", "servo_sg90.mount_holes", 3.0),
     ("industrial-surplus-plc-vfd", "industrial_controller_surplus", "din_ts35.mount_holes", 7.5),
     ("cordless-drill-dead-battery", "brushed_gearmotor_tool", "motor550.shaft_3p175mm", 2.5),

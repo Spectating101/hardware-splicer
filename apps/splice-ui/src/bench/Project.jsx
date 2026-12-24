@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { bundleUrl, getBuild, getMade, getProgress, modelUrl, pictureUrl, stopBuild } from "./buildsApi.js";
 import { ago, didWhat, modelGroups, outcome } from "./buildWords.js";
+import { BuyCheck } from "./BuyCheck.jsx";
 import { FittedPicture } from "./FittedPicture.jsx";
 import { Frame, Standing, Ways } from "./Frame.jsx";
 import { Between } from "./Idea.jsx";
@@ -158,7 +159,7 @@ export function ProjectPage({ project, versions = [], panel, doc, onPanel, onToo
   const again = () => reload().catch((err) => setError(err.message));
   const panels = [
     ["overview", "Overview", <Overview build={build} made={made} onPanel={onPanel} onAgain={() => onAgain()} onMoved={moved} onOpen={onOpen} />],
-    ["parts", "Parts and cost", <Parts parts={made.parts} />],
+    ["parts", "Parts and cost", <>{made.parts.rows.length > 0 && <BuyCheck id={build.id} files={made.files} onRead={onRead} />}<Parts parts={made.parts} /></>],
     ["steps", "Build steps", <Steps build={build} made={made} reload={again} onRedo={onAgain} drawn={drawn} />],
     ["tests", "Tests", <Tests build={build} made={made} onPanel={onPanel} />],
     ["files", "Files", <Files store={ofBuild(build.id)} bundle={bundleUrl(build.id)} files={made.files} onRead={onRead} />],

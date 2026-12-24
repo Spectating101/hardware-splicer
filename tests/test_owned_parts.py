@@ -25,7 +25,7 @@ def _owned(**measured):
 
 def _line(owned="own-1", measure=(SHAFT, VOLTS), **over):
     return {"part_number": "INKJET-MOTOR", "maker": "client", "qty": 1, "origin": "salvaged", "owned": owned, "source": f"donor:{owned}",
-            "unit_price_ntd": 0, "provides": "stepper_linear", "measure": list(measure), **over}
+            "unit_price_ntd": 0, "provides": "dc_motor_axis", "measure": list(measure), **over}
 
 
 def _check(line, **measured):
@@ -148,8 +148,8 @@ def test_a_supply_that_nothing_backs_is_not_shown():
     assert op.not_shown(figures("old aquarium pump", None, wall, known="Most plug into the wall (110 V AC).")) == [] and op.not_shown(figures("gramophone", None, wall))
     assert op.not_shown(figures("12 V boat motor", None, volts)) == []                                               # it says so itself
     assert op.not_shown(figures("gramophone", None, volts, measured={"motor voltage": 12.0})) == []                  # the person read it
-    assert op.not_shown(figures("broken inkjet printer", "stepper_linear", volts, amps, donor="inkjet-printer")) == []  # HS's entry for the thing
-    assert op.not_shown(figures("broken inkjet printer", "stepper_linear", {**volts, "assumed": 5, "works_from": 4, "works_to": 6}, donor="inkjet-printer"))
+    assert op.not_shown(figures("broken inkjet printer", "dc_motor_axis", volts, amps, donor="inkjet-printer")) == []  # HS's entry for the thing
+    assert op.not_shown(figures("broken inkjet printer", "dc_motor_axis", {**volts, "assumed": 5, "works_from": 4, "works_to": 6}, donor="inkjet-printer"))
 
 
 def test_words_that_say_a_low_voltage_does_not_fit_are_no_plan_to_use_it():

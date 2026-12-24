@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Icon } from "./icons.jsx";
 import { Markdown } from "./markdown.jsx";
 import { sendMeasured } from "./buildsApi.js";
+import { StartingFrom } from "./DeviceMap.jsx";
 import { billSays, byQuote, counts, glance, inTheirWords, meaning, outcome, priceSays, reviewed, ruling, sectionsOf, size, thingNames, whyNot } from "./buildWords.js";
 import { Actions, ChangeIdea } from "./Idea.jsx";
 import { obstacles, whyPrice } from "./obstacles.js";
@@ -217,7 +218,7 @@ export function Overview({ build, made, onPanel, onAgain, onMoved, onOpen }) {
         <strong>{name}</strong><span>{goes[key]}</span><Icon name="chevron" size={14} /></button></li>)}</ul>}
       <section><h3>What you asked for</h3>
         {goal.length > 260 ? <details className="bd-asked"><summary><span>{goal.slice(0, 220).replace(/\s+\S*$/, "")}…</span></summary><p>{goal}</p></details> : <p>{goal}</p>}
-        {have.length > 0 && <p className="bd-quiet">Starting from {thingNames(have).join("; ")}.</p>}</section>
+        <StartingFrom have={have} maps={build.maps} /></section>
       {build.idea?.lines?.length > 0 && <details className="bd-fold"><summary>What HS understood by it <span className="bd-n">{build.idea.lines.filter((l) => l.from !== "said").length} assumed</span></summary><div className="bd-inside"><ChangeIdea build={build} onOpen={onOpen} /></div></details>}
       {build.claude_says && <section><h3>What it took of your Claude plan</h3><p>{build.claude_says}</p></section>}
       {!acts && !failed && <button type="button" className="bd-link" onClick={onAgain}>Start a new version from this request</button>}

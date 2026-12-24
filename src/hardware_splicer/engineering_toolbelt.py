@@ -475,13 +475,21 @@ def _junk_lookup(args, _project):
     needs = [str(n) for n in (args.get("needs") or [])]
     owned = [str(n) for n in (args.get("owned") or [])]
     if not needs and not owned:
-        raise ValueError("needs is required: capabilities such as drive_motors, camera, wifi_compute, battery_cells")
+        raise ValueError("needs is required: capabilities such as drive_motors, camera, wifi_compute, battery_pack")
     res = junk_catalogue.lookup(needs, owned)
     plan = ", ".join(f"{d['device']} ({'/'.join(d['covers'])})" for d in res["donor_plan"]) or "none"
     problems = [f"no junk in the catalogue gives {n}: buy or build it" for n in res["not_covered_by_junk"]]
     sources = sorted({u for d in res["donor_plan"] for u in d.get("reuse", [])})
     return _envelope(True, f"donors: {plan}", res, problems=problems, sources=sources,
                      boundary="Typical contents of discarded devices; a donor's parts are unknown until it is opened and tested.")
+
+
+def _splice_map(args, _project):
+    from . import splice_ask
+
+    answer = splice_ask.answer(args)
+    sources = re.findall(r"https?://[^\s\"']+", json.dumps(answer, ensure_ascii=False))
+    return _envelope(True, splice_ask.headline(answer), answer, sources=sources, boundary=splice_ask.RULE)
 
 
 def _prior_art(args, _project):
@@ -2449,7 +2457,7 @@ def _clamshell_hinge(args, _project):
 
 def _salvage_spec_check(args, _project):
     """Check salvaged BOM lines against donor worst-case ranges and list the donors' first tests."""
-    from . import salvage_spec
+    from . import salvage_spec, splice_lines
     from .junk_catalogue import catalogue
 
     bom = list(args.get("bom") or [])
@@ -2457,7 +2465,9 @@ def _salvage_spec_check(args, _project):
     problems = salvage_spec.check_salvaged_bom(bom, cat)
     if args.get("test_procedure") is not None:
         problems += salvage_spec.check_first_tests(bom, cat, str(args["test_procedure"]))
-    rep = {"worst_case": salvage_spec.worst_case_params(bom, cat),
+    unmet, not_shown = splice_lines.check(bom)
+    problems += unmet
+    rep = {"worst_case": salvage_spec.worst_case_params(bom, cat), "splices_not_shown": not_shown,
            "first_tests": salvage_spec.first_tests(bom, cat),
            "pickup_checks": salvage_spec.pickup_checks(bom), "problems": problems}
     n = sum(1 for line in bom if isinstance(line, dict) and str(line.get("origin") or "").lower() == "salvaged")
@@ -2639,6 +2649,18 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                    "owned": {"type": "array", "items": {"type": "string"},
                              "description": "catalogue device ids the client already has; offered first"}}, ["needs"]),
              _junk_lookup, category="research"),
+    ToolSpec("hs_splice_map", "Take a used or broken device apart for its functions: what its modules are, what each needs to work elsewhere, whether the rest runs without a "
+             "part, which device gives a function, and how one device gets a part of another (supply, signal, control). Each answer has its evidence and the model it was "
+             "seen on, or says that nobody knows and how to find out. Phones, laptops, inkjet printers, routers, cordless drills.",
+             _obj({"ask": {"type": "string", "description": "the question in a sentence, instead of the fields below"},
+                   "device": {"type": "string", "description": "a device by name or map id; alone: everything it gives"},
+                   "modules": {"type": "array", "items": {"type": "string"}, "description": "with device: all that is known of these modules"},
+                   "without": {"type": "array", "items": {"type": "string"}, "description": "with device: does it run without these, what must stay"},
+                   "model": {"type": "string", "description": "with without: only what was seen on this model"},
+                   "from_device": {"type": "string", "description": "with device and want: the device whose module it gets"},
+                   "want": {"type": "string", "description": "the function to get out of from_device, such as screen"},
+                   "need": {"type": "string", "description": "a function in words, such as a motor with a position sensor: which devices give it"}}),
+             _splice_map, category="research"),
     ToolSpec("hs_prior_art_search", "Search what already exists before building: HS's own past findings (docs, examples, "
              "project records, the weekly landscape register), GitHub projects by stars, BoardRepo boards and GitHub KiCad files, "
              "with licences.",

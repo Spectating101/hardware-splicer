@@ -185,7 +185,7 @@ def main():
         donors[donor] = {**donors.get(donor,{}),"stepper_linear":copy.deepcopy(motion)}
     donors["inkjet-printer"] = {
         **donors.get("inkjet-printer", {}),
-        "stepper_linear": dict(variants=dict(rod8=copy.deepcopy(rod), bearing608=copy.deepcopy(bearing))),
+        "dc_motor_axis": dict(variants=dict(rod8=copy.deepcopy(rod), bearing608=copy.deepcopy(bearing))),
     }
     rod3 = generate("rod3", cylinder(3, 30),
         "standard:ISO-286-2-3mm-h6",
@@ -256,22 +256,6 @@ def main():
         "Bottom mounting plate slice z=0..3, XY centred on 215x115 mm footprint; terminals and top enclosure omitted.",
         "Mean Well LRS-350-SPEC mechanical drawing")
     donors["printer-3d-broken"]["psu_24v"] = dict(variants=dict(meanwell_lrs350=mw_lrs350))
-
-    # 18650 cylindrical Li-ion cell, largest published maximum among common cells. IEC 61960 only names the size
-    # (18 mm x 65 mm nominal); the maxima come from cell datasheets and differ by maker: LG INR18650MJ1 18.65 x 65.3,
-    # Samsung INR18650-35E 18.55 x 65.25, LG INR18650M29 18.4 x 65.2, Samsung ICR18650-26J 18.4 x 65.0.
-    cell18650 = generate("cell18650", cylinder(18.65, 65.3),
-        "https://cdn.shopify.com/s/files/1/0721/2761/1190/files/LG-MJ1.pdf",
-        dict(diameter_max=18.65, length_max=65.3),
-        dict(diameter_max="largest maker maximum found (LG MJ1); other cells are 18.4 to 18.55 maximum",
-             length_max="largest maker maximum found (LG MJ1); unprotected flat-top cells only"),
-        {"cell18650.holder_bore": interface(
-            [gauge("shaft", [0, 0, 0], 19.0, 10.0, 0.1, travel=65.3)],
-            "19.0 mm clearance sleeve for an 18.65 mm maximum 18650 cell; does not verify spring contact force.")},
-        "Z axis cylinder z=0..65.3; unprotected flat-top envelope only (protected cells are 68-70 mm long).",
-        "Maximum envelope from maker datasheets (LG INR18650MJ1, Samsung INR18650-35E); IEC 61960 gives only the 18 x 65 size name")
-    for bat_donor in ("laptop-battery-pack", "power-bank", "laptop"):
-        donors[bat_donor] = {**donors.get(bat_donor, {}), "battery_cells": dict(variants=dict(cell18650=copy.deepcopy(cell18650)))}
 
     # TowerPro SG90 micro servo & MG996R standard servo mounting flanges.
     # Published SG90 sheets disagree on the case: 23 x 12.2 mm (Rapid) and 22.2 x 11.8 mm (TowerPro text sheet). The

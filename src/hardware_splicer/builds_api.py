@@ -7,7 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Body, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse
 
-from . import allowance, build_draft, build_flow, builds, claude_designer, kept_projects
+from . import allowance, build_draft, build_flow, builds, buy_check, claude_designer, kept_projects
 from .agent_run_receipts import RunConflict, RunUnavailable
 
 ROW = ("id", "title", "state", "stage", "started_at", "finished_at", "error")
@@ -38,7 +38,7 @@ def _made(call, *args):
 
 
 def _public(state: dict[str, Any]) -> dict[str, Any]:
-    return {k: v for k, v in state.items() if k != "job_dir"} | {"folder": state["job_dir"], "picture": builds.pictured(state), "picture_state": builds.picture_state(state), "status": build_flow.status(state),
+    return {k: v for k, v in state.items() if k != "job_dir"} | {"folder": state["job_dir"], "maps": builds.maps_of(state), "picture": builds.pictured(state), "picture_state": builds.picture_state(state), "status": build_flow.status(state),
         "handed": build_flow.handed(state), "claude_says": claude_designer.spent_says(state.get("claude"))}
 
 
@@ -179,6 +179,23 @@ def create_builds_router() -> APIRouter:
             kept_projects.warm(state)
             return _made(kept_projects.made, state)
         return builds.deliverables(build_draft.with_last_tests(state))
+
+    @router.get("/{build_id}/before-buying")
+    def get_before_buying(build_id: str) -> dict[str, Any]:
+        """The last check before buying of this project, whether it has changed since, and whether one is being made."""
+        return buy_check.look_build(_state(build_id), builds.receipts().get)
+
+    @router.post("/{build_id}/before-buying")
+    def post_before_buying(build_id: str) -> dict[str, Any]:
+        """Hold every bought part against its shop page and have a fresh Claude read the design; minutes, in the background."""
+        state = _state(build_id)
+        if state["state"] == "running":
+            raise HTTPException(status_code=409, detail="Wait for the design to finish; its parts can still change.")
+        try:
+            buy_check.start_build(state)
+        except OSError as exc:
+            raise HTTPException(status_code=503, detail="HS could not start the check.") from exc
+        return buy_check.look_build(state, builds.receipts().get)
 
     @router.get("/{build_id}/progress")
     def get_progress(build_id: str) -> dict[str, Any]:

@@ -56,26 +56,34 @@ def _numbered(text: str) -> str:
     return "\n".join(f"{i}: {line.strip()}" for i, line in enumerate(text.splitlines(), 1) if line.strip())
 
 
+def bodies(solids: list[dict[str, Any]]) -> str:
+    return "\n".join(f"{b['name']}: {' x '.join(f'{v:g}' for v in b['size'])} mm, z {b['at'][2]:g} to {b['to'][2]:g}" for b in solids[:90])
+
+
 def _reading(p: Papers, solids: list[dict[str, Any]], rows: list[dict[str, Any]]) -> dict[str, str]:
     """Three pages for whoever checks the design: each bought part beside its page, the joints, the order."""
     parts = ["# Is this the part?\n\nFor each line: is what the page says and shows the thing the design uses? Its size, plug, thread, count and variant; the current, voltage and heat it is rated for against what it gets here; what is already soldered or moulded on; its colour. Look at every sheet of pictures."]
     for i, r in enumerate(rows, 1):
         parts.append("\n".join(filter(None, [f"## {i}. {r['part']}", r["note"] and f"The list says: {r['note']}", r["link"], r.get("page") and f"The shop calls it: {r['page']}", r.get("variants") and f"Variant: {'; '.join(r['variants'])}" + ("" if len(r["variants"]) == 1 else "   (the list does not say which)"),
-                                             r.get("says") and f"The page says: {r['says']}", r.get("unread") and f"NOT READ: {r['unread']}", r.get("sheet") and f"Pictures: {r['sheet']}", *(f"The design: {u}" for u in r["uses"]), *(f"WRONG {w}" for w in r["wrong"]), *(f"LOOK {s}" for s in r["look"])])))
-    bodies = "\n".join(f"{b['name']}: {' x '.join(f'{v:g}' for v in b['size'])} mm, z {b['at'][2]:g} to {b['to'][2]:g}" for b in solids[:90])
+                                             r.get("says") and f"The page says: {r['says'][:900]}", r.get("unread") and f"NOT READ: {r['unread']}", r.get("sheet") and f"Pictures: {r['sheet']}", *(f"The design: {u}" for u in r["uses"]), *(f"WRONG {w}" for w in r["wrong"]), *(f"LOOK {s}" for s in r["look"])])))
     have = "\n".join(f"- {q.name}; {q.qty:g}; {q.kind}" + (f"; {q.note}" if q.note else "") for q in p.lines)
     steps = _numbered(p.steps)
-    joints = f"# Does it hold together?\n\nTake each screwed, glued or clamped joint. How thick is what the screw goes through, how much is left in the last part, does its tip or head hit anything, is that size in the list and are there enough? Does the glue hold on both materials?\n\n## Steps\n{steps}\n\n## Parts\n{have}\n\n## Bodies in the 3D model\n{bodies}\n"
+    joints = f"# Does it hold together?\n\nTake each screwed, glued or clamped joint. How thick is what the screw goes through, how much is left in the last part, does its tip or head hit anything, is that size in the list and are there enough? Does the glue hold on both materials?\n\n## Steps\n{steps}\n\n## Parts\n{have}\n\n## Bodies in the 3D model\n{bodies(solids)}\n"
     order = f"# Can it be done in this order?\n\nDo the steps in your head with only what is there. Stop where a part, tool, lead or load is used that is in no list, or that a later step makes. Add up every length and count that the steps cut or use, spares and tests included, against the list.\n\n## Steps\n{steps}\n\n## Parts\n{have}\n"
     return {"parts": "\n\n".join(parts) + "\n", "joints": joints, "order": order}
 
 
 def check(folder: Path | str, *, ask: bool = True, into: Path | None = None) -> dict[str, Any]:
     """``ask``: open shop pages that are not kept (a page a second, kept three days). ``into``: write the reading matter there."""
+    return gather(folder, ask=ask, into=into)[0]
+
+
+def gather(folder: Path | str, *, ask: bool = True, into: Path | None = None) -> tuple[dict[str, Any], Papers, list[dict[str, Any]], list[dict[str, Any]]]:
+    """(what ``check`` says, the papers, the bodies of the model, each bought line beside its page)."""
     began = time.time()
     p = design_papers.load(folder)
     if not p.lines and not p.steps:
-        return {"ok": False, "folder": str(p.folder), "risks": [], "wrong": [], "look": [], "not_read": [], "reading": {}, "why": "there is no parts list and no steps in this folder (parts.csv, machine.json or project.json; STEPS.md, assembly.md or GUIDE.md)"}
+        return {"ok": False, "folder": str(p.folder), "risks": [], "wrong": [], "look": [], "not_read": [], "reading": {}, "why": "there is no parts list and no steps in this folder (parts.csv, machine.json or project.json; STEPS.md, assembly.md or GUIDE.md)"}, p, [], []
     model, solids = design_solids.longest(p.models)
     named = risks(p)
     none: list[Failure] = [] if len(named) >= 3 else [failure(f"risks: the guide names {len(named) or 'none'} of the three things most likely to make this fail in reality", at=AT["risks"],
@@ -93,7 +101,7 @@ def check(folder: Path | str, *, ask: bool = True, into: Path | None = None) -> 
             files[name] = str(into / f"{name}.md")
     return {"schema": "hs.before_buying.v1", "ok": not any(found.values()), "folder": str(p.folder), "risks": named, "wrong": [row(f, kind, AT[kind]) for kind, rows in found.items() for f in rows],
             "look": [f"{kind}: {s.removeprefix(kind + ': ')}" for kind, rows in look.items() for s in rows], "not_read": [f"{r['part'][:60]}: {r['unread']}" for r in bought["rows"] if r.get("unread")], "reading": files,
-            "seconds": round(time.time() - began, 1), "model": model.name if model else None, "claim_boundary": BOUNDARY}
+            "seconds": round(time.time() - began, 1), "model": model.name if model else None, "claim_boundary": BOUNDARY}, p, solids, bought["rows"]
 
 
 def write(folder: Path | str, into: Path | None = None, ask: bool = True) -> dict[str, Any]:

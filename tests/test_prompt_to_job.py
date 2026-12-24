@@ -71,7 +71,7 @@ if turn == 1:
             "budget_usd": 50,
             "lines": [
                 {"item": "MCU board", "qty": 1, "unit_usd": 10.0, "source": "https://jlcpcb.com/parts", "origin": "new"},
-                {"item": "Donor cell", "qty": 1, "unit_usd": 0.0, "source": "donor:old power bank", "origin": "salvaged"},
+                {"item": "Power bank, whole", "qty": 1, "unit_usd": 0.0, "source": "donor:old power bank", "origin": "salvaged"},
             ],
         }},
         {"tool": "hs_tool", "name": "hs_buildability_gate", "args": {}},
@@ -85,15 +85,15 @@ elif turn == 2:
         "project": "sensor-node",
         "bom": [
             {"item": "MCU", "maker": "RPi", "part_number": "RP2040-ZERO", "qty": 1, "unit_usd": 8.0, "unit_price_ntd": 256, "origin": "new", "mass_g": 15.0, "source": "https://www.lcsc.com/product-detail/C2040.html"},
-            {"item": "Cell", "maker": "Salvage", "part_number": "18650-CELL", "qty": 1, "unit_usd": 0.0, "unit_price_ntd": 0, "origin": "salvaged", "donor": "power-bank", "provides": "battery_cells", "requires": {"v_nom": 3.6, "capacity_ah": 2.0}, "mass_g": 45.0, "source": "donor:power-bank"},
+            {"item": "Power bank, whole", "maker": "Salvage", "part_number": "POWER-BANK", "qty": 1, "unit_usd": 0.0, "unit_price_ntd": 0, "origin": "salvaged", "donor": "power-bank", "provides": "battery_pack", "requires": {"v_out": 5, "i_out_a": 1.0}, "mass_g": 45.0, "source": "donor:power-bank"},
         ],
         "power_budget": {"usable_energy_wh": 14.0, "boost_efficiency": 0.92, "sustained_load_w": 5.0},
         "enclosure": {"closed_dimensions_mm": {"w": 90, "d": 55, "h": 22}, "min_wall_thickness_mm": 1.8, "total_mass_g": 120.0},
         "model": {"acts_on_nothing": "it only measures the air"},
     }
     pathlib.Path("design/machine.json").write_text(json.dumps(mj))
-    pathlib.Path("design/assembly.md").write_text("# Assembly\n1. Wire cell.\n")
-    pathlib.Path("design/test_procedure.md").write_text("# Test\n1. Measure 5V.\n2. [FT-POWERBANK-CELLS] cell voltages.\n3. [FT-POWERBANK-5V] board charges and gives 5 V.\n")
+    pathlib.Path("design/assembly.md").write_text("# Assembly\n1. Plug the power bank in.\n")
+    pathlib.Path("design/test_procedure.md").write_text("# Test\n1. Measure 5V.\n2. [FT-POWERBANK-LOOK] flat, no burn mark.\n3. [FT-POWERBANK-5V] board charges and gives 5 V.\n")
     pathlib.Path("design/mechanical").mkdir(parents=True, exist_ok=True)
     import os, subprocess
     cad_py = os.environ.get("HARDWARE_SPLICER_CAD_PYTHON") or "/home/phyrexian/.local/share/hardware-splicer/tools/cad-venv/bin/python"
@@ -103,7 +103,7 @@ elif turn == 2:
             "assy = cq.Assembly(name='sensor_node')\n"
             "assy.add(cq.Workplane('XY').box(60, 40, 20).faces('>Z').shell(-2), name='case', color=cq.Color(0.9, 0.9, 0.9))\n"
             "assy.add(cq.Workplane('XY').box(20, 12, 2).faces('>Z').workplane().hole(3).translate((15, 0, -7)), name='mcu_board', color=cq.Color(0, 0.3, 0.2))\n"
-            "assy.add(cq.Workplane('XY').circle(9).extrude(12).faces('>Z').workplane().hole(4, 2).translate((-10, 0, -8)), name='cell_18650', color=cq.Color(0.1, 0.3, 0.7))\n"
+            "assy.add(cq.Workplane('XY').circle(9).extrude(12).faces('>Z').workplane().hole(4, 2).translate((-10, 0, -8)), name='power_bank', color=cq.Color(0.1, 0.3, 0.7))\n"
             "assy.save('design/mechanical/box_assembly.step')\n"
         )
         subprocess.run([cad_py, "-c", code], check=False)
@@ -116,7 +116,7 @@ elif turn == 2:
 '''
     designer = ml.command_designer([sys.executable, "-c", script])
     out = al.run_agent_loop(job, designer, turns=4, submissions=2)
-    assert out["ok"] is True and out["tool_requests"] == 1 and out["submissions"] == 1
+    assert out["ok"] is True and out["tool_requests"] == 1 and out["submissions"] == 1, out.get("result")
 
 
 @needs_suite_tools

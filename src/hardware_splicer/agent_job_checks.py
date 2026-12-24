@@ -17,7 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from . import agent_job as aj, run_cache
+from . import agent_job as aj, run_cache, splice_lines
 from .suite_failure import failure, row
 
 WHAT = {"files": "the files asked for are there and can be read", "parts": "parts, prices, salvage and the budget", "power": "the supply, runtime, and what each rail carries",
@@ -263,6 +263,7 @@ def _one(job: Path, spec: dict[str, Any], mj: dict[str, Any], bom: list[Any], su
             unsure.append("what each rail carries: no part says what it draws or feeds (hs-job help power)")
         out["power"] = {k: report[k] for k in ("power_sim", "battery_runtime_h", "load_w") if report.get(k) is not None}
     elif name == "parts" and bom:
+        unsure += [f"{n['part']}: {n['what']}. {n['why']}" + (f" Find out: {n['find_out'][0]}" if n["find_out"] else "") for n in report.get("splices") or []]
         out["parts"] = {"total_ntd": report.get("parts_ntd"), "lines": len(bom), "prices": _prices(job, bom)}
     elif name == "fit" and report.get("mechanical"):
         seen = report["mechanical"]
@@ -342,7 +343,7 @@ def run(path: Path | str, *, colab: bool = False) -> dict[str, Any]:
         fn = report.get("function") or {}
         out = {"schema": aj.SCHEMA, "risks": last["risks"], "at": time.strftime("%Y-%m-%d %H:%M:%S"), "seconds": round(time.time() - began, 1), "ok": not failures and (bool(verdict.get("ok")) or bool(set_aside)), "design": mark, "tests": tests,
                "failures": failures, "set_aside": set_aside, "rules": [{k: r.get(k) for k in ("id", "says", "quote", "result", "runs", "why") if r.get(k) is not None} for r in fn.get("rules") or []],
-               "not_tested": fn.get("not_checked") or [], "simulated_runs": fn.get("runs"), "new_steps": None if colab else _kept_files() - before, "where": "Colab" if colab else "here", **({"prices_put_in": bought} if bought else {}), "report": report}
+               "not_tested": [*(fn.get("not_checked") or []), *splice_lines.not_shown(report.get("splices"))], "simulated_runs": fn.get("runs"), "new_steps": None if colab else _kept_files() - before, "where": "Colab" if colab else "here", **({"prices_put_in": bought} if bought else {}), "report": report}
         aj.save(job / aj.RESULT, out)
         aj.note(job, "run", out["seconds"], ok=out["ok"], wrong=len(failures), new_steps=out["new_steps"])
         run_cache.trim()

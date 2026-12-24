@@ -15,6 +15,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from .salvage_spec import loose_cells, moved
+
 SCHEMA = "hardware_splicer.owned_parts.v1"
 FILE = "owned.json"
 FITS = frozenset({"mm", "cm", "m"})
@@ -146,6 +148,12 @@ def check(bom: list[Any], owned: dict[str, Any], catalogue: dict[str, Any]) -> t
             fails.append(f"{at}: nothing may be taken from this thing: {'; '.join(device.get('hazards') or ['it is dangerous to open'])}"
                          + (f". What lifts out without opening it: {'; '.join(f'{k} ({v})' for k, v in device['lifts_out'].items())}; say so with `provides`" if device.get("lifts_out") else ""))
             continue
+        if cells := loose_cells(line):
+            fails.append(f"{at}: {cells}")
+            continue
+        if instead := moved(thing.get("donor"), line.get("provides")):
+            fails.append(f"{at}: {line['provides']} is not in this thing. Instead: {instead}")
+            continue
         if str(line.get("origin") or "").lower() != "salvaged":
             fails.append(f"{at}: origin must be salvaged")
         if _figure(line.get("unit_price_ntd")) != 0.0:
@@ -181,6 +189,8 @@ def for_acceptance(job_dir: Path, bom: list[Any], catalogue: dict[str, Any]) -> 
 
 
 def brief(owned: dict[str, Any], catalogue: dict[str, Any]) -> str:
+    from . import splice_lines
+
     devices = {d["id"]: d for d in catalogue.get("devices") or []}
     out = ["", "## What the client already owns (use these first)", "",
            "This section replaces the general salvage rules above for these things.", ""]
@@ -192,6 +202,9 @@ def brief(owned: dict[str, Any], catalogue: dict[str, Any]) -> str:
                    + ("" if d.get("gives") or not d else " Do not open it: " + "; ".join(d.get("hazards") or [])
                       + "".join(f". May be used, `provides`: `{k}`: {v}" for k, v in (d.get("lifts_out") or {}).items())))
         out += [f"  - measured by the client: {k} = {v:g}. Design for this figure, and keep these words in `what`" for k, v in t["measured"].items()]
+    mapped = {t["donor"]: splice_lines.brief(t["donor"]) for t in owned["things"] if t["donor"] and splice_lines.brief(t["donor"])}
+    for donor, text in mapped.items():
+        out += ["", "### Inside " + " and ".join(f"`{t['id']}`" for t in owned["things"] if t["donor"] == donor), "", text]
     known = {f["fact"]: f["source"] for t in owned["things"] for f in (devices.get(t["donor"]) or {}).get("know") or []}
     if known:
         out += ["", "What HS knows about reusing these, with where it comes from:", "", *(f"- {fact} ({source})" for fact, source in known.items())]
@@ -206,4 +219,4 @@ def brief(owned: dict[str, Any], catalogue: dict[str, Any]) -> str:
         "least one dimension in mm and one electrical or motion figure; a supply needs its volts and amps.", "",
         "Make the ranges wide by design: slotted holes, a clamp instead of a bore, an adjustable current limit, a driver and supply "
         "rated above the assumption, firmware that finds its own end stops. The client measures first, and any figure outside its range "
-        "means the design does not hold. Put these measurements first in `design/test_procedure.md`.", ""])
+        "means the design does not hold. A battery is used whole and closed, through its own contacts and its own protection: nobody opens it, cuts it or solders to its cells. Put these measurements first in `design/test_procedure.md`.", "", *([splice_lines.HOW, ""] if mapped else [])])
