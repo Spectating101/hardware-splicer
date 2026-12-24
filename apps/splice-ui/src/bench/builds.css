@@ -297,6 +297,11 @@ li[data-is="done"]:not([data-open]) .bd-guide-step strong { color: var(--b-text-
 .bd-says { font-size: var(--b-fs-4); line-height: 1.45; text-wrap: pretty; }
 .bd-wrong { padding: 14px 16px; border-radius: 8px; background: color-mix(in srgb, var(--b-unknown) 8%, var(--b-panel)); }
 .bd-stands { margin-top: 4px; }
+.bd-buy { padding-bottom: 20px; border-bottom: 1px solid var(--b-line); } .bd-side-body .bd-buy, .bd-side-body .bd-buy section { gap: 10px; } .bd-buy h4 { margin: 8px 0 0; font-size: var(--b-fs-3); color: var(--b-text-2); }
+.bd-buy-go { display: grid; gap: 6px; justify-items: start; }
+.bd-buy-list { list-style: none; margin: 0; padding: 0; display: grid; } .bd-buy-list li { display: grid; gap: 4px; padding: 12px 0; border-top: 1px solid var(--b-line); overflow-wrap: anywhere; } .bd-buy-list li:first-child { border-top: 0; padding-top: 4px; }
+.bd-buy-list strong { font-weight: 600; } .bd-buy-list dl { margin: 2px 0 0; display: grid; gap: 4px; } .bd-buy-list dl > div { display: grid; grid-template-columns: 68px minmax(0, 60ch); gap: 8px; } .bd-buy-list dt { color: var(--b-text-2); } .bd-buy-list dd { margin: 0; }
+.bd-buy-list q { display: block; color: var(--b-text-2); } .bd-buy-list em { display: block; font-style: normal; color: var(--b-unknown); }
 .bd-way { border-block: 1px solid var(--b-line); } .bd-way details + details { border-top: 1px solid var(--b-line); }
 .bd-side-body .bd-way summary { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; padding: 11px 4px; margin: 0; list-style: none; font-weight: 400; }
 .bd-way summary::-webkit-details-marker { display: none; }

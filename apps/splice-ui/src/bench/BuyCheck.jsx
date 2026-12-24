@@ -1,0 +1,90 @@
+import { useCallback, useEffect, useState } from "react";
+import { checkBeforeBuying, getBuyCheck } from "./buildsApi.js";
+import { READS } from "./projectLinks.js";
+
+const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const HARMS = [["danger", "Can hurt somebody or start a fire"], ["stops", "Will not work or not go together"], ["money", "Money spent for nothing"], ["delay", "Costs time"], [null, "Seen by HS's rules"]];
+const when = (at) => { const [day, time] = at.split(" "); return `${new Date(`${day}T00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}, ${time}`; };
+const minutes = (since) => { const m = Math.floor((Date.now() / 1000 - since) / 60); return m < 1 ? "just now" : `${count(m, "minute")} ago`; };
+
+function Where({ f, files, onRead }) {
+  const { says, link, file } = f.where;
+  const paper = file && files.find((x) => (x.path === file || x.path.endsWith(`/${file}`)) && READS.test(x.path));
+  return <>{link ? <a href={link} target="_blank" rel="noreferrer noopener">{says}</a> : paper ? <button type="button" className="bd-link" onClick={() => onRead(paper.path)}>{says}</button> : says}
+    {f.words && <q>{f.words}</q>}{!f.found_again && <em>HS did not find these words again, so look yourself.</em>}</>;
+}
+
+function Wrong({ f, files, onRead }) {
+  return (
+    <li>
+      <strong>{f.title}</strong>
+      {f.name && <span className="bd-quiet">{f.name}</span>}
+      {f.what && <p>{f.what}</p>}
+      <dl>
+        <div><dt>Seen</dt><dd><Where f={f} files={files} onRead={onRead} /></dd></div>
+        {f.instead && <div><dt>Instead</dt><dd>{f.instead}</dd></div>}
+        {f.costs && <div><dt>Costs</dt><dd>{f.costs}</dd></div>}
+      </dl>
+      {f.sure !== "certain" && f.by === "Claude" && <p className="bd-quiet">Likely, not certain.</p>}
+      {f.claude_thinks && <p className="bd-quiet">Claude looked at this part too and thinks it is right: {f.claude_thinks}</p>}
+      {f.also?.map((a) => <p key={a} className="bd-quiet">HS's rules say of this part too: {a}</p>)}
+    </li>
+  );
+}
+
+function Answer({ check, files, onRead }) {
+  const { wrong, not_checked: open, may_fail: risks, look } = check;
+  return (
+    <>
+      <h3>{wrong.length ? `${count(wrong.length, "thing")} to put right before you buy` : check.read_by ? "Claude found nothing wrong, which is not a promise" : "The rules found nothing, and nobody has read it"}</h3>
+      {HARMS.map(([harm, title]) => [title, wrong.filter((f) => f.harm === harm)]).filter(([, rows]) => rows.length).map(([title, rows]) => (
+        <section key={title}><h4>{title}</h4><ol className="bd-buy-list">{rows.map((f, i) => <Wrong key={i} f={f} files={files} onRead={onRead} />)}</ol></section>))}
+      {open.length > 0 && <details open={open.length < 6 || undefined}><summary>{count(open.length, "thing")} could not be checked</summary>
+        <ul className="bd-buy-list">{open.map((u, i) => <li key={i}><strong>{u.what}</strong><span className="bd-quiet">{u.why}</span></li>)}</ul></details>}
+      {risks.length > 0 && <section><h4>Most likely to make it fail{check.may_fail_by === "Claude" ? "" : ", by its own guide"}</h4>
+        <ol className="bd-buy-list">{risks.map((r, i) => <li key={i}><strong>{r.what}</strong>{r.why && <p>{r.why}</p>}
+          {r.test && <dl><div><dt>Try first</dt><dd>{r.test}</dd></div>{r.costs && <div><dt>Costs</dt><dd>{r.costs}</dd></div>}</dl>}</li>)}</ol></section>}
+      {look.length > 0 && <details><summary>{count(look.length, "thing")} HS's rules cannot judge</summary><ul className="bd-buy-list">{look.map((s) => <li key={s}>{s}</li>)}</ul></details>}
+    </>
+  );
+}
+
+/**
+ * The last look before money is spent: the rules, the shop pages, and a fresh Claude that reads both beside the design.
+ * It spends the owner's plan, so it never starts by itself. An answer belongs to the version it read and says when that has changed.
+ */
+export function BuyCheck({ id, files, onRead }) {
+  const [seen, setSeen] = useState(null);
+  const [error, setError] = useState("");
+  const look = useCallback((call, signal) => call(id, signal).then((s) => { if (!signal?.aborted) { setSeen(s); setError(""); } }).catch((err) => { if (!signal?.aborted) setError(err.message); }), [id]);
+  useEffect(() => {
+    const stop = new AbortController();
+    setSeen(null);
+    look(getBuyCheck, stop.signal);
+    return () => stop.abort();
+  }, [look]);
+  const going = seen?.going;
+  useEffect(() => {
+    if (!going) return undefined;
+    const stop = new AbortController();
+    const timer = setInterval(() => look(getBuyCheck, stop.signal), 5000);
+    return () => { clearInterval(timer); stop.abort(); };
+  }, [Boolean(going), look]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!seen) return error ? <p className="bd-error" role="alert">{error}</p> : null;
+  const { check, changed, claude, failed, older } = seen;
+  return (
+    <section className="bd-buy" aria-label="Check before I buy">
+      {check ? <p className="bd-quiet">Checked {when(check.at)}. {check.read_by ? "HS held the parts against their shop pages, and a fresh Claude read the design." : "Only HS's rules looked at it."}</p>
+        : !going && <p>Before you spend money: HS holds every part against its shop page, and a fresh Claude reads the whole design for mistakes.</p>}
+      {check && changed && <p className="bd-wrong"><strong>The project has changed since then.</strong> What stands here is about the older design. Check it again before you buy.</p>}
+      {check && !check.read_by && <p className="bd-wrong"><strong>Claude did not read it.</strong> {check.why_not_read} Most mistakes are found by reading, so this is not enough to buy on.</p>}
+      {!check && older && <p className="bd-quiet">An older version was checked on {when(older.at)}{older.wrong ? `, with ${count(older.wrong, "thing")} to put right` : ""}. This one was not.</p>}
+      {going ? <p role="status">Checking, begun {minutes(going.since)}: HS {going.does}, then Claude reads. It takes ten to twenty minutes. You can leave this page.</p>
+        : <div className="bd-buy-go"><button type="button" className={`wb-btn${check && !changed && check.read_by ? "" : " is-primary"}`} onClick={() => look(checkBeforeBuying)}>{check ? "Check it again" : "Check before I buy"}</button>
+          <span className="bd-quiet">{claude ? `Claude cannot read just now: ${claude} Only the rules would look, and they see few of the mistakes.` : "Ten to twenty minutes, on your Claude plan. Nothing is bought."}</span></div>}
+      {failed && !going && <p className="bd-error" role="alert">The last check did not end: {failed}</p>}
+      {error && <p className="bd-error" role="alert">{error}</p>}
+      {check && <Answer check={check} files={files} onRead={onRead} />}
+    </section>
+  );
+}
