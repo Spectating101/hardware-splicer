@@ -245,6 +245,8 @@ class Session:
             raise NotNow("Write what should happen.")
         with self.lock:
             busy = self.state != "resting"
+            if busy and self.plug is None and self.meta.get("outside"):
+                return self.tell("person", "person", text, about=about)  # it hears of it with its next call
             plug = work_agents.get(agent) if agent else self.plug or work_agents.get(str(self.meta.get("agent") or "")) or work_agents.first()
             if plug is None:
                 raise NotNow("There is no agent on this machine that may work now." if not agent else "HS does not know that agent.")
@@ -329,6 +331,11 @@ class Session:
     def _end(self, why: str) -> None:
         with self.lock:
             if self.state != "working":
+                return
+            if self.plug is None:  # one from outside: HS did not start it and cannot end it, only close the project to it
+                self.state, self.meta["outside"] = "resting", None
+                self.save()
+                self.tell("hs", "state", f"{why.rstrip('.')}. The agent is in its own window: end it there too.", state="stopped")
                 return
             self.state, self.why_ended, self.waiting = "stopping", why, []
             proc, turn = self.proc, self.turn

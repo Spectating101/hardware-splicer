@@ -353,3 +353,37 @@ def test_the_codex_plug_reads_its_program_s_lines_and_never_a_key(tmp_path, monk
                            '{"type":"item.completed","item":{"id":"i1","type":"command_execution","exit_code":1,"aggregated_output":"no"}}', '{"type":"item.completed","item":{"id":"i2","type":"agent_message","text":"hi"}}',
                            '{"type":"turn.completed","usage":{"input_tokens":5,"output_tokens":2}}') for a in plug.read(line)]
     assert [a["do"] for a in acts] == ["session", "step", "done", "text", "used", "end"] and acts[2]["ok"] is False
+
+
+def test_an_agent_in_a_terminal_works_in_the_project_through_the_running_app(project, monkeypatch):
+    import threading
+
+    import uvicorn
+    from fastapi import FastAPI
+
+    from hardware_splicer import agent_job_mcp
+    from hardware_splicer.work_api import create_work_router
+
+    app = FastAPI()
+    app.include_router(create_work_router())
+    server = uvicorn.Server(uvicorn.Config(app, port=0, log_level="error"))
+    threading.Thread(target=server.run, daemon=True).start()
+    end = time.time() + 10
+    while not server.started and time.time() < end:
+        time.sleep(0.05)
+    monkeypatch.setenv("HARDWARE_SPLICER_APP", f"http://127.0.0.1:{server.servers[0].sockets[0].getsockname()[1]}")
+    use = lambda **a: agent_job_mcp.TOOLS["hs_work"][2]({"project": project["id"], "who": "Terminal", **a})  # noqa: E731
+    try:
+        assert use(kind="say", says="hello")["error"] == "Come in first."
+        came = use(kind="come")
+        (Path(came["folder"]) / "design/lid.stl").write_text("solid lid")
+        use(kind="do", says="Drawing the lid", part="Lid, printed", id="1")
+        s = work_session.of(project)
+        s.say(project, "Not blue")
+        got = use(kind="go", after=came["n"])
+        assert [h["text"] for h in got["heard"]] == ["Not blue"] and any(e["kind"] == "file" for e in s.events) and s.state == "resting"
+        use(kind="come")
+        s.stop()
+        assert s.state == "resting" and use(kind="say", says="still here")["error"] == "Come in first."
+    finally:
+        server.should_exit = True
