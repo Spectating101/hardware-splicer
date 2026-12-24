@@ -397,3 +397,25 @@ def test_kicads_faults_are_said_for_the_check_that_ran():
     assert says("kicad-cli pcb drc a.kicad_pcb", "Found 1 violations\nFound 2 unconnected items") == ["KiCad finds 1 fault on the board", "KiCad finds 2 connections not laid yet"]
     assert says("kicad-cli pcb drc a.kicad_pcb", "Found 0 violations\nFound 0 unconnected items") == ["KiCad finds no fault on the board"]
     assert says("cat report.txt", "Found 9 violations") == [] and says("kicad-cli pcb drc a", "crashed") == []
+
+
+def test_the_agents_rules_are_tested_only_where_the_person_said_so_and_are_called_its_own(project):
+    from hardware_splicer import agent_job, work_judge
+
+    made = builds.start({"goal": "A lamp that switches off after 30 minutes. It blinks when the button is pressed.", "have": [], "budget_ntd": 600, "work": "session"})
+    s, job = work_session.of(made), Path(made["job_dir"])
+    s.set_up(made)
+    signals = {"button": {"kind": "event", "momentary": True}, "lamp": {"kind": "output"}, "song": {"kind": "output"}}
+    when = lambda quote, then, **more: {"type": "when", "quote": quote, "when": {"all": [{"signal": "button", "op": "on"}]}, "then": {"all": [{"signal": then, "op": "on"}]}, **more}  # noqa: E731
+    (s.desk / "rules.json").write_text(json.dumps({"signals": signals, "rules": [when("It blinks when the button is pressed", "lamp"), when("it plays a song all night", "song")]}))
+    s.look(whole=True)
+    work_judge._rules(s.own / "seen", job)
+    kept = (agent_job.load(job / agent_job.SPEC) or {}).get("rules") or []
+    assert [r["quote"] for r in kept] == ["It blinks when the button is pressed"] and agent_job.load(job / agent_job.META)["rules_by"] == work_judge.BY_THE_DESIGNER
+    # rules of a reader who is not the designer stay as they are
+    agent_job.save(job / agent_job.META, {**agent_job.load(job / agent_job.META), "rules_by": "a second reader"})
+    before = (job / "acceptance.py").read_text()
+    (s.desk / "rules.json").write_text(json.dumps({"signals": signals, "rules": []}))
+    s.look(whole=True)
+    work_judge._rules(s.own / "seen", job)
+    assert (job / "acceptance.py").read_text() == before and agent_job.load(job / agent_job.META)["rules_by"] == "a second reader"
