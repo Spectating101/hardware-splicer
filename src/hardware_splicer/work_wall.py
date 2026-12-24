@@ -181,7 +181,7 @@ def build(place: Place) -> None:
     inner = base(place)
     for shell in SHELLS:
         inner += ["--ro-bind", f"{REAL}/{shell}", f"/usr/bin/{shell}"]
-    inner += ["--dir", REAL, "--ro-bind", f"{REAL}/bash", f"{REAL}/bash", "--chdir", '"$PWD"'] + _env_args(bench_env(place))
+    inner += ["--dir", REAL, "--ro-bind", f"{REAL}/bash", f"{REAL}/bash", "--remount-ro", "/", "--chdir", '"$PWD"'] + _env_args(bench_env(place))
     seen = {str(place.bin): HS_BIN, str(place.net / "read.sock"): "/hs/net/read.sock", str(place.scratch): "/tmp", str(place.home): BENCH_HOME, str(place.bin / ".web-ca.pem"): "/etc/ssl/certs/ca-certificates.crt"}
     words, n = [], 0
     while n < len(inner):
@@ -217,10 +217,10 @@ def room(place: Place, argv: list[str], env: dict[str, str], files: dict[str, in
     proxy = f"http://127.0.0.1:{DESK_PORT}"
     whole = {"PATH": f"{HS_BIN}:/usr/local/bin:/usr/bin:/bin", "HOME": AGENT_HOME, "TMPDIR": "/tmp", "USER": "agent", "LOGNAME": "agent", "LANG": os.environ.get("LANG") or "C.UTF-8", "TERM": "dumb", "SHELL": "/bin/bash",
              "HTTPS_PROXY": proxy, "HTTP_PROXY": proxy, "https_proxy": proxy, "http_proxy": proxy, "NO_PROXY": "", **env}
-    return [*args, *_env_args(whole), "--chdir", str(place.desk), f"{REAL}/bash", f"{HS_BIN}/.room", *argv]
+    return [*args, "--remount-ro", "/", *_env_args(whole), "--chdir", str(place.desk), f"{REAL}/bash", f"{HS_BIN}/.room", *argv]
 
 
 def bench(place: Place, argv: list[str]) -> list[str]:
     """The command that runs something straight on the bench, from outside: for HS's own use and for the tests of the wall."""
     args = ["bwrap", *base(place), "--dir", REAL, "--ro-bind", "/usr/bin/bash", f"{REAL}/bash"]
-    return [*args, *_env_args(bench_env(place)), "--chdir", str(place.desk), f"{REAL}/bash", f"{HS_BIN}/.bench", *argv]
+    return [*args, "--remount-ro", "/", *_env_args(bench_env(place)), "--chdir", str(place.desk), f"{REAL}/bash", f"{HS_BIN}/.bench", *argv]
