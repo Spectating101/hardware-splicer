@@ -1,0 +1,1817 @@
+{
+ "schema": "hs.splice_map.v1",
+ "id": "lcd-monitor-tv",
+ "name": "LCD monitor or flat TV, broken or left over",
+ "covers": "Flat LCD monitors and TVs of about 2005 to 2024, 17 to 55 inch. Two kinds, kept apart all through. Kind (a): fed by an outside adapter of 12 to 24 V; its inside may be used (examples: LG 22/24/27MP58, 22MP48, 24MP400 and the 24TL520A TV, Samsung SD300 series and S27D390H, ASUS VZ249H, AOC e2051F). Kind (b): mains cord straight into the set (examples: BenQ GW2780, Dell P2419H, to our knowledge nearly every TV from 32 inch up): never opened, used only from outside with its case shut. Not covered: OLED and plasma sets, tube sets, all-in-one computers, laptop screens (see the laptop map).",
+ "examined": [
+  {
+   "model": "LG 22/24/27MP58VQ",
+   "why": "kind (a), 19 V; service manual with circuits opened; the older sister 23MP65HQ is sold faulty at NT$110",
+   "sources": [
+    "e1",
+    "e2",
+    "e55"
+   ]
+  },
+  {
+   "model": "ASUS VZ249H",
+   "why": "kind (a); sold faulty at NT$200 for its light plate; two official pages disagree on its supply",
+   "sources": [
+    "e54",
+    "e21",
+    "e22"
+   ]
+  },
+  {
+   "model": "Samsung S27D390H",
+   "why": "kind (a), 14 V, measured by its finder; bricks of 14 V are offered widely in Taiwan; a Samsung C27G55T with blue picture is listed at NT$500 (its supply not checked)",
+   "sources": [
+    "e16",
+    "e18",
+    "e63",
+    "e57"
+   ]
+  },
+  {
+   "model": "AOC E2351Fh",
+   "why": "sold with driver fault at NT$790 and the adapter apart; its smaller sister's manual names a 12 V adapter",
+   "sources": [
+    "e56",
+    "e19"
+   ]
+  },
+  {
+   "model": "Monoprice 10734 (30 inch)",
+   "why": "kind (a), 24 V; the best documented reuse, measured step by step",
+   "sources": [
+    "e8",
+    "e9",
+    "e10",
+    "e11"
+   ]
+  },
+  {
+   "model": "LG 24TL520A",
+   "why": "a small TV of kind (a): 24 to 28 inch TVs often have an adapter, bigger ones do not",
+   "sources": [
+    "e24"
+   ]
+  },
+  {
+   "model": "BenQ GW2780",
+   "why": "kind (b): built-in supply, stays shut; sold faulty at NT$499 to 990",
+   "sources": [
+    "e23",
+    "e58"
+   ]
+  },
+  {
+   "model": "Tatung V32R320",
+   "why": "32 inch TV with broken panel, parts from NT$200; taken as kind (b), as TVs of this size nearly all are; look at its socket",
+   "sources": [
+    "e59"
+   ]
+  }
+ ],
+ "modules": [
+  {
+   "id": "closed_unit",
+   "name": "Whole monitor or TV with a built-in mains supply, case shut",
+   "function": "A finished screen with sound for another machine, used only through its outside sockets",
+   "gives": [
+    "screen",
+    "speaker",
+    "usb ports"
+   ],
+   "joined": {
+    "how": [
+     "screws",
+     "socket"
+    ],
+    "to": [
+     "stand_mount",
+     "remote_receiver"
+    ],
+    "say": "Kind (b): a mains cord goes straight into the set. The case is never opened, also not when it is dead or the glass is broken."
+   },
+   "needs": [
+    {
+     "what": "power",
+     "by": "mains cord",
+     "say": "100 to 240 V by its own cord. Nothing else feeds it.",
+     "figures": {
+      "v_ac": [
+       100,
+       240
+      ]
+     },
+     "evidence": [
+      "e23"
+     ]
+    },
+    {
+     "what": "signal",
+     "by": "HDMI",
+     "say": "An ordinary HDMI picture with sound. Old ones have only VGA or DVI: no sound that way, so a separate audio lead.",
+     "evidence": [
+      "e23",
+      "e2"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "data",
+     "by": "HDMI, its CEC wire",
+     "say": "A TV answers on and standby commands over the HDMI cable once this is allowed in its menu; a monitor mostly takes brightness and input commands instead. The LG monitor we have a circuit of does not have the TV line connected.",
+     "evidence": [
+      "e46",
+      "e45",
+      "e2"
+     ]
+    },
+    {
+     "what": "power",
+     "by": "USB",
+     "say": "The USB socket of a TV gives 5 V while the TV is on: one builder feeds a small amplifier from it. Its current was not measured.",
+     "figures": {
+      "v": 5
+     },
+     "evidence": [
+      "e51"
+     ]
+    },
+    {
+     "what": "sound",
+     "by": "headphone jack",
+     "say": "Passes on the sound that came in by HDMI, for a better amplifier.",
+     "evidence": [
+      "e23",
+      "e24"
+     ]
+    }
+   ],
+   "alone": "yes",
+   "say": "Works or does not work as it stands. If the picture is dead, what is left is stand, mount, cord, remote and, on some, sound; the rest goes to recycling whole.",
+   "how_out": "Nothing comes out. Take off stand or wall plate from outside.",
+   "models": [
+    "BenQ GW2780",
+    "Dell P2419H",
+    "Samsung UN55H6203"
+   ],
+   "evidence": [
+    "e23",
+    "e26",
+    "e28"
+   ]
+  },
+  {
+   "id": "adapter",
+   "name": "Outside adapter brick, 12 to 24 V",
+   "function": "A closed, separated low-voltage supply of 25 W upwards",
+   "gives": [
+    "power supply"
+   ],
+   "joined": {
+    "how": "socket",
+    "to": [
+     "main_board"
+    ],
+    "say": "Its presence is what makes a set kind (a). Read the label on brick and set; model names mislead."
+   },
+   "needs": [
+    {
+     "what": "power",
+     "by": "mains cord",
+     "say": "100 to 240 V. The brick stays shut.",
+     "figures": {
+      "v_ac": [
+       100,
+       240
+      ]
+     },
+     "evidence": [
+      "e1"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "power",
+     "by": "barrel plug",
+     "say": "AOC 12 V, Samsung 14 V, LG and ASUS mostly 19 V, the 30 inch Monoprice 24 V. LG prints 1.3 or 1.7 A, one Samsung 2.5 A. On before you plug in, no talking needed. Centre pin plus is usual; measure it.",
+     "figures": {
+      "v": [
+       12,
+       24
+      ],
+      "a_max": 1.3
+     },
+     "evidence": [
+      "e1",
+      "e17",
+      "e18",
+      "e19",
+      "e9"
+     ]
+    }
+   ],
+   "alone": "yes",
+   "say": "A ready bench supply. The four voltages use look-alike plugs: mark it. New ones cost NT$200 to 390.",
+   "how_out": "Unplug it.",
+   "models": [
+    "LG 22/24/27MP58VQ",
+    "LG 22MP48HQ",
+    "Samsung S22A300B",
+    "AOC e2051F",
+    "Monoprice 10734 (30 inch)"
+   ],
+   "evidence": [
+    "e1",
+    "e20",
+    "e17",
+    "e19",
+    "e9",
+    "e63"
+   ]
+  },
+  {
+   "id": "main_board",
+   "name": "Driver board of a set with adapter",
+   "function": "Turns HDMI, DVI or VGA into the signals of this one panel and feeds its LEDs",
+   "gives": [],
+   "joined": {
+    "how": [
+     "screws",
+     "press connector"
+    ],
+    "to": [
+     "lcd_panel",
+     "led_backlight",
+     "buttons",
+     "speakers",
+     "adapter"
+    ],
+    "say": "One small board behind a metal cover: socket, video inputs, one wide cable to the panel, one plug to the LEDs, one to the buttons."
+   },
+   "needs": [
+    {
+     "what": "power",
+     "by": "barrel socket",
+     "say": "The voltage printed at the socket: 12, 14, 19 or 24 V by make. A Samsung S27D390H ran straight from a bench supply at 14 V. Allow 1.3 A to 22 inch, 1.7 A at 27 inch, more above.",
+     "figures": {
+      "v_by_model": [
+       12,
+       24
+      ],
+      "a_min": 1.3
+     },
+     "evidence": [
+      "e1",
+      "e16",
+      "e17",
+      "e19",
+      "e9"
+     ]
+    },
+    {
+     "what": "signal",
+     "by": "HDMI, DVI or VGA",
+     "say": "A live picture. Without one it falls asleep in seconds and switches the light off.",
+     "evidence": [
+      "e9",
+      "e14"
+     ]
+    },
+    {
+     "what": "its own board",
+     "say": "It is programmed for its panel. On another panel of the same resolution expect a wrong or no picture; buy a settable board instead.",
+     "evidence": [
+      "e43",
+      "e44"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "power",
+     "by": "button plug",
+     "say": "LG: 5 V from a 3 A step-down chip which also feeds the panel. Monoprice: 3.3 V, there as soon as the brick is in, enough for an ESP32. What is left over was not measured.",
+     "figures": {
+      "v": [
+       3.3,
+       5.0
+      ]
+     },
+     "evidence": [
+      "e2",
+      "e3",
+      "e10"
+     ]
+    },
+    {
+     "what": "power",
+     "by": "LED plug",
+     "say": "Current-controlled, only while a picture comes in, and it shuts off by itself when the strings do not answer as expected. About the input voltage at rest, 50 to 68 V in use.",
+     "figures": {
+      "v": [
+       13.9,
+       68
+      ]
+     },
+     "evidence": [
+      "e9",
+      "e16",
+      "e2"
+     ]
+    }
+   ],
+   "alone": "with its own board",
+   "say": "Best left with its panel. If the panel is dead it can still light the backlight, as long as a white picture is sent to it.",
+   "how_out": "Adapter off, wait a minute. Case halves are clipped: plastic card along the seam. Unplug panel, LED and button cables, then the screws.",
+   "models": [
+    "LG 22/24/27MP58VQ",
+    "Monoprice 10734 (30 inch)",
+    "Samsung S27D390H"
+   ],
+   "evidence": [
+    "e1",
+    "e2",
+    "e9",
+    "e16"
+   ]
+  },
+  {
+   "id": "lcd_panel",
+   "name": "Panel glass with its timing board",
+   "function": "The picture: a flat screen of 19 to 32 inch, or a see-through one without its light",
+   "gives": [
+    "screen"
+   ],
+   "joined": {
+    "how": [
+     "press connector",
+     "clips",
+     "glue"
+    ],
+    "to": [
+     "main_board",
+     "led_backlight",
+     "light_films"
+    ],
+    "say": "Glass lies in a clipped metal frame on top of the light box; thin foils join it to a narrow board on one edge. Those foils tear first."
+   },
+   "needs": [
+    {
+     "what": "power",
+     "by": "supply pins of the panel plug",
+     "say": "By panel type, not by size: Full HD monitor panels 5 V (4.5 to 5.5, dead above 6.0); a fast 2560 x 1440 one 10 V (dead above 10.5); a 48.5 inch one 12 V. One writer says most of hers want 3.3 V, which fits laptop panels. Up to 1.5 A, 2 to 3 A for a moment at the start.",
+     "figures": {
+      "v_by_model": [
+       5,
+       12
+      ],
+      "a_min": 0.6,
+      "a_peak": 3.0
+     },
+     "evidence": [
+      "e4",
+      "e5",
+      "e6",
+      "e7",
+      "e44"
+     ]
+    },
+    {
+     "what": "signal",
+     "by": "30-pin or 51-pin panel plug",
+     "say": "To 1920 x 1080 mostly two-channel LVDS on 30 pins; fast 2560 x 1440 ones eDP, also on 30 pins; big ones 51 pins, LVDS or, for 4K TVs, V-by-One. Same pin count is not the same signal.",
+     "figures": {
+      "pins": [
+       30,
+       51
+      ]
+     },
+     "evidence": [
+      "e1",
+      "e4",
+      "e6",
+      "e7",
+      "e69"
+     ]
+    },
+    {
+     "what": "its own board",
+     "say": "Its own driver board, or a bought one set for its type number, resolution and supply (NT$168 to 720).",
+     "figures": {
+      "price_ntd": [
+       168,
+       720
+      ]
+     },
+     "evidence": [
+      "e43",
+      "e44",
+      "e60"
+     ]
+    },
+    {
+     "what": "mechanical",
+     "say": "Light behind it: its own backlight, or LED strips and a white surface for the see-through use.",
+     "evidence": [
+      "e36",
+      "e37"
+     ]
+    }
+   ],
+   "alone": "with a bought driver",
+   "say": "Read the type number on its back, find the data sheet, then buy. Set the supply jumper before joining the panel, and join it before switching on.",
+   "size_mm": [
+    543.0,
+    317.4,
+    11.2
+   ],
+   "how_out": "Lay it face down on a towel. Lift the metal frame out of its clips with a flat blade, bottom and sides first; tape the foils to the edge board before moving the glass. Two people from 27 inch.",
+   "models": [
+    "LM238WF1-SLK1",
+    "BOE MV238FHM-N10",
+    "BOE MV238QHM-NF0",
+    "LG LD490EPY"
+   ],
+   "evidence": [
+    "e4",
+    "e5",
+    "e6",
+    "e7",
+    "e27"
+   ]
+  },
+  {
+   "id": "led_backlight",
+   "name": "LED strips of the backlight",
+   "function": "White light of 10 to 35 W for a screen or lamp",
+   "gives": [
+    "light"
+   ],
+   "joined": {
+    "how": [
+     "glue",
+     "press connector",
+     "clips"
+    ],
+    "to": [
+     "light_films",
+     "main_board"
+    ],
+    "say": "A narrow aluminium strip stuck to one edge of the metal tray, shining into the plate. TVs mostly have strips across the back."
+   },
+   "needs": [
+    {
+     "what": "its own board",
+     "say": "A driver that sets the current, not a plain voltage: its own board, or a bought boost board set to the string's current (NT$46 to 120).",
+     "figures": {
+      "price_ntd": [
+       46,
+       120
+      ]
+     },
+     "evidence": [
+      "e4",
+      "e61"
+     ]
+    },
+    {
+     "what": "power",
+     "by": "LED plug",
+     "say": "Never from a plain supply: a driver raises the voltage until the current is right. Strings of 12 to 18 or more LEDs in a row: 25 to 34 V (HP), about 40 V (Dell 20 inch), 48 to 58 V (23.8 inch panels), 64 to 68 V (30 inch). 80 to 130 mA a string, 2 to 8 strings. If one string fails, the HP driver is made to go on; the Samsung one switches everything off.",
+     "figures": {
+      "string_v": [
+       25,
+       68
+      ],
+      "string_ma": [
+       80,
+       130
+      ],
+      "strings_count": [
+       2,
+       8
+      ]
+     },
+     "evidence": [
+      "e14",
+      "e15",
+      "e27",
+      "e4",
+      "e5",
+      "e6",
+      "e9",
+      "e16",
+      "e13"
+     ]
+    },
+    {
+     "what": "cooling",
+     "say": "Its strip must sit on metal. Hung face down in a hollow table a 30 inch set got too hot to touch in 15 to 20 minutes.",
+     "evidence": [
+      "e27",
+      "e11"
+     ]
+    }
+   ],
+   "alone": "with a bought driver",
+   "say": "Find plus and the returns on the panel's data sheet. First light with a supply limited to 10 to 30 mA a string. In TVs with built-in supply the same strips see up to 268 V and stay shut in.",
+   "how_out": "Films and plate out, then cut the tape behind the strip with a thin blade. Better: leave it in the tray, which cools it.",
+   "models": [
+    "LM238WF1-SLK1",
+    "Dell 2014Ht",
+    "HP LA2405x",
+    "Monoprice 10734 (30 inch)"
+   ],
+   "evidence": [
+    "e4",
+    "e27",
+    "e14",
+    "e9",
+    "e28"
+   ]
+  },
+  {
+   "id": "light_films",
+   "name": "Light plate, diffuser and lens films, reflector",
+   "function": "Spreads light from one edge evenly over a whole screen area",
+   "gives": [
+    "light"
+   ],
+   "joined": {
+    "how": [
+     "clips"
+    ],
+    "to": [
+     "led_backlight",
+     "lcd_panel"
+    ],
+    "say": "From the front: two or three thin films, a thick clear acrylic plate, a white sheet, the metal tray."
+   },
+   "needs": [
+    {
+     "what": "mechanical",
+     "say": "Keep order and sides: photograph each layer. Fingerprints and scratches show for ever. The plate must get its light from the same edge.",
+     "evidence": [
+      "e27",
+      "e31"
+     ]
+    },
+    {
+     "what": "power",
+     "by": "bought LED strip",
+     "say": "12 V strips in place of the old ones, high colour quality if you can get it; NT$155 to 350 for 5 m.",
+     "figures": {
+      "v": 12,
+      "price_ntd": [
+       155,
+       350
+      ]
+     },
+     "evidence": [
+      "e32",
+      "e61"
+     ]
+    }
+   ],
+   "alone": "yes",
+   "say": "The most useful thing in a set with cracked glass: the plate and films are plastic and usually whole.",
+   "how_out": "Once the glass is off, lift the inner plastic frame off its clips; the layers come out by hand. Cotton gloves.",
+   "models": [
+    "Dell 2014Ht",
+    "general"
+   ],
+   "evidence": [
+    "e27",
+    "e32",
+    "e31",
+    "e66"
+   ]
+  },
+  {
+   "id": "speakers",
+   "name": "Speaker pair",
+   "function": "Speech and beeps",
+   "gives": [
+    "speaker"
+   ],
+   "joined": {
+    "how": [
+     "screws",
+     "press connector"
+    ],
+    "to": [
+     "main_board"
+    ],
+    "say": "Only on some models: the VZ249H has 1.5 W x 2, its twin VZ249HE none; the LG 24 inch TV 5 W x 2."
+   },
+   "needs": [
+    {
+     "what": "its own board",
+     "say": "A small amplifier: 5 V PAM8403 class to about 2 W, a 12 V one for TV speakers. The driver boards sold for panels carry 2 x 1 W themselves.",
+     "figures": {
+      "v": 5
+     },
+     "evidence": [
+      "e51",
+      "e43"
+     ]
+    }
+   ],
+   "alone": "with a bought driver",
+   "say": "Measure first: 4 to 8 ohm is usual, one TV pair had 6. Keep the plastic box around them.",
+   "how_out": "Two screws each, plug at the board. Only from sets with an outside adapter.",
+   "models": [
+    "general",
+    "LG 24TL520A"
+   ],
+   "evidence": [
+    "e50",
+    "e51",
+    "e24"
+   ]
+  },
+  {
+   "id": "buttons",
+   "name": "Button board or joystick with status light",
+   "function": "A few keys on a small board with wires",
+   "gives": [
+    "buttons"
+   ],
+   "joined": {
+    "how": [
+     "press connector",
+     "screws"
+    ],
+    "to": [
+     "main_board"
+    ],
+    "say": "LG: one joystick on two wires that give a different voltage for each direction. Monoprice: one wire a key."
+   },
+   "needs": [
+    {
+     "what": "power",
+     "by": "button plug",
+     "say": "LG: the two lines hang on 3.3 V through 3.3 kohm; 5 V is only for the light.",
+     "figures": {
+      "v": [
+       3.0,
+       3.6
+      ],
+      "logic_v": 3.3
+     },
+     "evidence": [
+      "e2"
+     ]
+    },
+    {
+     "what": "signal",
+     "by": "button wires",
+     "say": "Two analogue inputs, or one input a key.",
+     "evidence": [
+      "e2",
+      "e10"
+     ]
+    }
+   ],
+   "alone": "yes",
+   "say": "Easy to read with any microcontroller. For a set in a new housing extend the wires and put it where hands reach.",
+   "how_out": "Unclip from the bezel, pull the plug.",
+   "models": [
+    "LG 27MP35VQ / MP58VQ board",
+    "Monoprice 10734 (30 inch)"
+   ],
+   "evidence": [
+    "e2",
+    "e10",
+    "e49"
+   ]
+  },
+  {
+   "id": "stand_mount",
+   "name": "Stand, VESA holes and case",
+   "function": "Holds a few kilograms at eye level, or bolts a flat thing to an arm or wall",
+   "gives": [
+    "hinge",
+    "case"
+   ],
+   "joined": {
+    "how": [
+     "screws",
+     "clips"
+    ],
+    "to": [
+     "closed_unit",
+     "lcd_panel"
+    ],
+    "say": "Four M4 holes at 75 or 100 mm on many, none on some thin ones. The stand comes off from outside on both kinds."
+   },
+   "needs": [
+    {
+     "what": "mechanical",
+     "say": "Four M4 screws. A tilting stand is made for its own weight: a lighter load springs up, a heavier one sinks.",
+     "figures": {
+      "hole_mm": [
+       75,
+       100
+      ]
+     },
+     "evidence": [
+      "e12",
+      "e23",
+      "e25"
+     ]
+    }
+   ],
+   "alone": "yes",
+   "say": "The one part of a dead mains set that is free to take. The stand of one make fits another only through a VESA plate.",
+   "how_out": "Latch or four screws at the back, from outside.",
+   "models": [
+    "BenQ GW2780",
+    "LG 24MP400",
+    "Monoprice 10734 (30 inch)"
+   ],
+   "evidence": [
+    "e23",
+    "e25",
+    "e12"
+   ]
+  },
+  {
+   "id": "remote_receiver",
+   "name": "Remote control of a TV",
+   "function": "Twenty to forty wireless buttons for your own machine",
+   "gives": [
+    "buttons"
+   ],
+   "joined": {
+    "how": "spring contacts",
+    "to": [
+     "closed_unit"
+    ],
+    "say": "A thing of its own; the receiver eye stays in the set, a new one costs little."
+   },
+   "needs": [
+    {
+     "what": "signal",
+     "by": "infrared",
+     "say": "A bought receiver on a microcontroller. An open library knows NEC, LG, Samsung, Sony, Panasonic and more.",
+     "evidence": [
+      "e52"
+     ]
+    },
+    {
+     "what": "power",
+     "by": "battery box",
+     "say": "Two small cells, usually AAA. Take leaking ones out.",
+     "figures": {
+      "v": [
+       2.0,
+       3.2
+      ]
+     },
+     "evidence": [
+      "e68"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "data",
+     "by": "infrared",
+     "say": "One code a key. Newer voice remotes speak Bluetooth to their own TV only.",
+     "evidence": [
+      "e52"
+     ]
+    }
+   ],
+   "alone": "yes",
+   "say": "Also the way to steer a shut TV: let a microcontroller send the same codes.",
+   "how_out": "Nothing to do.",
+   "models": [
+    "general"
+   ],
+   "evidence": [
+    "e52",
+    "e68"
+   ]
+  },
+  {
+   "id": "lamp_backlight",
+   "name": "Older glass-lamp light and its inverter",
+   "function": "None for reuse: named so that it is recognised and left alone",
+   "gives": [],
+   "joined": {
+    "how": [
+     "press connector",
+     "glue"
+    ],
+    "to": [
+     "lcd_panel",
+     "main_board"
+    ],
+    "say": "Mostly sets before about 2010 (our own knowledge, no page): thin glass tubes along the edges, two-wire plugs with thick pink, white or blue leads, a long board with transformers."
+   },
+   "needs": [
+    {
+     "what": "its own board",
+     "say": "An inverter that starts the lamp with 1,250 V or more and holds it at 500 to 800 V, also in sets fed by an adapter.",
+     "figures": {
+      "start_v": [
+       1250,
+       1800
+      ]
+     },
+     "evidence": [
+      "e29",
+      "e30",
+      "e1"
+     ]
+    }
+   ],
+   "alone": "no",
+   "say": "Not used, not measured, not run with the cover off, in either kind. The tubes break and hold mercury. The films in front of them are as good as in newer sets, but only a set with adapter may be opened for them, tubes left in their metal channel.",
+   "how_out": "It is not taken out. The tray goes to electronic recycling with the tubes in it.",
+   "models": [
+    "Samsung SyncMaster 2494",
+    "IBM ITXG00 panel"
+   ],
+   "evidence": [
+    "e29",
+    "e30",
+    "e31",
+    "e34"
+   ]
+  }
+ ],
+ "without": [
+  {
+   "remove": [
+    "adapter"
+   ],
+   "then": "works",
+   "say": "Kind (a) runs from any clean supply of the printed voltage and enough current: this one on another adapter and straight from a bench supply at 14 V. It is not a way to feed kind (b).",
+   "models": [
+    "Samsung S27D390H"
+   ],
+   "evidence": [
+    "e16"
+   ]
+  },
+  {
+   "remove": [
+    "lcd_panel"
+   ],
+   "then": "works less well",
+   "say": "With both panel cables pulled the board still lit the backlight, but only while a picture came in by VGA. No menu to be seen any more.",
+   "models": [
+    "Monoprice 10734 (30 inch)"
+   ],
+   "evidence": [
+    "e9"
+   ]
+  },
+  {
+   "remove": [
+    "led_backlight"
+   ],
+   "then": "works less well",
+   "say": "The picture stays, but is black without light behind it. One failed bank and the driver switches off after a second; board and panel worked on, seen with a torch.",
+   "models": [
+    "Samsung S27D390H"
+   ],
+   "evidence": [
+    "e16",
+    "e53"
+   ]
+  },
+  {
+   "remove": [
+    "led_backlight",
+    "light_films"
+   ],
+   "then": "works less well",
+   "say": "Panel and driver board run on 5 V as a see-through screen in front of other lights. Shown on older sets whose light had its own circuit; on boards that watch their LEDs it has not been shown.",
+   "models": [
+    "Dell 1905FP"
+   ],
+   "evidence": [
+    "e36",
+    "e37"
+   ]
+  },
+  {
+   "remove": [
+    "main_board"
+   ],
+   "then": "stops",
+   "say": "The panel shows nothing by itself. With a bought board and light driver both sets came back.",
+   "models": [
+    "ViewSonic VX715, Philips 170B"
+   ],
+   "evidence": [
+    "e41"
+   ]
+  },
+  {
+   "remove": [
+    "stand_mount"
+   ],
+   "then": "works",
+   "say": "Sets with bezel and case off run in mirror frames; then air must pass and nothing may touch the LED plug.",
+   "models": [
+    "general"
+   ],
+   "evidence": [
+    "e49"
+   ]
+  },
+  {
+   "remove": [
+    "speakers"
+   ],
+   "then": "works",
+   "say": "Inferred: a twin model is sold without any. Nobody shows it tried.",
+   "models": [
+    "ASUS VZ249H"
+   ],
+   "evidence": [
+    "e67"
+   ]
+  },
+  {
+   "remove": [
+    "buttons"
+   ],
+   "then": "not known",
+   "say": "Whether the set comes on by itself without its key board differs by make; we found no measured case. Keep the key board or two wires from its power key.",
+   "models": [
+    "general"
+   ],
+   "evidence": [
+    "e49"
+   ]
+  }
+ ],
+ "splices": [
+  {
+   "function": "shut screen for another machine, switched by it",
+   "keep": [
+    "closed_unit",
+    "stand_mount",
+    "remote_receiver"
+   ],
+   "leave_out": [
+    "adapter",
+    "main_board",
+    "lcd_panel",
+    "led_backlight",
+    "light_films",
+    "speakers",
+    "buttons",
+    "lamp_backlight"
+   ],
+   "supply": "Mains by its own cord, case shut.",
+   "control": "Picture and sound by HDMI. TV: on, standby and input by cec-client over the same cable. Monitor: brightness and input by ddcutil. Otherwise the remote's codes sent by a small infrared LED.",
+   "limits": "The only use for the inside of kind (b): none. A cracked one is not opened for its films. Whether it comes back by itself after a power cut must be tried.",
+   "done_before": "rmtsrc: Raspberry Pi switching a Samsung TV; ddcutil is in wide use for monitors",
+   "effort": "1 h; no tools",
+   "evidence": [
+    "e46",
+    "e45",
+    "e23"
+   ]
+  },
+  {
+   "function": "all-in-one screen with a small computer inside",
+   "keep": [
+    "adapter",
+    "main_board",
+    "lcd_panel",
+    "led_backlight",
+    "light_films",
+    "buttons",
+    "stand_mount",
+    "speakers"
+   ],
+   "leave_out": [
+    "closed_unit",
+    "remote_receiver",
+    "lamp_backlight"
+   ],
+   "supply": "The set's own adapter; a step-down board makes 5 V for the computer. Size the adapter for both: add what the computer's maker asks for to the figure on the monitor's label.",
+   "control": "Short HDMI lead inside. Cover a bare flat cable with tape, or it upsets Wi-Fi.",
+   "limits": "Kind (a) only. Take the 5 V from a step-down board of your own, not from the button plug, unless the load is as small as an ESP32. Keep the board clear of the LED plug.",
+   "done_before": "zarderxio (Pi Zero, 12 V monitor), Pubudeux (Pi 4 in a 20 inch monitor), Matthieu (Pi in a back cover)",
+   "effort": "3 to 5 h; screwdriver, soldering iron, multimeter",
+   "evidence": [
+    "e38",
+    "e39",
+    "e40"
+   ]
+  },
+  {
+   "function": "daylight panel from a cracked set",
+   "keep": [
+    "light_films",
+    "stand_mount"
+   ],
+   "leave_out": [
+    "closed_unit",
+    "adapter",
+    "main_board",
+    "lcd_panel",
+    "led_backlight",
+    "speakers",
+    "buttons",
+    "remote_receiver",
+    "lamp_backlight"
+   ],
+   "supply": "12 V LED strips stuck along the edge the old strip was on, from a closed 12 V brick with a fuse.",
+   "control": "Switch or a 12 V dimmer; a microcontroller where the strip is of the addressable kind.",
+   "limits": "Kind (a), or films somebody hands you loose. Glass splinters: gloves and glasses, wipe the leaking fluid off skin with soap. Without metal behind them the strips overheat. No published brightness.",
+   "done_before": "DIY Perks (video), a student at MIT with a broken screen; a Taiwanese seller offers a faulty VZ249H for just this",
+   "effort": "3 to 4 h; soldering iron, NT$200 to 500 of strip and brick",
+   "evidence": [
+    "e32",
+    "e33",
+    "e31",
+    "e54",
+    "e61"
+   ]
+  },
+  {
+   "function": "lamp with polarised light from a set with a bad picture",
+   "keep": [
+    "adapter",
+    "main_board",
+    "lcd_panel",
+    "led_backlight",
+    "light_films",
+    "buttons",
+    "stand_mount"
+   ],
+   "leave_out": [
+    "closed_unit",
+    "speakers",
+    "remote_receiver",
+    "lamp_backlight"
+   ],
+   "supply": "Its own adapter. A microcontroller inside lives on 3.3 V from the button plug.",
+   "control": "ESP32 sends a white VGA picture so that it does not fall asleep; or any computer with a white page. With a piece of polarising film in front of the eye or camera it shows stress in clear plastic.",
+   "limits": "Dim, warm, and it flickered after 15 to 20 minutes hung face down in a hollow table. Keep it upright with air behind. Meter displays look dark in its light.",
+   "done_before": "Roger Cheng (Monoprice 30 inch); the stress viewer by several, collected on Hackaday",
+   "effort": "2 to 3 h; fine soldering",
+   "evidence": [
+    "e9",
+    "e10",
+    "e11",
+    "e12",
+    "e47"
+   ]
+  },
+  {
+   "function": "screen only the wearer of glasses can read",
+   "keep": [
+    "adapter",
+    "main_board",
+    "lcd_panel",
+    "led_backlight",
+    "light_films",
+    "buttons",
+    "stand_mount"
+   ],
+   "leave_out": [
+    "closed_unit",
+    "speakers",
+    "remote_receiver",
+    "lamp_backlight"
+   ],
+   "supply": "Its own adapter.",
+   "control": "As any monitor.",
+   "limits": "No way back. Kind (a) only. Solvent for the glue: outdoors, no flame, none on the plastic. One wrong pressure breaks the glass.",
+   "done_before": "dimovi (Instructables), brusspup (video)",
+   "effort": "4 h and a day for the glue; knife, thinner",
+   "evidence": [
+    "e35",
+    "e71"
+   ]
+  },
+  {
+   "function": "see-through screen in front of a machine or show case",
+   "keep": [
+    "adapter",
+    "main_board",
+    "lcd_panel",
+    "buttons"
+   ],
+   "leave_out": [
+    "closed_unit",
+    "led_backlight",
+    "light_films",
+    "speakers",
+    "stand_mount",
+    "remote_receiver",
+    "lamp_backlight"
+   ],
+   "supply": "The set's adapter for its board, 12 V strips behind for the light.",
+   "control": "HDMI, black shows as dark, white as clear.",
+   "limits": "Shown on sets whose light had its own circuit. A newer board watches its LEDs; whether it keeps the picture without them is an open question below. Both builders used mains-fed sets and had to deal with the live supply board: we do not; take a set with an adapter. Poor from the side on older panels.",
+   "done_before": "ananords (Dell 1905FP), ItsADumbName, WysWyg_Protogen",
+   "effort": "5 h and a day of soaking; patience, spare panel",
+   "evidence": [
+    "e36",
+    "e37",
+    "e70"
+   ]
+  },
+  {
+   "function": "screen again with a bought driver board",
+   "keep": [
+    "lcd_panel",
+    "led_backlight",
+    "light_films",
+    "stand_mount",
+    "speakers"
+   ],
+   "leave_out": [
+    "closed_unit",
+    "adapter",
+    "main_board",
+    "buttons",
+    "remote_receiver",
+    "lamp_backlight"
+   ],
+   "supply": "12 V, 3 A closed brick to the new board, which makes the panel's 5 V (jumper) and feeds the LED booster.",
+   "control": "HDMI into the new board, keys that come with it, remote on TV types.",
+   "limits": "Order by the panel's type number with resolution, LVDS or eDP and supply. Swapped pixels mean swapped channels. At NT$500 to 800 for boards it only pays above 24 inch or for an odd size.",
+   "done_before": "suwr on PTT (two 17 inch sets), Stanislas Bertrand (32 inch TV panel on a Raspberry Pi)",
+   "effort": "3 to 6 h; multimeter, data sheet",
+   "evidence": [
+    "e41",
+    "e42",
+    "e43",
+    "e60"
+   ]
+  },
+  {
+   "function": "screen away from the mains, on a USB-C brick or bank",
+   "keep": [
+    "main_board",
+    "lcd_panel",
+    "led_backlight",
+    "light_films",
+    "buttons",
+    "stand_mount"
+   ],
+   "leave_out": [
+    "closed_unit",
+    "adapter",
+    "speakers",
+    "remote_receiver",
+    "lamp_backlight"
+   ],
+   "supply": "Board that asks a USB-C source for 20 V (NT$38 to 128) in place of a 19 V adapter, or 12 V for a 12 V set. 30 W or more.",
+   "control": "HDMI as before.",
+   "limits": "Not shown by anybody we found. Good reasons only for the LG MP58 board: its parts take 23 V and more. Do not put 15 V on a 14 V Samsung or 20 V on a 12 V AOC. Measure the plug before it goes in.",
+   "done_before": null,
+   "effort": "1 h; multimeter",
+   "evidence": [
+    "e64",
+    "e3",
+    "e62"
+   ]
+  }
+ ],
+ "hazards": [
+  {
+   "say": "Sets with a mains cord going straight in carry a bare supply board that is live and stays charged after the plug is out; TV light lines reach 268 V.",
+   "rule": "Kind (b) is never opened, by anybody, for any part, dead or cracked. Use it shut or take it whole to recycling. Do not feed 12 or 19 V into its boards.",
+   "evidence": [
+    "e23",
+    "e28",
+    "e36"
+   ]
+  },
+  {
+   "say": "In sets with an adapter the LED plug carries 25 to 68 V as soon as a picture comes in, and may stay charged for a while.",
+   "rule": "Adapter out and one minute's wait before a hand goes in. No poking at the LED plug in a running set: solder leads first, cover them, then switch on. Keep the plug covered in a new housing.",
+   "evidence": [
+    "e9",
+    "e16",
+    "e65"
+   ]
+  },
+  {
+   "say": "Older lamp-type sets make 1,250 V and more to start and hundreds to run, even from a 12 V brick; the tubes hold mercury.",
+   "rule": "Cover stays on the inverter, no measuring, tubes stay in their channel. A broken tube: air the room, sweep with paper, no vacuum cleaner.",
+   "evidence": [
+    "e29",
+    "e30",
+    "e31"
+   ]
+  },
+  {
+   "say": "Broken panel glass is thin and sharp; the fluid between the sheets is a chemical.",
+   "rule": "Tape over the cracks before moving it, gloves and glasses, wash skin with soap, splinters into a closed box.",
+   "evidence": [
+    "e48",
+    "e66"
+   ]
+  },
+  {
+   "say": "12, 14, 19 and 24 V adapters have look-alike plugs. Full HD panels die above 6.0 V.",
+   "rule": "Read the label, measure voltage and polarity, and set the panel jumper of a new board before joining anything.",
+   "evidence": [
+    "e4",
+    "e18",
+    "e19",
+    "e44"
+   ]
+  },
+  {
+   "say": "A set hung face down or boxed in got too hot to touch within 20 minutes.",
+   "rule": "Leave the vents open and upright; first run two hours beside you, hand on the case.",
+   "evidence": [
+    "e11"
+   ]
+  }
+ ],
+ "open": [
+  {
+   "question": "Adapter outside or mains supply inside?",
+   "matters_for": [
+    "closed_unit",
+    "adapter",
+    "main_board"
+   ],
+   "cheapest_test": "Look at the power socket: a round one marked DC with 12, 14, 19 or 24 V is kind (a). A three-pin or figure-eight mains socket, or a fixed mains cord, is kind (b). Do not go by model name or internet sheets: for the VZ249HE two official ones contradict each other.",
+   "minutes": 1,
+   "ntd": 0,
+   "if_yes": "DC socket: the inside may be used, LED plug with care.",
+   "if_no": "Mains socket: shut for ever."
+  },
+  {
+   "question": "Is the fault in the light, the board or the glass?",
+   "matters_for": [
+    "lcd_panel",
+    "led_backlight",
+    "main_board",
+    "screen again with a bought driver board"
+   ],
+   "cheapest_test": "Outside only: picture in, dark room, torch at a slant on the screen. Faint picture: the light has failed. Light but no picture, no menu: board or cable. Lines, blots: glass.",
+   "minutes": 5,
+   "ntd": 0,
+   "if_yes": "Light failed: panel and board are good for the see-through screen.",
+   "if_no": "Glass broken: films, light, adapter, stand are good."
+  },
+  {
+   "question": "Does the set run without its key board, and come on by itself when power returns?",
+   "matters_for": [
+    "buttons",
+    "all-in-one screen with a small computer inside",
+    "shut screen for another machine, switched by it"
+   ],
+   "cheapest_test": "Pull and return power at the wall with a picture coming in. On kind (a) also once with the button plug pulled, adapter off in between.",
+   "minutes": 10,
+   "ntd": 0,
+   "if_yes": "Leave the keys out.",
+   "if_no": "Keep the keys, or let a transistor press the power key."
+  },
+  {
+   "question": "Does a newer board keep the picture when the LED strings are unplugged?",
+   "matters_for": [
+    "led_backlight",
+    "see-through screen in front of a machine or show case"
+   ],
+   "cheapest_test": "Kind (a): adapter off, pull the LED plug, tape it, adapter on, torch from behind the glass or at a slant in front. Wait two minutes.",
+   "minutes": 15,
+   "ntd": 0,
+   "if_yes": "The see-through screen works with this set.",
+   "if_no": "Leave the LED strip connected and move it out of sight, or buy a driver board."
+  },
+  {
+   "question": "How much can the 5 V on the board spare?",
+   "matters_for": [
+    "main_board",
+    "all-in-one screen with a small computer inside"
+   ],
+   "cheapest_test": "White picture on, a USB load tester or 10 ohm 5 W resistor (0.5 A) on 5 V for ten minutes; watch the voltage and feel the chip.",
+   "minutes": 20,
+   "ntd": 50,
+   "if_yes": "Stays above 4.9 V and only warm: fine for an ESP32 or Pi Zero.",
+   "if_no": "Own step-down board from the adapter side."
+  },
+  {
+   "question": "Does a 19 V set run from USB-C at 20 V?",
+   "matters_for": [
+    "screen away from the mains, on a USB-C brick or bank"
+   ],
+   "cheapest_test": "First read the capacitors at the socket: 25 V or more. Then bench supply at 20 V with 2 A limit, white picture, 30 minutes.",
+   "minutes": 40,
+   "ntd": 40,
+   "if_yes": "Trigger board and plug: a screen for the road.",
+   "if_no": "Step-down board to 19 V between them, or the old adapter."
+  },
+  {
+   "question": "Which voltage and current do these strings want?",
+   "matters_for": [
+    "led_backlight"
+   ],
+   "cheapest_test": "Type number on the panel's back, data sheet, table for the LED bar. No sheet: strip out of the set, bench supply limited to 20 mA, raise from 20 V until it just glows; note the voltage.",
+   "minutes": 20,
+   "ntd": 0,
+   "if_yes": "Set the boost board to the sheet's current or half of it.",
+   "if_no": "Lights only in parts: use 12 V strips instead."
+  }
+ ],
+ "evidence": {
+  "e1": {
+   "kind": "maker",
+   "says": "LG service manual for 22, 24 and 27MP58: runs from an outside 19 V adapter, 1.3 A for the small ones, 1.7 A for the 27 inch; panels LM215WF3, LM238WF1, LM270WF5 with two-channel LVDS; board makes 5 V, 3.3 V and 1.2 V; test point for panel power is 5 V.",
+   "model": "LG 22/24/27MP58VQ",
+   "url": "https://research.encompass.com/ZEN/sm/27MP58VQP.pdf",
+   "seen_on": "2026-12-25"
+  },
+  "e2": {
+   "kind": "maker",
+   "says": "Circuit pages at the end of the same manual (pictures, 28 and 29 of 30): 19 V goes straight to a coil, one transistor and a 100 V diode that make the LED voltage; two 35 V capacitors in series carry it; plug with 2 supply pins and 4 returns, joined in pairs for two-string lights; joystick is two lines pulled to 3.3 V with 5 V beside them; no part separates LED side and 19 V side; the CEC pin of the HDMI socket goes nowhere.",
+   "model": "LG 27MP35VQ / MP58VQ board",
+   "url": "https://research.encompass.com/ZEN/sm/27MP58VQP.pdf",
+   "seen_on": "2026-12-25"
+  },
+  "e3": {
+   "kind": "maker",
+   "says": "TI data sheet of the step-down chip on that LG board: input 4.5 to 23 V, absolute limit 25 V, up to 3 A out.",
+   "model": "TPS54339",
+   "url": "https://www.ti.com/lit/ds/symlink/tps54339.pdf",
+   "seen_on": "2026-12-25"
+  },
+  "e4": {
+   "kind": "maker",
+   "says": "LG Display data sheet: logic 4.5 to 5.5 V, limit 6.0 V, 460 to 762 mA; light bar of 36 LEDs in two strings of 18, 51.3 to 58.5 V at 90 mA each, 9.9 W; LED driver is outside the panel; 30-pin two-port LVDS plug and a 6-pin LED plug with returns on 1 and 6, plus on 3 and 4; 543.0 x 317.4 x 11.2 mm, 2 kg; no acetone or alcohol on the film.",
+   "model": "LM238WF1-SLK1",
+   "url": "https://e2e.ti.com/cfs-file/__key/communityserver-discussions-components-files/138/LM238WF1_2D00_SLK1_5F00_General_5F00_CAS.PDF",
+   "seen_on": "2026-12-25"
+  },
+  "e5": {
+   "kind": "maker",
+   "says": "Data sheet of a module on a BOE MV238FHM-N10 panel: logic 4.5 to 5.5 V, limit 6.0 V, 0.62 A usual, 1.5 A highest, 2 to 3 A for 2 ms at the start; light pins 95 mA and 54.4 V at most in one table, 48 V and 90 mA in another; LVDS.",
+   "model": "BOE MV238FHM-N10",
+   "url": "https://285624.selcdn.ru/syms1/iblock/65c/65c29d6c39d0901ec6d40cac6b117bfa/5cb2d40f47ab97c001d2a90006dfb725.pdf",
+   "seen_on": "2026-12-25"
+  },
+  "e6": {
+   "kind": "maker",
+   "says": "Data sheet of a 23.8 inch 2560 x 1440 panel for 165 pictures a second: logic 9.5 to 10.5 V, limit 10.5 V, 0.9 A usual and 2 A highest; four-lane eDP on a 30-pin plug; light 48 to 51.2 V at 109 to 129 mA a pin.",
+   "model": "BOE MV238QHM-NF0",
+   "url": "https://285624.selcdn.ru/syms1/iblock/d33/d333f2389226a9d71be3dfb36ee26513/B4-MV238QHM_NF0-Product-Specification_Rev.O_20220214_1_.pdf",
+   "seen_on": "2026-12-25"
+  },
+  "e7": {
+   "kind": "maker",
+   "says": "Data sheet of a 48.5 inch Full HD public-display panel: logic 10.8 to 14.0 V (marked provisional), 51-pin plug with 12 V on pins 48 to 51, LVDS; light 24 V, 6 A, 144 W.",
+   "model": "LG LD490EPY",
+   "url": "https://285624.selcdn.ru/syms1/iblock/c6e/c6e7459ade2e5ccbfb6ab44ee3a041d5/db4e8628a5cb9469be8bddb704f5dd68.pdf",
+   "seen_on": "2026-12-25"
+  },
+  "e8": {
+   "kind": "teardown",
+   "says": "Opened with photographs: panel LG LM300WQ6, one board with socket and video inputs, a small button board. Fault: some sub-pixels no longer obey and leave ghosts. The panel takes four LVDS channels at over 70 MHz.",
+   "model": "Monoprice 10734 (30 inch)",
+   "url": "https://newscrewdriver.com/2019/01/17/strange-failure-of-monoprice-monitor-10734/",
+   "seen_on": "2026-12-25"
+  },
+  "e9": {
+   "kind": "measured",
+   "says": "Fed by a 24 V brick, the board gives 64 to 68 V on the light wires (eight strings, twelve wires). With both panel cables unplugged it still lit the backlight as long as a VGA picture came in; without a picture it goes to sleep.",
+   "model": "Monoprice 10734 (30 inch)",
+   "url": "https://newscrewdriver.com/2022/08/18/monoprice-monitor-internals-round-2-10734/",
+   "seen_on": "2026-12-25"
+  },
+  "e10": {
+   "kind": "measured",
+   "says": "An ESP32 soldered inside sends a white VGA picture to the monitor's own socket pins and takes 3.3 V from the button-board plug, live as soon as the brick is in. It lives in the closed case.",
+   "model": "Monoprice 10734 (30 inch)",
+   "url": "https://newscrewdriver.com/2022/08/19/esp32-vga-signal-generator-finds-cozy-home-inside-monitor/",
+   "seen_on": "2026-12-25"
+  },
+  "e11": {
+   "kind": "measured",
+   "says": "Used as a lamp: dim for its size because the panel swallows light, too hot to touch after 15 to 20 minutes hanging face down, then flickering; polarised light makes multimeter displays hard to read. He calls the lamp a failure.",
+   "model": "Monoprice 10734 (30 inch)",
+   "url": "https://newscrewdriver.com/2023/10/06/problems-with-monoprice-monitor-10734-as-workbench-light/",
+   "seen_on": "2026-12-25"
+  },
+  "e12": {
+   "kind": "measured",
+   "says": "Hung face down under a coffee table by four M4 bolts through the monitor's own mounting holes, as a 30 inch source of polarised light for photographs.",
+   "model": "Monoprice 10734 (30 inch)",
+   "url": "https://newscrewdriver.com/2023/10/05/monoprice-monitor-10734-mounted-under-ikea-lack/",
+   "seen_on": "2026-12-25"
+  },
+  "e13": {
+   "kind": "measured",
+   "says": "Bare laptop light, six strings side by side: 32.2 V for 20 mA each; ran from a closed printer supply of 31.8 V and lit the bench almost as brightly as the 30 inch monitor, since no panel lies in the way.",
+   "model": "laptop panel, type not said",
+   "url": "https://newscrewdriver.com/2023/10/08/laptop-backlight-external-power-and-optional-polarizer/",
+   "seen_on": "2026-12-25"
+  },
+  "e14": {
+   "kind": "measured",
+   "says": "Meter and scope on the light plug: steady 34 V plus; three returns switched 240 times a second, about 100 mA each; the LEDs themselves drop about 25 V. In sleep it floats down to 24 V. This monitor has its mains supply inside, so his way is not one to copy.",
+   "model": "HP LA2405x",
+   "url": "https://hackaday.io/project/18824-lcd-light-box-conversion/log/50018-reverse-engineering",
+   "seen_on": "2026-12-25"
+  },
+  "e15": {
+   "kind": "measured",
+   "says": "With a bench supply at 30 V limited to 30 mA he showed that the three wires are three parts of the light, not three colours. Driver chip OZ9998, which goes on working if one string fails.",
+   "model": "HP LA2405x",
+   "url": "https://hackaday.io/project/18824-lcd-light-box-conversion/log/50021-reverse-engineering-cont",
+   "seen_on": "2026-12-25"
+  },
+  "e16": {
+   "kind": "measured",
+   "says": "14 V monitor from the scrap heap, run on another adapter and straight from a bench supply. Light comes on for a second, then off: LED line 13.9 V at rest, 50 to 60 V in the short burst. With a torch the picture is still there. Cause: one burnt bank of LEDs.",
+   "model": "Samsung S27D390H",
+   "url": "https://www.eevblog.com/forum/repair/samsung-led-monitor-backlight-wont-stay-on-boost-converter-issue/",
+   "seen_on": "2026-12-25"
+  },
+  "e17": {
+   "kind": "reported",
+   "says": "Owner under repair: runs from an outside adapter of 14 V, 2.5 A.",
+   "model": "Samsung S22A300B",
+   "url": "https://eevblog.com/forum/repair/repairing-lcd-monitor",
+   "seen_on": "2026-12-25"
+  },
+  "e18": {
+   "kind": "maker",
+   "says": "Samsung user manual, page 47: a separate adapter goes into the socket marked DC 14V on a long list of SD300 and SD340 models of 19 to 24 inch; one name, S24D300H, appears once with the remark that only one variant is meant.",
+   "model": "Samsung S22D300 / S24D300 series",
+   "url": "https://www.manualsdir.com/manuals/421570/samsung-ls22d300ny-za.html?page=47",
+   "seen_on": "2026-12-25"
+  },
+  "e19": {
+   "kind": "maker",
+   "says": "AOC manual: to be used only with the adapter supplied, output 12 V DC; it adds that this counts only for monitors that have an adapter.",
+   "model": "AOC e2051F",
+   "url": "https://www.manualsdir.com/manuals/660217/aoc-e2051f.html?page=5",
+   "seen_on": "2026-12-25"
+  },
+  "e20": {
+   "kind": "maker",
+   "says": "LG product page: power type adapter, output 19 V, 1.3 A; 23 W usual.",
+   "model": "LG 22MP48HQ",
+   "url": "https://lg.com/my/monitors/lg-22MP48HQ-P",
+   "seen_on": "2026-12-25"
+  },
+  "e21": {
+   "kind": "maker",
+   "says": "ASUS specification page: in the box are power cord and power adapter; no speakers; 2.65 kg without stand.",
+   "model": "ASUS VZ249HE",
+   "url": "https://www.asus.com/displays-desktops/monitors/eye-care/vz249he/techspec/",
+   "seen_on": "2026-12-25"
+  },
+  "e22": {
+   "kind": "maker",
+   "says": "European energy data sheet of the same model, white: kind of power supply given as internal. This contradicts the maker's own page.",
+   "model": "ASUS VZ249HE",
+   "url": "https://eprel.ec.europa.eu/informationsheet/Fiche_388969_DE.pdf",
+   "seen_on": "2026-12-25"
+  },
+  "e23": {
+   "kind": "maker",
+   "says": "BenQ specification: power supply built in, 100 to 240 V; speakers 2 W x 2, line in and headphone socket; VESA 100 x 100 mm.",
+   "model": "BenQ GW2780",
+   "url": "https://www.benq.com/en-in/monitor/home/gw2780/spec.html",
+   "seen_on": "2026-12-25"
+  },
+  "e24": {
+   "kind": "maker",
+   "says": "LG page for a 23.6 inch TV: power by adapter, 32 W; speakers 5 W x 2; HDMI, composite, USB, headphone socket, remote.",
+   "model": "LG 24TL520A",
+   "url": "https://www.lg.com/ph/tvs/lg-24TL520A-PT",
+   "seen_on": "2026-12-25"
+  },
+  "e25": {
+   "kind": "maker",
+   "says": "LG page: outside power adapter; VESA 75 x 75 mm; 19 W usual, 22 W highest.",
+   "model": "LG 24MP400",
+   "url": "https://www.lg.com/uk/monitors/ips-monitor/24mp400-b/",
+   "seen_on": "2026-12-25"
+  },
+  "e26": {
+   "kind": "reported",
+   "says": "Dell's community manager: the P2419H comes with a mains cable only, not with an outside adapter.",
+   "model": "Dell P2419H",
+   "url": "https://www.dell.com/community/Monitors/P2419H-buzzing-when-turned-off/td-p/7454639",
+   "seen_on": "2026-12-25"
+  },
+  "e27": {
+   "kind": "teardown",
+   "says": "Taiwanese repairer, with photographs: three film sheets, light-guide plate, white reflector and one LED strip stuck to the side of the metal tray; two strings of 12 LEDs, each lit with about 40 V; the fault was the light flashing once and going dark although every LED was good.",
+   "model": "Dell 2014Ht",
+   "url": "https://blog.udn.com/redhorse/108597150",
+   "seen_on": "2026-12-25"
+  },
+  "e28": {
+   "kind": "reported",
+   "says": "Repair adviser reading the supply board of a 55 inch TV: 268 V at 380 mA for the LEDs.",
+   "model": "Samsung UN55H6203",
+   "url": "https://www.ifixit.com/Answers/View/702332/How+to+make+sure+Samsung+UN55H6203A+isn%E2%80%99t+overdriving+new+LEDs",
+   "seen_on": "2026-12-25"
+  },
+  "e29": {
+   "kind": "maker",
+   "says": "Data sheet of an older panel with a glass lamp: at least 1,250 V to light the lamp, limit 1,800 V, about 550 V while it burns.",
+   "model": "IBM ITXG00 panel",
+   "url": "https://www.phys.szote.u-szeged.hu/bbalazs/bb/lcd/ITXG00.pdf",
+   "seen_on": "2026-12-25"
+  },
+  "e30": {
+   "kind": "reported",
+   "says": "The lamp circuit, around 800 V, burnt a good part of its board to carbon.",
+   "model": "Samsung SyncMaster 2494",
+   "url": "https://hackaday.io/project/164396-syncmaster-2494-monitor-repair",
+   "seen_on": "2026-12-25"
+  },
+  "e31": {
+   "kind": "reported",
+   "says": "Account of the DIY Perks video: keep only the light box with its lens film, diffuser and reflectors; do not run the old LEDs or lamps but stick in high-quality LED strips; the old glass lamps hold mercury.",
+   "model": "general",
+   "url": "https://nofilmschool.com/diy-light-panel-busted-lcd-tv",
+   "seen_on": "2026-12-25"
+  },
+  "e32": {
+   "kind": "teardown",
+   "says": "Damaged TVs and monitors made into sky-like lights: original light out, 12 V strips of high colour quality in, diffusers and Fresnel film back in place, aluminium frame.",
+   "model": "general",
+   "url": "https://hackaday.com/2019/08/17/great-artificial-daylight-via-broken-tvs",
+   "seen_on": "2026-12-25"
+  },
+  "e33": {
+   "kind": "measured",
+   "says": "Student work at MIT: the layers of a classmate's broken screen over a strip of addressable LEDs, run by a small microcontroller; it ended up lit.",
+   "model": "general",
+   "url": "https://fab.cba.mit.edu/classes/863.22/Harvard/people/Arthur/hw9.html",
+   "seen_on": "2026-12-25"
+  },
+  "e34": {
+   "kind": "measured",
+   "says": "False window from four old monitors. One had an outside supply (he guessed 24 V) and lit from an 18.5 V laptop brick; its lamp board needed 3.6 V on one wire to switch on. He warns of deadly voltage in lamp-type units.",
+   "model": "general",
+   "url": "https://www.instructables.com/Window-like-Lamp-From-Old-Computer-Monitors",
+   "seen_on": "2026-12-25"
+  },
+  "e35": {
+   "kind": "measured",
+   "says": "Front film cut off along the edge and peeled, glue taken off with thinner, monitor put together again: white for everybody, readable only through a piece of the same film worn as glasses.",
+   "model": "general",
+   "url": "https://www.instructables.com/Privacy-monitor-made-from-an-old-LCD-Monitor",
+   "seen_on": "2026-12-25"
+  },
+  "e36": {
+   "kind": "measured",
+   "says": "19 inch panel parted from its light and taped to a glass computer side; anti-glare film came off after 24 hours under wet paper; 12 V strips behind; the driver board runs on 5 V from the computer. He warns that the panel breaks easily.",
+   "model": "Dell 1905FP",
+   "url": "https://www.instructables.com/DIY-Transparent-Side-Panel-From-a-Recycled-Monitor",
+   "seen_on": "2026-12-25"
+  },
+  "e37": {
+   "kind": "measured",
+   "says": "Second build of the kind: driver board and panel run from one 5 V USB plug, light from separate 12 V strips; warm wet cloth for 2 to 6 hours loosens the anti-glare film; pulling the wrong film ruins the panel.",
+   "model": "general",
+   "url": "https://instructables.com/Snowblind-Mod-for-PC",
+   "seen_on": "2026-12-25"
+  },
+  "e38": {
+   "kind": "teardown",
+   "says": "A Pi Zero in a thrown-out monitor as a kitchen screen: the monitor runs on 12 V, a step-down board makes 5 V, picture lead wired straight to the input.",
+   "model": "general",
+   "url": "https://hackaday.com/2016/01/23/pi-zero-recipe-kiosk",
+   "seen_on": "2026-12-25"
+  },
+  "e39": {
+   "kind": "teardown",
+   "says": "Raspberry Pi 4 inside a cheap 20 inch monitor, fed by a step-down board from the monitor's own supply, one DC cable for all. The bare flat HDMI cable upset Wi-Fi until it was covered.",
+   "model": "general",
+   "url": "https://www.hackster.io/news/pubudeux-s-purple-unicorn-computer-takes-a-cheap-dumb-monitor-and-adds-an-internal-raspberry-pi-f916cd06e325",
+   "seen_on": "2026-12-25"
+  },
+  "e40": {
+   "kind": "teardown",
+   "says": "Raspberry Pi on the inside of a monitor's back cover, HDMI lead soldered to the DVI pins, 5 V taken from the monitor's board.",
+   "model": "general",
+   "url": "https://hackaday.com/2013/05/09/raspberry-pi-housed-inside-a-computer-monitor",
+   "seen_on": "2026-12-25"
+  },
+  "e41": {
+   "kind": "reported",
+   "says": "Two 17 inch monitors with failing boards refitted by a Taiwanese owner: one with a VGA board, one with a TV board and remote, both with a new lamp board. Panel and case stayed. One TV board died while he changed its program.",
+   "model": "ViewSonic VX715, Philips 170B",
+   "url": "https://www.ptt.cc/bbs/LCD/M.1447736378.A.FAB.html",
+   "seen_on": "2026-12-25"
+  },
+  "e42": {
+   "kind": "measured",
+   "says": "32 inch TV panel without its set: 24 V for the light, 12 V for the panel, an HDMI board for two-channel LVDS. First picture had odd and even pixels swapped; the Pi's text was then clear. The light works only while the panel board commands it.",
+   "model": "LG LD320EUN",
+   "url": "https://hackaday.io/project/4869-ld320eun-32-display-for-raspi",
+   "seen_on": "2026-12-25"
+  },
+  "e43": {
+   "kind": "maker",
+   "says": "Specification of a much sold driver board: 12 V in; HDMI, DVI and VGA; panel supply set to 3.3, 5 or 12 V; 30-pin LVDS plug; light plug with 12 V, on-off and brightness only, so LED strings need a boost board beside it; two 1 W speaker outputs; 139 x 58 x 17 mm. Not to be powered before the panel is joined.",
+   "model": "M.NT68676.2A",
+   "url": "https://cdn.hackaday.io/files/8977384071968/M.NT68676.2A%2011486-Specification_V1.0.pdf",
+   "seen_on": "2026-12-25"
+  },
+  "e44": {
+   "kind": "reported",
+   "says": "Overview by a builder: 20-dollar kits drive monitor panels from 12 V; most panels she knows want 3.3 V and wrong jumpers have killed some of hers; swapped channels show as swapped lines.",
+   "model": "general",
+   "url": "https://hackaday.com/2024/05/08/displays-we-love-hacking-lvds-and-edp",
+   "seen_on": "2026-12-25"
+  },
+  "e45": {
+   "kind": "maker",
+   "says": "Free Linux program that sets brightness, colour and input of a monitor over the video cable; in general, what the buttons can change it can change.",
+   "model": "general",
+   "url": "https://www.ddcutil.com/",
+   "seen_on": "2026-12-25"
+  },
+  "e46": {
+   "kind": "measured",
+   "says": "Raspberry Pi 2 switches a TV on, to standby and to its own input over the HDMI cable with cec-client; the function has a different name at each maker and may have to be switched on in the menu.",
+   "model": "Samsung TV, model not said",
+   "url": "https://gist.github.com/rmtsrc/dc35cd1458cd995631a4f041ab11ff74",
+   "seen_on": "2026-12-25"
+  },
+  "e47": {
+   "kind": "reported",
+   "says": "Stress in clear plastic shown with only an LCD monitor as polarised light and a filter; a reader objects that a circular filter may not do.",
+   "model": "general",
+   "url": "https://hackaday.com/2014/01/07/homemade-polariscope-is-super-easy-to-make",
+   "seen_on": "2026-12-25"
+  },
+  "e48": {
+   "kind": "measured",
+   "says": "A thrown-out 24 inch LED TV with cracked glass still lit; without the glass it serves as a light table for photographing small parts. In the monitors he took apart the fluid between the sheets washed off with water.",
+   "model": "24 inch LED TV, model not said",
+   "url": "https://www.instructables.com/Polariscope-From-a-Discarded-LCD-Monitor",
+   "seen_on": "2026-12-25"
+  },
+  "e49": {
+   "kind": "reported",
+   "says": "Mirror builders: monitors run without bezel or case; one moved the switches outside, another the driver board beside the panel. In its case, turned on its side, heat may leave badly (a guess of his).",
+   "model": "general",
+   "url": "https://forum.magicmirror.builders/post/7867",
+   "seen_on": "2026-12-25"
+  },
+  "e50": {
+   "kind": "reported",
+   "says": "A pair of 6 ohm boxed speakers from a broken smart TV went into a speech device for children; a separate amplifier was advised.",
+   "model": "general",
+   "url": "https://hackaday.io/project/20459/log/62346",
+   "seen_on": "2026-12-25"
+  },
+  "e51": {
+   "kind": "measured",
+   "says": "A small 5 V PAM8403 amplifier with old TV speakers is fed by a TV's USB socket; the socket is switched with the TV, which pops in the speaker.",
+   "model": "general",
+   "url": "https://hackaday.io/project/160547/log/201610",
+   "seen_on": "2026-12-25"
+  },
+  "e52": {
+   "kind": "maker",
+   "says": "Open library for microcontrollers that reads remotes of NEC, LG, Samsung, Sony, Panasonic, Sharp and other codes.",
+   "model": "general",
+   "url": "https://github.com/Arduino-IRremote/Arduino-IRremote",
+   "seen_on": "2026-12-25"
+  },
+  "e53": {
+   "kind": "reported",
+   "says": "Repair guide: picture for one or two seconds, then dark while the power light stays on and a torch still shows the picture, means the light or its driver, not panel or logic.",
+   "model": "general",
+   "url": "https://www.badcaps.net/forum/troubleshooting-hardware-devices-and-electronics-theory/troubleshooting-computer-displays/9708-a-guide-on-how-to-troubleshoot-2-seconds-to-black",
+   "seen_on": "2026-12-25"
+  },
+  "e54": {
+   "kind": "reported",
+   "says": "Ruten's search service: faulty ASUS VZ249H, NT$200, offered for its light guide and light to build a photo lamp.",
+   "model": "ASUS VZ249H",
+   "url": "https://www.ruten.com.tw/item/22652457555503/",
+   "seen_on": "2026-12-25"
+  },
+  "e55": {
+   "kind": "reported",
+   "says": "Ruten's search service: faulty LG 23MP65HQ, NT$110.",
+   "model": "LG 23MP65HQ",
+   "url": "https://www.ruten.com.tw/item/22347192310734/",
+   "seen_on": "2026-12-25"
+  },
+  "e56": {
+   "kind": "reported",
+   "says": "Ruten's search service: AOC E2351Fh, powers up, driver board suspected, NT$790, its adapter another NT$390.",
+   "model": "AOC E2351Fh",
+   "url": "https://www.ruten.com.tw/item/22241490775812/",
+   "seen_on": "2026-12-25"
+  },
+  "e57": {
+   "kind": "reported",
+   "says": "Ruten's search service: Samsung C27G55T that starts blue without picture, NT$500.",
+   "model": "Samsung C27G55T",
+   "url": "https://www.ruten.com.tw/item/22652461614368/",
+   "seen_on": "2026-12-25"
+  },
+  "e58": {
+   "kind": "reported",
+   "says": "Ruten's search service: BenQ GW2780-T with a display fault that switches on, NT$499; another GW2780 with flickering panel NT$990 (22326107130197).",
+   "model": "BenQ GW2780",
+   "url": "https://www.ruten.com.tw/item/22543229886236/",
+   "seen_on": "2026-12-25"
+  },
+  "e59": {
+   "kind": "reported",
+   "says": "Ruten's search service: Tatung 32 inch TV, panel broken, sold in parts from NT$200; Teco TL2498TV 24 inch from NT$100 (21804642387005); Heran HD-43DC7 from NT$200 (22101624925060).",
+   "model": "Tatung V32R320",
+   "url": "https://www.ruten.com.tw/item/22315449612593/",
+   "seen_on": "2026-12-25"
+  },
+  "e60": {
+   "kind": "reported",
+   "says": "Ruten's search service: M.NT68676 driver boards about NT$480 to 720 (22520564643256 at NT$563); simple board for 18.5 to 24 inch LED monitors with light driver NT$168 (22350400314341).",
+   "model": "general",
+   "url": "https://www.ruten.com.tw/item/22520564643256/",
+   "seen_on": "2026-12-25"
+  },
+  "e61": {
+   "kind": "reported",
+   "says": "Ruten's search service: 5 m of 12 V white LED strip NT$155 to 350; boost board for LED strings NT$46 to 120 (22652453554159).",
+   "model": "general",
+   "url": "https://www.ruten.com.tw/item/22550718527217/",
+   "seen_on": "2026-12-25"
+  },
+  "e62": {
+   "kind": "reported",
+   "says": "Ruten's search service: USB-C board that asks for 9, 12, 15 or 20 V, NT$38; cable of the kind NT$128 (22645117840347).",
+   "model": "general",
+   "url": "https://www.ruten.com.tw/item/22229811648128/",
+   "seen_on": "2026-12-25"
+  },
+  "e63": {
+   "kind": "reported",
+   "says": "Ruten's search service: LG monitor adapter 19 V, 1.3 A NT$200; Samsung 14 V types from NT$199 (22643988364094).",
+   "model": "general",
+   "url": "https://www.ruten.com.tw/item/21616538719155/",
+   "seen_on": "2026-12-25"
+  },
+  "e64": {
+   "kind": "inferred",
+   "says": "A 19 V LG of the MP58 board should run from a USB-C brick set to 20 V: its step-down chip takes 4.5 to 23 V and the capacitors at the input are 25 V types. We found nobody who shows it with a monitor, and other boards were not looked at."
+  },
+  "e65": {
+   "kind": "inferred",
+   "says": "The LED side of these boards is joined to the adapter side, and LED strings run at up to 68 V DC. That can give a shock through damp or broken skin, so covered plugs and no probing by hand in a live set are asked for here although the adapter itself is harmless."
+  },
+  "e66": {
+   "kind": "inferred",
+   "says": "A crack breaks the liquid-crystal cell, not the light behind it nor the electronics; one cracked TV that still lit supports this. Which films survive depends on where the glass went."
+  },
+  "e67": {
+   "kind": "inferred",
+   "says": "The two sister models VZ249H and VZ249HE differ in having speakers or not and share nearly everything else on the maker's pages, so the board should not care about missing speakers. Nobody shows it tried."
+  },
+  "e68": {
+   "kind": "inferred",
+   "says": "Remote controls are nearly always made for two 1.5 V cells in series, 3 V fresh and about 2 V when empty; the box says so. No page was opened for this."
+  },
+  "e69": {
+   "kind": "reported",
+   "says": "Search extract only, page refused us: AUO 43 inch 4K panel described as V-by-One; other 4K panels with 51-pin plug and 12 V supply appear beside it.",
+   "model": "AUO P430QVN01",
+   "url": "https://www.data-modul.com/sites/default/files/products/P430QVN010-specification-12024951.pdf",
+   "seen_on": "2026-12-25"
+  },
+  "e70": {
+   "kind": "teardown",
+   "says": "A monitor from the rubbish without backlight and case, mounted in a computer's window and lit from inside; taking off the anti-glare film without breaking the glass is named as the hard part.",
+   "model": "general",
+   "url": "https://hackaday.com/2022/06/30/lcd-screen-windows-are-this-summers-hottest-case-mod",
+   "seen_on": "2026-12-25"
+  },
+  "e71": {
+   "kind": "reported",
+   "says": "Second maker of the same trick (brusspup): film off the monitor, film into glasses.",
+   "model": "general",
+   "url": "https://gizmodo.com/how-to-build-an-amazing-secret-monitor-only-you-can-see-1454497835",
+   "seen_on": "2026-12-25"
+  }
+ }
+}
