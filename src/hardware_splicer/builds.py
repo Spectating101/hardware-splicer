@@ -245,7 +245,7 @@ def owned_things(have: list[dict[str, Any]], goal: str = "", idea: dict[str, Any
     owned = owned_parts.things(rows, [(donor_of(h) or {}).get("id") for h in rows])
     for t in owned["things"]:
         if (m := splice_ask.for_donor(t["donor"])) and m.get("made_by"):
-            t.update(gives={x["id"]: x["function"] for x in m["modules"] if x["alone"] != "no"}, made_by=m["made_by"])
+            t.update(gives=splice_facts.gives(m), made_by=m["made_by"])
     mapped = [t for t in owned["things"] if splice_ask.for_donor(t["donor"])]
     lines = {r["id"] for r in (idea or {}).get("lines") or [] if r.get("inside")}
     for thing, h in zip(owned["things"], rows):

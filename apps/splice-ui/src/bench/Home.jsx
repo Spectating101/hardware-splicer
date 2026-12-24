@@ -13,7 +13,7 @@ import { SavedProjects } from "../projectSession/SavedProjects.jsx";
 
 const DRAFT = "hs.build.draft.v1";
 const EMPTY = { goal: "", have: [{ name: "", condition: "" }], budget: "" };
-const GIVES = { drive_motors: "drive motors", drive_motors_encoded: "motors with encoders", battery_pack: "battery pack, used whole", wifi_compute: "Wi-Fi computer",
+const GIVES = { used_whole: "itself, used whole", drive_motors: "drive motors", drive_motors_encoded: "motors with encoders", battery_pack: "battery pack, used whole", wifi_compute: "Wi-Fi computer",
   psu_24v: "24 V supply", psu_12v: "12 V supply", charger_5v: "5 V charger", speaker_mic: "speaker and mic", lidar_2d: "laser scanner", stepper_linear: "stepper motors", dc_motor_axis: "a motor axis with an encoder" };
 const word = (key) => GIVES[key] || key.replace(/_/g, " ");
 const sentence = (t = "") => `${t[0]?.toUpperCase() ?? ""}${t.slice(1).replace(/\.$/, "")}.`;

@@ -41,9 +41,15 @@ def made_for(name: str) -> dict[str, Any] | None:
     return next((m for m in made if device_names.flat(name) in (device_names.flat(m.get("for_name") or ""), m["id"]) or model_of(m, name)), None)
 
 
+def gives(m: dict[str, Any]) -> dict[str, str]:
+    """What a thing with such a map gives: what it is good for as it stands, then the parts that work elsewhere."""
+    whole = [s["function"] for s in m["splices"] if len(s["keep"]) > 2]
+    return {**({"used_whole": "; ".join(whole)} if whole else {}), **{x["id"]: x["function"] for x in m["modules"] if x["alone"] != "no"}}
+
+
 def as_donor(m: dict[str, Any]) -> dict[str, Any]:
     """Such a map in the form of a donor catalogue entry, for whoever asks what a thing gives."""
-    return {"id": m["id"], "name": m["name"], "made_by": m["made_by"], "gives": {x["id"]: x["function"] for x in m["modules"] if x["alone"] != "no"},
+    return {"id": m["id"], "name": m["name"], "made_by": m["made_by"], "gives": gives(m),
             "first_tests": [f"{q['question']} {q['cheapest_test']}" for q in sorted(m["open"], key=lambda q: (q["ntd"], q["minutes"]))[:4]], "hazards": [f"{h['say'].rstrip('.')}. {h['rule']}" for h in m["hazards"]], "skip_if": []}
 
 
