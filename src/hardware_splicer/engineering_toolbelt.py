@@ -854,6 +854,15 @@ def _web_part(args, project):
     return _join_check(web_part_check, spec, lambda r: f"opened {len(r['screens'])} times and pressed" if r["tested"] else "read, not opened")
 
 
+def _travel_check(args, project):
+    model = _readable(str(args["model"]), project)
+    try:
+        res = _native_function("assembly_travel", "check", {"model": str(model), **{k: args[k] for k in ("moves", "steps", "pairs", "leave_out") if args.get(k) is not None}})
+    except RuntimeError as exc:
+        return _envelope(False, str(exc), {"error": str(exc)}, problems=[str(exc)])
+    return _envelope(res["ok"], f"{len(res['travel'])} moves, {sum(1 for r in res['travel'] if r['clash_positions'])} run into something", res, problems=res["problems"], boundary=res["claim_boundary"])
+
+
 def _energy(args, _project):
     from . import energy_budget
     res = energy_budget.check_energy(args["spec"])
@@ -2828,6 +2837,13 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                    "partner": {"type": "object", "description": "{path: '/ws', says: [{send, after_ms? | every_ms? | when?: pattern of what the page said; $1 in send}]}"},
                    "steps": {"type": "array", "description": "[{says?, tap?: selector, hold_ms?, type?: [selector, text], wait_ms?, partner?: 'away' | 'back', expect_sent?, not_sent?, expect_text?, within_ms?}]"},
                    "timeout_s": {"type": "number"}}, ["app"]), _web_part),
+    ToolSpec("hs_travel_check", "Turn or slide named parts of a STEP or GLB assembly through their travel: what runs into what, from which angle, and how near the rest "
+             "comes. Use it on any design with a hinge, a tilting or turning head, a drawer or a lift; hs_step_fit only sees the position as drawn.",
+             _obj({"model": {"type": "string", "description": "a .step or .glb with named parts"},
+                   "moves": {"type": "array", "description": "[{name, parts: [names, * allowed], axis: [x, y, z], through: [x, y, z] mm with z up, from, to: degrees from the position as drawn (0 between them), "
+                             "slides?: true for mm along the axis, on?: the move that carries this one}]"},
+                   "steps": {"type": "integer", "description": "positions of each move, 19 if left out"}, "pairs": {"type": "array", "description": "[[move, move]] to run together on a grid"},
+                   "leave_out": {"type": "array", "description": "parts to ignore, such as cables"}}, ["model", "moves"]), _travel_check),
     ToolSpec("hs_energy_budget", "Battery energy budget: loads, runtime, surge, DC current and fuse window.",
              _obj({"spec": {"type": "object", "description": ("{session_hours, battery: {chemistry: 'lifepo4' | 'li_ion' | 'lead_acid', nominal_v, capacity_ah, max_continuous_a?, "
                              "usable_fraction?}, loads: [{name, watts, hours, quantity?, surge_watts?, ac? (default true: set false for a DC load)}], "

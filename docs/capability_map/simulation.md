@@ -6,7 +6,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
 | `workshop_operator` | 630 | 3 | research | - | Small real HS operator, composing existing *vetted* engineering capabilities. This is NOT a replacement for the canonical project/AI engines. It closes a specific workflow gap: tool selection -> a bou... |
-| `digital_project` | 578 | 15 | product | TMRC | Saved digital studies using the existing project store and native job queue. The HS-3G-B is a registered proving case. Artifacts belong to a project/run, are immutable after publication, and are check... |
+| `digital_project` | 578 | 16 | product | TMRC | Saved digital studies using the existing project store and native job queue. The HS-3G-B is a registered proving case. Artifacts belong to a project/run, are immutable after publication, and are check... |
 | `physical_evidence` | 561 | 15 | product | TMRC | Calibrated physical evidence and explicitly scoped human authorization. This module never grants authority from planning, simulation, software execution, or a passing calculation. It validates a human... |
 | `delta_st` | 395 | 1 | research | - | Translate an IEC 61131-3 Structured Text program (the matiec form HS simulates) into Delta ISPSoft's ST dialect for the AS series, and translate the result back to IEC so HS's own suite can run the pr... |
 | `agent_job_checks` | 374 | 1 | product | TMRC | Quick answers about a job's design, and the whole suite. ``check`` runs one part of the job's own ``acceptance.py`` (or one rule in the simulator) and says for each thing wrong: where it is, how far o... |
