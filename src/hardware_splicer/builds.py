@@ -1224,7 +1224,15 @@ def cad_document(job: Path, rel: str) -> str:
     source = file_path(job, rel)
     if source.suffix.lower() not in CAD_SUFFIXES:
         raise BuildError("Only STEP models open in the CAD editor.")
-    return _cached(job, source, ".json", lambda out: _run_cad(["--in", str(source), "--save", str(out)])).read_text(encoding="utf-8")
+
+    def make(out: Path) -> None:  # the editor in the page takes 16 MiB at once, and the document holds the whole STEP text
+        from .step_slim import slim
+
+        with tempfile.TemporaryDirectory(dir=job) as tmp:
+            less = Path(tmp) / source.name
+            less.write_text(slim(source.read_text(encoding="utf-8", errors="replace")), encoding="utf-8")
+            _run_cad(["--in", str(less), "--save", str(out)])
+    return _cached(job, source, ".slim.json", make).read_text(encoding="utf-8")
 
 
 def save_edit(job: Path, rel: str, document: str) -> dict[str, Any]:
