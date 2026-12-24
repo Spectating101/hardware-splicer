@@ -461,7 +461,8 @@ def splice_build(
     export_gerber: bool = False,
     request_id: str | None = None,
 ) -> Dict[str, Any]:
-    """Primary splice path: donor intake → splice plan → carrier KiCad compile → bench session."""
+    """Older splice path: donor intake → splice plan → carrier KiCad compile → bench session. It works for intakes whose parts carry module ids or a
+    declared donor board, and recognises almost nothing by name; for what is in a device and how it joins, ask ``splice_ask``."""
     from .project_intake import load_project_intake, splice_and_build_from_intake
 
     apply_engine_defaults()
@@ -1080,6 +1081,7 @@ def inspect_fab_build_dir(build_dir: str | Path) -> Dict[str, Any]:
 def sdk_info() -> Dict[str, Any]:
     """Capability card for agents choosing tools."""
     from ._version import __version__
+    from .sdk_tools import WITHDRAWN
 
     return {
         "schema_version": SCHEMA_VERSION,
@@ -1087,59 +1089,33 @@ def sdk_info() -> Dict[str, Any]:
         "name": "Hardware-Splicer Engine",
         "repo_root": str(ROOT),
         "strengths": [
-            "Donor splice: dissect boards → evidence gates → carrier KiCad compile (S2 demos)",
-            "S3 bench sessions: close measurement gates before power-on (agent/MCP/API)",
+            "Splice maps: what is inside a drill, printer, laptop, phone, tool battery or router, what each module needs, and whether one device can feed another",
+            "Workshop jobs: from a sentence, with salvage first, to a design whose firmware is run against what was asked",
+            "Bench sessions: gates that only a measurement on the very board closes",
             "Bounded circuit-synthesis planning for MCU-controlled DC motor/pump drive paths",
             "Bounded power-rail, level-shift, sensor-interface, analog-conditioning, relay, H-bridge, and battery-power topology planning",
             "Topology-operator lowering into graph terminal semantics for strict compile safety",
             "Bounded physical support-passive lowering for analog divider/filter and I2C pull-up networks",
             "Topology library authority report for the trusted low-voltage mechatronics ceiling",
             "Safe arbitrary circuit-synthesis dispatcher: supported planners compile, unsupported goals block",
-            "Inventory-constrained salvage bring-up from junk-drawer parts",
-            "NL phrase / module list / canvas graph → wired schematic + placed PCB",
+            "Module list / canvas graph → wired schematic + placed PCB, in the workbench and over HTTP",
             "KiCad ERC/DRC as external compile truth (not LLM self-grade)",
             "Honest quality flags: copper_tier, fab_recommendation, build_ready",
             "Scratch and salvage share one engine (material_mode = parts budget only)",
         ],
         "agent_handoff": {
-            "doc": "docs/AGENT_HANDOFF.md",
+            "doc": "docs/AGENT_WORKSHOP.md",
             "recommended_flow": [
-                "hs_sdk_info",
-                "hs_vision_capabilities",
-                "hs_donor_board_vision (photos/board_evidence → functional_salvage)",
-                "hs_splice_build",
-                "hs_splice_bench_capture_template",
-                "optional hs_bench_capture_vision_assist (photos → draft hints)",
-                "fill template → hs_splice_bench_submit_capture",
-                "hs_inspect_fab",
+                "hs_junk_lookup (which old device gives a function)",
+                "hs_splice_map (what is inside it, what it needs, how it joins something else)",
+                "hs_job_new (the whole design, from a sentence)",
+                "hs_job_tools (how-to pages, and every other tool by what it does)",
+                "hs_job_check, hs_job_run",
+                "hs_job_before_buying (with read: true)",
             ],
-            "shortcut_flow": [
-                "hs_splice_golden_loop (build + template + simulated bench closure for CI/demo)",
-            ],
-            "primary_tools": [
-                "hs_splice_build",
-                "hs_splice_golden_loop",
-                "hs_donor_board_vision",
-                "hs_vision_enrich_intake",
-                "hs_splice_bench_capture_template",
-                "hs_bench_capture_vision_assist",
-                "hs_splice_bench_status",
-                "hs_splice_bench_submit_capture",
-                "hs_plan_motor_driver_circuit",
-                "hs_plan_power_rail_circuit",
-                "hs_plan_level_shift_circuit",
-                "hs_plan_sensor_interface_circuit",
-                "hs_plan_h_bridge_circuit",
-                "hs_plan_relay_switch_circuit",
-                "hs_plan_analog_conditioning_circuit",
-                "hs_plan_battery_power_circuit",
-                "hs_circuit_synthesis_capability",
-                "hs_plan_circuit_synthesis",
-                "hs_synthesize_circuit",
-                "hs_clarify_hardware_intent",
-                "hs_render_project_package",
-                "hs_inspect_fab",
-            ],
+            "primary_tools": ["hs_junk_lookup", "hs_splice_map", "hs_job_new", "hs_job_tools", "hs_job_use", "hs_job_check", "hs_job_run", "hs_job_before_buying",
+                              "hs_salvage_fit", "hs_component_board", "hs_circuit_acceptance", "hs_review_kicad_schematic", "hs_bom_check"],
+            "no_longer_offered": {name: list(instead) for name, (_, instead) in sorted(WITHDRAWN.items())},
         },
         "not_yet": [
             "Flux-class interactive editor and parts marketplace UX",

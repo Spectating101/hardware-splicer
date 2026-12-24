@@ -175,10 +175,13 @@ def find(words: str, most: int = 8) -> list[dict[str, str]]:
 
 
 def show(name: str) -> str:
+    from . import sdk_tools
     from .machine_agent_loop import ALLOWED_HS_TOOLS, tool_entry
 
     name = name.strip()
     name = name if name.startswith("hs_") else f"hs_{name}"
+    if name in sdk_tools.WITHDRAWN:
+        raise aj.JobError(sdk_tools.sent_on(name)["error"])
     if name not in ALLOWED_HS_TOOLS:
         near = find(name.replace("_", " "), 4)
         raise aj.JobError(f"no tool {name}" + (f"; near it: {', '.join(r['name'] for r in near)}" if near else ""))

@@ -21,24 +21,15 @@ def test_catalog_and_module_tools_count_by_kind_and_name_items():
     assert es.summarize("hs_suggest_modules", pick) == "2 starter modules: esp32-devkit, dht22; 1 hints"
 
 
-def test_salvage_planning_names_the_unresolved_parts_and_never_invents_a_verdict():
-    plan = {"resolved_modules": [_row("Old phone"), _row("ESP32", "esp32-devkit")], "power_topology": "unresolved",
-            "recommended_build_id": None, "verdict": None}
-    out = es.summarize("hs_plan_salvage", plan)
-    assert out == "1 of 2 parts matched to modules (unresolved: Old phone); power topology unresolved"
-    assert "verdict" not in out
+def test_inventory_rows_name_the_unresolved_parts():
     res = es.summarize("hs_resolve_parts", {"resolved_modules": [_row("A", "m1"), _row("B", "m2")], "power_topology": "usb_5v"})
     assert res == "2 of 2 inventory rows resolved to modules; power topology usb_5v"
+    assert "(unresolved: Old phone)" in es.summarize("hs_resolve_parts", {"resolved_modules": [_row("Old phone"), _row("ESP32", "esp32-devkit")]})
 
 
-def test_intent_tools_report_questions_and_missing_evidence():
+def test_the_clarifier_reports_its_questions():
     clar = {"needs_clarification": True, "questions": [{"id": "power_source"}, {"id": "controller"}]}
     assert es.summarize("hs_clarify_hardware_intent", clar) == "2 clarifying questions before planning: power_source, controller"
-    synth = {"candidate_id": "h_bridge", "result": "blocked", "missing_evidence": ["controller", "load", "current", "x"]}
-    assert es.summarize("hs_plan_circuit_synthesis", synth) == (
-        "candidate h_bridge: blocked; 4 items of evidence missing: controller, load, current and 1 more")
-    built = {"candidate": synth, "compiled": False, "ok": False}
-    assert es.summarize("hs_synthesize_circuit", built).endswith("; compiled: no")
 
 
 def test_build_gates_report_the_payloads_own_flags_and_open_blockers():
@@ -57,16 +48,14 @@ def test_build_gates_report_the_payloads_own_flags_and_open_blockers():
     assert es.summarize("hs_verify_engine", ver) == "1 of 2 builds verified; failed: bad; 3 KiCad DRC errors across them"
 
 
-def test_simulated_bench_readings_are_named_as_simulated():
-    loop = {"authorization_outcome": "authorized", "drc_pass": True, "authority_gates_remaining": 0, "simulate_bench": True}
-    out = es.summarize("hs_splice_golden_loop", loop)
-    assert "simulated, not measured" in out and "authorization authorized" in out
-    assert "simulated" not in es.summarize("hs_splice_golden_loop", {**loop, "simulate_bench": False})
+def test_simulated_bench_readings_are_named_as_not_measured():
+    """The golden loop had a line of its own that said "simulated"; it is no longer offered, and the session itself says what was not measured."""
+    bench = {"readiness": "rehearsed_not_measured", "gate_count": 3, "closed_gate_count": 0, "critical_open_count": 3, "power_on_authorized": False}
+    assert es.summarize("hs_splice_bench_status", bench) == "bench rehearsed_not_measured: 0 of 3 gates closed, 3 critical open; power-on authorized: no"
 
 
 def test_unfit_payloads_and_unknown_tools_fall_back_to_none():
-    assert es.summarize("hs_compose", {"ok": False, "error": "no modules"}) is None  # the error text stays the summary
-    assert es.summarize("hs_splice_build", {"ok": True}) is None
+    assert es.summarize("hs_design_quality", {"ok": False, "error": "no build"}) is None  # the error text stays the summary
     assert es.summarize("hs_inspect_fab", {"summary": "x"}) is None  # keeps its own summary line
     assert es.summarize("hs_no_such_tool", {"count": 3}) is None
     assert es.summarize("hs_modules_catalog", ["not", "a", "dict"]) is None

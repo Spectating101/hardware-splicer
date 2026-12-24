@@ -1,5 +1,10 @@
 # Agent build_dir policy — MCP and HTTP
 
+> **Older path, not offered to agents since 24 December 2026.** `hs_compose*`, `hs_splice_build`, `hs_splice_golden_loop`, `hs_salvage_bringup`, `hs_plan_salvage`,
+> `hs_jarvis_build`, `hs_plan_circuit_synthesis` and `hs_synthesize_circuit` are out of the tool lists: tried one by one they gave a board of other parts than the ones
+> asked for, or none. Called by name they say what to use: `hs_splice_map` for what is in a device and how it joins another, `hs_job_new` for a whole design
+> ([`AGENT_WORKSHOP.md`](../AGENT_WORKSHOP.md)). What follows describes the engine as the web API, the workbench and the SDK still have it. Simulated bench readings never authorize power.
+
 **Audience:** Agents calling `hs_design_quality`, `hs_render_project_package`, or any tool that reads `build_dir` / `out_dir`.
 
 **Related:** [`BUILD_FILES_API_SECURITY.md`](BUILD_FILES_API_SECURITY.md) · [`AGENT_QUICKSTART.md`](../AGENT_QUICKSTART.md)

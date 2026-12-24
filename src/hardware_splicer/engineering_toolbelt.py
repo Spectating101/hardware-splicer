@@ -1245,6 +1245,9 @@ def _prop_hover(args, project):
                      sources=["https://m-selig.ae.illinois.edu/props/propDB.html"], boundary=res["claim_boundary"])
 
 
+CIRCUIT_KINDS = ("battery_power", "power_rail", "level_shift", "analog_conditioning", "sensor_interface", "relay_switch")
+
+
 def _plan_circuit(args, _project):
     """A bounded circuit topology from structured intent. The calling agent picks the planner, so HS makes no model call
     of its own (the model-first path would ask a paid provider); the planner is deterministic and blocks on missing facts."""
@@ -1252,8 +1255,12 @@ def _plan_circuit(args, _project):
     from .circuit_synthesis.semantic_planner_selector import PLANNER_REGISTRY, plan_circuit_from_semantic_selection
     from .intent_clarifier import analyze_intent_clarifications, apply_clarification_answers
     planner = str(args.get("planner") or "")
-    if planner not in PLANNER_REGISTRY:
-        raise ValueError("planner must be one of: " + "; ".join(f"{k} ({v['purpose']})" for k, v in PLANNER_REGISTRY.items()))
+    if planner in ("motor_driver", "h_bridge"):
+        # HS's catalogue rates the output current of none of its motor drivers, so these two end blocked whatever is asked
+        raise ValueError(f"{planner} is no longer offered: HS's catalogue has no current rating for any driver or transistor, so it never gives an answer. Use hs_splice_map for what a motor out of an "
+                         "old device asks, hs_circuit_acceptance to simulate the driver circuit you choose, and hs_job_new for the whole design")
+    if planner not in CIRCUIT_KINDS:
+        raise ValueError("planner must be one of: " + "; ".join(f"{k} ({PLANNER_REGISTRY[k]['purpose']})" for k in CIRCUIT_KINDS))
     intent = dict(args["intent"])
     clarifier = analyze_intent_clarifications(intent)
     trace = plan_circuit_from_semantic_selection(apply_clarification_answers(intent), {
@@ -3039,14 +3046,13 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                                              "a confirmed defect keeps the board open"}},
                   ["project_id", "design"]), _component_board, check_key=lambda a: f"board:{(a.get('design') or {}).get('name')}"),
     ToolSpec("hs_plan_circuit", "Bounded circuit topology from structured intent (supply rails, loads, signals, allowed "
-             "catalogue modules) with one of HS's deterministic planners: motor_driver, h_bridge, battery_power, power_rail, "
-             "level_shift, analog_conditioning, sensor_interface, relay_switch. Missing ratings stay blockers.",
+             "catalogue modules) with one of HS's deterministic planners: battery_power, power_rail, level_shift, "
+             "analog_conditioning, sensor_interface, relay_switch. Missing ratings stay blockers. Not for motors: for those "
+             "simulate the driver with hs_circuit_acceptance.",
              _obj({"intent": {"type": "object", "description": "{goal, supply_rails, load_requirements, signal_requirements, "
                               "allowed_modules, required_evidence}"},
-                   "planner": {"type": "string", "description": "motor_driver, h_bridge, battery_power, power_rail, "
-                               "level_shift, analog_conditioning, sensor_interface or relay_switch",
-                               "enum": ["motor_driver", "h_bridge", "battery_power", "power_rail", "level_shift",
-                                                          "analog_conditioning", "sensor_interface", "relay_switch"]},
+                   "planner": {"type": "string", "description": "battery_power, power_rail, level_shift, "
+                               "analog_conditioning, sensor_interface or relay_switch", "enum": list(CIRCUIT_KINDS)},
                    "rationale": {"type": "string"}}, ["intent", "planner"]), _plan_circuit,
              check_key=lambda a: f"circuit:{a.get('planner')}"),
     ToolSpec("hs_fem_screen", "Linear-elastic FEM screening of a STEP or STL part (from hs_rover_chassis or any CAD) for one "
@@ -3257,10 +3263,10 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
 ]}
 
 
-# HS's original engine tools (sdk_tools: compose, salvage splice, bench gates, synthesis, fab inspection) join the same
-# registry, so the workbench and REST reach them as MCP always has. Five stay on MCP only, for a local trusted agent:
+# HS's original engine tools (sdk_tools: modules, bench gates, fab inspection) join the same
+# registry, so the workbench and REST reach them as MCP always has. Three stay on MCP only, for a local trusted agent:
 # they call vision or text model APIs when a key is configured, or read photos from arbitrary paths.
-ENGINE_MCP_ONLY = frozenset({"hs_compose_arbitrary", "hs_jarvis_build", "hs_donor_board_vision", "hs_vision_enrich_intake",
+ENGINE_MCP_ONLY = frozenset({"hs_donor_board_vision", "hs_vision_enrich_intake",
                              "hs_bench_capture_vision_assist"})
 ENGINE_BOUNDARY = ("Compiled and checked in software only: a clean DRC, a package or a gate closed with simulated readings "
                    "is not a built, measured or powered board.")
@@ -3356,6 +3362,10 @@ def _call(name: str, args: dict[str, Any] | None) -> dict[str, Any]:
     args = dict(args or {})
     spec = TOOLS.get(name)
     if spec is None:
+        from . import sdk_tools
+        if name in sdk_tools.WITHDRAWN:
+            gone = sdk_tools.sent_on(name)
+            return {"tool": name, **_envelope(False, gone["error"], gone, problems=[gone["error"]])}
         raise KeyError(f"unknown tool {name}")
     project = ObjectiveProject.load(args["project_id"]) if args.get("project_id") else None
     missing = [k for k in spec.schema.get("required", []) if k != "project_id" and args.get(k) in (None, "", [])]

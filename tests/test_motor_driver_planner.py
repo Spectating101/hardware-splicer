@@ -212,7 +212,8 @@ def test_multiple_driver_families_require_explicit_topology_choice() -> None:
 def test_motor_driver_planner_sdk_and_api_surface_remains_available() -> None:
     sdk_candidate = plan_motor_driver_circuit(_intent())
     assert sdk_candidate["result"] == "blocked"
-    assert "hs_plan_motor_driver_circuit" in sdk_info()["agent_handoff"]["primary_tools"]
+    # it stays in the SDK and over HTTP; no agent is sent to it, because the catalogue rates no driver and the plan always ends blocked
+    assert "hs_plan_motor_driver_circuit" not in sdk_info()["agent_handoff"]["primary_tools"]
 
     pytest.importorskip("fastapi")
     routes = {getattr(route, "path", "") for route in create_app().routes}

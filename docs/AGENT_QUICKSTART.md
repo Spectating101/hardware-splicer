@@ -1,9 +1,12 @@
-# Agent quickstart: the board compiler over HTTP and MCP
+# Agent quickstart: HS over HTTP and MCP
 
 **Designing a machine or gadget? Start at [`AGENT_WORKSHOP.md`](AGENT_WORKSHOP.md)** (`hs-job`): from a sentence to a tested, reviewed design.
 
-This page is about one part of HS only: compiling a board from known modules, with a KiCad rule check at the end.
-Needs Python 3.11+, KiCad's command line on PATH and this repository.
+This page is for asking HS single questions: what is in an old device and whether two devices can be joined, one circuit, one board from
+known modules. Needs Python 3.11+, KiCad's command line on PATH for the board, and this repository.
+
+Until 24 December 2026 this page sent agents to `hs_compose_drc_agent` and `hs_splice_build`. Tried one by one on that day they gave a board
+of other parts than the ones asked for, or none. They are no longer in the tool lists; called by name they say what to use.
 
 ---
 
@@ -14,7 +17,7 @@ cd Hardware-Splicer
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 
-PYTHONPATH=src python3 scripts/hardware_splicer.py serve --host 127.0.0.1 --port 8787
+hs-serve --no-ui
 ```
 
 Verify:
@@ -34,21 +37,40 @@ curl -s http://127.0.0.1:8787/v1/modules/catalog \
   | jq '{count, sample: .modules[0] | {id, label, pins: (.pins | length)}}'
 ```
 
-### Curl 2 — Canvas agent loop (deterministic, no LLM)
+### Curl 2 — Join one device to another
+
+```bash
+curl -s -X POST http://127.0.0.1:8787/v1/splice-maps/ask \
+  -H 'Content-Type: application/json' \
+  -d '{"device": "laptop", "from_device": "phone", "want": "power supply"}' \
+  | jq '{headline, feeds: [.feeds[] | {for, by, offers: [.giver_offers[] | {from, verdict, missing, why}]}]}'
+```
+
+`device` gets `want` out of `from_device`. Read the verdict, then the sentence beside it:
+
+| Verdict | Means |
+|---------|-------|
+| `fits` | all the giver can give lies in what the receiver works with, and there is enough current |
+| `depends` | the voltage does no harm; the current, or which make it is, is not known |
+| `may not run when low` | right when full, too low when empty |
+| `not known` | the map has no figure; it says what to measure |
+| `does not fit` | too low, or too little as it stands; `missing` names the converter that helps |
+| `too weak` | too little current or power; no converter helps |
+| `does not fit: can destroy it` | it can go above what the receiver stands; `missing` names the converter or level shifter |
+
+### Curl 3 — A board from known modules (deterministic, no LLM)
+
+Every board needs its power module in the list. Ids come from curl 1.
 
 ```bash
 curl -s -X POST http://127.0.0.1:8787/v1/compose/agent-loop \
   -H 'Content-Type: application/json' \
   -d '{
     "phrase": "ESP32 DHT22 logger quickstart",
-    "canvas_nodes": [
-      {"id": "m1", "moduleId": "esp32-devkit"},
-      {"id": "m2", "moduleId": "dht22"}
-    ],
+    "module_ids": ["usb-power-5v", "esp32-devkit", "dht22"],
     "allow_llm_first": false,
-    "max_manual_retries": 2,
     "finalize_package": true,
-    "project_name": "agent_quickstart_canvas"
+    "project_name": "agent_quickstart"
   }' | jq '{
     resolved: .agent_loop.resolved,
     drc_errors: .agent_loop.final_kicad_drc_errors,
@@ -58,52 +80,11 @@ curl -s -X POST http://127.0.0.1:8787/v1/compose/agent-loop \
   }'
 ```
 
-### Curl 2b — Salvage `donor_context` agent loop (robot drive intake)
+The same body goes to `POST /v1/jobs/compose-agent-loop` for a compile you poll: `GET /v1/jobs/{job_id}`, then `/result`.
 
-Offline salvage — no LLM. Payload from [`scripts/salvage_agent_loop_payload.py`](../scripts/salvage_agent_loop_payload.py):
+---
 
-```bash
-curl -s -X POST http://127.0.0.1:8787/v1/compose/agent-loop \
-  -H 'Content-Type: application/json' \
-  -d "$(PYTHONPATH=src python3 scripts/salvage_agent_loop_payload.py)" \
-  | jq '{
-    mode,
-    build_id,
-    resolved: .agent_loop.resolved,
-    drc_errors: .agent_loop.final_kicad_drc_errors,
-    salvage: (.salvage_package != null),
-    package: (.project_package != null)
-  }'
-```
-
-Expect `mode: salvage_catalog`, `build_id: robot_drive_base`, 0 DRC errors, package present.
-
-### Async job — agent loop (for long compiles / agents that poll)
-
-```bash
-JOB=$(curl -s -X POST http://127.0.0.1:8787/v1/jobs/compose-agent-loop \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "phrase": "ESP32 DHT22 async job demo",
-    "canvas_nodes": [
-      {"id": "m1", "moduleId": "esp32-devkit"},
-      {"id": "m2", "moduleId": "dht22"}
-    ],
-    "allow_llm_first": false,
-    "max_manual_retries": 2,
-    "finalize_package": true,
-    "project_name": "agent_job_demo"
-  }')
-echo "$JOB" | jq '{job_id, status, links}'
-JOB_ID=$(echo "$JOB" | jq -r .job_id)
-until [[ $(curl -s http://127.0.0.1:8787/v1/jobs/$JOB_ID | jq -r .status) =~ ^(succeeded|failed)$ ]]; do sleep 1; done
-curl -s http://127.0.0.1:8787/v1/jobs/$JOB_ID/result | jq '{
-  status,
-  resolved: .result.agent_loop.resolved,
-  drc_errors: .result.agent_loop.final_kicad_drc_errors,
-  package: (.result.project_package != null)
-}'
-```
+## 3. MCP
 
 Start MCP (separate terminal):
 
@@ -113,77 +94,52 @@ PYTHONPATH=src python3 -m hardware_splicer.mcp_server
 
 Or configure in Cursor/Claude per [`MCP.md`](reference/MCP.md).
 
-### MCP 1 — `hs_modules_catalog`
+### MCP 1 — `hs_splice_map`
 
 ```json
-{}
+{"ask": "What can I take out of a dead laptop?"}
 ```
-
-Expect `count` ≥ **50** and each module has `id`, `pins`.
-
-### MCP 2 — `hs_compose_drc_agent` (canvas)
 
 ```json
-{
-  "phrase": "MCP canvas quickstart",
-  "canvas_nodes": [
-    {"id": "m1", "moduleId": "esp32-devkit"},
-    {"id": "m2", "moduleId": "dht22"}
-  ],
-  "allow_llm_first": false,
-  "max_manual_retries": 2,
-  "finalize_package": true,
-  "project_name": "mcp_quickstart"
-}
+{"device": "wifi-router", "from_device": "cordless drill", "want": "power supply"}
 ```
 
-**Salvage (same tool):** pass `donor_context` + `parts` + `goal` from intake — no separate compile path:
+A device without a map is refused and named; other devices come after that, never instead of it.
+
+### MCP 2 — `hs_junk_lookup`
+
+```json
+{"needs": ["cooling_blower"]}
+```
+
+### MCP 3 — `hs_plan_circuit`
+
+One circuit of a kind you name: `battery_power`, `power_rail`, `level_shift`, `analog_conditioning`, `sensor_interface` or `relay_switch`.
 
 ```json
 {
-  "goal": "Splice salvaged robot drive donor into carrier board",
-  "salvage_mode": true,
-  "parts": [{"name": "ESP32 dev board", "type": "microcontroller"}],
-  "donor_context": {"circuit": {"boards": []}},
-  "allow_llm_first": false,
-  "finalize_package": true,
-  "project_name": "salvage_quickstart"
+  "planner": "level_shift",
+  "intent": {
+    "goal": "level shift an ESP32 to a 5V ultrasonic sensor",
+    "signal_requirements": [{"type": "digital", "controller_voltage_v": 3.3, "peripheral_voltage_v": 5.0, "channels": 2}],
+    "allowed_modules": ["usb-power-5v", "esp32-devkit", "hc-sr04", "level-shifter-4ch"]
+  }
 }
 ```
 
-Use a full intake JSON (`examples/intakes/splice_robot_drive_brief.json`) for real donor blocks.
+### MCP 4 — the whole design
 
-### MCP 3 — `hs_design_quality`
-
-Use `out_dir` from compose result:
-
-```json
-{
-  "build_dir": "/tmp/hardware_splicer_api/.../build"
-}
-```
-
-**Path policy:** If `build_dir` is outside the API output root, set `HARDWARE_SPLICER_ALLOW_ARBITRARY_OUT_DIR=1` for local dev. See [`AGENT_BUILD_DIR_POLICY.md`](reference/AGENT_BUILD_DIR_POLICY.md).
+`hs_job_new` with the request in a sentence and what the person has; then `hs_job_tools` for the how-to pages. See [`AGENT_WORKSHOP.md`](AGENT_WORKSHOP.md).
 
 ---
 
-## 4. Python SDK (optional)
+## 4. Python (optional)
 
 ```python
-from hardware_splicer.sdk import compose_design_agent_loop
+from hardware_splicer import splice_ask
 
-result = compose_design_agent_loop(
-    phrase="SDK quickstart",
-    canvas_nodes=[
-        {"id": "m1", "moduleId": "esp32-devkit"},
-        {"id": "m2", "moduleId": "dht22"},
-    ],
-    allow_llm_first=False,
-    max_manual_retries=2,
-    finalize_package=True,
-    project_name="sdk_quickstart",
-)
-print(result["agent_loop"]["resolved"], result.get("project_package") is not None)
+answer = splice_ask.join("laptop", "phone-android-cracked", "power supply")
+print(splice_ask.plain(answer))
 ```
 
 ---
@@ -191,17 +147,15 @@ print(result["agent_loop"]["resolved"], result.get("project_package") is not Non
 ## 5. Recommended agent flow
 
 ```text
-hs_modules_catalog
-  → hs_compose_drc_agent (finalize_package: true)
-  → hs_design_quality (if build_dir path allowed)
-  → hs_splice_bench_capture_template
-  → optional hs_bench_capture_vision_assist (photos → draft; gates stay open)
-  → hs_splice_bench_submit_capture (instrument readings)
-  → hs_splice_bench_status (power_on_authorized)
+hs_junk_lookup                  which old device gives the function
+  → hs_splice_map               what is inside, what it needs, how it joins the rest
+  → hs_job_new                  the whole design, from a sentence
+  → hs_job_check, hs_job_run    held to the request
+  → hs_job_before_buying        read: true, before money is spent
 ```
 
-**Do not claim fab-ready** from DRC alone. Check `copper_tier`, `design_quality_gate`, and `bench_session.power_on_authorized`.
-Vision drafts are **not** evidence.
+**Do not claim fab-ready** from DRC alone. `power_on_authorized` is true only when every critical gate was closed by a reading somebody took on that
+very board; simulated readings and photos of other boards rehearse a gate and close none. Vision drafts are **not** evidence.
 
 ---
 
@@ -236,6 +190,7 @@ board. Only files named in `project.json` are copied. The same `slug` again make
 
 | Symptom | Fix |
 |---------|-----|
-| `404` on `/v1/modules/catalog` or `/v1/compose/agent-loop` | Restart API with latest `main` |
-| `hs_design_quality` ValueError on build_dir | Set `HARDWARE_SPLICER_ALLOW_ARBITRARY_OUT_DIR=1` or use path under output root |
+| `404` on `/v1/splice-maps/ask` | Start `hs-serve`; `scripts/hardware_splicer.py serve` is the older engine alone |
+| A tool says it is no longer offered | Call the one it names |
+| "no power connection yet" | Put the power module in the list, such as `usb-power-5v` |
 | DRC 0 but `cosmetic_preview` | Expected — review before fab; not a bug |

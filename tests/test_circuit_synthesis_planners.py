@@ -298,14 +298,12 @@ def test_arbitrary_dispatch_routes_new_planners() -> None:
 
 
 def test_new_planners_are_exposed_to_sdk_and_api() -> None:
-    tools = sdk_info()["agent_handoff"]["primary_tools"]
-    assert "hs_plan_power_rail_circuit" in tools
-    assert "hs_plan_level_shift_circuit" in tools
-    assert "hs_plan_sensor_interface_circuit" in tools
-    assert "hs_plan_h_bridge_circuit" in tools
-    assert "hs_plan_relay_switch_circuit" in tools
-    assert "hs_plan_analog_conditioning_circuit" in tools
-    assert "hs_plan_battery_power_circuit" in tools
+    # sdk_info named eight tools such as hs_plan_power_rail_circuit that no server ever listed. The planners are reached through hs_plan_circuit,
+    # except those for motors, which end blocked whatever is asked (no driver in the catalogue has a current rating).
+    from hardware_splicer import engineering_toolbelt as tb
+
+    assert not any(t.startswith("hs_plan_") for t in sdk_info()["agent_handoff"]["primary_tools"])
+    assert tb.TOOLS["hs_plan_circuit"].schema["properties"]["planner"]["enum"] == ["battery_power", "power_rail", "level_shift", "analog_conditioning", "sensor_interface", "relay_switch"]
     assert plan_power_rail_circuit(
         {
             "goal": "12V to 5V buck rail",
