@@ -5,8 +5,8 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
-| `engineering_toolbelt` | 3236 | 47 | product | TMRC | HS's engineering tools for any agent, over MCP or REST, each working on one objective project. Every tool returns the same envelope: {"tool", "ok", "summary", "problems": [...], "result": {...}, "sour... |
-| `builds` | 1089 | 8 | product | TMRC | One build from start to finish: what a person has and wants, HS's reading and tests, the design, and what came out. ``start`` turns a goal and a list of owned (often broken) things into a job folder, ... |
+| `engineering_toolbelt` | 3237 | 47 | product | TMRC | HS's engineering tools for any agent, over MCP or REST, each working on one objective project. Every tool returns the same envelope: {"tool", "ok", "summary", "problems": [...], "result": {...}, "sour... |
+| `builds` | 1097 | 8 | product | TMRC | One build from start to finish: what a person has and wants, HS's reading and tests, the design, and what came out. ``start`` turns a goal and a list of owned (often broken) things into a job folder, ... |
 | `part_substitution` | 773 | 7 | product | TMRC | Bounded, declaration-based part substitution across an explicit assembly. The evaluator checks supplied facts; it does not identify parts, infer missing ratings, insert adapters, generate wiring, or g... |
 | `engineering_assurance` | 724 | 2 | product | MRC | Read-only engineering assurance projections over canonical project state. The assurance layer does not own evidence and cannot promote authority. It projects the existing source graph, project plan, b... |
 | `capability_runtime` | 611 | 2 | product | MRC | Canonical runtime and project-use capability truth. A catalog entry, an installed executable, a configured adapter, a compatible version, a successful machine run, and use on the current project are d... |
@@ -44,6 +44,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `ai_project_execution_receipts` | 168 | 1 | product | TMRC | Immutable receipts for AI proposals that must not advance a review's base. Native candidate creation already retains the candidate and opens a review. Saving another project revision merely to record ... |
 | `source_conflict_resolution` | 161 | 1 | product | MRC | Explicit review decisions for engineering-source conflicts and revision boundaries. |
 | `product_render` | 154 | 5 | product | TMRC | A studio picture of a finished model: the parts as they will be made, path-traced in Blender. python -m hardware_splicer.product_render model.glb out.png [--size 1600x1100] [--samples 96] [--y-up] Ble... |
+| `guide_check` | 136 | 1 | product | TMRC | Do the design's papers and its data say the same? Figures to measure, pins, and sums. ``machine.json`` is what HS tests; ``assembly.md`` and ``test_procedure.md`` are what a person follows. They are w... |
 | `structured_part_roles` | 136 | 1 | product | TMRC | Deterministic projection of declared structured part roles. This module is intentionally narrow. It does not interpret arbitrary prose and never looks at human-facing ``name`` or product ``module_id``... |
 | `cleanroom_revision_challenges` | 114 | 0 | research | - | Revision/provenance challenges for live cleanroom replay. Stale evidence is not hidden and is not automatically treated as a contract failure. The product-visible source inventory may contain historic... |
 | `run_cache` | 113 | 2 | product | TMRC | What HS's slow steps gave, kept by what went into them: a run is done again only when something it depends on has changed. A key is made of the bytes of every file a step reads, the figures it is give... |
@@ -54,7 +55,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `integrations.catalog_context` | 55 | 1 | product | TMRC | Structured module catalog context for model prompts. Catalog visibility must not be semantically pre-decided by keyword scoring. Product selection should be narrowed through typed capability requireme... |
 | `source_upload_session_api` (plumbing) | 457 | 1 | product | MRC | HTTP surface for bounded resumable engineering source uploads. |
 | `engineering_source_multipart_api` (plumbing) | 362 | 2 | product | MRC | Multipart transport for bounded project engineering source ingestion. |
-| `agent_job_cli` (plumbing) | 359 | 1 | product | TMRC | hs-job: a strong agent's workshop. From a sentence to a design that was tested, disputed and read by somebody else. hs-job new FOLDER "what is wanted" [--have "a dead router: adapter works"] [--budget... |
+| `agent_job_cli` (plumbing) | 356 | 1 | product | TMRC | hs-job: a strong agent's workshop. From a sentence to a design that was tested, disputed and read by somebody else. hs-job new FOLDER "what is wanted" [--have "a dead router: adapter works"] [--budget... |
 | `engineering_status_compat` (plumbing) | 329 | 0 | product | TMRC | Compatibility corrections for unified engineering status. Besides message deduplication and the clean-candidate release action, this layer makes persisted physical-evidence state part of every fresh s... |
 | `project_engineering_plan_api` (plumbing) | 289 | 3 | product | MRC | Generate and persist a guided plan from one revisioned project source boundary. |
 | `stored_source_parser_api` (plumbing) | 255 | 2 | product | MRC | Project-scoped API for bounded parser execution on registered source blobs. |

@@ -373,6 +373,9 @@ def judge(measured: list[dict[str, Any]], bom: list[dict[str, Any]], declared: d
     elif idle := machine_model.one_position(declared):
         (failures if must_declare else unsure).append(machine_model.ask_for_poses(idle))
     failures += [str(f) for f in declared.get("no_room") or []]
+    needed = [str(f) for f in declared.get("room_asked") or [] if declared.get("plugged_in") and ".usb:" in str(f)]
+    failures += [f"{f} (this machine speaks to a phone or computer over that socket)" for f in needed]
+    unsure += [str(f) for f in declared.get("room_asked") or [] if str(f) not in needed]
     notes += [str(n) for n in declared.get("room_notes") or []]
     notes += [f"{n} is tried in one position only, because {w}" for n, w in (declared.get("one_pose") or {}).items() if str(w).strip()]
 
@@ -430,6 +433,8 @@ def check(design_dir: Path | str, machine: dict[str, Any] | None = None, request
                                       lambda p=p: _native_function("assembly_quality", "measure", {"step": str(p)}, timeout=300)) for p in steps]
     except (RuntimeError, OSError, ValueError) as exc:
         return {"schema": SCHEMA, "ok": False, "failures": [str(exc) if isinstance(exc, TimeoutError) else f"the assembly could not be read: {str(exc)[:200]}"], "notes": [], "unsure": [], "not_asked": [], "stand_ins": [], "bodies": 0, "things": 0, "claim_boundary": BOUNDARY}
+    signals = ((machine.get("function") or {}).get("behaviour") or {}).get("signals") if isinstance(machine.get("function"), dict) else None
+    declared["plugged_in"] = isinstance(signals, dict) and any(isinstance(s, dict) and any(str(k).startswith("hid") for k in s) for s in signals.values())
     return {**judge(measured, bom, declared, request, must_declare), "files": [p.relative_to(design).as_posix() for p in steps]}
 
 

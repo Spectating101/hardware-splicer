@@ -41,7 +41,7 @@ out and why. `hs-job new ... --reader` asks a model through the owner's signed-i
 DISPUTE = """When a test of HS is wrong.
 
 `hs-job dispute r3 "why"` writes `disputes/D1/case.md`: the client's words, HS's rule, the moments of the test and what was measured, and your reason. Give that file, and nothing else,
-to a reader who did not design this; hand in its JSON with `hs-job ruling D1 FILE --by "who"` (or `--ask neon`: HS asks a model). Then:
+to a reader who did not design this; hand in its JSON with `hs-job ruling D1 FILE --by "who"` (or `--ask`: HS asks the best reader it can reach). Then:
 - *design wrong* or *cannot tell*: the failure stands. If the words really allow both, ask the client and use `hs-job change`.
 - *test wrong*: the test goes, and what it covered is "not tested", never "passed", unless the reader wrote a corrected rule from the client's words; that one is run like any other.
 It is shown with the result for as long as it counts. Two readings of one test and it is settled. A figure HS assumed itself (the brief says which) is disputed by its name.

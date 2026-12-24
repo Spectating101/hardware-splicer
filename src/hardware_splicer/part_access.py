@@ -4,8 +4,9 @@ A clash test sees only what is in the model. A board whose USB socket looks at a
 machine cannot be plugged in (found by a reader on 24 Dec 2026, in a design that passed every test). So the parts HS draws say what has
 to get at them and from where; ``blocked`` holds that room, as a box, against everything else in the machine.
 
-What a socket or a button lacks is a fault, unless the design says why it is never used (``not_used``: programmed before it goes in). What a screw
-lacks is only told: most screws are covered by what goes on after them, and only the order of building says whether that is wrong.
+A panel's button or socket is there to be used, so what it lacks is a fault. A board's own USB socket often is not: a controller in a closed box was
+programmed before the lid went on. HS asks about that one, and holds it a fault only where the machine has to be plugged in there (it sends keys over USB).
+``not_used`` answers the question. What a screw lacks is only told: most screws are covered by what goes on after them, and only the order of building says whether that is wrong.
 The plug sizes are typical ones with their moulding. A cable that turns away at once needs no more room than this; one that cannot bend does.
 """
 from __future__ import annotations
@@ -21,9 +22,9 @@ _PLUGS = {"micro_usb": (10.5, 6.5, 20.0), "mini_usb": (11.0, 7.5, 22.0), "usb_b"
 _IS_PLUG = ("plug", "cable", "lead", "cord", "wire", "connector")
 
 
-def _plug(name: str, what: str, at: list[float], to: str, size: str) -> dict[str, Any]:
+def _plug(name: str, what: str, at: list[float], to: str, size: str, sure: bool = False) -> dict[str, Any]:
     w, h, reach = _PLUGS[size]
-    return {"name": name, "for": "plug", "what": what, "at": at, "to": to, "size": [w, h], "reach": reach}
+    return {"name": name, "for": "plug", "sure": sure, "what": what, "at": at, "to": to, "size": [w, h], "reach": reach}
 
 
 def rooms(kind: str, sizes: dict[str, Any], points: dict[str, list[float]]) -> list[dict[str, Any]]:
@@ -37,13 +38,13 @@ def rooms(kind: str, sizes: dict[str, Any], points: dict[str, list[float]]) -> l
     if kind == "arduino_uno":
         return [_plug("usb", "its USB plug", points["usb"], "-x", "usb_b"), _plug("jack", "the plug of its supply", points["jack"], "-x", "barrel")]
     if kind == "barrel_jack":
-        return [_plug("mouth", "the plug of the supply", [0, 0, 1.7], "+z", "barrel")]
+        return [_plug("mouth", "the plug of the supply", [0, 0, 1.7], "+z", "barrel", sure=True)]
     if kind == "push_button":
         d = max(18.0, float(sizes["hole"]) * 1.35)
-        return [{"name": "cap", "for": "press", "what": "a finger", "at": [0, 0, points["cap"][2] + 0.1], "to": "+z", "size": [d, d], "reach": 25.0}]
+        return [{"name": "cap", "for": "press", "sure": True, "what": "a finger", "at": [0, 0, points["cap"][2] + 0.1], "to": "+z", "size": [d, d], "reach": 25.0}]
     if kind == "emergency_stop":
         d = float(sizes["head"]) + 20.0  # a flat hand, without looking
-        return [{"name": "head", "for": "press", "what": "a flat hand", "at": [0, 0, 30.6], "to": "+z", "size": [d, d], "reach": 60.0}]
+        return [{"name": "head", "for": "press", "sure": True, "what": "a flat hand", "at": [0, 0, 30.6], "to": "+z", "size": [d, d], "reach": 60.0}]
     if kind == "screw":
         d, head = float(sizes["d"]), {"countersunk": 0.0, "hex": 0.7}.get(str(sizes["head"]), 1.0)
         return [{"name": "head", "for": "driver", "what": "a screwdriver", "at": [0, 0, d * head + 0.4], "to": "+z", "size": [d * 1.6, d * 1.6], "reach": DRIVER_MM}]
@@ -58,7 +59,7 @@ def declared(value: Any, who: str) -> list[dict[str, Any]]:
         num = lambda v, n: isinstance(v, list) and len(v) == n and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in v)  # noqa: E731
         if not num(r.get("at"), 3) or r.get("to") not in SIDES or not num(r.get("size"), 2) or min(r["size"]) <= 0 or not isinstance(r.get("reach"), (int, float)) or r["reach"] <= 0:
             raise ValueError(f"{who}: room is {{for: plug or press, what: \"its USB plug\", at: [x, y, z] of the mouth in its own coordinates, to: one of {', '.join(SIDES)}, size: [width, height], reach: mm}}")
-        out.append({"name": str(r.get("name") or f"room{i + 1}"), "for": "press" if r.get("for") == "press" else "plug", "what": str(r.get("what") or "its plug"), **{k: r[k] for k in ("at", "to", "size", "reach")}})
+        out.append({"name": str(r.get("name") or f"room{i + 1}"), "for": "press" if r.get("for") == "press" else "plug", "sure": True, "what": str(r.get("what") or "its plug"), **{k: r[k] for k in ("at", "to", "size", "reach")}})
     return out
 
 
@@ -81,13 +82,13 @@ def is_plug(row: dict[str, Any]) -> bool:
     return row.get("part") in ("cable", "tube") or bool(words & {*_IS_PLUG, *(w + "s" for w in _IS_PLUG)})
 
 
-def blocked(placed: list[tuple[str, list[tuple], dict[str, Any]]], needs: list[tuple[str, str, dict[str, Any], Any]], not_used: dict[str, str]) -> tuple[list[str], list[str], list[str]]:
-    """(faults, notes, names in ``not_used`` that fit nothing). ``placed``: (label, bodies, row) of everything in the machine; ``needs``: (label, name of
+def blocked(placed: list[tuple[str, list[tuple], dict[str, Any]]], needs: list[tuple[str, str, dict[str, Any], Any]], not_used: dict[str, str]) -> tuple[list[str], list[str], list[str], list[str]]:
+    """(faults, what HS has to ask about, notes, names in ``not_used`` that fit nothing). ``placed``: (label, bodies, row) of everything in the machine; ``needs``: (label, name of
     the thing, room, where the thing is)."""
     from . import part_models as pm
 
     cq = pm._cq()
-    faults, notes, seen = [], [], set()
+    faults, asks, notes, seen = [], [], [], set()
     for label, who, room, where in needs:
         key = f"{who}.{room['name']}"
         seen |= {who, key}
@@ -122,6 +123,6 @@ def blocked(placed: list[tuple[str, list[tuple], dict[str, Any]]], needs: list[t
         elif key in not_used or who in not_used:
             notes.append(f"{label}: no room for {room['what']}, which is not needed because {not_used.get(key) or not_used.get(who)}")
         else:
-            faults.append(f"{label}: {room['what']} needs {room['reach']:.0f} mm in front of it, towards {facing}, and {near[1]} is {near[0]:.1f} mm away. Turn or move {who}, or make an opening; "
+            (faults if room.get("sure") else asks).append(f"{label}.{room['name']}: {room['what']} needs {room['reach']:.0f} mm in front of it, towards {facing}, and {near[1]} is {near[0]:.1f} mm away. Turn or move {who}, or make an opening; "
                           f"if it is never used in the finished machine, say why: \"not_used\": {{\"{key}\": \"why\"}}")
-    return faults, notes, sorted(n for n in not_used if n not in seen)
+    return faults, asks, notes, sorted(n for n in not_used if n not in seen)

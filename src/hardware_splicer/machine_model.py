@@ -440,8 +440,8 @@ def build(spec: dict[str, Any], out: Path | str, root: Path | str) -> dict[str, 
     if still := one_position(side):
         problems.append(ask_for_poses(still))
     unused = {".".join(_called(w) for w in str(k).split(".")): str(v).strip() for k, v in (spec.get("not_used") or {}).items() if str(v).strip()}
-    side["no_room"], side["room_notes"], stray = part_access.blocked(placed, needs, unused)
-    problems += side["no_room"] + [f"not_used names {n}, and there is no such thing or socket in the model" for n in stray]
+    side["no_room"], side["room_asked"], side["room_notes"], stray = part_access.blocked(placed, needs, unused)
+    problems += side["no_room"] + side["room_asked"] + [f"not_used names {n}, and there is no such thing or socket in the model" for n in stray]
     beside = out.with_suffix(".parts.json")
     beside.write_text(json.dumps(side, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     return {**side, "file": str(out), "beside": str(beside), "points": points, "size_mm": [round(b - a, 1) for a, b in zip(*(lambda q: (q[:3], q[3:]))(pm._bounds([s for _, bs, _ in placed for _, s, _, _ in bs])))],
