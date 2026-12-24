@@ -351,6 +351,10 @@ def test_the_command_line_is_asked_first_then_the_shortest_line_and_the_person_h
     assert build_flow.first_answer(lambda text, model, account: asked.append((model, account)) or next(answers), "x", lanes)["ran"]
     assert asked == [("cli-helium", "skip"), ("helium", "b")] and told[-1] == "Standing in line for a reader: 2 calls ahead, about 4 minutes."
     assert "agy:skip" in allowance.troubles()  # and not the web page of the same account
+    monkeypatch.setattr(allowance, "read", lambda fresh=False: {"agy:b": {"week": {"left": 0.0, "resets_at": time.time() + 99}}})
+    asked.clear()
+    build_flow.first_answer(lambda text, model, account: asked.append((model, account)) or {"ran": True}, "x", (("cli-helium", "b"), ("helium", "b")))
+    assert asked == [("helium", "b")]  # nothing left at all: not even asked
     build_flow._TELL.set(lambda says: None)
 
 

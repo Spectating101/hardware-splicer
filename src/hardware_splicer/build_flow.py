@@ -132,6 +132,8 @@ def first_answer(read: Callable[..., dict], text: str, lanes: Any, patience_s: f
     while True:
         tried, waits, got = [], [], {}
         known, now_ = allowance.troubles(), time.time()
+        if any(lane[0].startswith(CLI) for lane in lanes):
+            lanes = [lane for lane in lanes if not (lane[0].startswith(CLI) and allowance.empty(meter(*lane)))] or lanes  # an empty one takes over a minute to say so
         out = [lane for lane in lanes if (bad := known.get(meter(*lane))) and now_ - bad["at"] < (allowance.SIGNED_OUT_S if bad["signed_out"] else allowance.TROUBLE_S)]
         fresh = [lane for lane in lanes if lane not in out]
         # the command line answers in seconds and has no line to stand in; then whichever web account has the shortest line

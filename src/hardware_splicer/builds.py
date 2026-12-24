@@ -174,14 +174,14 @@ def read_rules(text: str, lanes: tuple = (("cli-helium", "b"), ("cli-helium", "s
     return _first(lambda text, **lane: behaviour_reader.read(text, **_asking(lane)), text, lanes)
 
 
-def research_design(text: str, lanes: tuple = (("neon", "b"), ("neon", "a"), ("helium", "skip"))) -> dict[str, Any]:
+def research_design(text: str, lanes: tuple = (("cli-helium", "a"), ("cli-helium", "b"), ("cli-helium", "skip"), ("neon", "b"), ("neon", "a"), ("helium", "skip"))) -> dict[str, Any]:
     from . import design_researcher
 
-    return _first(design_researcher.research, text, lanes)
+    return _first(lambda text, **lane: design_researcher.research(text, **_asking(lane)), text, lanes)
 
 
-# A reading is one short question. On the command line it takes about 17 seconds and next to nothing of the week's allowance, so those accounts are asked first
-# even when they have too little left for a design; in line for the web page the same question took 12 min 50 s (24 Dec 2026).
+# A reading is one short question. On the command line it takes about 17 seconds, so an account with too little left for a design is still asked first for that; in
+# line for the web page the same question took 12 min 50 s (24 Dec 2026). It is about 18,000 tokens each time: some ten of them used up the last per cent of a week.
 _CLI = tuple((f"{build_flow.CLI}helium", account) for account in ("skip", "b", "a"))
 
 
@@ -199,7 +199,7 @@ def _asking(lane: dict[str, str]) -> dict[str, Any]:
     def ask(prompt: str) -> str:
         runner, model, account = ml.load_agy_runner(), lane["model"].removeprefix(build_flow.CLI), lane["account"]
         with tempfile.TemporaryDirectory(prefix="hs_reading_") as empty:
-            said = runner.run_agy(prompt, runner.resolve_model(model, "medium", account), Path(empty), "read-only", account, 180)
+            said = runner.run_agy(prompt, runner.resolve_model(model, "medium", account), Path(empty), "read-only", account, 75)
         if not said.get("ok"):
             raise RuntimeError(str(said.get("error") or "it gave no reason")[:300])
         return str(said.get("text") or said.get("result") or "")

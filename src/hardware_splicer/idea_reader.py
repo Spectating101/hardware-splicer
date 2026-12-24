@@ -79,7 +79,9 @@ The verdict:
 
 A question is rare. Ask only if a wrong guess could hurt somebody or would waste the whole build, and only what the person can answer from
 memory, at once, without opening or looking inside anything. Never ask for a measurement, a model number, a voltage, a budget, a place or a preference: assume the ordinary, decent
-use and write it as a line. At most two. Nine requests in ten need none.
+use and write it as a line. At most two. Nine requests in ten need none. Where the
+careful answer is right whatever the truth is ("the crashed battery goes to recycling", "the old kettle is tested before use"), write it as a
+line and ask nothing: a question is only for two answers that lead to two different machines.
 
 Use short everyday words. No jargon in "understood", "says", "why" and "ask".
 
