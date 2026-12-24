@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { bundleUrl, restoreVersion } from "./buildsApi.js";
+import { BuyCheck } from "./BuyCheck.jsx";
 import { day } from "./buildWords.js";
 import { StartingFrom } from "./DeviceMap.jsx";
 import { Frame, Standing } from "./Frame.jsx";
@@ -142,7 +143,7 @@ export function KeptPage({ build, made, action, newest, onOpen, panel, onPanel, 
   const hands = project.tests.filter((t) => t.result === "not_tested");
   const panels = [
     ["overview", "Overview", <KeptOverview build={build} project={project} files={made.files} links={toStep} onPanel={onPanel} onAgain={onAgain} />],
-    ["parts", "Parts and cost", <KeptParts project={project} />],
+    ["parts", "Parts and cost", <>{project.parts.length > 0 && <BuyCheck id={build.id} files={made.files} onRead={onRead} />}<KeptParts project={project} /></>],
     ["steps", "Build steps", project.steps.length ? <Guide name={project.slug ?? build.id} id={build.id} steps={project.steps} links={links} ask={ask} onShow={(path) => setShow({ path })}
       end={hands.length > 0 && <section><h3>Now try what nobody has tested</h3><TestList rows={hands} /></section>} /> : <p className="bd-quiet">Nobody has written the steps down yet.</p>],
     ["tests", "Tests", <KeptTests project={project} links={toStep} onRead={onRead} />],

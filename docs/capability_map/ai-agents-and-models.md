@@ -28,7 +28,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `change_dossier` | 327 | 2 | research | - | Hand a reviewed requirement change to a downstream dossier, bound to its revisions. base revision -> Policy Lab review -> HS-validated proposal -> new revision ``build_change_evidence`` packages what ... |
 | `project_presence` | 324 | 1 | product | MRC | Ephemeral, information-only presence for a machine project. Presence never changes a snapshot, revision, review, thread, or authority field. Names are self-declared unless an operator token verifies t... |
 | `project_materials` | 319 | 3 | product | TMRC | Revision-bound material requirements and inventory reconciliation. Assessments live beside the existing project, without advancing its design revision or altering its engineering/physical authority. |
-| `claude_designer` | 307 | 3 | product | TMRC | A designer for ``machine_agent_loop`` that is the installed Claude Code, on the owner's flat Claude plan and on nothing else. Off until the owner turns it on. How it is paid for, from Anthropic's own ... |
+| `claude_designer` | 315 | 4 | product | TMRC | A designer for ``machine_agent_loop`` that is the installed Claude Code, on the owner's flat Claude plan and on nothing else. Off until the owner turns it on. How it is paid for, from Anthropic's own ... |
 | `capability_manifest` | 289 | 4 | product | MRC | Revisioned capability manifests for measured platform reuse. A capability manifest freezes the dependency identities that make a validated hardware/software capability what it is. Comparing a baseline... |
 | `semantic_module_selector` | 284 | 2 | product | TMRC | Concrete module proposal over a validated semantic capability intent. Stage 1 (semantic_module_intent) is blind to module IDs. Stage 2 receives only the candidate modules returned by deterministic cap... |
 | `bench_loop` | 259 | 2 | product | TMRC | Bench loop closure — capture template → submit → gate verdict (compose + splice builds). |
@@ -42,10 +42,10 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `integrations.qwen_text_client` | 167 | 3 | product | TMRC | Shared Qwen compatible-mode text client (no vision). |
 | `text_usage_ledger` | 163 | 1 | product | TMRC | Local token ledger for text LLM calls (Qwen, agy/Gemini, etc.). |
 | `web_designer` | 155 | 2 | product | TMRC | A designer for ``machine_agent_loop`` that answers with whole files in one message. A model behind a web page has a small number of calls an hour and no file tools. Working through a bridge it spends ... |
+| `agent_job_mcp` | 149 | 2 | product | MC | The workshop (``hs-job``) as MCP tools: few, with short descriptions, everything else looked up when it is needed. ``hs-mcp --workshop`` lists only these. The full server lists 119 tools, whose descri... |
 | `agent_run_receipts` | 148 | 1 | product | TMRC | Durable local agent receipts, not a resumable execution queue. A trial directory is single-use: a later attempt must fork a fresh brief. A POSIX lease distinguishes live workers from receipts left by ... |
 | `integrations.agy_text_client` | 136 | 1 | product | TMRC | Antigravity CLI (`agy`) text backend — separate quota from DashScope. |
 | `vision_usage_ledger` | 133 | 1 | product | TMRC | (no description) |
-| `agent_job_mcp` | 131 | 1 | product | MC | The workshop (``hs-job``) as MCP tools: few, with short descriptions, everything else looked up when it is needed. ``hs-mcp --workshop`` lists only these. The full server lists 119 tools, whose descri... |
 | `derivative_reuse` | 129 | 1 | product | MRC | End-to-end deterministic derivative reuse prediction and adjudication. This module composes capability-manifest diffing with selective evidence impact. The prediction is content-hashed before any oute... |
 | `vision_targets` | 124 | 1 | product | TMRC | (no description) |
 | `integrations.llm_policy` | 122 | 15 | product | TMRC | Central LLM-first vs offline policy for Hardware-Splicer. |
