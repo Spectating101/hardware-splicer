@@ -1410,6 +1410,21 @@ def _params(name: str, given: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _part_company(p: Part) -> None:
+    """At sizes the part was not drawn for, two of its own bodies may run into each other. The later one gives way: a designer cannot mend HS's part, and was failed for
+    3 mm3 of a pump inside itself (24 Dec 2026)."""
+    for j in range(1, len(p.bodies)):
+        for i in range(j):
+            n, body, colour, faces = p.bodies[j]
+            other = p.bodies[i][1]
+            a, b = _bounds([body]), _bounds([other])
+            if not all(a[k] < b[k + 3] and b[k] < a[k + 3] for k in range(3)) or body.intersect(other).Volume() < 0.05:
+                continue
+            cut = body.cut(other)
+            if cut.isValid() and cut.Volume() > 0.2 * body.Volume():
+                p.bodies[j] = (n, cut, colour, None if faces else faces)
+
+
 def make(name: str, params: dict[str, Any] | None = None, part_number: str = "") -> tuple[Part, dict[str, Any]]:
     """The part's bodies and what is known about it. ``part_number`` is what the parts list calls it: a kind drawn for that very part
     is not a stand-in, unless its own sizes were changed."""
@@ -1421,6 +1436,8 @@ def make(name: str, params: dict[str, Any] | None = None, part_number: str = "")
     if wanted == "power_brick" and not a["model"]:
         a["model"] = part_number
     k["make"](p, a)
+    if params:
+        _part_company(p)
     bad = [n for n, s, _, _ in p.bodies if not s.isValid() or s.Volume() <= 0]
     if bad:
         raise PartError(f"{wanted} did not come out as sound solids with these sizes ({', '.join(bad)}); try sizes nearer the usual ones")

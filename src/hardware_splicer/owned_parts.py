@@ -93,7 +93,7 @@ def _measure(line: dict[str, Any], at: str, part: str, thing: dict[str, Any], ki
 
 
 def _backed(unit: str, guess: float, thing: dict[str, Any], supply: tuple[float, float] | None) -> bool:
-    if unit not in ELECTRICAL:
+    if unit not in ELECTRICAL or unit == "v" and 100 <= guess <= 125 and "110 V AC" in str(thing.get("known")):
         return True
     if unit != "v":
         return supply is not None or "V DC" in str(thing.get("known"))
