@@ -86,3 +86,10 @@ summary.dk-group-head { list-style: none; } summary.dk-group-head::-webkit-detai
 .dk-more { cursor: pointer; padding: 4px 14px 4px 40px; color: var(--b-text-3); font-size: var(--b-fs-2); }
 .dk-fates { list-style: none; margin: 0; padding: 0; } .dk-fates li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-top: 1px solid var(--b-line); } .dk-fates li button { text-align: left; } .dk-fates li span { color: var(--b-text-2); white-space: nowrap; }
 .dk-about { display: block; color: var(--b-text-3); font-size: var(--b-fs-2); margin-top: 2px; }
+
+.hs-bench .dk-list-head { font-size: var(--b-fs-2); padding: 13px 14px; border-bottom: 1px solid var(--b-line); }
+.dk-group li .dk-join { padding-left: 14px; } .dk-join .dk-mark { font-style: normal; align-self: start; } .dk-join[data-state="fits"] .dk-mark { background: var(--b-recorded); border-color: var(--b-recorded); color: #fff; } .dk-join[data-state="open"] .dk-mark { border-color: var(--b-unknown); }
+.dk-ends { display: grid; } .dk-ends > div { border: 1px solid var(--b-line-strong); border-radius: 6px; padding: 8px 12px; display: grid; } .dk-ends small { color: var(--b-text-3); font-size: var(--b-fs-1); } .dk-ends strong { font-weight: 600; }
+.dk-ends > p { margin-left: 24px; padding: 8px 0 8px 14px; border-left: 2px solid var(--b-text-2); color: var(--b-text-2); } .dk-ends[data-state="refused"] > p { border-left: 2px dashed var(--b-failed); color: var(--b-failed); } .dk-ends[data-state="not_known"] > p { border-left-style: dashed; } .dk-ends em { display: block; font-style: normal; color: var(--b-text); }
+.dk-feeds { list-style: none; margin: 0; padding: 0; } .dk-feeds li { border-top: 1px solid var(--b-line); } .dk-feeds li > button { display: grid; width: 100%; border: 0; background: none; text-align: left; padding: 9px 0; cursor: pointer; } .dk-feeds li > button:hover strong { color: var(--b-accent); }
+.dk-feeds em { font-style: normal; color: var(--b-text-2); } .dk-feeds [data-state="refused"] em { color: var(--b-failed); } .dk-feeds li > div { padding: 0 0 14px; display: grid; gap: 10px; justify-items: start; }

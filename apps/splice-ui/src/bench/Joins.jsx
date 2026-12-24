@@ -1,16 +1,74 @@
+import { useState } from "react";
 import { Icon } from "./icons.jsx";
 
-const SAYS = { fits: "It fits", refused: "Refused: it would destroy something", missing: "Something is missing between them", not_known: "Nobody knows yet" };
+const SAYS = { fits: "It fits", refused: "Refused", not_known: "Not known", missing: "Something is missing", open: "Still needed" };
+const cap = (t = "") => `${t[0]?.toUpperCase() ?? ""}${t.slice(1)}`;
+const THEN = { works: "works", "works less well": "works less well", stops: "stops", "not known": "nobody knows" };
 
 /** The old devices this design starts from. */
 export function Have({ model, onPick, chip: Chip }) {
   if (!model.devices.length) return <p>No old device is named for this project.</p>;
-  return <ul className="dk-rows">{model.devices.map((d) => { const n = model.parts.filter((p) => p.device === d.key).length;
-    return <li key={d.key}><button type="button" onClick={() => onPick(d.key)}><Chip device={d} /><span><strong>{d.name}</strong><small>{d.map ? "HS has a map of it" : "No map: measure before you use it"}. {n ? `${n} ${n === 1 ? "part" : "parts"} in this design.` : "No part taken yet."}</small></span><Icon name="chevron" size={14} /></button></li>; })}</ul>;
+  return <ul className="dk-rows">{model.devices.map((d) => { const n = model.parts.filter((p) => p.device === d.key && !p.inside && p.fate !== "unsaid").length;
+    return <li key={d.key}><button type="button" onClick={() => onPick(d.key)}><Chip device={d} /><span><strong>{d.name}</strong><small>{d.map ? "HS has a map of it" : "No map: measure before you use it"}. {n ? `This design says what becomes of ${n} of its parts.` : "Nothing is said of its parts yet."}</small></span><Icon name="chevron" size={14} /></button></li>; })}</ul>;
 }
 
-/** What is joined to what, whether it fits, and what is missing. */
-export function Joins({ joins }) {
-  if (!joins.length) return <p>Nobody has written down what is joined to what in this design, so HS cannot say whether the joins fit.</p>;
-  return <ul className="dk-joins">{joins.map((j, i) => <li key={i} data-state={j.state}><strong>{j.a} <span aria-hidden="true">→</span> {j.b}</strong><em>{SAYS[j.state] ?? SAYS.not_known}</em><p>{j.says}</p>{j.missing && <p>Put between them: {j.missing}</p>}</li>)}</ul>;
+/** Every join as one row: what a part still needs, what feeds it, and what a device does without what came out of it. */
+export function joinRows(found) {
+  if (!found) return [];
+  const joined = new Map((found.joins ?? []).filter((j) => j.need).map((j) => [j.need, j]));
+  return [
+    ...(found.needs ?? []).map((n) => { const j = joined.get(n.key); return { key: `n:${n.key}`, need: n, join: j ?? null, state: j ? j.state : "open", title: j ? `${j.a} → ${n.part}` : `${n.part} needs ${n.by ?? n.what}`, on: [n.device, n.part, j?.a] }; }),
+    ...(found.without ?? []).map((w) => { const own = w.models.some((m) => m.length > 4 && w.device.toLowerCase().includes(m.toLowerCase().replace(/^xiaomi /, "").replace(/ \(.*/, "")));
+      return { key: `w:${w.device}`, without: w, own, state: w.then === "stops" ? "refused" : w.then === "works" && own ? "fits" : "not_known", title: `${w.device} without ${w.names.map((n) => n.split(/ with | \(/)[0].toLowerCase()).join(", ")}`, on: [w.device, ...w.names] }; }),
+    ...(found.joins ?? []).filter((j) => !j.need).map((j, i) => ({ key: `j:${i}`, join: j, state: j.state ?? "not_known", title: `${j.a} → ${j.b}`, on: [j.a, j.b] })),
+  ];
+}
+
+export function JoinList({ rows, chosen, onPick }) {
+  const groups = [["Refused", ["refused"]], ["Still needed", ["open", "missing"]], ["Not known", ["not_known"]], ["Fits", ["fits"]]];
+  return <section className="dk-list" aria-label="Joins"><h2 className="dk-list-head">What is joined to what</h2><div className="dk-list-body">
+    {!rows.length && <p className="dk-none">No join is written down for this design.</p>}
+    {groups.map(([name, states]) => { const mine = rows.filter((r) => states.includes(r.state)); return mine.length > 0 && <div key={name} className="dk-group"><h3 className="dk-group-head"><strong>{name}</strong><small>{mine.length}</small></h3>
+      <ul>{mine.map((r) => <li key={r.key}><button type="button" data-drawn="" className="dk-join" data-state={r.state} aria-pressed={chosen === r.key} onClick={() => onPick(r.key)}><i className="dk-mark" aria-hidden="true">{r.state === "fits" ? <Icon name="tick" size={12} /> : r.state === "refused" ? "!" : r.state === "not_known" ? "?" : ""}</i><span>{r.title}</span></button></li>)}</ul></div>; })}</div></section>;
+}
+
+/** The two ends and what stands between them. */
+function Ends({ from, to, state, missing }) {
+  return <div className="dk-ends" data-state={state}><div><small>Gives</small><strong>{from}</strong></div><p>{state === "fits" ? "fits" : state === "refused" ? "does not go" : "not known"}{missing && <em>missing: {missing}</em>}</p><div><small>Needs</small><strong>{to}</strong></div></div>;
+}
+
+/** One join: whether it holds and why; for a need, everything here that could feed it. What would destroy a part cannot be joined. */
+export function JoinSheet({ row, onClose, onJoin, onPart, onAdd, busy, error }) {
+  const [open, setOpen] = useState(null);
+  const n = row.need;
+  const w = row.without;
+  return (
+    <div className="dk-sheet" data-testid="join-sheet">
+      <header className="dk-sheet-head"><div><h2>{n ? `${n.part}: ${n.by ?? n.what}` : row.title}</h2><p>{n ? n.device : SAYS[row.state]}</p></div><button type="button" className="wb-btn" aria-label="Close" onClick={onClose}><Icon name="close" size={14} /></button></header>
+      <div className="dk-sheet-body">
+        {w && <><p><strong>{row.own || w.then !== "works" ? `It ${THEN[w.then] ?? w.then}.` : "It works on others; nobody has shown it on yours."}</strong> {w.why}</p>{w.models.length > 0 && <p className="bd-quiet">Seen on {w.models.join(", ")}.</p>}</>}
+        {n && <p>{n.say}</p>}
+        {row.join && <Ends from={row.join.a} to={n?.part ?? row.join.b} state={row.state} missing={row.join.missing?.name} />}
+        {row.join?.says && <p>{cap(row.join.says)}.</p>}
+        {row.join && n && <button type="button" className="wb-btn" disabled={busy} onClick={onPart}>Take this join apart</button>}
+        {n && !row.join && (n.what !== "power" ? <p className="bd-quiet">HS has no list of what could serve this. It stays open until somebody says how it is met.</p> : <section><h3>What could feed it</h3>
+          {!n.sources.length && <p>Nothing you have here gives a supply.</p>}
+          <ul className="dk-feeds">{n.sources.map((s) => <li key={s.name} data-state={s.state}>
+            <button type="button" aria-expanded={open === s.name} onClick={() => setOpen((o) => (o === s.name ? null : s.name))}><strong>{s.name}</strong><em>{cap(s.verdict)}</em></button>
+            {(open === s.name || s.state === "refused" && n.sources.length === 1) && <div><p>{cap(s.why)}.</p>
+              {s.state === "refused" ? s.missing ? <><p>Put between them: <strong>{s.missing.name}</strong></p><button type="button" className="wb-btn is-primary" disabled={busy} onClick={() => onAdd(s.missing)}>Add it</button></> : <p>No single piece mends this.</p>
+                : <button type="button" className="wb-btn is-primary" disabled={busy} onClick={() => onJoin(s)}>{s.state === "fits" ? "Join them" : "Join them, not known yet"}</button>}</div>}</li>)}</ul></section>)}
+        {error && <p className="bd-error" role="alert">{error}</p>}
+        <p className="bd-quiet">From the maps and the figures named. Nothing here was measured.</p>
+      </div>
+    </div>
+  );
+}
+
+/** What the step says before a join is chosen. */
+export function Joins({ found, rows }) {
+  const n = (s) => rows.filter((r) => r.state === s).length;
+  if (!rows.length) return <p>{found?.unsaid?.length ? `Nobody has said which parts of ${found.unsaid.join(" and ")} this design uses, so HS cannot say what they need. Take a part in step 1.` : "Nobody has written down what is joined to what, so HS cannot say whether it fits."}</p>;
+  return <><p className="bd-says">{[n("refused") && `${n("refused")} refused`, n("open") && `${n("open")} still needed`, n("not_known") && `${n("not_known")} not known`, n("fits") && `${n("fits")} fit`].filter(Boolean).join(", ").replace(/^./, (c) => c.toUpperCase())}.</p>
+    <p>Choose one on the left. HS holds what a part needs against what the other gives; a join that would destroy something is refused, and the missing piece is offered.</p>{found?.unsaid?.length > 0 && <p className="bd-quiet">Nothing is said yet of the parts of {found.unsaid.join(" and ")}.</p>}</>;
 }

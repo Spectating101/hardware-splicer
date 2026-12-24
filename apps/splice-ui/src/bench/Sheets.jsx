@@ -70,12 +70,12 @@ function Reading({ record, onConfirm }) {
 }
 
 /** What a chosen part is, where it comes from, what it asks and gives, what it costs, where it goes in, and what is open on it. */
-export function PartSheet({ part, model, faults, step, steps, joins, onStep, onPick, onClose, onPanel }) {
+export function PartSheet({ part, model, faults, step, steps, joins, onJoin, onStep, onPick, onClose, onPanel }) {
   const device = model.devices.find((d) => d.key === part.device);
   const map = useMap(device?.map);
   const module = moduleOf(map, part);
   const own = faults.filter((f) => f.on.includes(part.key) || part.device && f.on.includes(part.device));
-  const mine = joins.filter((j) => [j.a, j.b].some((n) => n === part.name));
+  const mine = joins.filter((r) => device ? r.on[0] === device.name && r.on.some((n) => n && n !== device.name && part.module && n.toLowerCase().startsWith(part.name.toLowerCase())) : r.on.includes(part.name));
   const source = part.device ? device : null;
   const from = device ? `Out of ${device.name}` : FROM[part.from] ?? "To buy";
   const of = (part.of ?? []).map((k) => model.parts.find((p) => p.key === k)).filter(Boolean);
@@ -90,7 +90,7 @@ export function PartSheet({ part, model, faults, step, steps, joins, onStep, onP
           {of.length > 0 && <Fact name="Made of">{of.map((p, i) => <span key={p.key}>{i > 0 && ", "}<button type="button" className="bd-link" onClick={() => onPick(p.key)}>{p.name.split(",")[0]}</button></span>)}</Fact>}
           <Fact name="Needs">{module?.needs?.length ? <Asks rows={module.needs} /> : part.from === "made" || part.from === "none" ? "nothing noted" : "HS does not know"}</Fact>
           <Fact name="Gives">{module?.offers?.length ? <Asks rows={module.offers} /> : module?.gives?.length ? module.gives.join(", ") : part.from === "made" || part.from === "none" ? "nothing noted" : "HS does not know"}</Fact>
-          <Fact name="Joined to">{mine.length ? <ul className="dk-asks">{mine.map((j, i) => <li key={i} data-state={j.state}>{j.a === part.name ? j.b : j.a}: {j.says}</li>)}</ul> : <>nobody has written it down. <button type="button" className="bd-link" onClick={() => onPanel("joins")}>See the joins</button></>}</Fact>
+          <Fact name="Joined to">{mine.length ? <ul className="dk-asks">{mine.map((r) => <li key={r.key}><button type="button" className="bd-link" onClick={() => onJoin(r.key)}>{r.title}</button>: {{ fits: "fits", refused: "refused", open: "still open", not_known: "not known", missing: "something is missing" }[r.state]}</li>)}</ul> : <>nobody has written it down. <button type="button" className="bd-link" onClick={() => onPanel("joins")}>See the joins</button></>}</Fact>
           <Fact name="Price">{part.inside || part.taken || device && part.ntd == null ? "comes with the device" : part.from === "made" ? "in the parts it is made of" : part.from === "own" ? "yours" : part.ntd == null ? "no price yet" : <>NT${part.ntd.toLocaleString("en-US")}{part.qty > 1 && " each"}, {KIND[part.kind] ?? "not checked"}{part.seen && `, seen ${/^\d{4}-\d\d-\d\d$/.test(part.seen) ? day(part.seen) : part.seen}`}{part.link && <>. <a href={part.link} target="_blank" rel="noreferrer noopener">{part.shop ? `Open it at ${part.shop}` : "Open the shop page"}</a></>}</>}</Fact>
           <Fact name="Mounted in">{step != null ? <button type="button" className="bd-link" onClick={() => onStep(step)}>{steps[step].title}</button> : steps.length ? "no step names it" : "there are no steps yet"}</Fact>
         </dl>

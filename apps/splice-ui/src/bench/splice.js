@@ -96,7 +96,7 @@ export function spliceOf({ build, made, splice = {}, units = [], maps = {} }) {
     if (p.whole) { const d = device(p.name.split(",")[0], { row: p.key }); p.is = [d.key]; p.from = "device"; }
     else if (p.donor) { p.device = device(p.donor).key; }
   }
-  const made_ = (splice.made ?? []).map((m, i) => ({ key: `m${i}`, name: m.name, qty: 1, from: "made", of: (m.of ?? []).map((o) => parts.find((p) => near(p.name, o))?.key).filter(Boolean), says: m.says ?? "", patterns: m.bodies ?? [] }));
+  const made_ = (splice.made ?? []).map((m, i) => ({ key: `m${i}`, name: m.name, qty: 1, from: m.buy ? "buy" : "made", of: (m.of ?? []).map((o) => parts.find((p) => near(p.name, o))?.key).filter(Boolean), says: m.says ?? "", patterns: m.bodies ?? [] }));
   // modules taken from a device's map: parts of the design that no list has yet
   const taken = (splice.taken ?? []).map((t, i) => ({ key: `t${i}`, name: t.name, qty: 1, from: "device", device: (devices.find((d) => d.map === t.map && (!t.device || d.name === t.device)) ?? device(t.device || t.map, { map: t.map })).key, module: t.module, map: t.map, taken: true }));
   // what stands inside a device, from its map, with what this design does with it
@@ -141,7 +141,7 @@ export function spliceOf({ build, made, splice = {}, units = [], maps = {} }) {
   };
   const groups = [
     ...devices.map((d) => ({ key: d.key, device: d, title: d.name, parts: all.filter((p) => p.device === d.key) })),
-    { key: "made", title: "Made by hand", parts: made_ },
+    { key: "made", title: "Made by hand", parts: made_.filter((m) => m.from === "made") },
     { key: "buy", title: "To buy", parts: all.filter((p) => p.from === "buy") },
     { key: "own", title: "At hand", parts: all.filter((p) => p.from === "own") },
     { key: "none", title: "Drawn, and in no list", parts: all.filter((p) => p.from === "none") },

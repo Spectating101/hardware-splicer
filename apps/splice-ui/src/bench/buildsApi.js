@@ -55,6 +55,8 @@ export async function readText(id, path, signal) {
 /** What the project says about its own splice: {devices, made, taken, joins, links, about, steps}. */
 export const getSplice = (id, signal) => ask(`/${encodeURIComponent(id)}/splice`, { signal });
 export const saveSplice = (id, record) => ask(`/${encodeURIComponent(id)}/splice`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(record) });
+/** What the parts out of old devices still need here, who could give it and whether it fits: {needs, without, joins, unsaid}. */
+export const getJoins = (id, signal) => ask(`/${encodeURIComponent(id)}/joins`, { signal });
 /** The splice map of a kind of device (/v1/splice-maps). */
 export async function getDeviceMap(id, signal) {
   const res = await fetch(`${API_BASE}/v1/splice-maps/${encodeURIComponent(id)}`, { signal });
