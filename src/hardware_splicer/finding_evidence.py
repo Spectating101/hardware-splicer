@@ -307,7 +307,7 @@ def _netlist_lines(finding: dict[str, Any], model: dict[str, Any] | None) -> str
 
     refs = {str(r) for r in finding.get("components") or []} | {str(c.get("ref")) for c in finding.get("connections") or []
                                                                  if isinstance(c, dict) and c.get("ref")}
-    lines = digest(model).splitlines()
+    lines = digest(model, only=refs).splitlines()
     keep, take, in_nets = [], False, False
     touched = {n for n, nodes in model["nets"].items() if any(node["ref"] in refs for node in nodes)}
     for line in lines:
