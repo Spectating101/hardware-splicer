@@ -2,7 +2,8 @@
 
 CAD kernels write each edge twice more as a curve in the parameter space of the two faces beside it (PCURVE), with points and directions
 repeated for every use. Both say nothing the 3D curve and the surface do not say, and make up more than half of the file. ``slim`` leaves
-the parameter curves out, says each repeated thing once and writes lengths to a millionth of a millimetre. Names, colours, the tree and
+the parameter curves of plain faces out, and says each repeated thing once. No figure is
+rounded: a millionth of a millimetre less broke two of 163 bodies of a real box. Names, colours, the tree and
 every face, edge and corner stay. It is for looking and editing: the design's own file is never replaced by it.
 """
 from __future__ import annotations
@@ -11,23 +12,18 @@ import re
 
 _ENTITY = re.compile(r"#(\d+)\s*=\s*(.*?);\s*(?=#\d+\s*=|ENDSEC)", re.S)
 _REF = re.compile(r"#(\d+)")
-_NUMBER = re.compile(r"-?\d+\.\d*(?:E[+-]?\d+)?")
-_CURVE = re.compile(r"(?:SURFACE_CURVE|SEAM_CURVE)\s*\(\s*'[^']*'\s*,\s*#(\d+)\s*,")
+_CURVE = re.compile(r"(?:SURFACE_CURVE|SEAM_CURVE)\s*\(\s*'[^']*'\s*,\s*#(\d+)\s*,\(((?:#\d+,?)*)\)")
+_ON = re.compile(r"PCURVE\('[^']*',#(\d+),")
+_SIMPLE = ("PLANE(", "CYLINDRICAL_SURFACE(", "CONICAL_SURFACE(")  # on these the curve in space says it all; on a swept or free surface a reader needs the other one too
 _TEXT = re.compile(r"('(?:[^']|'')*')")
 # what may be said once: pure geometry, which nothing tells apart but its figures. Vertices, edges and faces are things, not figures.
 _ONCE = ("CARTESIAN_POINT", "DIRECTION", "VECTOR", "LINE", "AXIS2_PLACEMENT_3D", "AXIS1_PLACEMENT", "CIRCLE", "PLANE", "CYLINDRICAL_SURFACE", "ELLIPSE")
 
 
-def _figure(m: re.Match[str]) -> str:
-    text = repr(round(float(m[0]), 9 if abs(float(m[0])) <= 1 else 6)).upper()  # a direction needs more places than a length
-    text = "0." if text in ("-0.0", "0.0") else text[:-1] if text.endswith(".0") else text
-    return text if "." in text else text.replace("E", ".E")
-
-
 def _tight(body: str) -> str:
     out = []
     for i, piece in enumerate(_TEXT.split(body)):  # a name in quotes stays as it is
-        out.append(piece if i % 2 else _NUMBER.sub(_figure, re.sub(r"\s+", "", piece)))
+        out.append(piece if i % 2 else re.sub(r"\s+", "", piece))
     return "".join(out)
 
 
@@ -41,7 +37,12 @@ def slim(text: str) -> str:
     if not rows:
         return text
     used = {int(r) for b in rows.values() for r in _REF.findall(b)}
-    goes = {n: int(m[1]) for n, b in rows.items() if (m := _CURVE.match(b)) and int(m[1]) in rows}
+
+    def plain(pcurves: str) -> bool:
+        on = [_ON.match(rows.get(int(p), "")) for p in _REF.findall(pcurves)]
+        return all(m and rows.get(int(m[1]), "").startswith(_SIMPLE) for m in on)
+
+    goes = {n: int(m[1]) for n, b in rows.items() if (m := _CURVE.match(b)) and int(m[1]) in rows and plain(m[2])}
 
     def target(n: int) -> int:
         seen = set()
