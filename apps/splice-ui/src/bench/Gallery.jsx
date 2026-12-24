@@ -42,6 +42,9 @@ export function Gallery({ id, title, pictures, models, show }) {
   const keys = (e) => { const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (by && pictures.length > 1) { e.preventDefault(); step(by); } };
   const ways = [...(all ? [["pictures", "Pictures"]] : []), ...(models.length ? [["3d", "3D"], ["apart", "Pull apart", pieces === 1]] : [])];
   const says = `${way !== "pictures" ? "Computer model." : now.kind === "drawing" ? "Drawing." : "Computer picture."} Nothing has been built.`;
+  // a model that was drawn pulled apart says more than one the page pulls apart itself
+  const taken = models.find((m) => /explode|pulled.?apart/i.test(`${m.path} ${m.name}`));
+  const seen = way === "apart" && taken && model === models[0]?.path ? taken.path : model;
   const count = `${at + 1} of ${pictures.length}`;
   if (!all && !models.length) return <div className="bd-drawn"><div className="bd-far"><h2>There is no picture of this one</h2><p>What it does have is under Files.</p></div></div>;
   return (
@@ -50,7 +53,7 @@ export function Gallery({ id, title, pictures, models, show }) {
         onTouchEnd={(e) => { const by = touch.current == null ? 0 : e.changedTouches[0].clientX - touch.current; touch.current = null; if (Math.abs(by) > 48 && pictures.length > 1) step(by < 0 ? 1 : -1); }}>
         {way === "pictures" ? <button type="button" className="bd-enlarge" aria-label={`Enlarge: ${now.caption || title}`} onClick={() => setLarge(true)} onKeyDown={keys}>
           <FittedPicture whole src={pictureUrl(id, now.path)} alt={now.caption || title} /></button>
-          : <Suspense fallback={<p className="bd-stage-note">Opening the model…</p>}><ModelViewer3D key={model} url={modelUrl(id, model)} zUp={!model.endsWith(".kicad_pcb")} title={title} apart={way === "apart"} onParts={setPieces} /></Suspense>}
+          : <Suspense fallback={<p className="bd-stage-note">Opening the model…</p>}><ModelViewer3D key={seen} url={modelUrl(id, seen)} zUp={!seen.endsWith(".kicad_pcb")} title={title} apart={way === "apart"} still={seen === taken?.path} onParts={setPieces} /></Suspense>}
       </div>
       {way === "pictures" && <div className="bd-caption"><p aria-live="polite">{now.caption}{ways.length < 2 && <small>{says}</small>}</p>{pictures.length > 1 && <span>{count}</span>}</div>}
       {way === "pictures" && pictures.length > 1 && <ul className="bd-strip" ref={strip} aria-label="Pictures">{pictures.map((p, i) => <li key={p.path}>
@@ -58,7 +61,7 @@ export function Gallery({ id, title, pictures, models, show }) {
       {(ways.length > 1 || way !== "pictures") && <div className="bd-view-bar">
         {ways.length > 1 && <Ways ways={ways} at={way} onPick={setWay} />}
         <p>{says}</p>
-        {way !== "pictures" && models.length > 1 && <select aria-label="Show another part of it" value={model} onChange={(e) => { setModel(e.target.value); setPieces(null); }}>{models.map((m) => <option key={m.path} value={m.path}>{m.name}</option>)}</select>}
+        {way !== "pictures" && models.length > 1 && <select aria-label="Show another part of it" value={seen} onChange={(e) => { setModel(e.target.value); setPieces(null); }}>{models.map((m) => <option key={m.path} value={m.path}>{m.name}</option>)}</select>}
       </div>}
       {large && <Enlarged src={pictureUrl(id, now.path)} caption={now.caption} onClose={() => setLarge(false)} onStep={pictures.length > 1 ? step : undefined} count={count} />}
     </>

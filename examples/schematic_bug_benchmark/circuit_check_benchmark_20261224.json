@@ -1,0 +1,1171 @@
+{
+ "schema": "hardware_splicer.circuit_check_benchmark.v1",
+ "captured": "2026-12-24",
+ "role": "Development and sealed half for circuit_check. Both are spent now.",
+ "method": "161 public fix commits that change a KiCad schematic, from repositories and owners in none of the earlier records, found by a fixed word search and split by a hash of the repository name. A board counts when the netlist change shows a real electrical fault being corrected. Each checker reads the board before and after the fix, without network and datasheets. A hit names the part or net and the right trouble, is gone after the fix, and is judged from a list without tool names. The headline is faults named in a tool's first ten lines, in its own order of gravity.",
+ "versions": {
+  "aaonhub_pcb-agent-kit": "168ca51c18583d1c519925583e64bb04a9fb9057",
+  "aklofas_kicad-happy": "84dd153ff6bb4f9489d8d2d1876bdc94b338bda1",
+  "eLSeR17_pcb-ai-agent": "025d4b1b68fd67cb07cd1a93e6bd2dead66a37e4",
+  "hosseinnosrati_kicad-guard": "a8c89c9c4d448ac9cb8f0073da47632c25b22d1c",
+  "manuJL_kicad-schematic-reviewer": "280c21910333331f9022c0fb215e9f1105208244",
+  "meetbhatt2113_embedded-hw-design-agent": "9e8c2c3ac3a346665d1f25af916fe5f440ad8792",
+  "mixelpixx_Konnect": "676efce43c9779f9f9e59a9181cb0746c6452650",
+  "oaslananka_kicad-mcp-pro": "600a5ffd4b5ebffd2e7971e0896d259d8de9ef7b",
+  "R0mba-Na11avan_Ohmen": "5b1c8ec192b461be4419292bc309c52936421187",
+  "tipoLi5890_akcli": "90e3937de9990da6c9e3bc140a9a6ce6b3bf070b",
+  "kicad_cli": "10.0.8 (development), 10.0 PPA (sealed)",
+  "kicad_happy_nov": "6b9767e19979cdef91631573753b1547efdbeab9"
+ },
+ "honesty": "circuit_check was written while reading the development half, so its result there is fit. It was frozen and committed before any sealed fault or output was seen, and run on the sealed half once. One person confirmed the faults, judged the findings and wrote the rules.",
+ "development": {
+  "boards": 25,
+  "faults": 41,
+  "result": {
+   "HS rules at bcf9fa27": {
+    "boards": 25,
+    "found": 5,
+    "in_first_ten_lines": 5,
+    "lines_a_board": 1.8,
+    "loud_lines_in_first_ten_on_the_fixed_board": 0.7
+   },
+   "kicad_erc": {
+    "boards": 25,
+    "found": 11,
+    "in_first_ten_lines": 1,
+    "lines_a_board": 204.0,
+    "loud_lines_in_first_ten_on_the_fixed_board": 10.0
+   },
+   "kicad_happy_nov": {
+    "boards": 25,
+    "found": 10,
+    "in_first_ten_lines": 4,
+    "lines_a_board": 62.9,
+    "loud_lines_in_first_ten_on_the_fixed_board": 7.4
+   },
+   "kicad_happy": {
+    "boards": 25,
+    "found": 10,
+    "in_first_ten_lines": 4,
+    "lines_a_board": 61.4,
+    "loud_lines_in_first_ten_on_the_fixed_board": 6.7
+   },
+   "akcli": {
+    "boards": 25,
+    "found": 11,
+    "in_first_ten_lines": 2,
+    "lines_a_board": 61.1,
+    "loud_lines_in_first_ten_on_the_fixed_board": 7.2
+   },
+   "hwtool": {
+    "boards": 25,
+    "found": 1,
+    "in_first_ten_lines": 1,
+    "lines_a_board": 19.4,
+    "loud_lines_in_first_ten_on_the_fixed_board": 5.7
+   },
+   "pcbkit": {
+    "boards": 24,
+    "found": 6,
+    "in_first_ten_lines": 4,
+    "lines_a_board": 13.9,
+    "loud_lines_in_first_ten_on_the_fixed_board": 6.0
+   },
+   "kicad_guard": {
+    "boards": 25,
+    "found": 0,
+    "in_first_ten_lines": 0,
+    "lines_a_board": 3.1,
+    "loud_lines_in_first_ten_on_the_fixed_board": 2.4
+   },
+   "schematic_reviewer": {
+    "boards": 25,
+    "found": 0,
+    "in_first_ten_lines": 0,
+    "lines_a_board": 2.2,
+    "loud_lines_in_first_ten_on_the_fixed_board": 1.2
+   },
+   "ohmen": {
+    "boards": 25,
+    "found": 0,
+    "in_first_ten_lines": 0,
+    "lines_a_board": 0.3,
+    "loud_lines_in_first_ten_on_the_fixed_board": 0.3
+   },
+   "pcb_ai_agent": {
+    "boards": 25,
+    "found": 1,
+    "in_first_ten_lines": 1,
+    "lines_a_board": 5.4,
+    "loud_lines_in_first_ten_on_the_fixed_board": 1.4
+   },
+   "konnect": {
+    "boards": 25,
+    "found": 0,
+    "in_first_ten_lines": 0,
+    "lines_a_board": 12.0,
+    "loud_lines_in_first_ten_on_the_fixed_board": 4.3
+   },
+   "kicad_mcp_pro": {
+    "boards": 25,
+    "found": 2,
+    "in_first_ten_lines": 2,
+    "lines_a_board": 7.2,
+    "loud_lines_in_first_ten_on_the_fixed_board": 5.5
+   },
+   "union of four tools, agreement first": {
+    "boards": 25,
+    "found": 13,
+    "in_first_ten_lines": 6,
+    "lines_a_board": 84.6,
+    "loud_lines_in_first_ten_on_the_fixed_board": 9.4
+   },
+   "circuit_check at 88a43eec": {
+    "boards": 25,
+    "found": 21,
+    "in_first_ten_lines": 21,
+    "lines_a_board": 2.7,
+    "loud_lines_in_first_ten_on_the_fixed_board": 0.6
+   }
+  }
+ },
+ "sealed": {
+  "boards": 21,
+  "faults": 33,
+  "result": {
+   "HS rules at bcf9fa27": {
+    "boards": 21,
+    "found": 7,
+    "in_first_ten_lines": 7,
+    "lines_a_board": 6.6,
+    "loud_lines_in_first_ten_on_the_fixed_board": 0.8
+   },
+   "kicad_erc": {
+    "boards": 21,
+    "found": 6,
+    "in_first_ten_lines": 4,
+    "lines_a_board": 409.1,
+    "loud_lines_in_first_ten_on_the_fixed_board": 9.5
+   },
+   "kicad_happy_nov": {
+    "boards": 21,
+    "found": 11,
+    "in_first_ten_lines": 5,
+    "lines_a_board": 78.2,
+    "loud_lines_in_first_ten_on_the_fixed_board": 7.5
+   },
+   "kicad_happy": {
+    "boards": 21,
+    "found": 10,
+    "in_first_ten_lines": 4,
+    "lines_a_board": 74.5,
+    "loud_lines_in_first_ten_on_the_fixed_board": 6.5
+   },
+   "akcli": {
+    "boards": 21,
+    "found": 11,
+    "in_first_ten_lines": 0,
+    "lines_a_board": 113.7,
+    "loud_lines_in_first_ten_on_the_fixed_board": 8.9
+   },
+   "hwtool": {
+    "boards": 21,
+    "found": 11,
+    "in_first_ten_lines": 8,
+    "lines_a_board": 36.5,
+    "loud_lines_in_first_ten_on_the_fixed_board": 5.9
+   },
+   "pcbkit": {
+    "boards": 20,
+    "found": 6,
+    "in_first_ten_lines": 3,
+    "lines_a_board": 22.3,
+    "loud_lines_in_first_ten_on_the_fixed_board": 6.8
+   },
+   "kicad_guard": {
+    "boards": 21,
+    "found": 1,
+    "in_first_ten_lines": 1,
+    "lines_a_board": 3.4,
+    "loud_lines_in_first_ten_on_the_fixed_board": 2.6
+   },
+   "schematic_reviewer": {
+    "boards": 21,
+    "found": 4,
+    "in_first_ten_lines": 4,
+    "lines_a_board": 8.1,
+    "loud_lines_in_first_ten_on_the_fixed_board": 2.7
+   },
+   "ohmen": {
+    "boards": 21,
+    "found": 0,
+    "in_first_ten_lines": 0,
+    "lines_a_board": 0.7,
+    "loud_lines_in_first_ten_on_the_fixed_board": 0.7
+   },
+   "pcb_ai_agent": {
+    "boards": 21,
+    "found": 5,
+    "in_first_ten_lines": 4,
+    "lines_a_board": 27.3,
+    "loud_lines_in_first_ten_on_the_fixed_board": 4.9
+   },
+   "konnect": {
+    "boards": 21,
+    "found": 1,
+    "in_first_ten_lines": 1,
+    "lines_a_board": 21.5,
+    "loud_lines_in_first_ten_on_the_fixed_board": 5.9
+   },
+   "kicad_mcp_pro": {
+    "boards": 21,
+    "found": 4,
+    "in_first_ten_lines": 4,
+    "lines_a_board": 8.5,
+    "loud_lines_in_first_ten_on_the_fixed_board": 6.3
+   },
+   "union of four tools, agreement first": {
+    "boards": 21,
+    "found": 13,
+    "in_first_ten_lines": 7,
+    "lines_a_board": 142.2,
+    "loud_lines_in_first_ten_on_the_fixed_board": 9.4
+   },
+   "circuit_check at 88a43eec": {
+    "boards": 21,
+    "found": 13,
+    "in_first_ten_lines": 11,
+    "lines_a_board": 4.5,
+    "loud_lines_in_first_ten_on_the_fixed_board": 1.3
+   }
+  },
+  "wrong_or_noise_lines_on_a_fixed_board_judged": {
+   "circuit_check at 88a43eec": 0.2,
+   "HS rules at bcf9fa27": 0.0,
+   "hwtool": 2.3,
+   "pcbkit": 2.3,
+   "kicad_happy": 3.9,
+   "akcli": 6.2,
+   "kicad_erc": 9.5
+  },
+  "found_by_no_checker": 19
+ },
+ "cases_development": [
+  {
+   "repo": "muni-works/rose",
+   "fix_commit": "1196535995c45acdee920db3839cf66a35ca1695",
+   "parent": "60f91882d0e4a3f3f219b718c91f3062a35a5b01",
+   "faults": [
+    {
+     "what": "The e-paper connector J3 (GDEY0213Z98, 24 pins) is wired to the wrong pins: pin 4, which is NC on the panel, carries EPD_VGL's capacitor, pin 5 (VSH2) carries EPD_VGH's and pin 22 (VSL) carries EPD_VSH2's.",
+     "class": "wrong pinout",
+     "sure": "high",
+     "found_in_first_ten_by": []
+    }
+   ]
+  },
+  {
+   "repo": "rrothwell/MECB_video_mono",
+   "fix_commit": "a9c89eabfd5ec32f04e800cce93ecbb58aedbbfe",
+   "parent": "be2e9b34b101f3d522a2ebc3fa293eff4b12c248",
+   "faults": [
+    {
+     "what": "U10 (74HC245) direction pin 1 (A->B) is left open, so the bus transceiver's direction is undefined.",
+     "class": "open or floating",
+     "sure": "high",
+     "found_in_first_ten_by": [
+      "hs_rules",
+      "kicad_happy_nov",
+      "kicad_happy",
+      "u:union",
+      "u:verified"
+     ]
+    },
+    {
+     "what": "U1 (HD6445 CRTC) reset pin 3 (/RES) is tied to +5V and never resets, while the bus reset ECB_RESET goes to its light-pen pin 4 (LPSTB).",
+     "class": "wrong pin",
+     "sure": "high",
+     "found_in_first_ten_by": []
+    },
+    {
+     "what": "U11 (74HC166 shift register) load pin 15 (PE) is left open, so pixels cannot be loaded.",
+     "class": "open or floating",
+     "sure": "high",
+     "found_in_first_ten_by": [
+      "hs_rules",
+      "kicad_happy_nov",
+      "kicad_happy",
+      "u:union",
+      "u:verified"
+     ]
+    },
+    {
+     "what": "U2 (AS6C1008 SRAM) chip enable pin 22 (/CE1) is left open.",
+     "class": "open or floating",
+     "sure": "high",
+     "found_in_first_ten_by": [
+      "hs_rules",
+      "pcbkit",
+      "u:union",
+      "u:verified"
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "TIGP-Experimental-Methods/class-board-2026",
+   "fix_commit": "db7e31c27f111164ffa944307abe6ad5eb3647b9",
+   "parent": "c8f722dcb748adf4a7c7d049c25d4c40203f4700",
+   "faults": [
+    {
+     "what": "Q901 (AOD4185, P-channel reverse-polarity MOSFET) is in backwards: its source is on the input VIN_F and its drain on the load +VEXT, so it gives no reverse protection and its body diode blocks the normal direction.",
+     "class": "polarity",
+     "sure": "high",
+     "found_in_first_ten_by": []
+    },
+    {
+     "what": "The transmit signal through C810 goes to TX_VMID, the mid-supply bias node that C811 and C812 bypass to ground, which is also U802's +IN; the signal is shorted to ground for AC.",
+     "class": "short",
+     "sure": "high",
+     "found_in_first_ten_by": []
+    }
+   ]
+  },
+  {
+   "repo": "Sargunjit5915/Drone-CM5-Carrier",
+   "fix_commit": "ee75fbc144f05c514fc828856490b01479f38080",
+   "parent": "1ac3b57754c8bf195027c9fc8bc89a663941f0aa",
+   "faults": [
+    {
+     "what": "Module1 (CM5) pin 78 GPIO_VREF is not connected; the module needs it on 3.3 V or 1.8 V or its GPIO bank has no supply.",
+     "class": "wrong supply",
+     "sure": "high",
+     "found_in_first_ten_by": [
+      "u:verified"
+     ]
+    },
+    {
+     "what": "The MIPI ESD array U8 sits on nets that reach nothing else (MIPI_D0_P, MIPI_D0_N, MIPI_D1_P, MIPI_D1_N and '+3,3V' with a comma): label typos for MIPI0_... and +3.3V, so it protects nothing.",
+     "class": "open or floating",
+     "sure": "high",
+     "found_in_first_ten_by": [
+      "hwtool",
+      "pcbkit",
+      "pcb_ai_agent",
+      "u:verified"
+     ]
+    },
+    {
+     "what": "The USB3 connector J1's D+/D- go to the CM5's separate USB2 port (pins 105, 103) and not to USB3-0's own D_P/D_N (pins 134, 136), which are left open.",
+     "class": "wrong pin",
+     "sure": "high",
+     "found_in_first_ten_by": []
+    }
+   ]
+  },
+  {
+   "repo": "nunogbento/HOMEKIT-DOMOTICS",
+   "fix_commit": "553fbca92e9e7a31139c7022e3e706c6988bf530",
+   "parent": "62bfd4229f78efb6e497ca53b29bc63f6c338c8a",
+   "faults": [
+    {
+     "what": "The 3.3 V supply is split in two: the regulator IC1's output is on net VCC (with U2) while the ESP module ESP0, the expander IC7 and the pull-ups are on a separate net 3.3V that no regulator feeds.",
+     "class": "open or floating",
+     "sure": "high",
+     "found_in_first_ten_by": [
+      "kicad_erc",
+      "u:verified"
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "RomanGrekov/solar-home-assist",
+   "fix_commit": "1f5f4c69b9113886a63f947c0261a9d7102845f6",
+   "parent": "16ecfd1253df744712cf82ca0003fd647b7a6597",
+   "faults": [
+    {
+     "what": "The ESP-12F symbol U1 numbers its pads wrongly from pad 9 on (it puts GND on 9, GPIO15 on 10, TXD on 16 ...; on the module 9 to 14 are the flash pins, 15 is GND, 21 RXD, 22 TXD), so ground, UART and boot pins land on the wrong pads.",
+     "class": "wrong pinout",
+     "sure": "high",
+     "found_in_first_ten_by": []
+    }
+   ]
+  },
+  {
+   "repo": "hulakov/NosHub",
+   "fix_commit": "91612eda6e78045d12260e4f744c082e8d196871",
+   "parent": "e5a4ae2da8e5faa12cba6e9f242be953b33b0530",
+   "faults": [
+    {
+     "what": "U6 (TLV62569 buck) feedback pin 5 (FB) is not connected to its divider R13/R14; it only reaches C24, so the output is not regulated.",
+     "class": "open or floating",
+     "sure": "high",
+     "found_in_first_ten_by": [
+      "akcli",
+      "kicad_mcp_pro",
+      "u:union",
+      "u:verified"
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "Shuzukochan/ESP32-2-Relay",
+   "fix_commit": "41f631e79425b82e63ce0fa62cbf90c78a99954d",
+   "parent": "e0b88ce5003978faeb60cc1567bd600184dc96cd",
+   "faults": [
+    {
+     "what": "The relay outputs use IO34 and IO35 of the ESP32 (U4), which are input-only and cannot drive anything.",
+     "class": "wrong pin",
+     "sure": "high",
+     "found_in_first_ten_by": [
+      "u:verified"
+     ]
+    },
+    {
+     "what": "Q1 and Q2 are PNP (BC857) with their emitters on ground in a low-side relay driver that needs NPN, so the relays cannot switch.",
+     "class": "wrong part",
+     "sure": "high",
+     "found_in_first_ten_by": [
+      "u:verified"
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "tomvanklinken/voerautomaat",
+   "fix_commit": "c3e351b3c22f66c80136f6f6d936a3c5815da6a0",
+   "parent": "52c189a7f6a0e583973d3410aaa2ae7e1d8bf94e",
+   "faults": [
+    {
+     "what": "The 3.3 V regulator U2 (TPS7A2533, 300 mA) is too small for the ESP32-C6 module, which asks for a 0.5 A supply.",
+     "class": "wrong part",
+     "sure": "medium",
+     "found_in_first_ten_by": []
+    }
+   ]
+  },
+  {
+   "repo": "lily-osp/PID_simple_controll",
+   "fix_commit": "96f3ba4c82e74a6289b9526d2e372eec5fea54d6",
+   "parent": "25102a00c276c32f4fa1efb60dc369770f1eefa2",
+   "faults": [
+    {
+     "what": "The motor controller U1 (JY01) has its top and bottom gate outputs swapped on two phases: pin 9 BT goes to GO_BB and pin 10 BB to GO_BT, pin 11 CT to GO_CB and pin 12 CB to GO_CT, so high and low side of phases B and C are exchanged.",
+     "class": "swapped signals",
+     "sure": "high",
+     "found_in_first_ten_by": []
+    },
+    {
+     "what": "The half-bridge parts Q2, Q3, Q4 (JY2605M) are drawn with an invented pinout: pins 1, 2, 3, 6, 7 do not match the part, so supply, ground and phase are on the wrong pins.",
+     "class": "wrong pinout",
+     "sure": "medium",
+     "found_in_first_ten_by": []
+    }
+   ]
+  },
+  {
+   "repo": "alex-snigir/water-controller",
+   "fix_commit": "70d712841319f4375dfe0953943f27968f2dd578",
+   "parent": "a6a54304b6a3ec5ccb3ea11e566209ec6c964f16",
+   "faults": [
+    {
+     "what": "The electrolytic capacitor C5 (100 uF, 35 V) is in backwards: pin 1 (+) on GND and pin 2 on +12V.",
+     "class": "polarity",
+     "sure": "high",
+     "found_in_first_ten_by": [
+      "pcbkit",
+      "u:union",
+      "u:verified"
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "jjagn/ebike-computer",
+   "fix_commit": "176e56e2db9262a3ce74f2b6e8a5641063b1982b",
+   "parent": "d89a28031096fd7432cb2cc34a160a3ef0374330",
+   "faults": [
+    {
+     "what": "The supply inputs of both buck regulators U3 and U4 (VIN1, VIN2, EN) are reached only through capacitors (C3 to C6, C20 to C23) in series with VCC; no DC path feeds them.",
+     "class": "open or floating",
+     "sure": "high",
+     "found_in_first_ten_by": [
+      "kicad_happy_nov",
+      "kicad_happy",
+      "akcli",
+      "u:verified"
+     ]
+    },
+    {
+     "what": "The MCU's analog ground, U1 pin 12 VSSA, is on GNDA, which is not joined to GND anywhere.",
+     "class": "open or floating",
+     "sure": "high",
+     "found_in_first_ten_by": [
+      "u:verified"
+     ]
+    },
+    {
+     "what": "The 5 V buck output (L2, net +5V) is joined straight to the USB connector J4's VBUS, so the board feeds back into the USB host.",
+     "class": "wrong supply",
+     "sure": "high",
+     "found_in_first_ten_by": []
+    }
+   ]
+  },
+  {
+   "repo": "reneayoroa/Instrumented-Insole",
+   "fix_commit": "0d89103df52bc6e4e0739e54ca5341d4b69b96af",
+   "parent": "6c07bebc04e56242eb8a491fe21e76301d41119d",
+   "faults": [
+    {
+     "what": "The ESP32-C3's strapping pins IO8 and IO2 (U5 pins 22 and 5) have no pull-up; they float at reset and the chip may not boot or enter download mode.",
+     "class": "missing pull or bias",
+     "sure": "high",
+     "found_in_first_ten_by": [
+      "u:verified"
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "Sternenlabor/Blinkenstar",
+   "fix_commit": "6e052d497aec13174658d8c6c9b8169c8b778bdf",
+   "parent": "e7b08d3d82e5fb71b0e8775d77816e5063198210",
+   "faults": [
+    {
+     "what": "Two nets are swapped at the ATtiny88 U2: the audio input AVR_AUDIO_IN is on pin 11 (PD7, no ADC) and matrix column C8 on pin 19 (PA0, which is ADC6).",
+     "class": "swapped signals",
+     "sure": "high",
+     "found_in_first_ten_by": []
+    }
+   ]
+  },
+  {
+   "repo": "RoamView-Technologies/RoamView",
+   "fix_commit": "92637739f642b756582f9c263d6a3504aca6e722",
+   "parent": "992ea6d93ce8966ba645af169d47b1b752c59090",
+   "faults": [
+    {
+     "what": "The connectors J14 and J15 for TSOP38238 infrared receivers have ground and supply exchanged (pin 2 should be GND, pin 3 VS).",
+     "class": "wrong pinout",
+     "sure": "high",
+     "found_in_first_ten_by": []
+    },
+    {
+     "what": "The connector J16 for the DRV5032 Hall sensor has its three pins rotated (VCC should be 1, then GND and OUT as the part has them).",
+     "class": "wrong pinout",
+     "sure": "high",
+     "found_in_first_ten_by": []
+    },
+    {
+     "what": "The WS2812 strip connector J17 has data on pin 1 and +5 V on pin 2, exchanged.",
+     "class": "wrong pinout",
+     "sure": "high",
+     "found_in_first_ten_by": []
+    },
+    {
+     "what": "The sensor connectors J19 to J23 (VL53L4CD) and the like have GND missing from pin 2, with SCL, SDA and XSHUT shifted by one.",
+     "class": "wrong pinout",
+     "sure": "high",
+     "found_in_first_ten_by": []
+    }
+   ]
+  },
+  {
+   "repo": "stefanofinetti/MF_A320_Glareshield",
+   "fix_commit": "d7414d3682dde0b6916d34fc40fa37a97e84c390",
+   "parent": "84f4f129af3b6f0f3e5975233e3283f031dffb50",
+   "faults": [
+    {
+     "what": "The LM2596 buck U4 has no catch (freewheel) diode: its output pin net holds only U4.2 and the inductor L1.",
+     "class": "missing pull or bias",
+     "sure": "high",
+     "found_in_first_ten_by": [
+      "u:verified"
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "ChadOhman/yeg-mesh-device",
+   "fix_commit": "5261b7f8e7b197ca0c4595b87cdb742fc2ace168",
+   "parent": "6369dc12583d54e8438ef4d0f56c09973721eca4",
+   "faults": [
+    {
+     "what": "The solar charger U1 (CN3722) lacks the blocking diode after its P-MOSFET Q1; at night the battery feeds back through the inductor and Q1's body diode into the charger's supply VCHG.",
+     "class": "other",
+     "sure": "medium",
+     "found_in_first_ten_by": []
+    }
+   ]
+  },
+  {
+   "repo": "landonh12/SensorHubBoard",
+   "fix_commit": "3e717500247bf3cda5b4945540e8137b4b806b13",
+   "parent": "b814c47dba90fe018eb8d602901485aeb2e6c374",
+   "faults": [
+    {
+     "what": "The STM32F7's VREF+ pin (U7 pin 20) is connected to nothing, so its ADC has no reference.",
+     "class": "open or floating",
+     "sure": "high",
+     "found_in_first_ten_by": [
+      "u:verified"
+     ]
+    },
+    {
+     "what": "The N-channel level shifters Q1 and Q2 (and the P-channel Q3) are drawn with a simulation symbol numbered 1 drain, 2 gate, 3 source, which no SOT-23 MOSFET has (gate 1, source 2, drain 3), so all three pins land on wrong pads.",
+     "class": "wrong pinout",
+     "sure": "medium",
+     "found_in_first_ten_by": []
+    }
+   ]
+  },
+  {
+   "repo": "valletw/esp-atx-power",
+   "fix_commit": "aa33f61b839b2c357b7aa94e3c55a752e198a9f3",
+   "parent": "14f3e5554976d9e239deaa237ca9a197a65d0864",
+   "faults": [
+    {
+     "what": "The TVS diode D106 (SMF5.0A, one-directional, pin 1 is its cathode) has pin 1 on GND and pin 2 on VBUS: it is in backwards and shorts VBUS.",
+     "class": "polarity",
+     "sure": "medium",
+     "found_in_first_ten_by": [
+      "u:verified"
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "ailakshmeesha01-coder/PDB_HW_FILES",
+   "fix_commit": "59b671595811a501b2e7380d984453992144c916",
+   "parent": "d9613f80d397abf9bb23e35a3e20b4642127edaa",
+   "faults": [
+    {
+     "what": "The gate pull-down resistors R11, R12, R13, R23 are 10k, too heavy a load for the isolated gate driver TPSI3050 (U2), whose supply then falls below its lock-out.",
+     "class": "wrong value",
+     "sure": "medium",
+     "found_in_first_ten_by": []
+    }
+   ]
+  },
+  {
+   "repo": "bartman081523/QSSC",
+   "fix_commit": "6b0ee4e47709372a07ce079fd84565739a7bf571",
+   "parent": "e7294a6feb7fcb7270d28520d258d2522ff67137",
+   "faults": [
+    {
+     "what": "The electrometer op-amp U3 (ADA4530-1) runs from +3V3, below its 4.5 V minimum supply.",
+     "class": "wrong supply",
+     "sure": "medium",
+     "found_in_first_ten_by": []
+    }
+   ]
+  },
+  {
+   "repo": "Cbeniaris/MagSplit",
+   "fix_commit": "6ee4a47b0d3800d196abcbe403721a0867d531e0",
+   "parent": "05f10022e6daa6e6cb79ccc738ec94225a3e334b",
+   "faults": [
+    {
+     "what": "SDA and SCL are swapped at the Pro Micro U1: its pin 5 (D2) is SDA and pin 6 (D3) is SCL, but pin 5 is on SCL and pin 6 on SDA.",
+     "class": "swapped signals",
+     "sure": "medium",
+     "found_in_first_ten_by": []
+    }
+   ]
+  },
+  {
+   "repo": "roblesterjr04/el-camino-dash",
+   "fix_commit": "e5eb2676554e1e3cf8dd957ccaf93ecb71567532",
+   "parent": "60778a2b729cced32b9a75f914ea7a299aab9985",
+   "faults": [
+    {
+     "what": "The LM2576 buck converter U2 has its output pin tied straight to its feedback pin, with no coil and no diode, and the +5V rail is not connected to it.",
+     "class": "wrong pin",
+     "sure": "high",
+     "found_in_first_ten_by": [
+      "kicad_mcp_pro",
+      "u:verified"
+     ]
+    },
+    {
+     "what": "Diode D1 (1N5822) has its anode on +5V and its cathode on GND: it shorts the rail.",
+     "class": "polarity",
+     "sure": "high",
+     "found_in_first_ten_by": [
+      "hs_rules",
+      "u:verified"
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "maceintu/Ampli-D",
+   "fix_commit": "39d45cca9236859f502a112a9de969a4b4026dc6",
+   "parent": "4e61e0d09dd44c93031db322f7d0b2dd76592b62",
+   "faults": [
+    {
+     "what": "The STM32G030's VREF+ pin (U9 pin 5) is connected to nothing.",
+     "class": "open or floating",
+     "sure": "high",
+     "found_in_first_ten_by": [
+      "hs_rules",
+      "pcbkit",
+      "u:union",
+      "u:verified"
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "sailframes/core",
+   "fix_commit": "a31cb5843ca8899d49534c1dbb667f734faf8b4b",
+   "parent": "ada7c8a90ad13b71683c7b3337372914724ac3bb",
+   "faults": [
+    {
+     "what": "The 3.3 V supply is shorted to the SD card's chip select HSPI_CS (and with it to the other SD and I2C lines' pull-ups drawn in a chain): 34 pins including the decoupling capacitors sit on one net.",
+     "class": "short",
+     "sure": "high",
+     "found_in_first_ten_by": [
+      "kicad_happy_nov",
+      "kicad_happy",
+      "u:verified"
+     ]
+    },
+    {
+     "what": "The GNSS receiver's reset pin (U1 pin 8 RESET_N) is shorted to its antenna supply VDD_RF (pin 9).",
+     "class": "short",
+     "sure": "high",
+     "found_in_first_ten_by": [
+      "u:verified"
+     ]
+    }
+   ]
+  }
+ ],
+ "cases_sealed": [
+  {
+   "repo": "Tonio5978/open-ambient-sensor",
+   "fix_commit": "85d8a7a662e27df5052819c4f31d2416ac37caa5",
+   "parent": "4c3e028b2e6840c21c54f16dbf6b5c43b942c3a1",
+   "faults": [
+    {
+     "what": "The radar module connector J4 (HLK-LD2410B) is wired end for end: the module's pins are 1 OUT, 2 TX, 3 RX, 4 GND, 5 VCC, but J4 has 1 on +5V, 2 GND, 3 UART_RX, 4 UART_TX, 5 OUT.",
+     "class": "wrong pinout",
+     "sure": "high",
+     "found_in_first_ten_by": []
+    }
+   ]
+  },
+  {
+   "repo": "justinlindh/digits",
+   "fix_commit": "4fdc40e64da2167a927f39d61f194503c32c9351",
+   "parent": "32464320880e0405c3a7b6d86cb2edf41b7dd4a4",
+   "faults": [
+    {
+     "what": "The Raspberry Pi header J1 is wired wrongly: its 5 V pin 2 is on CODEC_DOUT (and pin 4 on nothing) while +5V goes to pin 38, which is GPIO20.",
+     "class": "wrong pin",
+     "sure": "high",
+     "found_in_first_ten_by": [
+      "pcbkit",
+      "pcb_ai_agent"
+     ]
+    },
+    {
+     "what": "The RP2040's (U3) crystal input XIN, pin 20, is on the USB data net USB_DM and not on the crystal Y1; the crystal's capacitor C5 has a leg open.",
+     "class": "wrong pin",
+     "sure": "high",
+     "found_in_first_ten_by": []
+    },
+    {
+     "what": "The RP2040's core supply DVDD (U3 pins 23, 50) is joined to nothing that feeds it; its capacitor C10 sits alone on a net DVDD_1V1.",
+     "class": "open or floating",
+     "sure": "high",
+     "found_in_first_ten_by": [
+      "u:verified"
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "2AMLogic/gf180-ws-run3",
+   "fix_commit": "821c9ef2a142cb647d82c34254d687051cbde4b9",
+   "parent": "72d22f9cdea147f5f405651fcef5395521028769",
+   "faults": [
+    {
+     "what": "The LMR16006 buck converter U2 has no catch diode: its SW net holds only C2 and L1.",
+     "class": "missing pull or bias",
+     "sure": "high",
+     "found_in_first_ten_by": []
+    },
+    {
+     "what": "The Teensy 4.1 (U1) symbol numbers its pins wrongly, so its signals, ground and supply land on other pads.",
+     "class": "wrong pinout",
+     "sure": "medium",
+     "found_in_first_ten_by": []
+    }
+   ]
+  },
+  {
+   "repo": "mich-crypto/Venusosmods",
+   "fix_commit": "ff102185f1009d3aa93988ea821657fae64d433c",
+   "parent": "0455e79a29763f8ae44d8b479f8473cdab07796a",
+   "faults": [
+    {
+     "what": "The I2C bus extender U92 (PCA9615) is drawn with a wrong pinout: its pin 5 is VSS but sits on +3V3, its pin 3 is EN but carries SDA, pin 4 is SCL but sits on GND, and the differential pairs are exchanged.",
+     "class": "wrong pinout",
+     "sure": "high",
+     "found_in_first_ten_by": []
+    }
+   ]
+  },
+  {
+   "repo": "Ibuprofen/usb-fxs-copperhead",
+   "fix_commit": "d50576c80fe4e492a8769dd3c57a28ef24e3d13e",
+   "parent": "2bf8e64adbfaab97ab3da46b0a990249552b438d",
+   "faults": [
+    {
+     "what": "The SLIC's inverting converter is wired wrongly around D3, D4 and C42: D4's anodes are on the switch node and its cathode on the coupling node, and the rectified VBAT_RAW reaches only R32, so the negative battery supply is not made.",
+     "class": "wrong pin",
+     "sure": "medium",
+     "found_in_first_ten_by": []
+    }
+   ]
+  },
+  {
+   "repo": "nikhilsudhir/midi2BLE",
+   "fix_commit": "e2c1cf7fef01dd6f7ab10e27d67623aec6f1ef46",
+   "parent": "688cf9b477f82623198e31740a58f23dd38b43dc",
+   "faults": [
+    {
+     "what": "The 3.3 V buck U2 (TPS62162) does not feed the 3.3 V rail: its coil L1, capacitors and VOS are on a separate net, and SYS_3V3 touches U2 only at its FB pin.",
+     "class": "open or floating",
+     "sure": "high",
+     "found_in_first_ten_by": []
+    },
+    {
+     "what": "The boost converter U3's VIN and EN and U2's EN are on a net that nothing feeds (only C6).",
+     "class": "open or floating",
+     "sure": "high",
+     "found_in_first_ten_by": [
+      "kicad_happy_nov",
+      "u:verified"
+     ]
+    },
+    {
+     "what": "The boost converter U3 (TLV61047) has its coil L2 between the switch pin and the output BOOST_5V instead of between the input and the switch pin, and no diode to the output.",
+     "class": "wrong pin",
+     "sure": "high",
+     "found_in_first_ten_by": []
+    }
+   ]
+  },
+  {
+   "repo": "mithro/wu-kou-qian-zhao-jiao-huan-ji-_yt9215s_v2_0",
+   "fix_commit": "fc72edad1d62472a218ef5c2f92a0be1998c84e2",
+   "parent": "c4b5766f25b32016af9ba09cf39b0546f7505000",
+   "faults": [
+    {
+     "what": "The Ethernet jacks (RJ1, RJ2 ...) are not connected to the switch chip U2: their pairs are on local nets like /P2/P0MDIA_P that reach nothing, while U2's pins are on P0MDIA_P, alone as well.",
+     "class": "open or floating",
+     "sure": "high",
+     "found_in_first_ten_by": [
+      "hs_rules",
+      "kicad_erc",
+      "kicad_happy_nov",
+      "kicad_happy",
+      "hwtool",
+      "pcb_ai_agent",
+      "u:union",
+      "u:verified"
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "tristancollins/PrincetonReverbUpdate",
+   "fix_commit": "1afb6c902c1f143914ce50060b80708097da4e54",
+   "parent": "4082437a0b6992bfceb47172cfb965ef2f57a0c8",
+   "faults": [
+    {
+     "what": "The cathode bypass capacitor C12 (22u 50V) is in backwards: its + pin 1 is on the feedback node and its - pin 2 on the valve's cathode, which is the more positive.",
+     "class": "polarity",
+     "sure": "medium",
+     "found_in_first_ten_by": []
+    }
+   ]
+  },
+  {
+   "repo": "flamingoandcactus/U-till",
+   "fix_commit": "96d5effa94a2408362a353d8d8d03d551b78f34a",
+   "parent": "2cefada998db7328ca17eca2feae94e21c68d343",
+   "faults": [
+    {
+     "what": "C13 (4.7u) sits from the RP2350's core regulator switch node LX_SW (U1 VREG_LX, L1) to ground, which shorts the switching edge.",
+     "class": "wrong pin",
+     "sure": "high",
+     "found_in_first_ten_by": []
+    },
+    {
+     "what": "D4 between RESET and ESP_EN is the wrong part and the wrong way round (BAT54A is a common-anode pair; its cathode is on ESP_EN and its anode on RESET).",
+     "class": "polarity",
+     "sure": "medium",
+     "found_in_first_ten_by": []
+    }
+   ]
+  },
+  {
+   "repo": "Jettanakorn/JFOX-FCU",
+   "fix_commit": "0ad9a2ff4d49334553f94124c1a32c81342f97a9",
+   "parent": "ceca0ab62d74e5beffeb8cde880f427324f61bf6",
+   "faults": [
+    {
+     "what": "Most of the STM32H753's (U10) VDD supply pins are connected to nothing.",
+     "class": "open or floating",
+     "sure": "high",
+     "found_in_first_ten_by": [
+      "hs_rules",
+      "hwtool",
+      "u:union",
+      "u:verified"
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "andrewsuggs465/smart_pouch_kicad",
+   "fix_commit": "be0044115056def76f8b020ac32f621d539f12d9",
+   "parent": "3c11672612db8887bef1baa6e3df830b2013f267",
+   "faults": [
+    {
+     "what": "The charger nPM1300 (U3) has its USB-C CC1 pin (D5) open, so it cannot tell what current the USB source gives.",
+     "class": "open or floating",
+     "sure": "high",
+     "found_in_first_ten_by": []
+    },
+    {
+     "what": "The I2C bus to the accelerometer U4 (ACC_SDA, ACC_SCL) has no pull-up resistors.",
+     "class": "missing pull or bias",
+     "sure": "high",
+     "found_in_first_ten_by": [
+      "hs_rules",
+      "schematic_reviewer",
+      "kicad_mcp_pro",
+      "u:verified"
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "Supermagnum/SDR-repeater",
+   "fix_commit": "7e73d47a0e906053dcf023620c1f70af79cab9db",
+   "parent": "a4daa5554f15c70be614089fa3532569771f377f",
+   "faults": [
+    {
+     "what": "The input stabiliser network of the power amplifiers U1 and U2 (L23 with R50; L26 with R52) is bypassed: the RFIN pins sit on its input side, so the parts behind it do nothing.",
+     "class": "wrong pin",
+     "sure": "medium",
+     "found_in_first_ten_by": []
+    }
+   ]
+  },
+  {
+   "repo": "jonathanspencer1032-stack/FMCW-Radar",
+   "fix_commit": "3bb5314f858c50083b117a74830711857afcee6c",
+   "parent": "b91b039046e76ba26e9346aef6cced7c696ef61e",
+   "faults": [
+    {
+     "what": "The regulators' outputs leave through links J1 and J2 onto the nets 3v3_VCO and 5v0_amp, which reach nothing: the parts they should feed have no supply.",
+     "class": "open or floating",
+     "sure": "high",
+     "found_in_first_ten_by": [
+      "hwtool",
+      "pcbkit",
+      "pcb_ai_agent",
+      "u:verified"
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "Zydraonex/Traktor",
+   "fix_commit": "a176966127961996ed8ee509a673d72c2e740cb2",
+   "parent": "5fe68f905e07dac304f5fd0836e48e4c6f039f4f",
+   "faults": [
+    {
+     "what": "The low-side switched motor and horn outputs (Q2 to Q6 on MOTOR-, Q1 on Horn-) have no flyback diodes.",
+     "class": "missing pull or bias",
+     "sure": "high",
+     "found_in_first_ten_by": []
+    }
+   ]
+  },
+  {
+   "repo": "Ralul/OpenSpool",
+   "fix_commit": "8c1efcee5abff965bfc4c35bed6139375a3d417c",
+   "parent": "3c5709eed3ce39231cea089766ea39ca8a3206f4",
+   "faults": [
+    {
+     "what": "The solenoid's freewheel diode D1 (MBR1060) is in backwards: its cathode, pin 1, is on the MOSFET's drain and its anode, pin 3, on the supply.",
+     "class": "polarity",
+     "sure": "high",
+     "found_in_first_ten_by": []
+    },
+    {
+     "what": "Capacitor C2 has one leg (pin 2) open instead of on ground.",
+     "class": "open or floating",
+     "sure": "high",
+     "found_in_first_ten_by": [
+      "kicad_erc",
+      "pcb_ai_agent",
+      "u:union",
+      "u:verified"
+     ]
+    },
+    {
+     "what": "The ADC inputs AIN0 and AIN1 of U4 (ADS1115, pins 4 and 5) are shorted together on one net.",
+     "class": "short",
+     "sure": "high",
+     "found_in_first_ten_by": []
+    }
+   ]
+  },
+  {
+   "repo": "risapav/atari-st-cart-v02",
+   "fix_commit": "7c9a84ea09c9ae64b351f671f9dba7d1e5aa4398",
+   "parent": "55e5e82bdab4a826cccbdcaade2f9efd68151af3",
+   "faults": [
+    {
+     "what": "The diodes D1 and D2 that combine the active-low selects ROM3 and ROM4 into ROM_CE are the wrong way round: cathodes on ROM_CE, so a low select cannot pull the chip enable low.",
+     "class": "polarity",
+     "sure": "high",
+     "found_in_first_ten_by": []
+    }
+   ]
+  },
+  {
+   "repo": "arcadien/simpleRgbLamp",
+   "fix_commit": "3a2e119a49f3a24eaa16dacf7df7395d4bf29b9d",
+   "parent": "2802327ab97e4cde3077b8ed1fa8ce49d121f128",
+   "faults": [
+    {
+     "what": "The ATmega328P U1 has no supply: VCC (pin 7) and AVCC (pin 20) are open and its ground pins 8 and 22 are joined only to each other.",
+     "class": "open or floating",
+     "sure": "high",
+     "found_in_first_ten_by": [
+      "hs_rules",
+      "kicad_erc",
+      "kicad_happy_nov",
+      "kicad_happy",
+      "hwtool",
+      "pcbkit",
+      "u:union",
+      "u:verified"
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "ashwin524524/LKS_BLDC_Controller",
+   "fix_commit": "3fbd463ec59411cd199360a87ea2ca01182187ea",
+   "parent": "e6f4aaefdd661ccead8695a6300a94fb56ce62d8",
+   "faults": [
+    {
+     "what": "The three bootstrap capacitors C2, C3, C4 go to the high-side gates (GHA, GHB, GHC) instead of the half-bridges' switch nodes (SHA, SHB, SHC).",
+     "class": "wrong pin",
+     "sure": "high",
+     "found_in_first_ten_by": []
+    },
+    {
+     "what": "Ground is in separate pieces: the driver's power ground U3 pin 7 is only on J1 pin 5 and C6, and the logic GND is not joined to -BATT.",
+     "class": "open or floating",
+     "sure": "high",
+     "found_in_first_ten_by": []
+    }
+   ]
+  },
+  {
+   "repo": "Saie12/controller-board",
+   "fix_commit": "d9403c1a96b2c0d14458d4cd3a1956400f09a3fe",
+   "parent": "5db7805b93173f35aafb630bfbc7848884b33dfb",
+   "faults": [
+    {
+     "what": "SDA and SCL are swapped on channels 0 to 3 of the I2C multiplexer U4 (TCA9548A): SDx pins are on SCL nets and SCx pins on SDA nets.",
+     "class": "swapped signals",
+     "sure": "high",
+     "found_in_first_ten_by": []
+    },
+    {
+     "what": "The multiplexer's channel buses 0 to 3 have no pull-up resistors.",
+     "class": "missing pull or bias",
+     "sure": "high",
+     "found_in_first_ten_by": [
+      "hs_rules",
+      "hwtool",
+      "schematic_reviewer",
+      "kicad_mcp_pro",
+      "u:verified"
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "mtyas/openstomp",
+   "fix_commit": "d258547922d5dafd454610af3c1483cfeb73e522",
+   "parent": "32e36976f863b18d3a48386b9e39281e4aaa5171",
+   "faults": [
+    {
+     "what": "The I2C bus between the ESP32 U1, U3 and U4 (I2C_SDA, I2C_SCL) has no pull-up resistors.",
+     "class": "missing pull or bias",
+     "sure": "high",
+     "found_in_first_ten_by": [
+      "hs_rules",
+      "kicad_happy_nov",
+      "kicad_happy",
+      "hwtool",
+      "schematic_reviewer",
+      "kicad_mcp_pro",
+      "u:union",
+      "u:verified"
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "ne9n/RC_6m",
+   "fix_commit": "b6a93cf8f0ad678a911d31dd870023e0ad83c0d7",
+   "parent": "6569155c23a36a9cf949acfd3ae122e337382bc5",
+   "faults": [
+    {
+     "what": "The I2C bus of U4 and U7 (SDA, SCL) has no pull-up resistors.",
+     "class": "missing pull or bias",
+     "sure": "high",
+     "found_in_first_ten_by": [
+      "hs_rules",
+      "kicad_happy_nov",
+      "kicad_happy",
+      "hwtool",
+      "kicad_guard",
+      "schematic_reviewer",
+      "konnect",
+      "kicad_mcp_pro",
+      "u:union",
+      "u:verified"
+     ]
+    },
+    {
+     "what": "The antenna connector J1's shield, pin 2, is connected to nothing.",
+     "class": "open or floating",
+     "sure": "high",
+     "found_in_first_ten_by": [
+      "kicad_erc",
+      "hwtool",
+      "u:union"
+     ]
+    }
+   ]
+  }
+ ]
+}

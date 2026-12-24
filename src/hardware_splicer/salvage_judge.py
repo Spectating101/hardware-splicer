@@ -333,7 +333,9 @@ def gemini_ask(model: str = "neon", account: str = "", thinking: str = "high", t
         cmd = [python, path, "--model", model, "--thinking", thinking, "--timeout", str(timeout_s), "-q"]
         if account:
             cmd += ["--account", account]
-        proc = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=timeout_s + 600,
+        from . import stoppable
+
+        proc = stoppable.run(cmd, input=prompt, timeout=timeout_s + 600,
                               env=env if env is not None else dict(os.environ))
         if proc.returncode != 0:
             raise RuntimeError(f"argon exited {proc.returncode}: {argon_reason(proc.stderr or proc.stdout or '')}")

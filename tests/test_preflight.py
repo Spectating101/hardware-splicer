@@ -328,3 +328,15 @@ def test_a_margin_is_worth_a_look_with_its_bench_check_and_a_failed_bench_check_
     assert tiers == {"Reduced margin: M": "look", "Decide on the bench: B": "stop", "Decide on the bench: Bd": "look",
                      "Failed on the bench: F": "stop"}
     assert "recommended 0.1 uF" in rows[0]["detail"] and "pass if above 4.5 V" in rows[0]["detail"]
+
+
+def test_what_hs_confirmed_comes_first_with_the_tools_that_saw_it(tmp_path):
+    (tmp_path / "b.kicad_pro").write_text("{}")
+    (tmp_path / "b.kicad_sch").write_text("(kicad_sch)")
+    line = {"tier": "stop", "rule": "feedback_open", "says": "U6 feedback pin 5 has no resistor", "pins": [["U6", "5"]], "nets": [], "found_by": ["HS netlist reader", "akcli"]}
+    steps = {"schematic": lambda: {"findings": [{"severity": "error", "message": "older", "components": ["U1"]}], "also": {}}, "parts": lambda: {"ran": False, "why": "x"},
+             "circuit": lambda: {"lines": [line, {**line, "tier": "note"}], "not_run": [{"check": "pcbkit", "why": "not set up"}]}}
+    report = preflight.run(tmp_path, steps=steps)
+    assert [r["title"] for r in report["stop_and_look"]] == ["U6 feedback pin 5 has no resistor", "older"]
+    assert report["stop_and_look"][0]["source"] == "HS netlist reader, akcli"
+    assert {"check": "pcbkit", "why": "not set up"} in report["not_run"]

@@ -40,7 +40,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-from . import bounded_process, build_draft, price_clerk
+from . import bounded_process, build_draft, price_clerk, stoppable
 from .acceptance_trace import suite_fingerprint
 from .machine_loop import Designer, _has_symlink, _normalize_verdict, agy_designer, design_files, group_failures, load_agy_runner
 from .state_paths import repo_root
@@ -79,6 +79,7 @@ ALLOWED_HS_TOOLS = frozenset({
     "hs_linear_axis",
     "hs_fet_switching_loss",
     "hs_check_propulsion",
+    "hs_travel_check",
     "hs_web_part_check",
     "hs_tip_over",
     "hs_projected_light",
@@ -136,6 +137,7 @@ def _leaves(value: Any, ws: Path) -> str | None:
 
 _WORKSPACE_PATH_ARGS = (
     "app",
+    "model",
     "design_dir",
     "step",
     "pcb",
@@ -238,6 +240,7 @@ get another turn. Calls:
       - hs_projected_light:   {"projector": {"throw_ratio": 1.5, "pixels": [1920, 1080], "lumens": 3000}, "distance_m": 3, "turn_deg": 20, "room_lux": 10}
       - hs_tip_over:          {"masses": [{"name": "base", "kg": 20, "at": [0, 0, 40]}], "feet": {"round_mm": 500}, "height_mm": 1500, "use": "walked_past"}
       - hs_web_part_check:    {"app": "design/app", "partner": {"path": "/ws", "says": [{"when": "^stop", "send": "stopped"}]}, "steps": [{"tap": "#stop", "expect_sent": "^stop$", "within_ms": 300}]}
+      - hs_travel_check:      {"model": "design/cad/assembly.step", "moves": [{"name": "tilt", "parts": ["mirror*"], "axis": [1, 0, 0], "through": [0, 0, 200], "from": -30, "to": 30}]}
       - hs_battery_runtime:   {"capacity_mah", "period_s", "phases": [...], "sleep_ua"}
       - hs_buildability_gate: {"design_dir"?: "design"}  (checks routed PCBs, DRC/ERC, MCU/CM5 boot, BOM coverage, STEP fit, SPICE fidelity)
       - hs_clamshell_hinge:   {"spec": {"lower":{"outline":...}, "upper":{"outline":...}, "axis":[x,y], "open_deg":[0,155], "cable":{...}}}
@@ -517,7 +520,7 @@ def browser_judge(model: str = "neon", account: str = "", thinking: str = "high"
         path = os.environ.get("HARDWARE_SPLICER_ARGON") or str(Path(home) / ".local/share/argon/argon.py")
         cmd = [salvage_judge.argon_python(os.environ), path, "--model", model, "--thinking", thinking,
                "--timeout", str(timeout_s), "-q"] + (["--account", account] if account else []) + [x for p in attach or [] for x in ("--attach", str(p))]
-        proc = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=timeout_s + 600,
+        proc = stoppable.run(cmd, input=prompt, timeout=timeout_s + 600,
                               env={**os.environ, "HOME": home})
         if proc.returncode != 0:
             raise RuntimeError(f"argon exited {proc.returncode}: {salvage_judge.argon_reason(proc.stderr or proc.stdout or '')}")

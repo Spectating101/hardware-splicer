@@ -80,7 +80,9 @@ def create_builds_router() -> APIRouter:
         if not isinstance(folder, str) or not Path(folder).expanduser().is_absolute():
             raise HTTPException(status_code=422, detail="folder must be the whole path of a folder on this machine.")
         try:
-            return _public(kept_projects.keep(folder))
+            state = kept_projects.keep(folder)
+            kept_projects.warm(state)
+            return _public(state)
         except kept_projects.NotAProject as exc:
             return JSONResponse({"detail": str(exc), "problems": exc.problems}, status_code=422)
         except (RunUnavailable, OSError) as exc:
@@ -153,10 +155,22 @@ def create_builds_router() -> APIRouter:
         _state(build_id)
         return _public(acted(build_flow.hand_back, build_id, wait=False))
 
+    @router.post("/{build_id}/restore")
+    def restore_version(build_id: str) -> dict[str, Any]:
+        """Make an older version of a kept project the newest one again."""
+        _state(build_id)
+        try:
+            return _public(kept_projects.restore(build_id))
+        except builds.BuildError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+
     @router.get("/{build_id}/made")
     def get_made(build_id: str) -> dict[str, Any]:
         state = _state(build_id)
-        return _made(kept_projects.made, state) if state.get("kept") else builds.deliverables(build_draft.with_last_tests(state))
+        if state.get("kept"):
+            kept_projects.warm(state)
+            return _made(kept_projects.made, state)
+        return builds.deliverables(build_draft.with_last_tests(state))
 
     @router.get("/{build_id}/progress")
     def get_progress(build_id: str) -> dict[str, Any]:
