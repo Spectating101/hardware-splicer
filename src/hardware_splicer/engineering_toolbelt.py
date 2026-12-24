@@ -2319,7 +2319,7 @@ def _boards_check(args):
     problems = [f"{'WRONG' if r['level'] == 'wrong' else 'ASK'}: {r['says']}" + (f" {r['why']}" if r["why"] else "") + (f" Passes when {r['passes_when']}." if r["passes_when"] else "") for r in res["rows"]]
     named = ", ".join(p["part"] for p in res["parts"]) or "none"
     return _envelope(bool(res["parts"]), f"{res['connections']} connections, {res['wrong']} wrong, {res['ask']} to ask; boards HS knows: {named}", res,
-                     problems=problems + [f"the pin is not known: {p}" for p in res["pins_not_known"]], sources=[r["from"].split(",")[0].split(": ")[0] for r in res["rows"] if r["from"].startswith("http")], boundary=res["claim_boundary"])
+                     problems=problems + [f"the pin is not known: {p}" for p in res["pins_not_known"]] + [f"NOT KNOWN: {x}" for x in res["not_confirmed"]], sources=[r["from"].split(",")[0].split(": ")[0] for r in res["rows"] if r["from"].startswith("http")], boundary=res["claim_boundary"])
 
 
 def _harness_check(args, project):
