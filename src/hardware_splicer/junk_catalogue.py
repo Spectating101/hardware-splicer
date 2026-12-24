@@ -24,6 +24,12 @@ def _usable(device: dict[str, Any]) -> bool:
     return "always" not in device.get("skip_if", []) and bool(device.get("gives"))
 
 
+def _mapped(device: dict[str, Any]) -> dict[str, str]:
+    from .splice_map import maps
+
+    return {"splice_map": f"hs_splice_map {{\"device\": \"{device['id']}\"}} says what each of its modules needs and what it runs without"} if device["id"] in maps() else {}
+
+
 def _price_low(device: dict[str, Any]) -> float:
     p = device.get("price_seen")
     return float(p["ntd"][0]) if p else float("inf")
@@ -49,7 +55,7 @@ def lookup(needs: list[str], owned: list[str] | tuple[str, ...] = ()) -> dict[st
                 "first_tests": d.get("first_tests", []), **({"first_tests_of": d["first_tests_of"]} if d.get("first_tests_of") else {}), "skip_if": d.get("skip_if", []),
                 "interfaces": d.get("interfaces", []), "reuse": d.get("reuse", []),
                 **({"know": d["know"]} if d.get("know") else {}), "price_seen": d.get("price_seen"),
-                "search_tw": d.get("search_tw", []), **({"owned": True} if d["id"] in owned else {})}
+                "search_tw": d.get("search_tw", []), **_mapped(d), **({"owned": True} if d["id"] in owned else {})}
 
     missing, plan = set(needs), []
     by_id = {d["id"]: d for d in devices}

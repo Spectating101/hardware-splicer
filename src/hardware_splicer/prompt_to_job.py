@@ -28,7 +28,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, Callable
 
-from . import asked_for, bounded_process, buildability_gate, engineering_toolbelt as tb, form_check, function_checks, price_clerk
+from . import asked_for, bounded_process, buildability_gate, engineering_toolbelt as tb, form_check, function_checks, price_clerk, splice_lines
 from .state_paths import repo_root
 
 
@@ -543,6 +543,8 @@ def _render_brief(scope: dict[str, Any], title: str) -> str:
                     lines.append(f"- **{did}**: provides {p_desc}")
                 else:
                     lines.append(f"- **{did}**: {', '.join(prov or d.get('covers') or d.get('matched') or [])}")
+                if inside := splice_lines.in_a_line(did):
+                    lines.append(f"  {inside}")
             else:
                 lines.append(f"- {json.dumps(d, ensure_ascii=False)[:180]}")
         lines.append("")
@@ -677,7 +679,7 @@ if _SRC and str(_SRC) not in sys.path:
 
 from hardware_splicer import buildability_gate, clamshell_hinge
 from hardware_splicer.junk_catalogue import catalogue
-from hardware_splicer import owned_parts, part_ratings_check, price_evidence
+from hardware_splicer import owned_parts, part_ratings_check, price_evidence, splice_lines
 from hardware_splicer.salvage_fit import check_salvaged_geometry
 from hardware_splicer.salvage_spec import check_bought_lines, check_first_tests, check_salvaged_bom, salvage_labour
 from hardware_splicer.suite_failure import failure
@@ -796,6 +798,9 @@ def run(design_dir: Path, generic_only: bool = False, only: set[str] | None = No
         # first tests are in the test procedure: an unknown donor cannot hand over a free part.
         failures.extend(check_salvaged_bom(others, catalogue()))
         proc = design_dir / "test_procedure.md"
+        # What a line takes out of a device HS has a map of must get what it needs; what the map does not know is said beside the verdict.
+        splice_fails, report["splices"] = splice_lines.for_acceptance(Path(__file__).resolve().parent, bom)
+        failures.extend(splice_fails)
         failures.extend(check_first_tests(others, catalogue(), proc.read_text(encoding="utf-8") if proc.is_file() else ""))
     failures = everything
 

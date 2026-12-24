@@ -2457,7 +2457,7 @@ def _clamshell_hinge(args, _project):
 
 def _salvage_spec_check(args, _project):
     """Check salvaged BOM lines against donor worst-case ranges and list the donors' first tests."""
-    from . import salvage_spec
+    from . import salvage_spec, splice_lines
     from .junk_catalogue import catalogue
 
     bom = list(args.get("bom") or [])
@@ -2465,7 +2465,9 @@ def _salvage_spec_check(args, _project):
     problems = salvage_spec.check_salvaged_bom(bom, cat)
     if args.get("test_procedure") is not None:
         problems += salvage_spec.check_first_tests(bom, cat, str(args["test_procedure"]))
-    rep = {"worst_case": salvage_spec.worst_case_params(bom, cat),
+    unmet, not_shown = splice_lines.check(bom)
+    problems += unmet
+    rep = {"worst_case": salvage_spec.worst_case_params(bom, cat), "splices_not_shown": not_shown,
            "first_tests": salvage_spec.first_tests(bom, cat),
            "pickup_checks": salvage_spec.pickup_checks(bom), "problems": problems}
     n = sum(1 for line in bom if isinstance(line, dict) and str(line.get("origin") or "").lower() == "salvaged")
