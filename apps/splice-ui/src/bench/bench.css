@@ -278,6 +278,9 @@
 .wb-measure-headline { display: grid; gap: 2px; margin-bottom: 16px; }
 .wb-measure .wb-measure-figure.mono { font-size: var(--b-fs-5); font-weight: 600; line-height: 1.2; color: var(--b-text); font-variant-numeric: tabular-nums; }
 .wb-measure-figure-label { font-size: var(--b-fs-1); color: var(--b-text-3); }
+.wb-measure .wb-table thead th { white-space: normal; } .wb-measure thead .num:last-child { width: 130px; }
+@container wbview (max-width: 560px) { .wb-measure .wb-bars :is(.bar, thead th:nth-child(3)) { display: none; } .wb-measure thead .num:last-child { width: 104px; } }
+.wb-behind { margin-top: 12px; max-width: 64ch; } .wb-behind summary { color: var(--b-text-2); cursor: pointer; } .wb-behind > :not(summary) { margin-top: 8px !important; color: var(--b-text-2); }
 .wb-table-scroll { overflow-x: auto; }
 .wb-table { width: 100%; border-collapse: collapse; font-size: var(--b-fs-2); }
 .wb-table th, .wb-table td { padding: 7px 10px; border-bottom: 1px solid var(--b-line); text-align: left; vertical-align: top; }

@@ -15,11 +15,11 @@ export function subjectBox(pixels, w, h, edge = 14) {
 }
 
 /** Whether two opposite edges of a picture are plain ground, so that it can be carried on past them. A thing cut off by the edge cannot. */
-export function plainEdges(pixels, w, h, way, most = 40) {
+export function plainEdges(pixels, w, h, way, most = 30) {
   const line = (n) => Array.from({ length: way === "x" ? h : w }, (_, i) => (way === "x" ? i * w + n : n * w + i) * 4);
   return [0, (way === "x" ? w : h) - 1].every((n) => {
     const light = line(n).map((i) => (pixels[i + 3] < 250 ? -1000 : pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3);
-    return Math.min(...light) >= 0 && light.every((v, i) => i === 0 || Math.abs(v - light[i - 1]) < most / 4) && Math.max(...light) - Math.min(...light) < most * 2;
+    return Math.min(...light) >= 0 && light.every((v, i) => i === 0 || Math.abs(v - light[i - 1]) < most);
   });
 }
 

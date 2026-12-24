@@ -172,7 +172,7 @@ export function AskForm({ designers, startAt, seed, onStarted, live, focus, smal
           <div className="bd-inline"><label htmlFor="bd-budget">Budget, NT$ (optional)</label>
             <input id="bd-budget" inputMode="numeric" value={draft.budget} disabled={busy} onChange={(e) => setDraft((d) => ({ ...d, budget: e.target.value }))} placeholder="2500" /></div>
           {named.length > 0 && <Settings named={named} who={who} setWho={setWho} busy={busy} live={live} />}
-          <p className="bd-quiet bd-ask-time">{!live ? "Start hs-serve to design something." : startAt ? `Every designer is used up. Your request is kept and starts by itself ${clock(startAt)}.` : "Takes 20 to 60 minutes. You can leave this page."}</p>
+          <p className="bd-quiet bd-ask-time">{!live ? "Start hs-serve to design something." : startAt ? `Every designer is used up. Your request is kept and starts by itself ${clock(startAt)}.` : "Takes about an hour, longer when the free accounts are busy. You can leave this page."}</p>
           <button type="submit" className="wb-btn is-primary" disabled={busy || !live || draft.goal.trim().length < 2}>{busy ? "Starting…" : "Design it"}</button>
         </div>
       </div>
@@ -203,7 +203,7 @@ function DraftRow({ face, newest, tries, onOpen }) {
   return (
     <li><button type="button" onClick={() => onOpen(face.id)}>
       <span className="bd-draft-look">{face.picture ? <FittedPicture src={cardUrl(face.id, face.picture)} alt="" /> : <Icon name="file" size={16} />}</span>
-      <span className="bd-draft-name"><strong>{face.title}</strong><span>{[tries > 1 && `${tries} tries`, draftSays(face)].filter(Boolean).join(", ")}</span></span>
+      <span className="bd-draft-name"><strong>{face.title}</strong><span>{[tries > 1 && `${tries} tries`, draftSays(face)].filter(Boolean).join(". ")}</span></span>
       <time>{ago(newest.started_at)}</time></button></li>
   );
 }
@@ -215,7 +215,9 @@ function MyProjects({ builds, saved, onOpen, onOpenSaved }) {
   const first = (g) => Math.min(...g.versions.map((b) => order.get(b.id)));
   const groups = families(builds).map((versions) => ({ versions, face: faceOf(versions), newest: versions[versions.length - 1] })).sort((a, b) => first(a) - first(b));
   const cards = groups.filter(({ face }) => stands(face));
-  const drafts = groups.filter(({ face, versions }) => !stands(face) && !(versions.length === 1 && LIVE.includes(kindOf(face))));
+  // what is on its way stands above already; an earlier try of the same request is a draft of its own
+  const drafts = groups.filter(({ face }) => !stands(face)).map((g) => ({ ...g, versions: g.versions.filter((b) => !LIVE.includes(kindOf(b))) })).filter((g) => g.versions.length)
+    .map((g) => ({ ...g, face: faceOf(g.versions), newest: g.versions[g.versions.length - 1] }));
   const fresh = drafts.filter(({ face }) => !face.fold);
   const older = drafts.filter(({ face }) => face.fold);
   const rows = (list) => <ul>{list.map(({ versions, face, newest }) => <DraftRow key={face.id} face={face} newest={newest} tries={versions.length} onOpen={onOpen} />)}</ul>;

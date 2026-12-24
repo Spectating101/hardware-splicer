@@ -7,6 +7,7 @@ import { listBuilds, listSaved } from "./buildsApi.js";
 import { ExamplePage } from "./Example.jsx";
 import { ExamplesPage } from "./Examples.jsx";
 import { ExpertTools, subjectOf } from "./ExpertTools.jsx";
+import { Help } from "./Help.jsx";
 import { Home } from "./Home.jsx";
 import { useJob } from "./JobsView.jsx";
 import { ProjectPage, requestOf, useBuild } from "./Project.jsx";
@@ -141,7 +142,7 @@ export default function Bench({ onNavigate, onOpenSaved, initialAiSeed, onConsum
 
   return (
     <div className="hs-bench" data-testid="bench" data-at={place.at}>
-      <TopBar here={place.at === "home" || place.at === "examples" ? place.at : null} onProjects={toProjects} onExamples={() => go({ at: "examples" })} onNew={() => describe()}
+      <TopBar here={["home", "examples", "help"].includes(place.at) ? place.at : null} onProjects={toProjects} onExamples={() => go({ at: "examples" })} onHelp={() => go({ at: "help" })} onNew={() => describe()}
         note={engine === "static" ? "Recorded copy: examples only" : engine === "offline" ? "HS is not running" : null} />
       <main className="hs-main" ref={main}>
         {place.tool ? <ExpertTools key={`${place.at} ${place.id ?? ""}`} place={place} subject={subject} waiting={waiting} box={box} engine={engine} runs={runs.filter((r) => r.on === (subject?.key ?? null))} runId={runId} record={record} seed={aiSeed}
@@ -150,6 +151,7 @@ export default function Bench({ onNavigate, onOpenSaved, initialAiSeed, onConsum
           : place.at === "project" ? engine === "static" || engine === "offline" ? <div className="bd-page bd-one"><p className="bd-error" role="alert">{engine === "static" ? "Projects open where HS is running. This is a recorded copy." : error}</p></div>
             : <ProjectPage project={project} versions={versions} onOpen={(id) => go({ at: "project", id })} panel={place.panel} doc={place.doc} onRead={onRead} onPanel={onPanel} onTools={() => onTools()} onAgain={(rows) => describe(requestOf(project.build, rows))} />
           : place.at === "example" ? <ExamplePage kind={place.kind} id={place.id} look={place.look} record={record} boards={records.boards} archive={records.archive} panel={place.panel} doc={place.doc} onRead={onRead} onPanel={onPanel} onTools={onTools} onOpen={openExample} onAll={() => go({ at: "examples" })} />
+          : place.at === "help" ? <Help />
           : place.at === "examples" ? <ExamplesPage {...records} onOpen={openExample} onReferences={live && onNavigate ? () => onNavigate("library") : undefined} />
           : <Home engine={engine} list={list} saved={saved} error={error} seed={form.seed} focus={form.focus} jobs={records.jobs} boards={records.boards} onStarted={(id) => go({ at: "project", id })}
             onOpen={(id) => go({ at: "project", id })} onOpenSaved={onOpenSaved} onExample={openExample} onExamples={() => go({ at: "examples" })} onTools={() => go({ at: "tools", tool: "check" })} />}

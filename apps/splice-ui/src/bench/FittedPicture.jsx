@@ -30,7 +30,7 @@ function read(img) {
 }
 
 /** A computer picture with the thing itself filling the space, whatever empty floor was drawn around it. ``whole`` keeps all of it: a picture with words or sizes in it. */
-export function FittedPicture({ src, alt, air, whole = false, onError }) {
+export function FittedPicture({ src, alt, air, whole = false, crop = false, onError }) {
   const host = useRef(null);
   const [seen, setSeen] = useState(null);
   const [space, setSpace] = useState(null);
@@ -42,7 +42,12 @@ export function FittedPicture({ src, alt, air, whole = false, onError }) {
     return () => watch.disconnect();
   }, []);
   const ready = seen?.src === src && space?.w > 0 && space?.h > 0;
-  const at = ready ? fitSubject({ box: whole ? WHOLE : seen.box, picture: seen.picture, space, air: whole ? 0 : air }) : null;
+  let at = ready ? fitSubject({ box: whole ? WHOLE : seen.box, picture: seen.picture, space, air: whole ? 0 : air }) : null;
+  const larger = at && crop ? Math.max(space.w / at.width, space.h / at.height) : 1;
+  if (larger > 1 && larger < 1.15) { // a card rather loses a sliver of a picture than shows a strip beside it
+    const [width, height] = [at.width * larger, at.height * larger];
+    at = { width, height, left: (space.w - width) / 2, top: (space.h - height) / 2 };
+  }
   const shape = seen?.src === src ? Math.min(2.2, Math.max(1.25, ((whole ? 1 : seen.box.w) * seen.picture.w) / ((whole ? 1 : seen.box.h) * seen.picture.h))) : 1.5;
   // where the thing is wider or taller than the space, the picture ends inside it: its edge fades into its own ground
   const short = !at ? null : at.height < space.h - 1 ? "y" : at.width < space.w - 1 ? "x" : null;

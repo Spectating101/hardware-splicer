@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Bench from "./Bench.jsx";
+import { firstSentence } from "./Kept.jsx";
 import { besideDoc, ofBuild, projectLinks } from "./projectLinks.js";
 import { faceOf } from "./versions.js";
 
@@ -113,6 +114,14 @@ describe("a kept project", () => {
     expect(await screen.findByRole("heading", { name: "Review" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Slim deck" }));
     await waitFor(() => expect(screen.getByRole("tab", { name: "Files" })).toHaveAttribute("aria-selected", "true"));
+  });
+});
+
+describe("a long open point", () => {
+  it("is its first sentence and the rest on a click; a figure's dot does not end it", () => {
+    expect(firstSentence("Short. And done.")).toEqual(["Short. And done.", ""]);
+    const long = "The tape stands about 2.5 mm past its start in the first round. That is true only when the play was taken out by hand first, which cannot be done then, so a builder would think it had lost steps";
+    expect(firstSentence(long)).toEqual(["The tape stands about 2.5 mm past its start in the first round.", expect.stringMatching(/^That is true only .* lost steps\.$/)]);
   });
 });
 

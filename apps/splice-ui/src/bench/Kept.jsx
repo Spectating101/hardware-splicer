@@ -74,10 +74,23 @@ function KeptTests({ project, links, onRead }) {
   );
 }
 
+/** A long point as its first sentence and the rest. A dot in a figure or after "about 1." does not end a sentence. */
+export function firstSentence(text, long = 150) {
+  const all = sentence(text);
+  if (all.length <= long) return [all, ""];
+  const at = [/[.!?](?=\s+[A-Z])/, /[;:](?=\s)/].map((re) => re.exec(all.slice(12))).find((m) => m && m.index < long * 1.5);
+  return at ? [all.slice(0, at.index + 13), all.slice(at.index + 13).trim()] : [all, ""];
+}
+
+function OpenPoint({ says, blocks, links }) {
+  const [first, rest] = firstSentence(says);
+  return <li data-blocks={blocks || undefined}>{rest ? <details><summary><span>{first}</span></summary><p>{named(rest, links)}</p></details> : <span>{named(first, links)}</span>}</li>;
+}
+
 /** What nobody knows yet: what has to be settled before anything is built, then what can wait. */
 function Open({ open, links }) {
   return [["Settle before you build", open.filter((o) => o.blocks), true], ["Not known yet, and can wait", open.filter((o) => !o.blocks), false]].map(([title, rows, blocks]) => rows.length > 0
-    && <section key={title}><h3>{title}</h3><ul className="bd-open">{rows.map((o, i) => <li key={i} data-blocks={blocks || undefined}><span>{named(sentence(o.says), links)}</span></li>)}</ul></section>);
+    && <section key={title}><h3>{title}</h3><ul className="bd-open">{rows.map((o, i) => <OpenPoint key={i} says={o.says} blocks={blocks} links={links} />)}</ul></section>);
 }
 
 function KeptOverview({ build, project, files, links, onPanel, onAgain }) {

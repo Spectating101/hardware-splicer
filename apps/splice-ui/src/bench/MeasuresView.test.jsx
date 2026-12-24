@@ -28,7 +28,7 @@ describe("MeasuresView section index", () => {
 
   it("starts on the first section", () => {
     render(<MeasuresView measures={MEASURES} />);
-    expect(link("Schematic checkers on held-out bugs")).toHaveAttribute("aria-current", "location");
+    expect(link("Faults in circuits, 27 Nov")).toHaveAttribute("aria-current", "location");
   });
 
   it("follows the section whose top has passed the reading line", () => {
@@ -37,13 +37,13 @@ describe("MeasuresView section index", () => {
     place("measure-checkers", -445);
     place("measure-routers", 124);
     scrollTo(600);
-    expect(link("Routers on designers' boards")).toHaveAttribute("aria-current", "location");
-    expect(link("Schematic checkers on held-out bugs")).not.toHaveAttribute("aria-current");
+    expect(link("Drawing the wires of a board")).toHaveAttribute("aria-current", "location");
+    expect(link("Faults in circuits, 27 Nov")).not.toHaveAttribute("aria-current");
 
     place("measure-checkers", 124);
     place("measure-routers", 690);
     scrollTo(100);
-    expect(link("Schematic checkers on held-out bugs")).toHaveAttribute("aria-current", "location");
+    expect(link("Faults in circuits, 27 Nov")).toHaveAttribute("aria-current", "location");
   });
 
   it("marks the last section once the page is scrolled to the bottom", () => {
@@ -51,6 +51,6 @@ describe("MeasuresView section index", () => {
     place("measure-checkers", -900);
     place("measure-routers", 500);
     scrollTo(5000 - 768);
-    expect(link("Routers on designers' boards")).toHaveAttribute("aria-current", "location");
+    expect(link("Drawing the wires of a board")).toHaveAttribute("aria-current", "location");
   });
 });

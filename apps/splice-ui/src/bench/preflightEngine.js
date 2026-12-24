@@ -844,10 +844,10 @@ export function runBrowserPreflight(text, filename = "") {
 export const PREFLIGHT_SAMPLES = [
   {
     id: "usbc-missing-rd",
-    title: "USB-C sensor board (missing Rd + floating I2C)",
+    title: "A sensor board with a USB-C socket",
     filename: "usbc_sensor_rev1.net",
     kind: "KiCad .net",
-    blurb: "A common rev-1 trap: USB-C receptacle wired without 5.1 kΩ CC pull-downs and an I2C sensor without pull-ups.",
+    blurb: "Two resistors at the USB-C socket are missing, so many chargers give it no power. The sensor's two signal wires need resistors too.",
     content: `(export (version "E")
   (components
     (comp (ref "J1") (value "USB_C_Receptacle_USB2.0_16P") (footprint "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12") (libsource (lib "Connector") (part "USB_C_Receptacle")))
@@ -866,10 +866,10 @@ export const PREFLIGHT_SAMPLES = [
   },
   {
     id: "spice-sandbox-cheat",
-    title: "Control panel SPICE netlist (sandbox bypass traps)",
+    title: "A motor panel, as a simulation file",
     filename: "lift_panel_bad.cir",
     kind: "SPICE .cir",
-    blurb: "Demonstrates how HS's SPICE linter blocks shadowed breakers, .ic cheats, and ideal voltage sources.",
+    blurb: "It would pass its simulation by cheating: it swaps the breaker for one of its own and starts from a made-up state.",
     content: `* Faulty panel netlist attempting to bypass world-model physics
 .subckt MPCB_3P_6A3 l1 l2 l3 t1 t2 t3 x1 x2
 Rshort l1 t1 1m
@@ -883,10 +883,10 @@ Xmystery mu mv UNKNOWN_PART_99
   },
   {
     id: "design-json-pour-bug",
-    title: "Power board design.json (bad pour + unplaced edge part)",
+    title: "A power board HS is still drawing",
     filename: "buck_charger_draft.json",
     kind: "design.json",
-    blurb: "Checks HS design JSON rules: pour clearance to board edge, valid copper layers, and edge-connector placement.",
+    blurb: "Copper runs too close to the edge of the board, and a plug that belongs at the edge has no place yet.",
     content: JSON.stringify({
       name: "buck_charger_draft",
       parts: [
@@ -911,10 +911,10 @@ Xmystery mu mv UNKNOWN_PART_99
   },
   {
     id: "delta-plc-latch-bug",
-    title: "Delta PLC pump panel (volatile D10 + blocking loop)",
+    title: "The program of a pump controller",
     filename: "pump_plc_bad.st",
     kind: "PLC .st",
-    blurb: "Shows real industrial traps: setpoint stored in unlatched D10 wiped on power loss, blocking WHILE loop, and missing 4-20 mA fault guard.",
+    blurb: "It forgets its setting when the power goes, can hang in a loop, and does not notice a broken sensor wire.",
     content: `PROGRAM main
   VAR
     pressure_raw AT %IW0   : INT;

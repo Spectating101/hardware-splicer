@@ -122,13 +122,20 @@ def test_design_boards_listing_and_files():
     assert client.get("/v1/bench/design-boards/../file/design.json").status_code == 404
 
 
+def test_the_sealed_circuit_test_is_read_from_its_record():
+    table = bench_api.measures()["checkers_sealed"]
+    assert (table["boards"], table["cases"]) == (21, 33)
+    assert [(r["caught"], r["wrong"]) for r in table["rows"]] == [(26, 0.3), (11, 0.3), (8, 2.3), (7, 0.0), (4, 3.9), (4, 9.5), (3, 2.3), (0, 6.2)]
+    assert "second use" in table["limits"][0]
+
+
 def test_measures_include_december_61_board_ai_benchmark():
     m = bench_api.measures()
     dec = m["checkers_dec"]
     assert dec["cases"] == 61
     assert dec["captured"] == "2026-12-06"
     rows = {r["name"]: r["caught"] for r in dec["rows"]}
-    assert rows["HS model read (AI netlist review + refutation)"] == 29
+    assert rows["HS with an AI reading the circuit"] == 29
     assert dec["unique_model_catches"] == 16
     assert dec["shipped_boards"]["total"] == 33
     assert dec["shipped_boards"]["clean"] == 26
