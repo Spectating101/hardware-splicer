@@ -167,3 +167,13 @@ def test_what_is_reported_of_a_part_is_what_is_drawn():
     assert pm.make("nut", {"d": 6.0})[1]["size_mm"][2] == pytest.approx(5.2, abs=0.05)
     with pytest.raises(pm.PartError):
         pm.make("gt2_belt", {"distance": 6.0, "teeth": 40, "teeth_far": 12})
+
+
+def test_every_mistake_in_a_model_spec_is_said_at_once():
+    """A web designer has one try a turn: told of one wrong name at a time, it needs a turn for each (24 Dec 2026)."""
+    from hardware_splicer import machine_model as mm
+
+    wrong = mm.look_over({"parts": [{"name": "rail", "part": "balcony rail thing"}, {"name": "fan", "part": "fan", "params": {"wingspan": 5}}, {"name": "box", "part": "project_box", "at": [0, 0]},
+                                    {"name": "lid", "made": [{"box": [10, 10, 2]}], "material": "sparkly", "on": "case.top"}, {"name": "motor", "part": "stepper", "at": [0, 0, 5]}]})
+    assert len(wrong) == 5 and [w.split(":")[0] for w in wrong] == ["rail", "fan", "box", "lid", "lid"]
+    assert "`made` shapes" in wrong[0] and "no thing called case" in wrong[4]

@@ -68,7 +68,8 @@ kept as record, not as current truth — when they disagree with
 | Read | Why |
 |------|-----|
 | [`AGENT_HANDOFF.md`](AGENT_HANDOFF.md) | **Primary runbook** |
-| [`AGENT_QUICKSTART.md`](AGENT_QUICKSTART.md) | **15 min** — 3 curls + 3 MCP tools |
+| [`AGENT_WORKSHOP.md`](AGENT_WORKSHOP.md) | **Start here as an agent**: from a sentence to a tested, reviewed design with `hs-job` |
+| [`AGENT_QUICKSTART.md`](AGENT_QUICKSTART.md) | The board compiler over HTTP and MCP |
 | [`PRODUCT_SCALE_PLAN.md`](archive/strategy/PRODUCT_SCALE_PLAN.md) | **What we're building** — phased scale plan |
 | [`COLD_INTERNAL_EXIT.md`](COLD_INTERNAL_EXIT.md) | **Phase 0/1 cold exit** at alpha.16 (autoroute out of scope) |
 | [`AGENT_DRY_RUN_CHECKLIST.md`](AGENT_DRY_RUN_CHECKLIST.md) | **Zero-help** external operator proof |

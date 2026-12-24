@@ -90,7 +90,7 @@ def check(spec: dict[str, Any]) -> dict[str, Any]:
     for i, m in enumerate(masses):
         for p in m.get("moves_to") or []:
             poses.append((f"{m.get('name', '?')} at {list(p)}", [p if j == i else q["at"] for j, q in enumerate(masses)]))
-    worst = None
+    push = lean = None  # the edge a push tips it over and the edge a slope does can differ, and so can the pose
     for pose, places in poses:
         cg = [sum(float(m["kg"]) * float(p[k]) for m, p in zip(masses, places)) / total for k in range(3)]
         for e in _edges(spec["feet"], cg[0], cg[1]):
@@ -98,32 +98,36 @@ def check(spec: dict[str, Any]) -> dict[str, Any]:
                 raise ValueError("the centre of gravity is not above the floor")
             row = {**e, "pose": pose, "centre_mm": [round(v, 1) for v in cg], "push_to_tip_n": total * G * e["distance_mm"] / push_at,
                    "tips_at_slope_deg": math.degrees(math.atan2(e["distance_mm"], cg[2]))}
-            if worst is None or row["push_to_tip_n"] < worst["push_to_tip_n"] or row["tips_at_slope_deg"] < worst["tips_at_slope_deg"]:
-                worst = row
+            push = row if push is None or row["push_to_tip_n"] < push["push_to_tip_n"] else push
+            lean = row if lean is None or row["tips_at_slope_deg"] < lean["tips_at_slope_deg"] else lean
     problems, warnings = [], []
-    if worst["distance_mm"] <= 0:
-        problems.append(f"it falls by itself: the centre of gravity is {-worst['distance_mm']:.0f} mm outside the feet ({worst['pose']})")
+
+    def when(row: dict[str, Any]) -> str:
+        return f" ({row['pose']})" if len(poses) > 1 else ""
+
+    if push["distance_mm"] <= 0:
+        problems.append(f"it falls by itself: the centre of gravity is {-push['distance_mm']:.0f} mm outside the feet ({push['pose']})")
     else:
-        if must is not None and worst["push_to_tip_n"] < float(must) - 1e-9:
+        if must is not None and push["push_to_tip_n"] < float(must) - 1e-9:
             need = float(must) * push_at / (total * G)
-            more = (float(must) * push_at - total * G * worst["distance_mm"]) / (G * worst["distance_mm"])
-            problems.append(f"a push of {worst['push_to_tip_n']:.0f} N ({worst['push_to_tip_n'] / G:.1f} kg) at {push_at:.0f} mm tips it, and it must hold {float(must):.0f} N: "
-                            f"feet {need - worst['distance_mm']:.0f} mm further out on that side, or {more:.0f} kg more low over the middle, would do")
-        if slope is not None and worst["tips_at_slope_deg"] < float(slope) - 1e-9:
-            problems.append(f"it goes over at a {worst['tips_at_slope_deg']:.1f} degree slope, and it must stand on {float(slope):g} degrees")
+            more = (float(must) * push_at - total * G * push["distance_mm"]) / (G * push["distance_mm"])
+            problems.append(f"a push of {push['push_to_tip_n']:.0f} N ({push['push_to_tip_n'] / G:.1f} kg) at {push_at:.0f} mm tips it{when(push)}, and it must hold {float(must):.0f} N: "
+                            f"feet {need - push['distance_mm']:.0f} mm further out on that side, or {more:.0f} kg more low over the middle, would do")
+        if slope is not None and lean["tips_at_slope_deg"] < float(slope) - 1e-9:
+            problems.append(f"it goes over at a {lean['tips_at_slope_deg']:.1f} degree slope{when(lean)}, and it must stand on {float(slope):g} degrees")
     slides = None
     if spec.get("friction") is not None:
         slides = float(spec["friction"]) * total * G
-        if worst["distance_mm"] > 0 and must is not None and slides < float(must):
+        if push["distance_mm"] > 0 and must is not None and slides < float(must):
             warnings.append(f"it slides at {slides:.0f} N before the {float(must):.0f} N push is reached")
     else:
         warnings.append("no friction figure given: whether it slides before it tips is not judged")
     if spec.get("must_hold_n") is None and not use:
         warnings.append("no limit given: figures only")
-    round_ = {k: round(v, 2) if isinstance(v, float) else v for k, v in worst.items()}
-    return {"schema": SCHEMA, "ok": not problems, "mass_kg": round(total, 3), "weakest": round_, "push_at_mm": push_at,
+    push, lean = ({k: round(v, 2) if isinstance(v, float) else v for k, v in row.items()} for row in (push, lean))
+    return {"schema": SCHEMA, "ok": not problems, "mass_kg": round(total, 3), "weakest_push": push, "weakest_slope": lean, "push_at_mm": push_at,
             "must_hold_n": round(float(must), 1) if must is not None else None, "must_stand_on_deg": slope,
-            "slides_at_n": round(slides, 1) if slides is not None else None, "first": None if slides is None else "slides" if slides < worst["push_to_tip_n"] else "tips",
+            "slides_at_n": round(slides, 1) if slides is not None else None, "first": None if slides is None else "slides" if slides < push["push_to_tip_n"] else "tips",
             "problems": problems, "warnings": warnings,
             "claim_boundary": "A slow push on a stiff thing on a hard floor. A run into it, carpet, a stair edge or a loose joint is worse; pull it with a scale before people stand near it."}
 

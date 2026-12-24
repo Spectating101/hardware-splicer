@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -297,6 +298,13 @@ def argon_python(run_env: Mapping[str, str] | None = None) -> str:
     return sys.executable
 
 
+def argon_reason(stderr: str) -> str:
+    """What argon itself said last. Node prints a warning of its own after it, which hid the reason (seen 24 Dec 2026)."""
+    said = [" ".join(line.split()) for line in stderr.splitlines()
+            if line.strip() and not re.match(r"\s*\(node:\d+\)|\s*\(Use `node ", line)]
+    return " ".join(said)[-300:] or "it gave no reason"
+
+
 def gemini_ask(model: str = "neon", account: str = "", thinking: str = "high", timeout_s: int = 1200,
                argon: str | None = None, env: dict | None = None) -> Ask:
     """Ask Gemini through the Gemini web app (argon.py, free web quota). ``argon`` is the path to argon.py
@@ -323,7 +331,7 @@ def gemini_ask(model: str = "neon", account: str = "", thinking: str = "high", t
         proc = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=timeout_s + 600,
                               env=env if env is not None else dict(os.environ))
         if proc.returncode != 0:
-            raise RuntimeError(f"argon exited {proc.returncode}: {(proc.stderr or proc.stdout or '')[-300:]}")
+            raise RuntimeError(f"argon exited {proc.returncode}: {argon_reason(proc.stderr or proc.stdout or '')}")
         return {"text": proc.stdout, "usd": 0.0}
     return ask
 

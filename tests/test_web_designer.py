@@ -128,3 +128,10 @@ END FILE
     assert not refused and files["design/electrical/power_path.cir"] == "V1 in 0 12\n.end\n"
     assert '"sketch": "firmware/a/a.ino"' in files["design/machine.json"]
     assert "```text" in files["design/assembly.md"], "a document may hold a code block"
+
+
+def test_the_reason_a_web_page_gives_is_not_hidden_by_nodes_own_warning():
+    from hardware_splicer.salvage_judge import argon_reason
+
+    said = "argon: the page asks you to sign in again\n(node:12) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications.\n(Use `node --trace-deprecation ...` to show where the warning was created)\n"
+    assert argon_reason(said) == "argon: the page asks you to sign in again" and argon_reason("") == "it gave no reason"

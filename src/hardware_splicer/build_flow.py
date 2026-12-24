@@ -1,0 +1,476 @@
+"""What happens to a request around the design itself: who designs it, what it waits for, how it goes on, and what a person is told.
+
+``Relay`` hands the design from one designer to the next when an account is used up or does not answer. ``Wait`` is how a build says it
+cannot go on now: the request is kept with the reason and the time, and ``watch`` takes it up again. ``status`` is the one place where a
+build's state becomes a sentence a person reads. ``answer``, ``change``, ``now``, ``own_agent`` and ``hand_back`` are what a person can do.
+"""
+from __future__ import annotations
+
+import contextlib
+import importlib.util
+import json
+import os
+import re
+import shlex
+import shutil
+import sys
+import threading
+import time
+from pathlib import Path
+from typing import Any, Callable
+
+from . import allowance, idea_reader
+from .agent_run_receipts import RunConflict, RunUnavailable
+from .state_paths import repo_root
+
+SPENT = re.compile(r"quota|exhaust|rate.?limit|usage limit|(?:session|weekly|week) limit|limit reached|session pool|disabled (?:on this|right now)|too many requests|\b429\b"
+                   r"|verif\w+ (?:your )?account|not signed in|not logged in|log ?in\b|unauthenticated|not eligible", re.I)
+CAPPED = re.compile(r"hourly cap.*?next slot in about (\d+) min", re.I | re.S)
+OUT = "quota exhausted: no designer has any allowance left"  # the loop stops at once on these words
+TRY_AGAIN_S = 1800.0
+MOST_WAITS = 12
+INTERRUPTED_S = 6 * 3600.0
+
+
+def _slot(minutes: str) -> float:
+    """Seconds until it is worth asking again. The page says "about N min" for anything from N - 1 to N, others are after the same slot, and
+    a refusal costs no call: so be there early and ask often."""
+    return max(20.0, 60.0 * (int(minutes) - 1))
+
+
+class Wait(Exception):
+    """The build cannot go on now. ``stage`` is ``question``, ``allowance`` or ``own_agent``."""
+
+    def __init__(self, stage: str, until: float | None = None, why: str = ""):
+        super().__init__(why or stage)
+        self.stage, self.until, self.why = stage, until, why
+
+
+class Relay:
+    """A designer made of several. One whose account is used up is left for good, one that failed twice running for another reason too; one
+    that has had its calls for the hour comes back when it may. The workspace holds everything, so the next picks up where the last stopped."""
+
+    def __init__(self, lanes: list[str], make: Callable[[str], Callable], moved: Callable[[str], None], sleep: Callable[[float], None] = time.sleep):
+        self.left, self.make, self.moved, self.sleep = list(lanes), make, moved, sleep
+        self.made: dict[str, Callable] = {}
+        self.free_at: dict[str, float] = {}
+        self.failed = 0
+        self.out = False
+
+    def _next(self) -> None:
+        self.failed = 0
+        if self.left:
+            self.moved(self.left[0])
+
+    def __call__(self, ws: Path, prompt: str) -> dict:
+        while self.left:
+            lane = self.left[0]
+            if lane.startswith("web-") and allowance.in_use(lane.rpartition(":")[2]):  # the turns are whole, so the idle page takes this one
+                idle = next((x for x in self.left[1:] if x.startswith("web-") and self.free_at.get(x, 0) <= time.time() and not allowance.in_use(x.rpartition(":")[2])), None)
+                if idle:
+                    self.left.remove(idle)
+                    self.left.insert(0, idle)
+                    self._next()
+                    lane = idle
+            if self.free_at.get(lane, 0) > time.time():
+                free = next((x for x in self.left if self.free_at.get(x, 0) <= time.time()), None)
+                if free is None:
+                    self.sleep(max(5.0, min(self.free_at[x] for x in self.left) - time.time()))
+                    continue
+                self.left.remove(free)
+                self.left.insert(0, free)
+                self._next()
+                lane = free
+            if lane not in self.made:
+                self.made[lane] = self.make(lane)
+            said = self.made[lane](ws, prompt)
+            if said.get("ok"):
+                self.failed = 0
+                allowance.note(allowance.meter_of(lane), None)
+                return said
+            words = str(said.get("error") or "") + " " + str(said.get("said") or "")[:400]
+            if m := CAPPED.search(words):
+                self.free_at[lane] = time.time() + _slot(m[1])
+                continue
+            self.failed += 1
+            spent = bool(SPENT.search(words))
+            if self.failed >= 2 or allowance.SIGNED_OUT.search(words):
+                allowance.note(allowance.meter_of(lane), words)
+            if not spent and (self.failed < 2 or len(self.left) == 1):
+                return said
+            self.left.pop(0)
+            self._next()
+            if not spent:
+                return said  # what went wrong is told to the next one, whose turn it is
+        self.out = True
+        return {"ok": False, "seconds": 0, "said": "", "error": OUT}
+
+
+def first_answer(read: Callable[..., dict], text: str, lanes: Any, patience_s: float = 1500.0, sleep: Callable[[float], None] = time.sleep) -> dict[str, Any]:
+    """The first reader that answers. When all of them have had their calls for the hour that is a wait of minutes, not "no reading": a
+    request that went on unread was designed with nothing to test it against (seen 24 Dec 2026)."""
+    began = time.time()
+    while True:
+        tried, waits, got = [], [], {}
+        known, now_ = allowance.troubles(), time.time()
+        out = [lane for lane in lanes if (bad := known.get(f"argon:{lane[1]}")) and now_ - bad["at"] < (allowance.SIGNED_OUT_S if bad["signed_out"] else allowance.TROUBLE_S)]
+        for model, account in [*sorted((lane for lane in lanes if lane not in out), key=lambda lane: allowance.in_use(lane[1])), *out]:  # one that did not answer lately is asked last,
+            if waits and (model, account) in out:  # and not at all while another only has to wait its turn: it can hang for minutes
+                break
+            got = read(text, model=model, account=account)
+            if got.get("ran"):
+                allowance.note(f"argon:{account}", None)
+                return {**got, "read_by": f"{model}:{account}"}
+            tried.append(f"{model}:{account}: {got.get('why')}")
+            if m := CAPPED.search(str(got.get("why"))):
+                waits.append(_slot(m[1]))
+            elif "no model answered" in str(got.get("why")):
+                allowance.note(f"argon:{account}", str(got["why"]))
+        if not waits or time.time() - began + min(waits) > patience_s:
+            return {**got, "why": "; ".join(tried)}
+        sleep(min(waits))
+
+
+# ------------------------------------------------------------------------------------------------- what a person is told
+
+_WORKING = {"understanding": "HS is working out what you mean.", "reading": "HS is reading your request and writing the tests for it.",
+            "researching": "HS is looking at how the best things of this kind are made.", "designing": "A designer is at work.",
+            "checking": "HS is testing the design your agent made.",
+            "reviewing": "The design passes its tests. A second reader is looking for what they missed."}
+
+
+def _failure(error: str) -> tuple[str, str]:
+    """(what went wrong, what to do) in plain words; the exact text stays in ``error``."""
+    if "could not prove its own tests" in error:
+        return "HS stopped before designing: its own tests for this request did not catch planted mistakes.", "Say it in other words, one thing at a time, and start it again."
+    if re.search(r"No space left", error):
+        return "The disk is full, so the design could not be saved.", "Make room on the disk, then go on with this one."
+    if SPENT.search(error):
+        return "The designer's account is used up.", "Go on with this one later, or hand it to your own agent."
+    return "Something in HS broke while it was working on this. What was made so far is kept.", "Go on with this one. If it breaks again, start it anew in other words."
+
+
+def status(state: dict[str, Any], now: float | None = None) -> dict[str, Any]:
+    """{kind, says, next, until, do}: one short sentence, what the person can do, and which buttons make sense."""
+    now = time.time() if now is None else now
+    where, stage, job = state.get("state"), state.get("stage"), Path(str(state.get("job_dir") or "."))
+    result, idea = state.get("result") or {}, state.get("idea") or {}
+    has_design = (job / "design/machine.json").is_file()
+    wait = state.get("wait") or {}
+
+    def out(kind: str, says: str, next_: str | None, do: list[str], until: float | None = None) -> dict[str, Any]:
+        return {"kind": kind, "says": says, "next": next_, "until": until, "do": do}
+
+    if state.get("kept"):
+        standing = state.get("standing") or {}
+        return out("finished", str(standing.get("says") or "Kept.").rstrip(".") + ".", standing.get("why"), ["open", "again"])
+    if where == "running":
+        if (job / ".stop").exists():
+            return out("working", "Stopping when the step it is on ends.", None, [])
+        turns = sum(1 for t in state.get("turns") or [] if t.get("kind") in ("tools", "submission"))
+        says = _WORKING.get(str(stage), "HS is at work.")
+        if stage == "designing" and turns:
+            says = f"A designer is at work, round {turns + 1}."
+        return out("working", says, "You can leave this page.", ["stop"])
+    if where == "waiting" and stage == "question" or stage == "question" and not idea.get("questions"):
+        n = len(idea.get("questions") or [])
+        return out("asking", "HS needs an answer before it starts." if n < 2 else "HS needs two answers before it starts.",
+                   "Answer, or take the suggested answer.", ["answer", "accept", "stop"] if n else ["again"])
+    if where == "waiting" and stage == "own_agent":
+        if state.get("error"):
+            return out("waiting", state["error"], "Mend the folder and bring the design back again.", ["hand_back", "now", "stop"])
+        return out("waiting", "Handed to your own agent. HS tests the design when it comes back.", "Paste the line into a terminal. When the agent is done, bring the design back.", ["hand_back", "now", "stop"])
+    if where == "waiting":
+        until = wait.get("until")
+        says = (f"Waiting: every designer account is used up. The first is back at {allowance.clock(until, now)}, and this starts by itself then." if until and until > now
+                else "Waiting for a designer. HS looks every few minutes and starts by itself.")
+        if wait.get("why"):
+            says = f"Nobody could read your request just now. HS tries again at {allowance.clock(until, now)} by itself." if until and until > now else "Nobody could read your request just now. HS tries again by itself."
+        elif state.get("turns"):
+            says = says.replace("starts by itself", "goes on by itself")
+        return out("waiting", says, "Nothing to do. If you are in a hurry, hand it to your own agent.", ["now", "own_agent", "stop"], until)
+    if stage == "refused":
+        return out("refused", idea.get("verdict_why") or "HS does not make this.", "Ask for something else.", ["again"])
+    if stage == "stopped":
+        return out("stopped", "You stopped this. What was designed so far is kept." if has_design else "You stopped this before there was a design.", "Go on where it stopped, or start it again.", ["now", "own_agent", "again"])
+    if _cut_short(state, now):
+        return out("waiting", "HS was restarted while this was being made. It goes on by itself within a minute or two.", None, ["now", "stop"])
+    if where == "interrupted":
+        return out("stopped", "HS was restarted while this was being made. What was made so far is kept.", "Go on where it stopped.", ["now", "own_agent", "again"])
+    if where == "error":
+        says, next_ = _failure(str(state.get("error") or ""))
+        return out("failed", says, next_, ["now", "own_agent", "again"])
+    failures = len(((result.get("result") or {}).get("failures")) or [])
+    if result.get("ok"):
+        return out("finished", "Finished: it passes HS's tests on the computer. Nobody has built it yet.", "Look at what HS could not test, then at what to buy.", ["open", "again", "own_agent"])
+    if has_design:
+        short = str(result.get("stopped") or "")
+        return out("finished", (f"There is a design, but {failures} of HS's tests still {'fails' if failures == 1 else 'fail'}." if failures else "There is a design, but it does not pass HS's tests yet.")
+                   + (" The designer stopped early." if short else ""), "Let a designer go on with it, or hand it to your own agent.", ["now", "own_agent", "open", "again"])
+    return out("failed", "No designer answered, so there is no design yet." if result.get("stopped") else "The designers gave nothing HS could use.", "Go on with this one, or hand it to your own agent.", ["now", "own_agent", "again"])
+
+
+# ---------------------------------------------------------------------------------------------------- what a person can do
+
+def _builds():
+    from . import builds
+    return builds
+
+
+def _get(build_id: str) -> dict[str, Any]:
+    return _builds().receipts().get(build_id)
+
+
+def _keep_waiting(state: dict[str, Any], stage: str, until: float | None = None) -> None:
+    state.update(state="waiting", stage=stage, wait={"since": time.time(), "until": until}, error=None, finished_at=None)
+    _builds().receipts().save(state)
+
+
+def answer(build_id: str, answers: Any = None, lines: Any = None) -> dict[str, Any]:
+    """Answers to what HS asked, an answer left out taking the suggestion, and changed lines; the same build goes on."""
+    b = _builds()
+    state = _get(build_id)
+    idea = state.get("idea") or {}
+    if state["state"] != "waiting" or state.get("stage") != "question" or not idea.get("questions"):
+        raise b.BuildError("This one is not waiting for an answer.")
+    given = answers if isinstance(answers, dict) else {}
+    state["idea"] = idea_reader.change(idea, _texts(lines), {q["id"]: str(given.get(q["id"]) or "").strip() or q["suggest"] for q in idea["questions"]})
+    b.receipts().save(state)
+    return b.go_on(build_id)
+
+
+def _texts(lines: Any) -> dict[str, str]:
+    if lines is None:
+        return {}
+    if not isinstance(lines, dict) or not all(isinstance(v, str) and len(v) <= 400 for v in lines.values()):
+        raise _builds().BuildError("A changed line must be a text of at most 400 characters.")
+    return {str(k): v for k, v in lines.items()}
+
+
+def change(build_id: str, lines: Any, **how: Any) -> dict[str, Any]:
+    """A new version of a build with some of its assumptions changed; every other one stands. The old one is stopped if it still ran."""
+    b = _builds()
+    state = _get(build_id)
+    idea = state.get("idea") or {}
+    if not idea.get("lines"):
+        raise b.BuildError("HS assumed nothing here that could be changed. Change the request itself and start it again.")
+    new = idea_reader.change(idea, _texts(lines))
+    if new["lines"] == idea["lines"]:
+        raise b.BuildError("Nothing was changed.")
+    if state["state"] in ("running", "waiting"):
+        stop(build_id)
+    req = state["request"]
+    return b.start({**req, "title": state["title"], "after": build_id, **({"designer": state["chosen"]} if state.get("chosen") else {})}, idea=new, **how)
+
+
+def stop(build_id: str) -> None:
+    b = _builds()
+    state = _get(build_id)
+    if state["state"] in ("waiting", "interrupted"):
+        state.update(state="done", stage="stopped", error="You stopped this build.", finished_at=time.time(), wait=None)
+        b.receipts().save(state)
+        return
+    (b.root() / build_id / ".stop").touch()
+
+
+def now(build_id: str) -> dict[str, Any]:
+    """Go on with a build that waits, was stopped, broke or did not pass: in its own folder, from what is there."""
+    b = _builds()
+    state = _get(build_id)
+    if state["state"] == "running":
+        raise b.BuildError("This one is already going.")
+    if state["state"] == "waiting" and state.get("stage") == "question":
+        raise b.BuildError("HS needs an answer first.")
+    if (state.get("result") or {}).get("ok"):
+        raise b.BuildError("This one is finished. Change something to get a new version.")
+    if state.get("kept"):
+        raise b.BuildError("This project was brought in from outside; HS did not design it.")
+    job = Path(state["job_dir"])
+    draft = job / "draft/design"
+    if draft.is_dir() and state["state"] != "waiting":  # stopped or broken in the middle: the draft is newer than anything handed in
+        shutil.rmtree(job / "design", ignore_errors=True)
+        shutil.copytree(draft, job / "design")
+    state.pop("waits", None)
+    _keep_waiting(state, "allowance")
+    return b.go_on(build_id)
+
+
+# ------------------------------------------------------------------------------------------------------ the person's own agent
+
+START = """# {title}
+
+You are designing this for the person who owns this folder, with Hardware Splicer (HS) as your workshop. HS judges the result; you design it.
+
+1. Read `brief.md` (what is asked, and which lines HS only assumed), `inventory.json` (what the person has) and `faults.md` (mistakes made before).
+2. Put the whole design in `design/`. `HS_TOOLS.md` lists HS's checks and makers.{draft}
+3. Test as you go, from this folder: `{suite}`. It prints every failure. It is a minimum: also try what the brief says and the suite does not.{workshop}
+4. Never weaken a check, never write a shop link from memory, never call something tested that was not. Nothing has been built by hand: say so.
+5. When it passes, or when you cannot get further, write what is left in `notes.md` and run: `{done}`. HS tests it again itself and shows it in the app.
+"""
+
+
+def _workshop(run: str) -> str:
+    """The quick checks, the dispute of a wrong test and the review by somebody else, where this HS has them."""
+    if importlib.util.find_spec("hardware_splicer.agent_job_cli") is None:
+        return ""
+    guide = repo_root() / "docs/AGENT_WORKSHOP.md"
+    return (f" Quicker: `alias hs-job='{run} -m hardware_splicer.agent_job_cli'`, then `hs-job refresh --job .` once, `hs-job check` in seconds, `hs-job run` for all of it, "
+            "`hs-job dispute` where a test is wrong and `hs-job review` to have it read by an agent that did not design it" + (f" (all in {guide})." if guide.is_file() else "."))
+
+
+def own_agent(build_id: str) -> dict[str, Any]:
+    """The job as a folder for the person's own agent, and one line to paste. The build waits until the design comes back."""
+    from . import machine_agent_loop as al
+
+    b = _builds()
+    state = _get(build_id)
+    if state["state"] == "running":
+        raise b.BuildError("A designer is at work on this one. Stop it first.")
+    if state["state"] == "waiting" and state.get("stage") == "question":
+        raise b.BuildError("HS needs an answer first.")
+    if state.get("kept"):
+        raise b.BuildError("This project was brought in from outside; HS has no brief for it.")
+    job = Path(state["job_dir"])
+    if not (job / "brief.md").is_file() or not (job / "acceptance.py").is_file():
+        raise b.BuildError("HS has not read this request yet, so there is no brief to hand over. Go on with it first.")
+    folder = Path(os.environ.get("HARDWARE_SPLICER_HANDOFF_DIR") or b.root().parent / "handoff") / build_id
+    if not folder.is_dir():  # handing it over twice must not undo what the agent did
+        folder.mkdir(parents=True)
+        for name in ("brief.md", "acceptance.py", "inventory.json", "owned.json", "design_research.json", "function_spec.json", "job_spec.json", "request.txt"):
+            if (job / name).is_file():
+                shutil.copy2(job / name, folder / name)
+        shutil.copy2(al.FAULTS, folder / "faults.md")
+        (folder / "HS_TOOLS.md").write_text(al.tool_reference(), encoding="utf-8")
+        draft = next((d for d in (job / "draft/design", job / "design") if d.is_dir() and any(d.iterdir())), None)
+        shutil.copytree(draft, folder / "design") if draft else (folder / "design").mkdir()
+        shutil.copy2(job / "design_notes.md", folder / "notes.md") if (job / "design_notes.md").is_file() else (folder / "notes.md").write_text("# Notes\n", encoding="utf-8")
+        src = shlex.quote(str(repo_root() / "src"))
+        run = f"PYTHONPATH={src} {shlex.quote(sys.executable)}"
+        state_at = f"HARDWARE_SPLICER_STATE_DIR={shlex.quote(str(b.root().parent))}"
+        (folder / "START.md").write_text(START.format(title=state["title"], workshop=_workshop(run), suite=f"{run} acceptance.py design",
+                                                      done=f"{state_at} {run} -m hardware_splicer.build_flow back {build_id}",
+                                                      draft=" There is an unfinished design in it already; keep what is good." if draft else ""), encoding="utf-8")
+    _keep_waiting(state, "own_agent")
+    return {"folder": str(folder), "paste": f"cd {shlex.quote(str(folder))} && claude \"Read START.md and do what it says.\"", "says": "Paste this line into a terminal. It starts your own agent on this job."}
+
+
+def hand_back(build_id: str, wait: bool = True) -> dict[str, Any]:
+    """Take the design out of the handed-over folder, run HS's own copy of the whole suite on it, and finish the build."""
+    b = _builds()
+    state = _get(build_id)
+    folder = Path(os.environ.get("HARDWARE_SPLICER_HANDOFF_DIR") or b.root().parent / "handoff") / build_id
+    if not (folder / "design/machine.json").is_file():
+        raise b.BuildError("There is no design in the handed-over folder yet: design/machine.json is missing.")
+    journal = b.receipts()
+    if state["state"] != "waiting":
+        _keep_waiting(state, "own_agent")
+    state, lease = journal.resume(build_id)
+    state.update(stage="checking", error=None)
+    journal.save(state)
+    if not wait:
+        first = json.loads(json.dumps(state))
+        threading.Thread(target=_check, args=(state, journal, lease, folder), daemon=True, name=f"hs-build-{build_id}").start()
+        return first
+    _check(state, journal, lease, folder)
+    return state
+
+
+def _check(state: dict[str, Any], journal: Any, lease: int, folder: Path) -> None:
+    from . import buildability_gate, machine_agent_loop as al
+
+    job = Path(state["job_dir"])
+    try:
+        al._deliver(folder / "design", job)
+        if (folder / "notes.md").is_file() and not (folder / "notes.md").is_symlink():
+            shutil.copy2(folder / "notes.md", job / "design_notes.md")
+        al.ask_shops(job, job / "design")
+        verdict = al.run_suite(job, job / "design")
+        failures = verdict.get("failures") or []
+        state.update(state="done", stage="finished", model="your own agent", wait=None, error=None, finished_at=time.time(), picture_started=time.time(),
+                     buildability_gate=buildability_gate.audit_design(job / "design"),
+                     result={"ok": bool(verdict.get("ok")), "summary": f"made by your own agent: {'passes' if verdict.get('ok') else f'{len(failures)} failure(s)'}",
+                             "stopped": "", "turns": 0, "submissions": 1, "result": verdict, "review": None})
+        journal.save(state)
+    except Exception as exc:  # noqa: BLE001 - the folder is untouched, so it can be mended and brought back again
+        state.update(state="waiting", stage="own_agent", error=f"HS could not take the design in: {str(exc)[:300]}")
+        journal.save(state)
+        return
+    finally:
+        os.close(lease)
+    _builds()._take_picture(state, journal)
+
+
+# --------------------------------------------------------------------------------------------------------- builds that wait
+
+def _cut_short(state: dict[str, Any], now_: float) -> bool:
+    """Whether a restart of HS ended this and HS goes on with it: lately, and not for the third time."""
+    return state.get("state") == "interrupted" and state.get("kind") == "build" and now_ - float(state.get("updated_at") or 0) < INTERRUPTED_S and int(state.get("restarts") or 0) < 2
+
+
+def look(now_: float | None = None) -> list[str]:
+    """Take up every build that waited for an allowance and can go on, and those a restart of HS cut short. Returns their ids."""
+    b = _builds()
+    now_ = time.time() if now_ is None else now_
+    due, meters = [], None
+    for state in b.every()[0]:
+        short = _cut_short(state, now_)
+        if not short and not (state["state"] == "waiting" and state.get("stage") == "allowance"):
+            continue
+        meters = allowance.read() if meters is None else meters
+        ready, _ = allowance.order([d["id"] for d in b.designers()], None, meters, now_)
+        until = (state.get("wait") or {}).get("until")
+        if short or ready and (not until or until <= now_ or (state.get("wait") or {}).get("since", 0) < now_ - TRY_AGAIN_S and meters):
+            due.append((state, short))
+    started = []
+    for state, short in reversed(due):  # oldest first
+        with contextlib.suppress(RunConflict, RunUnavailable, OSError, b.BuildError):
+            if short:
+                state["restarts"] = int(state.get("restarts") or 0) + 1
+                b.receipts().save(state)
+                now(state["id"])
+            else:
+                b.go_on(state["id"])
+            started.append(state["id"])
+    return started
+
+
+_WATCH = threading.Lock()
+
+
+def watch(every_s: float = 60.0) -> None:
+    """Look once a minute, in one thread for the whole program. ``HARDWARE_SPLICER_AUTOSTART=0`` leaves waiting builds alone."""
+    if os.environ.get("HARDWARE_SPLICER_AUTOSTART") == "0" or not _WATCH.acquire(blocking=False):
+        return
+
+    def loop() -> None:
+        while True:
+            time.sleep(every_s)
+            with contextlib.suppress(Exception):  # one bad record must not stop the others from ever starting
+                look()
+
+    threading.Thread(target=loop, daemon=True, name="hs-build-watch").start()
+
+
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+
+    ap = argparse.ArgumentParser(description="Bring a design back to Hardware Splicer from the folder it was handed over in.")
+    ap.add_argument("what", choices=["back"])
+    ap.add_argument("build")
+    ns = ap.parse_args(argv)
+    try:
+        state = hand_back(ns.build)
+    except (_builds().BuildError, FileNotFoundError, RunConflict) as exc:
+        print(str(exc))
+        return 2
+    if state["state"] != "done":
+        print(state.get("error"))
+        return 2
+    said = status(state)
+    print(said["says"], *(f"\n- {f}" for f in ((state["result"]["result"] or {}).get("failures") or [])[:30]))
+    print(json.dumps({"id": state["id"], "ok": state["result"]["ok"]}))
+    return 0 if state["result"]["ok"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

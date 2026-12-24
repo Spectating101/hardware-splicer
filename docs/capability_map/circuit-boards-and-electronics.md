@@ -29,7 +29,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `circuit_synthesis.motor_driver_planner` | 617 | 2 | product | TMRC | Bounded motor/pump driver topology planner. Electrical ratings are read only from structured catalog/component contracts. Human-facing module summaries, warnings and magic per-module rating tables are... |
 | `circuit_synthesis.battery_power_planner` | 610 | 0 | product | TMRC | Bounded single-cell battery/charger power-path planner. |
 | `device_engineering` | 607 | 3 | product | TMRC | A quantified engineering review of a device plan: electrical, power, thermal, RF, mechanical and printing. The plan says what goes where. This asks what that layout implies and puts numbers on it, wit... |
-| `buildability_gate` | 558 | 7 | product | TMRC | Deterministic hardware buildability gate for ECAD PCBs, BOM-to-schematic coverage, MCAD assemblies, and SPICE fidelity. Prevents simulation-passing or ERC-only placeholders from being reported as buil... |
+| `buildability_gate` | 563 | 7 | product | TMRC | Deterministic hardware buildability gate for ECAD PCBs, BOM-to-schematic coverage, MCAD assemblies, and SPICE fidelity. Prevents simulation-passing or ERC-only placeholders from being reported as buil... |
 | `finding_evidence` | 552 | 2 | product | TMRC | Settle a schematic finding on evidence HS has checked itself, so the agent and HS can call it done. A finding from the model read rests on three things: what the schematic connects, what is on the bui... |
 | `circuit_synthesis.topology_library` | 523 | 1 | product | TMRC | Trusted bounded topology primitive library. This is the ceiling contract for Hardware-Splicer's backend synthesis layer. It deliberately describes low-voltage mechatronics primitives, not universal el... |
 | `pcb.module_registry` | 521 | 9 | product | TMRC | Module registry: loads engine_pcb_data.json and exposes lookup helpers that mirror the TypeScript module-library + module-footprints functions. |
@@ -105,9 +105,9 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `netlist.compile` | 157 | 4 | product | TMRC | Netlist-first compile path (general engine entry). |
 | `pcb.kicad_cli_erc` | 157 | 3 | product | TMRC | KiCad CLI ERC on emitted schematics. |
 | `integrations.tscircuit_autorouter_bridge` | 147 | 1 | product | MRC | tscircuit capacity-autorouter glue — opt-in MIT autoroute alternative. |
+| `tip_over` | 144 | 1 | product | TMRC | Does it fall over? A standing thing under a push, on a slope, and with a mass that moves. PYTHONPATH=src python -m hardware_splicer.tip_over spec.json Masses are points or boxes with a centre (mm, z u... |
 | `esplabs_bridge` | 143 | 1 | product | MRC | The esp-labs lessons (MIT, agharsallah/esp-labs-web) as HS labs: their wiring checked against Espressif's datasheet. esp-labs is a 32-lesson ESP32-S3 course for the ESP32-S3-DevKitC-1 with an N16R8 mo... |
 | `netlist.import_kicad` | 142 | 3 | product | TMRC | Parse KiCad netlist (sexpr export) into CircuitNetlist. |
-| `tip_over` | 140 | 1 | product | TMRC | Does it fall over? A standing thing under a push, on a slope, and with a mass that moves. PYTHONPATH=src python -m hardware_splicer.tip_over spec.json Masses are points or boxes with a centre (mm, z u... |
 | `board_geometry` | 139 | 2 | product | TMRC | Geometry of a routed KiCad board, read straight from its .kicad_pcb: outline, tracks, vias, filled pours, parts. Used by the workbench to draw a board being built (parts placed, copper routed) from wh... |
 | `github_data_sources` | 138 | 1 | product | TMRC | Find hardware data worth absorbing by GitHub's own signals, instead of a hand-picked list. It runs a fixed set of GitHub repository searches (pinouts, board definitions, component and footprint librar... |
 | `netlist.quality_flags` | 137 | 1 | product | TMRC | Honest launch labels for compile quality (copper tier, fab guidance). |

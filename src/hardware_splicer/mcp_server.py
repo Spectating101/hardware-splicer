@@ -1,7 +1,8 @@
 """MCP server — expose Hardware-Splicer compile engine to any MCP client.
 
 Run:
-  PYTHONPATH=src python -m hardware_splicer.mcp_server
+  PYTHONPATH=src python -m hardware_splicer.mcp_server              every tool
+  PYTHONPATH=src python -m hardware_splicer.mcp_server --workshop   only the ten hs_job tools; the others are found and run through them
 
 Requires: pip install mcp  (see requirements-mcp.txt)
 """
@@ -25,9 +26,10 @@ except ImportError as exc:  # pragma: no cover - optional dependency
     )
     raise SystemExit(1) from exc
 
-from . import engineering_toolbelt, sdk, sdk_tools
+from . import agent_job_mcp, engineering_toolbelt, sdk, sdk_tools
 
 app = Server("hardware-splicer")
+WORKSHOP = "--workshop"
 
 
 def _tool_result(payload: Any) -> list[TextContent]:
@@ -36,8 +38,11 @@ def _tool_result(payload: Any) -> list[TextContent]:
 
 @app.list_tools()
 async def list_tools() -> list[Tool]:
+    workshop = [Tool(**spec) for spec in agent_job_mcp.specs()]
+    if WORKSHOP in sys.argv:
+        return workshop
     # the engine tools keep their raw payloads over MCP; the toolbelt lists them too, for the workbench and REST
-    return _core_tools() + [Tool(name=t.name, description=t.description, inputSchema=t.schema)
+    return workshop + _core_tools() + [Tool(name=t.name, description=t.description, inputSchema=t.schema)
                             for t in engineering_toolbelt.tool_specs() if t.name not in sdk_tools.NAMES]
 
 
@@ -50,6 +55,9 @@ def _core_tools() -> list[Tool]:
 async def call_tool(name: str, arguments: dict[str, Any] | None) -> Sequence[TextContent]:
     args = arguments or {}
 
+    if name in agent_job_mcp.TOOLS:
+        got = await asyncio.to_thread(agent_job_mcp.call, name, args)
+        return [TextContent(type="text", text=got if isinstance(got, str) else json.dumps(got, indent=1, ensure_ascii=False, default=str))]
     if name in sdk_tools.NAMES:  # in a worker thread: a compile must not stall the server
         return _tool_result(await asyncio.to_thread(sdk_tools.call, name, args))
     if name in engineering_toolbelt.TOOLS:

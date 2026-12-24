@@ -5,15 +5,17 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
-| `prompt_to_job` | 1702 | 20 | product | TMRC | Prompt-to-Job Agent Orchestrator: turn a plain-English hardware prompt into a verified HS job, self-tested acceptance suite, and live tool-using agent build run. Workflow (authority is never implicitl... |
-| `machine_agent_loop` | 983 | 13 | product | TMRC | Drive a design to working with a designer that explores: it calls tools between turns, HS alone judges the result. ``machine_loop`` is a fixed cycle: the designer writes, HS runs the whole acceptance ... |
+| `prompt_to_job` | 1728 | 21 | product | TMRC | Prompt-to-Job Agent Orchestrator: turn a plain-English hardware prompt into a verified HS job, self-tested acceptance suite, and live tool-using agent build run. Workflow (authority is never implicitl... |
+| `machine_agent_loop` | 1027 | 15 | product | TMRC | Drive a design to working with a designer that explores: it calls tools between turns, HS alone judges the result. ``machine_loop`` is a fixed cycle: the designer writes, HS runs the whole acceptance ... |
 | `vision_evidence_assistant` | 743 | 5 | product | TMRC | (no description) |
 | `auto_wire` | 712 | 23 | product | TMRC | Heuristic auto-wiring for inventory-composed module sets (Python engine port). |
 | `integrations.qwen_model_policy` | 675 | 2 | product | TMRC | Qwen Model Studio policy — per-stage models, per-model 1M free pools, rotation. Each enabled Singapore model has its own free-token pool (typically 1M). Pools are shared across workspaces and API keys... |
 | `ai_project_orchestrator` | 618 | 8 | product | TMRC | Bounded, project-revision-pinned AI engineering proposal orchestration. The orchestrator is intentionally proposal-only. It assembles a sanitized project context, asks the configured text model for sc... |
+| `agent_job_rulings` | 583 | 1 | product | TMRC | Readers who did not design the thing: one who rules on a disputed test, and one who reviews the whole design. **A dispute.** The designer says one of HS's tests is wrong. HS lays the client's words, i... |
 | `codex_mission_progress` | 556 | 1 | research | - | Deterministic mission-progress audit for Codex/Astra Hardware-Splicer runs. This does not grade engineering correctness. It prevents a transport-valid no-op from being mistaken for a meaningful experi... |
 | `ai_project_conversation` | 520 | 2 | product | MRC | Revision-pinned conversational continuation for AI engineering sessions. A turn answers one project question from the exact current revision and persisted session trace. Any suggested project change i... |
 | `project_physical_validation` | 502 | 3 | product | MRC | Revision-bound physical validation packets for canonical project snapshots. This module bridges bounded ``preFabricationPlan`` projects to the existing audited physical-evidence models. It does not cr... |
+| `agent_job` | 488 | 1 | product | TMRC | A job a strong agent works on by itself: a folder, a short brief, and what has been shown of the design so far. ``hs-job`` (``agent_job_cli``) and the MCP tools (``agent_job_mcp``) are the two doors t... |
 | `cleanroom_dut_experiment` | 448 | 2 | research | - | First real dual-agent cleanroom experiment: semiconductor DUT interface fixture. The scenario deliberately has one hard engineering fact without prescribing a golden architecture: a 3.3 V controller-s... |
 | `policy_layer` | 437 | 2 | product | MRC | Revision-bound exchange between saved HS studies and Policy Lab. The exporter observes the existing digital engine. It never executes a native build or upgrades modeled results into measurements. Feed... |
 | `engineering_revision_diff` | 382 | 7 | product | MRC | Canonical diff between two guided engineering plan revisions. |
@@ -32,15 +34,19 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `identity_perturbations` | 246 | 1 | research | - | Identity-aware perturbations for outer-agent adversarial replay. A useful invariance test must preserve the engineering evidence it claims to preserve. Hardware labels are tricky because a human-facin... |
 | `change_history` | 235 | 1 | product | MRC | Revision-bound record of a project's Policy Lab changes, read back for the bench. Three things are recorded, each as an immutable JSON file under the project's ``change-history`` directory, at the poi... |
 | `study_evidence` | 216 | 1 | product | MRC | Bind digital study checks to the revision and sealed run that produced them. A digital study revision owns one sealed run. Its checks are evidence for that revision only. When a later revision changes... |
+| `agent_job_keep` | 207 | 1 | product | TMRC | A job folder as a kept project (``hs.project.v1``): what the design is, what was shown of it, and what was not. ``project.json`` is written from the files, never from the designer's word for how well ... |
+| `agent_job_help` | 204 | 1 | product | TMRC | What an agent looks up while it works: HS's tools and how-to pages, found by words, one at a time. The tool list with every input is some 50 KB. Nobody reads that well, and it was put whole into each ... |
 | `integrations.llm_text_client` | 202 | 1 | product | TMRC | Unified text LLM entry: disk cache, usage ledger and a provider chain. Default chain: Claude through Claude Code on the owner's plan, then agy (Gemini on the Google AI Pro plan); both are flat subscri... |
 | `project_wiring` | 201 | 1 | product | TMRC | Immutable, revision-bound harness assessments using the existing materials. |
 | `integrations.qwen_text_client` | 167 | 3 | product | TMRC | Shared Qwen compatible-mode text client (no vision). |
+| `claude_designer` | 164 | 1 | product | TMRC | A designer for ``machine_agent_loop`` that is the installed Claude Code, on the owner's flat Claude plan and on nothing else. Off until the owner turns it on. How it is paid for, from Anthropic's own ... |
 | `text_usage_ledger` | 163 | 1 | product | TMRC | Local token ledger for text LLM calls (Qwen, agy/Gemini, etc.). |
-| `web_designer` | 157 | 1 | product | TMRC | A designer for ``machine_agent_loop`` that answers with whole files in one message. A model behind a web page has a small number of calls an hour and no file tools. Working through a bridge it spends ... |
+| `web_designer` | 155 | 2 | product | TMRC | A designer for ``machine_agent_loop`` that answers with whole files in one message. A model behind a web page has a small number of calls an hour and no file tools. Working through a bridge it spends ... |
+| `agent_run_receipts` | 148 | 1 | product | TMRC | Durable local agent receipts, not a resumable execution queue. A trial directory is single-use: a later attempt must fork a fresh brief. A POSIX lease distinguishes live workers from receipts left by ... |
 | `integrations.agy_text_client` | 136 | 1 | product | TMRC | Antigravity CLI (`agy`) text backend — separate quota from DashScope. |
 | `vision_usage_ledger` | 133 | 1 | product | TMRC | (no description) |
+| `agent_job_mcp` | 131 | 1 | product | MC | The workshop (``hs-job``) as MCP tools: few, with short descriptions, everything else looked up when it is needed. ``hs-mcp --workshop`` lists only these. The full server lists 119 tools, whose descri... |
 | `derivative_reuse` | 129 | 1 | product | MRC | End-to-end deterministic derivative reuse prediction and adjudication. This module composes capability-manifest diffing with selective evidence impact. The prediction is content-hashed before any oute... |
-| `agent_run_receipts` | 127 | 1 | product | TMRC | Durable local agent receipts, not a resumable execution queue. A trial directory is single-use: a later attempt must fork a fresh brief. A POSIX lease distinguishes live workers from receipts left by ... |
 | `vision_targets` | 124 | 1 | product | TMRC | (no description) |
 | `integrations.llm_policy` | 122 | 15 | product | TMRC | Central LLM-first vs offline policy for Hardware-Splicer. |
 | `integrations.claude_cli_text_client` | 119 | 0 | product | TMRC | Claude as a text model through Claude Code's headless mode, on the owner's Claude plan (no API billing). ``claude -p`` signed in with a Pro or Max plan draws on the plan's usage limits. Two things kee... |

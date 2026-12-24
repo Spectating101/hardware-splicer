@@ -1077,3 +1077,115 @@ def test_a_reset_may_switch_it_on_again_or_make_it_ready_to_start():
     assert any("it must stay so until reset" in f for f in faults(LATCH, lambda: latch(locks=False)))
     brief = bc.brief_section(bc.make_spec(LATCH["signals"], LATCH["rules"]))
     assert "After reset it may come on again by itself, or be ready and wait for start" in brief and brief.count("HS accepts both") == 1
+
+
+STAMPER = {"signals": {"start": {"kind": "event", "momentary": True}, "stamp": {"kind": "output"}},
+           "rules": [{"type": "repeats", "quote": "press start and it stamps 5 bags, then stops", "when": on("start"), "then": on("stamp"), "n": 5}]}
+
+
+def test_how_often_the_machine_does_it_must_be_in_the_words():
+    got = br.verify("Press start and it stamps 5 bags, then stops.", {"signals": STAMPER["signals"], "rules": [{**STAMPER["rules"][0], "n": n} for n in (5, 6)]})
+    assert [r["n"] for r in got["rules"]] == [5] and "how many times" in got["aside"][0]["why"]
+    spec = bc.make_spec(STAMPER["signals"], STAMPER["rules"])
+    assert bc.open_figures(spec)[0][0] == "r1.seconds" and "5 times, no more and no fewer" in spec["rules"][0]["says"]
+
+
+@needs_sim
+def test_a_round_of_the_same_thing_is_counted_to_its_end(tmp_path):
+    def stamper(n, apart=600, says=6):
+        (tmp_path / "fw").mkdir(exist_ok=True)
+        (tmp_path / "fw/fw.ino").write_text("void setup(){pinMode(2,INPUT_PULLUP);pinMode(5,OUTPUT);} void loop(){ if(digitalRead(2)==LOW){ for(int i=0;i<%d;i++){digitalWrite(5,1);delay(300);digitalWrite(5,0);delay(%d);} while(digitalRead(2)==LOW); } }" % (n, apart - 300))
+        mj = {"controller": {"catalog_id": "arduino_uno", "fqbn": "arduino:avr:uno", "sketch": "fw/fw.ino"}, "function": {"behaviour": {
+            "signals": {"start": {"pin": 2, "active_low": True}, "stamp": {"pin": 5}}, "figures": {"r1.seconds": {"value": says, "basis": "5 strokes of 0.6 s and a margin"}}}}}
+        fails, report = bc.check(bc.make_spec(STAMPER["signals"], STAMPER["rules"]), tmp_path, mj, BOM)
+        return fails, report["rules"][0]["result"]
+    assert stamper(5) == ([], "passed")
+    assert "came 4 times, asked for 5" in stamper(4)[0][0]
+    assert "came 6 times" in stamper(6)[0][0]
+    assert "came 5 times" not in str(stamper(5, says=2)[0]) and stamper(5, says=2)[1] == "failed"
+
+
+def test_at_once_is_a_second_and_said_to_be_hs_own_figure():
+    rule = {"type": "when", "quote": "Pressing stop ends it at once", "when": on("start"), "then": on("!stamp")}
+    got = bc.make_spec(STAMPER["signals"], [rule, {**rule, "quote": "stop ends it"}])["rules"]
+    assert got[0]["within_s"] == 1.0 and "what HS takes" in got[0]["says"] and "within_s" not in got[1]
+
+
+@needs_sim
+def test_what_it_does_when_the_last_one_is_done(tmp_path):
+    words = "Press start and it stamps 5 bags. When the bags are done it beeps."
+    one = {"type": "repeats", "quote": "it stamps 5 bags", "when": on("start"), "then": on("stamp"), "n": 5}
+    got = br.verify(words, {"signals": {**STAMPER["signals"], "beeper": {"kind": "output"}}, "rules": [one, {**one, "quote": "When the bags are done it beeps", "finally": on("beeper")}]})
+    assert len(got["rules"]) == 2 and not got["aside"]
+    spec = bc.make_spec(got["signals"], got["rules"])
+    (tmp_path / "fw").mkdir()
+
+    def faults_of(body):
+        (tmp_path / "fw/fw.ino").write_text("void setup(){pinMode(2,INPUT_PULLUP);pinMode(5,OUTPUT);pinMode(6,OUTPUT);} void loop(){ if(digitalRead(2)==LOW){ for(int i=0;i<5;i++){digitalWrite(5,1);delay(300);digitalWrite(5,0);delay(300);} %s } }" % body)
+        round_ = {"value": 6, "basis": "5 strokes of 0.6 s and a margin"}
+        mj = {"controller": {"catalog_id": "arduino_uno", "fqbn": "arduino:avr:uno", "sketch": "fw/fw.ino"}, "function": {"behaviour": {
+            "signals": {"start": {"pin": 2, "active_low": True}, "stamp": {"pin": 5}, "beeper": {"pin": 6}}, "figures": {"r1.seconds": round_, "r2.seconds": round_}}}}
+        return bc.check(spec, tmp_path, mj, BOM)[0]
+    assert faults_of("digitalWrite(6,1);delay(500);digitalWrite(6,0);") == []
+    assert any("not seen within 5 s of the last one: beeper is on" in f for f in faults_of(""))
+
+
+@needs_sim
+def test_a_sensor_of_the_designers_own_that_comes_round(tmp_path):
+    """24 marks under a table: the request speaks of a start button and a motor, and only the firmware knows of the marks."""
+    spec = bc.make_spec({"start": {"kind": "event", "momentary": True}, "motor": {"kind": "output"}}, [{"type": "repeats", "quote": "goes on 6 times", "when": on("start"), "then": on("motor"), "n": 6}])
+    marks = {"pin": 3, "every": 15, "from": 0, "to": 4, "active_low": True}
+
+    def of(marks, **more):
+        return {"controller": {"catalog_id": "arduino_uno", "fqbn": "arduino:avr:uno", "sketch": "fw/fw.ino"}, "function": {"behaviour": {
+            "signals": {"start": {"pin": 2, "active_low": True}, "motor": {"pin": 5}, "marks": {"state": "angle", "sensors": [marks], "part_number": "PART-1", "how": "a black stripe turns the sensor off", **more}},
+            "states": {"angle": {"start": 0, "min": 0, "max": 3600, "basis": "ten turns"}}, "flows": [{"output": "motor", "state": "angle", "per_s": 20, "part_number": "PART-1", "basis": "measured"}],
+            "figures": {"r1.seconds": {"value": 12, "basis": "6 steps of about 1.5 s"}}}}}
+    (tmp_path / "fw").mkdir()
+    (tmp_path / "fw/fw.ino").write_text("""void setup(){pinMode(2,INPUT_PULLUP);pinMode(3,INPUT_PULLUP);pinMode(5,OUTPUT);}
+void step(){ digitalWrite(5,1); while(digitalRead(3)==LOW); while(digitalRead(3)==HIGH); digitalWrite(5,0); delay(500); }
+void loop(){ if(digitalRead(2)==LOW) for(int i=0;i<6;i++) step(); }""")
+    assert bc.check(spec, tmp_path, of(marks), BOM)[0] == []
+    assert bc.unsourced(spec, of(marks), BOM)[0].count("start") and not any("marks" in f for f in bc.unsourced(spec, of(marks), BOM))
+    assert any("marks" in f for f in bc.unsourced(spec, of(marks, part_number="NOT-LISTED"), BOM))
+    assert "0 <= from < to <= every" in bc.hardware(bc.resolve(spec, of(marks))[0], of({**marks, "to": 15}), BOM)[1][0]
+
+
+@needs_sim
+def test_a_report_and_an_output_that_must_never_be_together(tmp_path):
+    """No machine without firmware can report anything, so a "never both" with a report in it is shown by seeing each half on its own."""
+    spec = bc.make_spec({"start": {"kind": "event", "momentary": True}, "motor": {"kind": "output"}, "picture": {"kind": "report"}}, [
+        {"type": "repeats", "quote": "takes 3 pictures", "when": on("start"), "then": on("picture"), "n": 3}, {"type": "never", "quote": "never while it turns", "cond": on("picture", "motor")}])
+    mj = {"controller": {"catalog_id": "arduino_uno", "fqbn": "arduino:avr:uno", "sketch": "fw/fw.ino"}, "function": {"behaviour": {
+        "signals": {"start": {"pin": 2, "active_low": True}, "motor": {"pin": 5}, "picture": {"serial": "CLICK"}}, "figures": {"r1.seconds": {"value": 12, "basis": "3 rounds of 3 s"}}}}}
+    (tmp_path / "fw").mkdir()
+
+    def result(turn, click):
+        (tmp_path / "fw/fw.ino").write_text("void setup(){Serial.begin(9600);pinMode(2,INPUT_PULLUP);pinMode(5,OUTPUT);} void loop(){ if(digitalRead(2)==LOW) for(int i=0;i<3;i++){ %s delay(500); %s delay(2000);} }" % (turn, click))
+        return bc.check(spec, tmp_path, mj, BOM)[1]["rules"][1]["result"]
+    assert result("digitalWrite(5,1); delay(500); digitalWrite(5,0);", 'Serial.println("CLICK");') == "passed"
+    assert result("digitalWrite(5,1);", 'Serial.println("CLICK"); delay(300); digitalWrite(5,0);') == "failed"
+    assert result("", 'Serial.println("CLICK");') == "not tested", "the motor never ran, so nothing was shown"
+
+
+@needs_sim
+def test_a_motor_with_several_coils_is_on_while_any_of_them_is(tmp_path):
+    """Each coil of a stepper is off for longer than HS takes for a pulse; the motor is not. And "stop" is tried on what turns only now and then."""
+    spec = bc.make_spec({"start": {"kind": "event", "momentary": True}, "stop": {"kind": "event", "momentary": True}, "turning": {"kind": "output"}}, [
+        {"type": "repeats", "quote": "turns 3 times", "when": on("start"), "then": on("turning"), "n": 3}, {"type": "when", "quote": "stop ends it at once", "when": on("stop"), "then": on("!turning")}])
+    coils = {f"c{i}": {"pin": 4 + i} for i in range(4)}
+    mj = {"controller": {"catalog_id": "arduino_uno", "fqbn": "arduino:avr:uno", "sketch": "fw/fw.ino"}, "function": {"behaviour": {
+        "signals": {"start": {"pin": 2, "active_low": True}, "stop": {"pin": 3, "active_low": True}, "turning": {"any_of": list(coils)}, **coils}, "figures": {"r1.seconds": {"value": 8, "basis": "3 turns of 2.4 s"}}}}}
+    (tmp_path / "fw").mkdir()
+
+    def results(stops):
+        (tmp_path / "fw/fw.ino").write_text("""bool go=false; int n=0; unsigned long t=0;
+void off(){ for(int i=4;i<8;i++) digitalWrite(i,0); }
+void setup(){ pinMode(2,INPUT_PULLUP); pinMode(3,INPUT_PULLUP); for(int i=4;i<8;i++) pinMode(i,OUTPUT); }
+void loop(){ if(digitalRead(2)==LOW && !go){ go=true; n=0; t=millis(); } %s
+  if(!go) return; unsigned long in=millis()-t; if(in<900){ int p=(in/20)%%4; for(int i=0;i<4;i++) digitalWrite(4+i,i==p); } else off();
+  if(in>2300){ t=millis(); if(++n==3) go=false; } }""" % ("if(digitalRead(3)==LOW){ go=false; off(); }" if stops else ""))
+        return [r["result"] for r in bc.check(spec, tmp_path, mj, BOM)[1]["rules"]]
+    assert results(True) == ["passed", "passed"] and results(False) == ["passed", "failed"]
+    mj["function"]["behaviour"]["signals"]["turning"] = {"any_of": ["c0", "ghost"]}
+    assert "any_of" in bc.hardware(bc.resolve(spec, mj)[0], mj, BOM)[1][0]

@@ -116,3 +116,10 @@ def test_a_donor_part_nobody_has_drawn_may_be_measured_instead(tmp_path):
     (tmp_path / "machine.json").write_text(json.dumps({"salvage_interfaces": {}}))
     bare = {k: v for k, v in line.items() if k != "measure"}
     assert salvage_fit.check_salvaged_geometry(tmp_path, [bare], cat), "unmeasured and undrawn is still refused"
+
+
+def test_from_a_thing_that_must_stay_shut_only_what_lifts_out():
+    plate = {"what": "diameter of the plate", "unit": "mm", "assumed": 270, "works_from": 240, "works_to": 290, "how": "tape measure across the middle"}
+    assert _check(_line(owned="own-2", part_number="PLATE", provides="turntable", measure=[plate]))[0] == []
+    for provides in ("transformer", "stepper_linear", None):
+        assert "can kill" in _check(_line(owned="own-2", provides=provides, measure=[plate]))[0][0]
