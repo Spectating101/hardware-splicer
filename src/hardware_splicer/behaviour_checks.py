@@ -497,6 +497,8 @@ HOW = """`function.behaviour` in design/machine.json says how your machine meets
   a flag that never changes), code nothing calls, and a note that says to uncomment something. Bind the real keys, not pins added for the test.
 - An output that is something a phone or computer does when told, not a pin: `{"hid_on": "system wake", "hid_off": "system sleep", "start": true}`
   (or `serial_on` / `serial_off`: printed text). It stays as it was last told; `start` is how it is before anything is said.
+- An output that one pin switches on and another off, such as a remote control's two keys or a latching relay: `{"on_by": "key_on", "off_by": "key_off",
+  "start": false, "press_s": 0.3}`, with `key_on` and `key_off` outputs of your own, each on its pin. A press shorter than `press_s` does nothing.
 - event: a pin, or, where it follows from a state, `{"pin": 3, "state": "position", "above": 598}` (or `below`): an end switch.
 - quantity: `state` is what the world holds, in the unit given above. `sensors` are how the firmware sees it: `points` are
   [quantity, volts at the terminal] for an analog pin, at least two; `above` or `below` is a switch that closes past that figure;
@@ -634,6 +636,12 @@ def hardware(spec: dict[str, Any], mj: dict[str, Any], bom: list) -> tuple[dict[
                 fails.append(f"{at}: {boards[ctl]['name']} has no USB port of its own; use arduino_leonardo")
             told[name] = {"way": way, "on": " ".join(pair[0].lower().split()) if way == "hid" else pair[0],
                           "off": " ".join(pair[1].lower().split()) if way == "hid" else pair[1], "start": row["start"], "ctl": ctl}
+        elif kind == "output" and ("on_by" in row or "off_by" in row):
+            press = row.get("press_s", 0.1)
+            if not all(isinstance(row.get(k), str) for k in ("on_by", "off_by")) or row["on_by"] == row["off_by"] or not isinstance(row.get("start"), bool) or not _finite(press) or not 0 < press <= 5:
+                fails.append(f"{at}: `on_by` and `off_by` name two of your own outputs, `start` is true or false, and `press_s` how long a press has to last (0.1 when left out)")
+                continue
+            told[name] = {"way": "pins", "on": row["on_by"], "off": row["off_by"], "start": row["start"], "ctl": ctl, "press_s": float(press)}
         elif kind == "output" and "any_of" in row:
             joined[name] = row["any_of"] if isinstance(row["any_of"], list) else []
         elif kind == "output":
@@ -711,6 +719,9 @@ def hardware(spec: dict[str, Any], mj: dict[str, Any], bom: list) -> tuple[dict[
                 reports[name] = {"serial": row["serial"].strip(), "ctl": ctl}
             else:
                 fails.append(f"{at}: `hid` (\"button 1\") or `serial` (text the firmware prints)")
+    for name, r in told.items():
+        if r["way"] == "pins" and any(r[k] not in outputs for k in ("on", "off")):
+            fails.append(f"{root}.signals.{name}: `on_by` and `off_by` name outputs of your own that have a pin; {', '.join(sorted(outputs)) or 'none'} have one")
     for name, of in joined.items():
         if len(of) < 2 or any(n not in outputs or outputs[n].get("any_of") for n in of):
             fails.append(f"{root}.signals.{name}.any_of: at least two of your other outputs, each with its own pin (a stepper's coils)")
@@ -1175,8 +1186,24 @@ class Seen:
             # a printed line counts as "on" for a second from when it was printed
             self.lines[name] = control(name, r["ctl"], r["hid"]) if "hid" in r else [e for t in printed(r["ctl"], r["serial"]) for e in ((t, 1.0), (t + 1.0, 0.0))]
         for name, r in hw["told"].items():  # something the host does when told: it stays as it was last told
-            says = {k: [t for t, v in control(name, r["ctl"], r[k]) if v > 0.5] if r["way"] == "hid" else printed(r["ctl"], r[k]) for k in ("on", "off")}
+            if r["way"] == "pins" and any(r[k] not in hw["outputs"] for k in ("on", "off")):
+                self.lines[name] = [(0.0, float(r["start"]))]  # the declaration is at fault, and said to be
+                continue
+            says = {k: self._presses(r[k], r["press_s"]) if r["way"] == "pins" else [t for t, v in control(name, r["ctl"], r[k]) if v > 0.5] if r["way"] == "hid" else printed(r["ctl"], r[k]) for k in ("on", "off")}
             self.lines[name] = [(0.0, float(r["start"])), *sorted([(t, 1.0) for t in says["on"]] + [(t, 0.0) for t in says["off"]])]
+
+    def _presses(self, name: str, least: float) -> list[float]:
+        """When an output has been on for ``least`` seconds without a break: from then on a key it presses counts as pressed."""
+        out, since = [], None
+        for t, row in zip(self.t, self.rows):
+            if row[0].get(name, 0.0) > 0.5:
+                since = t if since is None else since
+                if since >= 0 and t - since >= least - 1e-9:
+                    out.append(t)
+                    since = -1.0  # this press has counted
+            else:
+                since = None
+        return out
 
     def held(self, t: float) -> set[str]:
         now: dict[str, bool] = {}

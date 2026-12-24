@@ -1189,3 +1189,29 @@ void loop(){ if(digitalRead(2)==LOW && !go){ go=true; n=0; t=millis(); } %s
     assert results(True) == ["passed", "passed"] and results(False) == ["passed", "failed"]
     mj["function"]["behaviour"]["signals"]["turning"] = {"any_of": ["c0", "ghost"]}
     assert "any_of" in bc.hardware(bc.resolve(spec, mj)[0], mj, BOM)[1][0]
+
+
+REMOTE = """bool was = false;
+void press(int pin) { digitalWrite(pin, HIGH); delay(PRESS); digitalWrite(pin, LOW); }
+void setup() { pinMode(3, INPUT_PULLUP); pinMode(6, OUTPUT); pinMode(7, OUTPUT); }
+void loop() { bool now = digitalRead(3) == LOW; if (now != was) { was = now; press(now ? 6 : 7); } }
+"""
+
+
+@needs_sim
+@pytest.mark.parametrize("press, passes", [(400, True), (60, False)])
+def test_a_socket_switched_by_the_two_keys_of_its_remote(tmp_path, press, passes):
+    """One pin switches it on, another off; only a printed line could be judged before (24 Dec 2026)."""
+    (tmp_path / "fw").mkdir()
+    (tmp_path / "fw/fw.ino").write_text(f"const int PRESS = {press};\n" + REMOTE)
+    on_ = lambda n, op="on": {"all": [{"signal": n, "op": op}]}  # noqa: E731
+    spec = bc.make_spec({"cat": {"kind": "event"}, "pump": {"kind": "output"}}, [{"type": "when", "quote": "x", "when": on_("cat"), "then": on_("pump")}, {"type": "when", "quote": "y", "when": on_("cat", "off"), "then": on_("pump", "off")}])
+    bom = [{"part_number": "S", "item": "push button"}, {"part_number": "R", "item": "remote-controlled socket"}, {"part_number": "O", "item": "optocoupler PC817"}]
+    signals = {"cat": {"pin": 3, "active_low": True, "part_number": "S", "how": "closes to GND"}, "pump": {"on_by": "key_on", "off_by": "key_off", "start": False, "press_s": 0.2, "part_number": "R", "how": "its remote's keys"},
+               "key_on": {"pin": 6, "part_number": "O", "how": "across the ON key"}, "key_off": {"pin": 7, "part_number": "O", "how": "across the OFF key"}}
+    mj = {"controller": {"catalog_id": "arduino_uno", "fqbn": "arduino:avr:uno", "sketch": "fw/fw.ino"}, "function": {"behaviour": {"signals": signals}}}
+    fails, report = bc.check(spec, tmp_path, mj, bom)
+    assert (not fails) is passes, fails
+    assert (report["rules"][0]["result"] == "passed") is passes
+    signals["pump"]["on_by"] = "nothing"
+    assert any("name outputs of your own that have a pin" in f for f in bc.check(spec, tmp_path, mj, bom)[0])

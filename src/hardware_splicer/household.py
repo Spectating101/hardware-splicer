@@ -24,8 +24,9 @@ NEEDS = {"server-rack-fans": r"server|rack|blower|computer|\bpc\b|case fan|cooli
          "aquarium-fountain-pump": r"\b(?:3|5|6|9|12|24) ?v\b|\busb\b|low.?voltage|solar"}
 
 # A wire from a pin to a smart plug does not exist: designers wrote "relay module, triggers the smart plug" and left it at that (24 Dec 2026).
-_REACH = (" A controller reaches such a plug without touching mains in one of two ways: over Wi-Fi, an ESP32 and a plug that takes commands on the home network (a Shelly plug, or one with Tasmota); or by radio, a bought "
-          "remote-controlled socket set whose hand-held remote has its ON and OFF buttons pressed by the controller through two optocouplers. A plain schedule needs no controller: the plug's own timer does it.")
+_REACH = (" A controller reaches such a plug without touching mains in one of two ways: by radio, a bought "
+          "remote-controlled socket set whose hand-held remote has its ON and OFF buttons pressed by the controller through two optocouplers (HS can run that program: `on_by` and `off_by`); or over Wi-Fi, an ESP32 "
+          "and a plug that takes commands on the home network (a Shelly plug, or one with Tasmota), which HS cannot run, so nothing of it would be tested. A plain schedule needs no controller: the plug's own timer does it.")
 _MAINS_MOTOR = ("Its motor is made for the wall socket (110 V AC). It does not run from 12 V, a battery or any DC supply, and a transistor or PWM cannot switch it. Keep it whole and "
                 "closed and switch its plug with a bought, approved smart plug or boxed relay; or take only the parts that carry no current ({parts}). A design that needs a low-voltage motor has to buy one." + _REACH.replace("{", "{{").replace("}", "}}"))
 _MAINS_HEAT = ("Its heater is made for the wall socket (110 V AC, several hundred watts and more). It does not run from 12 V or a battery. Keep it whole and closed and switch its plug with a bought, "
