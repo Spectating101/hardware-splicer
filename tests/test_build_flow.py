@@ -394,6 +394,18 @@ def test_asked_for_while_hs_still_reads_it_is_handed_over_after_the_reading(clie
     assert done["stage"] == "own_agent" and not designed and build_flow.handed(done)["folder"]
 
 
+def test_it_is_not_said_to_be_with_the_own_agent_before_the_folder_is_there(client, monkeypatch):
+    monkeypatch.setattr(allowance, "read", lambda fresh=False: {})
+    write, seen = build_flow.write_handoff, []
+
+    def slowly(state):
+        seen.append(builds.receipts().get(state["id"])["state"])
+        return write(state)
+    monkeypatch.setattr(build_flow, "write_handoff", slowly)
+    state = builds.start({"goal": "open my curtains", "designer": "own"}, reader=lambda text: {"ran": True, "facts": []}, idea_of=lambda goal, have: json.loads(json.dumps(IDEA)), designer=designs, wait=True)
+    assert seen == ["running"] and build_flow.handed(state)["paste"]
+
+
 def test_the_persons_own_agent_can_be_chosen_at_the_start(client, monkeypatch):
     monkeypatch.setattr(allowance, "read", lambda fresh=False: {})
     designed = []

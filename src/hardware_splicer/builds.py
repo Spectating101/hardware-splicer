@@ -641,10 +641,12 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, roles: dict[str, A
         _take_picture(state, journal)
     except build_flow.Wait as exc:
         state.update(state="waiting", stage=exc.stage, wait={"since": time.time(), "until": exc.until, "why": exc.why})
-        journal.save(state)
+        if not _goes_over(state):  # else it is said when the folder is there, not before
+            journal.save(state)
     except Stopped:
         state.update(state="done", stage="stopped", error="You stopped this build.", finished_at=time.time())
-        journal.save(state)
+        if not _goes_over(state):
+            journal.save(state)
     except BuildError as exc:
         state.update(state="error", error=str(exc), finished_at=time.time())
         journal.save(state)
@@ -658,22 +660,31 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, roles: dict[str, A
             os.close(lease)
 
 
-def _hand_over(state: dict[str, Any], journal: AgentRunReceipts) -> None:
-    """The end of a run that the person's own agent goes on with, whether that was chosen at the start or while a designer was at work."""
+def _goes_over(state: dict[str, Any]) -> bool:
+    """Whether the run that ends here is handed to the person's own agent now."""
     job = Path(state["job_dir"])
-    mark = job / build_flow.OWN
-    if asked := mark.exists():
-        mark.unlink()
+    asked = (job / build_flow.OWN).exists()
+    if not asked and state.get("chosen") != build_flow.OWN_AGENT or state["stage"] in ("question", "refused") or state["stage"] == "stopped" and not asked:
+        return False
+    return (job / "brief.md").is_file() and (job / "acceptance.py").is_file()  # HS could not read it yet: why stands, and there is nothing to hand over
+
+
+def _hand_over(state: dict[str, Any], journal: AgentRunReceipts) -> None:
+    """The end of a run that the person's own agent goes on with, whether that was chosen at the start or while a designer was at work.
+    The record says so only when the folder is written: whoever looks finds the line to paste."""
+    mark = Path(state["job_dir"]) / build_flow.OWN
+    goes, asked = _goes_over(state), mark.exists()
+    if asked:
         state["chosen"] = build_flow.OWN_AGENT
-        journal.save(state)
-    if state.get("chosen") != build_flow.OWN_AGENT or state["stage"] in ("question", "refused") or state["stage"] == "stopped" and not asked:
-        return
-    if not (job / "brief.md").is_file() or not (job / "acceptance.py").is_file():
-        return  # HS could not read it yet: why stands, and there is nothing to hand over
-    build_flow.write_handoff(state)
-    (job / ".stop").unlink(missing_ok=True)
-    state.update(state="waiting", stage="own_agent", wait={"since": time.time(), "until": None}, error=None, finished_at=None)
-    journal.save(state)
+    try:
+        if goes:
+            build_flow.write_handoff(state)
+            (mark.parent / ".stop").unlink(missing_ok=True)
+            state.update(state="waiting", stage="own_agent", wait={"since": time.time(), "until": None}, error=None, finished_at=None)
+    finally:
+        mark.unlink(missing_ok=True)
+        if goes or asked:
+            journal.save(state)
 
 
 def _asked(requests: Any) -> list[str]:
