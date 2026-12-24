@@ -70,13 +70,26 @@ def _rules(folder: Path, job: Path) -> str:
     from . import agent_job as aj
 
     new, meta = aj.load(folder / aj.RULES), aj.load(job / aj.META) or {}
-    if not isinstance(new, dict) or not new.get("rules") or not meta or new == aj.load(job / aj.RULES) or meta.get("rules_by") not in (None, "", BY_THE_DESIGNER):
+    if not isinstance(new, dict) or not any(new.get(k) for k in ("rules", "main_job", "not_testable")) or not meta or new == aj.load(job / aj.RULES) or meta.get("rules_by") not in (None, "", BY_THE_DESIGNER):
         return ""
     try:
         aj.change(job, rules=new, rules_by=BY_THE_DESIGNER)
     except (aj.JobError, KeyError, TypeError, ValueError) as exc:
         return f"HS could not use the rules on the desk: {str(exc)[:200]}"
     return ""
+
+
+def set_aside(job: Path) -> dict[str, Any] | None:
+    """What of the person's words no test covers because somebody said it cannot be tested: {"by", "main_job": {quote, does}, "rows": [{quote, why}]}."""
+    from . import agent_job as aj
+
+    said, meta = aj.load(job / aj.RULES), aj.load(job / aj.META) or {}
+    if not isinstance(said, dict):
+        return None
+    rows = [{"quote": str(r.get("quote") or ""), "why": str(r.get("why") or "")} for r in said.get("not_testable") or [] if isinstance(r, dict)]
+    main = said.get("main_job")
+    main = {"quote": str(main.get("quote") or ""), "does": str(main.get("does") or "")} if isinstance(main, dict) else {"quote": main, "does": ""} if isinstance(main, str) and main else None
+    return {"by": meta.get("rules_by") or None, "main_job": main, "rows": rows} if rows or main else None
 
 
 def _suite(folder: Path, job: Path) -> tuple[dict[str, Any], dict[str, Any] | None]:
@@ -112,7 +125,7 @@ def look(session: Any) -> dict[str, Any]:
         finally:
             shutil.rmtree(folder, ignore_errors=True)
         before = {f for r in (session.about()["judged"] or {}).get("checks", []) for f in r["faults"]}
-        out = {"at": time.time(), "seconds": round(time.time() - began, 1), "after": session.events[-1]["n"] if session.events else 0, "checks": rows, "result": verdict,
+        out = {"at": time.time(), "seconds": round(time.time() - began, 1), "after": session.events[-1]["n"] if session.events else 0, "checks": rows, "result": verdict, "set_aside": None if state.get("kept") else set_aside(Path(state["job_dir"])),
                "says": "; ".join(f"{r['what']}: {r['says']}" for r in rows), "faults": sum(len(r["faults"]) for r in rows)}
         _atomic_write_json(session.own / "judged.json", out)
         from . import work_words

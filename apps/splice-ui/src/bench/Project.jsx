@@ -99,7 +99,8 @@ export function ProjectPage({ project, versions = [], panel, doc, onPanel, onToo
   const other = build && <Versions build={build} versions={versions} onOpen={onOpen} />;
   if (build?.state === "running") return <Making key={build.id} panel={panel} onPanel={onPanel} build={build} progress={progress} error={error} versions={other} onOpen={onOpen} onStop={() => stopBuild(build.id).catch((err) => { setError(err.message); throw err; })} />;
   // an engine that says in words where a request stands; without a design there is nothing else to show
-  if (build?.status && !build.kept && (["asking", "refused"].includes(build.status.kind) || made && !made.files.length)) {
+  const together = build?.status?.kind === "working_together"; // the empty desk is where it begins, and what is there grows on it
+  if (build?.status && !build.kept && !together && (["asking", "refused"].includes(build.status.kind) || made && !made.files.length)) {
     return <Between key={build.id} build={build} versions={other} onMoved={moved} onAgain={() => onAgain()} onOpen={onOpen}>
       {build.turns?.length > 0 && <details className="bd-fold"><summary>How far it got</summary><ol className="bd-turns">{build.turns.map((t, i) => <li key={i}>{didWhat(t)}</li>)}</ol></details>}</Between>;
   }
@@ -129,7 +130,7 @@ export function ProjectPage({ project, versions = [], panel, doc, onPanel, onToo
   ];
   const picture = drawnYet ? [{ path: whole, caption: `${build.title}, drawn from the design's own parts`, kind: "picture" }] : [];
   return <Desk key={build.id} build={build} made={made} title={build.title} action={other} standing={<Standing of={build} made={made} />} panels={panels} panel={panel} onPanel={onPanel} onTools={onTools} onSaved={again} onOpen={onOpen} foot={made.claim_boundary}
-    pictures={picture} onAgain={() => onAgain()} steps={stepsIn(made.assembly)} guide={build.id} onStep={() => onPanel("steps")} howFar={<HowFar build={build} files={made.files.length} />} />;
+    pictures={picture} onAgain={() => onAgain()} steps={stepsIn(made.assembly)} guide={build.id} onStep={() => onPanel("steps")} together={together} howFar={<HowFar build={build} files={made.files.length} />} />;
 }
 
 /** The steps of a design HS wrote as one text: its headings. */

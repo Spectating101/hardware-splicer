@@ -71,3 +71,49 @@ def test_the_designer_is_told_what_the_person_chose_and_nothing_when_they_chose_
                                            "joins": [{"a": piece["name"], "b": "Main board", "need": "x", "says": "no product is chosen yet"}]}))
     assert "Main board out of a Xiaomi" in said and piece["name"] in said and "no product is chosen yet" in said
     assert splice_joins.for_brief(checked({})) == ""
+
+
+def test_what_the_design_says_meets_a_need_is_held_to_its_own_figures():
+    need = power(splice_joins.look(record(), HAVE))
+    owned = {"things": [{"name": PHONE, "inside": {"holds": [{"module": "main_board", "by": need["by"], "need": "power", "v": [3.6, 4.45], "a": 3.0}, {"module": "main_board", "by": "battery connector, identity contact", "need": "signal", "ohm": [2000, 14000]}]}}]}
+
+    def bom(mohm, v=4.1, ohm=7500):
+        return [{"part_number": "PHONE-1", "meets": [{"module": "main_board", "need": "power", "at": need["by"], "by": "BUCK-1", "v": v, "a": 3, "in_the_way": [{"part": "LEAD-1", "mohm": mohm}], "how": "through the lead"},
+                                                     {"module": "main_board", "need": "signal", "at": "battery connector, identity contact", "by": "R-1", "ohm": ohm}]}, {"part_number": "BUCK-1", "item": "XL4015 converter"}]
+
+    def join(b, what="power"):
+        found = splice_joins.look(record(), HAVE, bom=b, owned=owned)
+        key = next(n["key"] for n in found["needs"] if n["what"] == what)
+        return next((j for j in found["joins"] if j["need"] == key), None)
+
+    good = join(bom(117))
+    assert good["state"] == "reckoned" and good["a"] == "XL4015 converter" and good["figures"]["least_v"] == 3.67  # 4.1 V less 2 %, less 3 A through 117 mohm
+    assert join(bom(200))["state"] == "refused"  # the relay of 24 Dec 2026: 3.4 V are left at the plug
+    assert join(bom(50, v=4.5))["state"] == "refused"
+    assert join(bom(117), "signal")["state"] == "reckoned" and join(bom(117, ohm=30000), "signal")["state"] == "refused"
+    assert join([]) is None
+
+
+def test_a_need_the_design_only_names_is_not_known():
+    need = power(splice_joins.look(record(), HAVE))
+    found = splice_joins.look(record(), HAVE, bom=[{"part_number": "PHONE-1", "meets": [{"module": "main_board", "need": "power", "at": need["by"], "by": "BUCK-1"}]}])
+    assert found["joins"][0]["state"] == "not_known"
+
+
+def test_a_fit_that_only_the_design_claims_stays_not_known():
+    found = splice_joins.look(record(joins=[{"a": "WIRE-1", "b": "LEAD-1", "state": "fits", "says": "soldered"}, {"a": "x", "b": "y", "state": "refused"}]), HAVE)
+    assert [(j["state"], j.get("claimed")) for j in found["joins"]] == [("not_known", "fits"), ("refused", None)]
+
+
+def test_a_part_taken_from_a_device_named_by_its_id_is_no_new_device():
+    r = record(taken=[{"name": "phone", "device": "own-1", "map": "phone-android-cracked", "module": "main_board"}])
+    r["devices"][0]["id"] = "own-1"
+    assert {n["device"] for n in splice_joins.look(r, HAVE)["needs"]} == {PHONE}
+
+
+def test_a_part_that_only_stays_in_its_device_asks_for_nothing():
+    r = record()
+    r["devices"][0]["modules"].append({"module": "charging_board", "state": "stays"})
+    assert {n["module"] for n in splice_joins.look(r, HAVE)["needs"]} == {"main_board"}
+    r["joins"] = [{"a": "a charger", "b": "Bottom board", "need": f"{PHONE}/charging_board/0", "says": "from the shop"}]
+    assert "charging_board" in {n["module"] for n in splice_joins.look(r, HAVE)["needs"]}

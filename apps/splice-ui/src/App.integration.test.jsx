@@ -86,13 +86,13 @@ describe("App navigation integration", () => {
     // doors that opened on a white page or on "not packaged in this build" are not in a person's way
     for (const dead of ["nav-complete-assembly", "nav-sortcell", "nav-product-explorer"]) expect(screen.queryByTestId(dead)).toBeNull();
     expect(screen.queryByRole("button", { name: "Quick demo" })).toBeNull();
-    // a new idea is described on the start page only
+    // a new idea is described on the project screen only
     for (const other of ["Start from a goal", "Start from parts you have", "Describe a design", "New project"]) expect(screen.queryByRole("button", { name: other })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Examples" }));
     expect(await screen.findByTestId("examples-page", {}, { timeout: 4000 })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "New" }));
-    expect(await screen.findByRole("heading", { name: "What do you want to build?" })).toBeInTheDocument();
-    expect(window.location.pathname + window.location.search).toBe("/");
+    expect(await screen.findByRole("heading", { name: "New project" }, { timeout: 4000 })).toBeInTheDocument();
+    expect(window.location.pathname + window.location.search).toBe("/?view=new");
   });
 
   it("says when HS cannot be reached, and nothing when it can", async () => {

@@ -454,3 +454,18 @@ def test_a_stream_ends_and_goes_on_where_it_was_and_a_new_hs_waits_for_the_old_o
     first = web.get(at).text
     last = max(int(line[4:]) for line in first.splitlines() if line.startswith("id: "))
     assert "I heard: Begin" in first and "I heard" not in web.get(at, headers={"Last-Event-ID": str(last)}).text
+
+
+def test_what_was_set_aside_is_kept_with_who_and_why_and_hs_own_books_are_no_news(project):
+    from hardware_splicer import agent_job, work_judge
+
+    made = builds.start({"goal": "A box that runs an old phone without its battery, 4.0 V up to 3 A", "have": [], "budget_ntd": 600, "work": "session"})
+    s = work_session.of(made)
+    s.set_up(made)
+    agent_job.change(s.desk, rules={"signals": {}, "rules": [], "main_job": {"quote": "runs an old phone without its battery", "does": "feeds the phone", "signals": []}, "not_testable": [{"quote": "4.0 V up to 3 A", "why": "no program in it: only a meter shows it"}]}, rules_by="Ann")
+    (s.desk / "job_log.jsonl").write_text("{}\n")
+    n = len(s.events)
+    s.look(whole=True)
+    assert not any("job_log.jsonl" in f["path"] for e in s.events[n:] for f in e.get("files") or [])
+    got = work_judge.look(s)["set_aside"]
+    assert got["main_job"]["quote"] == "runs an old phone without its battery" and got["rows"] == [{"quote": "4.0 V up to 3 A", "why": "no program in it: only a meter shows it"}] and got["by"] == work_judge.BY_THE_DESIGNER

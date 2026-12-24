@@ -38,14 +38,15 @@ const MARK = { fault: "refused", open: "open", done: "fits", none: "none" };
 export function Checks({ faults, check, wiring, bill, made, rows, onPanel, onStep }) {
   const n = (by, stops) => faults.filter((f) => f.by === by && (stops == null || f.stops === stops)).length;
   const pins = n("Wiring, by the makers' figures", true);
+  const held = (wiring?.parts ?? []).filter((p) => p.wired).length; // connections at parts HS knows nothing of are no check
   const tests = made.project ? made.project.tests : null;
   const worked = tests ? tests.filter((t) => t.result === "passed").length : (made.tested ?? []).filter((t) => t.passed === t.runs).length;
   const reader = faults.filter((f) => f.by === "Second reader").length;
   const reviews = made.project?.reviews?.length ?? 0;
   const money = (v) => `NT$${Math.round(v).toLocaleString("en-US")}`;
   const list = [
-    ["Joins", !rows.length ? "none" : rows.some((r) => r.state === "refused") ? "fault" : rows.every((r) => r.state === "fits") ? "done" : "open", rows.length ? `${rows.filter((r) => r.state !== "fits").length} of ${rows.length} not shown to fit` : "nothing written down", () => onStep("joins")],
-    ["Wiring", !wiring ? "none" : pins ? "fault" : wiring.ask ? "open" : wiring.connections ? "done" : "none", !wiring ? "not checked here" : !wiring.connections ? "no connections are written down, so no pin was checked" : `${wiring.connections} connections: ${wiring.wrong} wrong, ${wiring.ask} to find out`, null],
+    ["Joins", !rows.length ? "none" : rows.some((r) => r.state === "refused") ? "fault" : rows.every((r) => r.state === "fits") ? "done" : "open", rows.length ? [rows.filter((r) => r.state === "reckoned").length && `${rows.filter((r) => r.state === "reckoned").length} hold by the figures`, `${rows.filter((r) => !["fits", "reckoned"].includes(r.state)).length} of ${rows.length} not shown to fit`].filter(Boolean).join(", ") : "nothing written down", () => onStep("joins")],
+    ["Wiring", !wiring ? "none" : pins ? "fault" : wiring.ask ? "open" : wiring.connections && held ? "done" : "none", !wiring ? "not checked here" : !wiring.connections ? "no connections are written down, so no pin was checked" : !held ? `${wiring.connections} connections are written down; HS knows the pins of none of these parts, so nothing was checked` : `${wiring.connections} connections, at ${held} ${held === 1 ? "part" : "parts"} HS knows: ${wiring.wrong} wrong, ${wiring.ask} to find out`, null],
     ["Tests", faults.some((f) => f.stops && f.step === "tests" && f.by !== "Second reader") ? "fault" : worked ? "open" : "none", worked ? `${worked} worked in simulation or by figures` : "nothing was tested", () => onPanel("tests")],
     ["Second reader", reader ? "fault" : reviews ? "open" : "none", reader ? `${reader} known and not mended` : reviews ? `read ${reviews === 1 ? "once" : `${reviews} times`}` : "nobody, as far as this page knows", () => onPanel("tests")],
     ["Cost with delivery", bill ? bill.over_ntd > 0 ? "fault" : "open" : "none", bill ? `${money(bill.total_ntd)}${bill.over_ntd > 0 ? `, ${money(bill.over_ntd)} over your budget` : ""}` : made.project ? `${money(made.project.cost.total_ntd)}, as its own list counts it` : "delivery is not counted", () => onPanel("parts")],

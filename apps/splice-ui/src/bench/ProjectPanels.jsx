@@ -216,19 +216,20 @@ export function Overview({ build, made, onPanel, onAgain, onMoved, onOpen }) {
   const points = build.open_points ?? [];
   const passes = failed && !outcome(build, made).draft;
   const waits = build.state === "waiting"; // it goes on by itself from the draft it has
-  const acts = build.status && (failed || waits);
+  const together = build.status?.kind === "working_together"; // whoever works on it says where it stands
+  const acts = build.status && !together && (failed || waits);
   return (
     <>
-      <p className="bd-says">{passes && points.length ? "Not finished. HS's own tests found nothing wrong, but they do not see everything." : acts ? build.status.says : meaning(build, made)}</p>
+      {!together && <p className="bd-says">{passes && points.length ? "Not finished. HS's own tests found nothing wrong, but they do not see everything." : acts ? build.status.says : meaning(build, made)}</p>}
       <StillOpen points={points.filter((p) => p.kind !== "fault" || !build.reading)} />
       {knownFaults(build) > 0 && <section className="bd-wrong"><h3>{count(knownFaults(build), "serious fault")} known</h3><p>{build.reading?.says ?? "A second reader found them; HS's own tests did not."}</p>
         {build.reading && <Faults reading={{ ...build.reading, earlier: [] }} />}
         <button type="button" className="bd-link" onClick={() => onPanel("tests")}>Read what it found</button></section>}
       {ended.length > 0 && !build.status && <section className="bd-wrong"><h3>Why it ended</h3>{ended.map((w) => <p key={w}>{w}</p>)}</section>}
       {failures.length > 0 && <section className="bd-stands"><h3>What stands in the way</h3><InTheWay failures={failures} /></section>}
-      {!knownFaults(build) && build.reading && build.files !== 0 && <p className="bd-quiet">{build.reading.says}</p>}
+      {!knownFaults(build) && build.reading && build.files !== 0 && made.files.length > 0 && <p className="bd-quiet">{build.reading.says}</p>}
       {build.move_says && <p className="bd-quiet">{build.move_says}</p>}
-      {acts ? <Actions build={build} onMoved={onMoved} onAgain={onAgain} /> : failed && <button type="button" className="wb-btn is-primary" onClick={onAgain}>Change it and try again</button>}
+      {acts ? <Actions build={build} onMoved={onMoved} onAgain={onAgain} /> : failed && !together && <button type="button" className="wb-btn is-primary" onClick={onAgain}>Change it and try again</button>}
       {made.files.length > 0 && <ul className="bd-goes">{rows.map(([key, name]) => <li key={key}><button type="button" onClick={() => onPanel(key)}>
         <strong>{name}</strong><span>{goes[key]}</span><Icon name="chevron" size={14} /></button></li>)}</ul>}
       <section><h3>What you asked for</h3>
@@ -236,7 +237,7 @@ export function Overview({ build, made, onPanel, onAgain, onMoved, onOpen }) {
         <StartingFrom have={have} maps={build.maps} /></section>
       {build.idea?.lines?.length > 0 && <details className="bd-fold"><summary>What HS understood by it <span className="bd-n">{build.idea.lines.filter((l) => l.from !== "said").length} assumed</span></summary><div className="bd-inside"><ChangeIdea build={build} onOpen={onOpen} /></div></details>}
       {build.claude_says && <section><h3>What it took of your plan</h3><p>{build.claude_says}</p></section>}
-      {!acts && !failed && <button type="button" className="bd-link" onClick={onAgain}>Start a new version from this request</button>}
+      {!acts && !failed && !together && <button type="button" className="bd-link" onClick={onAgain}>Start a new version from this request</button>}
     </>
   );
 }

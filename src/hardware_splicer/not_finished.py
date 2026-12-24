@@ -30,19 +30,11 @@ def _named(line: dict[str, Any], most: int = 90) -> str:
 
 
 def hangs_on(line: dict[str, Any]) -> bool:
-    """Whether the thing does not work without this very part.
+    """Whether the thing does not work without this very part: everything but what any parts shop has.
 
-    Prefer explicit structured BOM fields (`critical` / `commodity` / `sourcing_tier`) over regex guessing;
-    keep the name heuristic only as a legacy fallback for untyped lines.
-    """
-    if isinstance(line.get("critical"), bool):
-        return line["critical"]
-    if isinstance(line.get("commodity"), bool):
-        return not line["commodity"]
-    tier = str(line.get("sourcing_tier") or line.get("part_class") or "").strip().lower()
-    if tier in ("commodity", "generic", "consumable", "standard_hardware"):
-        return False
-    if tier in ("specific", "critical", "proprietary", "custom", "module"):
+    Whoever designs writes the list, so what a line says of itself may only make HS stricter: ``critical: true``, or a tier that names a particular
+    part. ``critical: false``, ``commodity`` or a generic tier take nothing away. Only a product page HS opened does that, or a person."""
+    if line.get("critical") is True or str(line.get("sourcing_tier") or "").strip().lower() in ("specific", "critical", "proprietary", "custom"):
         return True
     item = str(line.get("item") or line.get("description") or line.get("part") or "")
     head = re.split(r"\s*[(,;]|\s+(?:for|with|from|in|on|of|that|which)\s+", item, maxsplit=1)[0]

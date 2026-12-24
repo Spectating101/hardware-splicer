@@ -468,7 +468,7 @@ export default function App() {
       />
       <Toast message={toast} onDismiss={() => setToast("")} />
 
-      <TopBar onProjects={goHome} onExamples={() => navigate({ view: VIEWS.bench, search: "?view=examples" })} onNew={goHome}
+      <TopBar onProjects={goHome} onExamples={() => navigate({ view: VIEWS.bench, search: "?view=examples" })} onNew={() => navigate({ view: VIEWS.bench, search: "?view=new" })}
         note={!health && loadError ? "HS is not running" : session.projectId && persistenceNote(session)} />
 
       <main className="main">

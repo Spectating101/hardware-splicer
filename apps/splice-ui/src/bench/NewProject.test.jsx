@@ -32,7 +32,7 @@ describe("A new project on the project screen", () => {
     await user.type(screen.getByLabelText("Thing 1"), "my phone");
     await user.click(await screen.findByRole("button", { name: "Take the Main board" }, { timeout: 3000 }));
     await user.click(screen.getByRole("button", { name: /^2 Joins/ }));
-    await user.click(await screen.findByRole("button", { name: /Main board needs battery contacts/ }, { timeout: 3000 }));
+    await user.click(await screen.findByRole("button", { name: /Main board needs power, battery contacts/ }, { timeout: 3000 }));
     expect(screen.getByText("Does not fit: can destroy it")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Join them/ })).toBeNull(); // what would destroy it cannot be joined
     await user.click(screen.getByRole("button", { name: "Add it" }));

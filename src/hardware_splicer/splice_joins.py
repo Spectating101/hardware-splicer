@@ -46,13 +46,53 @@ def _between(need: dict[str, Any], missing: str) -> dict[str, Any]:
             "says": "Not chosen yet. It has to stand what goes in, and it is set and measured before anything is joined to it."}
 
 
-def look(record: dict[str, Any], have: list[dict[str, Any]] | None = None, have_maps: list[str | None] | None = None) -> dict[str, Any]:
-    """{needs, without, unsaid}: what is still asked for, what a device does without what was taken out of it, and the devices nobody has said it of."""
+def _held(owned: dict[str, Any] | None, device: str, module: str, by: str | None) -> dict[str, Any]:
+    """The limit HS holds this very need to for this very model (``owned.json``), where it has one."""
+    for t in (owned or {}).get("things") or []:
+        if t.get("name") == device:
+            return next((h for h in (t.get("inside") or {}).get("holds") or [] if h.get("module") == module and str(h.get("by") or "") == str(by or "")), {})
+    return {}
+
+
+def designed(need: dict[str, Any], bom: Any, owned: dict[str, Any] | None = None) -> dict[str, Any] | None:
+    """What the design itself says meets this need (``meets`` in a line of its parts list), held to the figures it gives there. ``reckoned`` means that they add
+    up: nothing was measured, and the resistances and settings are the designer's word."""
+    lines = [x for x in bom if isinstance(x, dict)] if isinstance(bom, list) else []
+    named = {str(x.get("part_number")): str(x.get("item") or x.get("part_number")) for x in lines}
+    rows = [r for x in lines for r in (x.get("meets") if isinstance(x.get("meets"), list) else []) if isinstance(r, dict) and r.get("need") == need["what"] and r.get("module") == need["module"] and str(r.get("by") or "").strip()]
+    if need["by"]:  # two needs of one kind are told apart by the place they name, and by nothing that is only like it
+        rows = [r for r in rows if str(r.get("at") or "").strip().lower() == str(need["by"]).lower()] or [r for r in rows if not r.get("at")][:1 if len(rows) == 1 else 0]
+    if not rows:
+        return None
+    r, limit = rows[0], _held(owned, need["device"], need["module"], need["by"])
+    out = {"a": named.get(str(r["by"]), str(r["by"])), "b": need["part"], "need": need["key"], "by": "design", "says": str(r.get("how") or "The design names it and does not say how."), "state": "not_known"}
+    number = lambda v: float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None  # noqa: E731
+    volts, amps, ohm = number(r.get("v")), number(r.get("a")), number(r.get("ohm"))
+    if need["what"] == "power" and volts and amps:
+        way = [number(w.get("mohm")) for w in r["in_the_way"] if isinstance(w, dict)] if isinstance(r.get("in_the_way"), list) else []
+        asks = limit.get("a") or max((a for a in splice_ask._draw(need["figures"]) if a), default=None)
+        low, high = limit.get("v") or splice_ask._range(need["figures"], "v") or (None, None)
+        if way and all(way) and asks and low:
+            least, most = volts * 0.98 - asks * sum(way) / 1000, volts * 1.02
+            out["figures"] = {"least_v": round(least, 2), "most_v": round(most, 2), "at_a": asks, "asked_v": [low, high], "mohm": round(sum(way))}
+            out["state"] = "reckoned" if low <= least and most <= max(high, need["figures"].get("limit_v") or 0) and amps >= asks else "refused"
+        elif (found := splice_ask.compare(need, {"figures": {"v": volts, "a": amps}}))["verdict"] in splice_ask.REFUSED:
+            out.update(state="refused", says=found["why"])
+    elif ohm is not None and limit.get("ohm"):
+        low, high = limit["ohm"]
+        out["figures"] = {"ohm": ohm, "asked_ohm": [low, high]}
+        out["state"] = "reckoned" if low <= ohm <= high else "refused"
+    return out
+
+
+def look(record: dict[str, Any], have: list[dict[str, Any]] | None = None, have_maps: list[str | None] | None = None, bom: Any = None, owned: dict[str, Any] | None = None) -> dict[str, Any]:
+    """{needs, without, unsaid}: what is still asked for, what a device does without what was taken out of it, and the devices nobody has said it of.
+    ``bom``: the design's parts list; what it says meets a need stands as that need's join, unless a person joined something else."""
     # what the project says of its own devices stands for the words of the request, which name the same things otherwise
     named = {d["name"].lower() for d in record["devices"]}
     devices = [*record["devices"], *({"name": h["name"], "map": (have_maps or [])[i] if i < len(have_maps or []) else None, "modules": []} for i, h in enumerate(have or []) if not record["devices"] and h["name"].lower() not in named)]
     for t in record["taken"]:  # "Take this" is the word of the person: that module is used
-        d = next((d for d in devices if d["name"] == t.get("device")), None)
+        d = next((d for d in devices if t.get("device") in (d["name"], d.get("id") or d["name"])), None)  # an agent may name it by its id
         if d is None:
             d = {"name": t.get("device") or t["name"], "map": t.get("map"), "modules": []}
             devices.append(d)
@@ -75,8 +115,8 @@ def look(record: dict[str, Any], have: list[dict[str, Any]] | None = None, have_
             without.append({"device": d["name"], "removed": gone, "names": [x["name"].split(":")[0] for x in m["modules"] if x["id"] in gone], "then": found["then"], "why": found["why"],
                             "models": sorted({n for p in found.get("parts") or [] for n in p.get("models") or []}), "nobody_says": found.get("nobody_says") or []})
         for x, n in splice_ask.met_outside(kept):
-            if n["what"] not in ASKED:
-                continue
+            if n["what"] not in ASKED or fate.get(x["id"]) != "used" and not any((j.get("need") or "").startswith(f"{d['name']}/{x['id']}/") for j in record["joins"]):
+                continue  # what only stays in its device asks for nothing here, unless somebody joined it
             key = f"{d['name']}/{x['id']}/{x['needs'].index(n)}"
             row = {"key": key, "device": d["name"], "module": x["id"], "part": x["name"].split(":")[0], "what": n["what"], "by": n.get("by"), "say": n["say"], "figures": n.get("figures") or {},
                    "instead_of": n.get("instead_of"), "sources": []}
@@ -91,7 +131,10 @@ def look(record: dict[str, Any], have: list[dict[str, Any]] | None = None, have_
                                            "missing": _between(n, found["missing"]) if found.get("missing") else None})
                 row["sources"].sort(key=lambda s: splice_ask._ORDER.index(s["verdict"]) if s["verdict"] in splice_ask._ORDER else 1)
             needs.append(row)
-    return {"needs": needs, "without": without, "unsaid": unsaid, "joins": judged(record, needs), "rule": RULE}
+    joins = judged(record, needs)
+    done = {j.get("need") for j in joins}
+    joins += [j for n in needs if n["key"] not in done and (j := designed(n, bom, owned))]
+    return {"needs": needs, "without": without, "unsaid": unsaid, "joins": joins, "rule": RULE}
 
 
 def judged(record: dict[str, Any], needs: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -101,8 +144,14 @@ def judged(record: dict[str, Any], needs: list[dict[str, Any]]) -> list[dict[str
     for j in record["joins"]:
         need = by.get(j.get("need") or "")
         source = next((s for s in need["sources"] if s["name"] == j.get("a")), None) if need else None
-        out.append({**j, **({"state": source["state"], "says": source["why"], "missing": source["missing"]} if source else {"state": j.get("state") if j.get("state") in ("fits", "refused", "missing", "not_known") else "not_known"})})
+        out.append({**j, **({"state": source["state"], "says": source["why"], "missing": source["missing"]} if source else {**_unproven(j)})})
     return out
+
+
+def _unproven(j: dict[str, Any]) -> dict[str, Any]:
+    """A join HS has nothing to hold against: a refusal is taken as it stands, a "fits" is the word of whoever wrote it and stays not known."""
+    state = j.get("state")
+    return {"state": state} if state in ("refused", "missing") else {"state": "not_known", **({"claimed": "fits"} if state == "fits" else {})}
 
 
 def refused(record: dict[str, Any], have: list[dict[str, Any]] | None = None, have_maps: list[str | None] | None = None) -> list[dict[str, Any]]:

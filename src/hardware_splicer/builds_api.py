@@ -45,7 +45,7 @@ def _made(call, *args):
 
 def _public(state: dict[str, Any]) -> dict[str, Any]:
     reading = second_reading.of(state)
-    return {k: v for k, v in state.items() if k != "job_dir"} | {"reading": reading, "request_reading": state.get("reading"), "open_points": not_finished.open_points(state, reading), "folder": state["job_dir"], "maps": builds.maps_of(state), "picture": builds.pictured(state), "picture_state": builds.picture_state(state), "status": build_flow.status(state),
+    return {k: v for k, v in state.items() if k != "job_dir"} | {"reading": reading, "request_reading": state.get("reading"), "open_points": not_finished.open_points(work_api.live(state), reading), "folder": state["job_dir"], "maps": builds.maps_of(state), "picture": builds.pictured(state), "picture_state": builds.picture_state(state), "status": build_flow.status(state),
         "handed": build_flow.handed(state), "took": build_time.so_far(state, build_time.past(builds.every()[0])) if state.get("state") == "running" else None, "move_says": build_time.move_says(state), "claude_says": claude_designer.spent_says(state.get("claude"))}
 
 
@@ -299,7 +299,9 @@ def create_builds_router() -> APIRouter:
     def get_joins(build_id: str) -> dict[str, Any]:
         """What the parts out of old devices still need here, who could give it, and whether that fits."""
         state = _live(build_id)
-        return splice_joins.look(splice_record.load(Path(state["job_dir"])), (state.get("request") or {}).get("have"), builds.maps_of(state))
+        job = Path(state["job_dir"])
+        owned = next((found for at in (job, builds.root() / build_id) if (found := builds._json(at / "owned.json"))), None)
+        return splice_joins.look(splice_record.load(job), (state.get("request") or {}).get("have"), builds.maps_of(state), (builds._json(job / "design/machine.json") or {}).get("bom"), owned)
 
     @router.get("/{build_id}/words")
     def get_words(build_id: str) -> dict[str, Any]:
