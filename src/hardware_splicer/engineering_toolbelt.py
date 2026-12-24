@@ -898,6 +898,11 @@ def _review_schematic(args, project):
     also = tuple(a for a in (wanted or []) if a in kicad_design_review.ALSO)
     schematic = _readable(str(args["schematic"]), project)
     res = kicad_design_review.review_schematic(schematic, args.get("mates"), also)
+    short = None
+    if also:
+        from . import circuit_check
+        short = circuit_check.check(schematic, done=res.get("also"))
+        res["circuit_check"] = short
     settle = "settle" in (wanted or [])
     if "model_read" in (wanted or []) or settle:
         # Asked for by name only: it spends model usage, and its findings are a model's judgement on verified connections.
@@ -912,6 +917,11 @@ def _review_schematic(args, project):
     findings = res.get("findings", [])
     problems = [f"{f.get('rule')}: {f.get('message') or f.get('detail')}" for f in findings if f.get("severity", "error") == "error"]
     parts = [f"HS {len(findings)} findings"]
+    if short:
+        stops = [f for f in short["lines"] if f["tier"] == "stop"]
+        problems = [f"{f['says']} (found by {', '.join(f['found_by'])})" for f in stops] + [p for p in problems if not any(f["says"] in p for f in stops)]
+        parts.insert(0, f"{len(stops)} to stop and look at, {short['counts']['look']} worth a look")
+        parts += [f"{r['check']} not run ({r['why']})" for r in short["not_run"] if r["check"] in ("akcli", "pcbkit")]
     for name, other in (res.get("also") or {}).items():
         label = REVIEW_NAMES.get(name, name)
         if not other.get("ran"):
@@ -2934,7 +2944,8 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                    "reader_account": {"type": "string"}}, ["prompt"]), _prompt_to_job),
     ToolSpec("hs_review_kicad_schematic", "Review any KiCad schematic from KiCad's own netlist (UART crossings, power pins on the "
              "wrong rail, I2C pull-ups and SDA/SCL names, MOSFET and BJT orientation, diodes across rails, USB-C CC, datasheet "
-             "pull-ups, pinouts against KiCad's library). also: [\"kicad_erc\", \"kicad_happy\"] adds their findings beside HS's "
+             "pull-ups, pinouts against KiCad's library). circuit_check in the result is the short list to read first: what HS "
+             "confirms in the netlist, with the names of every checker that saw it (KiCad ERC, kicad-happy, akcli, pcbkit). also: [\"kicad_erc\", \"kicad_happy\"] adds their findings beside HS's "
              "(the default); adding \"model_read\" has a language model read the whole netlist for defects no rule lists, "
              "reports only findings whose cited connections HS found in the netlist, and checks each against the .kicad_pcb "
              "beside the schematic. \"settle\" adds, for every upheld or disputed finding, datasheet and project sources that "
