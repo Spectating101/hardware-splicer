@@ -485,6 +485,12 @@ def test_the_form_is_told_what_a_name_means_and_what_can_be_picked(client):
     assert client.post("/v1/builds/salvage", json={"names": [{"name": "x", "kind": "spaceship"}]}).status_code == 422
 
 
-def test_every_map_says_how_a_design_starts_from_it(client):
-    for row in client.get("/v1/splice-maps").json()["maps"]:
+def test_every_map_says_how_a_design_starts_from_it():
+    from hardware_splicer.splice_map_api import create_splice_map_router
+
+    app = FastAPI()
+    app.include_router(create_splice_map_router())
+    rows = TestClient(app).get("/v1/splice-maps").json()["maps"]
+    assert len(rows) >= 6
+    for row in rows:
         assert (builds.match_donor(row["start"]["name"], row["start"].get("kind")) or {}).get("id") == row["id"]

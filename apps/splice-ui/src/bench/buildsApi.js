@@ -52,6 +52,15 @@ export async function readText(id, path, signal) {
   if (!res.ok) throw new Error(`${path.split("/").pop()} could not be opened (${res.status}).`);
   return res.text();
 }
+const maker = async (path, init) => {
+  const res = await fetch(`${API_BASE}/v1/splice-maps/making${path}`, init);
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(typeof body?.detail === "string" ? body.detail : `HS answered ${res.status}.`);
+  return body;
+};
+/** A device HS has no map of, looked up by Claude on the owner's plan: {going: {since, does}, made: {id, made_by, ...}, failed, claude: why Claude cannot now}. */
+export const lookUpDevice = (name, kind) => maker("", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, ...(kind ? { kind } : {}) }) });
+export const howFarIsMap = (name, signal) => maker(`?name=${encodeURIComponent(name)}`, { signal });
 /** The devices HS has a map of: [{id, name, start, gives, splices, open}]. */
 export async function listDeviceMaps(signal) {
   const res = await fetch(`${API_BASE}/v1/splice-maps`, { signal });

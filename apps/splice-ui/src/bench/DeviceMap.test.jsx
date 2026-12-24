@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Bench from "./Bench.jsx";
-import { StartingFrom } from "./DeviceMap.jsx";
+import { HaveItLookedUp, StartingFrom } from "./DeviceMap.jsx";
 import { addressOf, readAddress } from "./address.js";
 
 // the invented map of the engine's own tests
@@ -76,5 +76,21 @@ describe("a device from the inside", () => {
     render(<StartingFrom have={[{ name: "old phone" }, { name: "biscuit tin" }]} maps={["phone-android-cracked", null]} />);
     expect(screen.getAllByRole("link")).toHaveLength(1);
     expect(screen.getByRole("link", { name: "what is inside" })).toHaveAttribute("href", "/?map=phone-android-cracked");
+  });
+
+  it("has a device looked up only when asked, says how far it is, and marks what comes out", async () => {
+    let at = { name: "Casio XJ-1", going: null, made: null, failed: null, claude: null };
+    const asked = [];
+    vi.stubGlobal("fetch", vi.fn(async (url, init = {}) => { asked.push([init.method ?? "GET", String(url)]); if (init.method === "POST") at = { ...at, going: { since: 1, does: "opens every page again" } }; return { ok: true, status: 200, json: async () => at }; }));
+    const { unmount } = render(<HaveItLookedUp name="Casio XJ-1" />);
+    const go = await screen.findByRole("button", { name: "Have it looked up" });
+    expect(asked.every(([m]) => m === "GET")).toBe(true);
+    await userEvent.click(go);
+    expect(await screen.findByRole("status")).toHaveTextContent("opens every page again");
+    unmount();
+    at = { ...at, going: null, made: { id: "casio-xj-1", made_by: "made by HS on 25 Dec 2026, not checked by a person" } };
+    render(<HaveItLookedUp name="Casio XJ-1" />);
+    expect(await screen.findByRole("link", { name: "what is inside" })).toHaveAttribute("href", "/?map=casio-xj-1");
+    expect(screen.getByText(/not checked by a person/)).toBeInTheDocument();
   });
 });

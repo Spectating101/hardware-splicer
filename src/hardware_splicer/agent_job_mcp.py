@@ -103,6 +103,14 @@ def _status(a: dict[str, Any]) -> Any:
     return {**aj.standing(job), "running": checks.running(job)}
 
 
+def _map_device(a: dict[str, Any]) -> Any:
+    from . import map_maker
+
+    if a.get("look"):
+        return map_maker.look(a["name"])
+    return map_maker.start(a["name"], a.get("kind") or None, wait_s=min(float(a.get("wait_s", 20)), 300.0))
+
+
 def _keep(a: dict[str, Any]) -> Any:
     from . import agent_job_keep as kp
 
@@ -124,6 +132,8 @@ TOOLS: dict[str, tuple[str, dict[str, Any], Callable[[dict[str, Any]], Any]]] = 
     "hs_job_run": ("The whole suite; only this counts. Repeats only what changed files touch. Waits up to wait_s, then goes on in the background: call again.", _obj({"job": JOB, "wait_s": {"type": "number"}}, "job"), _run),
     "hs_job_before_buying": ("The last look at a finished design before money is spent, any folder: each bought part beside its shop page, screws, glue, steps. read: true has a fresh Claude read it all (owner's plan, minutes; call again for the answer).",
                              _obj({"folder": {"type": "string", "description": "the folder with the parts list and the steps"}, "read": {"type": "boolean"}, "again": {"type": "boolean", "description": "read anew although nothing changed"}, "wait_s": {"type": "number"}}, "folder"), _before_buying),
+    "hs_job_map_device": ("Have a device HS has no splice map of looked up: a fresh Claude (owner's plan, twenty to forty minutes) reads the maker's papers, teardowns and forums and writes the map; HS checks its form and opens every page again. Marked as not checked by a person. Call again for how far it is.",
+                          _obj({"name": {"type": "string", "description": "the name and number on the device"}, "kind": {"type": "string", "description": "what it is, where the name does not say"}, "look": {"type": "boolean", "description": "only say how far it is"}, "wait_s": {"type": "number"}}, "name"), _map_device),
     "hs_job_status": ("Where the design stands now: reviewed, passes, or unfinished, and why.", _obj({"job": JOB}, "job"), _status),
     "hs_job_dispute": ("Say that a test of HS is wrong (what, why): returns a case for a reader who did not design this. Hand in the reader's JSON with case, answer, by. The failure stands until then; a test set aside is 'not tested', never passed.",
                        _obj({"job": JOB, "what": {"type": "string"}, "why": {"type": "string"}, "case": {"type": "string"}, "answer": {"type": ["string", "object"]}, "by": {"type": "string"}}, "job"), _dispute),

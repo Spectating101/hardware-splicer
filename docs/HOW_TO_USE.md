@@ -28,6 +28,8 @@ A design that does not pass yet stands under the drafts. **Go on with this one**
 
 HS has maps of some devices: what is inside, what each part needs to work elsewhere, what it runs without, and what others made of it, each with where that comes from. They are listed on the first page and at the foot of this one. **Start from this**, on a map or on one of the things it can become, fills in the form for you.
 
+A device without a map can be looked up: name it with its model number under what you have, and press **Have it looked up**. Claude reads the maker's papers, teardowns and forums for twenty to forty minutes on your own plan, and only when you press it. Such a map says wherever it is used that HS made it and that nobody checked it.
+
 ## Let a strong agent do it
 
 This has given the best designs so far.
