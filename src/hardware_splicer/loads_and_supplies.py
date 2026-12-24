@@ -402,6 +402,18 @@ def check(mj: Any, bom: Any, spec: dict[str, Any] | None = None) -> dict[str, An
     return {"failures": [*drive, *volts, *watts, *cases(bom)], "not_tested": [*how, *ask, *more]}
 
 
+def _by_the_boards(job: Path, mj: dict[str, Any], bom: Any) -> tuple[list[str], list[dict[str, str]]]:
+    """The connections of a job's design held to what each board's pins give and stand (``board_wiring``)."""
+    from . import board_wiring as bw, design_papers
+
+    lines = [b for b in bom if isinstance(b, dict)] if isinstance(bom, list) else []
+    if not bw.known(lines):
+        return [], []
+    got = bw.of_papers(design_papers.load(job / "design" if (job / "design").is_dir() else job))
+    fails, asks = bw.as_failures(got, at="design/machine.json connections, or the wiring table of the guide")
+    return list(fails), asks
+
+
 def for_acceptance(job: Path, mj: Any, bom: Any, already: Any = (), only: tuple[str, ...] = ("pins", "supplies")) -> tuple[list[str], list[dict[str, Any]]]:
     """``check`` for a job's suite, with its function spec. ``already``: failures said of the same signals, which are not said twice."""
     path = Path(job) / "function_spec.json"
@@ -413,6 +425,9 @@ def for_acceptance(job: Path, mj: Any, bom: Any, already: Any = (), only: tuple[
         drive, asks = pins(mj, bom, spec)
         said = {str(f).split(": ")[0] for f in already}
         fails += [f for f in drive if f.split(": ")[0] not in said]
+        wrong, more = _by_the_boards(Path(job), mj, bom)
+        fails += [f for f in wrong if f not in already]
+        asks = [*asks, *more]
     if "supplies" in only:
         volts, more = inputs(bom)
         watts, also = power(mj, bom)
