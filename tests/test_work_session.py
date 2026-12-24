@@ -524,3 +524,23 @@ def test_the_last_thing_said_comes_over_whole_with_the_question_at_its_end(proje
     heard = (s.own / "scratch/heard-bob").read_text()
     assert all(f"FIRST WORDS {n}" in heard and f"front wall too, number {n}?" in heard for n in (0, 1))
     assert "left out here" in heard.split("FIRST WORDS 1")[0] and "left out here" not in heard.split("FIRST WORDS 1")[1]
+
+
+def test_hs_measures_the_model_itself_once_for_each_file(tmp_path, monkeypatch):
+    from hardware_splicer import work_judge
+
+    monkeypatch.setenv("HARDWARE_SPLICER_CAD_PYTHON", sys.executable)
+    model = tmp_path / "seen/design/cad/assembly.step"
+    model.parent.mkdir(parents=True)
+    ran = []
+
+    def run(argv, **how):
+        ran.append(argv)
+        clash = [{"a": "box/lid", "b": "box/knob_1", "kind": "overlap", "overlap_mm3": 12.5}] if model.read_text() == "bad" else []
+        return type("R", (), {"stdout": json.dumps({"summary": {"parts": 4 if model.read_text() != "empty" else 0}, "fit": {"pairs": clash, "loose_parts": []}}) if model.read_text() != "torn" else ""})()
+    monkeypatch.setattr(work_judge.subprocess, "run", run)
+    look = lambda text: (model.write_text(text), work_judge._fit(tmp_path / "seen", tmp_path)[0])[1]  # noqa: E731
+    assert look("bad")["faults"] == ["In the 3D model lid runs into knob 1, by 12.5 mm3"] and look("bad")["state"] == "faults" and len(ran) == 1
+    assert look("good")["state"] == "clear" and look("torn")["state"] == "not_known" and look("empty")["state"] == "not_known"
+    model.unlink()
+    assert work_judge._fit(tmp_path / "seen", tmp_path) == []

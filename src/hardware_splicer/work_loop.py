@@ -28,7 +28,8 @@ the whole file, never shortened
 @@SEE design/pictures/one.png
 @@END
 
-RUN, FILE and SEE are carried out in order, and you are shown the output (SEE gives you the picture or file with the next message). Look before you change: run, read the output, then go on. Several blocks in one reply save time.
+RUN, FILE and SEE are carried out in order, and you are shown the output (SEE gives you the picture or file with the next message). Look before you change: run, read the output, then go on.
+Every reply costs the person a minute or two of waiting. So put everything you can into one: read all the files you need at once, write several files and run what tests them in the same reply.
 When all is done and you have seen that it is, or when you need an answer from the person, send a reply that says so and ends with one more block:
 @@DONE
 @@END

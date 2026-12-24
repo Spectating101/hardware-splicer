@@ -2,7 +2,10 @@
 read the answer and change none of it. Keeping makes a version of the project whose tests, reviews and standing are HS's, never the agent's."""
 from __future__ import annotations
 
+import contextlib
+import hashlib
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -60,6 +63,45 @@ def _joins(folder: Path, state: dict[str, Any]) -> dict[str, Any]:
 
     bad = splice_joins.refused(splice_record.load(folder), (state.get("request") or {}).get("have"), builds.maps_of(state))
     return _row("Joins", [f"{b['a']} is joined to {b['b']}: {b['says']}" for b in bad], "none that would destroy something")
+
+
+def _fit(folder: Path, own: Path) -> list[dict[str, Any]]:
+    """Whether the solids of the design's model run into each other, measured by HS on the file the agent left. The same file is not measured twice."""
+    from .outside_tools_setup import read_env_file
+
+    papers = work_papers(folder)
+    named = [folder / "design" / str(m.get("path")) for m in papers.get("models") or [] if isinstance(m, dict) and str(m.get("path") or "").lower().endswith((".step", ".stp"))]
+    model = next((p for p in [*named, folder / "design/cad/assembly.step"] if p.is_file() and folder.resolve() in p.resolve().parents), None)
+    if model is None:
+        return []
+    mark = hashlib.sha256(model.read_bytes() + (sidecar.read_bytes() if (sidecar := model.with_suffix(".parts.json")).is_file() else b"")).hexdigest()
+    kept = own / "fit.json"
+    with contextlib.suppress(OSError, ValueError, KeyError):
+        said = json.loads(kept.read_text(encoding="utf-8"))
+        if said["of"] == mark:
+            return [said["row"]]
+    python = os.environ.get("HARDWARE_SPLICER_CAD_PYTHON") or read_env_file().get("HARDWARE_SPLICER_CAD_PYTHON")
+    if not python or not Path(python).exists():
+        return [_unknown("Fit", "HS's CAD tools are not installed here, so nothing was measured.")]
+    try:
+        run = subprocess.run(["nice", "-n", "12", python, str(Path(__file__).with_name("step_fit.py")), str(model)], capture_output=True, text=True, timeout=900, stdin=subprocess.DEVNULL, env={**os.environ, "PYTHONPATH": ""})
+        got = json.loads(run.stdout)
+        solids, clashes = got["summary"]["parts"], [p for p in got["fit"]["pairs"] if p.get("kind") == "overlap"]
+    except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
+        return [_unknown("Fit", "HS could not measure the 3D model.")]
+    short = lambda name: str(name).rsplit("/", 1)[-1].replace("_", " ")  # noqa: E731
+    loose = len(got["fit"].get("loose_parts") or [])
+    row = _unknown("Fit", "There is no solid in the 3D model to measure.") if not solids else _row(
+        "Fit", [f"In the 3D model {short(c.get('a'))} runs into {short(c.get('b'))}" + (f", by {c['overlap_mm3']:g} mm3" if isinstance(c.get("overlap_mm3"), (int, float)) else "") for c in clashes],
+        f"no two of the {solids} solids in the model run into each other" + (f"; {loose} touch{'es' if loose == 1 else ''} nothing" if loose else ""))
+    _atomic_write_json(kept, {"of": mark, "row": row})
+    return [row]
+
+
+def work_papers(folder: Path) -> dict[str, Any]:
+    from .work_words import _json
+
+    return _json(folder / "design/project.json")
 
 
 MOST_BOARDS = 6
@@ -156,7 +198,7 @@ def look(session: Any) -> dict[str, Any]:
             else:
                 tests, verdict = _suite(folder, Path(state["job_dir"])) if (Path(state["job_dir"]) / "acceptance.py").is_file() else (_unknown("Tests", "HS has no tests for this one."), None)
                 rows = [tests, _wiring(folder), _joins(folder, state)]
-            rows += _kicad(folder)
+            rows += _kicad(folder) + _fit(folder, session.own)
         finally:
             shutil.rmtree(folder, ignore_errors=True)
         before = {f for r in (session.about()["judged"] or {}).get("checks", []) for f in r["faults"]}
