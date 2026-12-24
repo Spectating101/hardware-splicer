@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { thingNames } from "./buildWords.js";
-import { getDeviceMap } from "./buildsApi.js";
+import { getDeviceMap, howFarIsMap, lookUpDevice } from "./buildsApi.js";
 import { addressOf } from "./address.js";
 
 const KIND = { measured: "Measured", maker: "From the maker", teardown: "Seen in a teardown", reported: "Reported", inferred: "Reasoned, not shown" };
@@ -15,6 +15,51 @@ export const mapAddress = (id) => addressOf({ at: "map", id }, window.location.s
 export function StartingFrom({ have, maps = [] }) {
   if (!have.length) return null;
   return <p className="bd-quiet">Starting from {thingNames(have).map((name, i) => <span key={i}>{i > 0 && "; "}{maps[i] ? <>{name} (<a href={mapAddress(maps[i])}>what is inside</a>)</> : name}</span>)}.</p>;
+}
+
+const short = (name) => name.replace(/\s*\[made by HS.*\]$/, "").replace(/\s*\(.*\)\s*$/, "");
+
+/** Every device HS knows from the inside, each leading to its map. */
+export function MapList({ maps, title = "Devices HS knows from the inside" }) {
+  if (!maps?.length) return null;
+  return <section className="bd-list bd-map-list" aria-labelledby="bd-maps-title"><h2 id="bd-maps-title">{title}</h2>
+    <p className="bd-quiet">What is in them, what each part needs, and what they can become.</p>
+    <ul>{maps.map((m) => <li key={m.id}><a href={mapAddress(m.id)}><strong>{short(m.name)}</strong><span>{m.gives.slice(0, 5).join(", ")}{m.gives.length > 5 && ` and ${m.gives.length - 5} more`}</span><small>{m.splices} things it can become{m.made_by && ". Made by HS, not checked by a person"}</small></a></li>)}</ul></section>;
+}
+
+/** A device HS knows nothing of the inside of: Claude can look it up, on the owner's plan, and never begins by itself. */
+export function HaveItLookedUp({ name, kind }) {
+  const [at, setAt] = useState(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    const ctrl = new AbortController();
+    setAt(null); setError("");
+    howFarIsMap(name, ctrl.signal).then((got) => { if (!ctrl.signal.aborted) setAt(got); }).catch(() => { /* an engine from before this cannot */ });
+    return () => ctrl.abort();
+  }, [name]);
+  const going = Boolean(at?.going);
+  useEffect(() => {
+    if (!going) return undefined;
+    const ctrl = new AbortController();
+    const timer = setInterval(() => howFarIsMap(name, ctrl.signal).then((got) => { if (!ctrl.signal.aborted) setAt(got); }).catch(() => { /* asked again in a moment */ }), 5000);
+    return () => { clearInterval(timer); ctrl.abort(); };
+  }, [going, name]);
+  if (!at) return null;
+  if (at.made) return <p>HS looked it up: <a href={mapAddress(at.made.id)}>what is inside</a>. {at.made.made_by[0].toUpperCase()}{at.made.made_by.slice(1)}.</p>;
+  if (at.going) return <p role="status">Claude looks it up: it {at.going.does}. Ten to forty minutes; you can leave this page.</p>;
+  if (at.claude) return <p className="bd-quiet">HS could have it looked up, but not now: {at.claude}</p>;
+  return <><p><button type="button" className="wb-btn" onClick={() => { setError(""); lookUpDevice(name, kind).then(setAt).catch((err) => setError(err.message)); }}>Have it looked up</button> <span className="bd-quiet">Claude reads the maker's papers, teardowns and forums. Ten to forty minutes, on your Claude plan.</span></p>
+    {(error || at.failed) && <p className="bd-error" role="alert">{error || at.failed}</p>}</>;
+}
+
+/** The form filled in from a map: the device alone, or one of the things it can become. */
+export function seedOf(map, splice) {
+  const thing = map.start ?? { name: short(map.name) };
+  const name = `${thing.name[0].toLowerCase()}${thing.name.slice(1)}`;
+  const its = /\d|^(Android|Wi-Fi)/.test(thing.name) ? thing.name : name;
+  const out = splice ? splice.leave_out.map((id) => id.replace(/_/g, " ")) : [];
+  return { map: map.id, have: [{ name: thing.name, condition: "", ...(thing.kind ? { kind: thing.kind } : {}) }],
+    goal: splice ? `Make this out of my ${its}: ${splice.function}.${out.length ? ` It runs without its ${list(out)}.` : ""}` : "" };
 }
 
 /** What a claim rests on, in one line: the kinds of evidence, best first. Opened, each piece with its page. */
@@ -56,7 +101,7 @@ function Module({ map, m }) {
 }
 
 /** One device from the inside: its modules, what each needs, what happens without it, and what nobody has shown. */
-export function DeviceMap({ id }) {
+export function DeviceMap({ id, onStart }) {
   const [state, setState] = useState({ map: null, error: "" });
   useEffect(() => {
     const ctrl = new AbortController();
@@ -69,12 +114,14 @@ export function DeviceMap({ id }) {
   const name = (m) => map.modules.find((x) => x.id === m)?.name ?? m;
   return (
     <div className="bd-page bd-map" data-testid="device-map">
-      <header className="bd-plain-head"><h1>{map.name}</h1><p>{map.covers}</p>
-        <p className="bd-quiet">Seen on {list(map.examined.map((e) => e.model))}. Yours may differ, and HS has tried none of this itself.</p></header>
+      <header className="bd-plain-head"><h1>{map.name.replace(/\s*\[made by HS.*\]$/, "")}</h1>{map.made_by && <p className="bd-wrong"><strong>{map.made_by[0].toUpperCase()}{map.made_by.slice(1)}.</strong> A Claude read about it and HS opened the pages again. Check what your design rests on.</p>}<p>{map.covers}</p>
+        <p className="bd-quiet">Seen on {list(map.examined.map((e) => e.model))}. Yours may differ, and HS has tried none of this itself.</p>
+        {onStart && <button type="button" className="wb-btn is-primary" onClick={() => onStart(seedOf(map))}>Start from this</button>}</header>
       <section><h2>What is inside</h2>{map.modules.map((m) => <Module key={m.id} map={map} m={m} />)}</section>
       <section><h2>What it can become</h2>{map.splices.map((s) => <details className="bd-module" key={s.function}>
         <summary><strong>{s.function[0].toUpperCase() + s.function.slice(1)}</strong><span>{s.effort}</span><em>{s.done_before ? "Done before" : "Nobody found who did it"}</em></summary>
         <div className="bd-module-body"><dl className="bd-asks">{[["Keep", list(s.keep.map(name))], ["Leave out", list(s.leave_out.map(name))], ["Power", s.supply], ["Control", s.control], ["Limits", s.limits], ["Done by", s.done_before]].filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+          {onStart && <div><button type="button" className="wb-btn" onClick={() => onStart(seedOf(map, s))}>Start from this</button></div>}
           <Proof map={map} refs={s.evidence} /></div></details>)}</section>
       <section><h2>What is never done</h2><ul className="bd-never">{map.hazards.map((h, i) => <li key={i}><strong>{h.rule}</strong> {h.say}</li>)}</ul></section>
       <section><h2>What nobody knows yet</h2>{map.open.length ? <Tests rows={[...map.open].sort((a, b) => a.ntd - b.ntd || a.minutes - b.minutes)} /> : <p className="bd-quiet">Nothing is noted.</p>}</section>

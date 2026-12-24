@@ -1112,6 +1112,7 @@ def sdk_info() -> Dict[str, Any]:
                 "hs_job_tools (how-to pages, and every other tool by what it does)",
                 "hs_job_check, hs_job_run",
                 "hs_job_before_buying (with read: true)",
+                "hs_job_map_device (a device without a map, looked up)",
             ],
             "primary_tools": ["hs_junk_lookup", "hs_splice_map", "hs_job_new", "hs_job_tools", "hs_job_use", "hs_job_check", "hs_job_run", "hs_job_before_buying",
                               "hs_salvage_fit", "hs_component_board", "hs_circuit_acceptance", "hs_review_kicad_schematic", "hs_bom_check"],

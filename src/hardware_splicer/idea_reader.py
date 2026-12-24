@@ -218,15 +218,16 @@ def change(idea: dict[str, Any], lines: dict[str, str] | None = None, answers: d
 
 def request_text(said: str, idea: dict[str, Any] | None) -> str:
     """What the readers and the designer see: the person's words unchanged, then HS's lines under a heading that says whose they are."""
-    if not idea or not idea.get("ran") or not idea.get("lines"):
+    # what comes from a map is no wish: it goes to the designer and the tests by its own way (``splice_facts``), and its prices are no budget
+    if not idea or not idea.get("ran") or not (lines := [row for row in idea.get("lines") or [] if not row.get("inside")]):
         return said
     head = said + ("\n\n" + f"HS makes something else than was typed: {idea['verdict_why']}" if idea.get("verdict") in ("smaller", "safer", "nearest") and idea.get("verdict_why") else "")
-    return head + f"\n\n{HEADING}\n" + "\n".join(f"- {row['en']}" for row in idea["lines"])
+    return head + f"\n\n{HEADING}\n" + "\n".join(f"- {row['en']}" for row in lines)
 
 
 def brief_section(idea: dict[str, Any]) -> str:
     """Whose words are whose, for the designer: what is only assumed may turn out otherwise."""
-    guessed = [r for r in idea.get("lines") or [] if r["from"] == "assumed"]
+    guessed = [r for r in idea.get("lines") or [] if r["from"] == "assumed" and not r.get("inside")]
     if not guessed:
         return ""
     return ("\n## What HS assumed\nThe person did not say these; HS did, so that there is something to design and test. Design for them as written, but make each one easy to "

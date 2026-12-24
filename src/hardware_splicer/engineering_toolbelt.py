@@ -473,7 +473,9 @@ def _hs_own(query: str, limit: int) -> list[dict[str, Any]]:
 def _junk_lookup(args, _project):
     from . import junk_catalogue
     needs = [str(n) for n in (args.get("needs") or [])]
-    owned = [str(n) for n in (args.get("owned") or [])]
+    from .builds import match_donor
+    said = [str(n) for n in (args.get("owned") or [])]
+    owned = [str((match_donor(n) or {}).get("id") or n) for n in said]
     if not needs and not owned:
         raise ValueError("needs is required: capabilities such as drive_motors, camera, wifi_compute, battery_pack")
     res = junk_catalogue.lookup(needs, owned)

@@ -7,7 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Body, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse
 
-from . import allowance, build_draft, build_flow, build_time, builds, buy_check, claude_designer, kept_projects, not_finished, project_words, second_reading, splice_joins, splice_record
+from . import allowance, build_draft, build_flow, build_time, builds, buy_check, claude_designer, device_names, kept_projects, not_finished, project_words, second_reading, splice_joins, splice_record
 from .agent_run_receipts import RunConflict, RunUnavailable
 
 ROW = ("id", "title", "state", "stage", "started_at", "finished_at", "error")
@@ -93,10 +93,15 @@ def create_builds_router() -> APIRouter:
 
     @router.post("/salvage")
     def post_salvage(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        """What each thing is and gives. ``names``: names, or {name, kind} with the kind a person picked; ``kinds`` in the answer is what can be picked."""
         names = payload.get("names")
-        if not isinstance(names, list) or len(names) > 40 or not all(isinstance(n, str) and len(n) <= 160 for n in names):
+        named = [n if isinstance(n, dict) else {"name": n} for n in names] if isinstance(names, list) else []
+        if not isinstance(names, list) or len(names) > 40 or not all(isinstance(n.get("name"), str) and len(n["name"]) <= 160 and isinstance(n.get("kind") or "", str) for n in named):
             raise HTTPException(status_code=422, detail="names must be a list of up to 40 short names")
-        return {"items": builds.salvage(names)}
+        try:
+            return {"items": builds.salvage(named), "kinds": device_names.kinds()}
+        except device_names.KindError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     @router.get("/designers/claude")
     def about_claude() -> dict[str, Any]:

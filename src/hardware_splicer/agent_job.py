@@ -20,7 +20,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-from . import run_cache
+from . import run_cache, splice_facts
 
 SCHEMA = "hardware_splicer.agent_job.v1"
 META, REQUEST, RULES, SPEC, BRIEF, LOG = ".hs-job.json", "request.txt", "rules.json", "function_spec.json", "brief.md", "job_log.jsonl"
@@ -123,7 +123,7 @@ def new(path: Path | str, goal: str, *, have: Any = None, budget_ntd: float | No
     job.mkdir(parents=True, exist_ok=True)
     made = ptj.scaffold_job(text, job, name=title or builds._title(goal), budget_ntd=budget_ntd, rule_reader=lambda _: said, verify_mutants=self_check)
     (job / REQUEST).write_text(text + "\n", encoding="utf-8")
-    owned = own(job, have_rows)
+    owned = own(job, have_rows, goal)
     if said.get("ran"):
         save(job / RULES, {k: v for k, v in said.items() if k in ("signals", "rules", "main_job", "not_testable", "aside", "read_by")})
     save(job / META, {"schema": SCHEMA, "title": made["title"], "goal": goal, "have": have_rows, "budget_ntd": budget_ntd, "made": time.strftime("%Y-%m-%d %H:%M:%S"),
@@ -137,22 +137,23 @@ def new(path: Path | str, goal: str, *, have: Any = None, budget_ntd: float | No
     mutants = made["mutation_check"] or {}
     return {"job": str(job), "title": made["title"], "ok": bool(made["ok"]), "rules": [{k: r[k] for k in ("id", "says", "quote")} for r in spec.get("rules") or []],
             "not_tested": spec.get("not_checked") or [] if spec else [], "rules_missing": "" if spec.get("rules") else str(said.get("why") or "none of the rules could be used"),
+            "have": [{"name": h["name"], **{k: got[k] for k in ("kind", "say", "sure", "choices", "ask", "note") if k in got}} for h in have_rows for got in [builds.named(h)]],
             "limits": limits(job), "brief_words": len((job / BRIEF).read_text(encoding="utf-8").split()),
             **({"self_check": f"HS's tests caught {mutants.get('caught')} of {mutants.get('total')} planted faults"
                 + ("" if mutants.get("reference_passed") else f", and refused a sound example: {'; '.join(mutants.get('reference_failures') or [])[:300]}")} if mutants else {})}
 
 
-def own(job: Path, rows: list[dict[str, Any]]) -> str:
+def own(job: Path, rows: list[dict[str, Any]], goal: str = "") -> str:
     """What the person has, as the tests and the designer read it; returns the page about it."""
     from . import builds, owned_parts
     from .junk_catalogue import catalogue
 
-    if not rows:
+    if not builds.things_of(rows, goal):
         for name in ("inventory.json", owned_parts.FILE, "owned.md"):
             (job / name).unlink(missing_ok=True)
         return ""
-    save(job / "inventory.json", builds.inventory(rows))
-    things = owned_parts.things(rows, [(builds.match_donor(h["name"]) or {}).get("id") for h in rows])
+    save(job / "inventory.json", builds.inventory(builds.things_of(rows, goal)))
+    things = builds.owned_things(rows, goal)
     save(job / owned_parts.FILE, things)
     return owned_parts.brief(things, catalogue())
 
@@ -222,6 +223,8 @@ def write_brief(job: Path, owned: str = "") -> None:
     out = [f"# {spec.get('title') or 'Job'}", "", "## What is asked", "", *("> " + line for line in str(spec.get("prompt") or "").splitlines() if line.strip()), ""]
     if meta.get("have"):
         out += ["What they own is used first, on figures they can measure (`hs-job help owned`).", ""]
+    if facts := splice_facts.section(load(job / "owned.json") or {}):
+        out += [facts.strip(), ""]
     out += ["## What HS will test", "", "Only the program, the fit, the prices and the power. Passing says little about whether the thing works: name what is most likely to make it fail (physics, the inside of an old device, a shop part, the person) and try that first, by your own simulation if need be.", ""]
     if fn.get("rules"):
         out += [f"HS compiles the firmware and runs it in a simulated machine: it presses the buttons (with bounce), moves the quantities, and looks at the outputs. Rules read from the request by {meta.get('rules_by') or 'the designer'}:", ""]
@@ -469,7 +472,7 @@ def change(path: Path | str, *, add: str = "", replace: tuple[str, str] | None =
     if reading.get("rules"):
         save(job / RULES, reading)
     stood = rulings.apply_again(job)
-    owned = own(job, have_rows)
+    owned = own(job, have_rows, goal)
     save(job / META, {**meta, "goal": goal, "budget_ntd": budget, "have": have_rows, **({"rules_by": rules_by} if rules_by else {}),
                       "changes": [*(meta.get("changes") or []), {"at": time.strftime("%Y-%m-%d %H:%M:%S"), "from": old_text, "to": text}]})
     write_brief(job, owned)

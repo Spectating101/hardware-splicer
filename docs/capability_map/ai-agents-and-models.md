@@ -5,14 +5,14 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
-| `prompt_to_job` | 1786 | 23 | product | TMRC | Prompt-to-Job Agent Orchestrator: turn a plain-English hardware prompt into a verified HS job, self-tested acceptance suite, and live tool-using agent build run. Workflow (authority is never implicitl... |
+| `prompt_to_job` | 1748 | 24 | product | TMRC | Prompt-to-Job Agent Orchestrator: turn a plain-English hardware prompt into a verified HS job, self-tested acceptance suite, and live tool-using agent build run. Workflow (authority is never implicitl... |
 | `machine_agent_loop` | 1183 | 16 | product | TMRC | Drive a design to working with a designer that explores: it calls tools between turns, HS alone judges the result. ``machine_loop`` is a fixed cycle: the designer writes, HS runs the whole acceptance ... |
 | `vision_evidence_assistant` | 743 | 5 | product | TMRC | (no description) |
 | `auto_wire` | 712 | 23 | product | TMRC | Heuristic auto-wiring for inventory-composed module sets (Python engine port). |
 | `integrations.qwen_model_policy` | 675 | 2 | product | TMRC | Qwen Model Studio policy — per-stage models, per-model 1M free pools, rotation. Each enabled Singapore model has its own free-token pool (typically 1M). Pools are shared across workspaces and API keys... |
 | `agent_job_rulings` | 619 | 2 | product | TMRC | Readers who did not design the thing: one who rules on a disputed test, and one who reviews the whole design. **A dispute.** The designer says one of HS's tests is wrong. HS lays the client's words, i... |
 | `ai_project_orchestrator` | 618 | 8 | product | TMRC | Bounded, project-revision-pinned AI engineering proposal orchestration. The orchestrator is intentionally proposal-only. It assembles a sanitized project context, asks the configured text model for sc... |
-| `agent_job` | 608 | 4 | product | TMRC | A job a strong agent works on by itself: a folder, a short brief, and what has been shown of the design so far. ``hs-job`` (``agent_job_cli``) and the MCP tools (``agent_job_mcp``) are the two doors t... |
+| `agent_job` | 603 | 5 | product | TMRC | A job a strong agent works on by itself: a folder, a short brief, and what has been shown of the design so far. ``hs-job`` (``agent_job_cli``) and the MCP tools (``agent_job_mcp``) are the two doors t... |
 | `codex_mission_progress` | 556 | 1 | research | - | Deterministic mission-progress audit for Codex/Astra Hardware-Splicer runs. This does not grade engineering correctness. It prevents a transport-valid no-op from being mistaken for a meaningful experi... |
 | `ai_project_conversation` | 520 | 2 | product | MRC | Revision-pinned conversational continuation for AI engineering sessions. A turn answers one project question from the exact current revision and persisted session trace. Any suggested project change i... |
 | `project_physical_validation` | 502 | 3 | product | MRC | Revision-bound physical validation packets for canonical project snapshots. This module bridges bounded ``preFabricationPlan`` projects to the existing audited physical-evidence models. It does not cr... |
@@ -28,7 +28,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `change_dossier` | 327 | 2 | research | - | Hand a reviewed requirement change to a downstream dossier, bound to its revisions. base revision -> Policy Lab review -> HS-validated proposal -> new revision ``build_change_evidence`` packages what ... |
 | `project_presence` | 324 | 1 | product | MRC | Ephemeral, information-only presence for a machine project. Presence never changes a snapshot, revision, review, thread, or authority field. Names are self-declared unless an operator token verifies t... |
 | `project_materials` | 319 | 3 | product | TMRC | Revision-bound material requirements and inventory reconciliation. Assessments live beside the existing project, without advancing its design revision or altering its engineering/physical authority. |
-| `claude_designer` | 315 | 5 | product | TMRC | A designer for ``machine_agent_loop`` that is the installed Claude Code, on the owner's flat Claude plan and on nothing else. Off until the owner turns it on. How it is paid for, from Anthropic's own ... |
+| `claude_designer` | 316 | 5 | product | TMRC | A designer for ``machine_agent_loop`` that is the installed Claude Code, on the owner's flat Claude plan and on nothing else. Off until the owner turns it on. How it is paid for, from Anthropic's own ... |
 | `capability_manifest` | 289 | 4 | product | MRC | Revisioned capability manifests for measured platform reuse. A capability manifest freezes the dependency identities that make a validated hardware/software capability what it is. Comparing a baseline... |
 | `semantic_module_selector` | 284 | 2 | product | TMRC | Concrete module proposal over a validated semantic capability intent. Stage 1 (semantic_module_intent) is blind to module IDs. Stage 2 receives only the candidate modules returned by deterministic cap... |
 | `bench_loop` | 264 | 2 | product | TMRC | Bench loop closure — capture template → submit → gate verdict (compose + splice builds). |
@@ -41,8 +41,8 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `project_wiring` | 201 | 1 | product | TMRC | Immutable, revision-bound harness assessments using the existing materials. |
 | `integrations.qwen_text_client` | 167 | 3 | product | TMRC | Shared Qwen compatible-mode text client (no vision). |
 | `text_usage_ledger` | 163 | 1 | product | TMRC | Local token ledger for text LLM calls (Qwen, agy/Gemini, etc.). |
+| `agent_job_mcp` | 159 | 3 | product | MC | The workshop (``hs-job``) as MCP tools: few, with short descriptions, everything else looked up when it is needed. ``hs-mcp --workshop`` lists only these. The full server lists 119 tools, whose descri... |
 | `web_designer` | 155 | 2 | product | TMRC | A designer for ``machine_agent_loop`` that answers with whole files in one message. A model behind a web page has a small number of calls an hour and no file tools. Working through a bridge it spends ... |
-| `agent_job_mcp` | 149 | 3 | product | MC | The workshop (``hs-job``) as MCP tools: few, with short descriptions, everything else looked up when it is needed. ``hs-mcp --workshop`` lists only these. The full server lists 119 tools, whose descri... |
 | `agent_run_receipts` | 148 | 1 | product | TMRC | Durable local agent receipts, not a resumable execution queue. A trial directory is single-use: a later attempt must fork a fresh brief. A POSIX lease distinguishes live workers from receipts left by ... |
 | `integrations.agy_text_client` | 136 | 1 | product | TMRC | Antigravity CLI (`agy`) text backend — separate quota from DashScope. |
 | `vision_usage_ledger` | 133 | 1 | product | TMRC | (no description) |
@@ -63,6 +63,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `project_review_store` (plumbing) | 514 | 15 | product | TMRC | Staged, append-only review workflow for persistent project revisions. Candidate snapshots are stored outside revision history until explicitly accepted. A review decision never upgrades engineering au... |
 | `model_first_truth_audit` (plumbing) | 457 | 2 | script | - | Cross-surface audit for model-first semantic authority leakage. The individual Hardware Splicer boundaries intentionally preserve some legacy data for explicit offline compatibility and for audit/debu... |
 | `project_events_api` (plumbing) | 454 | 2 | product | MRC | HTTP surface for the live project change stream and ephemeral presence. Both are information only. They never change a snapshot, revision, review, thread, or authority field, and nothing is gated on p... |
+| `agent_job_cli` (plumbing) | 426 | 4 | product | TMRC | hs-job: a strong agent's workshop. From a sentence to a design that was tested, disputed and read by somebody else. hs-job new FOLDER "what is wanted" [--have "a dead router: adapter works"] [--budget... |
 | `ai_project_tool_executor_api` (plumbing) | 409 | 2 | product | MRC | API for explicitly accepted, allowlisted AI project preview actions. |
 | `mission_api` (plumbing) | 381 | 1 | product | MRC | HTTP surface for fabrication missions. An agent may open a mission, read it, propose events, ask Hardware Splicer to run its software-only checks, and read the run files. Accepting a mission needs a p... |
 | `project_physical_validation_api` (plumbing) | 371 | 0 | product | MRC | Canonical project API for revision-bound physical validation evidence. |

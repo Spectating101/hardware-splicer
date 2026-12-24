@@ -13,7 +13,7 @@ the lane switches itself off. One small call on 24 December 2026 showed: no API 
 The owner works with the same allowance. HS makes no call while the plan's five hours stand under the floor he set (25% at first), nor while it cannot see them, and it ends a
 turn that is under way when they fall below it: what the turn wrote stays, and the next designer goes on from there. What each call used is written down (``claude_used.jsonl``).
 
-Claude gets file tools only, inside the workspace: no shell, no web, no MCP, none of the owner's settings.
+Claude gets file tools only, inside the workspace: no shell, no MCP, none of the owner's settings; the web only where a device is looked up (``map_maker``).
 """
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ SHORT = "Claude's five hours are under the floor"
 USED: contextvars.ContextVar[Callable[[dict[str, Any]], None] | None] = contextvars.ContextVar("hs_claude_used", default=None)
 _PASSED = ("PATH", "LANG", "LC_ALL", "USER", "LOGNAME", "SHELL", "TMPDIR", "TERM", "HTTPS_PROXY", "NO_PROXY", "SSL_CERT_FILE")
 EXPLAIN = ("Claude Code on this machine designs, on your own Claude plan. It uses up the plan's five-hour and weekly allowance, the same one you use yourself: a design may take a good part of "
-           "five hours' worth. With it on, a fresh Claude also reads designs and their circuits for mistakes. It never uses an API key, and HS does not start it unless extra usage is off in your Claude settings, so it cannot cost anything on top.")
+           "five hours' worth. With it on, a fresh Claude also reads designs and their circuits for mistakes, and looks up a device when you ask it to. It never uses an API key, and HS does not start it unless extra usage is off in your Claude settings, so it cannot cost anything on top.")
 
 
 def _switch() -> Path:
@@ -227,7 +227,7 @@ def reader(model: str = "opus", timeout_s: int = 1200) -> Callable[[Path, str], 
     return judge
 
 
-def claude_designer(model: str = "opus", timeout_s: int = 3000, max_turns: int = 80, tools: str = TOOLS, most_chars: int = 4000, what: str = "a design") -> Callable[[Path, str], dict[str, Any]]:
+def claude_designer(model: str = "opus", timeout_s: int = 3000, max_turns: int = 80, tools: str = TOOLS, most_chars: int = 4000, what: str = "a design", allow: str = "") -> Callable[[Path, str], dict[str, Any]]:
     def design(ws: Path, prompt: str) -> dict[str, Any]:
         began = time.time()
 
@@ -242,7 +242,8 @@ def claude_designer(model: str = "opus", timeout_s: int = 3000, max_turns: int =
             return failed(why)
         before = left()["left"]
         argv = [str(_binary()), "-p", "--output-format", "stream-json", "--verbose", "--model", model, "--max-turns", str(max_turns), "--tools", tools,
-                "--permission-mode", "acceptEdits", "--permission-prompts", "none", "--strict-mcp-config", "--setting-sources", "", "--disable-slash-commands", "--no-session-persistence"]
+                "--permission-mode", "acceptEdits", "--permission-prompts", "none", "--strict-mcp-config", "--setting-sources", "", "--disable-slash-commands", "--no-session-persistence",
+                *(["--allowedTools", allow] if allow else [])]  # tools that would ask first, such as the web; files outside ``ws`` stay closed
         try:
             run = subprocess.Popen(argv, cwd=ws, env=environment(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, start_new_session=True)
         except OSError as exc:

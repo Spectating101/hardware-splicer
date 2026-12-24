@@ -107,9 +107,9 @@ def _named_donors(text: str) -> list[str]:
 
     A device is named by the first two words of its catalogue id ("car wiper", "flatbed scanner", "washing machine").
     """
-    from . import junk_catalogue
+    from . import device_names, junk_catalogue
 
-    found = []
+    found = [d["donor"] for d in device_names.named_in(text) if d["donor"]]
     for sentence in re.split(r"(?<=[.!?])\s+", text):
         if not _OWNED.search(sentence):
             continue

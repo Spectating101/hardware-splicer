@@ -60,6 +60,21 @@ export const saveSplice = (id, record) => ask(`/${encodeURIComponent(id)}/splice
 export const getJoins = (id, signal) => ask(`/${encodeURIComponent(id)}/joins`, { signal });
 /** Each written connection held to the makers' figures: {connections, rows, facts, wrong, ask}. */
 export const getWiring = (id, signal) => ask(`/${encodeURIComponent(id)}/wiring`, { signal });
+
+const maker = async (path, init) => {
+  const res = await fetch(`${API_BASE}/v1/splice-maps/making${path}`, init);
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(typeof body?.detail === "string" ? body.detail : `HS answered ${res.status}.`);
+  return body;
+};
+/** A device HS has no map of, looked up by Claude on the owner's plan: {going: {since, does}, made: {id, made_by, ...}, failed, claude: why Claude cannot now}. */
+export const lookUpDevice = (name, kind) => maker("", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, ...(kind ? { kind } : {}) }) });
+export const howFarIsMap = (name, signal) => maker(`?name=${encodeURIComponent(name)}`, { signal });
+/** The devices HS has a map of: [{id, name, start, gives, splices, open}]. */
+export async function listDeviceMaps(signal) {
+  const res = await fetch(`${API_BASE}/v1/splice-maps`, { signal });
+  return res.ok ? (await res.json()).maps ?? [] : [];
+}
 /** The splice map of a kind of device (/v1/splice-maps). */
 export async function getDeviceMap(id, signal) {
   const res = await fetch(`${API_BASE}/v1/splice-maps/${encodeURIComponent(id)}`, { signal });

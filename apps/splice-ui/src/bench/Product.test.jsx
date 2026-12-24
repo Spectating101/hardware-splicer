@@ -51,6 +51,37 @@ describe("Start page and project page", () => {
     expect(window.location.search).toContain(`build=${DONE.id}`);
   });
 
+  it("asks what a thing is where its name does not say, and sends what the person picked", async () => {
+    const user = userEvent.setup();
+    const kinds = [{ kind: "phone", say: "a phone" }, { kind: "wifi router", say: "a Wi-Fi router" }];
+    answers["POST /v1/builds"] = DONE;
+    answers["POST /v1/builds/salvage"] = { kinds, items: [{ name: "Xiaomi 4C", is: { kind: null, sure: false, choices: ["phone", "wifi router"], why: "" }, match: null }] };
+    render(<Bench />);
+    await screen.findByText(/Takes about an hour/);
+    await user.type(screen.getByLabelText("What it should do"), "Watch my door");
+    await user.type(screen.getByLabelText("Thing 1"), "Xiaomi 4C");
+    const ask = await screen.findByRole("group", { name: "What is it?" }, { timeout: 3000 });
+    expect(screen.queryByText(/Usually gives/)).not.toBeInTheDocument();
+    answers["POST /v1/builds/salvage"] = { kinds, items: [{ name: "Xiaomi 4C", is: { kind: "wifi router", say: "a Wi-Fi router", sure: true, choices: [] }, match: null }] };
+    await user.click(within(ask).getByRole("button", { name: "A Wi-Fi router" }));
+    expect(await screen.findByText(/You said this is a Wi-Fi router/, {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(sent.filter(([k]) => k.endsWith("salvage")).at(-1)[1]).toEqual({ names: [{ name: "Xiaomi 4C", kind: "wifi router" }] });
+    await user.click(screen.getByRole("button", { name: "Design it" }));
+    expect(sent.find(([k]) => k === "POST /v1/builds")[1].have).toEqual([{ name: "Xiaomi 4C", condition: "", kind: "wifi router" }]);
+  });
+
+  it("says what it takes a thing for, and lets the person correct it", async () => {
+    const user = userEvent.setup();
+    answers["POST /v1/builds/salvage"] = { kinds: [{ kind: "phone", say: "a phone" }, { kind: "robot vacuum", say: "a robot vacuum" }], items: [{ name: "Mi 11", is: { kind: "phone", say: "a phone", sure: true, choices: [] }, match: null }] };
+    render(<Bench />);
+    await screen.findByText(/Takes about an hour/);
+    await user.type(screen.getByLabelText("Thing 1"), "Mi 11");
+    expect(await screen.findByText(/HS takes this for a phone/, {}, { timeout: 3000 })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "It is something else" }));
+    await user.selectOptions(screen.getByLabelText("What it is"), "robot vacuum");
+    await waitFor(() => expect(sent.filter(([k]) => k.endsWith("salvage")).at(-1)[1]).toEqual({ names: [{ name: "Mi 11", kind: "robot vacuum" }] }), { timeout: 3000 });
+  });
+
   it("warns plainly before anyone opens something that can kill them", async () => {
     render(<Bench />);
     await screen.findByText(/It can take from half an hour to more than two hours/);

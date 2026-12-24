@@ -189,18 +189,20 @@ def for_acceptance(job_dir: Path, bom: list[Any], catalogue: dict[str, Any]) -> 
 
 
 def brief(owned: dict[str, Any], catalogue: dict[str, Any]) -> str:
-    from . import splice_lines
+    from . import splice_facts, splice_lines
 
     devices = {d["id"]: d for d in catalogue.get("devices") or []}
-    out = ["", "## What the client already owns (use these first)", "",
+    out = [splice_facts.section(owned), "## What the client already owns (use these first)", "",
            "This section replaces the general salvage rules above for these things.", ""]
     for t in owned["things"]:
-        d = devices.get(t["donor"]) or {}
+        d = devices.get(t["donor"]) or ({"gives": t["gives"]} if t.get("gives") else {})
         out.append(f"- `{t['id']}`: {t['name']}" + (f" ({t['condition']})" if t["condition"] else "")
                    + (". Usually gives: " + "; ".join(f"`{k}` {v}" for k, v in (d.get("gives") or {}).items()) if d.get("gives") else
                       f". {t['known']}" if t.get("known") else ". HS does not know this device; say what you expect inside and have it measured.")
                    + ("" if d.get("gives") or not d else " Do not open it: " + "; ".join(d.get("hazards") or [])
                       + "".join(f". May be used, `provides`: `{k}`: {v}" for k, v in (d.get("lifts_out") or {}).items())))
+        if d.get("gives") and t.get("known"):
+            out.append(f"  - {t['known']}")
         out += [f"  - measured by the client: {k} = {v:g}. Design for this figure, and keep these words in `what`" for k, v in t["measured"].items()]
     mapped = {t["donor"]: splice_lines.brief(t["donor"]) for t in owned["things"] if t["donor"] and splice_lines.brief(t["donor"])}
     for donor, text in mapped.items():

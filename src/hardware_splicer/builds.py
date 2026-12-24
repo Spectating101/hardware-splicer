@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .agent_run_receipts import AgentRunReceipts, RunConflict, RunUnavailable
-from . import allowance, build_flow, build_time, claude_designer, household, idea_reader, not_finished, owned_parts, price_evidence, second_reading, splice_ask, splice_lines, stoppable, whole_bill
+from . import allowance, build_flow, build_time, claude_designer, device_names, household, idea_reader, not_finished, owned_parts, price_evidence, second_reading, splice_ask, splice_facts, splice_lines, stoppable, whole_bill
 from .build_flow import first_answer as _first
 from .state_paths import state_dir
 
@@ -90,50 +90,46 @@ def every() -> tuple[list[dict[str, Any]], int]:
 
 # ------------------------------------------------------------------------------------------------ what a person has
 
-_COMMON = {"with", "and", "the", "for", "old", "broken", "dead", "used", "retired", "second", "hand", "low", "high", "from", "that",
-           "machine", "power", "battery", "motor", "smart", "small", "large", "electric", "wireless", "not", "working", "usb"}
-
-
-def _words(text: str) -> set[str]:
-    return {w.rstrip("s") for w in re.findall(r"[a-z0-9]+", text.lower()) if len(w) > 2} - _COMMON
-
-
-def match_donor(name: str) -> dict[str, Any] | None:
-    """The catalogue's device for a thing named in a person's words, or None. A guess to be confirmed, never an identity."""
+def match_donor(name: str, kind: str | None = None) -> dict[str, Any] | None:
+    """The catalogue's device for a thing named in a person's words, or None where the name does not say enough or the entry does not hold for this
+    maker's version (``device_names``). ``kind`` is what the person said it is. The device in hand is still to be confirmed."""
     from .junk_catalogue import catalogue
 
-    said, best, score = _words(household.english(name)), None, 0.0
-    if not said:
-        return None
-    if own := household.battery(name):
-        return next((d for d in catalogue().get("devices") or [] if d["id"] == own), None)
-    for device in catalogue().get("devices") or []:
-        ids = _words(str(device["id"]).replace("-", " "))
-        hits = len(said & ids) * 2 + len(said & _words(str(device.get("name")))) - 0.1 * len(ids)
-        if hits > score and household.may_be(str(device["id"]), name):
-            best, score = device, hits
-    return best if best is not None and score >= 1.5 else None
+    by_id = {str(d["id"]): d for d in catalogue().get("devices") or []}
+    if name.strip() in by_id:
+        return by_id[name.strip()]
+    if made := splice_facts.made_for(name):  # HS looked this very model up
+        return splice_facts.as_donor(made)
+    got = device_names.recognise(name, kind or None)
+    return by_id.get(str(got["donor"] if got["sure"] or got["donor"] else household.battery(name)))
 
 
-def salvage(names: list[str]) -> list[dict[str, Any]]:
-    """What each thing a person has usually gives, what to test first and what can hurt them."""
-    from .splice_map import maps
+def named(row: Any) -> dict[str, Any]:
+    """What HS takes a thing for (``device_names``): a row of ``have``, or only its name. What the person said it is counts before the name."""
+    row = row if isinstance(row, dict) else {"name": str(row)}
+    return device_names.recognise(str(row.get("name") or ""), row.get("kind") or None)
 
+
+def donor_of(row: dict[str, Any]) -> dict[str, Any] | None:
+    return match_donor(str(row.get("name") or ""), row.get("kind") or None)
+
+
+def salvage(names: list[Any]) -> list[dict[str, Any]]:
+    """What each thing a person has is and usually gives, what to test first and what can hurt them. ``names`` are names, or rows with the ``kind``
+    the person picked. Where HS is not sure of the kind it asks, and says nothing about an inside."""
     out = []
-    for name in names:
-        d = match_donor(name)
-        out.append({"name": name, "match": None if d is None else {
+    for row in names:
+        got, d = named(row), donor_of(row if isinstance(row, dict) else {"name": row})
+        out.append({"name": row["name"] if isinstance(row, dict) else row, "is": {k: got[k] for k in ("kind", "say", "sure", "choices", "why", "ask", "note", "said") if k in got}, "match": None if d is None else {
             "id": d["id"], "name": d["name"], "gives": d.get("gives") or {}, "first_tests": d.get("first_tests") or [],
-            "hazards": d.get("hazards") or [], "skip_if": d.get("skip_if") or [], "mapped": d["id"] in maps()}})
+            "hazards": d.get("hazards") or [], "skip_if": d.get("skip_if") or [], "mapped": bool(device_names.map_id(d["id"])), **({"map": device_names.map_id(d["id"])} if device_names.map_id(d["id"]) else {}), **({"made_by": d["made_by"]} if d.get("made_by") else {})}})
     return out
 
 
 def maps_of(state: dict[str, Any]) -> list[str | None]:
     """For each thing the person has, in their order, the id of the splice map HS has of that kind of device."""
-    from .splice_map import maps
-
-    found = [match_donor(str(h.get("name") or "")) for h in (state.get("request") or {}).get("have") or [] if isinstance(h, dict)]
-    return [d["id"] if d and d["id"] in maps() else None for d in found]
+    found = [donor_of(h) for h in (state.get("request") or {}).get("have") or [] if isinstance(h, dict)]
+    return [device_names.map_id(d["id"]) if d else None for d in found]
 
 
 def _have(rows: Any) -> list[dict[str, str]]:
@@ -143,9 +139,12 @@ def _have(rows: Any) -> list[dict[str, str]]:
         name = " ".join(str(row.get("name") or "").split())[:160]
         measured = {str(k)[:120]: float(v) for k, v in (row.get("measured") if isinstance(row.get("measured"), dict) else {}).items()
                     if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)}
+        kind = " ".join(str(row.get("kind") or "").lower().split())
+        if kind and kind not in device_names.names()["kinds"]:
+            raise BuildError(f"HS has no kind {kind!r} for {name}. One of: {', '.join(device_names.names()['kinds'])}.")
         if name:
             out.append({"name": name, "condition": " ".join(str(row.get("condition") or "").split())[:240],
-                        **({"measured": measured} if measured else {})})
+                        **({"kind": kind} if kind else {}), **({"measured": measured} if measured else {})})
     return out[:40]
 
 
@@ -153,24 +152,24 @@ def request_text(goal: str, have: list[dict[str, str]], budget_ntd: float | None
     """The request as one client message, so the readers and the designer see what the person said and nothing else."""
     text = goal.strip()
     if have:
-        text += "\n\nI already have: " + "; ".join(h["name"] + (f" ({h['condition']})" if h["condition"] else "") for h in have) + "."
+        text += "\n\nI already have: " + "; ".join(h["name"] + (f", {device_names.names()['kinds'][h['kind']]['say']}" if h.get("kind") not in (None, "", "other") else "") + (f" ({h['condition']})" if h["condition"] else "") for h in have) + "."
     if budget_ntd:
         text += f"\n\nMy budget is NT${budget_ntd:,.0f}."
     return text
 
 
 def inventory(have: list[dict[str, str]]) -> list[dict[str, Any]]:
-    from .splice_map import maps
-
     rows = []
-    for item, found in zip(have, salvage([h["name"] for h in have])):
-        m = found["match"]
+    for item, found in zip(have, salvage(have)):
+        m, is_ = found["match"], found["is"]
+        note = "HS matched this by name; the actual device is not confirmed"
         rows.append({"id": f"own-{len(rows) + 1}", "item": item["name"], **({"measured": item["measured"]} if item.get("measured") else {}),
                       "condition": item["condition"] or "not stated", "tested": False,
                      **({"catalogue_donor": m["id"], "catalogue_name": m["name"], "usually_gives": m["gives"],
                          "test_first": m["first_tests"], "hazards": m["hazards"],
-                         **({"splice_map": m["id"]} if m["id"] in maps() else {}), "note": "HS matched this by name; the actual device is not confirmed"} if m else
-                        {"note": household.fact(item["name"]) or "not in HS's donor catalogue: its parts and ratings are unknown"})})
+                         **({"splice_map": m["map"]} if m.get("map") else {})} if m else {}),
+                     **({"kind": is_["kind"]} if is_["kind"] else {"may_be": is_["choices"]} if is_["choices"] else {}),
+                     "note": ". ".join(filter(None, [m and note, fact_of(item) or (None if m or is_["choices"] else "not in HS's donor catalogue: its parts and ratings are unknown"), not_sure(is_)]))})
     return rows
 
 
@@ -201,7 +200,10 @@ _CLI = tuple((f"{build_flow.CLI}helium", account) for account in ("b", "a"))
 
 
 def read_idea(goal: str, have: str, lanes: tuple = (("claude", "main"), *_CLI, ("helium", "b"), ("helium", "a"), ("cli-helium", "skip"), ("helium", "skip"))) -> dict[str, Any]:
-    known = known_of([h for h in have.split("; ") if h])
+    names = [h for h in have.split("; ") if h]
+    # what a map says of this very model comes to the person as lines of its own (``with_devices``); the reader's lines must agree with them
+    facts = [row["en"] for thing in owned_things([{"name": n} for n in names], goal)["things"] for row in splice_facts.lines(thing)]
+    known = known_of(names) + ([f"HS adds these lines itself. Say nothing that disagrees with them, and do not repeat them: {' '.join(facts)}"] if facts else [])
     return _first(lambda text, **lane: idea_reader.read(text, have, known=known, **_asking(lane)), goal, lanes)
 
 
@@ -227,15 +229,68 @@ def _asking(lane: dict[str, str]) -> dict[str, Any]:
     return {**lane, "ask": ask}
 
 
-def known_of(names: list[str]) -> list[str]:
-    """What HS knows of the things a person has, one line each, for whoever plans with them."""
+NAMED_ONLY = "named in the request, not in the list of what they have"
+
+
+def things_of(have: list[dict[str, Any]], goal: str) -> list[dict[str, Any]]:
+    """The things a design starts from: those the person listed, and a device HS has a map of that only the request names ("a box that runs a Xiaomi 11 Lite 5G")."""
+    had = {named(h)["kind"] for h in have}
+    return [*have, *({"name": d["written"], "condition": NAMED_ONLY} for d in device_names.named_in(goal) if (device_names.map_id(d["donor"]) or splice_facts.made_for(d["written"])) and d["kind"] not in had)]
+
+
+def owned_things(have: list[dict[str, Any]], goal: str = "", idea: dict[str, Any] | None = None) -> dict[str, Any]:
+    """``owned.json``: the person's things, the catalogue entry of each, what decides a design about it, and what its map says for this request (``splice_facts``).
+    A limit out of a map that the person changed or struck out in ``idea`` is no longer held: their own words stand in its place."""
+    rows = things_of(have, goal)
+    owned = owned_parts.things(rows, [(donor_of(h) or {}).get("id") for h in rows])
+    for t in owned["things"]:
+        if (m := splice_ask.for_donor(t["donor"])) and m.get("made_by"):
+            t.update(gives=splice_facts.gives(m), made_by=m["made_by"])
+    mapped = [t for t in owned["things"] if splice_ask.for_donor(t["donor"])]
+    lines = {r["id"] for r in (idea or {}).get("lines") or [] if r.get("inside")}
+    for thing, h in zip(owned["things"], rows):
+        if text := ". ".join(filter(None, [fact_of(h), not_sure(named(h))])):
+            thing["known"] = text
+        if h.get("condition") == NAMED_ONLY:
+            thing["assumed_owned"] = True
+        if got := splice_facts.inside(h, thing["donor"], goal, alone=len(mapped) == 1):
+            if (idea or {}).get("devices"):
+                got["holds"] = [x for x in got["holds"] if f"{thing['id']}-{x['id']}" in lines]
+            thing["inside"] = got
+    return owned
+
+
+def with_devices(idea: dict[str, Any], req: dict[str, Any]) -> dict[str, Any]:
+    """The idea with what HS's maps say of the person's devices as assumed lines, each with its source. Once: what the person then changes stays changed."""
+    if not idea.get("ran") or idea.get("verdict") == "no" or idea.get("devices"):
+        return idea
+    rows = [row for thing in owned_things(req["have"], req["goal"])["things"] for row in splice_facts.lines(thing)]
+    return {**idea, "devices": True, "lines": [*(idea.get("lines") or []), *rows]} if rows else idea
+
+
+def not_sure(got: dict[str, Any]) -> str | None:
+    """For whoever designs: that the kind is open, and what follows from it."""
+    return None if got["sure"] or not got["choices"] else f"HS is not sure what this is: {got['why']} {got['ask']} Do not build on one of them; say which one the design needs, and have the person look first"
+
+
+def fact_of(row: dict[str, Any]) -> str | None:
+    """What decides a design about this thing, from its everyday name or from the kind its model is."""
+    got = named(row)
+    return household.fact(str(row.get("name") or ""), got["kind"] if got["sure"] else None) or got.get("note")
+
+
+def known_of(have: list[Any]) -> list[str]:
+    """What HS knows of the things a person has, one line each, for whoever plans with them. A name, or a row with the kind they said it is."""
     out = []
-    for name in names:
-        d = match_donor(name)
+    for row in have:
+        row = row if isinstance(row, dict) else {"name": row}
+        name, got, d = str(row["name"]), named(row), donor_of(row)
+        if got["sure"] and got["kind"] != "other" and got["kind"] not in name.lower():
+            name += f" ({got['say']})"
         gives = [] if d is None else [*(f"{k.replace('_', ' ')}: {v}" for k, v in (d.get("gives") or {}).items()), *(d.get("hazards") or [])[:2]]
         if m := splice_ask.for_donor(d and d["id"]):
             gives.append("known splices: " + ", ".join(s["function"] for s in m["splices"]))
-        if text := "; ".join([*filter(None, [household.fact(name)]), *gives]):
+        if text := "; ".join([*filter(None, [fact_of(row), not_sure(got)]), *gives]):
             out.append(f"{name}: {text}")
     return out
 
@@ -274,7 +329,7 @@ def start(payload: dict[str, Any], *, reader: Callable[[str], dict] | None = Non
     if idea is None and len(goal) <= ROUGH_UP_TO and (idea_of or reader is None):
         state["stage"] = "understanding"
     lease = journal.begin(state)
-    (job / "inventory.json").write_text(json.dumps(inventory(have), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    (job / "inventory.json").write_text(json.dumps(inventory(things_of(have, goal)), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return _launch(state, journal, lease, {"reader": reader, "rule_reader": rule_reader, "researcher": researcher, "designer": designer,
                                            "reviewer": reviewer, "idea_of": idea_of}, wait)
 
@@ -430,7 +485,8 @@ def _understand(state: dict[str, Any], idea_of: Callable | None, stage: Callable
     person sees a plain draft made without one; it is replaced when the reading comes, and stands when none has come after ten minutes."""
     idea, req = state.get("idea"), state["request"]
     if idea is None and idea_of is not None and len(req["goal"]) <= ROUGH_UP_TO:
-        have = [h["name"] + (f" ({h['condition']})" if h["condition"] else "") for h in req["have"]]
+        said = lambda h: f", {device_names.names()['kinds'][h['kind']]['say']}" if h.get("kind") not in (None, "", "other") else ""  # noqa: E731
+        have = [h["name"] + said(h) + (f" ({h['condition']})" if h["condition"] else "") for h in req["have"]]
         asked = _side_by_side(req["goal"], {"idea": lambda goal: idea_of(goal, "; ".join(have))})["idea"]
         began = time.time()
         while idea is None:
@@ -445,6 +501,7 @@ def _understand(state: dict[str, Any], idea_of: Callable | None, stage: Callable
                 stage("understanding")  # stops here if the person said so
         if not idea.get("ran"):
             idea = {**idea_reader.plain(req["goal"], have), "why": idea.get("why")}
+        idea = with_devices(idea, req)
         state["idea"] = idea
         if idea.get("title") and not state.get("titled"):
             state["title"] = idea["title"]
@@ -475,13 +532,10 @@ def _prepare(state: dict[str, Any], job: Path, roles: dict[str, Any], stage: Cal
     if idea and idea.get("lines"):
         with (job / "brief.md").open("a", encoding="utf-8") as fh:
             fh.write(idea_reader.brief_section(idea))
-    if req["have"]:
+    if things_of(req["have"], req["goal"]):
         from .junk_catalogue import catalogue
 
-        owned = owned_parts.things(req["have"], [(match_donor(h["name"]) or {}).get("id") for h in req["have"]])
-        for thing in owned["things"]:
-            if text := household.fact(thing["name"]):
-                thing["known"] = text
+        owned = owned_things(req["have"], req["goal"], idea)
         (job / owned_parts.FILE).write_text(json.dumps(owned, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         with (job / "brief.md").open("a", encoding="utf-8") as fh:
             fh.write(owned_parts.brief(owned, catalogue()))
@@ -874,8 +928,8 @@ def deliverables(state: dict[str, Any]) -> dict[str, Any]:
     from .prompt_to_job import _named_donors
 
     request = state.get("request") or {}
-    names = {f"own-{i}": n for i, n in enumerate(owned_parts.labels(request.get("have") or []), 1)}
-    owned = {m["id"] for h in request.get("have") or [] if (m := match_donor(h["name"]))} | set(_named_donors(request.get("goal") or ""))
+    names = {f"own-{i}": n for i, n in enumerate(owned_parts.labels(things_of(request.get("have") or [], request.get("goal") or "")), 1)}
+    owned = {m["id"] for h in request.get("have") or [] if (m := donor_of(h))} | set(_named_donors(request.get("goal") or ""))
     return {"id": state["id"], "files": files(job), "parts": _parts(machine, owned, names, job, request.get("budget_ntd")), "measure_first": measure_first(state, machine),
             "wiring": wiring(job, machine), "assembly": _text(job / "design/assembly.md"), "test_first": _text(job / "design/test_procedure.md"),
             "decisions": _text(job / "design/decisions.md"), "research": _json(job / "design_research.json"), "form": _text(job / "design/form.md"),
