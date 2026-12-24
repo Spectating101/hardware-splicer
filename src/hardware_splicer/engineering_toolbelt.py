@@ -833,6 +833,11 @@ def _shared_supply(args, _project):
     return _join_check(shared_supply, args, lambda r: "; ".join(f"{m['mode']}: {m['source_w']:g} W" for m in r["modes"]))
 
 
+def _projected_light(args, _project):
+    from . import projected_light
+    return _join_check(projected_light, args, lambda r: f"{r['straightened']['width_m']:.2f} m wide when straight" + (f", {r['light']['mean_lux']:.0f} lux" if "light" in r else ""))
+
+
 def _energy(args, _project):
     from . import energy_budget
     res = energy_budget.check_energy(args["spec"])
@@ -2785,6 +2790,14 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                    "loads": {"type": "array", "description": "[{name, on: 'source' or a converter, w or a, peak_w? or peak_a?, min_v?, cable?: {awg, m}}]"},
                    "modes": {"type": "object", "description": "{mode: [load names that run together]}; left out: all at once"}, "margin": {"type": "number", "description": "share of the limit to keep free, 0.2 if left out"}},
                   ["source", "loads"]), _shared_supply),
+    ToolSpec("hs_projected_light", "A projector's picture on a surface, straight on or slanted, by way of a mirror or not: its size from the throw ratio, corners and "
+             "keystone, the largest upright picture left, lux and contrast against the room, and the mirror it takes to catch the beam.",
+             _obj({"projector": {"type": "object", "description": "{throw_ratio, pixels: [w, h], lumens?, lens_shift?: 0.5 when the picture's lower edge is level with the lens}"},
+                   "distance_m": {"type": "number", "description": "the whole way of the light, by the mirror"}, "turn_deg": {"type": "number", "description": "surface turned sideways from square on"},
+                   "rise_deg": {"type": "number", "description": "surface tilted from square on; light thrown 30 degrees above level at a ceiling is 60"},
+                   "keeps": {"type": "array", "description": "shares of the light each mirror or filter lets on, such as [0.9]"}, "room_lux": {"type": "number"}, "round": {"type": "boolean", "description": "only a circle as tall as the frame is used"},
+                   "mirror": {"type": "object", "description": "{from_lens_m, size_mm: [along the slope, across], meets_deg?: 45, lens_mm?: 30}"},
+                   "wants": {"type": "object", "description": "{min_lux?, min_contrast?, min_width_m?, max_pixel_mm?}"}}, ["projector", "distance_m"]), _projected_light),
     ToolSpec("hs_energy_budget", "Battery energy budget: loads, runtime, surge, DC current and fuse window.",
              _obj({"spec": {"type": "object", "description": ("{session_hours, battery: {chemistry: 'lifepo4' | 'li_ion' | 'lead_acid', nominal_v, capacity_ah, max_continuous_a?, "
                              "usable_fraction?}, loads: [{name, watts, hours, quantity?, surge_watts?, ac? (default true: set false for a DC load)}], "
