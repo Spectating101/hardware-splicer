@@ -150,3 +150,13 @@ def test_a_supply_that_nothing_backs_is_not_shown():
     assert op.not_shown(figures("gramophone", None, volts, measured={"motor voltage": 12.0})) == []                  # the person read it
     assert op.not_shown(figures("broken inkjet printer", "stepper_linear", volts, amps, donor="inkjet-printer")) == []  # HS's entry for the thing
     assert op.not_shown(figures("broken inkjet printer", "stepper_linear", {**volts, "assumed": 5, "works_from": 4, "works_to": 6}, donor="inkjet-printer"))
+
+
+def test_words_that_say_a_low_voltage_does_not_fit_are_no_plan_to_use_it():
+    """"A 12 V pump does not fit" was read as "it runs from 12 V" (24 Dec 2026)."""
+    from hardware_splicer import household
+
+    pump = {"things": [{"id": "own-1", "name": "old aquarium pump", "condition": "", "donor": None, "measured": {}, "known": household.fact("old aquarium pump")}]}
+    said = lambda how: any("runs it from" in f for f in op.check([_line(measure=({"what": "volts on its label", "unit": "text", "assumed": 110, "works_from": 100, "works_to": 120, "how": how},))], pump, catalogue())[0])  # noqa: E731
+    assert not said("read the label; a pump marked 12 V does not fit this socket")
+    assert said("read the label; the box feeds it 12 V")

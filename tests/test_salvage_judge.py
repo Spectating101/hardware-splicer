@@ -325,3 +325,18 @@ def test_the_gemini_judge_runs_argon_with_the_system_python_not_hs_venv(tmp_path
     import pytest
     with pytest.raises(ValueError):
         sj.argon_python({"HARDWARE_SPLICER_ARGON_PYTHON": "python3"})
+
+
+def test_argon_is_found_from_a_session_with_a_home_of_its_own(tmp_path, monkeypatch):
+    import pwd
+    from types import SimpleNamespace
+
+    real, session = tmp_path / "me", tmp_path / "me/.claude-home/main"
+    (real / ".local/share/argon").mkdir(parents=True)
+    (real / ".local/share/argon/argon.py").write_text("")
+    session.mkdir(parents=True)
+    monkeypatch.setattr(pwd, "getpwuid", lambda uid: SimpleNamespace(pw_dir=str(real)))
+    assert sj.argon_home({"HOME": str(session)}) == str(real)
+    assert sj.gemini_page({"HOME": str(session)}) == real / ".local/share/argon/argon.py"
+    assert sj.argon_home({"HOME": str(tmp_path / "other")}) == str(tmp_path / "other")  # any other home is taken at its word
+    assert sj.argon_home({"HOME": str(session), "HARDWARE_SPLICER_ARGON_HOME": "/x"}) == "/x"

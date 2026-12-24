@@ -354,6 +354,9 @@ def _tested(job: Path) -> str:
     prices = report.get("prices") or {}
     if prices.get("count"):
         out += ["Prices: " + ", ".join(f"{n} {k.replace('_', ' ')}" for k, n in prices["count"].items() if n), ""]
+    if report.get("parts_ntd"):  # a reader added them up to NT$889, and called that blocking; they were 794
+        sent = prices.get("delivery")
+        out += [f"HS added the parts up: NT${report['parts_ntd']:,}, without delivery" + (f"; {sent['sellers']} sellers ask about NT${sent['ntd']:,} for that" if sent else "") + ". No need to add them again.", ""]
     out += _bodies(job)
     return "\n".join(out)
 
@@ -464,7 +467,10 @@ def reading(path: Path | str, answer: str, by: str, asked_by_hs: bool = False) -
     if len(by) < 3 or _claims_design(by):
         raise aj.JobError("say who read it (--by); it must be somebody who did not design this")
     if r["design"] != aj.design_mark(job):
-        raise aj.JobError("design/ changed while it was being read, so the reading is of another design. Put it back, or write a new pack with hs-job review")
+        kept = job / "reviews" / r["id"] / "reading-of-the-design-before.md"  # a reading takes minutes: what it found is worth having, though it closes nothing
+        kept.write_text(answer if isinstance(answer, str) else json.dumps(answer, indent=1, ensure_ascii=False), encoding="utf-8")
+        raise aj.JobError(f"design/ changed while it was being read, so the reading is of another design and does not count. What it found is kept in {kept}. Mend what is still true, then write a new pack with hs-job review "
+                          "(and leave design/ alone while it is read)")
     try:
         got = answer_json(answer)
         found = got.get("findings")

@@ -305,10 +305,26 @@ def argon_reason(stderr: str) -> str:
     return " ".join(said)[-300:] or "it gave no reason"
 
 
+def argon_home(env: Mapping[str, str] | None = None) -> str:
+    """The home folder that holds argon.py and its signed-in browsers. A Claude Code session may have a HOME of its own inside the person's home, where neither is
+    (24 Dec 2026: a strong agent's second reading found no reader)."""
+    env = os.environ if env is None else env
+    if env.get("HARDWARE_SPLICER_ARGON_HOME"):
+        return str(env["HARDWARE_SPLICER_ARGON_HOME"])
+    home = Path(env.get("HOME") or Path.home())
+    if not (home / ".local/share/argon/argon.py").is_file() and any(p.name == ".claude-home" for p in home.parents):
+        import pwd
+
+        real = Path(pwd.getpwuid(os.getuid()).pw_dir)
+        if (real / ".local/share/argon/argon.py").is_file():
+            return str(real)
+    return str(home)
+
+
 def gemini_page(env: dict | None = None) -> Path:
     """Where the program that types into the signed-in Gemini page stands: $HARDWARE_SPLICER_ARGON, else in the home folder."""
     env = os.environ if env is None else env
-    return Path(env.get("HARDWARE_SPLICER_ARGON") or Path(env.get("HOME") or Path.home()) / ".local/share/argon/argon.py")
+    return Path(env.get("HARDWARE_SPLICER_ARGON") or Path(argon_home(env)) / ".local/share/argon/argon.py")
 
 
 def gemini_ask(model: str = "neon", account: str = "", thinking: str = "high", timeout_s: int = 1200,
@@ -336,7 +352,7 @@ def gemini_ask(model: str = "neon", account: str = "", thinking: str = "high", t
         from . import stoppable
 
         proc = stoppable.run(cmd, input=prompt, timeout=timeout_s + 600,
-                              env=env if env is not None else dict(os.environ))
+                              env={**run_env, "HOME": argon_home(run_env)})
         if proc.returncode != 0:
             raise RuntimeError(f"argon exited {proc.returncode}: {argon_reason(proc.stderr or proc.stdout or '')}")
         return {"text": proc.stdout, "usd": 0.0}

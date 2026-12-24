@@ -495,6 +495,8 @@ def _already_measured(design: Path, verdict: dict | None) -> str:
         said.append("NOT tried, so look at it closely: " + "; ".join(untried) + ".")
     if (report.get("prices") or {}).get("ok"):
         said.append("Every shop link was opened and leads to a product of that kind at that price.")
+    if report.get("parts_ntd"):
+        said.append(f"HS added the parts up: NT${report['parts_ntd']:,}, without delivery. No need to add them again.")
     return "\n\nWhat HS has already measured itself:\n" + "\n".join(f"- {s}" for s in said) if said else ""
 
 
@@ -540,7 +542,7 @@ def browser_judge(model: str = "neon", account: str = "", thinking: str = "high"
     def send(prompt: str, attach: list[Path] | None = None) -> str:
         from . import salvage_judge
 
-        home = os.environ.get("HARDWARE_SPLICER_ARGON_HOME") or os.environ.get("HOME") or str(Path.home())
+        home = salvage_judge.argon_home()
         path = os.environ.get("HARDWARE_SPLICER_ARGON") or str(Path(home) / ".local/share/argon/argon.py")
         cmd = [salvage_judge.argon_python(os.environ), path, "--model", model, "--thinking", thinking,
                "--timeout", str(timeout_s), "-q"] + (["--account", account] if account else []) + [x for p in attach or [] for x in ("--attach", str(p))]
