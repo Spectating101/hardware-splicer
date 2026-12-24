@@ -2224,18 +2224,26 @@ def _part_model(args, project):
 
 def _machine_model(args, project):
     """The whole machine as one assembly, then its fit and what it leaves out (see ``machine_model``, ``step_fit``, ``assembly_quality``)."""
-    from . import assembly_quality as aq
+    from . import assembly_quality as aq, model_settle
     from .buildability_gate import pose_problems
 
     out = _output_dir(project, "cad")
     name = re.sub(r"[^A-Za-z0-9_-]+", "_", str(args.get("name") or "assembly"))
     name = name if "assembly" in name.lower() else f"{name}_assembly"
     spec = out / f"{name}.spec.json"
-    spec.write_text(json.dumps(args.get("spec") or {}, indent=1), encoding="utf-8")
-    res = _native_tool("machine_model", ["--spec", str(spec), "--out", str(out / f"{name}.step"), "--root", str(out.parent)], timeout=900)
-    if not res["ok"]:
-        raise ValueError(res["problems"][0])
-    fit = _native_function("step_fit", "analyse", {"step": str(out / f"{name}.step")}, timeout=900)
+
+    def build(what: dict) -> tuple[dict, dict]:
+        spec.write_text(json.dumps(what, indent=1), encoding="utf-8")
+        made = _native_tool("machine_model", ["--spec", str(spec), "--out", str(out / f"{name}.step"), "--root", str(out.parent)], timeout=900)
+        if not made["ok"]:
+            raise ValueError(made["problems"][0])
+        return made, _native_function("step_fit", "analyse", {"step": str(out / f"{name}.step")}, timeout=900)
+
+    given, moved = args.get("spec") or {}, []
+    res, fit = build(given)
+    if args.get("settle") and (start := model_settle.measured(res, fit))["faults"]:
+        best, moved = model_settle.settle(given, lambda q: model_settle.measured(*build(q)), start)
+        res, fit = build(best)  # the last one tried may not be the one that stands
     clash = [f"{q['a'].split('/', 1)[-1]} runs into {q['b'].split('/', 1)[-1]} by {q['overlap_mm3']} mm3" for q in fit["fit"]["pairs"] if q["kind"] == "overlap"]
     loose = [q.split("/", 1)[-1] for q in fit["fit"]["loose_parts"]]
     elsewhere = pose_problems(fit, f"{name}.step")
@@ -2245,7 +2253,8 @@ def _machine_model(args, project):
     problems = list(dict.fromkeys(problems + [q for q in res["problems"] if q not in left_out] + ((shown or {}).get("failures") or [])))
     problems = [q for q in problems if not any(o != q and o.startswith(q) for o in problems)]  # told once, in its longer form
     result = {"file": _shown(Path(res["file"]), project), "size_mm": res["size_mm"], "room": res.get("room_notes") or [], "fit": {"parts": fit["summary"]["parts"], "overlaps": len(clash), "loose": loose, **({"poses": fit["summary"]["poses"]} if fit["summary"].get("poses") else {})}, "stand_ins": res["stand_ins"],
-              "points": res["points"], "parts": [{k: r.get(k) for k in ("name", "bom", "from", "count", "box_mm")} for r in res["parts"]], "credits": res["credits"], "shows": shown, "left_out": left_out}
+              "points": res["points"], "parts": [{k: r.get(k) for k in ("name", "bom", "from", "count", "box_mm")} for r in res["parts"]], "credits": res["credits"], "shows": shown, "left_out": left_out,
+              **({"moved": moved, "note": f"HS put these where they fit and wrote it into {spec.name}; start from that file if you change the model"} if moved else {})}
     return _envelope(not clash and not loose and not elsewhere and not res.get("no_room") and (shown is None or shown["ok"]), f"{len(res['parts'])} things in {fit['summary']['parts']} bodies, {len(clash)} overlaps, {len(loose)} loose, {len(res['stand_ins'])} stand-ins",
                      result, problems=problems, sources=res["credits"], boundary=res["claim_boundary"])
 
@@ -2628,7 +2637,8 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
     ToolSpec("hs_machine_model", "Build the 3D model of the whole machine, design/cad/assembly.step, from a written list: bought parts by kind, the design's own STEP files and routed boards, and "
              "made parts from simple shapes, each with a place, a turn and a colour. No CAD code is needed. Then it checks overlaps, loose parts and whether everything in machine.json's parts list is "
              "shown, and returns named points (shafts, outlets, holes) to place the next part by.",
-             _obj({"spec": {"type": "object", "description": _MACHINE_SPEC}, "name": {"type": "string", "description": "the file's name, assembly when left out"}}, ["spec"]), _machine_model,
+             _obj({"spec": {"type": "object", "description": _MACHINE_SPEC}, "name": {"type": "string", "description": "the file's name, assembly when left out"},
+                   "settle": {"type": "boolean", "description": "true: where bought parts overlap or float, HS puts them on the floor of their box, through its lid or clear of each other, and says what it moved"}}, ["spec"]), _machine_model,
              check_key=lambda a: "machine_model"),
     ToolSpec("hs_assembly_quality", "Does a design's 3D model show the machine, or only blocks? Compares its *assembly*.step with machine.json's parts list: bought parts with no body or only a plain "
              "box, moving parts and the thing the machine acts on left out, made parts with no name or colour. It does not judge beauty.",

@@ -209,6 +209,16 @@ def measure(step: Path | str) -> dict[str, Any]:
     return json.loads(run.stdout[run.stdout.index("{"):])
 
 
+def _surroundings(step: Path) -> set[str]:
+    """The labels of what the model shows round the machine: the ledge it stands on, the curtain it pulls. Nothing in the parts list is ever that."""
+    try:
+        beside = json.loads(step.with_suffix(".parts.json").read_text(encoding="utf-8"))
+        acts_on = set(beside.get("acts_on") or [])
+        return {str(p["label"]) for p in beside["parts"] if not p.get("bom") and (p.get("context") or p.get("name") in acts_on)}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return set()
+
+
 def _measure_here(step: Path) -> dict[str, Any]:
     import numpy as np
     import trimesh
@@ -216,9 +226,10 @@ def _measure_here(step: Path) -> dict[str, Any]:
     from . import step_fit
 
     parts, points = [], []
-    for name, solid in step_fit._solids(step):
-        if solid is None:
-            continue
+    round_it = _surroundings(step)
+    solids = [(name, solid) for name, solid in step_fit._solids(step) if solid is not None]
+    own = [(name, solid) for name, solid in solids if not round_it & {re.sub(r"-\d+$", "", q) for q in name.split("/")}]
+    for name, solid in own or solids:
         b = solid.BoundingBox()
         lo, hi = [b.xmin, b.ymin, b.zmin], [b.xmax, b.ymax, b.zmax]
         side = [h - low for low, h in zip(lo, hi)]

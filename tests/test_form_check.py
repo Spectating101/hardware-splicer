@@ -284,3 +284,13 @@ def test_not_following_a_lesson_is_not_following_it(tmp_path):
             p.write_text("\n".join(f"{i}: {words}" for i in ids))
         return [x for x in fc.form_note(tmp_path, "", kind) if "follows or breaks" in x]
     assert not missing("follows it") and len(missing("does not follow")) == len(ids)
+
+
+def test_what_a_machine_stands_on_or_acts_on_is_not_its_size(tmp_path):
+    """The brief asks for the balcony ledge in the model, and the form check then called a 270 mm fan 1000 mm big (24 Dec 2026)."""
+    step = tmp_path / "assembly.step"
+    step.with_suffix(".parts.json").write_text(json.dumps({"acts_on": ["rail"], "parts": [
+        {"name": "ledge", "label": "ledge", "context": True, "bom": None}, {"name": "rail", "label": "rail", "context": False, "bom": None},
+        {"name": "case", "label": "case", "context": False, "bom": None}, {"name": "fan", "label": "fan_stand-in", "context": True, "bom": "FAN-1"}]}))
+    assert fc._surroundings(step) == {"ledge", "rail"}  # a part that is bought is part of the machine, whatever else is said of it
+    assert fc._surroundings(tmp_path / "other.step") == set()

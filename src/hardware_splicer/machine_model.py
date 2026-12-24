@@ -336,7 +336,6 @@ def look_over(spec: dict[str, Any]) -> list[str]:
             else:
                 guess = pm.match(str(t["part"]))
                 wrong.append(f"{who}: no part called {t['part']}; " + (f"did you mean {guess}?" if guess else "take one from the list, or draw it yourself with `made` shapes"))
-        tried(lambda: _surface_word(t, who))
         tried(lambda: pm._colour(t["material"]) if t.get("material") else None)
         tried(lambda: _turns(t, who))
         tried(lambda: _num(t.get("at") or [0, 0, 0], 3, f"{who}: at"))
@@ -449,10 +448,9 @@ def build(spec: dict[str, Any], out: Path | str, root: Path | str) -> dict[str, 
 
 
 def _surface_word(t: dict[str, Any], who: str) -> str:
+    """How it is to look; a word HS has no look for (concrete, paint) leaves the colour alone to say it, and is no reason to refuse the model."""
     s = str(t.get("surface") or "").lower().strip()
-    if s and s not in SURFACES:
-        raise pm.PartError(f"{who}: surface must be one of {', '.join(SURFACES)}")
-    return s
+    return s if s in SURFACES else ""
 
 
 def _stack(s: Any, low: float, high: float) -> list[Any]:

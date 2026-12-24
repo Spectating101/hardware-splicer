@@ -566,6 +566,7 @@ class _Run:
         self.variants = Path(tempfile.mkdtemp(prefix="hs_agent_variants_"))
         self.tools = _job_tools(job)
         self.verdict: dict | None = None  # the last whole suite run on the design as it was then
+        self.judged = ""                  # and what the design was then
         shutil.copy2(job / "brief.md", self.ws / "brief.md")
         shutil.copy2(job / "acceptance.py", self.ws / "acceptance.py")
         if (job / "design").is_dir():
@@ -621,7 +622,7 @@ class _Run:
                 ask_shops(self.job, self.ws / "design")
             r = run_suite(self.job, self.ws / "design", only)
             if not only:
-                self.verdict = r
+                self.verdict, self.judged = r, _content(self.ws / "design")
             return {"ok": bool(r.get("ok")), "partial": bool(only), "failures": group_failures(r.get("failures", []), 30),
                     "report": r.get("report", {}), "note": "a partial run is information, not a pass" if only else bought.strip()}
         if tool == "simulate":
@@ -696,6 +697,8 @@ class _Run:
                         return {"error": f"modules path escapes workspace: {mod}"}
                     resolved_mods.append(resolved)
                 args["modules"] = resolved_mods
+            if name == "hs_machine_model":
+                args.setdefault("settle", True)
             if name == "hs_buildability_gate" and "design_dir" not in args:
                 args["design_dir"] = str((self.ws / "design").resolve())
             from . import engineering_toolbelt as tb
@@ -798,7 +801,7 @@ SPARE_TURNS = 3       # a turn the designer's tool lost to an error did no desig
 def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_TURNS,
                    submissions: int = DEFAULT_SUBMISSIONS, extra_files: list[str] | None = None,
                    judge: Judge | None = None, on_turn: Callable[[dict], None] | None = None,
-                   review: Judge | None = None, review_turns: int = 6, review_rounds: int = 4, review_submissions: int = 3) -> dict:
+                   review: Judge | None = None, review_turns: int = 6, review_rounds: int = 4, review_submissions: int = 3, resume: bool = False) -> dict:
     """Let the designer explore with tools for up to ``turns`` turns; stop when a submission passes the full suite.
 
     With ``review``, a design that passes the suite is read by that judge. If it reports blocking defects the designer gets
@@ -816,6 +819,7 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
     news = ""
     stopped = ""
     failed_in_a_row = spare = 0
+    passes = False  # a design taken up again may need no designer, only its second reader
     turn = 0
     reviewed: dict[str, Any] | None = None
     best: tuple[int, dict, Path] | None = None  # (blocking claims, the suite's result, a copy of the design)
@@ -854,13 +858,22 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
             last = best[1]
 
     try:
+        if resume and design_files(run.ws / "design"):  # taken up again: the designer hears where the design stands before it changes anything
+            price_clerk.settle(job, run.ws / "design")
+            ask_shops(job, run.ws / "design")
+            run.verdict = run_suite(job, run.ws / "design")
+            if passes := bool(run.verdict.get("ok")):
+                submitted, last = 1, run.verdict
+                _deliver(run.ws / "design", job)
         while True:
-            while turn < turns + spare:
+            while not passes and turn < turns + spare:
                 turn += 1
                 prompt = FIRST_TURN.format(tools=TOOLS) if turn == 1 else NEXT_TURN.format(turn=turn, news=news, tools=TOOLS)
                 files = design_files(run.ws / "design")
                 if files:
                     prompt += "\n\nThe design's files now: " + ", ".join(files)
+                if turn == 1 and run.verdict is not None:
+                    prompt += "\n\nThis design was begun earlier and cut short; notes.md is from then. Go on with it." + (f"\n\n{news}" if news else _still_fails(run.verdict))
                 if extra_files:
                     prompt += "\n\nReference files in this workspace (read them; do not copy them into design/): " + \
                               ", ".join(extra_files)
@@ -877,6 +890,12 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
                     news = ("HS answered " + ", ".join(f"requests/{n} in results/{n}" for n in answered) +
                             ". Read them (and notes.md), then continue." + _still_fails(run.verdict) +
                             ("\n\nYour last turn changed no file in design/. Change what fails now; asking again gives the same answers." if turn > 1 and _content(run.ws / "design") == was else ""))
+                    if run.verdict and run.verdict.get("ok") and run.judged == _content(run.ws / "design"):
+                        # the whole suite just passed on the design as it stands: another turn to say "I hand it in" adds nothing
+                        submitted += 1
+                        _deliver(run.ws / "design", job)
+                        last = run.verdict
+                        row.update(kind="submission", submission=submitted, ok=True, failures=0, grouped=[], report=last.get("report", {}), suite=suite_fingerprint(job / "acceptance.py"))
                 elif not said.get("ok"):
                     row.update(kind="designer_failed")
                     news = ("Your last turn ended with an error (" + str(said.get("error") or "")[:300] +
@@ -917,6 +936,7 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
                 if NO_DESIGNER.search(error) or failed_in_a_row >= FAILED_IN_A_ROW:
                     stopped = "the designer did not run: " + " ".join(error.split())[:200]
                     break
+            passes = False
             if not (last and last.get("ok")) and history and history[-1].get("kind") != "submission":
                 # turns ran out mid-exploration: judge the latest design too, and let it replace a submitted one only if it passes
                 price_clerk.settle(job, run.ws / "design")
