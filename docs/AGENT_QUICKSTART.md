@@ -1,9 +1,9 @@
-# Agent quickstart — 15 minutes to DRC truth
+# Agent quickstart: the board compiler over HTTP and MCP
 
-**Audience:** MCP clients, HTTP callers, Cursor/Claude agents.  
-**Prereq:** Python 3.11+, KiCad CLI on PATH, repo cloned.
+**Designing a machine or gadget? Start at [`AGENT_WORKSHOP.md`](AGENT_WORKSHOP.md)** (`hs-job`): from a sentence to a tested, reviewed design.
 
-**Full runbook:** [`AGENT_HANDOFF.md`](AGENT_HANDOFF.md) · **Scale plan:** [`PRODUCT_SCALE_PLAN.md`](archive/strategy/PRODUCT_SCALE_PLAN.md) · **Cold exit:** [`COLD_INTERNAL_EXIT.md`](COLD_INTERNAL_EXIT.md)
+This page is about one part of HS only: compiling a board from known modules, with a KiCad rule check at the end.
+Needs Python 3.11+, KiCad's command line on PATH and this repository.
 
 ---
 
@@ -14,24 +14,18 @@ cd Hardware-Splicer
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 
-# Optional: Qwen for AI-first compose (create .env.local — do not commit)
-# QWEN_API_KEY=...
-set -a && [ -f .env.local ] && source .env.local && set +a
-export HARDWARE_SPLICER_OFFLINE_COMPOSE=0
-export HARDWARE_SPLICER_QWEN_COMPOSE=1
-
 PYTHONPATH=src python3 scripts/hardware_splicer.py serve --host 127.0.0.1 --port 8787
 ```
 
 Verify:
 
 ```bash
-curl -s http://127.0.0.1:8787/health | jq '{ok, version, qwen_configured, offline_compose}'
+curl -s http://127.0.0.1:8787/health | jq '{ok, version}'
 ```
 
 ---
 
-## 2. Three HTTP curls (agent spine)
+## 2. HTTP
 
 ### Curl 1 — Module catalog
 
@@ -84,27 +78,6 @@ curl -s -X POST http://127.0.0.1:8787/v1/compose/agent-loop \
 
 Expect `mode: salvage_catalog`, `build_id: robot_drive_base`, 0 DRC errors, package present.
 
-### Curl 3 — AI phrase agent loop (Qwen when configured)
-
-```bash
-curl -s -X POST http://127.0.0.1:8787/v1/compose/agent-loop \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "phrase": "ESP32 soil moisture logger with OLED display",
-    "allow_llm_first": true,
-    "max_manual_retries": 2,
-    "finalize_package": true,
-    "project_name": "agent_quickstart_ai"
-  }' | jq '{
-    mode,
-    compose_mode,
-    module_ids,
-    resolved: .agent_loop.resolved,
-    drc_errors: .agent_loop.final_kicad_drc_errors,
-    qwen_tokens: .qwen_usage.total_tokens
-  }'
-```
-
 ### Async job — agent loop (for long compiles / agents that poll)
 
 ```bash
@@ -131,19 +104,6 @@ curl -s http://127.0.0.1:8787/v1/jobs/$JOB_ID/result | jq '{
   package: (.result.project_package != null)
 }'
 ```
-
-Repeat on alien WSL:
-
-```bash
-bash scripts/deploy_alien_quickstart.sh v1.1.0-alpha.16
-```
-
-**Cold-internal dry-run (no strangers required):** fresh archive on a second machine, follow only this doc + [`AGENT_DRY_RUN_CHECKLIST.md`](AGENT_DRY_RUN_CHECKLIST.md), then fill an install report.  
-**Operator real-bench:** [`REAL_BENCH_OPERATOR.md`](reference/REAL_BENCH_OPERATOR.md)  
-**Live vision (keyed):** steps 6b/6c in `scripts/agent_quickstart_verify.sh` when `.env.local` present.  
-**Public-web DMM:** `scripts/public_web_bench_capture.py` (Wikimedia meter photos).
-
-See [`INSTALL_REPORT_desktop-fgedhgv-wsl_2026-07-09.md`](install_reports/INSTALL_REPORT_desktop-fgedhgv-wsl_2026-07-09.md).
 
 Start MCP (separate terminal):
 
@@ -277,13 +237,5 @@ board. Only files named in `project.json` are copied. The same `slug` again make
 | Symptom | Fix |
 |---------|-----|
 | `404` on `/v1/modules/catalog` or `/v1/compose/agent-loop` | Restart API with latest `main` |
-| `module_picker_fallback` with Qwen configured | Check `qwen_configured` in `/health`; `HARDWARE_SPLICER_QWEN_COMPOSE=1` |
 | `hs_design_quality` ValueError on build_dir | Set `HARDWARE_SPLICER_ALLOW_ARBITRARY_OUT_DIR=1` or use path under output root |
 | DRC 0 but `cosmetic_preview` | Expected — review before fab; not a bug |
-
-## 8. Next
-
-- Alien one-shot: `bash scripts/deploy_alien_quickstart.sh`
-- Browser legibility: Design Studio → **AI phrase compose** or canvas compile
-- Demo script: [`DEMO_DESIGN_STUDIO_DRC_LOOP.md`](archive/demos/DEMO_DESIGN_STUDIO_DRC_LOOP.md)
-- Internal bar: `make verify-product-internal`

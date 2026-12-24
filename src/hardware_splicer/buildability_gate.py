@@ -24,11 +24,13 @@ from typing import Any
 
 from . import bounded_process
 from . import kicad_component_board as kb
+from . import run_cache
 from . import state_paths
 
 SCHEMA = "hardware_splicer.buildability_gate.v1"
 STEP_FIT_S = 300  # it takes seconds on a free machine, over 90 s on a busy one
 POSE_FIT_S = 30  # for each other position of the machine: 5 s on a free one
+FIT_SOURCE = ("step_fit.py", "scene_fit.py")
 
 _RE_SEGMENT = re.compile(r"\(segment\s")
 _RE_VIA = re.compile(r"\(via\s")
@@ -391,20 +393,23 @@ def audit_cad(design_dir: Path) -> dict[str, Any]:
     reports: list[dict[str, Any]] = []
     for step in assemblies:
         within = STEP_FIT_S + POSE_FIT_S * _poses_beside(step)
-        try:
+        def fit() -> dict[str, Any]:
             proc = subprocess.run(
                 [_cad_python(), str(repo_root / "src/hardware_splicer/step_fit.py"), str(step)],
                 capture_output=True, text=True, timeout=within,
             )
+            return json.loads(proc.stdout[proc.stdout.index("{"):]) if proc.returncode == 0 and "{" in proc.stdout else {"rc": proc.returncode}
+
+        try:
+            data = run_cache.through(run_cache.key("step_fit", FIT_SOURCE, run_cache.of_files([step, step.with_suffix(".parts.json")])), fit, lambda got: "rc" not in got)
         except subprocess.TimeoutExpired:
             problems.append(bounded_process.too_slow(f"{step.name}: step_fit", within))
             reports.append({"step": step.name, "ok": False, "too_slow": True})
             continue
-        if proc.returncode != 0 or "{" not in proc.stdout:
-            problems.append(f"{step.name}: step_fit failed (rc={proc.returncode})")
+        if "rc" in data:
+            problems.append(f"{step.name}: step_fit failed (rc={data['rc']})")
             reports.append({"step": step.name, "ok": False})
             continue
-        data = json.loads(proc.stdout[proc.stdout.index("{"):])
         summary = data.get("summary") or {}
         overlaps = int(summary.get("overlaps", 0))
         loose = int(summary.get("loose", 0))
