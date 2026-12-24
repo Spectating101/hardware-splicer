@@ -411,7 +411,7 @@ def _supplies(w: Wiring, out: _Found) -> None:
             if v > high * 1.02:
                 if fact.get("varies_v") and v <= fact["varies_v"]:
                     copy = next((c for c in part.entry.get("copies", []) if fact["name"] in c.get("pins", [])), None)
-                    out.say("ask", "supply_too_high", f"does {part.who} stand {v:g} V at {said}?", why=f"The chip on it takes {high:g} V. {copy['differs'][0].upper() + copy['differs'][1:] if copy else 'Boards differ'}. {'Test: ' + copy['test'] if copy else ''}", pins=[(part, said)], gets=v, stands=high, parts=[part], source=_src(part, fact))
+                    out.say("ask", "supply_too_high", f"does {part.who} stand {v:g} V at {said}?", why=f"{high:g} V is what it takes for sure. {copy['differs'][0].upper() + copy['differs'][1:] if copy else 'Boards differ'}. {'Test: ' + copy['test'] if copy else ''}", pins=[(part, said)], gets=v, stands=high, parts=[part], source=_src(part, fact))
                 else:
                     dies = fact.get("never_v")
                     out.say("wrong", "supply_too_high", f"{_name(part, said)} gets {v:g} V ({by}), and it " + (f"never survives more than {dies:g} V" if dies and v > dies else f"is made for {high:g} V at the most"), pins=[(part, said)], gets=v, stands=high, parts=[part], passes=f"it is fed {low:g} to {high:g} V", source=_src(part, fact))
@@ -659,6 +659,13 @@ def _by_parts(bom: Any, words: str, drawn: str, out: _Found) -> None:
                 out.say("ask", "copies_differ", f"is a crossed cable right for {who}?" if cable else f"which kind of {who} is it?", why=(f"The papers say \"{cable[0].strip()[:100]}\". " if cable else "") + f"Copies differ: {c['differs']}. Test: {c['test']}", source=bf.evidence(entry, c["by"]), lines=[line])
 
 
+def _estimates(w: Wiring) -> list[str]:
+    """The volts the check leaned on that no paper gives: a wire that passes on one of these is not known to be right."""
+    said = {"needs_v": "supply range", "never_v": "limit", "stands": "limit", "gives": "level", "makes_v": "voltage"}
+    return list(dict.fromkeys(f"{_name(p, s)}: its {' and '.join(dict.fromkeys(said[g] for g in f['guess'] if g in said))} is not known from any paper; HS took a careful estimate ({bf.pin_in_words({k: v for k, v in f.items() if k in ('name', 'dir', 'aka') or k in said and k in f['guess']}).split(': ', 1)[1]})"
+                              for p in w.parts.values() for s, f in p.facts.items() if set(f.get("guess", [])) & set(said)))
+
+
 def check(bom: Any, connections: list[dict[str, Any]] | None = None, *, words: str = "", steps: bool = False, drawn: str = "", pulled: bool | None = None) -> dict[str, Any]:
     """``words``: the design's texts and program; ``steps``: whether it has a guide yet; ``drawn``: the words of its drawings; ``pulled``: the program switches pull-ups on."""
     connections = [c for c in connections or [] if isinstance(c, dict)]
@@ -684,7 +691,7 @@ def check(bom: Any, connections: list[dict[str, Any]] | None = None, *, words: s
     for r in rows:
         r["at"] = [{**a, "line": place.get(id(a["line"]))} for a in r["at"]]
     return {"schema": "hardware_splicer.board_wiring.v1", "connections": w.links, "parts": [{"part": _title(b), "line": place.get(id(b)), "id": e["id"], "wired": id(b) in met} for b, e in pairs], "rows": [{k: v for k, v in r.items() if k != "keys"} for r in rows],
-            "wrong": sum(r["level"] == "wrong" for r in rows), "ask": sum(r["level"] == "ask" for r in rows), "pins_not_known": w.unknown_pins, "claim_boundary": BOUNDARY}
+            "wrong": sum(r["level"] == "wrong" for r in rows), "ask": sum(r["level"] == "ask" for r in rows), "pins_not_known": w.unknown_pins, "not_confirmed": _estimates(w), "claim_boundary": BOUNDARY}
 
 
 # --------------------------------------------------------------------------------------------------------- where a design writes it down

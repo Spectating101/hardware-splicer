@@ -1,6 +1,6 @@
 {
  "schema": "hardware_splicer.board_facts.v1",
- "note": "What one board or bare part needs, gives and stands at each pin, one entry each, read from its maker's paper or page. `names`: how a parts list calls it. `called`: short words for it in a wiring table. A pin: `dir` is power_in, power_out, power_io (feeds or is fed), ground, in, out, io, open_drain, analog_out, analog_in, contact or load; `needs_v` [least, most] volts to work; `never_v` what it does not survive; `makes_v` volts it makes itself; `gives` the level of its HIGH, in volts or as the name of the pin that feeds it (\"VDD|VCC\": the first of them that is wired); `low_v` its other level where that is not 0 (RS-232); `stands` [least, most] volts it takes, in volts or as \"VCC+0.3\"; `high_from` from where it reads HIGH; `surely_off_v` up to here a transistor of this type may still be off; `gives_ma` [advised, never more]; `draws_ma`; `pulled_to` the supply its board pulls it up to; `needs_pull_up` it only pulls down. `by`: the evidence of these figures. `copies`: what sellers' boards do differently, and the cheap test. `guess`: those figures of a pin that no paper gives and HS estimated, on the safe side. `sure_from_v`: below this supply some copies do not work. `seldom`: mostly left open. `all_ma`: all pins together. `setting`: a value somebody has to set. `limits`: the same part for the check of a bare chip in a schematic. Evidence is quoted; `reasoned` is no source and says so. Add a part only from its data sheet or its maker's page.",
+ "note": "What one board or bare part needs, gives and stands at each pin, one entry each, read from its maker's paper or page. `names`: how a parts list calls it. `called`: short words for it in a wiring table. A pin: `dir` is power_in, power_out, power_io (feeds or is fed), ground, in, out, io, open_drain, analog_out, analog_in, contact or load; `needs_v` [least, most] volts to work; `never_v` what it does not survive; `makes_v` volts it makes itself; `gives` the level of its HIGH, in volts or as the name of the pin that feeds it (\"VDD|VCC\": the first of them that is wired); `low_v` its other level where that is not 0 (RS-232); `stands` [least, most] volts it takes, in volts or as \"VCC+0.3\"; `high_from` from where it reads HIGH; `surely_off_v` up to here a transistor of this type may still be off; `gives_ma` [advised, never more]; `draws_ma`; `pulled_to` the supply its board pulls it up to; `needs_pull_up` it only pulls down. `by`: the evidence of these figures. `copies`: what sellers' boards do differently, and the cheap test. `guess`: those figures of a pin that no paper gives and HS estimated, on the safe side. `sure_from_v`: below this supply some copies do not work. `varies_v`: between the upper end of `needs_v` and this, copies or pages differ, and the check asks. `seldom`: mostly left open. `all_ma`: all pins together. `setting`: a value somebody has to set. `limits`: the same part for the check of a bare chip in a schematic. Evidence is quoted; `reasoned` is no source and says so. Add a part only from its data sheet or its maker's page.",
  "parts": [
   {
    "id": "ESP32-S3",
@@ -158,11 +158,12 @@
     {"name": "TX", "aka": ["TXD", "TX0", "TX1", "D1/TX"], "dir": "out", "gives": "5V", "gives_ma": [20, 40], "also": "1", "by": ["ma"]},
     {"name": "RX", "aka": ["RXD", "RX0", "RXI", "D0/RX"], "dir": "in", "stands": [-0.5, "5V+0.5"], "high_from": "0.6*5V", "also": "0", "by": ["abs", "ih"]},
     {"name": "AREF", "dir": "other", "by": ["5v"]},
-    {"name": "RST", "aka": ["RESET"], "dir": "in", "stands": [-0.5, 13.0], "pulled_to": "5V", "by": ["abs"]},
+    {"name": "RST", "aka": ["RESET"], "dir": "in", "stands": [-0.5, "5V+0.5"], "pulled_to": "5V", "by": ["abs", "rst"]},
     {"name": "A", "aka": ["D", "GPIO", "IO", "pin"], "dir": "io", "number": true, "gives": "5V", "stands": [-0.5, "5V+0.5"], "high_from": "0.6*5V", "gives_ma": [20, 40], "by": ["abs", "ih", "ma"]},
     {"name": "IOREF", "dir": "other", "by": ["5v"]}
    ],
    "evidence": {
+    "rst": {"kind": "reasoned", "quote": "the chip alone stands 13 V at RESET, but about 12 V there means \"be programmed\", and a resistor joins the pin to the board's 5 V; the lower limit is given on purpose"},
     "abs": {"kind": "data sheet", "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf", "page": 258, "quote": "Voltage on any pin except RESET with respect ... -0.5 ... VCC + 0.5"},
     "ih": {"kind": "data sheet", "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf", "page": 258, "quote": "Input high voltage, except ... 0.6VCC(2)"},
     "ma": {"kind": "data sheet", "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf", "page": 258, "quote": "DC current per I/O pin 40.0 mA"},
@@ -186,11 +187,13 @@
     {"name": "TX", "aka": ["TXD", "TX0", "TX1", "D1/TX"], "dir": "out", "gives": "5V", "gives_ma": [20, 40], "also": "1", "by": ["ma"]},
     {"name": "RX", "aka": ["RXD", "RX0", "RXI", "D0/RX"], "dir": "in", "stands": [-0.5, "5V+0.5"], "high_from": "0.6*5V", "also": "0", "by": ["abs", "ih"]},
     {"name": "AREF", "dir": "other", "by": ["5v"]},
-    {"name": "RST", "aka": ["RESET"], "dir": "in", "stands": [-0.5, 13.0], "pulled_to": "5V", "by": ["abs"]},
+    {"name": "RST", "aka": ["RESET"], "dir": "in", "stands": [-0.5, "5V+0.5"], "pulled_to": "5V", "by": ["rst", "rst2"]},
     {"name": "A", "aka": ["D", "GPIO", "IO", "pin"], "dir": "io", "number": true, "gives": "5V", "stands": [-0.5, "5V+0.5"], "high_from": "0.6*5V", "gives_ma": [20, 40], "by": ["abs", "ih", "ma"]},
     {"name": "IOREF", "dir": "other", "by": ["5v"]}
    ],
    "evidence": {
+    "rst2": {"kind": "reasoned", "quote": "the chip alone stands 13 V at RESET; on the board that diode goes from RESET to 5V, so more than 5.5 V there would reach everything on the 5 V side"},
+    "rst": {"kind": "maker's page", "url": "https://docs.arduino.cc/resources/schematics/A000066-schematics.pdf", "page": 1, "quote": "CD1206-S01575"},
     "abs": {"kind": "data sheet", "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf", "page": 258, "quote": "Voltage on any pin except RESET with respect ... -0.5 ... VCC + 0.5"},
     "ih": {"kind": "data sheet", "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf", "page": 258, "quote": "Input high voltage, except ... 0.6VCC(2)"},
     "ma": {"kind": "maker's page", "url": "https://store.arduino.cc/products/arduino-uno-rev3", "quote": "Each pin can provide or receive 20 mA as recommended operating condition ... A maximum of 40mA is the value that must not be exceeded on any I/O pin"},
@@ -214,11 +217,13 @@
     {"name": "TX", "aka": ["TXD", "TX0", "TX1", "D1/TX"], "dir": "out", "gives": "5V", "gives_ma": [20, 40], "also": "1", "by": ["ma"]},
     {"name": "RX", "aka": ["RXD", "RX0", "RXI", "D0/RX"], "dir": "in", "stands": [-0.5, "5V+0.5"], "high_from": "0.6*5V", "also": "0", "by": ["abs", "ih"]},
     {"name": "AREF", "dir": "other", "by": ["5v"]},
-    {"name": "RST", "aka": ["RESET"], "dir": "in", "stands": [-0.5, 13.0], "pulled_to": "5V", "by": ["abs"]},
+    {"name": "RST", "aka": ["RESET"], "dir": "in", "stands": [-0.5, "5V+0.5"], "pulled_to": "5V", "by": ["rst", "rst2"]},
     {"name": "A", "aka": ["D", "GPIO", "IO", "pin"], "dir": "io", "number": true, "gives": "5V", "stands": [-0.5, "5V+0.5"], "high_from": "0.6*5V", "gives_ma": [20, 40], "by": ["abs", "ih", "ma"]},
     {"name": "IOREF", "dir": "other", "by": ["5v"]}
    ],
    "evidence": {
+    "rst2": {"kind": "reasoned", "quote": "the chip alone stands 13 V at RESET; on the board that diode goes from RESET to 5V, so more than 5.5 V there would reach everything on the 5 V side"},
+    "rst": {"kind": "maker's page", "url": "https://docs.arduino.cc/resources/schematics/A000067-schematics.pdf", "page": 1, "quote": "CD1206-S01575"},
     "abs": {"kind": "data sheet", "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/ATmega640-1280-1281-2560-2561-Datasheet-DS40002211A.pdf", "page": 355, "quote": "with respect to Ground ................................-0.5V to VCC+0.5V"},
     "ih": {"kind": "data sheet", "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf", "page": 258, "quote": "Input high voltage, except ... 0.6VCC(2)"},
     "ma": {"kind": "data sheet", "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/ATmega640-1280-1281-2560-2561-Datasheet-DS40002211A.pdf", "page": 355, "quote": "DC Current per I/O Pin ................................................ 40.0mA"},
@@ -244,11 +249,12 @@
     {"name": "TX", "aka": ["TXD", "TX0", "TX1", "D1/TX"], "dir": "out", "gives": "5V", "gives_ma": [20, 40], "also": "1", "by": ["ma"]},
     {"name": "RX", "aka": ["RXD", "RX0", "RXI", "D0/RX"], "dir": "in", "stands": [-0.5, "5V+0.5"], "high_from": "0.6*5V", "also": "0", "by": ["abs", "ih"]},
     {"name": "AREF", "dir": "other", "by": ["5v"]},
-    {"name": "RST", "aka": ["RESET"], "dir": "in", "stands": [-0.5, 13.0], "pulled_to": "5V", "by": ["abs"]},
+    {"name": "RST", "aka": ["RESET"], "dir": "in", "stands": [-0.5, "5V+0.5"], "pulled_to": "5V", "by": ["abs", "rst"]},
     {"name": "A", "aka": ["D", "GPIO", "IO", "pin"], "dir": "io", "number": true, "gives": "5V", "stands": [-0.5, "5V+0.5"], "high_from": "0.6*5V", "gives_ma": [20, 40], "by": ["abs", "ih", "ma"]},
     {"name": "IOREF", "dir": "other", "by": ["5v"]}
    ],
    "evidence": {
+    "rst": {"kind": "reasoned", "quote": "the chip alone stands 13 V at RESET, but about 12 V there means \"be programmed\", and a resistor joins the pin to the board's 5 V; the lower limit is given on purpose"},
     "abs": {"kind": "data sheet", "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7766-8-bit-AVR-ATmega16U4-32U4_Datasheet.pdf", "page": 383, "quote": "Voltage on any Pin except RESET and VBUS"},
     "ih": {"kind": "data sheet", "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7766-8-bit-AVR-ATmega16U4-32U4_Datasheet.pdf", "page": 383, "quote": "Input High Voltage, ... 0.2VCC+0.9"},
     "ma": {"kind": "data sheet", "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7766-8-bit-AVR-ATmega16U4-32U4_Datasheet.pdf", "page": 383, "quote": "DC Current per I/O Pin . . . . . . . . . . . . . . . . . . 40.0mA"},
@@ -295,9 +301,9 @@
     {"name": "GND", "aka": ["G"], "dir": "ground", "by": ["v"]},
     {"name": "SDA", "aka": ["GPIO2", "GP2"], "dir": "io", "gives": "3V3", "stands": [0, "3V3"], "pulled_to": "3V3", "by": ["io", "i2c"]},
     {"name": "SCL", "aka": ["GPIO3", "GP3"], "dir": "io", "gives": "3V3", "stands": [0, "3V3"], "pulled_to": "3V3", "by": ["io", "i2c"]},
-    {"name": "TXD", "aka": ["TX", "GPIO14", "GP14"], "dir": "out", "gives": "3V3", "gives_ma": [4, 16], "by": ["io", "ma", "ma4"], "all_ma": 50},
+    {"name": "TXD", "aka": ["TX", "GPIO14", "GP14"], "dir": "out", "gives": "3V3", "gives_ma": [4, 8], "by": ["ma8", "ma9", "ma", "io"], "all_ma": 50},
     {"name": "RXD", "aka": ["RX", "GPIO15", "GP15"], "dir": "in", "stands": [0, "3V3"], "high_from": 2.0, "by": ["io", "ih"]},
-    {"name": "GPIO", "aka": ["GP", "BCM"], "dir": "io", "number": true, "gives": "3V3", "stands": [0, "3V3"], "high_from": 2.0, "gives_ma": [4, 16], "by": ["io", "ma", "ma4", "ih"], "all_ma": 50}
+    {"name": "GPIO", "aka": ["GP", "BCM"], "dir": "io", "number": true, "gives": "3V3", "stands": [0, "3V3"], "high_from": 2.0, "gives_ma": [4, 8], "by": ["io", "ma8", "ma9", "ma", "ih"], "all_ma": 50}
    ],
    "evidence": {
     "io": {"kind": "maker's page", "url": "https://github.com/raspberrypi/documentation/raw/master/documentation/asciidoc/computers/raspberry-pi/gpio-on-raspberry-pi.adoc", "quote": "GPIO pins operate at 3.3 V and aren't 5 V tolerant"},
@@ -306,6 +312,8 @@
     "i2c": {"kind": "maker's page", "url": "https://github.com/raspberrypi/documentation/raw/master/documentation/asciidoc/computers/raspberry-pi/gpio-on-raspberry-pi.adoc", "quote": "have fixed 1.8 k"},
     "v": {"kind": "maker's page", "url": "https://github.com/raspberrypi/documentation/raw/master/documentation/asciidoc/computers/raspberry-pi/gpio-on-raspberry-pi.adoc", "quote": "Provide power to compatible, low-current peripherals"},
     "ma4": {"kind": "data sheet", "url": "https://datasheets.raspberrypi.com/rpi4/raspberry-pi-4-datasheet.pdf", "page": 9, "quote": "VDD IO = 3.3V, VO = 2.3V 7"},
+    "ma8": {"kind": "maker's page", "url": "https://github.com/raspberrypi/documentation/raw/master/documentation/asciidoc/computers/raspberry-pi/gpio-on-raspberry-pi.adoc", "quote": "Maximum drive strength (8 mA)"},
+    "ma9": {"kind": "reasoned", "quote": "the same page gives 16 mA for one pin of the older boards and 8 mA for the Pi 4 and 400; this entry stands for all of them, so the lower one counts"},
     "abs5": {"kind": "data sheet", "url": "https://datasheets.raspberrypi.com/rpi4/raspberry-pi-4-datasheet.pdf", "page": 8, "quote": "VIN 5V Input Voltage -0.5 6.0 V"}
    }
   },
@@ -355,19 +363,24 @@
    "form": "board",
    "called": ["RS-485 board"],
    "copies": [
-    {"differs": "a board of the same shape with a MAX3485 runs at 3.3 V", "test": "read the chip's marking", "pins": ["VCC"], "by": "v"}
+    {"differs": "a board of the same shape with a MAX3485 runs at 3.3 V", "test": "read the chip's marking", "pins": ["VCC"], "by": "v"},
+    {"differs": "boards that print TXD and RXD instead of RO and DI do not agree which of the two sends", "test": "unpowered, meter in ohm from the pin to the chip: leg 1 (beside the dot) is RO, it sends and goes to the controller's RX; leg 4 is DI, it listens", "pins": ["RO", "DI"], "by": "tx"},
+    {"differs": "the board pulls RO, DI, DE and RE up to its own VCC with 10 kohm: at 5 V that puts 5 V on every pin joined to them", "test": "meter in ohm, unpowered, from DI to VCC: about 10 kohm. A 3.3 V controller wants a level shifter, or a board with a MAX3485 fed 3.3 V", "pins": ["DI", "DE", "RE"], "by": "pu"}
    ],
    "pins": [
     {"name": "VCC", "aka": ["VDD"], "dir": "power_in", "needs_v": [4.75, 5.25], "never_v": 12.0, "by": ["v", "w"]},
     {"name": "GND", "aka": ["G"], "dir": "ground", "by": ["v"]},
-    {"name": "RO", "aka": ["TXD"], "dir": "out", "gives": "VCC", "by": ["ro", "roh"]},
-    {"name": "DI", "aka": ["RXD"], "dir": "in", "stands": [-0.5, "VCC+0.5"], "high_from": 2.0, "by": ["ih"]},
-    {"name": "DE", "dir": "in", "stands": [-0.5, "VCC+0.5"], "high_from": 2.0, "by": ["ih"]},
-    {"name": "RE", "dir": "in", "stands": [-0.5, "VCC+0.5"], "high_from": 2.0, "by": ["ih"]},
+    {"name": "RO", "aka": ["TXD"], "dir": "out", "gives": "VCC", "marks_vary": true, "by": ["dir", "ro", "roh"]},
+    {"name": "DI", "aka": ["RXD"], "dir": "in", "stands": [-0.5, "VCC+0.5"], "high_from": 2.0, "pulled_to": "VCC", "marks_vary": true, "by": ["ih", "pu"]},
+    {"name": "DE", "dir": "in", "stands": [-0.5, "VCC+0.5"], "high_from": 2.0, "pulled_to": "VCC", "by": ["ih", "pu"]},
+    {"name": "RE", "dir": "in", "stands": [-0.5, "VCC+0.5"], "high_from": 2.0, "pulled_to": "VCC", "by": ["ih", "pu"]},
     {"name": "A", "dir": "other", "stands": [-8, 12.5], "wire": "rs485", "by": ["ab"]},
     {"name": "B", "dir": "other", "stands": [-8, 12.5], "wire": "rs485", "by": ["ab"]}
    ],
    "evidence": {
+    "tx": {"kind": "reasoned", "quote": "no maker's paper says what TXD and RXD mean on boards that print those words instead of RO and DI"},
+    "dir": {"kind": "seller's page", "url": "https://protosupplies.com/product/max485-ttl-to-rs-485-interface-module/", "quote": "RO = Receiver Output. Connects to a serial RX pin on the microcontroller"},
+    "pu": {"kind": "seller's page", "url": "https://protosupplies.com/product/max485-ttl-to-rs-485-interface-module/", "quote": "The module provides four 10K pull-up resistors on the data lines"},
     "v": {"kind": "data sheet", "url": "https://www.analog.com/media/en/technical-documentation/data-sheets/max1487-max491.pdf", "page": 2, "quote": "Supply Voltage (VCC) .............................................................12V"},
     "ih": {"kind": "data sheet", "url": "https://www.analog.com/media/en/technical-documentation/data-sheets/max1487-max491.pdf", "page": 2, "quote": "Input High Voltage VIH DE, DI, RE 2.0 V"},
     "ro": {"kind": "data sheet", "url": "https://www.analog.com/media/en/technical-documentation/data-sheets/max1487-max491.pdf", "page": 2, "quote": "Receiver Output Voltage (RO)....................-0.5V to (VCC + 0.5V)"},
@@ -524,7 +537,7 @@
    "what": "stepper driver board",
    "form": "board",
    "called": ["stepper driver", "motor driver"],
-   "setting": {"what": "the motor current", "how": "by the voltage at VREF, turned with the small screw", "formula": "VREF = 8 x I x R, I the peak current in A, R the sense resistors in ohm; with 0.068 ohm: 0.54 V for each A, with 0.1 ohm (many copies): 0.8 V", "v_per_a": 0.54, "named": "V[ _]?ref\\D{0,60}\\d+(?:[.,]\\d+)? ?m?V\\b|\\d(?:[.,]\\d+)? ?(?:m?V|volt)\\b[^.\\n|]{0,90}(?:screw|potentiometer|trimmer|Vref)|(?:screw|potentiometer|trimmer)[^.\\n|]{0,90}\\d[.,]\\d+ ?V\\b", "by": ["i", "r"]},
+   "setting": {"what": "the motor current", "how": "by the voltage at VREF, turned with the small screw", "formula": "VREF = 8 x I x R, I the peak current in A, R the sense resistors in ohm; with 0.05 ohm: 0.4 V for each A, with 0.068 ohm: 0.54 V, with 0.1 ohm (many copies): 0.8 V. Read the resistors first; if you cannot, begin at 0.4 V for each A", "v_per_a": 0.54, "named": "V[ _]?ref\\D{0,60}\\d+(?:[.,]\\d+)? ?m?V\\b|\\d(?:[.,]\\d+)? ?(?:m?V|volt)\\b[^.\\n|]{0,90}(?:screw|potentiometer|trimmer|Vref)|(?:screw|potentiometer|trimmer)[^.\\n|]{0,90}\\d[.,]\\d+ ?V\\b", "by": ["i", "r"]},
    "needs": [
     {"what": "a capacitor of 100 uF, 50 V, from VMOT to GND beside the board", "kind": "capacitor", "why": "without it spikes above 35 V kill it even at 12 V", "by": "c"},
     {"what": "RST joined to SLP", "kind": "link", "why": "RST floats, and the driver may not run", "by": "rst"}
@@ -584,7 +597,7 @@
     {"name": "M2", "aka": ["MODE2"], "dir": "in", "stands": [-0.5, 7.0], "high_from": 2.2, "by": ["in", "ih"]},
     {"name": "RST", "aka": ["RESET"], "dir": "in", "stands": [-0.5, 7.0], "high_from": 2.2, "must": "high", "by": ["ih", "sl"]},
     {"name": "SLP", "aka": ["SLEEP"], "dir": "in", "stands": [-0.5, 7.0], "high_from": 2.2, "must": "high", "by": ["ih", "sl"]},
-    {"name": "FAULT", "aka": ["FLT", "VDD"], "dir": "open_drain", "by": ["od"]},
+    {"name": "FAULT", "aka": ["FLT", "VDD"], "dir": "open_drain", "stands": [-0.5, 7.0], "by": ["od", "in"]},
     {"name": "VREF", "aka": ["REF"], "dir": "other", "by": ["i"]},
     {"name": "1A", "aka": ["A1", "OA1", "M1A", "A+"], "dir": "load", "by": ["v"]},
     {"name": "1B", "aka": ["A2", "OA2", "M1B", "A-"], "dir": "load", "by": ["v"]},
@@ -610,10 +623,12 @@
    "form": "board",
    "called": ["motor driver", "H-bridge"],
    "needs": [
-    {"what": "2 to 3 V more supply than the motor needs", "kind": "note", "why": "its transistors keep 1.8 to 3.2 V at 1 A", "by": "drop"}
+    {"what": "2 to 3 V more supply than the motor needs", "kind": "note", "why": "its transistors keep 1.8 to 3.2 V at 1 A", "by": "drop"},
+    {"what": "the regulator's jumper off when more than 12 V feeds it, and then 5 V fed to its pin 5V", "kind": "note", "why": "above 12 V the regulator on the board overheats", "by": "jump"},
+    {"what": "nothing that makes 5 V at its pin 5V while that jumper is on", "kind": "note", "why": "with the jumper on, the pin gives 5 V itself", "by": "both"}
    ],
    "pins": [
-    {"name": "12V", "aka": ["+12V", "VS", "VM", "VMS"], "dir": "power_in", "needs_v": [5.0, 35], "never_v": 35, "by": ["v", "abs", "jj"]},
+    {"name": "12V", "aka": ["+12V", "VS", "VM", "VMS"], "dir": "power_in", "needs_v": [5.0, 35], "never_v": 35, "by": ["v", "cap", "abs", "jj"]},
     {"name": "5V", "aka": ["+5V", "VSS"], "dir": "power_io", "needs_v": [4.5, 7.0], "never_v": 7.0, "makes_v": 5.0, "draws_ma": 36, "by": ["log", "j"]},
     {"name": "GND", "aka": ["G"], "dir": "ground", "by": ["v"]},
     {"name": "IN1", "dir": "in", "stands": [-0.3, 7.0], "high_from": 2.3, "by": ["in", "ih"]},
@@ -628,6 +643,9 @@
     {"name": "OUT4", "dir": "load", "gives_ma": [2000, 2000], "by": ["io"]}
    ],
    "evidence": {
+    "both": {"kind": "seller's page", "url": "https://support.envistiamall.com/kb/l298n-dual-h-bridge-dc-stepper-motor-pwm-drive-controller/", "quote": "OUTPUT when regulator jumper is installed (provides 5V to power your Arduino); INPUT when jumper is removed"},
+    "jump": {"kind": "seller's page", "url": "https://support.envistiamall.com/kb/l298n-dual-h-bridge-dc-stepper-motor-pwm-drive-controller/", "quote": "If your motor supply voltage exceeds 12V, you must remove the 5V regulator jumper to avoid damaging the onboard regulator"},
+    "cap": {"kind": "seller's page", "url": "https://www.handsontec.com/dataspecs/L298N%20Motor%20Driver.pdf", "page": 2, "quote": "220UF/35V"},
     "v": {"kind": "seller's page", "url": "https://www.handsontec.com/dataspecs/L298N%20Motor%20Driver.pdf", "page": 1, "quote": "Power Supply: DC 5 V - 35 V"},
     "abs": {"kind": "data sheet", "url": "https://www.sparkfun.com/datasheets/Robotics/L298_H_Bridge.pdf", "page": 2, "quote": "VS Power Supply 50 V"},
     "log": {"kind": "data sheet", "url": "https://www.sparkfun.com/datasheets/Robotics/L298_H_Bridge.pdf", "page": 3, "quote": "Logic Supply Voltage (pin 9) 4.5 5 7 V"},
@@ -659,10 +677,10 @@
     {"name": "PWMA", "dir": "in", "stands": [-0.2, 6.0], "high_from": "0.7*VCC", "by": ["in", "ih"]},
     {"name": "PWMB", "dir": "in", "stands": [-0.2, 6.0], "high_from": "0.7*VCC", "by": ["in", "ih"]},
     {"name": "STBY", "dir": "in", "stands": [-0.2, 6.0], "high_from": "0.7*VCC", "must": "high", "by": ["st", "in"]},
-    {"name": "AO1", "aka": ["AOUT1"], "dir": "load", "gives_ma": [1000, 2000], "by": ["i", "pk"]},
-    {"name": "AO2", "aka": ["AOUT2"], "dir": "load", "gives_ma": [1000, 2000], "by": ["i", "pk"]},
-    {"name": "BO1", "aka": ["BOUT1"], "dir": "load", "gives_ma": [1000, 2000], "by": ["i", "pk"]},
-    {"name": "BO2", "aka": ["BOUT2"], "dir": "load", "gives_ma": [1000, 2000], "by": ["i", "pk"]}
+    {"name": "AO1", "aka": ["AOUT1"], "dir": "load", "gives_ma": [1000, 1200], "by": ["i", "pk"]},
+    {"name": "AO2", "aka": ["AOUT2"], "dir": "load", "gives_ma": [1000, 1200], "by": ["i", "pk"]},
+    {"name": "BO1", "aka": ["BOUT1"], "dir": "load", "gives_ma": [1000, 1200], "by": ["i", "pk"]},
+    {"name": "BO2", "aka": ["BOUT2"], "dir": "load", "gives_ma": [1000, 1200], "by": ["i", "pk"]}
    ],
    "evidence": {
     "v": {"kind": "data sheet", "url": "https://cdn.sparkfun.com/datasheets/Robotics/TB6612FNG.pdf", "page": 3, "quote": "VM 4.5 5 13.5 V"},
@@ -672,7 +690,7 @@
     "ih": {"kind": "data sheet", "url": "https://cdn.sparkfun.com/datasheets/Robotics/TB6612FNG.pdf", "page": 5, "quote": "VIH Vcc×0.7"},
     "st": {"kind": "maker's page", "url": "https://www.pololu.com/product/713", "quote": "The STBY pin is pulled low internally"},
     "i": {"kind": "maker's page", "url": "https://www.pololu.com/product/713", "quote": "Output current continuous: 1 A per channel"},
-    "pk": {"kind": "data sheet", "url": "https://cdn.sparkfun.com/datasheets/Robotics/TB6612FNG.pdf", "page": 3, "quote": "tw=20ms Continuous pulse"}
+    "pk": {"kind": "data sheet", "url": "https://cdn.sparkfun.com/datasheets/Robotics/TB6612FNG.pdf", "page": 3, "quote": "Iout 1.2 Per 1ch"}
    }
   },
   {
@@ -687,14 +705,14 @@
     {"name": "GND", "aka": ["G", "POWER-"], "dir": "ground", "by": ["v"]},
     {"name": "IN1", "dir": "in", "stands": [-0.3, 7.0], "high_from": 1.5, "by": ["in", "ih"]},
     {"name": "IN2", "dir": "in", "stands": [-0.3, 7.0], "high_from": 1.5, "by": ["in", "ih"]},
-    {"name": "OUT1", "aka": ["MOTOR+"], "dir": "load", "gives_ma": [2000, 3600], "by": ["pk"]},
-    {"name": "OUT2", "aka": ["MOTOR-"], "dir": "load", "gives_ma": [2000, 3600], "by": ["pk"]}
+    {"name": "OUT1", "aka": ["MOTOR+"], "dir": "load", "gives_ma": [2000, 3500], "by": ["pk"]},
+    {"name": "OUT2", "aka": ["MOTOR-"], "dir": "load", "gives_ma": [2000, 3500], "by": ["pk"]}
    ],
    "evidence": {
     "v": {"kind": "data sheet", "url": "https://www.ti.com/lit/ds/symlink/drv8871.pdf", "page": 4, "quote": "Power supply voltage 6.5 45 V"},
     "in": {"kind": "data sheet", "url": "https://www.ti.com/lit/ds/symlink/drv8871.pdf", "page": 3, "quote": "Logic input voltage (IN1, IN2) -0.3 7 V"},
     "ih": {"kind": "data sheet", "url": "https://www.ti.com/lit/ds/symlink/drv8871.pdf", "page": 5, "quote": "Input logic high voltage 1.5 V"},
-    "pk": {"kind": "data sheet", "url": "https://www.ti.com/lit/ds/symlink/drv8871.pdf", "page": 4, "quote": "Peak output current (2) 0 3.6 A"},
+    "pk": {"kind": "data sheet", "url": "https://www.ti.com/lit/ds/symlink/drv8871.pdf", "page": 3, "quote": "Output current (100% duty cycle) 0 3.5 A"},
     "r": {"kind": "data sheet", "url": "https://www.ti.com/lit/ds/symlink/drv8871.pdf", "page": 9, "quote": "if RILIM = 32 kΩ, the DRV8871 device limits motor current to 2 A"},
     "min": {"kind": "data sheet", "url": "https://www.ti.com/lit/ds/symlink/drv8871.pdf", "page": 9, "quote": "The minimum allowed RILIM is 15 kΩ"}
    }
@@ -706,7 +724,8 @@
    "form": "board",
    "called": ["motor driver"],
    "copies": [
-    {"differs": "the small red and purple copies leave the sleep pin (EEP) open or behind a bridge named J2, and then do nothing", "test": "power it and meter from EEP to GND: it must read more than 2.5 V; if not, join it to 3.3 or 5 V", "pins": ["SLP"], "by": "seen"}
+    {"differs": "the small red and purple copies leave the sleep pin (EEP) open or behind a bridge named J2, and then do nothing", "test": "power it and meter from EEP to GND: it must read more than 2.5 V; if not, join it to 3.3 or 5 V", "pins": ["SLP"], "by": "seen"},
+    {"differs": "Pololu's board pulls the sleep pin up to the motor supply with 47 kohm, so it rests at up to 10 V", "test": "power it and meter from SLP to GND. If it reads more than the controller's own supply, leave the pin open, or let the controller only pull it down through a transistor", "pins": ["SLP"], "by": "slp"}
    ],
    "pins": [
     {"name": "VIN", "aka": ["VM", "VCC"], "dir": "power_in", "needs_v": [2.7, 10.8], "never_v": 11.8, "by": ["v", "abs"]},
@@ -715,14 +734,15 @@
     {"name": "AIN2", "aka": ["IN2"], "dir": "in", "stands": [-0.5, 7.0], "high_from": 2.0, "by": ["in", "ih"]},
     {"name": "BIN1", "aka": ["IN3"], "dir": "in", "stands": [-0.5, 7.0], "high_from": 2.0, "by": ["in", "ih"]},
     {"name": "BIN2", "aka": ["IN4"], "dir": "in", "stands": [-0.5, 7.0], "high_from": 2.0, "by": ["in", "ih"]},
-    {"name": "SLP", "aka": ["SLEEP", "EEP", "nSLEEP"], "dir": "in", "stands": [-0.5, 7.0], "high_from": 2.5, "by": ["in", "sl"]},
-    {"name": "FLT", "aka": ["ULT", "FAULT", "nFAULT"], "dir": "open_drain", "needs_pull_up": true, "by": ["od"]},
+    {"name": "SLP", "aka": ["SLEEP", "EEP", "nSLEEP"], "dir": "in", "stands": [-0.5, 7.0], "high_from": 2.5, "pulled_to": "VIN", "by": ["in", "slp", "sl"]},
+    {"name": "FLT", "aka": ["ULT", "FAULT", "nFAULT"], "dir": "open_drain", "stands": [-0.5, 7.0], "needs_pull_up": true, "by": ["od", "in"], "guess": ["stands"]},
     {"name": "AOUT1", "aka": ["OUT1"], "dir": "load", "gives_ma": [700, 2000], "by": ["i", "small"], "guess": ["gives_ma"]},
     {"name": "AOUT2", "aka": ["OUT2"], "dir": "load", "gives_ma": [700, 2000], "by": ["i", "small"], "guess": ["gives_ma"]},
     {"name": "BOUT1", "aka": ["OUT3"], "dir": "load", "gives_ma": [700, 2000], "by": ["i", "small"], "guess": ["gives_ma"]},
     {"name": "BOUT2", "aka": ["OUT4"], "dir": "load", "gives_ma": [700, 2000], "by": ["i", "small"], "guess": ["gives_ma"]}
    ],
    "evidence": {
+    "slp": {"kind": "maker's page", "url": "https://a.pololu-files.com/picture/0J3872.1200.png?be24819cfda62db228f849eec1f49b16", "quote": "VMM R3 47k SLP"},
     "v": {"kind": "data sheet", "url": "https://www.ti.com/lit/ds/symlink/drv8833.pdf", "page": 5, "quote": "Motor power supply voltage range (1) 2.7 10.8 V"},
     "abs": {"kind": "data sheet", "url": "https://www.ti.com/lit/ds/symlink/drv8833.pdf", "page": 5, "quote": "Power supply voltage -0.3 11.8 V"},
     "in": {"kind": "data sheet", "url": "https://www.ti.com/lit/ds/symlink/drv8833.pdf", "page": 5, "quote": "Digital input pin voltage -0.5 7 V"},
@@ -741,21 +761,26 @@
    "form": "board",
    "called": ["motor driver"],
    "limits": {"match": "L9110S?|HG7881\\w*", "what": "motor bridge", "kind": "driver", "supply": {"work_v": 12}, "pins": "VCC|VDD", "by": "v"},
+   "copies": [
+    {"differs": "the board pulls its four inputs up to VCC, which is the motor's supply: at 9 or 12 V that voltage reaches the controller's pins", "test": "power it alone and meter from A-IA to GND. Above the controller's own supply: take the four 10 kohm resistors off, or put a level shifter made for that voltage or optocouplers between", "pins": ["A-IA", "A-IB", "B-IA", "B-IB"], "by": "kill"}
+   ],
    "pins": [
     {"name": "VCC", "dir": "power_in", "needs_v": [2.5, 12], "by": ["v"]},
     {"name": "GND", "aka": ["G"], "dir": "ground", "by": ["v"]},
-    {"name": "A-IA", "aka": ["AIA", "A-1A"], "dir": "in", "by": ["in"]},
-    {"name": "A-IB", "aka": ["AIB", "A-1B"], "dir": "in", "by": ["in"]},
-    {"name": "B-IA", "aka": ["BIA", "B-1A"], "dir": "in", "by": ["in"]},
-    {"name": "B-IB", "aka": ["BIB", "B-2B"], "dir": "in", "by": ["in"]},
+    {"name": "A-IA", "aka": ["AIA", "A-1A"], "dir": "in", "stands": [-0.3, "VCC+0.3"], "pulled_to": "VCC", "by": ["pu", "in"], "guess": ["stands"]},
+    {"name": "A-IB", "aka": ["AIB", "A-1B"], "dir": "in", "stands": [-0.3, "VCC+0.3"], "pulled_to": "VCC", "by": ["pu", "in"], "guess": ["stands"]},
+    {"name": "B-IA", "aka": ["BIA", "B-1A"], "dir": "in", "stands": [-0.3, "VCC+0.3"], "pulled_to": "VCC", "by": ["pu", "in"], "guess": ["stands"]},
+    {"name": "B-IB", "aka": ["BIB", "B-2B"], "dir": "in", "stands": [-0.3, "VCC+0.3"], "pulled_to": "VCC", "by": ["pu", "in"], "guess": ["stands"]},
     {"name": "OA", "aka": ["MOTOR A"], "dir": "load", "gives_ma": [800, 2000], "by": ["i", "pk"]},
     {"name": "OB", "aka": ["MOTOR B"], "dir": "load", "gives_ma": [800, 2000], "by": ["i", "pk"]}
    ],
    "evidence": {
+    "kill": {"kind": "page of a third party", "url": "https://www.edn.com/l9110-motor-driver-primer/", "quote": "Because the control logic inputs are tied to VCC rail, it will damage the 5-V I/O microcontroller if used to control the module"},
+    "pu": {"kind": "page of a third party", "url": "https://www.edn.com/l9110-motor-driver-primer/", "quote": "By default, all control inputs are tied to VCC through 10K pull-up resistors"},
     "v": {"kind": "data sheet", "url": "https://www.elecrow.com/download/datasheet-l9110.pdf", "page": 2, "quote": "Supply Voltage 2.5 6 12 V"},
     "i": {"kind": "data sheet", "url": "https://www.elecrow.com/download/datasheet-l9110.pdf", "page": 2, "quote": "Continuous 750 800 850 mA"},
     "pk": {"kind": "data sheet", "url": "https://www.elecrow.com/download/datasheet-l9110.pdf", "page": 2, "quote": "Current peak - 1500 2000 mA"},
-    "in": {"kind": "reasoned", "quote": "its inputs are made for the level of its own supply; the short sheet gives no limit"}
+    "in": {"kind": "reasoned", "quote": "its inputs are made for the level of its own supply; the short sheet gives no limit, so no more than that supply is taken for safe"}
    }
   },
   {
@@ -800,7 +825,7 @@
    "called": ["stepper driver", "motor driver", "driver board"],
    "has": ["diode"],
    "pins": [
-    {"name": "+", "aka": ["VCC", "VDD", "5-12V", "5V", "12V"], "dir": "power_in", "needs_v": [5, 15], "never_v": 50, "by": ["p", "v"], "guess": ["needs_v"]},
+    {"name": "+", "aka": ["VCC", "VDD", "5-12V", "5V", "12V"], "dir": "power_in", "needs_v": [5, 12], "by": ["sup", "chip", "p"]},
     {"name": "-", "aka": ["GND", "G"], "dir": "ground", "by": ["p"]},
     {"name": "IN1", "dir": "in", "stands": [-0.3, 30], "high_from": 2.4, "by": ["in", "ma"]},
     {"name": "IN2", "dir": "in", "stands": [-0.3, 30], "high_from": 2.4, "by": ["in", "ma"]},
@@ -818,6 +843,8 @@
     {"name": "OUT7", "dir": "load", "gives_ma": [200, 500], "by": ["i", "v", "d"]}
    ],
    "evidence": {
+    "chip": {"kind": "reasoned", "quote": "the bare chip switches up to 50 V, but the lamps and the jumper of the board are made for 5 to 12 V"},
+    "sup": {"kind": "seller's page", "url": "https://www.makerguides.com/wp-content/uploads/2019/04/ULN2003-Stepper-Motor-Driver-PCB.pdf", "page": 1, "quote": "Supply Volts: 5-12VDC"},
     "v": {"kind": "data sheet", "url": "https://www.ti.com/lit/ds/symlink/uln2003a.pdf", "page": 4, "quote": "Collector-emitter voltage 50 V"},
     "in": {"kind": "data sheet", "url": "https://www.ti.com/lit/ds/symlink/uln2003a.pdf", "page": 4, "quote": "Input voltage(2) 30 V"},
     "i": {"kind": "data sheet", "url": "https://www.ti.com/lit/ds/symlink/uln2003a.pdf", "page": 4, "quote": "Peak collector current, See Figure 5-4 and Figure 5-5 500 mA"},
@@ -834,11 +861,13 @@
    "switch": true,
    "called": ["MOSFET"],
    "pins": [
-    {"name": "G", "aka": ["gate", "1"], "dir": "in", "stands": [-16, 16], "high_from": 4.0, "surely_off_v": 2.0, "by": ["g", "on", "th"]},
+    {"name": "G", "aka": ["gate", "1"], "dir": "in", "stands": [-10, 10], "high_from": 4.0, "surely_off_v": 2.0, "by": ["g10", "two", "g", "on", "th"]},
     {"name": "D", "aka": ["drain", "2", "tab"], "dir": "load", "stands": [0, 55], "gives_ma": [4000, 47000], "by": ["ds", "air"], "guess": ["gives_ma"]},
     {"name": "S", "aka": ["source", "3"], "dir": "ground", "by": ["ds"]}
    ],
    "evidence": {
+    "two": {"kind": "reasoned", "quote": "the IRLZ44N stands 16 V at its gate, the IRLZ44 without the N only 10 V; both go by this entry, so the lower one counts"},
+    "g10": {"kind": "data sheet", "url": "https://www.vishay.com/docs/91328/irlz44.pdf", "page": 1, "quote": "Gate-source voltage VGS ± 10"},
     "g": {"kind": "data sheet", "url": "https://www.infineon.com/dgdl/irlz44npbf.pdf?fileId=5546d462533600a40153567217c32725", "page": 1, "quote": "Gate-to-Source Voltage ± 16 V"},
     "on": {"kind": "data sheet", "url": "https://www.infineon.com/dgdl/irlz44npbf.pdf?fileId=5546d462533600a40153567217c32725", "page": 2, "quote": "0.035 VGS = 4.0V, ID = 21A"},
     "th": {"kind": "data sheet", "url": "https://www.infineon.com/dgdl/irlz44npbf.pdf?fileId=5546d462533600a40153567217c32725", "page": 2, "quote": "Gate Threshold Voltage 1.0 --- 2.0 V"},
@@ -933,14 +962,14 @@
    "switch": true,
    "called": ["MOSFET"],
    "pins": [
-    {"name": "G", "aka": ["gate"], "dir": "in", "stands": [-20, 20], "high_from": 5.0, "surely_off_v": 2.5, "by": ["g", "on", "th"]},
+    {"name": "G", "aka": ["gate"], "dir": "in", "stands": [-20, 20], "high_from": 5.0, "surely_off_v": 3.0, "by": ["g", "on", "th"]},
     {"name": "D", "aka": ["drain"], "dir": "load", "stands": [0, 60], "gives_ma": [100, 115], "by": ["ds", "air"], "guess": ["gives_ma"]},
     {"name": "S", "aka": ["source"], "dir": "ground", "by": ["ds"]}
    ],
    "evidence": {
     "g": {"kind": "data sheet", "url": "https://www.onsemi.com/pdf/datasheet/nds7002a-d.pdf", "page": 2, "quote": "Gate-Source Voltage"},
     "on": {"kind": "data sheet", "url": "https://www.onsemi.com/pdf/datasheet/nds7002a-d.pdf", "page": 3, "quote": "VGS = 5"},
-    "th": {"kind": "data sheet", "url": "https://www.onsemi.com/pdf/datasheet/nds7002a-d.pdf", "page": 2, "quote": "2N7002 1 2.1 2.5"},
+    "th": {"kind": "data sheet", "url": "https://www.onsemi.com/pdf/datasheet/nds7002a-d.pdf", "page": 2, "quote": "2N7000 0.8 2.1 3"},
     "ds": {"kind": "data sheet", "url": "https://www.onsemi.com/pdf/datasheet/nds7002a-d.pdf", "page": 2, "quote": "Drain-to-Source Voltage 60"},
     "air": {"kind": "reasoned", "quote": "the larger figure is for a case held at 25 C; in the open air, without a heat sink, about 0.1 A"}
    }
@@ -957,15 +986,20 @@
     {"differs": "the terminals carry other names on other copies", "test": "meter in ohm, nothing joined: the two that read 0 ohm to each other are the plus pair (supply and load plus); of the others the one joined to the big minus trace is supply minus, the last is load minus", "pins": ["OUT-"], "by": "th"}
    ],
    "limits": {"match": "AOD4184\\w*", "what": "MOSFET", "kind": "switch", "supply": {"work_v": 40, "abs_v": 40}, "pins": "D|drain", "by": "ds"},
+   "needs": [
+    {"what": "a diode across a motor, pump, valve or relay it switches (1N5819 or 1N4007, stripe to plus)", "kind": "diode", "why": "the board has none, and the spike when such a load is let go can kill its transistor", "by": "nod"}
+   ],
    "pins": [
     {"name": "PWM", "aka": ["TRIG", "signal", "IN", "signal +"], "dir": "in", "stands": [-0.3, 20], "high_from": 2.5, "isolated": true, "by": ["opt"]},
     {"name": "signal ground", "aka": ["signal GND", "TRIG-", "GND IN"], "dir": "ground", "isolated": true, "by": ["opt"]},
     {"name": "VIN+", "aka": ["supply plus", "DC+", "+"], "dir": "power_in", "needs_v": [4.5, 20], "never_v": 20, "by": ["half", "min", "g"], "sure_from_v": 9},
     {"name": "VIN-", "aka": ["supply minus", "DC-", "GND"], "dir": "ground", "by": ["ds"]},
     {"name": "OUT+", "aka": ["load plus"], "dir": "other", "by": ["ds"]},
-    {"name": "OUT-", "aka": ["load minus"], "dir": "load", "stands": [0, 40], "gives_ma": [5000, 13000], "by": ["air", "run", "ds"]}
+    {"name": "OUT-", "aka": ["load minus"], "dir": "load", "stands": [0, 40], "gives_ma": [5000, 10000], "by": ["ten", "run", "air", "ds"]}
    ],
    "evidence": {
+    "nod": {"kind": "seller's page", "url": "https://protosupplies.com/product/d4184-mosfet-control-module/", "quote": "the module does not have a fly-back diode on the board"},
+    "ten": {"kind": "seller's page", "url": "https://protosupplies.com/product/d4184-mosfet-control-module/", "quote": "10A continuous current handling capability"},
     "ds": {"kind": "data sheet", "url": "https://www.aosmd.com/sites/default/files/res/datasheets/AOD4184A.pdf", "page": 1, "quote": "Drain-Source Voltage VDS 40"},
     "g": {"kind": "data sheet", "url": "https://www.aosmd.com/sites/default/files/res/datasheets/AOD4184A.pdf", "page": 1, "quote": "Gate-Source Voltage VGS ±20"},
     "th": {"kind": "data sheet", "url": "https://www.aosmd.com/sites/default/files/res/datasheets/AOD4184A.pdf", "page": 2, "quote": "Gate Threshold Voltage ... 1.7 2.1 2.6 V"},
@@ -986,12 +1020,16 @@
    "needs": [
     {"what": "a resistor of about 1 kohm between the pin and the base", "kind": "resistor", "why": "the base is a diode to ground and takes whatever the pin gives", "by": "b"}
    ],
+   "copies": [
+    {"differs": "the order of the legs: a 2N3904 has emitter, base, collector from left to right, seen from the flat side; a P2N2222A has collector, base, emitter", "test": "meter on diode range, red on the middle leg: both others read 0.6 to 0.7 V, and the slightly higher one is the emitter", "pins": ["C", "E"], "by": "p2n"}
+   ],
    "pins": [
     {"name": "B", "aka": ["base"], "dir": "in", "base": true, "by": ["b"]},
     {"name": "C", "aka": ["collector"], "dir": "load", "gives_ma": [100, 200], "by": ["c"]},
     {"name": "E", "aka": ["emitter"], "dir": "ground", "by": ["c"]}
    ],
    "evidence": {
+    "p2n": {"kind": "data sheet", "url": "https://www.onsemi.com/pdf/datasheet/p2n2222a-d.pdf", "page": 1, "quote": "COLLECTOR 1 BASE 2 EMITTER 3"},
     "c": {"kind": "data sheet", "url": "https://www.onsemi.com/pdf/datasheet/2n3903-d.pdf", "page": 1, "quote": "Collector Current - Continuous IC 200 mAdc"},
     "b": {"kind": "reasoned", "quote": "a base-emitter junction holds at about 0.7 V"}
    }
@@ -1028,14 +1066,18 @@
     {"differs": "boards of the same look switch on with LOW or with HIGH, some by a jumper, and draw 2 to 20 mA from the pin", "test": "feed 5 V, leave IN open, then join IN to GND: it clicks (LOW) or stays silent (HIGH)", "pins": ["IN1", "IN2", "IN3", "IN4"], "by": "lo"},
     {"differs": "the input rests at the board's 5 V through its own LED. A 3.3 V controller neither switches it off for sure nor should be joined to 5 V", "test": "take the jumper VCC to JD-VCC off, 3.3 V to VCC and 5 V to JD-VCC; the relay must click at LOW and let go at HIGH", "pins": ["VCC"], "by": "jd"}
    ],
+   "needs": [
+    {"what": "no more than 7 A at 240 V AC or 28 V DC over its contacts, and 3 A for a motor, pump or transformer", "kind": "note", "why": "the 10 A printed on it holds for 125 V AC, and at 240 V only for the kind without an NC contact", "by": "ct"},
+    {"what": "for mains: a closed insulating case, a fuse, the relay in the live wire, nothing of the low-voltage side near the contact side, and somebody who may do mains work", "kind": "note", "why": "with mains at COM the underside of the board and the screws are live, and how far they keep from the low-voltage side is not known for these boards", "by": "live"}
+   ],
    "pins": [
     {"name": "VCC", "aka": ["DC+", "5V"], "dir": "power_in", "needs_v": [4.5, 5.5], "never_v": 6.0, "draws_ma": 20, "by": ["v"], "guess": ["draws_ma", "needs_v"]},
     {"name": "JD-VCC", "aka": ["RY-VCC"], "dir": "power_in", "needs_v": [4.5, 5.5], "draws_ma": 288, "by": ["jd", "coil"], "guess": ["draws_ma", "needs_v"]},
     {"name": "GND", "aka": ["DC-", "G"], "dir": "ground", "by": ["v"]},
-    {"name": "IN1", "dir": "in", "stands": [-0.3, "VCC+0.3"], "pulled_to": "VCC", "sinks_ma": 5, "isolated": false, "relay_in": true, "by": ["in", "lo"], "guess": ["stands"]},
-    {"name": "IN2", "dir": "in", "stands": [-0.3, "VCC+0.3"], "pulled_to": "VCC", "sinks_ma": 5, "isolated": false, "relay_in": true, "by": ["in", "lo"], "guess": ["stands"]},
-    {"name": "IN3", "dir": "in", "stands": [-0.3, "VCC+0.3"], "pulled_to": "VCC", "sinks_ma": 5, "isolated": false, "relay_in": true, "by": ["in", "lo"], "guess": ["stands"]},
-    {"name": "IN4", "dir": "in", "stands": [-0.3, "VCC+0.3"], "pulled_to": "VCC", "sinks_ma": 5, "isolated": false, "relay_in": true, "by": ["in", "lo"], "guess": ["stands"]},
+    {"name": "IN1", "dir": "in", "stands": [-0.3, "VCC+0.3"], "pulled_to": "VCC", "sinks_ma": 20, "isolated": false, "relay_in": true, "by": ["drive", "in", "lo"], "guess": ["stands"]},
+    {"name": "IN2", "dir": "in", "stands": [-0.3, "VCC+0.3"], "pulled_to": "VCC", "sinks_ma": 20, "isolated": false, "relay_in": true, "by": ["drive", "in", "lo"], "guess": ["stands"]},
+    {"name": "IN3", "dir": "in", "stands": [-0.3, "VCC+0.3"], "pulled_to": "VCC", "sinks_ma": 20, "isolated": false, "relay_in": true, "by": ["drive", "in", "lo"], "guess": ["stands"]},
+    {"name": "IN4", "dir": "in", "stands": [-0.3, "VCC+0.3"], "pulled_to": "VCC", "sinks_ma": 20, "isolated": false, "relay_in": true, "by": ["drive", "in", "lo"], "guess": ["stands"]},
     {"name": "COM1", "aka": ["K1 COM"], "dir": "contact", "by": ["ct"]},
     {"name": "NO1", "aka": ["K1 NO"], "dir": "contact", "by": ["ct"]},
     {"name": "NC1", "aka": ["K1 NC"], "dir": "contact", "by": ["ct"]},
@@ -1050,12 +1092,15 @@
     {"name": "NC4", "aka": ["K4 NC"], "dir": "contact", "by": ["ct"]}
    ],
    "evidence": {
+    "drive": {"kind": "seller's page", "url": "https://www.handsontec.com/dataspecs/4Ch-relay.pdf", "page": 1, "quote": "each channel needs a 15-20mA driver current"},
+    "live": {"kind": "reasoned", "quote": "with mains at COM, the solder points under the relay and the screws of its terminal carry mains; no paper of these boards gives the distance to the low-voltage side"},
+    "ind": {"kind": "data sheet", "url": "https://www.handsontec.com/dataspecs/relay/SRD-05VDC-SL-C.pdf", "page": 2, "quote": "Inductive Load 3A 120VAC 3A 28VDC"},
     "v": {"kind": "page of a third party", "url": "https://components101.com/switches/5v-four-channel-relay-module-pinout-features-applications-working-datasheet", "quote": "Supply voltage - 3.75V to 6V"},
     "lo": {"kind": "seller's page", "url": "https://www.handsontec.com/dataspecs/4Ch-relay.pdf", "page": 3, "quote": "The digital inputs from Arduino are Active LOW"},
     "jd": {"kind": "seller's page", "url": "https://www.handsontec.com/dataspecs/4Ch-relay.pdf", "page": 3, "quote": "It is sometimes possible to use this relay boards with 3.3V signals, if the JD-VCC (Relay Power) is provided from a +5V supply and the VCC to JD-VCC jumper is removed"},
     "in": {"kind": "page of a third party", "url": "https://components101.com/switches/5v-four-channel-relay-module-pinout-features-applications-working-datasheet", "quote": "Trigger current - 5mA"},
     "coil": {"kind": "data sheet", "url": "https://www.handsontec.com/dataspecs/relay/SRD-05VDC-SL-C.pdf", "page": 2, "quote": "05 05 71.4 70"},
-    "ct": {"kind": "data sheet", "url": "https://www.handsontec.com/dataspecs/relay/SRD-05VDC-SL-C.pdf", "page": 2, "quote": "10A 28VDC"}
+    "ct": {"kind": "data sheet", "url": "https://www.handsontec.com/dataspecs/relay/SRD-05VDC-SL-C.pdf", "page": 2, "quote": "FORM C 7A 28VDC 10A 125VAC 7A 240VAC"}
    }
   },
   {
@@ -1070,22 +1115,29 @@
     {"differs": "boards of the same look switch on with LOW or with HIGH, some by a jumper, and draw 2 to 20 mA from the pin", "test": "feed 5 V, leave IN open, then join IN to GND: it clicks (LOW) or stays silent (HIGH)", "pins": ["IN1"], "by": "lo"},
     {"differs": "the input rests at the board's 5 V through its own LED. A 3.3 V controller neither switches it off for sure nor should be joined to 5 V", "test": "take the jumper VCC to JD-VCC off, 3.3 V to VCC and 5 V to JD-VCC; the relay must click at LOW and let go at HIGH", "pins": ["VCC"], "by": "jd"}
    ],
+   "needs": [
+    {"what": "no more than 7 A at 240 V AC or 28 V DC over its contacts, and 3 A for a motor, pump or transformer", "kind": "note", "why": "the 10 A printed on it holds for 125 V AC, and at 240 V only for the kind without an NC contact", "by": "ct"},
+    {"what": "for mains: a closed insulating case, a fuse, the relay in the live wire, nothing of the low-voltage side near the contact side, and somebody who may do mains work", "kind": "note", "why": "with mains at COM the underside of the board and the screws are live, and how far they keep from the low-voltage side is not known for these boards", "by": "live"}
+   ],
    "pins": [
     {"name": "VCC", "aka": ["DC+", "5V"], "dir": "power_in", "needs_v": [4.5, 5.5], "never_v": 6.0, "draws_ma": 20, "by": ["v"], "guess": ["draws_ma", "needs_v"]},
     {"name": "JD-VCC", "aka": ["RY-VCC"], "dir": "power_in", "needs_v": [4.5, 5.5], "draws_ma": 72, "by": ["jd", "coil"], "guess": ["draws_ma", "needs_v"]},
     {"name": "GND", "aka": ["DC-", "G"], "dir": "ground", "by": ["v"]},
-    {"name": "IN1", "aka": ["IN", "S", "signal"], "dir": "in", "stands": [-0.3, "VCC+0.3"], "pulled_to": "VCC", "sinks_ma": 5, "isolated": false, "relay_in": true, "by": ["in", "lo"], "guess": ["stands"]},
+    {"name": "IN1", "aka": ["IN", "S", "signal"], "dir": "in", "stands": [-0.3, "VCC+0.3"], "pulled_to": "VCC", "sinks_ma": 20, "isolated": false, "relay_in": true, "by": ["drive", "in", "lo"], "guess": ["stands"]},
     {"name": "COM1", "aka": ["COM", "K1 COM"], "dir": "contact", "by": ["ct"]},
     {"name": "NO1", "aka": ["NO", "K1 NO"], "dir": "contact", "by": ["ct"]},
     {"name": "NC1", "aka": ["NC", "K1 NC"], "dir": "contact", "by": ["ct"]}
    ],
    "evidence": {
+    "drive": {"kind": "seller's page", "url": "https://www.handsontec.com/dataspecs/4Ch-relay.pdf", "page": 1, "quote": "each channel needs a 15-20mA driver current"},
+    "live": {"kind": "reasoned", "quote": "with mains at COM, the solder points under the relay and the screws of its terminal carry mains; no paper of these boards gives the distance to the low-voltage side"},
+    "ind": {"kind": "data sheet", "url": "https://www.handsontec.com/dataspecs/relay/SRD-05VDC-SL-C.pdf", "page": 2, "quote": "Inductive Load 3A 120VAC 3A 28VDC"},
     "v": {"kind": "page of a third party", "url": "https://components101.com/switches/5v-single-channel-relay-module-pinout-features-applications-working-datasheet", "quote": "Supply voltage - 3.75V to 6V"},
     "lo": {"kind": "seller's page", "url": "https://www.handsontec.com/dataspecs/4Ch-relay.pdf", "page": 3, "quote": "The digital inputs from Arduino are Active LOW"},
     "jd": {"kind": "seller's page", "url": "https://www.handsontec.com/dataspecs/4Ch-relay.pdf", "page": 3, "quote": "It is sometimes possible to use this relay boards with 3.3V signals, if the JD-VCC (Relay Power) is provided from a +5V supply and the VCC to JD-VCC jumper is removed"},
     "in": {"kind": "page of a third party", "url": "https://components101.com/switches/5v-four-channel-relay-module-pinout-features-applications-working-datasheet", "quote": "Trigger current - 5mA"},
     "coil": {"kind": "data sheet", "url": "https://www.handsontec.com/dataspecs/relay/SRD-05VDC-SL-C.pdf", "page": 2, "quote": "05 05 71.4 70"},
-    "ct": {"kind": "data sheet", "url": "https://www.handsontec.com/dataspecs/relay/SRD-05VDC-SL-C.pdf", "page": 2, "quote": "10A 28VDC"}
+    "ct": {"kind": "data sheet", "url": "https://www.handsontec.com/dataspecs/relay/SRD-05VDC-SL-C.pdf", "page": 2, "quote": "FORM C 7A 28VDC 10A 125VAC 7A 240VAC"}
    }
   },
   {
@@ -1097,16 +1149,17 @@
    "called": ["step-down board", "converter"],
    "setting": {"what": "the output voltage", "how": "with the small screw, before anything hangs on it", "formula": "turn until the meter at OUT shows the wanted volts; do not trust what a new board arrives with", "named": "\\d(?:[.,]\\d+)? ?V\\b", "near": true, "by": ["v"]},
    "copies": [
-    {"differs": "the input capacitor on many boards is rated 35 V, so the board stands less than the chip", "test": "read the print on the two round capacitors", "pins": ["IN+"], "by": "abs"}
+    {"differs": "the chip works up to 40 V, but boards are sold for 35 V, and on some the input capacitor is rated no higher", "test": "read the print on the two round capacitors", "pins": ["IN+"], "by": "b"}
    ],
    "pins": [
-    {"name": "IN+", "aka": ["VIN", "IN", "VI", "+IN", "VIN+"], "dir": "power_in", "needs_v": [4.5, 40], "never_v": 45, "by": ["v", "abs", "i", "h"]},
+    {"name": "IN+", "aka": ["VIN", "IN", "VI", "+IN", "VIN+"], "dir": "power_in", "needs_v": [4.5, 35], "never_v": 45, "varies_v": 40, "by": ["b", "v", "abs"]},
     {"name": "IN-", "aka": ["VIN-", "GND", "G", "GND IN"], "dir": "ground", "by": ["v", "abs", "i", "h"]},
     {"name": "OUT+", "aka": ["VOUT", "OUT", "VO", "VOUT+", "+OUT", "5V OUT"], "dir": "power_out", "makes_v": null, "gives_ma": [2000, 3000], "by": ["v", "abs", "i", "h"], "guess": ["gives_ma"]},
     {"name": "OUT-", "aka": ["VOUT-", "GND OUT"], "dir": "ground", "by": ["v", "abs", "i", "h"]},
     {"name": "EN", "aka": ["ON/OFF"], "dir": "other", "by": ["v", "abs", "i", "h"]}
    ],
    "evidence": {
+    "b": {"kind": "seller's page", "url": "https://akizukidenshi.com/goodsaffix/MBC2596-01.pdf", "page": 1, "quote": "Input voltage range: DC 4V to 35V"},
     "v": {"kind": "data sheet", "url": "https://www.ti.com/lit/ds/symlink/lm2596.pdf", "page": 5, "quote": "Supply voltage 4.5 40 V"},
     "abs": {"kind": "data sheet", "url": "https://www.ti.com/lit/ds/symlink/lm2596.pdf", "page": 5, "quote": "Maximum supply voltage (VIN) 45 V"},
     "i": {"kind": "data sheet", "url": "https://www.ti.com/lit/ds/symlink/lm2596.pdf", "page": 1, "quote": "3-A output load current"},
@@ -1316,12 +1369,17 @@
    "what": "charger board for one lithium cell",
    "form": "board",
    "called": ["charger board"],
-   "setting": {"what": "the charging current", "how": "by one resistor on the board", "formula": "boards come with 1.2 kohm: 1 A. A cell under 1000 mAh wants less: I in mA = 1200 / R in kohm", "named": "R_?PROG|charg\\w+ (?:current|at)\\D{0,30}\\d|\\d+ ?mA\\b[^.\\n|]{0,40}charg|1\\.2 ?k", "by": ["i"]},
+   "setting": {"what": "the charging current", "how": "by one resistor on the board", "formula": "boards come with 1.2 kohm: 1 A. I in mA = 1200 / R in kohm. Take what the cell's own sheet allows; without one no more than half its capacity: 1 A only from 2000 mAh on, 2.4 kohm (500 mA) for 1000 mAh, 10 kohm (130 mA) for 260 mAh", "named": "R_?PROG|charg\\w+ (?:current|at)\\D{0,30}\\d|\\d+ ?mA\\b[^.\\n|]{0,40}charg|1\\.2 ?k", "by": ["i", "form", "half"]},
    "copies": [
     {"differs": "boards with six pads (B+, B-, OUT+, OUT-) also guard the cell against emptying; those with four do not", "test": "count the pads and chips: the guarded one has three chips", "pins": ["OUT+", "B+"], "by": "c"}
    ],
+   "needs": [
+    {"what": "a lithium cell for 4.2 V, plus to B+ and minus to B-, metered before it is joined", "kind": "note", "why": "joined the wrong way round it burns the chip and can heat the cell", "by": "rev"},
+    {"what": "no LiFePO4 cell, and no two cells in a row", "kind": "note", "why": "it charges to 4.2 V, and a LiFePO4 cell ends at about 3.6 V", "by": "fe"},
+    {"what": "a cell that rests while it is charged, or a board made to feed and charge at once", "kind": "note", "why": "while the cell feeds something the charger never sees the end of charging", "by": "n"}
+   ],
    "pins": [
-    {"name": "IN+", "aka": ["5V", "VIN", "+"], "dir": "power_in", "needs_v": [4.5, 5.5], "never_v": 8.0, "draws_ma": 1000, "by": ["v"], "guess": ["needs_v"]},
+    {"name": "IN+", "aka": ["5V", "VIN", "+"], "dir": "power_in", "needs_v": [4.5, 5.5], "never_v": 8.0, "draws_ma": 1000, "by": ["in", "v", "i"]},
     {"name": "IN-", "aka": ["GND", "-"], "dir": "ground", "by": ["v"]},
     {"name": "B+", "aka": ["BAT+", "BAT"], "dir": "power_io", "needs_v": [2.5, 4.25], "makes_v": 4.2, "by": ["c"], "guess": ["needs_v"]},
     {"name": "B-", "aka": ["BAT-"], "dir": "ground", "by": ["c"]},
@@ -1329,6 +1387,11 @@
     {"name": "OUT-", "dir": "ground", "by": ["c"]}
    ],
    "evidence": {
+    "in": {"kind": "page of a third party", "url": "https://www.open-electronics.org/tp4056-module-with-protection-li-ion-and-li-po-charger/", "quote": "input: 4.5 to 5.5 V"},
+    "rev": {"kind": "reasoned", "quote": "its sheet names no protection against a cell joined the wrong way round, and builders report chips that burn"},
+    "form": {"kind": "data sheet", "url": "https://dlnmh9ip6v2uc.cloudfront.net/datasheets/Prototyping/TP4056.pdf", "page": 2, "quote": "PROG × 1200 (VPROG=1V)"},
+    "fe": {"kind": "page of a third party", "url": "https://bluegrays.com/en/blog/tp4056-wiring-18650-charger-module", "quote": "Single-cell (1S) 3.7 V Li-ion and LiPo only; not LiFePO4"},
+    "half": {"kind": "page of a third party", "url": "https://bluegrays.com/en/blog/tp4056-wiring-18650-charger-module", "quote": "keep the charge current at around half the battery capacity (0.5C): 250 mA suits a 500 mAh LiPo and 1 A suits a 2600 mAh 18650"},
     "v": {"kind": "data sheet", "url": "https://dlnmh9ip6v2uc.cloudfront.net/datasheets/Prototyping/TP4056.pdf", "page": 2, "quote": "Input Supply Voltage ● 4.0 5 8.0 V"},
     "c": {"kind": "data sheet", "url": "https://dlnmh9ip6v2uc.cloudfront.net/datasheets/Prototyping/TP4056.pdf", "page": 2, "quote": "regulation voltage of 4.2V"},
     "i": {"kind": "data sheet", "url": "https://dlnmh9ip6v2uc.cloudfront.net/datasheets/Prototyping/TP4056.pdf", "page": 2, "quote": "RPROG = 1.2k, Current ● 950 1000 1050 mA"},
@@ -1375,9 +1438,10 @@
     {"name": "RS-", "aka": ["VIN-"], "dir": "other", "by": ["i"]},
     {"name": "GND", "aka": ["G"], "dir": "ground", "by": ["v"]},
     {"name": "OUT", "aka": ["AT"], "dir": "analog_out", "gives": 3.0, "over_v": 3.3, "by": ["o", "m"]},
-    {"name": "SIGN", "dir": "open_drain", "needs_pull_up": true, "by": ["s"]}
+    {"name": "SIGN", "dir": "open_drain", "stands": [-0.3, 40], "needs_pull_up": true, "by": ["s", "sg"]}
    ],
    "evidence": {
+    "sg": {"kind": "data sheet", "url": "https://www.analog.com/media/en/technical-documentation/data-sheets/max471-max472.pdf", "page": 3, "quote": "Voltage at SIGN -0.3V to +40V"},
     "v": {"kind": "data sheet", "url": "https://www.analog.com/media/en/technical-documentation/data-sheets/max471-max472.pdf", "page": 2, "quote": "3V to 36V Supply Operation"},
     "abs": {"kind": "data sheet", "url": "https://www.analog.com/media/en/technical-documentation/data-sheets/max471-max472.pdf", "page": 3, "quote": "Supply Voltage, RS+, RS-, VCC to GND....................-0.3V, +40V"},
     "i": {"kind": "data sheet", "url": "https://www.analog.com/media/en/technical-documentation/data-sheets/max471-max472.pdf", "page": 3, "quote": "RMS Current, RS+ to RS- (MAX471 only)..........................±3.3A"},
@@ -1392,6 +1456,9 @@
    "what": "current sensor board, magnetic",
    "form": "board",
    "called": ["current sensor"],
+   "needs": [
+    {"what": "for mains: a closed insulating case, and nobody touches the low-voltage side while it is live", "kind": "note", "why": "its chip keeps mains of 230 V from the other side by basic insulation only, not by the reinforced kind, and how far the tracks of a small board keep apart is not known", "by": "iso"}
+   ],
    "pins": [
     {"name": "VCC", "aka": ["5V"], "dir": "power_in", "needs_v": [4.5, 5.5], "never_v": 8, "draws_ma": 13, "by": ["v", "abs", "i"]},
     {"name": "GND", "aka": ["G"], "dir": "ground", "by": ["v"]},
@@ -1400,6 +1467,7 @@
     {"name": "IP-", "dir": "other", "by": ["o"]}
    ],
    "evidence": {
+    "iso": {"kind": "data sheet", "url": "https://www.sparkfun.com/datasheets/BreakoutBoards/0712.pdf", "page": 2, "quote": "Reinforced Isolation Voltage 184 Vpeak ... Basic Isolation Voltage 354 Vpeak"},
     "v": {"kind": "data sheet", "url": "https://www.sparkfun.com/datasheets/BreakoutBoards/0712.pdf", "page": 4, "quote": "Supply Voltage VCC 4.5 5.0 5.5 V"},
     "abs": {"kind": "data sheet", "url": "https://www.sparkfun.com/datasheets/BreakoutBoards/0712.pdf", "page": 2, "quote": "Supply Voltage VCC 8 V"},
     "i": {"kind": "data sheet", "url": "https://www.sparkfun.com/datasheets/BreakoutBoards/0712.pdf", "page": 4, "quote": "Supply Current ICC VCC = 5.0 V, output open - 10 13 mA"},
@@ -1437,12 +1505,16 @@
    "what": "motion sensor board",
    "form": "board",
    "called": ["motion sensor", "PIR"],
+   "copies": [
+    {"differs": "one page gives 4.5 to 12 V for the supply, another 5 to 20 V", "test": "feed it 5 to 12 V, which suits both", "pins": ["VCC"], "by": "v"}
+   ],
    "pins": [
-    {"name": "VCC", "aka": ["+", "5V"], "dir": "power_in", "needs_v": [4.5, 20], "draws_ma": 1, "by": ["v"], "guess": ["draws_ma"]},
+    {"name": "VCC", "aka": ["+", "5V"], "dir": "power_in", "needs_v": [4.5, 12], "varies_v": 20, "draws_ma": 1, "by": ["v12", "v"], "guess": ["draws_ma"]},
     {"name": "GND", "aka": ["-", "G"], "dir": "ground", "by": ["v"]},
     {"name": "OUT", "aka": ["O"], "dir": "out", "gives": 3.3, "by": ["o"]}
    ],
    "evidence": {
+    "v12": {"kind": "page of a third party", "url": "https://components101.com/sensors/hc-sr501-pir-sensor", "quote": "Can range from 4.5V- 12V"},
     "v": {"kind": "seller's page", "url": "https://www.handsontec.com/dataspecs/SR501%20Motion%20Sensor.pdf", "page": 1, "quote": "Operating Voltage: 5~20Vdc"},
     "o": {"kind": "seller's page", "url": "https://www.handsontec.com/dataspecs/SR501%20Motion%20Sensor.pdf", "page": 1, "quote": "TTL Output: 3.3V/0V"}
    }
@@ -1454,15 +1526,18 @@
    "form": "part",
    "called": ["temperature sensor", "humidity sensor"],
    "copies": [
-    {"differs": "on a small board with three pins the pull-up resistor is already fitted; the bare part with four pins has none", "test": "count the pins; or meter in ohm from data to VCC: about 5 to 10 kohm", "pins": ["DATA"], "by": "p"}
+    {"differs": "on a small board with three pins the pull-up resistor is already fitted; the bare part with four pins has none", "test": "count the pins; or meter in ohm from data to VCC: about 5 to 10 kohm", "pins": ["DATA"], "by": "p"},
+    {"differs": "the order of the three pins on the small boards: plus is in the middle on some and at the edge on others", "test": "read the print beside the pins; a wrong pair heats the sensor and kills it", "pins": ["VCC", "GND", "DATA"], "by": "seen"}
    ],
-   "limits": {"match": "DHT11\\w*", "what": "humidity sensor", "kind": "chip", "supply": {"work_v": 5.5, "abs_v": 6}, "by": "v"},
+   "limits": {"match": "DHT11\\w*", "what": "humidity sensor", "kind": "chip", "supply": {"work_v": 5.5}, "by": "v11"},
    "pins": [
-    {"name": "VCC", "aka": ["VDD", "+", "1"], "dir": "power_in", "needs_v": [3.3, 5.5], "draws_ma": 3, "by": ["v"], "guess": ["draws_ma"]},
+    {"name": "VCC", "aka": ["VDD", "+", "1"], "dir": "power_in", "needs_v": [3.3, 5.5], "draws_ma": 3, "by": ["v", "v11"], "guess": ["draws_ma"]},
     {"name": "GND", "aka": ["-", "G", "4"], "dir": "ground", "by": ["v"]},
     {"name": "DATA", "aka": ["OUT", "S", "SDA", "2"], "dir": "io", "gives": "VCC", "stands": [-0.3, "VCC+0.3"], "open_drain": true, "needs_pull_up": true, "pull_up": "10 kohm", "by": ["p"], "guess": ["gives", "stands"]}
    ],
    "evidence": {
+    "seen": {"kind": "reasoned", "quote": "what sellers' pages and builders report of copies; no paper of a maker"},
+    "v11": {"kind": "data sheet", "url": "https://www.mouser.com/datasheet/2/758/DHT11-Technical-Data-Sheet-Translated-Version-1143054.pdf", "page": 5, "quote": "DHT11’s power supply is 3-5.5V DC"},
     "v": {"kind": "data sheet", "url": "https://www.sparkfun.com/datasheets/Sensors/Temperature/DHT22.pdf", "page": 2, "quote": "Power supply 3.3-6V DC"},
     "p": {"kind": "maker's page", "url": "https://learn.adafruit.com/dht/connecting-to-a-dhtxx-sensor", "quote": "You will want to place a 10 Kohm resistor between VCC and the data pin"},
     "c": {"kind": "data sheet", "url": "https://www.sparkfun.com/datasheets/Sensors/Temperature/DHT22.pdf", "page": 5, "quote": "One capacitor valued 100nF can be added between VDD and GND"}
@@ -1646,7 +1721,7 @@
    "form": "board",
    "called": ["clock", "RTC"],
    "copies": [
-    {"differs": "the ZS-042 sends current into its coin cell. A CR2032 must not be charged and can swell or leak; and from 5 V even a rechargeable LIR2032 may be filled too far", "test": "CR2032: lift the diode or the 200 ohm resistor beside it. LIR2032: feed the board 3.3 V, or lift them too", "pins": ["VCC"], "matters": true, "by": "b", "settled": "(?:lift|remove|take off)[^.\\n]{0,60}(?:diode|resistor)[^.\\n]{0,80}(?:cell|DS3231|ZS-042)"}
+    {"differs": "the ZS-042 sends current into its coin cell. A CR2032 must not be charged and can swell or leak; and from 5 V even a rechargeable LIR2032 may be filled too far", "test": "CR2032: lift the diode or the 200 ohm resistor beside it. LIR2032: feed the board 3.3 V, or lift them too", "pins": ["VCC"], "matters": true, "by": "off", "settled": "(?:lift|remove|take off)[^.\\n]{0,60}(?:diode|resistor)[^.\\n]{0,80}(?:cell|DS3231|ZS-042)"}
    ],
    "limits": {"match": "DS3231\\w*", "what": "clock", "kind": "chip", "supply": {"work_v": 5.5, "abs_v": 6}, "pins": "VCC", "pin_v": 6.0, "by": "abs"},
    "pins": [
@@ -1658,6 +1733,8 @@
     {"name": "32K", "dir": "open_drain", "stands": [-0.3, 6.0], "pulled_to": "VCC", "by": ["abs"]}
    ],
    "evidence": {
+    "off": {"kind": "page of a third party", "url": "https://www.onetransistor.eu/2019/07/zs042-ds3231-battery-charging-circuit.html", "quote": "When powered at 5 V, I highly suggest disabling charging circuit"},
+    "ch": {"kind": "page of a third party", "url": "https://www.onetransistor.eu/2019/07/zs042-ds3231-battery-charging-circuit.html", "quote": "which is made of a 200 ohms resistor and 1N4148 diode"},
     "v": {"kind": "data sheet", "url": "https://www.analog.com/media/en/technical-documentation/data-sheets/ds3231.pdf", "page": 2, "quote": "VCC 2.3 3.3 5.5 V"},
     "abs": {"kind": "data sheet", "url": "https://www.analog.com/media/en/technical-documentation/data-sheets/ds3231.pdf", "page": 2, "quote": "Voltage Range on Any Pin Relative to Ground.....-0.3V to +6.0V"},
     "h": {"kind": "reasoned", "quote": "the lines are pulled up to VCC on the board with 4.7 kohm"},
@@ -1674,14 +1751,16 @@
     {"differs": "XSHUT and GPIO1 of many boards go straight to the 2.8 V chip and stand 3.6 V, whatever feeds VIN", "test": "never join them to a 5 V pin; leave them open if unused", "pins": ["XSHUT", "GPIO1"], "by": "abs"}
    ],
    "pins": [
-    {"name": "VIN", "aka": ["VCC"], "dir": "power_in", "needs_v": [2.6, 5.5], "draws_ma": 20, "by": ["v"], "guess": ["draws_ma"]},
+    {"name": "VIN", "aka": ["VCC"], "dir": "power_in", "needs_v": [2.6, 5.5], "draws_ma": 40, "by": ["v", "i"]},
     {"name": "GND", "aka": ["G"], "dir": "ground", "by": ["v"]},
     {"name": "SDA", "aka": ["DA", "SDI"], "dir": "io", "gives": "VIN", "stands": [-0.3, "VIN+0.3"], "high_from": "0.7*VIN", "open_drain": true, "pulled_to": "VIN", "by": ["l"]},
     {"name": "SCL", "aka": ["CL", "SCK"], "dir": "in", "stands": [-0.3, "VIN+0.3"], "high_from": "0.7*VIN", "pulled_to": "VIN", "by": ["l"]},
-    {"name": "XSHUT", "aka": ["SHUT"], "dir": "in", "stands": [-0.5, 3.6], "by": ["abs"]},
+    {"name": "XSHUT", "aka": ["SHUT"], "dir": "in", "stands": [-0.5, 3.6], "by": ["abs", "x"]},
     {"name": "GPIO1", "dir": "open_drain", "stands": [-0.5, 3.6], "needs_pull_up": true, "by": ["abs"]}
    ],
    "evidence": {
+    "x": {"kind": "maker's page", "url": "https://www.pololu.com/product/2490", "quote": "This input is not level-shifted and it is not 5V-tolerant"},
+    "i": {"kind": "maker's page", "url": "https://www.pololu.com/product/2490", "quote": "peak current can reach 40 mA"},
     "v": {"kind": "maker's page", "url": "https://www.pololu.com/product/2490", "quote": "Operating voltage: 2.6 V to 5.5 V"},
     "l": {"kind": "maker's page", "url": "https://www.pololu.com/product/2490", "quote": "The SCL and SDA level shifters pull the I²C lines high to this level"},
     "abs": {"kind": "data sheet", "url": "https://www.st.com/resource/en/datasheet/vl53l0x.pdf", "page": 19, "quote": "AVDD -0.5 - 3.6 V"}
@@ -1813,7 +1892,7 @@
    "pins": [
     {"name": "VCC", "aka": ["5V"], "dir": "power_in", "needs_v": [3.2, 5.0], "draws_ma": 200, "by": ["v"], "guess": ["draws_ma"]},
     {"name": "GND", "aka": ["G"], "dir": "ground", "by": ["v"]},
-    {"name": "RX", "dir": "in", "stands": [-0.3, 3.6], "series_ok": true, "by": ["u", "r"]},
+    {"name": "RX", "dir": "in", "stands": [-0.3, 3.6], "series_ok": true, "by": ["u", "r"], "guess": ["stands"]},
     {"name": "TX", "dir": "out", "gives": 3.3, "by": ["u"]},
     {"name": "BUSY", "dir": "out", "gives": 3.3, "by": ["u"]},
     {"name": "SPK_1", "aka": ["SPK1", "SPK+"], "dir": "load", "by": ["v"]},
@@ -1956,7 +2035,7 @@
    "form": "part",
    "called": ["servo"],
    "pins": [
-    {"name": "red", "aka": ["VCC", "+", "V+"], "dir": "power_in", "needs_v": [4.8, 6.6], "draws_ma": 2500, "by": ["v", "i", "max"]},
+    {"name": "red", "aka": ["VCC", "+", "V+"], "dir": "power_in", "needs_v": [4.8, 6.6], "draws_ma": 2500, "by": ["max", "i", "why", "v"]},
     {"name": "brown", "aka": ["black", "GND", "-"], "dir": "ground", "by": ["v"]},
     {"name": "orange", "aka": ["yellow", "signal", "S", "PWM"], "dir": "in", "stands": [-0.3, 5.5], "high_from": 3.0, "by": ["s"], "guess": ["high_from", "stands"]}
    ],
@@ -1964,12 +2043,13 @@
     "v": {"kind": "data sheet", "url": "https://www.electronicoscaldas.com/datasheet/MG996R_Tower-Pro.pdf", "page": 2, "quote": "Operating voltage: 4.8 V a 7.2 V"},
     "i": {"kind": "data sheet", "url": "https://www.electronicoscaldas.com/datasheet/MG996R_Tower-Pro.pdf", "page": 2, "quote": "Stall Current 2.5 A (6V)"},
     "s": {"kind": "reasoned", "quote": "its signal wire reads anything from about 3 V as HIGH; no sheet gives the limit"},
-    "max": {"kind": "reasoned", "quote": "sellers write up to 7.2 V, the maker 4.8 to 6.6 V (towerpro.com.tw, page of the MG996R); the lower one counts here. 2.5 A is what it takes at 6 V when it is held fast"}
+    "max": {"kind": "maker's page", "url": "https://www.towerpro.com.tw/product/mg996r/", "quote": "Operating voltage: 4.8~ 6.6v"},
+    "why": {"kind": "reasoned", "quote": "sellers write up to 7.2 V, the maker 6.6 V: the lower one counts. For the current when it is held fast the maker writes 1.4 A and a seller 2.5 A at 6 V: the higher one counts"}
    }
   },
   {
    "id": "WS2812B",
-   "names": "WS281[0-9]\\w*|SK6812\\w*|neopixel\\w*",
+   "names": "WS281[23]\\w*|SK6812\\w*|neopixel\\w*",
    "what": "coloured lamps with a chip in each",
    "form": "part",
    "called": ["lamp strip", "LED strip", "LED ring"],
@@ -2021,7 +2101,8 @@
     "five": {"kind": "data sheet", "url": "https://www.sparkfun.com/datasheets/Components/SMD/nRF24L01Pluss_Preliminary_Product_Specification_v1_0.pdf", "page": 12, "quote": "VI -0.3 5.25 V"}
    },
    "copies": [
-    {"differs": "its inputs stand 5 V only while VCC is between 2.7 and 3.3 V; at 3.6 V they stand 3.6 V", "test": "meter VCC: 3.3 V or a little less", "pins": ["CE", "CSN", "SCK", "MOSI"], "by": "in"}
+    {"differs": "its inputs stand 5 V only while VCC is between 2.7 and 3.3 V; at 3.6 V they stand 3.6 V", "test": "meter VCC: 3.3 V or a little less", "pins": ["CE", "CSN", "SCK", "MOSI"], "by": "in"},
+    {"differs": "the long board with an antenna (PA and LNA) takes up to 115 mA when it sends, more than the 3V3 pin of an Arduino gives (50 mA); the small one takes 14 mA", "test": "an antenna socket or a second chip beside the first: give it a 3.3 V supply of its own, never 5 V", "pins": ["VCC"], "by": "i"}
    ]
   },
   {
@@ -2042,9 +2123,10 @@
     {"name": "SCK", "dir": "in", "stands": [-0.5, "3.3V+0.5"], "high_from": "0.7*3.3V", "by": ["in"]},
     {"name": "MOSI", "dir": "in", "stands": [-0.5, "3.3V+0.5"], "high_from": "0.7*3.3V", "by": ["in"]},
     {"name": "MISO", "dir": "out", "gives": "3.3V", "tri": true, "by": ["v"]},
-    {"name": "IRQ", "dir": "open_drain", "needs_pull_up": true, "by": ["irq"]}
+    {"name": "IRQ", "dir": "open_drain", "stands": [-0.5, "3.3V+0.5"], "needs_pull_up": true, "by": ["irq", "irqv"], "guess": ["stands"]}
    ],
    "evidence": {
+    "irqv": {"kind": "reasoned", "quote": "the sheet gives no limit for the pin IRQ alone; its other pins stand the supply and half a volt"},
     "v": {"kind": "data sheet", "url": "https://www.nxp.com/docs/en/data-sheet/MFRC522.pdf", "page": 74, "quote": "2.5 3.3 3.6 V"},
     "abs": {"kind": "data sheet", "url": "https://www.nxp.com/docs/en/data-sheet/MFRC522.pdf", "page": 74, "quote": "PVDD supply voltage"},
     "in": {"kind": "data sheet", "url": "https://www.nxp.com/docs/en/data-sheet/MFRC522.pdf", "page": 74, "quote": "input voltage all input pins except pins MFIN and"},
@@ -2059,10 +2141,11 @@
    "form": "part",
    "called": ["beeper", "buzzer"],
    "pins": [
-    {"name": "+", "aka": ["red", "VCC"], "dir": "power_in", "needs_v": [4, 7], "draws_ma": 30, "by": ["v", "i"]},
+    {"name": "+", "aka": ["red", "VCC"], "dir": "power_in", "needs_v": [4, 7], "draws_ma": 30, "by": ["v", "seven", "i"], "guess": ["needs_v"]},
     {"name": "-", "aka": ["black", "GND"], "dir": "ground", "by": ["v"]}
    ],
    "evidence": {
+    "seven": {"kind": "reasoned", "quote": "that page is of a 6 V beeper and gives 8 V; sellers give 4 to 7 V for the 5 V kind, so the lower one counts"},
     "v": {"kind": "page of a third party", "url": "https://components101.com/misc/buzzer-pinout-working-datasheet", "quote": "Operating Voltage: 4-8V DC"},
     "i": {"kind": "page of a third party", "url": "https://components101.com/misc/buzzer-pinout-working-datasheet", "quote": "Rated current: <30mA"}
    }
@@ -2075,7 +2158,8 @@
    "called": ["relay"],
    "inductive": true,
    "needs": [
-    {"what": "a transistor before its coil and a diode across it (1N4148, stripe to plus)", "kind": "diode", "why": "the coil takes 72 mA and gives a spike when it is let go", "by": "c"}
+    {"what": "a transistor before its coil and a diode across it (1N4148, stripe to plus)", "kind": "diode", "why": "the coil takes 72 mA and gives a spike when it is let go", "by": "c"},
+    {"what": "no more than 7 A at 240 V AC or 28 V DC over its contacts, and 3 A for a motor, pump or transformer", "kind": "note", "why": "the 10 A printed on it holds for 125 V AC, and at 240 V only for the kind without an NC contact", "by": "k"}
    ],
    "pins": [
     {"name": "coil +", "aka": ["coil 1", "coil"], "dir": "power_in", "needs_v": [3.75, 6.0], "draws_ma": 72, "by": ["c"]},
@@ -2085,8 +2169,9 @@
     {"name": "NC", "dir": "contact", "by": ["k"]}
    ],
    "evidence": {
+    "ind": {"kind": "data sheet", "url": "https://www.handsontec.com/dataspecs/relay/SRD-05VDC-SL-C.pdf", "page": 2, "quote": "Inductive Load 3A 120VAC 3A 28VDC"},
     "c": {"kind": "data sheet", "url": "https://www.handsontec.com/dataspecs/relay/SRD-05VDC-SL-C.pdf", "page": 2, "quote": "05 05 71.4 70"},
-    "k": {"kind": "data sheet", "url": "https://www.handsontec.com/dataspecs/relay/SRD-05VDC-SL-C.pdf", "page": 2, "quote": "10A 28VDC"}
+    "k": {"kind": "data sheet", "url": "https://www.handsontec.com/dataspecs/relay/SRD-05VDC-SL-C.pdf", "page": 2, "quote": "FORM C 7A 28VDC 10A 125VAC 7A 240VAC"}
    }
   },
   {
@@ -2096,6 +2181,9 @@
    "form": "part",
    "called": ["stepper motor"],
    "inductive": true,
+   "copies": [
+    {"differs": "the same motor is sold for 5 V and for 12 V; the 5 V one burns at 12 V", "test": "read the sticker, or meter in ohm from red to orange: about 50 ohm is the 5 V kind, clearly more the 12 V kind", "pins": ["red"], "by": "twelve"}
+   ],
    "pins": [
     {"name": "red", "aka": ["+"], "dir": "power_in", "needs_v": [4.5, 5.5], "draws_ma": 200, "by": ["v", "i"], "guess": ["draws_ma", "needs_v"]},
     {"name": "blue", "dir": "load_coil", "by": ["d"]},
@@ -2104,6 +2192,7 @@
     {"name": "orange", "dir": "load_coil", "by": ["d"]}
    ],
    "evidence": {
+    "twelve": {"kind": "seller's page", "url": "https://electropeak.com/28byj-48-4-phase-5-wire-stepper-motor-5v-12v-dc", "quote": "Voltage: 5V/12V DC"},
     "v": {"kind": "page of a third party", "url": "https://components101.com/motors/28byj-48-stepper-motor", "quote": "Rated Voltage: 5V DC"},
     "d": {"kind": "page of a third party", "url": "https://components101.com/motors/28byj-48-stepper-motor", "quote": "hence a driver IC like the ULN2003 is mandatory"},
     "i": {"kind": "reasoned", "quote": "coils of about 50 ohm: 100 mA each, two at a time"}

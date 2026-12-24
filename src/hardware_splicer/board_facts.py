@@ -123,7 +123,7 @@ def pin_in_words(p: dict[str, Any]) -> str:
     if p.get("draws_ma_each"):
         out.append(f"takes up to {p['draws_ma_each']:g} mA for each piece")
     if p.get("guess"):
-        said = {"needs_v": "supply range", "never_v": "limit", "gives": "level", "stands": "limit", "high_from": "threshold", "gives_ma": "current", "draws_ma": "current", "draws_ma_each": "current", "sinks_ma": "current"}
+        said = {"needs_v": "supply range", "never_v": "limit", "makes_v": "voltage", "gives": "level", "stands": "limit", "high_from": "threshold", "gives_ma": "current", "draws_ma": "current", "draws_ma_each": "current", "sinks_ma": "current"}
         out.append(f"({' and '.join(dict.fromkeys(said[g] for g in p['guess']))}: HS's estimate, no paper gives it)")
     if p.get("must"):
         out.append({"high": "has to be held HIGH", "tied": "has to be joined to GND or to the supply"}[p["must"]])
