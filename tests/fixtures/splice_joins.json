@@ -12,19 +12,19 @@
   "trigger < charger": "does not fit: can destroy it | a step-down converter to 12 or 21 V"
  },
  "cordless-drill-dead-battery fed by phone-android-cracked": {
-  "motor, two tabs < battery": "does not fit | a step-up converter to 12 or 18 V",
+  "motor, two tabs < battery": "does not fit | a step-up converter to 12 or 21 V",
   "motor, two tabs < charging_board": "too weak",
   "trigger < battery": "does not fit | a step-up converter to 12 or 21 V",
   "trigger < charging_board": "does not fit | a step-up converter to 12 or 21 V"
  },
  "cordless-drill-dead-battery fed by tool-battery-pack": {
-  "motor, two tabs < pack": "does not fit: can destroy it | a step-down converter to 12 or 18 V",
-  "motor, two tabs < power_contacts": "does not fit: can destroy it | a step-down converter to 12 or 18 V",
+  "motor, two tabs < pack": "does not fit: can destroy it | a step-down converter to 12 or 21 V",
+  "motor, two tabs < power_contacts": "does not fit: can destroy it | a step-down converter to 12 or 21 V",
   "trigger < pack": "does not fit: can destroy it | a step-down converter to 12 or 21 V",
   "trigger < power_contacts": "does not fit: can destroy it | a step-down converter to 12 or 21 V"
  },
  "cordless-drill-dead-battery fed by wifi-router": {
-  "motor, two tabs < usb_host": "does not fit | a step-up converter to 12 or 18 V",
+  "motor, two tabs < usb_host": "does not fit | a step-up converter to 12 or 21 V",
   "motor, two tabs < power_brick": "too weak",
   "trigger < power_brick": "depends",
   "trigger < usb_host": "does not fit | a step-up converter to 12 or 21 V"

@@ -201,6 +201,13 @@ def test_what_can_destroy_names_both_figures_and_the_missing_piece():
     assert all(x in got["why"] for x in ("3 to 3.6 V", "stands 4 V at most", "3.4 to 4.45 V", got["missing"]))
 
 
+def test_a_supply_above_every_make_is_not_said_to_spare_one():
+    asked = {"figures": {"v_by_model": [12, 21]}}
+    assert "the 12 V one dies" in sa.compare(asked, {"figures": {"v": [15, 21]}})["why"]
+    both = sa.compare(asked, {"figures": {"v": [22, 42]}})
+    assert both["verdict"] == sa.DESTROYS and "above both" in both["why"] and "one dies" not in both["why"]
+
+
 def test_too_weak_says_that_no_converter_helps_and_a_converter_is_counted_with_its_loss():
     weak = sa.compare({"figures": {"v": 12, "a": 10}}, {"figures": {"v": 5, "a": 0.5}})
     assert "asks 10 A" in weak["why"] and "given 0.5 A" in weak["why"] and "no converter helps" in weak["why"] and "missing" not in weak

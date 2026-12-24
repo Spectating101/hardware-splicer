@@ -355,7 +355,7 @@ def compare(asked: dict[str, Any], given: dict[str, Any]) -> dict[str, Any]:
     turns = f"; {b[1]:g} A turns it only without load" if b and turns and b[1] >= turns[0] else ""
 
     if w[1] > limit * 1.0001:
-        why = volts + (f"; the {v[0]:g} V one dies of that, so read which one yours is" if by_model else f"; only one that never gives more than {limit:.3g} V may be joined directly" if w[0] <= high else "")
+        why = volts + ("; that is above both, so whichever yours is may die" if by_model and w[1] > v[1] * 1.05 else f"; the {v[0]:g} V one dies of that, so read which one yours is" if by_model else f"; only one that never gives more than {limit:.3g} V may be joined directly" if w[0] <= high else "")
         return {"verdict": DESTROYS, "why": f"{why}. It is also too weak: {weak}"} if hopeless else {"verdict": DESTROYS, "why": f"{why}. Missing: {piece}; {power}", "missing": piece}
     if w[1] < low:
         return {"verdict": WEAK, "why": weak + turns} if hopeless else {"verdict": NO_FIT, "why": f"{volts}, which is too low. Missing: {piece}; {power}", "missing": piece}
