@@ -54,12 +54,12 @@ def _line(ahead: int, who: str = "a reader") -> dict[str, Any]:
 
 def line_says(line: dict[str, Any] | None, now: float) -> str:
     """Where a call stands, as it is now and not as it was when it joined the line."""
-    if not line or now - float(line.get("at") or 0) > 3600:
+    if not line or not {"at", "s"} <= set(line) or now - float(line["at"]) > 3600:
         return ""
     gone, left = now - line["at"], line["s"] - (now - line["at"])
     if line.get("full"):
         return f"Every reader has had its calls for the hour. The next one is free in {_about(max(left, 30))}."
-    if not line["ahead"]:
+    if not line.get("ahead"):
         return f"{line['who'].capitalize()} has your request."
     if left > 20:
         return f"Standing in line for {line['who']}: {line['ahead']} call{'' if line['ahead'] == 1 else 's'} ahead, {_about(left)}."

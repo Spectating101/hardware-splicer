@@ -357,6 +357,7 @@ def test_the_command_line_is_asked_first_then_the_shortest_line_and_the_person_h
     assert asked == [("helium", "b")]  # nothing left at all: not even asked
     build_flow._TELL.set(lambda line: None)
     now = told[-1]["at"]
+    assert build_flow.line_says({"says": "an older record"}, now) == ""
     assert "about a minute" in build_flow.line_says(told[-1], now + 150) and "for about 5 minutes now, longer than usual" in build_flow.line_says(told[-1], now + 300)
 
 
