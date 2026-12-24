@@ -471,6 +471,24 @@ REVIEW_QUESTION = (
     "Search the files before saying something is missing.")
 
 
+def _already_measured(design: Path, verdict: dict | None) -> str:
+    """What the reader need not guess. Of eleven faults one found in a medicine alarm (24 Dec 2026) three were clashes worked out from coordinates whose origins it did
+    not know, in a model where HS had measured none; each cost the designer part of a turn."""
+    report = (verdict or {}).get("report") or {}
+    rules = [r for r in ((report.get("function") or {}).get("rules") or []) if isinstance(r, dict)]
+    said = []
+    if any(design.rglob("*assembly*.step")):
+        said.append("The 3D model was built and measured: no two bodies run through each other and none is loose. In design/cad/*.spec.json each part has an origin of its own, so its `at` does not tell where its "
+                    "edges are: report nothing about clashes or heights worked out from those numbers. Do report what the model leaves out or what could not be put together in that order.")
+    if passed := [str(r.get("says")) for r in rules if r.get("result") == "passed"]:
+        said.append("The compiled firmware was run and did this: " + "; ".join(passed) + ".")
+    if untried := [str(r.get("says")) for r in rules if r.get("result") != "passed"]:
+        said.append("NOT tried, so look at it closely: " + "; ".join(untried) + ".")
+    if (report.get("prices") or {}).get("ok"):
+        said.append("Every shop link was opened and leads to a product of that kind at that price.")
+    return "\n\nWhat HS has already measured itself:\n" + "\n".join(f"- {s}" for s in said) if said else ""
+
+
 def _readable_files(ws: Path) -> list[Path]:
     """brief.md and the text files of design/ that somebody wrote; what HS computed from the 3D model is left out."""
     return [p for p in [ws / "brief.md", *sorted((ws / "design").rglob("*"))] if p.is_file() and not p.name.endswith(".parts.json")
@@ -838,7 +856,7 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
         try:
             shutil.copy2(job / "brief.md", view / "brief.md")
             shutil.copytree(job / "design", view / "design")
-            text = review(view, REVIEW_QUESTION)
+            text = review(view, REVIEW_QUESTION + _already_measured(job / "design", last))
         finally:
             shutil.rmtree(view, ignore_errors=True)
         return blocking_count(text), text
