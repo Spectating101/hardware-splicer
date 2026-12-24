@@ -484,6 +484,14 @@ def _junk_lookup(args, _project):
                      boundary="Typical contents of discarded devices; a donor's parts are unknown until it is opened and tested.")
 
 
+def _splice_map(args, _project):
+    from . import splice_ask
+
+    answer = splice_ask.answer(args)
+    sources = re.findall(r"https?://[^\s\"']+", json.dumps(answer, ensure_ascii=False))
+    return _envelope(True, splice_ask.headline(answer), answer, sources=sources, boundary=splice_ask.RULE)
+
+
 def _prior_art(args, _project):
     query = str(args.get("query") or "").strip()
     if not query:
@@ -2639,6 +2647,18 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                    "owned": {"type": "array", "items": {"type": "string"},
                              "description": "catalogue device ids the client already has; offered first"}}, ["needs"]),
              _junk_lookup, category="research"),
+    ToolSpec("hs_splice_map", "Take a used or broken device apart for its functions: what its modules are, what each needs to work elsewhere, whether the rest runs without a "
+             "part, which device gives a function, and how one device gets a part of another (supply, signal, control). Each answer has its evidence and the model it was "
+             "seen on, or says that nobody knows and how to find out. Phones, laptops, inkjet printers, routers, cordless drills.",
+             _obj({"ask": {"type": "string", "description": "the question in a sentence, instead of the fields below"},
+                   "device": {"type": "string", "description": "a device by name or map id; alone: everything it gives"},
+                   "modules": {"type": "array", "items": {"type": "string"}, "description": "with device: all that is known of these modules"},
+                   "without": {"type": "array", "items": {"type": "string"}, "description": "with device: does it run without these, what must stay"},
+                   "model": {"type": "string", "description": "with without: only what was seen on this model"},
+                   "from_device": {"type": "string", "description": "with device and want: the device whose module it gets"},
+                   "want": {"type": "string", "description": "the function to get out of from_device, such as screen"},
+                   "need": {"type": "string", "description": "a function in words, such as a motor with a position sensor: which devices give it"}}),
+             _splice_map, category="research"),
     ToolSpec("hs_prior_art_search", "Search what already exists before building: HS's own past findings (docs, examples, "
              "project records, the weekly landscape register), GitHub projects by stars, BoardRepo boards and GitHub KiCad files, "
              "with licences.",

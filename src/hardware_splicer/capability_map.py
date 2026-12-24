@@ -34,7 +34,7 @@ PREFIX = "hardware_splicer."
 DOCS = ROOT / "docs"
 
 AREAS = [  # first match wins; matched against the module path and the first 400 characters of its description
-    ("salvage, donors, repair", r"salvag|donor|repair|teardown|junk|keyboard_splice|spi_"),
+    ("salvage, donors, repair", r"salvag|splice_(?:map|ask|line)|donor|repair|teardown|junk|keyboard_splice|spi_"),
     ("circuit boards and electronics", r"pcb|kicad|routing|schematic|netlist|gerber|footprint|circuit|electrical|erc\b|drc\b|wirestudio|board"),
     ("mechanical, CAD and FEM", r"mechanic|fem\b|_fem|cad|step_|mesh|stress|fastener|bracket|chassis|enclos|construction|print"),
     ("robots, arms and motion", r"robot|arm_|urdf|motion|kinemat|actuat|servo|gait|drive_sizing|rover"),

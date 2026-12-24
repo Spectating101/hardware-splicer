@@ -55,6 +55,7 @@ Judge = Callable[[Path, str], str]
 
 ALLOWED_HS_TOOLS = frozenset({
     "hs_junk_lookup",
+    "hs_splice_map",
     "hs_assess_substitution",
     "hs_measurements_needed",
     "hs_bom_check",
@@ -230,6 +231,8 @@ get another turn. Calls:
       - hs_assess_substitution: {"specification": {"parts": [...], "connections": [...], "replace_part_id": "...", "candidate": {...}, "enclosure"?: {...}, "scenarios"?: [...]}}. Declared only; keep missing values unknown; copy result.handoff to a JSON file for the Workbench's explicit import and reassessment. No project_id.
       - hs_measurements_needed: {"substitution_report": {...}} (or parts/needs); no project_id. Lists missing evidence, not a pass.
       - hs_junk_lookup:       {"needs": ["battery_pack"|"charger_5v"|"display"|"cooling_blower"|"speaker_mic"|"linux_host"|"wifi_compute"|"stepper_linear"|"dc_motor_axis"|"drive_motors"|"high_current_dc_12v"|"high_current_dc_24v"|"pump"|"camera"|"aluminum_frame"]}
+      - hs_splice_map:        {"device": "laptop", "modules"?: ["display"]}  OR  {"device": "...", "without": ["battery"]}  OR  {"need": "a motor with a position sensor"}  OR
+                              {"device": "...", "from_device": "...", "want": "screen"}: what a device's modules need, with evidence, and what nobody knows
       - hs_bom_check:         {"lines": [{"item","qty","unit_usd","source","origin":"new"|"used"|"salvaged"}], "budget_usd"?, "salvage_rejected_because"?}
       - hs_price_parts:       {"query": "part text", "limit"?: 5}  OR  {"lines": [{"part","qty"}], "boards"?: 1}  (LCSC: electronic parts)
                               {"query": "黑色 玻纖板 1.5mm", "shop": "ruten"|"pchome"}  real products of any kind in Taiwan, with

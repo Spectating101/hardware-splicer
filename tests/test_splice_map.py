@@ -1,0 +1,222 @@
+"""The splice maps: the checker finds every fault at once, and questions are answered from the map or with "not known". The maps used here are invented."""
+from __future__ import annotations
+
+import copy
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from hardware_splicer import engineering_toolbelt as tb, splice_ask as sa, splice_map as sm
+from hardware_splicer.splice_map_api import create_splice_map_router
+
+INVENTED = Path(__file__).parent / "fixtures" / "splice_map"
+PHONE = "phone-android-cracked"
+
+
+@pytest.fixture(autouse=True)
+def invented_maps(monkeypatch):
+    monkeypatch.setattr(sm, "DATA", INVENTED)
+    sm.maps.cache_clear()
+    yield
+    sm.maps.cache_clear()
+
+
+@pytest.fixture
+def phone():
+    return copy.deepcopy(sm.read(INVENTED / f"{PHONE}.json"))
+
+
+def _problems(data):
+    return "\n".join(sm.check(data, PHONE)[0])
+
+
+def test_the_invented_maps_are_in_order():
+    for path in INVENTED.glob("*.json"):
+        assert sm.check(sm.read(path), path.stem)[0] == []
+
+
+def test_every_map_hs_ships_is_in_order():
+    for path in (Path(sm.__file__).parent / "data" / "splice_map").glob("*.json"):
+        assert sm.check(sm.read(path), path.stem)[0] == [], path.name
+
+
+@pytest.mark.parametrize("spoil, says", [
+    (lambda m: m.update(colour="red"), "unknown field 'colour'"),
+    (lambda m: m["modules"][0].update(weight=3), "unknown field 'weight'"),
+    (lambda m: m["modules"][0]["evidence"].append("e99"), "names evidence e99, which does not exist"),
+    (lambda m: m["without"][0].update(evidence=[]), "every claim names the evidence"),
+    (lambda m: m["without"][1].update(say="Starts and runs."), "on `inferred` alone without saying so"),
+    (lambda m: m["modules"][0]["needs"][0].update(figures={"supply": 4}), "has no unit"),
+    (lambda m: m["modules"][0]["needs"][0].update(figures={"v": "3.4 to 4.4"}), "must be a number"),
+    (lambda m: m["open"][0].pop("cheapest_test"), "cheapest_test is missing"),
+    (lambda m: m["without"][0].update(remove=["antenna"]), "remove names module antenna, which does not exist"),
+    (lambda m: m["splices"][0]["keep"].append("lidar"), "keep names module lidar, which does not exist"),
+    (lambda m: m["splices"][0]["leave_out"].append("display"), "display is removed and kept at the same time"),
+    (lambda m: m["without"][0].update(then="fine"), "then is 'fine'"),
+    (lambda m: m["without"][4].update(then="not known"), "no open question has it"),
+    (lambda m: m["modules"][1].update(size_mm=[0, 0, 0]), "size_mm must be three figures above 0"),
+    (lambda m: m["evidence"]["e1"].pop("url"), "needs the url"),
+    (lambda m: m["evidence"]["e4"].update(says="it works"), "must give the reason"),
+    (lambda m: m["splices"][1].update(evidence=["e4"]), "rests on `inferred` alone"),
+    (lambda m: m.update(id="laptop"), "the file is named phone-android-cracked.json"),
+    (lambda m: m["open"][1].update(matters_for=["the weather"]), "neither a module id nor the function of a splice"),
+])
+def test_each_fault_is_named(phone, spoil, says):
+    spoil(phone)
+    assert says in _problems(phone)
+
+
+def test_all_faults_come_at_once(phone):
+    phone["modules"][0]["evidence"] = ["e99"]
+    phone["without"][0]["remove"] = ["antenna"]
+    phone["open"][0].pop("minutes")
+    found = _problems(phone)
+    assert all(s in found for s in ("e99", "antenna", "minutes is missing"))
+
+
+@pytest.mark.parametrize("data", [[], {}, {"modules": 3}, {"modules": [None, {"id": 4, "joined": "x", "needs": "y"}], "without": [{}], "splices": [[]], "evidence": [], "open": [1], "hazards": None}])
+def test_nonsense_is_a_list_of_problems_and_not_a_crash(data):
+    assert sm.check(data)[0]
+
+
+def test_a_name_given_twice_is_not_lost_in_silence(tmp_path):
+    (tmp_path / "x.json").write_text('{"evidence": {"e1": 1, "e1": 2}}')
+    with pytest.raises(ValueError, match="'e1' is given twice"):
+        sm.read(tmp_path / "x.json")
+
+
+def test_a_copy_of_the_checker_runs_alone(tmp_path):
+    shutil.copy(sm.__file__, tmp_path / "check.py")
+    run = subprocess.run([sys.executable, "-I", str(tmp_path / "check.py"), "check", str(INVENTED / f"{PHONE}.json")], capture_output=True, text=True, timeout=60)
+    assert run.returncode == 0 and "in order" in run.stdout
+
+
+# ------------------------------------------------------------------------------------------------ questions
+
+@pytest.mark.parametrize("text, tags", [
+    ("a motor with a position sensor", ["motor", "position sensor"]), ("a computer with Wi-Fi", ["computer", "wifi"]), ("a screen", ["screen"]), ("a motor driver", ["motor driver"]),
+    ("a battery charger", ["battery charger"]), ("a battery and a charger", ["battery", "battery charger"]), ("the SIM card", ["mobile network"]), ("我需要螢幕", ["screen"]), ("a light sensor", ["light sensor"]), ("a touchscreen and a lamp", ["touch", "light"]), ("fed from the other one", ["power supply"]), ("a cup of tea", [])])
+def test_functions_are_found_in_words(text, tags):
+    assert sa.functions(text) == tags
+
+
+def test_two_functions_come_from_one_device_and_its_splice_is_named():
+    got = sa.need("a motor with a position sensor")
+    assert [w["device"] for w in got["ways"]] == ["inkjet-printer"]
+    assert [x["id"] for x in got["ways"][0]["modules"]] == ["carriage_motor", "encoder"]
+    assert got["ways"][0]["as_a_splice"][0]["function"] == "motor that knows where it is"
+    assert "robot-vacuum" in {d["device"] for d in got["catalogue_only"]}
+
+
+def test_a_supply_is_held_to_the_volts_and_amps_asked_for():
+    got = sa.need("a 24 V supply for 1 A")
+    assert [(w["device"], w["supply"][0]["verdict"]) for w in got["ways"]] == [("inkjet-printer", "fits")] and "24 V" in sa.headline(got) and sa.plain(got)
+    assert sa.need("a 12 V supply")["ways"][0]["supply"][0]["verdict"] == "does not fit"
+
+
+def test_what_differs_by_model_is_said_to_differ():
+    assert sa.without(PHONE, ["battery"])["then"] == "depends on the model"
+    assert sa.without(PHONE, ["battery"], "Model A")["then"] == "stops"
+    assert sa.without(PHONE, ["battery"], "Model B")["then"] == "works less well"
+    assert sa.without(PHONE, ["cameras", "battery"], "Model A")["then"] == "stops"
+
+
+def test_a_model_nobody_looked_at_is_not_known():
+    got = sa.without(PHONE, ["battery"], "Model C")
+    assert got["then"] == "not known" and "Model C" in got["why"] and got["find_out"]
+
+
+def test_two_parts_that_each_can_go_are_not_said_to_go_together():
+    got = sa.without(PHONE, ["cameras", "speaker"])
+    assert got["then"] == "not known" and "all of them gone at once" in got["why"] and got["find_out"]
+
+
+def test_what_must_stay_and_what_nobody_says():
+    got = sa.without(PHONE, ["cameras"])
+    assert got["then"] == "works" and [w["remove"] for w in got["must_stay"]] == [["battery"], ["display"]] and got["nobody_says"] == ["main_board"]
+    assert got["parts"][0]["rests_on"] == "measured" and got["parts"][0]["evidence"] == ["measured, Model A: https://example.org/measured"]
+
+
+def test_joining_compares_what_is_asked_with_what_is_offered():
+    got = sa.join(PHONE, PHONE, "screen")
+    way = got["ways"][0]
+    assert way["function"] == "second screen of another device" and way["supply_from_receiver"] == "depends"
+    offered = {link["by"]: link["receiver_offers"][0] for link in way["links"]}
+    assert list(offered) == ["USB-C"] and "0.5 A at most" in offered["USB-C"]["why"]  # the battery contacts are met by the battery that is kept
+    assert [q["question"] for q in got["not_known"]] == ["How long is the delay of the picture?"]
+    assert sa.join(PHONE, "inkjet-printer", "screen")["not_known"] == ["no module of inkjet-printer gives screen"]
+
+
+def test_what_a_kept_module_gives_is_not_asked_of_the_outside(phone):
+    by_id = {x["id"]: x for x in phone["modules"]}
+    asked = lambda *ids: [(x["id"], n.get("by")) for x, n in sa.met_outside([by_id[i] for i in ids])]  # noqa: E731
+    assert asked("display", "main_board", "battery") == [("main_board", "USB-C")]
+    assert asked("display", "main_board") == [("main_board", "battery contacts"), ("main_board", "USB-C")]
+    assert asked("display") == [("display", None), ("display", "MIPI DSI")]
+
+
+def test_asking_for_power_compares_the_needs_of_the_one_that_is_fed():
+    got = sa.ask("the printer gets its power from the phone's battery")
+    fed = {f["for"]: f["giver_offers"][0] for f in got["feeds"]}
+    assert got["receiver"] == "inkjet-printer" and fed["carriage_motor"]["verdict"] == "does not fit" and fed["encoder"]["verdict"] == "depends"
+    assert sa.headline(got) and sa.plain(got)
+
+
+def test_two_supplies_are_both_needed_unless_one_stands_in_for_the_other(phone):
+    needs = phone["modules"][0]["needs"]
+    assert len(sa.alternatives(needs)) == 1
+    needs[1].pop("instead_of")
+    assert len(sa.alternatives(needs)) == 2
+    needs[1]["instead_of"] = "a socket it does not have"
+    assert "instead_of names the `by` of another need" in _problems(phone)
+
+
+def test_wifi_is_on_the_main_board_and_is_not_taken_for_the_board():
+    got = sa.without(PHONE, ["Wi-Fi"])
+    assert got["then"] == "cannot come out" and got["cannot_come_out"] == ["Wi-Fi (part of main_board)"] and sa.headline(got) and sa.plain(got)
+    both = sa.ask("can the phone lose its cameras and Wi-Fi?")
+    assert both["removed"] == ["rear_cameras"] and both["then"] == "works" and both["cannot_come_out"]
+
+
+@pytest.mark.parametrize("asked, given, verdict", [
+    ({"v": [3.4, 4.4], "a_peak": 3}, {"v": 3.9, "a_max": 5}, "fits"), ({"v": [3.4, 4.4], "a_peak": 3}, {"v": 5, "a_max": 5}, "does not fit"), ({"v": 5, "a_max": 1.5}, {"v": 5.1, "a_max": 0.5}, "depends"),
+    ({"v": 5, "a_peak": 1.5}, {"v": 5, "ma_max": 500}, "does not fit"), ({"v": [3, 5]}, {"v": 4}, "depends"), ({"v": [10, 20], "a": 1}, {"v": [15, 21], "a": 2}, "depends"), ({}, {"v": 5}, "not known"), ({"logic_v": 5}, {"v": 5, "a": 1}, "not known")])
+def test_a_supply_fits_only_where_the_figures_say_so(asked, given, verdict):
+    assert sa.fits({"figures": asked}, {"figures": given})[0] == verdict
+
+
+@pytest.mark.parametrize("text, understood", [
+    ("what can I take out of a cracked phone", f"what {PHONE} gives"), ("I need a motor with a position sensor", "who gives motor and position sensor"),
+    ("Android phone without battery and cameras: does it run, what must stay", f"{PHONE} without battery, rear_cameras"), ("can the printer lose its encoder?", "inkjet-printer without encoder"),
+    ("phone A gets phone B's screen", f"{PHONE} gets screen out of {PHONE}"), ("use the phone as a screen for the printer", f"inkjet-printer gets screen out of {PHONE}"),
+    ("printer gets the phone's screen", f"inkjet-printer gets screen out of {PHONE}"), ("破手機", f"what {PHONE} gives")])
+def test_a_sentence_becomes_one_of_the_four_questions(text, understood):
+    got = sa.ask(text)
+    assert got["understood"] == understood and sa.plain(got)
+
+
+def test_a_device_without_a_map_is_said_to_have_none():
+    for name in ("3D printer", "hoverboard", "a cup of tea"):
+        with pytest.raises(sa.AskError, match="no splice map"):
+            sa.device(name)
+
+
+def test_the_tool_the_api_and_the_command_line_give_the_same_answer(capsys):
+    want = sa.without(PHONE, ["battery"], "Model A")
+    env = tb.call("hs_splice_map", {"device": PHONE, "without": ["battery"], "model": "Model A"})
+    assert env["ok"] and env["result"] == want and env["sources"] == ["https://example.org/reported"] and "stops" in env["summary"]
+    app = FastAPI()
+    app.include_router(create_splice_map_router())
+    web = TestClient(app)
+    got = web.post("/v1/splice-maps/ask", json={"device": PHONE, "without": ["battery"], "model": "Model A"}).json()
+    assert got.pop("headline") and got == want
+    assert sm.main(["without", PHONE, "battery", "--model", "Model A", "--json"]) == 0 and json.loads(capsys.readouterr().out) == want
+    assert web.get("/v1/splice-maps/ask", params={"q": "I need a teleporter"}).status_code == 422 and web.get("/v1/splice-maps/nothing").status_code == 404
+    assert [m["id"] for m in web.get("/v1/splice-maps").json()["maps"]] == ["inkjet-printer", PHONE] and web.get(f"/v1/splice-maps/{PHONE}").json()["schema"] == sm.SCHEMA
+    assert not tb.call("hs_splice_map", {"device": PHONE, "want": "screen"})["ok"]

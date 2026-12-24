@@ -1,0 +1,209 @@
+{
+ "schema": "hs.splice_map.v1",
+ "id": "inkjet-printer",
+ "name": "Printer made up for the tests",
+ "covers": "Nothing real.",
+ "examined": [
+  {
+   "model": "Model P",
+   "why": "invented",
+   "sources": [
+    "e1"
+   ]
+  }
+ ],
+ "modules": [
+  {
+   "id": "carriage_motor",
+   "name": "carriage motor with its belt",
+   "function": "moves something along a line",
+   "gives": [
+    "motor",
+    "straight-line motion"
+   ],
+   "joined": {
+    "how": [
+     "screws",
+     "shaft or gear"
+    ],
+    "to": [
+     "encoder"
+    ]
+   },
+   "needs": [
+    {
+     "what": "power",
+     "say": "a DC motor",
+     "evidence": [
+      "e1"
+     ],
+     "figures": {
+      "v": [
+       12,
+       24
+      ],
+      "a_max": 1.0
+     }
+    }
+   ],
+   "alone": "with a bought driver",
+   "say": "An H-bridge drives it.",
+   "how_out": "Made up for the tests.",
+   "models": [
+    "Model P"
+   ],
+   "evidence": [
+    "e1"
+   ]
+  },
+  {
+   "id": "encoder",
+   "name": "strip and optical reader",
+   "function": "tells where the carriage is",
+   "gives": [
+    "position sensor",
+    "light sensor"
+   ],
+   "joined": {
+    "how": "press connector",
+    "to": [
+     "carriage_motor"
+    ]
+   },
+   "needs": [
+    {
+     "what": "power",
+     "say": "its LED and logic",
+     "evidence": [
+      "e1"
+     ],
+     "figures": {
+      "v": [
+       3.3,
+       5
+      ]
+     }
+    },
+    {
+     "what": "signal",
+     "say": "two square waves to a counter",
+     "evidence": [
+      "e1"
+     ],
+     "by": "pins"
+    }
+   ],
+   "alone": "with a bought driver",
+   "say": "Two logic outputs.",
+   "how_out": "Made up for the tests.",
+   "models": [
+    "Model P"
+   ],
+   "evidence": [
+    "e1"
+   ]
+  },
+  {
+   "id": "supply",
+   "name": "closed supply",
+   "function": "24 V for another machine",
+   "gives": [
+    "power supply"
+   ],
+   "joined": {
+    "how": "press connector",
+    "to": []
+   },
+   "needs": [],
+   "offers": [
+    {
+     "what": "power",
+     "by": "plug",
+     "say": "24 V",
+     "figures": {
+      "v": 24,
+      "a_max": 1.5
+     },
+     "evidence": [
+      "e1"
+     ]
+    }
+   ],
+   "alone": "yes",
+   "say": "Used whole.",
+   "how_out": "Made up for the tests.",
+   "models": [
+    "Model P"
+   ],
+   "evidence": [
+    "e1"
+   ]
+  }
+ ],
+ "without": [
+  {
+   "remove": [
+    "encoder"
+   ],
+   "then": "not known",
+   "say": "Nobody says.",
+   "models": [
+    "Model P"
+   ],
+   "evidence": [
+    "e1"
+   ]
+  }
+ ],
+ "splices": [
+  {
+   "function": "motor that knows where it is",
+   "keep": [
+    "carriage_motor",
+    "encoder"
+   ],
+   "leave_out": [
+    "supply"
+   ],
+   "supply": "12 V, 1 A",
+   "control": "H-bridge and a counter",
+   "limits": "light loads",
+   "done_before": "a maker",
+   "effort": "3 hours",
+   "evidence": [
+    "e1"
+   ]
+  }
+ ],
+ "hazards": [
+  {
+   "say": "The supply is on the mains.",
+   "rule": "It stays closed.",
+   "evidence": [
+    "e1"
+   ]
+  }
+ ],
+ "open": [
+  {
+   "question": "Which wires of the reader are its outputs?",
+   "matters_for": [
+    "encoder"
+   ],
+   "cheapest_test": "Feed 3.3 V and move the strip.",
+   "minutes": 15,
+   "ntd": 0,
+   "if_yes": "use it",
+   "if_no": "buy one"
+  }
+ ],
+ "evidence": {
+  "e1": {
+   "kind": "teardown",
+   "says": "seen in photographs",
+   "model": "Model P",
+   "url": "https://example.org/teardown",
+   "seen_on": "2026-12-24"
+  }
+ }
+}
