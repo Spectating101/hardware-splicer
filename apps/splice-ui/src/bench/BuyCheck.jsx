@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { checkBeforeBuying, getBuyCheck } from "./buildsApi.js";
 import { READS } from "./projectLinks.js";
 
+import { About } from "./deskContext.jsx";
+
 const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const HARMS = [["danger", "Can hurt somebody or start a fire"], ["stops", "Will not work or not go together"], ["money", "Money spent for nothing"], ["delay", "Costs time"], [null, "Seen by HS's rules"]];
 const when = (at) => { const [day, time] = at.split(" "); return `${new Date(`${day}T00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}, ${time}`; };
@@ -19,7 +21,7 @@ function Wrong({ f, files, onRead }) {
     <details open={f.harm === "danger" || undefined}>
       <summary><strong>{f.title}</strong></summary>
       <div className="bd-buy-more">
-        {f.name && <span className="bd-quiet">{f.name}</span>}
+        {f.name && <span className="bd-quiet">{f.name}</span>}<About says={f.title} />
         {f.what && <p>{f.what}</p>}
         <dl>
           <div><dt>Seen</dt><dd><Where f={f} files={files} onRead={onRead} /></dd></div>

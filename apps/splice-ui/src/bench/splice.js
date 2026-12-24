@@ -51,6 +51,16 @@ const LETTERS = "ABCDEFGHJKLMNP";
 export const DEVICE_COLOURS = ["#4a8f89", "#7a5a86", "#a3ad6a", "#6b5548", "#c9a0bb", "#3c5450", "#b3aac9", "#6e7440"];
 export const SOURCE_COLOURS = { buy: "#a3a8af", own: "#c6c9ce", made: "#dfe1e5", none: "#c6c9ce" };
 
+/** What a design does with each module of an old device. Only its own papers say it; where they do not, that is what stands there. */
+export const FATES = { stays: "stays", out: "comes out", used: "used", replaced: "replaced", open: "open", unsaid: "not said" };
+
+/** The few words of a finding: its first clause, cut at a word. */
+export function brief(says = "", most = 64) {
+  const clause = /^[^.;:?!]{12,}[.;:?!]?/.exec(says)?.[0] ?? says;
+  if (clause.length <= most) return clause.replace(/[.;:]$/, "");
+  return `${clause.slice(0, most).replace(/[\s,]+\S*$/, "")}…`;
+}
+
 /** A kept project's row and one of HS's own designs, in one form. */
 function partsOf(made) {
   if (made.project) return made.project.parts.map((p, i) => ({ key: `p${i}`, name: p.name, qty: p.qty, from: p.from === "salvage" ? "device" : p.from, donor: p.donor || null,
@@ -63,7 +73,7 @@ function partsOf(made) {
  * units: the bodies of the model ([] until it is open). Gives {devices, parts, groups, of(unit), colourOf(unit)}.
  * A device has {key, letter, colour, name, map, says}; a part has {key, name, device, bodies, how, ...}.
  */
-export function spliceOf({ build, made, splice = {}, units = [] }) {
+export function spliceOf({ build, made, splice = {}, units = [], maps = {} }) {
   const parts = partsOf(made);
   const devices = [];
   const device = (name, more = {}) => {
@@ -76,7 +86,7 @@ export function spliceOf({ build, made, splice = {}, units = [] }) {
   };
   for (const s of splice.devices ?? []) {
     const row = parts.find((p) => near(p.name, s.row));
-    const d = device(s.name, { map: s.map ?? null, says: s.says ?? "", takes: s.takes ?? [], bodies: s.bodies ?? [], row: row?.key ?? null });
+    const d = device(s.name, { map: s.map ?? null, says: s.says ?? "", takes: s.takes ?? [], bodies: s.bodies ?? [], row: row?.key ?? null, modules: s.modules ?? [] });
     if (row) { row.is = [...(row.is ?? []), d.key]; row.from = "device"; }
   }
   const have = build.request?.have ?? [];
@@ -89,7 +99,13 @@ export function spliceOf({ build, made, splice = {}, units = [] }) {
   const made_ = (splice.made ?? []).map((m, i) => ({ key: `m${i}`, name: m.name, qty: 1, from: "made", of: (m.of ?? []).map((o) => parts.find((p) => near(p.name, o))?.key).filter(Boolean), says: m.says ?? "", patterns: m.bodies ?? [] }));
   // modules taken from a device's map: parts of the design that no list has yet
   const taken = (splice.taken ?? []).map((t, i) => ({ key: `t${i}`, name: t.name, qty: 1, from: "device", device: (devices.find((d) => d.map === t.map && (!t.device || d.name === t.device)) ?? device(t.device || t.map, { map: t.map })).key, module: t.module, map: t.map, taken: true }));
-  const all = [...parts, ...made_, ...taken];
+  // what stands inside a device, from its map, with what this design does with it
+  const inner = devices.flatMap((d) => (maps[d.map]?.modules ?? []).filter((m) => !taken.some((t) => t.device === d.key && t.module === m.id)).map((m) => {
+    const said = (d.modules ?? []).find((x) => x.module === m.id);
+    const listed = !said && parts.some((p) => p.device === d.key && p.module === m.id);
+    return { key: `${d.key}/${m.id}`, name: m.name.split(/:| \(| with /)[0], qty: 1, from: "device", device: d.key, module: m.id, map: d.map, fate: said?.state ?? (listed ? "used" : "unsaid"), says: said?.says ?? "", said: said?.from ?? "", patterns: said?.bodies ?? [], function: m.function, bodies: [] };
+  }));
+  const all = [...parts, ...made_, ...taken, ...inner];
   for (const p of all) p.bodies = [];
 
   const find = matcher(parts);
@@ -100,11 +116,14 @@ export function spliceOf({ build, made, splice = {}, units = [] }) {
     const said = link && parts.find((p) => near(p.name, link[1])) || made_.find((m) => fitsAny(m.patterns, unit));
     if (said) { said.bodies.push(unit); said.how = "said"; by.set(unit, { part: said.key, device: said.device ?? said.is?.[0] ?? null, how: "said" }); continue; }
     const own = devices.find((d) => fitsAny(d.bodies, unit));
-    if (own) {
+    const piece = own && inner.find((m) => m.device === own.key && fitsAny(m.patterns, unit));
+    if (piece) { piece.bodies.push(unit); piece.how = "said"; by.set(unit, { part: piece.key, device: own.key, how: "said" }); }
+    else if (own) {
       const key = `${own.key}:${plainPart(unit)}`;
       const row = inside.get(key) ?? { key, name: plainPart(unit).replace(/, (upper|lower|left|right)$/i, ""), qty: 1, from: "device", device: own.key, bodies: [], how: "said", inside: true };
-      row.bodies.push(unit); inside.set(key, row); by.set(unit, { part: key, device: own.key, how: "said" }); continue;
+      row.bodies.push(unit); inside.set(key, row); by.set(unit, { part: key, device: own.key, how: "said" });
     }
+    if (own) continue;
     const n = isFastener(unit) ? -1 : find.named(plainPart(unit));
     if (n >= 0) { const p = parts[n]; p.bodies.push(unit); p.how ??= "name"; by.set(unit, { part: p.key, device: p.device ?? p.is?.[0] ?? null, how: "name" }); }
   }

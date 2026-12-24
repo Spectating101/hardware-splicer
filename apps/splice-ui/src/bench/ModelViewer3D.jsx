@@ -51,7 +51,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
     if (!canUseWebGL()) { setState("nogl"); return undefined; }
     const ctrl = new AbortController();
     const theme = sceneTheme(el);
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true });
     renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 2)); // drawn only when something moves, so smooth edges are cheap
     renderer.setClearColor(theme.bg, 1);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -225,23 +225,31 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
         if (floor) floor.position.y = low;
         refit();
       }, reset: home, paint: (how) => { // {colourOf, chosen: Set, bad: Set, pale: Set|null}: where each part comes from, and what is being looked at
+        const any = how?.chosen?.size > 0 || how?.bad?.size > 0;
         for (const p of pieces) {
           const m = p.materials[0];
-          p.own ??= { color: m.color.clone(), map: m.map ?? null, metalness: m.metalness, roughness: m.roughness, bright: m.envMapIntensity };
+          p.own ??= { color: m.color.clone(), map: m.map ?? null, metalness: m.metalness, roughness: m.roughness, glow: m.emissive?.clone() };
           const colour = how?.colourOf?.(p.unit);
           const screen = Boolean(p.own.map); // what stands on a screen stays readable
-          const chosen = how?.chosen?.has(p.unit);
-          const flat = !screen && (chosen || how?.bad?.has(p.unit) || colour);
-          m.color.set(flat ? (chosen ? theme.accent : how?.bad?.has(p.unit) ? theme.failed : colour) : p.own.color);
-          m.metalness = flat ? 0 : p.own.metalness; m.roughness = flat ? 0.75 : p.own.roughness;
-          const faint = how?.pale ? !how.pale.has(p.unit) : false;
-          if (m.transparent !== faint) { m.transparent = faint; m.needsUpdate = true; }
-          m.opacity = faint ? 0.13 : 1;
-          m.depthWrite = !faint;
-          p.mesh.castShadow = !faint && painted;
-          for (const line of p.mesh.children) if (line.isLineSegments) line.visible = !faint;
+          const edge = how?.chosen?.has(p.unit) ? theme.accent : how?.bad?.has(p.unit) ? theme.failed : null;
+          m.color.set(colour && !screen ? colour : p.own.color);
+          m.metalness = colour && !screen ? 0 : p.own.metalness;
+          m.roughness = colour && !screen ? 0.75 : p.own.roughness;
+          if (any && !edge && !screen) m.color.lerp(theme.bg, 0.35); // the rest steps back, and nothing is painted over
+          m.stencilWrite = Boolean(edge); m.stencilRef = 1; m.stencilZPass = m.stencilZFail = edge ? THREE.ReplaceStencilOp : THREE.KeepStencilOp;
+          if (edge && !p.outline) {
+            const width = 0.03 / (holder.scale.x * p.mesh.getWorldScale(new THREE.Vector3()).x / holder.scale.x);
+            const line = new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc });
+            line.onBeforeCompile = (shader) => { shader.vertexShader = shader.vertexShader.replace("#include <begin_vertex>", `vec3 transformed = position + normalize(normal) * ${width.toFixed(6)};`); };
+            line.customProgramCacheKey = () => `edge${width.toFixed(6)}`;
+            p.outline = new THREE.Mesh(p.mesh.geometry, line);
+            p.outline.raycast = () => {};
+            p.outline.renderOrder = 10;
+            p.mesh.add(p.outline);
+          }
+          if (p.outline) { p.outline.visible = Boolean(edge); if (edge) p.outline.material.color.set(edge); }
         }
-        kept = new Set(pieces.filter((p) => p.own.map && how?.chosen?.has(p.unit)).map((p) => p.unit)); lit = undefined; light(null); // what is chosen is blue itself; a screen glows
+        kept = new Set(); lit = undefined; light(null);
       }, light: (keys) => { kept = new Set(keys); lit = undefined; light(null); }, room: (px) => {
         const { clientWidth: w, clientHeight: h } = el;
         if (px) camera.setViewOffset(w, h, -px / 2, 0, w, h); else camera.clearViewOffset();

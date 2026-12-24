@@ -4,6 +4,7 @@ import { BuyCheck } from "./BuyCheck.jsx";
 import { day } from "./buildWords.js";
 import { StartingFrom } from "./DeviceMap.jsx";
 import { Desk } from "./Desk.jsx";
+import { About } from "./deskContext.jsx";
 import { Standing } from "./Frame.jsx";
 import { Guide, nextStep, readDone } from "./Guide.jsx";
 import { Icon } from "./icons.jsx";
@@ -86,7 +87,7 @@ export function firstSentence(text, long = 150) {
 
 function OpenPoint({ says, blocks, links }) {
   const [first, rest] = firstSentence(says);
-  return <li data-blocks={blocks || undefined}>{rest ? <details><summary><span>{first}</span></summary><p>{named(rest, links)}</p></details> : <span>{named(first, links)}</span>}</li>;
+  return <li data-blocks={blocks || undefined}>{rest ? <details><summary><span>{first}</span></summary><p>{named(rest, links)}</p></details> : <span>{named(first, links)}</span>}<About says={says} /></li>;
 }
 
 /** What nobody knows yet: what has to be settled before anything is built, then what can wait. */

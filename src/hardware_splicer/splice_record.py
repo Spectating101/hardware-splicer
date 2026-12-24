@@ -33,6 +33,11 @@ def checked(data: Any) -> dict[str, Any]:
         if not isinstance(rows, list) or len(rows) > 400 or not all(isinstance(r, dict) for r in rows):
             raise BadRecord(f"'{key}' must be a list of objects.")
         out[key] = rows
+    for key in ("by", "confirmed"):  # whose reading it is, and the day a person looked at it
+        if data.get(key) is not None:
+            if not isinstance(data[key], str) or len(data[key]) > 200:
+                raise BadRecord(f"'{key}' must be a short text.")
+            out[key] = data[key]
     links = data.get("links") or {}
     if not isinstance(links, dict) or not all(isinstance(v, str) for v in links.values()):
         raise BadRecord("'links' must say for a body of the model which part it is.")

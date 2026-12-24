@@ -81,3 +81,8 @@ summary.dk-group-head { list-style: none; } summary.dk-group-head::-webkit-detai
 .dk-rows button { display: flex; gap: 10px; align-items: center; width: 100%; padding: 10px 4px; border: 0; background: none; text-align: left; cursor: pointer; } .dk-rows button:hover { background: var(--b-hover); }
 .dk-rows span { flex: 1; display: grid; } .dk-rows small { color: var(--b-text-2); font-size: var(--b-fs-2); }
 .dk-joins li { padding: 12px 0; display: grid; gap: 3px; } .dk-joins em { font-style: normal; color: var(--b-text-2); } .dk-joins [data-state="refused"] em { color: var(--b-failed); font-weight: 600; } .dk-joins [data-state="fits"] em { color: var(--b-clean); }
+
+.dk-group li button[data-fate="unsaid"] { color: var(--b-text-3); } .dk-group li button[data-fate="out"] > span { text-decoration: line-through; text-decoration-color: var(--b-text-3); }
+.dk-more { cursor: pointer; padding: 4px 14px 4px 40px; color: var(--b-text-3); font-size: var(--b-fs-2); }
+.dk-fates { list-style: none; margin: 0; padding: 0; } .dk-fates li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-top: 1px solid var(--b-line); } .dk-fates li button { text-align: left; } .dk-fates li span { color: var(--b-text-2); white-space: nowrap; }
+.dk-about { display: block; color: var(--b-text-3); font-size: var(--b-fs-2); margin-top: 2px; }

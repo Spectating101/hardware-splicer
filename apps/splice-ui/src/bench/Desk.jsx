@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import "./desk.css";
-import { getBuyCheck, getSplice } from "./buildsApi.js";
+import { getBuyCheck, getSplice, saveSplice } from "./buildsApi.js";
 import { Icon } from "./icons.jsx";
 import { Have, Joins } from "./Joins.jsx";
 import { Middle } from "./Middle.jsx";
 import { readDone } from "./Guide.jsx";
-import { DeviceSheet, PartSheet } from "./Sheets.jsx";
-import { faultsOf, pathOf, spliceOf, stepsOf } from "./splice.js";
+import { DeskContext } from "./deskContext.jsx";
+import { DeviceSheet, PartSheet, useMaps } from "./Sheets.jsx";
+import { brief, FATES, faultsOf, pathOf, spliceOf, stepsOf } from "./splice.js";
 
 const STATE = { done: "done", open: "open", fault: "fault known", none: "not begun" };
 /** Which step of the way each page belongs to; the addresses of the old tabs still open what they showed. */
@@ -35,29 +36,32 @@ function PartList({ model, faults, chosen, onPick }) {
     <section className="dk-list" aria-label="Parts">
       <label className="dk-find"><Icon name="search" size={14} /><input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find a part" aria-label="Find a part" /></label>
       <div className="dk-list-body">{model.groups.map((g) => { const list = rows(g); if (said && !list.length) return null;
-        const folded = g.key === "own" || g.key === "none";
-        const inner = <ul>{list.map((p) => <li key={p.key}><button type="button" aria-pressed={chosen === p.key} data-drawn={p.bodies.length ? "" : undefined} onClick={() => onPick(p.key)}>
-          <span>{p.name}</span>{p.qty > 1 && <small>{p.qty}</small>}{bad.has(p.key) && <b data-stops={bad.get(p.key) || undefined} title="Something is open on this part">!</b>}</button></li>)}</ul>;
-        return <div key={g.key} className="dk-group">
-          {g.device ? <button type="button" className="dk-group-head" aria-pressed={chosen === g.key} onClick={() => onPick(g.key)}><Chip device={g.device} /><strong>{g.title}</strong>{bad.has(g.key) && <b data-stops={bad.get(g.key) || undefined}>!</b>}</button>
-            : folded && !said ? null : <h3 className="dk-group-head"><Chip from={g.key} /><strong>{g.title}</strong><small>{g.parts.length}</small></h3>}
-          {folded && !said ? <details><summary className="dk-group-head"><Chip from={g.key} /><strong>{g.title}</strong><small>{g.parts.length}</small></summary>{inner}</details> : g.device && !list.length ? <p className="dk-none">No part taken out of it yet</p> : inner}</div>; })}</div>
+        const line = (p) => <li key={p.key}><button type="button" aria-pressed={chosen === p.key} data-drawn={p.bodies.length || p.fate ? "" : undefined} data-fate={p.fate} onClick={() => onPick(p.key)}>
+          <span>{p.name}</span>{p.fate && <small>{FATES[p.fate] ?? FATES.unsaid}</small>}{p.qty > 1 && <small>{p.qty}</small>}{bad.has(p.key) && <b data-stops={bad.get(p.key) || undefined} title="Something is open on this part">!</b>}</button></li>;
+        if (g.device) {
+          const main = list.filter((p) => !p.inside);
+          const outside = list.filter((p) => p.inside);
+          return <div key={g.key} className="dk-group">
+            <button type="button" className="dk-group-head" aria-pressed={chosen === g.key} onClick={() => onPick(g.key)}><Chip device={g.device} /><strong>{g.title}</strong>{bad.has(g.key) && <b data-stops={bad.get(g.key) || undefined}>!</b>}</button>
+            {main.length > 0 ? <ul>{main.map(line)}</ul> : <p className="dk-none">{g.device.map ? "No part taken out of it yet" : "No map of it: what is inside is not known"}</p>}
+            {outside.length > 0 && <details open={Boolean(said) || outside.some((p) => p.key === chosen) || undefined}><summary className="dk-more">In the 3D model <small>{outside.length}</small></summary><ul>{outside.map(line)}</ul></details>}</div>;
+        }
+        const head = <><Chip from={g.key} /><strong>{g.title}</strong><small>{g.parts.length}</small></>;
+        const fold = (g.key === "own" || g.key === "none") && !said;
+        return <div key={g.key} className="dk-group">{fold ? <details><summary className="dk-group-head">{head}</summary><ul>{list.map(line)}</ul></details> : <><h3 className="dk-group-head">{head}</h3><ul>{list.map(line)}</ul></>}</div>; })}</div>
     </section>
   );
 }
 
+/** How much is open, and the most serious of it in a few words. The whole text stands in one place, and this leads there. */
 function OpenStrip({ faults, onFault }) {
-  const [open, setOpen] = useState(false);
   const stops = faults.filter((f) => f.stops);
-  const waits = faults.filter((f) => !f.stops);
+  const waits = faults.length - stops.length;
   if (!faults.length) return <div className="dk-open"><p className="dk-open-none">Nothing is noted as open. That is not a check.</p></div>;
   return (
-    <section className="dk-open" data-open={open || undefined} aria-label="What is open">
-      <button type="button" className="dk-open-head" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <strong>{stops.length ? `${stops.length} to settle` : "Nothing stops it"}</strong>{waits.length > 0 && <span>{waits.length} open that can wait</span>}
-        {!open && stops[0] && <em>{stops[0].says}</em>}<Icon name="chevron" size={14} className={open ? "is-down" : "is-up"} /></button>
-      {open && <ul>{[...stops, ...waits].map((f) => <li key={f.key} data-stops={f.stops || undefined}><button type="button" onClick={() => { onFault(f); setOpen(false); }}><i aria-hidden="true" /><span>{f.says}</span><small>{f.by}</small></button></li>)}</ul>}
-    </section>
+    <div className="dk-open"><button type="button" className="dk-open-head" onClick={() => onFault(stops[0] ?? faults[0])}>
+      <strong>{stops.length ? `${stops.length} to settle` : "Nothing is known that stops it"}</strong>{waits > 0 && <span>{waits} can wait</span>}
+      {stops[0] && <em>First: {brief(stops[0].says)}</em>}<Icon name="chevron" size={14} /></button></div>
   );
 }
 
@@ -78,7 +82,8 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
     getBuyCheck(build.id, stop.signal).then((s) => setCheck(s?.check && !s.changed ? s.check : null)).catch(() => {});
     return () => stop.abort();
   }, [build.id]);
-  const model = useMemo(() => spliceOf({ build, made, splice: splice ?? {}, units }), [build, made, splice, units]);
+  const maps = useMaps([...(splice?.devices ?? []).map((d) => d.map), ...(build.maps ?? [])]);
+  const model = useMemo(() => spliceOf({ build, made, splice: splice ?? {}, units, maps }), [build, made, splice, units, maps]);
   const faults = useMemo(() => faultsOf({ build, made, splice: splice ?? {}, model, check }), [build, made, splice, model, check]);
   const mounts = useMemo(() => stepsOf({ steps, splice: splice ?? {}, model }), [steps, splice, model]);
   const done = steps.filter((s) => readDone(guide).includes(s.title)).length;
@@ -92,16 +97,18 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
   const paint = useMemo(() => {
     const of = (keys) => new Set(units.filter((u) => { const m = model.of(u); return m && (keys.has(m.part) || keys.has(m.device)); }));
     const one = chosen ? of(new Set([chosen])) : new Set();
-    const wrong = step === "checks" ? of(new Set(faults.filter((f) => f.stops).flatMap((f) => f.on))) : new Set();
-    return { colourOf: model.colourOf, chosen: one, bad: wrong, pale: one.size ? null : wrong.size ? wrong : null };
+    const wrong = !chosen && step === "checks" ? of(new Set(faults.filter((f) => f.stops).flatMap((f) => f.on))) : new Set();
+    return { colourOf: model.colourOf, chosen: one, bad: wrong };
   }, [model, units, chosen, step, faults]);
 
   const panels = [["have", "Old devices", <Have model={model} onPick={setChosen} chip={Chip} />], ["joins", "Joins", <Joins joins={splice?.joins ?? []} />], ...given];
   const mine = panels.filter(([k]) => STEP_OF[k] === step);
   const now = mine.find(([k]) => k === at) ?? mine[0];
+  const desk = useMemo(() => ({ model, faults, pick: setChosen }), [model, faults]);
+  const confirm = () => saveSplice(build.id, { ...splice, confirmed: new Date().toISOString().slice(0, 10) }).then(setSplice);
   const toStep = (n) => { setChosen(null); onStep?.(n); };
   return (
-    <div className="bd-page bd-one dk" data-testid="project" data-panel={at} data-chosen={chosen ? "" : undefined}>
+    <DeskContext.Provider value={desk}><div className="bd-page bd-one dk" data-testid="project" data-panel={at} data-chosen={chosen ? "" : undefined}>
       <header className="bd-head"><h1>{title}</h1>{action}{standing}</header>
       <Path path={path} at={step} onStep={(k) => goTo(FIRST[k])} onTools={onTools} />
       <div className="dk-dock">
@@ -109,14 +116,14 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
         <section className="dk-middle" aria-label="What it looks like"><Middle build={build} made={made} pictures={pictures} show={show} paint={paint} onPick={pickUnit} onUnits={setUnits} onSaved={onSaved} drawn={drawn} howFar={howFar} devices={model.devices} /></section>
         <section className="dk-side bd-side" aria-label="About this project">
           {part ? <PartSheet part={part} model={model} faults={faults} step={mounts.get(part.key)} steps={steps} joins={splice?.joins ?? []} onStep={toStep} onPick={setChosen} onClose={() => setChosen(null)} onPanel={goTo} />
-            : device ? <DeviceSheet key={device.key} device={device} model={model} faults={faults} onPick={setChosen} onClose={() => setChosen(null)} />
+            : device ? <DeviceSheet key={device.key} device={device} model={model} record={splice} onConfirm={confirm} onPanel={goTo} faults={faults} onPick={setChosen} onClose={() => setChosen(null)} />
             : <>
               {mine.length > 1 && <div className="bd-side-tabs" role="tablist" aria-label="This step">{mine.map(([k, name]) => <button key={k} type="button" role="tab" id={`bd-tab-${k}`} aria-selected={k === now[0]} aria-controls="bd-side-panel" onClick={() => onPanel(k)}>{name}</button>)}</div>}
               <div className="bd-side-body" id="bd-side-panel" key={now[0]} role={mine.length > 1 ? "tabpanel" : undefined} aria-labelledby={mine.length > 1 ? `bd-tab-${now[0]}` : undefined} tabIndex={0}>
                 <h2 className="sr-only">{now[1]}</h2>{now[2]}{foot && <p className="bd-boundary">{foot}</p>}</div></>}
         </section>
       </div>
-      <OpenStrip faults={faults} onFault={(f) => { if (f.on.length) setChosen(f.on[0]); else goTo(f.step === "open" ? "overview" : f.step ?? "tests"); }} />
-    </div>
+      <OpenStrip faults={faults} onFault={(f) => goTo(f.step === "open" ? "overview" : f.step ?? "tests")} />
+    </div></DeskContext.Provider>
   );
 }
