@@ -73,10 +73,10 @@ describe("a request on its way to a design", () => {
   });
 });
 
-describe("the question on the start page", () => {
+describe("the question on the project screen", () => {
   it("starts from two letters, and says when no designer has anything left", async () => {
     answers["GET /v1/builds"] = { ...answers["GET /v1/builds"], can_start_at: 9e9 };
-    window.history.replaceState({}, "", "/");
+    window.history.replaceState({}, "", "/?view=new");
     render(<Bench />);
     expect(await screen.findByText(/Every designer is used up\. Your request is kept and starts by itself on/)).toBeInTheDocument();
     await userEvent.setup().type(screen.getByLabelText("What it should do"), "风扇");
@@ -86,7 +86,7 @@ describe("the question on the start page", () => {
   it("offers each designer once, with what it has left, and Claude only as the person's own choice", async () => {
     answers["GET /v1/builds/designers/claude"] = { on: false, can: true, why: null, explain: "It uses your plan." };
     answers["POST /v1/builds/designers/claude"] = { on: true, can: true, why: null, explain: "It uses your plan." };
-    window.history.replaceState({}, "", "/");
+    window.history.replaceState({}, "", "/?view=new");
     render(<Bench />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Who designs it" }));
@@ -101,7 +101,7 @@ describe("the question on the start page", () => {
 
   it("shows how much of the Claude plan stays the person's own, and lets them change it", async () => {
     answers["GET /v1/builds/designers/claude"] = { on: true, can: true, why: null, explain: "It uses your plan.", floor: 25, left: 62, week: 58, rests: null };
-    window.history.replaceState({}, "", "/");
+    window.history.replaceState({}, "", "/?view=new");
     render(<Bench />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Who designs it" }));
@@ -122,7 +122,7 @@ describe("the question on the start page", () => {
 
   it("lets a person's own agent design from the start, so that nobody waits for a designer they will not use", async () => {
     answers["POST /v1/builds"] = { id: "w1" };
-    window.history.replaceState({}, "", "/");
+    window.history.replaceState({}, "", "/?view=new");
     render(<Bench />);
     const user = userEvent.setup();
     await user.type(await screen.findByLabelText("What it should do"), "water for my cat");

@@ -538,3 +538,5 @@ li[data-is="done"]:not([data-open]) .bd-guide-step strong { color: var(--b-text-
 }
 .bd-side-body .bd-faults { margin: 0; padding-left: 20px; display: grid; gap: 6px; } .bd-faults small { display: block; color: var(--b-text-2); } .bd-faults summary { font-weight: 400; }
 .bd-parts .bd-needed { color: var(--b-unknown); }
+
+.bd-begin { display: grid; gap: 14px; } .bd-begin-field { font: inherit; font-size: var(--b-fs-4); text-align: left; color: var(--b-text-2); background: #fff; border: 1px solid var(--b-line-strong); border-radius: 8px; padding: 16px 18px; cursor: text; } .bd-begin-field:hover { border-color: var(--b-accent); }

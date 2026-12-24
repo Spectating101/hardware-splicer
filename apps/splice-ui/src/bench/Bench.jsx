@@ -165,7 +165,7 @@ export default function Bench({ onNavigate, onOpenSaved, initialAiSeed, onConsum
           : place.at === "map" ? <DeviceMap id={place.id} onStart={live ? describe : undefined} />
           : place.at === "help" ? <Help maps={maps} />
           : place.at === "examples" ? <ExamplesPage {...records} onOpen={openExample} onReferences={live && onNavigate ? () => onNavigate("library") : undefined} />
-          : <Home engine={engine} maps={maps} list={list} saved={saved} error={error} seed={form.seed} focus={form.focus} jobs={records.jobs} boards={records.boards} onStarted={(id) => go({ at: "project", id })}
+          : <Home engine={engine} maps={maps} list={list} saved={saved} error={error} jobs={records.jobs} boards={records.boards} onNew={(s) => describe(s ?? null)}
             onOpen={(id) => go({ at: "project", id })} onOpenSaved={onOpenSaved} onExample={openExample} onExamples={() => go({ at: "examples" })} onTools={() => go({ at: "tools", tool: "check" })} />}
       </main>
     </div>

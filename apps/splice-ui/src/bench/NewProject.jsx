@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { tryJoins } from "./buildsApi.js";
 import { MapList } from "./DeviceMap.jsx";
 import { Path } from "./DeskParts.jsx";
-import { AskSettings, OWN, Salvaged, useAsk } from "./Home.jsx";
+import { AskSettings, clock, OWN, Salvaged, useAsk } from "./Home.jsx";
 import { Icon } from "./icons.jsx";
 import { JoinList, joinRows, JoinSheet } from "./Joins.jsx";
 import { DeviceSheet, PartSheet, useMaps } from "./Sheets.jsx";
@@ -28,7 +28,7 @@ export function NewProject({ designers, takes, startAt, seed, focus, live, maps:
   const words = useRef(null);
   useEffect(() => { words.current?.focus({ preventScroll: true }); }, [focus]);
   const ask = useAsk({ seed, live, onStarted });
-  const { draft, setDraft, setItem, dropItem, foundOf, kinds, who, setWho, busy, error, go } = ask;
+  const { draft, setDraft, setItem, dropItem, foundOf, kinds, who, setWho, busy, error, go, putBack } = ask;
   const [record, setRecord] = useState(kept);
   const [step, setStep] = useState("have");
   const [chosen, setChosen] = useState(null);
@@ -79,7 +79,7 @@ export function NewProject({ designers, takes, startAt, seed, focus, live, maps:
             <button type="button" className="bd-link dk-add" onClick={() => setDraft((d) => ({ ...d, have: [...d.have, { name: "", condition: "" }] }))}>Add another thing</button></div></section>}
         <section className="dk-middle dk-paper" aria-label="The work">
           <div className="dk-goal"><label htmlFor="bd-goal">What should it do?</label><textarea ref={words} id="bd-goal" aria-label="What it should do" rows={4} value={draft.goal} disabled={busy} onChange={(e) => setDraft((d) => ({ ...d, goal: e.target.value }))}
-            placeholder="Run the phone without its battery, from the adapter, with a fuse, a switch and a light." />{draft.after && <p className="bd-quiet">This becomes a new version of the same project. <button type="button" className="bd-link" onClick={() => setDraft(({ after: _, ...d }) => d)}>Make it a project of its own</button></p>}</div>
+            placeholder="Run the phone without its battery, from the adapter, with a fuse, a switch and a light." />{putBack && <p className="bd-quiet">HS filled this in. <button type="button" className="bd-link" onClick={putBack}>Put back what I wrote</button></p>}{draft.after && <p className="bd-quiet">This becomes a new version of the same project. <button type="button" className="bd-link" onClick={() => setDraft(({ after: _, ...d }) => d)}>Make it a project of its own</button></p>}</div>
           {map ? <Inside device={device} map={map} parts={model.parts} chosen={chosen} onPick={setChosen} onTake={take} /> : <div className="dk-inside"><MapList maps={known} title={have.length ? "HS has no map of what you named. These it knows from the inside" : "Devices HS knows from the inside"} /></div>}
         </section>
         <section className="dk-side bd-side" aria-label="What is chosen">
@@ -92,7 +92,7 @@ export function NewProject({ designers, takes, startAt, seed, focus, live, maps:
                 : <p>Your words and the things on the left. You may also take parts out of a device yourself, and see what they need.</p>}
               {rows.length > 0 && <p>{rows.filter((r) => r.state === "open").length} needs are still open. <button type="button" className="bd-link" onClick={() => setStep("joins")}>See the joins</button></p>}
               <AskSettings {...{ draft, setDraft, designers, who, setWho, busy, live }} />
-              <p className="bd-quiet">{!live ? "Start hs-serve to design something." : who === OWN ? "You get one line to paste. HS tests what comes back." : startAt ? "Every designer is used up. Your request is kept and starts by itself." : `${takes ?? "It can take from half an hour to more than two hours."} You can watch it here, or leave.`}</p>
+              <p className="bd-quiet">{!live ? "Start hs-serve to design something." : who === OWN ? "You get one line to paste. HS tests what comes back." : startAt ? `Every designer is used up. Your request is kept and starts by itself ${clock(startAt)}.` : `${takes ?? "It can take from half an hour to more than two hours."} You can watch it here, or leave.`}</p>
               {(error || wrong) && <p className="bd-error" role="alert">{error || wrong}</p>}
               <button type="submit" className="wb-btn is-primary" disabled={busy || !live || draft.goal.trim().length < 2}>{busy ? "Starting…" : who === OWN ? "Write the job" : "Design it"}</button>
             </div>}

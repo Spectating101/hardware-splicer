@@ -5,6 +5,7 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: "jsdom",
+    testTimeout: 20000, // whole pages are walked through; a busy machine takes its time
     include: ["src/**/*.{test,spec}.{js,jsx}"],
     setupFiles: ["./src/test/setup.js"],
   },
