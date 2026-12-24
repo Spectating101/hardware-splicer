@@ -128,6 +128,7 @@ def look(record: dict[str, Any], have: list[dict[str, Any]] | None = None, have_
         fate = {x.get("module"): x.get("state") for x in d.get("modules") or []}
         kept = [x for x in m["modules"] if fate.get(x["id"]) in KEPT]
         gone = [x["id"] for x in m["modules"] if fate.get(x["id"]) in ("out", "replaced")]
+        works = {x.get("module") for x in d.get("modules") or [] if x.get("needed_by")}
         if not kept:
             unsaid.append(d["name"])
             continue
@@ -136,8 +137,8 @@ def look(record: dict[str, Any], have: list[dict[str, Any]] | None = None, have_
             without.append({"device": d["name"], "removed": gone, "names": [x["name"].split(":")[0] for x in m["modules"] if x["id"] in gone], "then": found["then"], "why": found["why"],
                             "models": sorted({n for p in found.get("parts") or [] for n in p.get("models") or []}), "nobody_says": found.get("nobody_says") or []})
         for x, n in splice_ask.met_outside(kept):
-            if n["what"] not in ASKED or fate.get(x["id"]) != "used" and not any((j.get("need") or "").startswith(f"{d['name']}/{x['id']}/") for j in record["joins"]):
-                continue  # what only stays in its device asks for nothing here, unless somebody joined it
+            if n["what"] not in ASKED or fate.get(x["id"]) != "used" and x["id"] not in works and not any((j.get("need") or "").startswith(f"{d['name']}/{x['id']}/") for j in record["joins"]):
+                continue  # what only stays in its device asks for nothing here, unless a used part works through it or somebody joined it
             key = f"{d['name']}/{x['id']}/{x['needs'].index(n)}"
             row = {"key": key, "device": d["name"], "module": x["id"], "part": x["name"].split(":")[0], "what": n["what"], "by": n.get("by"), "say": n["say"], "figures": n.get("figures") or {},
                    "instead_of": n.get("instead_of"), "sources": []}
