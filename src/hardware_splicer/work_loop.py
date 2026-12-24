@@ -29,9 +29,10 @@ the whole file, never shortened
 @@END
 
 RUN, FILE and SEE are carried out in order, and you are shown the output (SEE gives you the picture or file with the next message). Look before you change: run, read the output, then go on. Several blocks in one reply save time.
-When all is done, or you need an answer from the person, end the reply with one more block:
+When all is done and you have seen that it is, or when you need an answer from the person, send a reply that says so and ends with one more block:
 @@DONE
 @@END
+DONE counts only in a reply without RUN and SEE: you have not seen yet what came of those.
 Write nothing outside the blocks. Put the whole reply into one plain code block, so that no sign in it is lost."""
 BLOCK = re.compile(r"^@@(SAY|RUN|FILE|SEE|DONE)(?:[ \t]+(\S[^\n]*?))?[ \t]*\n(.*?)^@@END[ \t]*$", re.S | re.M)
 MOST_OUT, MOST_TALK, ROUNDS = 9000, 110_000, 40
@@ -152,7 +153,10 @@ class Loop:
                 elif kind == "SEE":
                     files.append(at)
                     came.append(f"SEE {at}: it comes with this message, if it is on the desk")
-            if found[-1][0] == "DONE" and not self.waiting and not files:
+            unseen = any(kind in ("RUN", "SEE") for kind, _, _ in found)
+            if found[-1][0] == "DONE" and unseen:
+                came.append("You are not done: you wrote DONE before you had seen what is above. Read it, go on, and end in a reply without RUN and SEE.")
+            if found[-1][0] == "DONE" and not self.waiting and not unseen:
                 if came:
                     self.keep("told", "\n\n".join(came))
                 out(do="end", ok=True, text="")

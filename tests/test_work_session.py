@@ -318,7 +318,7 @@ def test_a_model_that_only_chats_works_through_hands_in_the_walls(project):
     from hardware_splicer.work_agent_web import GeminiWeb
 
     asked = []
-    replies = iter(["I would start by looking.", "```\n@@SAY\nI look first.\n@@END\n@@RUN\ncat notes.md; ls -A /hs/agent\n@@END\n```",
+    replies = iter(["I would start by looking.", "```\n@@SAY\nI look first.\n@@END\n@@RUN\ncat notes.md; ls -A /hs/agent\n@@END\n@@DONE\n@@END\n```",
                     "@@FILE design/lid.md\nthe lid &lt;is&gt; 2 mm\n@@END\n@@SAY\nDone.\n@@END\n@@DONE\n@@END", "@@SAY\nStill 2 mm.\n@@END\n@@DONE\n@@END"])
 
     class Chat(GeminiWeb):
@@ -333,7 +333,7 @@ def test_a_model_that_only_chats_works_through_hands_in_the_walls(project):
     s = work_session.of(project)
     s.say(project, "Write down how thick the lid is")
     rests(s)
-    assert "held no block" in asked[1] and "Notes: A lamp" in asked[2] and ".loop" not in asked[2].split("RUN ended with")[1]
+    assert "You are not done" in asked[2] and "held no block" in asked[1] and "Notes: A lamp" in asked[2] and ".loop" not in asked[2].split("RUN ended with")[1]
     assert (s.own / "seen/design/lid.md").read_text() == "the lid <is> 2 mm\n"
     assert [e["says"] for e in s.events if e["kind"] == "say"] == ["I look first.", "Done."]
     s.leave()
