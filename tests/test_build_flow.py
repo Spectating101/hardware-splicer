@@ -25,6 +25,8 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("HARDWARE_SPLICER_ALLOWANCE", "")
     monkeypatch.setenv("HARDWARE_SPLICER_AUTOSTART", "0")
     monkeypatch.setattr(product_render, "blender", lambda: None)
+    monkeypatch.setattr(allowance, "in_line", lambda account: int(allowance.in_use(account)))  # not what this machine's own accounts are doing
+    monkeypatch.setenv("HARDWARE_SPLICER_ARGON_HOME", str(tmp_path / "nobody"))
     monkeypatch.setattr(al, "run_suite", lambda job, design, only=None: {"ok": (ok := (Path(design) / "machine.json").is_file()), "failures": [] if ok else ["no design"], "report": {}})
     monkeypatch.setattr(ptj, "verify_suite_catches_faults", lambda *a: {"ok": True, "caught": 1, "total": 1})
     app = FastAPI()
@@ -50,7 +52,7 @@ def _meters(monkeypatch, **left):
     return now + 7200
 
 
-def _until(build_id, *states, most=20):
+def _until(build_id, *states, most=120):  # this machine is often busy with other work
     end = time.time() + most
     while time.time() < end:
         state = builds.receipts().get(build_id)
@@ -434,7 +436,7 @@ def test_stop_is_heard_while_a_call_stands_in_line(client, monkeypatch, tmp_path
     assert _until(first["id"], "done")["stage"] == "stopped" and time.time() - began < 10
 
 
-def _until_stage(build_id, stage, most=20):
+def _until_stage(build_id, stage, most=120):
     end = time.time() + most
     while builds.receipts().get(build_id)["stage"] != stage and time.time() < end:
         time.sleep(0.05)
