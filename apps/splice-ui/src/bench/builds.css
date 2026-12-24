@@ -277,8 +277,8 @@ li[data-is="done"]:not([data-open]) .bd-guide-step strong { color: var(--b-text-
 .bd-trail h1::first-letter { text-transform: none; }
 .bd-reader { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: 240px minmax(0, 800px) minmax(0, 1fr); gap: 0 48px; padding: 32px 32px 80px; align-items: start; }
 .bd-reader article { grid-column: 2; min-width: 0; font-size: 15px; } .bd-reader-list { position: sticky; top: 0; display: grid; gap: 8px; font-size: var(--b-fs-2); }
-.bd-reader .wb-md { max-width: none; gap: 14px; } .bd-reader .wb-md > :is(p, ul, ol) { max-width: 72ch; }
-.bd-reader .wb-md h2 { font-size: 24px; line-height: 1.25; letter-spacing: -0.01em; } .bd-reader .wb-md h3 { font-size: var(--b-fs-5); margin-top: 22px; scroll-margin-top: 12px; } .bd-reader .wb-md h4 { font-size: var(--b-fs-4); margin-top: 12px; }
+.bd-reader .wb-md { max-width: none; gap: 14px; } .bd-reader .wb-md > :is(p, ul, ol) { max-width: 58ch; }
+.bd-reader .wb-md h2 { font-size: 26px; line-height: 1.25; letter-spacing: -0.01em; } .bd-reader .wb-md h3 { font-size: var(--b-fs-5); margin-top: 22px; scroll-margin-top: 12px; } .bd-reader .wb-md h4 { font-size: var(--b-fs-4); margin-top: 12px; }
 .bd-reader .wb-table { font-size: var(--b-fs-3); } .bd-reader .wb-md li { line-height: 1.5; }
 .wb-md-picture img { display: block; max-width: 100%; border-radius: 6px; } .wb-md li > :is(ul, ol) { margin-top: 4px; }
 .bd-reader-list ul { list-style: none; margin: 0; padding: 0; } .bd-reader-list button { width: 100%; padding: 5px 0; border: 0; background: none; text-align: left; color: var(--b-text-2); cursor: pointer; line-height: 1.35; } .bd-reader-list button:hover { color: var(--b-accent); }
@@ -394,7 +394,7 @@ li[data-is="done"]:not([data-open]) .bd-guide-step strong { color: var(--b-text-
 .bd-inside { display: grid; gap: 14px; } .bd-inside .bd-understand h2 { display: none; } .bd-inside .bd-goal { font-size: var(--b-fs-3); }
 
 /* how to use HS */
-.bd-help { padding: 32px 32px 80px; display: grid; grid-template-columns: minmax(0, 580px); justify-content: center; font-size: 15px; }
+.bd-help { padding: 32px 32px 80px; display: grid; grid-template-columns: minmax(0, 530px); justify-content: center; font-size: 15px; }
 .bd-help .wb-md { gap: 12px; max-width: none; } .bd-help h1 { font-size: var(--b-fs-6); letter-spacing: -0.015em; } .bd-help h2 { font-size: var(--b-fs-5); margin-top: 24px; } .bd-help li { line-height: 1.55; } .bd-help :is(ul, ol) { gap: 7px; }
 
 /* the expert tools, one at a time, each on the open project's own files */

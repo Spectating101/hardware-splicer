@@ -43,8 +43,10 @@ export function FittedPicture({ src, alt, air, whole = false, crop = false, onEr
   }, []);
   const ready = seen?.src === src && space?.w > 0 && space?.h > 0;
   let at = ready ? fitSubject({ box: whole ? WHOLE : seen.box, picture: seen.picture, space, air: whole ? 0 : air }) : null;
-  const larger = at && crop ? Math.max(space.w / at.width, space.h / at.height) : 1;
-  if (larger > 1 && larger < 1.15) { // a card rather loses a sliver of a picture than shows a strip beside it
+  // where the ground cannot be carried on, a card rather loses a sliver of the picture than shows a strip beside it
+  const bare = at && crop && !seen.ground?.[at.height < space.h - 1 ? "y" : "x"];
+  const larger = bare ? Math.max(space.w / at.width, space.h / at.height) : 1;
+  if (larger > 1 && larger < 1.15) {
     const [width, height] = [at.width * larger, at.height * larger];
     at = { width, height, left: (space.w - width) / 2, top: (space.h - height) / 2 };
   }

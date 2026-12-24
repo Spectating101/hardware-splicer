@@ -148,7 +148,7 @@ A design made outside HS's own designers. The same frame, filled from its `proje
 - **Overview**: what it is, why it stands where it does, `Settle before you build`, then `Not known yet, and can wait` (a long point is its first sentence, the rest on `More`), one row for each other tab, what was asked. A version that is not the newest says so and offers `Go back to this one`.
 - **Build steps** (`Guide`): one step open at a time, its picture, its text, `It is right when`, one button. What is done is kept on the device under the project's slug, so a new version goes on from there. A step carries the name its own guide gives it (`step_labels` in `kept_projects.py`: 0, 7, A), so "step 6" in a text is the step it means, and pressing it goes there (`projectLinks.js`). On a wide screen the large view follows the step; on a phone the picture is in the step and the button is 48px high.
 - **Tests**: `check out`, `do not`, `not tested`, counted first and listed with failures first and what checks out last, each with how it was found (calculated, simulated, read, by hand). Then who read it, what they found and what is still open of that.
-- **Documents** are read in the app at `?build=ID&doc=PATH`: 72ch text, tables at full width, the sections beside it. A link or a file name in the text opens when the project has that file.
+- **Documents** are read in the app at `?build=ID&doc=PATH`: text about 80 letters wide, tables at full width, the sections beside it. A link or a file name in the text opens when the project has that file.
 
 ### Parts and cost (`Parts`)
 
