@@ -52,6 +52,9 @@ export async function readText(id, path, signal) {
   if (!res.ok) throw new Error(`${path.split("/").pop()} could not be opened (${res.status}).`);
   return res.text();
 }
+/** What the project says about its own splice: {devices, made, taken, joins, links, about, steps}. */
+export const getSplice = (id, signal) => ask(`/${encodeURIComponent(id)}/splice`, { signal });
+export const saveSplice = (id, record) => ask(`/${encodeURIComponent(id)}/splice`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(record) });
 /** The splice map of a kind of device (/v1/splice-maps). */
 export async function getDeviceMap(id, signal) {
   const res = await fetch(`${API_BASE}/v1/splice-maps/${encodeURIComponent(id)}`, { signal });

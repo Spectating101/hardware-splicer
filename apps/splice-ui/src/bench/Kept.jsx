@@ -3,8 +3,8 @@ import { bundleUrl, restoreVersion } from "./buildsApi.js";
 import { BuyCheck } from "./BuyCheck.jsx";
 import { day } from "./buildWords.js";
 import { StartingFrom } from "./DeviceMap.jsx";
-import { Frame, Standing } from "./Frame.jsx";
-import { Gallery } from "./Gallery.jsx";
+import { Desk } from "./Desk.jsx";
+import { Standing } from "./Frame.jsx";
 import { Guide, nextStep, readDone } from "./Guide.jsx";
 import { Icon } from "./icons.jsx";
 import { Files } from "./ProjectPanels.jsx";
@@ -128,7 +128,7 @@ function Older({ build, newest, onOpen }) {
 }
 
 /** A finished design made outside HS's own designers: what it is, what is still open, and how to build it. */
-export function KeptPage({ build, made, action, newest, onOpen, panel, onPanel, onTools, onRead, onAgain }) {
+export function KeptPage({ build, made, action, newest, onOpen, panel, onPanel, onTools, onRead, onAgain, onSaved }) {
   const { project } = made;
   const [show, setShow] = useState(null);
   const pictures = useMemo(() => {
@@ -143,14 +143,16 @@ export function KeptPage({ build, made, action, newest, onOpen, panel, onPanel, 
   const hands = project.tests.filter((t) => t.result === "not_tested");
   const panels = [
     ["overview", "Overview", <KeptOverview build={build} project={project} files={made.files} links={toStep} onPanel={onPanel} onAgain={onAgain} />],
-    ["parts", "Parts and cost", <>{project.parts.length > 0 && <BuyCheck id={build.id} files={made.files} onRead={onRead} />}<KeptParts project={project} /></>],
+    ["parts", "Parts and cost", <KeptParts project={project} />],
     ["steps", "Build steps", project.steps.length ? <Guide name={project.slug ?? build.id} id={build.id} steps={project.steps} links={links} ask={ask} onShow={(path) => setShow({ path })}
       end={hands.length > 0 && <section><h3>Now try what nobody has tested</h3><TestList rows={hands} /></section>} /> : <p className="bd-quiet">Nobody has written the steps down yet.</p>],
     ["tests", "Tests", <KeptTests project={project} links={toStep} onRead={onRead} />],
+    ["buy", "Before I buy", project.parts.length > 0 ? <BuyCheck id={build.id} files={made.files} onRead={onRead} /> : <p className="bd-quiet">There is no parts list to check yet.</p>],
     ["files", "Files", <Files store={ofBuild(build.id)} bundle={bundleUrl(build.id)} files={made.files} names={names} onRead={onRead} />],
   ];
   const older = newest && newest !== build.id;
   if (older) panels[0][2] = <><Older build={build} newest={newest} onOpen={onOpen} />{panels[0][2]}</>;
-  return <Frame key={build.id} title={build.title} action={action} standing={<Standing of={build} made={made} />} panels={panels} panel={panel} onPanel={onPanel} onTools={onTools} foot={made.claim_boundary}
-    look={<Gallery id={build.id} title={build.title} pictures={pictures} models={project.models} show={show} />} />;
+  return <Desk key={build.id} build={build} made={made} title={build.title} action={action} standing={<Standing of={build} made={made} />} panels={panels} panel={panel} onPanel={onPanel} onTools={onTools} onSaved={onSaved} foot={made.claim_boundary}
+    pictures={pictures} show={show} steps={project.steps} guide={project.slug ?? build.id} onStep={(step) => { setAsk({ step }); onPanel("steps"); }}
+    howFar={<div className="bd-drawn"><div className="bd-far"><h2>There is no picture of this one</h2><p>What it does have is under Files.</p></div></div>} />;
 }

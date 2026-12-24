@@ -23,7 +23,7 @@ function Waiting({ since }) {
 
 /** One model of a design, free to turn, with its parts named under the pointer or finger. ``apart`` pulls the parts away from
     each other, a slider sets how far, and the names stand beside it: pressing one lights the part up. */
-export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: pulled = false, still = false, onParts }) {
+export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: pulled = false, still = false, onParts, paint, onPick, onUnits }) {
   const host = useRef(null);
   const api = useRef(null);
   const [state, setState] = useState("loading");
@@ -37,6 +37,10 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
   const [since, setSince] = useState(() => Date.now());
   const told = useRef(onParts);
   told.current = onParts;
+  const picks = useRef(onPick);
+  picks.current = onPick;
+  const tells = useRef(onUnits);
+  tells.current = onUnits;
   const at = useRef(0);
 
   useEffect(() => {
@@ -113,7 +117,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
     const light = (unit) => {
       if (unit === lit) return;
       lit = unit;
-      for (const p of pieces) { const on = p.unit === unit || kept.has(p.unit); for (const m of p.materials) m.emissive?.set(on ? theme.accent : 0x000000).multiplyScalar(on ? 0.5 : 0); }
+      for (const p of pieces) { const on = (unit && p.unit === unit) || kept.has(p.unit); for (const m of p.materials) m.emissive?.set(on ? theme.accent : 0x000000).multiplyScalar(on ? 0.5 : 0); }
       draw();
     };
     fetch(url, { signal: ctrl.signal }).then(async (res) => {
@@ -220,7 +224,25 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
         grid.position.y = low;
         if (floor) floor.position.y = low;
         refit();
-      }, reset: home, light: (keys) => { kept = new Set(keys); lit = undefined; light(null); }, room: (px) => {
+      }, reset: home, paint: (how) => { // {colourOf, chosen: Set, bad: Set, pale: Set|null}: where each part comes from, and what is being looked at
+        for (const p of pieces) {
+          const m = p.materials[0];
+          p.own ??= { color: m.color.clone(), map: m.map ?? null, metalness: m.metalness, roughness: m.roughness, bright: m.envMapIntensity };
+          const colour = how?.colourOf?.(p.unit);
+          const screen = Boolean(p.own.map); // what stands on a screen stays readable
+          const chosen = how?.chosen?.has(p.unit);
+          const flat = !screen && (chosen || how?.bad?.has(p.unit) || colour);
+          m.color.set(flat ? (chosen ? theme.accent : how?.bad?.has(p.unit) ? theme.failed : colour) : p.own.color);
+          m.metalness = flat ? 0 : p.own.metalness; m.roughness = flat ? 0.75 : p.own.roughness;
+          const faint = how?.pale ? !how.pale.has(p.unit) : false;
+          if (m.transparent !== faint) { m.transparent = faint; m.needsUpdate = true; }
+          m.opacity = faint ? 0.13 : 1;
+          m.depthWrite = !faint;
+          p.mesh.castShadow = !faint && painted;
+          for (const line of p.mesh.children) if (line.isLineSegments) line.visible = !faint;
+        }
+        kept = new Set(pieces.filter((p) => p.own.map && how?.chosen?.has(p.unit)).map((p) => p.unit)); lit = undefined; light(null); // what is chosen is blue itself; a screen glows
+      }, light: (keys) => { kept = new Set(keys); lit = undefined; light(null); }, room: (px) => {
         const { clientWidth: w, clientHeight: h } = el;
         if (px) camera.setViewOffset(w, h, -px / 2, 0, w, h); else camera.clearViewOffset();
         refit();
@@ -230,6 +252,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
       const count = units.length;
       setParts(count);
       told.current?.(count);
+      tells.current?.(units.map((u) => u.key));
       setState("shown");
       draw();
     }).catch((err) => { if (!ctrl.signal.aborted) { setError(err.message); setState("error"); } });
@@ -248,7 +271,11 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
     const move = (e) => { if (!e.buttons && e.pointerType !== "touch") at3d(e); };
     let down = null;
     const press = (e) => { down = [e.clientX, e.clientY]; };
-    const tap = (e) => { if (e.pointerType === "touch" && down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 8) at3d(e); }; // a finger names a part by touching it
+    const tap = (e) => {
+      if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) >= 8) return;
+      if (e.pointerType === "touch") at3d(e);
+      if (picks.current && e.button === 0) { at3d(e); picks.current(lit ?? null); }
+    }; // a finger names a part by touching it
     const leave = (e) => { if (e.pointerType === "touch") return; light(null); setHover(null); };
     renderer.domElement.addEventListener("pointermove", move);
     renderer.domElement.addEventListener("pointerleave", leave);
@@ -285,10 +312,11 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
     return () => cancelAnimationFrame(frame);
   }, [pulled, still, state, parts]);
 
-  const shown = pulled && state === "shown" && names.length > 1;
+  useEffect(() => { if (state === "shown" && paint) api.current?.paint(paint); }, [paint, state]);
+  const shown = !paint && pulled && state === "shown" && names.length > 1;
   const open = shown && (listed ?? (host.current?.clientWidth ?? 0) > 700);
   useEffect(() => { if (state === "shown") api.current?.room(open && (host.current?.clientWidth ?? 0) > 700 ? 230 : 0); }, [open, state]);
-  useEffect(() => { if (state === "shown") api.current?.light(shown && chosen ? names.find((n) => n.name === chosen)?.keys ?? [] : []); }, [chosen, shown, names, state]);
+  useEffect(() => { if (state === "shown" && !paint) api.current?.light(shown && chosen ? names.find((n) => n.name === chosen)?.keys ?? [] : []); }, [chosen, shown, names, state]);
 
   return (
     <div className="bd-stage" data-model-state={state}>
