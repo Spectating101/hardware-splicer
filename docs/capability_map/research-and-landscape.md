@@ -6,8 +6,8 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
 | `github_signal_remote_dispatch` | 408 | 3 | research | - | A narrow HS-controlled remote engineering worker dispatcher over GitHub Actions. Not a distributed compute cluster. Two fixed, previously reviewed tools, fixed reference HS input designs, a single all... |
+| `design_researcher` | 319 | 2 | product | TMRC | Look up the best designs of a kind before anything is designed, and keep only what their pages really say. PYTHONPATH=src python -m hardware_splicer.design_researcher request.txt [--model neon] [--acc... |
 | `github_signal_proposals` | 307 | 2 | product | TMRC | Proposals and explicit offline trials. Evidence never grants approval. |
-| `design_researcher` | 306 | 1 | product | TMRC | Look up the best designs of a kind before anything is designed, and keep only what their pages really say. PYTHONPATH=src python -m hardware_splicer.design_researcher request.txt [--model neon] [--acc... |
 | `github_signal_worker_registry` | 269 | 1 | research | - | Fail-closed local inventory and capacity scheduler for approved HS remote jobs. This registers *execution pools*, not physical machines. Only the existing GitHub Actions job topology has a dispatch tr... |
 | `bench_static_export` | 235 | 1 | product | MRC | Export a read-only static snapshot of the Hardware Splicer workbench for zero-install web hosting. PYTHONPATH=src python -m hardware_splicer.bench_static_export [--out apps/splice-ui/public/snapshot] ... |
 | `engine_benchmark` | 134 | 1 | research | - | Engine benchmark: varied engineering briefs run through HS's tools, scored from the project record. An engine is proven by many different objectives going through the same machinery, not by one produc... |

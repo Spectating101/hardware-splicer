@@ -5,4 +5,7 @@ line claims them: wire, declare or delete each. Status meanings: [CAPABILITY_MAP
 
 | Module | Status | Area | Lines | Tests | Reached from | What it says it does |
 |---|---|---|---|---|---|---|
+| `work_loop` | runnable | AI, agents and models | 182 | 0 | work_agent_web | A pair of hands for a model that can only chat. It runs inside the walls of ``work_wall`` like any agent's program; the ... |
 | `work_agent_claude` | unreached | AI, agents and models | 113 | 0 | - | The plug for Claude Code, on the person's Claude plan and on nothing else. Who pays is settled by ``claude_designer``: i... |
+| `work_agent_codex` | tests-only | AI, agents and models | 105 | 1 | - | The plug for the Codex CLI, on the person's ChatGPT plan: started for each sentence, gone on with by its thread's id. It... |
+| `work_agent_web` | tests-only | AI, agents and models | 63 | 1 | - | The plug for Gemini behind its web page, on the person's Google plan: a model that only chats, with ``work_loop`` as its... |
