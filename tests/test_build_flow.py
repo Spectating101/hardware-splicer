@@ -286,6 +286,19 @@ def test_a_job_goes_to_the_persons_own_agent_and_its_design_comes_back_tested(cl
     assert done["model"] == "your own agent" and done["result"]["ok"] and "passes, honest" not in (Path(done["job_dir"]) / "acceptance.py").read_text()
 
 
+def test_a_tool_hs_cannot_find_is_no_fault_of_the_design(client, monkeypatch):
+    """A design that passes was shown as failing two tests: the agent's shell did not know where HS's compiler is (24 Dec 2026)."""
+    monkeypatch.setattr(allowance, "read", lambda fresh=False: {})
+    state = builds.start({"goal": "open my curtains", "designer": "own"}, reader=lambda text: {"ran": True, "facts": []}, idea_of=lambda goal, have: json.loads(json.dumps(IDEA)), designer=designs, wait=True)
+    shutil.copytree(DESIGN, Path(build_flow.handed(state)["folder"]) / "design", dirs_exist_ok=True)
+    good = al.run_suite
+    monkeypatch.setattr(al, "run_suite", lambda job, design, only=None: {"ok": False, "failures": ["controller.sketch: arduino-cli not found: set HARDWARE_SPLICER_ARDUINO_CLI", "the acceptance suite exited with code 1"], "report": {}})
+    got = build_flow.hand_back(state["id"])
+    assert got["state"] == "waiting" and "nothing was tested" in got["error"] and build_flow.status(got)["do"][0] == "hand_back"
+    monkeypatch.setattr(al, "run_suite", good)
+    assert build_flow.hand_back(state["id"])["result"]["ok"]
+
+
 def _running(designer, **payload):
     state = builds.start({"goal": "open my curtains", **payload}, reader=lambda text: {"ran": True, "facts": []}, idea_of=lambda goal, have: json.loads(json.dumps(IDEA)), designer=designer)
     return state["id"]

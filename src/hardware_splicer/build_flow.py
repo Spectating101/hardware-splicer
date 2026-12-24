@@ -273,7 +273,7 @@ def _status(state: dict[str, Any], now: float | None = None) -> dict[str, Any]:
     if where == "error":
         says, next_ = _failure(str(state.get("error") or ""))
         return out("failed", says, next_, ["now", "own_agent", "again"])
-    failures = len(((result.get("result") or {}).get("failures")) or [])
+    failures = sum(1 for f in ((result.get("result") or {}).get("failures")) or [] if not str(f).startswith("the acceptance suite exited"))  # that is no test
     if result.get("ok"):
         left = _builds().coverage(state)["untested"]
         untried = f" {left} thing{'' if left == 1 else 's'} you asked for could not be tested." if left else ""
@@ -502,6 +502,9 @@ def hand_back(build_id: str, wait: bool = True) -> dict[str, Any]:
     return state
 
 
+NO_TOOL = re.compile(r"(?:arduino-cli|step harness) not found|this simavr step harness is older")
+
+
 def _check(state: dict[str, Any], journal: Any, lease: int, folder: Path) -> None:
     from . import buildability_gate, machine_agent_loop as al
 
@@ -513,6 +516,8 @@ def _check(state: dict[str, Any], journal: Any, lease: int, folder: Path) -> Non
         al.ask_shops(job, job / "design")
         verdict = al.run_suite(job, job / "design")
         failures = verdict.get("failures") or []
+        if gone := [f for f in failures if NO_TOOL.search(str(f))]:  # said of this machine, not of the design (a sound one was shown as failing two tests, 24 Dec 2026)
+            raise RuntimeError(f"HS's own tools were not found, so nothing was tested: {gone[0]}. The design is as it was; bring it back once that is mended")
         state.update(state="done", stage="finished", model="your own agent", wait=None, error=None, finished_at=time.time(), picture_started=time.time(),
                      buildability_gate=buildability_gate.audit_design(job / "design"),
                      result={"ok": bool(verdict.get("ok")), "summary": f"made by your own agent: {'passes' if verdict.get('ok') else f'{len(failures)} failure(s)'}",
@@ -585,6 +590,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("what", choices=["back"])
     ap.add_argument("build")
     ns = ap.parse_args(argv)
+    from .outside_tools_setup import load_tools_env
+
+    load_tools_env()  # this runs in the agent's own shell, which knows nothing of HS's compiler and simulator
     try:
         state = hand_back(ns.build)
     except (_builds().BuildError, FileNotFoundError, RunConflict) as exc:
