@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { CircuitCheck, canCheck } from "./CircuitCheck.jsx";
 import { PreflightDiagram } from "./PreflightDiagram.jsx";
 import { PREFLIGHT_SAMPLES, runBrowserPreflight } from "./preflightEngine.js";
 
@@ -34,12 +35,17 @@ export function PreflightView({ files = [], onReportChange }) {
     onReportChange?.({ sourceName, report });
   }, [sourceName, report, onReportChange]);
 
-  const loadFile = (file) => {
-    if (!file) return;
-    asked.current += 1;
-    const reader = new FileReader();
-    reader.onload = () => { setError(""); setOpen({ name: file.name, text: String(reader.result || "") }); };
-    reader.readAsText(file);
+  // a drawing may be split over several sheets: the one no other sheet names is the top one
+  const loadFiles = (list) => {
+    const given = [...(list ?? [])];
+    if (!given.length) return;
+    const turn = (asked.current += 1);
+    Promise.all(given.map((f) => f.text().then((body) => ({ name: f.name, text: body })))).then((read) => {
+      if (turn !== asked.current) return;
+      const top = read.find((f) => !read.some((o) => o !== f && o.text.includes(`"${f.name}"`))) ?? read[0];
+      setError("");
+      setOpen({ ...top, others: read.length > 1 ? Object.fromEntries(read.filter((f) => f !== top).map((f) => [f.name, f.text])) : undefined });
+    }).catch((err) => { if (turn === asked.current) setError(`The file could not be opened: ${err.message}`); });
   };
   const loadSample = (sample) => { asked.current += 1; setError(""); setOpen({ name: sample.filename, text: sample.content }); };
 
@@ -48,8 +54,7 @@ export function PreflightView({ files = [], onReportChange }) {
   const onDrop = (e) => {
     e.preventDefault();
     setDragging(false);
-    const f = e.dataTransfer?.files?.[0];
-    if (f) loadFile(f);
+    loadFiles(e.dataTransfer?.files);
   };
 
   const copyCli = () => {
@@ -66,9 +71,9 @@ export function PreflightView({ files = [], onReportChange }) {
             <ul className="wb-pf-samples">{files.map((f) => <li key={f.path}><button type="button" className={`wb-pf-sample${open?.path === f.path ? " is-selected" : ""}`} aria-pressed={open?.path === f.path} onClick={() => openOwn(f)}>
               <strong>{f.name}</strong></button></li>)}</ul></div>}
           <div className={`wb-dropzone${dragging ? " is-dragging" : ""}`} onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
-            <input ref={fileRef} type="file" accept=".net,.kicad_sch,.json,.cir,.sp,.st,.txt" className="sr-only" aria-label="Choose a circuit file" onChange={(e) => loadFile(e.target.files?.[0])} />
+            <input ref={fileRef} type="file" multiple accept=".net,.kicad_sch,.json,.cir,.sp,.st,.txt" className="sr-only" aria-label="Choose a circuit file" onChange={(e) => loadFiles(e.target.files)} />
             <p className="wb-drop-title">{files.length ? "Or drop another file here" : "Drop a circuit file here"}</p>
-            <p className="wb-note">KiCad <code>.kicad_sch</code> or <code>.net</code>, SPICE <code>.cir</code>, PLC <code>.st</code> or HS <code>design.json</code>. It stays on this computer.</p>
+            <p className="wb-note">KiCad <code>.kicad_sch</code> or <code>.net</code>, SPICE <code>.cir</code>, PLC <code>.st</code> or HS <code>design.json</code>. Give all sheets of a drawing at once. It stays on this computer.</p>
             <button type="button" className={`wb-btn${files.length ? "" : " is-primary"}`} onClick={() => fileRef.current?.click()}>Choose a file</button>
           </div>
           {files.length ? <details className="wb-pf-group"><summary>See it catch mistakes</summary><ul className="wb-pf-samples">{PREFLIGHT_SAMPLES.map(sample)}</ul></details>
@@ -100,6 +105,8 @@ export function PreflightView({ files = [], onReportChange }) {
             </div>
           </div>
 
+          {canCheck(sourceName) && <CircuitCheck name={sourceName} text={text} others={open.others} />}
+          {canCheck(sourceName) && <h2>Quick check in the browser</h2>}
           <PreflightDiagram
             artifact={report.artifact}
             findings={report.findings}

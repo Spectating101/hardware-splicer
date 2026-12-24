@@ -253,3 +253,8 @@ export async function forkAgentJob(job, signal) {
 export async function listAgentRuns(signal) {
   return getJsonRaw(`${API_BASE}/v1/bench/agent/runs`, {signal});
 }
+
+/** HS and the open circuit checkers on one KiCad file, on this computer; nothing is kept. */
+export async function checkCircuit(name, text, others, signal) {
+  return getJsonRaw(`${API_BASE}/v1/bench/circuit-check`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, text, others }), signal });
+}
