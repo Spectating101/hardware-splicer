@@ -160,9 +160,8 @@ TOOLS: dict[str, tuple[str, dict[str, Any], Callable[[dict[str, Any]], Any]]] = 
     "hs_job_review": ("An independent reading. Alone: writes the pack and the prompt for a fresh sub-agent. With reading and by: takes its answer. With answers [{finding, is: mended|no-fault|left-open, why}]: yours to each finding. Then call it again for the second reading.",
                       _obj({"job": JOB, "reading": {"type": "string"}, "by": {"type": "string"}, "answers": {"type": "array", "items": {"type": "object"}}, "anyway": {"type": "boolean"}}, "job"), _review),
     "hs_job_keep": ("Turn the folder into a project in the app, with its true standing. picture: true makes a picture of the model first.", _obj({"job": JOB, "summary": {"type": "string"}, "title": {"type": "string"}, "picture": {"type": "boolean"}, "only_write": {"type": "boolean"}}, "job"), _keep),
-    "hs_work": ("Work in a project that is open in the HS app, where the person follows it live and writes to you. come: answers with the folder to work in and what was said. Then say (a sentence to the person), do and did (a step begins, ends; same id), go (done: HS looks at what lies there). Each answer has heard: what the person wrote and HS found after number `after`.",
-                _obj({"project": {"type": "string", "description": "the id in the project's address"}, "kind": {"type": "string", "enum": ["come", "say", "do", "did", "go"]}, "says": {"type": "string"}, "who": {"type": "string", "description": "your name for the page"}, "part": {"type": "string", "description": "the part it is about"},
-                      "id": {"type": "string"}, "ok": {"type": "boolean"}, "after": {"type": "integer", "description": "n of your last answer"}}, "project", "kind"), _work)}
+    "hs_work": ("Work in a project open in the app, the person watching and writing. come: gives the folder; say; do, did (a step, same id); go: done. heard: what came since `after`.",
+                _obj({"project": {"type": "string"}, "kind": {"enum": ["come", "say", "do", "did", "go"]}, "says": {"type": "string"}, "who": {"type": "string"}, "part": {"type": "string"}, "id": {"type": "string"}, "ok": {"type": "boolean"}, "after": {"type": "integer"}}, "project", "kind"), _work)}
 
 
 def specs() -> list[dict[str, Any]]:

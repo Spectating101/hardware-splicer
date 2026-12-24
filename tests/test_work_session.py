@@ -509,3 +509,18 @@ def test_hs_runs_kicad_itself_on_what_the_agent_drew(tmp_path):
     good, short, torn = work_judge._kicad(tmp_path)
     assert good["state"] == "clear" and short["state"] == "faults" and torn["state"] == "not_known"
     assert work_judge._kicad(at) == []
+
+
+def test_the_last_thing_said_comes_over_whole_with_the_question_at_its_end(project):
+    ann, bob = Fake("ann"), Fake("bob")
+    work_agents.add(ann), work_agents.add(bob)
+    s = work_session.of(project)
+    s.say(project, "Begin", agent="ann")
+    rests(s)
+    for n in range(2):
+        s.tell("agent", "say", f"FIRST WORDS {n} " + "long " * 1000 + f"Shall I do the front wall too, number {n}?", who="Ann")
+    s.say(project, "Yes, that too", agent="bob")
+    rests(s)
+    heard = (s.own / "scratch/heard-bob").read_text()
+    assert all(f"FIRST WORDS {n}" in heard and f"front wall too, number {n}?" in heard for n in (0, 1))
+    assert "left out here" in heard.split("FIRST WORDS 1")[0] and "left out here" not in heard.split("FIRST WORDS 1")[1]

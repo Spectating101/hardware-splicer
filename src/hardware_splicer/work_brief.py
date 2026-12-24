@@ -68,6 +68,11 @@ def _line(e: dict[str, Any]) -> str:
     return f"- {who}{' changed on the screen' if e['kind'] == 'told' else ''}{at}: {e['says']}"
 
 
+def _short(line: str, most: int) -> str:
+    """A long thing said keeps its beginning and its end: what was asked or left open stands at the end."""
+    return line if len(line) <= most else f"{line[:most // 3]}\n  (... left out here ...)\n{line[-2 * most // 3:]}"
+
+
 def message(session: Any, plug: Any, native: dict[str, Any], items: list[dict[str, Any]]) -> str:
     """What is written to the agent: the standing orders where it does not have them, what went on without it, and the person's sentence."""
     mine = {i["n"] for i in items}
@@ -77,8 +82,9 @@ def message(session: Any, plug: Any, native: dict[str, Any], items: list[dict[st
     out = [orders(session.desk)] if fresh and not plug.orders_by_itself else []
     if rows:
         lines, size = [], 0
+        last = next((e["n"] for e in reversed(rows) if e["kind"] == "say"), 0)  # the person's sentence may answer this one: it comes over whole
         for e in reversed(rows):
-            line = _line(e)[:1500]
+            line = _short(_line(e), 8000 if e["n"] == last else 1500)
             size += len(line)
             if size > MEMORY_CHARS:
                 lines.append("- (more before this; notes.md has what mattered)")
