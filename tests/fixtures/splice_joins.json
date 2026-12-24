@@ -1,7 +1,15 @@
 {
+ "cordless-drill-dead-battery fed by game-controller": {
+  "motor, two tabs < battery": "does not fit | a step-up converter to 12 or 21 V",
+  "trigger < battery": "does not fit | a step-up converter to 12 or 21 V"
+ },
  "cordless-drill-dead-battery fed by inkjet-printer": {
   "motor, two tabs < power_supply": "does not fit: can destroy it",
   "trigger < power_supply": "does not fit: can destroy it | a step-down converter to 12 or 21 V"
+ },
+ "cordless-drill-dead-battery fed by iphone-ipad-broken-screen": {
+  "motor, two tabs < battery": "not known",
+  "trigger < battery": "not known"
  },
  "cordless-drill-dead-battery fed by laptop": {
   "motor, two tabs < main_board": "too weak",
@@ -11,11 +19,33 @@
   "trigger < battery_pack": "does not fit: can destroy it | a step-up/step-down converter to 12 or 21 V",
   "trigger < charger": "does not fit: can destroy it | a step-down converter to 12 or 21 V"
  },
+ "cordless-drill-dead-battery fed by lcd-monitor-tv": {
+  "motor, two tabs < closed_unit": "does not fit | a step-up converter to 12 or 21 V",
+  "motor, two tabs < main_board, button plug": "does not fit | a step-up converter to 12 or 21 V",
+  "motor, two tabs < adapter": "does not fit: can destroy it",
+  "motor, two tabs < main_board, LED plug": "does not fit: can destroy it | a step-down converter to 12 or 21 V",
+  "trigger < closed_unit": "does not fit | a step-up converter to 12 or 21 V",
+  "trigger < main_board, button plug": "does not fit | a step-up converter to 12 or 21 V",
+  "trigger < adapter": "does not fit: can destroy it | a step-down converter to 12 or 21 V",
+  "trigger < main_board, LED plug": "does not fit: can destroy it | a step-down converter to 12 or 21 V"
+ },
  "cordless-drill-dead-battery fed by phone-android-cracked": {
   "motor, two tabs < battery": "does not fit | a step-up converter to 12 or 21 V",
   "motor, two tabs < charging_board": "too weak",
   "trigger < battery": "does not fit | a step-up converter to 12 or 21 V",
   "trigger < charging_board": "does not fit | a step-up converter to 12 or 21 V"
+ },
+ "cordless-drill-dead-battery fed by robot-vacuum": {
+  "motor, two tabs < main_board": "does not fit: can destroy it",
+  "motor, two tabs < battery_pack, four-wire pack plug (Xiaomi 1 and 1S, Roborock S4 to S7)": "does not fit: can destroy it",
+  "motor, two tabs < battery_pack, Roomba pack contacts": "does not fit: can destroy it | a step-up/step-down converter to 12 or 21 V",
+  "motor, two tabs < charging_dock, round plug of the Roomba brick": "does not fit: can destroy it",
+  "motor, two tabs < charging_dock, Neato dock strips": "does not fit: can destroy it",
+  "trigger < main_board": "does not fit: can destroy it | a step-up/step-down converter to 12 or 21 V",
+  "trigger < battery_pack, four-wire pack plug (Xiaomi 1 and 1S, Roborock S4 to S7)": "does not fit: can destroy it | a step-up/step-down converter to 12 or 21 V",
+  "trigger < battery_pack, Roomba pack contacts": "does not fit: can destroy it | a step-up/step-down converter to 12 or 21 V",
+  "trigger < charging_dock, round plug of the Roomba brick": "does not fit: can destroy it | a step-down converter to 12 or 21 V",
+  "trigger < charging_dock, Neato dock strips": "does not fit: can destroy it | a step-down converter to 12 or 21 V"
  },
  "cordless-drill-dead-battery fed by tool-battery-pack": {
   "motor, two tabs < pack": "does not fit: can destroy it | a step-down converter to 12 or 21 V",
@@ -29,6 +59,150 @@
   "trigger < power_brick": "depends",
   "trigger < usb_host": "does not fit | a step-up converter to 12 or 21 V"
  },
+ "game-controller fed by cordless-drill-dead-battery": {
+  "main_board, USB-C or micro-USB < battery_foot": "does not fit: can destroy it | a step-down converter to 5 V",
+  "main_board, AA battery contacts of the Xbox pad < battery_foot": "does not fit: can destroy it | a step-down converter to 3 V",
+  "main_board, Joy-Con rail < battery_foot": "does not fit: can destroy it | a step-down converter to 5 V",
+  "sticks, outer contacts of the potentiometers < battery_foot": "does not fit: can destroy it | a step-down converter to between 1.8 and 3.3 V",
+  "rumble_motors, two motor wires < battery_foot": "does not fit: can destroy it | a step-down converter to between 2.5 and 3.5 V",
+  "ir_camera, camera pins, supply < battery_foot": "does not fit: can destroy it | a step-down converter to 3.3 V"
+ },
+ "game-controller fed by inkjet-printer": {
+  "main_board, USB-C or micro-USB < power_supply": "does not fit: can destroy it | a step-down converter to 5 V",
+  "main_board, AA battery contacts of the Xbox pad < power_supply": "does not fit: can destroy it | a step-down converter to 3 V",
+  "main_board, Joy-Con rail < power_supply": "does not fit: can destroy it | a step-down converter to 5 V",
+  "sticks, outer contacts of the potentiometers < power_supply": "does not fit: can destroy it | a step-down converter to between 1.8 and 3.3 V",
+  "rumble_motors, two motor wires < power_supply": "does not fit: can destroy it | a step-down converter to between 2.5 and 3.5 V",
+  "ir_camera, camera pins, supply < power_supply": "does not fit: can destroy it | a step-down converter to 3.3 V"
+ },
+ "game-controller fed by iphone-ipad-broken-screen": {
+  "main_board, USB-C or micro-USB < battery": "not known",
+  "main_board, AA battery contacts of the Xbox pad < battery": "not known",
+  "main_board, Joy-Con rail < battery": "not known",
+  "sticks, outer contacts of the potentiometers < battery": "not known",
+  "rumble_motors, two motor wires < battery": "not known",
+  "ir_camera, camera pins, supply < battery": "not known"
+ },
+ "game-controller fed by laptop": {
+  "main_board, USB-C or micro-USB < main_board": "depends",
+  "main_board, USB-C or micro-USB < battery_pack": "does not fit: can destroy it | a step-down converter to 5 V",
+  "main_board, USB-C or micro-USB < charger": "does not fit: can destroy it | a step-down converter to 5 V",
+  "main_board, AA battery contacts of the Xbox pad < main_board": "does not fit: can destroy it | a step-down converter to 3 V",
+  "main_board, AA battery contacts of the Xbox pad < battery_pack": "does not fit: can destroy it | a step-down converter to 3 V",
+  "main_board, AA battery contacts of the Xbox pad < charger": "does not fit: can destroy it | a step-down converter to 3 V",
+  "main_board, Joy-Con rail < main_board": "depends",
+  "main_board, Joy-Con rail < battery_pack": "does not fit: can destroy it | a step-down converter to 5 V",
+  "main_board, Joy-Con rail < charger": "does not fit: can destroy it | a step-down converter to 5 V",
+  "sticks, outer contacts of the potentiometers < main_board": "depends",
+  "sticks, outer contacts of the potentiometers < battery_pack": "does not fit: can destroy it | a step-down converter to between 1.8 and 3.3 V",
+  "sticks, outer contacts of the potentiometers < charger": "does not fit: can destroy it | a step-down converter to between 1.8 and 3.3 V",
+  "rumble_motors, two motor wires < main_board": "does not fit: can destroy it | a step-down converter to between 2.5 and 3.5 V",
+  "rumble_motors, two motor wires < battery_pack": "does not fit: can destroy it | a step-down converter to between 2.5 and 3.5 V",
+  "rumble_motors, two motor wires < charger": "does not fit: can destroy it | a step-down converter to between 2.5 and 3.5 V",
+  "ir_camera, camera pins, supply < main_board": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "ir_camera, camera pins, supply < battery_pack": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "ir_camera, camera pins, supply < charger": "does not fit: can destroy it | a step-down converter to 3.3 V"
+ },
+ "game-controller fed by lcd-monitor-tv": {
+  "main_board, USB-C or micro-USB < closed_unit": "depends",
+  "main_board, USB-C or micro-USB < main_board, button plug": "may not run when low",
+  "main_board, USB-C or micro-USB < adapter": "does not fit: can destroy it | a step-down converter to 5 V",
+  "main_board, USB-C or micro-USB < main_board, LED plug": "does not fit: can destroy it | a step-down converter to 5 V",
+  "main_board, AA battery contacts of the Xbox pad < closed_unit": "does not fit: can destroy it | a step-down converter to 3 V",
+  "main_board, AA battery contacts of the Xbox pad < adapter": "does not fit: can destroy it | a step-down converter to 3 V",
+  "main_board, AA battery contacts of the Xbox pad < main_board, button plug": "does not fit: can destroy it | a step-down converter to 3 V",
+  "main_board, AA battery contacts of the Xbox pad < main_board, LED plug": "does not fit: can destroy it | a step-down converter to 3 V",
+  "main_board, Joy-Con rail < closed_unit": "depends",
+  "main_board, Joy-Con rail < main_board, button plug": "may not run when low",
+  "main_board, Joy-Con rail < adapter": "does not fit: can destroy it | a step-down converter to 5 V",
+  "main_board, Joy-Con rail < main_board, LED plug": "does not fit: can destroy it | a step-down converter to 5 V",
+  "sticks, outer contacts of the potentiometers < closed_unit": "depends",
+  "sticks, outer contacts of the potentiometers < main_board, button plug": "depends",
+  "sticks, outer contacts of the potentiometers < adapter": "does not fit: can destroy it | a step-down converter to between 1.8 and 3.3 V",
+  "sticks, outer contacts of the potentiometers < main_board, LED plug": "does not fit: can destroy it | a step-down converter to between 1.8 and 3.3 V",
+  "rumble_motors, two motor wires < closed_unit": "does not fit: can destroy it | a step-down converter to between 2.5 and 3.5 V",
+  "rumble_motors, two motor wires < adapter": "does not fit: can destroy it | a step-down converter to between 2.5 and 3.5 V",
+  "rumble_motors, two motor wires < main_board, button plug": "does not fit: can destroy it | a step-down converter to between 2.5 and 3.5 V",
+  "rumble_motors, two motor wires < main_board, LED plug": "does not fit: can destroy it | a step-down converter to between 2.5 and 3.5 V",
+  "ir_camera, camera pins, supply < closed_unit": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "ir_camera, camera pins, supply < adapter": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "ir_camera, camera pins, supply < main_board, button plug": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "ir_camera, camera pins, supply < main_board, LED plug": "does not fit: can destroy it | a step-down converter to 3.3 V"
+ },
+ "game-controller fed by phone-android-cracked": {
+  "main_board, USB-C or micro-USB < charging_board": "depends",
+  "main_board, USB-C or micro-USB < battery": "does not fit | a step-up converter to 5 V",
+  "main_board, AA battery contacts of the Xbox pad < battery": "does not fit: can destroy it | a step-down converter to 3 V",
+  "main_board, AA battery contacts of the Xbox pad < charging_board": "does not fit: can destroy it | a step-down converter to 3 V",
+  "main_board, Joy-Con rail < charging_board": "depends",
+  "main_board, Joy-Con rail < battery": "does not fit | a step-up converter to 5 V",
+  "sticks, outer contacts of the potentiometers < battery": "depends",
+  "sticks, outer contacts of the potentiometers < charging_board": "depends",
+  "rumble_motors, two motor wires < battery": "does not fit: can destroy it | a step-down converter to between 2.5 and 3.5 V",
+  "rumble_motors, two motor wires < charging_board": "does not fit: can destroy it | a step-down converter to between 2.5 and 3.5 V",
+  "ir_camera, camera pins, supply < battery": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "ir_camera, camera pins, supply < charging_board": "does not fit: can destroy it | a step-down converter to 3.3 V"
+ },
+ "game-controller fed by robot-vacuum": {
+  "main_board, USB-C or micro-USB < main_board": "does not fit: can destroy it | a step-down converter to 5 V",
+  "main_board, USB-C or micro-USB < battery_pack, four-wire pack plug (Xiaomi 1 and 1S, Roborock S4 to S7)": "does not fit: can destroy it | a step-down converter to 5 V",
+  "main_board, USB-C or micro-USB < battery_pack, Roomba pack contacts": "does not fit: can destroy it | a step-down converter to 5 V",
+  "main_board, USB-C or micro-USB < charging_dock, round plug of the Roomba brick": "does not fit: can destroy it | a step-down converter to 5 V",
+  "main_board, USB-C or micro-USB < charging_dock, Neato dock strips": "does not fit: can destroy it | a step-down converter to 5 V",
+  "main_board, AA battery contacts of the Xbox pad < main_board": "does not fit: can destroy it | a step-down converter to 3 V",
+  "main_board, AA battery contacts of the Xbox pad < battery_pack, four-wire pack plug (Xiaomi 1 and 1S, Roborock S4 to S7)": "does not fit: can destroy it | a step-down converter to 3 V",
+  "main_board, AA battery contacts of the Xbox pad < battery_pack, Roomba pack contacts": "does not fit: can destroy it | a step-down converter to 3 V",
+  "main_board, AA battery contacts of the Xbox pad < charging_dock, round plug of the Roomba brick": "does not fit: can destroy it | a step-down converter to 3 V",
+  "main_board, AA battery contacts of the Xbox pad < charging_dock, Neato dock strips": "does not fit: can destroy it | a step-down converter to 3 V",
+  "main_board, Joy-Con rail < main_board": "does not fit: can destroy it | a step-down converter to 5 V",
+  "main_board, Joy-Con rail < battery_pack, four-wire pack plug (Xiaomi 1 and 1S, Roborock S4 to S7)": "does not fit: can destroy it | a step-down converter to 5 V",
+  "main_board, Joy-Con rail < battery_pack, Roomba pack contacts": "does not fit: can destroy it | a step-down converter to 5 V",
+  "main_board, Joy-Con rail < charging_dock, round plug of the Roomba brick": "does not fit: can destroy it | a step-down converter to 5 V",
+  "main_board, Joy-Con rail < charging_dock, Neato dock strips": "does not fit: can destroy it | a step-down converter to 5 V",
+  "sticks, outer contacts of the potentiometers < main_board": "does not fit: can destroy it | a step-down converter to between 1.8 and 3.3 V",
+  "sticks, outer contacts of the potentiometers < battery_pack, four-wire pack plug (Xiaomi 1 and 1S, Roborock S4 to S7)": "does not fit: can destroy it | a step-down converter to between 1.8 and 3.3 V",
+  "sticks, outer contacts of the potentiometers < battery_pack, Roomba pack contacts": "does not fit: can destroy it | a step-down converter to between 1.8 and 3.3 V",
+  "sticks, outer contacts of the potentiometers < charging_dock, round plug of the Roomba brick": "does not fit: can destroy it | a step-down converter to between 1.8 and 3.3 V",
+  "sticks, outer contacts of the potentiometers < charging_dock, Neato dock strips": "does not fit: can destroy it | a step-down converter to between 1.8 and 3.3 V",
+  "rumble_motors, two motor wires < main_board": "does not fit: can destroy it | a step-down converter to between 2.5 and 3.5 V",
+  "rumble_motors, two motor wires < battery_pack, four-wire pack plug (Xiaomi 1 and 1S, Roborock S4 to S7)": "does not fit: can destroy it | a step-down converter to between 2.5 and 3.5 V",
+  "rumble_motors, two motor wires < battery_pack, Roomba pack contacts": "does not fit: can destroy it | a step-down converter to between 2.5 and 3.5 V",
+  "rumble_motors, two motor wires < charging_dock, round plug of the Roomba brick": "does not fit: can destroy it | a step-down converter to between 2.5 and 3.5 V",
+  "rumble_motors, two motor wires < charging_dock, Neato dock strips": "does not fit: can destroy it | a step-down converter to between 2.5 and 3.5 V",
+  "ir_camera, camera pins, supply < main_board": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "ir_camera, camera pins, supply < battery_pack, four-wire pack plug (Xiaomi 1 and 1S, Roborock S4 to S7)": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "ir_camera, camera pins, supply < battery_pack, Roomba pack contacts": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "ir_camera, camera pins, supply < charging_dock, round plug of the Roomba brick": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "ir_camera, camera pins, supply < charging_dock, Neato dock strips": "does not fit: can destroy it | a step-down converter to 3.3 V"
+ },
+ "game-controller fed by tool-battery-pack": {
+  "main_board, USB-C or micro-USB < pack": "does not fit: can destroy it | a step-down converter to 5 V",
+  "main_board, USB-C or micro-USB < power_contacts": "does not fit: can destroy it | a step-down converter to 5 V",
+  "main_board, AA battery contacts of the Xbox pad < pack": "does not fit: can destroy it | a step-down converter to 3 V",
+  "main_board, AA battery contacts of the Xbox pad < power_contacts": "does not fit: can destroy it | a step-down converter to 3 V",
+  "main_board, Joy-Con rail < pack": "does not fit: can destroy it | a step-down converter to 5 V",
+  "main_board, Joy-Con rail < power_contacts": "does not fit: can destroy it | a step-down converter to 5 V",
+  "sticks, outer contacts of the potentiometers < pack": "does not fit: can destroy it | a step-down converter to between 1.8 and 3.3 V",
+  "sticks, outer contacts of the potentiometers < power_contacts": "does not fit: can destroy it | a step-down converter to between 1.8 and 3.3 V",
+  "rumble_motors, two motor wires < pack": "does not fit: can destroy it | a step-down converter to between 2.5 and 3.5 V",
+  "rumble_motors, two motor wires < power_contacts": "does not fit: can destroy it | a step-down converter to between 2.5 and 3.5 V",
+  "ir_camera, camera pins, supply < pack": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "ir_camera, camera pins, supply < power_contacts": "does not fit: can destroy it | a step-down converter to 3.3 V"
+ },
+ "game-controller fed by wifi-router": {
+  "main_board, USB-C or micro-USB < usb_host": "depends",
+  "main_board, USB-C or micro-USB < power_brick": "does not fit: can destroy it | a step-down converter to 5 V",
+  "main_board, AA battery contacts of the Xbox pad < usb_host": "does not fit: can destroy it | a step-down converter to 3 V",
+  "main_board, AA battery contacts of the Xbox pad < power_brick": "does not fit: can destroy it | a step-down converter to 3 V",
+  "main_board, Joy-Con rail < usb_host": "depends",
+  "main_board, Joy-Con rail < power_brick": "does not fit: can destroy it | a step-down converter to 5 V",
+  "sticks, outer contacts of the potentiometers < usb_host": "depends",
+  "sticks, outer contacts of the potentiometers < power_brick": "does not fit: can destroy it | a step-down converter to between 1.8 and 3.3 V",
+  "rumble_motors, two motor wires < usb_host": "does not fit: can destroy it | a step-down converter to between 2.5 and 3.5 V",
+  "rumble_motors, two motor wires < power_brick": "does not fit: can destroy it | a step-down converter to between 2.5 and 3.5 V",
+  "ir_camera, camera pins, supply < usb_host": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "ir_camera, camera pins, supply < power_brick": "does not fit: can destroy it | a step-down converter to 3.3 V"
+ },
  "inkjet-printer fed by cordless-drill-dead-battery": {
   "carriage_axis, two motor wires < battery_foot": "depends",
   "carriage_encoder, reader pins < battery_foot": "does not fit: can destroy it | a step-down converter to 3.3 V",
@@ -37,6 +211,24 @@
   "scan_bar, flat cable, the light < battery_foot": "does not fit: can destroy it | a step-down converter to 5.5 V",
   "scan_bar, flat cable, the sensor < battery_foot": "does not fit: can destroy it | a step-down converter to 3.3 V",
   "paper_sensors, three-wire lead < battery_foot": "does not fit: can destroy it | a step-down converter to 3.3 or 5.5 V"
+ },
+ "inkjet-printer fed by game-controller": {
+  "carriage_axis, two motor wires < battery": "does not fit | a step-up converter to between 12 and 24 V",
+  "carriage_encoder, reader pins < battery": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "feed_encoder, four-wire lead < battery": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "scanner_axis < battery": "does not fit | a step-up converter to between 12 and 24 V",
+  "scan_bar, flat cable, the light < battery": "does not fit | a step-up converter to 5.5 V",
+  "scan_bar, flat cable, the sensor < battery": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "paper_sensors, three-wire lead < battery": "does not fit: can destroy it | a step-down converter to 3.3 or 5.5 V"
+ },
+ "inkjet-printer fed by iphone-ipad-broken-screen": {
+  "carriage_axis, two motor wires < battery": "not known",
+  "carriage_encoder, reader pins < battery": "not known",
+  "feed_encoder, four-wire lead < battery": "not known",
+  "scanner_axis < battery": "not known",
+  "scan_bar, flat cable, the light < battery": "not known",
+  "scan_bar, flat cable, the sensor < battery": "not known",
+  "paper_sensors, three-wire lead < battery": "not known"
  },
  "inkjet-printer fed by laptop": {
   "carriage_axis, two motor wires < charger": "fits",
@@ -61,6 +253,36 @@
   "paper_sensors, three-wire lead < battery_pack": "does not fit: can destroy it | a step-down converter to 3.3 or 5.5 V",
   "paper_sensors, three-wire lead < charger": "does not fit: can destroy it | a step-down converter to 3.3 or 5.5 V"
  },
+ "inkjet-printer fed by lcd-monitor-tv": {
+  "carriage_axis, two motor wires < adapter": "fits",
+  "carriage_axis, two motor wires < closed_unit": "does not fit | a step-up converter to between 12 and 24 V",
+  "carriage_axis, two motor wires < main_board, button plug": "does not fit | a step-up converter to between 12 and 24 V",
+  "carriage_axis, two motor wires < main_board, LED plug": "does not fit: can destroy it | a step-down converter to between 12 and 24 V",
+  "carriage_encoder, reader pins < closed_unit": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "carriage_encoder, reader pins < adapter": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "carriage_encoder, reader pins < main_board, button plug": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "carriage_encoder, reader pins < main_board, LED plug": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "feed_encoder, four-wire lead < closed_unit": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "feed_encoder, four-wire lead < adapter": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "feed_encoder, four-wire lead < main_board, button plug": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "feed_encoder, four-wire lead < main_board, LED plug": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "scanner_axis < adapter": "fits",
+  "scanner_axis < closed_unit": "does not fit | a step-up converter to between 12 and 24 V",
+  "scanner_axis < main_board, button plug": "does not fit | a step-up converter to between 12 and 24 V",
+  "scanner_axis < main_board, LED plug": "does not fit: can destroy it | a step-down converter to between 12 and 24 V",
+  "scan_bar, flat cable, the light < closed_unit": "does not fit | a step-up converter to 5.5 V",
+  "scan_bar, flat cable, the light < main_board, button plug": "does not fit | a step-up converter to 5.5 V",
+  "scan_bar, flat cable, the light < adapter": "does not fit: can destroy it | a step-down converter to 5.5 V",
+  "scan_bar, flat cable, the light < main_board, LED plug": "does not fit: can destroy it | a step-down converter to 5.5 V",
+  "scan_bar, flat cable, the sensor < closed_unit": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "scan_bar, flat cable, the sensor < adapter": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "scan_bar, flat cable, the sensor < main_board, button plug": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "scan_bar, flat cable, the sensor < main_board, LED plug": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "paper_sensors, three-wire lead < closed_unit": "does not fit: can destroy it | a step-down converter to 3.3 or 5.5 V",
+  "paper_sensors, three-wire lead < adapter": "does not fit: can destroy it | a step-down converter to 3.3 or 5.5 V",
+  "paper_sensors, three-wire lead < main_board, button plug": "does not fit: can destroy it | a step-down converter to 3.3 or 5.5 V",
+  "paper_sensors, three-wire lead < main_board, LED plug": "does not fit: can destroy it | a step-down converter to 3.3 or 5.5 V"
+ },
  "inkjet-printer fed by phone-android-cracked": {
   "carriage_axis, two motor wires < battery": "does not fit | a step-up converter to between 12 and 24 V",
   "carriage_axis, two motor wires < charging_board": "too weak",
@@ -76,6 +298,43 @@
   "scan_bar, flat cable, the sensor < charging_board": "does not fit: can destroy it | a step-down converter to 3.3 V",
   "paper_sensors, three-wire lead < battery": "does not fit: can destroy it | a step-down converter to 3.3 or 5.5 V",
   "paper_sensors, three-wire lead < charging_board": "does not fit: can destroy it | a step-down converter to 3.3 or 5.5 V"
+ },
+ "inkjet-printer fed by robot-vacuum": {
+  "carriage_axis, two motor wires < charging_dock, round plug of the Roomba brick": "fits",
+  "carriage_axis, two motor wires < charging_dock, Neato dock strips": "fits",
+  "carriage_axis, two motor wires < battery_pack, four-wire pack plug (Xiaomi 1 and 1S, Roborock S4 to S7)": "may not run when low",
+  "carriage_axis, two motor wires < battery_pack, Roomba pack contacts": "may not run when low",
+  "carriage_axis, two motor wires < main_board": "too weak",
+  "carriage_encoder, reader pins < main_board": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "carriage_encoder, reader pins < battery_pack, four-wire pack plug (Xiaomi 1 and 1S, Roborock S4 to S7)": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "carriage_encoder, reader pins < battery_pack, Roomba pack contacts": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "carriage_encoder, reader pins < charging_dock, round plug of the Roomba brick": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "carriage_encoder, reader pins < charging_dock, Neato dock strips": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "feed_encoder, four-wire lead < main_board": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "feed_encoder, four-wire lead < battery_pack, four-wire pack plug (Xiaomi 1 and 1S, Roborock S4 to S7)": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "feed_encoder, four-wire lead < battery_pack, Roomba pack contacts": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "feed_encoder, four-wire lead < charging_dock, round plug of the Roomba brick": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "feed_encoder, four-wire lead < charging_dock, Neato dock strips": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "scanner_axis < charging_dock, round plug of the Roomba brick": "fits",
+  "scanner_axis < charging_dock, Neato dock strips": "fits",
+  "scanner_axis < main_board": "may not run when low",
+  "scanner_axis < battery_pack, four-wire pack plug (Xiaomi 1 and 1S, Roborock S4 to S7)": "may not run when low",
+  "scanner_axis < battery_pack, Roomba pack contacts": "may not run when low",
+  "scan_bar, flat cable, the light < main_board": "does not fit: can destroy it | a step-down converter to 5.5 V",
+  "scan_bar, flat cable, the light < battery_pack, four-wire pack plug (Xiaomi 1 and 1S, Roborock S4 to S7)": "does not fit: can destroy it | a step-down converter to 5.5 V",
+  "scan_bar, flat cable, the light < battery_pack, Roomba pack contacts": "does not fit: can destroy it | a step-down converter to 5.5 V",
+  "scan_bar, flat cable, the light < charging_dock, round plug of the Roomba brick": "does not fit: can destroy it | a step-down converter to 5.5 V",
+  "scan_bar, flat cable, the light < charging_dock, Neato dock strips": "does not fit: can destroy it | a step-down converter to 5.5 V",
+  "scan_bar, flat cable, the sensor < main_board": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "scan_bar, flat cable, the sensor < battery_pack, four-wire pack plug (Xiaomi 1 and 1S, Roborock S4 to S7)": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "scan_bar, flat cable, the sensor < battery_pack, Roomba pack contacts": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "scan_bar, flat cable, the sensor < charging_dock, round plug of the Roomba brick": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "scan_bar, flat cable, the sensor < charging_dock, Neato dock strips": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "paper_sensors, three-wire lead < main_board": "does not fit: can destroy it | a step-down converter to 3.3 or 5.5 V",
+  "paper_sensors, three-wire lead < battery_pack, four-wire pack plug (Xiaomi 1 and 1S, Roborock S4 to S7)": "does not fit: can destroy it | a step-down converter to 3.3 or 5.5 V",
+  "paper_sensors, three-wire lead < battery_pack, Roomba pack contacts": "does not fit: can destroy it | a step-down converter to 3.3 or 5.5 V",
+  "paper_sensors, three-wire lead < charging_dock, round plug of the Roomba brick": "does not fit: can destroy it | a step-down converter to 3.3 or 5.5 V",
+  "paper_sensors, three-wire lead < charging_dock, Neato dock strips": "does not fit: can destroy it | a step-down converter to 3.3 or 5.5 V"
  },
  "inkjet-printer fed by tool-battery-pack": {
   "carriage_axis, two motor wires < pack": "fits",
@@ -109,6 +368,133 @@
   "paper_sensors, three-wire lead < usb_host": "does not fit: can destroy it | a step-down converter to 3.3 or 5.5 V",
   "paper_sensors, three-wire lead < power_brick": "does not fit: can destroy it | a step-down converter to 3.3 or 5.5 V"
  },
+ "iphone-ipad-broken-screen fed by cordless-drill-dead-battery": {
+  "main_board, battery socket < battery_foot": "does not fit: can destroy it | a step-down converter to between 3.8 and 4.2 V",
+  "ipad_lcd, socket of a 5 V driver board < battery_foot": "does not fit: can destroy it | a step-down converter to 5 V",
+  "ipad_lcd, socket of a 12 V driver board < battery_foot": "does not fit: can destroy it | a step-down converter to 12 V",
+  "charging_port, Lightning < battery_foot": "does not fit: can destroy it | a step-down converter to 5 V",
+  "charging_port, USB-C < battery_foot": "does not fit: can destroy it | a step-down converter to 5 V"
+ },
+ "iphone-ipad-broken-screen fed by game-controller": {
+  "main_board, battery socket < battery": "may not run when low",
+  "ipad_lcd, socket of a 5 V driver board < battery": "does not fit | a step-up converter to 5 V",
+  "ipad_lcd, socket of a 12 V driver board < battery": "does not fit | a step-up converter to 12 V",
+  "charging_port, Lightning < battery": "does not fit | a step-up converter to 5 V",
+  "charging_port, USB-C < battery": "does not fit | a step-up converter to 5 V"
+ },
+ "iphone-ipad-broken-screen fed by inkjet-printer": {
+  "main_board, battery socket < power_supply": "does not fit: can destroy it | a step-down converter to between 3.8 and 4.2 V",
+  "ipad_lcd, socket of a 5 V driver board < power_supply": "does not fit: can destroy it | a step-down converter to 5 V",
+  "ipad_lcd, socket of a 12 V driver board < power_supply": "does not fit: can destroy it | a step-down converter to 12 V",
+  "charging_port, Lightning < power_supply": "does not fit: can destroy it | a step-down converter to 5 V",
+  "charging_port, USB-C < power_supply": "does not fit: can destroy it | a step-down converter to 5 V"
+ },
+ "iphone-ipad-broken-screen fed by laptop": {
+  "main_board, battery socket < main_board": "does not fit: can destroy it | a step-down converter to between 3.8 and 4.2 V",
+  "main_board, battery socket < battery_pack": "does not fit: can destroy it | a step-down converter to between 3.8 and 4.2 V",
+  "main_board, battery socket < charger": "does not fit: can destroy it | a step-down converter to between 3.8 and 4.2 V",
+  "ipad_lcd, socket of a 5 V driver board < main_board": "too weak",
+  "ipad_lcd, socket of a 5 V driver board < battery_pack": "does not fit: can destroy it | a step-down converter to 5 V",
+  "ipad_lcd, socket of a 5 V driver board < charger": "does not fit: can destroy it | a step-down converter to 5 V",
+  "ipad_lcd, socket of a 12 V driver board < main_board": "does not fit | a step-up converter to 12 V",
+  "ipad_lcd, socket of a 12 V driver board < battery_pack": "does not fit: can destroy it | a step-up/step-down converter to 12 V",
+  "ipad_lcd, socket of a 12 V driver board < charger": "does not fit: can destroy it | a step-down converter to 12 V",
+  "charging_port, Lightning < main_board": "too weak",
+  "charging_port, Lightning < battery_pack": "does not fit: can destroy it | a step-down converter to 5 V",
+  "charging_port, Lightning < charger": "does not fit: can destroy it | a step-down converter to 5 V",
+  "charging_port, USB-C < main_board": "too weak",
+  "charging_port, USB-C < battery_pack": "does not fit: can destroy it | a step-down converter to 5 V",
+  "charging_port, USB-C < charger": "does not fit: can destroy it | a step-down converter to 5 V"
+ },
+ "iphone-ipad-broken-screen fed by lcd-monitor-tv": {
+  "main_board, battery socket < closed_unit": "does not fit: can destroy it | a step-down converter to between 3.8 and 4.2 V",
+  "main_board, battery socket < adapter": "does not fit: can destroy it | a step-down converter to between 3.8 and 4.2 V",
+  "main_board, battery socket < main_board, button plug": "does not fit: can destroy it | a step-up/step-down converter to between 3.8 and 4.2 V",
+  "main_board, battery socket < main_board, LED plug": "does not fit: can destroy it | a step-down converter to between 3.8 and 4.2 V",
+  "ipad_lcd, socket of a 5 V driver board < closed_unit": "depends",
+  "ipad_lcd, socket of a 5 V driver board < main_board, button plug": "may not run when low",
+  "ipad_lcd, socket of a 5 V driver board < adapter": "does not fit: can destroy it | a step-down converter to 5 V",
+  "ipad_lcd, socket of a 5 V driver board < main_board, LED plug": "does not fit: can destroy it | a step-down converter to 5 V",
+  "ipad_lcd, socket of a 12 V driver board < closed_unit": "does not fit | a step-up converter to 12 V",
+  "ipad_lcd, socket of a 12 V driver board < main_board, button plug": "does not fit | a step-up converter to 12 V",
+  "ipad_lcd, socket of a 12 V driver board < adapter": "does not fit: can destroy it | a step-down converter to 12 V",
+  "ipad_lcd, socket of a 12 V driver board < main_board, LED plug": "does not fit: can destroy it | a step-down converter to 12 V",
+  "charging_port, Lightning < closed_unit": "depends",
+  "charging_port, Lightning < main_board, button plug": "may not run when low",
+  "charging_port, Lightning < adapter": "does not fit: can destroy it | a step-down converter to 5 V",
+  "charging_port, Lightning < main_board, LED plug": "does not fit: can destroy it | a step-down converter to 5 V",
+  "charging_port, USB-C < closed_unit": "depends",
+  "charging_port, USB-C < main_board, button plug": "may not run when low",
+  "charging_port, USB-C < adapter": "does not fit: can destroy it | a step-down converter to 5 V",
+  "charging_port, USB-C < main_board, LED plug": "does not fit: can destroy it | a step-down converter to 5 V",
+  "signal: lcd-monitor-tv's closed_unit, HDMI < main_board": "depends",
+  "signal: lcd-monitor-tv's closed_unit, HDMI < charging_port": "depends",
+  "signal: lcd-monitor-tv's main_board, HDMI, DVI or VGA < main_board": "depends",
+  "signal: lcd-monitor-tv's main_board, HDMI, DVI or VGA < charging_port": "depends"
+ },
+ "iphone-ipad-broken-screen fed by phone-android-cracked": {
+  "main_board, battery socket < battery": "does not fit: can destroy it | a step-up/step-down converter to between 3.8 and 4.2 V",
+  "main_board, battery socket < charging_board": "does not fit: can destroy it | a step-down converter to between 3.8 and 4.2 V",
+  "ipad_lcd, socket of a 5 V driver board < battery": "does not fit | a step-up converter to 5 V",
+  "ipad_lcd, socket of a 5 V driver board < charging_board": "too weak",
+  "ipad_lcd, socket of a 12 V driver board < battery": "does not fit | a step-up converter to 12 V",
+  "ipad_lcd, socket of a 12 V driver board < charging_board": "does not fit | a step-up converter to 12 V",
+  "charging_port, Lightning < battery": "does not fit | a step-up converter to 5 V",
+  "charging_port, Lightning < charging_board": "too weak",
+  "charging_port, USB-C < battery": "does not fit | a step-up converter to 5 V",
+  "charging_port, USB-C < charging_board": "too weak"
+ },
+ "iphone-ipad-broken-screen fed by robot-vacuum": {
+  "main_board, battery socket < main_board": "does not fit: can destroy it | a step-down converter to between 3.8 and 4.2 V",
+  "main_board, battery socket < battery_pack, four-wire pack plug (Xiaomi 1 and 1S, Roborock S4 to S7)": "does not fit: can destroy it | a step-down converter to between 3.8 and 4.2 V",
+  "main_board, battery socket < battery_pack, Roomba pack contacts": "does not fit: can destroy it | a step-down converter to between 3.8 and 4.2 V",
+  "main_board, battery socket < charging_dock, round plug of the Roomba brick": "does not fit: can destroy it | a step-down converter to between 3.8 and 4.2 V",
+  "main_board, battery socket < charging_dock, Neato dock strips": "does not fit: can destroy it | a step-down converter to between 3.8 and 4.2 V",
+  "ipad_lcd, socket of a 5 V driver board < main_board": "does not fit: can destroy it",
+  "ipad_lcd, socket of a 5 V driver board < battery_pack, four-wire pack plug (Xiaomi 1 and 1S, Roborock S4 to S7)": "does not fit: can destroy it | a step-down converter to 5 V",
+  "ipad_lcd, socket of a 5 V driver board < battery_pack, Roomba pack contacts": "does not fit: can destroy it | a step-down converter to 5 V",
+  "ipad_lcd, socket of a 5 V driver board < charging_dock, round plug of the Roomba brick": "does not fit: can destroy it | a step-down converter to 5 V",
+  "ipad_lcd, socket of a 5 V driver board < charging_dock, Neato dock strips": "does not fit: can destroy it | a step-down converter to 5 V",
+  "ipad_lcd, socket of a 12 V driver board < main_board": "does not fit: can destroy it | a step-up/step-down converter to 12 V",
+  "ipad_lcd, socket of a 12 V driver board < battery_pack, four-wire pack plug (Xiaomi 1 and 1S, Roborock S4 to S7)": "does not fit: can destroy it | a step-up/step-down converter to 12 V",
+  "ipad_lcd, socket of a 12 V driver board < battery_pack, Roomba pack contacts": "does not fit: can destroy it | a step-up/step-down converter to 12 V",
+  "ipad_lcd, socket of a 12 V driver board < charging_dock, round plug of the Roomba brick": "does not fit: can destroy it | a step-down converter to 12 V",
+  "ipad_lcd, socket of a 12 V driver board < charging_dock, Neato dock strips": "does not fit: can destroy it | a step-down converter to 12 V",
+  "charging_port, Lightning < main_board": "does not fit: can destroy it",
+  "charging_port, Lightning < battery_pack, four-wire pack plug (Xiaomi 1 and 1S, Roborock S4 to S7)": "does not fit: can destroy it | a step-down converter to 5 V",
+  "charging_port, Lightning < battery_pack, Roomba pack contacts": "does not fit: can destroy it | a step-down converter to 5 V",
+  "charging_port, Lightning < charging_dock, round plug of the Roomba brick": "does not fit: can destroy it | a step-down converter to 5 V",
+  "charging_port, Lightning < charging_dock, Neato dock strips": "does not fit: can destroy it | a step-down converter to 5 V",
+  "charging_port, USB-C < main_board": "does not fit: can destroy it",
+  "charging_port, USB-C < battery_pack, four-wire pack plug (Xiaomi 1 and 1S, Roborock S4 to S7)": "does not fit: can destroy it | a step-down converter to 5 V",
+  "charging_port, USB-C < battery_pack, Roomba pack contacts": "does not fit: can destroy it | a step-down converter to 5 V",
+  "charging_port, USB-C < charging_dock, round plug of the Roomba brick": "does not fit: can destroy it | a step-down converter to 5 V",
+  "charging_port, USB-C < charging_dock, Neato dock strips": "does not fit: can destroy it | a step-down converter to 5 V"
+ },
+ "iphone-ipad-broken-screen fed by tool-battery-pack": {
+  "main_board, battery socket < pack": "does not fit: can destroy it | a step-down converter to between 3.8 and 4.2 V",
+  "main_board, battery socket < power_contacts": "does not fit: can destroy it | a step-down converter to between 3.8 and 4.2 V",
+  "ipad_lcd, socket of a 5 V driver board < pack": "does not fit: can destroy it | a step-down converter to 5 V",
+  "ipad_lcd, socket of a 5 V driver board < power_contacts": "does not fit: can destroy it | a step-down converter to 5 V",
+  "ipad_lcd, socket of a 12 V driver board < pack": "does not fit: can destroy it | a step-down converter to 12 V",
+  "ipad_lcd, socket of a 12 V driver board < power_contacts": "does not fit: can destroy it | a step-down converter to 12 V",
+  "charging_port, Lightning < pack": "does not fit: can destroy it | a step-down converter to 5 V",
+  "charging_port, Lightning < power_contacts": "does not fit: can destroy it | a step-down converter to 5 V",
+  "charging_port, USB-C < pack": "does not fit: can destroy it | a step-down converter to 5 V",
+  "charging_port, USB-C < power_contacts": "does not fit: can destroy it | a step-down converter to 5 V"
+ },
+ "iphone-ipad-broken-screen fed by wifi-router": {
+  "main_board, battery socket < usb_host": "does not fit: can destroy it | a step-down converter to between 3.8 and 4.2 V",
+  "main_board, battery socket < power_brick": "does not fit: can destroy it | a step-down converter to between 3.8 and 4.2 V",
+  "ipad_lcd, socket of a 5 V driver board < usb_host": "depends",
+  "ipad_lcd, socket of a 5 V driver board < power_brick": "does not fit: can destroy it | a step-down converter to 5 V",
+  "ipad_lcd, socket of a 12 V driver board < power_brick": "depends",
+  "ipad_lcd, socket of a 12 V driver board < usb_host": "does not fit | a step-up converter to 12 V",
+  "charging_port, Lightning < usb_host": "depends",
+  "charging_port, Lightning < power_brick": "does not fit: can destroy it | a step-down converter to 5 V",
+  "charging_port, USB-C < usb_host": "depends",
+  "charging_port, USB-C < power_brick": "does not fit: can destroy it | a step-down converter to 5 V"
+ },
  "laptop fed by cordless-drill-dead-battery": {
   "screen, logic pins of the panel plug < battery_foot": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
   "screen, backlight pins of the panel plug < battery_foot": "depends",
@@ -116,12 +502,52 @@
   "webcam < battery_foot": "does not fit: can destroy it | a step-down converter to 3.3 V",
   "cooler, fan plug < battery_foot": "does not fit: can destroy it | a step-down converter to 5 V"
  },
+ "laptop fed by game-controller": {
+  "screen, logic pins of the panel plug < battery": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "screen, backlight pins of the panel plug < battery": "does not fit | a step-up converter to between 6 and 21 V",
+  "main_board, charger socket < battery": "does not fit | a step-up converter to between 18 and 20.5 V",
+  "webcam < battery": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "cooler, fan plug < battery": "does not fit | a step-up converter to 5 V"
+ },
  "laptop fed by inkjet-printer": {
   "screen, logic pins of the panel plug < power_supply": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
   "screen, backlight pins of the panel plug < power_supply": "does not fit: can destroy it | a step-down converter to between 6 and 21 V",
   "main_board, charger socket < power_supply": "does not fit: can destroy it",
   "webcam < power_supply": "does not fit: can destroy it | a step-down converter to 3.3 V",
   "cooler, fan plug < power_supply": "does not fit: can destroy it | a step-down converter to 5 V"
+ },
+ "laptop fed by iphone-ipad-broken-screen": {
+  "screen, logic pins of the panel plug < battery": "not known",
+  "screen, backlight pins of the panel plug < battery": "not known",
+  "main_board, charger socket < battery": "not known",
+  "webcam < battery": "not known",
+  "cooler, fan plug < battery": "not known"
+ },
+ "laptop fed by lcd-monitor-tv": {
+  "screen, logic pins of the panel plug < closed_unit": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "screen, logic pins of the panel plug < adapter": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "screen, logic pins of the panel plug < main_board, button plug": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "screen, logic pins of the panel plug < main_board, LED plug": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "screen, backlight pins of the panel plug < closed_unit": "does not fit | a step-up converter to between 6 and 21 V",
+  "screen, backlight pins of the panel plug < main_board, button plug": "does not fit | a step-up converter to between 6 and 21 V",
+  "screen, backlight pins of the panel plug < adapter": "does not fit: can destroy it | a step-down converter to between 6 and 21 V",
+  "screen, backlight pins of the panel plug < main_board, LED plug": "does not fit: can destroy it | a step-down converter to between 6 and 21 V",
+  "main_board, charger socket < closed_unit": "does not fit | a step-up converter to between 18 and 20.5 V",
+  "main_board, charger socket < main_board, button plug": "does not fit | a step-up converter to between 18 and 20.5 V",
+  "main_board, charger socket < adapter": "too weak",
+  "main_board, charger socket < main_board, LED plug": "does not fit: can destroy it | a step-up/step-down converter to between 18 and 20.5 V",
+  "webcam < closed_unit": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "webcam < adapter": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "webcam < main_board, button plug": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "webcam < main_board, LED plug": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "cooler, fan plug < closed_unit": "depends",
+  "cooler, fan plug < main_board, button plug": "may not run when low",
+  "cooler, fan plug < adapter": "does not fit: can destroy it | a step-down converter to 5 V",
+  "cooler, fan plug < main_board, LED plug": "does not fit: can destroy it | a step-down converter to 5 V",
+  "signal: lcd-monitor-tv's closed_unit, HDMI < screen": "depends",
+  "signal: lcd-monitor-tv's closed_unit, HDMI < main_board": "depends",
+  "signal: lcd-monitor-tv's main_board, HDMI, DVI or VGA < screen": "depends",
+  "signal: lcd-monitor-tv's main_board, HDMI, DVI or VGA < main_board": "depends"
  },
  "laptop fed by phone-android-cracked": {
   "screen, logic pins of the panel plug < battery": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
@@ -134,6 +560,33 @@
   "webcam < charging_board": "does not fit: can destroy it | a step-down converter to 3.3 V",
   "cooler, fan plug < charging_board": "fits",
   "cooler, fan plug < battery": "does not fit | a step-up converter to 5 V"
+ },
+ "laptop fed by robot-vacuum": {
+  "screen, logic pins of the panel plug < main_board": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "screen, logic pins of the panel plug < battery_pack, four-wire pack plug (Xiaomi 1 and 1S, Roborock S4 to S7)": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "screen, logic pins of the panel plug < battery_pack, Roomba pack contacts": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "screen, logic pins of the panel plug < charging_dock, round plug of the Roomba brick": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "screen, logic pins of the panel plug < charging_dock, Neato dock strips": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "screen, backlight pins of the panel plug < battery_pack, four-wire pack plug (Xiaomi 1 and 1S, Roborock S4 to S7)": "fits",
+  "screen, backlight pins of the panel plug < main_board": "depends",
+  "screen, backlight pins of the panel plug < battery_pack, Roomba pack contacts": "depends",
+  "screen, backlight pins of the panel plug < charging_dock, round plug of the Roomba brick": "does not fit: can destroy it | a step-down converter to between 6 and 21 V",
+  "screen, backlight pins of the panel plug < charging_dock, Neato dock strips": "does not fit: can destroy it | a step-down converter to between 6 and 21 V",
+  "main_board, charger socket < battery_pack, Roomba pack contacts": "may not run when low",
+  "main_board, charger socket < battery_pack, four-wire pack plug (Xiaomi 1 and 1S, Roborock S4 to S7)": "does not fit | a step-up converter to between 18 and 20.5 V",
+  "main_board, charger socket < main_board": "too weak",
+  "main_board, charger socket < charging_dock, round plug of the Roomba brick": "too weak",
+  "main_board, charger socket < charging_dock, Neato dock strips": "too weak",
+  "webcam < main_board": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "webcam < battery_pack, four-wire pack plug (Xiaomi 1 and 1S, Roborock S4 to S7)": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "webcam < battery_pack, Roomba pack contacts": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "webcam < charging_dock, round plug of the Roomba brick": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "webcam < charging_dock, Neato dock strips": "does not fit: can destroy it | a step-down converter to 3.3 V",
+  "cooler, fan plug < main_board": "does not fit: can destroy it | a step-down converter to 5 V",
+  "cooler, fan plug < battery_pack, four-wire pack plug (Xiaomi 1 and 1S, Roborock S4 to S7)": "does not fit: can destroy it | a step-down converter to 5 V",
+  "cooler, fan plug < battery_pack, Roomba pack contacts": "does not fit: can destroy it | a step-down converter to 5 V",
+  "cooler, fan plug < charging_dock, round plug of the Roomba brick": "does not fit: can destroy it | a step-down converter to 5 V",
+  "cooler, fan plug < charging_dock, Neato dock strips": "does not fit: can destroy it | a step-down converter to 5 V"
  },
  "laptop fed by tool-battery-pack": {
   "screen, logic pins of the panel plug < pack": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
@@ -162,13 +615,129 @@
   "signal: wifi-router's serial_console, USB-to-serial adapter set to 3.3 V < webcam": "depends",
   "signal: wifi-router's serial_console, USB-to-serial adapter set to 3.3 V < drive": "depends"
  },
+ "lcd-monitor-tv fed by cordless-drill-dead-battery": {
+  "main_board, barrel socket < battery_foot": "does not fit: can destroy it | a step-down converter to 12 or 24 V",
+  "lcd_panel, supply pins of the panel plug < battery_foot": "does not fit: can destroy it | a step-down converter to 5 or 12 V",
+  "light_films, bought LED strip < battery_foot": "does not fit: can destroy it | a step-down converter to 12 V",
+  "buttons, button plug < battery_foot": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "remote_receiver, battery box < battery_foot": "does not fit: can destroy it | a step-down converter to between 2 and 3.2 V"
+ },
+ "lcd-monitor-tv fed by game-controller": {
+  "main_board, barrel socket < battery": "does not fit | a step-up converter to 12 or 24 V",
+  "lcd_panel, supply pins of the panel plug < battery": "does not fit | a step-up converter to 5 or 12 V",
+  "light_films, bought LED strip < battery": "does not fit | a step-up converter to 12 V",
+  "buttons, button plug < battery": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "remote_receiver, battery box < battery": "does not fit: can destroy it | a step-down converter to between 2 and 3.2 V"
+ },
+ "lcd-monitor-tv fed by inkjet-printer": {
+  "main_board, barrel socket < power_supply": "does not fit: can destroy it | a step-down converter to 12 or 24 V",
+  "lcd_panel, supply pins of the panel plug < power_supply": "does not fit: can destroy it | a step-down converter to 5 or 12 V",
+  "light_films, bought LED strip < power_supply": "does not fit: can destroy it | a step-down converter to 12 V",
+  "buttons, button plug < power_supply": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "remote_receiver, battery box < power_supply": "does not fit: can destroy it | a step-down converter to between 2 and 3.2 V"
+ },
+ "lcd-monitor-tv fed by iphone-ipad-broken-screen": {
+  "main_board, barrel socket < battery": "not known",
+  "lcd_panel, supply pins of the panel plug < battery": "not known",
+  "light_films, bought LED strip < battery": "not known",
+  "buttons, button plug < battery": "not known",
+  "remote_receiver, battery box < battery": "not known"
+ },
+ "lcd-monitor-tv fed by laptop": {
+  "main_board, barrel socket < main_board": "too weak",
+  "main_board, barrel socket < battery_pack": "does not fit: can destroy it | a step-up/step-down converter to 12 or 24 V",
+  "main_board, barrel socket < charger": "does not fit: can destroy it | a step-down converter to 12 or 24 V",
+  "lcd_panel, supply pins of the panel plug < main_board": "too weak",
+  "lcd_panel, supply pins of the panel plug < battery_pack": "does not fit: can destroy it | a step-down converter to 5 or 12 V",
+  "lcd_panel, supply pins of the panel plug < charger": "does not fit: can destroy it | a step-down converter to 5 or 12 V",
+  "light_films, bought LED strip < main_board": "does not fit | a step-up converter to 12 V",
+  "light_films, bought LED strip < battery_pack": "does not fit: can destroy it | a step-up/step-down converter to 12 V",
+  "light_films, bought LED strip < charger": "does not fit: can destroy it | a step-down converter to 12 V",
+  "buttons, button plug < main_board": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "buttons, button plug < battery_pack": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "buttons, button plug < charger": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "remote_receiver, battery box < main_board": "does not fit: can destroy it | a step-down converter to between 2 and 3.2 V",
+  "remote_receiver, battery box < battery_pack": "does not fit: can destroy it | a step-down converter to between 2 and 3.2 V",
+  "remote_receiver, battery box < charger": "does not fit: can destroy it | a step-down converter to between 2 and 3.2 V"
+ },
+ "lcd-monitor-tv fed by phone-android-cracked": {
+  "main_board, barrel socket < battery": "does not fit | a step-up converter to 12 or 24 V",
+  "main_board, barrel socket < charging_board": "too weak",
+  "lcd_panel, supply pins of the panel plug < battery": "does not fit | a step-up converter to 5 or 12 V",
+  "lcd_panel, supply pins of the panel plug < charging_board": "too weak",
+  "light_films, bought LED strip < battery": "does not fit | a step-up converter to 12 V",
+  "light_films, bought LED strip < charging_board": "does not fit | a step-up converter to 12 V",
+  "buttons, button plug < battery": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "buttons, button plug < charging_board": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "remote_receiver, battery box < battery": "does not fit: can destroy it | a step-down converter to between 2 and 3.2 V",
+  "remote_receiver, battery box < charging_board": "does not fit: can destroy it | a step-down converter to between 2 and 3.2 V"
+ },
+ "lcd-monitor-tv fed by robot-vacuum": {
+  "main_board, barrel socket < main_board": "does not fit: can destroy it",
+  "main_board, barrel socket < battery_pack, four-wire pack plug (Xiaomi 1 and 1S, Roborock S4 to S7)": "does not fit: can destroy it | a step-up/step-down converter to 12 or 24 V",
+  "main_board, barrel socket < battery_pack, Roomba pack contacts": "does not fit: can destroy it | a step-up/step-down converter to 12 or 24 V",
+  "main_board, barrel socket < charging_dock, round plug of the Roomba brick": "does not fit: can destroy it | a step-down converter to 12 or 24 V",
+  "main_board, barrel socket < charging_dock, Neato dock strips": "does not fit: can destroy it | a step-down converter to 12 or 24 V",
+  "lcd_panel, supply pins of the panel plug < main_board": "does not fit: can destroy it",
+  "lcd_panel, supply pins of the panel plug < battery_pack, four-wire pack plug (Xiaomi 1 and 1S, Roborock S4 to S7)": "does not fit: can destroy it | a step-down converter to 5 or 12 V",
+  "lcd_panel, supply pins of the panel plug < battery_pack, Roomba pack contacts": "does not fit: can destroy it | a step-down converter to 5 or 12 V",
+  "lcd_panel, supply pins of the panel plug < charging_dock, round plug of the Roomba brick": "does not fit: can destroy it | a step-down converter to 5 or 12 V",
+  "lcd_panel, supply pins of the panel plug < charging_dock, Neato dock strips": "does not fit: can destroy it | a step-down converter to 5 or 12 V",
+  "light_films, bought LED strip < main_board": "does not fit: can destroy it | a step-up/step-down converter to 12 V",
+  "light_films, bought LED strip < battery_pack, four-wire pack plug (Xiaomi 1 and 1S, Roborock S4 to S7)": "does not fit: can destroy it | a step-up/step-down converter to 12 V",
+  "light_films, bought LED strip < battery_pack, Roomba pack contacts": "does not fit: can destroy it | a step-up/step-down converter to 12 V",
+  "light_films, bought LED strip < charging_dock, round plug of the Roomba brick": "does not fit: can destroy it | a step-down converter to 12 V",
+  "light_films, bought LED strip < charging_dock, Neato dock strips": "does not fit: can destroy it | a step-down converter to 12 V",
+  "buttons, button plug < main_board": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "buttons, button plug < battery_pack, four-wire pack plug (Xiaomi 1 and 1S, Roborock S4 to S7)": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "buttons, button plug < battery_pack, Roomba pack contacts": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "buttons, button plug < charging_dock, round plug of the Roomba brick": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "buttons, button plug < charging_dock, Neato dock strips": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "remote_receiver, battery box < main_board": "does not fit: can destroy it | a step-down converter to between 2 and 3.2 V",
+  "remote_receiver, battery box < battery_pack, four-wire pack plug (Xiaomi 1 and 1S, Roborock S4 to S7)": "does not fit: can destroy it | a step-down converter to between 2 and 3.2 V",
+  "remote_receiver, battery box < battery_pack, Roomba pack contacts": "does not fit: can destroy it | a step-down converter to between 2 and 3.2 V",
+  "remote_receiver, battery box < charging_dock, round plug of the Roomba brick": "does not fit: can destroy it | a step-down converter to between 2 and 3.2 V",
+  "remote_receiver, battery box < charging_dock, Neato dock strips": "does not fit: can destroy it | a step-down converter to between 2 and 3.2 V"
+ },
+ "lcd-monitor-tv fed by tool-battery-pack": {
+  "main_board, barrel socket < pack": "does not fit: can destroy it | a step-down converter to 12 or 24 V",
+  "main_board, barrel socket < power_contacts": "does not fit: can destroy it | a step-down converter to 12 or 24 V",
+  "lcd_panel, supply pins of the panel plug < pack": "does not fit: can destroy it | a step-down converter to 5 or 12 V",
+  "lcd_panel, supply pins of the panel plug < power_contacts": "does not fit: can destroy it | a step-down converter to 5 or 12 V",
+  "light_films, bought LED strip < pack": "does not fit: can destroy it | a step-down converter to 12 V",
+  "light_films, bought LED strip < power_contacts": "does not fit: can destroy it | a step-down converter to 12 V",
+  "buttons, button plug < pack": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "buttons, button plug < power_contacts": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "remote_receiver, battery box < pack": "does not fit: can destroy it | a step-down converter to between 2 and 3.2 V",
+  "remote_receiver, battery box < power_contacts": "does not fit: can destroy it | a step-down converter to between 2 and 3.2 V"
+ },
+ "lcd-monitor-tv fed by wifi-router": {
+  "main_board, barrel socket < power_brick": "depends",
+  "main_board, barrel socket < usb_host": "does not fit | a step-up converter to 12 or 24 V",
+  "lcd_panel, supply pins of the panel plug < usb_host": "depends",
+  "lcd_panel, supply pins of the panel plug < power_brick": "does not fit: can destroy it | a step-down converter to 5 or 12 V",
+  "light_films, bought LED strip < power_brick": "depends",
+  "light_films, bought LED strip < usb_host": "does not fit | a step-up converter to 12 V",
+  "buttons, button plug < usb_host": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "buttons, button plug < power_brick": "does not fit: can destroy it | a step-down converter to between 3 and 3.6 V",
+  "remote_receiver, battery box < usb_host": "does not fit: can destroy it | a step-down converter to between 2 and 3.2 V",
+  "remote_receiver, battery box < power_brick": "does not fit: can destroy it | a step-down converter to between 2 and 3.2 V"
+ },
  "phone-android-cracked fed by cordless-drill-dead-battery": {
   "main_board, battery connector < battery_foot": "does not fit: can destroy it | a step-down converter to between 3.7 and 4.4 V",
   "charging_board, USB-C < battery_foot": "does not fit: can destroy it | a step-down converter to 5 V"
  },
+ "phone-android-cracked fed by game-controller": {
+  "main_board, battery connector < battery": "may not run when low",
+  "charging_board, USB-C < battery": "does not fit | a step-up converter to 5 V"
+ },
  "phone-android-cracked fed by inkjet-printer": {
   "main_board, battery connector < power_supply": "does not fit: can destroy it | a step-down converter to between 3.7 and 4.4 V",
   "charging_board, USB-C < power_supply": "does not fit: can destroy it | a step-down converter to 5 V"
+ },
+ "phone-android-cracked fed by iphone-ipad-broken-screen": {
+  "main_board, battery connector < battery": "not known",
+  "charging_board, USB-C < battery": "not known"
  },
  "phone-android-cracked fed by laptop": {
   "main_board, battery connector < main_board": "does not fit: can destroy it",
@@ -177,6 +746,28 @@
   "charging_board, USB-C < main_board": "depends",
   "charging_board, USB-C < battery_pack": "does not fit: can destroy it | a step-down converter to 5 V",
   "charging_board, USB-C < charger": "does not fit: can destroy it | a step-down converter to 5 V"
+ },
+ "phone-android-cracked fed by lcd-monitor-tv": {
+  "main_board, battery connector < closed_unit": "does not fit: can destroy it | a step-down converter to between 3.7 and 4.4 V",
+  "main_board, battery connector < adapter": "does not fit: can destroy it | a step-down converter to between 3.7 and 4.4 V",
+  "main_board, battery connector < main_board, button plug": "does not fit: can destroy it | a step-up/step-down converter to between 3.7 and 4.4 V",
+  "main_board, battery connector < main_board, LED plug": "does not fit: can destroy it | a step-down converter to between 3.7 and 4.4 V",
+  "charging_board, USB-C < closed_unit": "depends",
+  "charging_board, USB-C < main_board, button plug": "may not run when low",
+  "charging_board, USB-C < adapter": "does not fit: can destroy it | a step-down converter to 5 V",
+  "charging_board, USB-C < main_board, LED plug": "does not fit: can destroy it | a step-down converter to 5 V"
+ },
+ "phone-android-cracked fed by robot-vacuum": {
+  "main_board, battery connector < main_board": "does not fit: can destroy it",
+  "main_board, battery connector < battery_pack, four-wire pack plug (Xiaomi 1 and 1S, Roborock S4 to S7)": "does not fit: can destroy it | a step-down converter to between 3.7 and 4.4 V",
+  "main_board, battery connector < battery_pack, Roomba pack contacts": "does not fit: can destroy it | a step-down converter to between 3.7 and 4.4 V",
+  "main_board, battery connector < charging_dock, round plug of the Roomba brick": "does not fit: can destroy it | a step-down converter to between 3.7 and 4.4 V",
+  "main_board, battery connector < charging_dock, Neato dock strips": "does not fit: can destroy it | a step-down converter to between 3.7 and 4.4 V",
+  "charging_board, USB-C < main_board": "does not fit: can destroy it | a step-down converter to 5 V",
+  "charging_board, USB-C < battery_pack, four-wire pack plug (Xiaomi 1 and 1S, Roborock S4 to S7)": "does not fit: can destroy it | a step-down converter to 5 V",
+  "charging_board, USB-C < battery_pack, Roomba pack contacts": "does not fit: can destroy it | a step-down converter to 5 V",
+  "charging_board, USB-C < charging_dock, round plug of the Roomba brick": "does not fit: can destroy it | a step-down converter to 5 V",
+  "charging_board, USB-C < charging_dock, Neato dock strips": "does not fit: can destroy it | a step-down converter to 5 V"
  },
  "phone-android-cracked fed by tool-battery-pack": {
   "main_board, battery connector < pack": "does not fit: can destroy it | a step-down converter to between 3.7 and 4.4 V",
@@ -190,16 +781,183 @@
   "charging_board, USB-C < usb_host": "depends",
   "charging_board, USB-C < power_brick": "does not fit: can destroy it | a step-down converter to 5 V"
  },
+ "robot-vacuum fed by cordless-drill-dead-battery": {
+  "wheel_modules, two motor wires < battery_foot": "does not fit: can destroy it | a step-up/step-down converter to between 12 and 14.4 V",
+  "wheel_modules, pulse sensor wires < battery_foot": "does not fit: can destroy it | a step-down converter to 3.3 or 5 V",
+  "lidar, laser supply pin < battery_foot": "does not fit: can destroy it | a step-down converter to 3.3 or 5 V",
+  "lidar, laser motor wires < battery_foot": "does not fit: can destroy it | a step-down converter to 3 or 5 V",
+  "suction_fan, fan plug, supply and ground < battery_foot": "does not fit: can destroy it | a step-down converter to 12 or 14.4 V",
+  "brush_motors, two brush-motor wires < battery_foot": "does not fit: can destroy it | a step-up/step-down converter to between 12 and 14.4 V",
+  "main_board, battery bay < battery_foot": "does not fit: can destroy it | a step-up/step-down converter to between 13.5 and 15.5 V",
+  "water_pump, two pump wires < battery_foot": "does not fit: can destroy it | a step-down converter to 5 V"
+ },
+ "robot-vacuum fed by game-controller": {
+  "wheel_modules, two motor wires < battery": "does not fit | a step-up converter to between 12 and 14.4 V",
+  "wheel_modules, pulse sensor wires < battery": "does not fit: can destroy it | a step-down converter to 3.3 or 5 V",
+  "lidar, laser supply pin < battery": "does not fit: can destroy it | a step-down converter to 3.3 or 5 V",
+  "lidar, laser motor wires < battery": "does not fit: can destroy it | a step-down converter to 3 or 5 V",
+  "suction_fan, fan plug, supply and ground < battery": "does not fit | a step-up converter to 12 or 14.4 V",
+  "brush_motors, two brush-motor wires < battery": "does not fit | a step-up converter to between 12 and 14.4 V",
+  "main_board, battery bay < battery": "does not fit | a step-up converter to between 13.5 and 15.5 V",
+  "water_pump, two pump wires < battery": "does not fit | a step-up converter to 5 V"
+ },
+ "robot-vacuum fed by inkjet-printer": {
+  "wheel_modules, two motor wires < power_supply": "does not fit: can destroy it | a step-down converter to between 12 and 14.4 V",
+  "wheel_modules, pulse sensor wires < power_supply": "does not fit: can destroy it | a step-down converter to 3.3 or 5 V",
+  "lidar, laser supply pin < power_supply": "does not fit: can destroy it | a step-down converter to 3.3 or 5 V",
+  "lidar, laser motor wires < power_supply": "does not fit: can destroy it | a step-down converter to 3 or 5 V",
+  "suction_fan, fan plug, supply and ground < power_supply": "does not fit: can destroy it | a step-down converter to 12 or 14.4 V",
+  "brush_motors, two brush-motor wires < power_supply": "does not fit: can destroy it | a step-down converter to between 12 and 14.4 V",
+  "main_board, battery bay < power_supply": "does not fit: can destroy it | a step-down converter to between 13.5 and 15.5 V",
+  "water_pump, two pump wires < power_supply": "does not fit: can destroy it | a step-down converter to 5 V"
+ },
+ "robot-vacuum fed by iphone-ipad-broken-screen": {
+  "wheel_modules, two motor wires < battery": "not known",
+  "wheel_modules, pulse sensor wires < battery": "not known",
+  "lidar, laser supply pin < battery": "not known",
+  "lidar, laser motor wires < battery": "not known",
+  "suction_fan, fan plug, supply and ground < battery": "not known",
+  "brush_motors, two brush-motor wires < battery": "not known",
+  "main_board, battery bay < battery": "not known",
+  "water_pump, two pump wires < battery": "not known"
+ },
+ "robot-vacuum fed by laptop": {
+  "wheel_modules, two motor wires < battery_pack": "may not run when low",
+  "wheel_modules, two motor wires < main_board": "too weak",
+  "wheel_modules, two motor wires < charger": "does not fit: can destroy it | a step-down converter to between 12 and 14.4 V",
+  "wheel_modules, pulse sensor wires < main_board": "does not fit: can destroy it | a step-down converter to 3.3 or 5 V",
+  "wheel_modules, pulse sensor wires < battery_pack": "does not fit: can destroy it | a step-down converter to 3.3 or 5 V",
+  "wheel_modules, pulse sensor wires < charger": "does not fit: can destroy it | a step-down converter to 3.3 or 5 V",
+  "lidar, laser supply pin < main_board": "does not fit: can destroy it | a step-down converter to 3.3 or 5 V",
+  "lidar, laser supply pin < battery_pack": "does not fit: can destroy it | a step-down converter to 3.3 or 5 V",
+  "lidar, laser supply pin < charger": "does not fit: can destroy it | a step-down converter to 3.3 or 5 V",
+  "lidar, laser motor wires < main_board": "does not fit: can destroy it | a step-down converter to 3 or 5 V",
+  "lidar, laser motor wires < battery_pack": "does not fit: can destroy it | a step-down converter to 3 or 5 V",
+  "lidar, laser motor wires < charger": "does not fit: can destroy it | a step-down converter to 3 or 5 V",
+  "suction_fan, fan plug, supply and ground < main_board": "too weak",
+  "suction_fan, fan plug, supply and ground < battery_pack": "does not fit: can destroy it",
+  "suction_fan, fan plug, supply and ground < charger": "does not fit: can destroy it | a step-down converter to 12 or 14.4 V",
+  "brush_motors, two brush-motor wires < battery_pack": "may not run when low",
+  "brush_motors, two brush-motor wires < main_board": "too weak",
+  "brush_motors, two brush-motor wires < charger": "does not fit: can destroy it | a step-down converter to between 12 and 14.4 V",
+  "main_board, battery bay < main_board": "does not fit | a step-up converter to between 13.5 and 15.5 V",
+  "main_board, battery bay < battery_pack": "does not fit: can destroy it | a step-up/step-down converter to between 13.5 and 15.5 V",
+  "main_board, battery bay < charger": "does not fit: can destroy it | a step-down converter to between 13.5 and 15.5 V",
+  "water_pump, two pump wires < main_board": "depends",
+  "water_pump, two pump wires < battery_pack": "does not fit: can destroy it | a step-down converter to 5 V",
+  "water_pump, two pump wires < charger": "does not fit: can destroy it | a step-down converter to 5 V"
+ },
+ "robot-vacuum fed by lcd-monitor-tv": {
+  "wheel_modules, two motor wires < closed_unit": "does not fit | a step-up converter to between 12 and 14.4 V",
+  "wheel_modules, two motor wires < main_board, button plug": "does not fit | a step-up converter to between 12 and 14.4 V",
+  "wheel_modules, two motor wires < adapter": "does not fit: can destroy it | a step-up/step-down converter to between 12 and 14.4 V",
+  "wheel_modules, two motor wires < main_board, LED plug": "does not fit: can destroy it | a step-down converter to between 12 and 14.4 V",
+  "wheel_modules, pulse sensor wires < closed_unit": "does not fit: can destroy it | a step-down converter to 3.3 or 5 V",
+  "wheel_modules, pulse sensor wires < adapter": "does not fit: can destroy it | a step-down converter to 3.3 or 5 V",
+  "wheel_modules, pulse sensor wires < main_board, button plug": "does not fit: can destroy it | a step-down converter to 3.3 or 5 V",
+  "wheel_modules, pulse sensor wires < main_board, LED plug": "does not fit: can destroy it | a step-down converter to 3.3 or 5 V",
+  "lidar, laser supply pin < closed_unit": "does not fit: can destroy it | a step-down converter to 3.3 or 5 V",
+  "lidar, laser supply pin < adapter": "does not fit: can destroy it | a step-down converter to 3.3 or 5 V",
+  "lidar, laser supply pin < main_board, button plug": "does not fit: can destroy it | a step-down converter to 3.3 or 5 V",
+  "lidar, laser supply pin < main_board, LED plug": "does not fit: can destroy it | a step-down converter to 3.3 or 5 V",
+  "lidar, laser motor wires < closed_unit": "does not fit: can destroy it | a step-down converter to 3 or 5 V",
+  "lidar, laser motor wires < adapter": "does not fit: can destroy it | a step-down converter to 3 or 5 V",
+  "lidar, laser motor wires < main_board, button plug": "does not fit: can destroy it | a step-down converter to 3 or 5 V",
+  "lidar, laser motor wires < main_board, LED plug": "does not fit: can destroy it | a step-down converter to 3 or 5 V",
+  "suction_fan, fan plug, supply and ground < closed_unit": "does not fit | a step-up converter to 12 or 14.4 V",
+  "suction_fan, fan plug, supply and ground < main_board, button plug": "does not fit | a step-up converter to 12 or 14.4 V",
+  "suction_fan, fan plug, supply and ground < adapter": "does not fit: can destroy it | a step-down converter to 12 or 14.4 V",
+  "suction_fan, fan plug, supply and ground < main_board, LED plug": "does not fit: can destroy it | a step-down converter to 12 or 14.4 V",
+  "brush_motors, two brush-motor wires < closed_unit": "does not fit | a step-up converter to between 12 and 14.4 V",
+  "brush_motors, two brush-motor wires < main_board, button plug": "does not fit | a step-up converter to between 12 and 14.4 V",
+  "brush_motors, two brush-motor wires < adapter": "does not fit: can destroy it | a step-up/step-down converter to between 12 and 14.4 V",
+  "brush_motors, two brush-motor wires < main_board, LED plug": "does not fit: can destroy it | a step-down converter to between 12 and 14.4 V",
+  "main_board, battery bay < closed_unit": "does not fit | a step-up converter to between 13.5 and 15.5 V",
+  "main_board, battery bay < main_board, button plug": "does not fit | a step-up converter to between 13.5 and 15.5 V",
+  "main_board, battery bay < adapter": "does not fit: can destroy it | a step-up/step-down converter to between 13.5 and 15.5 V",
+  "main_board, battery bay < main_board, LED plug": "does not fit: can destroy it | a step-down converter to between 13.5 and 15.5 V",
+  "water_pump, two pump wires < closed_unit": "depends",
+  "water_pump, two pump wires < main_board, button plug": "may not run when low",
+  "water_pump, two pump wires < adapter": "does not fit: can destroy it | a step-down converter to 5 V",
+  "water_pump, two pump wires < main_board, LED plug": "does not fit: can destroy it | a step-down converter to 5 V"
+ },
+ "robot-vacuum fed by phone-android-cracked": {
+  "wheel_modules, two motor wires < battery": "does not fit | a step-up converter to between 12 and 14.4 V",
+  "wheel_modules, two motor wires < charging_board": "too weak",
+  "wheel_modules, pulse sensor wires < battery": "does not fit: can destroy it | a step-down converter to 3.3 or 5 V",
+  "wheel_modules, pulse sensor wires < charging_board": "does not fit: can destroy it | a step-down converter to 3.3 or 5 V",
+  "lidar, laser supply pin < battery": "does not fit: can destroy it | a step-down converter to 3.3 or 5 V",
+  "lidar, laser supply pin < charging_board": "does not fit: can destroy it | a step-down converter to 3.3 or 5 V",
+  "lidar, laser motor wires < battery": "does not fit: can destroy it | a step-down converter to 3 or 5 V",
+  "lidar, laser motor wires < charging_board": "does not fit: can destroy it | a step-down converter to 3 or 5 V",
+  "suction_fan, fan plug, supply and ground < battery": "does not fit | a step-up converter to 12 or 14.4 V",
+  "suction_fan, fan plug, supply and ground < charging_board": "too weak",
+  "brush_motors, two brush-motor wires < battery": "does not fit | a step-up converter to between 12 and 14.4 V",
+  "brush_motors, two brush-motor wires < charging_board": "too weak",
+  "main_board, battery bay < battery": "does not fit | a step-up converter to between 13.5 and 15.5 V",
+  "main_board, battery bay < charging_board": "does not fit | a step-up converter to between 13.5 and 15.5 V",
+  "water_pump, two pump wires < charging_board": "depends",
+  "water_pump, two pump wires < battery": "does not fit | a step-up converter to 5 V"
+ },
+ "robot-vacuum fed by tool-battery-pack": {
+  "wheel_modules, two motor wires < pack": "does not fit: can destroy it | a step-down converter to between 12 and 14.4 V",
+  "wheel_modules, two motor wires < power_contacts": "does not fit: can destroy it | a step-down converter to between 12 and 14.4 V",
+  "wheel_modules, pulse sensor wires < pack": "does not fit: can destroy it | a step-down converter to 3.3 or 5 V",
+  "wheel_modules, pulse sensor wires < power_contacts": "does not fit: can destroy it | a step-down converter to 3.3 or 5 V",
+  "lidar, laser supply pin < pack": "does not fit: can destroy it | a step-down converter to 3.3 or 5 V",
+  "lidar, laser supply pin < power_contacts": "does not fit: can destroy it | a step-down converter to 3.3 or 5 V",
+  "lidar, laser motor wires < pack": "does not fit: can destroy it | a step-down converter to 3 or 5 V",
+  "lidar, laser motor wires < power_contacts": "does not fit: can destroy it | a step-down converter to 3 or 5 V",
+  "suction_fan, fan plug, supply and ground < pack": "does not fit: can destroy it | a step-down converter to 12 or 14.4 V",
+  "suction_fan, fan plug, supply and ground < power_contacts": "does not fit: can destroy it | a step-down converter to 12 or 14.4 V",
+  "brush_motors, two brush-motor wires < pack": "does not fit: can destroy it | a step-down converter to between 12 and 14.4 V",
+  "brush_motors, two brush-motor wires < power_contacts": "does not fit: can destroy it | a step-down converter to between 12 and 14.4 V",
+  "main_board, battery bay < pack": "does not fit: can destroy it | a step-down converter to between 13.5 and 15.5 V",
+  "main_board, battery bay < power_contacts": "does not fit: can destroy it | a step-down converter to between 13.5 and 15.5 V",
+  "water_pump, two pump wires < pack": "does not fit: can destroy it | a step-down converter to 5 V",
+  "water_pump, two pump wires < power_contacts": "does not fit: can destroy it | a step-down converter to 5 V"
+ },
+ "robot-vacuum fed by wifi-router": {
+  "wheel_modules, two motor wires < power_brick": "depends",
+  "wheel_modules, two motor wires < usb_host": "does not fit | a step-up converter to between 12 and 14.4 V",
+  "wheel_modules, pulse sensor wires < usb_host": "does not fit: can destroy it | a step-down converter to 3.3 or 5 V",
+  "wheel_modules, pulse sensor wires < power_brick": "does not fit: can destroy it | a step-down converter to 3.3 or 5 V",
+  "lidar, laser supply pin < usb_host": "does not fit: can destroy it | a step-down converter to 3.3 or 5 V",
+  "lidar, laser supply pin < power_brick": "does not fit: can destroy it | a step-down converter to 3.3 or 5 V",
+  "lidar, laser motor wires < usb_host": "does not fit: can destroy it | a step-down converter to 3 or 5 V",
+  "lidar, laser motor wires < power_brick": "does not fit: can destroy it | a step-down converter to 3 or 5 V",
+  "suction_fan, fan plug, supply and ground < usb_host": "does not fit | a step-up converter to 12 or 14.4 V",
+  "suction_fan, fan plug, supply and ground < power_brick": "too weak",
+  "brush_motors, two brush-motor wires < power_brick": "depends",
+  "brush_motors, two brush-motor wires < usb_host": "does not fit | a step-up converter to between 12 and 14.4 V",
+  "main_board, battery bay < usb_host": "does not fit | a step-up converter to between 13.5 and 15.5 V",
+  "main_board, battery bay < power_brick": "does not fit | a step-up converter to between 13.5 and 15.5 V",
+  "water_pump, two pump wires < usb_host": "depends",
+  "water_pump, two pump wires < power_brick": "does not fit: can destroy it | a step-down converter to 5 V",
+  "signal: wifi-router's serial_console, USB-to-serial adapter set to 3.3 V < main_board": "does not fit: can destroy it | a level shifter"
+ },
  "tool-battery-pack fed by cordless-drill-dead-battery": {
+  "nothing compared": "Charged only in the charger of its own family, at 10 to 40 C, and cool before it goes in."
+ },
+ "tool-battery-pack fed by game-controller": {
   "nothing compared": "Charged only in the charger of its own family, at 10 to 40 C, and cool before it goes in."
  },
  "tool-battery-pack fed by inkjet-printer": {
   "nothing compared": "Charged only in the charger of its own family, at 10 to 40 C, and cool before it goes in."
  },
+ "tool-battery-pack fed by iphone-ipad-broken-screen": {
+  "nothing compared": "Charged only in the charger of its own family, at 10 to 40 C, and cool before it goes in."
+ },
  "tool-battery-pack fed by laptop": {
   "nothing compared": "Charged only in the charger of its own family, at 10 to 40 C, and cool before it goes in."
  },
+ "tool-battery-pack fed by lcd-monitor-tv": {
+  "nothing compared": "Charged only in the charger of its own family, at 10 to 40 C, and cool before it goes in."
+ },
  "tool-battery-pack fed by phone-android-cracked": {
+  "nothing compared": "Charged only in the charger of its own family, at 10 to 40 C, and cool before it goes in."
+ },
+ "tool-battery-pack fed by robot-vacuum": {
   "nothing compared": "Charged only in the charger of its own family, at 10 to 40 C, and cool before it goes in."
  },
  "tool-battery-pack fed by wifi-router": {
@@ -208,8 +966,14 @@
  "wifi-router fed by cordless-drill-dead-battery": {
   "main_board, round socket 5.5 / 2.1 mm < battery_foot": "does not fit: can destroy it | a step-down converter to 12 V"
  },
+ "wifi-router fed by game-controller": {
+  "main_board, round socket 5.5 / 2.1 mm < battery": "does not fit | a step-up converter to 12 V"
+ },
  "wifi-router fed by inkjet-printer": {
   "main_board, round socket 5.5 / 2.1 mm < power_supply": "does not fit: can destroy it | a step-down converter to 12 V"
+ },
+ "wifi-router fed by iphone-ipad-broken-screen": {
+  "main_board, round socket 5.5 / 2.1 mm < battery": "not known"
  },
  "wifi-router fed by laptop": {
   "main_board, round socket 5.5 / 2.1 mm < main_board": "too weak",
@@ -217,9 +981,23 @@
   "main_board, round socket 5.5 / 2.1 mm < charger": "does not fit: can destroy it | a step-down converter to 12 V",
   "signal: laptop's webcam, USB data pair < main_board": "depends"
  },
+ "wifi-router fed by lcd-monitor-tv": {
+  "main_board, round socket 5.5 / 2.1 mm < closed_unit": "does not fit | a step-up converter to 12 V",
+  "main_board, round socket 5.5 / 2.1 mm < main_board, button plug": "does not fit | a step-up converter to 12 V",
+  "main_board, round socket 5.5 / 2.1 mm < adapter": "does not fit: can destroy it | a step-down converter to 12 V",
+  "main_board, round socket 5.5 / 2.1 mm < main_board, LED plug": "does not fit: can destroy it | a step-down converter to 12 V"
+ },
  "wifi-router fed by phone-android-cracked": {
   "main_board, round socket 5.5 / 2.1 mm < battery": "does not fit | a step-up converter to 12 V",
   "main_board, round socket 5.5 / 2.1 mm < charging_board": "too weak"
+ },
+ "wifi-router fed by robot-vacuum": {
+  "main_board, round socket 5.5 / 2.1 mm < main_board": "does not fit: can destroy it",
+  "main_board, round socket 5.5 / 2.1 mm < battery_pack, four-wire pack plug (Xiaomi 1 and 1S, Roborock S4 to S7)": "does not fit: can destroy it | a step-up/step-down converter to 12 V",
+  "main_board, round socket 5.5 / 2.1 mm < battery_pack, Roomba pack contacts": "does not fit: can destroy it | a step-up/step-down converter to 12 V",
+  "main_board, round socket 5.5 / 2.1 mm < charging_dock, round plug of the Roomba brick": "does not fit: can destroy it | a step-down converter to 12 V",
+  "main_board, round socket 5.5 / 2.1 mm < charging_dock, Neato dock strips": "does not fit: can destroy it | a step-down converter to 12 V",
+  "signal: robot-vacuum's main_board, serial pins < main_board": "depends"
  },
  "wifi-router fed by tool-battery-pack": {
   "main_board, round socket 5.5 / 2.1 mm < pack": "does not fit: can destroy it | a step-down converter to 12 V",

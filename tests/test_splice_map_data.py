@@ -1,4 +1,4 @@
-"""The six maps HS ships: complete, tied to the donor catalogue, without advice against the battery rule, and able to answer what they were made for."""
+"""The ten maps HS ships: complete, tied to the donor catalogue, without advice against the battery rule, and able to answer what they were made for."""
 from __future__ import annotations
 
 import json
@@ -10,10 +10,10 @@ from hardware_splicer import splice_ask as sa
 from hardware_splicer.junk_catalogue import catalogue
 from hardware_splicer.splice_map import DATA, check, maps
 
-DEVICES = ("cordless-drill-dead-battery", "inkjet-printer", "laptop", "phone-android-cracked", "tool-battery-pack", "wifi-router")
+DEVICES = ("cordless-drill-dead-battery", "game-controller", "inkjet-printer", "iphone-ipad-broken-screen", "laptop", "lcd-monitor-tv", "phone-android-cracked", "robot-vacuum", "tool-battery-pack", "wifi-router")
 
 
-def test_the_six_maps_are_there_in_order_and_in_the_catalogue():
+def test_the_ten_maps_are_there_in_order_and_in_the_catalogue():
     assert tuple(maps()) == DEVICES
     assert {d["id"] for d in catalogue()["devices"]} >= set(DEVICES)
     for name, m in maps().items():
@@ -26,8 +26,23 @@ def test_no_map_tells_anybody_to_touch_a_cell():
         for row in [*m["splices"], *m["modules"], *m["open"]]:
             for sentence in re.split(r"(?<=[.;])\s", " ".join(str(v) for v in row.values() if isinstance(v, str))):
                 assert not re.search(r"\b(?:cut|solder|open(?! until)|pierce|desolder)(?:s|ing)?\b (?:open |into |up |to |on )?(?:the )?[^.;]{0,12}\b(?:cells?|the pack|a pack|battery pack)\b", sentence, re.I) or re.search(r"\b(?:never|not|no|without)\b", sentence, re.I), (name, sentence)
-    for name in ("phone-android-cracked", "laptop", "tool-battery-pack", "cordless-drill-dead-battery"):
+    for name in ("phone-android-cracked", "laptop", "tool-battery-pack", "cordless-drill-dead-battery", "iphone-ipad-broken-screen", "robot-vacuum", "game-controller"):
         assert re.search(r"never[^.]{0,60}(?:cut|open)|not opened|do not", " ".join(h["rule"] for h in maps()[name]["hazards"]), re.I), name
+
+
+def test_a_set_with_mains_inside_stays_shut():
+    m = maps()["lcd-monitor-tv"]
+    shut = next(x for x in m["modules"] if x["id"] == "closed_unit")
+    assert "never opened" in shut["joined"]["say"] and "never opened" in m["covers"] and any("never opened" in h["rule"] for h in m["hazards"])
+    # the shut set is never kept together with something from inside a set, and what comes from inside is never taken without saying which kind
+    inside = {x["id"] for x in m["modules"]} - {"closed_unit", "stand_mount", "remote_receiver"}
+    for s in m["splices"]:
+        assert not ("closed_unit" in s["keep"] and inside & set(s["keep"])), s["function"]
+
+
+def test_no_way_round_a_lock_is_offered():
+    text = json.dumps(maps()["iphone-ipad-broken-screen"], ensure_ascii=False)
+    assert "Never buy one" in text and not re.search(r"checkm8|checkra1n|bypass|jailbreak|unlock(?:ing)? (?:service|tool)|iCloud removal", text, re.I)
 
 
 def test_nothing_private_is_in_them():
@@ -50,7 +65,7 @@ def test_what_nobody_showed_is_not_said_to_work():
     got = sa.ask("Android phone without battery and cameras: does it run?")
     assert got["then"] == "not known" and got["find_out"] and all(q["cheapest_test"] for q in got["find_out"])
     assert sa.without("phone-android-cracked", ["Wi-Fi"])["then"] == "cannot come out"
-    assert [w["device"] for w in sa.need("a motor with a position sensor")["ways"]] == ["inkjet-printer"]
+    assert [w["device"] for w in sa.need("a motor with a position sensor")["ways"]] == ["robot-vacuum", "inkjet-printer"]
 
 
 def test_a_packs_fuse_and_cut_off_are_never_met_by_its_own_contacts():
