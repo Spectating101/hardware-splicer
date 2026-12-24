@@ -483,7 +483,7 @@ HOW = """`function.behaviour` in design/machine.json says how your machine meets
 ```
 
 - Every signal on a pin names the part that senses it or that it drives (`part_number`, a line of your bom) and `how` that part makes the level
-  or acts on it. A fan's tach line gives pulses, not a level; a relay does not turn a stepper; a sensor that is not in the bom senses nothing.
+  or acts on it. A pin gives 20 mA: for anything stronger, `how` names the listed transistor, driver or relay board between them. A fan's tach line gives pulses, not a level; a relay does not turn a stepper; a sensor that is not in the bom senses nothing.
 - HS looks up what each sensor and switch really puts on its wire (`hs_part_signal` tells you before you choose one): an ultrasonic module answers with a
   pulse and an INA219 over I2C, so neither can be read as a voltage or a level. HS simulates levels, contacts, voltages and counted pulses; choose parts that give one.
 - Bind EVERY signal listed above, by its exact name. You may add your own under new names: outputs (a second relay, a lamp), and what only your

@@ -1,10 +1,10 @@
 {
  "schema": "hardware_splicer.part_limits.v1",
- "note": "The highest supply a part may be run at (work_v) and what its maker says it never survives (abs_v), one maker's document each, its words quoted. `pin_v`: the most a signal pin takes. `pin_ma`: what one output pin gives, [advised, absolute]. `board`: words that tell a ready-made board from the bare chip; `board_what` says why the chip's figure does not hold for it. Add a part only from its data sheet.",
+ "note": "The highest supply a part may be run at (work_v) and what its maker says it never survives (abs_v), one maker's document each (one shop listing, which says so), its words quoted. `pin_v`: the most a signal pin takes. `pin_ma`: what one output pin gives, [advised, absolute]. `board`: words that tell a ready-made board from the bare chip; `board_what` says why the chip's figure does not hold for it. Add a part only from its data sheet.",
  "parts": [
   {
    "id": "LM2596",
-   "match": "LM2596\\w*",
+   "match": "LM2596(?!HV)\\w*",
    "what": "step-down converter",
    "kind": "converter",
    "supply": {
@@ -31,6 +31,21 @@
    "source": {
     "url": "https://www.olimex.com/Products/Breadboarding/BB-PWR-3608/resources/MT3608.pdf",
     "quote": "Operating Input Voltage 2 24 V; IN, EN voltages -0.3V to 26V",
+    "seen": "2026-12-24"
+   }
+  },
+  {
+   "id": "MP1584",
+   "match": "MP1584\\w*",
+   "what": "step-down converter",
+   "kind": "converter",
+   "supply": {
+    "work_v": 28
+   },
+   "turns": "down",
+   "source": {
+    "url": "https://www.lcsc.com/product-detail/C15051.html",
+    "quote": "MP1584EN-LF-Z: 3A 4.5V~28V, Adjustable Buck (the shop's listing, not the data sheet)",
     "seen": "2026-12-24"
    }
   },

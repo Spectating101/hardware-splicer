@@ -19,6 +19,11 @@ POWER = """The supply (`power_budget`, `electrical/power_path.cir`) and what eac
 - What each rail carries, in the parts list: the part that makes a rail says `"feeds": {"rail": "5V", "a": 1.0, "basis": "data sheet"}`, each part on it
   `"draws": {"rail": "5V", "a": 0.02, "basis": "..."}` (each piece, at its most; a list of them where a part is on two rails). A converter draws from one and feeds another.
   `hs-job check power` adds them up and names the rail that is short.
+- HS holds each converter, driver and module to the volts it stands, at the highest voltage you accept from the supply (`works_to`), and the supply to the watts of `power_budget`.
+  A supply says its volts and amps in `measure`, `select` or `feeds`; a converter HS does not know says its range in its item ("4 to 40 V in").
+- A mains supply is used whole and shut. Its bare board fails the design.
+- A pin of an Arduino gives 20 mA. What takes more hangs on a listed driver, transistor or relay board, named in the signal's `how` ("IRLZ44N in the fan's minus lead"); a load no signal names says
+  `"driven_by": "<part number>"` on its line. Where nothing says, HS writes "not tested: how is X driven?".
 - A surge diode (TVS): on its line `"clamp": {"rail": "24V", "v_max": 49.9, "basis": "..."}`, and on every part of that rail `"rated": {"rail": "24V", "v_max": 60, "basis": "..."}`.
 Tools: `hs_energy_budget`, `hs_battery_runtime`, `hs_circuit_acceptance`, `hs_fet_switching_loss`.
 """
