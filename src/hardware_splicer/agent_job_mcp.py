@@ -111,6 +111,15 @@ def _keep(a: dict[str, Any]) -> Any:
     return kp.keep(a["job"], a.get("summary") or "", a.get("title") or "", bring_in=not a.get("only_write"))
 
 
+def _set(a: dict[str, Any]) -> Any:
+    from . import design_sizes as ds
+
+    try:
+        return ds.change(a["job"], a["set"]) if a.get("set") or a.get("make") else ds.look(a["job"])
+    except (ds.SizesError, RuntimeError, TimeoutError) as exc:
+        return {"error": str(exc)}
+
+
 RULES = {"type": "object", "description": "{signals, rules, main_job, not_testable}; the form: hs_job_tools {help: 'rules'}"}
 TOOLS: dict[str, tuple[str, dict[str, Any], Callable[[dict[str, Any]], Any]]] = {
     "hs_job_new": ("Start a hardware job: from a sentence (and what the person owns) to a folder with a two-page brief, HS's tests of it and a machine.json to fill in. Give rules too, or nothing the machine does is tested.",
@@ -129,6 +138,8 @@ TOOLS: dict[str, tuple[str, dict[str, Any], Callable[[dict[str, Any]], Any]]] = 
                        _obj({"job": JOB, "what": {"type": "string"}, "why": {"type": "string"}, "case": {"type": "string"}, "answer": {"type": ["string", "object"]}, "by": {"type": "string"}}, "job"), _dispute),
     "hs_job_change": ("The request changes midway (add words, or old and new). Shows which rules, limits and files that touches.",
                       _obj({"job": JOB, "add": {"type": "string"}, "old": {"type": "string"}, "new": {"type": "string"}, "budget_ntd": {"type": "number"}, "have": {"type": "array", "items": {"type": ["string", "object"]}}, "rules": RULES, "rules_by": {"type": "string"}}, "job"), _change),
+    "hs_job_set": ("Change a figure of a design that has a sizes.json (any folder): model, drawings, cutting files, parts list, guide and checks are made again, and it says what changed, what no longer fits and which sentences still name the old figure. Without set: the sizes, to look at. make: true makes all again as it is. The form of the file: hs_job_tools {help: 'sizes'}.",
+                   _obj({"job": {"type": "string", "description": "the design's folder"}, "set": {"type": "object", "description": "{\"ring.bore\": 155}"}, "make": {"type": "boolean"}}, "job"), _set),
     "hs_job_review": ("An independent reading. Alone: writes the pack and the prompt for a fresh sub-agent. With reading and by: takes its answer. With answers [{finding, is: mended|no-fault|left-open, why}]: yours to each finding. Then call it again for the second reading.",
                       _obj({"job": JOB, "reading": {"type": "string"}, "by": {"type": "string"}, "answers": {"type": "array", "items": {"type": "object"}}, "anyway": {"type": "boolean"}}, "job"), _review),
     "hs_job_keep": ("Turn the folder into a project in the app, with its true standing. picture: true makes a picture of the model first.", _obj({"job": JOB, "summary": {"type": "string"}, "title": {"type": "string"}, "picture": {"type": "boolean"}, "only_write": {"type": "boolean"}}, "job"), _keep)}

@@ -126,6 +126,35 @@ def _board(job: Path | None) -> str:
             "routes it, `hs_review_kicad_schematic` reads it. Any .kicad_pcb under design/electrical/ must be routed, with no rule or connection error, its controller able to start, and its parts in the parts list.\n")
 
 
+SIZES = """One file of pieces and sizes, `sizes.json` at the top of the design, so that a changed figure travels: `hs-job set ring.bore=155`.
+
+HS makes from it the 3D model, drawings with sizes (drawings/), the cutting list and cutting files (cut/: DXF for sheets, STL and STEP for printed pieces), the lines of the parts
+list that hang on a size, the marked figures in the guide, and the checks. Any folder with a sizes.json will do; no job needed. A design is taken over piece by piece: what is not
+in the file stays as it is in the design's own model, and HS lists it.
+
+- `sizes`: {"ring.bore": {"is": 145, "unit": "mm", "what": "turning ring, hole", "from": "page"}, "spacer.d": {"is": "=ring.bore - 2", "what": "spacer, outside"}}. A figure, or a formula
+  that begins with "=". `from`: page, measured, chosen or guess. Formulas know + - * / ( ), min, max, round, ceil, floor, sqrt, hypot, sin, cos, tan and their inverses (degrees),
+  belt_apart(length, teeth, teeth) and belt_length(apart, teeth, teeth) for 2 mm teeth.
+- `materials`: {"ply6": {"what": "Plywood 6 mm", "t": 6, "g_cm3": 0.65, "by": "laser", "sheet": [900, 600], "colour": "#c79a5e", "surface": "wood"}}. `by` (laser, router, saw, shop) puts its
+  pieces on the cutting list; `t` is held against what is drawn; without `by` it only weighs. `"bent": true` for a sheet bent round something.
+- `groups`, `pieces`: as in hs_machine_model (hs-job tools show hs_machine_model); any number may be a formula, any text may name one in braces: "belt {turn.belt} mm". A piece says further
+  `what`, `of` (its material), `replaces` (names in the old model it takes the place of), `places` (all of them, instead of at and copies), `print: true`, `cut_to` [long, wide, thick]
+  for sticks and bent sheets, `kg`, `note`, `shown` (a plainer shape for the model where the real one has thousands of faces). Lists of places: {"around": {"n", "d", "from"?, "step"?, "at"?, "z"?}},
+  {"around_long": {"n", "w", "d", ...}}, {"teeth": {"n"}} (the outline of a 2GT pulley).
+- `model`: {"over": "old.glb", "to": "new.glb", "drop"?: [names]}. `moves` and `leave_out`: as in hs_travel_check.
+- `near`: [{"says", "between": [names], "and": [names], "least": 4, "move"?, "from"?, "to"?, "name"?}]: how close they come, as a figure. `must`: [{"says", "is": "=...", "least"?, "most"?}].
+  `belts`: [{"name", "length", "teeth": [240, 20], "apart", "slack"?, "sold"?: [lengths]}]. `tip`: the spec of hs_tip_over; the pieces' weights come from the file, others go under `also`.
+  `may_touch`: [{"a", "b", "why"}].
+- `views`: [{"name", "title", "look": front, back, left, right, top or below, "cut_at"?, "at"?: {move: how far}, "window"?, "show"?, "leave_out"?, "dims": [{"of", "along": "u" or "v", "side"?, "says"?}
+  or {"from", "to", "along", ...}], "marks": [{"of" or "at", "says"}]}]. u runs to the right on the paper, v up.
+- `lines`: [{"part": "how the line begins", "name", "qty", "unit_ntd", "price", "link", "seen_on", "note", "good_while": {"turn.belt": 610}}]. A price holds only while `good_while` does; otherwise it
+  becomes an estimate, and the page goes. Known here and in texts besides the sizes: cut.ply6.m2, .rect_m2 (their rectangles), .m, .pieces, .sheets, weight.kg, tip.push_n, tip.push_kg, tip.slope, near.<name>, parts.total, parts.estimated.
+- `texts`: files with marks: `<!--=ring.bore-->145<!--/=-->`, `<!--=turn.apart:0-->`, `<!--=parts.total:,-->`, and the tables `<!--=table parts-->`, `<!--=table cutting-->`.
+
+`hs-job set` with no figure makes everything again. The answer says what changed, what no longer fits, which sentences still name the old figure, and which pictures show the sizes before.
+A project whose sizes changed after it was tried or read says so and is unfinished until that was done anew (then delete `tried_with`)."""
+
+
 TOPICS: dict[str, tuple[str, Callable[[Path | None], str]]] = {
     "rules": ("writing down what the machine must do, for HS to test", _rules),
     "world": ("function.behaviour: pins, sensors, states and flows the firmware is run against", _world),
@@ -136,6 +165,7 @@ TOPICS: dict[str, tuple[str, Callable[[Path | None], str]]] = {
     "model": ("the 3D model, positions, clashes, pictures", lambda _: MODEL),
     "form": ("size and shape beside real products", _form),
     "board": ("a circuit board", _board),
+    "sizes": ("one file of pieces and sizes, so that a changed figure reaches model, drawings, cutting files, list and guide", lambda _: SIZES),
     "dispute": ("when a test of HS is wrong", lambda _: DISPUTE),
     "review": ("the reading by somebody who did not design it", lambda _: REVIEW),
     "faults": ("defects found in earlier designs, to check yours against", _faults)}
