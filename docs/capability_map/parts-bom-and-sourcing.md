@@ -5,7 +5,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
-| `engineering_toolbelt` | 3408 | 54 | product | TMRC | HS's engineering tools for any agent, over MCP or REST, each working on one objective project. Every tool returns the same envelope: {"tool", "ok", "summary", "problems": [...], "result": {...}, "sour... |
+| `engineering_toolbelt` | 3441 | 55 | product | TMRC | HS's engineering tools for any agent, over MCP or REST, each working on one objective project. Every tool returns the same envelope: {"tool", "ok", "summary", "problems": [...], "result": {...}, "sour... |
 | `builds` | 1265 | 13 | product | TMRC | One build from start to finish: what a person has and wants, HS's reading and tests, the design, and what came out. ``start`` turns a goal and a list of owned (often broken) things into a job folder, ... |
 | `part_substitution` | 773 | 7 | product | TMRC | Bounded, declaration-based part substitution across an explicit assembly. The evaluator checks supplied facts; it does not identify parts, infer missing ratings, insert adapters, generate wiring, or g... |
 | `engineering_assurance` | 724 | 2 | product | MRC | Read-only engineering assurance projections over canonical project state. The assurance layer does not own evidence and cannot promote authority. It projects the existing source graph, project plan, b... |
@@ -30,7 +30,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `engineering_source_adapters` | 320 | 4 | product | TMRC | Adapters from structured engineering artifacts into Engineering Source Graph inputs. |
 | `codex_final_report` | 317 | 1 | research | - | Strict final-report contract for Codex/Astra clean-room experiments. The experiment should never need to infer whether free-form model prose overclaims fabrication readiness or physical authority. Cod... |
 | `document_evidence` | 294 | 1 | product | MRC | Hash-bound, read-only document evidence extraction for registered PDF sources. The document surface deliberately separates deterministic text extraction from engineering interpretation. It re-verifies... |
-| `buy_reader` | 283 | 1 | product | TMRC | A fresh Claude reads a finished design beside its shop pages, and HS looks up every place it names. The rules (``before_buying``) know figures and words. Most real mistakes need the page's pictures an... |
+| `buy_reader` | 286 | 1 | product | TMRC | A fresh Claude reads a finished design beside its shop pages, and HS looks up every place it names. The rules (``before_buying``) know figures and words. Most real mistakes need the page's pictures an... |
 | `integrations.oss_catalog` | 273 | 1 | product | MRC | Canonical OSS integration catalog for API + docs. |
 | `function_technology_selection` | 267 | 3 | research | - | Requirement-grounded screening of technology candidates for a function-first HS project. This is a transparent candidate-study selector, NOT validated process modeling. It compares proposed ways to sa... |
 | `scene_evidence` | 245 | 1 | product | MRC | Evidence records a scene manifest lists, read into one shape the device workspace can show. A scene manifest may carry ``"evidence": [{"kind": ..., "path": ..., "label": ...}]`` with repo-relative JSO... |
@@ -62,7 +62,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `source_revision_impact` | 69 | 1 | product | TMRC | Invalidate inherited outputs when a native design source changes. |
 | `integrations.catalog_context` | 55 | 1 | product | TMRC | Structured module catalog context for model prompts. Catalog visibility must not be semantically pre-decided by keyword scoring. Product selection should be narrowed through typed capability requireme... |
 | `source_upload_session_api` (plumbing) | 457 | 1 | product | MRC | HTTP surface for bounded resumable engineering source uploads. |
-| `agent_job_cli` (plumbing) | 398 | 3 | product | TMRC | hs-job: a strong agent's workshop. From a sentence to a design that was tested, disputed and read by somebody else. hs-job new FOLDER "what is wanted" [--have "a dead router: adapter works"] [--budget... |
+| `agent_job_cli` (plumbing) | 399 | 4 | product | TMRC | hs-job: a strong agent's workshop. From a sentence to a design that was tested, disputed and read by somebody else. hs-job new FOLDER "what is wanted" [--have "a dead router: adapter works"] [--budget... |
 | `engineering_source_multipart_api` (plumbing) | 362 | 2 | product | MRC | Multipart transport for bounded project engineering source ingestion. |
 | `engineering_status_compat` (plumbing) | 329 | 0 | product | TMRC | Compatibility corrections for unified engineering status. Besides message deduplication and the clean-candidate release action, this layer makes persisted physical-evidence state part of every fresh s... |
 | `project_engineering_plan_api` (plumbing) | 289 | 3 | product | MRC | Generate and persist a guided plan from one revisioned project source boundary. |
