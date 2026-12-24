@@ -242,6 +242,29 @@ def test_a_device_without_a_map_is_said_to_have_none():
             sa.device(name)
 
 
+@pytest.mark.parametrize("text, named", [
+    ("motor out of a washing machine", "washing machine"), ("the motor of my old washing machine", "washing machine"), ("the phone gets the washing machine's motor", "washing machine"), ("洗衣機的馬達", "washing machine"),
+    ("motor out of a 3D printer", "3D printer"), ("a motor from a zorblax", "zorblax"), ("microwave without a fan", "microwave"), ("the battery of an iPhone", "iPhone")])
+def test_a_sentence_about_a_device_without_a_map_says_so_before_it_names_others(text, named):
+    got = sa.ask(text)
+    assert got["asked"] == "not mapped" and got["named"] == named
+    assert sa.headline(got).startswith(f"HS has no splice map of {named}") and "NOT MAPPED" in sa.plain(got).split("OTHER devices")[0]
+    env = tb.call("hs_splice_map", {"ask": text})
+    assert not env["ok"] and named in env["problems"][0] and env["summary"].startswith("HS has no splice map")
+
+
+def test_the_others_are_still_named_and_so_is_what_the_catalogue_has():
+    got = sa.ask("motor out of a washing machine")
+    assert [w["device"] for w in got["instead"]["ways"]] == ["inkjet-printer"] and got["catalogue"]["id"] == "washing-machine-top-load"
+    assert sa.answer({"need": "a motor out of a washing machine"})["asked"] == "not mapped"
+    assert sm.main(["ask", "motor out of a washing machine"]) == 1
+
+
+@pytest.mark.parametrize("text", ["I need a motor for a robot", "a motor out of my junk", "I need a motor to open the oven", "a motor with a position sensor", "I want to drive a motor from an Arduino"])
+def test_what_somebody_wants_to_make_is_not_taken_for_the_device_asked_about(text):
+    assert sa.ask(text)["asked"] == "need"
+
+
 def test_the_tool_the_api_and_the_command_line_give_the_same_answer(capsys):
     want = sa.without(PHONE, ["battery"], "Model A")
     env = tb.call("hs_splice_map", {"device": PHONE, "without": ["battery"], "model": "Model A"})

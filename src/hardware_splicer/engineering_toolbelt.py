@@ -489,7 +489,8 @@ def _splice_map(args, _project):
 
     answer = splice_ask.answer(args)
     sources = re.findall(r"https?://[^\s\"']+", json.dumps(answer, ensure_ascii=False))
-    return _envelope(True, splice_ask.headline(answer), answer, sources=sources, boundary=splice_ask.RULE)
+    # an answer about other devices is no answer to the question: it is said first, and the call is not ok
+    return _envelope(True, splice_ask.headline(answer), answer, problems=[answer["why"]] if answer["asked"] == "not mapped" else [], sources=sources, boundary=splice_ask.RULE)
 
 
 def _prior_art(args, _project):

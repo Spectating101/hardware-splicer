@@ -40,7 +40,19 @@ _CATALOGUE = {"screen": ("display",), "camera": ("camera",), "computer": ("wifi_
               "motor": ("drive_motors", "drive_motors_encoded", "high_power_drive", "worm_gear_motor_12v", "brushed_gearmotor_tool", "dc_motor_axis"), "position sensor": ("drive_motors_encoded", "dc_motor_axis"), "gearbox": ("drive_motors", "worm_gear_motor_12v", "brushed_gearmotor_tool"),
               "motor driver": ("motor_controller",), "straight-line motion": ("stepper_linear", "dc_motor_axis"), "keyboard": ("keyboard",), "fan": ("cooling_blower", "suction_fan"), "pump": ("pump", "submersible_motor"), "chuck": ("brushed_gearmotor_tool",)}
 _DEVICES = (("tool-battery-pack", r"(?:tool|drill|makita|bosch|dewalt|milwaukee|ryobi|1[0-9](?:\.\d)? ?v|20 ?v)(?:'s)? (?:battery|batteries)(?: packs?)?"), ("phone-android-cracked", r"(?:android |cracked |old |smart ?)*(?:phones?|smartphones?|androids?)(?: [ab]\b)?|handys?"),
-            ("laptop", r"laptops?|notebooks?(?: computers?)?"), ("inkjet-printer", r"(?:inkjet |photo )?printers?|inkjets?"), ("wifi-router", r"(?:wi-?fi |wireless )?routers?|access points?"), ("cordless-drill-dead-battery", r"(?:cordless )?drills?"))
+            ("laptop", r"laptops?|notebooks?(?: computers?)?|thinkpads?|macbooks?"), ("inkjet-printer", r"(?:inkjet |photo )?printers?|inkjets?"), ("wifi-router", r"(?:wi-?fi |wireless )?routers?|access points?"), ("cordless-drill-dead-battery", r"(?:cordless )?drills?"))
+# Things people own that HS has no map of. They are looked for before the mapped ones, because "3D printer" and "car battery" hold the names of others.
+_NO_MAP = re.compile(r"\b(?:3-?d[- ]printers?|(?:laser|office|label|receipt|thermal) ?printers?|photo ?copiers?|copiers?|scanners?|washing machines?|"
+                     r"(?:clothes |tumble |hair ?)?dryers?|dish ?washers?|microwaves?(?: ovens?)?|(?:toaster |electric )?ovens?|toasters?|(?:robot(?:ic)? )?vacuums?(?: cleaners?)?|roombas?|refrigerators?|fridges?|freezers?|air ?con(?:ditioner)?s?|(?:de)?humidifiers?|"
+                     r"air purifiers?|(?:rice|induction) cookers?|(?:electric )?kettles?|water dispensers?|blenders?|juicers?|coffee (?:machines?|makers?)|sewing machines?|tvs?|televisions?|projectors?|game ?consoles?|playstations?|xbox(?:es)?|"
+                     r"tablets?|ipads?|iphones?|kindles?|e-?readers?|smart ?watch(?:es)?|drones?|quadcopters?|hoverboards?|(?:electric |kick )?scooters?|e-?bikes?|electric bi(?:kes?|cycles?)|cars?(?= (?:batter|wiper|window|radio|stereo|seat|starter))|"
+                     r"(?:rc|toy) cars?|(?:dvd|cd|blu-?ray|optical|vcr)[- ]?(?:players?|drives?|recorders?)?|power ?banks?|desktops?(?: computers?| pcs?)?|(?:mini|office|gaming) pcs?|pcs?|servers?(?: psus?)?|ups|treadmills?|"
+                     r"drill press(?:es)?|table saws?|(?:angle )?grinders?|lawn ?mowers?|(?:desk|table|ceiling|standing|exhaust) (?:fans?|lamps?)|radios?|stereos?|camcorders?)\b", re.I)
+_OUT_OF = re.compile(r"\b(?:out of|inside|from|off)\s+(?:an?|the|my|your|this|that|some)\s+(?P<what>[a-z][a-z0-9 -]*?)\s*(?=$|[?.,;:!']|\b(?:and|or|with|for|to|which|that|into|by|on|in|is|are|do|does|can|as|get|gets|run|runs)\b)", re.I)
+_FROM = re.compile(r"\b(?:of|from|inside|off|in)\s+(?:(?:an?|the|my|your|old|dead|broken|used)\s+)*$", re.I)
+_TOWARDS = re.compile(r"\b(?:for|to|that|which|into|as)\b", re.I)  # what comes after is mostly what somebody wants to make or serve
+_NO_DEVICE = frozenset("arduino esp32 esp8266 raspberry pi pico microcontroller controller old dead broken used cheap spare same other another first second third one two few big small junk scrap stuff thing things something anything device devices machine machines box bin drawer pile shop store market wall "
+                       "mains socket plug outlet sun internet web start outside inside ground side top bottom left right start list table map scratch home hand maker factory kit set part parts module modules it them".split())
 _LESS = re.compile(r"\b(?:without|leave out|leaving out|left out|remove|removing|take out|takes? off|lose|loses|losing|minus|no)\b(?P<what>[^?:;.]*)", re.I)
 # What a supply or a signal is worth to the one that gets it, best first. The last three are refusals. LOW is a giver that starts inside the range and
 # sinks below it, such as a battery; WEAK is too little current or power, which no converter mends; DESTROYS can go above what the receiver stands.
@@ -87,6 +99,36 @@ def device_id(name: str) -> str:
     if named and found in (None, named, "laptop-battery-pack") or named == "tool-battery-pack":
         return str(named)
     raise AskError(f"HS has no splice map of {said!r}" + (f"; its donor catalogue knows {found} without one" if found else "") + f". Maps: {', '.join(have) or 'none'}")
+
+
+def no_map_of(text: str) -> str | None:
+    """The first thing a sentence names as the device it is about and HS has no map of, or None."""
+    for hit in _NO_MAP.finditer(text):
+        before = text[:hit.start()]
+        if _FROM.search(before) or not _TOWARDS.search(before):
+            return " ".join(hit.group(0).split())
+    rest = text
+    for _, words in _DEVICES:
+        rest = re.sub(rf"\b(?:{words})", lambda h: "," * len(h.group(0)), rest, flags=re.I)
+    for hit in _OUT_OF.finditer(rest):
+        named = [w for w in re.findall(r"[a-z0-9-]+", hit["what"].lower()) if w not in _NO_DEVICE]
+        if named and not functions(hit["what"]):
+            return " ".join(named)
+    return None
+
+
+def not_mapped(named: str, words: str) -> dict[str, Any]:
+    """The answer about a device without a map: that there is none, what the donor catalogue has of it, and only then who else gives the function."""
+    from .builds import match_donor
+
+    known = match_donor(named)
+    if known and known["id"] in maps():
+        known = None
+    fact = household.fact(named)
+    return {"schema": SCHEMA, "asked": "not mapped", "named": named,
+            "why": f"HS has no splice map of {named}: what its modules need, how they come out and what they are good for elsewhere is not known here. Maps: {', '.join(maps()) or 'none'}",
+            **({"catalogue": {k: known[k] for k in ("id", "name", "gives", "hazards") if known.get(k)}} if known else {}), **({"fact": fact} if fact else {}),
+            **({"instead": need(" and ".join(tags))} if (tags := functions(re.sub(re.escape(named), " ", words, flags=re.I))) else {}), "rule": RULE}
 
 
 def for_donor(donor: Any) -> dict[str, Any] | None:
@@ -490,6 +532,8 @@ def _route(a: dict[str, Any], b: dict[str, Any], splice: dict[str, Any] | None, 
 def ask(text: str) -> dict[str, Any]:
     """One question in words. ``understood`` in the answer says which of the four questions HS took it for."""
     english = household.english(text) if not re.search(r"[a-z]{3}", text, re.I) else text
+    if missing := no_map_of(english):
+        return {"understood": f"about {missing}, which has no map", **not_mapped(missing, english)}
     named, rest = [], english
     for ident, words in _DEVICES:
         for hit in re.finditer(rf"\b(?:{words})", rest, re.I):
@@ -535,7 +579,8 @@ def answer(args: dict[str, Any]) -> dict[str, Any]:
     if args.get("ask"):
         return ask(str(args["ask"]))
     if args.get("need"):
-        return need(str(args["need"]))
+        words = str(args["need"])
+        return not_mapped(missing, words) if (missing := no_map_of(words)) else need(words)
     if not args.get("device"):
         raise AskError(f"give ask, need or device; there are maps of {', '.join(maps()) or 'nothing yet'}")
     if args.get("from_device") or args.get("want"):
@@ -556,6 +601,9 @@ def _found(o: dict[str, Any]) -> str:
 
 def headline(a: dict[str, Any]) -> str:
     """The finding in a line."""
+    if a["asked"] == "not mapped":
+        gives = "; ".join(f"{k}: {v}" for k, v in ((a.get("catalogue") or {}).get("gives") or {}).items())
+        return a["why"] + (f". Its donor catalogue names, without what they need: {gives}" if gives else "") + (f". Other devices, which do have a map: {headline(a['instead'])}" if a.get("instead") else "")
     if a["asked"] == "device":
         return f"{a['device']}: {', '.join(x['id'] for x in a['modules'])}"
     if a["asked"] == "need":
@@ -588,7 +636,15 @@ def plain(answer: dict[str, Any]) -> str:
             out.append(title + ":")
             out.extend(f"- {q['question']} {q['cheapest_test']}" + (f" ({q['minutes']:g} min, NT${q['ntd']:g})" if "minutes" in q else "") for q in rows)
 
-    if asked in ("device",):
+    if asked == "not mapped":
+        out.append(f"NOT MAPPED: {answer['why']}")
+        if found := answer.get("catalogue"):
+            out.append(f"The donor catalogue has {found['name']} ({found['id']}), without what its parts need:")
+            out += [f"- {k}: {v}" for k, v in (found.get("gives") or {}).items()] + [f"Can hurt: {h}" for h in found.get("hazards") or []]
+        out += [answer["fact"]] if answer.get("fact") else []
+        if answer.get("instead"):
+            return "\n".join([*out, "", f"OTHER devices, which do have a map and give {' and '.join(answer['instead']['functions'])}:", plain(answer["instead"])])
+    elif asked in ("device",):
         out += [f"{answer['name']} ({answer['device']})", answer["covers"], "Modules:"]
         for x in answer["modules"]:
             module(x)

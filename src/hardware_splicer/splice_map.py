@@ -401,7 +401,7 @@ def _ask(argv: list[str]) -> int:
         print(exc, file=sys.stderr)
         return 1
     print(json.dumps(answer, indent=1, ensure_ascii=False) if a.json else splice_ask.plain(answer))
-    return 0
+    return 1 if answer["asked"] == "not mapped" else 0
 
 
 def main(argv: list[str] | None = None) -> int:
