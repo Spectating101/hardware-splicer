@@ -56,10 +56,30 @@
    "name": "kicad-happy",
    "source": "https://github.com/aklofas/kicad-happy",
    "licence": "MIT",
-   "how": "sidecar, network-isolated; review_schematic(also=...)",
+   "how": "sidecar, network-isolated; circuit_check and review_schematic(also=...)",
    "status": "integrated",
    "measured": "9 of 35 held-out bugs",
    "record": "examples/schematic_bug_benchmark/heldout_benchmark_20261127.json"
+  },
+  {
+   "role": "checking",
+   "name": "akcli",
+   "source": "https://github.com/tipoLi5890/akcli",
+   "licence": "MIT",
+   "how": "sidecar, network-isolated; circuit_check",
+   "status": "integrated",
+   "measured": "see the record: found with ERC and kicad-happy, few alone in its first ten lines",
+   "record": "examples/schematic_bug_benchmark/circuit_check_benchmark_20261224.json"
+  },
+  {
+   "role": "checking",
+   "name": "pcbkit",
+   "source": "https://github.com/aaonhub/pcb-agent-kit",
+   "licence": "MIT",
+   "how": "sidecar on HS's netlist, network-isolated; circuit_check",
+   "status": "integrated",
+   "measured": "see the record: the least noise of the outside checkers",
+   "record": "examples/schematic_bug_benchmark/circuit_check_benchmark_20261224.json"
   },
   {
    "role": "checking",
