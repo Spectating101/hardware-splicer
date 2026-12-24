@@ -155,6 +155,11 @@ def test_a_bought_plug_for_ones_own_device_needs_words_from_its_page():
     assert not nf.unshown_mates(machine, {}, {lead["source"]: {"name": "開機線 適用 小米11 Lite BP42"}})
 
 
+def test_a_maker_alone_is_no_name_for_a_part():
+    assert nf._named({"item": "Mechanic (iBoot AD) Android boot lead; 8 plugs"}) == "Mechanic (iBoot AD) Android boot lead"
+    assert nf._named({"item": "boot lead (Mechanic)"}) == "boot lead"
+
+
 def test_switching_on_is_not_the_main_job():
     rules = [{"id": "r1", "says": "When switch on: power out is on", "quote": "a switch", "result": "passed"}, {"id": "r3", "says": "When switch on: hold output voltage at 4 V", "quote": "4.0 V up to 3 A", "result": "not tested"}]
     report = {"function": {"main_job": {"quote": "runs a phone without its battery", "tested": True}, "rules": rules}}

@@ -25,7 +25,8 @@ _FIGURE = re.compile(r"\bhold\b.* at -?\d|^Never: .*\b(?:above|below)\b -?\d", r
 
 def _named(line: dict[str, Any], most: int = 90) -> str:
     text = str(line.get("item") or line.get("description") or line.get("part") or line.get("part_number") or "a part")
-    text = re.split(r"\s*[(;]", text)[0].strip()
+    head = re.split(r"\s*[(;]", text)[0].strip()
+    text = head if " " in head else text.split(";")[0].strip()  # one word before a bracket ("Mechanic (...) boot lead") names nothing
     return text if len(text) <= most else text[:most - 3].rsplit(" ", 1)[0] + "..."
 
 
