@@ -813,6 +813,21 @@ def _atlas_intake(args, project):
     return _envelope(True, summary, res, problems=res.get("warnings") or [], boundary=boundary)
 
 
+def _join_check(module, args, say):
+    """Run one of the checks on joined devices: the arguments are its spec, and a spec it cannot read is an answer, not a crash."""
+    try:
+        res = module.check({k: v for k, v in args.items() if k != "project_id"})
+    except (KeyError, TypeError, ValueError) as exc:
+        msg = f"the figures given do not make a case: {f'{exc} is missing' if isinstance(exc, KeyError) else exc}"
+        return _envelope(False, msg, {"error": msg}, problems=[msg])
+    return _envelope(res["ok"], say(res), res, problems=res["problems"], boundary=res["claim_boundary"])
+
+
+def _delay_chain(args, _project):
+    from . import delay_chain
+    return _join_check(delay_chain, args, lambda r: "; ".join(f"{c['name']}: {c['least_ms']:.0f} to {c['most_ms']:.0f} ms" for c in r["chains"]))
+
+
 def _energy(args, _project):
     from . import energy_budget
     res = energy_budget.check_energy(args["spec"])
@@ -2753,6 +2768,11 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "climb (quasi-static edge model up to one wheel radius, then a wall-friction phase), and with spec.drive the cited "
              "gearmotors ranked by step-torque margin.",
              _obj({"spec": {"type": "object"}}, ["spec"]), _rocker_bogie),
+    ToolSpec("hs_delay_chain", "Add the delays between joined devices, cause to effect, and hold them to a limit: a stage is a fixed time, a range or a wait for a "
+             "clock tick; two effects of one cause are compared, also as a distance at a speed. Names what starting earlier can mend and what it cannot.",
+             _obj({"chains": {"type": "array", "description": "[{name, stages: [{name, ms: 4 | [2, 10] | [2, 5, 10], or every_ms: 16.7, basis: measured | published | calculated | assumed, source?}], "
+                              "ahead_ms?: started this much earlier on purpose, limit?: 'sound_and_picture' or {late_ms?, early_ms?}}]"},
+                   "together": {"type": "array", "description": "[{first, second: chain names, apart_ms?: most allowed, speed?, unit?, off_by?: most distance allowed}]"}}, ["chains"]), _delay_chain),
     ToolSpec("hs_energy_budget", "Battery energy budget: loads, runtime, surge, DC current and fuse window.",
              _obj({"spec": {"type": "object", "description": ("{session_hours, battery: {chemistry: 'lifepo4' | 'li_ion' | 'lead_acid', nominal_v, capacity_ah, max_continuous_a?, "
                              "usable_fraction?}, loads: [{name, watts, hours, quantity?, surge_watts?, ac? (default true: set false for a DC load)}], "
