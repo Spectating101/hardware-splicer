@@ -813,6 +813,47 @@ def _atlas_intake(args, project):
     return _envelope(True, summary, res, problems=res.get("warnings") or [], boundary=boundary)
 
 
+def _join_check(module, args, say):
+    """Run one of the checks on joined devices: the arguments are its spec, and a spec it cannot read is an answer, not a crash."""
+    try:
+        res = module.check({k: v for k, v in args.items() if k != "project_id"})
+    except (KeyError, TypeError, ValueError) as exc:
+        msg = f"the figures given do not make a case: {f'{exc} is missing' if isinstance(exc, KeyError) else exc}"
+        return _envelope(False, msg, {"error": msg}, problems=[msg])
+    return _envelope(res["ok"], say(res), res, problems=res["problems"], boundary=res["claim_boundary"])
+
+
+def _delay_chain(args, _project):
+    from . import delay_chain
+    return _join_check(delay_chain, args, lambda r: "; ".join(f"{c['name']}: {c['least_ms']:.0f} to {c['most_ms']:.0f} ms" for c in r["chains"]))
+
+
+def _shared_supply(args, _project):
+    from . import shared_supply
+    return _join_check(shared_supply, args, lambda r: "; ".join(f"{m['mode']}: {m['source_w']:g} W" for m in r["modes"]))
+
+
+def _projected_light(args, _project):
+    from . import projected_light
+    return _join_check(projected_light, args, lambda r: f"{r['straightened']['width_m']:.2f} m wide when straight" + (f", {r['light']['mean_lux']:.0f} lux" if "light" in r else ""))
+
+
+def _tip_over(args, _project):
+    from . import tip_over
+    return _join_check(tip_over, args, lambda r: f"tips at {r['weakest_push']['push_to_tip_n']:.0f} N or a {r['weakest_slope']['tips_at_slope_deg']:.1f} degree slope")
+
+
+def _web_part(args, project):
+    from . import web_part_check
+    start = str(args.get("start") or "index.html")
+    try:
+        page = _readable(str(Path(str(args["app"])) / start), project)
+    except (KeyError, ValueError, FileNotFoundError) as exc:
+        return _envelope(False, f"no page to open: {exc}", None, problems=[f"no page to open: {exc}"])
+    spec = {k: v for k, v in args.items() if k not in ("picture", "browser_args")} | {"app": str(page.parents[len(Path(start).parts) - 1]), "start": start}
+    return _join_check(web_part_check, spec, lambda r: f"opened {len(r['screens'])} times and pressed" if r["tested"] else "read, not opened")
+
+
 def _energy(args, _project):
     from . import energy_budget
     res = energy_budget.check_energy(args["spec"])
@@ -2209,11 +2250,12 @@ def _machine_model(args, project):
     shown = aq.check(out.parent) if (out.parent / "machine.json").is_file() else None
     problems = clash[:20] + ([f"{len(clash) - 20} more overlaps"] if len(clash) > 20 else []) + ([f"nothing holds: {', '.join(loose[:12])}"] if loose else []) + elsewhere
     left_out = [q for q in res["problems"] if "left out" in q or "not shown" in q]  # shapes KiCad's library lacks: nothing a designer can mend
-    problems += [q for q in res["problems"] if q not in left_out] + ((shown or {}).get("failures") or [])
-    result = {"file": _shown(Path(res["file"]), project), "size_mm": res["size_mm"], "fit": {"parts": fit["summary"]["parts"], "overlaps": len(clash), "loose": loose, **({"poses": fit["summary"]["poses"]} if fit["summary"].get("poses") else {})}, "stand_ins": res["stand_ins"],
+    problems = list(dict.fromkeys(problems + [q for q in res["problems"] if q not in left_out] + ((shown or {}).get("failures") or [])))
+    problems = [q for q in problems if not any(o != q and o.startswith(q) for o in problems)]  # told once, in its longer form
+    result = {"file": _shown(Path(res["file"]), project), "size_mm": res["size_mm"], "room": res.get("room_notes") or [], "fit": {"parts": fit["summary"]["parts"], "overlaps": len(clash), "loose": loose, **({"poses": fit["summary"]["poses"]} if fit["summary"].get("poses") else {})}, "stand_ins": res["stand_ins"],
               "points": res["points"], "parts": [{k: r.get(k) for k in ("name", "bom", "from", "count", "box_mm")} for r in res["parts"]], "credits": res["credits"], "shows": shown, "left_out": left_out,
               **({"moved": moved, "note": f"HS put these where they fit and wrote it into {spec.name}; start from that file if you change the model"} if moved else {})}
-    return _envelope(not clash and not loose and not elsewhere and (shown is None or shown["ok"]), f"{len(res['parts'])} things in {fit['summary']['parts']} bodies, {len(clash)} overlaps, {len(loose)} loose, {len(res['stand_ins'])} stand-ins",
+    return _envelope(not clash and not loose and not elsewhere and not res.get("no_room") and (shown is None or shown["ok"]), f"{len(res['parts'])} things in {fit['summary']['parts']} bodies, {len(clash)} overlaps, {len(loose)} loose, {len(res['stand_ins'])} stand-ins",
                      result, problems=problems, sources=res["credits"], boundary=res["claim_boundary"])
 
 
@@ -2763,6 +2805,40 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "climb (quasi-static edge model up to one wheel radius, then a wall-friction phase), and with spec.drive the cited "
              "gearmotors ranked by step-torque margin.",
              _obj({"spec": {"type": "object"}}, ["spec"]), _rocker_bogie),
+    ToolSpec("hs_delay_chain", "Add the delays between joined devices, cause to effect, and hold them to a limit: a stage is a fixed time, a range or a wait for a "
+             "clock tick; two effects of one cause are compared, also as a distance at a speed. Names what starting earlier can mend and what it cannot.",
+             _obj({"chains": {"type": "array", "description": "[{name, stages: [{name, ms: 4 | [2, 10] | [2, 5, 10], or every_ms: 16.7, basis: measured | published | calculated | assumed, source?}], "
+                              "ahead_ms?: started this much earlier on purpose, limit?: 'sound_and_picture' or {late_ms?, early_ms?}}]"},
+                   "together": {"type": "array", "description": "[{first, second: chain names, apart_ms?: most allowed, speed?, unit?, off_by?: most distance allowed}]"}}, ["chains"]), _delay_chain),
+    ToolSpec("hs_shared_supply", "One adapter, port or socket for several devices: does it carry them in every way they are used together, with their peaks, the "
+             "converters between and the drop in the cable? For a battery's runtime use hs_energy_budget.",
+             _obj({"source": {"type": "object", "description": "{name?, v, a, cable?: {awg, m}}"},
+                   "converters": {"type": "array", "description": "[{name, from: 'source' or another converter, v, a?, efficiency}]"},
+                   "loads": {"type": "array", "description": "[{name, on: 'source' or a converter, w or a, peak_w? or peak_a?, min_v?, cable?: {awg, m}}]"},
+                   "modes": {"type": "object", "description": "{mode: [load names that run together]}; left out: all at once"}, "margin": {"type": "number", "description": "share of the limit to keep free, 0.2 if left out"}},
+                  ["source", "loads"]), _shared_supply),
+    ToolSpec("hs_projected_light", "A projector's picture on a surface, straight on or slanted, by way of a mirror or not: its size from the throw ratio, corners and "
+             "keystone, the largest upright picture left, lux and contrast against the room, and the mirror it takes to catch the beam.",
+             _obj({"projector": {"type": "object", "description": "{throw_ratio, pixels: [w, h], lumens?, lens_shift?: 0.5 when the picture's lower edge is level with the lens}"},
+                   "distance_m": {"type": "number", "description": "the whole way of the light, by the mirror"}, "turn_deg": {"type": "number", "description": "surface turned sideways from square on"},
+                   "rise_deg": {"type": "number", "description": "surface tilted from square on; light thrown 30 degrees above level at a ceiling is 60"},
+                   "keeps": {"type": "array", "description": "shares of the light each mirror or filter lets on, such as [0.9]"}, "room_lux": {"type": "number"}, "round": {"type": "boolean", "description": "only a circle as tall as the frame is used"},
+                   "mirror": {"type": "object", "description": "{from_lens_m, size_mm: [along the slope, across], meets_deg?: 45, lens_mm?: 30}"},
+                   "wants": {"type": "object", "description": "{min_lux?, min_contrast?, min_width_m?, max_pixel_mm?}"}}, ["projector", "distance_m"]), _projected_light),
+    ToolSpec("hs_tip_over", "Does a standing thing fall over: the push that tips it at a height, the slope it goes at, whether it slides first, and with a mass that "
+             "moves its worst place. Says how much wider or heavier would do.",
+             _obj({"masses": {"type": "array", "description": "[{name, kg, at: [x, y, z] mm with z up from the floor, moves_to?: [[x, y, z], ...]}]"},
+                   "feet": {"description": "[[x, y], ...] corners of what touches the floor, or {round_mm, at?: [x, y]}"}, "height_mm": {"type": "number"}, "push_at_mm": {"type": "number"},
+                   "must_hold_n": {"type": "number"}, "slope_deg": {"type": "number"}, "friction": {"type": "number", "description": "0.3 smooth floor to 0.6 rubber feet"},
+                   "use": {"type": "string", "enum": ["walked_past"], "description": "holds it to 10 degrees and a fifth of its weight"}}, ["masses", "feet", "height_mm"]), _tip_over),
+    ToolSpec("hs_web_part_check", "A web or phone page that is part of a machine: opened headless at phone size under a small device's own address, with a stand-in for the "
+             "machine on its WebSocket. Names requests to the outside, browser features that plain http does not get (microphone, USB, wake lock), page errors, small "
+             "buttons, and which of the given steps (tap, hold, type, machine gone) failed or came too late.",
+             _obj({"app": {"type": "string", "description": "folder with the page"}, "start": {"type": "string"}, "served_as": {"type": "string", "enum": ["device", "https", "localhost"], "description": "device: plain http from the machine"},
+                   "screens": {"type": "array", "description": "[[width, height], ...], a 390 x 844 phone if left out"}, "min_touch_px": {"type": "number"}, "needs_secure": {"type": "array", "description": "features the machine cannot do without, such as 'microphone and camera'"},
+                   "partner": {"type": "object", "description": "{path: '/ws', says: [{send, after_ms? | every_ms? | when?: pattern of what the page said; $1 in send}]}"},
+                   "steps": {"type": "array", "description": "[{says?, tap?: selector, hold_ms?, type?: [selector, text], wait_ms?, partner?: 'away' | 'back', expect_sent?, not_sent?, expect_text?, within_ms?}]"},
+                   "timeout_s": {"type": "number"}}, ["app"]), _web_part),
     ToolSpec("hs_energy_budget", "Battery energy budget: loads, runtime, surge, DC current and fuse window.",
              _obj({"spec": {"type": "object", "description": ("{session_hours, battery: {chemistry: 'lifepo4' | 'li_ion' | 'lead_acid', nominal_v, capacity_ah, max_continuous_a?, "
                              "usable_fraction?}, loads: [{name, watts, hours, quantity?, surge_watts?, ac? (default true: set false for a DC load)}], "

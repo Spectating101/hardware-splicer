@@ -103,7 +103,7 @@ TOOLS: dict[str, tuple[str, dict[str, Any], Callable[[dict[str, Any]], Any]]] = 
     "hs_job_tools": ("Look something up: find tools by words, show one tool's inputs, or read a how-to page (rules, world, parts, power, model, review...).",
                      _obj({"find": {"type": "string"}, "show": {"type": "string"}, "help": {"type": "string"}, "job": JOB}), _tools),
     "hs_job_use": ("Run one of HS's tools on a job (prices, part models, assembly, circuits, strength). What it makes goes under design/.", _obj({"job": JOB, "tool": {"type": "string"}, "args": {"type": "object"}}, "job", "tool"), _use),
-    "hs_job_check": ("Quick answers about the design, in seconds: where something is wrong, how far off, what would pass. what: files, parts, power, wiring, firmware, fit, model, form, board, rules, or r1. Not a verdict.",
+    "hs_job_check": ("Quick answers about the design, in seconds: where something is wrong, how far off, what would pass. what: files, parts, power, wiring, firmware, fit, model, guide, form, board, rules, or r1. Not a verdict.",
                      _obj({"job": JOB, "what": {"type": "array", "items": {"type": "string"}}}, "job"), _check),
     "hs_job_run": ("The whole suite; only this counts. Repeats only what changed files touch. Waits up to wait_s, then goes on in the background: call again.", _obj({"job": JOB, "wait_s": {"type": "number"}}, "job"), _run),
     "hs_job_status": ("Where the design stands now: reviewed, passes, or unfinished, and why.", _obj({"job": JOB}, "job"), _status),

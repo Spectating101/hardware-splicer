@@ -370,7 +370,10 @@ def _poses_beside(step: Path) -> int:
 def pose_problems(data: dict[str, Any], name: str) -> list[str]:
     """What is wrong in the machine's other positions, each with the position it is wrong in."""
     out = []
+    pairs = lambda fit: [q for q in (fit or {}).get("pairs") or [] if q.get("kind") == "overlap"]  # noqa: E731
+    told = {frozenset((q["a"], q["b"])) for q in pairs(data.get("fit"))}  # what overlaps as drawn is said once, not again for every position
     for q in data.get("poses") or []:
+        q = {**q, "fit": {**(q.get("fit") or {}), "pairs": [c for c in pairs(q.get("fit")) if frozenset((c["a"], c["b"])) not in told]}}
         clash, adrift = fit_advice(q)
         where = f"{name}, in the position \"{q['name']}\""
         if q.get("gone"):

@@ -5,7 +5,7 @@
   hs-job price "MOSFET 模組" "蜂鳴器 5V" [--shop ruten|pchome|lcsc]     products with price and page
   hs-job check [files parts power wiring firmware fit model rules r1 ...]     seconds; where, how far off, what would pass
   hs-job run                               the whole suite; repeats only what the changed files touch
-  hs-job dispute r3 "why the test is wrong"      hs-job ruling D1 answer.json --by "who read it" | --ask neon
+  hs-job dispute r3 "why the test is wrong"      hs-job ruling D1 answer.json --by "who read it" | --ask
   hs-job change "new words" | --replace OLD NEW | --budget N | --rules FILE
   hs-job review      hs-job reading answer.md --by "who read it"      hs-job answer R1-2 mended|no-fault|left-open "why"
   hs-job picture     hs-job status     hs-job keep --summary "what it is and does"
@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from . import agent_job as aj
+from . import agent_job as aj, agent_job_rulings as rl
 
 
 def _json_arg(text: str) -> Any:
@@ -53,10 +53,6 @@ def _rules(path: str | None) -> dict[str, Any] | None:
 
 def _have(rows: list[str]) -> list[dict[str, str]]:
     return [{"name": name.strip(), "condition": rest.strip()} for name, _, rest in (r.partition(":") for r in rows)]
-
-
-def _reader_name(model: str) -> str:
-    return f"Claude {model.capitalize()}" if model.startswith(("opus", "sonnet")) else f"Gemini {model.capitalize()}"
 
 
 def _reader(wanted: bool) -> Any:
@@ -106,7 +102,7 @@ def say_run(o: dict[str, Any]) -> list[str]:
         return [f"running for {o.get('seconds_so_far', 0):g} s; {o['note']}"]
     if "standing" not in o:
         return ["; ".join(o.get("failures") or ["no result"])]
-    out = [("PASSES" if o["ok"] else f"DOES NOT PASS: {len(o['failures'])} failure(s)") + f", in {o['seconds']:g} s ({o['where']}; {o['new_steps']} slow steps were new, the rest had not changed)", *(f"- {f}" for f in o["failures"])]
+    out = [("PASSES" if o["ok"] else f"DOES NOT PASS: {len(o['failures'])} failure(s)") + f", in {o['seconds']:g} s ({o['where']}" + (")" if o["new_steps"] is None else f"; {o['new_steps']} slow steps were new, the rest had not changed)"), *(f"- {f}" for f in o["failures"])]
     out += [o["prices_put_in"]] if o.get("prices_put_in") else []
     out += [f"  {r['id']} {r['result']}: {r['says']}" + (f" ({r['why']})" if r.get("why") else "") for r in o["rules"]]
     out += [f"  set aside, so not tested: {s['said'][:160]} ({s['case']}, {s['by']})" for s in o["set_aside"]]
@@ -222,7 +218,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--shop", default="ruten", choices=("ruten", "pchome", "lcsc"))
     p.add_argument("--limit", type=int, default=4)
     p = add("check", "quick answers about the design; never a verdict")
-    p.add_argument("what", nargs="*", help="files parts power heat wiring firmware fit model form board, rules, or r1 r2 ...")
+    p.add_argument("what", nargs="*", help="files parts power heat wiring firmware fit model guide form board, rules, or r1 r2 ...")
     p = add("run", "the whole suite")
     p.add_argument("--colab", action="store_true", help="on a Colab machine (python scripts/colab_suite.py start first)")
     p = add("dispute", "say that one of HS's tests is wrong; somebody else decides")
@@ -232,7 +228,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("case")
     p.add_argument("answer", nargs="?", help="a file with the reader's JSON ('-' reads the pipe)")
     p.add_argument("--by", default="", help="who read it")
-    p.add_argument("--ask", metavar="MODEL", help="have HS ask a model (opus, neon, helium)")
+    p.add_argument("--ask", metavar="WHO", nargs="?", const=rl.BEST, help="have HS ask: the best it can reach, or claude, opus, neon, helium")
     p = add("change", "the request changes; shows what that touches")
     p.add_argument("words", nargs="?", default="", help="a sentence to add")
     p.add_argument("--replace", nargs=2, metavar=("OLD", "NEW"))
@@ -243,7 +239,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--rules-by", default="")
     p.add_argument("--reader", action="store_true", help="have a model read the new request")
     p = add("review", "write the pack for a reader who did not design this")
-    p.add_argument("--ask", metavar="MODEL", help="have HS ask a model instead (opus, neon, helium)")
+    p.add_argument("--ask", metavar="WHO", nargs="?", const=rl.BEST, help="have HS ask instead: the best it can reach, or claude, opus, neon, helium")
     p.add_argument("--anyway", action="store_true", help="although the design fails its suite")
     p = add("reading", "hand in the reader's answer")
     p.add_argument("answer", help="a file ('-' reads the pipe)")
@@ -264,7 +260,7 @@ def parser() -> argparse.ArgumentParser:
 
 
 def do(ns: argparse.Namespace) -> Any:
-    from . import agent_job_checks as checks, agent_job_help as hlp, agent_job_keep as kp, agent_job_rulings as rl
+    from . import agent_job_checks as checks, agent_job_help as hlp, agent_job_keep as kp
 
     if ns.do == "new":
         goal = _file(ns.goal[1:]) if ns.goal.startswith("@") else ns.goal
@@ -293,8 +289,8 @@ def do(ns: argparse.Namespace) -> Any:
     if ns.do == "ruling":
         if ns.ask:
             job = aj.folder(ns.job)
-            text = rl.ask((job / "disputes" / ns.case.upper() / "case.md").read_text(encoding="utf-8"), ns.ask)
-            return rl.ruling(job, ns.case, text, _reader_name(ns.ask), asked_by_hs=True)
+            text, who = rl.ask((job / "disputes" / ns.case.upper() / "case.md").read_text(encoding="utf-8"), ns.ask)
+            return rl.ruling(job, ns.case, text, who, asked_by_hs=True)
         return rl.ruling(ns.job, ns.case, _file(ns.answer or "-"), ns.by)
     if ns.do == "change":
         return aj.change(ns.job, add=ns.words, replace=tuple(ns.replace) if ns.replace else None, budget_ntd=ns.budget, have=_have(ns.have) if ns.have else None, rules=_rules(ns.rules), rules_by=ns.rules_by, reader=_reader(ns.reader), title=ns.title)
@@ -303,7 +299,8 @@ def do(ns: argparse.Namespace) -> Any:
         if ns.ask:
             home = Path(out["pack"])
             more = "".join(f"\n\n=== {n} ===\n{(home / n).read_text(encoding='utf-8')}" for n in ("tested.md", "claims.md") if (home / n).is_file())
-            return rl.reading(ns.job, rl.ask(Path(out["prompt"]).read_text(encoding="utf-8") + more, ns.ask, files=home), _reader_name(ns.ask), asked_by_hs=True)
+            text, who = rl.ask(Path(out["prompt"]).read_text(encoding="utf-8") + more, ns.ask, files=home)
+            return rl.reading(ns.job, text, who, asked_by_hs=True)
         return out
     if ns.do == "reading":
         return rl.reading(ns.job, _file(ns.answer), ns.by)

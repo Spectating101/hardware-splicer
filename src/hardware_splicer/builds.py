@@ -310,12 +310,20 @@ def _title(goal: str) -> str:
     return first if len(first) <= 72 else first[:72].rsplit(" ", 1)[0] + "..."
 
 
+FRESH_CLAUDE = "a fresh Claude, on your plan"
+READ_AS_CLAUDE = ("brief.md is a client's request and design/ a proposed design for it, made by somebody else. Read every file in this folder and nothing else; change nothing. Answer from what the files say, "
+                  "citing file and line and giving the figures; say plainly when something is wrong. Begin with one line 'Blocking: N', N the number of defects that would stop the machine being built, installed "
+                  "or run safely as the brief requires, or that make a stated number false; list those first, numbered, then anything else under 'Polish'.\n\n")
+
+
 def review_design(view: Path, question: str, designed_by: str = "") -> tuple[str, str]:
     """A second model reads the whole design: (who read it, what it said). Never the model that made it. Where the first
     reader gives no verdict another is asked; if none does, that is what is reported."""
     from . import machine_agent_loop as al
 
-    # Opus first: given two keyboards that passed the suite it found ten faults a builder would meet, where Neon found prices
+    # A fresh Claude first, where the owner has turned that on: on 2026-12-24 seven of them, each with a turntable's pack and nothing else, brought 40
+    # findings that were all accepted, four of them blocking; Neon brought two, both wrong. It may read a design another Claude made: it knows nothing of the making.
+    # Then Opus: given two keyboards that passed the suite it found ten faults a builder would meet, where Neon found prices
     # (2026-12-23). The others stand in when it does not answer, and never read their own design.
     meters = allowance.read()
 
@@ -327,12 +335,13 @@ def review_design(view: Path, question: str, designed_by: str = "") -> tuple[str
             return {"ran": al.blocking_count(text) is not None, "text": text, "why": f"no model answered ({text})" if silent else text}
         return str(_first(ask, question, tuple((model, account) for account in ("b", "a", "skip"))).get("text") or "")
 
-    readers = [*((who, "opus", lambda name=name, account=account: al.agy_judge(name, account)(view, question)) for who, name, account in (("Claude Opus", "opus", "a"), ("Claude Opus 4.6", "opus46", "b"))
+    readers = [*([(FRESH_CLAUDE, "", lambda: claude_designer.reader()(view, READ_AS_CLAUDE + question))] if claude_designer.ready() else []),
+               *((who, "opus", lambda name=name, account=account: al.agy_judge(name, account)(view, question)) for who, name, account in (("Claude Opus", "opus", "a"), ("Claude Opus 4.6", "opus46", "b"))
                  if allowance.lane(f"{name}:{account}", meters)["ready"]),
                ("Gemini Neon", "neon", lambda: on_the_web("neon")), ("Gemini Helium", "helium", lambda: on_the_web("helium"))]
     who, text = "", ""
     for who, model, judge in readers:
-        if model in designed_by:
+        if model and model in designed_by:
             continue
         try:
             text = judge()

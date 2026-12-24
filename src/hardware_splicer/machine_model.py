@@ -22,7 +22,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from . import part_models as pm
+from . import part_access, part_models as pm
 
 SCHEMA = "hardware_splicer.machine_model.v1"
 BOUNDARY = pm.BOUNDARY + " Positions are the designer's: nothing was built or measured."
@@ -32,9 +32,10 @@ SPEC_HELP = (
     "{name, groups?: {name: {at, turn?}} (things that move together: a thing with in: name is placed in the group's own coordinates), parts: [THING, ...], acts_on: [names] (or acts_on_nothing: why there is no such thing), moves: [names], "
     "poses?: {name: {group or thing: {at?, turn?}}} (the machine's other positions: where each group, or thing that moves on its own, is then, in place of its own at and turn; what is not named stays as drawn. "
     "Everything in moves needs the two ends of its travel, one of them as drawn, and any position between where parts come closest; HS looks for clashes and loose parts in each), "
-    "one_pose?: {name: why one position shows all of it, such as a rotor inside its housing}, plain: {name: why it really is a plain box or cylinder}, not_shown: {part_number: why it is not drawn}}. THING is {name, bom?: part_number in machine.json, "
+    "one_pose?: {name: why one position shows all of it, such as a rotor inside its housing}, plain: {name: why it really is a plain box or cylinder}, not_shown: {part_number: why it is not drawn}, not_used?: {\"thing.usb\": why nobody has to get at that socket or button in the finished machine}}. THING is {name, bom?: part_number in machine.json, "
     "at?: [x, y, z], turn?: [[axis, degrees], ...] about its own origin, x, y or z, in that order, on?: 'other.point' (put it there: at then counts from that point), my?: 'point' (which of its own points goes there), in?: a group's name, copies?: [[x, y, z], ...] (more of the same, at these places), "
-    "context?: true (the client's own thing or its surroundings, not part of the design)} and one of: "
+    "context?: true (the client's own thing or its surroundings, not part of the design), room?: [{for: plug or press, what: 'its USB plug', at: [x, y, z] of the mouth in its own coordinates, to: '+x', size: [width, height], reach: mm}] "
+    "(kept free in front of a socket or button; HS knows it for the boards, sockets and buttons of hs_part_model; call a plug a plug in its name)} and one of: "
     "part: a kind from hs_part_model, with params; step: a STEP file in the design, with material?; pcb: a .kicad_pcb in the design, shown with its real parts; made: [SHAPE, ...], with material (a colour or #rrggbb), "
     "surface?: plastic, steel, aluminium, brass, rubber, wood, fabric or clear, and round?: 0.6 (edges broken, mm). SHAPE is joined to the ones before it, or cut from them with cut: true. It is one of {box: [w, d, h], round?: upright corners' radius}, {cylinder: [d, h]}, "
     "{tube: [od, id, h]}, {shell: [w, d, h], wall, open: '+z' or another side or two of them, round?} (a cover or tray), {outline: [[x, y], ...], h, round?}, {turned: [[radius, z], ...]}, {holes: [[x, y], ...], d, depth?, head?: countersink or counterbore diameter}, {slot: [length, width, depth]}, "
@@ -359,6 +360,7 @@ def build(spec: dict[str, Any], out: Path | str, root: Path | str) -> dict[str, 
     top, rows, credits, problems = cq.Assembly(name=re.sub(r"[^A-Za-z0-9_-]+", "_", str(spec.get("name") or "machine"))), [], [], []
     placed: list[tuple[str, list[tuple], dict]] = []
     made: dict[str, tuple] = {}
+    needs: list[tuple[str, str, dict[str, Any], Any]] = []  # room that has to stay free
     fat: dict[str, Any] = {}  # hoses and cables a little thicker, to keep water off them
     for t in things:
         who = _called(t.get("name"))
@@ -405,6 +407,11 @@ def build(spec: dict[str, Any], out: Path | str, root: Path | str) -> dict[str, 
         spots = _spots(t, who, own, groups, near)
         label = who + ("_stand-in" if row["stand_in"] else "")
         named.append((t, who, label, own))
+        try:
+            keep = part_access.declared(t.get("room"), who) or (part_access.rooms(row["part"], about["sizes"], own) if row.get("part") else [])
+        except ValueError as exc:
+            raise pm.PartError(str(exc)) from None
+        needs += [(label if i == 0 else f"{label}-{i + 1}", who, room, wide) for i, (_, wide) in enumerate(spots) for room in keep]
         for i, (_, wide) in enumerate(spots):
             some = [(n, s.moved(wide), c, [(f.moved(wide), k) for f, k in fs] if fs else None) for n, s, c, fs in bodies]
             drawn[label if i == 0 else f"{label}-{i + 1}"] = wide
@@ -431,6 +438,9 @@ def build(spec: dict[str, Any], out: Path | str, root: Path | str) -> dict[str, 
             "poses": _poses(spec, named, drawn), "one_pose": dict(spec.get("one_pose") or {}), "plain": dict(spec.get("plain") or {}), "not_shown": dict(spec.get("not_shown") or {}), "credits": credits, "claim_boundary": BOUNDARY}
     if still := one_position(side):
         problems.append(ask_for_poses(still))
+    unused = {".".join(_called(w) for w in str(k).split(".")): str(v).strip() for k, v in (spec.get("not_used") or {}).items() if str(v).strip()}
+    side["no_room"], side["room_asked"], side["room_notes"], stray = part_access.blocked(placed, needs, unused)
+    problems += side["no_room"] + side["room_asked"] + [f"not_used names {n}, and there is no such thing or socket in the model" for n in stray]
     beside = out.with_suffix(".parts.json")
     beside.write_text(json.dumps(side, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     return {**side, "file": str(out), "beside": str(beside), "points": points, "size_mm": [round(b - a, 1) for a, b in zip(*(lambda q: (q[:3], q[3:]))(pm._bounds([s for _, bs, _ in placed for _, s, _, _ in bs])))],
