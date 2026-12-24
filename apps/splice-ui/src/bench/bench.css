@@ -1407,3 +1407,4 @@
 
 .wb-job-doc :is(p, li) { max-width: 60ch; }
 .wb-delivery-round .wb-status { background: #fff; }
+.wb-job .wb-job-intro { max-width: 60ch; }
