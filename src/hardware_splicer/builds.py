@@ -352,6 +352,15 @@ def review_design(view: Path, question: str, designed_by: str = "") -> tuple[str
     return who, re.sub(r"[\w.+-]+@[\w-]+\.[\w.]+", "(account)", text)
 
 
+def rule_on(case: str, designed_by: str = "") -> tuple[str, str]:
+    """A disputed test read by a model that did not make the design: (its answer, who it is)."""
+    from . import agent_job_rulings as rl
+
+    if claude_designer.ready():
+        return rl.ask(case, "claude")
+    return rl.ask(case, "helium" if "neon" in designed_by else "neon")
+
+
 def _reviewed(row: dict[str, Any] | None, by: str = "") -> dict[str, Any] | None:
     """What the reviewer says of the design as delivered. ``blocking`` None: it was not read, which is not a clean review."""
     if not row:
@@ -586,7 +595,7 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, roles: dict[str, A
             read_by[0], text = reviewer(view, question, str(state.get("model") or ""))
             stage("designing")
             return text
-        res = al.run_agent_loop(job, designer, turns=18 if str(state["model"]).startswith("web-") else 12, submissions=4, on_turn=on_turn, resume=bool(state["turns"]), review=second_reader if reviewer is not None else None)
+        res = al.run_agent_loop(job, designer, turns=18 if str(state["model"]).startswith("web-") else 12, submissions=4, on_turn=on_turn, resume=bool(state["turns"]), ruler=(lambda case: rule_on(case, str(state.get("model") or ""))) if relay is not None else None, review=second_reader if reviewer is not None else None)
         if relay is not None and relay.out and not res["ok"] and int(state.get("waits") or 0) < build_flow.MOST_WAITS:
             state["waits"] = int(state.get("waits") or 0) + 1  # every account ran dry in the middle: what there is stays, and it goes on when one is back
             _, until = allowance.order([d["id"] for d in designers()], None, allowance.read(fresh=True))

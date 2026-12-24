@@ -6,12 +6,12 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
 | `prompt_to_job` | 1728 | 21 | product | TMRC | Prompt-to-Job Agent Orchestrator: turn a plain-English hardware prompt into a verified HS job, self-tested acceptance suite, and live tool-using agent build run. Workflow (authority is never implicitl... |
-| `machine_agent_loop` | 1104 | 15 | product | TMRC | Drive a design to working with a designer that explores: it calls tools between turns, HS alone judges the result. ``machine_loop`` is a fixed cycle: the designer writes, HS runs the whole acceptance ... |
+| `machine_agent_loop` | 1155 | 15 | product | TMRC | Drive a design to working with a designer that explores: it calls tools between turns, HS alone judges the result. ``machine_loop`` is a fixed cycle: the designer writes, HS runs the whole acceptance ... |
 | `vision_evidence_assistant` | 743 | 5 | product | TMRC | (no description) |
 | `auto_wire` | 712 | 23 | product | TMRC | Heuristic auto-wiring for inventory-composed module sets (Python engine port). |
 | `integrations.qwen_model_policy` | 675 | 2 | product | TMRC | Qwen Model Studio policy — per-stage models, per-model 1M free pools, rotation. Each enabled Singapore model has its own free-token pool (typically 1M). Pools are shared across workspaces and API keys... |
 | `ai_project_orchestrator` | 618 | 8 | product | TMRC | Bounded, project-revision-pinned AI engineering proposal orchestration. The orchestrator is intentionally proposal-only. It assembles a sanitized project context, asks the configured text model for sc... |
-| `agent_job_rulings` | 610 | 1 | product | TMRC | Readers who did not design the thing: one who rules on a disputed test, and one who reviews the whole design. **A dispute.** The designer says one of HS's tests is wrong. HS lays the client's words, i... |
+| `agent_job_rulings` | 610 | 2 | product | TMRC | Readers who did not design the thing: one who rules on a disputed test, and one who reviews the whole design. **A dispute.** The designer says one of HS's tests is wrong. HS lays the client's words, i... |
 | `codex_mission_progress` | 556 | 1 | research | - | Deterministic mission-progress audit for Codex/Astra Hardware-Splicer runs. This does not grade engineering correctness. It prevents a transport-valid no-op from being mistaken for a meaningful experi... |
 | `ai_project_conversation` | 520 | 2 | product | MRC | Revision-pinned conversational continuation for AI engineering sessions. A turn answers one project question from the exact current revision and persisted session trace. Any suggested project change i... |
 | `project_physical_validation` | 502 | 3 | product | MRC | Revision-bound physical validation packets for canonical project snapshots. This module bridges bounded ``preFabricationPlan`` projects to the existing audited physical-evidence models. It does not cr... |
@@ -38,7 +38,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `agent_job_help` | 204 | 1 | product | TMRC | What an agent looks up while it works: HS's tools and how-to pages, found by words, one at a time. The tool list with every input is some 50 KB. Nobody reads that well, and it was put whole into each ... |
 | `integrations.llm_text_client` | 202 | 1 | product | TMRC | Unified text LLM entry: disk cache, usage ledger and a provider chain. Default chain: Claude through Claude Code on the owner's plan, then agy (Gemini on the Google AI Pro plan); both are flat subscri... |
 | `project_wiring` | 201 | 1 | product | TMRC | Immutable, revision-bound harness assessments using the existing materials. |
-| `claude_designer` | 177 | 3 | product | TMRC | A designer for ``machine_agent_loop`` that is the installed Claude Code, on the owner's flat Claude plan and on nothing else. Off until the owner turns it on. How it is paid for, from Anthropic's own ... |
+| `claude_designer` | 177 | 2 | product | TMRC | A designer for ``machine_agent_loop`` that is the installed Claude Code, on the owner's flat Claude plan and on nothing else. Off until the owner turns it on. How it is paid for, from Anthropic's own ... |
 | `integrations.qwen_text_client` | 167 | 3 | product | TMRC | Shared Qwen compatible-mode text client (no vision). |
 | `text_usage_ledger` | 163 | 1 | product | TMRC | Local token ledger for text LLM calls (Qwen, agy/Gemini, etc.). |
 | `web_designer` | 155 | 2 | product | TMRC | A designer for ``machine_agent_loop`` that answers with whole files in one message. A model behind a web page has a small number of calls an hour and no file tools. Working through a bridge it spends ... |

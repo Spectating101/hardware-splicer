@@ -84,3 +84,16 @@ def test_a_listing_for_one_thing_goes_before_one_with_many_sizes():
     many = {"name": "12/16/19/22MM 金屬按鈕開關", "ntd": [13.0, 160.0], "stock": 5}
     one = {"name": "12mm 按鈕開關 自復位", "ntd": [16.0, 16.0], "stock": 5}
     assert price_clerk._best(line, [many, one]) is one
+
+
+@pytest.mark.parametrize("name, fits", [("XD8-1 8MM 紅色 12V發光二極體", False), ("5V 紅色指示燈", True), ("紅色指示燈 3V5V12V 通用", True), ("指示燈 3~12V", True), ("紅色指示燈 8mm", True), ("指示燈 220V", False)])
+def test_a_thing_for_another_voltage_is_not_bought(name, fits):
+    line = {"item": "Panel indicator LED 5 V", "find": "5V 紅色 指示燈", "unit_price_ntd": 20}
+    assert price_clerk._other_volts(line, name) is not fits
+
+
+def test_the_choice_passes_over_the_wrong_voltage():
+    line = {"item": "12 mm push button", "find": "5V 12mm 按鈕開關", "unit_price_ntd": 13}
+    wrong, right = ({"name": f"{v} 12mm 按鈕開關 自復位", "ntd": [ntd, ntd], "stock": 5} for v, ntd in (("12V", 13.0), ("5V", 16.0)))
+    assert price_clerk._best({**line, "find": "12mm 按鈕開關"}, [wrong]) is wrong  # only its voltage speaks against it
+    assert price_clerk._best(line, [wrong]) is None and price_clerk._best(line, [wrong, right]) is right

@@ -261,6 +261,9 @@ get another turn. Calls:
                               standard or common part; put the credit line it gives in design/decisions.md
       - Research/salvage:     hs_prior_art_search, hs_route_economics, hs_what_can_i_build,
                               hs_bom_pricing_audit (bom/design only), hs_salvage_fit, hs_salvage_spec_check
+  {"tool": "dispute", "rule": "r3", "why": "..."}    HS's test of a rule can be wrong. When a rule fails and the design does what the
+                                                     client asked, say why here, with the moment it goes wrong; a second reader
+                                                     decides. Twice a run. Never bend a timing or the firmware to a wrong test
   {"tool": "ask_judge", "question": "..."}           a different model reads brief.md and design/ (not the suite,
                                                      not your notes) and answers; use it for a second opinion.
                                                      It starts 'Blocking: N': fix what blocks; polish only what
@@ -582,8 +585,9 @@ def blocking_count(text: str) -> int | None:
 class _Run:
     """One run: a workspace that lives for the whole run, saved variants outside it, and the job's tools."""
 
-    def __init__(self, job: Path, extra_files: list[str], judge: Judge | None):
-        self.job, self.judge = job, judge
+    def __init__(self, job: Path, extra_files: list[str], judge: Judge | None, ruler: Ruler | None = None):
+        self.job, self.judge, self.ruler = job, judge, ruler
+        self.disputes, self.failed_runs = 0, {}
         self.ws = Path(tempfile.mkdtemp(prefix="hs_agent_ws_"))
         self.variants = Path(tempfile.mkdtemp(prefix="hs_agent_variants_"))
         self.tools = _job_tools(job)
@@ -659,6 +663,8 @@ class _Run:
                 if design is None or not design.is_dir():
                     return {"error": f"no saved variant {c['design']!r}"}
             return self.tools.simulate(design, scenarios[:MAX_SCENARIOS])
+        if tool == "dispute":
+            return self.dispute(str(c.get("rule") or c.get("what") or ""), str(c.get("why") or ""))
         if tool == "snapshot":
             dst = self._variant(str(c.get("name", "")))
             if dst is None:
@@ -762,6 +768,43 @@ class _Run:
                 shutil.rmtree(view, ignore_errors=True)
         return {"error": f"unknown tool {tool!r}"}
 
+    def dispute(self, rule: str, why: str) -> dict:
+        """A rule the designer calls wrong goes to a reader who made neither. Ruled wrong it is not tested, never passed, or replaced by the reader's own from the client's words."""
+        from . import agent_job as aj, agent_job_rulings as rl
+
+        if self.ruler is None:
+            return {"error": "nobody is there to rule on a test in this run; the test stands"}
+        if self.disputes >= DISPUTES:
+            return {"error": f"{DISPUTES} disputes a run, and both are used: the test stands"}
+        brief = (self.job / "brief.md").read_text(encoding="utf-8")
+        try:
+            _deliver(self.ws / "design", self.job)
+            case = rl.dispute(self.job, rule, why)
+            self.disputes += 1
+            text, who = self.ruler((self.job / "disputes" / case["case"] / "case.md").read_text(encoding="utf-8") + ASSUMED_STANDS)
+            if _NOT_THEIR_WORDS.search(str(rl.answer_json(text).get("because") or "")):
+                raise ValueError("the reader only objected that HS wrote the line. The client saw those lines and could change them, so they count; that is no reason to drop a test")
+            out = rl.ruling(self.job, case["case"], text, who, asked_by_hs=True)
+        except (aj.JobError, RuntimeError, ValueError, OSError, KeyError) as exc:
+            return {"error": f"the test stands: {str(exc)[:600]}"}
+        finally:
+            (self.job / "brief.md").write_text(brief, encoding="utf-8")  # the rulings write the workshop's shorter brief; this job has its own
+        if out["ruling"] == "test_wrong":
+            for at in (self.job, self.ws):
+                with (at / "brief.md").open("a", encoding="utf-8") as fh:
+                    fh.write(f"\n**A second reader ({out['by']}) found HS's test of {rule} wrong.** {out['because']} {out['effect'].split('. Run ')[0]}.\n")
+        return out
+
+    def stuck(self) -> str:
+        """Say it when one rule fails run after run: on 24 Dec 2026 a designer cut a two-minute wait to 95 seconds to please a test that could not be met."""
+        failed = {str(r.get("id")) for r in ((((self.verdict or {}).get("report") or {}).get("function") or {}).get("rules") or []) if isinstance(r, dict) and r.get("result") == "failed"}
+        self.failed_runs = {r: self.failed_runs.get(r, 0) + 1 for r in failed}
+        long = sorted(r for r, n in self.failed_runs.items() if n >= STUCK)
+        if not long or self.ruler is None or self.disputes >= DISPUTES:
+            return ""
+        return (f"\n\n{', '.join(long)} failed in the last {STUCK} runs or more. Read the client's words again. If the design does what they say and the test asks for something else, do not bend the design or its "
+                "timing to it: {\"tool\": \"dispute\", \"rule\": \"" + long[0] + "\", \"why\": \"...\"} sends it to a second reader.")
+
     def bring_up_to_date(self) -> str:
         """Build the 3D model again where its list was changed and the model was not: what is tested, read and pictured must be what the list says."""
         did = []
@@ -829,6 +872,18 @@ def _deliver(ws_design: Path, job: Path) -> None:
 
 QUOTA = re.compile(r"quota (?:is )?(?:reached|exhausted|exceeded)|resets in \d", re.I)
 NO_DESIGNER = re.compile(r"not eligible|verify your account|sign(?:ed)? ?in|log ?in|unauthori[sz]ed", re.I)
+Ruler = Callable[[str], "tuple[str, str]"]  # the case of a disputed test -> (the reader's answer, who read it)
+DISPUTES, STUCK = 2, 3
+# The first ruling on a build (24 Dec 2026) called a test wrong because "the client never asked for it": by that every line HS assumed could be argued away.
+ASSUMED_STANDS = """
+
+## How to take the request
+
+Lines under "What HS takes this to mean" were written by HS and shown to the client, who can change each one. They count as the client's words. That a test rests on
+such a line is NOT a reason to call it wrong, and an answer that says so is not used. The question is only whether the test asks for what the line says, in a
+situation where a machine that does what the line says would pass.
+"""
+_NOT_THEIR_WORDS = re.compile(r"never asked|did(?: not|n't) (?:ask|request|say|mention)|says nothing (?:about|of)|paraphras|not (?:in )?the client'?s (?:own |actual )?(?:words|request)|(?:HS|Splicer)'?s own (?:words|line|addition)", re.I)
 PASSED = "passed"     # the best version so far that passed the whole suite, kept in the job until the run ends
 FAILED_IN_A_ROW = 5   # a designer that errors this many turns running is not there (three running has recovered)
 SPARE_TURNS = 3       # a turn the designer's tool lost to an error did no design work, so up to this many are given back
@@ -837,7 +892,7 @@ SPARE_TURNS = 3       # a turn the designer's tool lost to an error did no desig
 def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_TURNS,
                    submissions: int = DEFAULT_SUBMISSIONS, extra_files: list[str] | None = None,
                    judge: Judge | None = None, on_turn: Callable[[dict], None] | None = None,
-                   review: Judge | None = None, review_turns: int = 6, review_rounds: int = 4, review_submissions: int = 3, resume: bool = False) -> dict:
+                   review: Judge | None = None, review_turns: int = 6, review_rounds: int = 4, review_submissions: int = 3, resume: bool = False, ruler: Ruler | None = None) -> dict:
     """Let the designer explore with tools for up to ``turns`` turns; stop when a submission passes the full suite.
 
     With ``review``, a design that passes the suite is read by that judge. If it reports blocking defects the designer gets
@@ -848,7 +903,7 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
     its claims are reported beside the verdict (``review``), never turned into one."""
     job = Path(job).resolve()
     log_path = job / "loop_log.jsonl"
-    run = _Run(job, extra_files or [], judge)
+    run = _Run(job, extra_files or [], judge, ruler)
     history: list[dict] = []
     last: dict | None = None
     submitted = 0
@@ -942,10 +997,11 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
                     answered = {req.name: [a.get("name") or a.get("tool") for a in run.answer(req)] for req in new}
                     row.update(kind="tools", requests=answered, tool_seconds=int(time.time() - started))
                     news = ("HS answered " + ", ".join(f"requests/{n} in results/{n}" for n in answered) +
-                            ". Read them (and notes.md), then continue." + _still_fails(run.verdict) +
+                            ". Read them (and notes.md), then continue." + _still_fails(run.verdict) + (run.stuck() if any("suite" in names for names in answered.values()) else "") +
                             ("\n\nYour last turn changed no file in design/. Change what fails now; asking again gives the same answers." if turn > 1 and _content(run.ws / "design") == was else ""))
-                    if run.verdict and run.verdict.get("ok") and run.judged == _content(run.ws / "design"):
-                        # the whole suite just passed on the design as it stands: another turn to say "I hand it in" adds nothing
+                    if reviewed is None and run.verdict and run.verdict.get("ok") and run.judged == _content(run.ws / "design"):
+                        # the whole suite just passed on the design as it stands: another turn to say "I hand it in" adds nothing.
+                        # Not while it mends what a reader found: that passes at every step, and the rest of the mending would be cut off
                         submitted += 1
                         _deliver(run.ws / "design", job)
                         last = run.verdict
@@ -1044,7 +1100,7 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
                     "against your files: fix the ones that are true, and for each one that is false write in notes.md "
                     "why. A true claim about a missing part is fixed by adding the part, not by leaving it out to save money within the budget. "
                     "Do not weaken anything the suite checks; the revised design must pass the whole suite "
-                    f"again, so ask for `suite` before you submit. You have {review_turns} turns and {review_submissions} submissions for this.\n\nWhat it said:\n\n" + text)
+                    f"again, so ask for `suite` before you submit; a design is handed in only by a turn that asks for nothing. You have {review_turns} turns and {review_submissions} submissions for this.\n\nWhat it said:\n\n" + text)
         if (run.ws / "notes.md").is_file():
             shutil.copy2(run.ws / "notes.md", job / "design_notes.md")
         kept = job / "agent_run"                        # what the designer asked and what HS answered, for audit

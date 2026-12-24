@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -663,3 +664,59 @@ def test_the_second_reader_hears_what_was_measured_and_what_was_not(tmp_path, mo
     al.run_agent_loop(_job(tmp_path), designer, turns=2, submissions=1, review=lambda view, q: asked.append(q) or "Blocking: 0")
     assert "each touches another" in asked[0] and "did this: At 08:00: beeper is on." in asked[0] and "NOT tried, so look at it closely: When jammed" in asked[0]
     assert al._already_measured(tmp_path / "nothing", {"ok": True}) == ""
+
+
+def test_a_rule_that_keeps_failing_can_go_to_a_second_reader(tmp_path, monkeypatch):
+    from hardware_splicer import agent_job_rulings as rl
+
+    report = {"function": {"rules": [{"id": "r6", "says": "s", "result": "failed"}, {"id": "r1", "says": "s", "result": "passed"}]}}
+    monkeypatch.setattr(al, "run_suite", lambda job, design, only=None: {"ok": False, "failures": ["behaviour r6 fails"], "report": report})
+    job = _job(tmp_path)
+    (job / "brief.md").write_text("the brief")
+
+    def opened(at, rule, why):
+        (job / "disputes/D1").mkdir(parents=True)
+        (job / "disputes/D1/case.md").write_text(f"case of {rule}: {why}")
+        (job / "brief.md").write_text("the workshop's own brief")
+        return {"case": "D1"}
+    monkeypatch.setattr(rl, "dispute", opened)
+    monkeypatch.setattr(rl, "ruling", lambda at, case, text, who, asked_by_hs: {"case": case, "ruling": "test_wrong", "because": text, "by": who, "effect": "r6 is taken away. Run hs-job run again"})
+    told = []
+
+    def designer(ws, prompt):
+        told.append(prompt)
+        n = len(told)
+        (ws / "design/a.md").write_text(str(n))
+        (ws / f"requests/{n:03d}.json").write_text('{"calls": [{"tool": "suite"}' + (', {"tool": "dispute", "rule": "r6", "why": "the pump only turns when the cat is near"}' if n == 4 else "") + "]}")
+        return {"ok": True, "said": ""}
+    al.run_agent_loop(job, designer, turns=5, submissions=1, ruler=lambda case: (json.dumps({"because": f"I read: {case[:20]}" if "They count as the client's words" in case else "?"}), "Gemini Helium"))
+    assert "dispute" not in told[2].split("How you work here")[0] and '"rule": "r6"' in told[3].split("How you work here")[0]
+    said = (job / "brief.md").read_text()
+    assert said.startswith("the brief") and "Gemini Helium) found HS's test of r6 wrong" in said and "r6 is taken away." in said
+    shutil.rmtree(job / "disputes")
+    run = al._Run(job, [], None, ruler=lambda case: (json.dumps({"ruling": "test_wrong", "because": "The client's actual request says nothing about this; it is HS's own paraphrase."}), "Gemini Helium"))
+    try:
+        assert "no reason to drop a test" in run.call({"tool": "dispute", "rule": "r6", "why": "x"})["error"] and run.disputes == 1
+    finally:
+        run.close()
+    run = al._Run(job, [], None)
+    try:
+        assert "nobody is there to rule" in run.call({"tool": "dispute", "rule": "r6", "why": "x"})["error"]
+    finally:
+        run.close()
+
+
+def test_mending_is_not_handed_in_at_the_first_step_that_passes(tmp_path, monkeypatch):
+    monkeypatch.setattr(al, "run_suite", lambda job, design, only=None: {"ok": True, "failures": [], "report": {}})
+    said = iter(["Blocking: 2\n1. no resistor\n2. no screws", "Blocking: 0"])
+    turns = []
+
+    def designer(ws, prompt):
+        turns.append(1)
+        (ws / "design/a.md").write_text(str(len(turns)))
+        if len(turns) == 2:  # the resistor is in; the screws come next turn
+            (ws / "requests/002.json").write_text('{"calls": [{"tool": "suite"}]}')
+        return {"ok": True, "said": ""}
+    job = _job(tmp_path)
+    got = al.run_agent_loop(job, designer, turns=3, submissions=2, review=lambda view, q: next(said))
+    assert got["ok"] and len(turns) == 3 and (job / "design/a.md").read_text() == "3" and got["review"]["counts"] == [2, 0]

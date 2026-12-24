@@ -29,11 +29,22 @@ def _own_price(line: dict[str, Any]) -> float | None:
     return pe._price_ntd(line)
 
 
+_VOLTS = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?)(?:\s*[-~～至到]\s*(\d+(?:\.\d+)?))?\s*[Vv伏](?![\dA-Za-z])")
+
+
+def _other_volts(line: dict[str, Any], name: str) -> bool:
+    """The shop's title names a voltage, and it is not the one asked for: a 12 V lamp was bought for a 5 V line (24 Dec 2026). A range that holds it is fine."""
+    said = " ".join(str(line.get(k) or "") for k in ("find", "item"))
+    want = [float(a) for a, b in _VOLTS.findall(said) if not b]
+    have = [(float(a), float(b or a)) for a, b in _VOLTS.findall(re.sub(r"(\d)V(?=\d)", r"\1V ", name))]
+    return bool(want and have) and not any(low - 0.01 <= w <= high + 0.01 for w in want for low, high in have)
+
+
 def _best(line: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str, Any] | None:
     guess, best, score = _own_price(line), None, math.inf
     for row in rows:
         asked = pe._shop_price(row, 1)
-        if not asked or _PACK.search(str(row.get("name") or "")) or row.get("stock") == 0:
+        if not asked or _other_volts(line, str(row.get("name") or "")) or _PACK.search(str(row.get("name") or "")) or row.get("stock") == 0:
             continue
         price = asked[0]
         away = abs(math.log(price / guess)) if guess and price else 0.0
