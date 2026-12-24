@@ -276,7 +276,7 @@ def _status(state: dict[str, Any], now: float | None = None) -> dict[str, Any]:
                        "Have it read before you buy anything.", ["now", "open", "again", "own_agent"])
         blocks = (result.get("review") or {}).get("blocking") or 0
         if blocks:
-            return out("finished", f"It passes HS's tests on the computer, but the second reader still sees {blocks} fault{'' if blocks == 1 else 's'} in it.{untried}", "Read the faults before you buy anything.", ["open", "again", "own_agent"])
+            return out("finished", f"It passes HS's tests on the computer, but the second reader still sees {blocks} fault{'' if blocks == 1 else 's'} in it.{untried}", "Let a designer mend them, or read them yourself. Buy nothing before that.", ["now", "open", "again", "own_agent"])
         return out("finished", f"Finished: it passes HS's tests on the computer.{untried} Nobody has built it yet.", "Look at what HS could not test, then at what to buy.", ["open", "again", "own_agent"])
     if has_design:
         short = str(result.get("stopped") or "")
@@ -362,7 +362,7 @@ def now(build_id: str) -> dict[str, Any]:
         raise b.BuildError("This one is already going.")
     if state["state"] == "waiting" and state.get("stage") == "question":
         raise b.BuildError("HS needs an answer first.")
-    if (state.get("result") or {}).get("ok") and not _unread(state):
+    if (state.get("result") or {}).get("ok") and not _unread(state) and not ((state["result"].get("review") or {}).get("blocking")):
         raise b.BuildError("This one is finished. Change something to get a new version.")
     if state.get("kept"):
         raise b.BuildError("This project was brought in from outside; HS did not design it.")

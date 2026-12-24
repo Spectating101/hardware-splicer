@@ -442,3 +442,15 @@ def _until_stage(build_id, stage, most=120):
     while builds.receipts().get(build_id)["stage"] != stage and time.time() < end:
         time.sleep(0.05)
     time.sleep(0.5)
+
+
+def test_faults_the_second_reader_left_can_be_mended_from_there(client):
+    state = builds.start({"goal": "open my curtains"}, reader=lambda text: {"ran": True, "facts": []}, designer=designs, reviewer=lambda view, q, by: ("Gemini Helium", "Blocking: 0"), wait=True)
+    record = builds.receipts()._path(state["id"])
+    data = json.loads(record.read_text())
+    data["result"]["review"]["blocking"] = 2
+    record.write_text(json.dumps(data))
+    told = build_flow.status(data)
+    assert "still sees 2 faults" in told["says"] and told["do"][0] == "now"
+    assert client.post(f"/v1/builds/{state['id']}/now").status_code == 200
+    assert _until(state["id"], "done")["result"]["review"]["blocking"] == 0
