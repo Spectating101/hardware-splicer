@@ -68,8 +68,7 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
   const take = (p, on) => { const d = model.devices.find((x) => x.key === p.device); const rest = (splice.taken ?? []).filter((t) => !(t.module === p.module && t.device === d.name)); write({ taken: on ? [...rest, { name: p.name, map: p.map, module: p.module, device: d.name }] : rest }).then(() => setChosen(on ? null : p.device)).then(() => on && setChosen(p.device)); };
   const maps = useMaps([...(splice?.devices ?? []).map((d) => d.map), ...(build.maps ?? [])]);
   const model = useMemo(() => spliceOf({ build, made, splice: splice ?? {}, units, maps }), [build, made, splice, units, maps]);
-  const faults = useMemo(() => faultsOf({ build, made, splice: splice ?? {}, model, check, wiring, judged: session?.judged }), [build, made, splice, model, check, wiring, session?.judged?.at]) // eslint-disable-line react-hooks/exhaustive-deps
- ;
+  const faults = useMemo(() => faultsOf({ build, made, splice: splice ?? {}, model, check, wiring, judged: session?.judged }), [build, made, splice, model, check, wiring, session?.judged?.at]); // eslint-disable-line react-hooks/exhaustive-deps
   const mounts = useMemo(() => stepsOf({ steps, splice: splice ?? {}, model }), [steps, splice, model]);
   const start = session?.since ?? (session?.says ?? []).filter((x) => x.kind === "state").at(-1)?.at;
   const began = start ? new Date(start * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }) : null;
