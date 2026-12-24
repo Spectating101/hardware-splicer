@@ -623,10 +623,12 @@
    "form": "board",
    "called": ["motor driver", "H-bridge"],
    "needs": [
-    {"what": "2 to 3 V more supply than the motor needs", "kind": "note", "why": "its transistors keep 1.8 to 3.2 V at 1 A", "by": "drop"}
+    {"what": "2 to 3 V more supply than the motor needs", "kind": "note", "why": "its transistors keep 1.8 to 3.2 V at 1 A", "by": "drop"},
+    {"what": "the regulator's jumper off when more than 12 V feeds it, and then 5 V fed to its pin 5V", "kind": "note", "why": "above 12 V the regulator on the board overheats", "by": "jump"},
+    {"what": "nothing that makes 5 V at its pin 5V while that jumper is on", "kind": "note", "why": "with the jumper on, the pin gives 5 V itself", "by": "both"}
    ],
    "pins": [
-    {"name": "12V", "aka": ["+12V", "VS", "VM", "VMS"], "dir": "power_in", "needs_v": [5.0, 35], "never_v": 35, "by": ["v", "abs", "jj"]},
+    {"name": "12V", "aka": ["+12V", "VS", "VM", "VMS"], "dir": "power_in", "needs_v": [5.0, 35], "never_v": 35, "by": ["v", "cap", "abs", "jj"]},
     {"name": "5V", "aka": ["+5V", "VSS"], "dir": "power_io", "needs_v": [4.5, 7.0], "never_v": 7.0, "makes_v": 5.0, "draws_ma": 36, "by": ["log", "j"]},
     {"name": "GND", "aka": ["G"], "dir": "ground", "by": ["v"]},
     {"name": "IN1", "dir": "in", "stands": [-0.3, 7.0], "high_from": 2.3, "by": ["in", "ih"]},
@@ -641,6 +643,9 @@
     {"name": "OUT4", "dir": "load", "gives_ma": [2000, 2000], "by": ["io"]}
    ],
    "evidence": {
+    "both": {"kind": "seller's page", "url": "https://support.envistiamall.com/kb/l298n-dual-h-bridge-dc-stepper-motor-pwm-drive-controller/", "quote": "OUTPUT when regulator jumper is installed (provides 5V to power your Arduino); INPUT when jumper is removed"},
+    "jump": {"kind": "seller's page", "url": "https://support.envistiamall.com/kb/l298n-dual-h-bridge-dc-stepper-motor-pwm-drive-controller/", "quote": "If your motor supply voltage exceeds 12V, you must remove the 5V regulator jumper to avoid damaging the onboard regulator"},
+    "cap": {"kind": "seller's page", "url": "https://www.handsontec.com/dataspecs/L298N%20Motor%20Driver.pdf", "page": 2, "quote": "220UF/35V"},
     "v": {"kind": "seller's page", "url": "https://www.handsontec.com/dataspecs/L298N%20Motor%20Driver.pdf", "page": 1, "quote": "Power Supply: DC 5 V - 35 V"},
     "abs": {"kind": "data sheet", "url": "https://www.sparkfun.com/datasheets/Robotics/L298_H_Bridge.pdf", "page": 2, "quote": "VS Power Supply 50 V"},
     "log": {"kind": "data sheet", "url": "https://www.sparkfun.com/datasheets/Robotics/L298_H_Bridge.pdf", "page": 3, "quote": "Logic Supply Voltage (pin 9) 4.5 5 7 V"},
@@ -672,10 +677,10 @@
     {"name": "PWMA", "dir": "in", "stands": [-0.2, 6.0], "high_from": "0.7*VCC", "by": ["in", "ih"]},
     {"name": "PWMB", "dir": "in", "stands": [-0.2, 6.0], "high_from": "0.7*VCC", "by": ["in", "ih"]},
     {"name": "STBY", "dir": "in", "stands": [-0.2, 6.0], "high_from": "0.7*VCC", "must": "high", "by": ["st", "in"]},
-    {"name": "AO1", "aka": ["AOUT1"], "dir": "load", "gives_ma": [1000, 2000], "by": ["i", "pk"]},
-    {"name": "AO2", "aka": ["AOUT2"], "dir": "load", "gives_ma": [1000, 2000], "by": ["i", "pk"]},
-    {"name": "BO1", "aka": ["BOUT1"], "dir": "load", "gives_ma": [1000, 2000], "by": ["i", "pk"]},
-    {"name": "BO2", "aka": ["BOUT2"], "dir": "load", "gives_ma": [1000, 2000], "by": ["i", "pk"]}
+    {"name": "AO1", "aka": ["AOUT1"], "dir": "load", "gives_ma": [1000, 1200], "by": ["i", "pk"]},
+    {"name": "AO2", "aka": ["AOUT2"], "dir": "load", "gives_ma": [1000, 1200], "by": ["i", "pk"]},
+    {"name": "BO1", "aka": ["BOUT1"], "dir": "load", "gives_ma": [1000, 1200], "by": ["i", "pk"]},
+    {"name": "BO2", "aka": ["BOUT2"], "dir": "load", "gives_ma": [1000, 1200], "by": ["i", "pk"]}
    ],
    "evidence": {
     "v": {"kind": "data sheet", "url": "https://cdn.sparkfun.com/datasheets/Robotics/TB6612FNG.pdf", "page": 3, "quote": "VM 4.5 5 13.5 V"},
@@ -685,7 +690,7 @@
     "ih": {"kind": "data sheet", "url": "https://cdn.sparkfun.com/datasheets/Robotics/TB6612FNG.pdf", "page": 5, "quote": "VIH Vcc×0.7"},
     "st": {"kind": "maker's page", "url": "https://www.pololu.com/product/713", "quote": "The STBY pin is pulled low internally"},
     "i": {"kind": "maker's page", "url": "https://www.pololu.com/product/713", "quote": "Output current continuous: 1 A per channel"},
-    "pk": {"kind": "data sheet", "url": "https://cdn.sparkfun.com/datasheets/Robotics/TB6612FNG.pdf", "page": 3, "quote": "tw=20ms Continuous pulse"}
+    "pk": {"kind": "data sheet", "url": "https://cdn.sparkfun.com/datasheets/Robotics/TB6612FNG.pdf", "page": 3, "quote": "Iout 1.2 Per 1ch"}
    }
   },
   {
@@ -700,14 +705,14 @@
     {"name": "GND", "aka": ["G", "POWER-"], "dir": "ground", "by": ["v"]},
     {"name": "IN1", "dir": "in", "stands": [-0.3, 7.0], "high_from": 1.5, "by": ["in", "ih"]},
     {"name": "IN2", "dir": "in", "stands": [-0.3, 7.0], "high_from": 1.5, "by": ["in", "ih"]},
-    {"name": "OUT1", "aka": ["MOTOR+"], "dir": "load", "gives_ma": [2000, 3600], "by": ["pk"]},
-    {"name": "OUT2", "aka": ["MOTOR-"], "dir": "load", "gives_ma": [2000, 3600], "by": ["pk"]}
+    {"name": "OUT1", "aka": ["MOTOR+"], "dir": "load", "gives_ma": [2000, 3500], "by": ["pk"]},
+    {"name": "OUT2", "aka": ["MOTOR-"], "dir": "load", "gives_ma": [2000, 3500], "by": ["pk"]}
    ],
    "evidence": {
     "v": {"kind": "data sheet", "url": "https://www.ti.com/lit/ds/symlink/drv8871.pdf", "page": 4, "quote": "Power supply voltage 6.5 45 V"},
     "in": {"kind": "data sheet", "url": "https://www.ti.com/lit/ds/symlink/drv8871.pdf", "page": 3, "quote": "Logic input voltage (IN1, IN2) -0.3 7 V"},
     "ih": {"kind": "data sheet", "url": "https://www.ti.com/lit/ds/symlink/drv8871.pdf", "page": 5, "quote": "Input logic high voltage 1.5 V"},
-    "pk": {"kind": "data sheet", "url": "https://www.ti.com/lit/ds/symlink/drv8871.pdf", "page": 4, "quote": "Peak output current (2) 0 3.6 A"},
+    "pk": {"kind": "data sheet", "url": "https://www.ti.com/lit/ds/symlink/drv8871.pdf", "page": 3, "quote": "Output current (100% duty cycle) 0 3.5 A"},
     "r": {"kind": "data sheet", "url": "https://www.ti.com/lit/ds/symlink/drv8871.pdf", "page": 9, "quote": "if RILIM = 32 kΩ, the DRV8871 device limits motor current to 2 A"},
     "min": {"kind": "data sheet", "url": "https://www.ti.com/lit/ds/symlink/drv8871.pdf", "page": 9, "quote": "The minimum allowed RILIM is 15 kΩ"}
    }
@@ -719,7 +724,8 @@
    "form": "board",
    "called": ["motor driver"],
    "copies": [
-    {"differs": "the small red and purple copies leave the sleep pin (EEP) open or behind a bridge named J2, and then do nothing", "test": "power it and meter from EEP to GND: it must read more than 2.5 V; if not, join it to 3.3 or 5 V", "pins": ["SLP"], "by": "seen"}
+    {"differs": "the small red and purple copies leave the sleep pin (EEP) open or behind a bridge named J2, and then do nothing", "test": "power it and meter from EEP to GND: it must read more than 2.5 V; if not, join it to 3.3 or 5 V", "pins": ["SLP"], "by": "seen"},
+    {"differs": "Pololu's board pulls the sleep pin up to the motor supply with 47 kohm, so it rests at up to 10 V", "test": "power it and meter from SLP to GND. If it reads more than the controller's own supply, leave the pin open, or let the controller only pull it down through a transistor", "pins": ["SLP"], "by": "slp"}
    ],
    "pins": [
     {"name": "VIN", "aka": ["VM", "VCC"], "dir": "power_in", "needs_v": [2.7, 10.8], "never_v": 11.8, "by": ["v", "abs"]},
@@ -728,14 +734,15 @@
     {"name": "AIN2", "aka": ["IN2"], "dir": "in", "stands": [-0.5, 7.0], "high_from": 2.0, "by": ["in", "ih"]},
     {"name": "BIN1", "aka": ["IN3"], "dir": "in", "stands": [-0.5, 7.0], "high_from": 2.0, "by": ["in", "ih"]},
     {"name": "BIN2", "aka": ["IN4"], "dir": "in", "stands": [-0.5, 7.0], "high_from": 2.0, "by": ["in", "ih"]},
-    {"name": "SLP", "aka": ["SLEEP", "EEP", "nSLEEP"], "dir": "in", "stands": [-0.5, 7.0], "high_from": 2.5, "by": ["in", "sl"]},
-    {"name": "FLT", "aka": ["ULT", "FAULT", "nFAULT"], "dir": "open_drain", "needs_pull_up": true, "by": ["od"]},
+    {"name": "SLP", "aka": ["SLEEP", "EEP", "nSLEEP"], "dir": "in", "stands": [-0.5, 7.0], "high_from": 2.5, "pulled_to": "VIN", "by": ["in", "slp", "sl"]},
+    {"name": "FLT", "aka": ["ULT", "FAULT", "nFAULT"], "dir": "open_drain", "stands": [-0.5, 7.0], "needs_pull_up": true, "by": ["od", "in"], "guess": ["stands"]},
     {"name": "AOUT1", "aka": ["OUT1"], "dir": "load", "gives_ma": [700, 2000], "by": ["i", "small"], "guess": ["gives_ma"]},
     {"name": "AOUT2", "aka": ["OUT2"], "dir": "load", "gives_ma": [700, 2000], "by": ["i", "small"], "guess": ["gives_ma"]},
     {"name": "BOUT1", "aka": ["OUT3"], "dir": "load", "gives_ma": [700, 2000], "by": ["i", "small"], "guess": ["gives_ma"]},
     {"name": "BOUT2", "aka": ["OUT4"], "dir": "load", "gives_ma": [700, 2000], "by": ["i", "small"], "guess": ["gives_ma"]}
    ],
    "evidence": {
+    "slp": {"kind": "maker's page", "url": "https://a.pololu-files.com/picture/0J3872.1200.png?be24819cfda62db228f849eec1f49b16", "quote": "VMM R3 47k SLP"},
     "v": {"kind": "data sheet", "url": "https://www.ti.com/lit/ds/symlink/drv8833.pdf", "page": 5, "quote": "Motor power supply voltage range (1) 2.7 10.8 V"},
     "abs": {"kind": "data sheet", "url": "https://www.ti.com/lit/ds/symlink/drv8833.pdf", "page": 5, "quote": "Power supply voltage -0.3 11.8 V"},
     "in": {"kind": "data sheet", "url": "https://www.ti.com/lit/ds/symlink/drv8833.pdf", "page": 5, "quote": "Digital input pin voltage -0.5 7 V"},
@@ -754,21 +761,26 @@
    "form": "board",
    "called": ["motor driver"],
    "limits": {"match": "L9110S?|HG7881\\w*", "what": "motor bridge", "kind": "driver", "supply": {"work_v": 12}, "pins": "VCC|VDD", "by": "v"},
+   "copies": [
+    {"differs": "the board pulls its four inputs up to VCC, which is the motor's supply: at 9 or 12 V that voltage reaches the controller's pins", "test": "power it alone and meter from A-IA to GND. Above the controller's own supply: take the four 10 kohm resistors off, or put a level shifter made for that voltage or optocouplers between", "pins": ["A-IA", "A-IB", "B-IA", "B-IB"], "by": "kill"}
+   ],
    "pins": [
     {"name": "VCC", "dir": "power_in", "needs_v": [2.5, 12], "by": ["v"]},
     {"name": "GND", "aka": ["G"], "dir": "ground", "by": ["v"]},
-    {"name": "A-IA", "aka": ["AIA", "A-1A"], "dir": "in", "by": ["in"]},
-    {"name": "A-IB", "aka": ["AIB", "A-1B"], "dir": "in", "by": ["in"]},
-    {"name": "B-IA", "aka": ["BIA", "B-1A"], "dir": "in", "by": ["in"]},
-    {"name": "B-IB", "aka": ["BIB", "B-2B"], "dir": "in", "by": ["in"]},
+    {"name": "A-IA", "aka": ["AIA", "A-1A"], "dir": "in", "stands": [-0.3, "VCC+0.3"], "pulled_to": "VCC", "by": ["pu", "in"], "guess": ["stands"]},
+    {"name": "A-IB", "aka": ["AIB", "A-1B"], "dir": "in", "stands": [-0.3, "VCC+0.3"], "pulled_to": "VCC", "by": ["pu", "in"], "guess": ["stands"]},
+    {"name": "B-IA", "aka": ["BIA", "B-1A"], "dir": "in", "stands": [-0.3, "VCC+0.3"], "pulled_to": "VCC", "by": ["pu", "in"], "guess": ["stands"]},
+    {"name": "B-IB", "aka": ["BIB", "B-2B"], "dir": "in", "stands": [-0.3, "VCC+0.3"], "pulled_to": "VCC", "by": ["pu", "in"], "guess": ["stands"]},
     {"name": "OA", "aka": ["MOTOR A"], "dir": "load", "gives_ma": [800, 2000], "by": ["i", "pk"]},
     {"name": "OB", "aka": ["MOTOR B"], "dir": "load", "gives_ma": [800, 2000], "by": ["i", "pk"]}
    ],
    "evidence": {
+    "kill": {"kind": "page of a third party", "url": "https://www.edn.com/l9110-motor-driver-primer/", "quote": "Because the control logic inputs are tied to VCC rail, it will damage the 5-V I/O microcontroller if used to control the module"},
+    "pu": {"kind": "page of a third party", "url": "https://www.edn.com/l9110-motor-driver-primer/", "quote": "By default, all control inputs are tied to VCC through 10K pull-up resistors"},
     "v": {"kind": "data sheet", "url": "https://www.elecrow.com/download/datasheet-l9110.pdf", "page": 2, "quote": "Supply Voltage 2.5 6 12 V"},
     "i": {"kind": "data sheet", "url": "https://www.elecrow.com/download/datasheet-l9110.pdf", "page": 2, "quote": "Continuous 750 800 850 mA"},
     "pk": {"kind": "data sheet", "url": "https://www.elecrow.com/download/datasheet-l9110.pdf", "page": 2, "quote": "Current peak - 1500 2000 mA"},
-    "in": {"kind": "reasoned", "quote": "its inputs are made for the level of its own supply; the short sheet gives no limit"}
+    "in": {"kind": "reasoned", "quote": "its inputs are made for the level of its own supply; the short sheet gives no limit, so no more than that supply is taken for safe"}
    }
   },
   {
@@ -813,7 +825,7 @@
    "called": ["stepper driver", "motor driver", "driver board"],
    "has": ["diode"],
    "pins": [
-    {"name": "+", "aka": ["VCC", "VDD", "5-12V", "5V", "12V"], "dir": "power_in", "needs_v": [5, 15], "never_v": 50, "by": ["p", "v"], "guess": ["needs_v"]},
+    {"name": "+", "aka": ["VCC", "VDD", "5-12V", "5V", "12V"], "dir": "power_in", "needs_v": [5, 12], "by": ["sup", "chip", "p"]},
     {"name": "-", "aka": ["GND", "G"], "dir": "ground", "by": ["p"]},
     {"name": "IN1", "dir": "in", "stands": [-0.3, 30], "high_from": 2.4, "by": ["in", "ma"]},
     {"name": "IN2", "dir": "in", "stands": [-0.3, 30], "high_from": 2.4, "by": ["in", "ma"]},
@@ -831,6 +843,8 @@
     {"name": "OUT7", "dir": "load", "gives_ma": [200, 500], "by": ["i", "v", "d"]}
    ],
    "evidence": {
+    "chip": {"kind": "reasoned", "quote": "the bare chip switches up to 50 V, but the lamps and the jumper of the board are made for 5 to 12 V"},
+    "sup": {"kind": "seller's page", "url": "https://www.makerguides.com/wp-content/uploads/2019/04/ULN2003-Stepper-Motor-Driver-PCB.pdf", "page": 1, "quote": "Supply Volts: 5-12VDC"},
     "v": {"kind": "data sheet", "url": "https://www.ti.com/lit/ds/symlink/uln2003a.pdf", "page": 4, "quote": "Collector-emitter voltage 50 V"},
     "in": {"kind": "data sheet", "url": "https://www.ti.com/lit/ds/symlink/uln2003a.pdf", "page": 4, "quote": "Input voltage(2) 30 V"},
     "i": {"kind": "data sheet", "url": "https://www.ti.com/lit/ds/symlink/uln2003a.pdf", "page": 4, "quote": "Peak collector current, See Figure 5-4 and Figure 5-5 500 mA"},
@@ -847,11 +861,13 @@
    "switch": true,
    "called": ["MOSFET"],
    "pins": [
-    {"name": "G", "aka": ["gate", "1"], "dir": "in", "stands": [-16, 16], "high_from": 4.0, "surely_off_v": 2.0, "by": ["g", "on", "th"]},
+    {"name": "G", "aka": ["gate", "1"], "dir": "in", "stands": [-10, 10], "high_from": 4.0, "surely_off_v": 2.0, "by": ["g10", "two", "g", "on", "th"]},
     {"name": "D", "aka": ["drain", "2", "tab"], "dir": "load", "stands": [0, 55], "gives_ma": [4000, 47000], "by": ["ds", "air"], "guess": ["gives_ma"]},
     {"name": "S", "aka": ["source", "3"], "dir": "ground", "by": ["ds"]}
    ],
    "evidence": {
+    "two": {"kind": "reasoned", "quote": "the IRLZ44N stands 16 V at its gate, the IRLZ44 without the N only 10 V; both go by this entry, so the lower one counts"},
+    "g10": {"kind": "data sheet", "url": "https://www.vishay.com/docs/91328/irlz44.pdf", "page": 1, "quote": "Gate-source voltage VGS ± 10"},
     "g": {"kind": "data sheet", "url": "https://www.infineon.com/dgdl/irlz44npbf.pdf?fileId=5546d462533600a40153567217c32725", "page": 1, "quote": "Gate-to-Source Voltage ± 16 V"},
     "on": {"kind": "data sheet", "url": "https://www.infineon.com/dgdl/irlz44npbf.pdf?fileId=5546d462533600a40153567217c32725", "page": 2, "quote": "0.035 VGS = 4.0V, ID = 21A"},
     "th": {"kind": "data sheet", "url": "https://www.infineon.com/dgdl/irlz44npbf.pdf?fileId=5546d462533600a40153567217c32725", "page": 2, "quote": "Gate Threshold Voltage 1.0 --- 2.0 V"},
