@@ -158,11 +158,12 @@
     {"name": "TX", "aka": ["TXD", "TX0", "TX1", "D1/TX"], "dir": "out", "gives": "5V", "gives_ma": [20, 40], "also": "1", "by": ["ma"]},
     {"name": "RX", "aka": ["RXD", "RX0", "RXI", "D0/RX"], "dir": "in", "stands": [-0.5, "5V+0.5"], "high_from": "0.6*5V", "also": "0", "by": ["abs", "ih"]},
     {"name": "AREF", "dir": "other", "by": ["5v"]},
-    {"name": "RST", "aka": ["RESET"], "dir": "in", "stands": [-0.5, 13.0], "pulled_to": "5V", "by": ["abs"]},
+    {"name": "RST", "aka": ["RESET"], "dir": "in", "stands": [-0.5, "5V+0.5"], "pulled_to": "5V", "by": ["abs", "rst"]},
     {"name": "A", "aka": ["D", "GPIO", "IO", "pin"], "dir": "io", "number": true, "gives": "5V", "stands": [-0.5, "5V+0.5"], "high_from": "0.6*5V", "gives_ma": [20, 40], "by": ["abs", "ih", "ma"]},
     {"name": "IOREF", "dir": "other", "by": ["5v"]}
    ],
    "evidence": {
+    "rst": {"kind": "reasoned", "quote": "the chip alone stands 13 V at RESET, but about 12 V there means \"be programmed\", and a resistor joins the pin to the board's 5 V; the lower limit is given on purpose"},
     "abs": {"kind": "data sheet", "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf", "page": 258, "quote": "Voltage on any pin except RESET with respect ... -0.5 ... VCC + 0.5"},
     "ih": {"kind": "data sheet", "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf", "page": 258, "quote": "Input high voltage, except ... 0.6VCC(2)"},
     "ma": {"kind": "data sheet", "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf", "page": 258, "quote": "DC current per I/O pin 40.0 mA"},
@@ -186,11 +187,13 @@
     {"name": "TX", "aka": ["TXD", "TX0", "TX1", "D1/TX"], "dir": "out", "gives": "5V", "gives_ma": [20, 40], "also": "1", "by": ["ma"]},
     {"name": "RX", "aka": ["RXD", "RX0", "RXI", "D0/RX"], "dir": "in", "stands": [-0.5, "5V+0.5"], "high_from": "0.6*5V", "also": "0", "by": ["abs", "ih"]},
     {"name": "AREF", "dir": "other", "by": ["5v"]},
-    {"name": "RST", "aka": ["RESET"], "dir": "in", "stands": [-0.5, 13.0], "pulled_to": "5V", "by": ["abs"]},
+    {"name": "RST", "aka": ["RESET"], "dir": "in", "stands": [-0.5, "5V+0.5"], "pulled_to": "5V", "by": ["rst", "rst2"]},
     {"name": "A", "aka": ["D", "GPIO", "IO", "pin"], "dir": "io", "number": true, "gives": "5V", "stands": [-0.5, "5V+0.5"], "high_from": "0.6*5V", "gives_ma": [20, 40], "by": ["abs", "ih", "ma"]},
     {"name": "IOREF", "dir": "other", "by": ["5v"]}
    ],
    "evidence": {
+    "rst2": {"kind": "reasoned", "quote": "the chip alone stands 13 V at RESET; on the board that diode goes from RESET to 5V, so more than 5.5 V there would reach everything on the 5 V side"},
+    "rst": {"kind": "maker's page", "url": "https://docs.arduino.cc/resources/schematics/A000066-schematics.pdf", "page": 1, "quote": "CD1206-S01575"},
     "abs": {"kind": "data sheet", "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf", "page": 258, "quote": "Voltage on any pin except RESET with respect ... -0.5 ... VCC + 0.5"},
     "ih": {"kind": "data sheet", "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf", "page": 258, "quote": "Input high voltage, except ... 0.6VCC(2)"},
     "ma": {"kind": "maker's page", "url": "https://store.arduino.cc/products/arduino-uno-rev3", "quote": "Each pin can provide or receive 20 mA as recommended operating condition ... A maximum of 40mA is the value that must not be exceeded on any I/O pin"},
@@ -214,11 +217,13 @@
     {"name": "TX", "aka": ["TXD", "TX0", "TX1", "D1/TX"], "dir": "out", "gives": "5V", "gives_ma": [20, 40], "also": "1", "by": ["ma"]},
     {"name": "RX", "aka": ["RXD", "RX0", "RXI", "D0/RX"], "dir": "in", "stands": [-0.5, "5V+0.5"], "high_from": "0.6*5V", "also": "0", "by": ["abs", "ih"]},
     {"name": "AREF", "dir": "other", "by": ["5v"]},
-    {"name": "RST", "aka": ["RESET"], "dir": "in", "stands": [-0.5, 13.0], "pulled_to": "5V", "by": ["abs"]},
+    {"name": "RST", "aka": ["RESET"], "dir": "in", "stands": [-0.5, "5V+0.5"], "pulled_to": "5V", "by": ["rst", "rst2"]},
     {"name": "A", "aka": ["D", "GPIO", "IO", "pin"], "dir": "io", "number": true, "gives": "5V", "stands": [-0.5, "5V+0.5"], "high_from": "0.6*5V", "gives_ma": [20, 40], "by": ["abs", "ih", "ma"]},
     {"name": "IOREF", "dir": "other", "by": ["5v"]}
    ],
    "evidence": {
+    "rst2": {"kind": "reasoned", "quote": "the chip alone stands 13 V at RESET; on the board that diode goes from RESET to 5V, so more than 5.5 V there would reach everything on the 5 V side"},
+    "rst": {"kind": "maker's page", "url": "https://docs.arduino.cc/resources/schematics/A000067-schematics.pdf", "page": 1, "quote": "CD1206-S01575"},
     "abs": {"kind": "data sheet", "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/ATmega640-1280-1281-2560-2561-Datasheet-DS40002211A.pdf", "page": 355, "quote": "with respect to Ground ................................-0.5V to VCC+0.5V"},
     "ih": {"kind": "data sheet", "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf", "page": 258, "quote": "Input high voltage, except ... 0.6VCC(2)"},
     "ma": {"kind": "data sheet", "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/ATmega640-1280-1281-2560-2561-Datasheet-DS40002211A.pdf", "page": 355, "quote": "DC Current per I/O Pin ................................................ 40.0mA"},
@@ -244,11 +249,12 @@
     {"name": "TX", "aka": ["TXD", "TX0", "TX1", "D1/TX"], "dir": "out", "gives": "5V", "gives_ma": [20, 40], "also": "1", "by": ["ma"]},
     {"name": "RX", "aka": ["RXD", "RX0", "RXI", "D0/RX"], "dir": "in", "stands": [-0.5, "5V+0.5"], "high_from": "0.6*5V", "also": "0", "by": ["abs", "ih"]},
     {"name": "AREF", "dir": "other", "by": ["5v"]},
-    {"name": "RST", "aka": ["RESET"], "dir": "in", "stands": [-0.5, 13.0], "pulled_to": "5V", "by": ["abs"]},
+    {"name": "RST", "aka": ["RESET"], "dir": "in", "stands": [-0.5, "5V+0.5"], "pulled_to": "5V", "by": ["abs", "rst"]},
     {"name": "A", "aka": ["D", "GPIO", "IO", "pin"], "dir": "io", "number": true, "gives": "5V", "stands": [-0.5, "5V+0.5"], "high_from": "0.6*5V", "gives_ma": [20, 40], "by": ["abs", "ih", "ma"]},
     {"name": "IOREF", "dir": "other", "by": ["5v"]}
    ],
    "evidence": {
+    "rst": {"kind": "reasoned", "quote": "the chip alone stands 13 V at RESET, but about 12 V there means \"be programmed\", and a resistor joins the pin to the board's 5 V; the lower limit is given on purpose"},
     "abs": {"kind": "data sheet", "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7766-8-bit-AVR-ATmega16U4-32U4_Datasheet.pdf", "page": 383, "quote": "Voltage on any Pin except RESET and VBUS"},
     "ih": {"kind": "data sheet", "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7766-8-bit-AVR-ATmega16U4-32U4_Datasheet.pdf", "page": 383, "quote": "Input High Voltage, ... 0.2VCC+0.9"},
     "ma": {"kind": "data sheet", "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7766-8-bit-AVR-ATmega16U4-32U4_Datasheet.pdf", "page": 383, "quote": "DC Current per I/O Pin . . . . . . . . . . . . . . . . . . 40.0mA"},
