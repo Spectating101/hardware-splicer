@@ -72,3 +72,10 @@ def test_a_line_is_looked_up_once_and_a_shop_that_is_down_is_asked_again(tmp_pat
 def test_a_code_for_a_name_is_still_matched_by_the_search_words(tmp_path, shop):
     did, (line,), check = _settle(tmp_path, shop, {"item": "BZ-05", "find": "5V 主動式 蜂鳴器", "qty": 1, "unit_price_ntd": 20, "origin": "new"})
     assert did["found"] == 1 and check["count"]["found"] == 1 and check["count"]["not_checked"] == 0
+
+
+def test_a_listing_for_one_thing_goes_before_one_with_many_sizes():
+    line = {"item": "12 mm push button", "find": "12mm 按鈕開關", "unit_price_ntd": 13}
+    many = {"name": "12/16/19/22MM 金屬按鈕開關", "ntd": [13.0, 160.0], "stock": 5}
+    one = {"name": "12mm 按鈕開關 自復位", "ntd": [16.0, 16.0], "stock": 5}
+    assert price_clerk._best(line, [many, one]) is one

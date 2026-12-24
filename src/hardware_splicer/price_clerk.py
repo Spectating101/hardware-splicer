@@ -37,7 +37,10 @@ def _best(line: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str, Any] | 
             continue
         price = asked[0]
         away = abs(math.log(price / guess)) if guess and price else 0.0
-        if away > math.log(FAR) or away >= score:
+        if away > math.log(FAR):
+            continue
+        away += 0.5 * math.log(max(asked[1] / asked[0], 1.0)) if asked[0] else 0.0  # one listing with many sizes leaves the buyer to guess which
+        if away >= score:
             continue
         if pe.same_part(line, row)[0] or pe.same_part({"item": str(line.get("find") or "")}, row)[0] and pe.same_part(line, row)[0] is not False:
             best, score = row, away
