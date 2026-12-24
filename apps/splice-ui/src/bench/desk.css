@@ -145,3 +145,7 @@ summary.dk-group-head { list-style: none; } summary.dk-group-head::-webkit-detai
 .dk-now-line { display: flex; gap: 10px; align-items: center; min-width: 0; flex: 1; } .dk-now-line > i { width: 8px; height: 8px; flex: none; border-radius: 50%; border: 1.5px solid var(--b-text-3); } .dk-now-line > i[data-is="working"] { background: var(--b-accent); border-color: var(--b-accent); } .dk-now-do { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .dk-now-do label > span { font-size: var(--b-fs-1); }
 
 .dk-known { display: grid; gap: 16px; max-width: 640px; width: 100%; } .hs-bench .dk-known h2 { font-size: var(--b-fs-4); } .dk-known ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; } .dk-known li + li { border-top: 1px solid var(--b-line); } .dk-known li > button { display: grid; gap: 8px; width: 100%; border: 0; background: none; text-align: left; cursor: pointer; padding: 12px 0; } .dk-known li > button:hover > strong { color: var(--b-accent); } .dk-known li > button > span { color: var(--b-text-2); }
+
+.dk-rest { border-top: 1px solid var(--b-line); } .dk-rest > summary { cursor: pointer; padding: 12px 0; color: var(--b-text-2); } .dk-rest ul { list-style: none; margin: 0; padding: 0; } .dk-rest li { display: flex; align-items: center; gap: 16px; border-top: 1px solid var(--b-line); padding: 8px 0; }
+
+.hs-bench .dk-new .bd-by { flex-direction: column; gap: 6px; width: 100%; } .dk-rest li > .wb-btn { flex: none; }
