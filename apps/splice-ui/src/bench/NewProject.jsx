@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { readWords, tryJoins } from "./buildsApi.js";
 import { MapList } from "./DeviceMap.jsx";
 import { Path } from "./DeskParts.jsx";
-import { AskSettings, clock, OWN, Salvaged, useAsk } from "./Home.jsx";
+import { AskSettings, clock, OWN, Salvaged, TOGETHER, useAsk } from "./Home.jsx";
 import { Icon } from "./icons.jsx";
 import { JoinList, joinRows, JoinSheet } from "./Joins.jsx";
 import { DeviceSheet, PartSheet, useMaps } from "./Sheets.jsx";
@@ -106,14 +106,14 @@ export function NewProject({ designers, takes, startAt, seed, focus, live, maps:
             onJoin={(s) => setRecord((r) => ({ ...r, joins: [...r.joins, { a: s.name, b: join.need.part, need: join.need.key, state: s.state, says: s.why }] }))} onAdd={(piece) => setRecord((r) => ({ ...r, made: [...r.made.filter((m) => m.name !== piece.name), { ...piece, buy: true }] }))} />
             : part ? <PartSheet part={part} model={model} faults={[]} steps={[]} joins={rows} onTake={take} onJoin={(k) => { setStep("joins"); setChosen(k); }} onPick={setChosen} onClose={() => setChosen(null)} onPanel={() => setStep("joins")} />
             : <div className="bd-side-body">
-              <h3>What goes to the designer</h3>
+              <h3>What it starts from</h3>
               {taken.length + mine.made.length + out.length > 0 ? <ul className="dk-fates">{taken.map((p) => <li key={p.key}><button type="button" className="bd-link" onClick={() => setChosen(p.key)}>{p.name}</button><span>used</span></li>)}{out.map((p) => <li key={p.key}><button type="button" className="bd-link" onClick={() => setChosen(p.key)}>{p.name}</button><span>left out</span></li>)}{mine.made.map((m) => <li key={m.name}><span>{m.name}</span><button type="button" className="bd-link" onClick={() => setRecord((r) => ({ ...r, made: r.made.filter((x) => x.name !== m.name) }))}>Leave it out</button></li>)}</ul>
                 : <p>Your words and the things on the left. You may also take parts out of a device yourself, and see what they need.</p>}
               {rows.length > 0 && <p>{rows.filter((r) => r.state === "open").length} needs are still open. <button type="button" className="bd-link" onClick={() => setStep("joins")}>See the joins</button></p>}
               <AskSettings {...{ draft, setDraft, designers, who, setWho, busy, live }} />
-              <p className="bd-quiet">{!live ? "Start hs-serve to design something." : who === OWN ? "You get one line to paste. HS tests what comes back." : startAt ? `Every designer is used up. Your request is kept and starts by itself ${clock(startAt)}.` : `${takes ?? "It can take from half an hour to more than two hours."} You can watch it here, or leave.`}</p>
+              <p className="bd-quiet">{!live ? "Start hs-serve to design something." : who === TOGETHER ? "The project opens at once. You see each change, and can say something at any time." : who === OWN ? "You get one line to paste. HS tests what comes back." : startAt ? `Every designer is used up. Your request is kept and starts by itself ${clock(startAt)}.` : `${takes ?? "It can take from half an hour to more than two hours."} You can watch it here, or leave.`}</p>
               {(error || wrong) && <p className="bd-error" role="alert">{error || wrong}</p>}
-              <button type="submit" className="wb-btn is-primary" disabled={busy || !live || draft.goal.trim().length < 2}>{busy ? "Starting…" : who === OWN ? "Write the job" : "Design it"}</button>
+              <button type="submit" className="wb-btn is-primary" disabled={busy || !live || draft.goal.trim().length < 2}>{busy ? "Starting…" : who === OWN ? "Write the job" : who === TOGETHER ? "Begin" : "Design it"}</button>
             </div>}
         </section>
       </div>

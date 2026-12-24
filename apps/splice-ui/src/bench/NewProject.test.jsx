@@ -41,10 +41,11 @@ describe("A new project on the project screen", () => {
     await user.click(screen.getByRole("button", { name: "Close" }));
     await user.type(screen.getByLabelText("What it should do"), "Run it without its battery");
     expect(await screen.findByText("without its battery", { selector: "q" }, { timeout: 3000 })).toBeInTheDocument(); // what HS read, beside the words it read it in
-    await user.click(screen.getByRole("button", { name: "Design it" }));
+    await user.click(screen.getByRole("button", { name: "Begin" }));
     const [, build] = sent.find(([at]) => at === "/v1/builds");
+    expect(build.work).toBe("session");
     expect(build.splice.devices[0].modules).toEqual([expect.objectContaining({ module: "battery", state: "out", by: "rule" }), { module: "main_board", state: "used", by: "person", says: "You took it.", from: "you" }]);
     expect(build.splice.made.map((m) => m.name)).toEqual([piece.name]);
-    expect(started).toHaveBeenCalledWith("aaaaaaaaaaaa");
+    expect(started).toHaveBeenCalledWith("aaaaaaaaaaaa", null);
   }, 20000);
 });

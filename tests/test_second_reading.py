@@ -135,6 +135,14 @@ def test_a_part_everything_hangs_on_without_a_product_is_named():
     assert [g["part"][:29] for g in got] == ["Female board-to-board battery"]
 
 
+def test_structured_bom_fields_override_regex_guess():
+    assert nf.hangs_on({"item": "M3 nylon screws", "critical": True}) is True
+    assert nf.hangs_on({"item": "Proprietary flex connector", "critical": False}) is False
+    assert nf.hangs_on({"item": "Custom sensor module", "commodity": True}) is False
+    assert nf.hangs_on({"item": "Custom sensor module", "sourcing_tier": "commodity"}) is False
+    assert nf.hangs_on({"item": "Plain resistor", "sourcing_tier": "specific"}) is True
+
+
 def test_switching_on_is_not_the_main_job():
     rules = [{"id": "r1", "says": "When switch on: power out is on", "quote": "a switch", "result": "passed"}, {"id": "r3", "says": "When switch on: hold output voltage at 4 V", "quote": "4.0 V up to 3 A", "result": "not tested"}]
     report = {"function": {"main_job": {"quote": "runs a phone without its battery", "tested": True}, "rules": rules}}

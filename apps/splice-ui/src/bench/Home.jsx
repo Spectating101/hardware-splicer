@@ -116,14 +116,15 @@ function Settings({ named, who, setWho, busy, live }) {
   );
 }
 
-export const OWN = "own"; // the person's own agent, in place of a designer of HS
+export const OWN = "own";
+export const TOGETHER = "session"; // somebody works on it live, and the person can talk to them // the person's own agent, in place of a designer of HS
 
 /** What is being asked for: the words, the things and what HS takes them for, kept in this browser until it is sent. */
 export function useAsk({ seed, live, onStarted }) {
   const [draft, setDraft] = useState(loadDraft);
   const [found, setFound] = useState({});
   const [kinds, setKinds] = useState([]);
-  const [who, setWho] = useState("");
+  const [who, setWho] = useState(TOGETHER);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [mine, setMine] = useState(null); // what the person had written before HS filled the form in
@@ -157,9 +158,9 @@ export function useAsk({ seed, live, onStarted }) {
     setBusy(true); setError("");
     try {
       const started = await startBuild({ goal: draft.goal.trim(), have: draft.have.filter((h) => h.name.trim()),
-        budget_ntd: budget ? Number(budget) : null, ...(who ? { designer: who } : {}), ...(draft.after ? { after: draft.after } : {}), ...(splice ? { splice } : {}) });
+        budget_ntd: budget ? Number(budget) : null, ...(who === TOGETHER ? { work: TOGETHER } : who ? { designer: who } : {}), ...(draft.after ? { after: draft.after } : {}), ...(splice ? { splice } : {}) });
       setDraft(EMPTY);
-      onStarted(started.id);
+      onStarted(started.id, started.session_waits ?? null);
       return true;
     } catch (err) { setError(err.message); setBusy(false); return false; }
   }
@@ -174,9 +175,10 @@ export function AskSettings({ draft, setDraft, designers, who, setWho, busy, liv
   return <div className="dk-ask-set"><div className="bd-inline"><label htmlFor="bd-budget">Budget, NT$ (optional)</label>
     <input id="bd-budget" inputMode="numeric" value={draft.budget} disabled={busy} onChange={(e) => setDraft((d) => ({ ...d, budget: e.target.value }))} placeholder="2500" /></div>
     <fieldset className="bd-by" disabled={busy}><legend className="sr-only">Who does the work</legend>
-      <label><input type="radio" name="by" checked={who !== OWN} onChange={() => setWho("")} />HS designs it</label>
+      <label><input type="radio" name="by" checked={who === TOGETHER} onChange={() => setWho(TOGETHER)} />Work on it here, with me</label>
+      <label><input type="radio" name="by" checked={who !== OWN && who !== TOGETHER} onChange={() => setWho("")} />HS designs it alone</label>
       <label><input type="radio" name="by" checked={who === OWN} onChange={() => setWho(OWN)} />My own agent does</label></fieldset>
-    {named.length > 0 && who !== OWN && <Settings named={named} who={who} setWho={setWho} busy={busy} live={live} />}</div>;
+    {named.length > 0 && who !== OWN && who !== TOGETHER && <Settings named={named} who={who} setWho={setWho} busy={busy} live={live} />}</div>;
 }
 
 /** The way in: the same project screen, still empty. There is one place where a project is described, and it is the place it is worked on. */

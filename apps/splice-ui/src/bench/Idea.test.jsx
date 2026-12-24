@@ -78,8 +78,10 @@ describe("the question on the project screen", () => {
     answers["GET /v1/builds"] = { ...answers["GET /v1/builds"], can_start_at: 9e9 };
     window.history.replaceState({}, "", "/?view=new");
     render(<Bench />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("radio", { name: "HS designs it alone" }));
     expect(await screen.findByText(/Every designer is used up\. Your request is kept and starts by itself on/)).toBeInTheDocument();
-    await userEvent.setup().type(screen.getByLabelText("What it should do"), "风扇");
+    await user.type(screen.getByLabelText("What it should do"), "风扇");
     expect(screen.getByRole("button", { name: "Design it" })).toBeEnabled();
   });
 
@@ -89,6 +91,7 @@ describe("the question on the project screen", () => {
     window.history.replaceState({}, "", "/?view=new");
     render(<Bench />);
     const user = userEvent.setup();
+    await user.click(await screen.findByRole("radio", { name: "HS designs it alone" }));
     await user.click(await screen.findByRole("button", { name: "Who designs it" }));
     expect(within(screen.getByRole("group", { name: "Who designs it" })).getAllByRole("radio").map((r) => r.parentElement.textContent)).toEqual(["HS picksThe best one that has something left", expect.stringMatching(/^Gemini HeliumUsed up, back on/), "Gemini Neon97% of the week left"]);
     const claude = await screen.findByRole("checkbox", { name: "Let Claude Code design too, on my own plan" });
@@ -104,6 +107,7 @@ describe("the question on the project screen", () => {
     window.history.replaceState({}, "", "/?view=new");
     render(<Bench />);
     const user = userEvent.setup();
+    await user.click(await screen.findByRole("radio", { name: "HS designs it alone" }));
     await user.click(await screen.findByRole("button", { name: "Who designs it" }));
     expect(await screen.findByText("62% is left now, 58% of the week.")).toBeVisible();
     const box = screen.getByRole("spinbutton", { name: "Per cent of my five hours that stay mine" });

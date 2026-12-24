@@ -227,14 +227,19 @@ BY_NAME = {r.name: r for r in RECIPES}
 def read_env_file(root: Path | None = None) -> dict[str, str]:
     path = (root or tools_dir()) / ENV_FILE
     out: dict[str, str] = {}
-    if path.is_file():
-        for line in path.read_text(encoding="utf-8").splitlines():
-            line = line.strip()
-            if line.startswith("export "):
-                line = line[7:]
-            if line and not line.startswith("#") and "=" in line:
-                key, value = line.split("=", 1)
-                out[key.strip()] = value.strip().strip('"')
+    try:
+        if not path.is_file():
+            return out
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return out
+    for line in lines:
+        line = line.strip()
+        if line.startswith("export "):
+            line = line[7:]
+        if line and not line.startswith("#") and "=" in line:
+            key, value = line.split("=", 1)
+            out[key.strip()] = value.strip().strip('"')
     return out
 
 

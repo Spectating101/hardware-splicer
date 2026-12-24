@@ -40,6 +40,7 @@ describe("Start page and project page", () => {
     answers["POST /v1/builds"] = DONE;
     window.history.replaceState({}, "", "/?view=new");
     render(<Bench />);
+    await user.click(await screen.findByRole("radio", { name: "HS designs it alone" }));
     const go = await screen.findByRole("button", { name: "Design it" });
     await screen.findByText(/It can take from half an hour to more than two hours/);
     expect(go).toBeDisabled();
@@ -59,6 +60,7 @@ describe("Start page and project page", () => {
     answers["POST /v1/builds/salvage"] = { kinds, items: [{ name: "Xiaomi 4C", is: { kind: null, sure: false, choices: ["phone", "wifi router"], why: "" }, match: null }] };
     window.history.replaceState({}, "", "/?view=new");
     render(<Bench />);
+    await user.click(await screen.findByRole("radio", { name: "HS designs it alone" }));
     await screen.findByText(/half an hour to more than two hours/);
     await user.type(screen.getByLabelText("What it should do"), "Watch my door");
     await user.type(screen.getByLabelText("Thing 1"), "Xiaomi 4C");
@@ -77,6 +79,7 @@ describe("Start page and project page", () => {
     answers["POST /v1/builds/salvage"] = { kinds: [{ kind: "phone", say: "a phone" }, { kind: "robot vacuum", say: "a robot vacuum" }], items: [{ name: "Mi 11", is: { kind: "phone", say: "a phone", sure: true, choices: [] }, match: null }] };
     window.history.replaceState({}, "", "/?view=new");
     render(<Bench />);
+    await user.click(await screen.findByRole("radio", { name: "HS designs it alone" }));
     await screen.findByText(/half an hour to more than two hours/);
     await user.type(screen.getByLabelText("Thing 1"), "Mi 11");
     expect(await screen.findByText(/HS takes this for a phone/, {}, { timeout: 3000 })).toBeInTheDocument();
@@ -86,10 +89,12 @@ describe("Start page and project page", () => {
   });
 
   it("warns plainly before anyone opens something that can kill them", async () => {
+    const user = userEvent.setup();
     window.history.replaceState({}, "", "/?view=new");
     render(<Bench />);
+    await user.click(await screen.findByRole("radio", { name: "HS designs it alone" }));
     await screen.findByText(/It can take from half an hour to more than two hours/);
-    await userEvent.setup().type(screen.getByLabelText("Thing 1"), "microwave");
+    await user.type(screen.getByLabelText("Thing 1"), "microwave");
     expect(await screen.findByText("Do not take this apart.", {}, { timeout: 3000 })).toBeInTheDocument();
     expect(screen.getByText(/Its capacitor can kill\./)).toBeInTheDocument();
   });
@@ -99,6 +104,7 @@ describe("Start page and project page", () => {
     answers["POST /v1/builds"] = { fail: 422, detail: "The budget must be an amount in NT$." };
     window.history.replaceState({}, "", "/?view=new");
     render(<Bench />);
+    await user.click(await screen.findByRole("radio", { name: "HS designs it alone" }));
     await screen.findByText(/It can take from half an hour to more than two hours/);
     await user.type(screen.getByLabelText("What it should do"), "Dry my frames at 40 C");
     await user.click(screen.getByRole("button", { name: "Design it" }));
@@ -482,6 +488,7 @@ describe("Start page and project page", () => {
     render(<Bench />);
     await user.click(await screen.findByRole("button", { name: "Start a new version from this request" }));
     expect(screen.getByText(/This becomes a new version of the same project/)).toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "HS designs it alone" }));
     await user.click(screen.getByRole("button", { name: "Design it" }));
     expect(sent.find(([k]) => k === "POST /v1/builds")[1].after).toBe(DONE.id);
   });
@@ -492,6 +499,7 @@ describe("Start page and project page", () => {
     const user = userEvent.setup();
     window.history.replaceState({}, "", "/?view=new");
     render(<Bench />);
+    await user.click(await screen.findByRole("radio", { name: "HS designs it alone" }));
     await screen.findByText(/It can take from half an hour to more than two hours/);
     await user.click(screen.getByRole("button", { name: "Who designs it" }));
     expect(within(screen.getByRole("group", { name: "Who designs it" })).getAllByRole("radio").map((r) => r.parentElement.textContent)).toEqual([expect.stringMatching(/^HS picks/), "Gemini Helium", "Gemini Neon"]);

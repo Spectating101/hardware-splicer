@@ -30,7 +30,20 @@ def _named(line: dict[str, Any], most: int = 90) -> str:
 
 
 def hangs_on(line: dict[str, Any]) -> bool:
-    """Whether the thing does not work without this very part: everything but what any parts shop has."""
+    """Whether the thing does not work without this very part.
+
+    Prefer explicit structured BOM fields (`critical` / `commodity` / `sourcing_tier`) over regex guessing;
+    keep the name heuristic only as a legacy fallback for untyped lines.
+    """
+    if isinstance(line.get("critical"), bool):
+        return line["critical"]
+    if isinstance(line.get("commodity"), bool):
+        return not line["commodity"]
+    tier = str(line.get("sourcing_tier") or line.get("part_class") or "").strip().lower()
+    if tier in ("commodity", "generic", "consumable", "standard_hardware"):
+        return False
+    if tier in ("specific", "critical", "proprietary", "custom", "module"):
+        return True
     item = str(line.get("item") or line.get("description") or line.get("part") or "")
     head = re.split(r"\s*[(,;]|\s+(?:for|with|from|in|on|of|that|which)\s+", item, maxsplit=1)[0]
     return bool(_ONE_DEVICE.search(item)) or not _ANY_SHOP.search(head)
