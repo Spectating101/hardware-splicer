@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { faultsOf, matcher, pathOf, spliceOf, stepsOf } from "./splice.js";
+import { faultsOf, matcher, pathOf, spliceOf, stepsOf, toMend } from "./splice.js";
 
 const row = (name, from, more = {}) => ({ name, qty: 1, from, ...more });
 const project = { parts: [row("12 V adapter of a scrapped router", "salvage", { donor: "a scrapped router" }), row("Arduino Nano controller board", "buy"), row("LCD display 16 x 2 characters, blue", "buy"),
@@ -63,5 +63,11 @@ describe("the splice of a project", () => {
     const faults = faultsOf({ build: b, made: own, model });
     expect(faults[0]).toMatchObject({ first: true, stops: true, by: "What you asked for" });
     expect(pathOf({ made: own, model, faults })[2]).toMatchObject({ state: "open", says: "1 part, not settled" }); // drawn is not done while something stops it
+  });
+
+  it("hands on what was found with who found it and what to do, and leaves out what nothing was run on", () => {
+    const said = toMend([{ says: "Lamp holder needs a 6 mm hole", by: "Check before I buy", instead: "Drill 6 mm." }, { says: "x", by: "Not tested" }]);
+    expect(said).toBe("Please settle what was found, or say why it stays:\n1. Lamp holder needs a 6 mm hole Instead: Drill 6 mm. (Check before I buy)");
+    expect(toMend([])).toBe("");
   });
 });
