@@ -44,3 +44,22 @@ def test_nothing_is_said_of_a_device_nobody_has_read():
 def test_take_this_makes_the_needs_of_the_part_open():
     found = splice_joins.look(checked({"taken": [{"name": "Main board", "device": PHONE, "map": "phone-android-cracked", "module": "main_board"}]}), HAVE, ["phone-android-cracked", None])
     assert power(found)["device"] == PHONE
+
+
+def test_a_design_does_not_begin_with_a_join_that_destroys(monkeypatch, tmp_path):
+    import pytest
+
+    from hardware_splicer import builds
+
+    monkeypatch.setenv("HARDWARE_SPLICER_STATE_DIR", str(tmp_path))
+    monkeypatch.setattr(builds, "_launch", lambda state, *a: state)
+    taken = {"taken": [{"name": "Main board", "device": PHONE, "map": "phone-android-cracked", "module": "main_board"}]}
+    need = power(splice_joins.look(checked(taken), HAVE, ["phone-android-cracked", None]))["key"]
+    ask = {"goal": "run the phone without its battery", "have": HAVE}
+    with pytest.raises(builds.BuildError, match="cannot be joined"):
+        builds.start({**ask, "splice": {**taken, "joins": [{"a": ADAPTER, "b": "Main board", "need": need}]}})
+    assert not (tmp_path / "builds").exists() or not any((tmp_path / "builds").glob("*/splice.json"))
+    state = builds.start({**ask, "splice": taken})
+    from pathlib import Path
+
+    assert (Path(state["job_dir"]) / "splice.json").is_file()

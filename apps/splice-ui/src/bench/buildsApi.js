@@ -91,3 +91,10 @@ export const modelUrl = (id, path) => `${API_BASE}/v1/builds/${encodeURIComponen
 export const pictureUrl = (id, path) => `${API_BASE}/v1/builds/${encodeURIComponent(id)}/picture?path=${encodeURIComponent(path)}`;
 export const cardUrl = (id, path) => `${pictureUrl(id, path)}&small=true`;
 export const bundleUrl = (id) => `${API_BASE}/v1/builds/${encodeURIComponent(id)}/bundle`;
+/** The same joins before there is a project: ``record`` is what was taken so far, ``have`` the things named. */
+export async function tryJoins(record, have, signal) {
+  const res = await fetch(`${API_BASE}/v1/splice-maps/joins`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ record, have }), signal });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(typeof body?.detail === "string" ? body.detail : `HS answered ${res.status}.`);
+  return body;
+}

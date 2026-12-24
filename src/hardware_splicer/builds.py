@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .agent_run_receipts import AgentRunReceipts, RunConflict, RunUnavailable
-from . import allowance, build_flow, build_time, claude_designer, device_names, household, idea_reader, not_finished, owned_parts, price_evidence, second_reading, splice_ask, splice_facts, splice_lines, stoppable, whole_bill
+from . import allowance, build_flow, build_time, claude_designer, device_names, household, idea_reader, not_finished, owned_parts, price_evidence, second_reading, splice_ask, splice_facts, splice_joins, splice_lines, splice_record, stoppable, whole_bill
 from .build_flow import first_answer as _first
 from .state_paths import state_dir
 
@@ -295,6 +295,19 @@ def known_of(have: list[Any]) -> list[str]:
     return out
 
 
+def _chosen(record: Any, have: list[dict[str, str]]) -> dict[str, Any] | None:
+    """What the person took out of their old devices and joined before the design began. A join that would destroy something is no way to begin."""
+    if not record:
+        return None
+    try:
+        checked = splice_record.checked(record)
+    except splice_record.BadRecord as exc:
+        raise BuildError(str(exc)) from exc
+    if bad := splice_joins.refused(checked, have, maps_of({"request": {"have": have}})):
+        raise BuildError(f"{bad[0]['a']} cannot be joined to {bad[0]['b']}: {bad[0]['says']}")
+    return checked
+
+
 def start(payload: dict[str, Any], *, reader: Callable[[str], dict] | None = None, designer: Callable | None = None,
           wait: bool = False, rule_reader: Callable[[str], dict] | None = None, researcher: Callable[[str], dict] | None = None,
           reviewer: Callable[[Path, str, str], tuple[str, str]] | None = None, idea_of: Callable[[str, str], dict] | None = None,
@@ -315,9 +328,12 @@ def start(payload: dict[str, Any], *, reader: Callable[[str], dict] | None = Non
     who = str(payload.get("designer") or "")  # none chosen: HS takes the one with allowance left when the design starts
     if designer is None and who and who != build_flow.OWN_AGENT and who not in {d["id"] for d in designers()}:
         raise BuildError("HS does not know that designer. Leave the choice to HS, or pick one from the list.")
+    record = _chosen(payload.get("splice"), have)
     build_id = uuid.uuid4().hex[:12]
     job = root() / build_id
     job.mkdir(parents=True, mode=0o700)
+    if record:
+        splice_record.save(job, record)
     title = " ".join(str(payload.get("title") or "").split())[:80] or _title(goal)
     state: dict[str, Any] = {
         "id": build_id, "kind": "build", "state": "running", "stage": "reading", "title": title, "job_dir": str(job),

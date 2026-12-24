@@ -52,6 +52,19 @@ def create_splice_map_router() -> APIRouter:
         except device_names.KindError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from None
 
+    @router.post("/joins")
+    def joins_before_a_project(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        """{record, have}: what the parts taken so far still need, before there is a project to ask."""
+        from . import builds, splice_joins, splice_record
+
+        have = payload.get("have")
+        if not isinstance(have, list) or len(have) > 40 or not all(isinstance(h, dict) and isinstance(h.get("name"), str) for h in have):
+            raise HTTPException(status_code=422, detail="have must be a list of up to 40 things, each with its name")
+        try:
+            return splice_joins.look(splice_record.checked(payload.get("record") or {}), have, builds.maps_of({"request": {"have": have}}))
+        except splice_record.BadRecord as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
     @router.get("/{device_id}")
     def one(device_id: str) -> dict[str, Any]:
         """The whole map, as it is written."""
