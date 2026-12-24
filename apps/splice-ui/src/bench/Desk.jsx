@@ -19,10 +19,10 @@ export const STEP_OF = { have: "have", joins: "joins", overview: "design", parts
 const FIRST = { have: "have", joins: "joins", design: "overview", checks: "checks", build: "steps" };
 
 /** How much is open, and the most serious of it in a few words. The whole text stands in one place, and this leads there. */
-function OpenStrip({ faults, onFault }) {
+function OpenStrip({ faults, onFault, needs = 0, onNeeds }) {
   const stops = faults.filter((f) => f.stops);
   const waits = faults.length - stops.length;
-  if (!faults.length) return <div className="dk-open"><p className="dk-open-none">Nothing is noted as open. That is not a check.</p></div>;
+  if (!faults.length) return <div className="dk-open"><p className="dk-open-none">{needs ? <><button type="button" className="bd-link" onClick={onNeeds}>{needs === 1 ? "1 need is still open" : `${needs} needs are still open`}</button>. No fault is written down yet.</> : "Nothing is noted as open. That is not a check."}</p></div>;
   return (
     <div className="dk-open"><button type="button" className="dk-open-head" onClick={() => onFault(stops[0] ?? faults[0])}>
       <strong>{stops.length ? `${stops.length} to settle` : "No fault that stops it is written down"}</strong>{waits > 0 && <span>{waits} can wait</span>}
@@ -124,7 +124,7 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
       </div>
       <Talk id={build.id} session={session} look={look_} about={part ? { kind: "part", key: part.key, name: part.name } : device ? { kind: "device", key: device.key, name: device.name } : join ? { kind: "join", key: join.key, name: join.title } : fault ? { kind: "fault", key: fault.key, name: fault.says } : null}
         onKept={onOpen} onAbout={(name) => { const x = model.parts.find((p) => p.name === name) ?? model.devices.find((d) => d.name === name); if (x) setChosen(x.key); }} />
-      <OpenStrip faults={faults} onFault={(f) => { onPanel("checks"); setChosen(f.key); }} />
+      <OpenStrip needs={rows.filter((r) => r.state === "open").length} onNeeds={() => goTo("joins")} faults={faults} onFault={(f) => { onPanel("checks"); setChosen(f.key); }} />
     </div></DeskContext.Provider>
   );
 }
