@@ -68,7 +68,7 @@ function KeptTests({ project, links, onRead }) {
       {failed > 0 && <section><h3>Does not check out</h3><TestList links={links} rows={by("failed")} /></section>}
       {open > 0 && <section><h3>Not tested</h3><TestList links={links} rows={by("not_tested")} /></section>}
       {worked > 0 && <section><h3>Checks out</h3><TestList links={links} rows={by("passed")} /></section>}
-      <section><h3>Who read it a second time</h3>{project.reviews.length === 0 ? <p>Nobody yet.</p> : <ul className="bd-reviews">{project.reviews.map((r, i) => <li key={i}>
+      <section><h3>Who read it a second time</h3>{project.reviews.length === 0 ? <p>Nobody has read this design a second time.</p> : <ul className="bd-reviews">{project.reviews.map((r, i) => <li key={i}>
         <div><strong>{r.by}</strong><span>{day(r.on)}</span></div><p>{r.verdict}</p>
         {r.found != null && <p className="bd-quiet">{r.found === 0 ? "Found nothing wrong." : `Found ${count(r.found, "problem")}${r.fixed != null ? `, ${r.fixed === r.found ? r.found === 1 ? "now mended" : "all mended" : `${r.fixed} mended, ${r.found - r.fixed} still open`}` : ""}.`}</p>}
         {r.path && READS.test(r.path) && <button type="button" className="bd-link" onClick={() => onRead(r.path)}>Read the review</button>}</li>)}</ul>}</section>
@@ -109,6 +109,7 @@ function KeptOverview({ build, project, files, links, onPanel, onAgain }) {
     <>
       <p className="bd-says">{project.summary}</p>
       {project.standing.why && <p className="bd-quiet">{sentence(project.standing.why)}</p>}
+      <p className="bd-quiet">{project.reviews.length ? `Read ${project.reviews.length === 1 ? "once" : `${project.reviews.length} times`} by somebody who did not design it. What they found is under Tests; what is still open stands here.` : "Nobody has read this design a second time."}</p>
       <Open open={project.open} links={links} />
       <ul className="bd-goes">{goes.map(([key, name, line]) => <li key={key}><button type="button" onClick={() => onPanel(key)}><strong>{name}</strong><span>{line}</span><Icon name="chevron" size={14} /></button></li>)}</ul>
       {project.goal && <section><h3>What you asked for</h3><p>{project.goal}</p><StartingFrom have={have} maps={build.maps} /></section>}

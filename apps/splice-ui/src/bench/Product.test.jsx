@@ -39,7 +39,7 @@ describe("Start page and project page", () => {
     answers["POST /v1/builds"] = DONE;
     render(<Bench />);
     const go = await screen.findByRole("button", { name: "Design it" });
-    await screen.findByText(/Takes about an hour/);
+    await screen.findByText(/It can take from half an hour to more than two hours/);
     expect(go).toBeDisabled();
     await user.type(screen.getByLabelText("What it should do"), "Dry my frames at 40 C");
     await user.type(screen.getByLabelText("Thing 1"), "broken printer");
@@ -52,7 +52,7 @@ describe("Start page and project page", () => {
 
   it("warns plainly before anyone opens something that can kill them", async () => {
     render(<Bench />);
-    await screen.findByText(/Takes about an hour/);
+    await screen.findByText(/It can take from half an hour to more than two hours/);
     await userEvent.setup().type(screen.getByLabelText("Thing 1"), "microwave");
     expect(await screen.findByText("Do not take this apart.", {}, { timeout: 3000 })).toBeInTheDocument();
     expect(screen.getByText(/Its capacitor can kill\./)).toBeInTheDocument();
@@ -62,7 +62,7 @@ describe("Start page and project page", () => {
     const user = userEvent.setup();
     answers["POST /v1/builds"] = { fail: 422, detail: "The budget must be an amount in NT$." };
     render(<Bench />);
-    await screen.findByText(/Takes about an hour/);
+    await screen.findByText(/It can take from half an hour to more than two hours/);
     await user.type(screen.getByLabelText("What it should do"), "Dry my frames at 40 C");
     await user.click(screen.getByRole("button", { name: "Design it" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("The budget must be an amount");
@@ -283,26 +283,49 @@ describe("Start page and project page", () => {
     expect(opened).toHaveBeenCalledWith("plotter");
   });
 
+  const FAULT = { says: "The lid sensor is wired to the wrong pin.", more: "machine.json:40 says D4." };
+  const READING = { readings: 2, tried: false, of_this: true, changed_since: false, by: "Gemini Neon", known: 1, open: [FAULT], earlier: [{ says: "The lead is too short.", is: "mended" }, { says: "The box is too small.", is: "not named again" }],
+    says: "A second reader has read this design twice. In this version 1 serious fault is known.", line: "1 serious fault known" };
+  const POINTS = [{ kind: "fault", blocks: true, says: "1 serious fault is known", next: "Let a designer mend it." }, { kind: "part", blocks: true, part: "Battery plug", says: "no product is found for the part \"Battery plug\"", next: "Find this part for sale first." }];
+
   it("shows what a second reader found, and does not dress it as a success", async () => {
     const user = userEvent.setup();
-    answers[`GET /v1/builds/${DONE.id}`] = { ...DONE, result: { ok: true, review: { blocking: 2, by: "Gemini Neon", text: "1. The lid sensor is wired to the wrong pin." } } };
+    answers[`GET /v1/builds/${DONE.id}`] = { ...DONE, reading: READING, open_points: POINTS };
     window.history.replaceState({}, "", `/?build=${DONE.id}`);
     render(<Bench />);
-    expect(await screen.findByText("Reviewed: problems found")).toHaveClass("is-problems");
-    expect(screen.getByText(/A second reader found 2 problems in it, so do not build it yet/)).toBeInTheDocument();
+    await screen.findByText(FAULT.says);
+    expect(screen.getByText(", 1 serious fault known")).toBeInTheDocument();
+    expect(screen.getByText("Not finished")).toHaveClass("is-problems");
+    expect(screen.queryByText(/Worked in simulation/)).toBeNull();
+    expect(screen.getByRole("heading", { name: "What is missing" }).parentElement).toHaveTextContent(/No product is found for the part "Battery plug".*Find this part for sale first/);
+    expect(screen.getByText(FAULT.says)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Read what it found" }));
-    expect(screen.getByRole("heading", { name: "What the second reader found: 2 problems" })).toBeInTheDocument();
-    expect(screen.getByText("The lid sensor is wired to the wrong pin.")).toBeInTheDocument();
-    expect(screen.getByText(/Read by Gemini Neon, not by a person/)).toBeInTheDocument();
-    expect(screen.queryByText(/An earlier reading/)).toBeNull();
+    const tests = within(screen.getByRole("tabpanel"));
+    expect(tests.getByRole("heading", { name: "Known in this version: 1 serious fault" })).toBeInTheDocument();
+    expect(tests.getAllByRole("definition")[0].previousElementSibling).toHaveTextContent("serious fault known");
+    expect(tests.getByText("The lead is too short.")).toHaveTextContent("Mended, says a later reader");
+    expect(tests.getByText("The box is too small.")).toHaveTextContent("not named by the next reader");
+    expect(tests.getByText(/Read by Gemini Neon, not by a person/)).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/Nobody has read/);
   });
 
-  it("says when the reviewed design is one that was corrected after an earlier reading", async () => {
-    answers[`GET /v1/builds/${DONE.id}`] = { ...DONE, result: { ok: true, review: { blocking: 0, by: "Gemini Neon", text: "Fine now.", first: { blocking: 1, text: "Wrong pin." } } } };
+  it.each([["being made", { state: "running", stage: "designing", result: null }, "Working on it"], ["stopped", { stage: "stopped", result: null }, "Not finished"], ["unfinished", { result: { ok: false } }, "Not finished"], ["waiting", { state: "waiting", stage: "allowance", result: null }, "Waiting"]])(
+    "counts the known faults in the state line of a design that is %s", async (_, more, label) => {
+      answers[`GET /v1/builds/${DONE.id}`] = { ...DONE, ...more, reading: READING };
+      window.history.replaceState({}, "", `/?build=${DONE.id}`);
+      render(<Bench />);
+      await screen.findAllByText(FAULT.says);
+      expect(screen.getByText(", 1 serious fault known")).toBeInTheDocument();
+      expect(screen.getAllByText(label)[0]).toBeInTheDocument();
+      expect(document.body).not.toHaveTextContent(/Nobody has read/);
+    });
+
+  it("says when the design was changed after it was read clean", async () => {
+    answers[`GET /v1/builds/${DONE.id}`] = { ...DONE, reading: { ...READING, of_this: false, known: 0, open: [], says: "A second reader has read this design twice, but it has changed since and nobody has read this version." } };
     window.history.replaceState({}, "", `/?build=${DONE.id}&panel=tests`);
     render(<Bench />);
-    expect(await screen.findByText(/An earlier reading found 1 problem. The designer worked on it/)).toBeInTheDocument();
-    expect(screen.getByText("Worked in simulation and reviewed")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Read before it was changed" })).toBeInTheDocument();
+    expect(screen.queryByText(/and reviewed$/)).toBeNull();
   });
 
   it("says when the design is being read by a second model", async () => {
@@ -313,10 +336,10 @@ describe("Start page and project page", () => {
   });
 
   it("never calls a design reviewed when the reader did not read it", async () => {
-    answers[`GET /v1/builds/${DONE.id}`] = { ...DONE, result: { ok: true, review: { blocking: null, by: "Gemini Neon", text: "Not read: too long" } } };
+    answers[`GET /v1/builds/${DONE.id}`] = { ...DONE, result: { ok: true, review: { blocking: null, by: "Gemini Neon", text: "Not read: too long" } }, reading: { readings: 0, tried: true, known: null, open: [], earlier: [], says: "A second reader was asked, but gave no verdict, so nobody has read this design a second time." } };
     window.history.replaceState({}, "", `/?build=${DONE.id}&panel=tests`);
     render(<Bench />);
-    expect(await screen.findByText(/Treat it as not reviewed/)).toBeInTheDocument();
+    expect(await screen.findByText(/gave no verdict, so nobody has read this design/)).toBeInTheDocument();
     expect(screen.getByText("Worked in simulation")).toBeInTheDocument();
     expect(screen.queryByText(/and reviewed$/)).toBeNull();
   });
@@ -333,7 +356,7 @@ describe("Start page and project page", () => {
     render(<Bench />);
     expect(await screen.findByRole("heading", { name: "What HS understood it must do" })).toBeInTheDocument();
     expect(await screen.findByText("Round 2.")).toBeInTheDocument();
-    expect(screen.getByText("1 of 2 things, when it was last tested in round 2.")).toBeInTheDocument();
+    expect(screen.getByText("1 of 2 things HS could try work, when it was last tested in round 2.")).toBeInTheDocument();
     expect(screen.getByText("When dry: heater is off.").closest("li")).toHaveTextContent("Works");
     expect(screen.getByText("Too hot: heater is off.").closest("li")).toHaveTextContent("Not yet");
     expect(screen.getByText("every night")).toBeInTheDocument();
@@ -355,7 +378,7 @@ describe("Start page and project page", () => {
     window.history.replaceState({}, "", `/?build=${DONE.id}`);
     render(<Bench />);
     expect(await screen.findByText("Dry my frames at 40 C")).toHaveClass("bd-goal");
-    expect(screen.queryByText(/Works so far|Round/)).toBeNull();
+    expect(screen.queryByText(/tests so far|Round/)).toBeNull();
   });
 
   it("opens the build steps on the steps, with what to measure folded above them", async () => {
@@ -401,7 +424,7 @@ describe("Start page and project page", () => {
     answers["POST /v1/builds"] = DONE;
     const user = userEvent.setup();
     render(<Bench />);
-    await screen.findByText(/Takes about an hour/);
+    await screen.findByText(/It can take from half an hour to more than two hours/);
     await user.click(screen.getByRole("button", { name: "Who designs it" }));
     expect(within(screen.getByRole("group", { name: "Who designs it" })).getAllByRole("radio").map((r) => r.parentElement.textContent)).toEqual([expect.stringMatching(/^HS picks/), "Gemini Helium", "Gemini Neon"]);
     expect(document.body).not.toHaveTextContent(/skip|cms/);
@@ -427,7 +450,7 @@ describe("what the page says", () => {
   it("never calls an untested machine working", () => {
     expect(meaning({ result: { ok: true }, tests: { class: null } }, MADE)).toContain("had no test for whether this machine does its job");
     for (const build of [{ state: "done", stage: "finished", result: { ok: false } }, { state: "done", stage: "stopped", result: null }, { state: "interrupted" }, { state: "error", stage: "designing" }]) {
-      expect(outcome(build)).toEqual({ tone: "problems", label: "Not finished" });
+      expect(outcome(build)).toEqual({ tone: "problems", label: "Not finished", faults: 0, draft: true });
     }
     expect(outcome({ state: "done", stage: "finished", ok: true, tested: false })).toEqual({ tone: "unknown", label: "Not tested" });
     expect(outcome({ state: "done", stage: "finished", ok: true, tested: true, untested: 2 })).toEqual({ tone: "partly", label: "Worked in simulation", open: 2 });
