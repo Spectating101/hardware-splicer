@@ -616,3 +616,36 @@ def test_a_design_taken_up_again_that_passes_goes_straight_to_its_second_reader(
         return {"ok": True, "said": ""}
     got = al.run_agent_loop(job, designer, turns=3, submissions=2, resume=True, review=lambda view, q: next(said))
     assert got["ok"] and len(told) == 1 and "wall socket" in told[0] and got["review"]["counts"] == [1, 0] and (job / "design/box.md").read_text() == "mended"
+
+
+def test_a_version_that_passed_is_not_lost_to_a_restart(tmp_path, monkeypatch):
+    """Two versions of a medicine alarm that passed were lost when HS restarted, and the mending went on from worse ones (24 Dec 2026)."""
+    monkeypatch.setattr(al, "run_suite", lambda job, design, only=None: {"ok": (ok := (design / "a.md").read_text() == "good"), "failures": [] if ok else ["worse"], "report": {}})
+    job = _job(tmp_path)
+    review = "Blocking: 1\n1. the lamp is missing"
+
+    class Restart(BaseException):
+        pass
+
+    def first(ws, prompt):
+        if (ws / "design/a.md").is_file():  # mending what the reader said, when HS is restarted
+            (ws / "design/a.md").write_text("half mended")
+            raise Restart
+        (ws / "design/a.md").write_text("good")
+        return {"ok": True, "said": ""}
+    try:
+        al.run_agent_loop(job, first, turns=3, submissions=2, review=lambda view, q: review)
+    except Restart:
+        pass
+    assert (job / "design/a.md").read_text() == "good" and (job / al.PASSED / "record.json").is_file()
+    (job / "design/a.md").write_text("half mended")  # as a draft that is taken up again
+    told = []
+
+    def second(ws, prompt):
+        told.append(prompt)
+        (ws / "design/a.md").write_text("still worse")
+        return {"ok": True, "said": ""}
+    got = al.run_agent_loop(job, second, turns=2, submissions=1, review=lambda view, q: "Blocking: 0", resume=True)
+    assert "the lamp is missing" in told[0] and "worse" in told[0]
+    assert got["ok"] and (job / "design/a.md").read_text() == "good" and got["review"]["blocking"] == 1 and got["review"]["revised_passes"] is False
+    assert not (job / al.PASSED).exists()

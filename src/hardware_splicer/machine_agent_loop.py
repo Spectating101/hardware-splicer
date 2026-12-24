@@ -794,6 +794,7 @@ def _deliver(ws_design: Path, job: Path) -> None:
 
 QUOTA = re.compile(r"quota (?:is )?(?:reached|exhausted|exceeded)|resets in \d", re.I)
 NO_DESIGNER = re.compile(r"not eligible|verify your account|sign(?:ed)? ?in|log ?in|unauthori[sz]ed", re.I)
+PASSED = "passed"     # the best version so far that passed the whole suite, kept in the job until the run ends
 FAILED_IN_A_ROW = 5   # a designer that errors this many turns running is not there (three running has recovered)
 SPARE_TURNS = 3       # a turn the designer's tool lost to an error did no design work, so up to this many are given back
 
@@ -849,6 +850,19 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
         if best:
             shutil.rmtree(best[2].parent, ignore_errors=True)
         best = (blocking if blocking is not None else 10**6, last, copy)
+        # and in the job, where a restart does not lose it: on 24 Dec 2026 two versions that passed were lost to one, and what was mended from then on was worse
+        shutil.rmtree(job / PASSED, ignore_errors=True)
+        shutil.copytree(copy, job / PASSED / "design")
+        (job / PASSED / "record.json").write_text(json.dumps({"blocking": best[0], "verdict": last, "reviewed": reviewed, "rounds": rounds}, ensure_ascii=False, default=str), encoding="utf-8")
+
+    def take_up() -> None:
+        """The best version of an earlier run that was cut short, if there was one."""
+        nonlocal best, reviewed, rounds
+        with contextlib.suppress(OSError, ValueError, KeyError, TypeError):
+            had = json.loads((job / PASSED / "record.json").read_text(encoding="utf-8"))
+            copy = Path(tempfile.mkdtemp(prefix="hs_agent_passed_")) / "design"
+            shutil.copytree(job / PASSED / "design", copy)
+            best, reviewed, rounds = (int(had["blocking"]), had["verdict"], copy), had["reviewed"], int(had["rounds"])
 
     def put_back() -> None:
         nonlocal last
@@ -858,6 +872,10 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
             last = best[1]
 
     try:
+        if resume:
+            take_up()
+            if reviewed and best and best[0]:
+                news = f"A version of it has passed HS's whole suite and is kept safe. A second model read that one; it can be wrong. Mend what is true of what it said:\n\n{reviewed.get('text_after') or reviewed.get('text')}"
         if resume and design_files(run.ws / "design"):  # taken up again: the designer hears where the design stands before it changes anything
             price_clerk.settle(job, run.ws / "design")
             ask_shops(job, run.ws / "design")
@@ -873,7 +891,7 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
                 if files:
                     prompt += "\n\nThe design's files now: " + ", ".join(files)
                 if turn == 1 and run.verdict is not None:
-                    prompt += "\n\nThis design was begun earlier and cut short; notes.md is from then. Go on with it." + (f"\n\n{news}" if news else _still_fails(run.verdict))
+                    prompt += "\n\nThis design was begun earlier and cut short; notes.md is from then. Go on with it." + (f"\n\n{news}" if news else "") + ("" if (run.verdict or {}).get("ok") else _still_fails(run.verdict))
                 if extra_files:
                     prompt += "\n\nReference files in this workspace (read them; do not copy them into design/): " + \
                               ", ".join(extra_files)
@@ -998,8 +1016,10 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
             if (run.ws / sub).is_dir():
                 shutil.copytree(run.ws / sub, kept / sub)
         build_draft.drop(job)
+        shutil.rmtree(job / PASSED, ignore_errors=True)
     except BaseException:  # stopped by the person, or broken: what there is of the design is theirs all the same
         with contextlib.suppress(OSError, ValueError):
+            put_back()  # one that passed goes before one that was being mended
             if not design_files(job / "design") and design_files(run.ws / "design"):
                 _deliver(run.ws / "design", job)
             if (run.ws / "notes.md").is_file():
