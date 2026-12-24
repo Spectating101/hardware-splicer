@@ -538,3 +538,37 @@ def test_a_long_design_is_attached_whole_and_what_hs_computed_is_left_out(tmp_pa
 def test_a_reviewer_that_cannot_run_gives_no_verdict(tmp_path, monkeypatch):
     monkeypatch.setattr(al, "_resolve_claude_api_key", lambda: "")
     assert al.blocking_count(al.claude_api_judge()(tmp_path, "q")) is None
+
+
+def test_a_tool_asked_for_by_its_own_name_runs_with_its_inputs_beside_it_or_in_args(tmp_path, monkeypatch):
+    """A designer that wrote {"tool": "hs_machine_model", "spec": {...}} was told "unknown tool" and lost a turn (24 Dec 2026)."""
+    from hardware_splicer import engineering_toolbelt as tb
+
+    run = al._Run(_job(tmp_path), [], None)
+    try:
+        asked = []
+        monkeypatch.setattr(tb, "call", lambda name, args: asked.append((name, args)) or {"ok": True})
+        run.call({"tool": "hs_energy_budget", "spec": {"loads": []}})
+        run.call({"tool": "hs_energy_budget", "args": {"spec": {"loads": []}}})
+        run.call({"tool": "hs_tool", "name": "hs_energy_budget", "args": {"spec": {"loads": []}}})
+        assert asked == [("hs_energy_budget", {"spec": {"loads": []}})] * 3
+        assert "stepper" in (run.ws / "PARTS_3D.md").read_text()
+        assert "error" in run.call({"tool": "hs_project_open"})
+    finally:
+        run.close()
+
+
+def test_what_still_fails_stands_in_the_next_turns_message_and_so_does_a_turn_that_changed_nothing(tmp_path, monkeypatch):
+    monkeypatch.setattr(al, "run_suite", lambda job, design, only=None: {"ok": False, "failures": ["the jam rule fails", "the acceptance suite exited with code 1"], "report": {}})
+    told = []
+
+    def designer(ws, prompt):
+        told.append(prompt)
+        n = len(told)
+        if n == 1:
+            (ws / "design/a.md").write_text("x")
+        if n < 4:
+            (ws / f"requests/{n:03d}.json").write_text('{"calls": [{"tool": "suite"}]}')
+        return {"ok": True, "said": ""}
+    al.run_agent_loop(_job(tmp_path), designer, turns=4, submissions=1)
+    assert "the jam rule fails" in told[1] and "exited with code" not in told[1] and "changed no file" not in told[1] and "changed no file" in told[2]

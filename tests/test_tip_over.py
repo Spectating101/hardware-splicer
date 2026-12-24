@@ -49,17 +49,18 @@ def test_the_worst_place_of_a_moving_mass_counts():
 
 
 def test_the_weakest_push_and_the_weakest_slope_can_come_from_different_poses():
-    # 1 kg low, 1 kg that is either out to the side and low, or over the middle and high. Feet 200 mm from the middle, pushed at 1 m.
-    # Out: centre 80 mm to the side and 100 mm up, so 120 mm to the edge: 2.35 N, atan(120 / 100) = 50.2 degrees.
-    # Up: centre in the middle and 1100 mm up: 3.92 N, atan(200 / 1100) = 10.3 degrees.
-    spec = {"masses": [{"name": "base", "kg": 1, "at": [0, 0, 100]}, {"name": "head", "kg": 1, "at": [160, 0, 100], "moves_to": [[0, 0, 2100]]}],
+    # 10 kg (98.07 N) on feet 200 mm from the middle, pushed at 1 m; half of it moves.
+    # Low and out: 102.0 mm to the edge at 479.7 mm up, so 10 N and atan(102.0 / 479.7) = 12 degrees.
+    # High and further in: 142.8 mm to the edge at 1015.8 mm up, so 14 N and atan(142.8 / 1015.8) = 8 degrees.
+    spec = {"masses": [{"name": "base", "kg": 5, "at": [0, 0, 100]}, {"name": "head", "kg": 5, "at": [196.06, 0, 859.4], "moves_to": [[114.48, 0, 1931.6]]}],
             "feet": [[-200, -200], [200, -200], [200, 200], [-200, 200]], "height_mm": 1000}
-    res = check({**spec, "must_hold_n": 3, "slope_deg": 5})
-    assert res["weakest_push"]["push_to_tip_n"] == pytest.approx(2.35, abs=0.01) and res["weakest_push"]["pose"] == "as it stands"
-    assert res["weakest_slope"]["tips_at_slope_deg"] == pytest.approx(10.3, abs=0.05) and "head at" in res["weakest_slope"]["pose"]
-    assert not res["ok"] and len(res["problems"]) == 1 and "as it stands" in res["problems"][0]
-    assert [p.split(" ")[1] for p in check({**spec, "must_hold_n": 2, "slope_deg": 12})["problems"]] == ["goes"]
-    assert check({**spec, "must_hold_n": 2, "slope_deg": 5})["ok"]
+    res = check({**spec, "must_hold_n": 12, "slope_deg": 5})
+    assert res["weakest_push"]["push_to_tip_n"] == pytest.approx(10, abs=0.01) and res["weakest_push"]["pose"] == "as it stands"
+    assert res["weakest_slope"]["tips_at_slope_deg"] == pytest.approx(8, abs=0.01) and "head at" in res["weakest_slope"]["pose"]
+    assert not res["ok"] and len(res["problems"]) == 1 and "10 N" in res["problems"][0] and "as it stands" in res["problems"][0]
+    slope = check({**spec, "must_hold_n": 9, "slope_deg": 10})
+    assert len(slope["problems"]) == 1 and "8.0 degree slope (head at" in slope["problems"][0]
+    assert check({**spec, "must_hold_n": 9, "slope_deg": 5})["ok"]
 
 
 def test_slides_first_on_a_smooth_floor():
