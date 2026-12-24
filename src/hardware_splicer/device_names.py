@@ -87,10 +87,18 @@ def _word(w: str) -> str:
     return w
 
 
+@lru_cache(maxsize=1)
+def _latin() -> list[tuple[str, str]]:
+    """Makers' Chinese names with their Latin ones, longest first. Xiaomi's stay: its families are written with them."""
+    return sorted(((zh, m) for m, row in names()["makers"].items() if m != "xiaomi" for zh in row["names"].split("|") if re.fullmatch(r"[\u3400-\u9fff]+", zh)), key=lambda r: -len(r[0]))
+
+
 def flat(name: str) -> str:
-    """Lower case, one width, a space between Chinese and Latin, glued and mistyped family names mended."""
+    """Lower case, one width, makers by their Latin names, a space between Chinese and Latin, glued and mistyped family names mended."""
     text = unicodedata.normalize("NFKC", str(name)).lower().replace("_", " ").replace("–", "-").replace("‐", "-").replace("’", "'")
-    text = re.sub(r"(?<=[㐀-鿿])(?=[a-z0-9])|(?<=[a-z0-9])(?=[㐀-鿿])", " ", text)
+    for zh, maker in _latin():
+        text = text.replace(zh, f" {maker} ")
+    text = re.sub(r"(?<=[\u3400-\u9fff])(?=[a-z0-9])|(?<=[a-z0-9])(?=[\u3400-\u9fff])", " ", text)
     return " ".join(re.sub(r"[a-z0-9]+", lambda m: _word(m.group(0)), text).split())
 
 
