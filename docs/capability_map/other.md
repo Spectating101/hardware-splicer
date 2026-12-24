@@ -38,7 +38,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `runtime` | 273 | 6 | product | TMRC | (no description) |
 | `behaviour_reader` | 271 | 4 | product | TMRC | A model writes down what a request says the machine must do, as rules HS can run. HS keeps only what the request says. ``request_reader`` reads a request's facts (a budget, a size, a setpoint). This r... |
 | `codex_astra_proof_bundle` | 270 | 1 | research | - | Publish a sanitized, hash-accounted Codex/Astra observer proof bundle. |
-| `splice_facts` | 261 | 2 | product | TMRC | What a splice map says about the very device a person has, for the very thing they want of it. On 24 December 2026 HS's own map held that a Xiaomi 11 Lite 5G starts on a 2 to 14 kohm resistor and 3.6 ... |
+| `splice_facts` | 262 | 2 | product | TMRC | What a splice map says about the very device a person has, for the very thing they want of it. On 24 December 2026 HS's own map held that a Xiaomi 11 Lite 5G starts on a 2 to 14 kohm resistor and 3.6 ... |
 | `codex_astra_case` | 257 | 3 | research | - | Build model-visible Codex/Astra case input without leaking outer evaluator labels. |
 | `codex_astra_context_profile` | 232 | 1 | research | - | Offline context-material profiling for durable Codex/Astra JSONL traces. The Codex usage report is authoritative for billed/reported tokens. This module only attributes serialized prompt material by b... |
 | `build_steps_check` | 218 | 1 | product | TMRC | Can the thing be built from these papers: are the screws in the list and long enough, does the glue hold on what it joins, is all a step uses there? Reads the steps as a person at the bench does, by t... |
@@ -48,11 +48,11 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `engine_summaries` | 202 | 1 | product | TMRC | One-line summaries for the engine tools, in each tool's own terms. The engine tools (``sdk_tools``) return their SDK payloads unchanged, and the toolbelt used to label them all alike ("18 found"). Eac... |
 | `bounded_process` | 196 | 5 | product | TMRC | Bounded subprocess runner: cap captured output and always reap the group. A flooding child must not fill RAM. stdout/stderr are drained on background threads that keep only a small tail. Timeouts and ... |
 | `codex_astra_identity_conflict_adjudication` | 196 | 1 | research | - | Observer-only structural adjudication for the blinded DUT identity conflict case. |
+| `not_finished` | 196 | 2 | product | TMRC | What keeps a design from being called finished, though HS's own tests pass. HS's tests find what they look for. On 24 Dec 2026 a box passed them all while a second reader knew of three serious faults,... |
 | `splice_manifest` | 182 | 2 | research | - | Splice demo manifest loading, execution metrics, and pass/fail evaluation. |
 | `graph_pin_map` | 181 | 0 | product | TMRC | Extract MCU pin numbers from a build graph — mirrors frontend graph-pin-map.ts. |
 | `bench.model` | 173 | 0 | product | TMRC | (no description) |
 | `functional_delivery` | 163 | 3 | product | TMRC | (no description) |
-| `not_finished` | 162 | 2 | product | TMRC | What keeps a design from being called finished, though HS's own tests pass. HS's tests find what they look for. On 24 Dec 2026 a box passed them all while a second reader knew of three serious faults,... |
 | `validation` | 153 | 1 | product | TMRC | (no description) |
 | `integrations.oss_export_bundle` | 150 | 1 | product | TMRC | Best-effort OSS export bundle for a compiled build directory. |
 | `integrations.kibot_reference` | 146 | 0 | product | MRC | KiBot-style fab artifact reference — compare build_compilation/ outputs. |
