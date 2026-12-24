@@ -13,6 +13,7 @@ const TOOLS = {
   hs_form_check: "compared it with real products", hs_model_search: "looked for existing 3D models", hs_part_model: "chose real parts to show", hs_machine_model: "built the 3D model of the machine",
   hs_assembly_quality: "checked that the model shows every part", hs_what_can_i_build: "looked at what your things could become",
   hs_buildability_gate: "ran the buildability checks", hs_energy_budget: "worked out the power budget",
+  hs_tip_over: "checked that it does not fall over",
   hs_projected_light: "worked out the projected picture",
   hs_shared_supply: "checked that one supply carries it all",
   hs_delay_chain: "added up the delays between the devices",

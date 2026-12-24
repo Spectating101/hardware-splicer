@@ -838,6 +838,11 @@ def _projected_light(args, _project):
     return _join_check(projected_light, args, lambda r: f"{r['straightened']['width_m']:.2f} m wide when straight" + (f", {r['light']['mean_lux']:.0f} lux" if "light" in r else ""))
 
 
+def _tip_over(args, _project):
+    from . import tip_over
+    return _join_check(tip_over, args, lambda r: f"tips at {r['weakest']['push_to_tip_n']:.0f} N or a {r['weakest']['tips_at_slope_deg']:.1f} degree slope")
+
+
 def _energy(args, _project):
     from . import energy_budget
     res = energy_budget.check_energy(args["spec"])
@@ -2798,6 +2803,12 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                    "keeps": {"type": "array", "description": "shares of the light each mirror or filter lets on, such as [0.9]"}, "room_lux": {"type": "number"}, "round": {"type": "boolean", "description": "only a circle as tall as the frame is used"},
                    "mirror": {"type": "object", "description": "{from_lens_m, size_mm: [along the slope, across], meets_deg?: 45, lens_mm?: 30}"},
                    "wants": {"type": "object", "description": "{min_lux?, min_contrast?, min_width_m?, max_pixel_mm?}"}}, ["projector", "distance_m"]), _projected_light),
+    ToolSpec("hs_tip_over", "Does a standing thing fall over: the push that tips it at a height, the slope it goes at, whether it slides first, and with a mass that "
+             "moves its worst place. Says how much wider or heavier would do.",
+             _obj({"masses": {"type": "array", "description": "[{name, kg, at: [x, y, z] mm with z up from the floor, moves_to?: [[x, y, z], ...]}]"},
+                   "feet": {"description": "[[x, y], ...] corners of what touches the floor, or {round_mm, at?: [x, y]}"}, "height_mm": {"type": "number"}, "push_at_mm": {"type": "number"},
+                   "must_hold_n": {"type": "number"}, "slope_deg": {"type": "number"}, "friction": {"type": "number", "description": "0.3 smooth floor to 0.6 rubber feet"},
+                   "use": {"type": "string", "enum": ["walked_past"], "description": "holds it to 10 degrees and a fifth of its weight"}}, ["masses", "feet", "height_mm"]), _tip_over),
     ToolSpec("hs_energy_budget", "Battery energy budget: loads, runtime, surge, DC current and fuse window.",
              _obj({"spec": {"type": "object", "description": ("{session_hours, battery: {chemistry: 'lifepo4' | 'li_ion' | 'lead_acid', nominal_v, capacity_ah, max_continuous_a?, "
                              "usable_fraction?}, loads: [{name, watts, hours, quantity?, surge_watts?, ac? (default true: set false for a DC load)}], "

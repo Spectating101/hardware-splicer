@@ -1,13 +1,13 @@
 {
  "schema": "hardware_splicer.capability_map.v2",
- "modules": 720,
- "lines": 224739,
- "tested": 633,
- "in_toolbelt": 89,
+ "modules": 721,
+ "lines": 224892,
+ "tested": 634,
+ "in_toolbelt": 90,
  "status": {
   "product": {
-   "modules": 567,
-   "lines": 185825
+   "modules": 568,
+   "lines": 185978
   },
   "research": {
    "modules": 144,
@@ -35,20 +35,20 @@
    "entry": [
     "engineering_toolbelt"
    ],
-   "reaches": 399
+   "reaches": 400
   },
   "mcp": {
    "entry": [
     "backend_mcp_server",
     "mcp_server"
    ],
-   "reaches": 558
+   "reaches": 559
   },
   "rest": {
    "entry": [
     "product_api"
    ],
-   "reaches": 555
+   "reaches": 556
   },
   "console": {
    "entry": [
@@ -62,7 +62,7 @@
     "settle_findings",
     "wiring_cli"
    ],
-   "reaches": 567
+   "reaches": 568
   }
  },
  "console_scripts": {
@@ -134,6 +134,7 @@
   "hs_delay_chain",
   "hs_shared_supply",
   "hs_projected_light",
+  "hs_tip_over",
   "hs_energy_budget",
   "hs_price_parts",
   "hs_bom_check",
@@ -170,12 +171,12 @@
  ],
  "areas": {
   "circuit boards and electronics": {
-   "modules": 168,
-   "capability_modules": 148,
-   "lines": 51843,
-   "tested": 136,
-   "product": 155,
-   "in_toolbelt": 25
+   "modules": 169,
+   "capability_modules": 149,
+   "lines": 51983,
+   "tested": 137,
+   "product": 156,
+   "in_toolbelt": 26
   },
   "salvage, donors, repair": {
    "modules": 126,
@@ -196,7 +197,7 @@
   "AI, agents and models": {
    "modules": 65,
    "capability_modules": 47,
-   "lines": 22598,
+   "lines": 22600,
    "tested": 59,
    "product": 56,
    "in_toolbelt": 1
@@ -204,7 +205,7 @@
   "parts, BOM and sourcing": {
    "modules": 61,
    "capability_modules": 47,
-   "lines": 21582,
+   "lines": 21593,
    "tested": 56,
    "product": 51,
    "in_toolbelt": 6
@@ -418,6 +419,28 @@
   ],
   [
    {
+    "module": "delay_chain",
+    "function": "main",
+    "lines": 6
+   },
+   {
+    "module": "projected_light",
+    "function": "main",
+    "lines": 6
+   },
+   {
+    "module": "shared_supply",
+    "function": "main",
+    "lines": 6
+   },
+   {
+    "module": "tip_over",
+    "function": "main",
+    "lines": 6
+   }
+  ],
+  [
+   {
     "module": "codex_astra_case",
     "function": "_canonical_json",
     "lines": 8
@@ -569,23 +592,6 @@
     "module": "robot_machine_projection",
     "function": "_upsert_component",
     "lines": 13
-   }
-  ],
-  [
-   {
-    "module": "delay_chain",
-    "function": "main",
-    "lines": 6
-   },
-   {
-    "module": "projected_light",
-    "function": "main",
-    "lines": 6
-   },
-   {
-    "module": "shared_supply",
-    "function": "main",
-    "lines": 6
    }
   ],
   [
@@ -940,7 +946,7 @@
    }
   ]
  ],
- "duplicate_lines": 554,
+ "duplicate_lines": 560,
  "similar_modules": [
   {
    "a": "text_usage_ledger",
@@ -1219,7 +1225,7 @@
 {"module":"engineering_status_api","area":"other","lines":70,"plumbing":true,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":false,"mcp":true,"rest":true,"console":true,"tests":0,"test_files":[],"importers":["product_api"],"imports":["engineering_status","guided_engineering_planner"],"scripts":[],"about":"Product API for unified engineering status and ranked next actions."},
 {"module":"engineering_status_compat","area":"parts, BOM and sourcing","lines":329,"plumbing":true,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":0,"test_files":[],"importers":["engineering_status"],"imports":["engineering_status","physical_evidence_attestation","physical_evidence_ledger"],"scripts":[],"about":"Compatibility corrections for unified engineering status. Besides message deduplication and the clean-candidate release action, this layer makes persisted physical-evidence state part of every fresh status rebuild. Cached status is not trusted: audited envelopes, HMAC attestations, ledger validity, scoped decisions, and release scope are re-read from the plan and converted into canonical blockers."},
 {"module":"engineering_status_revalidation_compat","area":"other","lines":32,"plumbing":true,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":0,"test_files":[],"importers":["engineering_status"],"imports":["engineering_status","physical_authorization_revalidation"],"scripts":[],"about":"Install fresh physical-authorization revalidation before status compilation."},
-{"module":"engineering_toolbelt","area":"parts, BOM and sourcing","lines":3281,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":true,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":47,"test_files":["test_actuator_checks.py","test_adapter_bracket.py","test_assembly_quality.py","test_atlas_handoff_intake.py","test_bench_catalog.py","test_bom_pricing_audit.py","test_builds_api.py","test_circuit_acceptance.py","test_clamshell_case.py","test_copper_route.py","test_deadboard_integration.py","test_engine_benchmark.py","test_engine_summaries.py","test_engineering_toolbelt.py","test_engineering_toolbelt_jobs.py","test_external_tools.py","test_fet_switching_loss.py","test_fieldcraft_integration.py","test_firmware_compile.py","test_fold_case.py","test_fold_deck.py","test_form_check.py","test_harness_check.py","test_installed_copy.py","test_kicad_mcp_pro_integration.py","test_kicad_model_review.py","test_linear_axis.py","test_machine_agent_loop.py","test_mesh2cad_integration.py","test_model_library.py","test_out_of_time.py","test_part_parameters.py","test_plant_library_tool.py","test_poses.py","test_price_evidence.py","test_print_layout.py","test_printed_part_check.py","test_prism_route_metrics.py","test_prompt_to_job.py","test_prusaslicer_integration.py","test_qemu_esp32_integration.py","test_request_reading_scaffold.py","test_rocker_bogie.py","test_salvage_tools.py","test_screw_drive.py","test_step_fit.py","test_trace_capacity.py"],"importers":["assembly_quality","bench_static_export","builds","engineering_toolbelt_api","form_check","machine_agent_loop","mcp_server","prompt_to_job"],"imports":["adapter_bracket","arm_actuator_sizing","assembly_quality","atlas_handoff_intake","battery_runtime","behaviour_reader","bom_pricing_audit","bounded_process","brief_check","buildability_gate","cad_prepare","capability_map","circuit_acceptance","circuit_synthesis","circuit_synthesis.semantic_planner_selector","clamshell_case","clamshell_hinge","commercial_outcomes","commercial_value_routing","component_board_pipeline","copper_route","delay_chain","design_lint","device_engineering","device_lab","device_plan","device_suggestions","distributor_check","drive_sizing","eagle_board_import","energy_budget","engine_summaries","external_tools","fet_switching_loss","finding_evidence","firmware_compile","firmware_sim","fold_case","fold_deck","form_check","integrations.deadboard","integrations.fieldcraft","integrations.kicad_mcp_pro","integrations.mesh2cad","integrations.prusaslicer","integrations.qemu_esp32","intent_clarifier","jlcparts_lookup","junk_catalogue","kicad_design_review","kicad_model_review","krt_route","linear_axis","machine_model","mechanical_cad_convergence","mechanical_cad_fem","model_library","motion_sweep","native_call","objective_project","outside_tools_setup","part_lookup","part_models","part_parameters","part_substitution","price_evidence","print_layout","prism_route_metrics","project_store","projected_light","prompt_to_job","prop_static","propulsion_check","request_reader","robot_arm_design","robot_arm_kinematics","rocker_bogie","rover_chassis","salvage_fit","salvage_resource_graph","salvage_spec","screw_drive","sdk_tools","shared_supply","state_paths","steel_section","step_fit","trace_capacity","wiring_harness"],"scripts":["projects/hs-rover-a/tt-variant/run_through_toolbelt.py","projects/hs-rover-vac-a/run_through_toolbelt.py"],"about":"HS's engineering tools for any agent, over MCP or REST, each working on one objective project. Every tool returns the same envelope: {\"tool\", \"ok\", \"summary\", \"problems\": [...], \"result\": {...}, \"sources\": [...], \"claim_boundary\", \"project_step\"} ``problems`` lists what the tool itself found wrong or refused (a failed check, an unsupported input, a missing source); ``ok`` is false whenever it is n"},
+{"module":"engineering_toolbelt","area":"parts, BOM and sourcing","lines":3292,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":true,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":47,"test_files":["test_actuator_checks.py","test_adapter_bracket.py","test_assembly_quality.py","test_atlas_handoff_intake.py","test_bench_catalog.py","test_bom_pricing_audit.py","test_builds_api.py","test_circuit_acceptance.py","test_clamshell_case.py","test_copper_route.py","test_deadboard_integration.py","test_engine_benchmark.py","test_engine_summaries.py","test_engineering_toolbelt.py","test_engineering_toolbelt_jobs.py","test_external_tools.py","test_fet_switching_loss.py","test_fieldcraft_integration.py","test_firmware_compile.py","test_fold_case.py","test_fold_deck.py","test_form_check.py","test_harness_check.py","test_installed_copy.py","test_kicad_mcp_pro_integration.py","test_kicad_model_review.py","test_linear_axis.py","test_machine_agent_loop.py","test_mesh2cad_integration.py","test_model_library.py","test_out_of_time.py","test_part_parameters.py","test_plant_library_tool.py","test_poses.py","test_price_evidence.py","test_print_layout.py","test_printed_part_check.py","test_prism_route_metrics.py","test_prompt_to_job.py","test_prusaslicer_integration.py","test_qemu_esp32_integration.py","test_request_reading_scaffold.py","test_rocker_bogie.py","test_salvage_tools.py","test_screw_drive.py","test_step_fit.py","test_trace_capacity.py"],"importers":["assembly_quality","bench_static_export","builds","engineering_toolbelt_api","form_check","machine_agent_loop","mcp_server","prompt_to_job"],"imports":["adapter_bracket","arm_actuator_sizing","assembly_quality","atlas_handoff_intake","battery_runtime","behaviour_reader","bom_pricing_audit","bounded_process","brief_check","buildability_gate","cad_prepare","capability_map","circuit_acceptance","circuit_synthesis","circuit_synthesis.semantic_planner_selector","clamshell_case","clamshell_hinge","commercial_outcomes","commercial_value_routing","component_board_pipeline","copper_route","delay_chain","design_lint","device_engineering","device_lab","device_plan","device_suggestions","distributor_check","drive_sizing","eagle_board_import","energy_budget","engine_summaries","external_tools","fet_switching_loss","finding_evidence","firmware_compile","firmware_sim","fold_case","fold_deck","form_check","integrations.deadboard","integrations.fieldcraft","integrations.kicad_mcp_pro","integrations.mesh2cad","integrations.prusaslicer","integrations.qemu_esp32","intent_clarifier","jlcparts_lookup","junk_catalogue","kicad_design_review","kicad_model_review","krt_route","linear_axis","machine_model","mechanical_cad_convergence","mechanical_cad_fem","model_library","motion_sweep","native_call","objective_project","outside_tools_setup","part_lookup","part_models","part_parameters","part_substitution","price_evidence","print_layout","prism_route_metrics","project_store","projected_light","prompt_to_job","prop_static","propulsion_check","request_reader","robot_arm_design","robot_arm_kinematics","rocker_bogie","rover_chassis","salvage_fit","salvage_resource_graph","salvage_spec","screw_drive","sdk_tools","shared_supply","state_paths","steel_section","step_fit","tip_over","trace_capacity","wiring_harness"],"scripts":["projects/hs-rover-a/tt-variant/run_through_toolbelt.py","projects/hs-rover-vac-a/run_through_toolbelt.py"],"about":"HS's engineering tools for any agent, over MCP or REST, each working on one objective project. Every tool returns the same envelope: {\"tool\", \"ok\", \"summary\", \"problems\": [...], \"result\": {...}, \"sources\": [...], \"claim_boundary\", \"project_step\"} ``problems`` lists what the tool itself found wrong or refused (a failed check, an unsupported input, a missing source); ``ok`` is false whenever it is n"},
 {"module":"engineering_toolbelt_api","area":"other","lines":107,"plumbing":true,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":false,"mcp":true,"rest":true,"console":true,"tests":2,"test_files":["test_engineering_toolbelt.py","test_engineering_toolbelt_jobs.py"],"importers":["product_api"],"imports":["builds_api","engineering_toolbelt"],"scripts":[],"about":"REST surface for the engineering toolbelt: the same tools and envelope as the MCP server. ``POST /v1/toolbelt/{tool}`` runs a tool and answers when it is done. ``POST /v1/toolbelt/jobs/{tool}`` starts it in the background instead and returns a job id; ``GET /v1/toolbelt/jobs/{id}`` then gives its progress events so far and, once it is done, its envelope. Jobs live in this process's memory only (th"},
 {"module":"engineering_verification_bridge","area":"projects, reviews and evidence","lines":170,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":2,"test_files":["test_engineering_guidance_api.py","test_engineering_verification_bridge.py"],"importers":["guided_engineering_planner"],"imports":["change_impact","engineering_analysis","machine_project"],"scripts":[],"about":"Project engineering analyses and regression scope into MachineProject evidence gates."},
 {"module":"env_local","area":"other","lines":44,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_outside_tools_setup.py"],"importers":["integrations.llm_text_client","integrations.qwen_model_policy","integrations.qwen_text_client","jarvis_build","outside_tools_setup","sdk"],"imports":["runtime"],"scripts":["scripts/audit_weak_scaffolds.py","scripts/llm_workshop_probe.py","scripts/qwen_quota_audit.py","scripts/verify_agent_headless.py","scripts/verify_jarvis_llm.py"],"about":"Load the repo's .env.local and the owner's private keys file into os.environ (never log values)."},
@@ -1351,7 +1357,7 @@
 {"module":"linear_axis","area":"drones, propulsion and power","lines":215,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":true,"runnable":true,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_linear_axis.py"],"importers":["engineering_toolbelt"],"imports":[],"scripts":["projects/make-it-work/memory-handler/acceptance.py","projects/make-it-work/planar-arm-salvage/acceptance.py","projects/make-it-work/planar-arm/acceptance.py"],"about":"Size a stepper-driven linear axis (lead screw or belt): force, torque, resolution, speed and a current-set force limit. python -m hardware_splicer.linear_axis spec.json A syringe pump, a plotter or a linear stage turns a stepper's torque into a straight push. This module answers the questions a designer has to settle with numbers: * **Screw efficiency** from the thread (first-order power-screw for"},
 {"module":"llm_response_cache","area":"AI, agents and models","lines":95,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_llm_text_client.py"],"importers":["integrations.llm_text_client"],"imports":[],"scripts":[],"about":"Disk cache for text LLM responses (repeat dev runs, benchmarks)."},
 {"module":"local_kicad_worker","area":"circuit boards and electronics","lines":737,"plumbing":false,"status":"research","research_line":"scheduled jobs and CI workers","direct":false,"tool":false,"runnable":false,"toolbelt":false,"mcp":false,"rest":false,"console":false,"tests":2,"test_files":["test_local_kicad_worker.py","test_local_kicad_worker_native.py"],"importers":[],"imports":["github_signal_worker_registry"],"scripts":[".github/workflows/hs-github-signal-capability.yml","scripts/hs_optiplex_worker.py"],"about":"An opt-in, source-pinned KiCad ERC worker with Ed25519 evidence receipts. Separate from the GitHub Actions dispatcher: registering this read-only worker does NOT authorize a GitHub self-hosted runner or any physical device."},
-{"module":"machine_agent_loop","area":"AI, agents and models","lines":977,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":true,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":13,"test_files":["test_actuator_checks.py","test_assembly_quality.py","test_bench_api.py","test_build_draft.py","test_builds_api.py","test_fold_case.py","test_form_check.py","test_function_checks.py","test_kept_projects.py","test_machine_agent_loop.py","test_out_of_time.py","test_price_evidence.py","test_prompt_to_job.py"],"importers":["bench_api","builds","prompt_to_job"],"imports":["acceptance_trace","bounded_process","build_draft","engineering_toolbelt","firmware_sim","machine_loop","price_evidence","salvage_judge","state_paths"],"scripts":[],"about":"Drive a design to working with a designer that explores: it calls tools between turns, HS alone judges the result. ``machine_loop`` is a fixed cycle: the designer writes, HS runs the whole acceptance suite, the failures go back. The designer there cannot try anything itself. Here it can: between turns it writes a request file, HS runs the tools named in it and writes the answers back, and the desi"},
+{"module":"machine_agent_loop","area":"AI, agents and models","lines":979,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":true,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":13,"test_files":["test_actuator_checks.py","test_assembly_quality.py","test_bench_api.py","test_build_draft.py","test_builds_api.py","test_fold_case.py","test_form_check.py","test_function_checks.py","test_kept_projects.py","test_machine_agent_loop.py","test_out_of_time.py","test_price_evidence.py","test_prompt_to_job.py"],"importers":["bench_api","builds","prompt_to_job"],"imports":["acceptance_trace","bounded_process","build_draft","engineering_toolbelt","firmware_sim","machine_loop","price_evidence","salvage_judge","state_paths"],"scripts":[],"about":"Drive a design to working with a designer that explores: it calls tools between turns, HS alone judges the result. ``machine_loop`` is a fixed cycle: the designer writes, HS runs the whole acceptance suite, the failures go back. The designer there cannot try anything itself. Here it can: between turns it writes a request file, HS runs the tools named in it and writes the answers back, and the desi"},
 {"module":"machine_evidence","area":"robots, arms and motion","lines":230,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":false,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_machine_evidence.py"],"importers":["bench_capture_evidence","machine_project_api"],"imports":["machine_project"],"scripts":[],"about":"Evidence-backed authority transitions for canonical machine projects. This is the only general-purpose workflow allowed to assign observed, measured, verified, or authorized authority to engineering objects. It records the evidence and verification objects in the same candidate before applying any promotion."},
 {"module":"machine_loop","area":"other","lines":406,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":true,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":7,"test_files":["test_bench_api.py","test_build_draft.py","test_machine_agent_loop.py","test_machine_loop.py","test_out_of_time.py","test_prompt_to_job.py","test_salvage_judge.py"],"importers":["bench_api","builds","machine_agent_loop","prompt_to_job"],"imports":["acceptance_trace","bounded_process","salvage_judge","state_paths"],"scripts":[],"about":"Drive a design to working: a designer writes it, the job's acceptance suite runs it, the failures go back, repeat. HS runs the loop itself. Each round the designer (a model with file tools and nothing else) gets a clean workspace holding the job's brief, its acceptance suite, the files the brief points to, and the current design; it edits the design. HS then runs the acceptance suite on the result"},
 {"module":"machine_model","area":"salvage, donors, repair","lines":470,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":true,"runnable":true,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":2,"test_files":["test_part_models.py","test_poses.py"],"importers":["assembly_quality","engineering_toolbelt"],"imports":["part_models"],"scripts":[],"about":"One assembly STEP of a whole machine, from a written list of what is in it and where. python -m hardware_splicer.machine_model --spec spec.json --out design/cad/assembly.step --root design A designer that may only write files cannot run CadQuery, and used to type STEP by hand: that is why saved designs were made of boxes. Here each entry of ``parts`` is one thing in the machine: a bought or salvag"},
@@ -1656,6 +1662,7 @@
 {"module":"testing_mode","area":"simulation","lines":11,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":0,"test_files":[],"importers":["fabrication_inspection","production_release_metrics","robotics_simulation","runtime","sdk","vision_evidence_assistant"],"imports":[],"scripts":["apps/circuit-ai/src/intelligence/testing_mode.py","scripts/audit_functional_delivery.py"],"about":"Temporary simulation flag — re-enable safety when HARDWARE_SPLICER_TESTING_MODE is unset."},
 {"module":"text_safety","area":"other","lines":26,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":0,"test_files":[],"importers":["device_draft","device_plan","device_reclaim","donor_capture","part_lookup","teardown_search"],"imports":[],"scripts":[],"about":"Small checks on text a person types, shared by the planners that accept it."},
 {"module":"text_usage_ledger","area":"AI, agents and models","lines":163,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_llm_text_client.py"],"importers":["integrations.llm_text_client"],"imports":[],"scripts":["scripts/hardware_splicer.py","scripts/qwen_quota_audit.py"],"about":"Local token ledger for text LLM calls (Qwen, agy/Gemini, etc.)."},
+{"module":"tip_over","area":"circuit boards and electronics","lines":140,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":true,"runnable":true,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_tip_over.py"],"importers":["engineering_toolbelt"],"imports":[],"scripts":[],"about":"Does it fall over? A standing thing under a push, on a slope, and with a mass that moves. PYTHONPATH=src python -m hardware_splicer.tip_over spec.json Masses are points or boxes with a centre (mm, z up from the floor); feet are the corners of what touches the floor, or a round base. For every edge of the footprint the module takes the moment that holds the thing down and gives: * the **push** that"},
 {"module":"tool_workers","area":"other","lines":0,"plumbing":true,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":0,"test_files":[],"importers":[],"imports":[],"scripts":[],"about":""},
 {"module":"tool_workers.pcb_carrier_worker","area":"circuit boards and electronics","lines":59,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":true,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":0,"test_files":[],"importers":["engineering_cad_carrier"],"imports":[],"scripts":[],"about":"Parametric board-only carrier: a fabricated-design CANDIDATE, not approved fit."},
 {"module":"tool_workers.step_geometry_worker","area":"mechanical, CAD and FEM","lines":41,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":true,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":0,"test_files":[],"importers":["engineering_multidomain_sources"],"imports":[],"scripts":[],"about":"Standalone trusted CAD import worker invoked by HS in bounded subprocess. Requires a separately installed Python 3.12 CAD kernel. Not a shell script. The parent process validates source size/hash, chooses the file path, and enforces wall clock timeout; this worker never opens network resources or writes files."},
