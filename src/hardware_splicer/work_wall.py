@@ -73,11 +73,16 @@ def _tools() -> Path | None:
     return at if at.is_dir() else None
 
 
+def _uv() -> Path | None:
+    found = shutil.which("uv") or os.path.expanduser("~/.local/bin/uv")
+    return Path(found).resolve() if Path(found).is_file() else None
+
+
 def _python_places() -> list[Path]:
     """The interpreters HS's own code and its CAD tools run on, with everything their links lead through."""
     out = [Path(sys.prefix), Path(sys.base_prefix)]
     tools = _tools()
-    for venv in [tools.glob("*venv*")] if tools else []:
+    for venv in [tools.glob("*venv*"), tools.glob("*/venv")] if tools else []:
         for v in venv:
             real = (v / "bin/python").resolve()
             if real.is_file():
@@ -106,8 +111,10 @@ def base(place: Place) -> list[str]:
             args += ["--ro-bind", str(p), str(p)]
     if (repo_skills := root / "skills").is_dir():
         args += ["--ro-bind", str(repo_skills), f"{HS_SKILLS}/hs"]
-    if (t := _tools()) and (ext_skills := t / "skills").is_dir():
-        args += ["--ro-bind", str(ext_skills), f"{HS_SKILLS}/external"]
+    if (t := _tools()) and (cad_skills := t / "text-to-cad/plugin/skills").is_dir():  # pinned and checked by hs-tools, MIT
+        args += ["--ro-bind", str(cad_skills), f"{HS_SKILLS}/text-to-cad"]
+    if uv := _uv():
+        args += ["--ro-bind", str(uv), "/hs/uv"]
     args += ["--ro-bind", str(place.bin), HS_BIN, "--ro-bind", str(place.net / "read.sock"), "/hs/net/read.sock",
              "--bind", str(place.scratch), "/tmp", "--bind", str(place.home), BENCH_HOME, "--bind", str(place.desk), str(place.desk)]
     if (place.bin / ".web-ca.pem").is_file():
@@ -125,7 +132,8 @@ def bench_env(place: Place) -> dict[str, str]:
             "LANG": os.environ.get("LANG") or "C.UTF-8", "TERM": "dumb", "SHELL": "/bin/bash", "PYTHONPATH": str(package), "HARDWARE_SPLICER_REPO_ROOT": str(repo_root()),
             "HARDWARE_SPLICER_STATE_DIR": f"{BENCH_HOME}/hs-state", "HARDWARE_SPLICER_TMP_ROOT": "/tmp/hs", "HS_DESK": str(place.desk), "HS_DOOR": "http://hs.door",
             "http_proxy": proxy, "https_proxy": proxy, "HTTP_PROXY": proxy, "HTTPS_PROXY": proxy, "no_proxy": "", "SSL_CERT_FILE": ca, "REQUESTS_CA_BUNDLE": ca, "CURL_CA_BUNDLE": ca, "NODE_EXTRA_CA_CERTS": ca, "PIP_CERT": ca, "GIT_SSL_CAINFO": ca,
-            "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUNBUFFERED": "1"}
+            "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUNBUFFERED": "1",
+            "CAD_TELEMETRY": "0", "DO_NOT_TRACK": "1", "CAD_UPDATE_CHECK": "0", "CAD_KICAD_CLI": "/usr/bin/kicad-cli", "UV_SYSTEM_CERTS": "1"}
 
 
 def _env_args(env: dict[str, str]) -> list[str]:
@@ -140,7 +148,7 @@ def _programs(place: Place) -> dict[str, str]:
     tools = _tools()
     out = {"python": f'exec {python} "$@"', "python3": f'exec {python} "$@"', "hs-job": f'exec {python} -m hardware_splicer.agent_job_cli "$@"', "hs-project": f'exec {python} -m hardware_splicer.kept_projects "$@"',
            "hs-mcp": f'exec {python} -m hardware_splicer.mcp_server "$@"', "hs-ask": f'exec {python} -m hardware_splicer.work_door "$@"'}
-    named = {"cad-python": "CAD_PYTHON", "freerouting": "", "prusa-slicer": "PRUSASLICER_CLI", "solidcraft": "SOLIDCRAFT_CLI", "mesh2cad": "MESH2CAD", "qemu-system-riscv32": "QEMU_RISCV32", "avr-harness": "SIMAVR_HARNESS"}
+    named = {"cad-python": "CAD_PYTHON", "freerouting": "", "prusa-slicer": "PRUSASLICER_CLI", "solidcraft": "SOLIDCRAFT_CLI", "mesh2cad": "MESH2CAD", "qemu-system-riscv32": "QEMU_RISCV32", "avr-harness": "SIMAVR_HARNESS", "cad": "TEXT_TO_CAD"}
     for name, key in named.items():
         at = env.get(f"HARDWARE_SPLICER_{key}") if key else None
         if at and Path(at).exists():
@@ -150,6 +158,8 @@ def _programs(place: Place) -> dict[str, str]:
     if (cli := env.get("HARDWARE_SPLICER_ARDUINO_CLI")) and Path(cli).is_file():
         cfg = Path(cli).parent / "arduino-cli.yaml"
         out["arduino-cli"] = f'exec {shlex.quote(cli)} {f"--config-file {shlex.quote(str(cfg))}" if cfg.is_file() else ""} "$@"'
+    if _uv():
+        out["uv"] = 'exec /hs/uv "$@"'
     if tools and (tools / "blender/blender").is_file():
         out["blender"] = f'case " $* " in *" -b "*|*" --background "*|*" --version "*|*" --help "*) exec {shlex.quote(str(tools / "blender/blender"))} "$@";; *) exec {shlex.quote(str(tools / "blender/blender"))} -b "$@";; esac'
     return out
@@ -182,8 +192,8 @@ def _bench_in_room(place: Place) -> list[str]:
 
 
 def _in_room(source: str, dest: str) -> str:
-    """Where the room has what the disk has at ``source``: files of /etc and /hs/skills were laid out under their own names."""
-    return dest if dest.startswith(("/etc/", HS_SKILLS)) else source
+    """Where the room has what the disk has at ``source``: files of /etc, the skills and uv were laid out under their own names."""
+    return dest if dest.startswith(("/etc/", HS_SKILLS, "/hs/uv")) else source
 
 
 def room(place: Place, argv: list[str], env: dict[str, str], files: dict[str, int] | None = None) -> list[str]:
