@@ -37,13 +37,6 @@ before editing engine or API code:
 | [`docs/MACHINE_PROJECT_SPINE.md`](docs/MACHINE_PROJECT_SPINE.md) | Canonical project model, durable revisions, staged review |
 | [`docs/INTEGRATION_STACK.md`](docs/INTEGRATION_STACK.md) | Evidence-first boundary to external tools, donor virtual modules |
 
-## Hard engineering guardrails (2026-12-25)
-
-1. **No prose-parsing regexes.** Use regex only for formal syntax/units (`10k`, `M3x10`, KiCad S-expressions, URLs). Never write regex grammars to parse English/Chinese requests, Markdown assembly guides, free-text wiring prose, or shop listing titles. Require strict structured JSON from agents (fail schema validation on sloppy text) and use LLM readers for messy external pages.
-2. **No hand-authored device/part encyclopedias.** Stop expanding static JSON catalogues (`splice_map/*.json`, `device_names.json`, `board_facts.json`) by hand. For component ratings and pinouts, index real datasets (`jlcparts`, KiCad libraries, IBIS) or run cited on-demand lookups.
-3. **Expand strong agents + real tools; never downgrade them.** HS is the model-agnostic engineering core (project state, strict schemas, salvage/donor reality, `circuit_check`, `simavr` `behaviour_checks`, independent review, live workspace). Agents (Claude Code, Codex, Gemini/Agy, external MCP) plug into `work_session` / `work_wall` with full access to real tools (KiCad, CadQuery/`build123d`, Blender, ngspice, `simavr`, `text-to-cad`).
-4. **Max 1-2 focused threads on one trunk.** No 6-8 parallel worktree swarms or internal score contests.
-
 ## Know what HS already has
 
 HS has 600+ modules; do not read them, the area pages or the 130 docs to find something. Search first:
