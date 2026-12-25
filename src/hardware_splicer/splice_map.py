@@ -10,7 +10,7 @@ says is for a reader who opens it. Among the figures ``v`` is a range in which e
 ``limit_v`` the absolute limit above which the part dies. ``holds`` of a need are the
 limits HS tests a design against that leaves out the modules ``without`` names, for the models it names and no other: ``v`` [least, most] at that contact while ``a`` flow, or
 ``ohm`` [least, most] from that contact to minus. ``buy`` of a splice is what has to be bought for it, with the prices seen. A map never says that a design works or that the device in somebody's hand is whole. Questions to the map
-are in ``splice_ask``. This file uses the standard library only, so a copy of it runs anywhere.
+are in ``splice_ask``. ``stays`` of a module is the reason why nobody opens it or takes it out: then it offers nothing, and no splice keeps it without all it is joined to. This file uses the standard library only, so a copy of it runs anywhere.
 """
 from __future__ import annotations
 
@@ -53,7 +53,8 @@ _FIELDS = {
     "the file": {"schema": True, "id": True, "name": True, "covers": True, "examined": True, "modules": True, "without": True, "splices": True, "hazards": True, "open": True, "evidence": True,
                  "made_by": False, "for_name": False, "kind": False},
     "examined": {"model": True, "why": True, "sources": True},
-    "module": {"id": True, "name": True, "function": True, "gives": True, "joined": True, "needs": True, "offers": False, "alone": True, "say": True, "size_mm": False, "how_out": True, "models": True, "evidence": True},
+    "module": {"id": True, "name": True, "function": True, "gives": True, "joined": True, "needs": True, "offers": False, "alone": True, "say": True, "size_mm": False, "how_out": True, "stays": False, "models": True, "evidence": True},
+    "stays": {"say": True, "evidence": True},
     "joined": {"how": True, "to": True, "say": False},
     "need": {"what": True, "say": True, "by": False, "instead_of": False, "figures": False, "holds": False, "evidence": True},
     "holds": {"without": True, "models": True, "v": False, "a": False, "ohm": False, "say": True},
@@ -314,6 +315,10 @@ def _module(r: _Read, m: dict[str, Any], at: str, known: set[str]) -> dict[str, 
                 _holds(r, row, here, known, str(m.get("id")))
             r.proof(row, here)
     _one_of(r, m.get("alone"), ALONE, at, "alone")
+    if "stays" in m:
+        r.proof(r.fields(m["stays"], "stays", f"{at}, stays"), f"{at}, stays")
+        if m.get("alone") != "no" or m.get("offers"):
+            r.bad(at, "stays where it is, so alone is 'no' and it offers nothing")
     size = m.get("size_mm")
     if size is not None and (not isinstance(size, list) or len(size) != 3 or any(isinstance(x, bool) or not isinstance(x, (int, float)) or x <= 0 for x in size)):
         r.bad(at, "size_mm must be three figures above 0; leave it out where the size is not known")
@@ -379,6 +384,8 @@ def _splices(r: _Read, top: dict[str, Any], known: set[str], modules: dict[str, 
                 r.notes.append(f"{at} leaves out {' and '.join(gone)}, and {'the device stops without that' if said['then'] == 'stops' else 'nobody knows what the device does without that'}: does what is kept still work?")
         for one in keep:
             m = modules.get(f"module {one}") or {}
+            if "stays" in m and (apart := set((m.get("joined") or {}).get("to") or []) - set(keep)):
+                r.bad(at, f"keeps {one}, which must stay where it is, without {', '.join(sorted(apart))}")
             if m.get("alone") == "with its own board" and not set(keep) & set((m.get("joined") or {}).get("to") or []):
                 r.notes.append(f"{at} keeps {one}, which works only with its own board, and none of what it is joined to")
         silent = known - set(keep) - set(out)

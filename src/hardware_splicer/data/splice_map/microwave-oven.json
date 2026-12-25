@@ -1,0 +1,871 @@
+{
+ "schema": "hs.splice_map.v1",
+ "id": "microwave-oven",
+ "name": "Microwave oven with a turntable",
+ "covers": "Household microwave ovens with a round glass plate that turns, dead or alive. Only the three loose pieces under the food come out, through the open door. Everything else stays in the shut cabinet, because its capacitor can kill with the plug out. Not ovens without a plate (flatbed), not combination ovens with hot air.",
+ "examined": [
+  {
+   "model": "household microwave ovens with a turntable, in general",
+   "why": "the long repair guide says what is inside, what each part runs on and what can kill",
+   "sources": [
+    "e1",
+    "e2",
+    "e3",
+    "e4",
+    "e5"
+   ]
+  },
+  {
+   "model": "KitchenAid microwave ovens",
+   "why": "the maker shows the three loose pieces and how they sit",
+   "sources": [
+    "e6"
+   ]
+  },
+  {
+   "model": "Samsung microwave ovens",
+   "why": "the maker says what the oven may not do without",
+   "sources": [
+    "e7"
+   ]
+  },
+  {
+   "model": "iFixit teardown oven, make not named",
+   "why": "shows that the plate comes out before a screw is touched",
+   "sources": [
+    "e8"
+   ]
+  },
+  {
+   "model": "turntable motor 49TYZ-A2",
+   "why": "a common plate motor with its figures",
+   "sources": [
+    "e9"
+   ]
+  }
+ ],
+ "modules": [
+  {
+   "id": "glass_plate",
+   "name": "Glass plate",
+   "function": "a flat round plate that turns evenly",
+   "gives": [],
+   "joined": {
+    "how": "shaft or gear",
+    "to": [
+     "plate_coupler",
+     "roller_ring"
+    ],
+    "say": "It only lies on the wheels; raised lines under its centre sit between the arms of the coupler and are pushed round by them."
+   },
+   "needs": [
+    {
+     "what": "mechanical",
+     "say": "Three or more wheels under its track and something that pushes at the centre. Its weight must lie on the wheels, not on the coupler.",
+     "evidence": [
+      "e6",
+      "e10"
+     ]
+    }
+   ],
+   "alone": "yes",
+   "say": "Heavy, flat, washable, and made to turn. Diameter by model, 245 to 320 mm in one shop's list: measure yours.",
+   "how_out": "Pull the plug, open the door, lift it out.",
+   "models": [
+    "KitchenAid microwave ovens",
+    "Samsung microwave ovens",
+    "iFixit teardown oven, make not named"
+   ],
+   "evidence": [
+    "e6",
+    "e8",
+    "e10"
+   ]
+  },
+  {
+   "id": "roller_ring",
+   "name": "Roller ring",
+   "function": "carries the plate on small wheels so that it turns with little force",
+   "gives": [],
+   "joined": {
+    "how": "clips",
+    "to": [
+     "cavity"
+    ],
+    "say": "It lies loose; in some ovens a recess in the floor keeps it in the middle, and that recess stays behind in the oven."
+   },
+   "needs": [
+    {
+     "what": "mechanical",
+     "say": "A flat floor, and something that keeps it centred if the oven's floor did that.",
+     "evidence": [
+      "e6",
+      "e11"
+     ]
+    }
+   ],
+   "alone": "yes",
+   "say": "The bearing of the plate. Wash it: a dirty track makes it rattle.",
+   "how_out": "Lift it out after the plate.",
+   "models": [
+    "KitchenAid microwave ovens",
+    "Samsung microwave ovens",
+    "iFixit teardown oven, make not named"
+   ],
+   "evidence": [
+    "e6",
+    "e7",
+    "e8"
+   ]
+  },
+  {
+   "id": "plate_coupler",
+   "name": "Coupler (the small hub in the middle)",
+   "function": "passes the turn of a shaft to the plate",
+   "gives": [],
+   "joined": {
+    "how": "shaft or gear",
+    "to": [
+     "plate_motor",
+     "glass_plate"
+    ],
+    "say": "Pushed onto the motor shaft that comes through the floor."
+   },
+   "needs": [
+    {
+     "what": "mechanical",
+     "by": "hole in its foot",
+     "say": "A shaft that fits its hole. The hole is the shape of the oven's own motor shaft, so another motor needs a fitted or cast piece.",
+     "evidence": [
+      "e6"
+     ]
+    }
+   ],
+   "alone": "yes",
+   "say": "Three arms on many ovens, a key or a slot on others. If it does not lift off with two fingers, leave it: do not lever and do not go in from below.",
+   "how_out": "Lift it straight up.",
+   "models": [
+    "KitchenAid microwave ovens"
+   ],
+   "evidence": [
+    "e6"
+   ]
+  },
+  {
+   "id": "plate_motor",
+   "name": "Plate motor",
+   "function": "turns the coupler, slowly",
+   "gives": [
+    "motor",
+    "gearbox"
+   ],
+   "joined": {
+    "how": "screws",
+    "to": [
+     "cavity"
+    ]
+   },
+   "needs": [
+    {
+     "what": "power",
+     "say": "Mains on most: 220 to 240 V AC and 4 W on the 49TYZ-A2, 115 V in the American guide; some run on a low voltage.",
+     "figures": {
+      "v_by_model": [
+       115,
+       240
+      ],
+      "w": 4
+     },
+     "evidence": [
+      "e4",
+      "e9"
+     ]
+    }
+   ],
+   "alone": "no",
+   "say": "A small geared mains motor; it is on mains voltage and is reached only through the cabinet, so it is not a part to have. Buy a low-voltage geared motor instead.",
+   "how_out": "Not taken out: it sits behind the cabinet, and the cabinet stays shut.",
+   "models": [
+    "household microwave ovens with a turntable, in general"
+   ],
+   "evidence": [
+    "e4",
+    "e9"
+   ],
+   "stays": {
+    "say": "High voltage behind this. The capacitor can hold up to 5,000 V after the plug is out, longest of all in an oven that no longer heats.",
+    "evidence": [
+     "e1",
+     "e2"
+    ]
+   }
+  },
+  {
+   "id": "magnetron",
+   "name": "Magnetron",
+   "function": "makes the microwaves",
+   "gives": [],
+   "joined": {
+    "how": "screws",
+    "to": [
+     "cavity",
+     "high_voltage"
+    ]
+   },
+   "needs": [
+    {
+     "what": "power",
+     "say": "About 10 A at 3.3 V for its filament and up to 5,000 V.",
+     "evidence": [
+      "e3"
+     ]
+    },
+    {
+     "what": "cooling",
+     "say": "The fan blows through it.",
+     "evidence": [
+      "e3"
+     ]
+    }
+   ],
+   "alone": "no",
+   "say": "Never run outside its oven. It is why the oven has several thousand volts.",
+   "how_out": "Not taken out: it sits behind the cabinet, and the cabinet stays shut.",
+   "models": [
+    "household microwave ovens with a turntable, in general"
+   ],
+   "evidence": [
+    "e1",
+    "e3"
+   ],
+   "stays": {
+    "say": "High voltage behind this. The capacitor can hold up to 5,000 V after the plug is out, longest of all in an oven that no longer heats.",
+    "evidence": [
+     "e1",
+     "e2"
+    ]
+   }
+  },
+  {
+   "id": "high_voltage",
+   "name": "High-voltage transformer, capacitor and rectifier",
+   "function": "makes several thousand volts for the magnetron",
+   "gives": [],
+   "joined": {
+    "how": "screws",
+    "to": [
+     "magnetron",
+     "mains_input"
+    ]
+   },
+   "needs": [
+    {
+     "what": "power",
+     "say": "Mains.",
+     "evidence": [
+      "e3"
+     ]
+    }
+   ],
+   "alone": "no",
+   "say": "The part that kills, also with the plug out, and most of all in an oven that no longer heats.",
+   "how_out": "Not taken out: it sits behind the cabinet, and the cabinet stays shut.",
+   "models": [
+    "household microwave ovens with a turntable, in general"
+   ],
+   "evidence": [
+    "e1",
+    "e2",
+    "e3"
+   ],
+   "stays": {
+    "say": "High voltage behind this. The capacitor can hold up to 5,000 V after the plug is out, longest of all in an oven that no longer heats.",
+    "evidence": [
+     "e1",
+     "e2"
+    ]
+   }
+  },
+  {
+   "id": "fan",
+   "name": "Cooling fan",
+   "function": "blows air through the magnetron",
+   "gives": [
+    "fan"
+   ],
+   "joined": {
+    "how": "screws",
+    "to": [
+     "case"
+    ]
+   },
+   "needs": [
+    {
+     "what": "power",
+     "say": "Usually mains, 115 V in the American guide; some on low-voltage DC.",
+     "evidence": [
+      "e4"
+     ]
+    }
+   ],
+   "alone": "no",
+   "say": "Mostly a mains fan. A fan out of a computer does the same on 12 V and can be had without opening an oven.",
+   "how_out": "Not taken out: it sits behind the cabinet, and the cabinet stays shut.",
+   "models": [
+    "household microwave ovens with a turntable, in general"
+   ],
+   "evidence": [
+    "e4"
+   ],
+   "stays": {
+    "say": "High voltage behind this. The capacitor can hold up to 5,000 V after the plug is out, longest of all in an oven that no longer heats.",
+    "evidence": [
+     "e1",
+     "e2"
+    ]
+   }
+  },
+  {
+   "id": "control_panel",
+   "name": "Timer and buttons",
+   "function": "sets time and power",
+   "gives": [
+    "buttons"
+   ],
+   "joined": {
+    "how": "screws",
+    "to": [
+     "mains_input"
+    ]
+   },
+   "needs": [
+    {
+     "what": "power",
+     "say": "Mains.",
+     "evidence": [
+      "e4"
+     ]
+    }
+   ],
+   "alone": "no",
+   "say": "Its board stands on mains voltage.",
+   "how_out": "Not taken out: it sits behind the cabinet, and the cabinet stays shut.",
+   "models": [
+    "household microwave ovens with a turntable, in general"
+   ],
+   "evidence": [
+    "e4"
+   ],
+   "stays": {
+    "say": "High voltage behind this. The capacitor can hold up to 5,000 V after the plug is out, longest of all in an oven that no longer heats.",
+    "evidence": [
+     "e1",
+     "e2"
+    ]
+   }
+  },
+  {
+   "id": "door_switches",
+   "name": "Door switches",
+   "function": "cut the power when the door opens",
+   "gives": [
+    "buttons"
+   ],
+   "joined": {
+    "how": "screws",
+    "to": [
+     "door",
+     "mains_input"
+    ]
+   },
+   "needs": [
+    {
+     "what": "mechanical",
+     "say": "The hooks of the door press them.",
+     "evidence": [
+      "e4"
+     ]
+    }
+   ],
+   "alone": "no",
+   "say": "Three or more switches for high current. They keep the microwaves in while somebody uses the oven: never bridged.",
+   "how_out": "Not taken out: it sits behind the cabinet, and the cabinet stays shut.",
+   "models": [
+    "household microwave ovens with a turntable, in general"
+   ],
+   "evidence": [
+    "e4"
+   ],
+   "stays": {
+    "say": "High voltage behind this. The capacitor can hold up to 5,000 V after the plug is out, longest of all in an oven that no longer heats.",
+    "evidence": [
+     "e1",
+     "e2"
+    ]
+   }
+  },
+  {
+   "id": "lamp",
+   "name": "Lamp",
+   "function": "lights the chamber",
+   "gives": [
+    "light"
+   ],
+   "joined": {
+    "how": "socket",
+    "to": [
+     "mains_input"
+    ]
+   },
+   "needs": [
+    {
+     "what": "power",
+     "say": "Mains.",
+     "evidence": [
+      "e5"
+     ]
+    }
+   ],
+   "alone": "no",
+   "say": "On mains voltage.",
+   "how_out": "Not taken out: it sits behind the cabinet, and the cabinet stays shut.",
+   "models": [
+    "household microwave ovens with a turntable, in general"
+   ],
+   "evidence": [
+    "e5"
+   ],
+   "stays": {
+    "say": "High voltage behind this. The capacitor can hold up to 5,000 V after the plug is out, longest of all in an oven that no longer heats.",
+    "evidence": [
+     "e1",
+     "e2"
+    ]
+   }
+  },
+  {
+   "id": "mains_input",
+   "name": "Cord, fuse and filter",
+   "function": "brings in the mains",
+   "gives": [],
+   "joined": {
+    "how": "screws",
+    "to": [
+     "case"
+    ]
+   },
+   "needs": [
+    {
+     "what": "power",
+     "say": "Mains.",
+     "evidence": [
+      "e4"
+     ]
+    }
+   ],
+   "alone": "no",
+   "say": "The cord stays on the oven.",
+   "how_out": "Not taken out: it sits behind the cabinet, and the cabinet stays shut.",
+   "models": [
+    "household microwave ovens with a turntable, in general"
+   ],
+   "evidence": [
+    "e4"
+   ],
+   "stays": {
+    "say": "High voltage behind this. The capacitor can hold up to 5,000 V after the plug is out, longest of all in an oven that no longer heats.",
+    "evidence": [
+     "e1",
+     "e2"
+    ]
+   }
+  },
+  {
+   "id": "cavity",
+   "name": "Cooking chamber",
+   "function": "holds the food and keeps the microwaves in",
+   "gives": [
+    "case"
+   ],
+   "joined": {
+    "how": "screws",
+    "to": [
+     "case",
+     "door"
+    ]
+   },
+   "needs": [
+    {
+     "what": "mechanical",
+     "say": "It is the frame of the oven.",
+     "evidence": [
+      "e8"
+     ]
+    }
+   ],
+   "alone": "no",
+   "say": "Part of the cabinet.",
+   "how_out": "Not taken out: the cabinet stays shut.",
+   "models": [
+    "household microwave ovens with a turntable, in general"
+   ],
+   "evidence": [
+    "e8"
+   ],
+   "stays": {
+    "say": "High voltage behind this. The capacitor can hold up to 5,000 V after the plug is out, longest of all in an oven that no longer heats.",
+    "evidence": [
+     "e1",
+     "e2"
+    ]
+   }
+  },
+  {
+   "id": "door",
+   "name": "Door",
+   "function": "closes the chamber and keeps the microwaves in",
+   "gives": [],
+   "joined": {
+    "how": "screws",
+    "to": [
+     "cavity"
+    ]
+   },
+   "needs": [
+    {
+     "what": "mechanical",
+     "say": "It has to close completely on the chamber.",
+     "evidence": [
+      "e8"
+     ]
+    }
+   ],
+   "alone": "no",
+   "say": "Stays on.",
+   "how_out": "Not taken out: the cabinet stays shut.",
+   "models": [
+    "household microwave ovens with a turntable, in general"
+   ],
+   "evidence": [
+    "e8"
+   ],
+   "stays": {
+    "say": "High voltage behind this. The capacitor can hold up to 5,000 V after the plug is out, longest of all in an oven that no longer heats.",
+    "evidence": [
+     "e1",
+     "e2"
+    ]
+   }
+  },
+  {
+   "id": "case",
+   "name": "Cabinet",
+   "function": "keeps hands away from the high voltage",
+   "gives": [
+    "case"
+   ],
+   "joined": {
+    "how": "screws",
+    "to": [
+     "cavity"
+    ]
+   },
+   "needs": [
+    {
+     "what": "mechanical",
+     "say": "All its screws stay in.",
+     "evidence": [
+      "e8"
+     ]
+    }
+   ],
+   "alone": "no",
+   "say": "It is the protection. HS has no step that opens it.",
+   "how_out": "Not taken out: the cabinet stays shut.",
+   "models": [
+    "household microwave ovens with a turntable, in general"
+   ],
+   "evidence": [
+    "e1",
+    "e8"
+   ],
+   "stays": {
+    "say": "High voltage behind this. The capacitor can hold up to 5,000 V after the plug is out, longest of all in an oven that no longer heats.",
+    "evidence": [
+     "e1",
+     "e2"
+    ]
+   }
+  }
+ ],
+ "without": [
+  {
+   "remove": [
+    "glass_plate",
+    "roller_ring",
+    "plate_coupler"
+   ],
+   "then": "stops",
+   "say": "The maker says not to run an oven without ring and plate. Take them only from an oven that will not be used again, and pull its plug for good.",
+   "models": [
+    "Samsung microwave ovens"
+   ],
+   "evidence": [
+    "e7"
+   ]
+  },
+  {
+   "remove": [
+    "glass_plate"
+   ],
+   "then": "stops",
+   "say": "Not to be run without its plate.",
+   "models": [
+    "Samsung microwave ovens"
+   ],
+   "evidence": [
+    "e7"
+   ]
+  },
+  {
+   "remove": [
+    "high_voltage"
+   ],
+   "then": "works less well",
+   "say": "When this part has failed the oven no longer heats while timer, light, fan and plate go on. That is what a dead oven mostly looks like, and it is no sign that the capacitor is empty.",
+   "models": [
+    "household microwave ovens with a turntable, in general"
+   ],
+   "evidence": [
+    "e2",
+    "e5"
+   ]
+  }
+ ],
+ "splices": [
+  {
+   "function": "slowly turning plate on a motor of its own, for photographs or a display",
+   "keep": [
+    "glass_plate",
+    "roller_ring",
+    "plate_coupler"
+   ],
+   "leave_out": [
+    "plate_motor",
+    "magnetron",
+    "high_voltage",
+    "fan",
+    "control_panel",
+    "door_switches",
+    "lamp",
+    "mains_input",
+    "cavity",
+    "door",
+    "case"
+   ],
+   "supply": "5 V from a closed USB supply, through whatever the new motor needs. Nothing of the oven's electricity.",
+   "control": "A small stepper or geared motor under a new wooden base, its shaft fitted to the coupler; a small controller where the plate has to stop at angles.",
+   "limits": "Nobody has tried it on a table yet; HS has a design that runs in simulation. The play between coupler and plate has to be taken up before the first stop. The coupler must have air above it, or the plate rides on it and not on the wheels.",
+   "done_before": null,
+   "effort": "an evening, and a night for the fitted shaft",
+   "evidence": [
+    "e6",
+    "e11",
+    "e12"
+   ]
+  },
+  {
+   "function": "tray that turns by hand, for a table or a bench",
+   "keep": [
+    "glass_plate",
+    "roller_ring"
+   ],
+   "leave_out": [
+    "plate_coupler",
+    "plate_motor",
+    "magnetron",
+    "high_voltage",
+    "fan",
+    "control_panel",
+    "door_switches",
+    "lamp",
+    "mains_input",
+    "cavity",
+    "door",
+    "case"
+   ],
+   "supply": "None.",
+   "control": "By hand.",
+   "limits": "Nobody was found who shows it, so it is untested here. The plate only lies on the ring and slips off if it is pushed sideways: put a rim or a pin in the middle.",
+   "done_before": null,
+   "effort": "half an hour",
+   "evidence": [
+    "e6",
+    "e11"
+   ]
+  },
+  {
+   "function": "spare plate, ring or coupler for an oven of the same model",
+   "keep": [
+    "glass_plate",
+    "roller_ring",
+    "plate_coupler"
+   ],
+   "leave_out": [
+    "plate_motor",
+    "magnetron",
+    "high_voltage",
+    "fan",
+    "control_panel",
+    "door_switches",
+    "lamp",
+    "mains_input",
+    "cavity",
+    "door",
+    "case"
+   ],
+   "supply": "None.",
+   "control": "None.",
+   "limits": "Diameter and the coupling at the centre must be those of the other oven. Nobody has tried yours: hold them against each other before you sell or fit it.",
+   "done_before": null,
+   "effort": "ten minutes",
+   "evidence": [
+    "e10",
+    "e11"
+   ]
+  }
+ ],
+ "hazards": [
+  {
+   "say": "The high-voltage capacitor can kill long after the plug is out, most of all in an oven that no longer heats.",
+   "rule": "The cabinet is never opened, not even a panel underneath. Only what lifts out through the open door is used.",
+   "evidence": [
+    "e1",
+    "e2"
+   ]
+  },
+  {
+   "say": "The glass is heavy and may hold a crack that opens under load.",
+   "rule": "Look at it against the light; a cracked or chipped plate is not used.",
+   "evidence": [
+    "e10",
+    "e11"
+   ]
+  },
+  {
+   "say": "Somebody may plug the robbed oven in again and run it empty.",
+   "rule": "Mark it, wind up the cord, and hand it to the collection for old appliances whole.",
+   "evidence": [
+    "e7",
+    "e11"
+   ]
+  }
+ ],
+ "open": [
+  {
+   "question": "How large is the plate, how high are the wheels, and how deep and wide is the hole of the coupler?",
+   "matters_for": [
+    "glass_plate",
+    "roller_ring",
+    "plate_coupler",
+    "slowly turning plate on a motor of its own, for photographs or a display"
+   ],
+   "cheapest_test": "Lift the three out and measure them with calipers: plate across, a wheel, the coupler's height, its hole across and deep.",
+   "minutes": 10,
+   "ntd": 0,
+   "if_yes": "The base and the shaft can be drawn to them.",
+   "if_no": "Buy no motor yet."
+  },
+  {
+   "question": "Does the coupler lift off by hand?",
+   "matters_for": [
+    "plate_coupler"
+   ],
+   "cheapest_test": "Plug out, door open: pull it straight up with two fingers.",
+   "minutes": 1,
+   "ntd": 0,
+   "if_yes": "All three pieces are yours.",
+   "if_no": "Leave it, and cut a new three-armed hub from wood or plastic to the lines under the plate."
+  }
+ ],
+ "evidence": {
+  "e1": {
+   "kind": "reported",
+   "says": "Repair guide, on safety: very high voltages up to 5,000 V at high currents while it runs, and the high-voltage capacitor can hold a dangerous charge after the plug is out; the return of the high voltage is the metal chassis itself.",
+   "model": "general",
+   "url": "https://repairfaq.org/sam/micfaq.htm",
+   "seen_on": "2026-12-26"
+  },
+  "e2": {
+   "kind": "reported",
+   "says": "Repair guide: where the oven no longer heats, the magnetron may draw nothing and the capacitor can stay charged for a long time, with a real risk of a lethal shock after several minutes or more unplugged. Bleeder resistors can fail and some ovens may have none.",
+   "model": "general",
+   "url": "https://repairfaq.org/sam/micfaq.htm",
+   "seen_on": "2026-12-26"
+  },
+  "e3": {
+   "kind": "reported",
+   "says": "Repair guide, list of parts: transformer secondary around 2,000 V AC, a 3.3 V filament winding, capacitor 0.65 to 1.2 uF, rectifier; the magnetron takes about 10 A for its filament and up to 5,000 V.",
+   "model": "general",
+   "url": "https://repairfaq.org/sam/micfaq.htm",
+   "seen_on": "2026-12-26"
+  },
+  "e4": {
+   "kind": "reported",
+   "says": "Repair guide, useful parts: fan and turntable motors usually run on 115 V AC, some on low-voltage DC; also three or more high-current door switches, a digital timer with relay or triac, a heavy cord.",
+   "model": "general",
+   "url": "https://repairfaq.org/sam/micfaq.htm",
+   "seen_on": "2026-12-26"
+  },
+  "e5": {
+   "kind": "reported",
+   "says": "Repair guide, fault table: an oven can have no heat and otherwise run normally, with timer, light, fan and plate still going, when the high-voltage part has failed.",
+   "model": "general",
+   "url": "https://repairfaq.org/sam/micfaq.htm",
+   "seen_on": "2026-12-26"
+  },
+  "e6": {
+   "kind": "maker",
+   "says": "Turntable page: three pieces that need no tools, a plastic ring with small wheels, a glass tray, and a drive hub that fits onto the motor shaft; some hubs have three prongs, others a key or slot. The curved lines under the tray go between the spokes of the hub.",
+   "model": "KitchenAid",
+   "url": "https://producthelp.kitchenaid.com/Cooking/Microwaves/Product_Info_new/Microwave_Product_Information/How_to_Install_the_Microwave_Turntable",
+   "seen_on": "2026-12-26"
+  },
+  "e7": {
+   "kind": "maker",
+   "says": "Help page: do not run the oven without the roller ring and the turntable; a rattle comes from a dirty roller track.",
+   "model": "Samsung",
+   "url": "https://www.samsung.com/in/support/home-appliances/what-should-i-do-if-the-microwave-turntable-does-not-work/",
+   "seen_on": "2026-12-26"
+  },
+  "e8": {
+   "kind": "teardown",
+   "says": "Before anything is unscrewed the door is opened and the food plate and the ring under it are lifted out; the cabinet then takes screws at both sides, the back and the bottom.",
+   "model": "iFixit teardown",
+   "url": "https://www.ifixit.com/Teardown/Microwave+Teardown/56516",
+   "seen_on": "2026-12-26"
+  },
+  "e9": {
+   "kind": "reported",
+   "says": "Spare part page of a turntable motor 49TYZ-A2: 220 to 240 V AC, 50/60 Hz, 4 W, 5/6 turns a minute.",
+   "model": "49TYZ-A2",
+   "url": "https://www.salinapp.com.au/microwave-turntable-synchronous-motor-49tyz-a2-220",
+   "seen_on": "2026-12-26"
+  },
+  "e10": {
+   "kind": "reported",
+   "says": "Spare part shop: glass plates sold in many sizes from 245 to 320 mm; the plate must match in diameter and in the coupling at its centre.",
+   "model": "general",
+   "url": "https://www.yourspares.co.uk/parts/microwave/parts/glass-turntables.aspx",
+   "seen_on": "2026-12-26"
+  },
+  "e11": {
+   "kind": "inferred",
+   "says": "The three pieces lie loose in the cooking chamber, on the far side of the wall from the high voltage, so with the door open and the plug out they can be lifted without coming near it."
+  },
+  "e12": {
+   "kind": "inferred",
+   "says": "A plate on a ring of wheels turns with little force, so a small geared motor under a new base should turn it; HS has a design for this that has only run in simulation and nobody has tried it on a table."
+  }
+ }
+}

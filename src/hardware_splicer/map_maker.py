@@ -65,7 +65,7 @@ Rules of evidence. They matter more than completeness:
 - One piece of reasoning, one "inferred" entry: no entry that carries many unlike claims.
 - Beside a maker's figure for what a thing gives (light, power, time) stands what somebody measured, on this model or its closest sister, where anybody did.
 - A plug or cable is told by what each contact does at both ends, not by its trade name: a "crossed" cable is right between two sockets that both send on pin 3 and wrong at a ready-made adapter that sends on pin 2. Where that depends on what is bought, say how to find out with a meter.
-- What a hazard forbids is nowhere offered: a part whose way out leads through something that must stay shut has "alone": "no".
+- What a hazard forbids is nowhere offered: a part whose way out leads through something that must stay shut has "alone": "no", no "offers", and "stays": {{"say": why nobody opens it or takes it out, in one sentence, "evidence"}}.
 - Your own words throughout, plain English, for a person with a soldering iron, a multimeter and a bench supply who is no engineer.
 - Safety: battery cells are never opened, cut or soldered. Nothing on the mains side of a supply is touched, measured or reused outside its closed case. High-voltage lamps, laser light sources, tubes, microwave ovens and flash capacitors stay shut; nobody runs a laser or a lamp outside the housing it came in.
 
