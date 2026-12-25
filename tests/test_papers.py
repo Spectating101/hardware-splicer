@@ -258,3 +258,15 @@ def test_a_design_kept_at_any_stage_is_found_and_says_what_it_has_and_what_is_mi
         assert len(made["parts"]["rows"]) == 2 and web.get(f"/v1/builds/{build_id}/splice").json()["made"][0]["name"].endswith(stage)  # what was joined on the desk came along
     (builds.root() / build_id / "design/machine.json").unlink()
     assert [p["says"] for p in ask()["open_points"]] == ["the design itself cannot be found"]  # and what is really gone is still said to be gone
+
+
+def test_nothing_is_called_untested_before_there_is_anything_to_test(web):
+    build_id = builds.start({"goal": "Move a small camera to and fro along a shelf", "have": [{"name": "old Wi-Fi router"}], "work": "session"})["id"]
+    s = work_session.of(builds.receipts().get(build_id))
+    s.set_up(builds.receipts().get(build_id))
+    (s.desk / "design").mkdir(exist_ok=True)
+    kinds = lambda: [p["kind"] for p in web.get(f"/v1/builds/{build_id}").json()["open_points"]]  # noqa: E731
+    for machine, untested in (({"buy_instead": {"answer": "build", "why": "Too dear."}}, False), ({"bom": [{"part_number": "NANO-V3", "item": "Arduino Nano"}]}, True)):
+        (s.desk / "design/machine.json").write_text(json.dumps(machine))
+        s.look(whole=True)
+        assert ("main_job" in kinds()) is untested

@@ -1,5 +1,6 @@
 import { Markdown } from "./markdown.jsx";
 import { reviewed } from "./buildWords.js";
+import { reviewInWords } from "./reviewWords.js";
 
 const NOW = { mended: "Mended, says a later reader", "still there": "Still there", "worked on": "The designer says it is mended; nobody has looked", "not named again": "Worked on, and not named by the next reader", open: "Open" };
 
@@ -29,7 +30,7 @@ export function SecondReader({ build }) {
       <h3>{reading.known ? `Known in this version: ${reading.known} serious ${reading.known === 1 ? "fault" : "faults"}` : reading.of_this ? "The second reader found nothing that stops it" : "Read before it was changed"}</h3>
       <p>{reading.says}</p>
       <Faults reading={reading} words />
-      {!reading.open.length && review?.text && <details><summary>What it said</summary><Markdown text={review.text} /></details>}
+      {!reading.open.length && review?.text && <details><summary>What it said</summary><Markdown text={reviewInWords(review.text)} /></details>}
       <p className="bd-quiet">{reading.by ? `Read by ${reading.by}, not by a person. ` : "Read by a model, not by a person. "}It can be wrong. Check each point before you build.</p>
     </section>
   );
@@ -39,13 +40,16 @@ const ANSWER = { salvage: "Best made from what you have", buy: "Best bought fini
 const DOES = { all: "Does the job", part: "Does a part of the job", none: "Does not do it" };
 const ntd = (n) => `NT$${Math.round(n).toLocaleString("en-US")}`;
 
-/** The finished products somebody looked at instead of building this. HS saw page and price; what it does is the word of whoever designed this. */
-export function BuyInstead({ answer }) {
+/** The finished products somebody looked at instead of building this. HS saw page and price; what it does is the word of whoever designed this. ``now``: what the
+ * parts list comes to with its delivery, once there is one. Then that is what building costs, and the first guess stands beside it as what it was. */
+export function BuyInstead({ answer, now = null }) {
   if (!answer?.found?.length && !answer?.answer) return null;
-  return <section data-testid="buy-instead"><h3>{ANSWER[answer.answer] ?? "Or buy it finished"}</h3>{answer.need && <p>What it is for: {answer.need}</p>}{answer.says && <p>{answer.says}</p>}<ul className="bd-missing">{answer.found.map((f) => <li key={f.link ?? f.item}>
+  return <section data-testid="buy-instead"><h3>{ANSWER[answer.answer] ?? "Or buy it finished"}</h3>{answer.need && <p>What it is for: {answer.need}</p>}
+    {now != null && <p><strong>Building it costs {ntd(now)} with delivery, as the parts list counts it.</strong>{answer.build_ntd ? ` The first guess was ${ntd(answer.build_ntd)}.` : ""}</p>}
+    {answer.says && (now == null ? <p>{answer.says}</p> : <p className="bd-quiet">Said before there was a parts list: {answer.says}</p>)}<ul className="bd-missing">{answer.found.map((f) => <li key={f.link ?? f.item}>
     <strong>{f.link ? <a href={f.link} target="_blank" rel="noreferrer">{f.item}</a> : f.item}{f.ntd ? `, ${ntd(f.ntd + (f.delivery_ntd ?? 0))}${f.delivery_ntd ? " with delivery" : ""}` : ""}.</strong>{" "}
     <span>{DOES[f.does] ?? "What it does is not said"}{f.lacks ? `. It lacks: ${f.lacks.replace(/\.$/, "")}` : ""}.{f.seen ? "" : ` HS has not seen it: ${f.why}.`}</span></li>)}</ul>
-    {answer.build_ntd && <p>Building it: about {ntd(answer.build_ntd)}, a rough count{answer.build_counts ? ` (${answer.build_counts.replace(/\.$/, "")})` : ""}.</p>}
+    {now == null && answer.build_ntd && <p>Building it: about {ntd(answer.build_ntd)}, a rough count{answer.build_counts ? ` (${answer.build_counts.replace(/\.$/, "")})` : ""}.</p>}
     <p className="bd-quiet">What it does is the word of whoever designed this. You decide.</p></section>;
 }
 

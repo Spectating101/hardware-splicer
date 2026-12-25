@@ -44,11 +44,14 @@ export function gathered(says) {
 const time = (at) => (at ? new Date(at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }) : "");
 const BY = { person: "You", hs: "HS" };
 
-/** The last thing whoever works on it has said, in full: an answer that asks something must not have to be looked for. */
-export function LastSaid({ session }) {
+/** The last thing whoever works on it has said, in full: an answer that asks something must not have to be looked for. What was said before the design changed
+ * stands under what is so now (``old``), and says that it is from before. */
+export function LastSaid({ session, now = null, old = false }) {
   const last = (session?.says ?? []).filter((s) => s.by === "agent" && s.kind === "say").at(-1);
   if (!last || session.state === "working") return null;
-  return <section className="dk-last"><h3>{session.who?.say ?? "Who works on it"} says <time>{time(last.at)}</time></h3><Markdown text={last.text} /></section>;
+  const since = session.says.some((s) => ["file", "change"].includes(s.kind) && s.at > last.at); // what was said then can name a sum that is no longer so
+  if (since !== old) return null;
+  return <section className="dk-last"><h3>{session.who?.say ?? "Who works on it"} says <time>{time(last.at)}</time></h3>{since && <p className="bd-quiet">The design has changed since this was said{now != null && `. It now comes to NT$${now.toLocaleString("en-US")} with delivery`}.</p>}<Markdown text={last.text} /></section>;
 }
 
 /** The strip at the foot: what is being done now, and a sentence to whoever works on it, about the thing that is chosen. */

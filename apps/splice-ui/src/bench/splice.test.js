@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { faultsOf, matcher, pathOf, sourceView, spliceOf, stepsOf, toMend } from "./splice.js";
+import { faultsOf, joinsSay, matcher, pathOf, sourceView, spliceOf, stepsOf, toMend } from "./splice.js";
 
 const row = (name, from, more = {}) => ({ name, qty: 1, from, ...more });
 const project = { parts: [row("12 V adapter of a scrapped router", "salvage", { donor: "a scrapped router" }), row("Arduino Nano controller board", "buy"), row("LCD display 16 x 2 characters, blue", "buy"),
@@ -102,6 +102,20 @@ describe("the splice of a project", () => {
     expect(m.parts.map((p) => [p.name, p.module, p.fate])).toEqual([["Oven glass plate, 270 mm", "glass_plate", "used"], ["Fan", "fan", "unsaid"]]);
     expect(m.devices).toHaveLength(1);
     expect(m.of("plate")).toMatchObject({ part: "p0", device: "d0" });
+  });
+
+  it("says where the joins stand in one form, and what costs too much is something to settle", () => {
+    const j = (...states) => states.map((state) => ({ state }));
+    expect([joinsSay(j("not_known", "not_known")), joinsSay(j("open", "not_known")), joinsSay(j("open", "refused")), joinsSay(j("fits", "drawn")), joinsSay([])]).toEqual(["2 joins to be checked", "1 need still open, 1 join to be checked", "1 refused, 2 in all", "2, none measured", "not looked at"]);
+    expect(pathOf({ made, model: spliceOf({ build, made }), faults: [], joins: j("not_known", "not_known") })[1].says).toBe("2 joins to be checked");
+    const dear = { files: [], parts: { rows: [], bill: { total_ntd: 1114 } }, project: { ...project, tests: [], budget_ntd: 700, cost: { total_ntd: 1114, delivery_ntd: 415 } } };
+    const cost = (m) => faultsOf({ build, made: m, model: spliceOf({ build, made: m }) }).filter((f) => f.step === "parts");
+    expect(cost(dear)).toMatchObject([{ says: "It costs NT$1,114 with delivery, NT$414 over your budget", stops: true }]);
+    expect(cost({ ...dear, parts: { rows: [] } })).toEqual([]); // an older page names it itself: "Whether the Arduino Nano starts first" blocks, and what it costs stands there
+    expect(cost({ ...dear, project: { ...dear.project, budget_ntd: 1200 } })).toEqual([]);
+    const own = { files: [], parts: { rows: [{ name: "Converter", qty: 1 }] } };
+    const points = { ...build, open_points: [{ kind: "budget", blocks: false, says: "with delivery it costs about NT$1,114, NT$414 over your budget", next: "x" }] };
+    expect(faultsOf({ build: points, made: own, model: spliceOf({ build: points, made: own }) })[0].stops).toBe(true);
   });
 
   it("does not guess a body that the list beside the model has, in a line or in none", () => {
