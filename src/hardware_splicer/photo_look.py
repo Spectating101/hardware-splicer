@@ -345,13 +345,24 @@ def known_as(record: dict[str, Any], look: dict[str, Any] | None) -> dict[str, A
         got = device_names.recognise("")
     own = [i for i, m in splice_map.maps().items() if m.get("for_name") and find_fault.same_model(m["for_name"], f"{name} {printed}")]
     at = own[0] if own else device_names.map_id(got.get("donor")) if got.get("donor") else None
-    if at is None and got.get("map_does_not_hold") is not True and (look or {}).get("map") in splice_map.maps():
+    near = at is None and got.get("map_does_not_hold") is not True and (look or {}).get("map") in splice_map.maps()
+    if near:  # the agent took the nearest kind; the name itself does not lead there
         at = look["map"]
     doubt = ""
     if got["sure"] and thing.get("kind") in device_names.names()["kinds"] and got["kind"] not in (thing["kind"], "other"):
         doubt = f"You call it {device_names.names()['kinds'][got['kind']]['say']}; the pictures look like {device_names.names()['kinds'][thing['kind']]['say']}."
     m = splice_map.maps().get(at or "") or {}
-    return {"name": name, "printed": printed, "kind": got["kind"] or kind, "say": got["say"] or str(thing.get("say") or ""), "map": at, "map_name": m.get("name"), "made_by": m.get("made_by"), "note": got.get("note"), "doubt": doubt}
+    return {"name": name, "printed": printed, "kind": got["kind"] or kind, "say": got["say"] or str(thing.get("say") or ""), "map": at, "map_name": m.get("name"), "made_by": m.get("made_by"), "note": got.get("note"), "doubt": doubt, "near": near}
+
+
+def with_own_parts(whole: dict[str, Any], look: dict[str, Any]) -> dict[str, Any]:
+    """The map of the kind, and beside it the parts of this very thing that the map does not have and that do something: a cell built into the grip, a second motor."""
+    seen = as_map(look)
+    module = {p["id"]: p.get("module") or p["id"] for p in look.get("parts") or []}
+    mine = [m for m in seen["modules"] if module[m["id"]] == m["id"] and m["gives"]]
+    have = {m["id"] for m in whole["modules"]} | {m["id"] for m in mine}
+    own = [{**m, "own": True, "joined": {**m["joined"], "to": sorted({module[t] for t in m["joined"]["to"]} & have - {m["id"]})}} for m in mine]
+    return {**whole, "modules": [*whole["modules"], *own]} if own else whole
 
 
 def as_map(look: dict[str, Any]) -> dict[str, Any]:

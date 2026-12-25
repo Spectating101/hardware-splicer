@@ -7,7 +7,7 @@ part gives to the next. A strong agent adds what goes wrong with this kind of th
 - one fault is looked for that explains everything. Only when none is left does HS think of two;
 - a reading counts only against a figure somebody published, or that stands on the person's own label. The figure of another model tells volts from no volts, no more;
 - good volts at a part clear what lies before it on its way, none clear the part itself. A reading in between clears nothing and is said to be a doubt;
-- a fault that one answer points at and another clears stays in, with the word that the answers disagree.
+- "it cannot be this" weighs more than "it is one of these". Where one answer points at one fault alone and another clears it, it stays in, with the word that the answers disagree.
 
 The next step is the safest that still tells faults apart, then the one that tells most, then the quickest (``next_step``). What HS never leads to, whoever proposes it (``refused``):
 the inside of anything fed from the wall, a machine open while its built-in mains supply is plugged in, battery cells, charged capacitors, lasers, more than 60 V. Where there is a
@@ -262,6 +262,16 @@ def _should(row: dict[str, Any] | None, own: dict[str, Any] | None, model: str, 
     return {"v": bench_run._pair(figures.get("v")) or bench_run._pair(figures.get("v_by_model")), "own": _known_for(row or {}, model), "from": (row or {}).get("from") or []}
 
 
+def _way_of_reading(row: dict[str, Any], does: str, model: str) -> list[dict[str, Any]]:
+    """The map's rows for one way of measuring a contact, those of the person's own model first; readings taken in two ways are never mixed."""
+    unit = "ohm" if does == "ohms" else "v"
+    ways: dict[str, list[dict[str, Any]]] = {}
+    for x in row.get("reads") or []:
+        if x.get(unit) and (unit == "v" or x.get("power") == "off"):
+            ways.setdefault(str(x["when"]), []).append({**x, "own": "general" in (x.get("models") or []) or any(same_model(one, model) for one in x.get("models") or [])})
+    return max(ways.values(), key=lambda rows: (any(x["own"] for x in rows), sum(x["is"] != "no proof" for x in rows)), default=[])
+
+
 def steps_of_map(whole: dict[str, Any], g: dict[str, Any], faults: list[dict[str, Any]], model: str = "", labels: Iterable[dict[str, Any]] = (), inside: str = "") -> list[dict[str, Any]]:
     """Where to put the probes: the output of each source in doubt, the supply contacts of each part, the winding of a motor. Only where the map or the person's own label has a figure."""
     labels, shut, inside_ = list(labels), closed(whole), mains_inside(whole, inside)
@@ -269,9 +279,12 @@ def steps_of_map(whole: dict[str, Any], g: dict[str, Any], faults: list[dict[str
     out = []
 
     def add(part: str, row: dict[str, Any], does: str, should: dict[str, Any], say: str, opens: bool, loaded: bool, wakes: str = "") -> None:
-        out.append({"id": f"map:{does}:{part}", "do": does, "at": {"module": part, "contact": row.get("by") or "its plug"}, "side": row.get("is"), "say": say, "power": "off" if does == "ohms" else "on", "opens": [part] if opens else [], "danger": "none",
+        reads = _way_of_reading(row, does, model)
+        if reads:  # the map says how this contact is measured, and what a reading taken that way means
+            say = f"Set the meter to {'ohms' if does == 'ohms' else 'direct volts'} and measure at {the(short(mods[part]['name']))}, {row.get('by') or 'its plug'}: {reads[0]['when']}."
+        out.append({"id": f"map:{does}:{part}", "do": does, "at": {"module": part, "contact": row.get("by") or "its plug"}, "side": row.get("is"), "say": say, "power": reads[0]["power"] if reads else "off" if does == "ohms" else "on", "opens": [part] if opens else [], "danger": "none",
                     "minutes": 10 if opens else 3, "needs": ["multimeter"], "should": should, "loaded": loaded, "outcomes": [], "by": "map", **({"wakes": wakes} if wakes else {}),
-                    **({"reads": [{**x, "own": "general" in (x.get("models") or []) or any(same_model(one, model) for one in x.get("models") or [])} for x in row["reads"]]} if row.get("reads") else {})})
+                    **({"reads": reads} if reads else {})})
 
     for part in sorted({f["on"] for f in faults if f["on"]} | {p for f in faults for p in f["between"] or []}):
         m = mods.get(part)
@@ -421,6 +434,13 @@ def _effect(step: dict[str, Any], answer: dict[str, Any], faults: list[dict[str,
     return out & known, at & known, less & known, says
 
 
+def means(step: dict[str, Any] | None, answer: dict[str, Any]) -> str:
+    """What one answer says, in words, for the list of what was done."""
+    if step is None:
+        return "You mended it, and it works." if answer.get("helped") else "You mended it, and it did not help." if answer.get("fault") else "It is out of the way."
+    return _effect(step, answer, [], {"fed": {}})[3]
+
+
 def stand(faults: list[dict[str, Any]], said: dict[str, str], steps: list[dict[str, Any]], answers: list[dict[str, Any]], g: dict[str, Any], whole: dict[str, Any], sometimes: bool = False, two: bool = False) -> list[dict[str, Any]]:
     """Every fault with where it stands: {..., "in", "points": how many answers point at it, "sure": one pointed at it alone, "weight", "doubt", "because": [{says, for, step?}]}.
     ``two``: a fault that explains only a part of what does not work stays in as well."""
@@ -458,20 +478,19 @@ def stand(faults: list[dict[str, Any]], said: dict[str, str], steps: list[dict[s
         alive = {i for i, r in rows.items() if r["in"]}
         out, at, less, says = _effect(step, a, list(rows.values()), g)
         one = _places([rows[i] for i in at & alive])
-        for i in (out | at | less) & alive | {i for i in at if rows[i].get("ruled")}:
+        alone = len(one) == 1
+        for i in (out | at | less) & alive | {i for i in at if rows[i].get("ruled") and len(at) == 1}:
             r = rows[i]
             note(r, says, i in at, step["id"])
             if i in less:
                 r["weight"] /= 4
             if i in at:
                 r["points"] += 1
-                r["sure"] = r["sure"] or len(one) == 1
-                if i in out or r.get("ruled"):
+                r["sure"] = r["sure"] or alone or len(at) == 1
+                if i in out or r.get("ruled"):  # seen by itself now, and ruled out before
                     r.update({"doubt": True, "in": True})
-            elif i in out:
-                r["ruled"] = True
-                r["doubt"] = r["doubt"] or r["points"] > 0
-                r["in"] = r["points"] > 0
+            elif i in out:  # "it cannot be this" weighs more than "it is one of these", and not more than "it is this"
+                r["ruled"], r["doubt"], r["in"] = True, r["doubt"] or r["sure"], r["sure"]
     for a in answers:
         if a.get("fault") in rows and a.get("helped") is False:
             rows[a["fault"]].update({"in": False, "points": 0, "doubt": False})

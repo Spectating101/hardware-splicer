@@ -72,6 +72,17 @@ Rules:
 WEB = {True: "Look things up: the maker's service manual, repair guides, forums of this model, at most eight pages; quote from pages you opened yourself.", False: "You cannot look anything up now, so \"should\" and \"page\" are null everywhere."}
 
 
+MORE = """
+
+THIS IS THE SECOND TIME YOU ARE ASKED. The person did what they were told, and it is not settled:
+{answered}
+Still possible: {left}
+Ruled out: {out}
+{wants} Do not repeat a step they did. The ids above are taken: give yours new ones. "faults" may be empty this time."""
+TELL = "Find steps that tell what is still possible apart, by the difference between exactly these faults. If you now see a fault nobody thought of that fits every answer, add it with a step that shows it."
+ELSE = "Everything thought of is ruled out. Say what else fits every one of these answers, each with a step that shows it; also say with a step how one of the answers can be checked that may have deceived."
+
+
 def _digest(whole: dict[str, Any], absent: Iterable[str]) -> str:
     out = []
     for m in whole.get("modules") or []:
@@ -190,14 +201,14 @@ def _mend_refused(mend: dict[str, Any], whole: dict[str, Any]) -> str:
     return ff.refused({"do": "swap", "at": {}, "power": "off", "opens": mend["opens"], "danger": mend["danger"]}, whole)
 
 
-def check(got: Any, whole: dict[str, Any], dead: set[str], known: set[str], inside: str = "", damage: int = 0) -> list[str]:
+def check(got: Any, whole: dict[str, Any], dead: set[str], known: set[str], inside: str = "", damage: int = 0, more: bool = False) -> list[str]:
     """Everything that is wrong with an answer, in words the agent can act on."""
     if not isinstance(got, dict) or not isinstance(got.get("faults"), list) or not isinstance(got.get("steps"), list):
         return ["the answer must be one JSON object with the lists faults and steps"]
     faults, steps = [f for f in got["faults"] if isinstance(f, dict)], [s for s in got["steps"] if isinstance(s, dict)]
     ids = [str(f.get("id")) for f in faults]
     wrong = [f"the id {i} is used twice" for i in sorted({i for i in ids if ids.count(i) > 1 or i in known})]
-    if not faults or not steps:
+    if not steps or not faults and not more:
         wrong.append("there must be faults and steps")
     for f in faults:
         wrong += fault_wrong(f, whole, dead, damage)
@@ -271,18 +282,23 @@ def prove(got: dict[str, Any], model: str, opener: Callable[[str], tuple[str, st
     return gone
 
 
-def causes(record: dict[str, Any], whole: dict[str, Any], state: dict[str, Any], files: list[Path], ask: Ask, *, web: bool = True, opener: Callable[[str], tuple[str, str]] = map_maker.open_page, doing: Callable[[str], None] = lambda _: None) -> dict[str, Any]:
-    """Faults and steps for this one thing: {faults, steps, whole, left_out}. RuntimeError in plain words where nothing came that can be used."""
+def causes(record: dict[str, Any], whole: dict[str, Any], state: dict[str, Any], files: list[Path], ask: Ask, *, web: bool = True, so_far: dict[str, Any] | None = None, opener: Callable[[str], tuple[str, str]] = map_maker.open_page, doing: Callable[[str], None] = lambda _: None) -> dict[str, Any]:
+    """Faults and steps for this one thing: {faults, steps, whole, left_out}. RuntimeError in plain words where nothing came that can be used.
+    ``so_far``: {answered: [words], left, out: faults} where the first steps did not settle it; then only what is new comes back."""
     dead = {k for k, v in state["said"].items() if v == ff.DEAD}
     known, inside, damage = {f["id"] for f in state["faults"]}, state.get("inside") or "", len((state.get("look") or {}).get("damage") or [])
     asked = question(record, whole, state, [f.name for f in files], web)
+    if so_far:
+        say = lambda rows: "; ".join(f"{r['id']}: {r['what']}" for r in rows) or "nothing"  # noqa: E731
+        asked += MORE.format(answered="\n".join(f"- {a}" for a in so_far["answered"]), left=say(so_far["left"]), out=say(so_far["out"]), wants=TELL if so_far["left"] else ELSE)
+        known = known | {r["id"] for r in [*so_far["left"], *so_far["out"]]}
     text, got = asked, None
-    doing("works out what can be wrong and how to tell it apart" + (", with the maker's papers and repair pages" if web else ""))
+    doing(("looks for a step that settles it" if so_far else "works out what can be wrong and how to tell it apart") + (", with the maker's papers and repair pages" if web else ""))
     for turn in range(ROUNDS + 1):
         reply = ask(text, files, web)
         try:
             got = answer_in(reply)
-            wrong = check(got, whole, dead, known, inside, damage)
+            wrong = check(got, whole, dead, known, inside, damage, bool(so_far))
         except ValueError as exc:
             wrong = [str(exc)]
         if not wrong:
@@ -293,7 +309,7 @@ def causes(record: dict[str, Any], whole: dict[str, Any], state: dict[str, Any],
     if got is None:
         raise RuntimeError("What came back cannot be read. Try again, or let another agent do it.")
     out, left = usable(got, whole, dead, known, inside, damage)
-    if not out["faults"] or not out["steps"]:
+    if not out["steps"] or not out["faults"] and not so_far:
         raise RuntimeError(f"What came back breaks HS's rules, so it is not used: {(left or wrong)[0]}")
     if web:
         doing("opens the pages again")

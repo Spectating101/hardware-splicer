@@ -1,0 +1,329 @@
+"""``/v1/repairs``: a thing that does not work, or that somebody wants to understand. Words, pictures and files in; what is in it, what to measure, which part, what it costs to mend out.
+
+Pictures stay in the state folder (``photo_store``) and go to nobody but the agent named in ``POST /{id}/look``. Rules decide (``find_fault``); agents fill in fields (``photo_look``,
+``find_fault_ask``). An agent in somebody's own terminal hands its fields in with ``PUT /{id}/look`` and ``PUT /{id}/causes``, in the form ``GET /form`` gives, and is held to the same rules.
+"""
+from __future__ import annotations
+
+import tempfile
+from pathlib import Path
+from typing import Any, Callable
+from urllib.parse import unquote
+
+from fastapi import APIRouter, Body, Depends, Header, HTTPException, Query, Request
+from fastapi.responses import Response
+
+from . import find_fault as ff, find_fault_ask as asks, find_fault_cost as cost, photo_look as pl, photo_store as store, splice_map
+from .work_api import _from_here
+
+
+def whole_of(record: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """(the device from the inside: HS's map of its kind, else what the pictures show; the thing as HS knows it)."""
+    known = pl.known_as(record, record.get("look"))
+    if found := splice_map.maps().get(known["map"] or ""):
+        return pl.with_own_parts(found, record["look"]) if record.get("look") else found, known
+    return pl.as_map(record["look"]) if record.get("look") else {"id": None, "name": "", "modules": []}, known
+
+
+def _seen(record: dict[str, Any]) -> list[dict[str, Any]]:
+    return [d for d in (record.get("look") or {}).get("damage") or [] if d.get("danger") in ff.STOPS_ALL]
+
+
+def search(record: dict[str, Any], whole: dict[str, Any], known: dict[str, Any]) -> dict[str, Any]:
+    """Where the search stands, by rule, from what lies in the record."""
+    look, causes, said = record.get("look") or {}, record.get("causes") or {}, said_of(record, whole)
+    fits = causes.get("for") == whole.get("id")
+    return ff.find(whole, {k: v["is"] for k, v in said.items()}, faults=causes.get("faults") or [] if fits else [], steps=causes.get("steps") or [] if fits else [], answers=record.get("answers") or [], absent=look.get("not_in_it") or [], model=f"{known['name']} {known['printed']}",
+                   labels=look.get("labels") or [], sometimes=record.get("when") == "sometimes" or not record.get("when") and (look.get("symptom") or {}).get("when") == "sometimes", inside=look.get("mains_inside") or "", battery=look.get("battery") == "yes", seen=_seen(record))
+
+
+def said_of(record: dict[str, Any], whole: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """What works and what does not, by module: the person's own word, else what an agent read in their words, with those words."""
+    modules = {m["id"] for m in whole.get("modules") or []}
+    symptom = (record.get("look") or {}).get("symptom") or {}
+    read = {r["module"]: {"is": side, "words": r["words"], "by": "words"} for side in (ff.WORKS, ff.DEAD) for r in symptom.get(side) or [] if r["module"] in modules}
+    own = {k: {"is": v, "by": "you"} for k, v in (record.get("said") or {}).items() if k in modules}
+    return {k: v for k, v in {**read, **own}.items() if v["is"] in (ff.DEAD, ff.WORKS)}
+
+
+def view(record: dict[str, Any]) -> dict[str, Any]:
+    """Everything the page shows of one repair."""
+    whole, known = whole_of(record)
+    found = search(record, whole, known) if record["want"] == "repair" else None
+    ways = (found or {}).pop("ways", {})
+    absent = set((record.get("look") or {}).get("not_in_it") or [])
+    answered = [{**a, "say": (ways.get(a.get("step")) or {}).get("say"), "do": (ways.get(a.get("step")) or {}).get("do"), "at": (ways.get(a.get("step")) or {}).get("at"),
+                 "means": ff.means(ways.get(a.get("step")), a)} for a in record.get("answers") or []]
+    return {**{k: record.get(k) for k in ("id", "at", "changed_at", "want", "words", "name", "kind", "pictures", "files", "look", "work", "when")}, "known": known, "going": store.going(record["id"]),
+            "inside": [{"id": m["id"], "name": ff.short(m["name"]), "function": m.get("function") or "", "gone": m["id"] in absent, "stays": (m.get("stays") or {}).get("say")} for m in whole.get("modules") or []], "feeds": feeds(whole, absent),
+            "map": whole.get("id") if not whole.get("seen") else None, "said": said_of(record, whole), "find": found, "answered": answered, "asked": bool((record.get("causes") or {}).get("for") == whole.get("id") and record.get("causes")), "left_out": (record.get("causes") or {}).get("left_out") or [],
+            "never": [{"rule": h["rule"], "say": h["say"]} for h in whole.get("hazards") or []], "cost": record.get("cost")}
+
+
+def feeds(whole: dict[str, Any], absent: set[str]) -> list[dict[str, Any]]:
+    """What feeds, moves or tells what, one line each: worked out from the map, or seen in the pictures."""
+    g = ff.graph(whole, absent)
+    return [*({"from": u, "to": v, "what": "power" if u in g["sources"] else "power and signals"} for v, u in g["fed"].items()), *({"from": s, "to": v, "what": "power"} for s, v in g["also"]), *({"from": a, "to": b, "what": "what it senses"} for a, b in g["data"]), *({"from": a, "to": b, "what": "motion"} for a, b in g["motion"])]
+
+
+def causes_state(record: dict[str, Any], whole: dict[str, Any], known: dict[str, Any]) -> dict[str, Any]:
+    look, said = record.get("look") or {}, {k: v["is"] for k, v in said_of(record, whole).items()}
+    g = ff.graph(whole, look.get("not_in_it") or [])
+    faults = ff.from_map(whole, g, [k for k, v in said.items() if v == ff.DEAD])
+    model = f"{known['name']} {known['printed']}"
+    return {"name": known["name"] if known["name"] == known["printed"] or not known["printed"] else f"{known['name']} (printed on it: {known['printed']})", "said": said, "sometimes": (record.get("when") or (look.get("symptom") or {}).get("when")) == "sometimes", "since": (look.get("symptom") or {}).get("since"), "absent": look.get("not_in_it") or [], "look": look,
+            "faults": faults, "steps": [s for s in ff.steps_of_map(whole, g, faults, model, look.get("labels") or [], look.get("mains_inside") or "") if not ff.refused(s, whole, look.get("mains_inside") or "")], "inside": look.get("mains_inside") or ""}
+
+
+def work_out(repair: str, ask: pl.Ask, web: bool, doing: Callable[[str], None], more: bool = False) -> None:
+    """The second half: what can be wrong and how to tell it apart. Left out where nobody said yet what does not work, or where a danger comes first.
+    ``more``: the steps so far did not settle it; what comes back is added to them."""
+    record = store.load(repair)
+    whole, known = whole_of(record)
+    state = causes_state(record, whole, known)
+    if record["want"] != "repair" or ff.DEAD not in state["said"].values() or _seen(record) or not whole["modules"]:
+        return
+    so_far = None
+    if more and record.get("causes"):
+        shown = view(record)
+        so_far = {"answered": [f"{a['say']} -> {a['means']}" for a in shown["answered"] if a.get("say")], "left": [f for f in shown["find"]["left"] if f["by"] == "agent"], "out": [f for f in shown["find"]["out"] if f["by"] == "agent"]}
+    with tempfile.TemporaryDirectory(prefix="hs-causes-") as tmp:
+        files = pl.small(repair, [p["n"] for p in record["pictures"]], Path(tmp))
+        got = asks.causes(record, whole, state, files, ask, web=web, so_far=so_far, doing=doing)
+    with store.change(repair) as now:
+        if so_far:
+            was = now["causes"]
+            new = {s["id"] for s in was["steps"]}
+            now["causes"] = {**was, "faults": [*was["faults"], *got["faults"]], "steps": [*was["steps"], *({**s, "id": s["id"] if s["id"] not in new else f"{s['id']}-{len(new)}"} for s in got["steps"])], "left_out": [*was["left_out"], *got["left_out"]], "rounds": was.get("rounds", 1) + 1}
+            return
+        now["causes"] = {**got, "for": whole["id"]}
+        now["answers"] = [a for a in now["answers"] if not str(a.get("step") or a.get("fault") or "").startswith(("ask:", "f"))]
+
+
+FORM = {"look": {"form": pl.FORM.format(), "rules": "The rules stand in the question an agent is asked: GET /v1/repairs/{id}/question. Hand in with PUT /v1/repairs/{id}/look."},
+        "causes": {"form": asks.FORM, "rules": "GET /v1/repairs/{id}/question?of=causes. Hand in with PUT /v1/repairs/{id}/causes."}}
+
+
+def create_repair_router() -> APIRouter:
+    router = APIRouter(prefix="/v1/repairs", tags=["repairs"])
+    here = [Depends(_from_here)]
+
+    def held(call: Callable[..., Any], *args: Any, **how: Any) -> Any:
+        try:
+            return call(*args, **how)
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail="That is not here, or it was taken away.") from exc
+        except store.Refused as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    def shown(repair: str) -> dict[str, Any]:
+        return view(held(store.load, repair))
+
+    async def body(request: Request, most: int) -> bytes:
+        data = b""
+        async for chunk in request.stream():
+            data += chunk
+            if len(data) > most:
+                raise HTTPException(status_code=413, detail="That is larger than HS takes.")
+        if not data:
+            raise HTTPException(status_code=422, detail="Nothing arrived.")
+        return data
+
+    @router.get("")
+    def every() -> dict[str, Any]:
+        """The repairs so far, and who can look at pictures here."""
+        rows = [{**{k: r.get(k) for k in ("id", "at", "changed_at", "want", "name", "words")}, "pictures": len(r["pictures"]), "first": r["pictures"][0]["n"] if r["pictures"] else None, "looked": bool(r.get("look")), "going": store.going(r["id"])} for r in store.every()]
+        return {"repairs": rows, "lookers": pl.lookers()}
+
+    @router.get("/form")
+    def form() -> dict[str, Any]:
+        return FORM
+
+    @router.post("")
+    def new(asked: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        """``want``: repair or understand; ``words``, ``name``, and ``kind`` where the person picked it."""
+        return view(held(store.new, str(asked.get("want") or ""), str(asked.get("words") or ""), str(asked.get("name") or ""), str(asked.get("kind") or "")))
+
+    @router.get("/{repair}")
+    def one(repair: str) -> dict[str, Any]:
+        return shown(repair)
+
+    @router.delete("/{repair}")
+    def drop(repair: str) -> dict[str, Any]:
+        """The repair and its pictures, for good."""
+        store.stop(repair)
+        held(store.drop, repair)
+        return {"gone": repair}
+
+    @router.post("/{repair}/words")
+    def words(repair: str, asked: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        """What the person writes anew: ``words``, ``name``, ``kind``, ``want``. What was seen stays; what was read in the old words goes."""
+        def put() -> None:
+            with store.change(repair) as r:
+                for key, most in (("words", 6000), ("name", 120)):
+                    if isinstance(asked.get(key), str):
+                        if key == "words" and asked[key].strip() != r["words"] and r.get("look"):
+                            r["look"]["symptom"] = {"dead": [], "works": [], "when": "not said", "since": ""}
+                        r[key] = asked[key].strip()[:most]
+                if "kind" in asked:
+                    r["kind"] = str(asked["kind"] or "") or None
+                if asked.get("want") in store.WANTS:
+                    r["want"] = asked["want"]
+        held(put)
+        return shown(repair)
+
+    @router.post("/{repair}/pictures")
+    async def add_picture(repair: str, request: Request) -> dict[str, Any]:
+        """One picture as the body of the request, as it came from the camera."""
+        held(store.add_picture, repair, await body(request, store.MOST_PICTURE_BYTES))
+        return shown(repair)
+
+    @router.get("/{repair}/pictures/{n}")
+    def picture(repair: str, n: int, at: str = Query("", max_length=60), side: int = Query(0, ge=0, le=4000)) -> Response:
+        """A picture, or one place of it: ``at`` is left,top,width,height in shares."""
+        spot = None
+        if at:
+            try:
+                spot = store.place([float(x) for x in at.split(",")])
+            except ValueError:
+                spot = None
+            if spot is None:
+                raise HTTPException(status_code=422, detail="at is left,top,width,height, each from 0 to 1")
+        return Response(held(store.cut, repair, n, spot, side), media_type="image/jpeg", headers={"Cache-Control": "private, no-store"})
+
+    @router.delete("/{repair}/pictures/{n}")
+    def drop_picture(repair: str, n: int) -> dict[str, Any]:
+        held(store.drop_picture, repair, n)
+        return shown(repair)
+
+    @router.post("/{repair}/files")
+    async def add_file(repair: str, request: Request, x_file_name: str = Header(min_length=1, max_length=600)) -> dict[str, Any]:
+        """A circuit or program of the thing, as the body of the request. Its name comes percent-coded in a header, because addresses are written into logs."""
+        held(store.add_file, repair, unquote(x_file_name), await body(request, store.MOST_FILE_BYTES))
+        return shown(repair)
+
+    @router.post("/{repair}/look", dependencies=here)
+    def look(repair: str, asked: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        """Hand the pictures to ``agent`` and to nobody else. ``again``: only what can be wrong is worked out anew, from what was seen. ``more``: further steps
+        where those so far did not settle it. ``web``: whether it may look things up."""
+        held(store.load, repair)
+        agent, model, web, more = str(asked.get("agent") or ""), str(asked.get("model") or ""), asked.get("web") is not False, bool(asked.get("more"))
+        again = more or bool(asked.get("again"))
+
+        def work(doing: Callable[[str], None], stopped: Callable[[], bool]) -> None:
+            ask = pl.asker(agent, model, stopped)
+            if not again:
+                seen = pl.look(repair, ask, doing)
+                with store.change(repair) as r:
+                    r["look"], r["causes"], r["answers"], r["looked_by"] = seen, None, [], agent
+            work_out(repair, ask, web, doing, more)
+        try:
+            pl.asker(agent, model, lambda: False)
+        except RuntimeError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        held(store.begin, repair, work)
+        return shown(repair)
+
+    @router.post("/{repair}/stop")
+    def stop(repair: str) -> dict[str, Any]:
+        store.stop(repair)
+        return shown(repair)
+
+    @router.get("/{repair}/question", dependencies=here)
+    def question(repair: str, of: str = Query("look", pattern="^(look|causes)$")) -> dict[str, Any]:
+        """What an agent is asked, for one that HS does not start: read it, look at the pictures under their addresses, hand the fields in."""
+        record = held(store.load, repair)
+        names = [f"/v1/repairs/{repair}/pictures/{p['n']}" for p in record["pictures"]]
+        if of == "look":
+            return {"question": pl.question(record, names, [f["name"] for f in record["files"]])}
+        whole, known = whole_of(record)
+        return {"question": asks.question(record, whole, causes_state(record, whole, known), names, True)}
+
+    @router.put("/{repair}/look", dependencies=here)
+    def put_look(repair: str, seen: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        record = held(store.load, repair)
+        if wrong := pl.check(seen, f"{record['words']} {record['name']}", [p["n"] for p in record["pictures"]]):
+            raise HTTPException(status_code=422, detail=wrong[:30])
+        with store.change(repair) as r:
+            r["look"], r["causes"], r["answers"], r["looked_by"] = pl.finish(pl.tidy(seen)), None, [], "outside"
+        return shown(repair)
+
+    @router.put("/{repair}/causes", dependencies=here)
+    def put_causes(repair: str, got: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        record = held(store.load, repair)
+        whole, known = whole_of(record)
+        state = causes_state(record, whole, known)
+        dead, ids, damage = {k for k, v in state["said"].items() if v == ff.DEAD}, {f["id"] for f in state["faults"]}, len((record.get("look") or {}).get("damage") or [])
+        if wrong := asks.check(got, whole, dead, ids, state["inside"], damage):
+            raise HTTPException(status_code=422, detail=wrong[:30])
+        out, left = asks.usable(got, whole, dead, ids, state["inside"], damage)
+        left += asks.prove(out, state["name"] or "")
+        with store.change(repair) as r:
+            r["causes"] = {**out, "left_out": left, "for": whole["id"]}
+        return shown(repair)
+
+    @router.post("/{repair}/said")
+    def said(repair: str, asked: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        """``module`` and ``is``: works, dead or "" (not tried); or ``when``: always or sometimes."""
+        def put() -> None:
+            with store.change(repair) as r:
+                if asked.get("when") in ("always", "sometimes"):
+                    r["when"] = asked["when"]
+                if module := str(asked.get("module") or ""):
+                    if asked.get("is") not in (ff.DEAD, ff.WORKS, ""):
+                        raise store.Refused("is must be works, dead or empty")
+                    r["said"] = {**r["said"], module: asked["is"]}
+        held(put)
+        return shown(repair)
+
+    @router.post("/{repair}/answer")
+    def answer(repair: str, asked: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        """``step`` with an ``outcome``, a ``value`` or neither (it could not be done); ``fault`` with ``helped``; ``settled`` with a danger that is out of the way."""
+        row: dict[str, Any] = {}
+        if asked.get("step"):
+            value = asked.get("value")
+            if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float)) or not abs(value) < 1e9):
+                raise HTTPException(status_code=422, detail="A reading is a number.")
+            row = {"step": str(asked["step"])[:80], **({"value": float(value)} if value is not None else {"outcome": str(asked["outcome"])[:40] if asked.get("outcome") else None})}
+        elif asked.get("fault"):
+            row = {"fault": str(asked["fault"])[:120], "helped": asked.get("helped") is True}
+        elif asked.get("settled") in ff.STOPS_ALL:
+            row = {"settled": asked["settled"]}
+        if not row:
+            raise HTTPException(status_code=422, detail="Say which step was done, or whether mending helped.")
+
+        def put() -> None:
+            with store.change(repair) as r:
+                same = lambda a: any(k in row and a.get(k) == row[k] for k in ("step", "fault"))  # noqa: E731
+                r["answers"] = [*(a for a in r["answers"] if not same(a)), row]
+        held(put)
+        return shown(repair)
+
+    @router.post("/{repair}/back")
+    def back(repair: str, asked: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        """Take one answer back: number ``n`` in their order, from 0. The others stay."""
+        def put() -> None:
+            with store.change(repair) as r:
+                n = asked.get("n")
+                if isinstance(n, bool) or not isinstance(n, int) or not 0 <= n < len(r["answers"]):
+                    raise store.Refused("There is no such answer.")
+                r["answers"] = [a for i, a in enumerate(r["answers"]) if i != n]
+        held(put)
+        return shown(repair)
+
+    @router.post("/{repair}/cost")
+    def costs(repair: str, asked: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        """What mending one fault costs, from shop pages seen now, beside what the whole thing sells for used."""
+        record = held(store.load, repair)
+        fault = next((f for f in (record.get("causes") or {}).get("faults") or [] if f["id"] == asked.get("fault")), None)
+        if fault is None:
+            raise HTTPException(status_code=422, detail="HS has no words to look for this in a shop.")
+        found = cost.of(fault, (record.get("causes") or {}).get("whole") or {})
+
+        def put() -> None:
+            with store.change(repair) as r:
+                r["cost"] = {**(r.get("cost") or {}), fault["id"]: found}
+        held(put)
+        return shown(repair)
+
+    return router
