@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 
-from hardware_splicer import board_wiring as bw, builds, design_papers as dp, playback, splice_joins
+from hardware_splicer import board_wiring as bw, builds, design_papers as dp, playback, splice_joins, splice_record
 
 NANO, RELAYS = {"part_number": "NANO-V3", "item": "Arduino Nano V3.0 ATmega328P", "qty": 1}, {"part_number": "4-RELAY-5V", "item": "relay board, 4 channels, 5 V", "qty": 1}
 
@@ -66,3 +66,39 @@ def test_a_return_through_the_small_resistor_that_measures_the_current_is_a_grou
     said = lambda bom: [r["rule"] for r in bw.check(bom, rows)["rows"] if r["level"] == "wrong"]  # noqa: E731
     assert "no_common_ground" not in said(bom)
     assert "no_common_ground" in said([*bom[:2], {"part_number": "R-SHUNT", "item": "10 k resistor"}])
+
+
+BOM = [{"part_number": "MW-PLATE", "item": "Oven glass plate, 270 mm", "origin": "salvaged", "owned": "own-1", "modules": ["glass_plate"]}, {"part_number": "PLY-6", "item": "Plywood 300 x 300 mm", "unit_price_ntd": 40},
+       {"part_number": "BOX-1", "item": "Plastic box, grey", "unit_price_ntd": 63}, {"part_number": "MOT-1", "item": "Geared motor, 12 V", "unit_price_ntd": 71}]
+
+
+def record(**more):
+    return splice_record.checked({"devices": [{"id": "own-1", "name": "a dead oven", "modules": [{"module": "coupler", "state": "used", "bodies": ["coupler*"]}, {"module": "ring", "state": "used", "line": "Roller ring"}]}], **more})
+
+
+def test_a_record_is_put_on_numbers_where_every_name_means_one_line():
+    rows = [{"number": b["part_number"], "name": b["item"]} for b in BOM] + [{"number": "MW-RING", "name": "Roller ring of the oven"}, {"name": "Step drill"}]
+    old = record(links={"base": "Plywood", "table": "-"}, made=[{"name": "Base", "of": ["Plywood 300"]}], about=[{"says": "It tips", "on": ["a dead oven", "Geared motor"]}], steps=[{"step": "Saw", "parts": ["Plywood"]}],
+                 joins=[{"a": "Geared motor", "b": "a dead oven", "state": "fits"}])
+    new = splice_record.numbered(old, rows)
+    assert new["schema"] == splice_record.BY_NUMBER == splice_record.checked(new)["schema"] and splice_record.numbered(new, rows) == new
+    assert new["links"] == {"base": "PLY-6", "table": "-"} and new["made"][0]["of"] == new["steps"][0]["parts"] == ["PLY-6"] and new["about"][0]["on"] == ["a dead oven", "MOT-1"]
+    assert new["joins"][0] | {"a": 0} == {"a": 0, "b": "a dead oven", "state": "fits", "lines": ["MOT-1", "a dead oven"]}
+    assert new["devices"][0]["modules"][1]["line"] == "MW-RING"
+    for unclear in ("P", "Step drill", "a hinge"):  # two lines begin so; that line has no number; there is no such line
+        kept = splice_record.numbered(record(links={"base": unclear}), rows)
+        assert kept["schema"] == splice_record.SCHEMA and kept["links"] == {"base": unclear}
+
+
+def test_each_body_says_where_it_comes_from_and_what_no_field_says_is_unsaid(tmp_path):
+    parts = [{"name": n, "label": f"{n}_stand-in", "bom": b} for n, b in (("plate", "MW-PLATE"), ("base", "PLY-6"), ("box", "BOX-1"), ("motor", "MOT-1"), ("coupler", None), ("cat", None))]
+    lay(tmp_path, {"design/machine.json": {"bom": BOM}, "design/cad/assembly.parts.json": {"parts": parts}, "design/drilling.json": {"schema": "hs.drilling.v1", "of": "BOX-1", "holes": []}, "splice.json": record(made=[{"name": "Base", "of": ["PLY-6"]}])})
+    assert [(b["label"], b["name"], b["number"], b["from"], b["ntd"]) for b in splice_record.bodies(tmp_path)] == [
+        ("plate", "Oven glass plate", "MW-PLATE", {"kind": "device", "key": "a dead oven", "part": "glass_plate"}, None), ("base", "Plywood 300 x 300 mm", "PLY-6", {"kind": "make"}, 40.0), ("box", "Plastic box", "BOX-1", {"kind": "make"}, 63.0),
+        ("motor", "Geared motor", "MOT-1", {"kind": "buy"}, 71.0), ("coupler", "coupler", None, {"kind": "device", "key": "a dead oven", "part": "coupler"}, None), ("cat", "cat", None, {"kind": "unsaid"}, None)]
+    assert splice_record.drawn(tmp_path)["cat_stand-in"] == "-" and splice_record.shown(tmp_path)["drawn"]["motor_stand-in"] == "MOT-1"
+
+
+def test_a_record_that_says_it_goes_by_numbers_and_does_not_is_read_by_names_again():
+    claimed = record(schema=splice_record.BY_NUMBER, links={"base": "a hinge"})
+    assert splice_record.numbered(claimed, [{"number": "PLY-6", "name": "Plywood"}])["schema"] == splice_record.SCHEMA

@@ -10,7 +10,7 @@ export const TOOL_GROUPS = [
     "hs_delay_chain", "hs_part_signal", "hs_part_confirm", "hs_shared_supply", "hs_projected_light", "hs_tip_over", "hs_web_part_check", "hs_screw_drive", "hs_steel_section"]],
   ["Mechanical", ["hs_step_fit", "hs_travel_check", "hs_adapter_bracket", "hs_fem_screen", "hs_fem_link_check", "hs_printed_part_check", "hs_fem_build_cases", "hs_print_check", "hs_mesh_to_cad", "hs_arm_kinematics", "hs_motion_sweep", "hs_rover_chassis", "hs_clamshell_hinge", "hs_clamshell_case", "hs_fold_case", "hs_fold_deck", "hs_form_check", "hs_model_search", "hs_part_model", "hs_machine_model", "hs_assembly_quality"]],
   ["Salvage and parts", ["hs_junk_lookup", "hs_splice_map", "hs_what_can_i_build", "hs_salvage_resources", "hs_identify_part",
-    "hs_price_parts", "hs_bom_check", "hs_route_economics", "hs_bom_pricing_audit", "hs_assess_substitution"]],
+    "hs_price_parts", "hs_bom_check", "hs_route_economics", "hs_bom_pricing_audit", "hs_assess_substitution", "hs_worth"]],
   ["Research", ["hs_prior_art_search", "hs_capability_search", "hs_read_board", "hs_external_tools", "hs_atlas_intake"]],
   ["Engine", ["hs_clarify_hardware_intent", "hs_suggest_modules", "hs_modules_catalog", "hs_resolve_parts", "hs_design_quality",
     "hs_inspect_fab", "hs_render_project_package", "hs_list_catalog_builds", "hs_verify_engine", "hs_sdk_info", "hs_engine_doctor", "hs_prompt_to_job",

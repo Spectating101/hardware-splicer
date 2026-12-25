@@ -4,9 +4,10 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Body, HTTPException, Query
+from fastapi.responses import FileResponse
 
 from . import claude_designer, device_names, map_maker, splice_ask
-from .splice_map import maps
+from .splice_map import drawn, drawn_piece, maps
 
 
 def _answered(args: dict[str, Any]) -> dict[str, Any]:
@@ -73,13 +74,29 @@ def create_splice_map_router() -> APIRouter:
         found = bench_run.meter(maps().get(device_id) or {}, module)
         if found is None:
             raise HTTPException(status_code=404, detail="HS has no map of that part.")
-        return {"device": device_id, "module": module, "contacts": found, "rule": "Volts between the contact and ground unless it says otherwise; ohms only with every plug out."}
+        shut = next((x["stays"]["say"] for x in maps()[device_id]["modules"] if x["id"] == module and x.get("stays")), None)
+        return {"device": device_id, "module": module, "contacts": found, **({"stays": shut} if shut else {}), "rule": "Volts between the contact and ground unless it says otherwise; ohms only with every plug out."}
 
     @router.get("/{device_id}")
     def one(device_id: str) -> dict[str, Any]:
         """The whole map, as it is written."""
         if device_id not in maps():
             raise HTTPException(status_code=404, detail="HS has no splice map of that device.")
-        return {**maps()[device_id], "start": device_names.start_from(maps()[device_id])}
+        found = {kind: f"{path.stat().st_mtime_ns:x}" for kind in ("glb", "webp") if (path := drawn(device_id, kind))}
+        return {**maps()[device_id], "start": device_names.start_from(maps()[device_id]), **({"drawn": found} if found else {})}
+
+    @router.get("/piece/{kind}.glb")
+    def piece_model(kind: str) -> Any:
+        """A bought piece that belongs between two devices, drawn. 404 where nobody has: then it is shown as a plain board."""
+        if not (path := drawn_piece(kind)):
+            raise HTTPException(status_code=404, detail="Nobody has drawn that piece yet.")
+        return FileResponse(path, media_type="model/gltf-binary", headers={"Cache-Control": "no-cache"})
+
+    @router.get("/{device_id}/drawn.{kind}")
+    def model(device_id: str, kind: str) -> FileResponse:
+        """The device drawn whole, to be looked into (``glb``), or a still picture of it (``webp``). ``drawn`` in its map says which there are, and changes when they do."""
+        if not (path := drawn(device_id, kind)):
+            raise HTTPException(status_code=404, detail="Nobody has drawn that device yet.")
+        return FileResponse(path, media_type="model/gltf-binary" if kind == "glb" else "image/webp", headers={"Cache-Control": "private, max-age=604800"})
 
     return router

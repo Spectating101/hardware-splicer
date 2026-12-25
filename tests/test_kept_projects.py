@@ -285,6 +285,7 @@ def test_keeping_a_job_takes_its_tests_rules_answers_readings_and_run(client, fo
     home = Path(first["job_dir"])
     assert kept_projects.beside(home) == ["acceptance.py", "function_spec.json", "rules.json", "price_answers.json", "owned.json", "playback.json", "reviews/R1/review.json"]
     assert {"design/machine.json", "design/cad/lamp.parts.json", "design/stage.glb"} <= {p.relative_to(home / "design").as_posix() for p in (home / "design").rglob("*") if p.is_file()}
+    assert client.post(f"/v1/builds/{first['id']}/measured", json={"values": [{"owned": "own-1", "what": "x", "value": 1}]}).status_code == 422
     assert not list(home.rglob("seen.glb")) and not list(home.rglob("big.txt")) and not list(home.rglob("scratch.txt"))
     assert kept_projects.keep(folder)["unchanged"] and len(kept_projects.kept()) == 1
     (folder / "rules.json").write_text('{"main_job": "light"}')
@@ -299,3 +300,36 @@ def test_a_version_kept_before_its_tests_were_kept_is_still_the_same_to_the_last
     assert second["version"] == 2 and builds.receipts().get(old["id"])["digest"] == old["digest"]
     back = kept_projects.restore(old["id"])
     assert back["version"] == 3 and kept_projects.beside(Path(back["job_dir"])) == ["playback.json"]
+
+
+MACHINE = {"bom": [{"part_number": "BAR-1", "item": "Light bar", "qty": 1, "origin": "salvaged", "donor": "old scanner"}, {"part_number": "PSU-1", "item": "Adapter", "qty": 2, "unit_price_ntd": 120, "source": "https://www.ruten.com.tw/item/show?21407167816272"},
+                   {"part_number": "TAPE-1", "item": "Tape", "qty": 1, "unit_price_ntd": 30, "price_basis": "estimate", "estimate_why": "a roll"}]}
+
+
+def test_a_job_has_one_parts_list_and_one_sum_with_its_delivery(client, folder):
+    _write(folder, parts=[])
+    _job(folder)
+    (folder / "design/machine.json").write_text(json.dumps(MACHINE))
+    (folder / "splice.json").write_text(json.dumps({"links": {"lid": "Adapter"}, "joins": [{"a": "Light bar", "b": "Adapter", "state": "fits"}]}))
+    kept = client.post("/v1/builds/keep", json={"folder": str(folder)}).json()
+    made = client.get(f"/v1/builds/{kept['id']}/made").json()
+    assert [(p["number"], p["name"], p["qty"], p["from"], p.get("unit_ntd")) for p in made["project"]["parts"]] == [("BAR-1", "Light bar", 1, "salvage", None), ("PSU-1", "Adapter", 2, "buy", 120), ("TAPE-1", "Tape", 1, "buy", 30)]
+    cost, bill = made["project"]["cost"], made["parts"]["bill"]
+    assert cost["total_ntd"] == bill["total_ntd"] == 270 + cost["delivery_ntd"] and cost["delivery_ntd"] == 60 and cost["delivery_estimated"] == 1 and "other" not in cost
+    assert next(r for r in client.get("/v1/builds").json()["builds"] if r["id"] == kept["id"])["cost_ntd"] == 330
+    record = client.get(f"/v1/builds/{kept['id']}/splice").json()
+    assert record["schema"].endswith("v2") and record["links"] == {"lid": "PSU-1"} and record["joins"][0]["lines"] == ["BAR-1", "PSU-1"]
+    assert kept_projects.keep(folder)["unchanged"]  # the folder has the names still, and the kept one the numbers
+
+
+def test_a_version_with_two_lists_that_differ_says_so_and_goes_by_its_own_page(client, folder):
+    _job(folder)
+    (folder / "design/machine.json").write_text(json.dumps(MACHINE))
+    p = kept_projects.view(kept_projects.keep(folder))
+    assert p["cost"]["total_ntd"] == 270 and p["cost"]["other"] == {"lines": 3, "total_ntd": 270} and len(p["parts"]) == 4  # four lines on the page, three in the design
+    assert [r.get("number") for r in p["parts"]] == ["BAR-1", "PSU-1", None, None]
+
+
+def test_the_number_of_a_line_stands_once(client, folder):
+    _write(folder, parts=[{"name": "A", "number": "X-1", "qty": 1, "from": "buy"}, {"name": "B", "number": "X-1", "qty": 1, "from": "buy"}])
+    assert any("X-1" in p for p in _problems(client, folder))

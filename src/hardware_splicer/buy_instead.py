@@ -17,9 +17,11 @@ ASK = """## First: can it be bought finished?
 
 HS's order is: use what the person has, then buy, then build. Before you design anything, say what the person needs it for, search for what is sold for that job by the names the trade uses (`hs-job price "..." "..." --shop ruten`; Chinese words find more), new or used, and write the answer into `design/machine.json`, also where it speaks against building:
 
-`"buy_instead": {"need": "what it is for, in one sentence", "answer": "build", "why": "one sentence", "searched": ["the words you searched for"], "found": [{"item": "what it is", "source": "https://... its own page", "unit_price_ntd": 420, "does": "all", "lacks": "what it does not do of what was asked"}], "build_ntd": 900, "build_counts": "what the rough sum of building holds, with delivery"}`
+`"buy_instead": {"need": "what it is for, in one sentence", "answer": "build", "why": "one sentence", "searched": ["the words you searched for"], "found": [{"item": "what it is", "source": "https://... its own page", "unit_price_ntd": 420, "on": "2026-12-26", "condition": "new", "does": "all", "lacks": "what it does not do of what was asked"}], "build_ntd": 900, "build_counts": "what the rough sum of building holds, with delivery"}`
 
 `answer` is `salvage`, `buy` or `build`; `does` is `all`, `part` or `none` of the need. A tie between buying and building goes to buying. Say to the person in a sentence or two what you found, before you draw anything. HS opens the page itself and shows the answer beside the design; an answer without a page and a price it can see stays open.
+The same finds say what a finished one fetches, so give `on` (the day you saw the price), `condition` (new or used) and `variant` where the page has several prices. When the parts list stands, write what else decides whether it is worth making into `design/worth.json`:
+hours for each step, tools to be bought, who asked for such a thing (each with its page and day), and whether it has a radio, mains or a battery (`hs-job help worth`). HS reckons the verdict by rule (`hs-job worth`). Leave out what you did not find.
 """
 
 

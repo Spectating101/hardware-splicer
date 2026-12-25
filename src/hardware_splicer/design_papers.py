@@ -68,6 +68,11 @@ class Papers:
         """The parts list as its designer wrote it."""
         return self.machine.get("bom") or self.machine.get("bom_lines") or self.project.get("parts") or [{"item": q.name, "note": q.note, "qty": q.qty} for q in self.lines]
 
+    def numbered(self) -> dict[str, tuple[dict[str, Any], Line]]:
+        """{the number of a line of the parts list: (the line as its designer wrote it, the same in one form)}. A line without a number is not among them."""
+        read = _machine if self.machine.get("bom") or self.machine.get("bom_lines") else _project
+        return {str(n): (q, read([q])[0]) for q in self.parts if isinstance(q, dict) and (n := q.get("part_number") or q.get("number"))}
+
     def connections(self) -> tuple[list[dict[str, Any]], str | None]:
         """The connections the design writes down, and where they stand: its own list, wiring.csv, its wire list, then the tables of what a builder follows."""
         for doc in (self.machine, self.project):
@@ -254,6 +259,15 @@ def load(folder: Path | str) -> Papers:
         out.steps_file = found[0] if found else ""
     out.whole_lines = _per_line(out.lines)
     return out
+
+
+def so_far(folder: Path | str) -> tuple[list[str], list[str]]:
+    """What there is of a design, and what every design comes to and this one has not got yet, in a few words each. By its papers, whatever they say."""
+    p = load(folder)
+    n, program, steps = len(p.parts), any("firmware" in Path(f).parts[:-1] for f in p.files), any(s in p.texts for s in STEPS if s != "test_procedure.md") or bool(p.project.get("steps"))
+    has = [w for w, there in ((f"{n} part{'' if n == 1 else 's'}", n), ("the wiring", p.connections()[0]), ("a program", program), ("a 3D model", p.models), ("the building steps", steps)) if there]
+    lacks = [w for w, there in (("a parts list", n), ("a program", program or not p.machine.get("controller")), ("a 3D model", p.models), ("the building steps", steps), ("what to measure first", "test_procedure.md" in p.texts)) if not there]
+    return has, lacks
 
 
 def sentences(text: str) -> list[tuple[int, str]]:

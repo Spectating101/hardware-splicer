@@ -79,6 +79,7 @@ def _there(state: dict[str, Any], home: Path) -> dict[str, int]:
         if s.meta.get("build") == state["id"]:
             has("judged", "desk", s.own, "judged.json")
             if (seen := work_api.live(record)).get("live"):
+                out["live/desk/changes"] = 1
                 at = Path(seen["job_dir"])
                 has("design", "desk", at, "design/project.json" if state.get("kept") else "design/machine.json")
                 has("prices", "desk", at, pe.ANSWERS, pe.CHECKS)
@@ -98,6 +99,9 @@ def missing(state: dict[str, Any]) -> list[dict[str, Any]]:
     if home is None or state.get("state") == "running":  # while it is made, papers come and go
         return []
     now = _there(state, home)
+    # only while the desk has changes that are not kept do papers there belong to this design: once they are kept they lie with it. A design that was kept
+    # halfway was called lost for good, because the desk it came from had nothing new on it any more (26 Dec 2026)
+    on_desk = bool(now.pop("live/desk/changes", 0)) or state.get("stage") == "session"
     with _LOCK:
         had = _json(_ledger(str(state["id"])))
         known = had.get("papers") if isinstance(had.get("papers"), dict) else {}
@@ -105,7 +109,6 @@ def missing(state: dict[str, Any]) -> list[dict[str, Any]]:
         if most != known and home.is_dir():
             with contextlib.suppress(OSError):
                 _write(_ledger(str(state["id"])), {"papers": most, "at": time.time()})
-    on_desk = state.get("stage") == "session" or any(k.split("/")[1] == "desk" for k in now)  # the desk of changes that were taken back is no paper of this design
     gone = {k.split("/")[0] for k, n in most.items() if int(now.get(k) or 0) < n and not k.startswith("handed/") and (on_desk or k.split("/")[1] != "desk")}
     if not state.get("kept"):
         if (state.get("result") or {}).get("ok") and not any(k.startswith("design/") for k in now):

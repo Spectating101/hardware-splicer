@@ -122,8 +122,9 @@ export function costSays(bill) {
   if (!bill) return "";
   const { parts_ntd: parts, delivery_ntd: delivery, total_ntd: total, budget_ntd: budget, over_ntd: over, sellers, delivery_estimated: guessed } = bill;
   const from = `${sellers.length} ${sellers.length === 1 ? "seller" : "sellers"}`;
+  const more = sellers.some((s) => s.at_least) ? " HS does not know how many sellers these parts come from, and each one more sends a parcel more: count on more." : "";
   return `${ntd(parts)} for the parts${sellers.length ? ` and ${guessed ? "about " : ""}${ntd(delivery)} for delivery from ${from}${guessed ? guessed === sellers.length ? ", which is an estimate" : `, of which ${guessed} ${guessed === 1 ? "is" : "are"} an estimate` : ""}` : ""}.`
-    + (budget ? over ? ` That is ${ntd(over)} over your ${ntd(budget)}.` : ` That is within your ${ntd(budget)}.` : "");
+    + (budget ? over ? ` That is ${ntd(over)} over your ${ntd(budget)}.` : ` That is within your ${ntd(budget)}.` : "") + more;
 }
 
 /** What a second reader made of the design: "clear", "problems", "changed" (read clean, and changed since), "unread" (asked, but it never read it) or "none" (nobody asked). */

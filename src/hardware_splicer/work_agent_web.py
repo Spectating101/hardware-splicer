@@ -43,6 +43,7 @@ def small(files: list[Path], folder: Path) -> list[Path]:
 class GeminiWeb(Plug):
     id, label, models = "gemini-web", "Gemini", ("neon", "helium")
     pays = "your Google plan, through its web page; each reply takes a minute or more"
+    goes_to = "Google"
     can = {"shell": True, "web": True, "pictures": True, "resume": True, "hears": True}
     stays = True
 
@@ -74,7 +75,7 @@ class GeminiWeb(Plug):
         act = parsed(line)
         return [act] if act.get("do") else []
 
-    def think(self, text: str, files: list[Path], model: str, stopped: Callable[[], bool]) -> str:
+    def think(self, text: str, files: list[Path], model: str, stopped: Callable[[], bool], web: bool = False) -> str:  # its page searches the web by itself
         with tempfile.TemporaryDirectory(prefix="hs-look-") as folder:
             return self._ask(text, small(files, Path(folder)), model, stopped)
 

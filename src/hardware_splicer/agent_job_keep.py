@@ -17,37 +17,6 @@ PICTURES = (".png", ".jpg", ".jpeg")
 MODELS = (".step", ".stp", ".kicad_pcb", ".stl")
 
 
-def _parts(job: Path, mj: dict[str, Any]) -> list[dict[str, Any]]:
-    from . import owned_parts, price_evidence
-
-    answers, checks = price_evidence.recorded(job)
-    out = []
-    for line in aj.bom_of(mj):
-        if not isinstance(line, dict):
-            continue
-        name = str(line.get("item") or line.get("description") or line.get("part_number") or "part")
-        salvaged = str(line.get("origin") or "new").lower() == "salvaged"
-        owned = salvaged and owned_parts.is_owned(line)
-        row: dict[str, Any] = {"name": name, "qty": line.get("qty") or 1, "from": "own" if owned else "salvage" if salvaged else "buy"}
-        if salvaged:
-            row["donor"] = str(line.get("owned") or line.get("donor") or "")
-        note = [str(line.get(k)).strip() for k in ("part_number", "why_not_salvaged") if line.get(k)]
-        if price_evidence.bought(line):
-            proof = price_evidence.judge(line, answers, checks)
-            ntd = proof.get("ntd")
-            if ntd is not None:
-                sure = proof["state"] == price_evidence.FOUND and proof.get("link")
-                day = str(proof.get("seen") or "")[:10]
-                shop = sure and re.fullmatch(r"\d{4}-\d\d-\d\d", day)
-                row |= {"unit_ntd": round(float(ntd), 1), "price": ("used" if line.get("origin") == "used" else "shop") if shop else "estimate", **({"link": proof["link"], "seen_on": day} if shop else {})}
-                if not shop:
-                    note.append(f"price: {proof['why']}"[:200])
-                    if str(proof.get("link") or "").startswith("http"):
-                        row["link"] = proof["link"]
-        out.append(row | ({"note": "; ".join(note)} if note else {}))
-    return out
-
-
 def steps(job: Path) -> list[dict[str, Any]]:
     """``assembly.md``, cut at its headings. A line that begins "Check:" is how a person knows the step is right."""
     path = job / "design/assembly.md"
@@ -186,7 +155,7 @@ def document(path: Path | str, summary: str = "", title: str = "") -> dict[str, 
     return {"schema": "hs.project.v1", "slug": re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:60], "title": title, "summary": summary, "standing": {k: stand[k] for k in ("state", "says")} | {"why": stand["why"][0].upper() + stand["why"][1:] + "."},
             "goal": str(meta.get("goal") or (aj.load(job / "job_spec.json") or {}).get("prompt") or ""), **({"budget_ntd": meta["budget_ntd"]} if meta.get("budget_ntd") else {}),
             "have": [{"name": h["name"], "note": h.get("condition") or ""} for h in meta.get("have") or []], "pictures": pictures(job), "models": [{"path": p.relative_to(job).as_posix(), "name": "The whole machine" if "assembly" in p.name else p.stem.replace("_", " ")} for p in models],
-            "parts": _parts(job, mj), "steps": steps(job), "tests": _tests(job), "reviews": _reviews(job), "open": _open(job, stand, mj),
+            "steps": steps(job), "tests": _tests(job), "reviews": _reviews(job), "open": _open(job, stand, mj),
             "docs": [{"path": p.relative_to(job).as_posix(), "name": name} for p, name in docs if p.is_file() or p.is_dir() and any(q.is_file() for q in p.rglob("*"))]}
 
 

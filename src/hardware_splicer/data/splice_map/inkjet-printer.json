@@ -103,7 +103,7 @@
     {
      "what": "power",
      "by": "two motor wires",
-     "say": "Epson: driver fed with 42 V, which chops the current; coil 19.7 to 28.8 ohm. Canon MX340: 24 V. HP 2050: runs well and cool from 12 V, creeps at 0.5 V. Start at 12 V with a 1 A limit; an Epson motor held still at 12 V takes about 0.5 A, at 24 V about 1 A.",
+     "say": "Epson feeds its driver with 42 V, but the driver switches it on and off so fast that the motor's current stays small; 42 V straight on the motor would push 1.5 to 2.1 A through it. Coil 19.7 to 28.8 ohm. Canon MX340: 24 V. HP 2050: runs well and cool from 12 V, creeps at 0.5 V. Start at 12 V with a 1 A limit; an Epson motor held still at 12 V takes about 0.5 A, at 24 V about 1 A.",
      "figures": {
       "v": [
        12,
@@ -116,6 +116,9 @@
       "a_max": 1.1,
       "a_min": 0.5
      },
+     "reads": [
+      {"ohm": [19, 29.5], "when": "across the motor's two wires, with the printer unplugged and the motor's plug pulled", "power": "off", "means": "The winding is as the maker gives it, 19.7 to 28.8 ohm by model.", "is": "whole", "models": ["Epson Stylus CX7300 to TX400 family", "Epson Stylus C110", "Epson Artisan 810 / TX710W"], "evidence": ["e1", "e3", "e4"]}
+     ],
      "evidence": [
       "e1",
       "e3",
@@ -482,7 +485,7 @@
     },
     {
      "what": "power",
-     "say": "Stepper of the CX7300 to TX400 family: 43 or 48 ohm a phase, fed from 42 V. MX340: 15 ohm, fed from 24 V in short pulses. Set the driver to 0.2 to 0.3 A and feel the motor.",
+     "say": "Stepper of the CX7300 to TX400 family: 43 or 48 ohm a phase. MX340: 15 ohm. Their printers feed the driver with 42 or 24 V, and the driver chops that down; set yours to 0.2 to 0.3 A and feel the motor. Without a driver the motor takes what its coil lets through: 0.25 to 0.8 A at 12 V, and up to 1 A at 42 V.",
      "figures": {
       "v": [
        12,
@@ -492,7 +495,7 @@
        15,
        48
       ],
-      "a": [
+      "set_a": [
        0.2,
        0.3
       ]
@@ -731,6 +734,11 @@
        1.094
       ]
      },
+     "reads": [
+      {"v": [8, 11.5], "when": "on the outputs of the supply by itself, plugged into the wall, nothing on its control pin", "power": "on", "means": "At rest, and as it should be. Such a supply gives its full volts only when its control pin gets 3 V: do not call it dead before that.", "is": "no proof", "models": ["Canon PIXMA MP640", "Canon PIXMA MX340"], "evidence": ["e28", "e29"]},
+      {"v": [24, 32], "when": "on the outputs of the supply by itself, plugged into the wall, with 3 V from two batteries on the control pin", "power": "on", "means": "Awake and whole without load: 24 and 32 V on the MP640, 24.2 V on the MX340.", "is": "whole", "models": ["Canon PIXMA MP640", "Canon PIXMA MX340"], "evidence": ["e28", "e29"]},
+      {"v": [39.9, 44.1], "when": "on the output contacts, the printer plugged into the wall", "power": "on", "means": "Within the 5 per cent the maker allows around 42 V.", "is": "whole", "models": ["Epson Artisan 810 / TX710W"], "evidence": ["e4"]}
+     ],
      "evidence": [
       "e4",
       "e3",
@@ -903,6 +911,11 @@
        2.4
       ]
      },
+     "reads": [
+      {"v": [0, 0.4], "when": "output wire against ground, printer on", "power": "on", "means": "One of the two levels the maker names. It has to change when a sheet is put in or taken out.", "is": "whole", "models": ["Epson Artisan 810 / TX710W"], "evidence": ["e4"]},
+      {"v": [0.4, 2.4], "when": "output wire against ground, printer on", "power": "on", "means": "Neither of the two levels the maker names. Clean the eye and take scraps of paper out, then measure again; if it stays, the sensor is at fault.", "is": "faulty", "models": ["Epson Artisan 810 / TX710W"], "evidence": ["e4"]},
+      {"v": [2.4, 3.6], "when": "output wire against ground, printer on", "power": "on", "means": "One of the two levels the maker names. It has to change when a sheet is put in or taken out.", "is": "whole", "models": ["Epson Artisan 810 / TX710W"], "evidence": ["e4"]}
+     ],
      "evidence": [
       "e4"
      ]
@@ -967,7 +980,7 @@
   {
    "id": "main_board",
    "name": "Main board",
-   "function": "Runs the printer; no use elsewhere",
+   "function": "Runs the printer",
    "gives": [
     "motor driver"
    ],
@@ -1010,8 +1023,8 @@
    "remove": [
     "print_head"
    ],
-   "then": "works less well",
-   "say": "Spread out on a table without cartridges the printer switched on and ran its motors through the self test, then stopped with a cartridge message.",
+   "then": "not known",
+   "say": "With the head in place and no cartridges in it, one printer switched on, ran its motors through the self test and stopped with a cartridge message: it does not print. What it does with the head's cable unplugged was not shown; on many models that cable also carries the position signal, and then the carriage runs into its end.",
    "models": [
     "Canon PIXMA MX340"
    ],
@@ -1280,6 +1293,7 @@
   {
    "say": "The supply is mains inside and holds its charge after unplugging.",
    "rule": "Never open it, never use one that comes out as a bare board, never probe its mains side. Take the plug out before the case comes off.",
+   "first": true,
    "evidence": [
     "e16",
     "e5"
@@ -1297,6 +1311,7 @@
   {
    "say": "Fast carriage and belt pinch fingers; a lost encoder signal sends the motor to the end stop at full force.",
    "rule": "First runs at 5 to 6 V with a current limit; the program stops the motor when it drives and no counts come.",
+   "first": true,
    "evidence": [
     "e3",
     "e16"
@@ -1319,6 +1334,17 @@
   }
  ],
  "open": [
+  {
+   "question": "What does the printer do with the cable of the print head unplugged?",
+   "matters_for": [
+    "print_head"
+   ],
+   "cheapest_test": "Plug out, pull the head's flat cable, plug in, switch on with a hand at the switch: does the carriage run to its end and stop there, or push against it?",
+   "minutes": 10,
+   "ntd": 0,
+   "if_yes": "It runs and stops: the head may be left out as long as the printer's own board drives the carriage.",
+   "if_no": "The position signal comes through that cable: keep head and cable, or take the encoder out by itself."
+  },
   {
    "question": "Which motors are inside, DC or stepper?",
    "matters_for": [

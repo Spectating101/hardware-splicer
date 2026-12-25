@@ -9,21 +9,22 @@ import { Middle } from "./Middle.jsx";
 import { Sizes } from "./Sizes.jsx";
 import { StepList } from "./StepList.jsx";
 import { LastSaid, Talk, useSession } from "./Talk.jsx";
+import { Worth } from "./Worth.jsx";
 import { readDone } from "./Guide.jsx";
 import { drawnRows, leadsOf } from "./leads.js";
 import { DeskContext } from "./deskContext.jsx";
 import { DeviceSheet, PartSheet, useMaps } from "./Sheets.jsx";
-import { brief, faultsOf, pathOf, sourceView, spliceOf, stepsOf, toMend } from "./splice.js";
+import { brief, faultsOf, joinsOpen, joinsSay, pathOf, sourceView, spliceOf, stepsOf, toMend } from "./splice.js";
 
 /** Which step of the way each page belongs to; the addresses of the old tabs still open what they showed. */
-export const STEP_OF = { have: "have", joins: "joins", overview: "design", parts: "design", checks: "checks", tests: "checks", buy: "checks", steps: "build", sizes: "build", files: "build" };
+export const STEP_OF = { have: "have", joins: "joins", overview: "design", parts: "design", worth: "design", checks: "checks", tests: "checks", buy: "checks", steps: "build", sizes: "build", files: "build" };
 const FIRST = { have: "have", joins: "joins", design: "overview", checks: "checks", build: "steps" };
 
 /** How much is open, and the most serious of it in a few words. The whole text stands in one place, and this leads there. */
-function OpenStrip({ faults, onFault, needs = 0, onNeeds }) {
+function OpenStrip({ faults, onFault, joins, onNeeds }) {
   const stops = faults.filter((f) => f.stops);
   const waits = faults.length - stops.length;
-  if (!faults.length) return <div className="dk-open"><p className="dk-open-none">{needs ? <><button type="button" className="bd-link" onClick={onNeeds}>{needs === 1 ? "1 need is still open" : `${needs} needs are still open`}</button>. No fault is written down yet.</> : "Nothing is noted as open. That is not a check."}</p></div>;
+  if (!faults.length) return <div className="dk-open"><p className="dk-open-none">{joinsOpen(joins) ? <><button type="button" className="bd-link" onClick={onNeeds}>{joinsSay(joins)}</button>. No fault is written down yet.</> : "Nothing is noted as open. That is not a check."}</p></div>;
   return (
     <div className="dk-open"><button type="button" className="dk-open-head" onClick={() => onFault(stops[0] ?? faults[0])}>
       <strong>{stops.length ? `${stops.length} to settle` : "No fault that stops it is written down"}</strong>{waits > 0 && <span>{waits} can wait</span>}
@@ -98,7 +99,7 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
 
   const paint = useMemo(() => {
     const of = (keys) => new Set(units.filter((u) => { const m = model.of(u); return m && (keys.has(m.part) || keys.has(m.device)); }));
-    const ends = join && new Set(join.on.filter(Boolean).flatMap((name) => { const d = model.devices.find((x) => x.name === join.on[0]); return model.parts.filter((p) => p.name === name || p.device === d?.key && p.module && name.toLowerCase().startsWith(p.name.toLowerCase()) || join.join && !join.need && p.name.toLowerCase().startsWith(name.toLowerCase())).map((p) => p.key).concat(join.join && !join.need ? model.devices.filter((x) => x.name === name).map((x) => x.key) : []); }));
+    const ends = join?.lines ? new Set([...model.parts.filter((p) => p.number && join.lines.includes(p.number)), ...model.devices.filter((d) => join.lines.includes(d.name) || d.id && join.lines.includes(d.id))].map((x) => x.key)) : join && new Set(join.on.filter(Boolean).flatMap((name) => { const d = model.devices.find((x) => x.name === join.on[0]); return model.parts.filter((p) => p.name === name || p.device === d?.key && p.module && name.toLowerCase().startsWith(p.name.toLowerCase()) || join.join && !join.need && p.name.toLowerCase().startsWith(name.toLowerCase())).map((p) => p.key).concat(join.join && !join.need ? model.devices.filter((x) => x.name === name).map((x) => x.key) : []); }));
     const one = fault ? new Set() : join?.units ? new Set(join.units) : ends ? of(ends) : chosen ? of(new Set([chosen])) : new Set();
     const wrong = fault ? of(new Set(fault.on)) : !chosen && step === "checks" ? of(new Set(faults.filter((f) => f.stops).flatMap((f) => f.on))) : new Set();
     const now = step === "build" && at === "steps" && open >= 0 && mounts.size ? open : null;
@@ -106,7 +107,7 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
     return { colourOf: model.colourOf, chosen: one.size || now == null ? one : mounted((k) => k === now), bad: wrong, later: now == null ? null : mounted((k) => k > now) };
   }, [model, units, chosen, join, fault, step, at, open, mounts, faults]);
 
-  const panels = [["have", "Old devices", <Have model={model} onPick={setChosen} chip={Chip} />], ["joins", "Joins", <Joins found={found} rows={rows} />], ["checks", "Checks", <Checks judged={session?.judged} faults={faults} check={check} wiring={wiring} bill={made.parts?.bill} made={made} rows={rows} onPanel={goTo} onStep={(k) => goTo(FIRST[k])} onPick={setChosen} onMend={session?.who && session.state !== "working" && toMend(faults) ? () => sayTo(build.id, toMend(faults)).then(() => look_()).catch((err) => setError(err.message)) : null} />], ...given, ...(sizes ? [["sizes", "Sizes", <Sizes key="s" id={build.id} found={sizes} onVersion={onOpen} />]] : [])];
+  const panels = [["have", "Old devices", <Have model={model} onPick={setChosen} chip={Chip} />], ["joins", "Joins", <Joins found={found} rows={rows} />], ["checks", "Checks", <Checks judged={session?.judged} faults={faults} check={check} wiring={wiring} bill={made.parts?.bill} made={made} rows={rows} onPanel={goTo} onStep={(k) => goTo(FIRST[k])} onPick={setChosen} onMend={session?.who && session.state !== "working" && toMend(faults) ? () => sayTo(build.id, toMend(faults)).then(() => look_()).catch((err) => setError(err.message)) : null} />], ...given, ["worth", "Worth", <Worth key="w" id={build.id} turn={turn} onParts={() => goTo("parts")} onAsk={live == null && session?.state !== "working" ? (text) => sayTo(build.id, text).then(() => look_()) : null} />], ...(sizes ? [["sizes", "Sizes", <Sizes key="s" id={build.id} found={sizes} onVersion={onOpen} />]] : [])];
   const side = useRef(null);
   useEffect(() => { if (chosen && window.matchMedia?.("(max-width: 900px)").matches) side.current?.scrollIntoView?.({ block: "start", behavior: "smooth" }); }, [chosen]); // on a phone it stands under the model
   const mine = panels.filter(([k]) => STEP_OF[k] === step);
@@ -131,12 +132,12 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
             : <>
               {mine.length > 1 && <div className="bd-side-tabs" role="tablist" aria-label="This step">{mine.map(([k, name]) => <button key={k} type="button" role="tab" id={`bd-tab-${k}`} aria-selected={k === now[0]} aria-controls="bd-side-panel" onClick={() => onPanel(k)}>{name}</button>)}</div>}
               <div className="bd-side-body" id="bd-side-panel" key={now[0]} role={mine.length > 1 ? "tabpanel" : undefined} aria-labelledby={mine.length > 1 ? `bd-tab-${now[0]}` : undefined} tabIndex={0}>
-                <h2 className="sr-only">{now[1]}</h2>{now[0] === "overview" && <LastSaid session={session} />}{now[2]}{foot && <p className="bd-boundary">{foot}</p>}</div></>}
+                <h2 className="sr-only">{now[1]}</h2>{now[0] === "overview" && <LastSaid session={session} />}{now[2]}{now[0] === "overview" && <LastSaid old session={session} now={made.parts?.bill?.total_ntd} />}{foot && <p className="bd-boundary">{foot}</p>}</div></>}
         </section>
       </div>
       <Talk id={build.id} session={session} look={look_} answer={made?.buy_instead?.answer} about={part ? { kind: "part", key: part.key, name: part.name } : device ? { kind: "device", key: device.key, name: device.name } : join ? { kind: "join", key: join.key, name: join.title } : fault ? { kind: "fault", key: fault.key, name: fault.says } : null}
         onKept={onOpen} onAbout={(name) => { const x = model.parts.find((p) => p.name === name) ?? model.devices.find((d) => d.name === name); if (x) setChosen(x.key); }} onStopped={onSaved} />
-      <OpenStrip needs={rows.filter((r) => r.state === "open").length} onNeeds={() => goTo("joins")} faults={faults} onFault={(f) => { onPanel("checks"); setChosen(f.key); }} />
+      <OpenStrip joins={rows} onNeeds={() => goTo("joins")} faults={faults} onFault={(f) => { onPanel("checks"); setChosen(f.key); }} />
     </div></DeskContext.Provider>
   );
 }

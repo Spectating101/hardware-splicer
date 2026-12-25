@@ -52,7 +52,8 @@ def _doing(s: work_session.Session) -> str | None:
     return (_step(s) or {}).get("doing") if s.state == "working" else None
 
 
-def _choices() -> list[dict[str, Any]]:
+def may_work() -> list[dict[str, Any]]:
+    """The agents of this machine in the order in which HS takes them, each with whether it can begin now, and why not."""
     return [{"id": a["id"], "say": a["label"], "ready": a["ready"], "why": a["why"], "models": a["models"], "can": a["can"], "pays": a["pays"], "left": a["left"].get("says")} for a in map(work_agents.about, work_agents.every())]
 
 
@@ -62,13 +63,13 @@ def _spoken(e: dict[str, Any]) -> dict[str, Any]:
 
 def _whole(state: dict[str, Any], s: work_session.Session | None, choices: bool = True) -> dict[str, Any]:
     if s is None:
-        return {"state": "none", "who": None, "now": None, "says": [], "changed": None, **({"choices": _choices()} if choices else {})}
+        return {"state": "none", "who": None, "now": None, "says": [], "changed": None, **({"choices": may_work()} if choices else {})}
     a = s.about()
     last = next((e for e in reversed(s.events) if e["kind"] == "state"), {})
     who = {"id": a["agent"]["id"], "say": a["agent"]["label"], "model": a["agent"]["model"], "can": a["agent"]["can"]} if a["agent"] and not a["outside"] else {"id": "", "say": a["outside"]} if a["outside"] else None
     return {"state": "working" if s.state != "resting" else "stopped" if last.get("state") == "stopped" else "waiting" if s.events else "none", "who": who, "since": a["since"], "now": _now(s), "doing": _doing(s), "last": a["last"],
             "says": [_spoken(e) for e in s.events if e["kind"] in SPOKEN][-200:], "changed": next((e["n"] for e in reversed(s.events) if e["kind"] in ("file", "change")), 0), "unkept": a["changed"], "build": a["build"], "waiting": a["waiting"], "first": s.meta.get("first"),
-            "judged": {k: a["judged"].get(k) for k in ("at", "says", "faults", "checks", "set_aside")} if a["judged"] else None, "used": a["used"], **({"choices": _choices()} if choices else {})}
+            "judged": {k: a["judged"].get(k) for k in ("at", "says", "faults", "checks", "set_aside")} if a["judged"] else None, "used": a["used"], **({"choices": may_work()} if choices else {})}
 
 
 def _about(said: Any) -> dict[str, Any] | None:

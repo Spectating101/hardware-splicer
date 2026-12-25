@@ -68,10 +68,10 @@ describe("a kept project", () => {
 
   it("says what each price rests on, and what has none", async () => {
     await open("&panel=parts");
-    expect(await screen.findByText("NT$2,550 in all.")).toBeInTheDocument();
+    expect(await screen.findByText("NT$2,550 in all, old devices included.")).toBeInTheDocument();
     expect(screen.getByText(/NT\$2,400 used prices, NT\$150 estimated\. 1 part without a price/)).toBeInTheDocument();
-    expect(screen.getByRole("row", { name: /Phone Where it was seen 2 1,200 used price, 24 Dec 2025/ })).toBeInTheDocument();
-    expect(screen.getByRole("row", { name: /Hinge Out of a broken DS 1 no price yet/ })).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /Phone Shop page 2 1,200 used price, 24 Dec 2025/ })).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /Hinge Out of a broken DS\. 1 comes with the device/ })).toBeInTheDocument();
   });
 
   it("leads through the steps one at a time and remembers what is done", async () => {

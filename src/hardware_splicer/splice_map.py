@@ -9,8 +9,8 @@ lists everything wrong at once, in plain words. It checks that a claim has evide
 says is for a reader who opens it. Among the figures ``v`` is a range in which every voltage does, ``v_by_model`` the voltages of different makes, and
 ``limit_v`` the absolute limit above which the part dies. ``holds`` of a need are the
 limits HS tests a design against that leaves out the modules ``without`` names, for the models it names and no other: ``v`` [least, most] at that contact while ``a`` flow, or
-``ohm`` [least, most] from that contact to minus. ``buy`` of a splice is what has to be bought for it, with the prices seen. A map never says that a design works or that the device in somebody's hand is whole. Questions to the map
-are in ``splice_ask``. This file uses the standard library only, so a copy of it runs anywhere.
+``ohm`` [least, most] from that contact to minus. ``reads`` of a need or an offer says what a meter's reading there means: ``is`` whole, faulty, or no proof of either. ``buy`` of a splice is what has to be bought for it, with the prices seen. A map never says that a design works or that the device in somebody's hand is whole. Questions to the map
+are in ``splice_ask``. ``first`` of a hazard says that it is told before the first join is made. ``stays`` of a module is the reason why nobody opens it or takes it out: then it offers nothing, and no splice keeps it without all it is joined to. This file uses the standard library only, so a copy of it runs anywhere.
 """
 from __future__ import annotations
 
@@ -27,6 +27,7 @@ SCHEMA = "hs.splice_map.v1"
 DATA = Path(__file__).resolve().parent / "data" / "splice_map"
 
 KINDS = ("measured", "maker", "teardown", "reported", "inferred")
+IS = ("whole", "faulty", "no proof")  # what a reading says of the part; "no proof": it looks like a fault, or like health, and is neither yet
 THEN = ("works", "works less well", "stops", "not known")
 HOW = ("press connector", "spring contacts", "socket", "screws", "clips", "glue", "solder", "part of the main board", "shaft or gear", "pipe or hose")
 NEEDS = ("power", "signal", "its own board", "firmware", "cooling", "antenna", "mechanical")
@@ -53,19 +54,21 @@ _FIELDS = {
     "the file": {"schema": True, "id": True, "name": True, "covers": True, "examined": True, "modules": True, "without": True, "splices": True, "hazards": True, "open": True, "evidence": True,
                  "made_by": False, "for_name": False, "kind": False},
     "examined": {"model": True, "why": True, "sources": True},
-    "module": {"id": True, "name": True, "function": True, "gives": True, "joined": True, "needs": True, "offers": False, "alone": True, "say": True, "size_mm": False, "how_out": True, "models": True, "evidence": True},
+    "module": {"id": True, "name": True, "function": True, "gives": True, "joined": True, "needs": True, "offers": False, "alone": True, "say": True, "size_mm": False, "how_out": True, "stays": False, "models": True, "evidence": True},
+    "stays": {"say": True, "evidence": True},
     "joined": {"how": True, "to": True, "say": False},
-    "need": {"what": True, "say": True, "by": False, "instead_of": False, "figures": False, "holds": False, "evidence": True},
+    "need": {"what": True, "say": True, "by": False, "instead_of": False, "figures": False, "holds": False, "reads": False, "evidence": True},
+    "reads": {"when": True, "power": True, "means": True, "is": True, "v": False, "ohm": False, "models": True, "evidence": True},
     "holds": {"without": True, "models": True, "v": False, "a": False, "ohm": False, "say": True},
     "buy": {"what": True, "ntd": True, "say": True, "evidence": True},
-    "offer": {"what": True, "say": True, "by": True, "figures": False, "moves": False, "evidence": True},
+    "offer": {"what": True, "say": True, "by": True, "figures": False, "moves": False, "reads": False, "evidence": True},
     "without": {"remove": True, "then": True, "say": True, "models": True, "evidence": True},
     "splice": {"function": True, "keep": True, "leave_out": True, "supply": True, "control": True, "limits": True, "done_before": False, "effort": True, "buy": False, "evidence": True},
-    "hazard": {"say": True, "rule": True, "evidence": True},
+    "hazard": {"say": True, "rule": True, "first": False, "evidence": True},
     "open": {"question": True, "matters_for": True, "cheapest_test": True, "minutes": True, "ntd": True, "if_yes": True, "if_no": True},
     "evidence": {"kind": True, "says": True, "model": False, "url": False, "seen_on": False},
 }
-_TEXT = frozenset("name covers model why function say how_out supply control limits effort rule question cheapest_test if_yes if_no says".split())
+_TEXT = frozenset("name covers model why function say how_out supply control limits effort rule question cheapest_test if_yes if_no says when means".split())
 
 
 class _Read:
@@ -246,7 +249,10 @@ def check(data: Any, file_id: str = "") -> tuple[list[str], list[str]]:
     functions = _splices(r, top, known, modules, removed)
 
     for i, row in enumerate(r.rows(top, "hazards", "the file", "say what may hurt somebody"), 1):
-        r.proof(r.fields(row, "hazard", f"hazard {i}"), f"hazard {i}")
+        row = r.fields(row, "hazard", f"hazard {i}")
+        r.proof(row, f"hazard {i}")
+        if "first" in row and row["first"] is not True:
+            r.bad(f"hazard {i}", "first is true, or it is left out")
     asked = _open(r, top, known | functions)
     for gone, row in removed.items():
         if row.get("then") == "not known" and gone and not asked & set(gone):
@@ -310,10 +316,16 @@ def _module(r: _Read, m: dict[str, Any], at: str, known: set[str]) -> dict[str, 
                 r.bad(here, "instead_of names the `by` of another need of this module, the one it can stand in for")
             r.figures(row, here)
             r.volts(row, here)
+            if "reads" in row:
+                _reads(r, row, here)
             if "holds" in row:
                 _holds(r, row, here, known, str(m.get("id")))
             r.proof(row, here)
     _one_of(r, m.get("alone"), ALONE, at, "alone")
+    if "stays" in m:
+        r.proof(r.fields(m["stays"], "stays", f"{at}, stays"), f"{at}, stays")
+        if m.get("alone") != "no" or m.get("offers"):
+            r.bad(at, "stays where it is, so alone is 'no' and it offers nothing")
     size = m.get("size_mm")
     if size is not None and (not isinstance(size, list) or len(size) != 3 or any(isinstance(x, bool) or not isinstance(x, (int, float)) or x <= 0 for x in size)):
         r.bad(at, "size_mm must be three figures above 0; leave it out where the size is not known")
@@ -344,6 +356,29 @@ def _holds(r: _Read, need: dict[str, Any], at: str, known: set[str], module: str
             r.bad(here, "a must say how many amps flow while v is kept")
         if {str(r.evidence.get(e, {}).get("kind")) for e in need.get("evidence") or [] if isinstance(r.evidence.get(e), dict)} <= {"inferred", "None"}:
             r.bad(here, "a limit a design is held to needs more behind it than your own reasoning")
+
+
+def _reads(r: _Read, contact: dict[str, Any], at: str) -> None:
+    """What a meter's reading at a contact means. Two rows that hold for the same model, measured the same way, may not say different things of one reading."""
+    seen: list[tuple[str, Any, set[str], list[float], Any]] = []
+    for i, row in enumerate(r.rows(contact, "reads", at, "leave it out where nobody says what a reading means"), 1):
+        here = f"{at}, reads {i}"
+        row = r.fields(row, "reads", here)
+        _one_of(r, row.get("is"), IS, here, "is")
+        _one_of(r, row.get("power"), ("on", "off"), here, "power")
+        if "ohm" in row and row.get("power") == "on":
+            r.bad(here, "ohms are measured only with everything off")
+        models = set(r.names(row, "models", here, "say on which models this was seen"))
+        unit = next((u for u in ("v", "ohm") if u in row), None)
+        if ("v" in row) == ("ohm" in row) or not _pair(row.get(unit)):
+            r.bad(here, "give either v or ohm, as two numbers, the least and the most")
+            continue
+        if set(r.proof(row, here)) <= {"inferred"} and row.get("is") == "faulty":
+            r.bad(here, "calls a part faulty on nobody's word but your own; say 'no proof'")
+        for unit2, when, others, span, said in seen:
+            if unit2 == unit and when == row.get("when") and others & models and row[unit][0] < span[1] and span[0] < row[unit][1]:
+                r.bad(here, f"overlaps another row measured the same way, which says {said!r}")
+        seen.append((str(unit), row.get("when"), models, row[unit], row.get("is")))
 
 
 def _splices(r: _Read, top: dict[str, Any], known: set[str], modules: dict[str, dict[str, Any]], removed: dict[tuple[str, ...], dict[str, Any]]) -> set[str]:
@@ -379,6 +414,8 @@ def _splices(r: _Read, top: dict[str, Any], known: set[str], modules: dict[str, 
                 r.notes.append(f"{at} leaves out {' and '.join(gone)}, and {'the device stops without that' if said['then'] == 'stops' else 'nobody knows what the device does without that'}: does what is kept still work?")
         for one in keep:
             m = modules.get(f"module {one}") or {}
+            if "stays" in m and (apart := set((m.get("joined") or {}).get("to") or []) - set(keep)):
+                r.bad(at, f"keeps {one}, which must stay where it is, without {', '.join(sorted(apart))}")
             if m.get("alone") == "with its own board" and not set(keep) & set((m.get("joined") or {}).get("to") or []):
                 r.notes.append(f"{at} keeps {one}, which works only with its own board, and none of what it is joined to")
         silent = known - set(keep) - set(out)
@@ -407,6 +444,27 @@ def made_folder() -> Path:
     from .state_paths import state_dir
 
     return Path(state_dir()) / "splice_maps"
+
+
+def drawn(device_id: str, kind: str = "glb") -> Path | None:
+    """The model of a device seen from the inside (``glb``), or a still picture of it (``webp``), where one lies there: the state folder, never the program's own data nor Git."""
+    from .state_paths import state_dir
+
+    if device_id not in maps() or kind not in ("glb", "webp"):  # only a device HS has a map of, so no path can be asked for
+        return None
+    path = Path(state_dir()) / "device-models" / f"{device_id}.{kind}"
+    return path if path.is_file() else None
+
+
+PIECES = ("driver",)  # the kinds of bought pieces the engine asks for between two devices
+
+
+def drawn_piece(kind: str) -> Path | None:
+    """The model of a bought piece that belongs between two devices, where one lies in the state folder."""
+    from .state_paths import state_dir
+
+    path = Path(state_dir()) / "device-models" / "pieces" / f"{kind}.glb"
+    return path if kind in PIECES and path.is_file() else None
 
 
 def _made() -> dict[str, dict[str, Any]]:

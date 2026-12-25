@@ -21,13 +21,13 @@ export function Have({ model, onPick, chip: Chip }) {
 export function joinRows(found, parts = []) {
   if (!found) return [];
   // a design names its lines by their numbers ("LEAD-1 identity contact"); a person reads what the thing is
-  const plain = (text = "") => { const first = text.split(" ")[0]; const p = parts.find((x) => x.number && x.number === first); return p ? `${shortName(p.name)}${text.slice(first.length)}` : text; };
+  const plain = (text = "") => { const first = parts.some((x) => x.number && x.number === text) ? text : text.split(" ")[0]; const p = parts.find((x) => x.number && x.number === first); return p ? `${shortName(p.name)}${text.slice(first.length)}` : text; };
   const joined = new Map((found.joins ?? []).filter((j) => j.need).map((j) => [j.need, j]));
   return [
     ...(found.needs ?? []).map((n) => { const j = joined.get(n.key); return { key: `n:${n.key}`, need: n, join: j ?? null, state: j ? j.state : "open", title: j ? `${shortName(j.a)} → ${n.part}${n.by ? `, ${n.by}` : ""}` : asks(n), on: [n.device, n.part, j?.a] }; }),
     ...(found.without ?? []).map((w) => { const own = w.models.some((m) => m.length > 4 && w.device.toLowerCase().includes(m.toLowerCase().replace(/^xiaomi /, "").replace(/ \(.*/, "")));
       return { key: `w:${w.device}`, without: w, own, state: w.then === "stops" ? "refused" : w.then === "works" && own ? "fits" : "not_known", title: `${w.device} without ${w.names.map((n) => n.split(/ with | \(/)[0].toLowerCase()).join(", ")}`, on: [w.device, ...w.names] }; }),
-    ...(found.joins ?? []).filter((j) => !j.need).map((j, i) => ({ key: `j:${i}`, join: { ...j, a: plain(j.a), b: plain(j.b) }, state: j.state === "not_known" && j.claimed === "fits" ? "drawn" : j.state ?? "not_known", // the design says so, and HS has nothing to hold it against
+    ...(found.joins ?? []).filter((j) => !j.need).map((j, i) => ({ key: `j:${i}`, join: { ...j, a: plain(j.a), b: plain(j.b) }, lines: j.lines, state: j.state === "not_known" && j.claimed === "fits" ? "drawn" : j.state ?? "not_known", // the design says so, and HS has nothing to hold it against
       title: `${plain(j.a)} → ${plain(j.b)}`, on: [plain(j.a), plain(j.b)] })),
   ];
 }
@@ -66,7 +66,7 @@ export function JoinSheet({ row, onClose, onJoin, onPart, onAdd, busy, error }) 
     <div className="dk-sheet" data-testid="join-sheet">
       <header className="dk-sheet-head"><div><h2>{n ? asks(n) : row.title}</h2><p>{n ? `${n.device}${row.join ? `. ${SAYS[row.state]}` : ""}` : SAYS[row.state]}</p></div><button type="button" className="wb-btn" aria-label="Close" onClick={onClose}><Icon name="close" size={14} /></button></header>
       <div className="dk-sheet-body">
-        {w && <><p><strong>{row.own || w.then !== "works" ? `It ${THEN[w.then] ?? w.then}.` : "It works on others; nobody has shown it on yours."}</strong> {w.why}</p>{w.models.length > 0 && <p className="bd-quiet">Seen on {w.models.join(", ")}.</p>}</>}
+        {w && <><p><strong>{row.own || w.then !== "works" ? w.then === "not known" ? "What it does without that nobody knows." : `It ${THEN[w.then] ?? w.then}.` : "It works on others; nobody has shown it on yours."}</strong> {w.why}</p>{w.models.length > 0 && <p className="bd-quiet">Seen on {w.models.join(", ")}.</p>}</>}
         {row.drawn && <><Ends from={row.on[0]} to={row.on[1]} state="drawn" names={row.flows ? undefined : ["One end", "Other end"]} /><dl className="dk-facts"><div><dt>Passes on</dt><dd>{row.carries}</dd></div>{row.way.length > 0 && <div><dt>By way of</dt><dd>{row.way.join(", ")}</dd></div>}</dl></>}
         {n && !row.join && <p>{n.say}</p>}
         {row.join && <Ends from={shortName(row.join.a, 60)} to={n ? `${n.part}${n.by ? `, ${n.by}` : ""}` : row.join.b} state={row.state} missing={row.join.missing?.name ?? (typeof row.join.missing === "string" ? row.join.missing : null)} />}

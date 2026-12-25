@@ -24,6 +24,19 @@ describe("the conversation of a project", () => {
     expect(sent[2][0]).toBe("/v1/builds/b1/session/stop");
   });
 
+  it("asks nobody to choose before they can speak: the first that is ready stands there and is told to begin", async () => {
+    const sent = [];
+    serve(sent);
+    const user = userEvent.setup();
+    render(<Talk id="b1" session={{ ...session, state: "none", who: null, choices: [{ id: "y", say: "Another", ready: false }, { id: "x", say: "An agent", ready: true }] }} look={async () => {}} />);
+    expect(screen.getByRole("combobox")).toHaveValue("x");
+    expect(screen.queryByRole("option", { name: "Choose" })).toBeNull();
+    await user.type(screen.getByLabelText("Say something about the work"), "Make it lighter{Enter}");
+    expect(sent.map(([to]) => to.split("/").at(-1))).toHaveLength(2);
+    expect(sent[1]).toEqual(["/v1/builds/b1/session/say", { text: "Make it lighter" }]);
+    expect(JSON.stringify(sent[0][1])).toContain('"x"');
+  });
+
   it("is open while somebody is at work, and closes when the person closes it", async () => {
     serve([]);
     const user = userEvent.setup();

@@ -3,6 +3,7 @@ import { Enlarged } from "./Gallery.jsx";
 import { Icon } from "./icons.jsx";
 import { Markdown, parseMarkdown, plainText } from "./markdown.jsx";
 import { projectLinks } from "./projectLinks.js";
+import { reviewInWords } from "./reviewWords.js";
 
 /** One of a project's documents, read in the app: its text at reading width, its pictures and tables in place, and what is in it. */
 export function Reader({ title, store, files, path, name, onRead, onBack }) {
@@ -11,7 +12,7 @@ export function Reader({ title, store, files, path, name, onRead, onBack }) {
   const page = useRef(null);
   useEffect(() => {
     const ctrl = new AbortController();
-    store.read(path, ctrl.signal).then((text) => setState({ path, text, error: "" })).catch((err) => { if (!ctrl.signal.aborted) setState({ path, text: "", error: err.message }); });
+    store.read(path, ctrl.signal).then((text) => setState({ path, text: /(^|\/)reviews\//.test(path) ? reviewInWords(text) : text, error: "" })).catch((err) => { if (!ctrl.signal.aborted) setState({ path, text: "", error: err.message }); });
     return () => ctrl.abort();
   }, [store.key, path]); // eslint-disable-line react-hooks/exhaustive-deps
   const ready = state.path === path;

@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .agent_run_receipts import AgentRunReceipts, RunConflict, RunUnavailable
-from . import allowance, build_flow, build_time, buy_instead, claude_designer, design_papers, device_names, household, idea_reader, not_finished, owned_parts, papers, price_evidence, request_parts, second_reading, splice_ask, splice_facts, splice_joins, splice_lines, splice_record, stoppable, whole_bill
+from . import allowance, build_flow, build_time, buy_instead, claude_designer, design_papers, device_names, find_fault_cost, household, idea_reader, not_finished, owned_parts, papers, price_evidence, request_parts, second_reading, splice_ask, splice_facts, splice_joins, splice_lines, splice_record, stoppable, whole_bill
 from .build_flow import first_answer as _first
 from .state_paths import state_dir
 
@@ -144,7 +144,7 @@ def _have(rows: Any) -> list[dict[str, str]]:
             raise BuildError(f"HS has no kind {kind!r} for {name}. One of: {', '.join(device_names.names()['kinds'])}.")
         if name:
             out.append({"name": name, "condition": " ".join(str(row.get("condition") or "").split())[:240],
-                        **({"kind": kind} if kind else {}), **({"measured": measured} if measured else {})})
+                        **({"kind": kind} if kind else {}), **({"measured": measured} if measured else {}), **({"mending": mending} if (mending := find_fault_cost.carried(row.get("mending"))) else {})})
     return out[:40]
 
 
@@ -1019,7 +1019,9 @@ def coverage(state: dict[str, Any]) -> dict[str, Any]:
 
 def deliverables(state: dict[str, Any]) -> dict[str, Any]:
     job = Path(state["job_dir"])
-    design, machine = design_papers.home(job), design_papers.machine(job)  # a kept project's rows and their sum are in its own papers, and stand in the answer once
+    papers_ = design_papers.load(job)
+    design, machine = papers_.folder, papers_.machine
+    listed = {} if state.get("kept") and papers_.project.get("parts") else machine  # rows that an older version has on its page stand in the answer once
     last = (state.get("result") or {}).get("result") or {}
     tests = state.get("tests") or {}
     from .prompt_to_job import _named_donors
@@ -1027,7 +1029,7 @@ def deliverables(state: dict[str, Any]) -> dict[str, Any]:
     request = state.get("request") or {}
     names = {f"own-{i}": n for i, n in enumerate(owned_parts.labels(things_of(request.get("have") or [], request.get("goal") or "")), 1)}
     owned = {m["id"] for h in request.get("have") or [] if (m := donor_of(h))} | set(_named_donors(request.get("goal") or ""))
-    return {"id": state["id"], "files": files(job), "parts": _parts({} if state.get("kept") else machine, owned, names, job, request.get("budget_ntd")), "measure_first": measure_first(state, machine),
+    return {"id": state["id"], "files": files(job), "parts": _parts(listed, owned, names, job, request.get("budget_ntd")), "measure_first": measure_first(state, machine),
             "wiring": wiring(job, machine), "assembly": _text(design / "assembly.md"), "test_first": _text(design / "test_procedure.md"),
             "decisions": _text(design / "decisions.md"), "research": _json(job / "design_research.json"), "form": _text(design / "form.md"),
             "best_model": best_model(job), "buy_instead": buy_instead.look(machine, *price_evidence.recorded_for(state, job)) if machine and (machine.get("buy_instead") or not state.get("kept")) else None, "tested": _scenarios(last.get("report") or {}), "failures": last.get("failures") or [],
@@ -1151,6 +1153,8 @@ def measure_first(state: dict[str, Any], machine: dict[str, Any] | None = None) 
 
 def record_measurements(state: dict[str, Any], values: Any) -> list[dict[str, Any]]:
     """Keep what the person measured. The design is not touched: a figure outside its range means it does not hold."""
+    if state.get("kept"):
+        raise BuildError("A kept version is never changed. Say what you measured to whoever works on it.")
     job = Path(state["job_dir"])
     owned = _json(job / owned_parts.FILE)
     if not isinstance(owned, dict) or not isinstance(values, list) or not values:

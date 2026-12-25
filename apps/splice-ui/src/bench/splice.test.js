@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { faultsOf, matcher, pathOf, sourceView, spliceOf, stepsOf, toMend } from "./splice.js";
+import { faultsOf, joinsSay, matcher, pathOf, sourceView, spliceOf, stepsOf, toMend } from "./splice.js";
 
 const row = (name, from, more = {}) => ({ name, qty: 1, from, ...more });
 const project = { parts: [row("12 V adapter of a scrapped router", "salvage", { donor: "a scrapped router" }), row("Arduino Nano controller board", "buy"), row("LCD display 16 x 2 characters, blue", "buy"),
@@ -78,6 +78,49 @@ describe("the splice of a project", () => {
   it("does not guess a line for a body that was looked at and is in no list", () => {
     const model = spliceOf({ build, made, units, splice: { links: { "Box/Arduino_Nano": "-" } } });
     expect(model.parts.find((p) => p.key === model.of("Box/Arduino_Nano").part).from).toBe("none");
+  });
+
+  it("goes by the numbers of the lines where a record has them, and matches no name any more", () => {
+    const numbered = { ...project, parts: project.parts.map((p, i) => ({ ...p, number: `N-${i}` })) };
+    const own = { ...made, project: { ...numbered, steps: [] } };
+    const splice = { schema: "hs.splice_record.v2", links: { "Fuse_holder_F1": "N-4", lid_screw_1: "-" }, about: [{ says: "Whether the Arduino", on: ["N-1"] }], steps: [{ step: "Wire", parts: ["N-1", "N-4"] }] };
+    const m = spliceOf({ build, made: own, splice, units });
+    expect(m.of("Fuse_holder_F1")).toMatchObject({ part: "p4", how: "said" });
+    expect(units.filter((u) => m.of(u).how === "name")).toEqual([]);
+    expect(m.guessed).toBe(0);
+    expect(spliceOf({ build, made: own, units }).guessed).toBeGreaterThan(0); // the same project before it had numbers
+    const faults = faultsOf({ build, made: own, splice, model: m, wiring: { rows: [{ says: "too high", level: "wrong", at: [{ line: 0, number: "N-2" }] }] } });
+    expect(faults.map((f) => [f.says, f.on])).toEqual([["The supply holds", []], ["Whether the Arduino Nano starts first", ["p1"]], ["The colour", []], ["Too high", ["p2"]]]);
+    const steps = [{ title: "Read about the Arduino Nano controller board" }, { title: "Wire it" }];
+    expect([...stepsOf({ steps, splice, model: m })]).toEqual([["p1", 1], ["p4", 1]]);
+  });
+
+  it("shows a line that is a module of an old device once, as that module", () => {
+    const own = { ...made, project: { ...project, parts: [row("Oven glass plate, 270 mm", "own", { donor: "an oven", number: "MW-PLATE" })] } };
+    const splice = { devices: [{ name: "an oven", map: "oven", modules: [{ module: "glass_plate", state: "used", line: "MW-PLATE", says: "The phone lies on it" }] }], drawn: { plate: "MW-PLATE" } };
+    const m = spliceOf({ build, made: own, splice, units: ["plate"], maps: { oven: { modules: [{ id: "glass_plate", name: "Glass plate" }, { id: "fan", name: "Fan" }] } } });
+    expect(m.parts.map((p) => [p.name, p.module, p.fate])).toEqual([["Oven glass plate, 270 mm", "glass_plate", "used"], ["Fan", "fan", "unsaid"]]);
+    expect(m.devices).toHaveLength(1);
+    expect(m.of("plate")).toMatchObject({ part: "p0", device: "d0" });
+  });
+
+  it("says where the joins stand in one form, and what costs too much is something to settle", () => {
+    const j = (...states) => states.map((state) => ({ state }));
+    expect([joinsSay(j("not_known", "not_known")), joinsSay(j("open", "not_known")), joinsSay(j("open", "refused")), joinsSay(j("fits", "drawn")), joinsSay([])]).toEqual(["2 joins to be checked", "1 need still open, 1 join to be checked", "1 refused, 2 in all", "2, none measured", "not looked at"]);
+    expect(pathOf({ made, model: spliceOf({ build, made }), faults: [], joins: j("not_known", "not_known") })[1].says).toBe("2 joins to be checked");
+    const dear = { files: [], parts: { rows: [], bill: { total_ntd: 1114 } }, project: { ...project, tests: [], budget_ntd: 700, cost: { total_ntd: 1114, delivery_ntd: 415 } } };
+    const cost = (m) => faultsOf({ build, made: m, model: spliceOf({ build, made: m }) }).filter((f) => f.step === "parts");
+    expect(cost(dear)).toMatchObject([{ says: "It costs NT$1,114 with delivery, NT$414 over your budget", stops: true }]);
+    expect(cost({ ...dear, parts: { rows: [] } })).toEqual([]); // an older page names it itself: "Whether the Arduino Nano starts first" blocks, and what it costs stands there
+    expect(cost({ ...dear, project: { ...dear.project, budget_ntd: 1200 } })).toEqual([]);
+    const own = { files: [], parts: { rows: [{ name: "Converter", qty: 1 }] } };
+    const points = { ...build, open_points: [{ kind: "budget", blocks: false, says: "with delivery it costs about NT$1,114, NT$414 over your budget", next: "x" }] };
+    expect(faultsOf({ build: points, made: own, model: spliceOf({ build: points, made: own }) })[0].stops).toBe(true);
+  });
+
+  it("does not guess a body that the list beside the model has, in a line or in none", () => {
+    const m = spliceOf({ build, made, units, splice: { drawn: { "Box/Arduino_Nano": "-" } } });
+    expect(m.of("Box/Arduino_Nano").how).toBe(null);
   });
 
   it("hands on what was found with who found it and what to do, and leaves out what nothing was run on", () => {

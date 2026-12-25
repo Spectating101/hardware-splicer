@@ -20,7 +20,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-from . import run_cache, splice_facts
+from . import design_papers, run_cache, splice_facts
 
 SCHEMA = "hardware_splicer.agent_job.v1"
 META, REQUEST, RULES, SPEC, BRIEF, LOG = ".hs-job.json", "request.txt", "rules.json", "function_spec.json", "brief.md", "job_log.jsonl"
@@ -64,8 +64,9 @@ def digest(files: list[Path], base: Path) -> str:
 
 
 def design_mark(job: Path) -> str:
-    """A mark of the design as it is now; every answer about it carries the mark it was given for. A picture of it changes nothing in it."""
-    return digest([p for p in (job / "design").rglob("*") if p.is_file() and job / "design/pictures" not in p.parents], job)
+    """A mark of the design as it is now; every answer about it carries the mark it was given for. A picture of it changes nothing in it,
+    and no more does the model that the page shows coming together."""
+    return digest([p for p in (job / "design").rglob("*") if p.is_file() and job / "design/pictures" not in p.parents and p != job / "design" / design_papers.STAGE], job)
 
 
 def tests_mark(job: Path) -> str:

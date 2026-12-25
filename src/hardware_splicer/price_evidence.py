@@ -183,7 +183,7 @@ def _ruten_rows(rows: Any) -> list[dict[str, Any]]:
         ended = bool(closed) and closed[:10] < time.strftime("%Y/%m/%d")
         link = f"https://www.ruten.com.tw/item/show?{number}"
         out.append(_record(link, "gone" if ended else "product", f"the listing ended on {closed[:10]}" if ended else "", id=number, name=r.get("ProdName"),
-                           ntd=[float(min(price)), float(max(price))] if price else None, stock=r.get("StockQty"), seller=str(r.get("SellerId") or "") or None,
+                           ntd=[float(min(price)), float(max(price))] if price else None, stock=r.get("StockQty"), sold=r["SoldQty"] if isinstance(r.get("SoldQty"), int) and r["SoldQty"] > 0 else None, seller=str(r.get("SellerId") or "") or None,
                            delivery_ntd=float(r["ShippingCost"]) if isinstance(r.get("ShippingCost"), (int, float)) and r["ShippingCost"] > 0 else None))
     return out
 
@@ -512,7 +512,8 @@ def record_of(line: dict[str, Any], answers: dict[str, Any], checks: dict[str, A
     if not (link := link_of(line)):
         return None
     ref = read_link(link)
-    return next((r for r in (answers.get(f"{'LCSC' if ref['shop'] == 'JLCPCB' else ref['shop']}:{ref['id']}"), checks.get(link)) if isinstance(r, dict)), None)
+    said = [r for r in (answers.get(f"{'LCSC' if ref['shop'] == 'JLCPCB' else ref['shop']}:{ref['id']}"), checks.get(link)) if isinstance(r, dict)]
+    return {**said[-1], **said[0]} if said else None  # an answer from before HS wrote down who sells it is filled up from the page
 
 
 def sellers(bom: Any, answers: dict[str, Any], checks: dict[str, Any]) -> set[str]:
@@ -589,10 +590,14 @@ def look_kept(url: str, get: Get = web_get, cache: Path | None = None) -> dict[s
 
 
 def refresh(job: Path, bom: Any, get: Get = web_get, cache: Path | None = None) -> dict[str, Any]:
-    """Open every bought line's link that HS's own answers do not cover, and record what the shops said. Never raises for a shop's sake."""
+    """Open every bought line's link that HS's own answers do not cover, or cover without saying who sells it: eight sellers were taken for one, and seven parcels
+    were missing from the sum. Records what the shops said. Never raises for a shop's sake."""
     checks, answers = _kept(job / CHECKS), _kept(job / ANSWERS)
     for line in bom if isinstance(bom, list) else []:
-        if not isinstance(line, dict) or not bought(line) or judge(line, answers, {})["state"] != NOT_CHECKED or not (url := link_of(line)):
+        if not isinstance(line, dict) or not bought(line) or not (url := link_of(line)):
+            continue
+        nameless = shop_of(url) == "Ruten" and record_of(line, answers, {}) and not record_of(line, answers, checks).get("seller")
+        if judge(line, answers, {})["state"] != NOT_CHECKED and not nameless:
             continue
         got = look_kept(url, get, cache)
         if got["state"] != "not_checked" or url not in checks:  # a shop that is down today does not undo what it said before

@@ -111,3 +111,11 @@ def test_a_family_shares_one_map(monkeypatch):
     assert device_names.map_id("robot-vacuum-lidar-neato") is None
     monkeypatch.setattr(splice_map, "maps", lambda: {**had, "robot-vacuum": {**had["wifi-router"], "id": "robot-vacuum"}})
     assert device_names.map_id("robot-vacuum-lidar-neato") == "robot-vacuum" and builds.salvage(["Roborock S5"])[0]["match"]["map"] == "robot-vacuum"
+
+
+def test_a_phone_charger_is_a_charger_and_not_a_phone():
+    for name in ("old 5 V phone chargers with USB sockets", "iPhone charger", "USB charger", "手機充電器", "豆腐頭"):
+        got = device_names.recognise(name)
+        assert (got["kind"], got["donor"]) == ("usb charger", "usb-charger-5v"), name
+    assert device_names.recognise("cracked phone")["kind"] == device_names.recognise("iPhone 11 with charger")["kind"] == "phone"
+    assert device_names.recognise("laptop charger")["kind"] is None  # 19 V: not this one

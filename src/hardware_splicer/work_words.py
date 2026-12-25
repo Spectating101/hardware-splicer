@@ -14,8 +14,10 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
+from . import design_papers
+
 PICTURES, MODELS = (".png", ".jpg", ".jpeg"), (".glb", ".step", ".stp", ".stl")
-_PAPERS = {"project.json": "the project's papers: parts, steps, prices", "machine.json": "the parts list and the connections", "splice.json": "the old devices and their joins", "notes.md": "its notes", "brief.md": "what was asked",
+_PAPERS = {"project.json": "the project's papers: parts, steps, prices", "machine.json": "the parts list and the connections", "splice.json": "the old devices and their joins", "worth.json": "what it is worth: hours, finds, who wants it", "notes.md": "its notes", "brief.md": "what was asked",
            "wiring.csv": "the wire list", "assembly.md": "the building guide", "request.txt": "what was asked"}
 # A command line is known by the programs it starts. In this order: the first that fits says it. (program, what it is doing in one word, the line)
 _COMMANDS = (
@@ -118,7 +120,7 @@ def _json(at: Path) -> dict[str, Any]:
 
 def parts_of(folder: Path) -> list[dict[str, Any]]:
     """[{name, ...}] from whichever parts list the design has."""
-    rows = _json(folder / "design/project.json").get("parts") or _json(folder / "design/machine.json").get("bom") or []
+    rows = _json(folder / "design/project.json").get("parts") or design_papers.machine(folder).get("bom") or []
     return [{**r, "name": str(r.get("name") or r.get("item") or r.get("part") or "")} for r in rows if isinstance(r, dict) and (r.get("name") or r.get("item") or r.get("part"))] if isinstance(rows, list) else []
 
 

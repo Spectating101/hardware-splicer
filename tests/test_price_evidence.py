@@ -246,3 +246,14 @@ def test_delivery_is_counted_once_for_each_seller(tmp_path):
     assert got["delivery"] == {"sellers": 2, "ntd": 130, "silent": 0} and pe.check(tmp_path / "nobody", rows)["delivery"] is None
     left = lambda most: [n for n in builds._untested({"budget_ntd": most}, {"prices": got, "parts_ntd": 270}) if n["kind"] == "budget"]  # noqa: E731
     assert "takes it over" in left(300)[0]["why"] and not left(500) and not left(None)
+
+
+def test_an_answer_that_names_no_seller_is_filled_up_from_the_page(tmp_path, monkeypatch):
+    url = "https://www.ruten.com.tw/item/show?22644045850820"
+    monkeypatch.setitem(SAID, RUTEN + "22644045850820", (200, "", json.dumps([{**json.loads(SAID[RUTEN + "22644045850820"][2])[0], "SellerId": "7", "ShippingCost": 60}])))
+    row, job = line("TP5100 charger", "TP5100", 25, url), tmp_path / "job"
+    job.mkdir()
+    (job / pe.ANSWERS).write_text(json.dumps({"Ruten:22644045850820": {"url": url, "shop": "Ruten", "state": "product", "why": "", "at": "2026-12-24 05:59", "id": "22644045850820", "name": "TP5100", "ntd": [25, 26]}}))
+    pe.refresh(job, [row], get=shops, cache=tmp_path / "cache.json")
+    got = pe.record_of(row, *pe.recorded(job))
+    assert (got["seller"], got["delivery_ntd"], got["at"]) == ("7", 60.0, "2026-12-24 05:59")

@@ -3,10 +3,11 @@
  * modules need from each other; between things it is the project's own joins. No lead is made up: a pair whose way through the device nobody has seen is dashed, and says so.
  * No React and no three.js here, so it can be tested.
  */
-const volts = ({ v, limit_v: limit, a_peak: peak, a_max: most, a } = {}) => {
+import { amps } from "../stage/offers.js";
+
+const volts = ({ v, limit_v: limit, ...rest } = {}) => {
   const range = Array.isArray(v) ? `${v[0]} to ${limit ?? v[1]} V` : v != null ? `${v} V` : "";
-  const amps = peak ?? most ?? (Array.isArray(a) ? a.at(-1) : a);
-  return [range, amps != null ? `up to ${amps} A` : ""].filter(Boolean).join(", ");
+  return [range, amps(rest)].filter(Boolean).join(", ");
 };
 const ABSENT = new Set(["out", "replaced"]);
 

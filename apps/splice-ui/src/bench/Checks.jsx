@@ -16,7 +16,7 @@ export function FaultList({ faults, chosen, onPick }) {
 /** One finding in full, with the parts it is about and what to do. */
 export function FaultSheet({ fault, model, onPick, onClose, onPanel }) {
   const on = fault.on.map((k) => model.devices.find((d) => d.key === k) ?? model.parts.find((p) => p.key === k)).filter(Boolean);
-  const place = { open: ["overview", "All open points"], buy: ["buy", "The check before I buy"], tests: ["tests", "All tests and reviews"] }[fault.step];
+  const place = { open: ["overview", "All open points"], buy: ["buy", "The check before I buy"], tests: ["tests", "All tests and reviews"], parts: ["parts", "Parts and cost"] }[fault.step];
   return (
     <div className="dk-sheet" data-testid="fault-sheet">
       <header className="dk-sheet-head"><i className={`dk-flag${fault.stops ? " is-stop" : ""}`} aria-hidden="true">{fault.stops ? "!" : "?"}</i><div><h2>{fault.stops ? "To settle before you buy or build" : "Open, and can wait"}</h2><p>{fault.by}</p></div><button type="button" className="wb-btn" aria-label="Close" onClick={onClose}><Icon name="close" size={14} /></button></header>
@@ -26,7 +26,7 @@ export function FaultSheet({ fault, model, onPick, onClose, onPanel }) {
         {fault.more && <Markdown text={fault.more} />}{fault.what && <p>{fault.what}</p>}
         {fault.instead && <section><h3>What to do</h3><p>{fault.instead}</p></section>}
         {fault.first && <button type="button" className="bd-link" onClick={() => onPanel("joins")}>See the joins and HS&apos;s sum</button>}
-        {!(fault.first && !on.length) && <section><h3>It is about</h3>{on.length ? <ul className="dk-plain">{on.map((x) => <li key={x.key}><button type="button" className="bd-link" onClick={() => onPick(x.key)}>{x.name}</button></li>)}</ul> : <p>It does not say which part.</p>}</section>}
+        {(on.length > 0 || !fault.first && fault.step !== "parts") && <section><h3>It is about</h3>{on.length ? <ul className="dk-plain">{on.map((x) => <li key={x.key}><button type="button" className="bd-link" onClick={() => onPick(x.key)}>{x.name}</button></li>)}</ul> : <p>It does not say which part.</p>}</section>}
         {fault.source && <p className="bd-quiet">{fault.source}</p>}
         {place && <button type="button" className="bd-link" onClick={() => onPanel(place[0])}>{place[1]}</button>}
       </div>
@@ -66,7 +66,7 @@ export function Checks({ faults, check, wiring, bill, made, rows, onPanel, onSte
     ...(judged?.checks ?? []).filter((c) => !["Tests", "Wiring", "Joins"].includes(c.what)).map((c) => [c.what, { clear: "done", faults: "fault", broke: "fault" }[c.state] ?? "open", c.says, null]),
     ["Tests", broken("Tests") || faults.some((f) => f.stops && f.step === "tests" && f.by !== "Second reader") ? "fault" : worked ? "open" : "none", broken("Tests") ?? (worked ? `${worked} worked in simulation or by figures` : "nothing was tested"), () => onPanel("tests")],
     ["Second reader", reader || lost ? "fault" : check?.read_by ? check.wrong.length ? "fault" : "open" : reviews ? "open" : "none", !reader && check?.read_by ? `read it before buying, ${check.wrong.length} found` : reader ? `${reader} known and not mended` : lost ? "its readings cannot be found" : reviews ? `read ${reviews === 1 ? "once" : `${reviews} times`}` : "nobody, as far as this page knows", () => onPanel("tests")],
-    [sum && noDelivery(sum) ? "Cost without delivery" : "Cost with delivery", (bill?.over_ntd ?? over) > 0 ? "fault" : bill || sum ? "open" : "none", bill ? `${money(bill.total_ntd)}${bill.over_ntd > 0 ? `, ${money(bill.over_ntd)} over your budget` : ""}` : sum ? `${money(sum.cost.total_ntd)}${over > 0 ? `, ${money(over)} over your budget` : ""}, as its own list counts it. ${noDelivery(sum)}`.trim() : "delivery is not counted", () => onPanel("parts")],
+    [sum && noDelivery(sum) ? "Cost without delivery" : "Cost with delivery", (bill?.over_ntd ?? over) > 0 ? "fault" : bill || sum ? "open" : "none", bill ? `${bill.sellers?.some((s) => s.at_least) ? "at least " : ""}${money(bill.total_ntd)}${bill.over_ntd > 0 ? `, ${money(bill.over_ntd)} over your budget` : ""}` : sum ? `${money(sum.cost.total_ntd)}${over > 0 ? `, ${money(over)} over your budget` : ""}, as its own list counts it. ${noDelivery(sum)}`.trim() : "delivery is not counted", () => onPanel("parts")],
     ...(made.buy_instead ? [["Buy it finished", ...(INSTEAD[made.buy_instead.state] ?? INSTEAD.not_asked), () => onPanel("overview")]] : []),
     ["Before I buy", check ? check.wrong.length ? "fault" : check.read_by && !check.not_checked?.length ? "done" : "open" : "none", check ? `${check.wrong.length} to put right${check.not_checked?.length ? `, ${check.not_checked.length} it could not settle` : ""}` : `HS has not opened the shops' pages for this version${reviews ? "; what readers did stands under Second reader" : ""}`, () => onPanel("buy")],
   ];

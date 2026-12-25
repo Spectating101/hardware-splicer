@@ -682,7 +682,7 @@
    "gives": {},
    "provides": [],
    "hazards": [
-    "its high-voltage capacitor and transformer can kill even when unplugged; not a salvage donor for HS projects"
+    "its high-voltage capacitor and transformer can kill even when unplugged: the cabinet stays shut. Only what lifts out through the open door is used: glass plate, roller ring, coupler"
    ],
    "lifts_out": {
     "turntable": "glass plate, roller ring and plate coupler: they come out through the open door by hand, with the cabinet shut and the plug out"
@@ -690,6 +690,45 @@
    "first_tests": [],
    "skip_if": [
     "always"
+   ],
+   "price_seen": null
+  },
+  {
+   "id": "usb-charger-5v",
+   "name": "5 V USB phone charger",
+   "search_tw": [
+    "USB 充電器 5V 二手",
+    "豆腐頭 5V"
+   ],
+   "gives": {
+    "power_supply_mains": "closed 5 V supply, 0.7 to 2.4 A by its label; under full load it falls to about 4.5 V"
+   },
+   "provides": [
+    {
+     "key": "power_supply_mains",
+     "kind": "psu",
+     "params": {
+      "v_out": [
+       5,
+       5
+      ],
+      "i_out_a": [
+       0.7,
+       2.4
+      ]
+     },
+     "basis": "device map"
+    }
+   ],
+   "hazards": [
+    "mains inside, up to 340 V on its capacitors: the case is never opened",
+    "counterfeits give a third to a half of what is printed on them"
+   ],
+   "first_tests": [
+    "[FT-USB-CHARGER] volts and amps on the label, a maker's name on it, and its voltage while your machine runs from it"
+   ],
+   "skip_if": [
+    "the case is cracked, or it hums, smells or gets hot"
    ],
    "price_seen": null
   },

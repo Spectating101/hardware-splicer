@@ -5,10 +5,10 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Body, HTTPException, Query
+from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse
 
-from . import allowance, build_draft, build_flow, build_time, builds, buy_check, claude_designer, design_sizes, device_names, kept_projects, not_finished, own_fault, papers, project_words, second_reading, splice_joins, splice_record, work_api, work_session
+from . import allowance, build_draft, build_flow, build_time, builds, buy_check, claude_designer, design_sizes, device_names, kept_projects, not_finished, own_fault, papers, project_words, second_reading, splice_joins, splice_record, work_api, work_session, worth_api
 from .agent_run_receipts import RunConflict, RunUnavailable
 
 ROW = ("id", "title", "state", "stage", "started_at", "finished_at", "error")
@@ -86,6 +86,7 @@ def create_builds_router() -> APIRouter:
             raise HTTPException(status_code=502, detail=f"The change could not be drawn: {str(exc)[:300]}") from exc
 
     build_flow.watch()
+    router.include_router(worth_api.create_worth_router(_live))
 
     @router.get("")
     def list_builds() -> dict[str, Any]:
@@ -170,6 +171,11 @@ def create_builds_router() -> APIRouter:
             raise HTTPException(status_code=409, detail=about["why"])
         claude_designer.turn(payload["on"])
         return claude_designer.about()
+
+    @router.get("/agents", dependencies=[Depends(work_api._from_here)])
+    def get_agents() -> dict[str, Any]:
+        """Who can work on a new project here, so that the person sees a name before they begin."""
+        return {"agents": work_api.may_work()}
 
     @router.get("/{build_id}")
     def get_build(build_id: str) -> dict[str, Any]:
@@ -257,6 +263,16 @@ def create_builds_router() -> APIRouter:
         job = _job(build_id)
         return _looked("the playback", lambda: playback.kept(job) or {"ran": False, "why": "HS has kept no run of this design"}, {"ran": False}, build_id)
 
+    @router.get("/{build_id}/stage.glb")
+    def get_stage(build_id: str) -> FileResponse:
+        """The finished design drawn for the stage, its bodies named as in its assembly: ``stage.glb`` in the design's own folder, so that it is kept, copied and restored with it."""
+        from .design_papers import home as _design
+
+        path = _design(_job(build_id)) / "stage.glb"
+        if not path.is_file():
+            raise HTTPException(status_code=404, detail="Nobody has drawn this design for the stage yet.")
+        return FileResponse(path, media_type="model/gltf-binary", headers={"Cache-Control": "no-cache"})
+
     @router.get("/{build_id}/sizes")
     def get_sizes(build_id: str) -> dict[str, Any]:
         """The figures of a design that has a sizes file: which can be set, what follows, and what each piece is called in the model."""
@@ -301,8 +317,7 @@ def create_builds_router() -> APIRouter:
     @router.get("/{build_id}/splice")
     def get_splice(build_id: str) -> dict[str, Any]:
         """What the project says about its own splice: old devices, bodies, parts taken from a map, joins. Empty lists when nobody said."""
-        job = _job(build_id)
-        return {**splice_record.load(job), "drawn": splice_record.drawn(job)}
+        return splice_record.shown(_job(build_id))
 
     @router.put("/{build_id}/splice")
     def put_splice(build_id: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
@@ -311,11 +326,12 @@ def create_builds_router() -> APIRouter:
             if bad := splice_joins.refused(splice_record.checked(payload), (state.get("request") or {}).get("have"), builds.maps_of(state)):
                 raise HTTPException(status_code=409, detail=f"{bad[0]['a']} is not joined to {bad[0]['b']}: {bad[0]['says']}")
             if work_session.begun(state) and (session := work_session.of(state)).meta.get("build") == build_id:
-                return {**session.joined(payload), "drawn": splice_record.drawn(session.desk)}
+                session.joined(payload)
+                return splice_record.shown(session.desk)
             job = Path(state["job_dir"])
-            saved = splice_record.save(job, payload)
+            splice_record.save(job, payload)
             papers.looked_anew(job, "joins")
-            return {**saved, "drawn": splice_record.drawn(job)}
+            return splice_record.shown(job)
         except splice_record.BadRecord as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 

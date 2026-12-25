@@ -171,3 +171,8 @@ def test_a_name_given_for_a_part_finds_its_stand_in_and_a_wrong_one_undoes_nothi
     bodies = [body("pir_sensor_stand-in/board"), body("pir_sensor_stand-in/dome")]
     for shows in ({}, {"PIR-1": "pir_sensor"}, {"PIR-1": "some_other_name"}):
         assert not [f for f in judge(bodies, bom, "warn me", declared={**declared, "shows": shows})["failures"] if "nothing in the model shows it" in f]
+
+
+def test_what_the_sending_costs_is_not_looked_for_in_the_model():
+    assert aq.asks({"part_number": "POST", "item": "Two parcels from two sellers to a convenience store"}) == (False, "what the sending costs has no body")
+    assert aq.asks({"part_number": "BOX-1", "item": "Plastic box, grey"})[0]

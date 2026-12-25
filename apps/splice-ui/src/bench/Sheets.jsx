@@ -77,12 +77,12 @@ function Reading({ record, onConfirm }) {
 }
 
 /** What a chosen part is, where it comes from, what it asks and gives, what it costs, where it goes in, and what is open on it. */
-export function PartSheet({ part, model, faults, step, steps, joins, onJoin, onTake, busy, onStep, onPick, onClose, onPanel }) {
+export function PartSheet({ part, model, faults, step, steps, joins, onJoin, onTake, busy, onStep, onPick, onClose, onPanel, planned = true }) {
   const device = model.devices.find((d) => d.key === part.device);
   const map = useMap(device?.map);
   const module = moduleOf(map, part);
   const own = faults.filter((f) => f.on.includes(part.key) || part.device && f.on.includes(part.device));
-  const mine = joins.filter((r) => device ? r.on[0] === device.name && r.on.some((n) => n && n !== device.name && part.module && n.toLowerCase().startsWith(part.name.toLowerCase())) : r.on.includes(part.name));
+  const mine = joins.filter((r) => device ? r.on[0] === device.name && r.on.some((n) => n && n !== device.name && part.module && n.toLowerCase().startsWith(part.name.toLowerCase())) : r.on.includes(part.name) || part.number && r.lines?.includes(part.number));
   const source = part.device ? device : null;
   const from = device ? `Out of ${device.name}` : FROM[part.from] ?? "To buy";
   const of = (part.of ?? []).map((k) => model.parts.find((p) => p.key === k)).filter(Boolean);
@@ -91,7 +91,8 @@ export function PartSheet({ part, model, faults, step, steps, joins, onJoin, onT
       <Head chip={<Chip device={source} from={part.from} />} title={part.name} from={`${from}${part.qty > 1 && part.from !== "none" ? `, ${part.qty} of them` : ""}`} onClose={onClose} />
       <div className="dk-sheet-body">
         {(module || part.says) && <p>{module?.function ?? part.says}</p>}
-        {part.fate === "unsaid" && onTake && <button type="button" className="wb-btn is-primary dk-take" disabled={busy} onClick={() => onTake(part, true)}>Take this</button>}
+        {module?.stays && <p className="dk-shut" role="note">Not to be taken off or apart. {module.stays.say ?? module.stays}</p>}
+        {part.fate === "unsaid" && onTake && !module?.stays && <button type="button" className="wb-btn is-primary dk-take" disabled={busy} onClick={() => onTake(part, true)}>Take this</button>}
         {part.fate && <section><h3>In this design: {FATES[part.fate] ?? FATES.unsaid}</h3><p>{part.says || (part.fate === "unsaid" ? "The design's papers do not say what happens to it." : "")}</p>{part.quote ? <p className="bd-quiet">From your words: <q>{part.quote}</q></p> : part.said && part.said !== "you" && <p className="bd-quiet">From: {part.said}</p>}</section>}
         <dl className="dk-facts">
           {device && <Fact name="Comes from"><button type="button" className="bd-link" onClick={() => onPick(device.key)}>{device.name}</button></Fact>}
@@ -99,13 +100,13 @@ export function PartSheet({ part, model, faults, step, steps, joins, onJoin, onT
           <Fact name="Needs">{module?.needs?.length ? <Asks rows={module.needs} /> : part.from === "made" || part.from === "none" ? "nothing noted" : "HS does not know"}</Fact>
           <Fact name="Gives">{module?.offers?.length ? <Asks rows={module.offers} /> : module?.gives?.length ? module.gives.join(", ") : part.from === "made" || part.from === "none" ? "nothing noted" : "HS does not know"}</Fact>
           {device && module?.joined && <Fact name="Inside the device"><InsideIt module={module} parts={model.parts.filter((p) => p.device === part.device)} /></Fact>}
-          <Fact name={device && module?.joined ? "Joined to, in this design" : "Joined to"}>{mine.length ? <ul className="dk-asks">{mine.map((r) => <li key={r.key}><button type="button" className="bd-link" onClick={() => onJoin(r.key)}>{r.title}</button>: {{ reckoned: "holds by the figures, not measured", fits: "fits", refused: "refused", open: "still open", not_known: "not known", missing: "something is missing" }[r.state]}</li>)}</ul> : <>nobody has written it down. <button type="button" className="bd-link" onClick={() => onPanel("joins")}>See the joins</button></>}</Fact>
+          <Fact name={device && module?.joined ? "Joined to, in this design" : "Joined to"}>{mine.length ? <ul className="dk-asks">{mine.map((r) => <li key={r.key}><button type="button" className="bd-link" onClick={() => onJoin(r.key)}>{r.title}</button>: {{ reckoned: "holds by the figures, not measured", fits: "fits", refused: "refused", open: "still open", not_known: "not known", missing: "something is missing", drawn: "in the design, not measured" }[r.state]}</li>)}</ul> : <>nobody has written it down. <button type="button" className="bd-link" onClick={() => onPanel("joins")}>See the joins</button></>}</Fact>
           <Fact name="Price">{part.inside || part.taken || device && part.ntd == null ? "comes with the device" : part.from === "made" ? "in the parts it is made of" : part.from === "own" ? "yours" : part.ntd == null ? "no price yet" : <>NT${part.ntd.toLocaleString("en-US")}{part.qty > 1 && " each"}, {KIND[part.kind] ?? "not checked"}{part.seen && `, seen ${/^\d{4}-\d\d-\d\d$/.test(part.seen) ? day(part.seen) : part.seen}`}{part.link && <>. <a href={part.link} target="_blank" rel="noreferrer noopener">{part.shop ? `Open it at ${part.shop}` : "Open the shop page"}</a></>}</>}</Fact>
           <Fact name="Mounted in">{step != null ? <button type="button" className="bd-link" onClick={() => onStep(step)}>{steps[step].title}</button> : steps.length ? "no step names it" : "there are no steps yet"}</Fact>
         </dl>
         <OpenOn rows={own} onPanel={onPanel} />
         {part.note && <section><h3>Note</h3><p>{part.note}</p></section>}
-        <p className="bd-quiet">{!part.bodies.length ? "It is not drawn in the 3D model." : part.how === "name" ? "HS found it in the 3D model by its name; look whether that is right." : part.from === "none" ? "It stands in the 3D model and in no parts list." : ""}</p>
+        <p className="bd-quiet">{!planned ? "" : !part.bodies.length ? "It is not drawn in the 3D model." : part.how === "name" ? "HS found it in the 3D model by its name; look whether that is right." : part.from === "none" ? "It stands in the 3D model and in no parts list." : ""}</p>
       </div>
     </div>
   );
@@ -123,7 +124,7 @@ export function DeviceSheet({ device, model, faults, record, onConfirm, onTake, 
         {device.says && <p>{cap(device.says)}</p>}
         {row && <dl className="dk-facts"><Fact name="Price">{row.ntd == null ? "no price yet" : <>NT${row.ntd.toLocaleString("en-US")}, {KIND[row.kind] ?? "not checked"}{row.seen && `, seen ${day(row.seen)}`}</>}{row.link && <>. <a href={row.link} target="_blank" rel="noreferrer noopener">Open the page</a></>}</Fact></dl>}
         {parts.some((p) => !p.inside) && <section><h3>What is inside, and what this design does with it</h3><ul className="dk-fates">{parts.filter((p) => !p.inside).map((p) => <li key={p.key} data-fate={p.fate}><button type="button" className="bd-link" onClick={() => onPick(p.key)}>{p.name}</button>
-          {p.fate === "unsaid" ? <button type="button" className="wb-btn" disabled={busy} aria-label={`Take the ${p.name}`} onClick={() => onTake(p, true)}>Take this</button> : p.taken ? <button type="button" className="wb-btn" disabled={busy} onClick={() => onTake(p, false)}>Put it back</button> : <span>{FATES[p.fate] ?? "used"}</span>}</li>)}</ul>
+          {map?.modules.find((m) => m.id === p.module)?.stays ? <span>not to be taken off</span> : p.fate === "unsaid" ? <button type="button" className="wb-btn" disabled={busy} aria-label={`Take the ${p.name}`} onClick={() => onTake(p, true)}>Take this</button> : p.taken ? <button type="button" className="wb-btn" disabled={busy} onClick={() => onTake(p, false)}>Put it back</button> : <span>{FATES[p.fate] ?? "used"}</span>}</li>)}</ul>
           {error && <p className="bd-error" role="alert">{error}</p>}</section>}
         {map?.splices?.length > 0 && <details className="bd-fold"><summary>What it can become <span className="bd-n">{map.splices.length}</span></summary><ul className="dk-plain">{map.splices.map((x) => <li key={x.function}><strong>{cap(x.function)}</strong><span>{x.effort}{x.done_before ? ". Done before" : ". Nobody found who did it"}</span></li>)}</ul></details>}
         {map?.hazards?.length > 0 && <details className="bd-fold"><summary>What is never done</summary><ul className="dk-plain">{map.hazards.map((h, i) => <li key={i}><strong>{h.rule}</strong><span>{h.say}</span></li>)}</ul></details>}

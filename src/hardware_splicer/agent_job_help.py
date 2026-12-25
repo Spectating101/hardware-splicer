@@ -172,11 +172,18 @@ in the file stays as it is in the design's own model, and HS lists it.
 A project whose sizes changed after it was tried or read says so and is unfinished until that was done anew (then delete `tried_with`)."""
 
 
+def _worth(_: Path | None) -> str:
+    from .worth_case import FORM
+
+    return FORM
+
+
 TOPICS: dict[str, tuple[str, Callable[[Path | None], str]]] = {
     "rules": ("writing down what the machine must do, for HS to test", _rules),
     "world": ("function.behaviour: pins, sensors, states and flows the firmware is run against", _world),
     "keys": ("keys in a matrix, shift registers, cables that come out, two controllers", _keys),
     "parts": ("the parts list: prices with links, estimates, salvage, measurements", _parts),
+    "worth": ("what a thing is worth: cost, what a finished one fetches, who wants it, hours, and HS's verdict", _worth),
     "owned": ("what the person owns, and how a design may use it", _owned),
     "power": ("the supply deck, the power budget, what each rail carries, surge diodes", lambda _: POWER),
     "wiring": ("which pin goes to which, and what each board's pins stand", lambda _: WIRING),
@@ -198,7 +205,7 @@ def topic(name: str, job: Path | None = None) -> str:
 
 # words people use and the words the tools use
 _ALIKE = [set(w.split()) for w in ("price cost shop buy ruten pchome lcsc source link", "clash overlap collision interference fit loose", "salvage donor junk scrap reuse old broken dead discarded", "pcb board schematic circuit kicad", "3d model cad step assembly", "firmware sketch arduino code program",
-                                   "strength stress strong bend load fem", "battery runtime energy", "wire wiring harness cable", "bracket plate mount", "chip marking part identify", "motor drive actuator", "similar product exists prior art", "fold hinge clamshell", "route track copper trace")]
+                                   "strength stress strong bend load fem", "battery runtime energy", "wire wiring harness cable", "bracket plate mount", "chip marking part identify", "motor drive actuator", "similar product exists prior art", "worth sell resale demand profit market verdict value", "fold hinge clamshell", "route track copper trace")]
 
 
 _IDLE = set("a an the of to in on for from with and or is are this that it my me do does how what which can will i two one some any find need want look up part thing use hs".split())

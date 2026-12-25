@@ -598,3 +598,19 @@ def test_signal_nets_named_after_a_rail_and_clamps_drawn_as_leds_are_not_flagged
     pins = ("Device", "LED", [("1", "K", "passive"), ("2", "A", "passive")])
     clamp = netlist([tvs], [("+5V", [("D5", "1", "K", "passive"), ("C13", "1", "", "passive")]), ("GND", [("D5", "2", "A", "passive")])], [pins])
     assert rules(clamp) == []
+
+
+def test_a_wire_named_after_its_rail_and_a_chip_that_watches_the_cc_pins_are_no_defects():
+    """A board of 122 parts drew three false warnings: LED_3V3 is the wire between a resistor and its LED, and a power-delivery chip is no socket."""
+    led = ("D4", "green", "Device", "LED", "Light emitting diode")
+    pins = [("Device", "LED", [("1", "K", "passive"), ("2", "A", "passive")])]
+    lamp = [("/LED_3V3", [("R7", "2", "", "passive"), ("D4", "2", "A", "passive")]), ("+3V3", [("R7", "1", "", "passive")]), ("GND", [("D4", "1", "K", "passive")])]
+    assert rules(netlist([led, ("R7", "1k", "Device", "R", "Resistor")], lamp, pins)) == []
+    straight = [("+3V3", [("U1", "1", "VDD", "power_in"), ("D4", "2", "A", "passive")]), ("GND", [("D4", "1", "K", "passive")])]
+    assert "diode_forward_across_rails" in rules(netlist([led, MCU], straight, pins))
+
+    usb = ("J1", "USB_C_Receptacle_USB2.0", "Connector", "USB_C_Receptacle_USB2.0", "USB 2.0-only Type-C Receptacle connector")
+    pd = ("U3", "CH224K", "Interface_USB", "CH224K", "100W USB Type-C PD3.0/2.0, BC1.2 Sink Controller, SSOP-10")
+    both = [("Connector", "USB_C_Receptacle_USB2.0", [("A5", "CC1", "bidirectional"), ("B5", "CC2", "bidirectional")]), ("Interface_USB", "CH224K", [("7", "CC1", "bidirectional"), ("6", "CC2", "bidirectional")])]
+    found = fragment_findings(netlist([usb, pd], [("CC1", [("J1", "A5", "CC1", "bidirectional"), ("U3", "7", "CC1", "bidirectional")]), ("CC2", [("J1", "B5", "CC2", "bidirectional"), ("U3", "6", "CC2", "bidirectional")])], both))
+    assert [(f["severity"], f["components"]) for f in found] == [("info", ["J1", "U3"])] * 2

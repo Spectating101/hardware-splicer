@@ -5,14 +5,16 @@ import { Ways } from "./Frame.jsx";
 import { Enlarged } from "./Gallery.jsx";
 import { modelGroups } from "./buildWords.js";
 import { Wiring } from "./Wiring.jsx";
+import { drawnForStage } from "../stage/made.js";
 
 const ModelViewer3D = lazy(() => import("./ModelViewer3D.jsx"));
 const CadEditor = lazy(() => import("./CadEditor.jsx"));
+const WholeStage = lazy(() => import("../stage/WholeStage.jsx"));
 const EXPLODED = /explode|pulled.?apart/i;
 
 /** The work itself: the model in the colours of where its parts come from, pulled apart, its pictures, its wiring, or SolidCraft on it. */
 export function Middle({ build, made, pictures, show, paint, onPick, onUnits, onSaved, howFar, source, want, look, leads, joins = false, wide, onWide }) {
-  const models = made.project ? made.project.models : made.files.filter((f) => f.shows).map((f) => ({ path: f.path, name: f.path.split("/").pop() }));
+  const models = made.project ? made.project.models : made.files.filter((f) => f.shows && f !== drawnForStage(made)).map((f) => ({ path: f.path, name: f.path.split("/").pop() }));
   const best = models.find((m) => m.path === made.best_model && !EXPLODED.test(m.path)) ?? models.find((m) => /_open\.|assembl/i.test(m.path)) ?? models[0];
   const wired = made.wiring?.controllers?.length > 0;
   const [path, setPath] = useState(best?.path ?? null);
@@ -22,6 +24,7 @@ export function Middle({ build, made, pictures, show, paint, onPick, onUnits, on
   const [small] = useState(() => window.matchMedia?.("(max-width: 900px)").matches ?? false); // the editor needs a wide screen and a mouse
   const [asked, setAsked] = useState(null); // the person's choice; until then the thing looks as it will, unless most of it is known to come out of old devices
   
+  const [filled, setFilled] = useState(false); // the stage over the whole window
   const [at, setAt] = useState(0);
   const [large, setLarge] = useState(false);
   const [pieces, setPieces] = useState(null);
@@ -38,6 +41,7 @@ export function Middle({ build, made, pictures, show, paint, onPick, onUnits, on
   const edits = made.files.filter((f) => f.edits);
   const edit = edits.find((f) => f.path === model?.path) ?? edits[0];
   const ways = [...(models.length ? [["3d", "3D"], ["apart", "Pull apart", pieces === 1]] : []), ...(pictures.length ? [["pictures", "Pictures"]] : []), ...(wired ? [["wiring", "Wiring"]] : []), ...(edit && !small ? [["edit", "Edit"]] : [])];
+  const staged = drawnForStage(made); if (staged && !small) ways.unshift(["whole", "How it came together"]);
   if (way === "none") return <>{howFar}</>;
   const now = pictures[at];
   const drawnBy = { sketch: "HS's quick sketch, not the finished model.", no_script: "Computer model; the script that drew it is missing." }[made.files.find((f) => f.path === model?.path)?.drawn];
@@ -47,10 +51,11 @@ export function Middle({ build, made, pictures, show, paint, onPick, onUnits, on
       <div className="dk-bar">
         <Ways ways={ways} at={way} onPick={setWay} />
         {(way === "3d" || way === "apart") && <Ways ways={[["looks", "As it looks"], ...(covers > 0 ? [["inside", "Inside"]] : []), ["from", "By source"]]} at={inside ? "inside" : plain ? "looks" : "from"} onPick={setAsked} />}
-        {way !== "pictures" && way !== "wiring" && way !== "edit" && models.length > 1 && <select aria-label="Show another part of it" value={model.path} onChange={(e) => { setPath(e.target.value); setPieces(null); }}>
+        {way !== "pictures" && way !== "wiring" && way !== "edit" && way !== "whole" && models.length > 1 && <select aria-label="Show another part of it" value={model.path} onChange={(e) => { setPath(e.target.value); setPieces(null); }}>
           {made.project ? models.map((m) => <option key={m.path} value={m.path}>{m.name}</option>) : modelGroups(made.files.filter((f) => f.shows)).map((g) => <optgroup key={g.group} label={g.group}>{g.models.map((f) => <option key={f.path} value={f.path}>{f.name}</option>)}</optgroup>)}</select>}
       </div>
-      {way === "edit" ? <Suspense fallback={<p className="bd-stage-note">Opening SolidCraft…</p>}><CadEditor key={edit.path} buildId={build.id} path={edit.path} onSaved={onSaved} onClose={() => setWay("3d")} /></Suspense>
+      {way === "whole" ? <Suspense fallback={<p className="bd-stage-note">Opening what it is made of…</p>}><div className="dk-glass"><WholeStage build={build} made={made} wide={filled} onWide={setFilled} /></div></Suspense>
+        : way === "edit" ? <Suspense fallback={<p className="bd-stage-note">Opening SolidCraft…</p>}><CadEditor key={edit.path} buildId={build.id} path={edit.path} onSaved={onSaved} onClose={() => setWay("3d")} /></Suspense>
         : <div className="bd-view">
           {way === "wiring" ? <div className="bd-drawn"><Wiring wiring={made.wiring} hasBoard={false} /></div>
             : way === "pictures" ? <button type="button" className="bd-enlarge" aria-label={`Enlarge: ${now.caption || build.title}`} onClick={() => setLarge(true)}><FittedPicture whole src={pictureUrl(build.id, now.path)} alt={now.caption || build.title} /></button>
@@ -59,7 +64,7 @@ export function Middle({ build, made, pictures, show, paint, onPick, onUnits, on
         </div>}
       {way === "pictures" && <div className="bd-caption"><p aria-live="polite">{now.caption}</p>{pictures.length > 1 && <span>{at + 1} of {pictures.length}</span>}</div>}
       {way === "pictures" && pictures.length > 1 && <ul className="bd-strip" aria-label="Pictures">{pictures.map((p, i) => <li key={p.path}><button type="button" aria-label={p.caption || `Picture ${i + 1}`} aria-current={i === at ? "true" : undefined} onClick={() => setAt(i)}><img src={cardUrl(build.id, p.path)} alt="" loading="lazy" /></button></li>)}</ul>}
-      {way !== "edit" && <p className="dk-says">{(way === "3d" || way === "apart") && !plain && !(source?.share > 0) && <strong>{source?.knows ? "Nothing in it is known to come out of an old device. " : "HS does not know yet which part comes from where. "}</strong>}{says}{inside ? " Covers are drawn as clear glass." : ""} Nothing has been built.{look ? ` The draft after round ${look.round}; it can still change.` : ""}</p>}
+      {way !== "edit" && way !== "whole" && <p className="dk-says">{(way === "3d" || way === "apart") && !plain && !(source?.share > 0) && <strong>{source?.knows ? "Nothing in it is known to come out of what you have. " : "HS does not know yet which part comes from where. "}</strong>}{says}{inside ? " Covers are drawn as clear glass." : ""} Nothing has been built.{look ? ` The draft after round ${look.round}; it can still change.` : ""}</p>}
       {large && <Enlarged src={pictureUrl(build.id, now.path)} caption={now.caption} onClose={() => setLarge(false)} onStep={pictures.length > 1 ? step : undefined} count={`${at + 1} of ${pictures.length}`} />}
     </>
   );

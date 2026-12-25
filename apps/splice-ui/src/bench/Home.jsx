@@ -1,10 +1,12 @@
 import { HaveItLookedUp, MapList, mapAddress } from "./DeviceMap.jsx";
 import { useEffect, useRef, useState } from "react";
-import { cardUrl, claudeDesigner, claudeFloor, letClaudeDesign, lookUpSalvage, startBuild } from "./buildsApi.js";
+import { cardUrl, claudeDesigner, claudeFloor, getAgents, letClaudeDesign, lookUpSalvage, startBuild } from "./buildsApi.js";
 import { ago, draftSays, stands } from "./buildWords.js";
 import { faceOf, families } from "./versions.js";
 import { EXAMPLES } from "./buildExamples.js";
 import { FittedPicture } from "./FittedPicture.jsx";
+import { pictureUrl as repairPicture } from "./repairApi.js";
+import "./repair.css";
 import { Standing } from "./Frame.jsx";
 import { Icon } from "./icons.jsx";
 import { PinGlance } from "./Wiring.jsx";
@@ -22,7 +24,7 @@ function loadDraft() {
   try {
     const d = JSON.parse(window.localStorage.getItem(DRAFT) || "null");
     if (!d || typeof d.goal !== "string" || !Array.isArray(d.have)) return EMPTY;
-    const have = d.have.filter((h) => typeof h?.name === "string").map((h) => ({ name: h.name, condition: String(h.condition || ""), ...(typeof h.kind === "string" ? { kind: h.kind } : {}), ...(h.measured && typeof h.measured === "object" ? { measured: h.measured } : {}) }));
+    const have = d.have.filter((h) => typeof h?.name === "string").map((h) => ({ name: h.name, condition: String(h.condition || ""), ...(typeof h.kind === "string" ? { kind: h.kind } : {}), ...(h.measured && typeof h.measured === "object" ? { measured: h.measured } : {}), ...(h.mending && typeof h.mending === "object" ? { mending: h.mending } : {}) }));
     return { goal: d.goal, have: have.length ? have : EMPTY.have, budget: String(d.budget ?? ""), ...(typeof d.after === "string" ? { after: d.after } : {}) };
   } catch { return EMPTY; }
 }
@@ -125,6 +127,9 @@ export function useAsk({ seed, live, onStarted }) {
   const [found, setFound] = useState({});
   const [kinds, setKinds] = useState([]);
   const [who, setWho] = useState(TOGETHER);
+  const [agents, setAgents] = useState([]); const [named, setNamed] = useState(""); // who can work on it here, and whom the person has chosen
+  useEffect(() => { if (!live) return undefined; const stop = new AbortController(); getAgents(stop.signal).then((got) => setAgents(got?.agents ?? [])).catch(() => { /* then HS takes the first that is ready, as it says itself */ }); return () => stop.abort(); }, [live]);
+  const worker = agents.find((a) => a.id === named) ?? agents.find((a) => a.ready) ?? null;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [mine, setMine] = useState(null); // what the person had written before HS filled the form in
@@ -145,8 +150,8 @@ export function useAsk({ seed, live, onStarted }) {
   }, [names, live]);
   const setItem = (i, key, value) => setDraft((d) => ({ ...d, have: d.have.map((h, n) => {
     if (n !== i) return h;
-    const { kind, ...rest } = h; // what somebody said it is belongs to the name they said it of
-    return { ...(key === "condition" && kind ? h : rest), ...(value == null ? {} : { [key]: value }) };
+    const { kind, mending, ...rest } = h; // what somebody said it is, and what mending it costs, belong to the name they said it of
+    return { ...(key === "condition" ? h : key === "kind" && mending ? { ...rest, mending } : rest), ...(value == null ? {} : { [key]: value }) };
   }) }));
   const dropItem = (i) => setDraft((d) => ({ ...d, have: d.have.length > 1 ? d.have.filter((_, n) => n !== i) : EMPTY.have }));
 
@@ -158,7 +163,7 @@ export function useAsk({ seed, live, onStarted }) {
     setBusy(true); setError("");
     try {
       const started = await startBuild({ goal: draft.goal.trim(), have: draft.have.filter((h) => h.name.trim()),
-        budget_ntd: budget ? Number(budget) : null, ...(who === TOGETHER ? { work: TOGETHER } : who ? { designer: who } : {}), ...(draft.after ? { after: draft.after } : {}), ...(splice ? { splice } : {}) });
+        budget_ntd: budget ? Number(budget) : null, ...(who === TOGETHER ? { work: TOGETHER, ...(worker ? { who: worker.id } : {}) } : who ? { designer: who } : {}), ...(draft.after ? { after: draft.after } : {}), ...(splice ? { splice } : {}) });
       setDraft(EMPTY);
       onStarted(started.id, started.session_waits ?? null);
       return true;
@@ -166,7 +171,15 @@ export function useAsk({ seed, live, onStarted }) {
   }
   const foundOf = (h) => found[`${h.name.trim()}\t${h.kind || ""}`] ?? null;
   const putBack = mine ? () => { setDraft(mine); setMine(null); } : null;
-  return { putBack, draft, setDraft, names, foundOf, kinds, who, setWho, busy, error, setError, setItem, dropItem, go };
+  return { putBack, draft, setDraft, names, foundOf, kinds, who, setWho, agents, worker, setWorker: setNamed, busy, error, setError, setItem, dropItem, go };
+}
+
+/** Who will work on it, by name, beside the button that begins it; another one is a press away. */
+export function WhoWorks({ agents, worker, onWorker, busy }) {
+  const [open, setOpen] = useState(false); const field = useRef(null); useEffect(() => { if (open) field.current?.focus(); }, [open]);
+  if (!agents.length) return null; const change = agents.length > 1 && !open && <button type="button" className="bd-link" disabled={busy} onClick={() => setOpen(true)}>Change</button>;
+  if (open) return <label className="dk-who"><span>Who works on it</span><select ref={field} value={worker?.id ?? ""} disabled={busy} onChange={(e) => { onWorker(e.target.value); setOpen(false); }}>{!worker && <option value="">Nobody is ready</option>}{agents.map((a) => <option key={a.id} value={a.id} disabled={!a.ready}>{a.say}{a.ready ? "" : `: ${a.why ?? "not ready"}`}</option>)}</select></label>;
+  return <p className="dk-who">{worker ? <><strong>{worker.say}</strong> works on it.</> : `Nobody can work on it now. ${agents[0].why ?? ""} The project opens and waits.`} {change}</p>;
 }
 
 /** Budget and who does the work. */
@@ -179,6 +192,19 @@ export function AskSettings({ draft, setDraft, designers, who, setWho, busy, liv
       <label><input type="radio" name="by" checked={who !== OWN && who !== TOGETHER} onChange={() => setWho("")} />HS designs it alone</label>
       <label><input type="radio" name="by" checked={who === OWN} onChange={() => setWho(OWN)} />My own agent does</label></fieldset>
     {named.length > 0 && who !== OWN && who !== TOGETHER && <Settings named={named} who={who} setWho={setWho} busy={busy} live={live} />}</div>;
+}
+
+// a thing on somebody's table, in the words they would use
+const BROKEN = [{ say: "A printer that takes no paper", name: "", words: "It switches on and the head moves, but it does not take the paper any more." }, { say: "A router that stays dark", name: "", words: "The router does not light up any more when I plug it in." },
+  { say: "A phone that does not charge", name: "", words: "The phone does not charge any more. It still works until the battery is empty." }];
+
+/** The other way in: a thing one has that does not work, or that one wants to understand. */
+function Mend({ live, repairs, onRepair, onOpenRepair }) {
+  return <section className="bd-begin" aria-labelledby="bd-mend-title"><h2 id="bd-mend-title">What is broken, or what do you want to understand?</h2>
+    <button type="button" className="bd-begin-field" disabled={!live} onClick={() => onRepair()}>Add photographs from any side, and say what it does not do</button>
+    <div className="bd-try" role="group" aria-label="Start from something that does not work"><span>Or start from</span>
+      {BROKEN.map((x) => <button key={x.say} type="button" disabled={!live} onClick={() => onRepair({ want: "repair", name: x.name, words: x.words })}>{x.say}</button>)}</div>
+    {repairs?.length > 0 && <ul className="bd-mended" aria-label="On your table">{repairs.slice(0, 4).map((r) => <li key={r.id}><button type="button" onClick={() => onOpenRepair(r.id)}>{r.first ? <img src={repairPicture(r.id, r.first, { side: 120 })} alt="" /> : <Icon name="tool" size={18} />}<span>{r.name || (r.want === "repair" ? "Something broken" : "Something to understand")}<small>{r.going ? "Being looked at" : ago(r.changed_at)}</small></span></button></li>)}</ul>}</section>;
 }
 
 /** The way in: the same project screen, still empty. There is one place where a project is described, and it is the place it is worked on. */
@@ -247,12 +273,12 @@ function MyProjects({ builds, saved, onOpen, onOpenSaved }) {
 }
 
 /** The start page: one question, what was made before, and what others asked for. */
-export function Home({ engine, maps, list, saved, error, jobs, boards, onNew, onOpen, onOpenSaved, onExample, onExamples, onTools }) {
+export function Home({ engine, maps, list, saved, repairs, error, jobs, boards, onRepair, onOpenRepair, onNew, onOpen, onOpenSaved, onExample, onExamples, onTools }) {
   const live = engine === "connected";
   const cards = exampleCards({ jobs, boards });
   return (
     <div className="bd-page bd-home" data-testid="home">
-      <Begin live={live} waits={engine === "connecting"} onNew={onNew} />
+      {onRepair ? <div className="rp-ways"><Begin live={live} waits={engine === "connecting"} onNew={onNew} /><Mend live={live} repairs={repairs} onRepair={onRepair} onOpenRepair={onOpenRepair} /></div> : <Begin live={live} waits={engine === "connecting"} onNew={onNew} />}
       {error && <p className="bd-error" role="alert">{error}</p>}
       {live && <Now builds={list.builds} onOpen={onOpen} />}
       {live && <MyProjects builds={list.builds} saved={saved} onOpen={onOpen} onOpenSaved={onOpenSaved} />}

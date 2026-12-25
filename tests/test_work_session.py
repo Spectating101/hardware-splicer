@@ -271,6 +271,11 @@ def test_a_new_project_begins_on_the_desk_with_the_persons_own_words(project, mo
     made = web.post("/v1/builds", json=asked).json()
     at = f"/v1/builds/{made['id']}"
     assert made["session_waits"] is None and web.get(at).json()["state"] != "running"
+    work_agents.add(Fake("bob")), work_agents.add(Fake("cy", may=(False, "Cy is not signed in.")))
+    assert [(a["id"], a["say"], a["ready"], a["why"]) for a in web.get("/v1/builds/agents").json()["agents"]] == [("ann", "Ann", True, None), ("bob", "Bob", True, None), ("cy", "Cy", False, "Cy is not signed in.")]
+    other = web.post("/v1/builds", json=asked | {"who": "bob"}).json()  # the one whom the person saw beside the button
+    rests(work_session.of(builds.receipts().get(other["id"])))
+    assert web.get(f"/v1/builds/{other['id']}/session").json()["who"]["say"] == "Bob"
     s = work_session.of(builds.receipts().get(made["id"]))
     rests(s)
     got = web.get(f"{at}/session").json()
