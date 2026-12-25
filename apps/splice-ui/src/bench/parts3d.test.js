@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { partList, plainPart, pullApart, unitOf } from "./parts3d.js";
+import { arch, coversOf, partList, plainPart, pullApart, unitOf } from "./parts3d.js";
 
 const box = (x, y, z, w, d, h) => ({ min: [x, y, z], max: [x + w, y + d, z + h] });
 const unit = (name, b) => ({ key: name, name, box: b });
@@ -26,5 +26,35 @@ describe("the parts of a 3D model", () => {
     expect(z("plate")).toBeLessThan(z("key_Esc"));
     expect(at.get("ink_Esc")).toEqual(at.get("key_Esc")); // what is printed on a key stays on it
     expect(at.get("key_Esc").slice(0, 2)).toEqual(at.get("plate").slice(0, 2));
+  });
+});
+
+describe("covers", () => {
+  it("takes the model's word for what covers, and else what holds at least three others", () => {
+    const big = unit("shell", box(0, 0, 0, 100, 60, 20)); const small = [1, 2, 3].map((i) => unit(`p${i}`, box(i * 20, 10, 5, 10, 10, 5)));
+    expect([...coversOf([big, ...small], 118)]).toEqual(["shell"]);
+    expect([...coversOf([big, ...small.slice(0, 2)], 118)]).toEqual([]);
+    expect([...coversOf([{ ...big, cover: false }, { ...small[0], cover: true }, ...small.slice(1)], 118)]).toEqual(["p1"]);
+  });
+});
+
+describe("covers that hold nothing by themselves", () => {
+  const small = [1, 2, 3].map((i) => unit(`p${i}`, box(i * 20, 10, 5, 10, 10, 5)));
+  it("takes the lid with its box", () => {
+    expect([...coversOf([unit("box", box(0, 0, 0, 100, 60, 20)), unit("lid", box(0, 0, 20, 100, 60, 3)), unit("plug", box(100, 20, 5, 10, 10, 10)), ...small], 118)]).toEqual(["box", "lid"]);
+  });
+  it("takes the panels a thing is built from, but not a lone plate", () => {
+    const [top, floor] = [unit("top", box(0, 0, 20, 100, 60, 3)), unit("floor", box(0, 0, 0, 100, 60, 3))];
+    expect([...coversOf([top, floor, ...small], 118)]).toEqual(["top", "floor"]);
+    expect([...coversOf([floor, ...small], 118)]).toEqual([]);
+  });
+});
+
+describe("arch", () => {
+  it("runs from the one contact to the other over what lies between", () => {
+    const line = arch([0, 0, 0], [10, 0, 0], [0, 1, 0], 2);
+    expect(line[0]).toEqual([0, 0, 0]);
+    expect(line.at(-1)).toEqual([10, 0, 0]);
+    expect(line.slice(1, -1).every(([, y]) => y > 0 && y <= 2)).toBe(true);
   });
 });

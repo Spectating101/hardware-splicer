@@ -22,11 +22,49 @@ export function plainPart(unit) {
 export const isFastener = (name) => FASTENER.test(words(name));
 
 /**
+ * Which bodies hide what is inside: those the model itself calls covers, else every large body whose box holds three or more others. Nothing else is guessed: a model of
+ * one solid has no inside to show.
+ */
+export function coversOf(units, span) {
+  const said = units.filter((u) => u.cover != null);
+  if (said.some((u) => u.cover)) return new Set(said.filter((u) => u.cover).map((u) => u.key));
+  const slack = span * 0.004;
+  const holds = (a, b) => a.box.min.every((v, i) => b.box.min[i] >= v - slack && b.box.max[i] <= a.box.max[i] + slack);
+  const size = (u) => Math.hypot(...u.box.min.map((v, i) => u.box.max[i] - v));
+  const sides = (u) => u.box.min.map((v, i) => u.box.max[i] - v);
+  const around = units.filter((u) => size(u) > span * 0.12 && units.filter((o) => o !== u && size(o) < size(u) * 0.95 && holds(u, o)).length >= 3);
+  // the lid of a box holds nothing, but lies on it and is as wide and as long as it
+  const lids = units.filter((u) => !around.includes(u) && around.some((c) => {
+    const [mine, its] = [sides(u), sides(c)];
+    return [0, 1, 2].filter((i) => mine[i] > its[i] * 0.85 && mine[i] < its[i] * 1.2).length === 2 && [0, 1, 2].every((i) => u.box.min[i] <= c.box.max[i] + slack && u.box.max[i] >= c.box.min[i] - slack);
+  }));
+  if (around.length) return new Set([...around, ...lids].map((u) => u.key));
+  // nothing holds the rest by itself: the wide panels that stand round it do so together
+  const panels = units.filter((u) => sides(u).filter((v) => v > span * 0.3).length >= 2);
+  const all = { box: { min: [0, 1, 2].map((i) => Math.min(...panels.map((u) => u.box.min[i]))), max: [0, 1, 2].map((i) => Math.max(...panels.map((u) => u.box.max[i]))) } };
+  return new Set(panels.length > 1 && units.filter((u) => !panels.includes(u) && holds(all, u)).length >= 3 ? panels.map((u) => u.key) : []);
+}
+
+/** A model that says in which layer each body lies comes apart as a repairer takes it apart: layer by layer, along the way the back comes off. */
+function byLayers(units, span) {
+  const all = [...new Set(units.filter((u) => u.layer != null).map((u) => u.layer))].sort((a, b) => a - b);
+  const base = all.at(-1);
+  return new Map(units.map((u) => [u.key, u.layer == null || !u.axis ? [0, 0, 0] : u.axis.map((v) => v * (base - u.layer) * span * 0.085)]));
+}
+
+/** Where a lead runs that no cable of the model shows: from the one contact ``p`` to the other ``q``, over what lies between, the way ``up``. */
+export function arch(p, q, up, lift) {
+  const at = (t, h) => p.map((v, i) => v + (q[i] - v) * t + up[i] * h);
+  return [p, at(0.06, lift * 0.55), at(0.25, lift * 0.95), at(0.75, lift * 0.95), at(0.94, lift * 0.55), q];
+}
+
+/**
  * units: [{key, name, box: {min: [x,y,z], max}}]. Gives each the way it moves when the model is pulled apart, as a vector for "all the
  * way". The large parts move out from the middle; a small one goes with the part it sits on and stands off a little, so that it can be
  * seen where it belongs; what is only drawn on a part stays on it.
  */
 export function pullApart(units, span) {
+  if (units.some((u) => u.layer != null && u.axis)) return byLayers(units, span);
   const mid = (b) => b.min.map((v, i) => (v + b.max[i]) / 2);
   const size = (b) => Math.hypot(...b.min.map((v, i) => b.max[i] - v));
   const gap = (b, p) => Math.hypot(...p.map((v, i) => Math.max(b.min[i] - v, 0, v - b.max[i])));

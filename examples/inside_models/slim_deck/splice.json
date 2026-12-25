@@ -1,0 +1,396 @@
+{
+ "schema": "hs.splice_record.v1",
+ "devices": [
+  {
+   "name": "Xiaomi 11 Lite 5G, the upper phone",
+   "row": "Xiaomi 11 Lite 5G, used",
+   "map": "phone-android-cracked",
+   "says": "Shows the terminal. Its rear cameras come out.",
+   "bodies": [
+    "*, upper"
+   ],
+   "modules": [
+    {
+     "module": "display",
+     "state": "used",
+     "says": "Shows the terminal.",
+     "from": "the summary",
+     "bodies": [
+      "Front glass, *",
+      "Screen, *",
+      "Plug of the screen, and its flat cable, *"
+     ]
+    },
+    {
+     "module": "main_board",
+     "state": "used",
+     "says": "Runs its own Android; the two boards lie at opposite ends of the deck, so they do not heat each other.",
+     "from": "DESIGN: Heat",
+     "bodies": [
+      "Main board, *",
+      "Small parts on the board, *",
+      "Processor, with the memory on top, *",
+      "Flash memory, *",
+      "Power manager, *",
+      "Charger, *",
+      "Radio chips, *",
+      "Wi-Fi and Bluetooth, *",
+      "Metal lid over the processor, *",
+      "Metal lid over the flash memory, *",
+      "Heat-spreading sheets, *",
+      "Plugs of the flat cables, *",
+      "Socket of the main battery plug, *",
+      "Flash board, *"
+     ]
+    },
+    {
+     "module": "battery",
+     "state": "stays",
+     "says": "It stays in its tray. Never cut, bend, press, pierce or solder it.",
+     "from": "DESIGN: Stays",
+     "bodies": [
+      "Battery, *",
+      "Pull strips under the battery, *",
+      "Battery plug and its flat cable, *",
+      "Graphite sheet over the battery, *"
+     ]
+    },
+    {
+     "module": "charging_board",
+     "state": "stays",
+     "says": "Each phone charges through its own USB-C socket.",
+     "from": "DESIGN: Charging",
+     "bodies": [
+      "Flat cable to the lower board, *",
+      "Second flat cable to the lower end, *",
+      "Lower board, *",
+      "USB-C socket, *"
+     ]
+    },
+    {
+     "module": "rear_cameras",
+     "state": "out",
+     "says": "All three come out, so the back can lie flat. Whether the phone runs without them nobody has written down; step 1 tries it on a junk phone.",
+     "from": "Step 1",
+     "bodies": []
+    },
+    {
+     "module": "front_camera",
+     "state": "stays",
+     "says": "It is left where it is.",
+     "from": "Step 1",
+     "bodies": [
+      "Front camera, *"
+     ]
+    },
+    {
+     "module": "loudspeaker",
+     "state": "stays",
+     "says": "An antenna is printed on its box, so it stays.",
+     "from": "DESIGN: review of version 1",
+     "bodies": [
+      "Lower loudspeaker box, *"
+     ]
+    },
+    {
+     "module": "fingerprint_key",
+     "state": "stays",
+     "says": "Wakes and unlocks its half; the two keys lie on the outer edges.",
+     "from": "DESIGN: Waking both",
+     "bodies": [
+      "Power key, *",
+      "Cable of the side keys, *"
+     ]
+    },
+    {
+     "module": "sim_board",
+     "state": "stays",
+     "says": "It holds down the screen's plug.",
+     "from": "DESIGN: Stays",
+     "bodies": [
+      "Long flat cable of the SIM board, *",
+      "SIM board and its lid, *"
+     ]
+    },
+    {
+     "module": "antennas",
+     "state": "stays",
+     "says": "They are printed on the board cover and the speaker box. No metal goes over them.",
+     "from": "DESIGN: review of version 1",
+     "bodies": [
+      "Aerial contacts, *",
+      "Aerial cable, *",
+      "Main board cover, *",
+      "Steel plate of the cover, *",
+      "NFC coil, *"
+     ]
+    },
+    {
+     "module": "earpiece_motor",
+     "state": "stays",
+     "says": "Earpiece and motor stay; an aerial is printed on the speaker's box.",
+     "from": "DESIGN: Stays",
+     "bodies": [
+      "Vibration motor, *",
+      "Upper loudspeaker and earpiece, *"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Xiaomi 11 Lite 5G, the lower phone",
+   "row": "Xiaomi 11 Lite 5G, used",
+   "map": "phone-android-cracked",
+   "says": "Carries the keyboard. Its rear cameras come out.",
+   "bodies": [
+    "*, lower"
+   ],
+   "modules": [
+    {
+     "module": "display",
+     "state": "used",
+     "says": "Shows the keyboard and the readings.",
+     "from": "the summary",
+     "bodies": [
+      "Front glass, *",
+      "Screen, *",
+      "Plug of the screen, and its flat cable, *"
+     ]
+    },
+    {
+     "module": "main_board",
+     "state": "used",
+     "says": "Runs its own Android; the two boards lie at opposite ends of the deck, so they do not heat each other.",
+     "from": "DESIGN: Heat",
+     "bodies": [
+      "Main board, *",
+      "Small parts on the board, *",
+      "Processor, with the memory on top, *",
+      "Flash memory, *",
+      "Power manager, *",
+      "Charger, *",
+      "Radio chips, *",
+      "Wi-Fi and Bluetooth, *",
+      "Metal lid over the processor, *",
+      "Metal lid over the flash memory, *",
+      "Heat-spreading sheets, *",
+      "Plugs of the flat cables, *",
+      "Socket of the main battery plug, *",
+      "Flash board, *"
+     ]
+    },
+    {
+     "module": "battery",
+     "state": "stays",
+     "says": "It stays in its tray. Never cut, bend, press, pierce or solder it.",
+     "from": "DESIGN: Stays",
+     "bodies": [
+      "Battery, *",
+      "Pull strips under the battery, *",
+      "Battery plug and its flat cable, *",
+      "Graphite sheet over the battery, *"
+     ]
+    },
+    {
+     "module": "charging_board",
+     "state": "stays",
+     "says": "Each phone charges through its own USB-C socket.",
+     "from": "DESIGN: Charging",
+     "bodies": [
+      "Flat cable to the lower board, *",
+      "Second flat cable to the lower end, *",
+      "Lower board, *",
+      "USB-C socket, *"
+     ]
+    },
+    {
+     "module": "rear_cameras",
+     "state": "out",
+     "says": "All three come out, so the back can lie flat. Whether the phone runs without them nobody has written down; step 1 tries it on a junk phone.",
+     "from": "Step 1",
+     "bodies": []
+    },
+    {
+     "module": "front_camera",
+     "state": "stays",
+     "says": "It is left where it is.",
+     "from": "Step 1",
+     "bodies": [
+      "Front camera, *"
+     ]
+    },
+    {
+     "module": "loudspeaker",
+     "state": "stays",
+     "says": "An antenna is printed on its box, so it stays.",
+     "from": "DESIGN: review of version 1",
+     "bodies": [
+      "Lower loudspeaker box, *"
+     ]
+    },
+    {
+     "module": "fingerprint_key",
+     "state": "stays",
+     "says": "Wakes and unlocks its half; the two keys lie on the outer edges.",
+     "from": "DESIGN: Waking both",
+     "bodies": [
+      "Power key, *",
+      "Cable of the side keys, *"
+     ]
+    },
+    {
+     "module": "sim_board",
+     "state": "stays",
+     "says": "It holds down the screen's plug. This one carries the SIM.",
+     "from": "DESIGN: Stays",
+     "bodies": [
+      "Long flat cable of the SIM board, *",
+      "SIM board and its lid, *"
+     ]
+    },
+    {
+     "module": "antennas",
+     "state": "stays",
+     "says": "They are printed on the board cover and the speaker box. No metal goes over them.",
+     "from": "DESIGN: review of version 1",
+     "bodies": [
+      "Aerial contacts, *",
+      "Aerial cable, *",
+      "Main board cover, *",
+      "Steel plate of the cover, *",
+      "NFC coil, *"
+     ]
+    },
+    {
+     "module": "earpiece_motor",
+     "state": "stays",
+     "says": "Earpiece and motor stay; an aerial is printed on the speaker's box.",
+     "from": "DESIGN: Stays",
+     "bodies": [
+      "Vibration motor, *",
+      "Upper loudspeaker and earpiece, *"
+     ]
+    }
+   ]
+  }
+ ],
+ "made": [
+  {
+   "name": "Hinge spine",
+   "says": "Brass and plastic tubes in one line, glued round two friction shafts, with a heel under them.",
+   "of": [
+    "Friction shaft",
+    "Structural epoxy",
+    "Glass-fibre board",
+    "Brass rod",
+    "Brass tube",
+    "Brass foil",
+    "ABS square rod"
+   ],
+   "bodies": [
+    "Plastic ends*",
+    "Heel under*"
+   ]
+  },
+  {
+   "name": "Rubber feet",
+   "says": "Silicone feet out of the shop's scrap.",
+   "of": [
+    "From the shop's scrap"
+   ],
+   "bodies": [
+    "Rubber foot*"
+   ]
+  }
+ ],
+ "taken": [],
+ "joins": [
+  {
+   "a": "Xiaomi 11 Lite 5G, the lower phone",
+   "b": "Xiaomi 11 Lite 5G, the upper phone",
+   "kind": "radio",
+   "state": "not_known",
+   "short": "Wi-Fi, not tried yet",
+   "says": "No wire crosses the hinge: the two phones talk by Wi-Fi",
+   "from": "DESIGN: 3, No wires"
+  }
+ ],
+ "about": [
+  {
+   "says": "Does this phone run without",
+   "on": [
+    "Rear cameras"
+   ]
+  },
+  {
+   "says": "Whether the glue holds",
+   "on": [
+    "Hinge spine",
+    "Xiaomi 11 Lite 5G",
+    "Structural epoxy"
+   ]
+  },
+  {
+   "says": "It costs NT$",
+   "on": [
+    "Xiaomi 11 Lite 5G"
+   ]
+  },
+  {
+   "says": "The stiffness of the shafts",
+   "on": [
+    "Friction shaft",
+    "Hinge spine"
+   ]
+  },
+  {
+   "says": "The inside photographs",
+   "on": [
+    "Xiaomi 11 Lite 5G"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "step": "Make the spine",
+   "parts": [
+    "Hinge spine",
+    "Friction shaft",
+    "Brass",
+    "Glass-fibre board",
+    "ABS square rod",
+    "Structural epoxy"
+   ]
+  },
+  {
+   "step": "Film",
+   "parts": [
+    "Matt dark grey"
+   ]
+  },
+  {
+   "step": "Close the backs",
+   "parts": [
+    "Back-glass adhesive",
+    "Back, under"
+   ]
+  },
+  {
+   "step": "Glue the hinge",
+   "parts": [
+    "Upper phone",
+    "Lower phone"
+   ]
+  }
+ ],
+ "by": "HS, from the names in the 3D model and the design's own papers",
+ "links": {
+  "Friction shaft*": "Friction shaft",
+  "Brass tube*": "Brass tube",
+  "Brass foil*": "Brass foil",
+  "Brass pin*": "Brass rod",
+  "Plug in the camera hole*": "Glass-fibre board",
+  "Film on the back*": "Matt dark grey",
+  "Back-glass glue*": "Back-glass adhesive"
+ }
+}
