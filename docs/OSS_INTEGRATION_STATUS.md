@@ -3,7 +3,7 @@
 **Purpose:** Single matrix of open-source integrations — what is wired, what is documented, and what we may claim.
 
 **API:** `GET /v1/integrations/catalog`  
-**UI:** Interface lab → **OSS integration map**; Design tab → **Exports & interchange**
+**UI:** none since 25 Dec 2026 (the Interface lab and the Design tab left the app); everything below is reached over the API
 
 **Thesis:** Engine is **under-interfaced, not under-powered** — embed OSS layers; own gates and `PROJECT_PACKAGE` truth.
 
@@ -27,9 +27,8 @@
 
 | ID | Project | Status | Hook | Claim (evidence-backed) |
 |----|---------|--------|------|-------------------------|
-| kicanvas | [KiCanvas](https://github.com/theacodes/kicanvas) | wired | Design tab + `POST /v1/build-files/content` | In-browser KiCad preview without KiCad GUI |
 | circuit-json | [circuit-json](https://github.com/tscircuit/circuit-json) | wired | `circuit_json_import.py`, `/v1/netlist-compile`, artifact export | Web-native interchange into compile spine |
-| compose-canvas | Canvas compose API | wired | `POST /v1/compose-canvas`, Interface lab | Module graph → same engine as Circuit.AI |
+| compose-canvas | Canvas compose API | wired | `POST /v1/compose-canvas` | Module graph → same engine as Circuit.AI |
 | kicad-cli | KiCad 9 CLI | core | `kicad_cli_drc.py`, ERC, Gerber in `build_compilation/` | Authoritative DRC/ERC/fab export |
 | freerouting | [FreeRouting](https://github.com/freerouting/freerouting) | opt_in | `freerouting_bridge.py`, `POST /v1/build-files/autoroute` | Optional carrier autoroute — never default |
 | tscircuit-autorouter | [tscircuit-autorouter](https://github.com/tscircuit/tscircuit-autorouter) | opt_in | `engine=tscircuit` on autoroute | MIT autoroute from circuit-json when Node package present |
@@ -77,9 +76,9 @@ When tools are missing, bridges return `{skipped: true}` and compile/package sti
 
 ---
 
-## Artifact export (Design tab)
+## Artifact export
 
-After any compile, **Exports & interchange** lists files present under the build:
+After any compile, `POST /v1/build-files/artifacts` lists files present under the build:
 
 - KiCad `.kicad_pcb` / `.kicad_sch`
 - `circuit_json.json`
@@ -105,8 +104,6 @@ Endpoints:
 make verify-product-v1
 pytest tests/test_build_files_api.py tests/test_oss_integrations_api.py tests/test_oss_export_bridges.py -q
 ```
-
-Manual: `hs-serve` + `make splice-ui-dev` → Interface lab + Design tab on a compiled build.
 
 ---
 

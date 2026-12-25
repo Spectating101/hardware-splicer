@@ -1,5 +1,7 @@
 # 5-minute UI demo — Splice Agent v1.1 (Interface Preview)
 
+> The pages described here left the app on 25 Dec 2026. What the app does now: [`HOW_TO_USE.md`](HOW_TO_USE.md).
+
 **Purpose:** Repeatable demo for pilots, grant reviewers, and external proof.
 
 **Prerequisites:** [`QUICKSTART_SPLICE_v1.md`](QUICKSTART_SPLICE_v1.md) complete; `hs-doctor` OK.

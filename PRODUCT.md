@@ -55,7 +55,7 @@ The canonical mission (`docs/HARDWARE_SPLICER_MISSION_FREEZE.md`) is an engineer
   3. Desktop or public SaaS later, only once the business needs them.
 - The UI never computes or upgrades an authority label and never shows "build-ready" or "ready" badges. Labels and blockers come from the backend verbatim. Missing links read "unknown / not linked / not tested". A changed revision invalidates the evidence downstream of it.
 - No in-app per-user authentication exists yet.
-- Frontend: React 18 + Vite 6 (`apps/splice-ui`). It uses three.js for 3D, KiCanvas for KiCad, a Rust/WebAssembly module for scene geometry, and strict TypeScript for the status, persistence and API modules.
+- Frontend: React 18 + Vite 6 (`apps/splice-ui`). It uses three.js for 3D, a Rust/WebAssembly module for scene geometry, and strict TypeScript for the status, persistence and API modules.
 
 ## Evidence on Hand
 
