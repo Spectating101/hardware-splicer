@@ -133,7 +133,7 @@ describe("devices of clear glass on the stage", () => {
     const bands = [{ from_v: 0, to_v: 3.2, does: "off", says: "Below 3.2 V it switches itself off." }, { from_v: 3.2, to_v: 3.6, does: "holds", says: "It goes on, but does not start." }, { from_v: 3.6, to_v: 4.4, does: "runs", says: "It gets what it asks for." }, { from_v: 4.4, to_v: null, does: "may die", says: "Above 4.4 V it is destroyed." }];
     await open({ ...made(), rows: [], fed: [{ device: "old printer", module: "axis", part: "Slide", need: "k1", by: "two wires", bands, given: null, does: null, says: "Nothing feeds it." }] }); await takeOut("a", "axis"); const knob = await screen.findByRole("slider", { name: /Volts/ }); const says = screen.getByRole("status"); const last = () => stage.api.handle.mock.calls.filter(([h]) => "does" in h).at(-1)[0].does;
     fireEvent.change(knob, { target: { value: "3.4" } }); expect(says).toHaveTextContent("It goes on, but does not start."); expect(last()).toBe("holds"); fireEvent.change(knob, { target: { value: "4" } }); expect(says).toHaveTextContent("It gets what it asks for."); expect(last()).toBe("runs");
-    fireEvent.change(knob, { target: { value: "5" } }); await waitFor(() => expect(says).toHaveTextContent("At 5.00 V: Above 4.4 V it is destroyed. A real one stays dead. Put it back to try again on the screen.")); expect(knob).toBeDisabled(); expect(last()).toBe("may die");
+    fireEvent.change(knob, { target: { value: "5" } }); await waitFor(() => expect(says).toHaveTextContent("At 5.00 V: Above 4.4 V it is destroyed. On the screen it stays dark from here; a real one might not come back. Put it back to try again.")); expect(knob).toBeDisabled(); expect(last()).toBe("may die");
     fireEvent.click(screen.getByRole("button", { name: "Put it back" })); await takeOut("a", "axis"); expect(await screen.findByRole("slider", { name: /Volts/ })).toBeEnabled(); expect(last()).toBe("off");
   });
   it("lets one choose a part by its name, for what lies covered and for whoever has no mouse", async () => {
@@ -154,4 +154,8 @@ describe("devices of clear glass on the stage", () => {
     expect(box.querySelector("summary")).toHaveTextContent("It holds its charge. Never open the supply. And 1 more."); expect(box).toHaveTextContent("Put a fuse of about 1 A in the way."); expect(box.querySelector("a")).toHaveAttribute("href", "https://example.org/r");
   });
   it("writes a name into a sentence without breaking what is written in capitals", () => { expect([small("Mains adapter"), small("USB sockets"), small("LED"), small("")]).toEqual(["mains adapter", "USB sockets", "LED", ""]); });
+  it("offers what fed it at home where nothing else can, and says of a mere plate that nothing on it is electrical", async () => {
+    const own = [{ ...rows[0], need: { ...need, sources: [{ ...need.sources[1], state: "not_known" }] } }]; const { unmount } = await open({ ...made(), rows: own }); await takeOut("a", "axis"); expect(screen.getByRole("status")).toHaveTextContent("Nothing feeds it yet. Its own power supply could, with 42 V."); expect(screen.getByRole("button", { name: "Feed it 42 V from its own power supply" })).toBeInTheDocument(); unmount(); stage.api = null;
+    await open({ ...made(), rows: [], devices: devices.map((d) => ({ ...d, modules: d.modules.map((m) => ({ ...m, needs: [{ what: "mechanical" }] })) })) }); await takeOut("a", "axis"); expect(screen.getByRole("status")).toHaveTextContent("By its map nothing on it is electrical.");
+  });
 });
