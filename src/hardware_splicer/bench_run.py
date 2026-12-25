@@ -140,7 +140,7 @@ def runs(devices: list[dict[str, Any]], needs: list[dict[str, Any]], joins: list
                 row.update(state="refused", says=f"HS does not let {join.get('a')} feed it: {join.get('says') or 'it does not fit'}.")
                 continue
             driven = bool(board and by_need.get(key(board[0]), {}).get("state") not in (None, "refused", "missing"))
-            driver = None if driven or not board else {"need": key(board[0]), "piece": {"name": "Motor driver board and a small controller", "says": board[1]["say"], "figures": {k: v for k, v in (board[1].get("figures") or {}).items() if k != "price_ntd"}}, "says": board[1]["say"]}
+            driver = None if driven or not board else {"need": key(board[0]), "piece": {"name": "Motor driver board and a small controller", "kind": "driver", "says": board[1]["say"], "figures": {k: v for k, v in (board[1].get("figures") or {}).items() if k != "price_ntd"}}, "says": board[1]["say"]}
             row["next"] = driver
             if motion["moves"] != "brushed":
                 row["state"] = "not_known" if motion["moves"] == "either" or driven else "still"

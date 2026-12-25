@@ -45,3 +45,5 @@ Open the **Expert tools** on a project, or the link at the foot of the first pag
 ## Bring in a design made elsewhere
 
 Put a `project.json` in its folder and run `hs-project keep FOLDER`. `hs-project check FOLDER` says what is missing.
+
+3D stage: parts after [Teardown](https://github.com/elvarofficial/teardown), MIT, elvarofficial and whaleyxbt.

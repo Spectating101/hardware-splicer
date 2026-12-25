@@ -36,7 +36,7 @@ it("does not call a design unknown that was read and uses nothing old in what is
   show({ share: 0, knows: true });
   await screen.findByText("the model");
   await userEvent.click(screen.getByRole("button", { name: "By source" }));
-  expect(screen.getByText(/Nothing in it is known to come out of an old device/)).toBeInTheDocument();
+  expect(screen.getByText(/Nothing in it is known to come out of what you have/)).toBeInTheDocument();
 });
 
 it("stays with what the person chose", async () => {
