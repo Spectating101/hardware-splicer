@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from . import bench_load, bench_run, splice_ask
+from . import bench_fed, bench_load, bench_run, splice_ask
 from .splice_map import maps
 
 RULE = "From the maps and the figures named, before anything was measured. It says what may be joined, not that it works."
@@ -166,7 +166,7 @@ def look(record: dict[str, Any], have: list[dict[str, Any]] | None = None, have_
         if not any(x.get("module") == t.get("module") for x in d.get("modules") or []):
             d["modules"] = [*(d.get("modules") or []), {"module": t.get("module"), "state": "used"}]
     sources = _sources(devices, record)
-    needs, without, unsaid = [], [], []
+    needs, without, unsaid, shut = [], [], [], []
     for d in devices:
         m = maps().get(d.get("map") or "")
         if not m:
@@ -178,6 +178,8 @@ def look(record: dict[str, Any], have: list[dict[str, Any]] | None = None, have_
         if not kept:
             unsaid.append(d["name"])
             continue
+        shut += [{"device": d["name"], "module": x["id"], "part": x["name"].split(":")[0], "taken": fate.get(x["id"]) == "used", "says": x["stays"]["say"]} for x in m["modules"] if x.get("stays")]
+        kept = [x for x in kept if not x.get("stays")]
         if gone:
             found = splice_ask.without(m["id"], gone)
             without.append({"device": d["name"], "removed": gone, "names": [x["name"].split(":")[0] for x in m["modules"] if x["id"] in gone], "then": found["then"], "why": found["why"],
@@ -197,17 +199,17 @@ def look(record: dict[str, Any], have: list[dict[str, Any]] | None = None, have_
                         found = {"verdict": "would fit; no product is chosen yet", "why": "these are the figures it has to give. Which one does, and that it is set to them, is still to be shown"}
                     elif s.get("unsaid") and found["verdict"] == splice_ask.FITS:
                         found = {"verdict": "would fit, if it still works", "why": f"{found['why']}. Nobody has said yet whether it is used, left out or dead"}
-                    row["sources"].append({"name": s["name"], "device": s.get("device"), "id": s.get("id"), "between": bool(s.get("between")), "verdict": found["verdict"], "state": state_of(found["verdict"]), "why": found["why"], "gives_v": (splice_ask._range(s["figures"], "v") or [None])[-1],
+                    row["sources"].append({"name": s["name"], "device": s.get("device"), "id": s.get("id"), "between": bool(s.get("between")), "verdict": found["verdict"], "state": state_of(found["verdict"]), "why": found["why"], "gives_v": (splice_ask._range(s["figures"], "v") or [None])[-1], "volts": splice_ask._range(s["figures"], "v"),
                                            "missing": _between(n, found["missing"]) if found.get("missing") else None})
                 row["sources"].sort(key=lambda s: splice_ask._ORDER.index(s["verdict"]) if s["verdict"] in splice_ask._ORDER else 1)
             needs.append(row)
-    joins = judged(record, needs)
+    joins = [{**j, "state": "refused", "says": s["says"], "missing": None} if (s := next((s for s in shut if str(j.get("need") or "").startswith(f"{s['device']}/{s['module']}/")), None)) else j for j in judged(record, needs)]
     done = {j.get("need") for j in joins}
     joins += [j for n in needs if n["key"] not in done and (j := designed(n, bom, owned, _asked(goal)))]
     whole = [{**d, "map": maps().get(d.get("map") or "")} for d in devices]
     supplies = bench_load.together(whole, joins, sources)
     joins = bench_load.tighten(joins, supplies)  # what hangs on one supply is judged together, and only ever more strictly
-    return {"needs": needs, "without": without, "unsaid": unsaid, "joins": joins, "supplies": supplies, "runs": bench_run.runs(whole, needs, joins, sources), "rule": RULE}
+    return {"needs": needs, "without": without, "unsaid": unsaid, "joins": joins, "supplies": supplies, "runs": bench_run.runs(whole, needs, joins, sources), "fed": bench_fed.fed(needs, joins), "shut": shut, "rule": RULE}
 
 
 def _asked(goal: str) -> dict[str, float] | None:
@@ -252,8 +254,10 @@ def _unproven(j: dict[str, Any]) -> dict[str, Any]:
 
 
 def refused(record: dict[str, Any], have: list[dict[str, Any]] | None = None, have_maps: list[str | None] | None = None) -> list[dict[str, Any]]:
-    """The joins that would destroy something or cannot run, so that they are never written down as made."""
-    return [j for j in look(record, have, have_maps)["joins"] if j.get("need") and j["state"] == "refused"]
+    """The joins that would destroy something or cannot run, so that they are never written down as made; and a part taken that has to stay where it is."""
+    found = look(record, have, have_maps)
+    return [*({"a": x["part"], "b": "anything, and not taken out", "state": "refused", "says": x["says"]} for x in found["shut"] if x["taken"]),
+            *(j for j in found["joins"] if j.get("need") and j["state"] == "refused")]
 
 
 def for_brief(record: dict[str, Any]) -> str:
