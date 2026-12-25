@@ -46,9 +46,9 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `integrations.qwen_intake_normalize` | 209 | 1 | product | TMRC | Model-first intake normalization with explicit legacy/offline provenance. Natural-language archetype interpretation is semantic reasoning. On model-first paths a failed or unresolved model proposal mu... |
 | `schemas` | 205 | 5 | product | TMRC | (no description) |
 | `engine_summaries` | 202 | 1 | product | TMRC | One-line summaries for the engine tools, in each tool's own terms. The engine tools (``sdk_tools``) return their SDK payloads unchanged, and the toolbelt used to label them all alike ("18 found"). Eac... |
+| `not_finished` | 200 | 3 | product | TMRC | What keeps a design from being called finished, though HS's own tests pass. HS's tests find what they look for. On 24 Dec 2026 a box passed them all while a second reader knew of three serious faults,... |
 | `bounded_process` | 196 | 5 | product | TMRC | Bounded subprocess runner: cap captured output and always reap the group. A flooding child must not fill RAM. stdout/stderr are drained on background threads that keep only a small tail. Timeouts and ... |
 | `codex_astra_identity_conflict_adjudication` | 196 | 1 | research | - | Observer-only structural adjudication for the blinded DUT identity conflict case. |
-| `not_finished` | 196 | 2 | product | TMRC | What keeps a design from being called finished, though HS's own tests pass. HS's tests find what they look for. On 24 Dec 2026 a box passed them all while a second reader knew of three serious faults,... |
 | `splice_manifest` | 182 | 2 | research | - | Splice demo manifest loading, execution metrics, and pass/fail evaluation. |
 | `graph_pin_map` | 181 | 0 | product | TMRC | Extract MCU pin numbers from a build graph — mirrors frontend graph-pin-map.ts. |
 | `bench.model` | 173 | 0 | product | TMRC | (no description) |
