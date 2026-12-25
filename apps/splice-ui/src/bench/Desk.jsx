@@ -125,7 +125,7 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
         </section>
       </div>
       <Talk id={build.id} session={session} look={look_} about={part ? { kind: "part", key: part.key, name: part.name } : device ? { kind: "device", key: device.key, name: device.name } : join ? { kind: "join", key: join.key, name: join.title } : fault ? { kind: "fault", key: fault.key, name: fault.says } : null}
-        onKept={onOpen} onAbout={(name) => { const x = model.parts.find((p) => p.name === name) ?? model.devices.find((d) => d.name === name); if (x) setChosen(x.key); }} />
+        onKept={onOpen} onAbout={(name) => { const x = model.parts.find((p) => p.name === name) ?? model.devices.find((d) => d.name === name); if (x) setChosen(x.key); }} onStopped={onSaved} />
       <OpenStrip needs={rows.filter((r) => r.state === "open").length} onNeeds={() => goTo("joins")} faults={faults} onFault={(f) => { onPanel("checks"); setChosen(f.key); }} />
     </div></DeskContext.Provider>
   );

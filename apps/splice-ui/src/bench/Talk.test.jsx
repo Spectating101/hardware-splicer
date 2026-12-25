@@ -24,6 +24,35 @@ describe("the conversation of a project", () => {
     expect(sent[2][0]).toBe("/v1/builds/b1/session/stop");
   });
 
+  it("is open while somebody is at work, and closes when the person closes it", async () => {
+    serve([]);
+    const user = userEvent.setup();
+    const { rerender } = render(<Talk id="b1" session={session} look={async () => {}} />);
+    expect(screen.getByRole("button", { name: "Hide what was said" })).toHaveAttribute("aria-expanded", "true");
+    await user.click(screen.getByRole("button", { name: "Hide what was said" }));
+    rerender(<Talk id="b1" session={{ ...session, now: "Draws" }} look={async () => {}} />);
+    expect(screen.getByRole("button", { name: "What was said" })).toBeInTheDocument();
+    cleanup();
+    render(<Talk id="b1" session={{ ...session, state: "waiting" }} look={async () => {}} />);
+    expect(screen.getByRole("button", { name: "What was said" })).toBeInTheDocument();
+  });
+
+  it("asks for go on or stop after the first answer, before anything is drawn", async () => {
+    const sent = []; const stopped = vi.fn();
+    serve(sent);
+    const user = userEvent.setup();
+    const { rerender } = render(<Talk id="b1" session={{ ...session, state: "waiting", first: "asked", unkept: true }} look={async () => {}} onStopped={stopped} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Salvage, buy or build?");
+    expect(screen.queryByRole("button", { name: "Keep as a new version" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Go on with it" }));
+    expect(sent[0]).toEqual(["/v1/builds/b1/session/say", { text: "Go on with what you propose." }]);
+    await user.click(screen.getByRole("button", { name: "Stop here" }));
+    expect(sent[1][0]).toBe("/v1/builds/b1/stop");
+    expect(stopped).toHaveBeenCalled();
+    rerender(<Talk id="b1" session={{ ...session, state: "waiting", first: "done" }} look={async () => {}} />);
+    expect(screen.queryByRole("button", { name: "Go on with it" })).toBeNull();
+  });
+
   it("keeps what was said apart from the many small changes", () => {
     const rows = gathered([{ n: 1, kind: "say", text: "a" }, { n: 2, kind: "change", text: "b" }, { n: 3, kind: "file", text: "c" }, { n: 4, kind: "check", text: "d" }]);
     expect(rows.map((r) => r.many?.length ?? r.text)).toEqual(["a", 2, "d"]);

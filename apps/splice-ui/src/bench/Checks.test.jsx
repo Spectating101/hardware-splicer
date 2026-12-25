@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { meaning, outcome } from "./buildWords.js";
 import { Checks } from "./Checks.jsx";
 import { BuyInstead } from "./Reading.jsx";
+import { faultsOf, spliceOf } from "./splice.js";
 
 const nothing = () => {};
 const show = (check, fit = { what: "Fit", state: "clear", says: "no two of the 58 solids in the model run into each other", faults: [] }, made = {}) =>
@@ -24,6 +25,21 @@ describe("the tick of a check", () => {
     show(null, { what: "Fit", state: "not_known", says: "clear in the model; the sizes of 9 parts are assumed", faults: [] });
     expect(mark("Fit")).toBe("open");
     expect(row("Fit")).toHaveTextContent("the sizes of 9 parts are assumed");
+  });
+});
+
+describe("a check of HS that broke", () => {
+  const says = "HS's own check of the wiring broke, so nobody looked. That is a fault in HS, not in the design";
+  it("is red and in plain words, and never not known", () => {
+    show(null, { what: "Wiring", state: "broke", says, faults: [says] });
+    expect(mark("Wiring")).toBe("refused");
+    expect(row("Wiring")).toHaveTextContent("so nobody looked");
+  });
+  it("counts among what is to settle", () => {
+    const build = { request: { have: [] } }; const made = { files: [], parts: { rows: [] } };
+    const got = faultsOf({ build, made, model: spliceOf({ build, made }), judged: { checks: [{ what: "Wiring", state: "broke", says, faults: [says] }] } });
+    expect(got).toEqual([expect.objectContaining({ says, stops: true })]);
+    expect(faultsOf({ build, made, model: spliceOf({ build, made }), wiring: { broke: says, rows: [] } })[0]).toMatchObject({ says, stops: true });
   });
 });
 

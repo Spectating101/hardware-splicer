@@ -202,7 +202,8 @@ export function faultsOf({ build, made, splice = {}, model, check, wiring, judge
     for (const n of made.not_tested ?? []) put(inWords(`${n.quote}: ${n.why}`, model.listed), "Not tested", false, { waits: true, step: "tests" });
   }
   for (const w of wiring?.rows ?? []) put(w.says.replace(/^./, (c) => c.toUpperCase()), "Wiring, by the makers' figures", w.level === "wrong", { step: "checks", more: w.why, instead: w.do, gets: w.gets, stands: w.stands, unit: w.unit, source: w.from, lines: w.at.filter((x) => x.line != null).map((x) => ({ index: x.line })) });
-  for (const c of judged?.checks ?? []) if (!["Tests", "Wiring", "Joins"].includes(c.what)) for (const f of c.faults ?? []) put(typeof f === "string" ? f : f.says ?? JSON.stringify(f), c.what, true, { step: "checks" });
+  if (wiring?.broke) put(wiring.broke, "HS itself", true, { step: "checks" });
+  for (const c of judged?.checks ?? []) if (c.state === "broke" || !["Tests", "Wiring", "Joins"].includes(c.what)) for (const f of c.faults ?? []) put(typeof f === "string" ? f : f.says ?? JSON.stringify(f), c.what, true, { step: "checks" });
   for (const f of check?.wrong ?? []) put(f.title, "Check before I buy", f.harm !== "delay", { step: "buy", name: f.name, instead: f.instead, what: f.what });
   return out.sort((a, b) => Boolean(b.first) - Boolean(a.first)); // what the thing is for stands above everything else
 }
