@@ -433,3 +433,12 @@ def test_a_meter_says_in_which_part_it_lies_before_anybody_knows_what_in_it():
     faults = [_fault("a", on="main_board", way="broken", stops=["wifi_radios"], may=[]), _fault("b", on="main_board", way="stuck", stops=["wifi_radios"], may=[], likely="rare")]
     got = ff.find(_map("wifi-router"), ROUTER, faults=[{**f, "stops": list(ROUTER)} for f in faults], model="Arcadyan WG630223-TC", answers=[{"step": "map:volts:power_brick", "value": 12.1}, {"step": "map:volts:main_board", "value": 12.0}])
     assert got["end"] == "found" and got["says"].startswith("It lies in the main board.")
+
+
+def test_a_photograph_does_not_lead_past_the_safe_steps():
+    """The drill's motor was in the picture, and HS sent the person into the open case before the battery had been swapped."""
+    faults = [_fault(shown=[1]), _fault("g")]
+    inside = _step(id="in", opens=["paper_feed"], outcomes=[{"id": "a", "say": "worn", "clears": [], "points": ["f"]}, {"id": "b", "say": "good", "clears": ["f"], "points": []}])
+    outside = _step(id="out", do="swap", outcomes=[{"id": "a", "say": "goes", "clears": [], "points": ["g"], "works_again": True}, {"id": "b", "say": "the same", "clears": [], "points": []}])
+    got = ff.find(_map("inkjet-printer"), {"paper_feed": "dead", "carriage_axis": "works"}, faults=faults, steps=[inside, outside])
+    assert got["next"]["id"] == "out" and got["left"][0]["id"] == "f"

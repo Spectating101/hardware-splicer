@@ -498,7 +498,7 @@ def stand(faults: list[dict[str, Any]], said: dict[str, str], steps: list[dict[s
                 r["weight"] /= 4
     for r in rows.values():
         if r["in"] and r.get("shown"):  # a picture shows it: that points at it as an answer would, and is no proof
-            r["points"], r["pictured"] = 1, True
+            r["points"], r["pictured"], r["weight"] = 1, True, r["weight"] * 2
             note(r, "A picture shows it.", True)
     by_id = {s["id"]: s for s in steps}
     for a in answers:
@@ -513,7 +513,7 @@ def stand(faults: list[dict[str, Any]], said: dict[str, str], steps: list[dict[s
             r = rows[i]
             note(r, says, i in at, step["id"])
             if i in less:
-                r["weight"] /= 4
+                r["weight"] /= 8 if r.get("pictured") else 4
                 if r.pop("pictured", False):  # who looked at the thing itself knows more than a picture
                     r["points"] -= 1
             if i in at:
@@ -530,7 +530,6 @@ def stand(faults: list[dict[str, Any]], said: dict[str, str], steps: list[dict[s
             note(rows[a["fault"]], "You mended this, and it did not help.")
     for r in rows.values():
         r.pop("ruled", None)
-        r.pop("pictured", None)
         if r["doubt"]:
             r["sure"] = False
             note(r, "Your answers disagree about this one, so it stays in.")
@@ -548,9 +547,9 @@ def left_over(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(_places([r for r in rows if r["in"]]), key=lambda r: (not r["sure"], -r["points"], -r["weight"], r["id"]))
 
 
-def _focus(left: list[dict[str, Any]], out: set[str] = frozenset(), at: set[str] = frozenset()) -> list[dict[str, Any]]:
-    """What the search comes down to: what most answers point at, or all that is left where none does."""
-    stay = [(r, r["points"] + (r["id"] in at)) for r in left if r["id"] not in out - at]
+def _focus(left: list[dict[str, Any]], out: set[str] = frozenset(), at: set[str] = frozenset(), pictures: bool = True) -> list[dict[str, Any]]:
+    """What the search comes down to: what most answers point at, or all that is left where none does. Without ``pictures``: a photograph makes a fault likelier and does not narrow the search."""
+    stay = [(r, r["points"] - (not pictures and bool(r.get("pictured"))) + (r["id"] in at)) for r in left if r["id"] not in out - at]
     most = max((n for _, n in stay), default=0)
     return [r for r, n in stay if n == most]
 
@@ -567,7 +566,7 @@ def _bands(step: dict[str, Any]) -> list[dict[str, Any]]:
 def next_step(rows: list[dict[str, Any]], steps: list[dict[str, Any]], answers: list[dict[str, Any]], g: dict[str, Any], whole: dict[str, Any], inside: str = "") -> dict[str, Any] | None:
     """The safest step that still tells what is left apart, then the one that tells most, then the quickest; None where no step does."""
     left = left_over(rows)
-    now, asked, best = _focus(left), {a.get("step") for a in answers}, None
+    now, asked, best = _focus(left, pictures=False), {a.get("step") for a in answers}, None
     weigh = lambda some: sum(r["weight"] for r in some)  # noqa: E731
     for s in steps:
         if s["id"] in asked or s.get("gate") or refused(s, whole, inside):
@@ -576,7 +575,7 @@ def next_step(rows: list[dict[str, Any]], steps: list[dict[str, Any]], answers: 
         useful = False
         for band in _bands(s):
             out, at, _, _ = _effect(s, band, rows, g)
-            then = _focus(left, out, at)
+            then = _focus(left, out, at, pictures=False)
             useful = useful or {r["id"] for r in then} != {r["id"] for r in now} and (not then or weigh(then) < weigh(now)) or len(now) == 1 and bool(at & {now[0]["id"]})
             chance = weigh([r for r in now if r["id"] in at]) or weigh([r for r in now if r["id"] not in out]) / 2 + 0.1
             expect, share = expect + chance * weigh(then), share + chance
