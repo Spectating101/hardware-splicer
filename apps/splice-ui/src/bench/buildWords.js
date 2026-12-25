@@ -127,6 +127,7 @@ export function costSays(bill) {
 
 /** What a second reader made of the design: "clear", "problems", "changed" (read clean, and changed since), "unread" (asked, but it never read it) or "none" (nobody asked). */
 export function reviewed(build) {
+  if (build.reading?.lost && !build.reading.known) return "lost"; // HS has had readings of it and cannot find them: neither read nor unread
   if (build.reading) return build.reading.readings ? build.reading.known ? "problems" : build.reading.of_this ? "clear" : "changed" : build.reading.tried ? "unread" : "none";
   const review = build.result?.review ?? build.review;
   if (!review) return "none";
@@ -142,6 +143,7 @@ export function reviewed(build) {
 const KEPT = { reviewed: "reviewed", design: "unknown", unfinished: "problems" };
 
 export function outcome(build, made) {
+  if (build.state !== "running" && (build.reading?.lost || build.lost || build.open_points?.some((p) => p.kind === "papers"))) return { tone: "problems", label: "Papers cannot be found", faults: build.kept ? 0 : knownFaults(build) }; // what is not found is not the same as nothing found
   if (build.kept) return { tone: KEPT[build.standing?.state] ?? "unknown", label: build.standing?.says || "Not reviewed", settle: made?.project?.open.filter((o) => o.blocks).length ?? build.counts?.blocks ?? 0 };
   const faults = knownFaults(build);
   if (build.state === "running") return { tone: "running", label: "Working on it", faults };
@@ -204,7 +206,7 @@ export function meaning(build, made) {
   const parts = wrong ? ` ${wrong} of your measurements ${wrong === 1 ? "is" : "are"} outside what it was designed for, so it does not hold as it is.`
     : left ? ` It relies on ${things(left, "figure")} only you can measure.` : rows.length ? " Your measurements are all within what it was designed for." : "";
   const second = { problems: ` A second reader knows of ${things(knownFaults(build), "serious fault")} in it, so do not build it yet.`, clear: " A second reader found nothing that stops it.",
-    changed: " It has changed since a second reader read it.", unread: " Nobody has read it a second time.", none: " Nobody has read it a second time." }[reviewed(build)];
+    lost: " It was read before, but those readings cannot be found.", changed: " It has changed since a second reader read it.", unread: " Nobody has read it a second time.", none: " Nobody has read it a second time." }[reviewed(build)];
   return `In simulation, ${does}.${open ? ` ${things(open)} you asked for ${open === 1 ? "was" : "were"} not tested.` : ""}${parts}${second}`;
 }
 

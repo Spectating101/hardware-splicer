@@ -18,7 +18,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import before_buying, buy_reader, claude_designer
+from . import before_buying, buy_reader, claude_designer, own_fault
 from .design_papers import Papers, _json
 
 SCHEMA = "hs.buy_check.v1"
@@ -159,7 +159,8 @@ def start(design: Path, home: Path, *, also: list[Path] | None = None, request: 
                     _ONE.release()
                 (home / "going.json").unlink(missing_ok=True)
             except Exception as exc:  # noqa: BLE001 - whatever ended it is said on the page
-                _write(home / "going.json", {"failed": str(exc)[:400] or type(exc).__name__})
+                expected = isinstance(exc, (ValueError, RuntimeError, OSError))  # said in words by whoever raised it; anything else is HS breaking
+                _write(home / "going.json", {"failed": str(exc)[:400] or type(exc).__name__} if expected else {"failed": own_fault.said("the design before buying", exc, design.parent.name), "broke": True})
             finally:
                 _GOING.discard(name)
         threading.Thread(target=work, daemon=True, name="hs-buy-check").start()

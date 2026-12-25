@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from . import buy_instead, price_evidence as pe, second_reading
+from . import buy_instead, own_fault, price_evidence as pe, second_reading
 
 # Small things that any parts shop has in the right size, by what the line calls them. A guess at their price is only a guess at a price.
 _ANY_SHOP = re.compile(r"\b(?:resistors?|capacitors?|diodes?|transistors?|leds?|indicators?|(?:indicator|pilot|signal|panel|status) (?:lights?|lamps?)|fuses?|fuse ?holders?|poly-?fuses?|ptc|buzzers?|beepers?|optocouplers?|micro-?switch(?:es)?|passives|timing belts?|pulleys?|idlers?|heat ?sinks?|screws?|bolts?|nuts?|washers?|standoffs?|spacers?|inserts?|rivets?|nails?|feet|foot|"
@@ -111,10 +111,9 @@ def ntd(value: float) -> str:
 def _joins(state: dict[str, Any]) -> list[dict[str, Any]]:
     from . import builds, splice_joins
 
-    try:
-        return splice_joins.of_job(state, builds.maps_of(state), builds.root() / str(state.get("id")))["joins"]
-    except (KeyError, OSError, ValueError, TypeError):
+    if not state.get("request") and not (Path(str(state.get("job_dir") or ".")) / "splice.json").is_file():
         return []
+    return splice_joins.of_job(state, builds.maps_of(state), builds.root() / str(state.get("id")))["joins"]
 
 
 def _set_aside(goal: str, joins: list[dict[str, Any]]) -> dict[str, Any]:
@@ -128,32 +127,58 @@ def _set_aside(goal: str, joins: list[dict[str, Any]]) -> dict[str, Any]:
     return {"kind": "main_job", "blocks": not holds, "first": True, "quote": goal, "says": "the main thing you asked for was not tested: whoever designed it set no test for it." + says, "next": "Measure the figures that are only assumed, and try it on the bench with a load before the real part is joined."}
 
 
+def _broke(what: str, exc: Exception, state: dict[str, Any]) -> dict[str, Any]:
+    return {"kind": "broke", "blocks": True, "says": own_fault.said(what, exc, str(state.get("title") or state.get("id") or "")), "next": "HS has to be mended first. Until then nobody has looked at this."}
+
+
 def open_points(state: dict[str, Any], reading: dict[str, Any] | None = None) -> list[dict[str, Any]]:
-    """[{kind, blocks, says, next}] for a build with a design: faults a reader knows of, parts nobody has found, the main job untried, the money. Empty for a kept project,
-    whose own papers say where it stands."""
+    """``_points``, and what stands there when HS itself breaks over it: never fewer points, never the whole page gone."""
+    reading = reading if reading is not None else second_reading.of(state)
+    try:
+        out = _points(state, reading)
+    except Exception as exc:  # noqa: BLE001 - told as a fault of HS, and it stops the design
+        out = [_broke("what is still open", exc, state)]
+    said = [*([str(reading["broke"])] if (reading or {}).get("broke") else []), *(state.get("broke") or {}).values()]
+    return out + [{"kind": "broke", "blocks": True, "says": s, "next": "HS has to be mended first. Until then nobody has looked at this."} for s in said]
+
+
+def _points(state: dict[str, Any], reading: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    """[{kind, blocks, says, next}] for a build with a design: faults a reader knows of, parts nobody has found, the main job untried, the money. For a kept project
+    only what cannot be found: its own papers say where it stands."""
+    from . import papers
+
+    gone = [{"kind": "papers", "blocks": True, "says": p["says"], "next": p["next"]} for p in papers.missing(state)]
     if state.get("kept"):
-        return []
+        return gone
     job = Path(str(state.get("job_dir") or "."))
     holder = job / "draft" if state.get("state") == "running" and (job / "draft/design").is_dir() else job
     machine = _json(holder / "design/machine.json")
     if not machine:
-        return []
+        return gone
     reading = reading if reading is not None else second_reading.of(state)
-    out: list[dict[str, Any]] = []
+    out: list[dict[str, Any]] = gone
     if reading.get("known"):
         n = reading["known"]
         out.append({"kind": "fault", "blocks": True, "says": f"{second_reading.count(n, 'serious fault')} {'is' if n == 1 else 'are'} known" + (" from the last reading, and nobody has looked whether they are mended" if reading.get("changed_since") and state.get("state") != "running" else ""), "next": f"Let a designer mend {'it' if n == 1 else 'them'}, or read about {'it' if n == 1 else 'them'} under Tests. Buy nothing before that."})
-    answers, checks = pe.recorded(holder)
+    def got(what: str, look: Any, none: Any) -> Any:
+        """One part of the look. Where it breaks the others are still told."""
+        try:
+            return look()
+        except Exception as exc:  # noqa: BLE001 - told as a fault of HS
+            out.append(_broke(what, exc, state))
+            return none
+
+    answers, checks = pe.recorded_for(state, holder)
     bom = machine.get("bom") or machine.get("bom_lines")
-    for part in without_product(bom, answers, checks)[:4]:
+    for part in got("whether every part can be bought", lambda: without_product(bom, answers, checks), [])[:4]:
         guess = f" (its {ntd(part['ntd'])} is a guess)" if part["ntd"] else ""
         out.append({"kind": "part", "blocks": True, "part": part["part"], "says": f"no product is found for the part \"{part['part']}\"{guess}",
                     "next": f"Find this part for sale first; the rest is of no use without it: {part['part']}."})
-    joins = _joins(state)
+    joins = got("the joins", lambda: _joins(state), [])
     for f in (j | j["fails"] for j in joins if j.get("fails") and not j["fails"]["answered"]):
         out.append({"kind": "failure", "blocks": True, "says": f"what happens to {f['b']} when \"{_named({'item': f['a']}, 60)}\" fails? {f['from']} gives {f['gives_v']:g} V, and it stands {f['stands_v']:g} V. {f['why']}",
                     "next": "Put something between that cuts off or clamps below that voltage, and name it in the parts list. A fuse alone stops no voltage."})
-    for m in unshown_mates(machine, answers, checks)[:4]:
+    for m in got("whether what is plugged together fits", lambda: unshown_mates(machine, answers, checks), [])[:4]:
         out.append({"kind": "mate", "blocks": True, "part": m["part"], "says": f"nothing shows that \"{m['part']}\" fits {m['to']}" + (f", {m['at']}" if m["at"] else ""),
                     "next": "Measure the one you have, or ask the seller, before you order it.", "parts": [{"part_number": n} for n in m["numbers"]]})
     from .build_draft import with_last_tests
@@ -167,7 +192,7 @@ def open_points(state: dict[str, Any], reading: dict[str, Any] | None = None) ->
     from .whole_bill import bill
 
     budget = (state.get("request") or {}).get("budget_ntd")
-    sum_ = bill(bom, answers, checks, float(budget) if budget else None)
+    sum_ = got("the cost with delivery", lambda: bill(bom, answers, checks, float(budget) if budget else None), None)
     if state.get("asked_instead") or state.get("stage") == "session":  # an older design was never asked
         if row := buy_instead.point(buy_instead.look(machine, answers, checks), (sum_ or {}).get("total_ntd")):
             out.append(row)

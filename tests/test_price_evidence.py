@@ -102,10 +102,27 @@ def test_a_salvaged_part_is_asked_about_only_when_it_is_to_be_bought_from_a_page
     assert "sold out" in seen(tmp_path, line("Two-slot 18650 charger", price=249, source="https://24h.pchome.com.tw/prod/DYBE49-A900J83X6"))["lines"][0]["why"]
 
 
+def test_a_search_page_that_calls_itself_a_product_is_none(tmp_path):
+    """A comparison site's search page says it is one Product with offers from 199 to 99999: a bench supply at any price was "seen" on it (25 Dec 2026)."""
+    from hardware_splicer import buy_instead
+
+    page = lambda low, high: (200, "https://shop.example.com/psu", '<script type="application/ld+json">{"@type":"Product","name":"ATTEN APS15-3A bench supply","offers":{"@type":"AggregateOffer","lowPrice":"%s","highPrice":"%s","priceCurrency":"TWD","offerCount":442}}</script>' % (low, high))  # noqa: E731
+    link = "https://shop.example.com/psu"
+    many = pe.look(link, lambda url: page(199, 99999))
+    assert many["state"] == "not_checked" and "that is a list, not one product" in many["why"]
+    assert pe.look(link, lambda url: page(1000, 8000))["state"] == "product"  # one product with its variants
+    named = {"item": "ATTEN APS15-3A bench supply", "source": link, "unit_price_ntd": 3029, "does": "part"}
+    assert buy_instead.look({"buy_instead": {"answer": "build", "found": [named]}}, {}, {link: many})["state"] == "unseen"
+    for url in ("https://feebee.com.tw/bid/%E9%9B%BB/", "https://feebee.com.tw/s/psu/", "https://biggo.com.tw/s/psu/"):
+        assert pe.read_link(url)["kind"] == "search"
+        old = {"url": url, "state": "product", "name": "ATTEN APS15-3A bench supply", "ntd": [199.0, 99999.0]}  # as it was written down before
+        assert buy_instead.look({"buy_instead": {"answer": "build", "found": [{**named, "source": url}]}}, {}, {url: old})["state"] == "unseen"
+
+
 def test_a_shop_that_does_not_answer_is_never_a_pass_and_never_an_accusation(tmp_path):
     rows = [line("Relay", source="https://nobody.example.com/product/1"), line("Switch", "SS-5GL", 25, "https://www.mouser.tw/ProductDetail/X/SS-5GL")]
     got = seen(tmp_path, *rows)
-    assert got["ok"] and got["count"] == {"found": 0, "estimate": 0, "not_checked": 2, "wrong": 0}
+    assert not got["ok"] and got["failures"] == [] and got["says"] == "2 of 2 pages not opened" and got["count"] == {"found": 0, "estimate": 0, "not_checked": 2, "wrong": 0}
 
 
 def test_what_was_recorded_is_judged_the_same_without_a_network_and_a_page_is_asked_for_once(tmp_path):

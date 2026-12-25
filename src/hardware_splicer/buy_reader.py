@@ -117,7 +117,8 @@ def dear(p: Papers, rows: list[dict[str, Any]], most: int = 5) -> dict[str, str]
             continue
         try:
             found = pe.search("ruten", words, most)
-        except (OSError, ValueError, KeyError, TypeError):
+        except (OSError, ValueError) as exc:
+            out[q.name] = f"HS could not compare the price with others: {str(exc)[:120] or 'the shop did not answer'}."
             continue
         same = sorted((float(f["ntd"][0]), str(f["name"]), str(f["url"])) for f in found if f.get("ntd") and f["ntd"][0] and _same_kind(words, str(f.get("name") or "")))
         if same and same[0][0] >= 2 * each:

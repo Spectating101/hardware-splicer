@@ -14,7 +14,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from . import asked_and_sold, buy_instead, price_evidence as pe
+from . import asked_and_sold, buy_instead, own_fault, price_evidence as pe
 
 ASK = ("In `item` say what the thing is in plain English words (\"PIR motion sensor module\"), for the person who buys it and for HS's checks, never a code of your own. You need not look up shops. For every bought line give `find`: two to six words as the search of a Taiwanese shop wants them, in Traditional Chinese with the type or size "
        "(\"5V 主動式 蜂鳴器\", \"MG996R 伺服馬達\"), and `unit_price_ntd`: your own guess. Leave `source` out. HS finds the product and puts its link and price in; where it finds none the "
@@ -93,7 +93,7 @@ def settle(job: Path, design: Path, get: pe.Get = pe.web_get) -> dict[str, int]:
                     got = _best(line, offers, known)
                     answered = True
                     pe.remember(job, [r for r in offers if r is not got and _best(line, [r])])  # so that the bill can say where the same thing is at a shop already on the list
-                except (OSError, ValueError, KeyError, TypeError):
+                except (OSError, ValueError):  # the shop; what breaks in HS itself is told below
                     continue
                 if got:
                     break
@@ -116,8 +116,8 @@ def settle(job: Path, design: Path, get: pe.Get = pe.web_get) -> dict[str, int]:
                 did["estimated"] += 1
         if json.dumps(machine) != before:
             at.write_text(json.dumps(machine, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    except (OSError, ValueError, AttributeError, TypeError, KeyError):
-        pass
+    except (OSError, ValueError, AttributeError, TypeError, KeyError) as exc:  # the lines stay as they were, and so what was wrong with them stays wrong
+        own_fault.write_down("the prices of the list", exc, str(job))
     return did
 
 

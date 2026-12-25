@@ -110,6 +110,9 @@ def record(job: Path, holder: Path, by: str, text: str) -> None:
     tmp = job / f".{FILE}.part"
     tmp.write_text(json.dumps(rows, indent=1, ensure_ascii=False), encoding="utf-8")
     tmp.replace(job / FILE)
+    from . import papers
+
+    papers.looked_anew(job, "readings")  # a fresh reading of the whole design stands for those that are gone
 
 
 def outstanding(job: Path) -> list[str]:
@@ -178,6 +181,12 @@ def _own_agent(folder: Path) -> list[dict[str, Any]]:
     return out
 
 
+def handoff(state: dict[str, Any]) -> Path:
+    from .build_flow import handoff_folder
+
+    return handoff_folder(state)
+
+
 def readings(state: dict[str, Any]) -> list[dict[str, Any]]:
     job = Path(str(state.get("job_dir") or "."))
     rows = _rows(_load(job / FILE)) or _from_log(job)
@@ -188,9 +197,7 @@ def readings(state: dict[str, Any]) -> list[dict[str, Any]]:
         rows = [{"at": 0.0, "by": str(review.get("by") or ""), "blocking": r.get("blocking"), "of": None, "text": str(r.get("text") or ""), "earlier": {}} for r in (first, review) if r]
     if rows and review and review.get("by") and not rows[-1].get("by"):
         rows[-1]["by"] = review["by"]
-    from .build_flow import handoff_folder
-
-    own = _own_agent(job) or (_own_agent(handoff_folder(state)) if state.get("id") else [])
+    own = _own_agent(job) or (_own_agent(handoff(state)) if state.get("id") else [])
     return sorted([*rows, *own], key=lambda r: float(r.get("at") or 0))
 
 
@@ -239,6 +246,16 @@ def count(n: int, one: str) -> str:
     return f"{n} {one}{'' if n == 1 else 's'}"
 
 
+def lost(state: dict[str, Any]) -> bool:
+    """Whether HS had readings of this design that cannot be found now."""
+    from . import papers
+
+    return any(p["kind"] == ("design" if state.get("kept") else "readings") for p in papers.missing(state))
+
+
+LOST = "The readings of this design cannot be found, so what they held against it is not known."
+
+
 def _kept(job: Path) -> dict[str, Any]:
     """A kept project tells its readings itself. What still blocks it stands in its own open points, whoever found it, so none is counted as a reader's."""
     project = _load(job / "design/project.json")
@@ -250,16 +267,31 @@ def _kept(job: Path) -> dict[str, Any]:
 
 
 def of(state: dict[str, Any]) -> dict[str, Any]:
+    """``_of``; where HS breaks over it, that is said, and it counts against the design as any unknown fault would."""
+    try:
+        return _of(state)
+    except Exception as exc:  # noqa: BLE001 - told as a fault of HS, never as "nobody has read it"
+        from . import own_fault
+
+        says = own_fault.said("what second readers found", exc, str(state.get("title") or state.get("id") or ""))
+        return {"readings": 0, "tried": True, "of_this": False, "changed_since": False, "at": None, "by": "", "known": None, "open": [], "earlier": [], "says": says + ".", "line": "", "lost": False, "broke": says}
+
+
+def _of(state: dict[str, Any]) -> dict[str, Any]:
     """{readings, tried, of_this, changed_since, at, by, known, open, earlier, says, line}: ``known`` is the number of serious faults known of the version
     there is now, None when nobody read any; ``open`` names them, each with the ``parts`` of the list it is about (``index`` counts the list's lines from 0); ``earlier`` is what readings before found, each with what is known of it."""
     job = Path(str(state.get("job_dir") or "."))
+    gone = lost(state)
     if state.get("kept"):
-        return _kept(job)
+        return _kept(job) | ({"says": LOST, "lost": True, "tried": True} if gone else {"lost": False})
     running = state.get("state") == "running"
     holder = job / "draft" if running and (job / "draft/design").is_dir() else job
     every = readings(state)
     read = [r for r in every if r.get("blocking") is not None]
-    out: dict[str, Any] = {"readings": len(read), "tried": len(every) > len(read), "of_this": False, "changed_since": False, "at": None, "by": "", "known": None, "open": [], "earlier": [], "says": "", "line": ""}
+    out: dict[str, Any] = {"readings": len(read), "tried": len(every) > len(read), "of_this": False, "changed_since": False, "at": None, "by": "", "known": None, "open": [], "earlier": [], "says": "", "line": "", "lost": gone}
+    if not read and gone:
+        out.update(says=LOST, tried=True)
+        return out
     if not read:
         out["says"] = ("A second reader was asked, but gave no verdict, so nobody has read this design a second time." if every else "Nobody has read this design a second time.") + " HS's tests only find what they look for."
         return out
@@ -300,8 +332,10 @@ def of(state: dict[str, Any]) -> dict[str, Any]:
     else:
         out["says"] = f"A second reader has read this design {times}, but it has changed since and nobody has read this version. " + (f"The last reading found {count(known, 'serious fault')}; whether {'it is' if known == 1 else 'they are'} mended is not known." if known else "The last reading found nothing that stopped it.")
     out["line"] = f"{count(known, 'serious fault')} known" if known else ""
-    gone = sum(1 for e in earlier if e["is"] == "mended")
+    mended = sum(1 for e in earlier if e["is"] == "mended")
     left = sum(1 for e in earlier if e["is"] in ("not named again", "worked on"))
-    if gone or left:
-        out["says"] += " Of what was found before, " + " and ".join(filter(None, [f"{gone} {'is' if gone == 1 else 'are'} mended according to a later reader" if gone else "", f"{left} {'was' if left == 1 else 'were'} worked on and not named again" if left else ""])) + "."
+    if gone:
+        out["says"] += " Not every reading HS has had of it can be found, so there may be more."
+    if mended or left:
+        out["says"] += " Of what was found before, " + " and ".join(filter(None, [f"{mended} {'is' if mended == 1 else 'are'} mended according to a later reader" if mended else "", f"{left} {'was' if left == 1 else 'were'} worked on and not named again" if left else ""])) + "."
     return out
