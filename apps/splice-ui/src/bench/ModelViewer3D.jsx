@@ -149,21 +149,25 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
     };
     const pulses = [];
     const calm = stage.slow || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    let gathered = false; let rested = 0; let flowUntil = 0; // at rest the picture is gathered
     let late = 0; let before = 0; // pictures in a row that came too slowly
     let last = 0;
     const tick = (now = 0) => {
       frame = requestAnimationFrame(tick);
       controls.update();
-      if (pulses.length && !calm && now - last > 33 && !document.hidden) { last = now; for (const p of pulses) p.uniforms.now.value = now / 1000; dirty = Math.max(dirty, 1); }
+      const flows = pulses.length > 0 && !calm && now < flowUntil && !document.hidden; // the current is seen to flow for a while; then the picture comes to rest
+      if (flows && now - last > 33) { last = now; for (const p of pulses) p.uniforms.now.value = now / 1000; dirty = Math.max(dirty, 1); }
       if (dirty > 0) {
         dirty -= 1;
-        late = before && now - before > 110 && now - before < 2000 ? late + 1 : 0;
+        gathered = false;
+        late = before && now - before > 40 && now - before < 2000 ? late + 1 : 0;
         before = now;
-        if (late > 10) { stage.lighten(); late = 0; resize(); }
+        if (late > 10) { stage.lighten(); late = 0; }
+        rested = now;
         if (moved) { moved = false; stage.shadows([grid, wires]); }
         stage.render();
         if (tags.childElementCount) place();
-      } else before = 0;
+      } else { before = 0; if (!flows && !document.hidden && !gathered && now - rested > 150) { gathered = stage.gather(); } }
     };
     let seenAt = 0;
     const resize = () => {
@@ -381,7 +385,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
             if (!dashed) add(new THREE.TubeGeometry(curve, 160, wide / 2, 14));
             else { const all = curve.getSpacedPoints(dashes * 6); for (let i = 0; i < dashes; i += 1) add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(all.slice(i * 6, i * 6 + 4)), 6, wide / 2, 10)); }
             for (const e of [line[0], line.at(-1)]) { const dot = new THREE.SphereGeometry(wide * 0.95, 20, 14); dot.translate(e.x, e.y, e.z); add(dot); }
-            if (l.flows) pulses.push(body, ghost);
+            if (l.flows) { pulses.push(body, ghost); flowUntil = performance.now() + 3500; }
             if (!l.label) continue;
             const kind = l.state === "refused" ? "refused" : l.kind === "radio" ? "radio" : dashed ? "unknown" : l.kind;
             const same = `${kind} ${l.label} ${l.name}`;

@@ -3,7 +3,8 @@
  * shadow, a contact shadow where the thing touches the table, and shade in the corners. Drawn only when something moves.
  */
 import * as THREE from "three";
-import { EffectComposer, EffectPass, RenderPass, SMAAEffect, ToneMappingEffect, ToneMappingMode } from "postprocessing";
+import { EffectComposer, EffectPass, RenderPass, SMAAEffect, SMAAPreset, ToneMappingEffect, ToneMappingMode } from "postprocessing";
+import { gatherer, shiftOf } from "./gather.js";
 import { N8AOPostPass } from "n8ao";
 import { HorizontalBlurShader } from "three/examples/jsm/shaders/HorizontalBlurShader.js";
 import { VerticalBlurShader } from "three/examples/jsm/shaders/VerticalBlurShader.js";
@@ -88,8 +89,11 @@ export function drawnBySoftware(name) {
 export function studio(el, theme, { plain = false } = {}) {
   const slow = drawnBySoftware();
   plain ||= slow;
-  const renderer = new THREE.WebGLRenderer({ antialias: plain && !slow, stencil: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(slow ? 1 : Math.min(Math.max(window.devicePixelRatio || 1, 1.25), 2));
+  const renderer = new THREE.WebGLRenderer({ antialias: plain, stencil: true, powerPreference: "high-performance" });
+  const own = window.devicePixelRatio || 1;
+  const moving = Math.max(1, Math.min(own, 2)); // never coarser than the screen itself
+  const fineFor = (w, h) => Math.min(Math.max(own, 2), Math.max(own, Math.sqrt((slow ? 2.2e6 : 9e6) / Math.max(1, w * h)))); // at rest twice as fine, as far as the card has room for it
+  renderer.setPixelRatio(moving);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.localClippingEnabled = true;
   renderer.shadowMap.enabled = true;
@@ -130,33 +134,51 @@ export function studio(el, theme, { plain = false } = {}) {
     Object.assign(ao.configuration, { aoRadius: 0.17, distanceFalloff: 0.5, intensity: 3.4, gammaCorrection: false, accumulate: false });
     ao.setQualityMode("Medium");
     composer.addPass(ao);
-    composer.addPass(new EffectPass(camera, new SMAAEffect(), new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL })));
+    const last = new EffectPass(camera, new SMAAEffect({ preset: SMAAPreset.HIGH }), new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL })); last.dithering = true;
+    composer.addPass(last);
     renderer.toneMapping = THREE.NoToneMapping;
   } else renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1;
 
+  const average = gatherer(renderer); const MOST = slow ? 8 : 16; const lamp = key.position.clone(); const nudge = new THREE.Vector3();
+  let [wide, high, gathered, eased] = [1, 1, 0, false]; let shifted = null;
+  const paint = () => { if (composer) composer.render(0); else renderer.render(scene, camera); };
+  const size = (ratio) => { if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio); renderer.setSize(wide, high); composer?.setSize(wide, high); };
+  /** Shifts the picture by a part of a point, over whatever shift it has already; ``null`` takes it back. */
+  const aim = (by) => {
+    if (shifted) { if (shifted.was) camera.setViewOffset(...shifted.was); else camera.clearViewOffset(); shifted = null; }
+    if (!by) return;
+    const v = camera.view?.enabled ? camera.view : null; shifted = { was: v && [v.fullWidth, v.fullHeight, v.offsetX, v.offsetY, v.width, v.height] };
+    const r = renderer.getPixelRatio(); camera.setViewOffset(wide, high, (v?.offsetX ?? 0) + by[0] / r, (v?.offsetY ?? 0) + by[1] / r, wide, high);
+  };
+  let whole = true; const shade = (on) => { if (ao && on !== whole) { whole = on; ao.setQualityMode(on ? "Medium" : "Performance"); } };
+  const settle = () => { aim(null); key.position.copy(lamp); key.shadow.radius = 5; key.shadow.blurSamples = 16; renderer.shadowMap.needsUpdate = true; };
   renderer.domElement.dataset.way = slow ? "light" : plain ? "plain" : "full";
   return {
     renderer, scene, camera, floor, key, slow, plain,
-    /** The card turned out too slow for the fine shade: drawn without it from here on. */
-    lighten() {
-      if (!composer) return;
-      composer.dispose(); composer = null;
-      renderer.toneMapping = THREE.NeutralToneMapping;
-      renderer.setPixelRatio(1);
-      renderer.domElement.dataset.way = "light";
+    /** The card is slow: while something moves the shade in the corners is reckoned with fewer samples. Sharpness is never taken away; at rest everything is there again. */
+    lighten() { if (ao) { eased = true; shade(false); } renderer.domElement.dataset.way = "light"; },
+    /** What the owner of the picture calls while something moves. */
+    render() { if (gathered) { gathered = 0; size(moving); settle(); shade(!eased); } paint(); renderer.domElement.dataset.gathered = ""; },
+    /** At rest: one more picture into the average, true when it is complete. The lamp moves a little each time, and so the edges of its shadows become soft. */
+    gather() {
+      if (gathered >= MOST) return true;
+      if (!gathered) { size(fineFor(wide, high)); shade(true); key.shadow.radius = 1.5; key.shadow.blurSamples = 5; } // the many lamps make them soft, not the blur
+      aim(shiftOf(gathered)); const [x, y] = shiftOf(gathered * 7 + 3, 1); key.position.copy(lamp).add(nudge.set(x * 0.9, y * 0.5, -x * 0.6)); renderer.shadowMap.needsUpdate = true;
+      paint(); average.add(gathered); average.show(); gathered += 1;
+      if (gathered === MOST) settle();
+      renderer.domElement.dataset.gathered = `${gathered}/${MOST}`; return gathered >= MOST;
     },
-    render() { if (composer) composer.render(0); else renderer.render(scene, camera); },
-    resize(w, h) { renderer.setSize(w, h); composer?.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); },
+    resize(w, h) { wide = w; high = h; gathered = 0; size(moving); camera.aspect = w / h; camera.updateProjectionMatrix(); },
     /** While leads are shown the room is darker, so that they are what is seen. */
     dim(on) { scene.environmentIntensity = on ? 0.56 : 0.72; key.intensity = on ? 2.4 : 3.0; rim.intensity = on ? 0.5 : 0.7; },
     /** A tall thing is lit from higher up, or its shadow would leave the picture. ``tall``: its height against its width. */
-    lamp(tall) { key.position.y = 6.2 + 10 * Math.min(1, Math.max(0, tall - 0.6)); },
+    lamp(tall) { lamp.y = 6.2 + 10 * Math.min(1, Math.max(0, tall - 0.6)); key.position.copy(lamp); },
     cutBy(plane) { touch.cutBy(plane); },
     /** After anything has moved: where the lamp's shadow falls, and where the thing touches the table. */
     shadows(hide = []) { renderer.shadowMap.needsUpdate = true; touch.update(scene, [floor, ...hide]); },
     floorAt(y) { floor.position.y = y; touch.group.position.y = y + 0.002; },
-    dispose() { composer?.dispose(); touch.dispose(); env.dispose(); floor.geometry.dispose(); floor.material.dispose(); renderer.dispose(); renderer.domElement.remove(); },
+    dispose() { average.dispose(); composer?.dispose(); touch.dispose(); env.dispose(); floor.geometry.dispose(); floor.material.dispose(); renderer.dispose(); renderer.domElement.remove(); },
   };
 }
 
