@@ -56,7 +56,7 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
   // what goes the longest way in the largest thing: the lamp goes with it
   const works = (() => {
     let best = null; const t = [...all].sort((a, b) => b.size.length() - a.size.length())[0];
-    for (const { clip } of t.thing.clips) for (const k of clip.tracks) if (k.name.endsWith(".position")) { const node = t.thing.root.getObjectByName(k.name.slice(0, -9)); if (!node) continue; const b = new THREE.Box3(); for (let i = 0; i < k.values.length; i += 3) b.expandByPoint(new THREE.Vector3(k.values[i], k.values[i + 1], k.values[i + 2])); const long = b.getSize(new THREE.Vector3()).length(); const body = new THREE.Box3().setFromObject(node); if (!body.isEmpty() && (!best || long > best.long)) best = { long, node, t, off: body.getCenter(new THREE.Vector3()).setY(body.max.y - 0.1).setZ(body.max.z + 0.75).sub(node.getWorldPosition(new THREE.Vector3())) }; }
+    for (const { clip } of t.thing.clips) for (const k of clip.tracks) if (k.name.endsWith(".position")) { const node = t.thing.root.getObjectByName(k.name.slice(0, -9)); if (!node) continue; const b = new THREE.Box3(); for (let i = 0; i < k.values.length; i += 3) b.expandByPoint(new THREE.Vector3(k.values[i], k.values[i + 1], k.values[i + 2])); const long = b.getSize(new THREE.Vector3()).length(); const body = new THREE.Box3().setFromObject(node); if (!body.isEmpty() && (!best || long > best.long)) best = { long, node, t, off: body.getCenter(new THREE.Vector3()).setY(body.min.y + 0.28).setZ(body.max.z + 0.55).sub(node.getWorldPosition(new THREE.Vector3())) }; }
     return best;
   })();
   let playing = null; // what HS worked out for the part that hangs in front: {run, since}
