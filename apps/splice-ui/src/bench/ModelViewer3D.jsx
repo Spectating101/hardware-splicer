@@ -120,7 +120,8 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
       const row = w < WIDE; // too narrow for figures at both sides: they stand in one row over the thing, which then keeps the width
       tags.toggleAttribute("data-row", row);
       if (row) {
-        for (const x of shown) { x.t.style.top = ""; x.near = x.ends.reduce((m, e) => (e[1] < m[1] ? e : m)); x.wide = x.t.offsetWidth; }
+        const most = Math.floor((w - 24 - 10 * (shown.length - 1)) / Math.max(1, shown.length)); // together never wider than the picture
+        for (const x of shown) { x.t.style.top = ""; x.t.style.maxWidth = `${Math.min(200, most)}px`; x.near = x.ends.reduce((m, e) => (e[1] < m[1] ? e : m)); x.wide = x.t.offsetWidth; }
         shown.sort((p, q) => p.near[0] - q.near[0]);
         const gap = 10;
         shown.forEach((x, i) => { x.x = Math.max(i ? shown[i - 1].x + shown[i - 1].wide + gap : 12, x.near[0] - x.wide / 2); });
@@ -140,7 +141,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
         list.forEach((x, i) => { x.y = Math.max(34, Math.min(h - 90, x.near[1])); if (i) x.y = Math.max(x.y, list[i - 1].y + apart(i)); });
         for (let i = list.length - 1, low = h - 90; i >= 0; i -= 1) { list[i].y = Math.min(list[i].y, low); if (i) low = list[i].y - apart(i); }
         for (const { t, near, y } of list) {
-          t.dataset.side = side; t.style.left = ""; t.style.top = `${y.toFixed(1)}px`;
+          t.dataset.side = side; t.style.left = ""; t.style.maxWidth = ""; t.style.top = `${y.toFixed(1)}px`;
           const x = side === "left" ? 14 + t.offsetWidth : w - 14 - t.offsetWidth;
           lineTo(t, x, y, near);
         }
@@ -269,7 +270,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
       // a thing with a hinge may say how it lies so that one can look into it: {turn: {units: ending of their names, at, dir, deg}, over: turned onto its face}
       const lies = gltf.parser.json.asset?.extras?.inside ?? null;
       let laid = 0;
-      const reach = () => { holder.updateMatrixWorld(true); return pieces.filter((p) => p.mesh.visible && !(laid > 0.5 && facts.get(p.unit)?.around)).flatMap((p) => p.hull.map((v) => v.clone().applyMatrix4(p.mesh.matrixWorld))); };
+      const reach = () => { holder.updateMatrixWorld(true); return pieces.filter((p) => p.mesh.visible).flatMap((p) => p.hull.map((v) => v.clone().applyMatrix4(p.mesh.matrixWorld))); };
       const whole = () => new THREE.Box3().setFromPoints(reach());
       /** The whole of it fills most of the picture, whatever its shape and the shape of the window, seen from ``from``. */
       const fit = (from) => {
