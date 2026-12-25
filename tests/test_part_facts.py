@@ -110,3 +110,74 @@ def test_without_the_index_nothing_is_known_and_nothing_breaks(tools):
     pc._open.cache_clear()
     assert not pf.answer("QX9101")["known"] and pc.by_code("C1001") is None
     assert pf.answer("LM2596")["may"] == "judge"  # what HS has quoted itself needs no index
+
+
+# ------------------------------------------------------------------------------------------------ what else a sheet says, and who asks
+
+FULL = SHEET + """
+Absolute Maximum Ratings
+VDD to GND supply voltage -0.3 4.2 V
+SDA, SCL input voltage any logic pin -0.3 4.0 V
+VSENSE sense pin voltage to ground -0.3 26 V"""
+
+
+@pytest.fixture
+def read(monkeypatch):
+    """The part with everything that was read in its sheet."""
+    monkeypatch.setattr(finding_evidence, "fetch_text", lambda url, **k: (FULL, "PDF"))
+    got = pf.confirm_all([{"part": "QX9101", "also": ["QX9101DR"], "sheet": "https://maker.example/a.pdf", "facts": [
+        {"what": "supply", "value": 3.45, "quote": "VDD Supply voltage 1.8 3.3 3.45 V"}, {"what": "supply_least", "value": 1.8, "quote": "VDD Supply voltage 1.8 3.3 3.45 V"},
+        {"what": "supply_abs", "value": 4.2, "quote": "VDD to GND supply voltage -0.3 4.2 V"}, {"what": "pin_abs", "value": 4.0, "quote": "SDA, SCL input voltage any logic pin -0.3 4.0 V", "at": "any logic pin"},
+        {"what": "pin_abs", "value": 26, "quote": "VSENSE sense pin voltage to ground -0.3 26 V", "pin": "VSENSE"},
+        {"what": "colour", "value": 1.8, "quote": "VDD Supply voltage 1.8 3.3 3.45 V"}, {"what": "pin_abs", "value": 5, "quote": "all pins stand five 5 V here"}]}])
+    assert len(got["kept"]) == 5 and [r["why"].split(" ")[0] for r in got["refused"]] == ["the", "this"]
+
+
+def test_a_dry_run_keeps_nothing():
+    row = {"part": "QX9101", "sheet": "https://maker.example/a.pdf", "facts": [{"what": "supply", "value": 3.45, "quote": "VDD Supply voltage 1.8 3.3 3.45 V"}]}
+    assert len(pf.confirm_all([row], keep=False)["kept"]) == 1 and not pf.quotes_file().exists() and pf.answer("QX9101")["may"] == "ask"
+
+
+def test_a_supply_over_the_absolute_maximum_is_said_to_kill(read):
+    says = lambda rail: [(f["severity"], f["message"]) for f in on(rail)["findings"] if f["rule"] == "supply_above_limit"]  # noqa: E731
+    (over,), (dead,) = says("+4V"), says("+5V")
+    assert over[0] == "warning" and "is made for 3.45 V" in over[1] and dead[0] == "error" and "never survives more than 4.2 V" in dead[1] and says("+3V3") == []
+
+
+def test_a_signal_pin_is_held_to_its_own_line_and_other_pins_are_left_alone(read):
+    fed = ("+3V3", [("U1", "8", "VDD", "power_in"), ("C1", "1", "", "passive")])
+    tied = lambda fn, rail: [f["message"] for f in review(netlist([chip()], [fed, (rail, [("U1", "3", fn, "input"), ("C2", "1", "", "passive")])]))["findings"] if f["rule"] == "signal_above_limit"]  # noqa: E731
+    (bad,) = tied("SDA", "+5V")
+    assert "sits at 5 V" in bad and "take 4 V" in bad
+    assert tied("SDA", "+3V3A") == [] and tied("VSENSE", "+24V") == [] and len(tied("VSENSE", "+36V")) == 1
+    assert tied("COMP", "+5V") == []  # the sheet's line for logic pins says nothing of this one
+
+
+def test_a_pin_that_may_only_be_so_much_above_the_supply_needs_the_supply(monkeypatch):
+    monkeypatch.setattr(finding_evidence, "fetch_text", lambda url, **k: (SHEET + "\nInput voltage on any pin relative to VDD -0.3 VDD + 0.3 V", "PDF"))
+    pf.confirm_all([{"part": "QX9101", "sheet": "https://maker.example/a.pdf", "facts": [{"what": "supply", "value": 3.45, "quote": "VDD Supply voltage 1.8 3.3 3.45 V"},
+                                                                                            {"what": "pin_over_supply", "value": 0.3, "quote": "Input voltage on any pin relative to VDD -0.3 VDD + 0.3 V"}]}])
+    look = lambda rail: [f["message"] for f in review(netlist([chip()], [(rail, [("U1", "8", "VDD", "power_in"), ("C1", "1", "", "passive")]), ("+5V", [("U1", "3", "SCL", "input"), ("C2", "1", "", "passive")])]))["findings"] if f["rule"] == "signal_above_limit"]  # noqa: E731
+    assert len(look("+3V3")) == 1 and "3.6 V" in look("+3V3")[0] and look("VSOMETHING") == []
+
+
+def test_the_wiring_of_a_design_asks_for_a_part_nobody_described(read):
+    from hardware_splicer import board_wiring as bw
+
+    bom = [{"part_number": "QX9101", "item": "a thing"}]
+    look = lambda volts: [(r["level"], r["rule"]) for r in bw.check(bom, [{"from": f"{volts} V rail", "to": "QX9101 VDD"}])["rows"]]  # noqa: E731
+    assert ("wrong", "supply_too_high") in look(5) and look(3.3) == []
+    assert [r for r in bw.check([{"part_number": "QX9102DR", "item": "x"}], [{"from": "12 V rail", "to": "QX9102DR VCC"}])["rows"] if r["level"] == "wrong"] == []  # only a shop's list knows it
+
+
+def test_a_join_is_refused_when_the_piece_between_does_not_stand_its_input(read):
+    from hardware_splicer import splice_joins as sj
+
+    def join(gives):
+        need = {"key": "phone/main_board/0", "device": "phone", "module": "main_board", "part": "Main board", "what": "power", "by": None, "figures": {"v": [3.6, 4.4], "a": 1.0}, "sources": [
+            {"name": "adapter", "device": "adapter", "id": "own-2", "gives_v": gives, "verdict": "fits", "between": False}]}
+        bom = [{"part_number": "QX9101", "item": "step-down", "meets": [{"module": "main_board", "need": "power", "by": "QX9101", "v": 4.0, "a": 2, "how": "set to 4.0 V"}]}, {"part_number": "ADAPTER", "owned": "own-2"}]
+        return sj.designed(need, bom)
+    bad, good = join(12.0), join(3.3)
+    assert bad["state"] == "refused" and "gets 12 V and takes 3.45 V at the most" in bad["says"] and bad["input"]["stands_v"] == 3.45
+    assert good["state"] != "refused" and good["input"]["gets_v"] == 3.3

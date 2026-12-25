@@ -112,9 +112,35 @@ def _own(line: dict[str, Any]) -> dict[str, Any] | None:
             "evidence": {"own": {"kind": "the design's own words", "quote": basis or "the design gives no basis"}}}
 
 
+_ANY_SUPPLY = ["VCC", "VDD", "V+", "VS", "VIN", "IN", "+", "supply"]
+
+
+def _by_facts(line: dict[str, Any]) -> dict[str, Any] | None:
+    """The supply pins of a bought part that no library of HS describes, from lines quoted out of its maker's sheet (``part_facts``). What only a shop's list says is left out."""
+    from . import part_facts
+
+    if not line.get("part_number"):
+        return None
+    got = {w: a["judge"] for w, a in part_facts.answers({"value": str(line["part_number"])}).items() if a["judge"] and a["judge"]["sure"] == "quoted"}
+    pins, evidence = [], {}
+    for what, top in got.items():
+        kind, _, pin = what.partition("@")
+        if kind not in ("supply", "input") or not pin and any(w.startswith("supply@") for w in got):
+            continue
+        tail = f"@{pin}" if pin else ""
+        least, dies = got.get(f"supply_least{tail}"), got.get(f"supply_abs{tail}")
+        key = f"s{len(evidence)}"
+        evidence[key] = {"kind": "data sheet", "url": top["source"]["url"], "quote": top["source"]["quote"]}
+        pins.append({"name": pin or _ANY_SUPPLY[0], "aka": [] if pin else _ANY_SUPPLY[1:], "dir": "power_in", "needs_v": [least["value"] if least else 0.0, top["value"]], **({"never_v": dies["value"]} if dies else {}), "by": [key]})
+    if not pins:
+        return None
+    pins.append({"name": "GND", "aka": ["VSS", "V-", "-", "ground"], "dir": "ground", "by": [next(iter(evidence))]})
+    return {"id": str(line["part_number"]), "what": "a part whose maker's sheet was read", "form": "facts", "pins": pins, "evidence": evidence}
+
+
 def known(bom: Any) -> list[tuple[dict[str, Any], dict[str, Any]]]:
     """(line, entry) of every line HS has pins for."""
-    return [(b, e) for b in bom or [] if isinstance(b, dict) and (e := b.get("_entry") or _own(b) or bf.of_line(b))]
+    return [(b, e) for b in bom or [] if isinstance(b, dict) and (e := b.get("_entry") or _own(b) or bf.of_line(b) or _by_facts(b))]
 
 
 def _makes(line: dict[str, Any], entry: dict[str, Any], words: str = "") -> float | None:

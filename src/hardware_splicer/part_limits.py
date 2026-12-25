@@ -80,7 +80,7 @@ def of(comp: dict[str, Any]) -> dict[str, Any] | None:
     if hit := quoted_of(comp):
         return hit
     rails = part_facts.answers(comp)
-    if not rails:
+    if not any(what.split("@")[0] in part_facts.LIMITS for what in rails):
         return None
     first = next(iter(rails.values()))
     return {"id": first["of"], "what": "part", "kind": "facts", "rails": rails, "supply": {"work_v": first["value"]}, "is_board": False, "sure": first["sure"], "source": first["source"]}
@@ -204,14 +204,20 @@ def review(model: dict[str, Any]) -> dict[str, Any]:
                     continue
                 gets = f"{who} pin {n['pin']} ({fn or 'supply'}) is on {net}, {v:g} V" + (f", with {low:g} V on its other side" if low else "")
                 if judge is not None and over > judge["value"] * 1.02:
-                    say("error" if over > judge["value"] * 1.1 else "warning", "supply_above_limit", f"{gets}, and is made for {judge['value']:g} V at the most. Feed it from a lower rail, or through a regulator.",
-                        _source(judge), [ref], net)
+                    dies = (limit["rails"].get(rail["what"].replace("supply", "supply_abs", 1)) or {}).get("judge") if rail["what"].split("@")[0] == "supply" else None
+                    most = dies["value"] if dies and dies["value"] >= judge["value"] else None
+                    say("error" if over > (most or judge["value"] * 1.1) else "warning", "supply_above_limit",
+                        f"{gets}, and " + (f"never survives more than {most:g} V" if most and over > most else f"is made for {judge['value']:g} V at the most") + ". Feed it from a lower rail, or through a regulator.",
+                        _source(dies if most and over > most else judge), [ref], net)
                 elif judge is None or judge["sure"] != "quoted":  # a figure quoted from the maker's sheet is not put in question by a shop's list
                     say("warning", "supply_limit_to_check", f"{gets}. {rail['says']}. Look into the maker's sheet before you order.", rail["source"].get("sheet") or rail["source"]["url"], [ref], net)
             if not told:
                 dark.append(ref)
             elif not held:
                 asked.append(ref)
+            if any(w.split("@")[0] in ("pin_abs", "pin_over_supply") for w in limit["rails"]):
+                own = [_volts(net, volts) for net, _ in fed]
+                _signals(ref, who, _pin_limits(limit["rails"], max(own) if own and None not in own else None), comps, nets, pins[ref], volts, level, ends, say, (GROUND, NOT_PUSH_PULL, _part_text, _role))
             continue
         for net, n in fed:
             fn = n["function"] or ""
@@ -229,7 +235,7 @@ def review(model: dict[str, Any]) -> dict[str, Any]:
         if not told:
             dark.append(ref)
         if limit.get("pin_v"):
-            _signals(ref, who, limit, comps, nets, pins[ref], volts, level, ends, say, (GROUND, NOT_PUSH_PULL, _part_text, _role))
+            _signals(ref, who, lambda fn: (limit["pin_v"], _source(limit)), comps, nets, pins[ref], volts, level, ends, say, (GROUND, NOT_PUSH_PULL, _part_text, _role))
     from . import board_wiring
 
     told = {(f["components"][0], f["net"]) for f in findings}
@@ -251,19 +257,43 @@ def _low_side(mine: list[tuple[str, dict[str, str]]], volts: dict[str, dict[str,
     return 0.0
 
 
-def _signals(ref: str, who: str, limit: dict[str, Any], comps: dict[str, Any], nets: dict[str, Any], mine: list[tuple[str, dict[str, str]]], volts: dict[str, Any], level: dict[str, float], ends: dict[tuple[str, str], str], say: Any, kit: tuple[Any, ...]) -> None:
+# Pins that carry logic by their names. A sheet's one figure for "any other pin" is held against these only: a sense input, a switch node or an analog
+# input of the same chip often stands far more, or less, and has a row of its own.
+_LOGIC_NAME = re.compile(r"^[~/n]?\{?(?:SDA|SCL|SCK|SCLK|CLK|MOSI|MISO|SDI|SDO|DIN|CS|NCS|CE|OE\d?|OE[AB]?|DIR\d?|EN\d?|ENABLE|SHDN|RESET|RST|NRST|INT[AB]?|ALERT|ADDR|LE|SEL\d?|SLEEP|NSLEEP|STEP|TXD?|RXD?|DE|RE|WP|HOLD|ON)\}?(?:/\w+)?$", re.I)
+
+
+def _pin_limits(rails: dict[str, Any], own: float | None) -> Any:
+    """What a signal pin stands, by quoted lines only: a fixed voltage, or so much above the part's own supply (``own``, None where HS cannot tell it)."""
+    by_name = {w.lower(): a["judge"] for w, a in rails.items() if a["judge"]}
+
+    def most(fn: str) -> tuple[float, str] | None:
+        named = [by_name.get(f"{w}@{fn}".lower()) for w in ("pin_abs", "pin_over_supply")]
+        if not any(named) and not _LOGIC_NAME.match(fn):
+            return None
+        fixed, over = named if any(named) else (by_name.get("pin_abs"), by_name.get("pin_over_supply"))
+        if over and own is None:
+            return None
+        found = [(fixed["value"], _source(fixed))] if fixed else []
+        found += [(own + over["value"], f"{_source(over)}, on its {own:g} V")] if over else []
+        return min(found) if found else None
+    return most
+
+
+def _signals(ref: str, who: str, most_of: Any, comps: dict[str, Any], nets: dict[str, Any], mine: list[tuple[str, dict[str, str]]], volts: dict[str, Any], level: dict[str, float], ends: dict[tuple[str, str], str], say: Any, kit: tuple[Any, ...]) -> None:
     ground, not_push_pull, part_text, role = kit
-    most = limit["pin_v"]
     for net, n in mine:
         fn = n["function"] or ""
         if n["type"].startswith("power") or ground.search(net) or ground.search(fn) or _SUPPLY_NAME.match(fn) or _NOT_THE_CHIPS.match(fn) or re.search(r"\bANT|\bLNA|XTAL|\bRF", fn, re.I):
             continue
+        if (found := most_of(fn)) is None:
+            continue
+        most, source = found
         v, by = _volts(net, volts), (volts.get(net) or {}).get("basis") or "net name"
         if v is None and (up := _pulled_to(net, comps, nets, ends, volts)):
             v, by = up[0], f"{up[1]} pulls it up"
         if v is not None and v > most * 1.02:
             say("error", "signal_above_limit", f"{who} pin {n['pin']} ({fn or 'signal'}) sits at {v:g} V on {net}, and its pins take {most:g} V. Pull it up to the part's own supply, or put a level shifter or a divider between.",
-                f"{_source(limit)}; {by}", [ref], net)
+                f"{source}; {by}", [ref], net)
             continue
         if role(n, comps[ref]) not in ("receives", "both"):
             continue
@@ -276,7 +306,7 @@ def _signals(ref: str, who: str, limit: dict[str, Any], comps: dict[str, Any], n
             drives = role(other, them) == "drives" and not not_push_pull.search(other["function"] or "") or board and n["type"] == "input"
             if at and at > most * 1.02 and at >= 4.5 and drives:
                 say("error", "signal_above_limit", f"{other['ref']} ({them.get('value')}) runs on {at:g} V and drives {who} pin {n['pin']} ({fn or 'input'}) straight, which takes {most:g} V. Put a level shifter or a divider between.",
-                    _source(limit), [ref, other["ref"]], net)
+                    source, [ref, other["ref"]], net)
                 break
 
 
