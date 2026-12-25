@@ -5,7 +5,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Body, HTTPException, Query
+from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse
 
 from . import allowance, build_draft, build_flow, build_time, builds, buy_check, claude_designer, design_sizes, device_names, kept_projects, not_finished, own_fault, papers, project_words, second_reading, splice_joins, splice_record, work_api, work_session, worth_api
@@ -171,6 +171,11 @@ def create_builds_router() -> APIRouter:
             raise HTTPException(status_code=409, detail=about["why"])
         claude_designer.turn(payload["on"])
         return claude_designer.about()
+
+    @router.get("/agents", dependencies=[Depends(work_api._from_here)])
+    def get_agents() -> dict[str, Any]:
+        """Who can work on a new project here, so that the person sees a name before they begin."""
+        return {"agents": work_api.may_work()}
 
     @router.get("/{build_id}")
     def get_build(build_id: str) -> dict[str, Any]:

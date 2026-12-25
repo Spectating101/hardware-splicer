@@ -2,7 +2,7 @@ import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState } from "
 import { askWithout, drawnUrl, getMeter, pieceUrl, readWords, tryJoins } from "./buildsApi.js";
 import { MapList } from "./DeviceMap.jsx";
 import { Path } from "./DeskParts.jsx";
-import { AskSettings, clock, OWN, Salvaged, TOGETHER, useAsk } from "./Home.jsx";
+import { AskSettings, clock, OWN, Salvaged, TOGETHER, useAsk, WhoWorks } from "./Home.jsx";
 import { Icon } from "./icons.jsx";
 import { InsideMap } from "./InsideMap.jsx";
 import { JoinList, joinRows, JoinSheet } from "./Joins.jsx";
@@ -44,7 +44,7 @@ export function NewProject({ designers, takes, startAt, seed, focus, live, maps:
   const field = useRef(null);
   const [begun, setBegun] = useState(() => (seed && seed !== sown ? seed : null)); useEffect(() => { if (seed && seed !== sown) { sown = seed; setBegun(seed); } }, [seed]);
   const ask = useAsk({ seed: begun, live, onStarted });
-  const { draft, setDraft, setItem, dropItem, foundOf, kinds, who, setWho, busy, error, go, putBack } = ask;
+  const { draft, setDraft, setItem, dropItem, foundOf, kinds, who, setWho, agents, worker, setWorker, busy, error, go, putBack } = ask;
   const [record, setRecord] = useState(kept);
   const [before, setBefore] = useState(null); // what stood here when somebody began anew, to be brought back
   const [step, setStep] = useState("have");
@@ -149,7 +149,8 @@ export function NewProject({ designers, takes, startAt, seed, focus, live, maps:
               <AskSettings {...{ draft, setDraft, designers, who, setWho, busy, live }} />
               <p className="bd-quiet">{!live ? "Start hs-serve to design something." : who === TOGETHER ? "The project opens at once. You see each change, and can say something at any time." : who === OWN ? "You get one line to paste. HS tests what comes back." : startAt ? `Every designer is used up. Your request is kept and starts by itself ${clock(startAt)}.` : `${takes ?? "It can take from half an hour to more than two hours."} You can watch it here, or leave.`}</p>
               {(error || wrong) && <p className="bd-error" role="alert">{error || wrong}</p>}
-              <button type="submit" className="wb-btn is-primary" disabled={busy || !live || draft.goal.trim().length < 2}>{busy ? "Starting…" : who === OWN ? "Write the job" : who === TOGETHER ? "Begin" : "Design it"}</button>
+              <div className="dk-begin"><button type="submit" className="wb-btn is-primary" disabled={busy || !live || draft.goal.trim().length < 2}>{busy ? "Starting…" : who === OWN ? "Write the job" : who === TOGETHER ? "Begin" : "Design it"}</button>
+                {who === TOGETHER && live && <WhoWorks agents={agents} worker={worker} onWorker={setWorker} busy={busy} />}</div>
             </div>}
         </section>
       </div>

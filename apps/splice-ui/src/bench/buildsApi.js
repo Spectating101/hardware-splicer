@@ -24,6 +24,8 @@ const post = (path, body, signal) => ask(path, {
 
 export const getWords = (id, signal) => ask(`/${encodeURIComponent(id)}/words`, { signal });
 export const listBuilds = (signal) => ask("", { signal });
+/** {agents}: who can work on a new project here, in HS's order: [{id, say, ready, why}]. */
+export const getAgents = (signal) => ask("/agents", { signal });
 export const startBuild = (request) => post("", request);
 export const getBuild = (id, signal) => ask(`/${encodeURIComponent(id)}`, { signal });
 export const getMade = (id, signal) => ask(`/${encodeURIComponent(id)}/made`, { signal });

@@ -6,6 +6,7 @@ import { NewProject } from "./NewProject.jsx";
 const MAP = { id: "phone", name: "Phone", modules: [{ id: "main_board", name: "Main board: all of it", function: "A small computer", needs: [], gives: ["computer"], alone: "yes" }, { id: "battery", name: "Battery", function: "Power", needs: [], gives: [], alone: "no" }], splices: [], hazards: [] };
 const piece = { name: "Step-down converter, 4 V, 3 A", figures: { v: [3.7, 4.4], a: 3 }, says: "Not chosen yet." };
 const need = (sources) => ({ needs: [{ key: "my phone/main_board/0", device: "my phone", module: "main_board", part: "Main board", what: "power", by: "battery contacts", say: "About 4 V.", sources }], without: [], joins: [], unsaid: [] });
+const AGENTS = [{ id: "ann", say: "Ann", ready: true, why: null }, { id: "bob", say: "Bob", ready: true, why: null }, { id: "cy", say: "Cy", ready: false, why: "not signed in" }];
 let sent;
 beforeEach(() => {
   sent = [];
@@ -18,7 +19,7 @@ beforeEach(() => {
       : at === "/v1/splice-maps/phone" ? MAP
       : at === "/v1/splice-maps/joins" ? (got.record.devices.some((d) => d.modules.some((m) => m.state === "used")) ? need([{ name: "12 V adapter", state: "refused", verdict: "does not fit: can destroy it", why: "12 V on 4.45 V", missing: piece }, ...(got.record.made.length ? [{ name: piece.name, between: true, state: "not_known", verdict: "would fit; no product is chosen yet", why: "still to be shown", missing: null }] : [])]) : { needs: [], without: [], joins: [], unsaid: ["my phone"] })
       : at === "/v1/builds/reading" ? { splice: { devices: [{ name: "my phone", map: "phone", modules: [{ module: "battery", state: "out", quote: "without its battery", by: "rule", says: "The request leaves it out." }] }] }, joins: null }
-      : at === "/v1/builds" ? { id: "aaaaaaaaaaaa" } : null;
+      : at === "/v1/builds/agents" ? { agents: AGENTS } : at === "/v1/builds" ? { id: "aaaaaaaaaaaa" } : null;
     return { ok: Boolean(body), status: body ? 200 : 404, json: async () => body };
   }));
 });
@@ -59,5 +60,12 @@ describe("A new project on the project screen", () => {
     const onMend = vi.fn(); const seed = { have: [{ name: "a kettle", kind: "kettle", condition: "does not heat" }], nonce: 7 }; const { rerender } = render(<NewProject designers={[]} live={false} seed={seed} focus={1} onStarted={() => {}} onMend={onMend} />);
     await userEvent.setup().click(screen.getByRole("button", { name: "Try to mend it first" })); expect(onMend).toHaveBeenCalledWith({ name: "a kettle", kind: "kettle", condition: "does not heat" });
     rerender(<NewProject designers={[]} live={false} seed={seed} focus={1} onStarted={() => {}} />); expect(screen.queryByRole("button", { name: "Try to mend it first" })).toBeNull();
+  });
+  it("names who will work on it before anything begins, lets one take another, and sends the one it named", async () => {
+    const user = userEvent.setup(); render(<NewProject designers={[]} live seed={{ goal: "Run it without its battery", nonce: 9 }} onStarted={vi.fn()} />);
+    expect(await screen.findByText("Ann")).toBeInTheDocument(); expect(screen.getByText("Ann").closest("p")).toHaveTextContent("Ann works on it. Change"); await user.click(screen.getByRole("button", { name: "Change" }));
+    const list = screen.getByLabelText("Who works on it"); expect([...list.options].map((o) => [o.textContent, o.disabled])).toEqual([["Ann", false], ["Bob", false], ["Cy: not signed in", true]]); await user.selectOptions(list, "bob"); expect(screen.getByText("Bob").closest("p")).toHaveTextContent("Bob works on it.");
+    await user.click(screen.getByRole("button", { name: "Begin" })); expect(sent.find(([at]) => at === "/v1/builds")[1]).toMatchObject({ work: "session", who: "bob" });
+    cleanup(); render(<NewProject designers={[]} live onStarted={vi.fn()} />); await screen.findByText("Ann"); await user.click(screen.getByRole("radio", { name: "My own agent does" })); expect(screen.queryByText("Ann")).toBeNull(); // then nobody of HS's works on it
   });
 });

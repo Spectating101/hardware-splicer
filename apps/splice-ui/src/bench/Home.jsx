@@ -1,6 +1,6 @@
 import { HaveItLookedUp, MapList, mapAddress } from "./DeviceMap.jsx";
 import { useEffect, useRef, useState } from "react";
-import { cardUrl, claudeDesigner, claudeFloor, letClaudeDesign, lookUpSalvage, startBuild } from "./buildsApi.js";
+import { cardUrl, claudeDesigner, claudeFloor, getAgents, letClaudeDesign, lookUpSalvage, startBuild } from "./buildsApi.js";
 import { ago, draftSays, stands } from "./buildWords.js";
 import { faceOf, families } from "./versions.js";
 import { EXAMPLES } from "./buildExamples.js";
@@ -127,6 +127,9 @@ export function useAsk({ seed, live, onStarted }) {
   const [found, setFound] = useState({});
   const [kinds, setKinds] = useState([]);
   const [who, setWho] = useState(TOGETHER);
+  const [agents, setAgents] = useState([]); const [named, setNamed] = useState(""); // who can work on it here, and whom the person has chosen
+  useEffect(() => { if (!live) return undefined; const stop = new AbortController(); getAgents(stop.signal).then((got) => setAgents(got?.agents ?? [])).catch(() => { /* then HS takes the first that is ready, as it says itself */ }); return () => stop.abort(); }, [live]);
+  const worker = agents.find((a) => a.id === named) ?? agents.find((a) => a.ready) ?? null;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [mine, setMine] = useState(null); // what the person had written before HS filled the form in
@@ -160,7 +163,7 @@ export function useAsk({ seed, live, onStarted }) {
     setBusy(true); setError("");
     try {
       const started = await startBuild({ goal: draft.goal.trim(), have: draft.have.filter((h) => h.name.trim()),
-        budget_ntd: budget ? Number(budget) : null, ...(who === TOGETHER ? { work: TOGETHER } : who ? { designer: who } : {}), ...(draft.after ? { after: draft.after } : {}), ...(splice ? { splice } : {}) });
+        budget_ntd: budget ? Number(budget) : null, ...(who === TOGETHER ? { work: TOGETHER, ...(worker ? { who: worker.id } : {}) } : who ? { designer: who } : {}), ...(draft.after ? { after: draft.after } : {}), ...(splice ? { splice } : {}) });
       setDraft(EMPTY);
       onStarted(started.id, started.session_waits ?? null);
       return true;
@@ -168,7 +171,15 @@ export function useAsk({ seed, live, onStarted }) {
   }
   const foundOf = (h) => found[`${h.name.trim()}\t${h.kind || ""}`] ?? null;
   const putBack = mine ? () => { setDraft(mine); setMine(null); } : null;
-  return { putBack, draft, setDraft, names, foundOf, kinds, who, setWho, busy, error, setError, setItem, dropItem, go };
+  return { putBack, draft, setDraft, names, foundOf, kinds, who, setWho, agents, worker, setWorker: setNamed, busy, error, setError, setItem, dropItem, go };
+}
+
+/** Who will work on it, by name, beside the button that begins it; another one is a press away. */
+export function WhoWorks({ agents, worker, onWorker, busy }) {
+  const [open, setOpen] = useState(false); const field = useRef(null); useEffect(() => { if (open) field.current?.focus(); }, [open]);
+  if (!agents.length) return null; const change = agents.length > 1 && !open && <button type="button" className="bd-link" disabled={busy} onClick={() => setOpen(true)}>Change</button>;
+  if (open) return <label className="dk-who"><span>Who works on it</span><select ref={field} value={worker?.id ?? ""} disabled={busy} onChange={(e) => { onWorker(e.target.value); setOpen(false); }}>{!worker && <option value="">Nobody is ready</option>}{agents.map((a) => <option key={a.id} value={a.id} disabled={!a.ready}>{a.say}{a.ready ? "" : `: ${a.why ?? "not ready"}`}</option>)}</select></label>;
+  return <p className="dk-who">{worker ? <><strong>{worker.say}</strong> works on it.</> : `Nobody can work on it now. ${agents[0].why ?? ""} The project opens and waits.`} {change}</p>;
 }
 
 /** Budget and who does the work. */
