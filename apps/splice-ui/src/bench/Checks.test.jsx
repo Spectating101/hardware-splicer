@@ -29,6 +29,15 @@ describe("the tick of a check", () => {
   });
 });
 
+describe("the line of the tests", () => {
+  const at = (faults, tested) => { render(<Checks faults={faults} rows={[]} made={{ tested }} judged={{ checks: [] }} onPanel={nothing} onStep={nothing} onPick={nothing} />); return mark("Tests"); };
+  const ran = [{ says: "One press starts it", runs: 1, passed: 1 }];
+  it("is red for a test that found a fault, and not for a thing somebody still has to measure", () => {
+    expect(at([{ key: "a", says: "Nothing shows that the socket fits the plug", by: "Settle before you buy", stops: true, step: "tests", on: [] }], ran)).toBe("open");
+  });
+  it("is red where one of HS's tests failed", () => { expect(at([{ key: "a", says: "too heavy", by: "HS's tests", stops: true, step: "tests", on: [] }], ran)).toBe("refused"); });
+});
+
 describe("a check of HS that broke", () => {
   const says = "HS's own check of the wiring broke, so nobody looked. That is a fault in HS, not in the design";
   it("is red and in plain words, and never not known", () => {
