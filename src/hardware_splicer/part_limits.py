@@ -65,12 +65,55 @@ def from_description(library_name: str, name: str, description: str) -> dict[str
     return {"id": name, "what": "part", "kind": "chip", "supply": {"work_v": top}, "is_board": False, "source": {"url": f"KiCad's library, {library_name}:{name}", "quote": description}}
 
 
-def of(comp: dict[str, Any]) -> dict[str, Any] | None:
-    """What HS knows of a part drawn in a schematic."""
+def quoted_of(comp: dict[str, Any]) -> dict[str, Any] | None:
+    """HS's own entry for a drawn part, with whose word it is: a maker's sheet, or the library of ready-made boards."""
     fields = comp.get("fields") or {}
     marks = [str(x).strip().replace("_", " ") for x in (comp.get("value"), *(v for k, v in fields.items() if re.search(r"mpn|part ?n", k, re.I)), comp.get("part")) if x]
-    if hit := next((h for m in marks if (h := named(m, first=True))), None):
+    hit = next((h for m in marks if (h := named(m, first=True))), None)
+    return {**hit, "sure": "board" if hit["is_board"] else "quoted"} if hit else None
+
+
+def of(comp: dict[str, Any]) -> dict[str, Any] | None:
+    """What HS knows of a part drawn in a schematic: its own quoted entry with all its pins, else what ``part_facts`` answers."""
+    from . import part_facts
+
+    if hit := quoted_of(comp):
         return hit
+    rails = part_facts.answers(comp)
+    if not rails:
+        return None
+    first = next(iter(rails.values()))
+    return {"id": first["of"], "what": "part", "kind": "facts", "rails": rails, "supply": {"work_v": first["value"]}, "is_board": False, "sure": first["sure"], "source": first["source"]}
+
+
+_INPUT_NAME = re.compile(r"^(?:[AP]?V_?IN\w*|IN|VI|VBUS|VUSB|VSYS|\+?5V\w*|RAW)$", re.I)
+_MOTOR_NAME = re.compile(r"^(?:VM\w*|VBB\w*|VMOT\w*|VS|PVDD\w*)$", re.I)
+_SIDE = {"supply_a": re.compile(r"^V_?(?:CC|DD)_?\(?A\)?$", re.I), "supply_b": re.compile(r"^V_?(?:CC|DD)_?\(?B\)?$", re.I)}
+_LOW_SIDE = re.compile(r"^(?:V-|V_?EE|[AD]?V_?SS\w*|VS-|-V|-VS|VCC-|VDD-)$", re.I)
+
+
+def _rail_of(fn: str, all_of_it: set[str], rails: dict[str, Any], low: float) -> dict[str, Any] | None:
+    """Which of a part's limits a supply pin is held to, by the pin's own name. None where the figure could be about another pin: one "supply voltage" of a chip
+    with VDD, VDDIO and VBAT is the figure of one of them, and nobody says of which."""
+    if named_pin := next((a for what, a in rails.items() if what.lower() == f"supply@{fn}".lower()), None):
+        return named_pin
+    for side, name in _SIDE.items():
+        if side in rails and name.match(fn):
+            return rails[side]
+    if "motor" in rails and _MOTOR_NAME.match(fn):
+        return rails["motor"]
+    inputs = {f for f in all_of_it if _INPUT_NAME.match(f)}
+    if "input" in rails:
+        return rails["input"] if fn in inputs and len(inputs) == 1 else None
+    if len(all_of_it) != 1:
+        return None
+    if low < 0:  # between a plus and a minus rail only a figure for the whole span says anything
+        return rails.get("both") or (rails["supply"] if "supply" in rails and rails["supply"].get("span") else None)
+    return rails.get("supply") or rails.get("both")
+
+
+def described(comp: dict[str, Any]) -> dict[str, Any] | None:
+    """The supply range KiCad's library writes of a drawn part."""
     if hit := from_description(str(comp.get("lib") or ""), str(comp.get("part") or ""), str(comp.get("description") or "")):
         return hit
     from . import part_lookup
@@ -120,7 +163,7 @@ def review(model: dict[str, Any]) -> dict[str, Any]:
     comps, nets = model["components"], model["nets"]
     volts, level = infer(model), supplies(comps, nets)
     findings: list[dict[str, Any]] = []
-    powered, unknown, dark = [], [], []
+    powered, unknown, dark, asked = [], [], [], []
     ends = {(n["ref"], n["pin"]): net for net, nodes in nets.items() for n in nodes}
     pins: dict[str, list[tuple[str, dict[str, str]]]] = {}
     for net, nodes in nets.items():
@@ -144,7 +187,32 @@ def review(model: dict[str, Any]) -> dict[str, Any]:
             unknown.append(ref)
             continue
         ways = [(limit.get("pins"), limit["supply"])] + ([(limit["logic"]["pins"], limit["logic"])] if limit.get("logic") else [])
-        told = False
+        told = held = False
+        if limit["kind"] == "facts":
+            low = _low_side(pins[ref], volts, GROUND)
+            supplies_of_it = {m["function"] or "" for at, m in pins[ref] if (m["type"].startswith("power_in") or (at, m) in fed) and not GROUND.search(m["function"] or "") and not _LOW_SIDE.match(m["function"] or "")}
+            for net, n in fed:
+                fn, v = n["function"] or "", _volts(net, volts)
+                if v is None or low is None or fn not in supplies_of_it:
+                    continue
+                rail = _rail_of(fn, supplies_of_it, limit["rails"], low)
+                if rail is None:
+                    continue
+                told, over, judge = True, v - low, rail["judge"]
+                held = held or judge is not None
+                if over <= rail["value"] * 1.02:
+                    continue
+                gets = f"{who} pin {n['pin']} ({fn or 'supply'}) is on {net}, {v:g} V" + (f", with {low:g} V on its other side" if low else "")
+                if judge is not None and over > judge["value"] * 1.02:
+                    say("error" if over > judge["value"] * 1.1 else "warning", "supply_above_limit", f"{gets}, and is made for {judge['value']:g} V at the most. Feed it from a lower rail, or through a regulator.",
+                        _source(judge), [ref], net)
+                elif judge is None or judge["sure"] != "quoted":  # a figure quoted from the maker's sheet is not put in question by a shop's list
+                    say("warning", "supply_limit_to_check", f"{gets}. {rail['says']}. Look into the maker's sheet before you order.", rail["source"].get("sheet") or rail["source"]["url"], [ref], net)
+            if not told:
+                dark.append(ref)
+            elif not held:
+                asked.append(ref)
+            continue
         for net, n in fed:
             fn = n["function"] or ""
             way = next((s for rx, s in ways if (re.fullmatch(rx, fn, re.I) if rx else limit["kind"] == "converter" or not _NOT_THE_CHIPS.match(fn))), None)
@@ -171,7 +239,16 @@ def review(model: dict[str, Any]) -> dict[str, Any]:
         net = next((n for n, nodes in nets.items() if len({x["ref"] for x in nodes} & set(r["refs"])) == len(r["refs"]) and n in r["says"]), next((n for n, nodes in nets.items() if set(r["refs"]) <= {x["ref"] for x in nodes}), ""))
         say("error", f"board_{r['rule']}", f"{r['says']} ({r['on']}). It passes when {r['passes_when']}.", r["from"] or "board_facts", r["refs"], net)
     unknown = [ref for ref in unknown if not board_wiring.knows({**comps[ref], "ref": ref})]
-    return {"findings": findings, "powered": powered, "unknown": sorted(unknown), "no_voltage": sorted(dark)}
+    return {"findings": findings, "powered": powered, "unknown": sorted(unknown), "no_voltage": sorted(dark), "only_asked": sorted(asked)}
+
+
+def _low_side(mine: list[tuple[str, dict[str, str]]], volts: dict[str, dict[str, Any]], ground: re.Pattern[str]) -> float | None:
+    """What a part's lower supply pin is on: 0 V on ground or without such a pin, a negative rail, or None where HS cannot tell."""
+    for net, n in mine:
+        if _LOW_SIDE.match(n["function"] or "") and not ground.search(net):
+            v = _volts(net, volts)
+            return v if v is not None and v <= 0 else None
+    return 0.0
 
 
 def _signals(ref: str, who: str, limit: dict[str, Any], comps: dict[str, Any], nets: dict[str, Any], mine: list[tuple[str, dict[str, str]]], volts: dict[str, Any], level: dict[str, float], ends: dict[tuple[str, str], str], say: Any, kit: tuple[Any, ...]) -> None:
@@ -213,6 +290,8 @@ def in_words(got: dict[str, Any]) -> str:
         out.append(f"HS knows no voltage limit for {len(got['unknown'])} of {len(got['powered'])} powered parts ({names(got['unknown'])})")
     if got["no_voltage"]:
         out.append(f"{len(got['no_voltage'])} {'is' if len(got['no_voltage']) == 1 else 'are'} fed from a net whose voltage HS cannot tell ({names(got['no_voltage'])})")
+    if got.get("only_asked"):
+        out.append(f"for {len(got['only_asked'])} the limit is only what a shop's list says")
     return "; ".join(out) or f"all {len(got['powered'])} powered parts held to a known voltage limit"
 
 

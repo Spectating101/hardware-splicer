@@ -1,0 +1,2527 @@
+{
+  "parts": {
+    "24AA025E48": {
+      "aliases": [],
+      "canonical_part": "24AA025E48",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "8e2fa793861f7335",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VCC = +1.7V to +5.5V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8589828938677071872",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "24AA025E48TEOT": {
+      "aliases": [],
+      "canonical_part": "24AA025E48T-E/OT",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "2cb46c356f94e6fc",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VCC = +1.7V to +5.5V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8589828938677071872",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "24AA02E48": {
+      "aliases": [],
+      "canonical_part": "24AA02E48",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "b6320a0494fcdd64",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VCC = +1.7V to +5.5V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8589828938677071872",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "74AHCT125": {
+      "aliases": [],
+      "canonical_part": "74AHCT125",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "427611070905bfc6",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VCC Supply voltage 4.5 5.5 4.5 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/sn74ahct125",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "74AHCT1G86": {
+      "aliases": [],
+      "canonical_part": "74AHCT1G86",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "c2b26261aee2d7be",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VCC Supply voltage 4.5 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/sn74ahct1g86",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "74AVC8T245": {
+      "aliases": [],
+      "canonical_part": "74AVC8T245",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "9c624680320ec137",
+          "param": "supply_a",
+          "provenance": "verified_datasheet",
+          "quote": "VCCA Supply voltage 1.2 3.6 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/sn74avc8t245",
+          "unit": "V",
+          "value": 3.6
+        },
+        {
+          "as_of": "2026-12-25",
+          "id": "9dc77fe6ff29f336",
+          "param": "supply_b",
+          "provenance": "verified_datasheet",
+          "quote": "VCCB Supply voltage 1.2 3.6 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/sn74avc8t245",
+          "unit": "V",
+          "value": 3.6
+        }
+      ]
+    },
+    "74LVC1G123": {
+      "aliases": [],
+      "canonical_part": "74LVC1G123",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "d6ce28335609bfb1",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VCC supply voltage 1.65 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8588884893404680192",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "74LVC1G123DP": {
+      "aliases": [],
+      "canonical_part": "74LVC1G123DP",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "55a4c2604d5108d5",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VCC supply voltage 1.65 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8588884893404680192",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "74LVC1G123DP125": {
+      "aliases": [],
+      "canonical_part": "74LVC1G123DP,125",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "85195a75eeb6dc27",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VCC supply voltage 1.65 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8588884893404680192",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "74LVC1G80": {
+      "aliases": [],
+      "canonical_part": "74LVC1G80",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "ba8f3f21070eebb1",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "\u5668\uff0c\u9700\u5728 1.65V \u81f3 5.5V \u7684 VCC \u6761\u4ef6\u4e0b\u8fd0\u884c",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/sn74lvc1g80",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "74LVC1G86": {
+      "aliases": [],
+      "canonical_part": "74LVC1G86",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "562c2634c5d52ee1",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VCC supply voltage 1.65 - 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8586172424173850624",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "74LVC1G86GW": {
+      "aliases": [],
+      "canonical_part": "74LVC1G86GW",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "1d0ca7d0167b0a09",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VCC supply voltage 1.65 - 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8586172424173850624",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "74LVC1G86GW125": {
+      "aliases": [],
+      "canonical_part": "74LVC1G86GW,125",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "6f66a8f795293714",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VCC supply voltage 1.65 - 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8586172424173850624",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "AP63200": {
+      "aliases": [],
+      "canonical_part": "AP63200",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "524b8c4f2cd1963b",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VIN Supply Voltage 3.8 32 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8560085326523375616",
+          "unit": "V",
+          "value": 32.0
+        }
+      ]
+    },
+    "AP63201": {
+      "aliases": [],
+      "canonical_part": "AP63201",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "a88a7c23c9f48d0d",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VIN Supply Voltage 3.8 32 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8560085326523375616",
+          "unit": "V",
+          "value": 32.0
+        }
+      ]
+    },
+    "AP63203": {
+      "aliases": [],
+      "canonical_part": "AP63203",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "22462e7db19c68ff",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VIN Supply Voltage 3.8 32 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8560085326523375616",
+          "unit": "V",
+          "value": 32.0
+        }
+      ]
+    },
+    "AP63203WU": {
+      "aliases": [],
+      "canonical_part": "AP63203WU",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "7084d3af80fb19ee",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VIN Supply Voltage 3.8 32 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8560085326523375616",
+          "unit": "V",
+          "value": 32.0
+        }
+      ]
+    },
+    "AP63203WU7": {
+      "aliases": [],
+      "canonical_part": "AP63203WU-7",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "0e9e89a8f8579c8a",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VIN Supply Voltage 3.8 32 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8560085326523375616",
+          "unit": "V",
+          "value": 32.0
+        }
+      ]
+    },
+    "AP63205": {
+      "aliases": [],
+      "canonical_part": "AP63205",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "80c6b43a2d883619",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VIN Supply Voltage 3.8 32 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8560085326523375616",
+          "unit": "V",
+          "value": 32.0
+        }
+      ]
+    },
+    "AP63205WU": {
+      "aliases": [],
+      "canonical_part": "AP63205WU",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "3f02e98d43706bcb",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VIN Supply Voltage 3.8 32 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8560085326523375616",
+          "unit": "V",
+          "value": 32.0
+        }
+      ]
+    },
+    "AP63205WU7": {
+      "aliases": [],
+      "canonical_part": "AP63205WU-7",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "bf83285dc48caa80",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VIN Supply Voltage 3.8 32 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8560085326523375616",
+          "unit": "V",
+          "value": 32.0
+        }
+      ]
+    },
+    "AT24C256C": {
+      "aliases": [],
+      "canonical_part": "AT24C256C",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "27d16724cd9e7dcd",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VCC Supply Voltage 1.7 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8757862479488012288",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "AT24C256CDGKRG": {
+      "aliases": [],
+      "canonical_part": "AT24C256CDGKRG",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "2f0bc62350128222",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VCC Supply Voltage 1.7 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8757862479488012288",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "ATTINY25": {
+      "aliases": [],
+      "canonical_part": "ATTINY25",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "7644df0fd2b8ea34",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "ATtiny25/45/85: 0 \u2013 10 MHz @ 2.7 - 5.5V, 0 - 20 MHz @ 4.5 - 5.5V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8604436913642762240",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "ATTINY45": {
+      "aliases": [],
+      "canonical_part": "ATTINY45",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "6cd2dcb46b0d7b8b",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "ATtiny25/45/85: 0 \u2013 10 MHz @ 2.7 - 5.5V, 0 - 20 MHz @ 4.5 - 5.5V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8604436913642762240",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "ATTINY85": {
+      "aliases": [],
+      "canonical_part": "ATTINY85",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "1b38479868e4b844",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "ATtiny25/45/85: 0 \u2013 10 MHz @ 2.7 - 5.5V, 0 - 20 MHz @ 4.5 - 5.5V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8604436913642762240",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "ATTINY8520SU": {
+      "aliases": [],
+      "canonical_part": "ATTINY85-20SU",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "aa7a21e04d1dd29a",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "ATtiny25/45/85: 0 \u2013 10 MHz @ 2.7 - 5.5V, 0 - 20 MHz @ 4.5 - 5.5V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8604436913642762240",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "BMA400": {
+      "aliases": [],
+      "canonical_part": "BMA400",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "aa10d67bb44f904b",
+          "param": "supply@VDD",
+          "provenance": "verified_datasheet",
+          "quote": "Supply Voltage VDD 1.72 1.8 3.6 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8588912816622985216",
+          "unit": "V",
+          "value": 3.6
+        },
+        {
+          "as_of": "2026-12-25",
+          "id": "08e287fd9e4731bc",
+          "param": "supply@VDDIO",
+          "provenance": "verified_datasheet",
+          "quote": "Supply Voltage VDDIO 1.2 1.8 3.6 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8588912816622985216",
+          "unit": "V",
+          "value": 3.6
+        }
+      ]
+    },
+    "BMI270": {
+      "aliases": [],
+      "canonical_part": "BMI270",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "44c6264a5bf8977d",
+          "param": "supply@VDD",
+          "provenance": "verified_datasheet",
+          "quote": "Supply Voltage VDD 1.71 1.8 3.6 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8588905297688088576",
+          "unit": "V",
+          "value": 3.6
+        },
+        {
+          "as_of": "2026-12-25",
+          "id": "8153a66d4246adf7",
+          "param": "supply@VDDIO",
+          "provenance": "verified_datasheet",
+          "quote": "Supply Voltage VDDIO 1.2 1.8 3.6 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8588905297688088576",
+          "unit": "V",
+          "value": 3.6
+        }
+      ]
+    },
+    "BQ24072": {
+      "aliases": [],
+      "canonical_part": "BQ24072",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "00026a0785a98049",
+          "param": "supply@IN",
+          "provenance": "verified_datasheet",
+          "quote": "VI \u201972, \u201973, \u201875, '79 4.35 6.4",
+          "section": "",
+          "source_label": "",
+          "source_url": "http://www.ti.com/cn/lit/gpn/bq24075",
+          "unit": "V",
+          "value": 6.4
+        }
+      ]
+    },
+    "BQ24073": {
+      "aliases": [],
+      "canonical_part": "BQ24073",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "d19b1cae2f91f07f",
+          "param": "supply@IN",
+          "provenance": "verified_datasheet",
+          "quote": "VI \u201972, \u201973, \u201875, '79 4.35 6.4",
+          "section": "",
+          "source_label": "",
+          "source_url": "http://www.ti.com/cn/lit/gpn/bq24075",
+          "unit": "V",
+          "value": 6.4
+        }
+      ]
+    },
+    "BQ24075": {
+      "aliases": [],
+      "canonical_part": "BQ24075",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "1aea254035e0778a",
+          "param": "supply@IN",
+          "provenance": "verified_datasheet",
+          "quote": "VI \u201972, \u201973, \u201875, '79 4.35 6.4",
+          "section": "",
+          "source_label": "",
+          "source_url": "http://www.ti.com/cn/lit/gpn/bq24075",
+          "unit": "V",
+          "value": 6.4
+        }
+      ]
+    },
+    "BQ24075RGT": {
+      "aliases": [],
+      "canonical_part": "BQ24075RGT",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "4ae8dd8a03bb75d0",
+          "param": "supply@IN",
+          "provenance": "verified_datasheet",
+          "quote": "VI \u201972, \u201973, \u201875, '79 4.35 6.4",
+          "section": "",
+          "source_label": "",
+          "source_url": "http://www.ti.com/cn/lit/gpn/bq24075",
+          "unit": "V",
+          "value": 6.4
+        }
+      ]
+    },
+    "BQ24075RGTR": {
+      "aliases": [],
+      "canonical_part": "BQ24075RGTR",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "b29849a2e2688f03",
+          "param": "supply@IN",
+          "provenance": "verified_datasheet",
+          "quote": "VI \u201972, \u201973, \u201875, '79 4.35 6.4",
+          "section": "",
+          "source_label": "",
+          "source_url": "http://www.ti.com/cn/lit/gpn/bq24075",
+          "unit": "V",
+          "value": 6.4
+        }
+      ]
+    },
+    "BQ24079": {
+      "aliases": [],
+      "canonical_part": "BQ24079",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "15f51bf0522c50ca",
+          "param": "supply@IN",
+          "provenance": "verified_datasheet",
+          "quote": "VI \u201972, \u201973, \u201875, '79 4.35 6.4",
+          "section": "",
+          "source_label": "",
+          "source_url": "http://www.ti.com/cn/lit/gpn/bq24075",
+          "unit": "V",
+          "value": 6.4
+        }
+      ]
+    },
+    "DP83TC812": {
+      "aliases": [],
+      "canonical_part": "DP83TC812",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "b6d35b3a4111c253",
+          "param": "supply@VDDA",
+          "provenance": "verified_datasheet",
+          "quote": "\u5185\u6838\u7535\u6e90\u7535\u538b\uff0c3.3V 2.97 3.3 3.63 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/dp83tc812s-q1",
+          "unit": "V",
+          "value": 3.63
+        }
+      ]
+    },
+    "DP83TC812SRHARQ1": {
+      "aliases": [],
+      "canonical_part": "DP83TC812SRHARQ1",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "b8d1094d7050fd8f",
+          "param": "supply@VDDA",
+          "provenance": "verified_datasheet",
+          "quote": "\u5185\u6838\u7535\u6e90\u7535\u538b\uff0c3.3V 2.97 3.3 3.63 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/dp83tc812s-q1",
+          "unit": "V",
+          "value": 3.63
+        }
+      ]
+    },
+    "DS1233": {
+      "aliases": [],
+      "canonical_part": "DS1233",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "39102abaf0a29beb",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "Supply Voltage VCC 1.2 5.0 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8600614738099519488",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "DS12335": {
+      "aliases": [],
+      "canonical_part": "DS1233-5",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "a1a044f1e8982691",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "Supply Voltage VCC 1.2 5.0 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8600614738099519488",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "E732G4M08S1C": {
+      "aliases": [],
+      "canonical_part": "E73-2G4M08S1C",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "14338ab2440c6a34",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "\u5de5\u4f5c\u7535\u538b (V) 1.7 3.3 5.5 \u22653.3V \u53ef\u4fdd\u8bc1\u8f93\u51fa\u529f\u7387",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8757809255427002368",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "H9HCNNN8KUMLHRNME": {
+      "aliases": [],
+      "canonical_part": "H9HCNNN8KUMLHR-NME",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "78dd7a30499e8ecf",
+          "param": "supply@VDD1",
+          "provenance": "verified_datasheet",
+          "quote": "Core Power 1 VDD1 1.70 1.80 1.95 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8589839337694670848",
+          "unit": "V",
+          "value": 1.95
+        },
+        {
+          "as_of": "2026-12-25",
+          "id": "4d9ecd5f313be453",
+          "param": "supply@VDD2",
+          "provenance": "verified_datasheet",
+          "quote": "Core Power 2 & CA Power VDD2 1.06 1.10 1.17 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8589839337694670848",
+          "unit": "V",
+          "value": 1.17
+        }
+      ]
+    },
+    "ICE40UP5K": {
+      "aliases": [],
+      "canonical_part": "ICE40UP5K",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "68bb3077bd6194fe",
+          "param": "supply@VCC",
+          "provenance": "verified_datasheet",
+          "quote": "VCC1 Core Supply Voltage 1.14 1.26 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8589041697455661056",
+          "unit": "V",
+          "value": 1.26
+        }
+      ]
+    },
+    "ICE40UP5KSG48I": {
+      "aliases": [],
+      "canonical_part": "ICE40UP5K-SG48I",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "57b93a713cab7c1f",
+          "param": "supply@VCC",
+          "provenance": "verified_datasheet",
+          "quote": "VCC1 Core Supply Voltage 1.14 1.26 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8589041697455661056",
+          "unit": "V",
+          "value": 1.26
+        }
+      ]
+    },
+    "INA180": {
+      "aliases": [],
+      "canonical_part": "INA180",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "8679e02f8eebf282",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "\u7531 2.7V \u81f3 5.5V \u5355\u7535\u6e90\u4f9b\u7535",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/ina180",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "INA180A1": {
+      "aliases": [],
+      "canonical_part": "INA180A1",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "b9b0f28ef376ea04",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "\u7531 2.7V \u81f3 5.5V \u5355\u7535\u6e90\u4f9b\u7535",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/ina180",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "INA180A2": {
+      "aliases": [],
+      "canonical_part": "INA180A2",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "aad701910398fc9c",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "\u7531 2.7V \u81f3 5.5V \u5355\u7535\u6e90\u4f9b\u7535",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/ina180",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "INA180A3": {
+      "aliases": [],
+      "canonical_part": "INA180A3",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "7b15488336246084",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "\u7531 2.7V \u81f3 5.5V \u5355\u7535\u6e90\u4f9b\u7535",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/ina180",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "INA180A3IDBVR": {
+      "aliases": [],
+      "canonical_part": "INA180A3IDBVR",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "0beb9a0b325aa5e2",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "\u7531 2.7V \u81f3 5.5V \u5355\u7535\u6e90\u4f9b\u7535",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/ina180",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "INA180A4": {
+      "aliases": [],
+      "canonical_part": "INA180A4",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "2af1c184cefb109f",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "\u7531 2.7V \u81f3 5.5V \u5355\u7535\u6e90\u4f9b\u7535",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/ina180",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "INA260": {
+      "aliases": [],
+      "canonical_part": "INA260",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "cf8d8c615d3de6c2",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VS Operating supply voltage 2.7 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/ds/symlink/ina260.pdf",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "INA260AIPWR": {
+      "aliases": [],
+      "canonical_part": "INA260AIPWR",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "fd5a2fc06cf04faf",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VS Operating supply voltage 2.7 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/ds/symlink/ina260.pdf",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "LFE5U25F7BG256I": {
+      "aliases": [],
+      "canonical_part": "LFE5U-25F-7BG256I",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "3933efe31e8470df",
+          "param": "supply@VCCIO",
+          "provenance": "verified_datasheet",
+          "quote": "VCCIO2, 3 I/O Driver Supply Voltage \u2014 1.14 3.465 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8589036381879848960",
+          "unit": "V",
+          "value": 3.465
+        }
+      ]
+    },
+    "LIS2DW12": {
+      "aliases": [],
+      "canonical_part": "LIS2DW12",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "b585f172e2d1e0c2",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "Vdd Supply voltage 1.62 1.8 3.6 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8588886845534965760",
+          "unit": "V",
+          "value": 3.6
+        }
+      ]
+    },
+    "LIS2DW12TR": {
+      "aliases": [],
+      "canonical_part": "LIS2DW12TR",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "d22af809fddf465d",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "Vdd Supply voltage 1.62 1.8 3.6 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8588886845534965760",
+          "unit": "V",
+          "value": 3.6
+        }
+      ]
+    },
+    "LM74700": {
+      "aliases": [],
+      "canonical_part": "LM74700",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "a195d58da305f2c2",
+          "param": "input",
+          "provenance": "verified_datasheet",
+          "quote": "ANODE to GND \u201360 60",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/lm74700-q1",
+          "unit": "V",
+          "value": 60.0
+        }
+      ]
+    },
+    "LM74700Q1": {
+      "aliases": [],
+      "canonical_part": "LM74700-Q1",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "23ad46070f6e9967",
+          "param": "input",
+          "provenance": "verified_datasheet",
+          "quote": "ANODE to GND \u201360 60",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/lm74700-q1",
+          "unit": "V",
+          "value": 60.0
+        }
+      ]
+    },
+    "LM74700QDBVRQ1": {
+      "aliases": [],
+      "canonical_part": "LM74700QDBVRQ1",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "a4f1273714e2797d",
+          "param": "input",
+          "provenance": "verified_datasheet",
+          "quote": "ANODE to GND \u201360 60",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/lm74700-q1",
+          "unit": "V",
+          "value": 60.0
+        }
+      ]
+    },
+    "LMR36510": {
+      "aliases": [],
+      "canonical_part": "LMR36510",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "fe669ec800f6d298",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VIN \u81f3 PGND 4.2 65 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/lmr36510",
+          "unit": "V",
+          "value": 65.0
+        }
+      ]
+    },
+    "LMR36510ADDA": {
+      "aliases": [],
+      "canonical_part": "LMR36510ADDA",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "42f8ec01337f8f12",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VIN \u81f3 PGND 4.2 65 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/lmr36510",
+          "unit": "V",
+          "value": 65.0
+        }
+      ]
+    },
+    "LMR36510ADDAR": {
+      "aliases": [],
+      "canonical_part": "LMR36510ADDAR",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "a8eec93f3395d2dd",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VIN \u81f3 PGND 4.2 65 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/lmr36510",
+          "unit": "V",
+          "value": 65.0
+        }
+      ]
+    },
+    "LP5907": {
+      "aliases": [],
+      "canonical_part": "LP5907",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "4665c6947420f0b2",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VIN Input supply voltage 2.2 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/lp5907",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "LP5907MFX18": {
+      "aliases": [],
+      "canonical_part": "LP5907MFX-1.8",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "c92af2ba53e0b066",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VIN Input supply voltage 2.2 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/lp5907",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "LP5907MFX18NOPB": {
+      "aliases": [],
+      "canonical_part": "LP5907MFX-1.8/NOPB",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "5aa2f6fa6420292f",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VIN Input supply voltage 2.2 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/lp5907",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "LP5907MFX33": {
+      "aliases": [],
+      "canonical_part": "LP5907MFX-3.3",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "751a330520247374",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VIN Input supply voltage 2.2 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/lp5907",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "LP5907MFX33NOPB": {
+      "aliases": [],
+      "canonical_part": "LP5907MFX-3.3/NOPB",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "87986f83e00b87ee",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VIN Input supply voltage 2.2 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/lp5907",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "LTC2954": {
+      "aliases": [],
+      "canonical_part": "LTC2954",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "c001abbaa433ad07",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VIN Supply Voltage Range Steady State Operation l 2.7 26.4 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8589785117767344128",
+          "unit": "V",
+          "value": 26.4
+        }
+      ]
+    },
+    "LTC2954CTS82": {
+      "aliases": [],
+      "canonical_part": "LTC2954CTS8-2",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "4aca7362d6d52c00",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VIN Supply Voltage Range Steady State Operation l 2.7 26.4 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8589785117767344128",
+          "unit": "V",
+          "value": 26.4
+        }
+      ]
+    },
+    "MAX17048": {
+      "aliases": [],
+      "canonical_part": "MAX17048",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "7e430a8dbcbd9f6a",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "Supply Voltage VDD (Note 2) 2.5 4.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8588907428524003328",
+          "unit": "V",
+          "value": 4.5
+        }
+      ]
+    },
+    "MAX17048G": {
+      "aliases": [
+        "MAX17048G"
+      ],
+      "canonical_part": "MAX17048G+",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "afbfec9c71010428",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "Supply Voltage VDD (Note 2) 2.5 4.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8588907428524003328",
+          "unit": "V",
+          "value": 4.5
+        }
+      ]
+    },
+    "MAX17048GT10": {
+      "aliases": [],
+      "canonical_part": "MAX17048G+T10",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "b21c1b9695d449e7",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "Supply Voltage VDD (Note 2) 2.5 4.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8588907428524003328",
+          "unit": "V",
+          "value": 4.5
+        }
+      ]
+    },
+    "MAX2120": {
+      "aliases": [],
+      "canonical_part": "MAX2120",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "4989b740225b8f8d",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "Supply Voltage 3.13 3.3 3.47 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8590906945140711424",
+          "unit": "V",
+          "value": 3.47
+        }
+      ]
+    },
+    "MAX2120CTI": {
+      "aliases": [],
+      "canonical_part": "MAX2120CTI+",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "fcf6cd15f1be9d94",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "Supply Voltage 3.13 3.3 3.47 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8590906945140711424",
+          "unit": "V",
+          "value": 3.47
+        }
+      ]
+    },
+    "MCP4651": {
+      "aliases": [],
+      "canonical_part": "MCP4651",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "b402e794388354df",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "Supply Voltage VDD 2.7 \u2014 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8588883443220959232",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "MCP4651503EST": {
+      "aliases": [],
+      "canonical_part": "MCP4651-503E/ST",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "895abdd938188202",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "Supply Voltage VDD 2.7 \u2014 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8588883443220959232",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "MCP6292IDDFR": {
+      "aliases": [],
+      "canonical_part": "MCP6292IDDFR",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "c654690c5d4928ca",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VS Supply voltage 2.4 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/mcp6292",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "MIC5504": {
+      "aliases": [],
+      "canonical_part": "MIC5504",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "c4bb5ac86c5559fd",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "+2.5V to +5.5V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8588893441598640128",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "MIC550418YM5": {
+      "aliases": [],
+      "canonical_part": "MIC5504-1.8YM5",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "12b9cb34d56eb712",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "+2.5V to +5.5V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8588893441598640128",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "MIC550418YM5TR": {
+      "aliases": [],
+      "canonical_part": "MIC5504-1.8YM5-TR",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "d69e6143432587f8",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "+2.5V to +5.5V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8588893441598640128",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "MT25QL01GBBB8ESF0SIT": {
+      "aliases": [],
+      "canonical_part": "MT25QL01GBBB8ESF-0SIT",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "8796955d75987f5c",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VCC Supply voltage 2.7 3.6 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8588952500439830528",
+          "unit": "V",
+          "value": 3.6
+        }
+      ]
+    },
+    "OPA2320": {
+      "aliases": [],
+      "canonical_part": "OPA2320",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "90ba03b1f302d489",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VS \u989d\u5b9a\u7535\u538b 1.8 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/opa320",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "OPA2320AIDR": {
+      "aliases": [],
+      "canonical_part": "OPA2320AIDR",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "78679a4c9fc36f38",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VS \u989d\u5b9a\u7535\u538b 1.8 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/opa320",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "PCM1804": {
+      "aliases": [],
+      "canonical_part": "PCM1804",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "4de24fbd60952359",
+          "param": "supply@VCC",
+          "provenance": "verified_datasheet",
+          "quote": "Analog supply voltage, VCC 4.75 5 5.25 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/pcm1804",
+          "unit": "V",
+          "value": 5.25
+        },
+        {
+          "as_of": "2026-12-25",
+          "id": "d2ac2ebbfa1f0152",
+          "param": "supply@VDD",
+          "provenance": "verified_datasheet",
+          "quote": "Digital supply voltage, VDD 3 3.3 3.6 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/pcm1804",
+          "unit": "V",
+          "value": 3.6
+        }
+      ]
+    },
+    "PCM1804DBR": {
+      "aliases": [],
+      "canonical_part": "PCM1804DBR",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "2bb4729b8f238b18",
+          "param": "supply@VCC",
+          "provenance": "verified_datasheet",
+          "quote": "Analog supply voltage, VCC 4.75 5 5.25 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/pcm1804",
+          "unit": "V",
+          "value": 5.25
+        },
+        {
+          "as_of": "2026-12-25",
+          "id": "0ebc5891db26af20",
+          "param": "supply@VDD",
+          "provenance": "verified_datasheet",
+          "quote": "Digital supply voltage, VDD 3 3.3 3.6 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/pcm1804",
+          "unit": "V",
+          "value": 3.6
+        }
+      ]
+    },
+    "PI3USB102G": {
+      "aliases": [],
+      "canonical_part": "PI3USB102G",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "d2970ed620917228",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VDD Operating Range: 3.0V to 5.5V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8588881815931400192",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "PI3USB102GZLEX": {
+      "aliases": [],
+      "canonical_part": "PI3USB102GZLEX",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "979cf89044641e02",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VDD Operating Range: 3.0V to 5.5V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8588881815931400192",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "PT4115": {
+      "aliases": [],
+      "canonical_part": "PT4115",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "e961a5b2d31fa193",
+          "param": "input",
+          "provenance": "verified_datasheet",
+          "quote": "VIN Input Voltage 6 30 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8586203425385664512",
+          "unit": "V",
+          "value": 30.0
+        }
+      ]
+    },
+    "PT4115B89E": {
+      "aliases": [],
+      "canonical_part": "PT4115B89E",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "d7385d06bccd6974",
+          "param": "input",
+          "provenance": "verified_datasheet",
+          "quote": "VIN Input Voltage 6 30 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8586203425385664512",
+          "unit": "V",
+          "value": 30.0
+        }
+      ]
+    },
+    "QMA6100P": {
+      "aliases": [],
+      "canonical_part": "QMA6100P",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "fc4c5945d9fbc1db",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "Supply voltage VDD VDD, for internal blocks 1.71 3.3 3.6 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8589834487811891200",
+          "unit": "V",
+          "value": 3.6
+        }
+      ]
+    },
+    "SN74AHCT125": {
+      "aliases": [],
+      "canonical_part": "SN74AHCT125",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "6edb9105c0a1fe65",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VCC Supply voltage 4.5 5.5 4.5 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/sn74ahct125",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "SN74AHCT125DR": {
+      "aliases": [],
+      "canonical_part": "SN74AHCT125DR",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "6746a00c6540b08c",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VCC Supply voltage 4.5 5.5 4.5 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/sn74ahct125",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "SN74AHCT125PWR": {
+      "aliases": [],
+      "canonical_part": "SN74AHCT125PWR",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "bb2532d4b8a031cd",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VCC Supply voltage 4.5 5.5 4.5 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/sn74ahct125",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "SN74AHCT1G86": {
+      "aliases": [],
+      "canonical_part": "SN74AHCT1G86",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "6f3f68d5696821bd",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VCC Supply voltage 4.5 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/sn74ahct1g86",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "SN74AHCT1G86DBVR": {
+      "aliases": [],
+      "canonical_part": "SN74AHCT1G86DBVR",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "4182a505a205fc34",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VCC Supply voltage 4.5 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/sn74ahct1g86",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "SN74AVC8T245": {
+      "aliases": [],
+      "canonical_part": "SN74AVC8T245",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "5f39c623aa1ed7be",
+          "param": "supply_a",
+          "provenance": "verified_datasheet",
+          "quote": "VCCA Supply voltage 1.2 3.6 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/sn74avc8t245",
+          "unit": "V",
+          "value": 3.6
+        },
+        {
+          "as_of": "2026-12-25",
+          "id": "43eaad29a5c16a5e",
+          "param": "supply_b",
+          "provenance": "verified_datasheet",
+          "quote": "VCCB Supply voltage 1.2 3.6 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/sn74avc8t245",
+          "unit": "V",
+          "value": 3.6
+        }
+      ]
+    },
+    "SN74AVC8T245PWR": {
+      "aliases": [],
+      "canonical_part": "SN74AVC8T245PWR",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "7a7fec4e4eceb848",
+          "param": "supply_a",
+          "provenance": "verified_datasheet",
+          "quote": "VCCA Supply voltage 1.2 3.6 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/sn74avc8t245",
+          "unit": "V",
+          "value": 3.6
+        },
+        {
+          "as_of": "2026-12-25",
+          "id": "ffb5ee5a249b2bcb",
+          "param": "supply_b",
+          "provenance": "verified_datasheet",
+          "quote": "VCCB Supply voltage 1.2 3.6 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/sn74avc8t245",
+          "unit": "V",
+          "value": 3.6
+        }
+      ]
+    },
+    "SN74LVC1G80": {
+      "aliases": [],
+      "canonical_part": "SN74LVC1G80",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "0b4d74eb7b73e595",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "\u5668\uff0c\u9700\u5728 1.65V \u81f3 5.5V \u7684 VCC \u6761\u4ef6\u4e0b\u8fd0\u884c",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/sn74lvc1g80",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "SN74LVC1G80DCKR": {
+      "aliases": [],
+      "canonical_part": "SN74LVC1G80DCKR",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "3e8d711760f25341",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "\u5668\uff0c\u9700\u5728 1.65V \u81f3 5.5V \u7684 VCC \u6761\u4ef6\u4e0b\u8fd0\u884c",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/sn74lvc1g80",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "STM32G031": {
+      "aliases": [],
+      "canonical_part": "STM32G031",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "a26cd3f12ca7dfb7",
+          "param": "supply@VDD",
+          "provenance": "verified_datasheet",
+          "quote": "VDD Standard operating voltage - 1.7(1) 3.6 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8588884713612726272",
+          "unit": "V",
+          "value": 3.6
+        }
+      ]
+    },
+    "STM32G031K8T6": {
+      "aliases": [],
+      "canonical_part": "STM32G031K8T6",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "ebad91c0b5b357b1",
+          "param": "supply@VDD",
+          "provenance": "verified_datasheet",
+          "quote": "VDD Standard operating voltage - 1.7(1) 3.6 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8588884713612726272",
+          "unit": "V",
+          "value": 3.6
+        }
+      ]
+    },
+    "SY8089": {
+      "aliases": [],
+      "canonical_part": "SY8089",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "38ef36c731c67d6c",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "Input Voltage Range VIN 2.7 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8586176255963615232",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "SY8089A": {
+      "aliases": [],
+      "canonical_part": "SY8089A",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "46e68d0208473e09",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "Input Voltage Range VIN 2.7 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8586176255963615232",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "SY8089AAAC": {
+      "aliases": [],
+      "canonical_part": "SY8089AAAC",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "76638dd70290deee",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "Input Voltage Range VIN 2.7 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8586176255963615232",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "TLV3501": {
+      "aliases": [],
+      "canonical_part": "TLV3501",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "5b8bb3bd1c736782",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VS Supply voltage 2.2 2.7 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/tlv3502",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "TLV3501AIDBVR": {
+      "aliases": [],
+      "canonical_part": "TLV3501AIDBVR",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "6d36db2fc6e9ab0b",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VS Supply voltage 2.2 2.7 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/tlv3502",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "TLV7031": {
+      "aliases": [],
+      "canonical_part": "TLV7031",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "073c50a9f0b9ca9a",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "Supply voltage VS = VCC \u2013 VEE 1.6 6.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/tlv7042",
+          "unit": "V",
+          "value": 6.5
+        }
+      ]
+    },
+    "TLV7031DBVR": {
+      "aliases": [],
+      "canonical_part": "TLV7031DBVR",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "84962532ecc620b6",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "Supply voltage VS = VCC \u2013 VEE 1.6 6.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/tlv7042",
+          "unit": "V",
+          "value": 6.5
+        }
+      ]
+    },
+    "TLV73312": {
+      "aliases": [],
+      "canonical_part": "TLV73312",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "19fb29b1aa787e46",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VIN Input voltage 1.4 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/tlv733p",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "TLV73312PDBVR": {
+      "aliases": [],
+      "canonical_part": "TLV73312PDBVR",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "481d0596e53db12e",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VIN Input voltage 1.4 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/tlv733p",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "TLV73325": {
+      "aliases": [],
+      "canonical_part": "TLV73325",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "e38114a3aea0aec2",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VIN Input voltage 1.4 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/tlv733p",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "TLV73325PDBVR": {
+      "aliases": [],
+      "canonical_part": "TLV73325PDBVR",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "ab8376e1557f999b",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VIN Input voltage 1.4 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/tlv733p",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "TLV74018": {
+      "aliases": [],
+      "canonical_part": "TLV74018",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "cbb272823d31bb07",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VIN \u8f93\u5165\u7535\u538b 1.4 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/tlv740p",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "TLV74018PDBVR": {
+      "aliases": [],
+      "canonical_part": "TLV74018PDBVR",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "06b968398f7f2b82",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VIN \u8f93\u5165\u7535\u538b 1.4 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/tlv740p",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "TMC2240": {
+      "aliases": [],
+      "canonical_part": "TMC2240",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "a7f5d6ef21fbe5f9",
+          "param": "supply@VS",
+          "provenance": "verified_datasheet",
+          "quote": "Supply Voltage Range VS 4.5 36 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8590903627668004864",
+          "unit": "V",
+          "value": 36.0
+        }
+      ]
+    },
+    "TMC2240ATJT": {
+      "aliases": [],
+      "canonical_part": "TMC2240ATJ+T",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "06e07ba12a543bea",
+          "param": "supply@VS",
+          "provenance": "verified_datasheet",
+          "quote": "Supply Voltage Range VS 4.5 36 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8590903627668004864",
+          "unit": "V",
+          "value": 36.0
+        }
+      ]
+    },
+    "TMP235": {
+      "aliases": [],
+      "canonical_part": "TMP235",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "0f94a33aa58585af",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "Input voltage (TMP235) 2.3 5.5",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/tmp235",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "TMP235A4DBZR": {
+      "aliases": [],
+      "canonical_part": "TMP235A4DBZR",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "85213e1396b20c5b",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "Input voltage (TMP235) 2.3 5.5",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/tmp235",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "TPS60403": {
+      "aliases": [],
+      "canonical_part": "TPS60403",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "b6acce4bf7316ad2",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "Input voltage range, VI 1.8 5.25 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/tps60403",
+          "unit": "V",
+          "value": 5.25
+        }
+      ]
+    },
+    "TPS60403DBVR": {
+      "aliases": [],
+      "canonical_part": "TPS60403DBVR",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "964434b6f012c851",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "Input voltage range, VI 1.8 5.25 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/tps60403",
+          "unit": "V",
+          "value": 5.25
+        }
+      ]
+    },
+    "TPS63802": {
+      "aliases": [],
+      "canonical_part": "TPS63802",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "b2e1dc534035dd8d",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VI Input voltage 1.3 (1) 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/tps63802",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "TPS63802DLAR": {
+      "aliases": [],
+      "canonical_part": "TPS63802DLAR",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "daf66bbd043f792a",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VI Input voltage 1.3 (1) 5.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/tps63802",
+          "unit": "V",
+          "value": 5.5
+        }
+      ]
+    },
+    "TPS7A8500": {
+      "aliases": [],
+      "canonical_part": "TPS7A8500",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "9521b7148d46bfce",
+          "param": "supply@VIN",
+          "provenance": "verified_datasheet",
+          "quote": "VIN Input supply voltage range 1.1 6.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/tps7a85",
+          "unit": "V",
+          "value": 6.5
+        },
+        {
+          "as_of": "2026-12-25",
+          "id": "6c377deb3fef1fbf",
+          "param": "supply@BIAS",
+          "provenance": "verified_datasheet",
+          "quote": "VBIAS Bias supply voltage range (1) 3.0 6.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/tps7a85",
+          "unit": "V",
+          "value": 6.5
+        }
+      ]
+    },
+    "TPS7A8500RGRR": {
+      "aliases": [],
+      "canonical_part": "TPS7A8500RGRR",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "4daed5d5e4b19021",
+          "param": "supply@VIN",
+          "provenance": "verified_datasheet",
+          "quote": "VIN Input supply voltage range 1.1 6.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/tps7a85",
+          "unit": "V",
+          "value": 6.5
+        },
+        {
+          "as_of": "2026-12-25",
+          "id": "d23a631b314869be",
+          "param": "supply@BIAS",
+          "provenance": "verified_datasheet",
+          "quote": "VBIAS Bias supply voltage range (1) 3.0 6.5 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/tps7a85",
+          "unit": "V",
+          "value": 6.5
+        }
+      ]
+    },
+    "TPS7B6950": {
+      "aliases": [],
+      "canonical_part": "TPS7B6950",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "394aec9284a9fabb",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VI Unregulated input voltage 4 40 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/tps7b69-q1",
+          "unit": "V",
+          "value": 40.0
+        }
+      ]
+    },
+    "TPS7B6950QDCYRQ1": {
+      "aliases": [],
+      "canonical_part": "TPS7B6950QDCYRQ1",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "6e2e74852258d987",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "VI Unregulated input voltage 4 40 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/tps7b69-q1",
+          "unit": "V",
+          "value": 40.0
+        }
+      ]
+    },
+    "TXS0101": {
+      "aliases": [],
+      "canonical_part": "TXS0101",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "db9fb41b366e7caf",
+          "param": "supply_b",
+          "provenance": "verified_datasheet",
+          "quote": "VCCB \u7535\u6e90\u7535\u538b\u4e3a 2.3V \u81f3 5.5V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/txs0101",
+          "unit": "V",
+          "value": 5.5
+        },
+        {
+          "as_of": "2026-12-25",
+          "id": "522247d3cc9de35c",
+          "param": "supply_a",
+          "provenance": "verified_datasheet",
+          "quote": "A \u7aef\u53e3\u7535\u6e90\u7535\u538b\u30021.65V \u2264 VCCA \u2264 3.6V \u4e14 VCCA \u2264 VCCB",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/txs0101",
+          "unit": "V",
+          "value": 3.6
+        }
+      ]
+    },
+    "TXS0101DBVR": {
+      "aliases": [],
+      "canonical_part": "TXS0101DBVR",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "6402fecbc3e9484c",
+          "param": "supply_b",
+          "provenance": "verified_datasheet",
+          "quote": "VCCB \u7535\u6e90\u7535\u538b\u4e3a 2.3V \u81f3 5.5V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/txs0101",
+          "unit": "V",
+          "value": 5.5
+        },
+        {
+          "as_of": "2026-12-25",
+          "id": "655a7416f73ebd90",
+          "param": "supply_a",
+          "provenance": "verified_datasheet",
+          "quote": "A \u7aef\u53e3\u7535\u6e90\u7535\u538b\u30021.65V \u2264 VCCA \u2264 3.6V \u4e14 VCCA \u2264 VCCB",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/txs0101",
+          "unit": "V",
+          "value": 3.6
+        }
+      ]
+    },
+    "UCC27524A": {
+      "aliases": [],
+      "canonical_part": "UCC27524A",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "6d48bb7f0d3eb3d7",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "\u7535\u6e90\u7535\u538b\uff0cVDD 4.5 12 18 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/ucc27524a",
+          "unit": "V",
+          "value": 18.0
+        }
+      ]
+    },
+    "UCC27524ADR": {
+      "aliases": [],
+      "canonical_part": "UCC27524ADR",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "3c0b6b8112ea5e86",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "\u7535\u6e90\u7535\u538b\uff0cVDD 4.5 12 18 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://www.ti.com/cn/lit/gpn/ucc27524a",
+          "unit": "V",
+          "value": 18.0
+        }
+      ]
+    },
+    "XC6206": {
+      "aliases": [],
+      "canonical_part": "XC6206",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "d8d3b54d7077bfea",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "Input Voltage VIN - 1.8 - 6.0 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8579707861620228096",
+          "unit": "V",
+          "value": 6.0
+        }
+      ]
+    },
+    "XC6206P332MR": {
+      "aliases": [],
+      "canonical_part": "XC6206P332MR",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "616c0e02b267fc81",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "Input Voltage VIN - 1.8 - 6.0 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8579707861620228096",
+          "unit": "V",
+          "value": 6.0
+        }
+      ]
+    },
+    "XC6206P332MRG": {
+      "aliases": [],
+      "canonical_part": "XC6206P332MR-G",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "0821fcf5724c819c",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "Input Voltage VIN - 1.8 - 6.0 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8579707861620228096",
+          "unit": "V",
+          "value": 6.0
+        }
+      ]
+    },
+    "XC6206P332PR": {
+      "aliases": [],
+      "canonical_part": "XC6206P332PR",
+      "facts": [
+        {
+          "as_of": "2026-12-25",
+          "id": "2b5febfe7e405584",
+          "param": "supply",
+          "provenance": "verified_datasheet",
+          "quote": "Input Voltage VIN - 1.8 - 6.0 V",
+          "section": "",
+          "source_label": "",
+          "source_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8579707861620228096",
+          "unit": "V",
+          "value": 6.0
+        }
+      ]
+    }
+  },
+  "schema_version": "hardware_splicer.part_facts_index.v1"
+}
