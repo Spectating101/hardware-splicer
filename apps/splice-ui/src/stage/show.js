@@ -60,7 +60,9 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
     return best;
   })();
   let playing = null; // what HS worked out for the part that hangs in front: {run, since}
-  let held = null; let lead = null; let over = null; let running = true; let cased = true; let wasStill = false; const solid = all.flatMap((t) => { const got = []; t.stand.traverse((o) => { if (!o.isMesh || o.renderOrder === 6) return; o.geometry.boundingBox ?? o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; for (let i = 0; i < 8; i += 1) got.push(new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(o.matrixWorld)); }); return got; });
+  let held = null; let lead = null; let over = null; let running = true; let cased = true; let wasStill = false;
+  // what the window is set to: a body that bends has the bounds of all its shapes at once, so it does not count
+  const solid = all.flatMap((t) => { const got = []; t.stand.traverse((o) => { if (!o.isMesh || o.renderOrder === 6 || o.morphTargetInfluences) return; o.geometry.boundingBox ?? o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; for (let i = 0; i < 8; i += 1) got.push(new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(o.matrixWorld)); }); return got; });
   const see = (dir, fill) => room.seeing(whole, dir, fill, solid); const eye = () => see(HOME);
   const of = (key) => all.find((t) => t.key === key);
   const centre = (part) => { const b = new THREE.Box3(); part.meshes.forEach((m) => b.expandByObject(m)); return b; };
