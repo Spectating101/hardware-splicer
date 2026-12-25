@@ -39,7 +39,7 @@ export function staysShut(devices, things, key, part) {
 function Load({ s, colours }) {
   const ends = [s.gives_a ?? []].flat(); const long = Math.max(ends.at(-1) ?? 0, s.most_a ?? 0) * 1.08 || 1; const at = (a) => `${(100 * a) / long}%`; const span = (a) => (a[0] === a.at(-1) ? `${a[0]}` : `${a[0]} to ${a.at(-1)}`);
   return <span className="gs-load" data-state={s.state}><span>{s.loads.map((l) => l.a && <i key={`${l.device}/${l.module}`} style={{ width: at(l.a[1]), background: `linear-gradient(90deg, ${colours[l.device] ?? "#8896a4"} ${(100 * l.a[0]) / (l.a[1] || 1)}%, transparent 0), color-mix(in srgb, ${colours[l.device] ?? "#8896a4"} 45%, transparent)` }} title={`${l.part} ${span(l.a)} A`} />)}{ends.map((a, i) => <u key={i} style={{ left: at(a) }} />)}</span>
-    <small>{span([s.least_a, s.most_a])} A{ends.length ? ` of ${span(ends)} A` : ""}</small></span>;
+    <small>takes {span([s.least_a, s.most_a])} A{ends.length ? `, it gives ${span(ends)} A` : ""}</small></span>;
 }
 
 /**
@@ -61,6 +61,7 @@ export default function GlassStage({ devices, parts, rows, runs = [], supplies =
   const [kept, setKept] = useState([]); // [{key, part}]: joined, and still out while another one is fetched
   const [shut, setShut] = useState(null); // {key, part, why}: what must never be opened, and HS's reason
   const [tried, setTried] = useState(null); const [trials, setTrials] = useState({}); const [added, setAdded] = useState([]); // the offer whose lead is drawn, HS's answers for such, the pieces put in
+  const [met, setMet] = useState(false); // it has been seen to meet its end: only then does the next step make sense
   const [act, setAct] = useState(null); const [hand, setHand] = useState({ volts: null, swapped: false, slow: false }); // what it does at this moment, and what the person does with it
   const [on, setOn] = useState({ casing: true, running: true, sound: false });
   const [meter, setMeter] = useState(null); const [places, setPlaces] = useState({}); // null: put away, else the contact it is at; what HS says of the contacts, by part
@@ -94,7 +95,7 @@ export default function GlassStage({ devices, parts, rows, runs = [], supplies =
       for (const [i, p] of (s.probes ?? []).entries()) { const e = words.current[`pin ${i}`]; if (e && e.textContent !== p.name) e.textContent = p.name; put(`pin ${i}`, i ? "left" : "right", p.at); }
       for (const k of s.kept ?? []) { put(`kept ${k.part}`, "over", k.at); const e = words.current[`amps ${k.part}`]; const text = k.refused ? "stands" : k.amps != null ? `${k.amps.toFixed(2)} A` : ""; if (e && e.textContent !== text) e.textContent = text; }
       for (const p of s.pulled ?? []) put(`pulled ${p.part}`, "over", p.at);
-      const count = words.current.count; if (count) { const text = countsAt(does.current, d?.position).map((c) => `${c.count.toLocaleString("en")} at ${c.per_inch} to the inch`).join("\n"); if (count.textContent !== text) count.textContent = text; }
+      const count = words.current.count; if (count) { const text = countsAt(does.current, d?.position).map((c) => `${c.count.toLocaleString("en")} counts, if its strip has ${c.per_inch} to the inch`).join("\n"); if (count.textContent !== text) count.textContent = text; }
       const said = d?.state ? `${d.state}|${d.says}` : ""; if (said !== acts) { acts = said; setAct(d?.state ? { state: d.state, says: d.says } : null); }
       const word = `${o?.key}/${o?.part} ${h?.key}/${h?.part}`; if (word !== was) { was = word; setOver(o ? { key: o.key, part: o.part } : null); setNear(Boolean(h)); }
     };
@@ -119,8 +120,8 @@ export default function GlassStage({ devices, parts, rows, runs = [], supplies =
   const id = (o) => `${o.need.row.key}/${partKey(o.key, o.part)}`;
   const offers = useMemo(() => wants.flatMap((w) => w.offers.map((o) => ({ ...o, need: w }))), [wants]);
   const shown = offers.find((o) => id(o) === tried) ?? null; const shownId = shown && id(shown); const refused = shown?.state === "refused";
-  const own = offers.find((o) => o.need.joined && o.source.name === o.need.joined.a) ?? offers.find((o) => o.state !== "refused" && !o.own); const ownId = own && id(own); // another device could do it: its lead draws itself, to be seen; joined it is not
-  useEffect(() => { if (!near || tried || !ownId) return undefined; if (own.need.joined) { setTried(ownId); return undefined; } const t = setTimeout(() => setTried(ownId), 700); return () => clearTimeout(t); }, [near, tried, ownId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const own = offers.find((o) => o.need.joined && o.source.name === o.need.joined.a) ?? offers.find((o) => o.state !== "refused" && !o.own); const ownId = own && id(own); // what is joined has its lead at once; what only could feed it waits until the person says so
+  useEffect(() => { if (!near || tried || !ownId) return undefined; if (own.need.joined) setTried(ownId); return undefined; }, [near, tried, ownId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // what HS works out: for what is joined it stands in the splice, for what is only tried it is asked
   const answer = JSON.stringify(rows.map((r) => [r.key, r.state, r.join?.a])) + added.map((p) => p.name).join(); useEffect(() => { setTrials({}); }, [answer]);
@@ -191,6 +192,7 @@ export default function GlassStage({ devices, parts, rows, runs = [], supplies =
     return () => { clearTimeout(t); for (const k of ["pointerdown", "keydown", "wheel"]) window.removeEventListener(k, end); api.current?.paint?.(stop.key, {}); };
   }, [stop]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => { setMet(false); }, [held?.key, held?.part, tried]); useEffect(() => { if (act?.state === "end") setMet(true); }, [act?.state]);
   const step = () => { setHand((h) => ({ ...h, volts: null, swapped: false })); if (piece) setAdded((l) => [...l, next.piece]); if (along) api.current?.along(along.id); onNext(next, trial ? { row: shown.need.row, source: shown.source } : null); };
   const back = useCallback((put) => { const { parts: all, held: has, onTake: take, onPick: open } = now.current; const p = all.find((x) => x.device === has?.key && x.module === has?.part); if (put && p) take(p, false); const last = put ? now.current.kept.at(-1) ?? null : null; api.current?.back(Boolean(last)); setKept((l) => (last ? l.slice(0, -1) : [])); setHeld(last); setTried(null); if (!last) setAdded([]); open(last ? all.find((x) => x.device === last.key && x.module === last.part)?.key ?? null : null); }, []);
   useEffect(() => {
@@ -212,8 +214,9 @@ export default function GlassStage({ devices, parts, rows, runs = [], supplies =
   const gap = (pulled?.parts ?? []).map((m) => `the ${small(partName(devices.find((d) => d.key === pulled.key)?.modules.find((x) => x.id === m) ?? { name: m }))}`);
   const plain = (t) => (devices.find((d) => d.key === pulled?.key)?.modules ?? []).reduce((s, m) => s.replaceAll(m.id, `the ${small(partName(m))}`), t); // HS names parts by their ids there
   const seen = rest?.parts?.find((r) => r.say && rest.why?.endsWith(r.say)); // whose sentence it is: only its own models stand behind it
+  const hurts = refused && shown.volts != null ? bandAt((answers.fed ?? []).find((f) => f.need === shown.need.row.need.key)?.bands, shown.volts)?.says ?? "" : ""; // what would happen, by HS's bands
   // one sentence: what happens now
-  const says = dead ? `At ${dead.volts.toFixed(2)} V: ${dead.says} A real one stays dead. Put it back to try again on the screen.` : takes && band && (hand.volts != null || takes.given) ? band.says : !shown ? (wants.length ? "Nothing here feeds it yet." : module?.offers?.some((o) => o.what === "power") ? "It gives power. Nothing feeds it here." : "It asks for no power of its own.") : refused ? `Refused. ${first(shown.why)}.` : beyond != null ? `Too much. ${first(beyond)}.` : act?.state === "refused" ? `Refused. ${act.says}` : act?.state === "held" ? `You hold it. ${act.says}` : act?.state === "still" && law ? act.says
+  const says = dead ? `At ${dead.volts.toFixed(2)} V: ${dead.says} A real one stays dead. Put it back to try again on the screen.` : takes && band && (hand.volts != null || takes.given) ? band.says : !shown ? (own ? `Nothing feeds it yet. The ${small(own.name)} of ${own.device} could${own.volts != null ? `, with ${own.volts} V` : ""}.` : offers.length ? "Nothing here may feed it." : wants.length ? "Nothing here feeds it yet." : module?.offers?.some((o) => o.what === "power") ? "It gives power. Nothing feeds it here." : "HS has no figure for what feeds it.") : refused ? `Refused. ${first(shown.why)}.${hurts ? ` ${hurts}` : ""}` : beyond != null ? `Too much. ${first(beyond)}.` : act?.state === "refused" ? `Refused. ${act.says}` : act?.state === "held" ? `You hold it. ${act.says}` : act?.state === "still" && law ? act.says
     : act?.state === "end" && run?.state === "one_way" ? "It has met the end and is stalled there." : run ? moves(run) ? `${first(run.says).split(":")[0]}.` : run.says : waiting ? "" : "HS has not worked out what it would do, so it stands still.";
   const chooser = <select aria-label="Choose a part" value="" onChange={(e) => choose.current(e.target.value)}><option value="">Parts</option>{devices.map((d) => <optgroup key={d.key} label={d.name}>{d.modules.map((m) => <option key={m.id} value={`${d.key}\u0000${m.id}`}>{partName(m)}</option>)}</optgroup>)}</select>; // for what lies covered, and for whoever has no mouse
   return (
@@ -228,13 +231,13 @@ export default function GlassStage({ devices, parts, rows, runs = [], supplies =
         <h3 className="gs-name" ref={is("name")}>{partName(module)}</h3>
         {named.map((w) => <p key={w.row.key} className="gs-need" ref={is(`need ${w.by}`)}>{w.asks}</p>)}
         {shown && (piece || added.length > 0) && <p className="gs-need" data-there={piece ? undefined : ""} ref={is("piece")}>{piece ? `Missing: ${small(piece)}` : added.at(-1).name}</p>}
-        {offers.map((o) => <button key={id(o)} type="button" className="gs-give" ref={is(`give ${id(o)}`)} data-state={o.state} aria-pressed={o === shown} title={o.why} onClick={() => setTried(id(o))}><b>{o.volts != null ? `${o.volts} V` : o.name}</b> {o.state === "refused" ? "refused" : small(o.name)}{load(o) && <Load s={load(o)} colours={colours} />}</button>)}
-        {kept.map((k) => <p key={k.part} className="gs-need is-kept" ref={is(`kept ${k.part}`)}>{partName(devices.find((d) => d.key === k.key)?.modules.find((m) => m.id === k.part) ?? { name: k.part })} <span ref={is(`amps ${k.part}`)} /></p>)}
+        {offers.map((o) => <button key={id(o)} type="button" className="gs-give" ref={is(`give ${id(o)}`)} data-state={o.state} aria-pressed={o === shown} title={o.why} onClick={() => setTried(id(o))}><b>{o.volts != null ? `${o.volts} V` : o.name}</b> {small(o.name)}{o.state === "refused" ? ", refused" : ""}{load(o) && <Load s={load(o)} colours={colours} />}</button>)}
+        {kept.map((k) => <button type="button" key={k.part} className="gs-need is-kept" ref={is(`kept ${k.part}`)} onClick={() => pickOf.current?.(k.key, k.part)}>{partName(devices.find((d) => d.key === k.key)?.modules.find((m) => m.id === k.part) ?? { name: k.part })} <span ref={is(`amps ${k.part}`)} /></button>)}
         <section className="gs-says" aria-label="What it does" ref={is("panel")} data-alarm={alarm || undefined}>
           {run && !refused && <div className="gs-live" aria-hidden="true" data-stalled={stalled || undefined}><b ref={is("live")} />{fast && <small>stalled at {volts.toFixed(1).replace(/\.0$/, "")} V: {fast[0].toFixed(2)} to {fast[1].toFixed(2)} A</small>}{run.state === "counted" && <small ref={is("count")} />}</div>}
           <div role="status"><p>{says}</p>{stalled && (run?.state === "one_way" || act.state === "held") && (turned ? warm[1] >= 0.5 && <p className="gs-care">Held fast at {volts.toFixed(1)} V it makes {warm[0].toFixed(1)} to {warm[1].toFixed(1)} W of heat.</p> : run?.care?.[0] && <p className="gs-care">{run.care[0]}</p>)}
             {shown && <details><summary>{shown.volts != null ? `${shown.volts} V from ` : "From "}{shown.own ? "its own " : "the "}{small(shown.name)}{shown.own ? "" : ` of ${shown.device}`}. {!refused && DOUBT[shown.state]}{run ? ` Reckoned, not measured; ${run.assumed?.length ?? 0} assumed.` : ""}</summary>
-              <ul>{!refused && shown.why && <li>{first(shown.why)}.</li>}{run && <li>{run.says}</li>}{next?.says && <li>{next.says}</li>}{(run?.care ?? []).map((c) => <li key={c} className="gs-care">{c}</li>)}{(run?.assumed ?? []).map((a) => <li key={a}>Assumed: {a}.</li>)}{stalled && <li>The red glow is a sign for the heat, not a temperature.</li>}</ul></details>}</div>
+              <ul>{shown.why && <li>{refused ? shown.why : `${first(shown.why)}.`}</li>}{run && <li>{run.says}</li>}{next?.says && <li>{next.says}</li>}{(run?.care ?? []).map((c) => <li key={c} className="gs-care">{c}</li>)}{(run?.assumed ?? []).map((a) => <li key={a}>Assumed: {a}.</li>)}{stalled && <li>The red glow is a sign for the heat, not a temperature.</li>}</ul></details>}</div>
           {meter && <div className="gs-meter" role="group" aria-label="Meter">
             <div className="gs-spots">{spots.map((c) => <button key={c.id} type="button" aria-pressed={c === spot} onClick={() => setMeter(c.id)}>{c.whose ? `${c.whose}: ` : ""}{c.by}</button>)}{!spots.length && <span>{wanted.length ? "" : "HS knows no contacts of this part."}</span>}</div>
             {spot && <p data-mains={spot.mains || undefined}>{spot.mains ? "Mains voltage. No probe goes here." : <>{fed && <b ref={is("volt")} />} {spot.known && spot.shows.length ? <><span>{spot.is === "gives" ? "Should show" : "Takes"}</span> <strong>{spot.shows.join(", ")}</strong></> : "HS does not know what stands here."}{spot.never_above_v != null && <em> Never above {spot.never_above_v} V.</em>}</>}</p>}
@@ -244,8 +247,9 @@ export default function GlassStage({ devices, parts, rows, runs = [], supplies =
             <span>{turned ? `The supply gives ${gives} V: this takes a bench supply.` : "Press on it to hold it."}</span></div>}
           {takes && !meter && <div className="gs-hands"><label>Volts <span className="gs-bands"><span aria-hidden="true">{marksOf(takes.bands).map((m, i) => <i key={i} data-does={m.does} style={{ left: `${100 * m.from}%`, width: `${100 * (m.to - m.from)}%` }} />)}</span><input type="range" min="0" max={reach(takes.bands)} step={reach(takes.bands) > 8 ? 0.1 : 0.01} value={dead ? dead.volts : atVolt} disabled={Boolean(dead)} onChange={(e) => setHand((h) => ({ ...h, volts: Number(e.target.value) }))} /></span><b>{(dead ? dead.volts : atVolt).toFixed(reach(takes.bands) > 8 ? 1 : 2)} V</b></label>
             <span>{hand.volts != null || !takes.given ? "This takes a bench supply." : ""}</span></div>}
-          <div className="gs-do">{next && onNext && (piece || along) && <button type="button" className="is-first" onClick={step}>{piece ? `Add the ${small(piece)}` : `Take along: ${small(partName(along))}`}</button>}
-            {shown && !refused && beyond == null && !shown.need.joined && <button type="button" className={next ? undefined : "is-first"} onClick={() => onJoin(shown.need.row, shown.source)}>Join them</button>}
+          <div className="gs-do">{own && !shown && <button type="button" className="is-first" onClick={() => setTried(ownId)}>Feed it{own.volts != null ? ` ${own.volts} V` : ""} from the {small(own.name)}</button>}
+            {next && onNext && (piece || along) && (run.state !== "one_way" || met) && <button type="button" className="is-first" onClick={step}>{piece ? `Add the ${small(piece)}` : `Take along: ${small(partName(along))}`}</button>}
+            {shown && !refused && beyond == null && !shown.need.joined && <button type="button" className={next && (run.state !== "one_way" || met) ? undefined : "is-first"} onClick={() => onJoin(shown.need.row, shown.source)}>Join them</button>}
             {board && <button type="button" aria-pressed={board.fate === "used"} onClick={() => onTake(board, board.fate !== "used")}>Its own {boardName.split(" with ")[0]} runs too</button>}
             {onMeter && <button type="button" aria-pressed={Boolean(meter)} onClick={() => setMeter(meter ? null : "first")}>Meter</button>}
             <button type="button" onClick={() => back(true)}>Put it back</button></div>

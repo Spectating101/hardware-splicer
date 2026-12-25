@@ -35,18 +35,26 @@ function Inside({ devices, maps, parts, rows, onTake, onPick, onJoin, onFeed, on
       <button type="button" className="wb-btn" onClick={() => onTake(d, true, s)}>Use this</button></li>)}</ul></details>)}</section></>;
 }
 
+let sown = null; // the last thing the page was begun with: coming back to it does not sow it again over what was written since
+const BLANK = { goal: "", have: [{ name: "", condition: "" }], budget: "" };
+
 /** A new project on the same screen as every other: what one has on the left, what is inside it in the middle, what is chosen and the start on the right. */
 export function NewProject({ designers, takes, startAt, seed, focus, live, maps: known, onStarted }) {
   const field = useRef(null);
-  useEffect(() => { field.current?.focus({ preventScroll: true }); }, [focus]);
-  const ask = useAsk({ seed, live, onStarted });
+  const [begun, setBegun] = useState(() => (seed && seed !== sown ? seed : null)); useEffect(() => { if (seed && seed !== sown) { sown = seed; setBegun(seed); } }, [seed]);
+  const ask = useAsk({ seed: begun, live, onStarted });
   const { draft, setDraft, setItem, dropItem, foundOf, kinds, who, setWho, busy, error, go, putBack } = ask;
   const [record, setRecord] = useState(kept);
+  const [before, setBefore] = useState(null); // what stood here when somebody began anew, to be brought back
   const [step, setStep] = useState("have");
   const [chosen, setChosen] = useState(null);
   const [found, setFound] = useState(null);
   const [wrong, setWrong] = useState("");
   useEffect(() => { try { window.localStorage.setItem(KEY, JSON.stringify(record)); } catch { /* a convenience */ } }, [record]);
+  const anything = Boolean(draft.goal.trim() || draft.have.some((h) => h.name.trim()) || Object.keys(record.own).length || record.made.length);
+  const startOver = () => { if (anything) setBefore({ draft, record }); setDraft(BLANK); setRecord(EMPTY); setChosen(null); setStep("have"); };
+  const askedAt = useRef(focus); useEffect(() => { if (askedAt.current !== focus) { askedAt.current = focus; if (!seed || seed === sown) startOver(); } field.current?.focus({ preventScroll: true }); }, [focus]); // eslint-disable-line react-hooks/exhaustive-deps
+  const list = useRef(null); const adding = useRef(false); useEffect(() => { if (!adding.current) return; adding.current = false; [...(list.current?.querySelectorAll("input[aria-label^='Thing']") ?? [])].at(-1)?.focus(); }, [draft.have]);
   const have = useMemo(() => draft.have.filter((h) => h.name.trim()).map((h) => ({ ...h, name: h.name.trim() })), [draft.have]);
   const ids = have.map((h) => { const m = foundOf(h)?.match; return m?.mapped ? m.map ?? m.id : null; });
   const [read, setRead] = useState(null);
@@ -64,7 +72,9 @@ export function NewProject({ designers, takes, startAt, seed, focus, live, maps:
       const own = Object.entries(record.own).filter(([k]) => k.startsWith(`${h.name}/`)).map(([k, state]) => ({ module: k.slice(h.name.length + 1), by: "person", ...(state ? { state, says: "You took it.", from: "you" } : {}) }));
       return { ...(said ?? {}), name: h.name, map: said?.map ?? ids[i], modules: [...(said?.modules ?? []).filter((m) => !own.some((o) => o.module === m.module)), ...own] };
     });
-    return { devices: devices.some((d) => d.modules.length) ? devices : [], made: record.made, joins: record.joins };
+    // what was joined to a thing that is no longer here goes with it, and so does a piece that only stood between such joins
+    const joins = record.joins.filter((j) => !j.need || have.some((h) => j.need.startsWith(`${h.name}/`))); const names = (rowsHere, m) => rowsHere.some((j) => j.a === m.name || j.b === m.name);
+    return { devices: devices.some((d) => d.modules.length) ? devices : [], made: record.made.filter((m) => !names(record.joins, m) || names(joins, m)), joins };
   }, [record, read, things, ids.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const maps = useMaps(ids);
   const build = useMemo(() => ({ request: { have }, maps: ids }), [have, ids.join()]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -105,11 +115,11 @@ export function NewProject({ designers, takes, startAt, seed, focus, live, maps:
   const quotes = [...model.parts.filter((p) => p.quote).reduce((by, p) => by.set(p.quote, [...(by.get(p.quote) ?? []), `${p.name.toLowerCase()} ${FATES[p.fate]}`]), new Map())].map(([q, list]) => [q, list.join(", ")]);
   return (
     <form className="bd-page bd-one dk dk-new" data-testid="new-project" onSubmit={start}>
-      <header className="bd-head"><h1>{draft.after ? "A new version" : "New project"}</h1></header>
+      <header className="bd-head"><h1>{draft.after ? "A new version" : "New project"}</h1>{anything ? <button type="button" className="bd-link" disabled={busy} onClick={startOver}>Start over</button> : before && <button type="button" className="bd-link" onClick={() => { setDraft(before.draft); setRecord(before.record); setBefore(null); }}>Bring back what was here</button>}</header>
       <Path path={path} at={step} onStep={(k) => { setChosen(null); setStep(k === "joins" ? "joins" : "have"); }} off={["design", "checks", "build"]} />
       <div className="dk-dock">
         {step === "joins" ? <JoinList rows={rows} chosen={chosen} onPick={(k) => setChosen((c) => (c === k ? null : k))} />
-          : <section className="dk-list" aria-label="What you have"><h2 className="dk-list-head">What do you have, broken or not?</h2><div className="dk-list-body dk-have">
+          : <section className="dk-list" aria-label="What you have"><h2 className="dk-list-head">What do you have, broken or not?</h2><div className="dk-list-body dk-have" ref={list}>
             {draft.have.map((h, i) => { const d = model.devices.find((x) => x.name === h.name.trim()); return <div key={i} className="dk-thing" data-on={device && d?.key === device.key || undefined}>
               <div>{d && <i className="dk-chip" style={{ background: d.colour }} aria-hidden="true">{d.letter}</i>}<input aria-label={`Thing ${i + 1}`} value={h.name} maxLength={160} disabled={busy} placeholder={i ? "Another thing" : "Broken inkjet printer"} onChange={(e) => setItem(i, "name", e.target.value)} onFocus={() => d && setChosen(d.key)} />
                 {(draft.have.length > 1 || h.name) && <button type="button" aria-label={`Remove ${h.name || `thing ${i + 1}`}`} onClick={() => dropItem(i)}><Icon name="close" size={12} /></button>}</div>
@@ -117,10 +127,10 @@ export function NewProject({ designers, takes, startAt, seed, focus, live, maps:
               {h.measured && Object.keys(h.measured).length > 0 && <p className="dk-thing-says">You measured: {Object.entries(h.measured).map(([k, v]) => `${k} ${v}`).join(", ")}.</p>}
               <Salvaged found={h.name.trim() ? foundOf(h) : null} kinds={kinds} picked={h.kind} onKind={(kind) => setItem(i, "kind", kind)} />
               {d && <p className="dk-thing-says">{taken.filter((p) => p.device === d.key).map((p) => p.name).join(", ") || (d.map ? "Nothing taken out of it yet" : "")}</p>}</div>; })}
-            <button type="button" className="bd-link dk-add" onClick={() => setDraft((d) => ({ ...d, have: [...d.have, { name: "", condition: "" }] }))}>Add another thing</button></div></section>}
+            <button type="button" className="bd-link dk-add" onClick={() => { adding.current = true; setDraft((d) => (d.have.length && !d.have.at(-1).name.trim() ? { ...d } : { ...d, have: [...d.have, { name: "", condition: "" }] })); }}>Add another thing</button></div></section>}
         <section className="dk-middle dk-paper" aria-label="The work">
           <div className="dk-goal"><label htmlFor="bd-goal">What should it do?</label><textarea ref={field} id="bd-goal" aria-label="What it should do" rows={4} value={draft.goal} disabled={busy} onChange={(e) => setDraft((d) => ({ ...d, goal: e.target.value }))}
-            placeholder="Run the phone without its battery, from the adapter, with a fuse, a switch and a light." />{putBack && <p className="bd-quiet">HS filled this in. <button type="button" className="bd-link" onClick={putBack}>Put back what I wrote</button></p>}{draft.after && <p className="bd-quiet">This becomes a new version of the same project. <button type="button" className="bd-link" onClick={() => setDraft(({ after: _, ...d }) => d)}>Make it a project of its own</button></p>}
+            placeholder="Run the phone without its battery, from the adapter, with a fuse, a switch and a light." />{putBack && <p className="bd-quiet">{draft.goal.trim() ? "HS filled this in. " : "HS filled in what stands under What do you have. "}<button type="button" className="bd-link" onClick={putBack}>Put back what I wrote</button></p>}{draft.after && <p className="bd-quiet">This becomes a new version of the same project. <button type="button" className="bd-link" onClick={() => setDraft(({ after: _, ...d }) => d)}>Make it a project of its own</button></p>}
             {quotes.length > 0 && <ul className="dk-understood" aria-label="What HS read">{quotes.map(([q, list]) => <li key={q}><q>{q}</q><span>{list}</span></li>)}</ul>}</div>
           {open.length ? <Inside devices={open} maps={maps} parts={model.parts} rows={rows} chosen={chosen} onPick={setChosen} onTake={take} onJoin={(k) => { setStep("joins"); setChosen(k); }} onFeed={feed} onTry={attempt} onNext={goOn} runs={found?.runs} supplies={found?.supplies} fed={found?.fed} /> : <div className="dk-inside"><MapList maps={known} title={have.length ? "HS has no map of what you named. These it knows from the inside" : "Devices HS knows from the inside"} /></div>}
         </section>

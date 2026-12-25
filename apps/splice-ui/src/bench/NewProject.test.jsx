@@ -48,4 +48,11 @@ describe("A new project on the project screen", () => {
     expect(build.splice.made.map((m) => m.name)).toEqual([piece.name]);
     expect(started).toHaveBeenCalledWith("aaaaaaaaaaaa", null);
   }, 20000);
+  it("begins anew when asked, brings back what was there, and does not sow the same beginning again over what was written since", async () => {
+    const user = userEvent.setup(); const seed = { have: [{ name: "a kettle", condition: "" }], nonce: 1 }; const first = render(<NewProject designers={[]} live={false} seed={seed} focus={1} onStarted={() => {}} />);
+    expect(screen.getByLabelText("Thing 1")).toHaveValue("a kettle"); await user.click(screen.getByRole("button", { name: "Add another thing" })); expect(screen.getByLabelText("Thing 2")).toHaveFocus(); await user.click(screen.getByRole("button", { name: "Add another thing" })); expect(screen.queryByLabelText("Thing 3")).toBeNull(); await user.type(screen.getByLabelText("Thing 2"), "a router");
+    first.unmount(); const again = render(<NewProject designers={[]} live={false} seed={seed} focus={1} onStarted={() => {}} />); expect(screen.getByLabelText("Thing 2")).toHaveValue("a router"); // left the page and came back
+    again.rerender(<NewProject designers={[]} live={false} seed={seed} focus={2} onStarted={() => {}} />); expect(screen.getByLabelText("Thing 1")).toHaveValue(""); expect(screen.queryByLabelText("Thing 2")).toBeNull(); // New was pressed on the page itself
+    await user.click(screen.getByRole("button", { name: "Bring back what was here" })); expect(screen.getByLabelText("Thing 2")).toHaveValue("a router"); await user.click(screen.getByRole("button", { name: "Start over" })); expect(screen.getByLabelText("Thing 1")).toHaveValue("");
+  });
 });

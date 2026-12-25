@@ -14,6 +14,7 @@ const rows = [{ key: "n:k1", need, join: null }];
 const made = () => ({ devices, parts, rows, onPick: vi.fn(), onTake: vi.fn(), onJoin: vi.fn() });
 const open = async (p) => { const got = render(<GlassStage {...p} />); await waitFor(() => expect(stage.api).not.toBeNull()); await screen.findByRole("button", { name: "Stop" }); return got; };
 const takeOut = async (key, part) => { await act(async () => { stage.args.onPick(key, part); }); await act(async () => { stage.args.tell({ over: null, held: { key, part, at: [10, 10], needs: [{ by: "two wires", at: [20, 20] }] } }); }); };
+const feed = async () => fireEvent.click(await screen.findByRole("button", { name: /^Feed it/ }));
 beforeEach(() => { stage.api = null; vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ getExtension: () => null, RENDERER: 1, getParameter: () => "A real card" }); });
 
 describe("where a word stands", () => {
@@ -29,34 +30,37 @@ describe("devices of clear glass on the stage", () => {
     expect(stage.api.take).toHaveBeenCalledWith("a", "axis", false); expect(p.onTake).toHaveBeenCalledWith(parts[0], true); expect(p.onPick).toHaveBeenCalledWith("a:axis");
     expect(screen.getByText("12 to 24 V, up to 1.1 A")).toBeInTheDocument(); expect(screen.getByRole("heading", { name: "Slide" })).toBeInTheDocument();
   });
-  it("draws the lead of what HS does not refuse by itself, with HS's doubt, and joins only when told", async () => {
+  it("feeds nothing unasked: it says what could, draws the lead when told, with HS's doubt, and joins only when told", async () => {
     const p = made(); await open(p); await takeOut("a", "axis");
+    expect(screen.getByRole("status")).toHaveTextContent("Nothing feeds it yet. The mains adapter of old router could, with 12 V."); expect(stage.api.join.mock.calls.filter(([to]) => to)).toEqual([]); await feed();
     await waitFor(() => expect(stage.api.join).toHaveBeenLastCalledWith({ key: "b", part: "brick", by: "round plug", need: "two wires", home: false, state: "not_known", piece: null }, null), { timeout: 3000 });
     expect(screen.getByRole("status")).toHaveTextContent("12 V from the mains adapter of old router. Not certain."); expect(screen.getByRole("status")).toHaveTextContent("The voltage fits; the current only at the right end."); expect(p.onJoin).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Join them" })); expect(p.onJoin).toHaveBeenCalledWith(rows[0], need.sources[0]);
   });
   it("plays HS's answer and no other: its words, its figures, what it had to assume, and the piece that is missing", async () => {
     const run = { device: "old printer", module: "axis", state: "one_way", says: "It runs one way, meets the end and stands there.", tracks: { position_mm: [[0, 0], [1, 323]], current_a: [[0, 0.1], [1, 0.5]] }, assumed: ["how fast it runs"], next: { need: "old printer/axis/0", piece: { name: "Driver board" }, says: "To turn round it needs a driver. It costs little." } };
-    const p = { ...made(), onTry: vi.fn(async () => ({ runs: [{ ...run, module: "other" }, run] })), onNext: vi.fn() }; await open(p); await takeOut("a", "axis");
+    const p = { ...made(), onTry: vi.fn(async () => ({ runs: [{ ...run, module: "other" }, run] })), onNext: vi.fn() }; await open(p); await takeOut("a", "axis"); await feed();
     await waitFor(() => expect(stage.api.join).toHaveBeenLastCalledWith(expect.objectContaining({ piece: { there: false } }), run), { timeout: 3000 });
     expect(p.onTry).toHaveBeenCalledWith(rows[0], need.sources[0]); const says = screen.getByRole("status"); for (const t of [run.says, "To turn round it needs a driver.", "not measured; 1 assumed", "how fast it runs"]) expect(says).toHaveTextContent(t);
     await act(async () => { stage.args.tell({ over: null, held: { key: "a", part: "axis", at: [1, 1], needs: [] }, does: { current: 0.5, position: 323 }, piece: [5, 5] }); });
     expect(document.querySelector(".gs-live b")).toHaveTextContent(/^0\.50 A$/); // nobody counts it, so no place is said
+    expect(screen.queryByRole("button", { name: "Add the driver board" })).toBeNull(); // first one sees what goes wrong without it
+    await act(async () => { stage.args.tell({ over: null, held: { key: "a", part: "axis", at: [1, 1], needs: [] }, does: { current: 0.5, position: 323, state: "end", says: "" }, piece: [5, 5] }); }); expect(screen.getByRole("status")).toHaveTextContent("It has met the end and is stalled there.");
     fireEvent.click(screen.getByRole("button", { name: "Add the driver board" })); expect(p.onNext).toHaveBeenCalledWith(run.next, { row: rows[0], source: need.sources[0] });
   });
   it("lets one turn the volts, swap the wires and slow the clock, and says when that is no longer the adapter", async () => {
     const run = { device: "old printer", module: "axis", state: "one_way", says: "It runs one way.", figures: { v: [12, 12] }, law: { ohm: [20, 28], start_v: 0.5, most_v: 24 }, tracks: { position_mm: [[0, 0], [1, 323]] }, assumed: [], next: null };
-    await open({ ...made(), onTry: async () => ({ runs: [run] }) }); await takeOut("a", "axis"); const knob = await screen.findByRole("slider", { name: /Volts/ }, { timeout: 3000 });
+    await open({ ...made(), onTry: async () => ({ runs: [run] }) }); await takeOut("a", "axis"); await feed(); const knob = await screen.findByRole("slider", { name: /Volts/ }, { timeout: 3000 });
     expect(stage.api.handle).toHaveBeenLastCalledWith({ volts: 12, slow: 1 }); fireEvent.change(knob, { target: { value: "5" } }); expect(stage.api.handle).toHaveBeenLastCalledWith({ volts: 5, slow: 1 }); expect(screen.getByText("The supply gives 12 V: this takes a bench supply.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Swap the motor's wires" })); expect(stage.api.handle).toHaveBeenLastCalledWith({ volts: -5, slow: 1 }); fireEvent.click(screen.getByRole("button", { name: "Ten times slower" })); expect(stage.api.handle).toHaveBeenLastCalledWith({ volts: -5, slow: 0.1 });
     await act(async () => { stage.args.tell({ over: null, held: { key: "a", part: "axis", at: [1, 1], needs: [] }, does: { current: 0, position: 0, state: "refused", says: "30 V is more than the 24 V the map allows." } }); }); expect(screen.getByRole("status")).toHaveTextContent("Refused. 30 V is more than the 24 V the map allows.");
   });
   it("lets it stand still, and says so, where HS has worked out nothing", async () => {
-    await open({ ...made(), onTry: async () => ({}) }); await takeOut("a", "axis");
+    await open({ ...made(), onTry: async () => ({}) }); await takeOut("a", "axis"); await feed();
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("HS has not worked out what it would do, so it stands still."), { timeout: 3000 }); expect(stage.api.join.mock.lastCall[1]).toBeNull();
   });
   it("lets one see why something is refused, and never offers to join it", async () => {
-    await open(made()); await takeOut("a", "axis"); fireEvent.click(await screen.findByRole("button", { name: "42 V refused" }));
+    await open(made()); await takeOut("a", "axis"); fireEvent.click(await screen.findByRole("button", { name: "42 V power supply, refused" }));
     expect(stage.api.join).toHaveBeenLastCalledWith(expect.objectContaining({ part: "supply", state: "refused" }), null); expect(screen.getByRole("status")).toHaveTextContent("Refused. It is given 42 V."); expect(screen.queryByRole("button", { name: "Join them" })).toBeNull();
   });
   it("puts a part back where it was, and clears the stage behind it", async () => {
@@ -90,7 +94,7 @@ describe("devices of clear glass on the stage", () => {
     const wide = devices.map((d) => (d.key === "a" ? { ...d, colour: "#3a8", modules: [...d.modules, { id: "fan", name: "Fan", function: "Blows" }] } : d)); const runs = [{ device: "old printer", module: "axis", state: "blind", says: "It runs.", tracks: { position_mm: [[0, 0], [1, 323]] }, figures: { v: [12, 12] }, assumed: [] }];
     const joinedTo = (n, state) => ({ key: `n:${n.key}`, need: n, join: { a: need.sources[0].name, state, says } }); const load = (state, least) => [{ supply: need.sources[0].name, v: 12, gives_a: [1, 1.5], loads: [{ device: "old printer", module: "axis", part: "Slide", a: [0.5, 1.1] }, { device: "old printer", module: "fan", part: "Fan", a: null }], least_a: least, most_a: 2.9, state, says }];
     const p = { ...made(), devices: wide, parts: [...parts, { key: "a:fan", device: "a", module: "fan", fate: "unsaid" }], runs, supplies: load("not certain", 0.7), rows: [joinedTo(need, "not_known"), joinedTo(more, "not_known")] };
-    const { rerender } = await open(p); await takeOut("a", "axis"); await screen.findByText("0.7 to 2.9 A of 1 to 1.5 A", {}, { timeout: 3000 }); await takeOut("a", "fan"); expect(stage.api.take).toHaveBeenLastCalledWith("a", "fan", true);
+    const { rerender } = await open(p); await takeOut("a", "axis"); await screen.findByText("takes 0.7 to 2.9 A, it gives 1 to 1.5 A", {}, { timeout: 3000 }); await takeOut("a", "fan"); expect(stage.api.take).toHaveBeenLastCalledWith("a", "fan", true);
     await waitFor(() => expect(stage.api.others).toHaveBeenLastCalledWith([{ key: "a", part: "axis", refused: false, run: runs[0] }]));
     rerender(<GlassStage {...p} runs={[]} supplies={load("too much", 1.7)} rows={[joinedTo(need, "refused"), joinedTo(more, "refused")]} />);
     await waitFor(() => expect(stage.api.others).toHaveBeenLastCalledWith([{ key: "a", part: "axis", refused: true, run: null }]), { timeout: 3000 }); await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(`Too much. ${says}`), { timeout: 3000 }); expect(stage.api.join).toHaveBeenLastCalledWith(expect.objectContaining({ state: "refused" }), null);
@@ -139,5 +143,9 @@ describe("devices of clear glass on the stage", () => {
   it("shows one round out of the maps when asked, takes nothing out, and hands over at the first touch", async () => {
     const p = made(); await open(p); fireEvent.click(screen.getByRole("button", { name: "Show me round" })); expect(await screen.findByText("Moves something light")).toBeInTheDocument(); expect(stage.api.paint).toHaveBeenLastCalledWith("a", { axis: 0xbcd6ff });
     fireEvent.pointerDown(window); await waitFor(() => expect(screen.queryByText("Moves something light")).toBeNull()); expect(stage.api.paint).toHaveBeenLastCalledWith("a", {}); expect(stage.api.take).not.toHaveBeenCalled(); expect(p.onTake).not.toHaveBeenCalled();
+  });
+  it("says what would happen where something is refused, by HS's bands", async () => {
+    const fed = [{ device: "old printer", module: "axis", part: "Slide", need: "k1", bands: [{ from_v: 0, to_v: 24, does: "runs", says: "It runs." }, { from_v: 24, to_v: null, does: "may die", says: "Above 24 V damage is possible." }] }];
+    await open({ ...made(), fed }); await takeOut("a", "axis"); fireEvent.click(await screen.findByRole("button", { name: "42 V power supply, refused" })); expect(screen.getByRole("status")).toHaveTextContent("Refused. It is given 42 V. Above 24 V damage is possible.");
   });
 });
