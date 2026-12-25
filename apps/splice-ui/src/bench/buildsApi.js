@@ -60,6 +60,9 @@ export const saveSplice = (id, record) => ask(`/${encodeURIComponent(id)}/splice
 export const getJoins = (id, signal) => ask(`/${encodeURIComponent(id)}/joins`, { signal });
 /** Each written connection held to the makers' figures: {connections, rows, facts, wrong, ask}. */
 export const getWiring = (id, signal) => ask(`/${encodeURIComponent(id)}/wiring`, { signal });
+export const movingUrl = (id) => `${API_BASE}/v1/builds/${encodeURIComponent(id)}/moving`;
+/** What HS's own simulation of this design did, moment by moment; {ran: false, why} where there is none. */
+export const getPlayback = (id, signal) => ask(`/${encodeURIComponent(id)}/playback`, { signal });
 
 const maker = async (path, init) => {
   const res = await fetch(`${API_BASE}/v1/splice-maps/making${path}`, init);

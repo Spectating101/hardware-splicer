@@ -218,7 +218,7 @@ if RUNNING:
         unit(name, says_, SHOP, 0); UNITS[name]["parts"] = [UNITS[src]["parts"].pop(k)]
     for k in range(4): UNITS.pop(f"Relay K{k+1}")          # the page draws them itself: clear case, coil, armature
 BODY = f"Phone shop test box, {len(UNITS)} bodies"
-says = {"says": "The phone shop's test box and what it is joined to", "drawn": "HS, 25 December 2026, from the design's CAD script, its wiring table and the shops' pictures; nothing was built",
+says = {**({"stage": "test-box"} if RUNNING else {}), "says": "The phone shop's test box and what it is joined to", "drawn": "HS, 25 December 2026, from the design's CAD script, its wiring table and the shops' pictures; nothing was built",
     "inside": {"turn": {"units": ", in the lid", "also": lid, "at": [-.1, .06, 0], "dir": [0, 0, 1], "deg": -OPEN}, "over": False, "from": [.10, 1, .92]}}
 export(sys.argv[1], [("", np.eye(4), UNITS)], A, "Test box", tol=.06, ang=.42, extras=says)
 if "--step" in sys.argv: step(sys.argv[1].replace(".glb", ".step"), [("", np.eye(4), UNITS)], "test box")

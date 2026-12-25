@@ -5,12 +5,14 @@ import { jobKitUrl, designBoardPreviewUrl, renderUrl } from "./benchApi.js";
 const cap = (t = "") => `${t[0]?.toUpperCase() ?? ""}${t.slice(1)}`;
 
 /** A project or an example as a picture. The picture leads; what stands under it is one name and one line. */
-export function Card({ picture, look, title, line, foot, onOpen, drawing, fitted, whole }) {
+export function Card({ picture, moving, look, title, line, foot, onOpen, drawing, fitted, whole }) {
   const [gone, setGone] = useState(false);
+  const [moves, setMoves] = useState(false); // while a mouse points at it, or the keyboard stands on it
+  const still = !moving || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   return (
-    <button type="button" className="bd-card" onClick={onOpen}>
+    <button type="button" className="bd-card" onClick={onOpen} onPointerEnter={(e) => { if (!still && e.pointerType === "mouse") setMoves(true); }} onPointerLeave={() => setMoves(false)} onFocus={(e) => { if (!still && e.currentTarget.matches(":focus-visible")) setMoves(true); }} onBlur={() => setMoves(false)}>
       <span className={`bd-card-look${drawing ? " is-drawing" : ""}`}>{!picture || gone ? look ?? <span className="bd-card-none">No picture</span>
-        : fitted || whole ? <FittedPicture crop whole={whole} src={picture} alt="" air={0.08} onError={() => setGone(true)} /> : <img src={picture} alt="" loading="lazy" onError={() => setGone(true)} />}</span>
+        : fitted || whole ? <FittedPicture crop whole={whole} src={picture} alt="" air={0.08} onError={() => setGone(true)} /> : <img src={picture} alt="" loading="lazy" onError={() => setGone(true)} />}{moves && <img className="bd-card-moves" src={moving} alt="" onError={() => setMoves(false)} />}</span>
       <strong>{title}</strong>
       {line && <span className="bd-card-line">{line}</span>}
       {foot && <span className="bd-card-foot">{foot}</span>}
