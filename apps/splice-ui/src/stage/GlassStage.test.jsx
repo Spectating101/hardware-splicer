@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const stage = vi.hoisted(() => ({ api: null, args: null }));
-vi.mock("./show.js", () => ({ show: vi.fn(async (el, args) => { stage.args = args; stage.api = { things: [{ key: "a", parts: ["axis", "supply"], assumed: ["its colour"] }], places: vi.fn(() => [{ part: "axis", at: [5, 5] }]), take: vi.fn(), back: vi.fn(), join: vi.fn(), handle: vi.fn(), casing: vi.fn(), run: vi.fn(), view: vi.fn(), probe: vi.fn(() => true), pull: vi.fn(), hear: vi.fn(), others: vi.fn(), apart: vi.fn(), together: vi.fn(), program: vi.fn(), clock: vi.fn(), paint: vi.fn(), become: vi.fn(async ({ bodies }) => ({ groups: [{ id: "device own-1", kind: "device", key: "own-1", bodies: [bodies[0]] }, { id: "unsaid", kind: "unsaid", key: null, bodies: [bodies[1]] }], missing: [bodies[2]] })), mark: vi.fn(), dispose: vi.fn() }; return stage.api; }) }));
+vi.mock("./show.js", () => ({ show: vi.fn(async (el, args) => { stage.args = args; stage.api = { things: [{ key: "a", parts: ["axis", "supply"], assumed: ["its colour"] }], places: vi.fn(() => [{ part: "axis", at: [5, 5] }]), take: vi.fn(), back: vi.fn(), join: vi.fn(), handle: vi.fn(), casing: vi.fn(), run: vi.fn(), view: vi.fn(), probe: vi.fn(() => true), pull: vi.fn(), hear: vi.fn(), others: vi.fn(), apart: vi.fn(), together: vi.fn(), program: vi.fn(), clock: vi.fn(), paint: vi.fn(), call: vi.fn(), become: vi.fn(async ({ bodies }) => ({ groups: [{ id: "device own-1", kind: "device", key: "own-1", bodies: [bodies[0]] }, { id: "unsaid", kind: "unsaid", key: null, bodies: [bodies[1]] }], missing: [bodies[2]] })), mark: vi.fn(), dispose: vi.fn() }; return stage.api; }) }));
 const { default: GlassStage, beside, small, staysShut } = await import("./GlassStage.jsx");
 
 const devices = [{ key: "a", name: "old printer", model: "/a.glb", modules: [{ id: "axis", name: "Slide: rod, belt", function: "Moves something light" }, { id: "supply", name: "Power supply", function: "Feeds it", offers: [{ what: "power", by: "output plug" }] }] },
@@ -157,5 +157,12 @@ describe("devices of clear glass on the stage", () => {
   it("offers what fed it at home where nothing else can, and says of a mere plate that nothing on it is electrical", async () => {
     const own = [{ ...rows[0], need: { ...need, sources: [{ ...need.sources[1], state: "not_known" }] } }]; const { unmount } = await open({ ...made(), rows: own }); await takeOut("a", "axis"); expect(screen.getByRole("status")).toHaveTextContent("Nothing feeds it yet. Its own power supply could, with 42 V."); expect(screen.getByRole("button", { name: "Feed it 42 V from its own power supply" })).toBeInTheDocument(); unmount(); stage.api = null;
     await open({ ...made(), rows: [], devices: devices.map((d) => ({ ...d, modules: d.modules.map((m) => ({ ...m, needs: [{ what: "mechanical" }] })) })) }); await takeOut("a", "axis"); expect(screen.getByRole("status")).toHaveTextContent("By its map nothing on it is electrical.");
+  });
+  it("glows only where something here could feed the part, and a touch there feeds it", async () => {
+    const { unmount } = await open(made()); await takeOut("a", "axis"); expect(stage.api.call).toHaveBeenLastCalledWith("two wires"); await act(async () => { stage.args.onFeed(); }); expect(stage.api.join).toHaveBeenLastCalledWith(expect.objectContaining({ part: "brick" }), null); expect(stage.api.call).toHaveBeenLastCalledWith(null); unmount(); stage.api = null;
+    await open({ ...made(), rows: [{ ...rows[0], need: { ...need, sources: [need.sources[1]] } }] }); await takeOut("a", "axis"); expect(stage.api.call.mock.calls.every(([by]) => by == null)).toBe(true); // all there is would harm it
+  });
+  it("lets one go over to the plugs while a part is out", async () => {
+    await open({ ...made(), onWithout: async () => ({ then: "works", why: "", parts: [] }) }); await takeOut("a", "axis"); fireEvent.click(screen.getByRole("button", { name: "Pull a plug" })); expect(stage.api.back).toHaveBeenCalled(); expect(await screen.findByText("Click on a part to pull its plug.")).toBeInTheDocument();
   });
 });

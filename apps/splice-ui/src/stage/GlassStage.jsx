@@ -112,7 +112,7 @@ export default function GlassStage({ devices, parts, rows, runs = [], supplies =
       const stays = Boolean(has && now.current.joined && (has.key !== key || has.part !== part)); setKept((l) => [...l, ...(stays ? [has] : [])].filter((x) => x.key !== key || x.part !== part));
       api.current?.take(key, part, stays); setHeld({ key, part }); open(p.key); if (p.fate !== "used") take(p, true);
     };
-    import("./show.js").then(({ show }) => (gone ? null : show(host.current, { things: JSON.parse(things).map(([key, url]) => ({ key, url })), tell, onPick: pick, shy: (key, part) => Boolean(staysShut(now.current.devices, api.current?.things, key, part)) })))
+    import("./show.js").then(({ show }) => (gone ? null : show(host.current, { things: JSON.parse(things).map(([key, url]) => ({ key, url })), tell, onPick: pick, onFeed: () => now.current.feed?.(), shy: (key, part) => Boolean(staysShut(now.current.devices, api.current?.things, key, part)) })))
       .then((x) => { if (!x) return; if (gone) { x.dispose(); return; } api.current = x; if (import.meta.env?.DEV || window.__film) window.__stage = x; setReady(true); }).catch((e) => { if (!gone) setError(e?.message || "This browser cannot draw it."); });
     return () => { gone = true; api.current?.dispose(); api.current = null; setHeld(null); setKept([]); };
   }, [things, picture]);
@@ -124,6 +124,7 @@ export default function GlassStage({ devices, parts, rows, runs = [], supplies =
   const shown = offers.find((o) => id(o) === tried) ?? null; const shownId = shown && id(shown); const refused = shown?.state === "refused";
   const own = offers.find((o) => o.need.joined && o.source.name === o.need.joined.a) ?? offers.find((o) => o.state !== "refused" && !o.own) ?? offers.find((o) => o.state !== "refused"); const ownId = own && id(own); // something else first, then what fed it at home
   // what is joined has its lead at once; what only could feed it waits until the person says so
+  now.current.feed = () => ownId && setTried(ownId); const calls = near && own && !shown ? own.need.by : null; useEffect(() => { api.current?.call?.(calls); }, [calls, ready]);
   useEffect(() => { if (!near || tried || !ownId) return undefined; if (own.need.joined) setTried(ownId); return undefined; }, [near, tried, ownId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // what HS works out: for what is joined it stands in the splice, for what is only tried it is asked
@@ -256,7 +257,7 @@ export default function GlassStage({ devices, parts, rows, runs = [], supplies =
             {shown && !refused && beyond == null && !shown.need.joined && <button type="button" className={next && (run.state !== "one_way" || met) ? undefined : "is-first"} onClick={() => onJoin(shown.need.row, shown.source)}>Join them</button>}
             {board && <button type="button" aria-pressed={board.fate === "used"} onClick={() => onTake(board, board.fate !== "used")}>Its own {boardName.split(" with ")[0]} runs too</button>}
             {onMeter && <button type="button" aria-pressed={Boolean(meter)} onClick={() => setMeter(meter ? null : "first")}>Meter</button>}
-            <button type="button" onClick={() => back(true)}>Put it back</button></div>
+            <button type="button" onClick={() => back(true)}>Put it back</button>{onWithout && <button type="button" onClick={() => { back(false); setPlugs({ key: null, parts: [] }); }}>Pull a plug</button>}</div>
         </section>
         {[0, 1].map((i) => <p key={i} className="gs-pin" ref={is(`pin ${i}`)} hidden={!(meter && drawn)} />)}</>}
       {whole && <>{whole.groups.map((g) => { const names = [...new Set(g.bodies.map((b) => b.name))]; return <p key={g.id} className="gs-from" data-kind={g.kind} ref={is(`from ${g.id}`)}><b>{nameOf(g)}</b> {names.slice(0, 3).join(", ")}{names.length > 3 ? ` and ${names.length - 3} more` : ""}</p>; })}

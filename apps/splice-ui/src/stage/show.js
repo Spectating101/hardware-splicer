@@ -26,10 +26,10 @@ const halo = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: fal
   fragmentShader: "uniform float on; uniform vec3 colour; varying vec3 vN, vP; void main() { float f = pow(1.0 - abs(dot(normalize(vN), normalize(vP))), 2.0); gl_FragColor = vec4(colour * on * (0.03 + 0.42 * f), 1.0); }" });
 
 /**
- * ``things``: [{key, url}], or a file that is read already. ``tell(s)`` hears every picture: {over, held, places}. ``shy(key, part)``: a clear part that a hand reaches through, a door for one, when something lies behind it. ``onPick(key, part)``: a part was clicked, or null for nothing.
+ * ``things``: [{key, url}], or a file that is read already. ``tell(s)`` hears every picture: {over, held, places}. ``onFeed()``: somebody took hold of the glowing place where the part asks for power (``call``). ``shy(key, part)``: a clear part that a hand reaches through, a door for one, when something lies behind it. ``onPick(key, part)``: a part was clicked, or null for nothing.
  * Gives {take(key, part), along(part), back(), join({key, part, by, need, state, piece}, run), view(name), casing(on), run(on), dispose, still}.
  */
-export async function show(el, { things, tell = () => {}, onPick = () => {}, shy = () => false, still = false }) {
+export async function show(el, { things, tell = () => {}, onPick = () => {}, shy = () => false, onFeed = () => {}, still = false }) {
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
   const files = await Promise.all(things.map((t) => t.file ?? loader.loadAsync(t.url)));
   const room = roomOf(el); const { scene } = room; let gone = false;
@@ -165,7 +165,10 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, shy
   }; const leave = () => { asked = null; point(null); };
   dom.addEventListener("pointermove", move); dom.addEventListener("pointerleave", leave);
   // before the camera's own hand: a press on what hangs in front holds it, and the camera stays
-  dom.addEventListener("pointerdown", (e) => { down = [e.clientX, e.clientY]; const line = playing?.axis && lead?.line.there && under(e)?.part === held?.part ? ends() : null; if (line) { hands.holds = { x: e.clientX, y: e.clientY, from: playing.axis.x, line }; room.controls.enabled = false; down = null; dom.setPointerCapture?.(e.pointerId); } }, true);
+  dom.addEventListener("pointerdown", (e) => { down = [e.clientX, e.clientY];
+    // the glowing place asks to be touched, so a touch there does what it promises, whether one presses or pulls
+    if (wanting[0].visible) { const r = dom.getBoundingClientRect(); const [x, y] = room.where(wanting[0].position); if (Math.hypot(e.clientX - r.left - x, e.clientY - r.top - y) < 28) { down = null; e.stopImmediatePropagation(); onFeed(); return; } }
+    const line = playing?.axis && lead?.line.there && under(e)?.part === held?.part ? ends() : null; if (line) { hands.holds = { x: e.clientX, y: e.clientY, from: playing.axis.x, line }; room.controls.enabled = false; down = null; dom.setPointerCapture?.(e.pointerId); } }, true);
   dom.addEventListener("pointerup", release); dom.addEventListener("pointercancel", release); dom.addEventListener("pointerup", (e) => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return; const hit = under(e); onPick(hit?.key ?? null, hit?.part.id ?? null); });
 
   /** The part in front stands where HS says it stands at this moment, and all that belongs to it (belt, pulleys, cables) with it. */
@@ -204,7 +207,8 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, shy
     if (shining) { shining.mesh.geometry.boundingBox ?? shining.mesh.geometry.computeBoundingBox(); shining.mesh.geometry.boundingBox.getCenter(ember.position).applyMatrix4(shining.mesh.matrixWorld); ember.position.y -= 0.12; ember.distance = whole.max.y * 1.7; ember.intensity = 0.6 * shining.at * room.shaded; }
     if (works && held?.t !== works.t) room.follow(works.node.getWorldPosition(ember.up.clone()).add(works.off));
     for (const h of [...kept]) as(h, () => hang(dt, now, kept.indexOf(h) + 1)); if (made && gather(dt)) moving = true; if (held) hang(dt, now, 0); else if (!made && room.shaded < 1) room.shade(Math.min(1, room.shaded + dt * 1.6));
-    { const open = held && !held.leaving ? held.part.contacts.filter((c) => c.needs) : []; wanting.forEach((s, i) => { const c = open[i]; const seen = Boolean(c) && held.k > 0.8 && !(lead?.line.there) && !hands.does; s.visible = seen; if (seen) { s.position.copy(place(c).at); s.scale.setScalar(Math.min(1, held.size.length() / 2.2) * (0.17 + 0.03 * Math.sin(now / 260)) * smooth((held.k - 0.8) * 5)); } }); }
+    { const spot = calling == null || !held || held.leaving ? null : contactOf(held.part, calling, true) ?? (calling ? null : held.end ??= leadEnd(held.part, held.t.thing.runs)); const open = spot ? [spot] : []; // only where something here could feed it
+       wanting.forEach((s, i) => { const c = open[i]; const seen = Boolean(c) && held.k > 0.8 && !(lead?.line.there) && !hands.does; s.visible = seen; if (seen) { s.position.copy(place(c).at); s.scale.setScalar(Math.min(1, held.size.length() / 2.2) * (0.17 + 0.03 * Math.sin(now / 260)) * smooth((held.k - 0.8) * 5)); } }); }
     { const heat = held?.warm.length ? held.heat ?? 0 : 0; hot.visible = heat > 0.02; cinder.intensity = 5 * heat * heat; if (hot.visible) { const b = new THREE.Box3(); held.part.warm.forEach((m) => b.expandByObject(m)); b.getCenter(hot.position); cinder.position.copy(hot.position); const s = b.getSize(new THREE.Vector3()).length(); hot.scale.setScalar(s * 1.5); hot.material.opacity = 0.6 * heat * heat; } }
     const draw = (d) => { if (lead) { const [a, b] = [place(lead.a), place(lead.b)]; lead.line.step(dt, a, b, d?.current ?? null); } }; for (const f of fronts) if (f.h !== held && kept.includes(f.h)) as(f.h, () => draw(f.does)); draw(does);
     { const p = touched && (!held || held.k > 0.95) ? touched : null; if (p) p.node.updateWorldMatrix(true, false); meter.step(dt, p?.pins.map((x) => x.at.clone().applyMatrix4(p.node.matrixWorld)) ?? null, right, front.clone().negate()); if (p) moving = true; }
@@ -280,7 +284,7 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, shy
   const tick = (now) => { if (gone) return; raf = requestAnimationFrame(tick); if (document.hidden) { before = now; return; } const dt = Math.min(0.05, (now - before) / 1000); before = now; frame(dt, now); };
   room.spare(26); room.fly(eye(), true); const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false; if (calm) running = false;
   raf = requestAnimationFrame(tick);
-  let marks = []; const painted = [];
+  let marks = []; let calling = null; const painted = [];
   all.forEach((t) => { t.home = t.stand.position.clone(); t.near = 0; });
   const VIEWS = { whole: HOME, front: [0, 0.2, 1], back: [0.5, 0.45, -1], side: [-1, 0.25, 0.12], top: [0, 1, 0.12] };
   return {
@@ -296,6 +300,8 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, shy
     /** ``does``: what HS says a part without a motion does at the volts turned to (runs, holds, beyond, off, may die), null where nobody turns.
      * ``volts``: turned to, null for what the supply gives; ``slow``: how fast the clock runs, 1 as it is. */
     handle(how) { Object.assign(hands, how); room.wake(); },
+    /** Where the part in front asks for power that something here could give: the contact's words, null for nowhere. */
+    call(by) { calling = by; room.wake(); },
     /** ``list``: [{id, key, part, by}], contacts whose places are told with every picture. */
     mark(list) { marks = list; },
     /** The meter's probes at a contact of a part, by the words the file has for it: {key, part, by, needs}, or null. Says whether the file draws the places. */
