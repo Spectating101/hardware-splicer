@@ -1023,8 +1023,8 @@
    "remove": [
     "print_head"
    ],
-   "then": "works less well",
-   "say": "Spread out on a table without cartridges the printer switched on and ran its motors through the self test, then stopped with a cartridge message.",
+   "then": "not known",
+   "say": "With the head in place and no cartridges in it, one printer switched on, ran its motors through the self test and stopped with a cartridge message: it does not print. What it does with the head's cable unplugged was not shown; on many models that cable also carries the position signal, and then the carriage runs into its end.",
    "models": [
     "Canon PIXMA MX340"
    ],
@@ -1293,6 +1293,7 @@
   {
    "say": "The supply is mains inside and holds its charge after unplugging.",
    "rule": "Never open it, never use one that comes out as a bare board, never probe its mains side. Take the plug out before the case comes off.",
+   "first": true,
    "evidence": [
     "e16",
     "e5"
@@ -1310,6 +1311,7 @@
   {
    "say": "Fast carriage and belt pinch fingers; a lost encoder signal sends the motor to the end stop at full force.",
    "rule": "First runs at 5 to 6 V with a current limit; the program stops the motor when it drives and no counts come.",
+   "first": true,
    "evidence": [
     "e3",
     "e16"
@@ -1332,6 +1334,17 @@
   }
  ],
  "open": [
+  {
+   "question": "What does the printer do with the cable of the print head unplugged?",
+   "matters_for": [
+    "print_head"
+   ],
+   "cheapest_test": "Plug out, pull the head's flat cable, plug in, switch on with a hand at the switch: does the carriage run to its end and stop there, or push against it?",
+   "minutes": 10,
+   "ntd": 0,
+   "if_yes": "It runs and stops: the head may be left out as long as the printer's own board drives the carriage.",
+   "if_no": "The position signal comes through that cable: keep head and cable, or take the encoder out by itself."
+  },
   {
    "question": "Which motors are inside, DC or stepper?",
    "matters_for": [

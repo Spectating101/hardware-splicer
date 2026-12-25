@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from . import bench_fed, bench_load, bench_run, splice_ask
+from . import bench_before, bench_fed, bench_load, bench_run, splice_ask
 from .splice_map import maps
 
 RULE = "From the maps and the figures named, before anything was measured. It says what may be joined, not that it works."
@@ -84,7 +84,7 @@ def on_failure(need: dict[str, Any], row: dict[str, Any], numbers: set[str], use
         return None
     worst = max(above, key=lambda s: s["gives_v"])
     figures = need["figures"]
-    stands = figures.get("limit_v") or (splice_ask._range(figures, "v") or [None])[-1]
+    stands = figures.get("limit_v") or figures.get("full_v") or (splice_ask._range(figures, "v") or [None])[-1]
     out = {"gives_v": worst["gives_v"], "from": worst["name"], "stands_v": stands, "answered": False}
     said = row.get("if_it_fails")
     if not isinstance(said, dict):
@@ -209,7 +209,8 @@ def look(record: dict[str, Any], have: list[dict[str, Any]] | None = None, have_
     whole = [{**d, "map": maps().get(d.get("map") or "")} for d in devices]
     supplies = bench_load.together(whole, joins, sources)
     joins = bench_load.tighten(joins, supplies)  # what hangs on one supply is judged together, and only ever more strictly
-    return {"needs": needs, "without": without, "unsaid": unsaid, "joins": joins, "supplies": supplies, "runs": bench_run.runs(whole, needs, joins, sources), "fed": bench_fed.fed(needs, joins), "shut": shut, "rule": RULE}
+    runs = bench_run.runs(whole, needs, joins, sources)
+    return {"needs": needs, "without": without, "unsaid": unsaid, "joins": joins, "supplies": supplies, "runs": runs, "before": bench_before.before(whole, joins, runs), "fed": bench_fed.fed(needs, joins), "shut": shut, "rule": RULE}
 
 
 def _asked(goal: str) -> dict[str, float] | None:

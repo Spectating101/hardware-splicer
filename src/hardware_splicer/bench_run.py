@@ -128,7 +128,7 @@ def runs(devices: list[dict[str, Any]], needs: list[dict[str, Any]], joins: list
             key = lambda i: f"{d['name']}/{m['id']}/{i}"  # noqa: E731 - as splice_joins names a need
             part = m["name"].split(":")[0]
             figures = {**((board[1].get("figures") or {}) if board and motion["moves"] == "brushed" else {}), **((power[1].get("figures") or {}) if power else {})}
-            row: dict[str, Any] = {"device": d["name"], "module": m["id"], "part": part, "state": "still", "says": "", "figures": {}, "tracks": {}, "loops": False, "assumed": [], "care": [], "next": None,
+            row: dict[str, Any] = {"device": d["name"], "module": m["id"], "part": part, "moves": motion["moves"], "state": "still", "says": "", "figures": {}, "tracks": {}, "loops": False, "assumed": [], "care": [], "next": None,
                                    "evidence": sorted({e for n in (*(x[1] for x in (power, board) if x), motion) for e in n.get("evidence") or []})}
             out.append(row)
             join = by_need.get(key(power[0])) if power else None

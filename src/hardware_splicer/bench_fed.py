@@ -21,7 +21,7 @@ def bands(figures: dict[str, Any]) -> list[dict[str, Any]]:
     if not v or "v_by_model" in figures or "v_mains" in figures or "v_ac" in figures:
         return []
     low, high = (v[0] * 0.95, v[0] * 1.05) if v[0] == v[1] else v
-    limit = figures.get("limit_v")
+    limit, full = figures.get("limit_v"), figures.get("full_v")
     boots, stops = figures.get("boot_min_v"), figures.get("shutdown_v")
     asks = f"{v[0]:g} V" if v[0] == v[1] else f"{v[0]:g} to {v[1]:g} V"
     out: list[dict[str, Any]] = []
@@ -45,6 +45,9 @@ def bands(figures: dict[str, Any]) -> list[dict[str, Any]]:
     if limit:
         add(limit, BEYOND, f"More than the {asks} it is made for, and still under the {limit:g} V that destroy it. Not a place to run it.")
         add(None, DIES, f"Above {limit:g} V it is destroyed.")
+    elif full:
+        add(full, BEYOND, f"Only a pack whose label allows {full:g} V goes this high. Read the label of yours.")
+        add(None, DIES, f"More than its own pack ever gives ({full:g} V on the model seen). At what volts it is damaged nobody published; what the pack's label allows counts.")
     else:
         add(None, DIES, f"More than the {asks} it asks for. Nobody published what it stands, so count it as lost.")
     return out

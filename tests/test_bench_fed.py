@@ -16,9 +16,10 @@ def test_the_bands_and_the_verdict_of_a_join_never_disagree():
         assert rows[0]["from_v"] == 0 and rows[-1]["to_v"] is None and all(a["to_v"] == b["from_v"] for a, b in zip(rows, rows[1:])), (device, module)
         for tenth in range(1, 320):
             volts = tenth / 10 + 0.013  # never on a border
-            does, verdict = bf.at(rows, volts)["does"], sa.compare({"figures": {"v": need["figures"]["v"], **({"limit_v": need["figures"]["limit_v"]} if "limit_v" in need["figures"] else {})}}, {"figures": {"v": volts}})["verdict"]
+            does, verdict = bf.at(rows, volts)["does"], sa.compare({"figures": {"v": need["figures"]["v"], **{k: need["figures"][k] for k in ("limit_v", "full_v", "start_v") if k in need["figures"]}}}, {"figures": {"v": volts}})["verdict"]
             assert (does == bf.DIES) == (verdict == sa.DESTROYS), (device, module, volts, does, verdict)
-            assert (does in (bf.OFF, bf.HOLDS)) == (verdict == sa.NO_FIT), (device, module, volts, does, verdict)
+            assert (does == bf.OFF or does == bf.HOLDS and "start_v" not in need["figures"]) == (verdict == sa.NO_FIT), (device, module, volts, does, verdict)
+            assert (does == bf.HOLDS and "start_v" in need["figures"]) == (verdict == sa.LOW), (device, module, volts, does, verdict)
             seen += 1
     assert seen > 3000
 
@@ -28,6 +29,7 @@ def test_a_phone_board_has_five_borders_and_a_part_without_a_limit_says_so():
     rows = bf.bands(phone["figures"])
     assert [(b["to_v"], b["does"]) for b in rows] == [(3.2, "off"), (3.6, "holds"), (3.7, "holds"), (4.4, "runs"), (4.45, "beyond"), (None, "may die")]
     assert "does not start" in bf.at(rows, 3.4)["says"]
+    assert "destroyed" not in rows[-1]["says"] and "label" in rows[-1]["says"]  # 4.45 V is what its own pack gives, not the volts at which it dies
     fan = next(n for d, m, n in _asked() if (d, m) == ("laptop", "cooler"))
     assert "Nobody published" in bf.bands(fan["figures"])[-1]["says"]
 
