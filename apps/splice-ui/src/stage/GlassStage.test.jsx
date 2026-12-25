@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const stage = vi.hoisted(() => ({ api: null, args: null }));
-vi.mock("./show.js", () => ({ show: vi.fn(async (el, args) => { stage.args = args; stage.api = { things: [{ key: "a", assumed: ["its colour"] }], take: vi.fn(), back: vi.fn(), join: vi.fn(), handle: vi.fn(), casing: vi.fn(), run: vi.fn(), view: vi.fn(), dispose: vi.fn() }; return stage.api; }) }));
+vi.mock("./show.js", () => ({ show: vi.fn(async (el, args) => { stage.args = args; stage.api = { things: [{ key: "a", assumed: ["its colour"] }], take: vi.fn(), back: vi.fn(), join: vi.fn(), handle: vi.fn(), casing: vi.fn(), run: vi.fn(), view: vi.fn(), probe: vi.fn(() => true), pull: vi.fn(), hear: vi.fn(), mark: vi.fn(), dispose: vi.fn() }; return stage.api; }) }));
 const { default: GlassStage, beside } = await import("./GlassStage.jsx");
 
 const devices = [{ key: "a", name: "old printer", model: "/a.glb", modules: [{ id: "axis", name: "Slide: rod, belt", function: "Moves something light" }, { id: "supply", name: "Power supply", function: "Feeds it", offers: [{ what: "power", by: "output plug" }] }] },
@@ -68,5 +68,21 @@ describe("devices of clear glass on the stage", () => {
     render(<GlassStage {...made()} devices={[{ ...devices[0], still: "/a.webp" }]} />);
     expect(screen.getByAltText("Inside old printer")).toHaveAttribute("src", "/a.webp"); expect(stage.api).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Go in anyway, slowly" })); await waitFor(() => expect(stage.api).not.toBeNull());
+  });
+  it("puts the meter where HS knows what stands there, says who knows it, and lets no probe near the mains", async () => {
+    const contacts = [{ by: "two wires", is: "takes", what: "power", mains: false, known: true, shows: ["12 to 24 V"], never_above_v: 24, says: "Start at 12 V. An Epson chops 42 V.", from: [{ who: "somebody measured it", model: "MX340", url: "https://example.org/a" }] },
+      { by: "spare pin", is: "takes", what: "signal", mains: false, known: false, shows: [], never_above_v: null, says: "Not settled.", from: [] }, { by: "wall socket", is: "takes", what: "power", mains: true, known: true, shows: ["110 V"], never_above_v: null, says: "Mains.", from: [] }];
+    const p = { ...made(), onMeter: vi.fn(async () => ({ contacts })) }; await open({ ...p, devices: devices.map((d) => ({ ...d, map: `map-${d.key}` })) }); await takeOut("a", "axis"); fireEvent.click(screen.getByRole("button", { name: "Meter" }));
+    const meter = await screen.findByRole("group", { name: "Meter" }); await waitFor(() => expect(meter).toHaveTextContent("Takes 12 to 24 V Never above 24 V.")); expect(p.onMeter).toHaveBeenCalledWith("map-a", "axis");
+    expect(stage.api.probe).toHaveBeenLastCalledWith({ key: "a", part: "axis", by: "two wires", needs: true }); expect(screen.getByRole("link", { name: "MX340" })).toHaveAttribute("href", "https://example.org/a");
+    fireEvent.click(screen.getByRole("button", { name: "spare pin" })); expect(meter).toHaveTextContent("HS does not know what stands here.");
+    fireEvent.click(screen.getByRole("button", { name: "wall socket" })); expect(meter).toHaveTextContent("Mains voltage. No probe goes here."); expect(meter).not.toHaveTextContent("110 V Never"); expect(stage.api.probe).toHaveBeenLastCalledWith(null);
+  });
+  it("pulls plugs instead of taking parts out, and says of the rest what HS says, with its own sources only", async () => {
+    const said = { then: "stops", why: "already without axis: No position, no start.", parts: [{ say: "It ran on.", models: ["A1"], rests_on: "measured" }, { say: "No position, no start.", models: ["C110"], rests_on: "maker" }] };
+    const p = { ...made(), onWithout: vi.fn(async () => said) }; await open({ ...p, devices: devices.map((d) => ({ ...d, map: `map-${d.key}` })) }); fireEvent.click(screen.getByRole("button", { name: "Pull a plug" })); await act(async () => { stage.args.onPick("a", "axis"); });
+    expect(p.onWithout).toHaveBeenCalledWith("map-a", ["axis"]); expect(stage.api.take).not.toHaveBeenCalled(); expect(p.onTake).not.toHaveBeenCalled(); await waitFor(() => expect(stage.api.pull).toHaveBeenLastCalledWith({ key: "a", parts: ["axis"], rest: "stops" }));
+    const says = screen.getByRole("status"); expect(says).toHaveTextContent("Without the slide it stops."); expect(says).toHaveTextContent("Already without the slide: No position, no start. C110."); 
+    await act(async () => { stage.args.onPick("a", "axis"); }); expect(stage.api.pull).toHaveBeenLastCalledWith(null); expect(says).toHaveTextContent("Click on a part to pull its plug.");
   });
 });

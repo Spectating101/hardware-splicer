@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { roughBox, roughMachine } from "./rough.fixture.js";
-import { contactOf, readThing, runsNow, wayOut } from "./thing.js";
+import { contactOf, pinsOf, readThing, runsNow, wayOut } from "./thing.js";
 
 describe("a device read from its file", () => {
   const thing = readThing(roughMachine());
@@ -23,6 +23,14 @@ describe("a device read from its file", () => {
     expect(runsNow(thing, "slide", { out: new Set(["slide"]) })).toBe(false);
     expect(runsNow(thing, "slide", { out: new Set(["slide"]), fed: new Set(["slide"]) })).toBe(true);
     expect(runsNow(thing, "lamp", { still: true })).toBe(false);
+  });
+  it("lets the rest run on with a plug out only where HS says that it works", () => {
+    const pulled = new Set(["lamp"]); expect(runsNow(thing, "slide", { pulled, rest: "works" })).toBe(true); expect(runsNow(thing, "lamp", { pulled, rest: "works" })).toBe(false);
+    for (const rest of ["works less well", "stops", "not known", "depends on the model", ""]) expect(runsNow(thing, "slide", { pulled, rest })).toBe(false);
+  });
+  it("puts the probes where the file draws the places, one of them on the ground, and nowhere else", () => {
+    const box = readThing(roughBox()).parts.get("adapter"); expect(pinsOf(box, "Round plug", false).pins.map((p) => p.name)).toEqual(["12 V, inside", "ground, outside"]);
+    expect(pinsOf(box, "said otherwise", false)).toBeNull(); expect(pinsOf(thing.parts.get("slide"), "two motor wires", true)).toBeNull(); expect(pinsOf(undefined, "x", true)).toBeNull();
   });
   it("knows which clip and which light belong to which part", () => {
     expect(thing.clips.map((c) => c.part)).toEqual(["slide"]);

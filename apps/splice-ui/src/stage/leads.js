@@ -82,3 +82,24 @@ export function across(scene, dim, refused, flare, between = null) { // ``flare`
     dispose() { for (const o of [m, stub, ...(back ? [back] : []), ...(piece ? [piece] : [])]) { o.traverse?.((x) => { if (x !== o) { x.geometry?.dispose(); x.material?.dispose(); } }); o.removeFromParent(); o.geometry.dispose(); o.material.dispose(); } flare.intensity = 0; },
   };
 }
+
+/** The two probes of a meter: a metal tip, a grip and the beginning of its wire, a pale one and a dark one. They come up to where they are put, and stand there while the part moves. */
+export function probes(scene) {
+  const one = (colour, side) => {
+    const g = new THREE.Group(); const add = (geometry, color, metalness, y) => { const m = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, roughness: metalness ? 0.25 : 0.5, metalness })); m.position.y = y; m.castShadow = true; m.raycast = () => {}; g.add(m); };
+    add(new THREE.CylinderGeometry(0.007, 0.0015, 0.1, 14), 0xd5dbe1, 0.95, 0.05); add(new THREE.CylinderGeometry(0.026, 0.012, 0.05, 20), colour, 0, 0.12); add(new THREE.CapsuleGeometry(0.022, 0.26, 6, 20), colour, 0, 0.28);
+    add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 0, 0], [0, 0.14, 0], [side * 0.12, 0.34, -0.06], [side * 0.5, 0.42, -0.3], [side * 1.1, 0.1, -0.9]].map((p) => new THREE.Vector3(...p))), 60, 0.011, 10), colour, 0, 0.42);
+    g.visible = false; scene.add(g); return g;
+  };
+  const both = [one(0xdfe5ea, 1), one(0x23272c, -1)]; const up = new THREE.Vector3(0, 1, 0); let near = 0;
+  return {
+    /** ``at``: the two places in the room, ``right``: across the window, ``to``: towards whoever looks. One comes from each side. null takes them away. */
+    step(dt, at, right, to) {
+      near = at ? Math.min(1, near + dt / 0.6) : 0; const k = 1 - (1 - near) ** 3;
+      both.forEach((g, i) => { g.visible = Boolean(at); if (!at) return; const lean = to.clone().multiplyScalar(0.55).addScaledVector(up, 0.12).addScaledVector(right, i ? -0.8 : 0.8).normalize(); g.quaternion.setFromUnitVectors(up, lean); g.position.copy(at[i]).addScaledVector(lean, (1 - k) * 0.5); });
+    },
+    /** Where its name may stand: at the end of the grip. */
+    names: () => both.map((g) => g.localToWorld(new THREE.Vector3(0, 0.46, 0))),
+    dispose() { for (const g of both) { g.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); g.removeFromParent(); } },
+  };
+}

@@ -24,6 +24,6 @@ export function roughMachine() {
 /** A small box with its adapter beside it, which offers a supply at its plug. */
 export function roughBox() {
   const s = new THREE.Group(); s.add(body("Case", [0.2, 0.04, 0.14], [0, 0.02, 0], 0xcccccc, { cover: true }, "glass shell"), body("Board", [0.17, 0.004, 0.11], [0, 0.012, 0], 0x1d5c3a, { module: "board" }));
-  s.add(body("Adapter", [0.05, 0.04, 0.07], [0.17, 0.02, 0.02], 0x111111, { module: "adapter", contacts: [{ by: "round plug", is: "offers", at: [0.17, 0.02, 0.06], dir: [0, 0, 1] }] }));
+  s.add(body("Adapter", [0.05, 0.04, 0.07], [0.17, 0.02, 0.02], 0x111111, { module: "adapter", contacts: [{ by: "round plug", is: "offers", at: [0.17, 0.02, 0.06], dir: [0, 0, 1], pins: [["ground, outside", [0.17, 0.02, 0.062]], ["12 V, inside", [0.17, 0.02, 0.06]]] }] }));
   return file(s, [], { device: "box", feeds: "adapter", says: "A rough box", assumed: ["everything"] });
 }

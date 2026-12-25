@@ -8,10 +8,11 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { clear, glass, liquid } from "./glass.js";
 import { axisOf } from "./law.js";
-import { across, COLOUR, flow, spark, ways } from "./leads.js";
+import { across, COLOUR, flow, probes, spark, ways } from "./leads.js";
 import { momentAt, moves, now as nowOf, sweepOf, turnOf, wayOf } from "./run.js";
 import { roomOf, SCALE } from "./room.js";
-import { contactOf, readThing, runsNow, wayOut } from "./thing.js";
+import { sound } from "./sound.js";
+import { contactOf, pinsOf, readThing, runsNow, wayOut } from "./thing.js";
 
 const smooth = (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
 const HOME = [-0.66, 0.46, 1]; // where one stands at first
@@ -72,6 +73,7 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
   const mean = (v) => (Array.isArray(v) ? (v[0] + v.at(-1)) / 2 : v ?? 0);
   // what a person does with it: the volts turned to (null: what the supply gives), a hand on it, the clock slowed down
   const hands = { volts: null, holds: null, slow: 1 };
+  const meter = probes(room.world); let touched = null; const ear = sound(); let pulled = { key: null, parts: new Set(), rest: "" };
   /** Begins what HS worked out; an axis with a law goes on from where it stands. */
   const begin = (run, from = null) => { playing = run ? { run, since: 0, axis: run.law ? axisOf(run.law, { driver: run.state === "one_way" ? null : run.state, x: from ?? 0 }) : null } : null; };
   const unjoin = () => { lead?.line.dispose(); lead = null; playing = null; hands.holds = null; };
@@ -142,7 +144,7 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
     const axis = goes ? playing.axis : null; if (told && axis) axis.step(t, { volts: hands.volts ?? mean(playing.run.figures.v), held: Boolean(hands.holds) });
     const s = !playing ? null : axis ? { position: axis.x, current: axis.amps, turns: null, state: axis.state, says: axis.says, volts: axis.volts } : nowOf(playing.run, playing.since);
     // the knock at the end of its way, and the heat of a motor that is held fast: a sign for what HS says, not a temperature
-    if (told && axis) { if (axis.state === "end" && held.did === "runs" && !hands.holds) held.knock = performance.now(); held.did = axis.state; }
+    if (told && axis) { if (axis.state === "end" && held.did === "runs" && !hands.holds) { held.knock = performance.now(); ear.knock(); } held.did = axis.state; }
     const stalled = told && axis && (axis.state === "end" || axis.state === "held") && s.current > 0.05; held.heat = Math.min(1, Math.max(0, (held.heat ?? 0) + dt * hands.slow * (stalled ? 0.45 : -0.35)));
     for (const w of held.warm) w.emissiveIntensity = held.heat * held.heat * 1.5;
     if (told) held.share = s.position / wayOf(playing.run); else { const to = held.leaving ? held.home : goes ? nowOf(playing.run, 0).position / wayOf(playing.run) : held.share; held.share += (to - held.share) * (1 - Math.exp(-dt * 6)); }
@@ -157,20 +159,24 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
     const does = held ? drive(dt, live) : null; const carries = Boolean(live && (does?.current != null ? does.current > 0.01 : playing && moves(playing.run))); // whether there is current in it, by HS's answer
     let moving = Boolean(held?.k > 0 && held.k < 1) || Boolean(held && !room.soft) || Boolean(lead);
     for (const t of all) {
-      const mine = held?.t === t; const how = { out: mine ? out : new Set(), fed: carries && mine ? out : new Set(), still: !running };
+      const mine = held?.t === t; const how = { out: mine ? out : new Set(), fed: carries && mine ? out : new Set(), still: !running, ...(pulled.key === t.key ? { pulled: pulled.parts, rest: pulled.rest } : {}) };
       let any = false; const runs = new Map(); const is = (id) => { if (!runs.has(id)) runs.set(id, mine && out.size && !out.has(id) ? false : runsNow(t.thing, id, how)); return runs.get(id); }; // with a part missing the whole device stands
       for (const c of t.acts) { c.pace += ((is(c.part) && !(mine && c.part === held.part.id) ? 1 : 0) - c.pace) * (1 - Math.exp(-dt * 4)); if (c.pace < 0.004) c.pace = 0; c.a.timeScale = room.soft || still ? 0 : c.pace; any ||= c.pace > 0; }
       if (any) t.mixer.update(dt); else if (mine) t.mixer.update(0);
       for (const c of t.acts) if (c.sweep && dt > 0) { const share = c.sweep.shareAt(c.a.time); const v = (share - (c.share ?? share)) / dt; c.share = share; c.load = Math.max(c.load * Math.exp(-dt * 7), Math.min(1, Math.abs(v - c.v) * 2.2)); c.v = v; }
       moving ||= any;
+      // with a plug out and HS saying that it works, only less well, it is on but nothing goes: what exactly still goes nobody has said
+      const lit = (id) => is(id) || (running && pulled.key === t.key && !(mine && out.size) && !pulled.parts.has(id) && pulled.rest.startsWith("works"));
       for (const s of t.slides) { const v = s.by.position[s.axis]; s.maps.forEach((m) => m.offset.set(v * s.per_m[0], v * s.per_m[1])); }
-      for (const l of t.thing.lit) { const clip = l.clip && t.acts.find((c) => c.name === l.clip); const to = is(l.part) ? clip ? clip.pace : 1 : 0; l.at += (to - l.at) * (1 - Math.exp(-dt * 6)); l.mesh.material.emissiveIntensity = l.most * (0.03 + 0.97 * l.at); }
-      for (const w of t.leads) w.want = is(w.from ?? w.part) && is(w.part) && !(out.size && mine && !out.has(w.part)) ? drawnLoad(t, w) : mine && out.has(w.part) && carries && w.is !== "data" ? Math.min(2, 0.3 + (does?.current ?? 0) * 2.6) : 0; flow(t.leads, dt); moving ||= t.leads.some((w) => w.u.on.value > 0.01);
+      for (const l of t.thing.lit) { const clip = l.clip && t.acts.find((c) => c.name === l.clip); const to = clip ? is(l.part) ? clip.pace : 0 : lit(l.part) ? 1 : 0; l.at += (to - l.at) * (1 - Math.exp(-dt * 6)); l.mesh.material.emissiveIntensity = l.most * (0.03 + 0.97 * l.at); }
+      for (const w of t.leads) w.want = (w.is === "supply" ? lit(w.from ?? w.part) && lit(w.to ?? w.part) : is(w.from ?? w.part) && is(w.to ?? w.part) && is(w.part)) && !(out.size && mine && !out.has(w.part)) ? drawnLoad(t, w) : mine && out.has(w.part) && carries && w.is !== "data" ? Math.min(2, 0.3 + (does?.current ?? 0) * 2.6) : 0; flow(t.leads, dt); moving ||= t.leads.some((w) => w.u.on.value > 0.01);
     }
     if (shining) { shining.mesh.geometry.boundingBox ?? shining.mesh.geometry.computeBoundingBox(); shining.mesh.geometry.boundingBox.getCenter(ember.position).applyMatrix4(shining.mesh.matrixWorld); ember.position.y -= 0.12; ember.distance = whole.max.y * 1.7; ember.intensity = 0.6 * shining.at * room.shaded; }
     if (held) hang(dt, now); else if (room.shaded < 1) room.shade(Math.min(1, room.shaded + dt * 1.6));
     { const open = held && !held.leaving ? held.part.contacts.filter((c) => c.needs) : []; wanting.forEach((s, i) => { const c = open[i]; const seen = Boolean(c) && held.k > 0.8 && !(lead?.line.there); s.visible = seen; if (seen) { s.position.copy(place(c).at); s.scale.setScalar((0.17 + 0.03 * Math.sin(now / 260)) * smooth((held.k - 0.8) * 5)); } }); }
     if (lead) { const [a, b] = [place(lead.a), place(lead.b)]; lead.line.step(dt, a, b, does?.current ?? null); }
+    { const p = touched && (!held || held.k > 0.95) ? touched : null; if (p) p.node.updateWorldMatrix(true, false); meter.step(dt, p?.pins.map((x) => x.at.clone().applyMatrix4(p.node.matrixWorld)) ?? null, right, front.clone().negate()); if (p) moving = true; }
+    ear.hear({ share: does?.state === "runs" && playing?.axis ? Math.abs(playing.axis.v) / playing.run.law.mm_s : 0, amps: running ? does?.current ?? 0 : 0 });
     if (asked && now > next && !room.flying) { next = now + 70; const e = asked; asked = null; point(under(e)); }
     if (over && glowing.uniforms.on.value < 0.99) { glowing.uniforms.on.value += (1 - glowing.uniforms.on.value) * (1 - Math.exp(-dt * 14)); moving = true; }
     if (room.soft || still) moving = false; if (moving) wasStill = false; else if (!wasStill) { wasStill = true; room.wake(); }
@@ -179,7 +185,9 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
     room.step(dt, now, !moving, !held && !still, quick);
     const boxOf = (part) => { const b = centre(part); const [xs, ys] = [[], []]; for (let i = 0; i < 8; i += 1) { const [x, y] = room.where(new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z)); xs.push(x); ys.push(y); } return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
     const tag = (part, key) => { const b = centre(part); const c = b.getCenter(new THREE.Vector3()); c.y = b.max.y; return { key, part: part.id, at: room.where(c) }; };
-    tell({ over: over ? tag(over.part, over.key) : null, held: held && !held.leaving && held.k > 0.75 ? { ...tag(held.part, held.key), box: boxOf(held.part), needs: held.part.contacts.filter((c) => c.needs).map((c) => ({ by: c.by, at: room.where(place(c).at) })) } : null, live: Boolean(live), refused: Boolean(lead?.line.refused), does, piece: lead?.line.piece ? room.where(lead.line.piece) : null, marks: held && !held.leaving && held.k > 0.75 ? marks.map((m) => { const c = contactOf(of(m.key)?.thing.parts.get(m.part), m.by, false); return { id: m.id, at: c ? room.where(place(c).at) : null }; }) : [] });
+    tell({ over: over ? tag(over.part, over.key) : null, held: held && !held.leaving && held.k > 0.75 ? { ...tag(held.part, held.key), box: boxOf(held.part), needs: held.part.contacts.filter((c) => c.needs).map((c) => ({ by: c.by, at: room.where(place(c).at) })) } : null, live: Boolean(live), refused: Boolean(lead?.line.refused), does, probes: touched && (!held || held.k > 0.95) ? meter.names().map((p, i) => ({ name: touched.pins[i].name, at: room.where(p) })) : [],
+      pulled: pulled.key ? [...pulled.parts].flatMap((id) => { const x = of(pulled.key)?.thing.parts.get(id); return x?.meshes.length ? [{ part: id, at: tag(x, pulled.key).at }] : []; }) : [],
+      piece: lead?.line.piece ? room.where(lead.line.piece) : null, marks: held && !held.leaving && held.k > 0.75 ? marks.map((m) => { const c = contactOf(of(m.key)?.thing.parts.get(m.part), m.by, false); return { id: m.id, at: c ? room.where(place(c).at) : null }; }) : [] });
   }
   /** Where the part is that was taken out: on its way, or hanging in front, large, turning a little. */
   function hang(dt, now) {
@@ -217,6 +225,11 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
     handle(how) { Object.assign(hands, how); room.wake(); },
     /** ``list``: [{id, key, part, by}], contacts whose places are told with every picture. */
     mark(list) { marks = list; },
+    /** The meter's probes at a contact of a part, by the words the file has for it: {key, part, by, needs}, or null. Says whether the file draws the places. */
+    probe(to) { touched = to ? pinsOf(of(to.key)?.thing.parts.get(to.part), to.by, to.needs) : null; room.wake(); return Boolean(touched); },
+    /** The parts of one device whose plug is out, and what HS says of the rest then: {key, parts, rest}. */
+    pull(to) { pulled = to ? { ...to, parts: new Set(to.parts) } : { key: null, parts: new Set(), rest: "" }; room.wake(); },
+    hear(on) { ear.on(on); },
     casing(on) { cased = on; all.forEach((t) => t.thing.covers.forEach(({ mesh }) => { mesh.visible = cased; })); room.wake(); },
     get inner() { return { all, room }; }, // for tests on the page
     run(on) { running = on; room.wake(); },
@@ -225,6 +238,6 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
       const p = all.map((t) => t.thing.parts.get(id)).find(Boolean); if (!p) return null; const r = room.renderer.domElement.getBoundingClientRect(); const places = p.meshes.map((m) => room.where(new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3())));
       return places.find(([x, y]) => under({ clientX: r.left + x, clientY: r.top + y })?.part === p) ?? places[0];
     },
-    dispose() { gone = true; cancelAnimationFrame(raf); dom.removeEventListener("pointermove", move); dom.removeEventListener("pointerleave", leave); glowing.dispose(); room.dispose(); },
+    dispose() { gone = true; cancelAnimationFrame(raf); dom.removeEventListener("pointermove", move); dom.removeEventListener("pointerleave", leave); glowing.dispose(); meter.dispose(); ear.dispose(); room.dispose(); },
   };
 }

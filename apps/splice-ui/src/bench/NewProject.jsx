@@ -1,5 +1,5 @@
 import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { drawnUrl, readWords, tryJoins } from "./buildsApi.js";
+import { askWithout, drawnUrl, getMeter, readWords, tryJoins } from "./buildsApi.js";
 import { MapList } from "./DeviceMap.jsx";
 import { Path } from "./DeskParts.jsx";
 import { AskSettings, clock, OWN, Salvaged, TOGETHER, useAsk } from "./Home.jsx";
@@ -27,7 +27,7 @@ function Inside({ devices, maps, parts, rows, onTake, onPick, onJoin, onFeed, on
   const of = (d, m) => parts.find((x) => x.device === d.key && x.module === m.id);
   const row = (d, m) => { const p = of(d, m); const used = p.fate === "used"; return <li key={m.id} data-on={used || undefined}><button type="button" className="dk-inside-name" aria-pressed={chosen === p.key} onClick={() => onPick(p.key)}><strong>{p.name}</strong><span>{m.function}</span></button>
     {p.fate !== "unsaid" && <em>{FATES[p.fate]}</em>}{used ? <button type="button" className="wb-btn" aria-label={`Put the ${p.name} back`} onClick={() => onTake(p, false)}>Put it back</button> : <button type="button" className="wb-btn" aria-label={`Take the ${p.name}`} onClick={() => onTake(p, true)}>Take this</button>}</li>; };
-  const stage = drawn.length > 0 && !listed && <Suspense fallback={<div className="dk-glass" />}><div className="dk-glass"><GlassStage devices={drawn} parts={parts} rows={rows} onPick={onPick} onTake={onTake} onJoin={onFeed} onTry={onTry} onNext={onNext} runs={runs} wide={wide} onWide={setWide} /></div></Suspense>;
+  const stage = drawn.length > 0 && !listed && <Suspense fallback={<div className="dk-glass" />}><div className="dk-glass"><GlassStage devices={drawn} parts={parts} rows={rows} onPick={onPick} onTake={onTake} onJoin={onFeed} onTry={onTry} onNext={onNext} onMeter={getMeter} onWithout={askWithout} runs={runs} wide={wide} onWide={setWide} /></div></Suspense>;
   return <>{stage}<section className="dk-inside" data-under={stage ? "" : undefined} aria-label="Inside your things">{(!stage || plain.length > 0) && <header className="im-head"><div><h2>Inside {devices.length > 1 ? "your things" : `your ${devices[0].name}`}</h2><p>Take what you need. What a part asks for shows up on it.</p></div>
     {!narrow && <button type="button" className="bd-link" onClick={() => setListed(!listed)}>{listed ? "Draw it" : "As a list"}</button>}</header>}
     {listed ? all.map((d) => <Fragment key={d.key}>{all.length > 1 && <h3>{d.name}</h3>}<ul>{d.modules.filter((m) => of(d, m)).map((m) => row(d, m))}</ul></Fragment>) : plain.length > 0 && <InsideMap devices={plain} parts={parts} rows={rows} chosen={chosen} onPick={onPick} onTake={onTake} onJoin={onJoin} />}
@@ -127,7 +127,7 @@ export function NewProject({ designers, takes, startAt, seed, focus, live, maps:
         <section className="dk-side bd-side" aria-label="What is chosen">
           {join ? <JoinSheet key={join.key} row={join} onClose={() => setChosen(null)} error={wrong} onPart={() => setRecord((r) => ({ ...r, joins: r.joins.filter((j) => j.need !== join.need.key) }))}
             onJoin={(s) => feed(join, s)} onAdd={add} />
-            : part ? <PartSheet part={part} model={model} faults={[]} steps={[]} joins={rows} onTake={take} onJoin={(k) => { setStep("joins"); setChosen(k); }} onPick={setChosen} onClose={() => setChosen(null)} onPanel={() => setStep("joins")} />
+            : part ? <PartSheet planned={false} part={part} model={model} faults={[]} steps={[]} joins={rows} onTake={take} onJoin={(k) => { setStep("joins"); setChosen(k); }} onPick={setChosen} onClose={() => setChosen(null)} onPanel={() => setStep("joins")} />
             : <div className="bd-side-body">
               <h3>What it starts from</h3>
               {taken.length + mine.made.length + out.length > 0 ? <ul className="dk-fates">{taken.map((p) => <li key={p.key}><button type="button" className="bd-link" onClick={() => setChosen(p.key)}>{p.name}</button><span>used</span></li>)}{out.map((p) => <li key={p.key}><button type="button" className="bd-link" onClick={() => setChosen(p.key)}>{p.name}</button><span>left out</span></li>)}{mine.made.map((m) => <li key={m.name}><span>{m.name}</span><button type="button" className="bd-link" onClick={() => setRecord((r) => ({ ...r, made: r.made.filter((x) => x.name !== m.name) }))}>Leave it out</button></li>)}</ul>

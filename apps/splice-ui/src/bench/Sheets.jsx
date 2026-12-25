@@ -77,7 +77,7 @@ function Reading({ record, onConfirm }) {
 }
 
 /** What a chosen part is, where it comes from, what it asks and gives, what it costs, where it goes in, and what is open on it. */
-export function PartSheet({ part, model, faults, step, steps, joins, onJoin, onTake, busy, onStep, onPick, onClose, onPanel }) {
+export function PartSheet({ part, model, faults, step, steps, joins, onJoin, onTake, busy, onStep, onPick, onClose, onPanel, planned = true }) {
   const device = model.devices.find((d) => d.key === part.device);
   const map = useMap(device?.map);
   const module = moduleOf(map, part);
@@ -105,7 +105,7 @@ export function PartSheet({ part, model, faults, step, steps, joins, onJoin, onT
         </dl>
         <OpenOn rows={own} onPanel={onPanel} />
         {part.note && <section><h3>Note</h3><p>{part.note}</p></section>}
-        <p className="bd-quiet">{!part.bodies.length ? "It is not drawn in the 3D model." : part.how === "name" ? "HS found it in the 3D model by its name; look whether that is right." : part.from === "none" ? "It stands in the 3D model and in no parts list." : ""}</p>
+        <p className="bd-quiet">{!planned ? "" : !part.bodies.length ? "It is not drawn in the 3D model." : part.how === "name" ? "HS found it in the 3D model by its name; look whether that is right." : part.from === "none" ? "It stands in the 3D model and in no parts list." : ""}</p>
       </div>
     </div>
   );

@@ -23,7 +23,7 @@ export function readThing(gltf) {
   root.traverse((o) => {
     const id = partOf(o, root); const x = said(o);
     if (x.out?.length && id) part(id).out = x.out.map(v3);
-    for (const c of x.contacts ?? []) if (id) part(id).contacts.push({ ...c, needs: (c.is ?? (c.gives ? "offers" : "needs")) === "needs", node: o, at: v3(c.at).applyMatrix4(own(o)), dir: v3(c.dir ?? [0, 0, 1]).transformDirection(own(o)), d: c.d ?? 0.004 });
+    for (const c of x.contacts ?? []) if (id) part(id).contacts.push({ ...c, needs: (c.is ?? (c.gives ? "offers" : "needs")) === "needs", node: o, at: v3(c.at).applyMatrix4(own(o)), dir: v3(c.dir ?? [0, 0, 1]).transformDirection(own(o)), d: c.d ?? 0.004, pins: (c.pins ?? []).map(([name, p]) => ({ name, at: v3(p).applyMatrix4(own(o)) })) });
     for (const r of x.runs ?? []) if (r.at?.length > 1) runs.push({ ...r, node: o, frame: own(o), part: id, at: r.at.map(v3), d: r.d > 0.05 ? r.d / 1000 : r.d ?? 0.0012 }); // the first files had the width in millimetres
     if (x.slides?.node) slides.push({ ...x.slides, mesh: o });
     if (!o.isMesh) return;
@@ -46,10 +46,21 @@ export function readThing(gltf) {
   return { root, parts, covers, clear, liquids, lit, slides, runs, clips, rails, feeds: whole.feeds ?? null, says: whole.says ?? "", assumed: whole.assumed ?? [], open: whole.inside ?? null };
 }
 
-/** Whether a part runs where it is: in its device while what feeds it is there, outside only when something feeds it. ``out``: the parts taken out, ``fed``: those fed outside. */
-export function runsNow(thing, id, { out = new Set(), fed = new Set(), still = false } = {}) {
+/**
+ * Whether a part runs where it is: in its device while what feeds it is there, outside only when something feeds it. ``out``: the parts taken out, ``fed``: those fed outside.
+ * ``pulled``: the parts whose plug is out, ``rest``: what HS says of the device then. Only "works" lets the rest run on; whatever else it says, or if it does not know, it stands.
+ */
+export function runsNow(thing, id, { out = new Set(), fed = new Set(), still = false, pulled = new Set(), rest = "" } = {}) {
   if (out.has(id)) return fed.has(id);
+  if (pulled.size && (pulled.has(id) || rest !== "works")) return false;
   return !still && !(thing.feeds && out.has(thing.feeds));
+}
+
+/** The two places of a contact at which a meter's probes stand: what is asked about and its ground, or the first two. By the contact's own words only; null where the file draws no such places. */
+export function pinsOf(part, by, needs) {
+  const c = (part?.contacts ?? []).find((x) => x.needs === needs && x.by?.toLowerCase() === by?.toLowerCase() && x.pins.length > 1); if (!c) return null;
+  const ground = c.pins.find((p) => /^ground\b/i.test(p.name)); const first = c.pins.find((p) => p !== ground);
+  return { node: c.node, pins: [first, ground ?? c.pins.find((p) => p !== first)] };
 }
 
 /** The way of a hand: from where the part sits, through the points of the file, or up and forward where it says nothing. */
