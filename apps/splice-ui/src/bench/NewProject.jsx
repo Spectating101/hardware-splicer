@@ -39,7 +39,7 @@ let sown = null; // the last thing the page was begun with: coming back to it do
 const BLANK = { goal: "", have: [{ name: "", condition: "" }], budget: "" };
 
 /** A new project on the same screen as every other: what one has on the left, what is inside it in the middle, what is chosen and the start on the right. */
-export function NewProject({ designers, takes, startAt, seed, focus, live, maps: known, onStarted }) {
+export function NewProject({ designers, takes, startAt, seed, focus, live, maps: known, onStarted, onMend }) {
   const field = useRef(null);
   const [begun, setBegun] = useState(() => (seed && seed !== sown ? seed : null)); useEffect(() => { if (seed && seed !== sown) { sown = seed; setBegun(seed); } }, [seed]);
   const ask = useAsk({ seed: begun, live, onStarted });
@@ -125,6 +125,7 @@ export function NewProject({ designers, takes, startAt, seed, focus, live, maps:
                 {(draft.have.length > 1 || h.name) && <button type="button" aria-label={`Remove ${h.name || `thing ${i + 1}`}`} onClick={() => dropItem(i)}><Icon name="close" size={12} /></button>}</div>
               {h.name.trim() && <input aria-label={`Condition of thing ${i + 1}`} value={h.condition} maxLength={240} disabled={busy} placeholder="What works, what does not" onChange={(e) => setItem(i, "condition", e.target.value)} />}
               {h.measured && Object.keys(h.measured).length > 0 && <p className="dk-thing-says">You measured: {Object.entries(h.measured).map(([k, v]) => `${k} ${v}`).join(", ")}.</p>}
+              {h.name.trim() && onMend && <button type="button" className="bd-link" onClick={() => onMend({ name: h.name.trim(), kind: h.kind, condition: h.condition })}>Try to mend it first</button>}
               <Salvaged found={h.name.trim() ? foundOf(h) : null} kinds={kinds} picked={h.kind} onKind={(kind) => setItem(i, "kind", kind)} />
               {d && <p className="dk-thing-says">{taken.filter((p) => p.device === d.key).map((p) => p.name).join(", ") || (d.map ? "Nothing taken out of it yet" : "")}</p>}</div>; })}
             <button type="button" className="bd-link dk-add" onClick={() => { adding.current = true; setDraft((d) => (d.have.length && !d.have.at(-1).name.trim() ? { ...d } : { ...d, have: [...d.have, { name: "", condition: "" }] })); }}>Add another thing</button></div></section>}

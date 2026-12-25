@@ -202,7 +202,7 @@ summary.dk-group-head { list-style: none; } summary.dk-group-head::-webkit-detai
 .im-traces g[data-is="kept"] path { stroke: var(--im); stroke-width: 3.2; } .im-traces g[data-is="cut"] path { stroke: var(--im); stroke-dasharray: 3 6; opacity: 0.6; } .im-traces g[data-is="off"] { opacity: 0.3; }
 .im-lead { fill: none; stroke: var(--b-accent); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 10 7; animation: im-flow 1.1s linear infinite; } .im-lead[data-state="refused"] { stroke: var(--b-failed); animation: none; stroke-dasharray: 3 7; } .im-lead[data-state="not_known"] { stroke: var(--b-unknown); }
 @keyframes im-flow { to { stroke-dashoffset: -17; } } @keyframes im-glow { 50% { box-shadow: 0 0 0 5px rgb(217 122 0 / 0.16); } }
-.hs-bench .dk-inside .im-name { position: absolute; left: 0; display: flex; gap: 8px; align-items: center; margin: 0; font-size: var(--b-fs-3); }
+.hs-bench .im .im-name { position: absolute; left: 0; display: flex; gap: 8px; align-items: center; margin: 0; font-size: var(--b-fs-3); }
 .im-part { position: absolute; border: 1px solid var(--b-line-strong); border-radius: 7px; background: var(--b-panel); box-shadow: 0 1px 2px rgb(16 18 24 / 0.07); transition: border-color 0.18s, box-shadow 0.18s, background 0.18s; }
 .im-part:hover { border-color: var(--im); } .im-part[data-fate="used"] { border-color: var(--im); background: color-mix(in srgb, var(--im) 11%, #fff); box-shadow: 0 0 0 2px color-mix(in srgb, var(--im) 32%, transparent), 0 4px 14px color-mix(in srgb, var(--im) 22%, transparent); }
 .im-part[data-gives] { border-color: var(--b-accent); box-shadow: 0 0 0 2px var(--b-accent-soft); }
