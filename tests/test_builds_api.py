@@ -6,6 +6,7 @@ import json
 import os
 import shutil
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -494,3 +495,14 @@ def test_every_map_says_how_a_design_starts_from_it():
     assert len(rows) >= 6
     for row in rows:
         assert (builds.match_donor(row["start"]["name"], row["start"].get("kind")) or {}).get("id") == row["id"]
+
+
+def test_a_finished_model_is_shown_while_a_step_file_is_still_being_converted(tmp_path):
+    """The running view of a design opened after 15 seconds instead of one, for the page behind it was converting a STEP file."""
+    text = json.dumps({"asset": {"version": "2.0"}, "scenes": [{"nodes": [0]}], "nodes": [{"name": "Box"}]}).encode()
+    text += b" " * (-len(text) % 4)
+    (tmp_path / "design").mkdir()
+    (tmp_path / "design/box_running.glb").write_bytes(b"glTF" + (2).to_bytes(4, "little") + (20 + len(text)).to_bytes(4, "little") + len(text).to_bytes(4, "little") + b"JSON" + text)
+    with ThreadPoolExecutor(1) as one, builds._CONVERT:
+        shown = one.submit(builds.model_glb, tmp_path, "design/box_running.glb").result(timeout=10)
+    assert shown.name.endswith(".own.glb") and b'"world"' in shown.read_bytes()

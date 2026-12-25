@@ -1212,6 +1212,7 @@ def bundle(state: dict[str, Any]) -> Path:
 # ------------------------------------------------------------------------------------------- showing and editing it
 
 _CONVERT = threading.Lock()  # one conversion at a time: they are short and each takes a whole core
+_TURN = threading.Lock()  # turning a GLB takes milliseconds: it never waits for a STEP file to be converted
 
 
 def _cached(job: Path, source: Path, suffix: str, make: Callable[[Path], None], lock: threading.Lock = _CONVERT) -> Path:
@@ -1247,7 +1248,7 @@ def model_glb(job: Path, rel: str) -> Path:
             text, timeout_s=180, max_bytes=MAX_MODEL_BYTES, variables={v: shapes["dir"] for v in shapes["variables"]})) and None)
 
     if source.suffix.lower() == ".glb":
-        return _cached(job, source, ".own.glb", lambda out: _stand_up(source, out))
+        return _cached(job, source, ".own.glb", lambda out: _stand_up(source, out), _TURN)
 
     def convert(out: Path) -> None:
         from .engineering_toolbelt import _native_function
