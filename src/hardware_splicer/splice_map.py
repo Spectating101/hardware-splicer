@@ -416,6 +416,27 @@ def made_folder() -> Path:
     return Path(state_dir()) / "splice_maps"
 
 
+def drawn(device_id: str, kind: str = "glb") -> Path | None:
+    """The model of a device seen from the inside (``glb``), or a still picture of it (``webp``), where one lies there: the state folder, never the program's own data nor Git."""
+    from .state_paths import state_dir
+
+    if device_id not in maps() or kind not in ("glb", "webp"):  # only a device HS has a map of, so no path can be asked for
+        return None
+    path = Path(state_dir()) / "device-models" / f"{device_id}.{kind}"
+    return path if path.is_file() else None
+
+
+PIECES = ("driver",)  # the kinds of bought pieces the engine asks for between two devices
+
+
+def drawn_piece(kind: str) -> Path | None:
+    """The model of a bought piece that belongs between two devices, where one lies in the state folder."""
+    from .state_paths import state_dir
+
+    path = Path(state_dir()) / "device-models" / "pieces" / f"{kind}.glb"
+    return path if kind in PIECES and path.is_file() else None
+
+
 def _made() -> dict[str, dict[str, Any]]:
     """Maps HS made. Their mark stands in the name, so that no answer can lose it; one that breaks a rule or lost its mark is not used."""
     out = {}

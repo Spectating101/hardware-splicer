@@ -1,0 +1,581 @@
+{
+ "law": {
+  "ohm": [
+   19.7,
+   28.8
+  ],
+  "start_v": 0.5,
+  "most_v": 24.0,
+  "mm_s": 250.0,
+  "at_v": 12.0,
+  "share_free": 0.25,
+  "rise_s": 0.12,
+  "start_s": 0.02,
+  "jump_s": 0.05,
+  "turn_s": 0.15,
+  "travel_mm": 323.0
+ },
+ "at": [
+  {
+   "volts": 0,
+   "held": false,
+   "state": "still",
+   "mm_s": 0.0,
+   "amps": [
+    0.0,
+    0.0
+   ],
+   "says": "No volts, no motion."
+  },
+  {
+   "volts": 0,
+   "held": true,
+   "state": "still",
+   "mm_s": 0.0,
+   "amps": [
+    0.0,
+    0.0
+   ],
+   "says": "No volts, no motion."
+  },
+  {
+   "volts": 0.4,
+   "held": false,
+   "state": "still",
+   "mm_s": 0.0,
+   "amps": [
+    0.01388888888888889,
+    0.020304568527918784
+   ],
+   "says": "Below about 0.5 V it does not begin to move."
+  },
+  {
+   "volts": 0.4,
+   "held": true,
+   "state": "still",
+   "mm_s": 0.0,
+   "amps": [
+    0.01388888888888889,
+    0.020304568527918784
+   ],
+   "says": "Below about 0.5 V it does not begin to move."
+  },
+  {
+   "volts": 0.5,
+   "held": false,
+   "state": "still",
+   "mm_s": 0.0,
+   "amps": [
+    0.017361111111111112,
+    0.025380710659898477
+   ],
+   "says": "Below about 0.5 V it does not begin to move."
+  },
+  {
+   "volts": 0.5,
+   "held": true,
+   "state": "still",
+   "mm_s": 0.0,
+   "amps": [
+    0.017361111111111112,
+    0.025380710659898477
+   ],
+   "says": "Below about 0.5 V it does not begin to move."
+  },
+  {
+   "volts": 0.6,
+   "held": false,
+   "state": "runs",
+   "mm_s": 2.1739130434782603,
+   "amps": [
+    0.005208333333333333,
+    0.007614213197969543
+   ],
+   "says": ""
+  },
+  {
+   "volts": 0.6,
+   "held": true,
+   "state": "held",
+   "mm_s": 0.0,
+   "amps": [
+    0.020833333333333332,
+    0.030456852791878174
+   ],
+   "says": "Held fast it takes 0.02 to 0.03 A."
+  },
+  {
+   "volts": 3,
+   "held": false,
+   "state": "runs",
+   "mm_s": 54.34782608695652,
+   "amps": [
+    0.026041666666666664,
+    0.03807106598984772
+   ],
+   "says": ""
+  },
+  {
+   "volts": 3,
+   "held": true,
+   "state": "held",
+   "mm_s": 0.0,
+   "amps": [
+    0.10416666666666666,
+    0.15228426395939088
+   ],
+   "says": "Held fast it takes 0.1 to 0.15 A."
+  },
+  {
+   "volts": 5,
+   "held": false,
+   "state": "runs",
+   "mm_s": 97.82608695652173,
+   "amps": [
+    0.043402777777777776,
+    0.06345177664974619
+   ],
+   "says": ""
+  },
+  {
+   "volts": 5,
+   "held": true,
+   "state": "held",
+   "mm_s": 0.0,
+   "amps": [
+    0.1736111111111111,
+    0.25380710659898476
+   ],
+   "says": "Held fast it takes 0.17 to 0.25 A."
+  },
+  {
+   "volts": 12,
+   "held": false,
+   "state": "runs",
+   "mm_s": 250.0,
+   "amps": [
+    0.10416666666666666,
+    0.15228426395939088
+   ],
+   "says": ""
+  },
+  {
+   "volts": 12,
+   "held": true,
+   "state": "held",
+   "mm_s": 0.0,
+   "amps": [
+    0.41666666666666663,
+    0.6091370558375635
+   ],
+   "says": "Held fast it takes 0.42 to 0.61 A."
+  },
+  {
+   "volts": -12,
+   "held": false,
+   "state": "runs",
+   "mm_s": -250.0,
+   "amps": [
+    0.10416666666666666,
+    0.15228426395939088
+   ],
+   "says": ""
+  },
+  {
+   "volts": -12,
+   "held": true,
+   "state": "held",
+   "mm_s": 0.0,
+   "amps": [
+    0.41666666666666663,
+    0.6091370558375635
+   ],
+   "says": "Held fast it takes 0.42 to 0.61 A."
+  },
+  {
+   "volts": 23.9,
+   "held": false,
+   "state": "runs",
+   "mm_s": 508.69565217391306,
+   "amps": [
+    0.20746527777777776,
+    0.3032994923857868
+   ],
+   "says": ""
+  },
+  {
+   "volts": 23.9,
+   "held": true,
+   "state": "held",
+   "mm_s": 0.0,
+   "amps": [
+    0.829861111111111,
+    1.2131979695431472
+   ],
+   "says": "Held fast it takes 0.83 to 1.21 A."
+  },
+  {
+   "volts": 24,
+   "held": false,
+   "state": "runs",
+   "mm_s": 510.8695652173913,
+   "amps": [
+    0.20833333333333331,
+    0.30456852791878175
+   ],
+   "says": ""
+  },
+  {
+   "volts": 24,
+   "held": true,
+   "state": "held",
+   "mm_s": 0.0,
+   "amps": [
+    0.8333333333333333,
+    1.218274111675127
+   ],
+   "says": "Held fast it takes 0.83 to 1.22 A."
+  },
+  {
+   "volts": 24.5,
+   "held": false,
+   "state": "refused",
+   "mm_s": 0.0,
+   "amps": [
+    0.0,
+    0.0
+   ],
+   "says": "24.5 V is more than the 24 V the map allows."
+  },
+  {
+   "volts": 24.5,
+   "held": true,
+   "state": "refused",
+   "mm_s": 0.0,
+   "amps": [
+    0.0,
+    0.0
+   ],
+   "says": "24.5 V is more than the 24 V the map allows."
+  },
+  {
+   "volts": 42,
+   "held": false,
+   "state": "refused",
+   "mm_s": 0.0,
+   "amps": [
+    0.0,
+    0.0
+   ],
+   "says": "42 V is more than the 24 V the map allows."
+  },
+  {
+   "volts": 42,
+   "held": true,
+   "state": "refused",
+   "mm_s": 0.0,
+   "amps": [
+    0.0,
+    0.0
+   ],
+   "says": "42 V is more than the 24 V the map allows."
+  },
+  {
+   "volts": -42,
+   "held": false,
+   "state": "refused",
+   "mm_s": 0.0,
+   "amps": [
+    0.0,
+    0.0
+   ],
+   "says": "42 V is more than the 24 V the map allows."
+  },
+  {
+   "volts": -42,
+   "held": true,
+   "state": "refused",
+   "mm_s": 0.0,
+   "amps": [
+    0.0,
+    0.0
+   ],
+   "says": "42 V is more than the 24 V the map allows."
+  }
+ ],
+ "runs": [
+  {
+   "state": "one_way",
+   "volts": 12.0,
+   "law": {
+    "ohm": [
+     19.7,
+     28.8
+    ],
+    "start_v": 0.5,
+    "most_v": 24.0,
+    "mm_s": 250.0,
+    "at_v": 12.0,
+    "share_free": 0.25,
+    "rise_s": 0.12,
+    "start_s": 0.02,
+    "jump_s": 0.05,
+    "turn_s": 0.15,
+    "travel_mm": 323.0
+   },
+   "loops": false,
+   "tracks": {
+    "position_mm": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.12,
+      15.0
+     ],
+     [
+      1.352,
+      323.0
+     ],
+     [
+      2.752,
+      323.0
+     ]
+    ],
+    "current_a": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.02,
+      0.513
+     ],
+     [
+      0.12,
+      0.128
+     ],
+     [
+      1.352,
+      0.128
+     ],
+     [
+      1.402,
+      0.513
+     ],
+     [
+      2.752,
+      0.513
+     ]
+    ]
+   }
+  },
+  {
+   "state": "blind",
+   "volts": 12.0,
+   "law": {
+    "ohm": [
+     19.7,
+     28.8
+    ],
+    "start_v": 0.5,
+    "most_v": 24.0,
+    "mm_s": 250.0,
+    "at_v": 12.0,
+    "share_free": 0.25,
+    "rise_s": 0.12,
+    "start_s": 0.02,
+    "jump_s": 0.05,
+    "turn_s": 0.15,
+    "travel_mm": 323.0
+   },
+   "loops": true,
+   "tracks": {
+    "position_mm": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.12,
+      15.0
+     ],
+     [
+      1.352,
+      323.0
+     ],
+     [
+      1.502,
+      323.0
+     ],
+     [
+      1.622,
+      308.0
+     ],
+     [
+      2.854,
+      0.0
+     ],
+     [
+      3.004,
+      0.0
+     ]
+    ],
+    "current_a": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.02,
+      0.513
+     ],
+     [
+      0.12,
+      0.128
+     ],
+     [
+      1.352,
+      0.128
+     ],
+     [
+      1.402,
+      0.513
+     ],
+     [
+      1.482,
+      0.513
+     ],
+     [
+      1.502,
+      0.0
+     ],
+     [
+      1.522,
+      0.513
+     ],
+     [
+      1.622,
+      0.128
+     ],
+     [
+      2.854,
+      0.128
+     ],
+     [
+      2.904,
+      0.513
+     ],
+     [
+      2.984,
+      0.513
+     ],
+     [
+      3.004,
+      0.0
+     ]
+    ]
+   }
+  },
+  {
+   "state": "counted",
+   "volts": 12.0,
+   "law": {
+    "ohm": [
+     19.7,
+     28.8
+    ],
+    "start_v": 0.5,
+    "most_v": 24.0,
+    "mm_s": 250.0,
+    "at_v": 12.0,
+    "share_free": 0.25,
+    "rise_s": 0.12,
+    "start_s": 0.02,
+    "jump_s": 0.05,
+    "turn_s": 0.15,
+    "travel_mm": 323.0
+   },
+   "loops": true,
+   "tracks": {
+    "position_mm": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.12,
+      15.0
+     ],
+     [
+      1.352,
+      323.0
+     ],
+     [
+      1.502,
+      323.0
+     ],
+     [
+      1.622,
+      308.0
+     ],
+     [
+      2.854,
+      0.0
+     ],
+     [
+      3.004,
+      0.0
+     ]
+    ],
+    "current_a": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.02,
+      0.513
+     ],
+     [
+      0.12,
+      0.128
+     ],
+     [
+      1.302,
+      0.128
+     ],
+     [
+      1.352,
+      0.0
+     ],
+     [
+      1.502,
+      0.0
+     ],
+     [
+      1.522,
+      0.513
+     ],
+     [
+      1.622,
+      0.128
+     ],
+     [
+      2.804,
+      0.128
+     ],
+     [
+      2.854,
+      0.0
+     ],
+     [
+      3.004,
+      0.0
+     ]
+    ]
+   }
+  }
+ ]
+}
