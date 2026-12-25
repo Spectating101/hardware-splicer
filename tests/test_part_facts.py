@@ -173,6 +173,8 @@ def test_the_wiring_of_a_design_asks_for_a_part_nobody_described(read):
     bom = [{"part_number": "QX9101", "item": "a thing"}]
     look = lambda volts: [(r["level"], r["rule"]) for r in bw.check(bom, [{"from": f"{volts} V rail", "to": "QX9101 VDD"}])["rows"]]  # noqa: E731
     assert ("wrong", "supply_too_high") in look(5) and look(3.3) == []
+    for pin in ("IN-", "VIN-", "IN+", "V-"):  # the owner's egg van was told that its converter's supply was on ground (25 Dec 2026)
+        assert [r for r in bw.check(bom, [{"from": f"QX9101 {pin}", "to": "GND"}, {"from": "12 V rail", "to": f"QX9101 {pin}"}])["rows"] if r["level"] == "wrong"] == [], pin
     assert [r for r in bw.check([{"part_number": "QX9102DR", "item": "x"}], [{"from": "12 V rail", "to": "QX9102DR VCC"}])["rows"] if r["level"] == "wrong"] == []  # only a shop's list knows it
 
 

@@ -112,7 +112,8 @@ def _own(line: dict[str, Any]) -> dict[str, Any] | None:
             "evidence": {"own": {"kind": "the design's own words", "quote": basis or "the design gives no basis"}}}
 
 
-_ANY_SUPPLY = ["VCC", "VDD", "V+", "VS", "VIN", "IN", "+", "supply"]
+# What a part's one supply pin is called where its reader gave no name. "IN" is not among them: IN+ and IN- of a current sensor are no supply, and IN- of a converter is its ground.
+_ANY_SUPPLY = ["VCC", "VDD", "V+", "VS", "VIN"]
 
 
 def _by_facts(line: dict[str, Any]) -> dict[str, Any] | None:
@@ -134,7 +135,8 @@ def _by_facts(line: dict[str, Any]) -> dict[str, Any] | None:
         pins.append({"name": pin or _ANY_SUPPLY[0], "aka": [] if pin else _ANY_SUPPLY[1:], "dir": "power_in", "needs_v": [least["value"] if least else 0.0, top["value"]], **({"never_v": dies["value"]} if dies else {}), "by": [key]})
     if not pins:
         return None
-    pins.append({"name": "GND", "aka": ["VSS", "V-", "-", "ground"], "dir": "ground", "by": [next(iter(evidence))]})
+    pins.append({"name": "GND", "aka": ["VSS", "ground"], "dir": "ground", "by": [next(iter(evidence))]})
+    pins.append({"name": "VIN-", "aka": ["IN-", "VS-", "VCC-", "V-"], "dir": "not judged", "by": [next(iter(evidence))]})  # the longer name wins, so that none of these is taken for the supply
     return {"id": str(line["part_number"]), "what": "a part whose maker's sheet was read", "form": "facts", "pins": pins, "evidence": evidence}
 
 
