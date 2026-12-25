@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from . import price_evidence as pe, second_reading
+from . import buy_instead, price_evidence as pe, second_reading
 
 # Small things that any parts shop has in the right size, by what the line calls them. A guess at their price is only a guess at a price.
 _ANY_SHOP = re.compile(r"\b(?:resistors?|capacitors?|diodes?|transistors?|leds?|indicators?|(?:indicator|pilot|signal|panel|status) (?:lights?|lamps?)|fuses?|fuse ?holders?|poly-?fuses?|ptc|buzzers?|beepers?|optocouplers?|micro-?switch(?:es)?|passives|timing belts?|pulleys?|idlers?|heat ?sinks?|screws?|bolts?|nuts?|washers?|standoffs?|spacers?|inserts?|rivets?|nails?|feet|foot|"
@@ -167,7 +167,11 @@ def open_points(state: dict[str, Any], reading: dict[str, Any] | None = None) ->
     from .whole_bill import bill
 
     budget = (state.get("request") or {}).get("budget_ntd")
-    if budget and (sum_ := bill(bom, answers, checks, float(budget))) and sum_["over_ntd"]:
+    sum_ = bill(bom, answers, checks, float(budget) if budget else None)
+    if state.get("asked_instead") or state.get("stage") == "session":  # an older design was never asked
+        if row := buy_instead.point(buy_instead.look(machine, answers, checks), (sum_ or {}).get("total_ntd")):
+            out.append(row)
+    if budget and sum_ and sum_["over_ntd"]:
         out.append({"kind": "budget", "blocks": False, "says": f"with delivery it costs about {ntd(sum_['total_ntd'])}, {ntd(sum_['over_ntd'])} over your budget",
                     "next": "Look under Parts and cost at which seller could be left out."})
     return out

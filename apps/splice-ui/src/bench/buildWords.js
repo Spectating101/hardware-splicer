@@ -146,7 +146,7 @@ export function outcome(build, made) {
   const faults = knownFaults(build);
   if (build.state === "running") return { tone: "running", label: "Working on it", faults };
   if (build.stage === "question") return { tone: "problems", label: "HS has a question" };
-  if (build.state === "waiting") return { tone: "unknown", label: build.stage === "own_agent" ? "With your own agent" : "Waiting", faults };
+  if (build.state === "waiting") return { tone: "unknown", label: build.stage === "own_agent" ? "With your own agent" : build.stage === "session" ? "Your turn" : "Waiting", faults };
   if (build.stage === "refused") return { tone: "unknown", label: "HS does not make this" };
   const ok = build.stage !== "stopped" && build.state === "done" && (build.result?.ok ?? build.ok);
   if (!ok) return { tone: "problems", label: "Not finished", faults, draft: true };

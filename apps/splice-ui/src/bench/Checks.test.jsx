@@ -1,0 +1,42 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { outcome } from "./buildWords.js";
+import { Checks } from "./Checks.jsx";
+import { BuyInstead } from "./Reading.jsx";
+
+const nothing = () => {};
+const show = (check, fit = { what: "Fit", state: "clear", says: "no two of the 58 solids in the model run into each other", faults: [] }, made = {}) =>
+  render(<Checks faults={[]} rows={[]} made={{ tested: [], ...made }} check={check} judged={{ checks: [fit] }} onPanel={nothing} onStep={nothing} onPick={nothing} />);
+const row = (name) => screen.getByText(name, { selector: "strong" }).closest("button");
+const mark = (name) => row(name).querySelector(".dk-mark").dataset.state;
+const found = (more) => ({ read_by: "a fresh Claude", wrong: [{ by: "Claude", title: "The two live heatsinks will touch", harm: "danger", ...more }] });
+
+describe("the tick of a check", () => {
+  it("stands where nobody says otherwise", () => { show({ read_by: "a fresh Claude", wrong: [] }); expect(mark("Fit")).toBe("fits"); });
+  it("goes where the reader before buying found that it does not hold", () => {
+    show(found({ against: "fit" }));
+    expect(mark("Fit")).toBe("open");
+    expect(row("Fit")).toHaveTextContent("The reader before buying says otherwise: The two live heatsinks will touch");
+  });
+  it("goes for a serious finding that does not say what it speaks against", () => { show(found({})); expect(mark("Fit")).toBe("open"); });
+  it("stays for a finding about something else", () => { show(found({ against: "wiring" })); expect(mark("Fit")).toBe("fits"); });
+  it("is not given where sizes are assumed", () => {
+    show(null, { what: "Fit", state: "not_known", says: "clear in the model; the sizes of 9 parts are assumed", faults: [] });
+    expect(mark("Fit")).toBe("open");
+    expect(row("Fit")).toHaveTextContent("the sizes of 9 parts are assumed");
+  });
+});
+
+describe("buying it finished", () => {
+  it("says so when nobody looked", () => { show(null, undefined, { buy_instead: { state: "not_asked", found: [] } }); expect(row("Buy it finished")).toHaveTextContent("nobody has looked"); });
+  it("shows the product with its page, its price and what it lacks", () => {
+    render(<BuyInstead answer={{ state: "answered", found: [{ item: "Bench supply 30 V 5 A", link: "https://shop.example/1", ntd: 1290, does: "part", lacks: "no plug for the phone.", seen: true }] }} />);
+    expect(screen.getByRole("link", { name: "Bench supply 30 V 5 A" })).toHaveAttribute("href", "https://shop.example/1");
+    expect(screen.getByTestId("buy-instead")).toHaveTextContent("NT$1,290. Does a part of it. It lacks: no plug for the phone.");
+  });
+});
+
+it("says that it is the person's turn on a desk nobody works at", () => {
+  expect(outcome({ state: "waiting", stage: "session" }).label).toBe("Your turn");
+  expect(outcome({ state: "waiting", stage: "allowance" }).label).toBe("Waiting");
+});

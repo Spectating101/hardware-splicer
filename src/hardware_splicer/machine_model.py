@@ -440,7 +440,7 @@ def build(spec: dict[str, Any], out: Path | str, root: Path | str) -> dict[str, 
             if row.get("part") in ("cable", "tube"):
                 q = made[key][1]["sizes"]
                 fat[placed[-1][0]] = pm.along(q["points"], q.get("d", q.get("od")) + 0.3, q["bend"] or 3 * q.get("d", q.get("od"))).moved(wide)
-        row.update(label=label, count=len(spots), box_mm=pm._bounds([s for _, bs, r in placed if r is row for _, s, _, _ in bs]))
+        row.update(label=label, count=len(spots), each_mm=pm._bounds([s for _, s, _, _ in placed[-len(spots)][1]]) if spots else None, box_mm=pm._bounds([s for _, bs, r in placed if r is row for _, s, _, _ in bs]))
         rows.append(row)
     _displace(placed, fat)
     for label, bodies, _ in placed:

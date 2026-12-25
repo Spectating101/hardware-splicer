@@ -65,13 +65,34 @@ def _joins(folder: Path, state: dict[str, Any]) -> dict[str, Any]:
     return _row("Joins", [f"{b['a']} is joined to {b['b']}: {b['says']}" for b in bad], "none that would destroy something")
 
 
+def _sized(folder: Path, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """What the fit rests on is looked at anew each time: the parts list and the shops' pages change while the model stays."""
+    from . import part_sizes, price_evidence
+
+    def read(at: Path) -> dict[str, Any]:
+        with contextlib.suppress(OSError, ValueError):
+            got = json.loads(at.read_text(encoding="utf-8"))
+            return got if isinstance(got, dict) else {}
+        return {}
+
+    if not rows:
+        return rows
+    model = _model(folder)
+    got = part_sizes.held(read(folder / "design/machine.json").get("bom"), read(model.with_suffix(".parts.json")) if model else {}, *price_evidence.recorded(folder))
+    return [part_sizes.on(r, got) if r["what"] == "Fit" else r for r in rows]
+
+
+def _model(folder: Path) -> Path | None:
+    papers = work_papers(folder)
+    named = [folder / "design" / str(m.get("path")) for m in papers.get("models") or [] if isinstance(m, dict) and str(m.get("path") or "").lower().endswith((".step", ".stp"))]
+    return next((p for p in [*named, folder / "design/cad/assembly.step"] if p.is_file() and folder.resolve() in p.resolve().parents), None)
+
+
 def _fit(folder: Path, own: Path) -> list[dict[str, Any]]:
     """Whether the solids of the design's model run into each other, measured by HS on the file the agent left. The same file is not measured twice."""
     from .outside_tools_setup import read_env_file
 
-    papers = work_papers(folder)
-    named = [folder / "design" / str(m.get("path")) for m in papers.get("models") or [] if isinstance(m, dict) and str(m.get("path") or "").lower().endswith((".step", ".stp"))]
-    model = next((p for p in [*named, folder / "design/cad/assembly.step"] if p.is_file() and folder.resolve() in p.resolve().parents), None)
+    model = _model(folder)
     if model is None:
         return []
     mark = hashlib.sha256(model.read_bytes() + (sidecar.read_bytes() if (sidecar := model.with_suffix(".parts.json")).is_file() else b"")).hexdigest()
@@ -198,7 +219,7 @@ def look(session: Any) -> dict[str, Any]:
             else:
                 tests, verdict = _suite(folder, Path(state["job_dir"])) if (Path(state["job_dir"]) / "acceptance.py").is_file() else (_unknown("Tests", "HS has no tests for this one."), None)
                 rows = [tests, _wiring(folder), _joins(folder, state)]
-            rows += _kicad(folder) + _fit(folder, session.own)
+            rows += _kicad(folder) + _sized(folder, _fit(folder, session.own))
         finally:
             shutil.rmtree(folder, ignore_errors=True)
         before = {f for r in (session.about()["judged"] or {}).get("checks", []) for f in r["faults"]}

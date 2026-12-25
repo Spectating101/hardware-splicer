@@ -35,6 +35,17 @@ export function SecondReader({ build }) {
   );
 }
 
+const DOES = { all: "Does all of it", part: "Does a part of it", none: "Does not do it" };
+
+/** The finished products somebody looked at instead of building this. HS saw page and price; what it does is the word of whoever designed this. */
+export function BuyInstead({ answer }) {
+  if (!answer?.found?.length) return null;
+  return <section data-testid="buy-instead"><h3>Or buy it finished</h3><ul className="bd-missing">{answer.found.map((f) => <li key={f.link ?? f.item}>
+    <strong>{f.link ? <a href={f.link} target="_blank" rel="noreferrer">{f.item}</a> : f.item}{f.ntd ? `, NT$${Math.round(f.ntd).toLocaleString("en-US")}` : ""}.</strong>{" "}
+    <span>{DOES[f.does] ?? "What it does is not said"}{f.lacks ? `. It lacks: ${f.lacks.replace(/\.$/, "")}` : ""}.{f.seen ? "" : ` HS has not seen it: ${f.why}.`}</span></li>)}</ul>
+    <p className="bd-quiet">What it does is the word of whoever designed this. You decide.</p></section>;
+}
+
 /** What a design still lacks, though HS's own tests found nothing: each point with what to do about it. */
 export function StillOpen({ points = [] }) {
   if (!points.length) return null;

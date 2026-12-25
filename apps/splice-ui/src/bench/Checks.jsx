@@ -33,6 +33,13 @@ export function FaultSheet({ fault, model, onPick, onClose, onPanel }) {
   );
 }
 
+/** What the reader before buying says against one of HS's own checks. An answer without that field, from before it was asked for, speaks against all of them where it is serious. */
+const SPOKEN = { Joins: "joins", Wiring: "wiring", Fit: "fit", Tests: "tests" };
+export function against(name, wrong = []) {
+  return wrong.filter((w) => w.by === "Claude" && (w.against ? w.against === (SPOKEN[name] ?? "wiring") : ["danger", "stops"].includes(w.harm)));
+}
+
+const INSTEAD = { not_asked: ["none", "nobody has looked whether a finished product does this"], none_found: ["open", "none was found by whoever designed it"], unseen: ["open", "one is named, but HS has not seen its page"], answered: ["open", "looked at; you decide"] };
 const MARK = { fault: "refused", open: "open", done: "fits", none: "none" };
 
 /** The checks of this design, each with where it stands and the way to it. A check that did not run says so. */
@@ -55,8 +62,15 @@ export function Checks({ faults, check, wiring, bill, made, rows, onPanel, onSte
     ["Tests", faults.some((f) => f.stops && f.step === "tests" && f.by !== "Second reader") ? "fault" : worked ? "open" : "none", worked ? `${worked} worked in simulation or by figures` : "nothing was tested", () => onPanel("tests")],
     ["Second reader", reader ? "fault" : check?.read_by ? check.wrong.length ? "fault" : "open" : reviews ? "open" : "none", !reader && check?.read_by ? `read it before buying, ${check.wrong.length} found` : reader ? `${reader} known and not mended` : reviews ? `read ${reviews === 1 ? "once" : `${reviews} times`}` : "nobody, as far as this page knows", () => onPanel("tests")],
     ["Cost with delivery", bill ? bill.over_ntd > 0 ? "fault" : "open" : "none", bill ? `${money(bill.total_ntd)}${bill.over_ntd > 0 ? `, ${money(bill.over_ntd)} over your budget` : ""}` : made.project ? `${money(made.project.cost.total_ntd)}, as its own list counts it` : "delivery is not counted", () => onPanel("parts")],
+    ...(made.buy_instead ? [["Buy it finished", ...(INSTEAD[made.buy_instead.state] ?? INSTEAD.not_asked), () => onPanel("overview")]] : []),
     ["Before I buy", check ? check.wrong.length ? "fault" : check.read_by ? "done" : "open" : "none", check ? `${check.wrong.length} to put right` : "not run on this version", () => onPanel("buy")],
   ];
-  return <><ul className="dk-rows">{list.map(([name, state, says, go]) => <li key={name}><button type="button" disabled={!go} onClick={go ?? undefined}><i className="dk-mark dk-check" data-state={MARK[state]} aria-hidden="true">{state === "fault" ? "!" : state === "done" ? <Icon name="tick" size={12} /> : ""}</i><span><strong>{name}</strong><small>{says}</small></span>{go && <Icon name="chevron" size={14} />}</button></li>)}</ul>
+  // a tick beside a finding that says otherwise would be a wrong yes
+  const own = ["Joins", "Wiring", "Tests", ...(judged?.checks ?? []).map((c) => c.what)];
+  const shown = list.map(([name, state, says, go]) => {
+    const said = own.includes(name) && state === "done" ? against(name, check?.wrong) : [];
+    return said.length ? [name, "open", `${says}. The reader before buying says otherwise: ${said[0].title}`, () => onPanel("buy")] : [name, state, says, go];
+  });
+  return <><ul className="dk-rows">{shown.map(([name, state, says, go]) => <li key={name}><button type="button" disabled={!go} onClick={go ?? undefined}><i className="dk-mark dk-check" data-state={MARK[state]} aria-hidden="true">{state === "fault" ? "!" : state === "done" ? <Icon name="tick" size={12} /> : ""}</i><span><strong>{name}</strong><small>{says}</small></span>{go && <Icon name="chevron" size={14} />}</button></li>)}</ul>
     {onMend && <div className="dk-mend"><button type="button" className="wb-btn is-primary" onClick={onMend}>Have this settled</button><span className="bd-quiet">What was found goes to whoever works on it, point by point.</span></div>}</>;
 }

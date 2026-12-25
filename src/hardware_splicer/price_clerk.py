@@ -14,7 +14,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from . import asked_and_sold, price_evidence as pe
+from . import asked_and_sold, buy_instead, price_evidence as pe
 
 ASK = ("In `item` say what the thing is in plain English words (\"PIR motion sensor module\"), for the person who buys it and for HS's checks, never a code of your own. You need not look up shops. For every bought line give `find`: two to six words as the search of a Taiwanese shop wants them, in Traditional Chinese with the type or size "
        "(\"5V 主動式 蜂鳴器\", \"MG996R 伺服馬達\"), and `unit_price_ntd`: your own guess. Leave `source` out. HS finds the product and puts its link and price in; where it finds none the "
@@ -75,6 +75,9 @@ def settle(job: Path, design: Path, get: pe.Get = pe.web_get) -> dict[str, int]:
         answers, checks = pe.recorded(job)
         if any(isinstance(q, dict) and pe.bought(q) and pe.link_of(q) for q in bom):
             pe.refresh(job, bom, get)
+            answers, checks = pe.recorded(job)
+        if whole := buy_instead.lines(machine):  # the finished product that may do instead of all of it
+            pe.refresh(job, whole, get)
             answers, checks = pe.recorded(job)
         known = pe.sellers(bom, answers, checks)
         for line in [q for q in bom if isinstance(q, dict) and pe.bought(q)][:MOST]:

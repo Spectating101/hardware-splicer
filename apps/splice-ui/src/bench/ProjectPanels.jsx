@@ -7,7 +7,7 @@ import { billSays, byQuote, costSays, counts, glance, inTheirWords, meaning, kno
 import { Actions, ChangeIdea } from "./Idea.jsx";
 import { obstacles, whyPrice } from "./obstacles.js";
 import { READS } from "./projectLinks.js";
-import { Faults, SecondReader, StillOpen } from "./Reading.jsx";
+import { Faults, SecondReader, BuyInstead, StillOpen } from "./Reading.jsx";
 import { Wiring } from "./Wiring.jsx";
 
 const sentence = (t = "") => `${t[0]?.toUpperCase() ?? ""}${t.slice(1).replace(/\.$/, "")}.`;
@@ -222,6 +222,7 @@ export function Overview({ build, made, onPanel, onAgain, onMoved, onOpen }) {
     <>
       {!together && <p className="bd-says">{passes && points.length ? "Not finished. HS's own tests found nothing wrong, but they do not see everything." : acts ? build.status.says : meaning(build, made)}</p>}
       <StillOpen points={points.filter((p) => p.kind !== "fault" || !build.reading)} />
+      <BuyInstead answer={made.buy_instead} />
       {knownFaults(build) > 0 && <section className="bd-wrong"><h3>{count(knownFaults(build), "serious fault")} known</h3><p>{build.reading?.says ?? "A second reader found them; HS's own tests did not."}</p>
         {build.reading && <Faults reading={{ ...build.reading, earlier: [] }} />}
         <button type="button" className="bd-link" onClick={() => onPanel("tests")}>Read what it found</button></section>}

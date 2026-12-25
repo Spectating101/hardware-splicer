@@ -27,6 +27,7 @@ from . import before_buying, board_wiring, bought_part_check as bp, price_eviden
 from .design_papers import Line, Papers
 
 HARM = {"danger": "Can hurt somebody or start a fire", "stops": "It will not work or not go together", "money": "Money spent for nothing", "delay": "Costs time"}
+AGAINST = ("fit", "wiring", "joins", "tests", "none")  # which of HS's own checks a finding speaks against
 _PAPERS = {".md", ".txt", ".csv", ".json", ".ino", ".h", ".c", ".cpp", ".py", ".js", ".html", ".cir", ".kicad_sch", ".net"}
 _DRAWN = {".png", ".jpg", ".jpeg", ".pdf"}
 _DOTS = re.compile(r"\s*(?:\.\.\.|…|\[\.\.\.\])\s*")
@@ -61,10 +62,10 @@ Answer with one JSON object and nothing else:
  "amounts": [{"what": "...", "used": "the sum in figures", "listed": "...", "ok": "yes|no|cannot tell"}],
  "wrong": [{"title": "one line: what is wrong", "what": "one to three sentences with the figures", "harm": "danger|stops|money|delay",
    "part": 1, "seen": {"on": "page|pictures|list|steps|papers|model", "file": "the file under papers/ or the picture, or null", "line": 12, "words": "the exact words there, copied; for a picture, what it shows"},
-   "instead": "what to buy or do instead", "costs_ntd": 40, "costs": "what the mend costs, in words", "sure": "certain|likely"}],
+   "against": "fit|wiring|joins|tests|none", "instead": "what to buy or do instead", "costs_ntd": 40, "costs": "what the mend costs, in words", "sure": "certain|likely"}],
  "not_checked": [{"what": "what you could not check", "why": "what is missing"}],
  "may_fail": [{"what": "...", "why": "...", "test": "the cheapest test, and what it must show", "costs": "money and time"}]}
-"parts" has a row for every bought line. "wrong" has the worst first; "part" is the number in parts.md, or null. "may_fail" has exactly three.
+"parts" has a row for every bought line. "wrong" has the worst first; "part" is the number in parts.md, or null; "against" is the kind of check that must have missed it: "fit" where things touch, overlap or do not go in or through, "wiring" where a pin or a voltage is wrong, "joins" where two things do not work together, "tests" where it will not do its job, "none" for prices, missing things and the text. "may_fail" has exactly three.
 """
 
 
@@ -267,7 +268,8 @@ def settle(said: dict[str, Any], p: Papers, rows: list[dict[str, Any]], room: Pa
         costs = f.get("costs_ntd")
         wrong.append({"title": _say(f["title"], 200), "what": _say(f.get("what")), "harm": f.get("harm") if f.get("harm") in HARM else "delay", "part": part, "name": pairs[part - 1][0].name if part else None,
                       "where": where, "words": _say((f.get("seen") or {}).get("words"), 400), "found_again": found, "instead": _say(f.get("instead")), "costs": _say(f.get("costs"), 300),
-                      "costs_ntd": costs if isinstance(costs, (int, float)) and not isinstance(costs, bool) else None, "sure": "certain" if f.get("sure") == "certain" and found else "likely", "by": "Claude"})
+                      "costs_ntd": costs if isinstance(costs, (int, float)) and not isinstance(costs, bool) else None, "sure": "certain" if f.get("sure") == "certain" and found else "likely", "by": "Claude",
+                      "against": f.get("against") if f.get("against") in AGAINST else None})
     told = {row["n"]: row for row in said["parts"] if isinstance(row, dict) and isinstance(row.get("n"), int)}
     held = {f["part"] for f in wrong}
     open_, fits = [], {}

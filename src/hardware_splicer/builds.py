@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .agent_run_receipts import AgentRunReceipts, RunConflict, RunUnavailable
-from . import allowance, build_flow, build_time, claude_designer, device_names, household, idea_reader, not_finished, owned_parts, price_evidence, request_parts, second_reading, splice_ask, splice_facts, splice_joins, splice_lines, splice_record, stoppable, whole_bill
+from . import allowance, build_flow, build_time, buy_instead, claude_designer, device_names, household, idea_reader, not_finished, owned_parts, price_evidence, request_parts, second_reading, splice_ask, splice_facts, splice_joins, splice_lines, splice_record, stoppable, whole_bill
 from .build_flow import first_answer as _first
 from .state_paths import state_dir
 
@@ -393,9 +393,9 @@ def _on_the_desk(state: dict[str, Any], journal: AgentRunReceipts, record: dict[
     except agent_job.JobError as exc:
         shutil.rmtree(job, ignore_errors=True)
         raise BuildError(f"{str(exc)[0].upper()}{str(exc)[1:]}.") from exc
-    if record:
-        with (job / "brief.md").open("a", encoding="utf-8") as fh:
-            fh.write("\n" + splice_joins.for_brief(record).strip() + "\n")
+    with (job / "brief.md").open("a", encoding="utf-8") as fh:
+        fh.write("\n" + buy_instead.ASK + ("\n" + splice_joins.for_brief(record).strip() + "\n" if record else ""))
+    state["asked_instead"] = True
     (job / "design").mkdir(exist_ok=True)
     state.update(state="waiting", stage="session", wait={"since": time.time(), "until": None})
     os.close(journal.begin(state))
@@ -612,6 +612,9 @@ def _prepare(state: dict[str, Any], job: Path, roles: dict[str, Any], stage: Cal
         (job / owned_parts.FILE).write_text(json.dumps(owned, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         with (job / "brief.md").open("a", encoding="utf-8") as fh:
             fh.write(owned_parts.brief(owned, catalogue()))
+    with (job / "brief.md").open("a", encoding="utf-8") as fh:
+        fh.write("\n" + buy_instead.ASK)
+    state["asked_instead"] = True
     if chose := splice_joins.for_brief(splice_record.load(job)):
         with (job / "brief.md").open("a", encoding="utf-8") as fh:
             fh.write(chose)
@@ -1009,7 +1012,7 @@ def deliverables(state: dict[str, Any]) -> dict[str, Any]:
     return {"id": state["id"], "files": files(job), "parts": _parts(machine, owned, names, job, request.get("budget_ntd")), "measure_first": measure_first(state, machine),
             "wiring": wiring(job, machine), "assembly": _text(job / "design/assembly.md"), "test_first": _text(job / "design/test_procedure.md"),
             "decisions": _text(job / "design/decisions.md"), "research": _json(job / "design_research.json"), "form": _text(job / "design/form.md"),
-            "best_model": best_model(job), "tested": _scenarios(last.get("report") or {}), "failures": last.get("failures") or [],
+            "best_model": best_model(job), "buy_instead": buy_instead.look(machine, *price_evidence.recorded(job)) if machine else None, "tested": _scenarios(last.get("report") or {}), "failures": last.get("failures") or [],
             "rules": _rules(last.get("report") or {}), "beside": _beside(last.get("report") or {}), "not_tested": _untested(_asked_for(state), last.get("report") or {}), "machine_class": tests.get("class"),
             "gate_problems": (state.get("buildability_gate") or {}).get("problems") or [], "claim_boundary": BOUNDARY}
 
