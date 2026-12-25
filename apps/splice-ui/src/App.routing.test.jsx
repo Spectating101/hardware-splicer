@@ -3,60 +3,8 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 vi.mock("./api", () => ({
-  fetchScenes: vi.fn(async () => []), fetchSceneManifest: vi.fn(), fetchSceneRecords: vi.fn(async () => ({ records: [] })),
-  fetchHealth: vi.fn(async () => ({
-    ok: true,
-    version: "1.1.0",
-    llm_policy: { qwen_llm_first: false },
-  })),
-  fetchExamples: vi.fn(async () => ({ examples: [] })),
-  fetchDonorFixtures: vi.fn(async () => ({ fixtures: [] })),
-  fetchJobs: vi.fn(async () => ({ jobs: [] })),
-  fetchVisionCapabilities: vi.fn(async () => null),
-  fetchJobResult: vi.fn(),
-  benchStatus: vi.fn(async () => ({ open_gate_count: 0, power_on_authorized: false })),
-  benchSubmit: vi.fn(),
-  benchSubmitCapture: vi.fn(),
-  renderProjectPackage: vi.fn(),
-  composeAgentLoop: vi.fn(),
-  fetchDesignQuality: vi.fn(),
-  fetchModuleCatalog: vi.fn(async () => ({ modules: [] })),
-  clarifyIntent: vi.fn(),
-  donorBoardVision: vi.fn(),
-  visionEnrichIntake: vi.fn(),
-  jobBundleUrl: (id) => `/v1/jobs/${id}/bundle.zip`,
-  buildPackageArchiveUrl: (dir) => `/v1/build-files/package-archive?build_dir=${encodeURIComponent(dir)}`,
-  submitComposeJob: vi.fn(),
-  submitSpliceJob: vi.fn(),
-  fetchJob: vi.fn(),
-}));
-
-vi.mock("./hooks/useSpliceJob.js", () => ({
-  useSpliceJob: () => ({
-    job: null,
-    result: null,
-    error: null,
-    active: false,
-    elapsedSec: 0,
-    stageLabel: "",
-    jobKind: "splice",
-    startBuild: vi.fn(),
-    startCompose: vi.fn(),
-    reset: vi.fn(),
-    clearError: vi.fn(),
-  }),
-}));
-
-vi.mock("./components/InterfaceLabPanel.jsx", () => ({
-  default: function MockLab() {
-    return <div data-testid="interface-lab-inner">lab</div>;
-  },
-}));
-
-vi.mock("./components/PipelineVisual.jsx", () => ({
-  default: function MockPipe() {
-    return <div>pipeline</div>;
-  },
+  fetchScenes: vi.fn(async () => [{ project_id: "plotter", title: "Pen plotter scene", geometry_status: "available", revisions: ["v1"] }]), fetchSceneManifest: vi.fn(), fetchSceneRecords: vi.fn(async () => ({ records: [] })),
+  fetchHealth: vi.fn(async () => ({ ok: true, version: "1.1.0" })),
 }));
 
 import App from "./App.jsx";
@@ -146,8 +94,7 @@ describe("App URL routing", () => {
     expect(projectRequests()).toContain("/v1/projects/plotter?revision=1");
     expect(window.location.search).toBe("?rev=1");
     expect(screen.getByText(/opened from a revision link, read-only; changes here are not saved/)).toBeInTheDocument();
-    // An older revision is never written back: saving it would fork the project's history.
-    await new Promise((resolve) => setTimeout(resolve, 900));
+    // What the older workspace saved is read, and never written back.
     expect(fetch.mock.calls.filter(([, options]) => options?.method === "PUT")).toEqual([]);
   });
 
@@ -199,17 +146,15 @@ describe("App URL routing", () => {
     expect(await screen.findByTestId("project-bench")).toBeInTheDocument();
   });
 
-  it("opens the reference designs and the developer screens from their URLs", async () => {
+  it("opens the reference designs from their URL, and says so where a page is gone", async () => {
     window.history.replaceState(null, "", "/library");
     render(<App />);
     expect(await screen.findByRole("heading", { name: "Choose a design to study" })).toBeInTheDocument();
-    cleanup();
-    window.history.replaceState(null, "", "/advanced/interface-lab");
-    render(<App />);
-    expect(await screen.findByTestId("interface-lab")).toBeInTheDocument();
-    cleanup();
-    window.history.replaceState(null, "", "/no/such/page");
-    render(<App />);
-    expect(screen.getByRole("heading", { name: "Page not found" })).toBeInTheDocument();
+    for (const gone of ["/advanced/interface-lab", "/library/sorting-workcell", "/no/such/page"]) {
+      cleanup();
+      window.history.replaceState(null, "", gone);
+      render(<App />);
+      expect(screen.getByRole("heading", { name: "Page not found" })).toBeInTheDocument();
+    }
   });
 });

@@ -12,13 +12,7 @@ describe("router", () => {
     ["/", VIEWS.bench],
     ["/library", VIEWS.library],
     ["/library/", VIEWS.library],
-    ["/library/sorting-workcell", VIEWS.sortcell],
-    ["/library/cad-assembly", VIEWS.reference],
-    ["/library/product-explorer", VIEWS.showcase],
     ["/advanced", VIEWS.advanced],
-    ["/advanced/examples", VIEWS.example],
-    ["/advanced/interface-lab", VIEWS.lab],
-    ["/advanced/design-preview", VIEWS.preview],
   ])("maps %s to %s and back", (path, view) => {
     expect(at(path)).toEqual({ view });
     expect(pathForRoute({ view })).toBe(path.replace(/(.)\/$/, "$1"));

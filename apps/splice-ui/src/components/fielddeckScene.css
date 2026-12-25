@@ -373,12 +373,6 @@
     padding: 8px;
   }
   .fd-explode input { flex: 1; min-width: 0; min-height: 44px; margin: 0; }
-  .fd-offset-caption {
-    padding: 4px 8px;
-    background: var(--bg-0);
-    color: var(--text-2);
-    font: 12px/1.4 var(--mono);
-  }
   .fd-stage .fd-face-pill {
     position: absolute;
     z-index: 2;
@@ -473,7 +467,6 @@
 }
 .fd-fit-primary { font: 600 14px/1.3 "IBM Plex Sans", system-ui, sans-serif; }
 .fd-fit-gap { font: 500 20px/1.3 var(--mono); }
-.fd-fit-reason { color: var(--text-2); font-size: 12px; }
 .fd-fit-line { font: 12px/1.4 var(--mono); color: var(--text); }
 .fd-fit-secondary { color: var(--text-2); }
 .fd-fit-unknown { color: var(--text-2); }

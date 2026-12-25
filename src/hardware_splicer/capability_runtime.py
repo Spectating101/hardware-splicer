@@ -117,7 +117,6 @@ _INTERNAL_CAPABILITIES: list[dict[str, Any]] = [
 
 _BUILT_IN_PATHS: dict[str, str] = {
     "capability-studio": "apps/splice-ui/public/capability-studio.html",
-    "kicanvas": "apps/splice-ui/src/components/DesignPreviewPanel.jsx",
     "circuit-json": "src/hardware_splicer/integrations/circuit_json_import.py",
     "compose-canvas": "src/hardware_splicer/api.py",
     "kicad-mcp": "scripts/kicad_mcp_dev_profile.sh",
@@ -173,7 +172,6 @@ _PROJECT_ARTIFACTS: dict[str, tuple[str, ...]] = {
 
 _RUNTIME_FREE_IDS = {
     "capability-studio",
-    "kicanvas",
     "circuit-json",
     "compose-canvas",
     "kicad-mcp",

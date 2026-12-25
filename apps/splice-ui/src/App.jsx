@@ -1,50 +1,18 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import {
-  benchStatus,
-  benchSubmit,
-  benchSubmitCapture,
-  fetchDonorFixtures,
-  fetchExamples,
-  fetchHealth,
-  fetchSceneManifest,
-  fetchScenes,
-  fetchVisionCapabilities,
-  renderProjectPackage,
-} from "./api";
-import BuildOverlay from "./components/BuildOverlay.jsx";
-import { useSpliceJob } from "./hooks/useSpliceJob.js";
-import { ADVANCED_VIEWS, VIEWS } from "./nav.js";
+import { lazy, Suspense, useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { fetchHealth, fetchSceneManifest, fetchScenes } from "./api";
+import { VIEWS } from "./nav.js";
 import { canGoBackInApp, useRoute } from "./router";
 import { TopBar } from "./bench/TopBar.jsx";
-import { formatProjectName } from "./projectSession/SavedProjects.jsx";
 import { createDigitalProject } from "./projectSession/digitalStudyApi";
-import { useProjectPersistence } from "./projectSession/projectPersistence";
-import { isStaticSnapshot } from "./bench/benchApi.js";
-import {
-  ACTIONS,
-  STAGES,
-  createEmptySession,
-  projectSessionReducer,
-  sessionHasBuild,
-} from "./projectSession/projectSession.js";
+import { useSavedProject } from "./projectSession/projectPersistence";
+import { ACTIONS, createEmptySession, projectSessionReducer } from "./projectSession/projectSession.js";
 
 const Bench = lazy(() => import("./bench/Bench.jsx"));
-const DesignPreviewPanel = lazy(() => import("./components/DesignPreviewPanel.jsx"));
-const DetailedAssemblyReference = lazy(() => import("./components/DetailedAssemblyReference.jsx"));
 const DeviceWorkspace = lazy(() => import("./device/DeviceWorkspace.jsx"));
+const DigitalStudyPanel = lazy(() => import("./projectSession/DigitalStudyPanel.jsx"));
 const FieldDeckScene = lazy(() => import("./components/FieldDeckScene.jsx"));
-const InterfaceLabPanel = lazy(() => import("./components/InterfaceLabPanel.jsx"));
+const ProjectBench = lazy(() => import("./projectSession/ProjectBench.jsx"));
 const ReferenceDesigns = lazy(() => import("./projectSession/ReferenceDesigns.jsx"));
-const ProductShowcase = lazy(() => import("./components/ProductShowcase.jsx"));
-const ProjectWorkspace = lazy(() => import("./projectSession/ProjectWorkspace.jsx"));
-const SortingWorkcell = lazy(() => import("./components/SortingWorkcell.jsx"));
-
-/** What a person needs to know about saving, and nothing when it went well. */
-function persistenceNote(session) {
-  if (session.persistenceStatus === "conflict") return "Not saved: this project was changed somewhere else";
-  if (session.persistenceStatus === "failed") return `Not saved: ${session.persistenceError || "HS did not take it"}`;
-  return session.persistenceStatus === "saving" ? "Saving…" : null;
-}
 
 function Toast({ message, onDismiss }) {
   useEffect(() => {
@@ -74,7 +42,8 @@ function SceneManifests({ onOpenScene }) {
     try { onOpenScene({ projectId, manifest: await fetchSceneManifest(projectId) }); }
     catch (cause) { setError(cause.message); }
   }
-  return <section className="advanced-scenes" data-testid="advanced-scenes"><h2>Scene manifests</h2>
+  return <section className="card advanced-scenes" data-testid="advanced-scenes"><h1>Scene manifests</h1>
+    <p className="muted">3D scenes recorded with their source revisions, for working on HS itself.</p>
     {error && <p role="status">Scenes: unknown. {error}</p>}
     {scenes && !scenes.length && <p className="muted">No scene manifests found.</p>}
     {scenes?.length > 0 && <ul className="scene-manifest-list">{scenes.map((row) => <li key={row.project_id}>
@@ -84,30 +53,6 @@ function SceneManifests({ onOpenScene }) {
       <small className="muted"> · {row.project_id} · geometry {row.geometry_status} · {row.revisions.length} revision{row.revisions.length === 1 ? "" : "s"}</small>
     </li>)}</ul>}
   </section>;
-}
-
-function AdvancedHub({ onExamples, onLab, onOpenScene, onShow }) {
-  return (
-    <section className="card advanced-hub" data-testid="advanced-hub">
-      <h1>Developer screens</h1>
-      <p className="muted">
-        Adapters and demos for working on HS itself.
-      </p>
-      <div className="advanced-grid">
-        <button type="button" className="fixture-card" onClick={onExamples} data-testid="advanced-examples">
-          <strong>Examples</strong>
-          <span>Recorded manifest intakes · built through the same engine path as production; each build is checked again.</span>
-        </button>
-        <button type="button" className="fixture-card" onClick={onLab} data-testid="advanced-lab">
-          <strong>Interface Lab</strong>
-          <span>Integration adapters, netlist fixtures, and design-preview probes.</span>
-        </button>
-        {[["nav-sortcell", "Sorting workcell", VIEWS.sortcell], ["nav-complete-assembly", "Full CAD assembly reference", VIEWS.reference], ["nav-product-explorer", "Product explorer", VIEWS.showcase]].map(([id, name, view]) => (
-          <button key={id} type="button" className="fixture-card" onClick={() => onShow(view)} data-testid={id}><strong>{name}</strong><span>Shows something only where its CAD files were added to this build.</span></button>))}
-      </div>
-      {onOpenScene && <SceneManifests onOpenScene={onOpenScene} />}
-    </section>
-  );
 }
 
 function RouteMessage({ title, children, onHome }) {
@@ -141,20 +86,17 @@ function ProjectRouteState({ route, load, online, connecting, onHome, onRetry })
   return <section className="card" aria-busy="true"><p role="status">Opening project <code>{route.projectId}</code>{rev}…</p></section>;
 }
 
+/**
+ * The product is the bench. Around it stand the pages it still leads to: the reference designs with their studies, a project
+ * saved by the older workspace (to read, compare and review; new work starts on the bench), and a scene or a device on a screen of its own.
+ */
 export default function App() {
   const [health, setHealth] = useState(null);
-  const [examples, setExamples] = useState([]);
-  const [donorFixtures, setDonorFixtures] = useState([]);
-  const [visionCapabilities, setVisionCapabilities] = useState(null);
   const [route, navigate] = useRoute();
   const view = route.view;
-  // In-app moves to the workspace carry no id: the URL follows the session's project id once it exists.
-  const setView = useCallback((next) => navigate(next === VIEWS.workspace ? { view: next, projectId: null } : { view: next }),
-    [navigate]);
-  const [selectedExampleId, setSelectedExampleId] = useState(null);
+  const setView = useCallback((next) => navigate({ view: next }), [navigate]);
   const [loadError, setLoadError] = useState(null);
   const [toast, setToast] = useState("");
-  const [previewContext, setPreviewContext] = useState(null);
   const [session, dispatch] = useReducer(projectSessionReducer, undefined, () => createEmptySession());
   const [creatingDigital, setCreatingDigital] = useState(false);
   const [projectAiSeed, setProjectAiSeed] = useState(null);
@@ -165,6 +107,7 @@ export default function App() {
   const loadedRouteKey = useRef(null);
   const sessionRef = useRef(session);
   sessionRef.current = session;
+  const goHome = () => navigate({ view: VIEWS.bench });
   const openScene = (scene) => {
     setFullScene(scene);
     setSceneError(null);
@@ -175,105 +118,25 @@ export default function App() {
     else goHome();
   };
 
-  const spliceJob = useSpliceJob();
-  const projectPersistence = useProjectPersistence({
-    session,
-    dispatch,
-    enabled: Boolean(health?.ok),
-  });
+  const { openProject, historicalProjectId } = useSavedProject({ session, dispatch, enabled: Boolean(health?.ok) });
 
-  const selectedExample = useMemo(
-    () => examples.find((row) => row.id === selectedExampleId) || examples[0] || null,
-    [examples, selectedExampleId],
-  );
-
-  const buildingName =
-    session.projectPackage?.info?.project_name ||
-    session.projectName ||
-    spliceJob.job?.project_name ||
-    selectedExample?.label ||
-    "project";
-
-  const loadBootstrap = useCallback(async () => {
+  useEffect(() => {
+    if (view === VIEWS.bench) return; // the bench asks for itself
     setLoadError(null);
-    try {
-      const healthRes = await fetchHealth();
-      setHealth(healthRes);
-    } catch (err) {
-      setHealth(null);
-      setLoadError(err.message);
-      return;
-    }
-    try {
-      const [examplesRes, fixturesRes, visionRes] = await Promise.all([
-        fetchExamples(),
-        fetchDonorFixtures(),
-        fetchVisionCapabilities().catch(() => null),
-      ]);
-      setExamples(examplesRes.examples || []);
-      setDonorFixtures(fixturesRes.fixtures || []);
-      setVisionCapabilities(visionRes);
-      if ((examplesRes.examples || []).length && !selectedExampleId) {
-        setSelectedExampleId(examplesRes.examples[0].id);
-      }
-    } catch (err) {
-      setLoadError(err.message);
-    }
-  }, [selectedExampleId]);
+    fetchHealth().then(setHealth).catch((err) => { setHealth(null); setLoadError(err.message); });
+  }, [view]);
 
-  useEffect(() => {
-    if (view === VIEWS.bench && isStaticSnapshot()) return;
-    loadBootstrap();
-  }, [view, loadBootstrap]);
-
-  useEffect(() => {
-    if (!spliceJob.result) return;
-    dispatch({
-      type: ACTIONS.HYDRATE_CURRENT_RESULT,
-      jobId: spliceJob.job?.job_id || null,
-      result: spliceJob.result,
-      benchSession: spliceJob.result.bench_session || null,
-      stage: STAGES.verify,
-    });
-    setPreviewContext(null);
-    setView(VIEWS.workspace);
-    loadBootstrap();
-    setToast(
-      spliceJob.jobKind === "compose"
-        ? "Compose job finished · results not yet checked: review Verify, then Bench and Package"
-        : "Build job finished · results not yet checked: review Verify, then close bench gates",
-    );
-  }, [spliceJob.result, spliceJob.jobKind, spliceJob.job?.job_id, loadBootstrap]);
-
-  useEffect(() => {
-    if (!session.buildDir) return;
-    benchStatus(session.buildDir)
-      .then((bench) => dispatch({ type: ACTIONS.SET_BENCH_SESSION, benchSession: bench }))
-      .catch(() => {});
-  }, [session.buildDir]);
-
-  const refreshBench = useCallback(async () => {
-    if (!session.buildDir) return;
-    const bench = await benchStatus(session.buildDir);
-    dispatch({ type: ACTIONS.SET_BENCH_SESSION, benchSession: bench });
-    return bench;
-  }, [session.buildDir]);
-
-  const openSavedProject = useCallback((projectId) => {
-    setPreviewContext(null);
-    navigate({ view: VIEWS.workspace, projectId });
-  }, [navigate]);
+  const openSavedProject = useCallback((projectId) => navigate({ view: VIEWS.workspace, projectId }), [navigate]);
 
   // Re-read the saved project in place (after a run saves a revision); the URL stays put.
   const reloadProject = useCallback(async (projectId) => {
     try {
-      await projectPersistence.openProject(projectId);
+      await openProject(projectId);
     } catch (error) {
       setToast(error.message);
     }
-  }, [projectPersistence]);
+  }, [openProject]);
 
-  const openProjectRoute = projectPersistence.openProject;
   const routeKey = view === VIEWS.workspace && route.projectId
     ? `${route.projectId}@${route.revision ?? ""}#${routeAttempt}` : null;
 
@@ -296,14 +159,13 @@ export default function App() {
     setRouteLoad({ key: routeKey, state: "loading" });
     (async () => {
       try {
-        // Load the asked revision directly: loading the latest first would let it autosave in between.
         let envelope;
         try {
-          envelope = await openProjectRoute(projectId, { revision });
+          envelope = await openProject(projectId, { revision });
         } catch (error) {
           if (revision == null || error.status !== 404) throw error;
           // Digital studies number their revisions on the bench, which reports an unknown one itself.
-          envelope = await openProjectRoute(projectId);
+          envelope = await openProject(projectId);
           if (envelope?.snapshot?.mode !== "digital") throw error;
         }
         if (cancelled) return;
@@ -318,15 +180,7 @@ export default function App() {
       cancelled = true;
       if (loadedRouteKey.current === routeKey) loadedRouteKey.current = null;
     };
-  }, [routeKey, route, health?.ok, openProjectRoute]);
-
-  // After an in-app move to the workspace, give the page its project URL.
-  useEffect(() => {
-    if (view !== VIEWS.workspace || route.projectId || !session.projectId) return;
-    loadedRouteKey.current = `${session.projectId}@#${routeAttempt}`;
-    setRouteLoad({ key: loadedRouteKey.current, state: "ready" });
-    navigate({ view: VIEWS.workspace, projectId: session.projectId });
-  }, [view, route.projectId, session.projectId, routeAttempt, navigate]);
+  }, [routeKey, route, health?.ok, openProject]);
 
   // A /scenes/<id> URL fetches its manifest when the scene was not opened from inside the app.
   useEffect(() => {
@@ -354,99 +208,15 @@ export default function App() {
       if (!envelope) return result;
       dispatch({ type: ACTIONS.RESTORE_PROJECT_SNAPSHOT, snapshot: envelope.snapshot,
         projectId: envelope.project_id, revision: envelope.revision, savedAt: envelope.saved_at });
-      setPreviewContext(null);
-      setView(VIEWS.workspace);
-      projectPersistence.refreshProjects();
+      navigate({ view: VIEWS.workspace, projectId: envelope.project_id });
       return result;
     } finally { setCreatingDigital(false); }
   };
 
-  const goHome = () => navigate({ view: VIEWS.bench });
-
-  const completeIntake = (payload) => {
-    if (view === VIEWS.library) dispatch({ type: ACTIONS.RESET });
-    dispatch({ type: ACTIONS.COMMIT_INTAKE, intake: payload.intake, goal: payload.goal,
-      projectName: payload.projectName, composeMode: payload.composeMode, constraints: payload.constraints });
-    setView(VIEWS.workspace);
-  };
-
-  const startBuild = async (payload, { exampleId, route = "splice" } = {}) => {
-    spliceJob.clearError();
-    setPreviewContext(null);
-    if (view === VIEWS.library) dispatch({ type: ACTIONS.RESET });
-    dispatch({ type: ACTIONS.START_FROM_INTAKE, intake: payload });
-    setView(VIEWS.workspace);
-    const jobId =
-      route === "compose"
-        ? await spliceJob.startCompose(payload, { exportGerber: false })
-        : await spliceJob.startBuild(payload, { exportGerber: false });
-    dispatch({ type: ACTIONS.SET_ACTIVE_JOB, jobId });
-    if (exampleId) setSelectedExampleId(exampleId);
-  };
-
-  const openStudioProject = async ({ composeResult, drc }) => {
-    const buildDir = drc?.outDir || composeResult?.out_dir;
-    if (!buildDir) return;
-    try {
-      const [pkgRes, bench] = await Promise.all([
-        renderProjectPackage(buildDir, { source: "compose" }),
-        benchStatus(buildDir),
-      ]);
-      spliceJob.reset();
-      dispatch({
-        type: ACTIONS.APPLY_STUDIO_COMPILE,
-        composeResult,
-        drc,
-        projectPackage: pkgRes.package,
-        benchSession: bench,
-        buildDir,
-      });
-      setView(VIEWS.workspace);
-      setToast("Moved to Verify — same project; Design graph kept");
-    } catch (err) {
-      setToast(err.message);
-    }
-  };
-
-  const handleGraphSync = useCallback((patch) => {
-    dispatch({ type: ACTIONS.SYNC_GRAPH, ...patch });
-  }, []);
-
-  const openDesignPreview = ({ buildDir, title, qualityHint }) => {
-    if (!buildDir) return;
-    setPreviewContext({ buildDir, title, qualityHint });
-    setView(VIEWS.preview);
-    setToast("KiCad preview opened");
-  };
-
-  const handleRunRepairCafeDemo = () => {
-    const ex =
-      examples.find((r) => r.id.includes("repair_cafe")) ||
-      examples.find((r) => r.id.includes("robot_drive_brief")) ||
-      examples[0];
-    if (ex?.intake) startBuild(ex.intake, { exampleId: ex.id, route: "splice" });
-  };
-
-  const handleBenchSubmit = async (measurements) => {
-    if (!session.buildDir) return;
-    const bench = await benchSubmit(session.buildDir, measurements);
-    dispatch({ type: ACTIONS.PATCH_PACKAGE_GATES, benchSession: bench });
-    return bench;
-  };
-
-  const handleBenchCaptureSubmit = async (capture) => {
-    if (!session.buildDir) return null;
-    const result = await benchSubmitCapture(session.buildDir, capture);
-    if (result?.bench_session) {
-      dispatch({ type: ACTIONS.PATCH_PACKAGE_GATES, benchSession: result.bench_session });
-    }
-    return result;
-  };
-
   const inWorkspace = view === VIEWS.workspace;
-  // The bench waits for the URL's project; switching revision of the open project keeps it mounted.
-  const routeBlocked = inWorkspace && Boolean(route.projectId) && (session.projectId !== route.projectId
-    || (routeLoad.key === routeKey && routeLoad.state !== "ready"));
+  // The page waits for the URL's project; switching revision of the open project keeps it mounted.
+  const routeBlocked = inWorkspace && (session.projectId !== route.projectId || (routeLoad.key === routeKey && routeLoad.state !== "ready"));
+  const askProjectAi = (seed) => { setProjectAiSeed(seed); goHome(); };
 
   if (view === VIEWS.bench) {
     return (
@@ -458,198 +228,50 @@ export default function App() {
 
   return (
     <div className={`app-shell${view === VIEWS.fielddeck || view === VIEWS.device ? " fielddeck-shell" : ""}`} data-testid="app-shell">
-      <BuildOverlay
-        active={spliceJob.active}
-        status={spliceJob.job?.status}
-        stageLabel={spliceJob.stageLabel}
-        elapsedSec={spliceJob.elapsedSec}
-        error={!spliceJob.active ? spliceJob.error : null}
-        projectName={buildingName}
-      />
       <Toast message={toast} onDismiss={() => setToast("")} />
 
       <TopBar onProjects={goHome} onExamples={() => navigate({ view: VIEWS.bench, search: "?view=examples" })} onNew={() => navigate({ view: VIEWS.bench, search: "?view=new" })}
-        note={!health && loadError ? "HS is not running" : session.projectId && persistenceNote(session)} />
+        note={!health && loadError ? "HS is not running" : null} />
 
       <main className="main">
-        <div className={`content ${inWorkspace || view === VIEWS.preview || view === VIEWS.showcase || view === VIEWS.reference ? "content-results" : ""}`}>
-          {view === VIEWS.library && <div className="library-page">
-            <Suspense fallback={null}>
+        <div className={`content ${inWorkspace ? "content-results" : ""}`}>
+          <Suspense fallback={null}>
+            {view === VIEWS.library && <div className="library-page">
               <ReferenceDesigns online={health?.ok} busy={creatingDigital} onStart={startDigitalProject} />
-            </Suspense>
-          </div>}
+            </div>}
 
-          {view === VIEWS.showcase && <Suspense fallback={null}><ProductShowcase /></Suspense>}
-          {view === VIEWS.reference && <Suspense fallback={null}><DetailedAssemblyReference /></Suspense>}
-          {view === VIEWS.sortcell && <Suspense fallback={null}><SortingWorkcell /></Suspense>}
-          {view === VIEWS.fielddeck && fullScene?.projectId === route.sceneId && (
-            <Suspense fallback={null}><FieldDeckScene projectId={fullScene.projectId} manifest={fullScene.manifest}
-              onExit={exitScene} exitLabel={canGoBackInApp() ? "Back to the previous page" : "Back to projects"} /></Suspense>
-          )}
-          {view === VIEWS.fielddeck && fullScene?.projectId !== route.sceneId && (sceneError
-            ? <RouteMessage title={sceneError.status === 404 ? "Scene not found" : "Scene could not be opened"}
-              onHome={() => goHome()}>
-              <p>{sceneError.status === 404 ? <>No scene manifest has the id <code>{route.sceneId}</code>.</> : sceneError.message}</p>
-            </RouteMessage>
-            : <section className="card" aria-busy="true"><p role="status">Opening scene <code>{route.sceneId}</code>…</p></section>)}
+            {view === VIEWS.fielddeck && fullScene?.projectId === route.sceneId && (
+              <FieldDeckScene projectId={fullScene.projectId} manifest={fullScene.manifest}
+                onExit={exitScene} exitLabel={canGoBackInApp() ? "Back to the previous page" : "Back to projects"} />
+            )}
+            {view === VIEWS.fielddeck && fullScene?.projectId !== route.sceneId && (sceneError
+              ? <RouteMessage title={sceneError.status === 404 ? "Scene not found" : "Scene could not be opened"} onHome={goHome}>
+                <p>{sceneError.status === 404 ? <>No scene manifest has the id <code>{route.sceneId}</code>.</> : sceneError.message}</p>
+              </RouteMessage>
+              : <section className="card" aria-busy="true"><p role="status">Opening scene <code>{route.sceneId}</code>…</p></section>)}
 
-          {view === VIEWS.device && route.sceneId && (
-            <Suspense fallback={null}><DeviceWorkspace sceneId={route.sceneId} onExit={exitScene} /></Suspense>
-          )}
+            {view === VIEWS.device && route.sceneId && <DeviceWorkspace sceneId={route.sceneId} onExit={exitScene} />}
 
-          {view === VIEWS.notFound && <RouteMessage title="Page not found" onHome={() => goHome()}>
-            <p>Nothing in Hardware Splicer lives at <code>{route.path}</code>.</p>
-          </RouteMessage>}
+            {view === VIEWS.notFound && <RouteMessage title="Page not found" onHome={goHome}>
+              <p>Nothing in Hardware Splicer lives at <code>{route.path}</code>.</p>
+            </RouteMessage>}
 
-          {routeBlocked && (
-            <ProjectRouteState route={route} load={routeLoad.key === routeKey ? routeLoad : { state: "loading" }}
-              online={health?.ok} connecting={!health && !loadError} onHome={() => goHome()}
-              onRetry={() => setRouteAttempt((value) => value + 1)} />
-          )}
+            {routeBlocked && (
+              <ProjectRouteState route={route} load={routeLoad.key === routeKey ? routeLoad : { state: "loading" }}
+                online={health?.ok} connecting={!health && !loadError} onHome={goHome}
+                onRetry={() => setRouteAttempt((value) => value + 1)} />
+            )}
 
-          {view === VIEWS.workspace && !routeBlocked && (
-            <Suspense fallback={null}>
-              <ProjectWorkspace
-                session={session}
-                onSetStage={(stage) => dispatch({ type: ACTIONS.SET_STAGE, stage })}
-                apiOk={health?.ok}
-                llmReady={Boolean(health?.llm_policy?.qwen_llm_first)}
-                donorFixtures={donorFixtures}
-                visionCapabilities={visionCapabilities}
-                llmPolicy={health?.llm_policy}
-                onIntakeBuild={(payload, options) => startBuild(payload, options)}
-                onIntakeComplete={completeIntake}
-                onReference={(target) => setView(VIEWS[target])}
-                onIntakeCancel={goHome}
-                intakeBuilding={spliceJob.active}
-                intakeBuildError={spliceJob.error}
-                intakeStageLabel={spliceJob.stageLabel}
-                onStudioOpenProject={openStudioProject}
-                onGraphSync={handleGraphSync}
-                onRefreshBench={() => refreshBench()}
-                onBenchSubmit={handleBenchSubmit}
-                onBenchCaptureSubmit={handleBenchCaptureSubmit}
-                onToast={setToast}
-                activeJobId={session.activeJobId}
-                onProjectReload={reloadProject}
-                routeRevision={route.revision}
-                readOnlyRevision={Boolean(session.projectId) && projectPersistence.historicalProjectId === session.projectId}
-                onRevisionRoute={route.projectId ? revisionRoute : undefined}
-                onOpenScene={openScene}
-                onAskProjectAi={(seed)=>{setProjectAiSeed(seed);setView(VIEWS.bench);}}
-              />
-            </Suspense>
-          )}
+            {inWorkspace && !routeBlocked && (session.mode === "digital"
+              ? <DigitalStudyPanel key={session.projectId} session={session} onProjectReload={reloadProject} onToast={setToast} onOpenScene={openScene}
+                routeRevision={route.revision} onRevisionRoute={revisionRoute} onAskProjectAi={askProjectAi} />
+              : <ProjectBench key={session.projectId} session={session} onToast={setToast} onOpenScene={openScene}
+                readOnlyRevision={historicalProjectId === session.projectId} onAskProjectAi={askProjectAi} />)}
 
-          {view === VIEWS.advanced && (
-            <AdvancedHub
-              onExamples={() => setView(VIEWS.example)}
-              onLab={() => setView(VIEWS.lab)}
-              onOpenScene={openScene}
-              onShow={setView}
-            />
-          )}
-
-          {view === VIEWS.example && (
-            <div className="example-shell">
-              <section className="card">
-                <div className="preview-toolbar" style={{ marginBottom: "0.75rem" }}>
-                  <button type="button" className="ghost" onClick={() => setView(VIEWS.advanced)}>
-                    Advanced
-                  </button>
-                </div>
-                <h2>Example projects</h2>
-                <p className="muted">Recorded manifest intakes · built through the same engine path as production; each build is checked again.</p>
-                <div className="example-grid">
-                  {examples.map((row) => (
-                    <button
-                      key={row.id}
-                      type="button"
-                      className={`fixture-card ${selectedExample?.id === row.id ? "active" : ""}`}
-                      onClick={() => setSelectedExampleId(row.id)}
-                    >
-                      <strong>{row.label}</strong>
-                      <span>{row.goal}</span>
-                    </button>
-                  ))}
-                </div>
-                <div className="example-actions">
-                  <button
-                    type="button"
-                    className="primary"
-                    disabled={!selectedExample || spliceJob.active || !health?.ok}
-                    onClick={() =>
-                      selectedExample?.intake &&
-                      startBuild(selectedExample.intake, {
-                        exampleId: selectedExample.id,
-                        route: "splice",
-                      })
-                    }
-                  >
-                    Build selected example
-                  </button>
-                </div>
-              </section>
-            </div>
-          )}
-
-          {view === VIEWS.preview && (
-            <div className="preview-shell">
-              <div className="preview-toolbar card">
-                <button type="button" className="ghost" onClick={() => setView(VIEWS.lab)}>
-                  Back to Interface Lab
-                </button>
-                <button
-                  type="button"
-                  className="ghost"
-                  onClick={() => {
-                    setPreviewContext(null);
-                    if (sessionHasBuild(session)) setView(VIEWS.workspace); else goHome();
-                  }}
-                >
-                  {sessionHasBuild(session) ? "Open project workspace" : "Home"}
-                </button>
-              </div>
-              <Suspense fallback={null}>
-                <DesignPreviewPanel
-                  buildDir={previewContext?.buildDir || session.buildDir}
-                  qualityHint={previewContext?.qualityHint}
-                  title={previewContext?.title}
-                  onGoGates={
-                    sessionHasBuild(session)
-                      ? () => {
-                          setPreviewContext(null);
-                          dispatch({ type: ACTIONS.SET_STAGE, stage: STAGES.bench });
-                          setView(VIEWS.workspace);
-                        }
-                      : null
-                  }
-                />
-              </Suspense>
-            </div>
-          )}
-
-          {view === VIEWS.lab && (
-            <div className="lab-shell" data-testid="interface-lab">
-              <div className="preview-toolbar" style={{ marginBottom: "0.75rem" }}>
-                <button type="button" className="ghost" onClick={() => setView(VIEWS.advanced)}>
-                  Advanced
-                </button>
-              </div>
-              <Suspense fallback={null}>
-                <InterfaceLabPanel
-                  llmPolicy={health?.llm_policy}
-                  onOpenDesignPreview={openDesignPreview}
-                  onRunFullDemo={handleRunRepairCafeDemo}
-                />
-              </Suspense>
-            </div>
-          )}
+            {view === VIEWS.advanced && <SceneManifests onOpenScene={openScene} />}
+          </Suspense>
         </div>
       </main>
     </div>
   );
 }
-
-// Re-export for tests
-export { ADVANCED_VIEWS, VIEWS };
