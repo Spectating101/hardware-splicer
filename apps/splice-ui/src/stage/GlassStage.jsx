@@ -39,9 +39,10 @@ function Load({ s, colours }) {
  * ``onTry`` answers as the joins do: {runs, joins, supplies}. ``supplies``: what hangs on each supply together; over its end nothing on it runs.
  * ``onNext(next, tried)``: the one step HS names next, a piece put in between or a part taken along; ``tried`` is the offer it was worked out for, if that is not joined yet.
  * ``pieceUrl(kind)``: where such a piece is drawn, if it is.
+ * ``made``: a whole out of these and other parts, if there is one: {name, url, bodies: as in together.js, things: {key: name} of old things nobody has drawn, cost, away: [{name, why}]}; ``cost`` and ``away`` (what is not in the model) are said in the design's own words.
  * ``onMeter(map, module)``: what a meter should show at its contacts; ``onWithout(map, modules)``: whether the rest runs with their plugs out.
  */
-export default function GlassStage({ devices, parts, rows, runs = [], supplies = [], onPick, onTake, onJoin, onTry, onNext, pieceUrl, onMeter, onWithout, wide, onWide }) {
+export default function GlassStage({ devices, parts, rows, runs = [], supplies = [], made = null, onPick, onTake, onJoin, onTry, onNext, pieceUrl, onMeter, onWithout, wide, onWide }) {
   const host = useRef(null); const api = useRef(null); const words = useRef({}); const lines = useRef({}); const does = useRef(null); const now = useRef(null);
   const [ready, setReady] = useState(false); const [error, setError] = useState("");
   const [held, setHeld] = useState(null); const [near, setNear] = useState(false); const [over, setOver] = useState(null); // {key, part}; near: it hangs in front
@@ -53,7 +54,7 @@ export default function GlassStage({ devices, parts, rows, runs = [], supplies =
   const [plugs, setPlugs] = useState(null); const [rest, setRest] = useState(null); // null: no plugs are pulled, else {key, parts}; HS's word on what is left
   const slow = useMemo(software, []); const [asked, setAsked] = useState(false); // without a graphics card a picture stands there until somebody wants to go in
   const picture = slow && !asked ? devices.find((d) => d.still)?.still ?? null : null;
-  const things = JSON.stringify(devices.map((d) => [d.key, d.model])); now.current = { devices, parts, onPick, onTake, held, plugs, kept, joined: now.current?.joined };
+  const things = JSON.stringify(devices.map((d) => [d.key, d.model])); now.current = { devices, parts, onPick, onTake, held, plugs, kept, joined: now.current?.joined, whole: now.current?.whole };
 
   useEffect(() => {
     if (picture) return undefined;
@@ -71,6 +72,7 @@ export default function GlassStage({ devices, parts, rows, runs = [], supplies =
       if (h) { const box = h.box ?? [...h.at, ...h.at]; put("name", "name", h.at, box); for (const n of h.needs) put(`need ${n.by}`, "need", n.at, box); if (s.piece) put("piece", "piece", s.piece, box); }
       // what lies close together is named one below the other
       const taken = []; for (const m of [...(s.marks ?? [])].sort((p, q) => (q.at?.[1] ?? 0) - (p.at?.[1] ?? 0))) { const at = m.at && [m.at[0], Math.min(m.at[1], (words.current.panel?.offsetTop ?? 1e6) - 22)]; if (at) { const high = words.current[`give ${m.id}`]?.offsetHeight ?? 26; at[1] -= high - 26; while (taken.some((t) => Math.abs(t[0] - at[0]) < 170 && at[1] < t[1] + t[2] + 6 && t[1] < at[1] + high + 6)) at[1] -= 8; taken.push([...at, high]); } put(`give ${m.id}`, "give", at); }
+      for (const p of s.made?.places ?? []) put(`from ${p.id}`, "over", s.made.k < 0.6 ? p.at : null); { const knob = words.current.knob; if (knob && s.made && document.activeElement !== knob) knob.value = s.made.k; const g = words.current.going; const text = s.made ? s.made.k === 1 ? "All in its place." : [...new Set(s.made.going)].slice(-2).join(", ") : ""; if (g && g.textContent !== text) g.textContent = text; }
       const live = words.current.live; if (live) { const text = d?.current != null ? `${d.current.toFixed(2)} A` : ""; if (live.textContent !== text) live.textContent = text; }
       const volt = words.current.volt; if (volt) { const text = s.live && d?.volts != null && d.state !== "refused" ? `${d.volts.toFixed(1)} V now` : ""; if (volt.textContent !== text) volt.textContent = text; }
       for (const [i, p] of (s.probes ?? []).entries()) { const e = words.current[`pin ${i}`]; if (e && e.textContent !== p.name) e.textContent = p.name; put(`pin ${i}`, i ? "left" : "right", p.at); }
@@ -82,6 +84,7 @@ export default function GlassStage({ devices, parts, rows, runs = [], supplies =
     };
     const pick = (key, part) => {
       const { parts: all, onPick: open, onTake: take, held: has } = now.current; const p = all.find((x) => x.device === key && x.module === part);
+      if (now.current.whole) return;
       if (now.current.plugs) { if (p) setPlugs(({ key: k, parts: off }) => (k !== key ? { key, parts: [part] } : { key, parts: off.includes(part) ? off.filter((x) => x !== part) : [...off, part] })); return; }
       if (!p) { api.current?.back(); setKept([]); setHeld(null); setTried(null); open(null); return; }
       if (has && (has.key !== key || has.part !== part)) setTried(null);
@@ -138,6 +141,14 @@ export default function GlassStage({ devices, parts, rows, runs = [], supplies =
     const keep = (got) => { if (late) return; setRest(got); api.current?.pull?.({ ...p, rest: got.then }); }; Promise.resolve(onWithout?.(now.current.devices.find((d) => d.key === p.key)?.map, p.parts)).then((got) => keep(got ?? { then: "not known", why: "" })).catch(() => keep({ then: "not known", why: "" })); return () => { late = true; };
   }, [gone, ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // a whole that comes together out of its parts, and apart again
+  const [whole, setWhole] = useState(null); const [far, setFar] = useState(null); // {groups, missing} while it is shown; how far it is together where a hand has set it, else it goes by itself
+  const build = () => { back(false); setPlugs(null); setFar(null); Promise.resolve(api.current?.become?.({ url: made.url, bodies: made.bodies })).then((got) => setWhole(got ?? null)).catch((e) => setError(e?.message || "The whole cannot be drawn.")); };
+  const leave = () => { api.current?.apart?.(); setWhole(null); setFar(null); };
+  useEffect(() => { setWhole(null); }, [things, made?.url]);
+  now.current.whole = Boolean(whole);
+  const nameOf = (g) => (g.kind === "device" ? `Out of ${devices.find((d) => d.key === g.key)?.name ?? made?.things?.[g.key] ?? "an old thing"}` : { own: "Yours", make: "Made by hand", buy: "Bought", unsaid: "No paper says where it comes from" }[g.kind]);
+
   const step = () => { setHand((h) => ({ ...h, volts: null, swapped: false })); if (piece) setAdded((l) => [...l, next.piece]); if (along) api.current?.along(along.id); onNext(next, trial ? { row: shown.need.row, source: shown.source } : null); };
   const back = useCallback((put) => { const { parts: all, held: has, onTake: take, onPick: open } = now.current; const p = all.find((x) => x.device === has?.key && x.module === has?.part); if (put && p) take(p, false); const last = put ? now.current.kept.at(-1) ?? null : null; api.current?.back(Boolean(last)); setKept((l) => (last ? l.slice(0, -1) : [])); setHeld(last); setTried(null); if (!last) setAdded([]); open(last ? all.find((x) => x.device === last.key && x.module === last.part)?.key ?? null : null); }, []);
   useEffect(() => {
@@ -193,14 +204,19 @@ export default function GlassStage({ devices, parts, rows, runs = [], supplies =
             <button type="button" onClick={() => back(true)}>Put it back</button></div>
         </section>
         {[0, 1].map((i) => <p key={i} className="gs-pin" ref={is(`pin ${i}`)} hidden={!(meter && drawn)} />)}</>}
+      {whole && <>{whole.groups.map((g) => { const names = [...new Set(g.bodies.map((b) => b.name))]; return <p key={g.id} className="gs-from" data-kind={g.kind} ref={is(`from ${g.id}`)}><b>{nameOf(g)}</b> {names.slice(0, 3).join(", ")}{names.length > 3 ? ` and ${names.length - 3} more` : ""}</p>; })}
+        <section className="gs-says" aria-label="How it comes together" ref={is("panel")}><div role="status"><p>{made.name}</p><span className="gs-going" aria-hidden="true" ref={is("going")} />{made.cost && <p className="gs-care">{made.cost}</p>}
+          <details><summary>The lowest part comes first here. That is not the order of building.{whole.missing.length || made.away?.length ? ` ${(made.away?.length ?? 0) + whole.missing.length} things are not drawn.` : ""}</summary><ul>{whole.groups.flatMap((g) => g.bodies).filter((b) => b.ntd).map((b, i) => <li key={i}>{b.name}: NT${b.ntd}</li>)}{(made.away ?? []).map((a) => <li key={a.name}>{a.name}: {a.why}</li>)}{whole.missing.map((b) => <li key={b.label}>{b.name}: not in the model</li>)}</ul></details></div>
+          <div className="gs-hands"><label>Apart <input type="range" min="0" max="1" step="0.005" defaultValue="0" aria-label="How far it is together" ref={is("knob")} onChange={(e) => { setFar(Number(e.target.value)); api.current?.together?.(Number(e.target.value)); }} /> Together</label>{far != null && <span>Held by hand.</span>}</div>
+          <div className="gs-do"><button type="button" onClick={leave}>Back to the old things</button></div></section></>}
       {plugs && !held && <section className="gs-says" aria-label="Plugs" ref={is("panel")} data-alarm={rest?.then === "stops" || undefined}><div role="status"><p>{!pulled ? "Click on a part to pull its plug." : !rest ? "" : `Without ${gap.length > 1 ? `${gap.slice(0, -1).join(", ")} and ${gap.at(-1)}` : gap[0]} it ${REST[rest.then] ?? "stands still here: HS does not know whether it runs"}.`}</p>
         {rest?.why && <details><summary>{first(plain(rest.why))}.{seen?.models?.length ? ` ${seen.models.join(", ")}.` : ""}</summary><ul>{(rest.parts ?? []).map((r, i) => <li key={i}>{r.say} {(r.models ?? []).join(", ")}, {r.rests_on}.</li>)}</ul></details>}</div>
         <div className="gs-do"><button type="button" className="is-first" onClick={() => setPlugs(null)}>Put all plugs back</button></div></section>}
       {!held && pulled?.parts.map((m, i) => <p key={m} className="gs-need is-out" ref={is(`pulled ${m}`)}>{gap[i][4]?.toUpperCase()}{gap[i].slice(5)}: plug out</p>)}
-      {ready && <div className="gs-bar" hidden={Boolean(plugs) && !held}><button type="button" onClick={() => flip("running")}>{on.running ? "Stop" : "Run"}</button><button type="button" aria-pressed={on.casing} onClick={() => flip("casing")}>Shell</button>{held ? law && <button type="button" aria-pressed={on.sound} onClick={() => flip("sound")}>Sound</button> : onWithout && <button type="button" onClick={() => setPlugs({ key: null, parts: [] })}>Pull a plug</button>}
+      {ready && <div className="gs-bar" hidden={(Boolean(plugs) || Boolean(whole)) && !held}>{made && !held && <button type="button" className="is-first" onClick={build}>Put it together</button>}<button type="button" onClick={() => flip("running")}>{on.running ? "Stop" : "Run"}</button><button type="button" aria-pressed={on.casing} onClick={() => flip("casing")}>Shell</button>{held ? law && <button type="button" aria-pressed={on.sound} onClick={() => flip("sound")}>Sound</button> : onWithout && <button type="button" onClick={() => setPlugs({ key: null, parts: [] })}>Pull a plug</button>}
         <span className="gs-views">{VIEWS.map(([k, n]) => <button key={k} type="button" onClick={() => api.current?.view(k)}>{n}</button>)}</span>
         {onWide && <button type="button" onClick={() => onWide(!wide)}>{wide ? "Back to the lists" : "Whole window"}</button>}</div>}
-      {ready && assumed.length > 0 && <details className="gs-true"><summary>How such a device works, not worked out for yours. {assumed.length} things assumed</summary><ul>{assumed.map((a) => <li key={a}>{a}</li>)}</ul></details>}
+      {ready && !whole && assumed.length > 0 && <details className="gs-true"><summary>How such a device works, not worked out for yours. {assumed.length} things assumed</summary><ul>{assumed.map((a) => <li key={a}>{a}</li>)}</ul></details>}
     </div>
   );
 }

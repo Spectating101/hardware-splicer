@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const stage = vi.hoisted(() => ({ api: null, args: null }));
-vi.mock("./show.js", () => ({ show: vi.fn(async (el, args) => { stage.args = args; stage.api = { things: [{ key: "a", assumed: ["its colour"] }], take: vi.fn(), back: vi.fn(), join: vi.fn(), handle: vi.fn(), casing: vi.fn(), run: vi.fn(), view: vi.fn(), probe: vi.fn(() => true), pull: vi.fn(), hear: vi.fn(), others: vi.fn(), mark: vi.fn(), dispose: vi.fn() }; return stage.api; }) }));
+vi.mock("./show.js", () => ({ show: vi.fn(async (el, args) => { stage.args = args; stage.api = { things: [{ key: "a", assumed: ["its colour"] }], take: vi.fn(), back: vi.fn(), join: vi.fn(), handle: vi.fn(), casing: vi.fn(), run: vi.fn(), view: vi.fn(), probe: vi.fn(() => true), pull: vi.fn(), hear: vi.fn(), others: vi.fn(), apart: vi.fn(), together: vi.fn(), become: vi.fn(async ({ bodies }) => ({ groups: [{ id: "device own-1", kind: "device", key: "own-1", bodies: [bodies[0]] }, { id: "unsaid", kind: "unsaid", key: null, bodies: [bodies[1]] }], missing: [bodies[2]] })), mark: vi.fn(), dispose: vi.fn() }; return stage.api; }) }));
 const { default: GlassStage, beside } = await import("./GlassStage.jsx");
 
 const devices = [{ key: "a", name: "old printer", model: "/a.glb", modules: [{ id: "axis", name: "Slide: rod, belt", function: "Moves something light" }, { id: "supply", name: "Power supply", function: "Feeds it", offers: [{ what: "power", by: "output plug" }] }] },
@@ -95,4 +95,13 @@ describe("devices of clear glass on the stage", () => {
     rerender(<GlassStage {...p} runs={[]} supplies={load("too much", 1.7)} rows={[joinedTo(need, "refused"), joinedTo(more, "refused")]} />);
     await waitFor(() => expect(stage.api.others).toHaveBeenLastCalledWith([{ key: "a", part: "axis", refused: true, run: null }]), { timeout: 3000 }); await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(`Too much. ${says}`), { timeout: 3000 }); expect(stage.api.join).toHaveBeenLastCalledWith(expect.objectContaining({ state: "refused" }), null);
   });
+  it("puts a whole together out of its parts, says where each comes from and what nobody has said, and lets a hand take it apart", async () => {
+    const whole = { name: "A small turntable", url: "/t.glb", things: { "own-1": "a dead oven" }, cost: "With delivery about NT$1,240, over the NT$700 asked.", away: [{ name: "Charger", why: "stands in the wall socket" }], bodies: [{ label: "plate", name: "Glass plate", from: { kind: "device", key: "own-1" } }, { label: "tape", name: "Tape" }, { label: "cable", name: "Cable", from: { kind: "buy" }, ntd: 49 }] };
+    const p = made(); await open({ ...p, made: whole }); fireEvent.click(screen.getByRole("button", { name: "Put it together" })); await waitFor(() => expect(stage.api.become).toHaveBeenCalledWith({ url: "/t.glb", bodies: whole.bodies }));
+    expect(await screen.findByText("Out of a dead oven")).toBeInTheDocument(); expect(screen.getByText("No paper says where it comes from")).toBeInTheDocument(); const says = screen.getByRole("status"); for (const t of ["A small turntable", whole.cost, "not the order of building", "2 things are not drawn", "Charger: stands in the wall socket", "Cable: not in the model"]) expect(says).toHaveTextContent(t);
+    await act(async () => { stage.args.onPick("a", "axis"); }); expect(stage.api.take).not.toHaveBeenCalled(); // the old things rest meanwhile
+    fireEvent.change(screen.getByRole("slider", { name: "How far it is together" }), { target: { value: "0.4" } }); expect(stage.api.together).toHaveBeenCalledWith(0.4); expect(screen.getByText("Held by hand.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Back to the old things" })); expect(stage.api.apart).toHaveBeenCalled(); expect(screen.queryByRole("status")).toBeNull();
+  });
+  it("offers nothing to put together where there is no whole", async () => { await open(made()); expect(screen.queryByRole("button", { name: "Put it together" })).toBeNull(); });
 });
