@@ -418,22 +418,52 @@ def test_further_steps_are_added_and_the_answers_stay():
 # ------------------------------------------------------------------------------------------------------------------ the cost
 
 def _shop(prices):
-    return lambda shop, words, most: [{"state": "product", "name": words, "ntd": [p, p], "url": f"https://x/{words}/{p}"} for p in prices.get(words, [])]
+    return lambda shop, words, most: [{"state": "product", "name": name, "ntd": [p, p], "url": f"https://x/{words}/{p}"} for name, p in prices.get(words, [])]
 
 
-@pytest.mark.parametrize("part, whole, worth", [([200], [2000], "yes"), ([700], [1000], "hardly"), ([900], [600], "no"), ([], [600], "not known"), ([200], [], "not known")])
+def _mend(**more):
+    return {"id": "f", "mend": {"minutes": 20, "skill": "screwdriver", "danger": "none", "buy": {"what": "roller", "words": ["roller"]}, **more}}
+
+
+@pytest.mark.parametrize("part, whole, worth", [(200, 2000, "yes"), (700, 1000, "hardly"), (900, 600, "no"), (None, 600, "not known"), (200, None, "not known")])
 def test_whether_mending_is_worth_it_needs_offers_on_both_sides(part, whole, worth):
-    fault = {"id": "f", "mend": {"minutes": 20, "buy": {"what": "roller", "words": ["roller"]}}}
-    got = find_fault_cost.of(fault, {"words": ["used"]}, _shop({"roller": part, "used": whole}))
+    shop = _shop({"roller": [("Roller for L3110", part)] if part else [], "used": [("Epson L3110 used", whole)] if whole else []})
+    got = find_fault_cost.of(_mend(), {"words": ["used"]}, "Epson L3110", shop)
     assert got["worth"] == worth, got
 
 
+def test_what_a_shops_search_throws_in_is_neither_counted_nor_shown():
+    """Asked for a used Galaxy S5 on 26 December 2026 a shop answered with folding phones for NT$7,417, and HS called a repair worth it by them."""
+    shop = _shop({"roller": [("A82 5G 尾插", 400), ("三星S4 S5 G900 尾插排線", 200)], "used": [("二手 Galaxy S22 Ultra", 14895), ("Galaxy Z Flip3 5G", 7417), ("適用 Galaxy S5 保護殼", 90)]})
+    got = find_fault_cost.of(_mend(), {"words": ["used"]}, "Samsung Galaxy S5", shop)
+    assert [o["ntd"][0] for o in got["part"]] == [200.0] and got["whole"] == [] and got["worth"] == "not known"
+
+
+def test_the_numbers_that_say_which_model_it_is():
+    assert find_fault_cost.codes("Acer Aspire E5-521 15.6吋 8GB 5G") == ["E5-521"]
+    assert find_fault_cost.codes("18650 3.6V 2 cells") == ["18650"]
+    assert find_fault_cost.for_model("三星 Galaxy S5 尾插", "Samsung Galaxy S5") and not find_fault_cost.for_model("適用vivoS1 S5尾插", "Samsung Galaxy S5")
+    assert find_fault_cost.names_one("ACER E5 521G", ["E5-521G"]) and not find_fault_cost.names_one("Galaxy S50", ["S5"]) and not find_fault_cost.names_one("E1-521", ["E5-521"])
+
+
+def test_where_a_workshop_takes_over_its_work_is_not_in_the_sum():
+    shop = _shop({"roller": [("board L3110", 500)], "used": [("Epson L3110", 3000)]})
+    got = find_fault_cost.of(_mend(skill="workshop"), {"words": ["used"]}, "Epson L3110", shop)
+    assert got["worth"] == "not known" and "ask what it takes" in got["says"]
+
+
+def test_no_battery_cell_is_offered():
+    shop = _shop({"roller": [("18650 7.4V pack for L3110", 130)]})
+    got = find_fault_cost.of(_mend(skill="workshop", danger="battery cell"), {}, "Epson L3110", shop)
+    assert got["part"] == [] and got["part_ntd"] is None
+
+
 def test_what_needs_no_part_is_worth_it_and_a_shop_that_is_down_is_said():
-    assert find_fault_cost.of({"mend": {"minutes": 5, "buy": None}}, {}, _shop({}))["worth"] == "yes"
+    assert find_fault_cost.of(_mend(buy=None), {}, "", _shop({}))["worth"] == "yes"
 
     def down(*_):
         raise OSError
-    assert "did not answer" in find_fault_cost.of({"mend": {"buy": {"what": "x", "words": ["x"]}}}, {}, down)["says"]
+    assert "did not answer" in find_fault_cost.of(_mend(), {}, "Epson L3110", down)["says"]
 
 
 def test_a_file_comes_with_its_name_in_a_header_and_not_in_the_address(web):

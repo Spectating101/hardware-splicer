@@ -325,7 +325,8 @@ def create_repair_router() -> APIRouter:
         fault = next((f for f in (record.get("causes") or {}).get("faults") or [] if f["id"] == asked.get("fault")), None)
         if fault is None:
             raise HTTPException(status_code=422, detail="HS has no words to look for this in a shop.")
-        found = cost.of(fault, (record.get("causes") or {}).get("whole") or {})
+        known = pl.known_as(record, record.get("look"))
+        found = cost.of(fault, (record.get("causes") or {}).get("whole") or {}, f"{known['name']} {known['printed']}")
 
         def put() -> None:
             with store.change(repair) as r:
