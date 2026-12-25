@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const stage = vi.hoisted(() => ({ api: null, args: null }));
-vi.mock("./show.js", () => ({ show: vi.fn(async (el, args) => { stage.args = args; stage.api = { things: [{ key: "a", assumed: ["its colour"] }], take: vi.fn(), back: vi.fn(), join: vi.fn(), handle: vi.fn(), casing: vi.fn(), run: vi.fn(), view: vi.fn(), probe: vi.fn(() => true), pull: vi.fn(), hear: vi.fn(), others: vi.fn(), apart: vi.fn(), together: vi.fn(), program: vi.fn(), clock: vi.fn(), paint: vi.fn(), become: vi.fn(async ({ bodies }) => ({ groups: [{ id: "device own-1", kind: "device", key: "own-1", bodies: [bodies[0]] }, { id: "unsaid", kind: "unsaid", key: null, bodies: [bodies[1]] }], missing: [bodies[2]] })), mark: vi.fn(), dispose: vi.fn() }; return stage.api; }) }));
+vi.mock("./show.js", () => ({ show: vi.fn(async (el, args) => { stage.args = args; stage.api = { things: [{ key: "a", parts: ["axis", "supply"], assumed: ["its colour"] }], places: vi.fn(() => [{ part: "axis", at: [5, 5] }]), take: vi.fn(), back: vi.fn(), join: vi.fn(), handle: vi.fn(), casing: vi.fn(), run: vi.fn(), view: vi.fn(), probe: vi.fn(() => true), pull: vi.fn(), hear: vi.fn(), others: vi.fn(), apart: vi.fn(), together: vi.fn(), program: vi.fn(), clock: vi.fn(), paint: vi.fn(), become: vi.fn(async ({ bodies }) => ({ groups: [{ id: "device own-1", kind: "device", key: "own-1", bodies: [bodies[0]] }, { id: "unsaid", kind: "unsaid", key: null, bodies: [bodies[1]] }], missing: [bodies[2]] })), mark: vi.fn(), dispose: vi.fn() }; return stage.api; }) }));
 const { default: GlassStage, beside, staysShut } = await import("./GlassStage.jsx");
 
 const devices = [{ key: "a", name: "old printer", model: "/a.glb", modules: [{ id: "axis", name: "Slide: rod, belt", function: "Moves something light" }, { id: "supply", name: "Power supply", function: "Feeds it", offers: [{ what: "power", by: "output plug" }] }] },
@@ -135,5 +135,9 @@ describe("devices of clear glass on the stage", () => {
   it("lets one choose a part by its name, for what lies covered and for whoever has no mouse", async () => {
     const p = made(); await open(p); const list = screen.getByRole("combobox", { name: "Choose a part" }); expect([...list.querySelectorAll("optgroup")].map((g) => g.label)).toEqual(["old printer", "old router"]);
     await act(async () => { fireEvent.change(list, { target: { value: "a\u0000axis" } }); }); expect(stage.api.take).toHaveBeenCalledWith("a", "axis", false); expect(p.onPick).toHaveBeenCalledWith("a:axis");
+  });
+  it("shows one round out of the maps when asked, takes nothing out, and hands over at the first touch", async () => {
+    const p = made(); await open(p); fireEvent.click(screen.getByRole("button", { name: "Show me round" })); expect(await screen.findByText("Moves something light")).toBeInTheDocument(); expect(stage.api.paint).toHaveBeenLastCalledWith("a", { axis: 0xbcd6ff });
+    fireEvent.pointerDown(window); await waitFor(() => expect(screen.queryByText("Moves something light")).toBeNull()); expect(stage.api.paint).toHaveBeenLastCalledWith("a", {}); expect(stage.api.take).not.toHaveBeenCalled(); expect(p.onTake).not.toHaveBeenCalled();
   });
 });

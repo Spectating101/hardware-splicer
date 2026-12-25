@@ -4,9 +4,11 @@ import { atVolts, heatAt } from "./law.js";
 import { first, partKey, partName, powerOf } from "./offers.js";
 import { acting, didAt, runsOf, signalsAt, turning, turnsAt } from "./program.js";
 import { countsAt, moves } from "./run.js";
+import { roundOf } from "./tour.js";
 import "./stage.css";
 
 const DOUBT = { fits: "It fits by its figures.", reckoned: "It holds by the figures.", not_known: "Not certain.", missing: "Something is missing." };
+const [QUIET, EACH] = [9000, 3600]; // milliseconds: how long nobody has touched anything before one is shown round, and how long each part is shown
 const VIEWS = [["whole", "Whole"], ["front", "Front"], ["side", "Side"], ["back", "Back"], ["top", "Top"]];
 // HS's word on a device with parts gone; whatever is not here it does not know
 const REST = { works: "works", "works less well": "works less well. It stands still here, for HS cannot say what exactly still goes", stops: "stops", "depends on the model": "runs or stops by its model, so it stands still here" };
@@ -80,6 +82,7 @@ export default function GlassStage({ devices, parts, rows, runs = [], supplies =
     const tell = (s) => {
       const { over: o, held: h, does: d } = s;
       if (o) put("over", "over", o.at);
+      if (now.current.stop) { const [p] = api.current?.places?.(now.current.stop.key, [now.current.stop.part]) ?? []; put("tour", "over", p?.at); }
       if (h) { const box = h.box ?? [...h.at, ...h.at]; put("name", "name", h.at, box); for (const n of h.needs) put(`need ${n.by}`, "need", n.at, box); if (s.piece) put("piece", "piece", s.piece, box); }
       // what lies close together is named one below the other
       const taken = []; for (const m of [...(s.marks ?? [])].sort((p, q) => (q.at?.[1] ?? 0) - (p.at?.[1] ?? 0))) { const at = m.at && [m.at[0], Math.min(m.at[1], (words.current.panel?.offsetTop ?? 1e6) - 22)]; if (at) { const high = words.current[`give ${m.id}`]?.offsetHeight ?? 26; at[1] -= high - 26; while (taken.some((t) => Math.abs(t[0] - at[0]) < 170 && at[1] < t[1] + t[2] + 6 && t[1] < at[1] + high + 6)) at[1] -= 8; taken.push([...at, high]); } put(`give ${m.id}`, "give", at); }
@@ -175,6 +178,17 @@ export default function GlassStage({ devices, parts, rows, runs = [], supplies =
   const drawnNames = new Set((whole?.groups ?? []).flatMap((g) => g.bodies.map((b) => b.name))); const unseen = (whole?.missing ?? []).filter((b) => !drawnNames.has(b.name)); // what belongs to a drawn thing by its name is seen with it
   const nameOf = (g) => (g.kind === "device" ? `Out of ${devices.find((d) => d.key === g.key)?.name ?? made?.things?.[g.key] ?? "what you have"}` : { own: "Yours", make: "Made by hand", buy: "Bought", unsaid: "No paper says where it comes from" }[g.kind]);
 
+  // once round, for whoever only looks: it begins by itself when nobody touches anything, and the first touch ends it; nothing is taken out
+  const [tour, setTour] = useState(null); const stops = useMemo(() => (ready ? roundOf(devices, api.current?.things) : []), [ready, devices]); const stop = tour == null ? null : stops[tour] ?? null; const free = ready && !held && !plugs && !whole && !shut && !begin; now.current.stop = stop;
+  useEffect(() => {
+    if (!free || !stops.length) { setTour(null); return undefined; } if (tour != null) return undefined; const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches; if (calm) return undefined;
+    let t = null; let touched = false; const again = () => { if (touched) return; touched = true; clearTimeout(t); }; t = setTimeout(() => { if (!document.hidden) setTour(0); }, QUIET); window.addEventListener("pointerdown", again); window.addEventListener("keydown", again); window.addEventListener("wheel", again); return () => { clearTimeout(t); for (const k of ["pointerdown", "keydown", "wheel"]) window.removeEventListener(k, again); };
+  }, [free, stops]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!stop) return undefined; api.current?.paint?.(stop.key, { [stop.part]: 0xbcd6ff }); const t = setTimeout(() => setTour((n) => (n == null || n + 1 >= stops.length ? null : n + 1)), EACH); const end = () => setTour(null); window.addEventListener("pointerdown", end); window.addEventListener("keydown", end); window.addEventListener("wheel", end);
+    return () => { clearTimeout(t); for (const k of ["pointerdown", "keydown", "wheel"]) window.removeEventListener(k, end); api.current?.paint?.(stop.key, {}); };
+  }, [stop]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const step = () => { setHand((h) => ({ ...h, volts: null, swapped: false })); if (piece) setAdded((l) => [...l, next.piece]); if (along) api.current?.along(along.id); onNext(next, trial ? { row: shown.need.row, source: shown.source } : null); };
   const back = useCallback((put) => { const { parts: all, held: has, onTake: take, onPick: open } = now.current; const p = all.find((x) => x.device === has?.key && x.module === has?.part); if (put && p) take(p, false); const last = put ? now.current.kept.at(-1) ?? null : null; api.current?.back(Boolean(last)); setKept((l) => (last ? l.slice(0, -1) : [])); setHeld(last); setTried(null); if (!last) setAdded([]); open(last ? all.find((x) => x.device === last.key && x.module === last.part)?.key ?? null : null); }, []);
   useEffect(() => {
@@ -206,6 +220,7 @@ export default function GlassStage({ devices, parts, rows, runs = [], supplies =
       <div className="gs-room" ref={host} />
       {!ready && error && <p className="gs-wait" role="alert">It cannot be drawn here: {error}</p>}
       <p className="gs-tag" ref={is("over")} hidden={!pointed}>{pointed && <><strong>{partName(pointed)}</strong><span>{pointed.function}</span>{staysShut(devices, api.current?.things, over.key, over.part) && <em>{staysShut(devices, api.current?.things, over.key, over.part)}</em>}</>}</p>
+      {stop && <p className="gs-tag" ref={is("tour")} role="status"><strong>{stop.name}</strong><span>{stop.does}</span>{stop.gives && <span>Gives {stop.gives}</span>}{stop.needs && <span>Needs {stop.needs}</span>}{stop.stays && <em>{stop.stays}</em>}</p>}
       {shut && !held && !whole && <section className="gs-says" aria-label="Not to be taken off" data-alarm="" ref={is("panel")}><div role="status"><p>{partName(devices.find((d) => d.key === shut.key)?.modules.find((m) => m.id === shut.part) ?? { name: "This" })}: not to be taken off or apart. {shut.why}</p></div><div className="gs-do"><button type="button" onClick={() => { setShut(null); onPick(null); }}>Understood</button></div></section>}
       {near && module && <>
         <svg className="gs-lines" aria-hidden="true">{named.map((w) => <line key={w.row.key} ref={line(`need ${w.by}`)} />)}{(piece || added.length > 0) && <line ref={line("piece")} />}</svg>
@@ -248,7 +263,7 @@ export default function GlassStage({ devices, parts, rows, runs = [], supplies =
         {rest?.why && <details><summary>{first(plain(rest.why))}.{seen?.models?.length ? ` ${seen.models.join(", ")}.` : ""}</summary><ul>{(rest.parts ?? []).map((r, i) => <li key={i}>{r.say} {(r.models ?? []).join(", ")}, {r.rests_on}.</li>)}</ul></details>}</div>
         <div className="gs-do"><button type="button" className="is-first" onClick={() => setPlugs(null)}>Put all plugs back</button>{chooser}</div></section>}
       {!held && pulled?.parts.map((m, i) => <p key={m} className="gs-need is-out" ref={is(`pulled ${m}`)}>{gap[i][4]?.toUpperCase()}{gap[i].slice(5)}: plug out</p>)}
-      {ready && <div className="gs-bar" hidden={(Boolean(plugs) || Boolean(whole) || Boolean(shut)) && !held}>{made && !held && <button type="button" className="is-first" onClick={build}>Put it together</button>}<button type="button" onClick={() => flip("running")}>{on.running ? "Stop" : "Run"}</button><button type="button" aria-pressed={on.casing} onClick={() => flip("casing")}>Shell</button>{held ? law && <button type="button" aria-pressed={on.sound} onClick={() => flip("sound")}>Sound</button> : onWithout && <button type="button" onClick={() => setPlugs({ key: null, parts: [] })}>Pull a plug</button>}
+      {ready && <div className="gs-bar" hidden={(Boolean(plugs) || Boolean(whole) || Boolean(shut)) && !held}>{made && !held && <button type="button" className="is-first" onClick={build}>Put it together</button>}<button type="button" onClick={() => flip("running")}>{on.running ? "Stop" : "Run"}</button><button type="button" aria-pressed={on.casing} onClick={() => flip("casing")}>Shell</button>{held ? law && <button type="button" aria-pressed={on.sound} onClick={() => flip("sound")}>Sound</button> : <>{onWithout && <button type="button" onClick={() => setPlugs({ key: null, parts: [] })}>Pull a plug</button>}{stops.length > 0 && <button type="button" onClick={() => setTour(0)}>Show me round</button>}</>}
         {chooser}
         <span className="gs-views">{VIEWS.map(([k, n]) => <button key={k} type="button" onClick={() => api.current?.view(k)}>{n}</button>)}</span>
         {onWide && <button type="button" onClick={() => onWide(!wide)}>{wide ? "Back to the lists" : "Whole window"}</button>}</div>}
