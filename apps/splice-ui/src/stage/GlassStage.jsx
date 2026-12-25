@@ -35,6 +35,12 @@ export function below(boxes) {
   const taken = []; return boxes.map(([x, y, w, h]) => { for (const [a, b, c, d] of [...taken].sort((p, q) => p[1] - q[1])) if (x < a + c + 6 && a < x + w + 6 && y < b + d + 6 && b < y + h + 6) y = b + d + 6; taken.push([x, y, w, h]); return y; });
 }
 
+/** Where words may stand that would lie on others: the height nearest to where they want to be, ``[x, y, w, h]``, clear of all of ``among`` and between ``low`` and ``high``; null where there is no room. */
+export function clearOf([x, y, w, h], among, low, high) {
+  const free = (v) => v >= low && v + h <= high && !among.some(([a, b, c, d]) => x < a + c + 4 && a < x + w + 4 && v < b + d + 4 && b < v + h + 4);
+  return [y, ...among.flatMap(([, b, , d]) => [b - h - 6, b + d + 6])].sort((p, q) => Math.abs(p - y) - Math.abs(q - y)).find(free) ?? null;
+}
+
 /** Why a part must never be opened or taken out, in HS's words, or "" where nothing speaks against it: ``stays`` in the map of the device, else what its drawing says. */
 export function staysShut(devices, things, key, part) {
   const m = devices.find((d) => d.key === key)?.modules.find((x) => x.id === part); if (m?.stays) return typeof m.stays === "string" ? m.stays : m.stays.say ?? ""; const danger = things?.find((t) => t.key === key)?.danger;
@@ -50,7 +56,7 @@ function Load({ s, colours }) {
 
 /**
  * Old devices whole, of clear glass, running. ``devices``: [{key, name, letter, colour, modules, model, still}], those that have been drawn. ``parts``, ``rows``: the parts and joins of the splice.
- * A click takes a part out (``onTake``) and opens it at the side (``onPick``); what could feed it draws its lead by itself, and is joined only when the person says so (``onJoin(row, source)``).
+ * A click chooses a part, says what it is and opens it at the side (``onPick``); it leaves the device only when the person says so (``onTake``); what could feed it draws its lead by itself, and is joined only when the person says so (``onJoin(row, source)``).
  * What the part does then is HS's answer (``runs`` for what is joined, ``onTry(row, source)`` for what is only tried): it is played, its words and figures are shown, and without it nothing moves.
  * ``onTry`` answers as the joins do: {runs, joins, supplies}. ``supplies``: what hangs on each supply together; over its end nothing on it runs.
  * ``before``: what to do or know before anybody does this for real, dangers first: [{say, why, from}].
@@ -62,9 +68,10 @@ function Load({ s, colours }) {
  * ``onMeter(map, module)``: what a meter should show at its contacts; ``onWithout(map, modules)``: whether the rest runs with their plugs out.
  */
 export default function GlassStage({ devices, parts, rows, runs = [], supplies = [], fed: feeds = [], before = [], made = null, begin = false, onPick, onTake, onJoin, onTry, onNext, pieceUrl, onMeter, onWithout, wide, onWide }) {
-  const host = useRef(null); const api = useRef(null); const words = useRef({}); const lines = useRef({}); const does = useRef(null); const now = useRef(null); const pickOf = useRef(null);
+  const host = useRef(null); const api = useRef(null); const words = useRef({}); const lines = useRef({}); const does = useRef(null); const now = useRef(null); const pickOf = useRef(null); const outOf = useRef(null);
   const [ready, setReady] = useState(false); const [error, setError] = useState("");
   const [held, setHeld] = useState(null); const [near, setNear] = useState(false); const [over, setOver] = useState(null); // {key, part}; near: it hangs in front
+  const [picked, setPicked] = useState(null); // {key, part}: chosen and still in its place
   const [kept, setKept] = useState([]); // [{key, part}]: joined, and still out while another one is fetched
   const [shut, setShut] = useState(null); // {key, part, why}: what must never be opened, and HS's reason
   const [tried, setTried] = useState(null); const [trials, setTrials] = useState({}); const [added, setAdded] = useState([]); // the offer whose lead is drawn, HS's answers for such, the pieces put in
@@ -75,25 +82,27 @@ export default function GlassStage({ devices, parts, rows, runs = [], supplies =
   const [plugs, setPlugs] = useState(null); const [rest, setRest] = useState(null); // null: no plugs are pulled, else {key, parts}; HS's word on what is left
   const slow = useMemo(software, []); const [asked, setAsked] = useState(false); // without a graphics card a picture stands there until somebody wants to go in
   const picture = slow && !asked ? devices.find((d) => d.still)?.still ?? null : null;
-  const things = JSON.stringify(devices.map((d) => [d.key, d.model])); now.current = { devices, parts, onPick, onTake, held, plugs, kept, joined: now.current?.joined, whole: now.current?.whole };
+  const things = JSON.stringify(devices.map((d) => [d.key, d.model])); now.current = { devices, parts, onPick, onTake, held, picked, plugs, kept, joined: now.current?.joined, whole: now.current?.whole };
 
   useEffect(() => {
     if (picture) return undefined;
     let gone = false; let was = ""; let acts = ""; let whether = false; setReady(false); setError("");
-    const put = (name, kind, at, box) => {
-      const e = words.current[name]; const room = host.current; if (!e || !room) return; e.style.visibility = at ? "visible" : "hidden"; if (!at) return;
+    const put = (name, kind, at, box, among = null) => {
+      const e = words.current[name]; const room = host.current; if (!e || !room) return null; e.style.visibility = at ? "visible" : "hidden"; if (!at) return null;
       const size = [room.clientWidth, room.clientHeight - Math.max(0, (words.current.panel?.offsetHeight ?? 0) - 22)]; const mine = [e.offsetWidth, e.offsetHeight]; const across = Math.min(Math.max(at[0] - mine[0] / 2, 8), size[0] - mine[0] - 8);
-      const [x, y] = kind === "over" ? [across, Math.max(at[1] - mine[1] - 12, 8)] : kind === "give" ? [across, Math.min(at[1] + 12, size[1] - mine[1] - 6)] : kind === "left" || kind === "right" ? [Math.min(Math.max(at[0] + (kind === "left" ? -mine[0] - 6 : 6), 8), size[0] - mine[0] - 8), Math.min(Math.max(at[1] - mine[1] / 2, 8), size[1] - mine[1] - 6)] : beside(kind, at, box, size, mine);
+      const [x, wants] = kind === "over" ? [across, Math.max(at[1] - mine[1] - 12, 8)] : kind === "give" ? [across, Math.min(at[1] + 12, size[1] - mine[1] - 6)] : kind === "left" || kind === "right" ? [Math.min(Math.max(at[0] + (kind === "left" ? -mine[0] - 6 : 6), 8), size[0] - mine[0] - 8), Math.min(Math.max(at[1] - mine[1] / 2, 8), size[1] - mine[1] - 6)] : beside(kind, at, box, size, mine); const l = lines.current[name];
+      const y = among ? clearOf([x, wants, ...mine], among, 8, size[1] - 6) : wants; if (y == null) { e.style.visibility = "hidden"; l?.removeAttribute("x1"); return null; }
       e.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
-      const l = lines.current[name]; if (l) { l.setAttribute("x1", Math.min(Math.max(at[0], x + 10), x + mine[0] - 10)); l.setAttribute("y1", y > at[1] ? y : y + mine[1]); l.setAttribute("x2", at[0]); l.setAttribute("y2", at[1]); }
+      if (l) { l.setAttribute("x1", Math.min(Math.max(at[0], x + 10), x + mine[0] - 10)); l.setAttribute("y1", y > at[1] ? y : y + mine[1]); l.setAttribute("x2", at[0]); l.setAttribute("y2", at[1]); }
+      return [x, y, ...mine];
     };
     const tell = (s) => {
-      const { over: o, held: h, does: d } = s;
-      if (o) put("over", "over", o.at);
+      const { over: o, held: h, does: d } = s; const stands = []; const say = (...a) => { const r = put(...a); if (r) stands.push(r); }; // where words stand already
       if (now.current.stop) { const [p] = api.current?.places?.(now.current.stop.key, [now.current.stop.part]) ?? []; put("tour", "over", p?.at); }
-      if (h) { const box = h.box ?? [...h.at, ...h.at]; put("name", "name", h.at, box); for (const n of h.needs) put(`need ${n.by}`, "need", n.at, box); if (s.piece) put("piece", "piece", s.piece, box); }
+      if (now.current.picked) { const { key, part } = now.current.picked; const [p] = api.current?.places?.(key, [part]) ?? []; say("chosen", "over", p?.at ?? [(host.current?.clientWidth ?? 0) / 2, 120]); }
+      const box = h && (h.box ?? [...h.at, ...h.at]); if (h) { say("name", "name", h.at, box); for (const n of h.needs) say(`need ${n.by}`, "need", n.at, box); }
       // what lies close together is named one below the other
-      const taken = []; for (const m of [...(s.marks ?? [])].sort((p, q) => (q.at?.[1] ?? 0) - (p.at?.[1] ?? 0))) { const at = m.at && [m.at[0], Math.min(m.at[1], (words.current.panel?.offsetTop ?? 1e6) - 22)]; if (at) { const high = words.current[`give ${m.id}`]?.offsetHeight ?? 26; at[1] -= high - 26; while (taken.some((t) => Math.abs(t[0] - at[0]) < 170 && at[1] < t[1] + t[2] + 6 && t[1] < at[1] + high + 6)) at[1] -= 8; taken.push([...at, high]); } put(`give ${m.id}`, "give", at); }
+      const taken = []; for (const m of [...(s.marks ?? [])].sort((p, q) => (q.at?.[1] ?? 0) - (p.at?.[1] ?? 0))) { const at = m.at && [m.at[0], Math.min(m.at[1], (words.current.panel?.offsetTop ?? 1e6) - 22)]; if (at) { const high = words.current[`give ${m.id}`]?.offsetHeight ?? 26; at[1] -= high - 26; while (taken.some((t) => Math.abs(t[0] - at[0]) < 170 && at[1] < t[1] + t[2] + 6 && t[1] < at[1] + high + 6)) at[1] -= 8; taken.push([...at, high]); } say(`give ${m.id}`, "give", at); }
       { const close = (s.made?.k ?? 0) > 0.93; if (close !== whether) { whether = close; setThere(close); } const shown = (s.made?.places ?? []).map((p) => [`from ${p.id}`, p.at]).filter(([name, at]) => (at && words.current[name] ? true : put(name, "over", null))); const wide = host.current?.clientWidth ?? 0;
         const high = below(shown.map(([name, at]) => { const e = words.current[name]; const [w, h] = [e.offsetWidth, e.offsetHeight]; return [Math.min(Math.max(at[0] - w / 2, 8), wide - w - 8), Math.max(at[1] - h - 12, 8), w, h]; })); shown.forEach(([name, at], i) => put(name, "over", [at[0], high[i] + words.current[name].offsetHeight + 12])); }
       { const knob = words.current.knob; if (knob && s.made && document.activeElement !== knob) knob.value = s.made.k; const g = words.current.going; const text = s.made ? s.made.k === 1 ? "All in its place." : [...new Set(s.made.going)].slice(-2).join(", ") : ""; if (g && g.textContent !== text) g.textContent = text; }
@@ -101,28 +110,42 @@ export default function GlassStage({ devices, parts, rows, runs = [], supplies =
         const c = words.current.clock; const text = `${at.toFixed(1)} s of ${r.seconds.toFixed(0)}`; if (c && c.textContent !== text) c.textContent = text; const did = words.current.did; const what = didAt(r, at).join(", "); if (did && did.textContent !== what) did.textContent = what; const bar = words.current.time; if (bar && document.activeElement !== bar) bar.value = at; } }
       const live = words.current.live; if (live) { const text = d?.current != null ? `${d.current.toFixed(2)} A` : ""; if (live.textContent !== text) live.textContent = text; }
       const volt = words.current.volt; if (volt) { const text = s.live && d?.volts != null && d.state !== "refused" ? `${d.volts.toFixed(1)} V now` : ""; if (volt.textContent !== text) volt.textContent = text; }
-      for (const [i, p] of (s.probes ?? []).entries()) { const e = words.current[`pin ${i}`]; if (e && e.textContent !== p.name) e.textContent = p.name; put(`pin ${i}`, i ? "left" : "right", p.at); }
-      for (const k of s.kept ?? []) { put(`kept ${k.part}`, "over", k.at); const e = words.current[`amps ${k.part}`]; const text = k.refused ? "stands" : k.amps != null ? `${k.amps.toFixed(2)} A` : ""; if (e && e.textContent !== text) e.textContent = text; }
+      for (const [i, p] of (s.probes ?? []).entries()) { const e = words.current[`pin ${i}`]; if (e && e.textContent !== p.name) e.textContent = p.name; say(`pin ${i}`, i ? "left" : "right", p.at); }
+      for (const k of s.kept ?? []) { say(`kept ${k.part}`, "over", k.at); const e = words.current[`amps ${k.part}`]; const text = k.refused ? "stands" : k.amps != null ? `${k.amps.toFixed(2)} A` : ""; if (e && e.textContent !== text) e.textContent = text; }
+      if (h && s.piece) say("piece", "piece", s.piece, box, stands); // these two come last and go where there is room
+      if (o) put("over", "over", o.at, null, stands);
       for (const p of s.pulled ?? []) put(`pulled ${p.part}`, "over", p.at);
       const count = words.current.count; if (count) { const text = countsAt(does.current, d?.position).map((c) => `${c.count.toLocaleString("en")} counts, if its strip has ${c.per_inch} to the inch`).join("\n"); if (count.textContent !== text) count.textContent = text; }
       const said = d?.state ? `${d.state}|${d.says}` : ""; if (said !== acts) { acts = said; setAct(d?.state ? { state: d.state, says: d.says } : null); }
       const word = `${o?.key}/${o?.part} ${h?.key}/${h?.part}`; if (word !== was) { was = word; setOver(o ? { key: o.key, part: o.part } : null); setNear(Boolean(h)); }
     };
     const pick = pickOf.current = (key, part) => {
-      const { parts: all, onPick: open, onTake: take, held: has } = now.current; const p = all.find((x) => x.device === key && x.module === part);
+      const { parts: all, onPick: open, held: has, picked: chose } = now.current; const p = all.find((x) => x.device === key && x.module === part);
       if (now.current.whole) return;
       if (now.current.plugs) { if (p) setPlugs(({ key: k, parts: off }) => (k !== key ? { key, parts: [part] } : { key, parts: off.includes(part) ? off.filter((x) => x !== part) : [...off, part] })); return; }
       const why = p && staysShut(now.current.devices, api.current?.things, key, part); setShut(why ? { key, part, why } : null);
-      if (why) { api.current?.back(); setKept([]); setHeld(null); setTried(null); open(p.key); return; } // it is told, and nothing comes out
+      if (why) { api.current?.back(); setPicked(null); setKept([]); setHeld(null); setTried(null); open(p.key); return; } // it is told, and nothing comes out
+      const front = has && all.find((x) => x.device === has.key && x.module === has.part); if (!p && chose) { setPicked(null); open(front?.key ?? null); return; }
       if (!p) { api.current?.back(); setKept([]); setHeld(null); setTried(null); open(null); return; }
+      setPicked(has?.key === key && has.part === part ? null : { key, part }); open(p.key); // chosen, and told what it is: nothing leaves its device unasked
+    };
+    outOf.current = (key, part) => {
+      const { parts: all, onPick: open, onTake: take, held: has } = now.current; const p = all.find((x) => x.device === key && x.module === part); if (!p) return; setPicked(null);
       if (has && (has.key !== key || has.part !== part)) setTried(null);
       const stays = Boolean(has && now.current.joined && (has.key !== key || has.part !== part)); setKept((l) => [...l, ...(stays ? [has] : [])].filter((x) => x.key !== key || x.part !== part));
       api.current?.take(key, part, stays); setHeld({ key, part }); open(p.key); if (p.fate !== "used") take(p, true);
     };
     import("./show.js").then(({ show }) => (gone ? null : show(host.current, { things: JSON.parse(things).map(([key, url]) => ({ key, url })), tell, onPick: pick, onFeed: () => now.current.feed?.(), shy: (key, part) => Boolean(staysShut(now.current.devices, api.current?.things, key, part)) })))
       .then((x) => { if (!x) return; if (gone) { x.dispose(); return; } api.current = x; if (import.meta.env?.DEV || window.__film) window.__stage = x; setReady(true); }).catch((e) => { if (!gone) setError(e?.message || "This browser cannot draw it."); });
-    return () => { gone = true; api.current?.dispose(); api.current = null; setHeld(null); setKept([]); };
+    return () => { gone = true; api.current?.dispose(); api.current = null; setPicked(null); setHeld(null); setKept([]); };
   }, [things, picture]);
+
+  // what is chosen is marked; "Take this" at the side does the same as the button on the stage
+  useEffect(() => { if (!picked) return undefined; const { key, part } = picked; api.current?.paint?.(key, { [part]: 0xbcd6ff }); return () => api.current?.paint?.(key, {}); }, [picked]);
+  useEffect(() => { if (plugs) setPicked(null); }, [plugs]);
+  const usedNow = parts.filter((p) => p.fate === "used").length; const chosenFate = picked && parts.find((p) => p.device === picked.key && p.module === picked.part)?.fate; const was = useRef({}); useEffect(() => {
+    const b = was.current; was.current = { picked, fate: chosenFate, used: usedNow }; if (picked && b.picked === picked && b.fate !== "used" && chosenFate === "used" && usedNow === b.used + 1) outOf.current?.(picked.key, picked.part);
+  }, [picked, chosenFate, usedNow]);
 
   const device = devices.find((d) => d.key === held?.key); const module = device?.modules.find((m) => m.id === held?.part);
   const wants = useMemo(() => (device && module ? powerOf(rows, device, module.id, devices) : []), [rows, device, module, devices]);
@@ -160,7 +183,7 @@ export default function GlassStage({ devices, parts, rows, runs = [], supplies =
   const takes = near && !law && !refused && beyond == null && device && module && !module.offers?.some((o) => o.what === "motion") ? (answers.fed ?? []).find((f) => f.device === device.name && f.module === module.id && (!shown || f.need === shown.need.row.need.key)) ?? null : null;
   const [dead, setDead] = useState(null); const atVolt = takes ? hand.volts ?? (takes.given ? (takes.given[0] + takes.given.at(-1)) / 2 : 0) : null; const band = takes ? bandAt(takes.bands, atVolt) : null; const doesNow = dead ? "may die" : band?.does ?? null;
   useEffect(() => { setDead(null); }, [held?.key, held?.part]); useEffect(() => { if (band?.does === "may die" && !dead) setDead({ volts: atVolt, says: band.says }); }, [band?.does]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { api.current?.handle?.({ does: doesNow }); api.current?.paint?.(held?.key, doesNow && doesNow !== "off" && doesNow !== "may die" ? { [held.part]: { runs: 0xa8783a, holds: 0x3d2f1a, beyond: 0xe0301e }[doesNow] } : {}); }, [doesNow, held?.key, held?.part]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { api.current?.handle?.({ does: doesNow }); if (!picked) api.current?.paint?.(held?.key, doesNow && doesNow !== "off" && doesNow !== "may die" ? { [held.part]: { runs: 0xa8783a, holds: 0x3d2f1a, beyond: 0xe0301e }[doesNow] } : {}); }, [doesNow, held?.key, held?.part, picked]); // eslint-disable-line react-hooks/exhaustive-deps
   const lying = JSON.stringify(near ? offers.map((o) => ({ id: id(o), key: o.key, part: o.part, by: o.by })) : []); useEffect(() => { api.current?.mark?.(JSON.parse(lying)); }, [lying, ready]);
 
   // the meter: at the contacts of the part in front, and of what is to feed it
@@ -184,7 +207,7 @@ export default function GlassStage({ devices, parts, rows, runs = [], supplies =
   const [ran, setRan] = useState(0); const [pace, setPace] = useState(1); const [going, setGoing] = useState(true); const shownRun = program.runs[ran] ?? null; const clock = useRef({ now: null, acts: [] }); clock.current = { run: shownRun?.run ?? null, acts: program.acts };
   useEffect(() => { if (!whole || !shownRun) return; const { run: r } = shownRun; api.current?.program?.({ seconds: r.seconds, pace, going, at: (t) => { const s = signalsAt(r, t); return { turns: turnsAt(made.playback, r, t), on: new Set(program.acts.filter((a) => s[a.name]?.on).flatMap((a) => a.bodies)) }; } }); }, [whole, shownRun]); // eslint-disable-line react-hooks/exhaustive-deps
   const tick = (how) => { api.current?.clock?.(how); if (how.pace != null) setPace(how.pace); if (how.going != null) setGoing(how.going); };
-  const build = () => { setRan(0); setPace(1); setGoing(true); back(false); setPlugs(null); setFar(null); Promise.resolve(api.current?.become?.({ url: made.url, bodies: made.bodies })).then((got) => setWhole(got ?? null)).catch((e) => setError(e?.message || "The whole cannot be drawn.")); };
+  const build = () => { setRan(0); setPace(1); setGoing(true); back(false); setPicked(null); setPlugs(null); setFar(null); Promise.resolve(api.current?.become?.({ url: made.url, bodies: made.bodies })).then((got) => setWhole(got ?? null)).catch((e) => setError(e?.message || "The whole cannot be drawn.")); };
   const begun = useRef(""); useEffect(() => { if (begin && ready && made && begun.current !== made.url) { begun.current = made.url; build(); } }, [begin, ready, made?.url]); // eslint-disable-line react-hooks/exhaustive-deps
   const [there, setThere] = useState(false); // it is all but together: only then does what its program does make sense
   useEffect(() => { if (!whole) return undefined; const t = setTimeout(() => api.current?.clear?.(words.current.panel?.offsetHeight ?? 0), 60); return () => clearTimeout(t); }, [whole, there, far == null, wide]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -195,7 +218,7 @@ export default function GlassStage({ devices, parts, rows, runs = [], supplies =
   const nameOf = (g) => (g.kind === "device" ? `Out of ${devices.find((d) => d.key === g.key)?.name ?? made?.things?.[g.key] ?? "what you have"}` : { own: "Yours", make: "Made by hand", buy: "Bought", none: "Not in its parts list", unsaid: "No paper says where it comes from" }[g.kind]);
 
   // once round, for whoever only looks: it begins by itself when nobody touches anything, and the first touch ends it; nothing is taken out
-  const [tour, setTour] = useState(null); const stops = useMemo(() => (ready ? roundOf(devices, api.current?.things) : []), [ready, devices]); const stop = tour == null ? null : stops[tour] ?? null; const free = ready && !held && !plugs && !whole && !shut && !begin; now.current.stop = stop;
+  const [tour, setTour] = useState(null); const stops = useMemo(() => (ready ? roundOf(devices, api.current?.things) : []), [ready, devices]); const stop = tour == null ? null : stops[tour] ?? null; const free = ready && !held && !picked && !plugs && !whole && !shut && !begin; now.current.stop = stop;
   useEffect(() => {
     if (!free || !stops.length) { setTour(null); return undefined; } if (tour != null) return undefined; const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches; if (calm) return undefined;
     let t = null; let touched = false; const again = () => { if (touched) return; touched = true; clearTimeout(t); }; t = setTimeout(() => { if (!document.hidden) setTour(0); }, QUIET); window.addEventListener("pointerdown", again); window.addEventListener("keydown", again); window.addEventListener("wheel", again); return () => { clearTimeout(t); for (const k of ["pointerdown", "keydown", "wheel"]) window.removeEventListener(k, again); };
@@ -207,19 +230,20 @@ export default function GlassStage({ devices, parts, rows, runs = [], supplies =
 
   useEffect(() => { setMet(false); }, [held?.key, held?.part, tried]); useEffect(() => { if (act?.state === "end") setMet(true); }, [act?.state]);
   const step = () => { setHand((h) => ({ ...h, volts: null, swapped: false })); if (piece) setAdded((l) => [...l, next.piece]); if (along) api.current?.along(along.id); onNext(next, trial ? { row: shown.need.row, source: shown.source } : null); };
-  const back = useCallback((put) => { const { parts: all, held: has, onTake: take, onPick: open } = now.current; const p = all.find((x) => x.device === has?.key && x.module === has?.part); if (put && p) take(p, false); const last = put ? now.current.kept.at(-1) ?? null : null; api.current?.back(Boolean(last)); setKept((l) => (last ? l.slice(0, -1) : [])); setHeld(last); setTried(null); if (!last) setAdded([]); open(last ? all.find((x) => x.device === last.key && x.module === last.part)?.key ?? null : null); }, []);
+  const back = useCallback((put) => { setPicked(null); const { parts: all, held: has, onTake: take, onPick: open } = now.current; const p = all.find((x) => x.device === has?.key && x.module === has?.part); if (put && p) take(p, false); const last = put ? now.current.kept.at(-1) ?? null : null; api.current?.back(Boolean(last)); setKept((l) => (last ? l.slice(0, -1) : [])); setHeld(last); setTried(null); if (!last) setAdded([]); open(last ? all.find((x) => x.device === last.key && x.module === last.part)?.key ?? null : null); }, []);
   useEffect(() => {
-    if (!held && !wide) return undefined;
-    const key = (e) => { if (e.key !== "Escape" || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return; e.preventDefault(); if (held) back(false); else onWide?.(false); };
+    if (!held && !wide && !picked) return undefined;
+    const key = (e) => { if (e.key !== "Escape" || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return; e.preventDefault(); if (picked) pickOf.current?.(null, null); else if (held) back(false); else onWide?.(false); };
     window.addEventListener("keydown", key); return () => window.removeEventListener("keydown", key);
-  }, [held, wide, back, onWide]);
+  }, [held, picked, wide, back, onWide]);
   const choose = useRef(null); choose.current = (v) => { const cut = v.indexOf("\u0000"); if (cut > 0) pickOf.current?.(v.slice(0, cut), v.slice(cut + 1)); };
   const flip = (k) => setOn((o) => { const v = !o[k]; if (k === "casing") api.current?.casing(v); else if (k === "sound") api.current?.hear?.(v); else api.current?.run(v); return { ...o, [k]: v }; });
 
   if (picture) return <div className="gs" data-testid="glass-stage"><img className="gs-still" src={picture} alt={`Inside ${devices.map((d) => d.name).join(" and ")}`} /><div className="gs-bar"><span>This computer draws without a graphics card, so this is a picture.</span><button type="button" onClick={() => setAsked(true)}>Go in anyway, slowly</button></div></div>;
 
   const is = (n) => (e) => { if (e) words.current[n] = e; else delete words.current[n]; }; const line = (n) => (e) => { if (e) lines.current[n] = e; else delete lines.current[n]; };
-  const pointed = over && !(near && over.key === held?.key && over.part === held?.part) ? devices.find((d) => d.key === over.key)?.modules.find((m) => m.id === over.part) : null;
+  const chosen = picked && devices.find((d) => d.key === picked.key)?.modules.find((m) => m.id === picked.part);
+  const pointed = over && !(near && over.key === held?.key && over.part === held?.part) && !(over.key === picked?.key && over.part === picked?.part) ? devices.find((d) => d.key === over.key)?.modules.find((m) => m.id === over.part) : null;
   const assumed = ready ? api.current?.things.flatMap((t) => t.assumed) ?? [] : [];
   const stalled = act?.state === "end" || act?.state === "held"; const alarm = refused || beyond != null || act?.state === "refused" || Boolean(dead) || band?.does === "beyond"; const named = wants.filter((w) => w.asks); const hands = near && law && !refused && beyond == null; const firm = hands ? atVolts(law, volts, true) : null; const fast = firm && firm.state !== "refused" && volts > 0 ? firm.amps : null;
   const turned = hand.volts != null && gives != null && Math.abs(volts - gives) > 0.05; const warm = law && turned ? heatAt(law, volts) : [0, 0]; // HS's warning holds for the supply's volts only
@@ -237,6 +261,7 @@ export default function GlassStage({ devices, parts, rows, runs = [], supplies =
       <div className="gs-room" ref={host} />
       {!ready && error && <p className="gs-wait" role="alert">It cannot be drawn here: {error}</p>}
       <p className="gs-tag" ref={is("over")} hidden={!pointed}>{pointed && <><strong>{partName(pointed)}</strong><span>{pointed.function}</span>{staysShut(devices, api.current?.things, over.key, over.part) && <em>{staysShut(devices, api.current?.things, over.key, over.part)}</em>}</>}</p>
+      {chosen && <div className="gs-tag is-chosen" role="group" aria-label={partName(chosen)} ref={is("chosen")}><strong>{partName(chosen)}</strong><span>{chosen.function}</span><button type="button" className="is-first" onClick={() => outOf.current?.(picked.key, picked.part)}>Take this out</button></div>}
       {stop && <p className="gs-tag" ref={is("tour")} role="status"><strong>{stop.name}</strong><span>{stop.does}</span>{stop.gives && <span>Gives {stop.gives}</span>}{stop.needs && <span>Needs {stop.needs}</span>}{stop.stays && <em>{stop.stays}</em>}</p>}
       {shut && !held && !whole && <section className="gs-says" aria-label="Not to be taken off" data-alarm="" ref={is("panel")}><div role="status"><p>{partName(devices.find((d) => d.key === shut.key)?.modules.find((m) => m.id === shut.part) ?? { name: "This" })}: not to be taken off or apart. {shut.why}</p></div><div className="gs-do"><button type="button" onClick={() => { setShut(null); onPick(null); }}>Understood</button></div></section>}
       {near && module && <>
@@ -245,7 +270,7 @@ export default function GlassStage({ devices, parts, rows, runs = [], supplies =
         {named.map((w) => <p key={w.row.key} className="gs-need" ref={is(`need ${w.by}`)}>{w.asks}</p>)}
         {shown && (piece || added.length > 0) && <p className="gs-need" data-there={piece ? undefined : ""} ref={is("piece")}>{piece ? `Missing: ${small(piece)}` : added.at(-1).name}</p>}
         {offers.map((o) => <button key={id(o)} type="button" className="gs-give" ref={is(`give ${id(o)}`)} data-state={o.state} aria-pressed={o === shown} title={o.why} onClick={() => setTried(id(o))}><b>{o.volts != null ? `${o.volts} V` : o.name}</b> {small(o.name)}{o.state === "refused" ? ", refused" : ""}{load(o) && <Load s={load(o)} colours={colours} />}</button>)}
-        {kept.map((k) => <button type="button" key={k.part} className="gs-need is-kept" ref={is(`kept ${k.part}`)} onClick={() => pickOf.current?.(k.key, k.part)}>{partName(devices.find((d) => d.key === k.key)?.modules.find((m) => m.id === k.part) ?? { name: k.part })} <span ref={is(`amps ${k.part}`)} /></button>)}
+        {kept.map((k) => <button type="button" key={k.part} className="gs-need is-kept" ref={is(`kept ${k.part}`)} onClick={() => outOf.current?.(k.key, k.part)}>{partName(devices.find((d) => d.key === k.key)?.modules.find((m) => m.id === k.part) ?? { name: k.part })} <span ref={is(`amps ${k.part}`)} /></button>)}
         <section className="gs-says" aria-label="What it does" ref={is("panel")} data-alarm={alarm || undefined}>
           {run && !refused && <div className="gs-live" aria-hidden="true" data-stalled={stalled || undefined}><b ref={is("live")} />{fast && <small>stalled at {volts.toFixed(1).replace(/\.0$/, "")} V: {fast[0].toFixed(2)} to {fast[1].toFixed(2)} A</small>}{run.state === "counted" && <small ref={is("count")} />}</div>}
           <div role="status"><p>{says}</p>{stalled && (run?.state === "one_way" || act.state === "held") && (turned ? warm[1] >= 0.5 && <p className="gs-care">Held fast at {volts.toFixed(1)} V it makes {warm[0].toFixed(1)} to {warm[1].toFixed(1)} W of heat.</p> : run?.care?.[0] && <p className="gs-care">{run.care[0]}</p>)}

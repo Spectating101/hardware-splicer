@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const stage = vi.hoisted(() => ({ api: null, args: null }));
 vi.mock("./show.js", () => ({ show: vi.fn(async (el, args) => { stage.args = args; stage.api = { things: [{ key: "a", parts: ["axis", "supply"], assumed: ["its colour"] }], places: vi.fn(() => [{ part: "axis", at: [5, 5] }]), take: vi.fn(), back: vi.fn(), join: vi.fn(), handle: vi.fn(), casing: vi.fn(), run: vi.fn(), view: vi.fn(), probe: vi.fn(() => true), pull: vi.fn(), hear: vi.fn(), others: vi.fn(), apart: vi.fn(), together: vi.fn(), program: vi.fn(), clock: vi.fn(), paint: vi.fn(), call: vi.fn(), become: vi.fn(async ({ bodies }) => ({ groups: [{ id: "device own-1", kind: "device", key: "own-1", bodies: [bodies[0]] }, { id: "unsaid", kind: "unsaid", key: null, bodies: [bodies[1]] }], missing: [bodies[2]] })), mark: vi.fn(), dispose: vi.fn() }; return stage.api; }) }));
-const { default: GlassStage, below, beside, small, staysShut } = await import("./GlassStage.jsx");
+const { default: GlassStage, below, beside, clearOf, small, staysShut } = await import("./GlassStage.jsx");
 
 const devices = [{ key: "a", name: "old printer", model: "/a.glb", modules: [{ id: "axis", name: "Slide: rod, belt", function: "Moves something light" }, { id: "supply", name: "Power supply", function: "Feeds it", offers: [{ what: "power", by: "output plug" }] }] },
   { key: "b", name: "old router", model: "/b.glb", modules: [{ id: "brick", name: "Mains adapter", function: "Gives 12 V", offers: [{ what: "power", by: "round plug" }] }] }];
@@ -13,7 +13,7 @@ const need = { key: "k1", what: "power", device: "old printer", module: "axis", 
 const rows = [{ key: "n:k1", need, join: null }];
 const made = () => ({ devices, parts, rows, onPick: vi.fn(), onTake: vi.fn(), onJoin: vi.fn() });
 const open = async (p) => { const got = render(<GlassStage {...p} />); await waitFor(() => expect(stage.api).not.toBeNull()); await screen.findByRole("button", { name: "Stop" }); return got; };
-const takeOut = async (key, part) => { await act(async () => { stage.args.onPick(key, part); }); await act(async () => { stage.args.tell({ over: null, held: { key, part, at: [10, 10], needs: [{ by: "two wires", at: [20, 20] }] } }); }); };
+const takeOut = async (key, part) => { await act(async () => { stage.args.onPick(key, part); }); fireEvent.click(screen.getByRole("button", { name: "Take this out" })); await act(async () => { stage.args.tell({ over: null, held: { key, part, at: [10, 10], needs: [{ by: "two wires", at: [20, 20] }] } }); }); };
 const feed = async () => fireEvent.click(await screen.findByRole("button", { name: /^Feed it/ }));
 beforeEach(() => { stage.api = null; vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ getExtension: () => null, RENDERER: 1, getParameter: () => "A real card" }); });
 
@@ -29,7 +29,20 @@ describe("where a word stands", () => {
 });
 
 describe("devices of clear glass on the stage", () => {
-  it("takes a part out by a click, and shows the map's figures beside it", async () => {
+  it("goes to the nearest place that is clear of other words, and says when there is none", () => {
+    const box = [300, 180, 250, 60]; expect(clearOf([40, 100, 300, 24], [box], 8, 300)).toBe(100); expect(clearOf([40, 220, 300, 24], [box], 8, 300)).toBe(246); expect(clearOf([40, 190, 300, 24], [box, [0, 246, 400, 40]], 8, 300)).toBe(150); expect(clearOf([40, 190, 300, 24], [[0, 0, 400, 300]], 8, 300)).toBeNull();
+  });
+  it("chooses a part by a click and says what it is; it stays where it is until somebody takes it out", async () => {
+    const p = made(); await open(p); await act(async () => { stage.args.onPick("a", "axis"); }); await act(async () => { stage.args.onPick("a", "axis"); }); // twice is not a yes
+    const tag = screen.getByRole("group", { name: "Slide" }); expect(tag).toHaveTextContent("Moves something light"); expect(p.onPick).toHaveBeenLastCalledWith("a:axis"); expect(stage.api.take).not.toHaveBeenCalled(); expect(p.onTake).not.toHaveBeenCalled(); expect(stage.api.paint).toHaveBeenLastCalledWith("a", { axis: 0xbcd6ff });
+    fireEvent.keyDown(window, { key: "Escape" }); expect(screen.queryByRole("button", { name: "Take this out" })).toBeNull(); expect(p.onPick).toHaveBeenLastCalledWith(null);
+    fireEvent.change(screen.getByRole("combobox", { name: "Choose a part" }), { target: { value: "a\u0000axis" } }); expect(stage.api.take).not.toHaveBeenCalled(); fireEvent.click(screen.getByRole("button", { name: "Take this out" })); expect(stage.api.take).toHaveBeenCalledWith("a", "axis", false); expect(p.onTake).toHaveBeenCalledTimes(1);
+  });
+  it("comes out too when it is taken at the side", async () => {
+    const p = made(); const { rerender } = await open(p); await act(async () => { stage.args.onPick("a", "axis"); }); rerender(<GlassStage {...p} parts={parts.map((x) => (x.module === "axis" ? { ...x, fate: "used" } : x))} />);
+    await waitFor(() => expect(stage.api.take).toHaveBeenCalledWith("a", "axis", false)); expect(p.onTake).not.toHaveBeenCalled(); expect(screen.queryByRole("button", { name: "Take this out" })).toBeNull();
+  });
+  it("shows the map's figures beside a part that was taken out", async () => {
     const p = made(); await open(p); await takeOut("a", "axis");
     expect(stage.api.take).toHaveBeenCalledWith("a", "axis", false); expect(p.onTake).toHaveBeenCalledWith(parts[0], true); expect(p.onPick).toHaveBeenCalledWith("a:axis");
     expect(screen.getByText("12 to 24 V, up to 1.1 A")).toBeInTheDocument(); expect(screen.getByRole("heading", { name: "Slide" })).toBeInTheDocument();
@@ -142,7 +155,8 @@ describe("devices of clear glass on the stage", () => {
   });
   it("lets one choose a part by its name, for what lies covered and for whoever has no mouse", async () => {
     const p = made(); await open(p); const list = screen.getByRole("combobox", { name: "Choose a part" }); expect([...list.querySelectorAll("optgroup")].map((g) => g.label)).toEqual(["old printer", "old router"]);
-    await act(async () => { fireEvent.change(list, { target: { value: "a\u0000axis" } }); }); expect(stage.api.take).toHaveBeenCalledWith("a", "axis", false); expect(p.onPick).toHaveBeenCalledWith("a:axis");
+    await act(async () => { fireEvent.change(list, { target: { value: "a\u0000axis" } }); }); expect(p.onPick).toHaveBeenCalledWith("a:axis"); expect(stage.api.take).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Take this out" })); expect(stage.api.take).toHaveBeenCalledWith("a", "axis", false);
   });
   it("shows one round out of the maps when asked, takes nothing out, and hands over at the first touch", async () => {
     const p = made(); await open(p); fireEvent.click(screen.getByRole("button", { name: "Show me round" })); expect(await screen.findByText("Moves something light")).toBeInTheDocument(); expect(stage.api.paint).toHaveBeenLastCalledWith("a", { axis: 0xbcd6ff });
