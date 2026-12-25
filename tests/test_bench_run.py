@@ -92,7 +92,7 @@ def test_the_answer_is_the_same_each_time_and_plain_json():
     assert bench_run.standstill([12, 12], {}) is None
 
 
-LAW = {"ohm": [19.7, 28.8], "start_v": 0.5, "most_v": 24, "mm_s": 250.0, "at_v": 12.0, "share_free": 0.25, "rise_s": 0.12, "travel_mm": 323.0}
+LAW = {"ohm": [19.7, 28.8], "start_v": 0.5, "most_v": 24, "mm_s": 250.0, "at_v": 12.0, "share_free": 0.25, "rise_s": 0.12, "start_s": 0.02, "jump_s": 0.05, "turn_s": 0.15, "travel_mm": 323.0}
 
 
 def test_the_knob_moves_it_by_one_law_and_ends_where_the_map_ends():
@@ -107,10 +107,29 @@ def test_the_knob_moves_it_by_one_law_and_ends_where_the_map_ends():
     assert [round(a, 1) for a in bench_run.at(law, 24, held=True)["amps"]] == [0.8, 1.2]  # "at 24 V about 1 A", says the map
 
 
-def test_the_tracks_follow_the_law():
-    r = ran(["carriage_axis"], [ADAPTER])["carriage_axis"]
-    (t0, x0), (t1, x1) = r["tracks"]["position_mm"][1:3]
-    assert (x1 - x0) / (t1 - t0) == pytest.approx(bench_run.at(r["law"], 12)["mm_s"], rel=0.06)
+def by_the_law(law, volts, t):
+    """Where the axis is after ``t`` seconds from rest at one end, reckoned from the law alone."""
+    v, rise = bench_run.at(law, volts)["mm_s"], law["rise_s"]
+    return min(law["travel_mm"], v * t * t / (2 * rise) if t < rise else v * (t - rise / 2))
+
+
+def test_the_tracks_follow_the_law_to_the_millimetre():
+    """They once ran 5 % faster than their own law, and a test that allowed 6 % called it good."""
+    for joins, modules in (([ADAPTER], ["carriage_axis"]), ([ADAPTER, DRIVER], ["carriage_axis"]), ([ADAPTER, DRIVER, READER], ["carriage_axis", "carriage_encoder"])):
+        r = ran(modules, joins)["carriage_axis"]
+        track, law = r["tracks"]["position_mm"], r["law"]
+        for t, x in track[:3]:
+            assert x == pytest.approx(by_the_law(law, 12, t), abs=0.2)
+        end = track[2][0]
+        assert end == pytest.approx(law["travel_mm"] / law["mm_s"] + law["rise_s"] / 2, abs=0.001)
+        amps = dict(map(tuple, r["tracks"]["current_a"]))
+        held = sum(bench_run.at(law, 12, held=True)["amps"]) / 2
+        if r["state"] != "counted":
+            assert amps[round(end + law["jump_s"], 3)] == pytest.approx(held, abs=0.002)
+        if r["loops"]:
+            back = track[3:]
+            assert back[0][0] == pytest.approx(end + law["turn_s"], abs=0.001)
+            assert [round(law["travel_mm"] - x, 1) for _, x in back[1:3]] == [x for _, x in track[1:3]]  # the way back is the way there
 
 
 def test_the_meter_shows_what_the_papers_say_and_who_says_it():
