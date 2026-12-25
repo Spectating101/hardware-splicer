@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { outcome } from "./buildWords.js";
+import { meaning, outcome } from "./buildWords.js";
 import { Checks } from "./Checks.jsx";
 import { BuyInstead } from "./Reading.jsx";
 
@@ -34,6 +34,20 @@ describe("buying it finished", () => {
     expect(screen.getByRole("link", { name: "Bench supply 30 V 5 A" })).toHaveAttribute("href", "https://shop.example/1");
     expect(screen.getByTestId("buy-instead")).toHaveTextContent("NT$1,290. Does a part of it. It lacks: no plug for the phone.");
   });
+});
+
+it("never shows a design as better because a paper about it is gone", () => {
+  const kept = { kept: true, state: "done", standing: { state: "reviewed", says: "Reviewed, not built" } };
+  const gone = [{ kind: "papers", blocks: true, says: "the design itself cannot be found", next: "Bring its folder back." }];
+  expect(outcome(kept).tone).toBe("reviewed");
+  expect(outcome({ ...kept, open_points: gone })).toMatchObject({ tone: "problems", label: "Papers cannot be found" });
+  const done = { state: "done", stage: "finished", ok: true, tested: true, known_faults: null };
+  expect(outcome(done).tone).toBe("ok");
+  expect(outcome({ ...done, lost: true })).toMatchObject({ tone: "problems", label: "Papers cannot be found" }); // as a card of the list has it
+  expect(outcome({ ...done, state: "running", lost: true }).label).toBe("Working on it");
+  const read = { ...done, tests: { class: "behaviour" }, result: { ok: true }, reading: { readings: 0, tried: true, known: null, lost: true } };
+  expect(meaning(read, { rules: [{ result: "passed" }] })).toContain("those readings cannot be found");
+  expect(meaning(read, { rules: [{ result: "passed" }] })).not.toContain("Nobody has read");
 });
 
 it("says that it is the person's turn on a desk nobody works at", () => {

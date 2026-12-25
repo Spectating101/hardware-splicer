@@ -29,7 +29,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
-from . import splice_record, work_agents, work_brief, work_wall, work_web, work_words
+from . import papers, splice_record, work_agents, work_brief, work_wall, work_web, work_words
 from .project_store import _atomic_write_json
 from .state_paths import state_dir
 
@@ -302,6 +302,7 @@ class Session:
             self.look(whole=True)
             self.meta.update(build=state["id"], changed=False)
             (self.own / "judged.json").unlink(missing_ok=True)
+            papers.forget(state["id"], where="desk")
             self.save()
             self.leave_program()  # its folder was taken from under it
             self.tell("hs", "told", "The changes that were not kept are gone; the design lies here as it was last kept.")

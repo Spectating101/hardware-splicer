@@ -51,6 +51,7 @@ export function Checks({ faults, check, wiring, bill, made, rows, onPanel, onSte
   const worked = tests ? tests.filter((t) => t.result === "passed").length : (made.tested ?? []).filter((t) => t.passed === t.runs).length;
   const reader = faults.filter((f) => f.by === "Second reader").length;
   const reviews = made.project?.reviews?.length ?? 0;
+  const lost = faults.some((f) => f.lost);
   const money = (v) => `NT$${Math.round(v).toLocaleString("en-US")}`;
   const main = faults.find((f) => f.first);
   const list = [
@@ -60,7 +61,7 @@ export function Checks({ faults, check, wiring, bill, made, rows, onPanel, onSte
     // what HS measured or ran itself after the last change: solids against each other, each circuit and board
     ...(judged?.checks ?? []).filter((c) => !["Tests", "Wiring", "Joins"].includes(c.what)).map((c) => [c.what, { clear: "done", faults: "fault" }[c.state] ?? "open", c.says, null]),
     ["Tests", faults.some((f) => f.stops && f.step === "tests" && f.by !== "Second reader") ? "fault" : worked ? "open" : "none", worked ? `${worked} worked in simulation or by figures` : "nothing was tested", () => onPanel("tests")],
-    ["Second reader", reader ? "fault" : check?.read_by ? check.wrong.length ? "fault" : "open" : reviews ? "open" : "none", !reader && check?.read_by ? `read it before buying, ${check.wrong.length} found` : reader ? `${reader} known and not mended` : reviews ? `read ${reviews === 1 ? "once" : `${reviews} times`}` : "nobody, as far as this page knows", () => onPanel("tests")],
+    ["Second reader", reader || lost ? "fault" : check?.read_by ? check.wrong.length ? "fault" : "open" : reviews ? "open" : "none", !reader && check?.read_by ? `read it before buying, ${check.wrong.length} found` : reader ? `${reader} known and not mended` : lost ? "its readings cannot be found" : reviews ? `read ${reviews === 1 ? "once" : `${reviews} times`}` : "nobody, as far as this page knows", () => onPanel("tests")],
     ["Cost with delivery", bill ? bill.over_ntd > 0 ? "fault" : "open" : "none", bill ? `${money(bill.total_ntd)}${bill.over_ntd > 0 ? `, ${money(bill.over_ntd)} over your budget` : ""}` : made.project ? `${money(made.project.cost.total_ntd)}, as its own list counts it` : "delivery is not counted", () => onPanel("parts")],
     ...(made.buy_instead ? [["Buy it finished", ...(INSTEAD[made.buy_instead.state] ?? INSTEAD.not_asked), () => onPanel("overview")]] : []),
     ["Before I buy", check ? check.wrong.length ? "fault" : check.read_by ? "done" : "open" : "none", check ? `${check.wrong.length} to put right` : "not run on this version", () => onPanel("buy")],

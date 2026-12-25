@@ -8,7 +8,7 @@ from typing import Any
 from fastapi import APIRouter, Body, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse
 
-from . import allowance, build_draft, build_flow, build_time, builds, buy_check, claude_designer, design_sizes, device_names, kept_projects, not_finished, project_words, second_reading, splice_joins, splice_record, work_api, work_session
+from . import allowance, build_draft, build_flow, build_time, builds, buy_check, claude_designer, design_sizes, device_names, kept_projects, not_finished, papers, project_words, second_reading, splice_joins, splice_record, work_api, work_session
 from .agent_run_receipts import RunConflict, RunUnavailable
 
 ROW = ("id", "title", "state", "stage", "started_at", "finished_at", "error")
@@ -294,7 +294,9 @@ def create_builds_router() -> APIRouter:
             if work_session.begun(state) and (session := work_session.of(state)).meta.get("build") == build_id:
                 return {**session.joined(payload), "drawn": splice_record.drawn(session.desk)}
             job = Path(state["job_dir"])
-            return {**splice_record.save(job, payload), "drawn": splice_record.drawn(job)}
+            saved = splice_record.save(job, payload)
+            papers.looked_anew(job, "joins")
+            return {**saved, "drawn": splice_record.drawn(job)}
         except splice_record.BadRecord as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 

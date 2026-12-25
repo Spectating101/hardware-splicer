@@ -129,17 +129,20 @@ def _set_aside(goal: str, joins: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def open_points(state: dict[str, Any], reading: dict[str, Any] | None = None) -> list[dict[str, Any]]:
-    """[{kind, blocks, says, next}] for a build with a design: faults a reader knows of, parts nobody has found, the main job untried, the money. Empty for a kept project,
-    whose own papers say where it stands."""
+    """[{kind, blocks, says, next}] for a build with a design: faults a reader knows of, parts nobody has found, the main job untried, the money. For a kept project
+    only what cannot be found: its own papers say where it stands."""
+    from . import papers
+
+    gone = [{"kind": "papers", "blocks": True, "says": p["says"], "next": p["next"]} for p in papers.missing(state)]
     if state.get("kept"):
-        return []
+        return gone
     job = Path(str(state.get("job_dir") or "."))
     holder = job / "draft" if state.get("state") == "running" and (job / "draft/design").is_dir() else job
     machine = _json(holder / "design/machine.json")
     if not machine:
-        return []
+        return gone
     reading = reading if reading is not None else second_reading.of(state)
-    out: list[dict[str, Any]] = []
+    out: list[dict[str, Any]] = gone
     if reading.get("known"):
         n = reading["known"]
         out.append({"kind": "fault", "blocks": True, "says": f"{second_reading.count(n, 'serious fault')} {'is' if n == 1 else 'are'} known" + (" from the last reading, and nobody has looked whether they are mended" if reading.get("changed_since") and state.get("state") != "running" else ""), "next": f"Let a designer mend {'it' if n == 1 else 'them'}, or read about {'it' if n == 1 else 'them'} under Tests. Buy nothing before that."})
