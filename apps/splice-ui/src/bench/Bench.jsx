@@ -10,11 +10,14 @@ import { NewProject } from "./NewProject.jsx";
 import { useJob } from "./JobsView.jsx";
 import { ProjectPage, requestOf, useBuild } from "./Project.jsx";
 import { families } from "./versions.js";
+import { listRepairs } from "./repairApi.js";
 import { TopBar } from "./TopBar.jsx";
 
 const ExamplePage = lazy(() => import("./Example.jsx").then((m) => ({ default: m.ExamplePage })));
 const ExamplesPage = lazy(() => import("./Examples.jsx").then((m) => ({ default: m.ExamplesPage })));
 const DeviceMap = lazy(() => import("./DeviceMap.jsx").then((m) => ({ default: m.DeviceMap })));
+const RepairStart = lazy(() => import("./Repair.jsx").then((m) => ({ default: m.RepairStart })));
+const RepairPage = lazy(() => import("./Repair.jsx").then((m) => ({ default: m.RepairPage })));
 const Help = lazy(() => import("./Help.jsx").then((m) => ({ default: m.Help })));
 
 const clock = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
@@ -68,6 +71,7 @@ export default function Bench({ onNavigate, onOpenSaved, initialAiSeed, onConsum
   const [list, setList] = useState(none);
   const [saved, setSaved] = useState([]);
   const [maps, setMaps] = useState([]);
+  const [repairs, setRepairs] = useState({ rows: [], seed: null, told: [] });
   const [records, setRecords] = useState({ jobs: null, archive: null, boards: null });
   const [error, setError] = useState("");
   const [form, setForm] = useState({ seed: null, focus: 0 });
@@ -111,6 +115,13 @@ export default function Bench({ onNavigate, onOpenSaved, initialAiSeed, onConsum
     if (!live || !["home", "help", "new"].includes(place.at)) return undefined;
     const ctrl = new AbortController();
     listDeviceMaps(ctrl.signal).then((m) => { if (!ctrl.signal.aborted) setMaps(m); }).catch(() => { /* an engine from before this has none */ });
+    return () => ctrl.abort();
+  }, [live, place.at]);
+
+  useEffect(() => { // what lies on the table: a thing that is broken, or to be understood
+    if (!live || place.at !== "home") return undefined;
+    const ctrl = new AbortController();
+    listRepairs(ctrl.signal).then((got) => { if (!ctrl.signal.aborted) setRepairs((r) => ({ ...r, rows: got.repairs })); }).catch(() => { /* an engine from before this has none */ });
     return () => ctrl.abort();
   }, [live, place.at]);
 
@@ -163,10 +174,12 @@ export default function Bench({ onNavigate, onOpenSaved, initialAiSeed, onConsum
             : <ProjectPage project={project} versions={versions} onOpen={(id) => go({ at: "project", id })} panel={place.panel} doc={place.doc} onRead={onRead} onPanel={onPanel} onTools={() => onTools()} onAgain={(rows) => describe(requestOf(project.build, rows))} />
           : place.at === "example" ? <Suspense fallback={<p className="bd-stage-note">Loading…</p>}><ExamplePage kind={place.kind} id={place.id} look={place.look} record={record} boards={records.boards} archive={records.archive} panel={place.panel} doc={place.doc} onRead={onRead} onPanel={onPanel} onTools={onTools} onOpen={openExample} onAll={() => go({ at: "examples" })} /></Suspense>
           : place.at === "new" ? <NewProject designers={list.designers} takes={list.takes} startAt={list.can_start_at} seed={form.seed} focus={form.focus} live={live} maps={maps} onStarted={(id) => go({ at: "project", id })} />
+          : place.at === "repair" ? <Suspense fallback={<p className="bd-stage-note">Loading…</p>}>{place.id ? <RepairPage id={place.id} told={repairs.told} onGone={() => go(HOME, { replace: true })} onNew={() => go({ at: "repair" })} />
+            : <RepairStart seed={repairs.seed} onStarted={(id, told) => { setRepairs((r) => ({ ...r, told })); go({ at: "repair", id }, { replace: true }); }} />}</Suspense>
           : place.at === "map" ? <Suspense fallback={<p className="bd-stage-note">Loading…</p>}><DeviceMap id={place.id} onStart={live ? describe : undefined} /></Suspense>
           : place.at === "help" ? <Suspense fallback={<p className="bd-stage-note">Loading…</p>}><Help maps={maps} /></Suspense>
           : place.at === "examples" ? <Suspense fallback={<p className="bd-stage-note">Loading…</p>}><ExamplesPage {...records} onOpen={openExample} onReferences={live && onNavigate ? () => onNavigate("library") : undefined} /></Suspense>
-          : <Home engine={engine} maps={maps} list={list} saved={saved} error={error} jobs={records.jobs} boards={records.boards} onNew={(s) => describe(s ?? null)}
+          : <Home engine={engine} maps={maps} list={list} saved={saved} repairs={repairs.rows} onRepair={(seed) => { setRepairs((r) => ({ ...r, seed: seed ?? null })); go({ at: "repair" }); }} onOpenRepair={(id) => go({ at: "repair", id })} error={error} jobs={records.jobs} boards={records.boards} onNew={(s) => describe(s ?? null)}
             onOpen={(id) => go({ at: "project", id })} onOpenSaved={onOpenSaved} onExample={openExample} onExamples={() => go({ at: "examples" })} onTools={() => go({ at: "tools", tool: "check" })} />}
       </main>
     </div>

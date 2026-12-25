@@ -5,6 +5,8 @@ import { ago, draftSays, stands } from "./buildWords.js";
 import { faceOf, families } from "./versions.js";
 import { EXAMPLES } from "./buildExamples.js";
 import { FittedPicture } from "./FittedPicture.jsx";
+import { pictureUrl as repairPicture } from "./repairApi.js";
+import "./repair.css";
 import { Standing } from "./Frame.jsx";
 import { Icon } from "./icons.jsx";
 import { PinGlance } from "./Wiring.jsx";
@@ -181,6 +183,19 @@ export function AskSettings({ draft, setDraft, designers, who, setWho, busy, liv
     {named.length > 0 && who !== OWN && who !== TOGETHER && <Settings named={named} who={who} setWho={setWho} busy={busy} live={live} />}</div>;
 }
 
+// a thing on somebody's table, in the words they would use
+const BROKEN = [{ say: "A printer that takes no paper", name: "", words: "It switches on and the head moves, but it does not take the paper any more." }, { say: "A router that stays dark", name: "", words: "The router does not light up any more when I plug it in." },
+  { say: "A phone that does not charge", name: "", words: "The phone does not charge any more. It still works until the battery is empty." }];
+
+/** The other way in: a thing one has that does not work, or that one wants to understand. */
+function Mend({ live, repairs, onRepair, onOpenRepair }) {
+  return <section className="bd-begin" aria-labelledby="bd-mend-title"><h2 id="bd-mend-title">What is broken, or what do you want to understand?</h2>
+    <button type="button" className="bd-begin-field" disabled={!live} onClick={() => onRepair()}>Add photographs from any side, and say what it does not do</button>
+    <div className="bd-try" role="group" aria-label="Start from something that does not work"><span>Or start from</span>
+      {BROKEN.map((x) => <button key={x.say} type="button" disabled={!live} onClick={() => onRepair({ want: "repair", name: x.name, words: x.words })}>{x.say}</button>)}</div>
+    {repairs?.length > 0 && <ul className="bd-mended" aria-label="On your table">{repairs.slice(0, 4).map((r) => <li key={r.id}><button type="button" onClick={() => onOpenRepair(r.id)}>{r.first ? <img src={repairPicture(r.id, r.first, { side: 120 })} alt="" /> : <Icon name="tool" size={18} />}<span>{r.name || (r.want === "repair" ? "Something broken" : "Something to understand")}<small>{r.going ? "Being looked at" : ago(r.changed_at)}</small></span></button></li>)}</ul>}</section>;
+}
+
 /** The way in: the same project screen, still empty. There is one place where a project is described, and it is the place it is worked on. */
 function Begin({ live, waits, onNew }) {
   return <section className="bd-begin"><h1>What do you want to build?</h1>
@@ -247,12 +262,12 @@ function MyProjects({ builds, saved, onOpen, onOpenSaved }) {
 }
 
 /** The start page: one question, what was made before, and what others asked for. */
-export function Home({ engine, maps, list, saved, error, jobs, boards, onNew, onOpen, onOpenSaved, onExample, onExamples, onTools }) {
+export function Home({ engine, maps, list, saved, repairs, error, jobs, boards, onRepair, onOpenRepair, onNew, onOpen, onOpenSaved, onExample, onExamples, onTools }) {
   const live = engine === "connected";
   const cards = exampleCards({ jobs, boards });
   return (
     <div className="bd-page bd-home" data-testid="home">
-      <Begin live={live} waits={engine === "connecting"} onNew={onNew} />
+      {onRepair ? <div className="rp-ways"><Begin live={live} waits={engine === "connecting"} onNew={onNew} /><Mend live={live} repairs={repairs} onRepair={onRepair} onOpenRepair={onOpenRepair} /></div> : <Begin live={live} waits={engine === "connecting"} onNew={onNew} />}
       {error && <p className="bd-error" role="alert">{error}</p>}
       {live && <Now builds={list.builds} onOpen={onOpen} />}
       {live && <MyProjects builds={list.builds} saved={saved} onOpen={onOpen} onOpenSaved={onOpenSaved} />}
