@@ -91,3 +91,23 @@ def test_a_packs_fuse_and_cut_off_are_never_met_by_its_own_contacts():
     pack = {x["id"]: x for x in maps()["tool-battery-pack"]["modules"]}
     asked = [n.get("by") for _, n in sa.met_outside([pack["pack"], pack["power_contacts"]]) if n["what"] == "its own board"]
     assert len(asked) == 2 and any("holder" in by for by in asked)
+
+
+def test_a_reading_has_a_meaning_and_no_row_contradicts_another():
+    import copy
+
+    from hardware_splicer import bench_run
+
+    rows = [(i, c["by"], x) for i, m in maps().items() for part in m["modules"] for c in bench_run.meter(m, part["id"]) or [] for x in c["reads"]]
+    assert len(rows) >= 23 and all(x["from"] and x["when"] and x["means"] and x["power"] in ("on", "off") for _, _, x in rows)
+    assert all(x["power"] == "off" for _, _, x in rows if "ohm" in x)
+    # what looks dead and is not: a laptop pack and a Canon supply before anybody wakes them
+    at = lambda device, volts: {x["is"] for i, _, x in rows if i == device and "v" in x and x["v"][0] <= volts <= x["v"][1]}  # noqa: E731
+    assert at("laptop", 0.0) == {"no proof"} and at("inkjet-printer", 8.4) == {"no proof"} and "faulty" in at("tool-battery-pack", 9.0)
+
+    m = copy.deepcopy(maps()["tool-battery-pack"])
+    reads = next(x for x in m["modules"] if x["id"] == "pack")["offers"][0]["reads"]
+    reads.append({**reads[0], "v": [14, 16], "is": "faulty"})
+    assert any("overlaps another row" in p for p in check(m, m["id"])[0])
+    reads[-1] = {**{k: v for k, v in reads[0].items() if k != "v"}, "ohm": [1, 2], "power": "on"}
+    assert any("only with everything off" in p for p in check(m, m["id"])[0])

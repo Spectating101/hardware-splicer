@@ -392,6 +392,9 @@
       "a": 1.5,
       "ah": 4.0
      },
+     "reads": [
+      {"v": [0, 0.5], "when": "on the pack by itself, nothing joined: the loose pack", "power": "off", "means": "Many packs give nothing until one pin is pulled to ground, as the laptop does. It is no proof of a dead pack; put it back and see whether the laptop knows it.", "is": "no proof", "models": ["Toshiba C675D"], "evidence": ["e26", "e27"]}
+     ],
      "evidence": [
       "e8",
       "e26",
@@ -472,6 +475,9 @@
       ],
       "a_max": 4.62
      },
+     "reads": [
+      {"v": [18.5, 20.5], "when": "between the outside and the inside of the plug, the charger in the wall and not in the laptop", "power": "on", "means": "19.5 or 20 V by make: as it should be without load. If the laptop still says that the charger is not known, look at the thin contact in the middle, which carries no supply.", "is": "whole", "models": ["Latitude 5580"], "evidence": ["e8", "e21"]}
+     ],
      "evidence": [
       "e8",
       "e22"

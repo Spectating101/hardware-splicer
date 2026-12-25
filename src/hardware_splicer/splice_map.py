@@ -9,7 +9,7 @@ lists everything wrong at once, in plain words. It checks that a claim has evide
 says is for a reader who opens it. Among the figures ``v`` is a range in which every voltage does, ``v_by_model`` the voltages of different makes, and
 ``limit_v`` the absolute limit above which the part dies. ``holds`` of a need are the
 limits HS tests a design against that leaves out the modules ``without`` names, for the models it names and no other: ``v`` [least, most] at that contact while ``a`` flow, or
-``ohm`` [least, most] from that contact to minus. ``buy`` of a splice is what has to be bought for it, with the prices seen. A map never says that a design works or that the device in somebody's hand is whole. Questions to the map
+``ohm`` [least, most] from that contact to minus. ``reads`` of a need or an offer says what a meter's reading there means: ``is`` whole, faulty, or no proof of either. ``buy`` of a splice is what has to be bought for it, with the prices seen. A map never says that a design works or that the device in somebody's hand is whole. Questions to the map
 are in ``splice_ask``. ``stays`` of a module is the reason why nobody opens it or takes it out: then it offers nothing, and no splice keeps it without all it is joined to. This file uses the standard library only, so a copy of it runs anywhere.
 """
 from __future__ import annotations
@@ -27,6 +27,7 @@ SCHEMA = "hs.splice_map.v1"
 DATA = Path(__file__).resolve().parent / "data" / "splice_map"
 
 KINDS = ("measured", "maker", "teardown", "reported", "inferred")
+IS = ("whole", "faulty", "no proof")  # what a reading says of the part; "no proof": it looks like a fault, or like health, and is neither yet
 THEN = ("works", "works less well", "stops", "not known")
 HOW = ("press connector", "spring contacts", "socket", "screws", "clips", "glue", "solder", "part of the main board", "shaft or gear", "pipe or hose")
 NEEDS = ("power", "signal", "its own board", "firmware", "cooling", "antenna", "mechanical")
@@ -56,17 +57,18 @@ _FIELDS = {
     "module": {"id": True, "name": True, "function": True, "gives": True, "joined": True, "needs": True, "offers": False, "alone": True, "say": True, "size_mm": False, "how_out": True, "stays": False, "models": True, "evidence": True},
     "stays": {"say": True, "evidence": True},
     "joined": {"how": True, "to": True, "say": False},
-    "need": {"what": True, "say": True, "by": False, "instead_of": False, "figures": False, "holds": False, "evidence": True},
+    "need": {"what": True, "say": True, "by": False, "instead_of": False, "figures": False, "holds": False, "reads": False, "evidence": True},
+    "reads": {"when": True, "power": True, "means": True, "is": True, "v": False, "ohm": False, "models": True, "evidence": True},
     "holds": {"without": True, "models": True, "v": False, "a": False, "ohm": False, "say": True},
     "buy": {"what": True, "ntd": True, "say": True, "evidence": True},
-    "offer": {"what": True, "say": True, "by": True, "figures": False, "moves": False, "evidence": True},
+    "offer": {"what": True, "say": True, "by": True, "figures": False, "moves": False, "reads": False, "evidence": True},
     "without": {"remove": True, "then": True, "say": True, "models": True, "evidence": True},
     "splice": {"function": True, "keep": True, "leave_out": True, "supply": True, "control": True, "limits": True, "done_before": False, "effort": True, "buy": False, "evidence": True},
     "hazard": {"say": True, "rule": True, "evidence": True},
     "open": {"question": True, "matters_for": True, "cheapest_test": True, "minutes": True, "ntd": True, "if_yes": True, "if_no": True},
     "evidence": {"kind": True, "says": True, "model": False, "url": False, "seen_on": False},
 }
-_TEXT = frozenset("name covers model why function say how_out supply control limits effort rule question cheapest_test if_yes if_no says".split())
+_TEXT = frozenset("name covers model why function say how_out supply control limits effort rule question cheapest_test if_yes if_no says when means".split())
 
 
 class _Read:
@@ -311,6 +313,8 @@ def _module(r: _Read, m: dict[str, Any], at: str, known: set[str]) -> dict[str, 
                 r.bad(here, "instead_of names the `by` of another need of this module, the one it can stand in for")
             r.figures(row, here)
             r.volts(row, here)
+            if "reads" in row:
+                _reads(r, row, here)
             if "holds" in row:
                 _holds(r, row, here, known, str(m.get("id")))
             r.proof(row, here)
@@ -349,6 +353,29 @@ def _holds(r: _Read, need: dict[str, Any], at: str, known: set[str], module: str
             r.bad(here, "a must say how many amps flow while v is kept")
         if {str(r.evidence.get(e, {}).get("kind")) for e in need.get("evidence") or [] if isinstance(r.evidence.get(e), dict)} <= {"inferred", "None"}:
             r.bad(here, "a limit a design is held to needs more behind it than your own reasoning")
+
+
+def _reads(r: _Read, contact: dict[str, Any], at: str) -> None:
+    """What a meter's reading at a contact means. Two rows that hold for the same model, measured the same way, may not say different things of one reading."""
+    seen: list[tuple[str, Any, set[str], list[float], Any]] = []
+    for i, row in enumerate(r.rows(contact, "reads", at, "leave it out where nobody says what a reading means"), 1):
+        here = f"{at}, reads {i}"
+        row = r.fields(row, "reads", here)
+        _one_of(r, row.get("is"), IS, here, "is")
+        _one_of(r, row.get("power"), ("on", "off"), here, "power")
+        if "ohm" in row and row.get("power") == "on":
+            r.bad(here, "ohms are measured only with everything off")
+        models = set(r.names(row, "models", here, "say on which models this was seen"))
+        unit = next((u for u in ("v", "ohm") if u in row), None)
+        if ("v" in row) == ("ohm" in row) or not _pair(row.get(unit)):
+            r.bad(here, "give either v or ohm, as two numbers, the least and the most")
+            continue
+        if set(r.proof(row, here)) <= {"inferred"} and row.get("is") == "faulty":
+            r.bad(here, "calls a part faulty on nobody's word but your own; say 'no proof'")
+        for unit2, when, others, span, said in seen:
+            if unit2 == unit and when == row.get("when") and others & models and row[unit][0] < span[1] and span[0] < row[unit][1]:
+                r.bad(here, f"overlaps another row measured the same way, which says {said!r}")
+        seen.append((str(unit), row.get("when"), models, row[unit], row.get("is")))
 
 
 def _splices(r: _Read, top: dict[str, Any], known: set[str], modules: dict[str, dict[str, Any]], removed: dict[tuple[str, ...], dict[str, Any]]) -> set[str]:
