@@ -110,8 +110,8 @@ def served_app(tmp_path, monkeypatch):
 
 def test_ui_source_scan_finds_the_calls_it_should():
     paths = {path for path, _, _ in ui_api_calls()}
-    # Anchors from each family: legacy engine, product, digital and scenes.
-    for expected in ("/health", "/v1/examples/splice-intakes", "/v1/jobs", "/v1/vision/capabilities",
+    # Anchors from each family: engine, projects of the app, product, digital and scenes.
+    for expected in ("/health", "/v1/builds", "/v1/splice-maps",
                      "/v1/projects", "/v1/digital/cases", "/v1/scenes", "/v1/scenes/sample-id/records",
                      "/v1/scenes/sample-id/sample-id/parts", "/v1/scenes/sample-id/sample-id/model"):
         assert expected in paths, expected

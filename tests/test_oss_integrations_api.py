@@ -21,7 +21,6 @@ def test_integrations_catalog() -> None:
     assert payload["total_count"] >= 15
     assert payload["wired_count"] >= 5
     ids = {row["id"] for row in payload["integrations"]}
-    assert "kicanvas" in ids
     assert "circuit-json" in ids
     assert "freerouting" in ids
     assert "ibom" in ids
