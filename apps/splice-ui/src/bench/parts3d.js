@@ -41,12 +41,10 @@ function byLayers(units, span) {
   return new Map(units.map((u) => [u.key, u.layer == null || !u.axis ? [0, 0, 0] : u.axis.map((v) => v * (base - u.layer) * span * 0.085)]));
 }
 
-/** Where a lead runs that no cable of the model shows: from the top of the one to the top of the other, over what lies between. */
-export function arch(a, b, up, lift) {
-  const top = (x) => x.box.min.map((v, i) => (up[i] ? (up[i] > 0 ? x.box.max[i] : v) : (v + x.box.max[i]) / 2));
-  const [p, q] = [top(a), top(b)];
+/** Where a lead runs that no cable of the model shows: from the one contact ``p`` to the other ``q``, over what lies between, the way ``up``. */
+export function arch(p, q, up, lift) {
   const at = (t, h) => p.map((v, i) => v + (q[i] - v) * t + up[i] * h);
-  return [p, at(0.08, lift * 0.8), at(0.3, lift), at(0.7, lift), at(0.92, lift * 0.8), q];
+  return [p, at(0.06, lift * 0.55), at(0.25, lift * 0.95), at(0.75, lift * 0.95), at(0.94, lift * 0.55), q];
 }
 
 /**

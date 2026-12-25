@@ -69,6 +69,7 @@ function contact(renderer, size) {
       renderer.setRenderTarget(null); renderer.setClearAlpha(was[2]); renderer.shadowMap.enabled = was[3];
       shade.visible = true; seen.forEach(([o, on]) => { o.visible = on; });
     },
+    cutBy(plane) { deep.clippingPlanes = [plane]; },
     dispose() { a.dispose(); b.dispose(); plate.dispose(); shade.material.dispose(); deep.dispose(); h.dispose(); v.dispose(); },
   };
 }
@@ -87,16 +88,16 @@ export function studio(el, theme, { plain = false } = {}) {
   scene.background = theme.bg.clone();
   const env = room(renderer);
   scene.environment = env;
-  scene.environmentIntensity = 0.78;
-  const key = new THREE.DirectionalLight(0xfff7ec, 2.1);
-  key.position.set(-5, 10, 5);
+  scene.environmentIntensity = 0.72;
+  const key = new THREE.DirectionalLight(0xfff3e2, 3.0); // low from the left: whatever stands up throws a shadow and catches light on its edge
+  key.position.set(-9, 6.2, 3.6);
   key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
-  key.shadow.radius = 11;
-  key.shadow.blurSamples = 25;
-  key.shadow.normalBias = 0.02;
-  key.shadow.bias = -0.0004;
-  Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 30 });
+  key.shadow.mapSize.set(...(plain ? [2048, 2048] : [4096, 4096]));
+  key.shadow.radius = 5;
+  key.shadow.blurSamples = 16;
+  key.shadow.normalBias = 0.006;
+  key.shadow.bias = -0.0002;
+  Object.assign(key.shadow.camera, { left: -5.4, right: 5.4, top: 5.4, bottom: -5.4, near: 1, far: 26 });
   const rim = new THREE.DirectionalLight(0xdfe9ff, 0.7);
   rim.position.set(7, 5, -7);
   scene.add(key, rim);
@@ -114,7 +115,7 @@ export function studio(el, theme, { plain = false } = {}) {
     composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: Math.min(4, renderer.capabilities.maxSamples), stencilBuffer: true });
     composer.addPass(new RenderPass(scene, camera));
     ao = new N8AOPostPass(scene, camera, 1, 1);
-    Object.assign(ao.configuration, { aoRadius: 0.32, distanceFalloff: 0.6, intensity: 2.6, gammaCorrection: false, accumulate: false });
+    Object.assign(ao.configuration, { aoRadius: 0.17, distanceFalloff: 0.5, intensity: 3.4, gammaCorrection: false, accumulate: false });
     ao.setQualityMode("Medium");
     composer.addPass(ao);
     composer.addPass(new EffectPass(camera, new SMAAEffect(), new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL })));
@@ -126,6 +127,9 @@ export function studio(el, theme, { plain = false } = {}) {
     renderer, scene, camera, floor, key, composer,
     render() { if (composer) composer.render(0); else renderer.render(scene, camera); },
     resize(w, h) { renderer.setSize(w, h); composer?.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); },
+    /** While leads are shown the room is darker, so that they are what is seen. */
+    dim(on) { scene.environmentIntensity = on ? 0.56 : 0.72; key.intensity = on ? 2.4 : 3.0; rim.intensity = on ? 0.5 : 0.7; },
+    cutBy(plane) { touch.cutBy(plane); },
     /** After anything has moved: where the lamp's shadow falls, and where the thing touches the table. */
     shadows(hide = []) { renderer.shadowMap.needsUpdate = true; touch.update(scene, [floor, ...hide]); },
     floorAt(y) { floor.position.y = y; touch.group.position.y = y + 0.002; },
@@ -137,7 +141,7 @@ export function studio(el, theme, { plain = false } = {}) {
 export function glassOf(much = 0.02, rim = 0.42, colour = 0xe8f1f8) {
   const m = new THREE.MeshPhysicalMaterial({ color: colour, roughness: 0.04, metalness: 0, transparent: true, opacity: 1, depthWrite: false, side: THREE.FrontSide });
   m.defines = { ...m.defines, HS_CLEAR: much.toFixed(4), HS_EDGE: rim.toFixed(4) };
-  m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", "float edge = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.6); diffuseColor.a = HS_CLEAR + HS_EDGE * edge;\n#include <opaque_fragment>"); };
+  m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", "float edge = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 5.0); diffuseColor.a = HS_CLEAR + HS_EDGE * edge;\n#include <opaque_fragment>"); };
   m.customProgramCacheKey = () => `hs-glass${much}-${rim}`;
   return m;
 }

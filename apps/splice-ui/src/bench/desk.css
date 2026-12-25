@@ -163,12 +163,23 @@ summary.dk-group-head { list-style: none; } summary.dk-group-head::-webkit-detai
 
 .dk-mend { display: grid; gap: 6px; justify-items: start; }
 
-/* The figures on the leads in the 3D view */
-.bd-tags { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.bd-tag { position: absolute; left: 0; top: 0; white-space: nowrap; padding: 1px 5px; border-radius: 4px; background: rgb(255 255 255 / 0.94); border: 1px solid currentColor; font: 600 11px/1.35 var(--b-sans, inherit); color: #4a525c; }
-.bd-tag[data-kind="power"] { color: #96540a; }
-.bd-tag[data-kind="charge"] { color: #1d6e43; }
-.bd-tag[data-kind="data"] { color: #1f56a0; }
-.bd-tag[data-kind="signal"] { color: #5a3da3; }
-.bd-tag[data-kind="refused"] { color: #b3261e; }
-.bd-tag[data-kind="unknown"] { border-style: dashed; }
+/* The 3D with the whole window: the lists wait behind it */
+.dk[data-wide] .dk-middle { position: fixed; inset: 0; z-index: 40; }
+
+/* The figures of the leads stand at the edge of the 3D view, each with a thin line to its lead */
+.bd-tags, .bd-tag-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
+.bd-tag { position: absolute; transform: translateY(-50%); max-width: 210px; padding: 5px 9px 6px; border-radius: 6px; background: rgb(255 255 255 / 0.95); border-left: 4px solid var(--at, #6f7883); color: #1d232a; font: 400 12px/1.35 var(--b-sans, inherit); }
+.bd-tag[data-side="left"] { left: 14px; }
+.bd-tag[data-side="right"] { right: 14px; }
+.bd-tag strong { display: block; font-weight: 600; font-size: 13px; }
+.bd-tag small { display: block; font-size: 12px; color: #4d5661; }
+.bd-tag-line { fill: none; stroke: var(--at, #6f7883); stroke-width: 1.4; }
+.bd-tag-lines circle { fill: #fff; stroke: var(--at, #6f7883); stroke-width: 1.6; }
+.bd-stage [data-kind="power"] { --at: #d97a00; }
+.bd-stage [data-kind="charge"] { --at: #178a4e; }
+.bd-stage [data-kind="data"] { --at: #1f6fd6; }
+.bd-stage [data-kind="signal"] { --at: #7446cf; }
+.bd-stage [data-kind="radio"] { --at: #0f8aa6; }
+.bd-stage [data-kind="refused"] { --at: #d0271d; }
+.bd-stage [data-kind="unknown"] { --at: #6f7883; }
+.bd-tag-line[data-kind="unknown"], .bd-tag-line[data-kind="radio"] { stroke-dasharray: 5 4; }

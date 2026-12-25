@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { leadsOf } from "./leads.js";
 
 const map = { modules: [
-  { id: "main_board", needs: [{ what: "power", by: "battery connector", figures: { v: [3.7, 4.4], limit_v: 4.45, a_peak: 3 } }] },
-  { id: "battery", needs: [{ what: "its own board" }] },
-  { id: "charging_board", needs: [{ what: "power", by: "USB-C", figures: { v: 5, a_max: 3 } }] },
-  { id: "sim_board", needs: [{ what: "its own board" }] },
-  { id: "display", needs: [{ what: "its own board" }] },
-  { id: "rear_cameras", needs: [{ what: "its own board" }] }] };
+  { id: "main_board", name: "Main board: processor, memory", needs: [{ what: "power", by: "battery connector", figures: { v: [3.7, 4.4], limit_v: 4.45, a_peak: 3 } }] },
+  { id: "battery", name: "Battery pack with its small board", needs: [{ what: "its own board" }] },
+  { id: "charging_board", name: "Bottom board with the socket", needs: [{ what: "power", by: "USB-C", figures: { v: 5, a_max: 3 } }] },
+  { id: "sim_board", name: "SIM and memory card board", needs: [{ what: "its own board" }] },
+  { id: "display", name: "Screen with its touch layer", needs: [{ what: "its own board" }] },
+  { id: "rear_cameras", name: "Rear cameras (64, 8 and 5)", needs: [{ what: "its own board" }] }] };
 const facts = {
   "Main board": { module: "main_board", contact: true }, Battery: { module: "battery" }, "Battery cable": { module: "battery", runs: [{ is: "battery", from: "battery", to: "main_board" }] },
   "Lower cable": { module: "charging_board", runs: [{ is: "usb", from: "charging_board", to: "main_board" }] }, "SIM cable": { module: "sim_board", runs: [{ is: "sim", from: "sim_board", to: "main_board" }] },
@@ -27,9 +27,19 @@ describe("the leads in the 3D view", () => {
     const without = { ...model, devices: [{ ...device, modules: [{ module: "battery", state: "out" }] }] };
     expect(leadsOf({ model: without, maps: { phone: map }, facts, sizes }).some((l) => l.kind === "power")).toBe(false);
   });
+  it("shows a direction only where the current's way is known", () => {
+    expect(leadsOf({ model, maps: { phone: map }, facts, sizes }).map((l) => [l.kind, Boolean(l.flows)])).toEqual([["power", true], ["charge", true], ["data", false], ["data", false]]);
+  });
+  it("joins two whole devices by radio only where the project says so", () => {
+    const two = { devices: [{ key: "d0", name: "A" }, { key: "d1", name: "B" }], parts: [], of: (u) => ({ device: u === "x" ? "d0" : "d1" }) };
+    const said = { key: "j:0", state: "not_known", join: { a: "A", b: "B", kind: "radio", short: "Wi-Fi", says: "No wire crosses the hinge" } };
+    const args = { model: two, facts: { x: { radio: true }, y: { radio: true } }, sizes: { x: 1, y: 1 } };
+    expect(leadsOf({ ...args, rows: [said] })).toEqual([{ key: "j:0", units: ["x", "y"], kind: "radio", state: "not_known", label: "Wi-Fi", name: "No wire crosses the hinge" }]);
+    expect(leadsOf({ ...args, rows: [] })).toEqual([]);
+  });
   it("draws the project's own joins between the bodies they name, and never one that is still open", () => {
     const parts = [{ name: "Converter", bodies: ["c", "cc"] }, { name: "Phone board", bodies: ["b"] }];
     const rows = [{ key: "n:1", state: "refused", join: { a: "Converter" }, need: { what: "power", part: "Phone board", figures: { v: 12 } } }, { key: "n:2", state: "open", join: null, need: { what: "power", part: "Phone board" } }, { key: "j:0", state: "fits", join: { a: "Converter", b: "Something nobody drew" } }];
-    expect(leadsOf({ model: { devices: [], parts, of: () => null }, rows, sizes: { c: 1, cc: 5, b: 2 } })).toEqual([{ key: "n:1", units: ["cc", "b"], kind: "power", state: "refused", label: "12 V" }]);
+    expect(leadsOf({ model: { devices: [], parts, of: () => null }, rows, sizes: { c: 1, cc: 5, b: 2 } })).toEqual([{ key: "n:1", units: ["cc", "b"], kind: "power", state: "refused", flows: false, label: "12 V", name: "Converter to Phone board" }]);
   });
 });
