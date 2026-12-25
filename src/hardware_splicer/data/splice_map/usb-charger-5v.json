@@ -84,6 +84,10 @@
        4.6
       ]
      },
+     "reads": [
+      {"v": [4.9, 5.3], "when": "at the end of a lead, nothing on it", "power": "on", "means": "As measured on makers' own chargers, 5.1 and 5.2 V. It says nothing about how much it can carry.", "is": "whole", "models": ["Apple iPhone charger, 5 V 1 A", "Apple iPad charger, 5.1 V 2.1 A"], "evidence": ["e2", "e3"]},
+      {"v": [4.4, 4.9], "when": "at the end of a lead, with a machine on it", "power": "on", "means": "It sags under load. Good makers' chargers fall to 4.6 and 4.4 V at their very most, so yours is near its limit or the lead is thin.", "is": "no proof", "models": ["Apple iPhone charger, 5 V 1 A", "Apple iPad charger, 5.1 V 2.1 A"], "evidence": ["e2", "e3"]}
+     ],
      "evidence": [
       "e1",
       "e2",

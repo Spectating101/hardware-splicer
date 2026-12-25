@@ -159,7 +159,7 @@
        3.7,
        4.4
       ],
-      "limit_v": 4.45,
+      "full_v": 4.45,
       "a_peak": 3.0,
       "boot_min_v": 3.6,
       "shutdown_v": 3.2
@@ -179,6 +179,11 @@
        "a": 3.0,
        "say": "At the phone's battery plug the supply stays between 3.6 and 4.45 V, also while 3 A flow. Below 3.6 V the phone does not start; above 4.45 V it can be destroyed."
       }
+     ],
+     "reads": [
+      {"v": [0, 3.2], "when": "across the battery's plus and minus, with the pack plugged in and the charger out", "power": "on", "means": "Under the 3.2 V at which the phone shuts itself down. Charge it before anything else; this does not say that the phone is broken.", "is": "no proof", "models": ["Xiaomi 11 Lite 5G (renoir)"], "evidence": ["e1"]},
+      {"v": [3.2, 3.6], "when": "across the battery's plus and minus, with the pack plugged in and the charger out", "power": "on", "means": "The phone goes on if it was on, but does not start below 3.6 V. Charge it before anything else.", "is": "no proof", "models": ["Xiaomi 11 Lite 5G (renoir)"], "evidence": ["e1"]},
+      {"v": [3.6, 4.45], "when": "across the battery's plus and minus, with the pack plugged in and the charger out", "power": "on", "means": "Enough to start. If it does not start now, the battery's volts are not the reason; whether the pack holds them under load is another question.", "is": "whole", "models": ["Xiaomi 11 Lite 5G (renoir)"], "evidence": ["e1"]}
      ],
      "evidence": [
       "e1",
@@ -218,6 +223,11 @@
        ],
        "say": "A fixed resistor of 2 to 14 kohm sits between the identity contact of the battery plug and minus. By the phone's own start program it is then taken for a test supply and starts."
       }
+     ],
+     "reads": [
+      {"ohm": [2000, 14000], "when": "on the pack by itself, from its identity contact to minus", "power": "off", "means": "The phone takes this for a test supply, not for a pack, and starts.", "is": "no proof", "models": ["Xiaomi 11 Lite 5G (renoir)"], "evidence": ["e1"]},
+      {"ohm": [15000, 137000], "when": "on the pack by itself, from its identity contact to minus", "power": "off", "means": "The phone takes this for an ordinary pack.", "is": "whole", "models": ["Xiaomi 11 Lite 5G (renoir)"], "evidence": ["e1"]},
+      {"ohm": [240000, 450000], "when": "on the pack by itself, from its identity contact to minus", "power": "off", "means": "The phone takes this for a pack with a security chip.", "is": "whole", "models": ["Xiaomi 11 Lite 5G (renoir)"], "evidence": ["e1"]}
      ],
      "evidence": [
       "e1"
