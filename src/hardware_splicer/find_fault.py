@@ -369,6 +369,17 @@ def _meant(step: dict[str, Any], value: float) -> dict[str, str] | None:
     return {"is": {"whole": "good", "faulty": "bad"}.get(str(row.get("is")), "told"), "says": says}
 
 
+def fed(parts: Iterable[str], faults: list[dict[str, Any]], g: dict[str, Any]) -> set[str]:
+    """The faults that cannot be where these parts are seen running: they get their power and their signals, so whatever lies before them on that way is whole. A weak supply is not cleared by it."""
+    out: set[str] = set()
+    for part in parts:
+        way = set(way_to(g, part))
+        before = way - {part}
+        out |= {f["id"] for f in faults if f["way"] != "weak" and (f["by"] == "map" and f["on"] in before or f["between"] and f["between"][1] in way and f["way"] in ("no power", "no signal", "short", "broken")
+                                                                or f["by"] != "map" and f["on"] in before and f["way"] in ("no power", "short"))}
+    return out
+
+
 def _by_reading(step: dict[str, Any], got: str, faults: list[dict[str, Any]], g: dict[str, Any]) -> tuple[set[str], set[str], set[str]]:
     """(out, pointed at, less likely): what a reading at one place says about every fault, by the way the electricity takes."""
     part, none = step["at"].get("module"), (set(), set(), set())
@@ -432,8 +443,8 @@ def tier(step: dict[str, Any]) -> int:
     return 1 if step["do"] in ("volts", "ohms", "beep", "swap", "clean", "reseat") else 0
 
 
-def _effect(step: dict[str, Any], answer: dict[str, Any], faults: list[dict[str, Any]], g: dict[str, Any]) -> tuple[set[str], set[str], set[str], str]:
-    """(out, pointed at, less likely, what it says) of one answer."""
+def _effect(step: dict[str, Any], answer: dict[str, Any], faults: list[dict[str, Any]], g: dict[str, Any], sometimes: bool = False) -> tuple[set[str], set[str], set[str], str]:
+    """(out, pointed at, less likely, what it says) of one answer. ``sometimes``: the fault comes and goes, so a part that runs just now clears nothing."""
     known = {f["id"] for f in faults}
     out, at, less = set(), set(), set()
     if isinstance(answer.get("value"), (int, float)) and not isinstance(answer["value"], bool):
@@ -454,6 +465,8 @@ def _effect(step: dict[str, Any], answer: dict[str, Any], faults: list[dict[str,
         clears = set(chosen.get("clears") or [])
         unseen = {f["id"] for f in faults if f["id"] in clears and f["way"] in UNSEEN or f["id"] in clears and f["by"] == "map"} if step["do"] in ("look", "listen", "feel") else set()
         out, at, less = out | clears - unseen, at | set(chosen.get("points") or []), less | unseen | set(chosen.get("less") or [])
+        whole_way = fed(chosen.get("runs") or [], faults, g) - at
+        out, less = (out, less | whole_way) if sometimes else (out | whole_way, less)
         if not chosen.get("works_again"):  # the step would have mended these, and it did not: another part in its place clears the old one, cleaning may have been done badly
             tried = {i for o in step.get("outcomes") or [] if o.get("works_again") for i in o.get("points") or []} - at
             out, less = (out | tried, less) if step["do"] in ("swap", "leave out") else (out, less | tried)
@@ -471,11 +484,13 @@ def means(step: dict[str, Any] | None, answer: dict[str, Any]) -> str:
     return _effect(step, answer, [], {"fed": {}})[3]
 
 
-def stand(faults: list[dict[str, Any]], said: dict[str, str], steps: list[dict[str, Any]], answers: list[dict[str, Any]], g: dict[str, Any], whole: dict[str, Any], sometimes: bool = False, two: bool = False) -> list[dict[str, Any]]:
+def stand(faults: list[dict[str, Any]], said: dict[str, str], steps: list[dict[str, Any]], answers: list[dict[str, Any]], g: dict[str, Any], whole: dict[str, Any], sometimes: bool = False, two: bool = False, runs: Iterable[str] = ()) -> list[dict[str, Any]]:
     """Every fault with where it stands: {..., "in", "points": how many answers point at it, "sure": one pointed at it alone, "weight", "doubt", "because": [{says, for, step?}]}.
     ``two``: a fault that explains only a part of what does not work stays in as well."""
     dead, good = {k for k, v in said.items() if v == DEAD}, {k for k, v in said.items() if v == WORKS}
     rows = {f["id"]: {**f, "in": True, "points": 0, "sure": False, "doubt": False, "weight": LIKELY.get(str(f.get("likely")), 1.0), "because": []} for f in faults}
+    moving = [k for k in runs if not sometimes]
+    alive_way = fed(moving, faults, g)
     whole_story = any(dead <= {*f["stops"], *f["may"]} for f in faults)
 
     def note(r: dict[str, Any], says: str, for_: bool = False, step: str | None = None) -> None:
@@ -490,6 +505,9 @@ def stand(faults: list[dict[str, Any]], said: dict[str, str], steps: list[dict[s
         elif hit:
             r["in"] = False
             note(r, f"Then {_all(whole, hit)} could not work, and you say {'it does' if len(hit) == 1 else 'they do'}." if hit & stops else f"{_all(whole, hit).capitalize()} {_does(hit, True)}, so power comes that far.")
+        elif r["id"] in alive_way:
+            r["in"] = False
+            note(r, f"{_all(whole, moving).capitalize()} {'runs' if len(moving) == 1 else 'run'}, so what feeds {'it' if len(moving) == 1 else 'them'} is whole.")
         elif left := dead - stops - may:
             note(r, f"It would not explain why {_all(whole, left)} {_does(left, False)} work.")
             if whole_story and not two:
@@ -506,7 +524,7 @@ def stand(faults: list[dict[str, Any]], said: dict[str, str], steps: list[dict[s
         if step is None:
             continue
         alive = {i for i, r in rows.items() if r["in"]}
-        out, at, less, says = _effect(step, a, list(rows.values()), g)
+        out, at, less, says = _effect(step, a, list(rows.values()), g, sometimes)
         one = _places([rows[i] for i in at & alive])
         alone = len(one) == 1
         for i in (out | at | less) & alive | {i for i in at if rows[i].get("ruled") and len(at) == 1}:
@@ -563,7 +581,7 @@ def _bands(step: dict[str, Any]) -> list[dict[str, Any]]:
     return [{"step": step["id"], "outcome": o["id"]} for o in step.get("outcomes") or []]
 
 
-def next_step(rows: list[dict[str, Any]], steps: list[dict[str, Any]], answers: list[dict[str, Any]], g: dict[str, Any], whole: dict[str, Any], inside: str = "") -> dict[str, Any] | None:
+def next_step(rows: list[dict[str, Any]], steps: list[dict[str, Any]], answers: list[dict[str, Any]], g: dict[str, Any], whole: dict[str, Any], inside: str = "", sometimes: bool = False) -> dict[str, Any] | None:
     """The safest step that still tells what is left apart, then the one that tells most, then the quickest; None where no step does."""
     left = left_over(rows)
     now, asked, best = _focus(left, pictures=False), {a.get("step") for a in answers}, None
@@ -574,7 +592,7 @@ def next_step(rows: list[dict[str, Any]], steps: list[dict[str, Any]], answers: 
         expect = share = 0.0
         useful = False
         for band in _bands(s):
-            out, at, _, _ = _effect(s, band, rows, g)
+            out, at, _, _ = _effect(s, band, rows, g, sometimes)
             then = _focus(left, out, at, pictures=False)
             useful = useful or {r["id"] for r in then} != {r["id"] for r in now} and (not then or weigh(then) < weigh(now)) or len(now) == 1 and bool(at & {now[0]["id"]})
             chance = weigh([r for r in now if r["id"] in at]) or weigh([r for r in now if r["id"] not in out]) / 2 + 0.1
@@ -611,6 +629,18 @@ def placed(steps: Iterable[dict[str, Any]], g: dict[str, Any]) -> list[dict[str,
     return [{**s, "side": side(s["at"]), "loaded": side(s["at"]) != "gives"} if s["do"] == "volts" and not s.get("side") and s.get("at") else s for s in steps]
 
 
+def still_to_do(fault: dict[str, Any], answers: Iterable[dict[str, Any]]) -> dict[str, Any]:
+    """The fault with its mend as it stands now: what the person did already while looking for it is marked, and the minutes are those that are left."""
+    mend = fault.get("mend")
+    if not mend:
+        return fault
+    did = {a["step"] for a in answers if a.get("step") and (a.get("outcome") or a.get("value") is not None)}
+    steps = [{"say": s, "minutes": None, "step": None} if isinstance(s, str) else s for s in mend.get("steps") or []]
+    steps = [{**s, "done": s.get("step") in did} for s in steps]
+    timed = [s["minutes"] for s in steps if s.get("minutes") is not None]
+    return {**fault, "mend": {**mend, "steps": steps, "minutes": round(sum(s["minutes"] for s in steps if not s["done"] and s.get("minutes") is not None)) or mend.get("minutes") if timed and any(s["done"] for s in steps) else mend.get("minutes")}}
+
+
 def cheapest(rows: list[dict[str, Any]], whole: dict[str, Any]) -> list[dict[str, Any]]:
     """What is left, in the order to try it: what needs no part and the least skill first."""
     skill = {"anyone": 0, "screwdriver": 1, "soldering iron": 2}
@@ -618,11 +648,11 @@ def cheapest(rows: list[dict[str, Any]], whole: dict[str, Any]) -> list[dict[str
 
 
 def find(whole: dict[str, Any], said: dict[str, str], *, faults: Iterable[dict[str, Any]] = (), steps: Iterable[dict[str, Any]] = (), answers: Iterable[dict[str, Any]] = (), absent: Iterable[str] = (), model: str = "", labels: Iterable[dict[str, Any]] = (),
-         sometimes: bool = False, inside: str = "", battery: bool = False, seen: Iterable[dict[str, Any]] = (), strange: Iterable[str] = ()) -> dict[str, Any]:
+         sometimes: bool = False, inside: str = "", battery: bool = False, seen: Iterable[dict[str, Any]] = (), strange: Iterable[str] = (), runs: Iterable[str] = ()) -> dict[str, Any]:
     """The state of the search: {"end", "says", "next", "fault", "left", "out", "refused", "stop"}.
 
     ``answers``: [{step, outcome | value}] in their order, {settled: danger} when a dangerous part is out, {fault, helped: true | false} after mending. ``seen``: damage somebody saw,
-    [{danger, say}]. ``strange``: what the thing does that it should not (``STRANGE``), where nothing has stopped working. ``battery``: there is one, whatever the map says. ``end`` is None while there is a next step, else one of: nothing (nobody said what does not work), stop (a danger comes
+    [{danger, say}]. ``runs``: parts that move or light though their job is not done. ``strange``: what the thing does that it should not (``STRANGE``), where nothing has stopped working. ``battery``: there is one, whatever the map says. ``end`` is None while there is a next step, else one of: nothing (nobody said what does not work), stop (a danger comes
     first), found (an answer points at this one alone, or nothing else is left beside it), left (one comes first, and nothing has shown it: HS cannot tell), workshop (it lies where HS leads nobody), one of (several HS cannot tell apart), cannot tell, mended."""
     answers, faults, steps = list(answers), list(faults), list(steps)
     base: dict[str, Any] = {"schema": SCHEMA, "end": None, "says": "", "more": "", "next": None, "fault": None, "stop": None, "left": [], "out": [], "refused": [], "two": False}
@@ -644,11 +674,13 @@ def find(whole: dict[str, Any], said: dict[str, str], *, faults: Iterable[dict[s
     same = {(s["do"], s["at"].get("module"), s.get("side")) for s in mine if s["do"] in ("volts", "ohms")}
     ways = [s for s in ways if s.get("by") != "map" or (s["do"], s["at"].get("module"), s.get("side")) not in same]  # one place is measured once: the step that says it in more words stays
     two = False
-    rows = stand(every, said, ways, answers, g, whole, sometimes)
+    runs = [k for k in runs if k in {m["id"] for m in whole.get("modules") or []}]
+    rows = stand(every, said, ways, answers, g, whole, sometimes, runs=runs)
     if not any(r["in"] for r in rows) and any(r.get("part") for r in rows):
-        two, rows = True, stand(every, said, ways, answers, g, whole, sometimes, two=True)
+        two, rows = True, stand(every, said, ways, answers, g, whole, sometimes, two=True, runs=runs)
     left, shut = left_over(rows), closed(whole)
     for r in left:
+        r.update(still_to_do(r, answers))
         if r["on"] in shut:
             r["shut"] = shut[r["on"]]
         if (r.get("mend") or {}).get("do") == "swap" and (care := supply_care(r["on"], shut, labels)):
@@ -661,7 +693,7 @@ def find(whole: dict[str, Any], said: dict[str, str], *, faults: Iterable[dict[s
     if not left:
         return {**base, "end": "cannot tell", "says": "HS cannot tell from this.", "more": "Everything it thought of is ruled out by what you saw and measured: it is something else, or one answer is not as it seemed."}
     one = left[0] if left[0]["sure"] and not (len(left) > 1 and left[1]["sure"] and left[1]["points"] >= left[0]["points"]) else None
-    step = None if one else next_step(rows, ways, answers, g, whole, inside)
+    step = None if one else next_step(rows, ways, answers, g, whole, inside, sometimes)
     if step and step["do"] == "swap" and (care := supply_care((step.get("at") or {}).get("module"), shut, labels)):
         step = {**step, "care": care}
     if step:

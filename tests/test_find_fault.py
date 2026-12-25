@@ -462,3 +462,34 @@ def test_one_place_is_measured_once():
     mine = _step(do="volts", power="on", at={"module": "power_brick"}, outcomes=[{"id": "a", "say": "the label's figure", "when": "good", "clears": [], "points": []}, {"id": "b", "say": "nothing", "when": "none", "clears": [], "points": ["f"]}])
     got = ff.find(_map("wifi-router"), ROUTER, faults=[_fault(on="power_brick", way="no power", stops=list(ROUTER), may=[])], steps=[mine], answers=[{"step": "s", "outcome": "a"}])
     assert "map:volts:power_brick" not in got["ways"] and got["next"]["id"] != "map:volts:power_brick"
+
+
+def test_a_part_that_runs_clears_what_feeds_it_and_not_a_weak_supply():
+    """The stranger of 26 December 2026: "the roller turns", and "the motor is dead" and the signals from the board were still not ruled out."""
+    m, said = _map("inkjet-printer"), {"paper_feed": "dead"}
+    dead_motor = _fault("motor", on=None, between=["main_board", "paper_feed"], way="no signal", stops=["paper_feed"], may=[])
+    faults = [_fault(), dead_motor]
+    before = {r["id"] for r in ff.find(m, said, faults=faults)["left"]}
+    assert {"motor", "part:power_supply"} <= before
+    by_words = ff.find(m, said, faults=faults, runs=["paper_feed"])
+    assert not {"motor", "signal:main_board>paper_feed", "part:main_board", "part:power_supply", "power:power_supply>main_board"} & {r["id"] for r in by_words["left"]}
+    assert {"f", "weak:power_supply"} <= {r["id"] for r in by_words["left"]}
+    turns = _step(do="listen", outcomes=[{"id": "a", "say": "it turns", "clears": [], "points": [], "runs": ["paper_feed"]}, {"id": "b", "say": "it stands", "clears": [], "points": ["motor"]}])
+    by_answer = ff.find(m, said, faults=faults, steps=[turns], answers=[{"step": "s", "outcome": "a"}])
+    assert {r["id"] for r in by_answer["left"]} == {r["id"] for r in by_words["left"]}
+    # a fault that comes and goes may just be away: then a part that runs clears nothing, by the words or by an answer
+    assert "motor" in {r["id"] for r in ff.find(m, said, faults=faults, runs=["paper_feed"], sometimes=True)["left"]}
+    assert "motor" in {r["id"] for r in ff.find(m, said, faults=faults, steps=[turns], answers=[{"step": "s", "outcome": "a"}], sometimes=True)["left"]}
+
+
+def test_what_was_done_while_looking_is_not_told_again():
+    mend = {"do": "swap", "skill": "anyone", "minutes": 50, "steps": [{"say": "Wipe the roller.", "minutes": 10, "step": "s"}, {"say": "Fit a new one.", "minutes": 40, "step": None}]}
+    step = _step(do="clean", outcomes=[{"id": "a", "say": "goes", "clears": [], "points": ["f"]}, {"id": "b", "say": "grey cloth, no change", "clears": [], "points": ["f"]}])
+    before = ff.find(_map("inkjet-printer"), {"paper_feed": "dead"}, faults=[_fault(mend=mend)], steps=[step])
+    after = ff.find(_map("inkjet-printer"), {"paper_feed": "dead"}, faults=[_fault(mend=mend)], steps=[step], answers=[{"step": "s", "outcome": "b"}])
+    of = lambda got: next(r for r in got["left"] if r["id"] == "f")["mend"]  # noqa: E731
+    assert [s["done"] for s in of(before)["steps"]] == [False, False] and of(before)["minutes"] == 50
+    assert [s["done"] for s in of(after)["steps"]] == [True, False] and of(after)["minutes"] == 40
+    skipped = ff.find(_map("inkjet-printer"), {"paper_feed": "dead"}, faults=[_fault(mend=mend)], steps=[step], answers=[{"step": "s", "outcome": None}])
+    assert not of(skipped)["steps"][0]["done"]
+    assert ff.still_to_do(_fault(mend={"steps": ["Old form."], "minutes": 5}), [])["mend"]["steps"][0]["say"] == "Old form."

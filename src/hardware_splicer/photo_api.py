@@ -35,7 +35,7 @@ def search(record: dict[str, Any], whole: dict[str, Any], known: dict[str, Any])
     look, causes, said = record.get("look") or {}, record.get("causes") or {}, said_of(record, whole)
     fits = causes.get("for") == whole.get("id")
     return ff.find(whole, {k: v["is"] for k, v in said.items()}, faults=causes.get("faults") or [] if fits else [], steps=causes.get("steps") or [] if fits else [], answers=record.get("answers") or [], absent=look.get("not_in_it") or [], model=f"{known['name']} {known['printed']}",
-                   labels=look.get("labels") or [], sometimes=record.get("when") == "sometimes" or not record.get("when") and (look.get("symptom") or {}).get("when") == "sometimes", inside=look.get("mains_inside") or "", battery=look.get("battery") == "yes", seen=_seen(record), strange=strange_of(record))
+                   labels=look.get("labels") or [], sometimes=record.get("when") == "sometimes" or not record.get("when") and (look.get("symptom") or {}).get("when") == "sometimes", inside=look.get("mains_inside") or "", battery=look.get("battery") == "yes", seen=_seen(record), strange=strange_of(record), runs=[r["module"] for r in (look.get("symptom") or {}).get("runs") or []])
 
 
 def strange_of(record: dict[str, Any]) -> dict[str, str]:
@@ -50,6 +50,9 @@ def said_of(record: dict[str, Any], whole: dict[str, Any]) -> dict[str, dict[str
     modules = {m["id"] for m in whole.get("modules") or []}
     symptom = (record.get("look") or {}).get("symptom") or {}
     read = {r["module"]: {"is": side, "words": r["words"], "by": "words"} for side in (ff.WORKS, ff.DEAD) for r in symptom.get(side) or [] if r["module"] in modules}
+    for r in symptom.get("runs") or []:
+        if r["module"] in read:
+            read[r["module"]]["runs"] = r["words"]
     own = {k: {"is": v, "by": "you"} for k, v in (record.get("said") or {}).items() if k in modules}
     return {k: v for k, v in {**read, **own}.items() if v["is"] in (ff.DEAD, ff.WORKS)}
 
@@ -111,7 +114,7 @@ def causes_state(record: dict[str, Any], whole: dict[str, Any], known: dict[str,
     g = ff.graph(whole, look.get("not_in_it") or [])
     faults = ff.from_map(whole, g, [k for k, v in said.items() if v == ff.DEAD])
     model = f"{known['name']} {known['printed']}"
-    return {"name": known["name"] if known["name"] == known["printed"] or not known["printed"] else f"{known['name']} (printed on it: {known['printed']})", "said": said, "sometimes": (record.get("when") or (look.get("symptom") or {}).get("when")) == "sometimes", "since": (look.get("symptom") or {}).get("since"), "absent": look.get("not_in_it") or [], "look": look, "strange": strange_of(record),
+    return {"name": known["name"] if known["name"] == known["printed"] or not known["printed"] else f"{known['name']} (printed on it: {known['printed']})", "said": said, "sometimes": (record.get("when") or (look.get("symptom") or {}).get("when")) == "sometimes", "since": (look.get("symptom") or {}).get("since"), "absent": look.get("not_in_it") or [], "look": look, "strange": strange_of(record), "runs": [ff.name_of(whole, r["module"]) for r in (look.get("symptom") or {}).get("runs") or []],
             "faults": faults, "steps": [s for s in ff.steps_of_map(whole, g, faults, model, look.get("labels") or [], look.get("mains_inside") or "") if not ff.refused(s, whole, look.get("mains_inside") or "")], "inside": look.get("mains_inside") or ""}
 
 
@@ -137,7 +140,12 @@ def work_out(repair: str, ask: pl.Ask, web: bool, doing: Callable[[str], None], 
             now["causes"] = {**was, "faults": [*was["faults"], *got["faults"]], "steps": [*was["steps"], *({**s, "id": s["id"] if s["id"] not in new else f"{s['id']}-{len(new)}"} for s in got["steps"])], "left_out": [*was["left_out"], *got["left_out"]], "rounds": was.get("rounds", 1) + 1}
             return
         now["causes"] = {**got, "for": whole["id"]}
-        now["answers"] = [a for a in now["answers"] if not str(a.get("step") or a.get("fault") or "").startswith(("ask:", "f"))]
+        now["answers"] = [*_lasting(now["answers"]), *({**k, "by": "words"} for k in got.get("known") or [])]
+
+
+def _lasting(answers: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The answers that belong to the thing itself and not to a list of faults that is made anew."""
+    return [a for a in answers if not str(a.get("step") or a.get("fault") or "").startswith(("ask:", "f"))]
 
 
 FORM = {"look": {"form": pl.FORM.format(), "rules": "The rules stand in the question an agent is asked: GET /v1/repairs/{id}/question. Hand in with PUT /v1/repairs/{id}/look."},
