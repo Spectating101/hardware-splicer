@@ -199,6 +199,12 @@ class Session:
                 "agent": {"id": plug.id, "label": plug.label, "model": self.model or self.meta.get("model") or None, "can": plug.can} if plug else None, "outside": self.meta.get("outside"), "since": self.meta.get("since"),
                 "waiting": len(self.waiting), "changed": bool(self.meta.get("changed")), "judged": work_words._json(self.own / "judged.json") or None, "used": self.meta.get("used")}
 
+    def verdict(self) -> dict[str, Any] | None:
+        """What HS's tests said, where nothing on the desk has changed since."""
+        judged = work_words._json(self.own / "judged.json")
+        changed = next((e["at"] for e in reversed(self.events) if e["kind"] in ("file", "change")), 0.0)
+        return judged["result"] if judged.get("result") and judged["at"] >= changed else None
+
     # ------------------------------------------------------------------------------------------------------------ the desk
 
     def set_up(self, state: dict[str, Any]) -> None:
@@ -304,6 +310,7 @@ class Session:
             self.look(whole=True)
             self.meta.update(build=state["id"], changed=False)
             (self.own / "judged.json").unlink(missing_ok=True)
+            shutil.rmtree(self.own / "job", ignore_errors=True)
             papers.forget(state["id"], where="desk")
             self.save()
             self.leave_program()  # its folder was taken from under it

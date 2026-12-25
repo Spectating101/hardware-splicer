@@ -174,7 +174,7 @@ def _module(m: dict[str, Any], x: dict[str, Any], full: bool = False) -> dict[st
     needs = [_claim(m, n, "what", "by", "instead_of", "say", "figures") if full else {k: n[k] for k in ("what", "by", "instead_of", "say", "figures") if n.get(k) not in (None, "", {})} for n in x["needs"]]
     return {"id": x["id"], "name": x["name"], "function": x["function"], "gives": x["gives"], "alone": x["alone"], "say": x["say"], "needs": needs,
             **({"offers": [_claim(m, o, "what", "by", "say", "figures") for o in x.get("offers") or []]} if full else {}),
-            "how_out": x["how_out"], "joined": x["joined"], **({"size_mm": x["size_mm"]} if x.get("size_mm") else {}), "models": x["models"], **proof(m, x["evidence"])}
+            "how_out": x["how_out"], **({"stays": _claim(m, x["stays"], "say")} if x.get("stays") else {}), "joined": x["joined"], **({"size_mm": x["size_mm"]} if x.get("size_mm") else {}), "models": x["models"], **proof(m, x["evidence"])}
 
 
 def open_tests(m: dict[str, Any], about: set[str]) -> list[dict[str, Any]]:
@@ -213,7 +213,7 @@ def need(words: str) -> dict[str, Any]:
 
     ways = []
     for m in maps().values():
-        by_tag = {t: [x for x in m["modules"] if t in x["gives"]] for t in tags}
+        by_tag = {t: [x for x in m["modules"] if t in x["gives"] and not x.get("stays")] for t in tags}
         if not all(by_tag.values()):
             continue
         givers = {x["id"] for xs in by_tag.values() for x in xs}
@@ -350,11 +350,11 @@ def compare(asked: dict[str, Any], given: dict[str, Any]) -> dict[str, Any]:
         return {"verdict": NOT_KNOWN, "why": "no voltage is given for " + ("either" if not v and not w else "what is asked" if not v else "what is offered")}
     by_model = "v_by_model" in wants and v[0] != v[1]
     low, high = (v[0] * 0.95, v[0] * 1.05) if by_model or v[0] == v[1] else v
-    limit = max(high, *_range({"v": wants.get("limit_v", 0)}, "v"))
+    limit = max(high, *_range({"v": wants.get("limit_v", wants.get("full_v", 0))}, "v"))
     least, most = _draw(wants)
     watts = _range(wants, "w")
     word = "or" if by_model else "to"
-    stands = f" (and stands {limit:g} V at most)" if "limit_v" in wants else ""
+    stands = f" (and stands {limit:g} V at most)" if "limit_v" in wants else f" (its own pack gives up to {limit:g} V)" if "full_v" in wants else ""
     volts = f"it asks {_said(v, 'V', word)}{' by model' if by_model else ''}{stands} and is given {_said(w, 'V')}"
 
     # what a converter between the two would leave, in W, and what it would have to be
@@ -378,6 +378,8 @@ def compare(asked: dict[str, Any], given: dict[str, Any]) -> dict[str, Any]:
         why = volts + ("; that is above both, so whichever yours is may die" if by_model and w[1] > v[1] * 1.05 else f"; the {v[0]:g} V one dies of that, so read which one yours is" if by_model else f"; only one that never gives more than {limit:.3g} V may be joined directly" if w[0] <= high else "")
         return {"verdict": DESTROYS, "why": f"{why}. It is also too weak: {weak}"} if hopeless else {"verdict": DESTROYS, "why": f"{why}. Missing: {piece}; {power}", "missing": piece}
     if w[1] < low:
+        if (begins := wants.get("start_v")) and w[0] > begins and not hopeless:  # a motor under its volts harms nothing and moves
+            return {"verdict": LOW, "why": f"{volts}. It begins to move at about {begins:g} V, so it moves slowly and weakly here: right for a first test, too little for its work, which takes {piece}", "missing": piece}
         return {"verdict": WEAK, "why": weak + turns} if hopeless else {"verdict": NO_FIT, "why": f"{volts}, which is too low. Missing: {piece}; {power}", "missing": piece}
 
     # From here the voltage does no harm. Is there enough current as it stands?

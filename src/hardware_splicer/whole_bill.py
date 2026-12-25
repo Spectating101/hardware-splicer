@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from . import asked_and_sold, price_clerk, price_evidence as pe
+from . import asked_and_sold, design_papers, price_clerk, price_evidence as pe
 
 PARCEL_NTD = 60.0          # what the sellers that did say asked for a small parcel: 10 of them on 24 Dec 2026 came to NT$58 on average
 FROM_ABROAD_NTD = 300.0
@@ -51,6 +51,8 @@ def bill(bom: Any, answers: dict[str, Any], checks: dict[str, Any], budget: floa
     """{sellers: [{shop, name, parts, parts_ntd, delivery_ntd, estimated, at_least}], no_shop: {parts, parts_ntd}, parts_ntd, delivery_ntd, delivery_estimated, total_ntd, budget_ntd,
     over_ntd, elsewhere: [{part, shop, name, ntd, link, saves_ntd}], basis}. None where nothing is bought."""
     lines = [q for q in bom if isinstance(q, dict) and pe.bought(q)] if isinstance(bom, list) else []
+    sent = [q for q in lines if design_papers.is_delivery(_named(q))]  # the list says itself what the sending costs: then nothing is reckoned on top of it
+    lines = [q for q in lines if q not in sent]
     if not lines:
         return None
     by: dict[str, dict[str, Any]] = {}
@@ -95,8 +97,11 @@ def bill(bom: Any, answers: dict[str, Any], checks: dict[str, Any], budget: floa
         if best:
             elsewhere.append(best)
     parts = sum(r["parts_ntd"] for r in by.values()) + loose["parts_ntd"]
-    delivery = sum(r["delivery_ntd"] for r in by.values())
+    if sent:
+        for r in by.values():
+            r.update(delivery_ntd=0.0, said=True)
+    delivery = sum(r["delivery_ntd"] for r in by.values()) + sum((pe._price_ntd(q) or 0.0) * float(q.get("qty") or 1) for q in sent)
     total = round(parts + delivery)
-    return {"sellers": sorted(({"shop": r["shop"], "name": r["name"], "parts": r["parts"], "parts_ntd": round(r["parts_ntd"]), "delivery_ntd": round(r["delivery_ntd"]), "estimated": not r["said"], "at_least": r["shop"] in MARKETS and not r["name"] and r["parts"] > 1} for r in by.values()), key=lambda r: (-r["parts"], -r["parts_ntd"])),
+    return {"sellers": sorted(({"shop": r["shop"], "name": r["name"], "parts": r["parts"], "parts_ntd": round(r["parts_ntd"]), "delivery_ntd": round(r["delivery_ntd"]), "estimated": not r["said"], "at_least": r["shop"] in MARKETS and not r["name"] and r["parts"] > 1 and not sent} for r in by.values()), key=lambda r: (-r["parts"], -r["parts_ntd"])),
             "no_shop": {"parts": loose["parts"], "parts_ntd": round(loose["parts_ntd"])}, "parts_ntd": round(parts), "delivery_ntd": round(delivery), "delivery_estimated": sum(1 for r in by.values() if not r["said"]),
             "total_ntd": total, "budget_ntd": budget, "over_ntd": max(0, round(total - budget)) if budget else None, "elsewhere": elsewhere, "basis": BASIS}

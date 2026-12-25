@@ -42,12 +42,15 @@ def brief(device: str, tool: str = "hs_splice_map") -> str:
         return ""
     proof = lambda row: splice_ask.proof(m, row["evidence"])["rests_on"]  # noqa: E731
     parts = [(f"**{m['made_by'][0].upper()}{m['made_by'][1:]}.** " if m.get("made_by") else "") + f"HS's map of `{m['id']}` (seen on {', '.join(e['model'] for e in m['examined'][:4])}; the one in hand may differ). All of it, with sources: `{tool}` {{\"device\": \"{m['id']}\", \"modules\": [...]}}.", "", "Modules:"]
-    useless = [x["id"] for x in m["modules"] if x["alone"] == "no" and not any(x["id"] in s["keep"] for s in m["splices"])]
+    shut = [x for x in m["modules"] if x.get("stays")]
+    useless = [x["id"] for x in m["modules"] if x["alone"] == "no" and x not in shut and not any(x["id"] in s["keep"] for s in m["splices"])]
     for x in m["modules"]:
-        if x["id"] in useless:
+        if x["id"] in useless or x in shut:
             continue
         needs = "; ".join(f"{n['what']}{' by ' + n['by'] if n.get('by') else ''}{' (' + _figures(n['figures']) + ')' if n.get('figures') else ''}" for n in x["needs"])
         parts.append(f"- `{x['id']}`: {_short(x['function'], 14)}. Elsewhere: {x['alone']}." + (f" Needs {needs}." if needs else ""))
+    if shut:
+        parts.append(f"- NEVER opened, taken out or joined to: {', '.join(f'`{x['id']}`' for x in shut)}. {shut[0]['stays']['say']}")
     if useless:
         parts.append(f"- of no use elsewhere: {', '.join(f'`{i}`' for i in useless)}")
     rest: list[tuple[str, list[str]]] = [

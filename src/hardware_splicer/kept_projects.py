@@ -2,8 +2,10 @@
 
 The folder has ``project.json`` at its top (schema ``hs.project.v1``): what the thing is, its pictures, models, parts with prices,
 steps, tests, reviews and what is still open. ``read`` checks it and gives every problem at once in plain words; ``keep`` copies the
-files it names into HS's state, where the build routes serve them. Keeping reports what the folder says: it tests nothing and
-makes no design more ready than it was. The same ``slug`` again is a new version of the same project.
+files it names into HS's state, where the build routes serve them, and with them what belongs to a design and no paper names: the whole
+``design`` of a job, and beside it the job's tests, rules, shop answers, readings and simulated run, so that a kept project can be tested
+again. Keeping reports what the folder says: it tests nothing and makes no design more ready than it was. The same ``slug`` again is a
+new version of the same project.
 
     hs-project check FOLDER      say what is wrong with it, keep nothing
     hs-project keep FOLDER       keep it (HARDWARE_SPLICER_STATE_DIR says where)
@@ -25,13 +27,15 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from . import builds, design_papers
+from . import builds, design_papers, price_evidence, splice_record, whole_bill
 from .agent_run_receipts import RunUnavailable
 
 FILE = "project.json"
 SCHEMA = "hs.project.v1"
 FOLDER = "design"  # where the copy lies in the job folder, so the build routes find its files
 FIELDS = {"schema", "slug", "title", "summary", "standing", "goal", "budget_ntd", "have", "pictures", "models", "parts", "steps", "tests", "reviews", "open", "docs"}
+BESIDE = ("acceptance.py", "function_spec.json", "job_spec.json", "request.txt", "rules.json", ".hs-job.json", "price_answers.json", "price_checks.json", "owned.json", "inventory.json",
+          "design_research.json", "result.json", "rulings.json", "playback.json", "splice.json", "reviews", "disputes")  # where a build has them: beside its design
 MAX_FILES, MAX_BYTES = 500, 256 * 1024 * 1024
 OLD_S = 24 * 3600
 _KEEP = threading.Lock()
@@ -191,8 +195,11 @@ def read(folder: Path | str) -> dict[str, Any]:
             if (folder / p).stat().st_size > builds.MAX_MODEL_BYTES:
                 r.no(f"{where}: the model is over {builds.MAX_MODEL_BYTES // 1024 // 1024} MB, too large to show.")
         r.text(row, "name", where)
-    for where, row in r.rows(doc, "parts", "name", {"name", "qty", "from", "donor", "unit_ntd", "price", "seen_on", "link", "note", "delivery"}):
+    for where, row in r.rows(doc, "parts", "name", {"number", "name", "qty", "from", "donor", "unit_ntd", "price", "seen_on", "link", "note", "delivery"}):
         _part(r, where, row)
+    numbers = [str(p["number"]) for p in doc.get("parts") or [] if isinstance(p, dict) and p.get("number")]
+    for n in sorted({n for n in numbers if numbers.count(n) > 1}):
+        r.no(f"parts: the number {n} stands on more than one line; it has to mean one.")
     for where, row in r.rows(doc, "steps", "title", {"title", "text", "picture", "check"}):
         r.text(row, "title", where)
         r.text(row, "text", where)
@@ -225,19 +232,26 @@ def read(folder: Path | str) -> dict[str, Any]:
         r.text(row, "name", where)
         found = r.path(row.get("path"), where, folder_ok=True)
         docs += [{"path": p, "name": row.get("name") if p == row.get("path") else f"{row.get('name')}: {p[len(str(row['path'])) + 1:]}"} for p in found]
-    files = sorted(set(r.files))
+    files = sorted({*r.files, *_unnamed(folder)})
     if len(files) > MAX_FILES or sum((folder / p).stat().st_size for p in files) > MAX_BYTES:
-        r.no(f"the project names {len(files)} files; at most {MAX_FILES} and {MAX_BYTES // 1024 // 1024} MB are kept.")
+        r.no(f"the project has {len(files)} files; at most {MAX_FILES} and {MAX_BYTES // 1024 // 1024} MB are kept.")
     if r.problems:
         raise NotAProject(r.problems)
-    return {**{k: doc.get(k) or [] for k in ("have", "pictures", "models", "parts", "steps", "tests", "reviews", "open")},
+    return {"own_list": bool(doc.get("parts")), **{k: doc.get(k) or [] for k in ("have", "pictures", "models", "parts", "steps", "tests", "reviews", "open")},
             **{k: doc[k] for k in ("schema", "title", "summary", "standing", "goal")}, "budget_ntd": doc.get("budget_ntd"),
-            "docs": docs, "slug": slug_of(doc), "files": files}
+            "docs": docs, "slug": slug_of(doc), "files": files, **({} if doc.get("parts") else {"parts": rows_of(folder)})}
+
+
+def _unnamed(folder: Path) -> list[str]:
+    """Files of a design that its papers need not name: all of a job's ``design``, the list of the bodies beside a model, the model that is shown coming together."""
+    top = design_papers.home(folder)
+    whole = top != folder and (top / "machine.json").is_file()
+    return [p.relative_to(folder).as_posix() for p in design_papers.files(top) if not p.is_symlink() and (whole or p.name.endswith(".parts.json") or p in (top / "machine.json", top / design_papers.STAGE))]
 
 
 def _part(r: _Reader, where: str, row: dict) -> None:
     r.text(row, "name", where)
-    for key in ("donor", "note"):
+    for key in ("number", "donor", "note"):
         r.text(row, key, where, need=False)
     if r.number(row, "qty", where) in (None, 0):
         r.no(f"{where}: 'qty' says how many; it must be more than 0.")
@@ -259,6 +273,24 @@ def _part(r: _Reader, where: str, row: dict) -> None:
         r.no(f"{where}: 'link' must be a web address.")
 
 
+def _job_of(folder: Path) -> Path:
+    """Where a job's own papers lie for a project's folder: in it, or beside it once it is kept."""
+    return folder.parent if folder.name == FOLDER else folder
+
+
+def rows_of(folder: Path) -> list[dict[str, Any]]:
+    """The rows of the page out of a job's own parts list, where the project's papers bring none: then there is one list, and one sum."""
+    machine, out = design_papers.load(folder).machine, []
+    for line, r in zip([q for q in machine.get("bom") or [] if isinstance(q, dict)], builds._parts(machine, set(), {}, _job_of(folder))["rows"]):
+        said, day = r["price"] or {}, str((r["price"] or {}).get("seen") or "")[:10]
+        shop = said.get("state") == "found" and r["link"] and re.fullmatch(r"\d{4}-\d\d-\d\d", day)
+        note = "; ".join(str(n)[:200] for n in (line.get("why_not_salvaged"), not shop and said.get("why")) if n)
+        out.append({"name": r["name"], "qty": r["qty"], "from": "own" if r["yours"] else "salvage" if r["reused"] else "buy", **({"number": str(r["part_number"])} if r["part_number"] else {}), **({"note": note} if note else {}),
+                    **({"donor": str(line.get("owned") or line.get("donor") or "")} if r["reused"] else {}), **({"link": r["link"]} if r["link"] else {}), **({"seen_on": day} if shop else {}),
+                    **({"unit_ntd": r["unit_ntd"], "price": ("used" if line.get("origin") == "used" else "shop") if shop else "estimate"} if said and r["unit_ntd"] is not None else {})})
+    return out
+
+
 # ------------------------------------------------------------------------------------------------------------ keeping
 
 def kept() -> list[dict[str, Any]]:
@@ -274,28 +306,60 @@ def kept() -> list[dict[str, Any]]:
     return out
 
 
-def keep(folder: Path | str) -> dict[str, Any]:
-    """Copy a checked project into HS's state. One that is kept already, to the last byte, comes back as it is, ``unchanged``."""
+def beside(folder: Path) -> list[str]:
+    """Which of a job's own papers (``BESIDE``) lie in a folder."""
+    return [p.relative_to(folder).as_posix() for name in BESIDE for p in ([folder / name] if (folder / name).is_file() else sorted((folder / name).rglob("*")))
+            if p.is_file() and not p.is_symlink() and "pack" not in p.relative_to(folder).parts]
+
+
+def number(home: Path, parts: list[dict[str, Any]]) -> None:
+    """The record of a new version's joins and bodies with the numbers of its lines in place of their names."""
+    record = splice_record.load(home)
+    if any(record.get(k) for k in (*splice_record.LISTS, "links")):
+        splice_record.save(home, splice_record.numbered(record, with_numbers(home, parts)))
+
+
+def with_numbers(job: Path, parts: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The rows of a project's page, each with the number that its line has in machine.json: the line of the very same name."""
+    lines = [(line.name, n) for n, (_, line) in design_papers.load(job).numbered().items()]
+    names = [name for name, _ in lines]
+    return [{**r, "number": n} if (n := r.get("number") or next((n for name, n in lines if name == r["name"].strip() and names.count(name) == 1), None)) else r for r in parts]
+
+
+def carry(folder: Path, to: Path) -> None:
+    """A job's own papers, copied."""
+    for rel in beside(folder):
+        (to / rel).parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        shutil.copyfile(folder / rel, to / rel)
+
+
+def keep(folder: Path | str, job: Path | None = None) -> dict[str, Any]:
+    """Copy a checked project into HS's state. One that is kept already, to the last byte, comes back as it is, ``unchanged``. ``job``: where its tests, rules and
+    answers lie, where that is not the folder: those of an earlier version, never the ones that an agent could write."""
     folder = Path(folder).expanduser()
+    papers = Path(job or folder)
     with _KEEP:
         project = read(folder)
         build_id = uuid.uuid4().hex[:12]
-        job = builds.root() / build_id
+        home = builds.root() / build_id
         try:
             for rel in [FILE, *project["files"]]:
-                to = job / FOLDER / rel
+                to = home / FOLDER / rel
                 to.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
                 shutil.copyfile(folder / rel, to)
-            project = read(job / FOLDER)  # what was copied is what is kept, whatever happened to the folder meanwhile
-            digest = _digest(job / FOLDER, [FILE, *project["files"]])
+            carry(papers, home)
+            project = read(home / FOLDER)  # what was copied is what is kept, whatever happened to the folder meanwhile
+            digest = _digest(home / FOLDER, [FILE, *project["files"]])
+            papers_as_found = _digest(home, beside(home))
+            number(home, project["parts"])
             before = max((s for s in kept() if s.get("slug") == project["slug"]), key=lambda s: s.get("version") or 0, default=None)
-            if before and before.get("digest") == digest:
-                shutil.rmtree(job)
+            if before and before.get("digest") == digest and _digest(was := Path(before["job_dir"]), beside(was)) in (papers_as_found, _digest(home, beside(home))):
+                shutil.rmtree(home)
                 return {**before, "unchanged": True}
             now = time.time()
             state: dict[str, Any] = {
                 "id": build_id, "kind": "build", "kept": True, "slug": project["slug"], "version": (before.get("version") or 0) + 1 if before else 1,
-                "state": "done", "stage": "finished", "title": project["title"], "job_dir": str(job), "standing": project["standing"], "digest": digest,
+                "state": "done", "stage": "finished", "title": project["title"], "job_dir": str(home), "standing": project["standing"], "digest": digest,
                 "request": {"goal": project["goal"], "budget_ntd": project["budget_ntd"],
                             "have": [{"name": h["name"], "condition": h.get("note") or ""} for h in project["have"]]},
                 "model": None, "started_at": now, "finished_at": now, "turns": [], "result": None, "buildability_gate": None, "error": None,
@@ -303,7 +367,7 @@ def keep(folder: Path | str) -> dict[str, Any]:
                 **({"after": before["id"]} if before else {})}
             os.close(builds.receipts().begin(state))
         except BaseException:
-            shutil.rmtree(job, ignore_errors=True)
+            shutil.rmtree(home, ignore_errors=True)
             raise
         return state
 
@@ -317,15 +381,25 @@ def _digest(folder: Path, files: list[str]) -> str:
 
 # ----------------------------------------------------------------------------------------------------------- showing
 
-def cost(parts: list[dict[str, Any]]) -> dict[str, Any]:
+def cost(parts: list[dict[str, Any]], bill: dict[str, Any] | None = None) -> dict[str, Any]:
+    """What the rows come to, by the kind of price. ``bill``: the same list with its delivery (``whole_bill``), where the rows are the job's own list."""
     sums = {"shop": 0.0, "used": 0.0, "estimate": 0.0}
     for p in parts:
         if p.get("unit_ntd") is not None:
             sums[p["price"]] += p["qty"] * p["unit_ntd"]
     sent = [p for p in parts if p.get("delivery") is True or design_papers.is_delivery(p["name"])]
     # a list without a line for it is a sum without delivery, and says so: a turntable once stood at NT$699 under a budget of 700 and cost 1,240 at the door
+    if bill:
+        return {**cost(parts), **{k: bill[k] for k in ("total_ntd", "delivery_ntd", "delivery_estimated")}, "at_least": any(s["at_least"] for s in bill["sellers"])}
     return {"total_ntd": round(sum(sums.values())), **{k: round(v) for k, v in sums.items()}, "delivery_ntd": round(sum(p["qty"] * (p.get("unit_ntd") or 0) for p in sent)) if sent else None,
             "unpriced": sum(1 for p in parts if p["from"] == "buy" and p.get("unit_ntd") is None)}
+
+
+def _second_list(job: Path, parts: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """An older version may have its parts twice, on its page and in machine.json, which HS's tests read. Where the two differ this is the other one's sum."""
+    lines = [line for _, line in design_papers.load(job).numbered().values()]
+    total = round(sum(line.qty * (line.price or 0) for line in lines))
+    return {"lines": len(lines), "total_ntd": total} if lines and (len(lines) != len(parts) or abs(total - cost(parts)["total_ntd"]) > 1) else None
 
 
 _OWN = re.compile(r"own-(\d+)")
@@ -343,11 +417,16 @@ def _called(donor: Any, have: list[dict[str, Any]]) -> Any:
 
 def view(state: dict[str, Any]) -> dict[str, Any]:
     """The project as the page shows it: every path is the one the build routes take, and every old thing has its name."""
-    p = read(Path(state["job_dir"]) / FOLDER)
-    p["parts"] = [{**r, "donor": _called(r["donor"], p.get("have") or [])} if r.get("donor") else r for r in p["parts"]]
+    job = Path(state["job_dir"])
+    p = read(job / FOLDER)
+    if p.pop("own_list"):
+        p["cost"] = {**cost(p["parts"]), **({"other": other} if (other := _second_list(job, p["parts"])) else {})}
+    else:
+        p["cost"] = cost(p["parts"], whole_bill.bill(design_papers.machine(job).get("bom"), *price_evidence.recorded(job), p["budget_ntd"]))
+    p["parts"] = [{**r, "donor": _called(r["donor"], p.get("have") or [])} if r.get("donor") else r for r in with_numbers(job, p["parts"])]
     here = lambda row, key="path": {**row, key: f"{FOLDER}/{row[key]}"} if row.get(key) else row  # noqa: E731
     return {**{k: v for k, v in p.items() if k != "files"}, **{k: [here(r) for r in p[k]] for k in ("pictures", "models", "reviews", "docs")},
-            "steps": [here(s, "picture") for s in p["steps"]], "cost": cost(p["parts"])}
+            "steps": [here(s, "picture") for s in p["steps"]]}
 
 
 _HEAD = re.compile(r"^#{1,4}\s+(?:(?:step|part)\s+)?(\d{1,2}|[A-Z])[.:)]\s+(.+?)\s*$", re.I | re.M)
@@ -392,7 +471,7 @@ def restore(build_id: str) -> dict[str, Any]:
     state = builds.receipts().get(build_id)
     if not state.get("kept"):
         raise builds.BuildError("Only a kept project has versions to go back to.")
-    return keep(Path(state["job_dir"]) / FOLDER)
+    return keep(Path(state["job_dir"]) / FOLDER, Path(state["job_dir"]))
 
 
 def made(state: dict[str, Any]) -> dict[str, Any]:

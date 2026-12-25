@@ -21,13 +21,13 @@ export function Have({ model, onPick, chip: Chip }) {
 export function joinRows(found, parts = []) {
   if (!found) return [];
   // a design names its lines by their numbers ("LEAD-1 identity contact"); a person reads what the thing is
-  const plain = (text = "") => { const first = text.split(" ")[0]; const p = parts.find((x) => x.number && x.number === first); return p ? `${shortName(p.name)}${text.slice(first.length)}` : text; };
+  const plain = (text = "") => { const first = parts.some((x) => x.number && x.number === text) ? text : text.split(" ")[0]; const p = parts.find((x) => x.number && x.number === first); return p ? `${shortName(p.name)}${text.slice(first.length)}` : text; };
   const joined = new Map((found.joins ?? []).filter((j) => j.need).map((j) => [j.need, j]));
   return [
     ...(found.needs ?? []).map((n) => { const j = joined.get(n.key); return { key: `n:${n.key}`, need: n, join: j ?? null, state: j ? j.state : "open", title: j ? `${shortName(j.a)} → ${n.part}${n.by ? `, ${n.by}` : ""}` : asks(n), on: [n.device, n.part, j?.a] }; }),
     ...(found.without ?? []).map((w) => { const own = w.models.some((m) => m.length > 4 && w.device.toLowerCase().includes(m.toLowerCase().replace(/^xiaomi /, "").replace(/ \(.*/, "")));
       return { key: `w:${w.device}`, without: w, own, state: w.then === "stops" ? "refused" : w.then === "works" && own ? "fits" : "not_known", title: `${w.device} without ${w.names.map((n) => n.split(/ with | \(/)[0].toLowerCase()).join(", ")}`, on: [w.device, ...w.names] }; }),
-    ...(found.joins ?? []).filter((j) => !j.need).map((j, i) => ({ key: `j:${i}`, join: { ...j, a: plain(j.a), b: plain(j.b) }, state: j.state === "not_known" && j.claimed === "fits" ? "drawn" : j.state ?? "not_known", // the design says so, and HS has nothing to hold it against
+    ...(found.joins ?? []).filter((j) => !j.need).map((j, i) => ({ key: `j:${i}`, join: { ...j, a: plain(j.a), b: plain(j.b) }, lines: j.lines, state: j.state === "not_known" && j.claimed === "fits" ? "drawn" : j.state ?? "not_known", // the design says so, and HS has nothing to hold it against
       title: `${plain(j.a)} → ${plain(j.b)}`, on: [plain(j.a), plain(j.b)] })),
   ];
 }

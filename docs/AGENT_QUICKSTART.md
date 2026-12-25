@@ -169,8 +169,8 @@ A design made outside HS's own designers can sit in "My projects" beside the bui
  "goal": "Make me a desk lamp from my old scanner.", "have": [{"name": "old scanner", "note": "glass cracked"}],
  "pictures": [{"path": "pictures/lamp.png", "caption": "The lamp, lit", "kind": "picture"}],
  "models": [{"path": "cad/lamp.step", "name": "The lamp"}],
- "parts": [{"name": "Light bar", "qty": 1, "from": "salvage", "donor": "old scanner"},
-           {"name": "12 V adapter", "qty": 1, "from": "buy", "unit_ntd": 120, "price": "estimate"}],
+ "parts": [{"number": "BAR-1", "name": "Light bar", "qty": 1, "from": "salvage", "donor": "old scanner"},
+           {"number": "PSU-1", "name": "12 V adapter", "qty": 1, "from": "buy", "unit_ntd": 120, "price": "estimate"}],
  "steps": [{"title": "Take out the light bar", "text": "Four screws.", "check": "It lights at 12 V."}],
  "tests": [{"says": "Stays under 50 C", "result": "not_tested", "how": "by hand"}],
  "reviews": [], "open": [{"says": "Which plug the adapter needs", "blocks": true}],
@@ -184,7 +184,12 @@ hs-project keep FOLDER    # or: POST /v1/builds/keep {"folder": "/whole/path"}
 
 `state` is `reviewed` (needs a row in `reviews`), `design` or `unfinished`. A price says whether it is `shop`, `used` (both with `link` and
 `seen_on`) or `estimate`; a test that passed or failed says how: `simulated`, `calculated`, `read` or `by hand`. Models may be STEP, STL, GLB or a KiCad
-board. Only files named in `project.json` are copied. The same `slug` again makes a new version. HS shows what the folder says and tests none of it.
+board. The same `slug` again makes a new version. HS shows what the folder says and tests none of it.
+
+A line's `number` never changes and means one line; `splice.json` beside `project.json` names the lines by it (`links` from a body of the model to its line,
+`joins`, `steps`, `about`). Where the folder is a whole job of HS (`design/machine.json`, `acceptance.py`), leave `parts` out: the page, the sum with its
+delivery and HS's tests then read the one list in `machine.json`, with its `part_number`. The files named in `project.json` are copied, and of a job also its
+whole `design` with `design/stage.glb` (the model that is shown coming together), its tests, rules, shop answers, readings and simulated run.
 
 ## 7. Troubleshooting
 

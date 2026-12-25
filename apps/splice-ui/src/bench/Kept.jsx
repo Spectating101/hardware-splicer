@@ -8,7 +8,7 @@ import { About } from "./deskContext.jsx";
 import { Standing } from "./Frame.jsx";
 import { Guide, nextStep, readDone } from "./Guide.jsx";
 import { Icon } from "./icons.jsx";
-import { Files } from "./ProjectPanels.jsx";
+import { Files, Parts } from "./ProjectPanels.jsx";
 import { named } from "./markdown.jsx";
 import { ofBuild, projectLinks, READS } from "./projectLinks.js";
 
@@ -22,36 +22,15 @@ const sentence = (t = "") => (/[.!?]$/.test(t.trim()) ? t.trim() : `${t.trim()}.
 export function costSays(cost) {
   if (!cost) return "";
   const said = [[cost.shop, "shop prices"], [cost.used, "used prices"], [cost.estimate, "estimated"]].filter(([v]) => v > 0).map(([v, what]) => `${ntd(v)} ${what}`);
-  return `${said.join(", ")}${cost.unpriced ? `${said.length ? ". " : ""}${count(cost.unpriced, "part")} without a price` : ""}`;
+  return `${said.join(", ")}${cost.unpriced ? `${said.length ? ". " : ""}${count(cost.unpriced, "part")} without a price` : ""}.`;
 }
 
 /** The counts of a kept project's own tests. */
 export const tally = (tests = []) => ({ worked: tests.filter((t) => t.result === "passed").length, failed: tests.filter((t) => t.result === "failed").length, open: tests.filter((t) => t.result === "not_tested").length });
 
-function PartTable({ rows, free }) {
-  return (
-    <table className="wb-table bd-parts">
-      <colgroup><col /><col className="is-qty" /><col className="is-cost" /></colgroup>
-      <thead><tr><th scope="col">Part</th><th scope="col" className="num">Qty</th><th scope="col" className="num">NT$ each</th></tr></thead>
-      <tbody>{rows.map((r, i) => <tr key={i}>
-        <th scope="row">{r.name}{r.donor && <small>Out of {r.donor}</small>}{r.note && <small>{r.note}</small>}{r.link && <small><a href={r.link} target="_blank" rel="noreferrer noopener">Where it was seen</a></small>}</th>
-        <td className="num">{r.qty}</td>
-        <td className="num">{r.unit_ntd == null ? <small className="bd-price">{free ? "yours" : "no price yet"}</small> : <>{r.unit_ntd.toLocaleString("en-US")}<small className="bd-price">{[PRICE[r.price], r.seen_on && day(r.seen_on)].filter(Boolean).join(", ")}</small></>}</td>
-      </tr>)}</tbody></table>
-  );
-}
-
-function KeptParts({ project }) {
-  const groups = [["own", "What you have"], ["salvage", "Out of old devices"], ["buy", "To buy"]].map(([from, title]) => [from, title, project.parts.filter((p) => p.from === from)]).filter(([, , rows]) => rows.length);
-  if (!groups.length) return <p className="bd-quiet">There is no parts list yet.</p>;
-  return (
-    <>
-      <p className="bd-says"><strong>{ntd(project.cost.total_ntd)} in all.</strong> {costSays(project.cost)}{costSays(project.cost) && "."}</p>
-      {noDelivery(project) && <p className="bd-error">{noDelivery(project)}</p>}
-      {groups.map(([from, title, rows]) => <section key={from}><h3>{title} <span className="bd-n">{rows.length}</span></h3><PartTable rows={rows} free={from === "own"} /></section>)}
-    </>
-  );
-}
+/** A project page's own list in the form that a job's list has, so that one panel shows both. */
+const listOf = (project) => ({ total_ntd: project.cost.total_ntd, says: costSays(project.cost), warns: noDelivery(project), other: project.cost.other, rows: project.parts.map((p) => ({ ...p, reused: p.from === "own", old: p.from === "salvage",
+  yours: "yours", says: [p.donor && `Out of ${p.donor}.`, p.note].filter(Boolean).join(" "), price: { says: [PRICE[p.price], p.seen_on && day(p.seen_on)].filter(Boolean).join(", ") } })) });
 
 function TestList({ rows, links }) {
   return <ul className="bd-tested">{rows.map((t, i) => <li key={i} data-is={t.result}><strong>{t.says}</strong>
@@ -101,7 +80,7 @@ function KeptOverview({ build, project, files, links, onPanel, onAgain }) {
   const { worked, failed, open } = tally(project.tests);
   const at = nextStep(project.steps, readDone(project.slug ?? build.id));
   const goes = [
-    project.parts.length > 0 && ["parts", "Parts and cost", `${count(project.parts.length, "part")}, ${ntd(project.cost.total_ntd)}${noDelivery(project) ? " without delivery" : ""}`],
+    project.parts.length > 0 && ["parts", "Parts and cost", `${count(project.parts.length, "part")}, ${project.cost.at_least ? "at least " : ""}${ntd(project.cost.total_ntd)}${noDelivery(project) ? " without delivery" : ""}`],
     project.steps.length > 0 && ["steps", "Build steps", at === 0 ? count(project.steps.length, "step") : at >= project.steps.length ? `All ${project.steps.length} done` : `${project.steps.length} steps, next: ${project.steps[at].title}`],
     ["tests", "Tests", project.tests.length ? [worked && `${worked} ${worked === 1 ? "checks" : "check"} out`, failed && `${failed} ${failed === 1 ? "does" : "do"} not`, open && `${open} not tested`].filter(Boolean).join(", ") : "Nothing tested"],
     ["files", "Files", `${count(files.length, "file")}${project.docs.length ? `, ${project.docs.length === 1 ? "1 document" : `${project.docs.length} documents`} to read` : ""}`],
@@ -147,7 +126,7 @@ export function KeptPage({ build, made, action, newest, onOpen, panel, onPanel, 
   const hands = project.tests.filter((t) => t.result === "not_tested");
   const panels = [
     ["overview", "Overview", <KeptOverview build={build} project={project} files={made.files} links={toStep} onPanel={onPanel} onAgain={onAgain} />],
-    ["parts", "Parts and cost", <KeptParts project={project} />],
+    ["parts", "Parts and cost", <Parts parts={made.parts?.rows.length ? made.parts : listOf(project)} />],
     ["steps", "Build steps", project.steps.length ? <Guide name={project.slug ?? build.id} id={build.id} steps={project.steps} links={links} ask={ask} onAt={setStep} onShow={project.models.length ? undefined : (path) => setShow({ path })}
       end={hands.length > 0 && <section><h3>Now try what nobody has tested</h3><TestList rows={hands} /></section>} /> : <p className="bd-quiet">Nobody has written the steps down yet.</p>],
     ["tests", "Tests", <KeptTests project={project} links={toStep} onRead={onRead} />],

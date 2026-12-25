@@ -666,3 +666,43 @@ def test_a_login_renewed_outside_makes_the_pass_stale(tmp_path, monkeypatch):
     assert not plug.stale(time.time())
     give("second")
     assert plug.stale(time.time())
+
+
+def test_a_kept_job_is_tested_again_with_hs_own_copy_of_its_tests(project, tmp_path, monkeypatch):
+    from hardware_splicer import machine_agent_loop as al, prompt_to_job as ptj, work_judge
+
+    folder = tmp_path / "job"
+    (folder / "design").mkdir(parents=True)
+    papers = json.loads((Path(project["job_dir"]) / "design/project.json").read_text())
+    (folder / "project.json").write_text(json.dumps({**papers, "slug": "lamp-job", "tests": [{"says": "the lamp comes on", "result": "passed", "how": "simulated"}, {"says": "It does not tip", "result": "passed", "how": "calculated"}]}))
+    (folder / "design/machine.json").write_text('{"bom": []}')
+    ptj.scaffold_job("A small lamp out of an old router that lights a desk.", folder, name="Lamp", rule_reader=lambda _: {"ran": False}, verify_mutants=False)
+    kept = kept_projects.keep(folder)
+    seen = []
+
+    def suite(job, design, **_):
+        seen.append((job, design.name, (job / "acceptance.py").read_text(), (design.parent / "acceptance.py").read_text()))
+        return {"ok": True, "failures": [], "report": {"function": {"rules": [{"says": "the lamp comes on", "result": "passed", "runs": 4}]}}}
+    monkeypatch.setattr(al, "run_suite", suite)
+    work_agents.add(Fake("ann"))
+    s = work_session.of(kept)
+    s.say(kept, "Make it pass\nRUN: echo 'print(1)' > design/acceptance.py; echo '# thinner' >> design/design/notes.md")
+    rests(s)
+    until(s, lambda: s.verdict())
+    job, design, ours, theirs = seen[-1]
+    assert job == s.own / "job" / kept["id"] and design == "design" and theirs == "print(1)\n" and "def run(" in ours
+    new = work_judge.keep(s)
+    assert (Path(new["job_dir"]) / "acceptance.py").read_text() == ours  # what the agent wrote over the tests goes nowhere
+    now = kept_projects.view(new)
+    assert [(t["says"], t["result"]) for t in now["tests"]] == [("the lamp comes on", "passed"), ("It does not tip", "not_tested"), ("HS's own tests, all of them, on this version", "passed")]
+    assert now["standing"]["state"] == "design" and now["standing"]["says"] == "Changed since version 1, tested again, and nobody has read it again"
+    assert kept_projects.beside(Path(kept["job_dir"])) and (Path(kept["job_dir"]) / "acceptance.py").read_text() == (folder / "acceptance.py").read_text()
+
+
+def test_what_hs_finds_makes_a_standing_worse_and_never_better():
+    from hardware_splicer import work_judge
+
+    before = {"slug": "x", "standing": {"state": "unfinished", "says": "No"}, "tests": []}
+    assert work_judge.honest(before, {}, 1, {"ok": True})["standing"]["state"] == "unfinished"
+    bad = work_judge.honest({**before, "standing": {"state": "reviewed", "says": "Yes"}}, {}, 1, {"failures": ["power: 5 W too much"]})
+    assert bad["standing"]["state"] == "unfinished" and bad["tests"][-1]["result"] == "failed" and "5 W" in bad["tests"][-1]["note"]
