@@ -68,9 +68,12 @@ def band(pts, w, z0, z1, r=.8):
 class cable:
     """a round cable along a smooth line through the points: a light tube on the screen, a solid in the STEP"""
     def __init__(s, pts, d): s.pts, s.d = [tuple(map(float, p)) for p in pts], d
-    def mesh(s):
+    def line(s, n=400):
+        """``n`` points of the line it is really drawn along: what shines in a wire has to run where the wire lies"""
         from scipy.interpolate import CubicSpline
-        q = np.array(s.pts); at = np.concatenate([[0], np.cumsum(np.maximum(np.linalg.norm(np.diff(q, axis=0), axis=1), 1e-6)**.5)]); f = CubicSpline(at, q); fine = f(np.linspace(0, at[-1], 400)); u = np.diff(fine, axis=0); u /= np.maximum(np.linalg.norm(u, axis=1), 1e-9)[:, None]
+        q = np.array(s.pts); at = np.concatenate([[0], np.cumsum(np.maximum(np.linalg.norm(np.diff(q, axis=0), axis=1), 1e-6)**.5)]); return CubicSpline(at, q)(np.linspace(0, at[-1], n))
+    def mesh(s):
+        fine = s.line(); u = np.diff(fine, axis=0); u /= np.maximum(np.linalg.norm(u, axis=1), 1e-9)[:, None]
         keep, was = [0], u[0]                       # a new ring where it has turned by 9 degrees
         for i in range(1, 399):
             if u[i] @ was < .9877: keep.append(i); was = u[i]

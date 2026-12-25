@@ -1,6 +1,6 @@
 """The phone shop's test box, inside and out, drawn by skills/device-inside-model.md.
 Places: the design's own CAD script (spec/model.py) and its drawing of the controller board. Looks: the shops' pictures of the parts. Wires: the design's pin-to-pin table (93 lines); a wire's ends are from there, the way between them is drawn.
-cad-python testbox.py OUT.glb [--step]"""
+cad-python testbox.py OUT.glb [--step]     --running: the box shut, its looms as they lie then, and what moves in bodies of its own"""
 import math, sys, time
 from pathlib import Path
 HERE = Path(__file__).resolve().parent; sys.path[:0] = [str(HERE.parents[2]/"skills/inside_model"), str(HERE/"inside_model")]
@@ -11,7 +11,7 @@ t0 = time.time(); p = Plan(); A = {}
 CAD, SHOP, ROOM = "size and place: the design's CAD script", "looks: the shop's picture of it; place: the design's CAD script", "values: the design; that it lies on the controller board: its drawing; the exact holes: assumed"
 WAY = "both ends: the design's pin-to-pin table, line %s; its way between them: drawn"
 ZB = 15.6                                   # upper side of the controller board
-OPEN = -176                                 # the lid laid back like a book, about its left edge
+RUNNING = "--running" in sys.argv; OPEN = 0 if RUNNING else -176                                 # the lid laid back like a book, about its left edge
 
 # ---------------------------------------------------------------- surfaces
 G, W_ = (150, 154, 158), (222, 226, 230)
@@ -157,11 +157,17 @@ parts.pins(p, RB, 37.65, -50.5, zr, 6); RP = {n: (37.65+2.54*k, -50.5, zr+7.6) f
 kw = dict(around=True)
 new("Router adapter 12 V", "Out of a scrapped router, closed as it is; its label decides", CAD, None, "12 V plug-in adapter", **kw); put("Router adapter 12 V", p.box(-251, 94, -6, -179, 136, 24, 5, 3), "bakelite"); put("Router adapter 12 V", p.box(-245, 98, 24, -185, 132, 24.15, 1), "white", p.lay("label_box", -245, 98, -185, 132))
 new("Cable of the router adapter", "", CAD, None, "12 V plug-in adapter", **kw); put("Cable of the router adapter", p.cable([(-179, 115, 9), (-160, 113, 3), (-143, 84, 0), (-137, 44, 14), (-129, 29, 29), (-119, 28, 30)], 4), "wire_black"); turned("Cable of the router adapter", [(0, 0), (4.8, 0), (5, 3), (5, 13), (3.4, 18), (0, 18)], (-103, 28, 30), (-1, 0, 0), "bakelite")
-new("Router board under test", "Whatever is tried on OUT", CAD, None, "-", **kw); parts.module(p, "Router board under test", -165, -186, -55, -114, -6, "dut"); parts.chip(p, "Router board under test", -110, -154, 16, 16, -4.4, 1.5, None); put("Router board under test", p.box(-117, -185, -4.4, -67, -169, 8.6, .4), "tin"); [parts.can(p, "Router board under test", -152, y, -4.4, 8, 11) for y in (-130, -142)]
-parts.small_parts(p, "Router board under test", [(-164, -185), (-56, -185), (-56, -115), (-164, -115)], [(-118, -186, -66, -168), (-112, -156, -92, -136), (-158, -148, -146, -124)], -4.4, tries=260, seed=3, sizes=((2, 1.2, .6), (3.2, 1.6, .9), (1.6, .8, .6)))
-new("Phone battery under test", "One cell between 3.5 and 4.45 V, whole and in its own holder", CAD, None, "-", **kw); put("Phone battery under test", p.box(69, -185, -6, 121, -115, -1.8, 3, .6), "cell", p.lay("cell", 69, -185, 121, -115))
+DY, DX = (20, 22) if RUNNING else (0, 0)      # running, what is tried lies close to the posts
+new("Router board under test", "Whatever is tried on OUT", CAD, None, "-", **kw); parts.module(p, "Router board under test", -165+DX, -186+DY, -55+DX, -114+DY, -6, "dut"); parts.chip(p, "Router board under test", -110+DX, -154+DY, 16, 16, -4.4, 1.5, None); put("Router board under test", p.box(-117+DX, -185+DY, -4.4, -67+DX, -169+DY, 8.6, .4), "tin"); [parts.can(p, "Router board under test", -152+DX, y+DY, -4.4, 8, 11) for y in (-130, -142)]
+parts.small_parts(p, "Router board under test", [(-164+DX, -185+DY), (-56+DX, -185+DY), (-56+DX, -115+DY), (-164+DX, -115+DY)], [(-118+DX, -186+DY, -66+DX, -168+DY), (-112+DX, -156+DY, -92+DX, -136+DY), (-158+DX, -148+DY, -146+DX, -124+DY), (-100, -126, -56, -92)], -4.4, tries=260, seed=3, sizes=((2, 1.2, .6), (3.2, 1.6, .9), (1.6, .8, .6)))
+new("Phone battery under test", "One cell between 3.5 and 4.45 V, whole and in its own holder", CAD, None, "-", **kw); put("Phone battery under test", p.box(69, -185+DY, -6, 121, -115+DY, -1.8, 3, .6), "cell", p.lay("cell", 69, -185+DY, 121, -115+DY))
+def clip(q, x, y, z, mat, at=-1):
+    """a crocodile clip that bites a pad, its boot towards the lead"""
+    put(q, p.box(x-3.1, y+9, z+.6, x+3.1, y+27, z+7.4, 2.2, 1.2), mat); put(q, [p.poly([(x-2.4, y+10), (x+2.4, y+10), (x+1.3, y-9), (x-1.3, y-9)], z+k, z+k+.7, .4) for k in (.2, 4.2)], "steel"); put(q, [p.box(x-1.2, y-9+1.6*k, z+.9, x+1.2, y-8.4+1.6*k, z+1.5) for k in range(6)], "steel"); put(q, p.cyl(3, 6, x, y+8, z+.6), "steel")
+if RUNNING:
+    put("Router board under test", [p.box(x-4, -118, -4.4, x+4, -108, -4.25, .6) for x in (-88, -70)], "tin"); put("Phone battery under test", p.box(78, -99, -6, 116, -88, -4.6, .8), "solder_mask"); put("Phone battery under test", [p.box(x-4, -98, -4.6, x+4, -89.6, -4.45, .5) for x in (87, 107)], "gold"); put("Phone battery under test", [p.box(x-1, -103, -4.4, x+1, -95, -3.6, .3) for x in (92, 97, 102)], "flex")
 for n, x, x2, y2, zc, m in (("OUT red", -76, -85, -122, -2, "wire_red"), ("OUT black", -57, -70, -122, -2, "wire_black"), ("TEST red", 57, 100, -112, -1, "wire_red"), ("TEST black", 76, 112, -112, -1, "wire_black")):
-    q = new(f"Test lead {n}", "4 mm plug to crocodile clip"+("; its fuse F3, 2 A, sits in it" if n == "TEST red" else ""), CAD, None, "Test leads, 4 mm plugs", **kw); turned(q, [(0, 0), (4.6, 0), (4.6, 18), (3, 24), (0, 24)], (x, -77, 42), (0, -1, 0), "button_red" if "red" in n else "bakelite"); put(q, p.cable([(x, -100, 42), (x, -108, 34), ((x+x2)/2, -112, 8), (x2, y2+4, zc+3), (x2, y2-8, zc+1.5)], 3.2), m)
+    q = new(f"Test lead {n}", "4 mm plug to crocodile clip"+("; its fuse F3, 2 A, sits in it" if n == "TEST red" else ""), CAD, None, "Test leads, 4 mm plugs", **kw); turned(q, [(0, 0), (4.6, 0), (4.6, 18), (3, 24), (0, 24)], (x, -77, 42), (0, -1, 0), "button_red" if "red" in n else "bakelite"); put(q, p.cable(LEAD := [(x, -100, 42), (x, -108, 34), ((x+x2)/2, -112, 8), (x2, y2+4, zc+3), (x2, y2-8, zc+1.5)], 3.2), m); LEAD = LEAD if not RUNNING else (lambda a, b, e: [(x, -100, 42), (x, -107, 37), (x*.5+a*.5, -112, 22), (a, e+44-34, 6), (a, e+27, zc+3.4)])({"OUT red": -88, "OUT black": -70, "TEST red": 87, "TEST black": 107}[n], 0, -113 if "OUT" in n else -94); RUNNING and (UNITS[q]["parts"].pop(), clip(q, LEAD[-1][0], LEAD[-1][1]-27, -5, "button_red" if "red" in n else "bakelite"), put(q, p.cable(LEAD, 3.2), m)); UNITS[q]["runs"] = [{"is": n, "wire": "power" if "OUT" in n else "charge", "at": [(x, -62, 42)]+[tuple(map(float, q)) for q in cable(LEAD, 3.2).line(16)], "d": 3.2, "quiet": True}]
 
 # ---------------------------------------------------------------- wires, each from its line in the table
 a_ = math.radians(OPEN)
@@ -170,7 +176,7 @@ def L(q):
     x, y, z = q[0]+100, q[1], q[2]-60; return (x*math.cos(a_)+z*math.sin(a_)-100, y, -x*math.sin(a_)+z*math.cos(a_)+60)
 def wire(name, a, b_, d, mat, is_, kind, line, says=None, figures=None, via=(), of=None, frm=None, to=None, quiet=True, flows=False, open_=False, lift=9):
     a, b_ = tuple(map(float, a)), tuple(map(float, b_)); way = list(via) or [((a[0]*.8+b_[0]*.2), (a[1]*.8+b_[1]*.2), max(a[2], b_[2])+lift), ((a[0]*.2+b_[0]*.8), (a[1]*.2+b_[1]*.8), max(a[2], b_[2])+lift)]; pts = [a, *way, b_]
-    unit(name, says or "", WAY % line, 2, None, False, runs=[dict({"is": is_, "wire": kind, "a": frm, "b": to, "at": pts, "d": d}, **({"figures": figures} if figures else {}), **({"quiet": True} if quiet else {}), **({"flows": True} if flows else {}))], bom="Wire AWG 20" if d > 1.5 else "Wire and rubber from scrap", **({"when": "open"} if open_ else {}))
+    unit(name, says or "", WAY % line, 2, None, False, runs=[dict({"is": is_, "wire": kind, "a": frm, "b": to, "at": [tuple(map(float, q)) for q in cable(pts, d).line(22)], "d": d}, **({"figures": figures} if figures else {}), **({"quiet": True} if quiet else {}), **({"flows": True} if flows else {}))], bom="Wire AWG 20" if d > 1.5 else "Wire and rubber from scrap", **({"when": "open"} if open_ else {}))
     put(name, p.cable(pts, d), mat)
 T_, S_ = 1.9, 1.15; IN12, OUTL, SRC = {"v": 12, "a_max": 2}, {"v": 12, "a_max": 1.5}, {"v": [3.5, 21], "a_max": 2}
 hot = dict(quiet=False, flows=True)
@@ -203,8 +209,14 @@ looms = [("Orange wire, 5 V to the display", LCDPIN["VCC"], TOP["5V"], "wire_ora
     ("Brown-white wire, switch to D4", S4["test"], BOT["D4"], "wire_brown", "POWER or TEST", "signal", 86, "Closes D4 to GND on TEST", None, "Switch for POWER or TEST", NA), ("Brown wire, switch", S4["middle"], BOT["GND"], "wire_brown", "GND", "ground", 35, "", None, "Switch for POWER or TEST", NA),
     ("Orange wire, 5 V to the red button", NC[0], TOP["5V"], "wire_orange", "5 V", "low", 17, "5 V to the closed contact", {"v": 5}, NA, "Contacts of the red button"), ("Orange-white wire, back from the red button", NC[1], R["R6"][0], "wire_orange", "5 V through the red button", "low", 21, "5 V only while the red button is out", {"v": 5}, "Contacts of the red button", RS)]
 for k, (n, a, b_, m, is_, kind, line, says, fig, frm, to) in enumerate(looms):
+    if RUNNING:                        # shut: from the lid down along the left wall
+        wire(n, a, b_, S_, m, is_, kind, line, says, fig, [(a[0], a[1], a[2]-6-.3*k), (a[0]*.72-20, a[1]*.5, 49-.4*k), (-84+.35*k, -3+1.1*k, 43-.4*k), (b_[0]*.5-42, b_[1]*.7, 31+.4*k)], frm=frm, to=to); continue
     out = (a[0], a[1], a[2]-7-.35*k); run_ = (-93, -2+1.1*k*.6, a[2]-9 if a[2] < 60 else 52-.3*k); wire(n, L(a), b_, S_, m, is_, kind, line, says, fig, [L(out), L((max(-90, a[0]*.5-46), a[1]*.4, 50-.35*k)), *hinge(k), (b_[0]*.5-42, b_[1]*.6-1, 36+.4*k)], frm=frm, to=to, open_=True)
-new("Cable ties", "Two, where the looms pass the edge", "the guide, step 9: tied in one bundle at the left", 2, "Wire and rubber from scrap", when="open"); put("Cable ties", [p.box(-94.5, -6, 62.5, -90.5, 16.6, 64)], "black")
+if not RUNNING: new("Cable ties", "Two, where the looms pass the edge", "the guide, step 9: tied in one bundle at the left", 2, "Wire and rubber from scrap", when="open"); put("Cable ties", [p.box(-94.5, -6, 62.5, -90.5, 16.6, 64)], "black")
+if RUNNING:
+    for name, says_, src, k in (("Stop button head", "Pressed, it takes the 5 V from all relays", "Red stop button", 0), ("START cap", "Pressed, it asks for the 12 V", "START button", 1), ("RESET cap", "Pressed, it clears", "RESET button", 1), ("Lever", "To POWER or to TEST", "Switch for POWER or TEST", 2)):
+        unit(name, says_, SHOP, 0); UNITS[name]["parts"] = [UNITS[src]["parts"].pop(k)]
+    for k in range(4): UNITS.pop(f"Relay K{k+1}")          # the page draws them itself: clear case, coil, armature
 BODY = f"Phone shop test box, {len(UNITS)} bodies"
 says = {"says": "The phone shop's test box and what it is joined to", "drawn": "HS, 25 December 2026, from the design's CAD script, its wiring table and the shops' pictures; nothing was built",
     "inside": {"turn": {"units": ", in the lid", "also": lid, "at": [-.1, .06, 0], "dir": [0, 0, 1], "deg": -OPEN}, "over": False, "from": [.10, 1, .92]}}
