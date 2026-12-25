@@ -104,6 +104,13 @@ def _counts(neighbours: list[dict[str, Any]], fate: dict[str, str] | None) -> tu
     return None
 
 
+STALL = "Never leave it stalled at an end: {watts} of heat in a small motor. Cut the power there."
+
+
+def _watts(pair: list[float]) -> str:
+    return f"{pair[0]:.0f} to {pair[1]:.0f} W"
+
+
 def runs(devices: list[dict[str, Any]], needs: list[dict[str, Any]], joins: list[dict[str, Any]], sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """``devices``: [{name, map: the whole map, modules: [{module, state}]}]; ``needs``, ``joins`` and ``sources`` as ``splice_joins`` has them."""
     by_need = {j.get("need"): j for j in joins if j.get("need")}
@@ -121,7 +128,7 @@ def runs(devices: list[dict[str, Any]], needs: list[dict[str, Any]], joins: list
             key = lambda i: f"{d['name']}/{m['id']}/{i}"  # noqa: E731 - as splice_joins names a need
             part = m["name"].split(":")[0]
             figures = {**((board[1].get("figures") or {}) if board and motion["moves"] == "brushed" else {}), **((power[1].get("figures") or {}) if power else {})}
-            row: dict[str, Any] = {"device": d["name"], "module": m["id"], "part": part, "state": "still", "says": "", "figures": {}, "tracks": {}, "loops": False, "assumed": [], "next": None,
+            row: dict[str, Any] = {"device": d["name"], "module": m["id"], "part": part, "state": "still", "says": "", "figures": {}, "tracks": {}, "loops": False, "assumed": [], "care": [], "next": None,
                                    "evidence": sorted({e for n in (*(x[1] for x in (power, board) if x), motion) for e in n.get("evidence") or []})}
             out.append(row)
             join = by_need.get(key(power[0])) if power else None
@@ -148,7 +155,12 @@ def runs(devices: list[dict[str, Any]], needs: list[dict[str, Any]], joins: list
             if not held:
                 row.update(state="not_known", says=f"HS has no figures to work out what {part} does on {join.get('a')}.")
                 continue
-            row["figures"] = {"v": volts, "standstill_a": [round(x, 2) for x in held], **({"gives_a": most} if most else {})}
+            heat = [volts[0] * held[0], volts[1] * held[1]]
+            limit = _pair(figures.get("a_max"))
+            row["care"] = ["Read the supply's label first: direct current, and which pole is inside the plug. Then measure both.",
+                           f"Put a fuse or a current limit of about {limit[1]:.1g} A in the way." if limit else "Put a fuse or a current limit in the way.",
+                           "Take the supply off before you touch or swap the wires."]
+            row["figures"] = {"v": volts, "standstill_w": [round(x, 1) for x in heat], "standstill_a": [round(x, 2) for x in held], **({"gives_a": most} if most else {})}
             if most and most[1] < held[0]:
                 row["says"] = f"{part} asks {_said(held, 'A')} to begin to turn at {_said(volts, 'V')}, and {join.get('a')} gives {_said(most, 'A')} at most: it does not start."
                 continue
@@ -176,20 +188,24 @@ def runs(devices: list[dict[str, Any]], needs: list[dict[str, Any]], joins: list
             row["loops"] = driven
             row["assumed"] = [f"its speed, drawn at {DRAWN_MM_S:.0f} mm a second at {DRAWN_AT_V:g} V and in proportion at others: nobody measured it", "the current while it runs free, drawn at a quarter of the standstill current"]
             if not driven:
-                row.update(state="one_way", says=f"{part} runs one way, meets the end after {way:.0f} mm and stands there with {_said(held, 'A')} in it. Swap the two wires and it runs back. To and fro takes a driver board.{tight}")
+                row["care"].insert(0, STALL.format(watts=_watts(heat)))
+                row.update(state="one_way", says=f"{part} runs one way, meets the end after {way:.0f} mm and is stalled there: {_said(held, 'A')}, all of it heat. Switch it off at once. With the two wires swapped it runs back. To and fro takes a driver board and a controller, or a changeover relay with a switch at each end.{tight}")
             elif sensor and not lit:
+                row["care"].insert(0, STALL.format(watts=_watts(heat)))
                 row.update(state="blind", next={"need": f"{d['name']}/{sensor[0]['id']}/{eye[0]}", "module": sensor[0]["id"], "piece": None, "says": eye[1]["say"]}, says=f"{part} runs to and fro, but nobody counts it yet: its position reader is not fed.{tight}")
             elif not sensor:
                 could = _counts(near, None)
                 asks_it = next((i for i, n in enumerate(could[0]["needs"]) if n["what"] == "power"), None) if could else None
                 if could:
                     row["next"] = {"need": f"{d['name']}/{could[0]['id']}/{asks_it}" if asks_it is not None else None, "module": could[0]["id"], "piece": None, "says": could[0]["say"]}
-                row.update(state="blind", says=f"{part} runs to and fro, by time only: without its position strip nobody knows where it stands, and it meets both ends.{tight}")
+                row["care"].insert(0, STALL.format(watts=_watts(heat)))
+                row.update(state="blind", says=f"{part} runs to and fro, by time only: without its position strip nobody knows where it stands, and it is stalled for a moment at both ends.{tight}")
             else:
-                counts = [round(way / 25.4 * c) for c in sensor[2]]
-                row["figures"]["counts"] = counts
+                strips = [{"per_inch": round(c), "counts": round(way / 25.4 * c)} for c in dict.fromkeys(sensor[2])]
+                row["figures"]["strips"] = strips
                 row["evidence"] = sorted({*row["evidence"], *(sensor[1].get("evidence") or [])})
-                row.update(state="counted", says=f"{part} runs to and fro and is counted all the way: {_said([float(c) for c in counts], 'counts')} over {way:.0f} mm.{tight}")
+                each = " or ".join(f"{x['counts']} counts with a strip of {x['per_inch']} to the inch" for x in strips)
+                row.update(state="counted", says=f"{part} runs to and fro and is counted: {each}, over {way:.0f} mm. The strip only counts from where it stands: after every start the controller first goes slowly to one end and calls that zero.{tight}")
     return out
 
 

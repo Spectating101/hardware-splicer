@@ -40,7 +40,9 @@ def test_to_and_fro_takes_a_driver_and_counting_takes_a_fed_reader():
     dark = ran(["carriage_axis", "carriage_encoder"], [ADAPTER, DRIVER])["carriage_axis"]
     assert dark["state"] == "blind" and dark["next"]["need"] == STRIP
     seen = ran(["carriage_axis", "carriage_encoder"], [ADAPTER, DRIVER, READER])["carriage_axis"]
-    assert seen["state"] == "counted" and seen["figures"]["counts"] == [round(323 / 25.4 * 600), round(323 / 25.4 * 720)] and seen["next"] is None
+    assert seen["state"] == "counted" and seen["next"] is None
+    assert seen["figures"]["strips"] == [{"per_inch": 600, "counts": 7630}, {"per_inch": 720, "counts": 9156}]  # two kinds of strip, not a range
+    assert "first goes slowly to one end" in seen["says"]
     most = lambda r, t0: max(a for t, a in r["tracks"]["current_a"] if t > t0)  # noqa: E731
     assert most(blind, 1.0) == most(blind, 0) and seen["tracks"]["current_a"][-1][1] == 0  # who does not know the end runs into it
 
@@ -168,3 +170,15 @@ def test_a_control_pin_never_shows_what_the_supply_gives():
                 if c["what"] != "power" and any(" V" in x for x in c["shows"]):
                     assert "control_v" in f or "logic_v" in f, (m["id"], part["id"], c["by"])  # a bare v of a signal is no reading
     assert next(c for c in bench_run.meter(splice_map.maps()["laptop"], "charger") if c["by"] == "mains cord")["mains"] is True
+
+
+def test_a_stalled_motor_is_a_warning_and_not_a_rest():
+    r = ran(["carriage_axis"], [ADAPTER])["carriage_axis"]
+    assert r["figures"]["standstill_w"] == [5.0, 7.3] and "stalled" in r["says"] and "Switch it off at once" in r["says"]
+    assert "5 to 7 W" in r["care"][0] and any("fuse" in c for c in r["care"]) and any("which pole" in c for c in r["care"])
+    assert "changeover relay" in r["says"]  # a driver board is one way, not the only one
+    for modules in (["carriage_axis"], ["carriage_axis", "carriage_encoder"]):  # nobody counts: it meets both ends
+        assert "stalled" in ran(modules, [ADAPTER, DRIVER])["carriage_axis"]["care"][0]
+    seen = ran(["carriage_axis", "carriage_encoder"], [ADAPTER, DRIVER, READER])["carriage_axis"]
+    assert seen["care"] and not any("stalled" in c for c in seen["care"])  # who knows the end stops before it
+    assert ran(["carriage_axis"])["carriage_axis"]["care"] == []
