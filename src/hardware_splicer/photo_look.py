@@ -67,7 +67,7 @@ How to look:
 - For everything whose print matters and cannot be read, and for every place that decides what is wrong and cannot be seen, one entry under "closer".
 - Never ask that anything be opened which has the wall's voltage in it, or may have: photograph it from outside.
 - "sure" is about your eyes: "sure" only for what is plainly there. A photograph taken from another device, a drawing, or a picture that shows nothing of use is said to be so in "thing.say".
-- "parts": what matters, up to 20, big things first. "joins": only leads, belts and traces that you can follow in a picture.
+- "parts": what matters, up to 20, big things first. "joins": only leads, belts and traces that you can follow in a picture; "from" is what gives (the board that feeds a fan), "to" what gets (the fan).
 - A label counts under "labels" only with figures that are printed on it. The supply label of the thing itself and the one of its adapter are two different ones.
 - A battery that bulges, a case that gapes over one, an open mains supply: "damage" with its "danger", also when you only think so.
 - "symptom": what does not work and what does, by the map's modules, ONLY where the person's words or a picture say so, with those words. "It does not feed paper" says that the paper feed is dead; it says nothing of the carriage. "Nothing happens at all" says that every part a person would notice is dead. Where the words say something works ("the lights come on, the head moves"), put it under "works": it helps as much. No map, or no words: leave both empty.

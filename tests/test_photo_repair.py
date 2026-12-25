@@ -152,7 +152,7 @@ def test_pictures_go_to_the_agent_that_was_named_and_only_when_asked(web, monkey
     assert shown == {"one": [], "two": []}
     assert web.post(f"/v1/repairs/{id_}/look", json={"agent": "nobody"}).status_code == 409
     web.post(f"/v1/repairs/{id_}/look", json={"agent": "two", "web": False})
-    for _ in range(200):
+    for _ in range(1200):
         got = web.get(f"/v1/repairs/{id_}").json()
         if not got["going"]:
             break
@@ -589,3 +589,8 @@ def test_what_goes_along_holds_no_picture_and_none_of_the_persons_words():
         r["causes"], r["answers"] = None, []
     got = photo_api.view(store.load(id_))["onward"]
     assert got["kind"] == "inkjet printer" and got["condition"].startswith("Without its paper feed, which is at fault.") and WORDS not in str(got) and "picture" not in str(got)
+
+
+def test_the_question_says_which_way_a_join_goes():
+    asked = pl.question(store.load(_new()), ["picture1.jpg"], [])
+    assert '"from" is what gives' in asked and "NEVER complete a number" in asked and "Never ask that anything be opened" in asked

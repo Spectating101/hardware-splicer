@@ -28,7 +28,7 @@ FORM = """{
  "faults": [{"id": "f1", "on": module id or null, "between": [module it comes from, module it goes to] or null (one of the two is set), "what": "what is wrong, in one short phrase", "way": WAYS, "stops": [module ids that then surely do not work], "may": [module ids that then perhaps do not work],
    "likely": "often" | "sometimes" | "rare", "why": "one sentence: why it fits what the person says and what is seen", "shown": [numbers of the damage rows below that show it], "page": {"url": "...", "quote": "a line of that page, word for word"} or null,
    "mend": {"do": MEND, "steps": ["short sentences, in order"], "opens": [modules whose case has to be opened], "power": "off", "danger": DANGER, "most_v": number, "minutes": 20, "skill": SKILL, "buy": {"what": "the part as a shop calls it", "words": ["search words in the shop's language, Taiwan: Chinese, with the model"]} or null}}],
- "steps": [{"id": "s1", "do": DO, "at": {"module": module id or null, "contact": "where exactly"}, "say": "what to do, in at most three short sentences", "power": "on" | "off", "opens": [modules whose case or cover has to be opened], "danger": DANGER, "most_v": number, "minutes": 5, "needs": ["torch"],
+ "steps": [{"id": "s1", "do": DO, "at": {"module": module id or null, "contact": "where exactly", "entry": true if this is where that module takes in its power, else false}, "say": "what to do, in at most three short sentences", "power": "on" | "off", "opens": [modules whose case or cover has to be opened], "danger": DANGER, "most_v": number, "minutes": 5, "needs": ["torch"],
    "should": {"v": [low, high] or "ohm": [low, high], "url": "...", "quote": "the line with the figure, word for word", "model": "the model that page is about, or general"} or null,
    "outcomes": [{"id": "a", "say": "what the person sees, hears or feels", "when": READING or null, "works_again": true if the whole thing works as it should after this, else false, "clears": [fault ids], "points": [fault ids]}]}],
  "whole": {"what": "the same thing, used and working", "words": ["search words in the shop's language"]}
@@ -258,7 +258,7 @@ def usable(got: dict[str, Any], whole: dict[str, Any], dead: set[str], known: se
         if wrong := step_wrong(s, whole, ids, inside):
             left.append(f"{str(s.get('say'))[:120]}: {wrong[0]}")
             continue
-        steps.append({**{k: s.get(k) for k in ("do", "say", "power", "opens", "danger", "most_v", "minutes", "needs", "should")}, "id": f"ask:{s['id']}", "at": {"module": s["at"].get("module") if isinstance(s.get("at"), dict) else None, "contact": str((s.get("at") or {}).get("contact") or "")},
+        steps.append({**{k: s.get(k) for k in ("do", "say", "power", "opens", "danger", "most_v", "minutes", "needs", "should")}, "id": f"ask:{s['id']}", "at": {"module": s["at"].get("module") if isinstance(s.get("at"), dict) else None, "contact": str((s.get("at") or {}).get("contact") or ""), "entry": (s.get("at") or {}).get("entry") is True},
                       "side": None, "loaded": True, "outcomes": [{**{k: o.get(k) for k in ("id", "say", "when", "clears", "points")}, "works_again": o.get("works_again") is True} for o in s["outcomes"]], "by": "agent"})
     whole_ = got.get("whole") if isinstance(got.get("whole"), dict) else {}
     return {"schema": SCHEMA, "faults": faults, "steps": steps, "whole": {"what": str(whole_.get("what") or ""), "words": [str(w)[:80] for w in whole_.get("words") or []][:3]}}, left
