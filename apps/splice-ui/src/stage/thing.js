@@ -12,7 +12,7 @@ const v3 = (a) => new THREE.Vector3(...a);
 const named = (mesh, word) => [mesh.material].flat().some((m) => (m?.name ?? "").replace(/^hs-part[ -]/, "").toLowerCase().startsWith(word));
 
 /**
- * ``gltf`` as the loader gives it. Gives {root, parts, covers, clear, liquids, lit, slides, runs, clips, feeds, says, assumed}.
+ * ``gltf`` as the loader gives it. Gives {root, parts, covers, clear, liquids, lit, slides, runs, clips, rails, feeds, says, assumed}.
  * ``parts``: Map of id to {id, meshes, tops, out, contacts, clips, lit}; ``tops`` are the nodes to take hold of when it leaves.
  */
 export function readThing(gltf) {
@@ -35,12 +35,14 @@ export function readThing(gltf) {
   });
   // the nodes to take hold of: the highest one of a part on each branch
   root.traverse((o) => { const id = said(o).module; if (id && parts.has(id) && (!o.parent || partOf(o.parent, root.parent ?? root) !== id)) parts.get(id).tops.push(o); });
-  const clips = (gltf.animations ?? []).map((clip) => {
+  const rails = new Map(); // a clip that is nothing but the way of a part, from one stop to the other: never played, only looked up
+  for (const clip of gltf.animations ?? []) if (said(clip).by === "way" && said(clip).module) rails.set(said(clip).module, clip);
+  const clips = (gltf.animations ?? []).filter((clip) => !said(clip).by).map((clip) => {
     const belongs = said(clip).module ?? [...parts.keys()].filter((id) => id && clip.name.startsWith(id)).sort((a, b) => b.length - a.length)[0] ?? "";
     if (belongs) part(belongs).clips.push(clip.name);
     return { clip, part: belongs };
   });
-  return { root, parts, covers, clear, liquids, lit, slides, runs, clips, feeds: whole.feeds ?? null, says: whole.says ?? "", assumed: whole.assumed ?? [], open: whole.inside ?? null };
+  return { root, parts, covers, clear, liquids, lit, slides, runs, clips, rails, feeds: whole.feeds ?? null, says: whole.says ?? "", assumed: whole.assumed ?? [], open: whole.inside ?? null };
 }
 
 /** Whether a part runs where it is: in its device while what feeds it is there, outside only when something feeds it. ``out``: the parts taken out, ``fed``: those fed outside. */

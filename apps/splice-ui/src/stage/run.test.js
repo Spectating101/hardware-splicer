@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { at, countAt, lengthOf, momentAt, moves, now, sweepOf, wayOf } from "./run.js";
+import { at, countAt, lengthOf, momentAt, moves, now, sweepOf, turnOf, wayOf } from "./run.js";
 
 // by hand, in the form HS gives: a motor on a bare adapter runs one way, meets the end and stands there with the current of a held motor
 const bare = { device: "old printer", module: "slide", state: "one_way", says: "It runs one way, meets the end and stands there.", figures: { travel_mm: [323, 380] }, tracks: { position_mm: [[0, 0], [0.1, 20], [0.8, 323], [3, 323]], current_a: [[0, 0.5], [0.2, 0.15], [0.8, 0.15], [0.82, 0.5], [3, 0.5]] }, loops: false, assumed: ["its speed"], next: { need: "its own board", piece: "Driver board", says: "To turn round it needs a driver." } };
@@ -12,7 +12,7 @@ describe("what HS worked out, played as it stands", () => {
   });
   it("runs once and then stands at the end with its current, unless HS says that it repeats", () => {
     expect(lengthOf(bare)).toBe(3);
-    expect(now(bare, 60)).toEqual({ t: 3, position: 323, current: 0.5, done: true });
+    expect(now(bare, 60)).toEqual({ t: 3, position: 323, turns: null, current: 0.5, done: true });
     expect(now(driven, 2.5)).toMatchObject({ position: 190, done: false });
     expect(now(driven, 2.5).current).toBeNull();
   });
@@ -37,4 +37,11 @@ describe("the clip as the guide of all that moves along", () => {
     expect([momentAt(sweep, 0), momentAt(sweep, 0.5), momentAt(sweep, 1)]).toEqual([2, 1, 0]);
   });
   it("has no guide where nothing goes anywhere", () => { expect(sweepOf(clip([0.2, 0.2], [0, 1]).clone().tracks.length ? new THREE.AnimationClip("r", 1, [new THREE.QuaternionKeyframeTrack("W.quaternion", [0, 1], [0, 0, 0, 1, 0, 1, 0, 0])]) : null)).toBeNull(); });
+  it("turns a motor without a way by HS's turns, not by the clip's own pace", () => {
+    const quarter = [0, 1, 2, 3, 4, 5, 6, 7, 8].flatMap((n) => [0, 0, Math.sin((n * Math.PI) / 4), Math.cos((n * Math.PI) / 4)]); // a quarter turn a step, a second each
+    const moment = turnOf(new THREE.AnimationClip("m", -1, [new THREE.QuaternionKeyframeTrack("Shaft.quaternion", [0, 1, 2, 3, 4, 5, 6, 7, 8], quarter)]));
+    expect([moment(0), moment(0.125), moment(0.75), moment(1.25)].map((t) => Number(t.toFixed(3)))).toEqual([0, 0.5, 3, 1]);
+    const run = { state: "turns", tracks: { turns: [[0, 0], [1, 1]] }, loops: true }; expect(moves(run)).toBe(true); expect(now(run, 5.5).turns).toBeCloseTo(0.5);
+    expect(turnOf(new THREE.AnimationClip("n", 1, []))).toBeNull();
+  });
 });

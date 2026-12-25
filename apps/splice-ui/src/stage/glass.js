@@ -60,8 +60,8 @@ export function liquid({ dim }, colour) {
   return new THREE.ShaderMaterial({ transparent: true, depthWrite: true, side: THREE.FrontSide, uniforms: { dim, ink: { value: new THREE.Color(colour) } },
     vertexShader: "#include <common>\n#include <morphtarget_pars_vertex>\nvarying vec3 vN, vW; void main() {\n#include <beginnormal_vertex>\n#include <morphinstance_vertex>\n#include <morphnormal_vertex>\n#include <begin_vertex>\n#include <morphtarget_vertex>\nvec4 w = modelMatrix * vec4(transformed, 1.0); vW = w.xyz; vN = mat3(modelMatrix) * objectNormal; gl_Position = projectionMatrix * viewMatrix * w; }",
     fragmentShader: `uniform vec3 ink; uniform float dim; varying vec3 vN, vW; ${STRIPS}
-      void main() { vec3 V = normalize(vW - cameraPosition); vec3 n = normalize(vN); float c = clamp(1.0 + dot(n, V), 0.0, 1.0); vec3 deep = pow(ink, vec3(1.0 + 1.6 * c)); float top = smoothstep(0.75, 0.95, n.y); float lit = 0.55 + 0.45 * max(0.0, dot(-n, normalize(vec3(0.5, -0.3, -0.8)))); vec3 L = strips(reflect(V, n));
-        gl_FragColor = vec4((deep * lit * 1.25 + ink * top * 0.7 + L * (0.04 + 0.5 * pow(c, 4.0))) * dim, 0.93); }` });
+      void main() { vec3 V = normalize(vW - cameraPosition); vec3 n = normalize(vN); float c = clamp(1.0 + dot(n, V), 0.0, 1.0); vec3 deep = pow(ink, vec3(1.35 + 1.6 * c)); float top = smoothstep(0.75, 0.95, n.y); float lit = 0.55 + 0.45 * max(0.0, dot(-n, normalize(vec3(0.5, -0.3, -0.8)))); vec3 L = strips(reflect(V, n));
+        gl_FragColor = vec4((deep * lit * 1.05 + ink * top * 0.5 + L * (0.02 + 0.3 * pow(c, 4.0))) * dim, 0.97); }` });
 }
 /** Turns a body of the shell to glass: a near wall that bends what is behind it, and a far wall seen through it. ``behind`` is missing without a graphics card: then it is a thin pane with its edges drawn. */
 export function glass(m, room) {

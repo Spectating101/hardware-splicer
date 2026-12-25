@@ -17,7 +17,8 @@ export function roughMachine() {
   const lamp = body("Lamp", [0.2, 0.006, 0.01], [0, 0.13, -0.05], 0x88ffcc, { module: "lamp", glow: { colour: "#8fffd0", power: 1, with: "slide" } });
   s.add(rod, slide, motor, supply, lamp);
   const clip = new THREE.AnimationClip("slide", 2, [new THREE.VectorKeyframeTrack("Slide.position", [0, 1, 2], [-0.14, 0.09, 0.02, 0.14, 0.09, 0.02, -0.14, 0.09, 0.02])]); clip.userData = { module: "slide" };
-  return file(s, [clip], { device: "machine", feeds: "supply", says: "A rough machine", assumed: ["everything"] });
+  const way = new THREE.AnimationClip("slide/way", 1, [new THREE.VectorKeyframeTrack("Slide.position", [0, 1], [-0.14, 0.09, 0.02, 0.14, 0.09, 0.02])]); way.userData = { module: "slide", by: "way", mm: 280 };
+  return file(s, [clip, way], { device: "machine", feeds: "supply", says: "A rough machine", assumed: ["everything"] });
 }
 
 /** A small box with its adapter beside it, which offers a supply at its plug. */

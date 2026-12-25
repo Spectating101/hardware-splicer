@@ -8,7 +8,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { clear, glass, liquid } from "./glass.js";
 import { across, COLOUR, flow, spark, ways } from "./leads.js";
-import { momentAt, moves, now as nowOf, sweepOf, wayOf } from "./run.js";
+import { momentAt, moves, now as nowOf, sweepOf, turnOf, wayOf } from "./run.js";
 import { roomOf, SCALE } from "./room.js";
 import { contactOf, readThing, runsNow, wayOut } from "./thing.js";
 
@@ -35,7 +35,7 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
     thing.covers.forEach(({ mesh }) => glass(mesh, room)); thing.clear.forEach((m) => { m.material = clear(room, m.material.color?.getHex?.() ?? 0x9fb8cc); m.castShadow = false; m.renderOrder = 12; }); thing.liquids.forEach((m) => { m.material = liquid(room, m.material.color); m.castShadow = false; m.renderOrder = 10; });
     root.traverse((o) => { if (o.isMesh && !o.material.isShaderMaterial) { o.castShadow = o.receiveShadow = true; for (const t of [o.material.map, o.material.normalMap, o.material.roughnessMap]) if (t) t.anisotropy = 16; } });
     for (const l of thing.lit) { l.mesh.castShadow = false; const m = l.mesh.material = l.mesh.material.clone(); if (!l.own || m.emissive?.getHex() === 0) m.emissive = l.colour.clone(); l.most = (m.emissiveIntensity || 1) * 2.6 * l.power; l.at = 0; }
-    const mixer = new THREE.AnimationMixer(root); const acts = thing.clips.map(({ clip, part }) => { const a = mixer.clipAction(clip); a.play(); return { a, part, name: clip.name, pace: 1 }; });
+    const mixer = new THREE.AnimationMixer(root); const acts = thing.clips.map(({ clip, part }) => { const a = mixer.clipAction(clip); a.play(); return { a, part, name: clip.name, pace: 1, sweep: sweepOf(clip), load: 0, v: 0 }; });
     const slides = thing.slides.flatMap((s) => { const node = root.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(s.node)); const map = s.mesh.material?.map; return node && map ? [{ ...s, by: node, map, maps: [map, s.mesh.material.normalMap, s.mesh.material.roughnessMap].filter(Boolean) }] : []; });
     slides.forEach((s) => s.maps.forEach((t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; }));
     const leads = ways(thing.runs, room.dim);
@@ -77,16 +77,17 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
     held.also.push({ part, ...got, riding, at: performance.now(), k: 0 }); held.t.leads.filter((l) => l.part === id).forEach((l) => { l.u.dim = { value: 1 }; }); room.wake();
   }
   const settle = (x) => { for (const r of x.riding) { r.from.add(r.o); r.o.position.copy(r.at[0]); r.o.quaternion.copy(r.at[1]); r.o.scale.copy(r.at[2]); } x.moved = x.moved.filter((m) => !x.riding.some((r) => r.m === m)); x.riding = []; };
-  const putAll = (h) => { h.also.forEach((x) => { settle(x); put(x); }); put(h); };
+  const putAll = (h) => { if (h.rail) { h.rail.stop(); h.acts.forEach((x) => { x.c.a.enabled = true; }); } h.also.forEach((x) => { settle(x); put(x); }); put(h); };
   function take(key, id) {
     point(null);
     if (held) { if (held.key === key && held.part.id === id && !held.leaving) return; unjoin(); putAll(held); held = null; }
     const t = of(key); const part = t?.thing.parts.get(id); if (!part?.tops.length) return;
     const box = centre(part); const mid = box.getCenter(new THREE.Vector3()); const size = box.getSize(new THREE.Vector3()); const got = lift(t, part);
     const way = wayOut(part, t.size.clone().divideScalar(SCALE)).map((p) => p.clone().multiplyScalar(SCALE));
-    held = { key, t, part, ...got, mid, size, way: new THREE.CatmullRomCurve3(way, false, "centripetal"), also: [], acts: t.acts.filter((c) => c.part === id).map((c) => ({ c, sweep: sweepOf(c.a.getClip()), was: c.a.time })), at: performance.now(), k: still || room.soft ? 1 : 0, leaving: false, centre: new THREE.Vector3() };
+    held = { key, t, part, ...got, mid, size, way: new THREE.CatmullRomCurve3(way, false, "centripetal"), also: [], acts: t.acts.filter((c) => c.part === id).map((c) => ({ c, sweep: sweepOf(c.a.getClip()), turn: turnOf(c.a.getClip()), was: c.a.time })), at: performance.now(), k: still || room.soft ? 1 : 0, leaving: false, centre: new THREE.Vector3() };
     { const first = held.acts.find((x) => x.sweep); held.share = held.home = first ? first.sweep.shareAt(first.was) : 0; }
-    t.leads.filter((l) => l.part === id).forEach((l) => { l.u.dim = { value: 1 }; }); room.wake(); room.spare(74); room.fly(see([-0.5, 0.42, 1], 0.84), false, 1300);
+    { const rail = t.thing.rails.get(id); if (rail) { held.rail = t.mixer.clipAction(rail); held.rail.reset().play(); held.rail.timeScale = 0; held.acts.forEach((x) => { x.c.a.enabled = false; }); } } // from here on it goes by its own way
+    t.leads.filter((l) => l.part === id).forEach((l) => { l.u.dim = { value: 1 }; }); room.wake(); room.spare(96); room.fly(see([-0.5, 0.42, 1], 0.84), false, 1300);
   }
   const back = () => { if (!held) return; unjoin(); held.leaving = true; held.at = performance.now(); room.wake(); room.spare(26); room.fly(eye(), false, 1400); };
   /** Joins what hangs in front to what another part gives. ``state``: HS's word on the voltage; ``run``: what HS worked out that it does then; ``piece``: {there}, a piece that belongs between them, there or still missing. */
@@ -117,12 +118,14 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
 
   /** The part in front stands where HS says it stands at this moment, and all that belongs to it (belt, pulleys, cables) with it. */
   function drive(dt, live) {
-    const told = live && playing && moves(playing.run); if (live && playing && running) playing.since += dt; const s = playing ? nowOf(playing.run, playing.since) : null;
-    if (told) held.share = s.position / wayOf(playing.run); else { const to = held.leaving ? held.home : playing && moves(playing.run) ? nowOf(playing.run, 0).position / wayOf(playing.run) : held.share; held.share += (to - held.share) * (1 - Math.exp(-dt * 6)); }
-    for (const x of held.acts) if (x.sweep) x.c.a.time = momentAt(x.sweep, held.share);
+    const goes = playing && moves(playing.run) && playing.run.tracks.position_mm; const told = live && goes; if (live && playing && running) playing.since += dt; const s = playing ? nowOf(playing.run, playing.since) : null;
+    if (told) held.share = s.position / wayOf(playing.run); else { const to = held.leaving ? held.home : goes ? nowOf(playing.run, 0).position / wayOf(playing.run) : held.share; held.share += (to - held.share) * (1 - Math.exp(-dt * 6)); }
+    const spins = live && playing && moves(playing.run) && s.turns != null; for (const x of held.acts) if (spins) { if (x.turn) { x.c.a.enabled = true; x.c.a.time = x.turn(s.turns); } } else if (held.rail) held.rail.time = held.share * held.rail.getClip().duration; else if (x.sweep) x.c.a.time = momentAt(x.sweep, held.share);
     return live ? s : null;
   }
   const tilt = new THREE.Quaternion(); const front = new THREE.Vector3(); const right = new THREE.Vector3();
+  /** How much the light in a lead of the whole device swells: with the clip of the motor it feeds, as such a device works; no figure of anybody's own. */
+  const drawnLoad = (t, w) => { const c = w.is === "motor" ? t.acts.find((x) => x.part === (w.to ?? w.part) && x.sweep) : null; return c ? 0.25 + 0.35 * Math.min(1, Math.abs(c.v) * 3) + 1.5 * c.load : 1; };
   function frame(dt, now) {
     const out = new Set(held && !held.leaving ? [held.part.id, ...held.also.map((x) => x.part.id)] : []); const live = lead && !lead.line.refused && lead.line.there;
     const does = held ? drive(dt, live) : null; const carries = Boolean(live && (does?.current != null ? does.current > 0.01 : playing && moves(playing.run))); // whether there is current in it, by HS's answer
@@ -131,12 +134,13 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
       const mine = held?.t === t; const how = { out: mine ? out : new Set(), fed: carries && mine ? out : new Set(), still: !running };
       let any = false; const runs = new Map(); const is = (id) => { if (!runs.has(id)) runs.set(id, mine && out.size && !out.has(id) ? false : runsNow(t.thing, id, how)); return runs.get(id); }; // with a part missing the whole device stands
       for (const c of t.acts) { c.pace += ((is(c.part) && !(mine && c.part === held.part.id) ? 1 : 0) - c.pace) * (1 - Math.exp(-dt * 4)); if (c.pace < 0.004) c.pace = 0; c.a.timeScale = room.soft || still ? 0 : c.pace; any ||= c.pace > 0; }
-      if (any) t.mixer.update(dt); else if (mine) t.mixer.update(0); moving ||= any;
+      if (any) t.mixer.update(dt); else if (mine) t.mixer.update(0);
+      for (const c of t.acts) if (c.sweep && dt > 0) { const share = c.sweep.shareAt(c.a.time); const v = (share - (c.share ?? share)) / dt; c.share = share; c.load = Math.max(c.load * Math.exp(-dt * 7), Math.min(1, Math.abs(v - c.v) * 2.2)); c.v = v; } // a motor takes most where it turns round moving ||= any;
       for (const s of t.slides) { const v = s.by.position[s.axis]; s.maps.forEach((m) => m.offset.set(v * s.per_m[0], v * s.per_m[1])); }
       for (const l of t.thing.lit) { const clip = l.clip && t.acts.find((c) => c.name === l.clip); const to = is(l.part) ? clip ? clip.pace : 1 : 0; l.at += (to - l.at) * (1 - Math.exp(-dt * 6)); l.mesh.material.emissiveIntensity = l.most * (0.03 + 0.97 * l.at); }
-      for (const w of t.leads) w.want = is(w.from ?? w.part) && is(w.part) && !(out.size && mine && !out.has(w.part)) ? 1 : 0; flow(t.leads, dt); moving ||= t.leads.some((w) => w.u.on.value > 0.01);
+      for (const w of t.leads) w.want = is(w.from ?? w.part) && is(w.part) && !(out.size && mine && !out.has(w.part)) ? drawnLoad(t, w) : 0; flow(t.leads, dt); moving ||= t.leads.some((w) => w.u.on.value > 0.01);
     }
-    if (shining) { shining.mesh.geometry.boundingBox ?? shining.mesh.geometry.computeBoundingBox(); shining.mesh.geometry.boundingBox.getCenter(ember.position).applyMatrix4(shining.mesh.matrixWorld); ember.position.y -= 0.12; ember.distance = whole.max.y * 1.7; ember.intensity = 0.34 * shining.at * room.shaded; }
+    if (shining) { shining.mesh.geometry.boundingBox ?? shining.mesh.geometry.computeBoundingBox(); shining.mesh.geometry.boundingBox.getCenter(ember.position).applyMatrix4(shining.mesh.matrixWorld); ember.position.y -= 0.12; ember.distance = whole.max.y * 1.7; ember.intensity = 0.6 * shining.at * room.shaded; }
     if (held) hang(dt, now); else if (room.shaded < 1) room.shade(Math.min(1, room.shaded + dt * 1.6));
     { const open = held && !held.leaving ? held.part.contacts.filter((c) => c.needs) : []; wanting.forEach((s, i) => { const c = open[i]; const seen = Boolean(c) && held.k > 0.8 && !(lead?.line.there); s.visible = seen; if (seen) { s.position.copy(place(c).at); s.scale.setScalar((0.17 + 0.03 * Math.sin(now / 260)) * smooth((held.k - 0.8) * 5)); } }); }
     if (lead) { const [a, b] = [place(lead.a), place(lead.b)]; lead.line.step(dt, a, b, does?.current ?? null); }

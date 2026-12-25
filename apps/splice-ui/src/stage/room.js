@@ -49,11 +49,11 @@ export function roomOf(el) {
   const world = new THREE.Group(); scene.add(world); // all that stands there; upside down for a moment, it is its own picture in the floor
   const glossy = soft ? null : { uMirror: { value: null }, uSize: { value: new THREE.Vector2(1, 1) } }; const floor = floorOf(glossy); scene.add(floor); const below = soft ? null : new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }); if (glossy) glossy.uMirror.value = below.texture;
   const behind = soft ? null : { uBack: { value: null }, uPx: { value: new THREE.Vector2(1, 1) } }; // what lies behind the near walls of glass
-  renderer.toneMapping = soft ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping; renderer.toneMappingExposure = 1.0;
-  const picture = soft ? null : new Picture(renderer, scene, camera, behind, { film: 1, corner: 0.5, glow: [0.5, 0.6, 1.25] }); const average = soft ? gatherer(renderer) : null;
+  renderer.toneMapping = soft ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping; renderer.toneMappingExposure = 0.86;
+  const picture = soft ? null : new Picture(renderer, scene, camera, behind, { film: 1, corner: 0.5, samples: 4, glow: [0.5, 0.6, 1.25] }); const average = soft ? gatherer(renderer) : null;
 
-  let going = null; let quiet = 0; let wide = 4; let shade = 1; let lamps = [1, 1]; const home = new THREE.Vector3(); const seen = { p: new THREE.Vector3(), was: new THREE.Vector3(9, 9, 9), eye: new THREE.Vector3() }; const spare = { x: 0, y: 0 }; let touched = false; let jitter = 0;
-  const low = () => spare.y; const size = () => { const [w, h] = [el.clientWidth || 1, el.clientHeight || 1]; quiet = 0; renderer.setSize(w, h); picture?.size(w, h, ratio, low()); below?.setSize(Math.ceil((w * ratio) / 3), Math.ceil((h * ratio) / 3)); glossy?.uSize.value.set(w * ratio, h * ratio); camera.aspect = w / h; camera.setViewOffset(w, h, 0, low(), w, h); camera.updateProjectionMatrix(); };
+  let going = null; let quiet = 0; let wide = 4; let shade = 1; let lamps = [1, 1]; const home = new THREE.Vector3(); const seen = { p: new THREE.Vector3(), was: new THREE.Vector3(9, 9, 9), eye: new THREE.Vector3() }; const spare = { x: 0, y: 0 }; let touched = false; let jitter = 0; let late = 16;
+  const low = () => spare.y; const size = () => { const [w, h] = [el.clientWidth || 1, el.clientHeight || 1]; quiet = 0; renderer.setSize(w, h); picture?.fine(w * h * ratio * ratio < 1.05e6 ? 4 : 0); picture?.size(w, h, ratio, low()); below?.setSize(Math.ceil((w * ratio) / 3), Math.ceil((h * ratio) / 3)); glossy?.uSize.value.set(w * ratio, h * ratio); camera.aspect = w / h; camera.setViewOffset(w, h, 0, low(), w, h); camera.updateProjectionMatrix(); };
   const mirror = () => { world.scale.y = -1; floor.visible = false; const at = scene.background; scene.background = null; renderer.setRenderTarget(below); renderer.setClearColor(0, 1); renderer.clear(); renderer.render(scene, camera); renderer.setRenderTarget(null); scene.background = at; floor.visible = true; world.scale.y = 1; world.updateMatrixWorld(true); };
   const watch = new ResizeObserver(size); watch.observe(el); size();
   controls.addEventListener("start", () => { going = null; touched = true; });
@@ -94,8 +94,9 @@ export function roomOf(el) {
       else if (turn && !touched) camera.position.sub(controls.target).applyAxisAngle(new THREE.Vector3(0, 1, 0), Math.cos(now / 5200) * 0.0008).add(controls.target);
       if (Math.abs(spare.x - spare.y) > 0.3) { spare.y += (spare.x - spare.y) * (1 - Math.exp(-dt * 5)); const [w, h] = [el.clientWidth, el.clientHeight]; if (picture) picture.oy = spare.y; camera.setViewOffset(w, h, 0, spare.y, w, h); quiet = 0; }
       controls.update(); const moved = shift(); quiet = still && !going && moved < 0.01 ? quiet + 1 : 0;
-      if (picture) { // the lamp stands a little elsewhere each time: together the pictures make a wide soft lamp
-        if (quiet < 50) { jitter = (jitter + 1) % 16; const [x, y] = shiftOf(jitter, 1); const p = key.position; const [px, pz] = [p.x, p.z]; p.x += x * wide * 0.16; p.z += y * wide * 0.16; mirror(); renderer.shadowMap.needsUpdate = true; picture.paint(moved, quiet > 1); p.x = px; p.z = pz; }
+      // the lamp stands a little elsewhere each time: together the pictures make a wide soft lamp; shadow and mirror take turns, neither is missed for one picture
+      if (picture) {
+        if (quiet < 50) { jitter = (jitter + 1) % 16; const [x, y] = shiftOf(jitter, 1); const p = key.position; const [px, pz] = [p.x, p.z]; p.x += x * wide * 0.16; p.z += y * wide * 0.16; late = late * 0.95 + dt * 50; if (quiet > 1 || (late > 34 ? jitter % 6 === 1 : jitter % 2 === 1)) mirror(); if (!(jitter % 2) || quiet > 1) renderer.shadowMap.needsUpdate = true; picture.paint(moved, quiet > 1); p.x = px; p.z = pz; }
         return;
       }
       if (quiet > 10) return; const n = Math.max(0, quiet - 1); const [w, h] = [el.clientWidth, el.clientHeight]; const [x, y] = shiftOf(n); renderer.shadowMap.needsUpdate = n === 0;

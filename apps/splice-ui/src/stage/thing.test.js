@@ -29,6 +29,7 @@ describe("a device read from its file", () => {
     expect(thing.lit).toHaveLength(1);
     expect(thing.lit[0].clip).toBe("slide");
   });
+  it("never plays a clip that is only the way of a part, and keeps it to look places up", () => { expect(thing.clips.map((c) => c.clip.name)).toEqual(["slide"]); expect(thing.rails.get("slide").name).toBe("slide/way"); });
   it("takes a part along the way the file gives, else up and out to the front", () => {
     const size = new THREE.Vector3(0.4, 0.2, 0.3);
     expect(wayOut(thing.parts.get("slide"), size)).toHaveLength(3);

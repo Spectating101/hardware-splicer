@@ -32,7 +32,7 @@ export default function GlassStage({ devices, parts, rows, runs = [], onPick, on
     const tell = (s) => {
       const o = s.over; const h = s.held; const word = `${o?.key}/${o?.part} ${h?.key}/${h?.part}`;
       if (o) put("over", o.at, "translate(-50%, calc(-100% - 10px))"); if (h) { put("held", h.at, "translate(-50%, calc(-100% - 14px))"); h.needs.forEach((n) => put(`need ${n.by}`, n.at, "translate(16px, 14px)")); if (s.piece) put("piece", s.piece, "translate(-50%, calc(-100% - 8px))"); }
-      const live = names.current.live; if (live) { const d = s.does; const text = d ? [d.current != null ? `${d.current.toFixed(2)} A` : "", countAt(does.current, d.position) != null ? `count ${countAt(does.current, d.position).toLocaleString("en")} of ${does.current.figures.counts[0].toLocaleString("en")}` : ""].filter(Boolean).join(", ") : ""; if (live.textContent !== text) live.textContent = text; }
+      const live = names.current.live; if (live) { const d = s.does; const text = d ? [d.current != null ? `${d.current.toFixed(2)} A` : "", countAt(does.current, d.position) != null ? `${countAt(does.current, d.position).toLocaleString("en")} of ${does.current.figures.counts[0].toLocaleString("en")}` : ""].filter(Boolean).join("\n") : ""; if (live.textContent !== text) live.textContent = text; }
       if (word !== was) { was = word; setOver(o ? { key: o.key, part: o.part } : null); setNear(Boolean(h)); }
     };
     const pick = (key, part) => {
@@ -69,24 +69,22 @@ export default function GlassStage({ devices, parts, rows, runs = [], onPick, on
 
   if (picture) return <div className="gs" data-testid="glass-stage"><img className="gs-still" src={picture} alt={`Inside ${devices.map((d) => d.name).join(" and ")}`} /><div className="gs-bar"><span>This computer draws without a graphics card, so this is a picture.</span><button type="button" onClick={() => setAsked(true)}>Go in anyway, slowly</button></div></div>;
   return (
-    <div className="gs" data-testid="glass-stage" data-ready={ready ? "" : undefined} data-wide={wide || undefined}>
+    <div className="gs" data-testid="glass-stage" data-ready={ready ? "" : undefined} data-wide={wide || undefined} data-held={near || undefined}>
       <div className="gs-room" ref={host} />
       {!ready && <p className="gs-wait" role="status">{error ? `It cannot be drawn here: ${error}` : ""}</p>}
       <p className="gs-tag" ref={is("over")} hidden={!pointed}>{pointed && <><strong>{partName(pointed)}</strong><span>{pointed.function}</span></>}</p>
-      <div className="gs-tag is-held" ref={is("held")} hidden={!near || !module}>{module && <><strong>{partName(module)}</strong><span>{module.function}</span></>}</div>
+      <div className="gs-tag is-held" ref={is("held")} hidden={!near || !module}>{module && <><strong>{partName(module)}</strong></>}</div>
       {near && wants.map((w) => w.asks && <p key={w.row.key} className="gs-need" data-state={shown?.need === w || shown?.need.by === w.by ? shown.state : w.joined ? "fits" : undefined} ref={is(`need ${w.by}`)}>{w.asks}</p>)}
       {near && shown && (pieceName || added.length > 0) && <p className="gs-need is-piece" data-there={pieceName ? undefined : ""} ref={is("piece")}>{pieceName ? `Missing: ${pieceName}` : added.at(-1)}</p>}
-      {near && module && <div className="gs-says" role="status">
-        {shown ? <><p data-state={shown.state}><strong>{shown.name}{shown.device !== device.name ? `, ${shown.device}` : ""}: {shown.volts != null ? `${shown.volts} V. ` : ""}{SAYS[shown.state]}</strong> <span>{shown.why ? `${first(shown.why)}.` : ""}</span></p>
-          {shown.state !== "refused" && (run ? <p className="gs-run"><b ref={is("live")} /> {run.says}</p> : !asking && <p className="gs-run">HS has not worked out what it would do, so it stands still.</p>)}
-          {missing?.says && <p className="gs-run">{first(missing.says)}.</p>}
-          {run?.assumed?.length > 0 && <details><summary>Reckoned by HS from the maps, not measured. {run.assumed.length} assumed</summary><ul>{run.assumed.map((a) => <li key={a}>{a}</li>)}</ul></details>}</>
-          : <p>{wants.length ? "Nothing here feeds it yet." : "It asks for no power of its own."}</p>}
-        <div>{offers.filter((o) => o !== shown).map((o) => <button key={id(o)} type="button" data-state={o.state} onClick={() => setTried(id(o))}>{o.own ? `Its own ${o.name[0].toLowerCase()}${o.name.slice(1)}` : o.name}{o.volts != null ? `, ${o.volts} V` : ""}</button>)}
-          {missing && onNext && (pieceName || along) && <button type="button" className="is-first" onClick={step}>{pieceName ? `Add: ${pieceName[0].toLowerCase()}${pieceName.slice(1)}` : `Take it along: ${partName(along).toLowerCase()}`}</button>}
+      {near && module && <section className="gs-says" data-state={shown?.state} aria-label="What it does">
+        {shown && shown.state !== "refused" && run && <b className="gs-live" aria-hidden="true" ref={is("live")} />}
+        <div role="status"><p>{!shown ? wants.length ? "Nothing here feeds it yet." : "It asks for no power of its own." : shown.state === "refused" ? <><strong>Refused.</strong> {first(shown.why)}.</> : run ? run.says : asking ? "" : "HS has not worked out what it would do, so it stands still."}</p>
+          {shown && <details><summary>{shown.volts != null ? `${shown.volts} V from ` : "From "}{shown.own ? "its own " : "the "}{shown.name[0].toLowerCase()}{shown.name.slice(1)}{shown.own ? "" : ` of ${shown.device}`}. {shown.state !== "refused" && SAYS[shown.state]}{run?.assumed?.length > 0 && ` Reckoned from the maps, not measured, ${run.assumed.length} assumed.`}</summary>
+            <ul>{shown.state !== "refused" && shown.why && <li>{first(shown.why)}.</li>}{run?.assumed?.map((a) => <li key={a}>Assumed: {a}.</li>)}{missing?.says && <li>{first(missing.says)}.</li>}</ul></details>}</div>
+        <div className="gs-do">{missing && onNext && (pieceName || along) && <button type="button" className="is-first" onClick={step}>{pieceName ? `Add: ${pieceName[0].toLowerCase()}${pieceName.slice(1)}` : `Take it along: ${partName(along).toLowerCase()}`}</button>}
           {shown && shown.state !== "refused" && !shown.need.joined && <button type="button" className={missing ? undefined : "is-first"} onClick={() => onJoin(shown.need.row, shown.source)}>Join them</button>}
-          {shown?.need.joined && <em>Joined</em>}
-          <button type="button" onClick={() => back(true)}>Put it back</button></div></div>}
+          {offers.filter((o) => o !== shown).map((o) => <button key={id(o)} type="button" data-state={o.state} onClick={() => setTried(id(o))}>{o.own ? `Its own ${o.name[0].toLowerCase()}${o.name.slice(1)}` : o.name}{o.volts != null ? `, ${o.volts} V` : ""}</button>)}
+          <button type="button" onClick={() => back(true)}>Put it back</button></div></section>}
       {ready && <div className="gs-bar"><button type="button" onClick={() => flip("running")}>{on.running ? "Stop" : "Run"}</button><button type="button" aria-pressed={on.casing} onClick={() => flip("casing")}>Shell</button>
         <span className="gs-views">{VIEWS.map(([k, n]) => <button key={k} type="button" onClick={() => api.current?.view(k)}>{n}</button>)}</span>
         {onWide && <button type="button" onClick={() => onWide(!wide)}>{wide ? "Back to the lists" : "Whole window"}</button>}</div>}

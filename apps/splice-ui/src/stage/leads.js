@@ -21,9 +21,10 @@ const lightOf = (colour, len, dim, skin) => new THREE.ShaderMaterial({ uniforms:
 /** The leads a file names, each with its light: it lies on the cable that is drawn and moves with it. */
 export function ways(runs, dim) {
   return runs.map((r) => {
+    const wide = r.is === "data" ? Math.min(r.d / 2, 0.0011) : r.d / 2 + 0.0005; // in a flat cable the light is one wire of it, not the whole band
     const curve = new THREE.CatmullRomCurve3(r.at, false, "centripetal"); const mm = curve.getLength() * 1000;
-    const m = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.min(420, Math.max(40, Math.round(mm * 1.2))), r.d / 2 + 0.0005, 12), lightOf(COLOUR[r.is] ?? COLOUR[r.wire] ?? COLOUR.supply, Math.max(1, Math.round(mm / 34)), dim, false));
-    const glow = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.min(200, Math.max(30, Math.round(mm * 0.5))), r.d / 2 + 0.0042, 10), new THREE.ShaderMaterial({ uniforms: m.material.uniforms, vertexShader: vertex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+    const m = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.min(420, Math.max(40, Math.round(mm * 1.2))), wide, 12), lightOf(COLOUR[r.is] ?? COLOUR[r.wire] ?? COLOUR.supply, Math.max(1, Math.round(mm / 34)), dim, false));
+    const glow = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.min(200, Math.max(30, Math.round(mm * 0.5))), wide + 0.0037, 10), new THREE.ShaderMaterial({ uniforms: m.material.uniforms, vertexShader: vertex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
       fragmentShader: "uniform vec3 colour; uniform float on, along, len, dim; varying vec2 vAt; varying vec3 vN, vP; void main() { float mid = pow(abs(dot(normalize(vN), normalize(vP))), 3.0); float q = fract(vAt.x * len - along); gl_FragColor = vec4(colour * on * dim * mid * (0.10 + 0.30 * pow(q, 4.0)), 1.0); }" })); // the air round a lead that carries something
     glow.renderOrder = 6; glow.raycast = () => {}; m.add(glow);
     m.renderOrder = 6; m.raycast = () => {}; m.matrixAutoUpdate = false; m.matrix.copy(r.frame); r.node.add(m);

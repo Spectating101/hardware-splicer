@@ -12,14 +12,14 @@ export function at(track, t) {
   return track.at(-1)[1];
 }
 export const lengthOf = (run) => Math.max(0, ...Object.values(run?.tracks ?? {}).map((t) => t?.at(-1)?.[0] ?? 0));
-const GOES = new Set(["one_way", "blind", "counted"]);
+const GOES = new Set(["one_way", "blind", "counted", "turns"]);
 /** Whether HS says that it moves, and how. */
-export const moves = (run) => Boolean(run && GOES.has(run.state) && run.tracks?.position_mm?.length > 1);
+export const moves = (run) => Boolean(run && GOES.has(run.state) && (run.tracks?.position_mm?.length > 1 || run.tracks?.turns?.length > 1));
 
-/** The state at a moment since it was joined: {t, position, current, done}. A run that does not repeat stays as it ended. */
+/** The state at a moment since it was joined: {t, position, turns, current, done}. A run that does not repeat stays as it ended. */
 export function now(run, since) {
   const long = lengthOf(run); const t = run?.loops && long > 0 ? since % long : Math.min(since, long);
-  return { t, position: at(run?.tracks?.position_mm, t), current: at(run?.tracks?.current_a, t), done: !run?.loops && since >= long };
+  return { t, position: at(run?.tracks?.position_mm, t), turns: at(run?.tracks?.turns, t), current: at(run?.tracks?.current_a, t), done: !run?.loops && since >= long };
 }
 /** How long the way is that the places are given on: the end HS lets it meet is the end of the way in the model. */
 export const wayOf = (run) => Math.max(1e-6, ...(run?.tracks?.position_mm ?? []).map(([, x]) => x));
@@ -54,4 +54,18 @@ export function momentAt(sweep, share) {
   const s = Math.min(1, Math.max(0, share)); let [lo, hi] = [0, sweep.length - 1];
   while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (sweep[mid][0] <= s) lo = mid; else hi = mid; }
   const [a, b] = [sweep[lo], sweep[hi]]; return a[1] + (b[1] - a[1]) * (b[0] > a[0] ? Math.min(1, Math.max(0, (s - a[0]) / (b[0] - a[0]))) : 0);
+}
+
+/** The turning of a clip, for a motor without a way: the body in it that turns most, and the moment at which it has made so many turns. null where nothing makes a whole turn. */
+export function turnOf(clip) {
+  let best = null;
+  for (const k of clip.tracks) {
+    if (!k.name.endsWith(".quaternion")) continue;
+    const q = k.values; const all = [0];
+    for (let i = 4; i < q.length; i += 4) { const dot = Math.abs(q[i] * q[i - 4] + q[i + 1] * q[i - 3] + q[i + 2] * q[i - 2] + q[i + 3] * q[i - 1]); all.push(all.at(-1) + (2 * Math.acos(Math.min(1, dot))) / (2 * Math.PI)); }
+    if (!best || all.at(-1) > best.all.at(-1)) best = { all, times: k.times };
+  }
+  if (!best || best.all.at(-1) < 1) return null;
+  const { all, times } = best;
+  return (turns) => { const want = turns % 1; const i = Math.max(1, all.findIndex((x) => x >= want)); const [a, b] = [all[i - 1], all[i]]; return times[i - 1] + (times[i] - times[i - 1]) * (b > a ? (want - a) / (b - a) : 0); };
 }
