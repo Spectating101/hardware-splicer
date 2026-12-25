@@ -37,8 +37,11 @@ export function flow(list, dt) {
 
 /** A piece that belongs between two devices: a small plain body, for HS knows its figures and not its look. Missing, it is only an outline that glows. */
 function pieceOf(there) {
-  const shape = new RoundedBoxGeometry(0.2, 0.045, 0.15, 4, 0.012);
-  if (there) { const m = new THREE.Mesh(shape, new THREE.MeshStandardMaterial({ color: 0x20262e, roughness: 0.45, metalness: 0.2 })); m.castShadow = true; m.raycast = () => {}; return m; }
+  const shape = new RoundedBoxGeometry(0.34, 0.05, 0.24, 4, 0.012);
+  if (there) { // a board with screw terminals at both ends and a chip: that much every one of them has
+    const part = (w, h, d, x, y, z, colour, metalness = 0.1) => { const p = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, Math.min(w, h, d) * 0.18), new THREE.MeshStandardMaterial({ color: colour, roughness: 0.42, metalness })); p.position.set(x, y, z); p.castShadow = true; p.raycast = () => {}; return p; };
+    const m = part(0.34, 0.016, 0.24, 0, 0, 0, 0x16402c); m.add(part(0.05, 0.075, 0.13, -0.135, 0.045, 0, 0x2a5fa8), part(0.05, 0.075, 0.13, 0.135, 0.045, 0, 0x2a5fa8), part(0.09, 0.028, 0.09, 0.01, 0.022, 0.01, 0x111316)); for (const z of [-0.03, 0.03]) for (const x of [-0.135, 0.135]) m.add(part(0.024, 0.008, 0.024, x, 0.084, z, 0xb9c0c8, 0.9)); return m;
+  }
   const on = { value: 1 }; const m = new THREE.Mesh(shape, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { on, colour: { value: new THREE.Color(COLOUR.supply) } }, vertexShader: vertex, fragmentShader: "uniform vec3 colour; uniform float on; varying vec2 vAt; varying vec3 vN, vP; void main() { float f = pow(1.0 - abs(dot(normalize(vN), normalize(vP))), 1.6); gl_FragColor = vec4(colour * on * (0.22 + 2.4 * f), 1.0); }" }));
   m.userData.on = on; m.renderOrder = 8; m.raycast = () => {}; return m;
 }
@@ -49,6 +52,8 @@ export function across(scene, dim, refused, flare, between = null) { // ``flare`
   const stub = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.09, 6, 20), new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.5 })); stub.castShadow = true; stub.raycast = () => {}; scene.add(stub);
   flare.color.set(refused ? COLOUR.refused : COLOUR.supply);
   const piece = between && !refused ? pieceOf(between.there) : null; if (piece) scene.add(piece);
+  // the way back: a second wire beside the first, for one wire carries nothing
+  const back = refused ? null : new THREE.Mesh(new THREE.BufferGeometry(), lightOf(0x9aa7b4, 8, dim, true)); if (back) { back.castShadow = true; back.raycast = () => {}; scene.add(back); }
   const last = { a: new THREE.Vector3(1e9, 0, 0), b: new THREE.Vector3(1e9, 0, 0) }; let age = 0; const up = new THREE.Vector3(0, 1, 0);
   return {
     refused, get piece() { return piece && age > 0.9 ? piece.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.1, 0)) : null; }, get there() { return !refused && age > 1.15; },
@@ -60,12 +65,14 @@ export function across(scene, dim, refused, flare, between = null) { // ``flare`
         const [p, q] = [out(a, 0.16), out(b, 0.12)]; const mid = p.clone().lerp(q, 0.5); mid.y = Math.max(0.05, mid.y - far * 0.16);
         this.curve = new THREE.CatmullRomCurve3(new THREE.CatmullRomCurve3([a.at, p, mid, q, b.at], false, "centripetal").getPoints(28).map((v) => v.setY(Math.max(0.03, v.y))), false, "centripetal"); // what would hang below the floor lies on it
          m.geometry.dispose(); m.geometry = new THREE.TubeGeometry(this.curve, 160, 0.024, 16); u.len.value = Math.max(2, Math.round(far * 2.6));
+        if (back) { const n = 40; const beside = this.curve.getPoints(n).map((v, i) => { const w = this.curve.getTangentAt(Math.min(1, i / n)); const side = new THREE.Vector3(-w.z, 0, w.x).normalize().multiplyScalar(0.062 * Math.min(1, i / 5, (n - i) / 5)); return v.add(side); }); back.geometry.dispose(); back.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(beside, false, "centripetal"), 160, 0.022, 14); back.material.uniforms.len.value = u.len.value; }
       }
       const tip = this.curve.getPointAt(Math.min(1, u.reach.value)); const way = this.curve.getTangentAt(Math.min(1, u.reach.value)); stub.position.copy(tip); stub.quaternion.setFromUnitVectors(up, way); flare.position.copy(tip);
       u.on.value += ((refused ? 0.9 + 0.5 * Math.sin(age * 9) * Math.exp(-Math.max(0, age - 1.1)) : this.there ? (amps == null ? 0.35 : 0.25 + Math.min(1.6, amps * 2.2)) : 0.35) - u.on.value) * Math.min(1, dt * 7); u.along.value += dt * (this.there ? Math.min(2.4, (amps ?? 0) * 4) : refused ? 0 : 0.6);
       if (piece) { const at = this.curve.getPointAt(0.84); piece.visible = age > 0.9; piece.position.copy(at); if (!between.there) { piece.position.y += 0.16; piece.userData.on.value = 0.6 + 0.4 * Math.sin(age * 4.2); } }
+      if (back) { const v = back.material.uniforms; v.reach.value = u.reach.value; v.on.value = u.on.value * 0.5; v.along.value = -u.along.value; }
       flare.intensity = refused ? 0.9 * u.on.value * (k === 1 ? 1 : 0.3) : 0.12 * u.on.value;
     },
-    dispose() { for (const o of [m, stub, ...(piece ? [piece] : [])]) { o.removeFromParent(); o.geometry.dispose(); o.material.dispose(); } flare.intensity = 0; },
+    dispose() { for (const o of [m, stub, ...(back ? [back] : []), ...(piece ? [piece] : [])]) { o.traverse?.((x) => { if (x !== o) { x.geometry?.dispose(); x.material?.dispose(); } }); o.removeFromParent(); o.geometry.dispose(); o.material.dispose(); } flare.intensity = 0; },
   };
 }

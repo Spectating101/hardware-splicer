@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const stage = vi.hoisted(() => ({ api: null, args: null }));
-vi.mock("./show.js", () => ({ show: vi.fn(async (el, args) => { stage.args = args; stage.api = { things: [{ key: "a", assumed: ["its colour"] }], take: vi.fn(), back: vi.fn(), join: vi.fn(), casing: vi.fn(), run: vi.fn(), view: vi.fn(), dispose: vi.fn() }; return stage.api; }) }));
+vi.mock("./show.js", () => ({ show: vi.fn(async (el, args) => { stage.args = args; stage.api = { things: [{ key: "a", assumed: ["its colour"] }], take: vi.fn(), back: vi.fn(), join: vi.fn(), handle: vi.fn(), casing: vi.fn(), run: vi.fn(), view: vi.fn(), dispose: vi.fn() }; return stage.api; }) }));
 const { default: GlassStage } = await import("./GlassStage.jsx");
 
 const devices = [{ key: "a", name: "old printer", model: "/a.glb", modules: [{ id: "axis", name: "Slide: rod, belt", function: "Moves something light" }, { id: "supply", name: "Power supply", function: "Feeds it", offers: [{ what: "power", by: "output plug" }] }] },
@@ -37,12 +37,19 @@ describe("devices of clear glass on the stage", () => {
     expect(document.querySelector(".gs-live")).toHaveTextContent(/^0\.50 A$/); // nobody counts it, so no place is said
     fireEvent.click(screen.getByRole("button", { name: "Add: driver board" })); expect(p.onNext).toHaveBeenCalledWith(run.next, { row: rows[0], source: need.sources[0] });
   });
+  it("lets one turn the volts, swap the wires and slow the clock, and says when that is no longer the adapter", async () => {
+    const run = { device: "old printer", module: "axis", state: "one_way", says: "It runs one way.", figures: { v: [12, 12] }, law: { ohm: [20, 28], start_v: 0.5, most_v: 24 }, tracks: { position_mm: [[0, 0], [1, 323]] }, assumed: [], next: null };
+    await open({ ...made(), onTry: async () => [run] }); await takeOut("a", "axis"); const knob = await screen.findByRole("slider", { name: /Volts/ }, { timeout: 3000 });
+    expect(stage.api.handle).toHaveBeenLastCalledWith({ volts: 12, slow: 1 }); fireEvent.change(knob, { target: { value: "5" } }); expect(stage.api.handle).toHaveBeenLastCalledWith({ volts: 5, slow: 1 }); expect(screen.getByText("The adapter gives 12 V: this takes a bench supply.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Swap the two wires" })); expect(stage.api.handle).toHaveBeenLastCalledWith({ volts: -5, slow: 1 }); fireEvent.click(screen.getByRole("button", { name: "Ten times slower" })); expect(stage.api.handle).toHaveBeenLastCalledWith({ volts: -5, slow: 0.1 });
+    await act(async () => { stage.args.tell({ over: null, held: { key: "a", part: "axis", at: [1, 1], needs: [] }, does: { current: 0, position: 0, state: "refused", says: "30 V is more than the 24 V the map allows." } }); }); expect(screen.getByRole("status")).toHaveTextContent("Refused. 30 V is more than the 24 V the map allows.");
+  });
   it("lets it stand still, and says so, where HS has worked out nothing", async () => {
     await open({ ...made(), onTry: async () => [] }); await takeOut("a", "axis");
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("HS has not worked out what it would do, so it stands still."), { timeout: 3000 }); expect(stage.api.join.mock.lastCall[1]).toBeNull();
   });
   it("lets one see why something is refused, and never offers to join it", async () => {
-    await open(made()); await takeOut("a", "axis"); fireEvent.click(await screen.findByRole("button", { name: "Its own power supply, 42 V" }));
+    await open(made()); await takeOut("a", "axis"); fireEvent.click(await screen.findByRole("button", { name: "Its own power supply, 42 V refused" }));
     expect(stage.api.join).toHaveBeenLastCalledWith(expect.objectContaining({ part: "supply", state: "refused" }), null); expect(screen.getByRole("status")).toHaveTextContent("Refused. It is given 42 V."); expect(screen.queryByRole("button", { name: "Join them" })).toBeNull();
   });
   it("puts a part back where it was, and clears the stage behind it", async () => {

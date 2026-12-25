@@ -1,6 +1,6 @@
 /**
  * How an axis moves on a supply one can turn, hold and swap: HS's own law (``bench_run.at`` and ``law`` in every ``runs`` row with a way), and nothing besides it.
- * ``law``: {ohm: [least, most], start_v, most_v, mm_s, at_v, share_free, rise_s, travel_mm}. It is held against the engine by ``law.engine.json``, which the engine writes.
+ * ``law``: {ohm: [least, most], start_v, most_v, mm_s, at_v, share_free, travel_mm, and how long things take: rise_s up to speed, start_s the first current, jump_s the current at an end, turn_s a driver's wait there}. It is held against the engine by ``law.engine.json``, which the engine writes.
  */
 const said = (pair, unit) => { const [a, b] = pair.map((x) => String(Number(x.toFixed(2)))); return a === b ? `${a} ${unit}` : `${a} to ${b} ${unit}`; };
 
@@ -15,8 +15,6 @@ export function atVolts(law, volts, held = false) {
   return { state: "runs", mm_s: volts > 0 ? speed : -speed, amps: amps.map((a) => a * law.share_free), says: "" };
 }
 
-/** How long the current takes to jump, and how long a driver waits at an end before it turns round: the engine's own, where its law names them. */
-const JUMP = 0.02; const TURN = 0.15;
 const middle = ([a, b]) => (a + b) / 2;
 
 /**
@@ -24,25 +22,25 @@ const middle = ([a, b]) => (a + b) / 2;
  * ``step(dt, {volts, held})`` goes on by ``dt`` seconds. ``x`` in millimetres from the stop at which it begins.
  */
 export function axisOf(law, { driver = null, x = 0 } = {}) {
-  const a = { x, v: 0, amps: 0, state: "still", says: "", way: 1, volts: 0 }; let since = 0; let pushed = 0; let waits = 0; let clock = 0;
-  const jump = law.jump_s ?? JUMP; const turn = law.turn_s ?? TURN;
+  const a = { x, v: 0, amps: 0, state: "still", says: "", way: 1, volts: 0 }; let since = 0; let was = 0; let pushed = 0; let waits = 0; let clock = 0;
   const fine = (dt, volts, held) => {
     const push = volts * a.way; const free = atVolts(law, push); const wants = free.mm_s;
-    const stopped = held || (wants > 0 && a.x >= law.travel_mm) || (wants < 0 && a.x <= 0); const now = stopped ? atVolts(law, push, true) : free;
-    if (Math.sign(push) !== Math.sign(pushed) || (stopped && a.state === "runs") || (!stopped && a.state !== "runs" && now.state === "runs")) since = 0;
-    pushed = push; since += dt; clock += dt;
-    const rise = law.rise_s; const most = middle(atVolts(law, push, true).amps);
-    if (now.state === "runs") {
-      a.v = wants * Math.min(1, since / rise); a.x = Math.min(law.travel_mm, Math.max(0, a.x + a.v * dt)); waits = 0;
-      a.amps = since < jump ? Math.max(a.amps, (most * since) / jump) : since < rise ? most + (middle(now.amps) - most) * ((since - jump) / (rise - jump)) : middle(now.amps);
-    } else { a.v = 0; a.amps = now.state === "refused" || !push ? 0 : a.amps + (middle(now.amps) - a.amps) * Math.min(1, dt / Math.max(1e-6, jump - Math.min(since, jump) + dt)); }
+    const stopped = held || (wants > 0 && a.x >= law.travel_mm) || (wants < 0 && a.x <= 0); const now = stopped ? atVolts(law, push, true) : free; const runs = now.state === "runs";
+    if (Math.sign(push) !== Math.sign(pushed) || runs !== (a.state === "runs")) { since = 0; was = a.amps; }
+    pushed = push; since += dt; clock += dt; const whole = middle(atVolts(law, push, true).amps); const easy = middle(now.amps);
+    if (runs) {
+      const before = Math.min(1, (since - dt) / law.rise_s); const speed = Math.min(1, since / law.rise_s); a.v = wants * speed;
+      a.x = Math.min(law.travel_mm, Math.max(0, a.x + (wants * (before + speed) * dt) / 2)); waits = 0;
+      a.amps = since < law.start_s ? Math.max(was, (whole * since) / law.start_s) : since < law.rise_s ? whole + ((easy - whole) * (since - law.start_s)) / (law.rise_s - law.start_s) : easy;
+      const left = wants > 0 ? law.travel_mm - a.x : a.x; // who counts knows where the end is and lets go just before it
+      if (driver === "counted" && since > law.rise_s && left < Math.abs(wants) * law.jump_s) a.amps = (easy * left) / (Math.abs(wants) * law.jump_s);
+    } else { a.v = 0; a.amps = now.state === "refused" || !push ? 0 : was + (easy - was) * Math.min(1, since / law.jump_s); }
     a.state = now.state === "held" && !held ? "end" : now.state; a.says = now.says; a.volts = push;
     if (!driver || now.state === "refused" || now.state === "still") return;
-    if (driver === "counted") { // it knows where the end is: it lets go there, waits, and turns round
-      if (a.state === "end") { a.amps = 0; waits += dt; if (waits >= turn) { a.way = -a.way; waits = 0; } }
-    } else { // it only knows the time: it pushes as long as the whole way takes, wherever it stands
-      const whole = law.travel_mm / Math.abs(atVolts(law, volts).mm_s || Infinity) + rise / 2 + turn; if (clock >= whole) { a.way = -a.way; clock = 0; }
-    }
+    if (driver === "counted") { if (a.state === "end") { a.amps = 0; waits += dt; if (waits >= law.turn_s) { a.way = -a.way; waits = 0; } } return; }
+    // by time only: it pushes as long as the whole way takes, wherever it stands, and lets go a moment before it turns
+    const takes = law.travel_mm / Math.abs(atVolts(law, volts).mm_s || Infinity) + law.rise_s / 2 + law.turn_s;
+    if (clock > takes - law.start_s && a.state !== "runs") a.amps *= Math.max(0, (takes - clock) / law.start_s); if (clock >= takes) { a.way = -a.way; clock = 0; }
   };
   a.step = (dt, { volts = 0, held = false } = {}) => { for (let left = dt; left > 1e-9;) { const d = Math.min(left, 0.002); fine(d, volts, held); left -= d; } return a; };
   /** A hand moves it: the coil only feels that it is not let run. */

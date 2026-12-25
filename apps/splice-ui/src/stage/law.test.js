@@ -8,9 +8,11 @@ describe("the stage's law is the engine's", () => {
     for (const { volts, held, ...said } of engine.at) { const got = atVolts(engine.law, volts, held); expect([volts, held, got.state, got.says]).toEqual([volts, held, said.state, said.says]); expect(got.mm_s).toBeCloseTo(said.mm_s, 6); got.amps.forEach((a, i) => expect(a).toBeCloseTo(said.amps[i], 6)); }
   });
   it.each(engine.runs.map((r) => [r.state, r]))("moves as the engine's own tracks do, within one part in a hundred: %s", (state, run) => {
-    const axis = axisOf(run.law, { driver: state === "one_way" ? null : state }); const long = run.tracks.position_mm.at(-1)[0]; const jumps = run.tracks.current_a.filter(([t], i, all) => i && all[i - 1][1] !== all[i][1] && all[i][0] - all[i - 1][0] < 0.06).map(([t]) => t); let off = 0; let amps = 0;
+    const axis = axisOf(run.law, { driver: state === "one_way" ? null : state }); const long = run.tracks.position_mm.at(-1)[0]; const jumps = run.tracks.current_a.filter(([t], i, all) => i && all[i - 1][1] !== all[i][1] && all[i][0] - all[i - 1][0] < 0.06).map(([t]) => t); const starts = run.loops ? [0, long / 2] : [0]; let off = 0; let amps = 0;
     for (let t = 0; t < long - 0.005; t += 0.005) {
-      off = Math.max(off, Math.abs(axis.x - at(run.tracks.position_mm, t))); const near = jumps.some((j) => Math.abs(j - t) < 0.06); if (!near && t > 0.13) amps = Math.max(amps, Math.abs(axis.amps - at(run.tracks.current_a, t)));
+      // while it gets up to speed the tracks only give both ends of the curve; the law gives the curve: place = mm_s * t * t / (2 * rise_s)
+      const begun = starts.findLast((x) => x <= t + 1e-9); const early = t - begun < run.law.rise_s; const way = begun === 0 ? 1 : -1; const from = at(run.tracks.position_mm, begun);
+      off = Math.max(off, Math.abs(axis.x - (early ? from + (way * run.law.mm_s * (t - begun) ** 2) / (2 * run.law.rise_s) : at(run.tracks.position_mm, t)))); const near = jumps.some((j) => Math.abs(j - t) < 0.06); if (!near && t > 0.13) amps = Math.max(amps, Math.abs(axis.amps - at(run.tracks.current_a, t)));
       axis.step(0.005, { volts: run.volts });
     }
     expect(off / run.law.travel_mm).toBeLessThan(0.01); expect(amps).toBeLessThan(0.02);
