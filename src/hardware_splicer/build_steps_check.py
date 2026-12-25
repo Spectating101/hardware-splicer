@@ -1,7 +1,7 @@
-"""Can the thing be built from these papers: are the screws in the list and long enough, does the glue hold on what it joins, is all a step uses there?
+"""Can the thing be built from these papers: are the screws in the list and long enough, and is every file there that they name?
 
-Reads the steps as a person at the bench does, by the words that name a size, a thing or a file. What the words leave open is told as open. Nothing here
-says that a joint is strong: a screw of the right length in the wrong place passes.
+Only sizes and file names are read here. Whether a glue holds, and whether every tool and small thing a step uses is there, takes somebody who knows such things:
+that is asked of the fresh reader (``buy_reader``). Nothing here says that a joint is strong: a screw of the right length in the wrong place passes.
 """
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from .design_papers import Line, Papers, sentences
+from .design_papers import Papers, sentences
 from .suite_failure import Failure, failure
 
 _M = re.compile(r"(?<![A-Za-z\d])M(\d(?:\.5)?)(?:/M(\d))?\s*(?:mm)?\s*[x×*]\s*(\d{1,3}(?:\.\d)?)\b(?!\s*[x×*]\s*\d)", re.I)
@@ -19,31 +19,7 @@ _SCREW = re.compile(r"\b(?:screw|self-tapp|tapping)", re.I)
 _COUNT = {"one": 1, "a": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "eight": 8, "ten": 10, "twelve": 12, "both": 2}
 _FROM_OLD = re.compile(r"\b(?:printer|vacuum|scale|drive|pad|machine|salvaged|old|its own|own)(?:'s)?\s+(?:own\s+)?(?:self-tapping\s+)?screws?|come out of|from the (?:printer|vacuum|scale|old)", re.I)
 
-# What each glue does not hold on as it comes from the tube. Makers' own sheets say the same of ordinary types; a special one (primer, "for PP") is another product.
-_GLUES = (("white wood glue", r"\b(?:white |wood |PVA |carpenter'?s? )+glue\b|白膠|木工膠", {"pvc", "abs", "pla", "petg", "pp", "pe", "metal", "glass", "acrylic", "silicone rubber"}),
-          ("super glue", r"\bsuper ?glue|cyanoacrylate|\bCA glue\b|瞬間膠", {"pp", "pe", "silicone rubber"}),
-          ("epoxy", r"\bepoxy\b|環氧", {"petg", "pp", "pe", "silicone rubber"}),
-          ("silicone", r"\b(?:neutral|bathroom|clear|sealing)[\w -]* silicone\b|\bsilicone (?:sealant|glue|300)|\bneutral silicone\b|矽利康", {"petg", "pp", "pe"}),
-          ("hot glue", r"\bhot[- ]?(?:melt )?glue\b|熱熔膠", {"silicone rubber", "pe"}))
-_STUFF = (("petg", r"\bPETG\b"), ("pp", r"\bpolypropylene\b|\bPP\b"), ("pe", r"\bpolyethylene\b|\bHDPE\b|\bPE\b"), ("silicone rubber", r"\bsilicone (?:sheet|mat|flap|cup)\b"), ("pvc", r"\bPVC\b|\b(?:bank|loyalty|plastic|credit) cards?\b|\bcards\b"), ("abs", r"\bABS\b"),
-          ("pla", r"\bPLA\b"), ("metal", r"\b(?:steel|alumini?um|brass|sheet metal|metal)\b"), ("glass", r"\bglass\b(?! fib)"), ("acrylic", r"\bacrylic\b"))
-_GLUING = re.compile(r"\b(?:glue[ds]?|gluing|bond(?:ed)?|epox(?:y|ied)|stick|stuck|superglue)\b", re.I)
-_UNGLUED = re.compile(r"\b(?:do not|don't|never|no|not) (?:\w+ ){0,2}(?:glue|bond|stick)|\bglue[- ]?(?:lined|gun)|joints?\b.{0,20}\bdry\b", re.I)
-
-# Things a step can call for: what it is called in the steps, what in a list stands for it. ``tool``: mostly at hand, told and not held a fault.
-_THINGS = [(name, re.compile(steps, re.I), re.compile(listed or steps, re.I), tool) for name, steps, listed, tool in (
-    ("a power bank", r"\bpower ?bank\b", "", False), ("super glue", r"\bsuper ?glue\b|\bCA glue\b|cyanoacrylate", "", False), ("epoxy", r"\bepoxy\b", "", False), ("hot glue", r"\bhot[- ]glue\b", "", False),
-    ("wood glue", r"\b(?:wood|white|PVA) glue\b", r"\b(?:wood|white|PVA)\b[^,;]*glue", False), ("silicone sealant", r"\b(?:neutral|bathroom) silicone\b|\bbead of silicone\b|\bseal(?:ed)?(?: \w+){0,3} with silicone\b|\bsilicone sealant\b", r"\bsilicone\b(?! (?:wire|sheet|cup))", False),
-    ("cable ties", r"\b(?:cable|zip) ties?\b", "", False), ("heat-shrink", r"\bheat[- ]?shrink|\bshrink tube", r"shrink", False), ("foam tape", r"\bfoam tape\b|\bdouble[- ]sided (?:foam )?tape\b", r"\b(?:foam|double[- ]sided|VHB|mounting)\b[^,;]*tape", False),
-    ("insulating tape", r"\b(?:electrical|insulating|black|vinyl) tape\b", r"\btape\b", False), ("thread lock", r"\bthread[- ]?lock|loctite", "", False), ("a relay", r"\bthe relay\b", r"\brelay\b", False), ("thermal paste", r"\bthermal (?:paste|pad|glue)\b", "", False),
-    ("magnets", r"\bneodymium|the magnets?\b", r"\bmagnet", False), ("plasticine", r"\bplasticine|blu-?tack|putty\b", "", False),
-    ("a multimeter", r"\bmulti-?meter|\bmeter (?:shows|reads|between|from|on|across)|\bmeasure (?:the )?(?:voltage|resistance|current|volts|ohms)", r"\bmulti-?meter|\bmeter\b", True), ("a soldering iron", r"\bsolder(?!less)", r"\bsolder", True), ("a drill", r"\bdrill\b", "", True), ("a saw", r"\bsaw(?:n|ed)?\b", r"\bsaw|cut to|fretsaw|knife", True),
-    ("a file", r"\bfile (?:it|the|off|a |down|flat)|\bround file\b", r"\bfiles?\b", True), ("clamps", r"\bclamps? (?:it|the|them|until|while|for)\b", r"\bclamps?\b", True), ("a hole saw or large bit", r"\bhole saw\b|\bspade bit\b|\bstep drill\b", r"\bhole saw|\bspade bit|\bstep drill|\d\d mm (?:bit|spade)|bits", True),
-    ("alcohol", r"\b(?:rubbing |isopropyl )?alcohol\b", "", True), ("sandpaper", r"\bsand(?:paper|ed)?\b (?:it|the|everything|both)", r"\bsand", True), ("oil", r"\bdrop of (?:light )?oil|\boil the\b", r"\boil\b", True), ("a computer", r"\bupload\b", r".", True))]
-_COSTS = ("a power bank", "a relay", "magnets")
-_TOOLS = re.compile(r"\btools?\b(?![\w ]{0,20}\]).{0,60}[:|]|\byou (?:will )?need\b|\bat hand\b|\bborrow", re.I)
 _FILE = re.compile(r"(?<![\w/.-])((?:[\w-]+/)*[\w-]*[A-Za-z][\w-]*\.(?:pdf|dxf|png|jpg|jpeg|svg|step|stp|stl|3mf|ino|csv|sh|py|cpp|xlsx|html))\b")
-_WAY_OUT = re.compile(r"\b(?:if|when|should)\b[^.]{0,140}\b(?:instead|use an?|buy an?|take an?|get an?|replace)\b", re.I)
 
 
 def _size(d: str, length: str) -> str:
@@ -158,34 +134,8 @@ def _cut(text: str, most: int) -> str:
     return text if len(text) <= most else text[:most - 3].rsplit(" ", 1)[0] + "..."
 
 
-def glue(p: Papers) -> list[Failure]:
-    """Each gluing step: does any glue that is there hold on what it joins?"""
-    listed = [(name, fails_on) for name, words, fails_on in _GLUES if any(re.search(words, q.text, re.I) for q in p.lines)]
-    fails, seen = [], set()
-    made = {name: [q for q in p.lines if re.search(words, q.text) and q.role == "part"] for name, words in _STUFF}
-    for i, s in sentences(p.steps):
-        if not _GLUING.search(s) or _UNGLUED.search(s):
-            continue
-        named = [(n, h) for n, w, h in _GLUES if re.search(w, s, re.I)] or listed
-        stuff = [name for name, words in _STUFF if re.search(words, s, re.I)]
-        for name in ("petg", "pp", "pe", "silicone rubber"):  # the step says "the collar", the list says of what it is
-            if name not in stuff and any(w in s.lower() for q in made[name] for w in re.findall(r"\b(collar|saddle|bracket|flap|clip|cup|holder|frame|box|basket|tray)\b", q.name.lower())):
-                stuff.append(name)
-        for what in stuff:
-            holds = [n for n, h in named if what not in h]
-            key = (what, tuple(n for n, _ in named))
-            if holds or key in seen or not named:
-                continue
-            seen.add(key)
-            others = [n for n, h in listed if what not in h]
-            fails.append(failure(f"glue: {' and '.join(n for n, _ in named)} {'do' if len(named) > 1 else 'does'} not hold on {what.upper() if len(what) < 5 else what}: \"{_cut(s, 120)}\"", at=f"{p.at(i)}",
-                                 passes=f"{others[0]}, which is in the list, or a screw" if others else "a glue made for it, or a screw through both"))
-    return fails
-
-
-def steps(p: Papers) -> tuple[list[Failure], list[str]]:
-    """Files, parts and tools the steps call for and that are nowhere."""
-    fails, look = [], []
+def steps(p: Papers) -> list[Failure]:
+    """Files the papers send the builder to and that are nowhere."""
     there = {Path(f).name.lower() for f in p.files}
     gone: dict[str, str] = {}
     for name, text in {p.steps_file or "steps": p.steps, **{n: t for n, t in p.texts.items() if n != p.steps_file and n.split("/")[-1].upper().startswith(("DESIGN", "TESTS", "README"))}}.items():
@@ -193,26 +143,4 @@ def steps(p: Papers) -> tuple[list[Failure], list[str]]:
             for f in _FILE.findall(re.sub(r"https?://\S+", "", line)):
                 if Path(f).name.lower() not in there and not re.search(r"\b(?:rename|save (?:it )?as|make a|creates?|writes?)\b", line, re.I):
                     gone.setdefault(f, f"{name}:{i}")
-    if gone:
-        fails.append(failure(f"steps: the papers send the builder to {', '.join(gone)}, and {'they are' if len(gone) > 1 else 'it is'} not in the folder", at=", ".join(dict.fromkeys(gone.values())), passes="the file is there, or the text does without it"))
-    papers = "\n".join(t for n, t in p.texts.items() if not n.split("/")[-1].upper().startswith("TESTS"))
-    tools = "\n".join(line for line in f"{p.steps}\n{papers}".splitlines() if _TOOLS.search(line))
-    lists = "\n".join(q.text for q in p.lines) + "\n" + tools
-    missing_tools, unlisted = [], []
-    for name, words, listed, tool in _THINGS:
-        hits = [(i, s) for i, s in sentences(p.steps) if words.search(s) and not re.search(rf"\b(?:no|not|never|without|instead of)\s+(?:\w+\s+){{0,2}}{words.pattern}", s, re.I)]
-        if hits and not listed.search(lists):
-            if tool:
-                missing_tools.append(name)
-            else:
-                if name not in _COSTS:
-                    unlisted.append(f"{name} ({p.at(hits[0][0])})")
-        if not tool and not listed.search(lists):
-            out = [s for _, s in sentences(f"{p.steps}\n{papers}") if words.search(s) and _WAY_OUT.search(s)] if name in _COSTS else []
-            if out:
-                fails.append(failure(f"steps: the way out if something fails is {name}, which is in no list and in no sum: \"{_cut(out[0], 120)}\"", at="DESIGN.md", passes="it is in the list as a spare, with its price against the budget"))
-    if unlisted:
-        look.append(f"used in the steps and in no list: {', '.join(unlisted)}")
-    if missing_tools:
-        look.append(f"tools the steps use and nothing lists: {', '.join(missing_tools)}")
-    return fails, look
+    return [] if not gone else [failure(f"steps: the papers send the builder to {', '.join(gone)}, and {'they are' if len(gone) > 1 else 'it is'} not in the folder", at=", ".join(dict.fromkeys(gone.values())), passes="the file is there, or the text does without it")]

@@ -752,10 +752,14 @@ def _drawn(folder: Path, files: list[str]) -> str:
 
 
 def of_papers(p: Any) -> dict[str, Any]:
-    """``check`` for any design folder, from its papers (``design_papers``)."""
+    """``check`` for any design folder, from its papers (``design_papers``), with ``read_from``: where the connections stood. Only without written ``connections`` are
+    the guide's table and the words of the drawings taken apart, and then that is said."""
     mj, bom = _bom_of(p)
+    written = isinstance(mj.get("connections"), list) and bool(mj["connections"])
+    tabled = [n for n, t in p.texts.items() if tables(t)] if not written and not p.wiring else []
     program = "\n".join(s.read_text(encoding="utf-8", errors="replace") for s in p.sketches if s.is_file())
-    return check(bom, connections_of(mj, p.texts, p.wiring), words=f"{p.all_text}\n{program}", steps=bool(p.steps.strip()), drawn=_drawn(p.folder, p.files), pulled=bool(re.search(r"INPUT_PULLUP", program)) or None)
+    got = check(bom, connections_of(mj, p.texts, p.wiring), words=f"{p.all_text}\n{program}", steps=bool(p.steps.strip()), drawn="" if written else _drawn(p.folder, p.files), pulled=bool(re.search(r"INPUT_PULLUP", program)) or None)
+    return {**got, "read_from": "connections" if written else "wiring.csv" if got["connections"] and not tabled else f"the table in {', '.join(tabled)}" if tabled else None}
 
 
 _BARE = re.compile(r"WROOM|WROVER|-MINI-|-PICO-|-SOLO", re.I)

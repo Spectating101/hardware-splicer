@@ -103,8 +103,6 @@ def test_half_a_pair_is_not_a_pair(tmp_path, shop):
 @pytest.mark.parametrize("name, page, says, note, expect", [
     ("Supply 12 V 5 A", "12V 5A 變壓器", "DC接頭:5.5*2.5", "5.5 x 2.1 mm plug", "5.5 x 2.1"),
     ("Supply 12 V 5 A", "12V 5A 變壓器", "DC接頭:5.5*2.5 適用5.5*2.1", "5.5 x 2.1 mm plug", "middle pin is loose"),
-    ("Female pin strip 1x40", "單排圓孔座 2.54 1x40P", "", "", "square pins"),
-    ("Shaft coupler 5 to 8 mm", "剛性聯軸器 5*8", "", "a soft one", "soft"),
     ("Food box 330x160x100 mm", "收納盒 240x150x170mm", "", "", "330 x 160 x 100"),
     ("Screws M3 x 20", "螺絲 M4*20", "", "", "M3"),
     ("Pump 5 V", "12V 水泵", "", "", "asks for 5 V"),
@@ -118,7 +116,6 @@ def test_what_the_page_says_against_what_the_design_uses(tmp_path, shop, name, p
 
 
 @pytest.mark.parametrize("name, page, note, look", [
-    ("Shaft coupler 5 to 8 mm", "藍色聯軸器 5*8", "the soft kind", "soft"),
     ("Food box 330x160x100 mm", "密封盒 大號", "", "no size"),
     ("Supply 12 V", "12V 變壓器", "5.5 x 2.1 mm plug", "2.1 or 2.5"),
 ])
@@ -157,24 +154,27 @@ def test_a_bolt_is_drawn_as_long_as_the_one_that_is_bought(tmp_path):
     assert len(fails) == 2 and any("overload_stop_M4" in f and "10 mm longer" in f for f in fails) and any("bolt_M5x80_1" in f for f in fails) and not look
 
 
-@pytest.mark.parametrize("glue, step, bad", [
-    ("White wood glue", "Glue the hopper floor on the plastic cards.", True), ("White wood glue", "Glue the plywood sides together.", False), ("5-minute epoxy", "Glue the collar over the hole with epoxy.", True),
-    ("5-minute epoxy", "Glue the steel plate on with epoxy.", False), ("White wood glue", "Do not glue the PVC pipe.", False),
-])
-def test_a_glue_that_slides_off_what_it_joins(tmp_path, glue, step, bad):
-    p = dp.load(design(tmp_path, [(glue, 1, "buy", "", 9, "", ""), ("Printed collar, PETG", 1, "buy", "", 60, "", "")], f"1. {step}\n"))
-    assert bool(bs.glue(p)) is bad
-
-
-def test_files_ways_out_and_things_the_papers_name_and_nobody_has(tmp_path):
-    home = design(tmp_path, [("Fan", 1, "own", "", 0, "", "")], "Tools: a drill, a saw.\n1. Print cad/templates.pdf and drill.\n2. If the battery fails, retire it and use a power bank.\n3. Seal the lid with hot glue. Solder the wires.\n")
-    got = bb.check(home)
-    bad = [r["wrong"] for r in got["wrong"]]
-    assert len(bad) == 2 and "templates.pdf" in bad[0] and "power bank" in bad[1]
-    assert any("hot glue" in s for s in got["look"]) and any("soldering iron" in s and "drill" not in s for s in got["look"])
+def test_a_file_the_papers_name_and_nobody_has(tmp_path):
+    home = design(tmp_path, [("Fan", 1, "own", "", 0, "", "")], "1. Print cad/templates.pdf and drill.\n")
+    bad = wrong(home)
+    assert len(bad) == 1 and "templates.pdf" in bad[0]
     (home / "cad").mkdir()
     (home / "cad/templates.pdf").write_text("x")
-    assert len(wrong(home)) == 1
+    assert not wrong(home)
+
+
+def test_what_takes_somebody_who_knows_such_things_is_asked_of_the_reader(tmp_path, shop):
+    """Soft or stiff couplers, glue, tools and what the papers fall back on are no rules any more: each stands in the reader's own questions, and in the pages for whoever reads without it."""
+    from hardware_splicer import buy_reader
+
+    for asked in ("a coupler that gives or a stiff one", "a socket fixed in a panel", "square pins or round ones", "with a USB socket on it or without", "glued face", "PETG, PP, PE or silicone", "every tool", "fall back on when something fails"):
+        assert asked in buy_reader.PROMPT
+    shop["22347191113512"] = ruten("剛性聯軸器 5*8")
+    home = design(tmp_path, [part("Shaft coupler 5 to 8 mm", 10, "22347191113512", note="a soft one")], "1. Glue the hopper floor on the plastic cards with wood glue.\n")
+    assert not wrong(home)
+    pages = bb.write(home)["reading"]
+    read = {k: open(v, encoding="utf-8").read() for k, v in pages.items()}
+    assert "剛性" in read["parts"] and "a soft one" in read["parts"] and "soft or stiff" in read["parts"] and "hold on both materials" in read["joints"] and "wood glue" in read["joints"] and "fall back on" in read["order"]
 
 
 def test_what_nobody_has_tried_comes_first_and_a_guide_without_it_is_wrong(tmp_path):

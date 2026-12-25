@@ -261,14 +261,14 @@ def owned_things(have: list[dict[str, Any]], goal: str = "", idea: dict[str, Any
 
 
 def tell_parts(state: dict[str, Any], answered: Any = None) -> None:
-    """Which modules of each device the request uses and which it leaves out, into the job's ``splice.json``: by rule at once, and again when the reading of the
-    request brings what the rules left open (``answered``). What a person changed there stays. It is said beside the design, so it can never stop a build."""
+    """Which modules of each device the request uses and which it leaves out, into the job's ``splice.json``: "not said yet" at once, and as the reading of the
+    request answers (``answered``) when it is there. What a person changed there stays. It is said beside the design, so it can never stop a build."""
     req, idea = state["request"], state.get("idea")
     try:
         owned = owned_things(req["have"], req["goal"], idea)
         if isinstance(answered, list):
             state["inside"] = request_parts.held(answered, owned, request_parts.said(req["goal"], idea))
-        splice_record.fill(Path(state["job_dir"]), {"by": request_parts.BY, "devices": request_parts.read(owned, req["goal"], idea, state.get("inside"))})
+        splice_record.fill(Path(state["job_dir"]), {"by": request_parts.NOT_YET if state.get("inside") is None else request_parts.BY, "devices": request_parts.read(owned, req["goal"], state.get("inside"))})
         (state.get("broke") or {}).pop("parts", None)
     except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError) as exc:
         from . import own_fault
@@ -277,18 +277,18 @@ def tell_parts(state: dict[str, Any], answered: Any = None) -> None:
 
 
 def reading(goal: str, have: Any) -> dict[str, Any]:
-    """{splice, joins}: the same for a request that is still being typed."""
+    """{splice, joins} of a request that is still being typed: nobody has read it, so only what the tests hold it to and what the person chose stands there."""
     from . import splice_joins
 
     rows = _have(have)
-    record = splice_record.checked({"by": request_parts.BY, "devices": request_parts.read(owned_things(rows, goal), goal)})
+    record = splice_record.checked({"by": request_parts.NOT_YET, "devices": request_parts.read(owned_things(rows, goal), goal)})
     return {"splice": record, "joins": splice_joins.look(record, rows, [(d := donor_of(h)) and device_names.map_id(d["id"]) for h in rows])}
 
 
-def _open_parts(state: dict[str, Any]) -> None:
-    """What the next reading of the request is asked besides: the parts of the devices that no rule settled."""
+def _ask_parts(state: dict[str, Any]) -> None:
+    """What the next reading of the request is asked besides: the parts of the person's devices."""
     try:
-        request_parts.ASKED.set(request_parts.question(owned_things(state["request"]["have"], state["request"]["goal"], state.get("idea")), state["request"]["goal"], state.get("idea")))
+        request_parts.ASKED.set(request_parts.question(owned_things(state["request"]["have"], state["request"]["goal"], state.get("idea"))))
     except (ValueError, KeyError, TypeError, AttributeError, IndexError):
         request_parts.ASKED.set("")
 
@@ -559,7 +559,7 @@ def _understand(state: dict[str, Any], idea_of: Callable | None, stage: Callable
     if idea is None and idea_of is not None and len(req["goal"]) <= ROUGH_UP_TO:
         said = lambda h: f", {device_names.names()['kinds'][h['kind']]['say']}" if h.get("kind") not in (None, "", "other") else ""  # noqa: E731
         have = [h["name"] + said(h) + (f" ({h['condition']})" if h["condition"] else "") for h in req["have"]]
-        _open_parts(state)
+        _ask_parts(state)
         asked = _side_by_side(req["goal"], {"idea": lambda goal: idea_of(goal, "; ".join(have))})["idea"]
         began = time.time()
         while idea is None:
@@ -592,7 +592,7 @@ def _prepare(state: dict[str, Any], job: Path, roles: dict[str, Any], stage: Cal
     stage("reading")
     text = idea_reader.request_text(request_text(req["goal"], req["have"], req["budget_ntd"]), idea)
     (job / "request.txt").write_text(text + "\n", encoding="utf-8")
-    _open_parts(state) if state.get("inside") is None else request_parts.ASKED.set("")
+    _ask_parts(state) if state.get("inside") is None or request_parts.said(req["goal"], idea) != req["goal"].strip() else request_parts.ASKED.set("")  # again where the person has said more since
     made = _side_by_side(text, {what: _kept(job, what, roles[role]) for what, role in (("facts", "reader"), ("rules", "rule_reader"), ("research", "researcher")) if roles[role] is not None})
     reader, rule_reader = lambda _: made["facts"](), (lambda _: made["rules"]()) if "rules" in made else None
     scaffold = ptj.scaffold_job(text, job, name=state["title"], budget_ntd=req["budget_ntd"], reader=reader, rule_reader=rule_reader)
@@ -893,13 +893,14 @@ PRICE_WORDS = {"found": "found at a shop", "estimate": "an estimate", "not_check
 def _parts(machine: dict[str, Any], owned: set[str], names: dict[str, str], job: Path | None = None, budget: float | None = None) -> dict[str, Any]:
     """The parts list. Each bought row has ``price``: {state: found, estimate, not_checked or wrong; says; why; shop, shop_name, seen}, and a ``link``
     only where it leads to a product or could not be checked: a link that was made up is not handed on. ``prices`` adds up the bill by state, ``bill`` by seller with
-    the delivery (``whole_bill``). ``needed`` marks a bought part that the thing hangs on and that nobody has found for sale."""
+    the delivery (``whole_bill``). ``needed`` marks a bought part that nobody has found for sale and that the thing hangs on, as its list or a reader says."""
     from .junk_catalogue import catalogue
 
     donors = {d["id"]: str(d.get("name") or "").split(" (")[0] for d in catalogue().get("devices") or []}
     rows, bought = [], 0.0
     bills = {s: {"lines": 0, "ntd": 0.0} for s in PRICE_WORDS}
     answers, checks = price_evidence.recorded(job)
+    told = second_reading.parts_told({"job_dir": str(job)}) if job else {}
     for line in machine.get("bom") or []:
         if not isinstance(line, dict):
             continue
@@ -926,7 +927,7 @@ def _parts(machine: dict[str, Any], owned: set[str], names: dict[str, str], job:
                      proof["link"] if proof["state"] in ("found", "not_checked") else None,
                      "price": None if proof is None else {"state": proof["state"], "says": PRICE_WORDS[proof["state"]],
                                                           **{k: proof.get(k) for k in ("why", "shop", "shop_name", "seen", "look")}},
-                     "needed": proof is not None and proof["state"] in ("estimate", "wrong") and not_finished.hangs_on(line),
+                     "needed": proof is not None and proof["state"] in ("estimate", "wrong") and not_finished.surely_needed(line, told),
                      "why_new": None if reused else line.get("why_not_salvaged")})
     return {"rows": rows, "total_ntd": round(bought), "bill": whole_bill.bill(machine.get("bom"), answers, checks, budget), "prices": {s: {"lines": b["lines"], "ntd": round(b["ntd"])} for s, b in bills.items()}, "unpriced": sum(1 for r in rows if r["unit_ntd"] is None),
             "reused": sum(1 for r in rows if r["reused"]), "to_find": sum(1 for r in rows if r["reused"] and not r["yours"])}
