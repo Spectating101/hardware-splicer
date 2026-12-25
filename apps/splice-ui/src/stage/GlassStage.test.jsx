@@ -151,6 +151,6 @@ describe("devices of clear glass on the stage", () => {
   it("says before the first join what to mind for real, the danger openly and the rest with its sources a press away", async () => {
     const before = [{ say: "Never open the supply.", why: "It holds its charge.", about: "old printer", from: [{ who: "the maker's own papers", model: "R220", url: "https://example.org/r" }] }, { say: "Put a fuse of about 1 A in the way.", why: "", about: "Slide", from: [] }];
     await open({ ...made(), onTry: async () => ({ runs: [], before }) }); await takeOut("a", "axis"); expect(screen.queryByText(/Before you do it for real/)).toBeNull(); await feed(); const box = (await screen.findByText("Before you do it for real:")).closest("details");
-    expect(box.querySelector("summary")).toHaveTextContent("Never open the supply. And 1 more."); expect(box).toHaveTextContent("Put a fuse of about 1 A in the way."); expect(box.querySelector("a")).toHaveAttribute("href", "https://example.org/r");
+    expect(box.querySelector("summary")).toHaveTextContent("It holds its charge. Never open the supply. And 1 more."); expect(box).toHaveTextContent("Put a fuse of about 1 A in the way."); expect(box.querySelector("a")).toHaveAttribute("href", "https://example.org/r");
   });
 });
