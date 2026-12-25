@@ -10,6 +10,7 @@ import { Sizes } from "./Sizes.jsx";
 import { StepList } from "./StepList.jsx";
 import { LastSaid, Talk, useSession } from "./Talk.jsx";
 import { readDone } from "./Guide.jsx";
+import { leadsOf } from "./leads.js";
 import { DeskContext } from "./deskContext.jsx";
 import { DeviceSheet, PartSheet, useMaps } from "./Sheets.jsx";
 import { brief, faultsOf, pathOf, sourceView, spliceOf, stepsOf, toMend } from "./splice.js";
@@ -35,8 +36,8 @@ function OpenStrip({ faults, onFault, needs = 0, onNeeds }) {
  * middle lights up; what is chosen is told on the right; what is open stands at the foot. ``panels`` is [[key, name, content]].
  */
 export function Desk({ build, made, title, standing, action, panels: given, panel, onPanel, onTools, onSaved, pictures = [], show, steps = [], guide, step: open = null, onStep, onAgain, foot, drawn, howFar, live = null, look = null, together = false, onOpen }) {
-  const [{ units, skins }, setDrawn] = useState({ units: [], skins: {} });
-  const setUnits = useCallback((keys, sizes) => setDrawn({ units: keys, skins: sizes ?? {} }), []);
+  const [{ units, skins, facts }, setDrawn] = useState({ units: [], skins: {}, facts: {} });
+  const setUnits = useCallback((keys, sizes, said) => setDrawn({ units: keys, skins: sizes ?? {}, facts: said ?? {} }), []);
   const [splice, setSplice] = useState(null);
   const [turn, setTurn] = useState(0); // goes up when whoever works on it has changed something
   const [session, look_] = useSession(build.id, () => { setTurn((n) => n + 1); onSaved?.(); });
@@ -77,13 +78,20 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
   const did = readDone(guide);
   const done = steps.filter((s) => did.includes(s.title)).length;
   const rows = useMemo(() => joinRows(found, model.listed), [found, model]);
+  const leads = useMemo(() => leadsOf({ model, maps, facts, rows, sizes: skins }), [model, maps, facts, rows, skins]);
   const fault = faults.find((f) => f.key === chosen);
   const join = rows.find((r) => r.key === chosen);
   const path = pathOf({ made, model, faults, joins: rows, stepCount: steps.length, stepsDone: done, check });
   const part = model.parts.find((p) => p.key === chosen);
   const device = model.devices.find((d) => d.key === chosen);
   const pick = useCallback((key) => setChosen((c) => (c === key ? null : key)), []);
-  const pickUnit = useCallback((unit) => setChosen(unit ? model.of(unit)?.part ?? null : null), [model]);
+  const [wide, setWide] = useState(false); // the 3D has the whole window; a click on a part brings the lists back
+  useEffect(() => {
+    const key = (e) => { if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return; if (e.key === "f" || e.key === "F") setWide((w) => !w); else if (e.key === "Escape") setWide(false); };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
+  const pickUnit = useCallback((unit) => { const part = unit ? model.of(unit)?.part ?? null : null; setChosen(part); if (part) setWide(false); }, [model]);
   const goTo = (key) => { setChosen(null); onPanel(key); };
 
   const paint = useMemo(() => {
@@ -105,13 +113,13 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
   const confirm = () => saveSplice(build.id, { ...splice, confirmed: new Date().toISOString().slice(0, 10) }).then(setSplice);
   const toStep = (n) => { setChosen(null); onStep?.(n); };
   return (
-    <DeskContext.Provider value={desk}><div className="bd-page bd-one dk" data-testid="project" data-panel={at} data-chosen={chosen ? "" : undefined}>
+    <DeskContext.Provider value={desk}><div className="bd-page bd-one dk" data-testid="project" data-panel={at} data-chosen={chosen ? "" : undefined} data-wide={wide ? "" : undefined}>
       <header className="bd-head"><h1>{title}</h1>{action}{session?.state === "working" ? <span className="bd-standing is-running">{session.who?.say ?? "Somebody"} is at work{began ? `, since ${began}` : ""}</span> : standing}</header>
       <Path path={path} at={step} onStep={(k) => goTo(FIRST[k])} onTools={onTools} />
       <div className="dk-dock">
         {step === "build" ? <StepList steps={steps} done={did} at={open} panel={at} files={made.files.length} edits={made.files.filter((f) => f.edits).length} sizes={Boolean(sizes)} onAgain={onAgain} onStep={(n) => { setChosen(null); onStep(n); }} onPanel={(k) => (k === "shape" ? setWant({ way: "edit" }) : goTo(k))} />
           : step === "checks" ? <FaultList faults={faults} chosen={chosen} onPick={pick} /> : step === "joins" ? <JoinList rows={rows} chosen={chosen} onPick={pick} /> : <PartList model={model} faults={faults} chosen={chosen} onPick={pick} />}
-        <section className="dk-middle" aria-label="What it looks like"><Middle build={build} made={made} pictures={pictures} show={show} paint={paint} onPick={pickUnit} onUnits={setUnits} source={source} onSaved={onSaved} drawn={drawn} howFar={together ? <KnownSoFar goal={build.request.goal} rows={rows} bought={made?.buy_instead} onPick={(k) => { onPanel("joins"); setChosen(k); }} /> : howFar} want={want} look={look} /></section>
+        <section className="dk-middle" aria-label="What it looks like"><Middle build={build} made={made} pictures={pictures} show={show} paint={paint} onPick={pickUnit} onUnits={setUnits} source={source} onSaved={onSaved} drawn={drawn} howFar={together ? <KnownSoFar goal={build.request.goal} rows={rows} bought={made?.buy_instead} onPick={(k) => { onPanel("joins"); setChosen(k); }} /> : howFar} want={want} look={look} leads={leads} wide={wide} onWide={setWide} /></section>
         <section ref={side} className="dk-side bd-side" aria-label="About this project">
           {fault ? <FaultSheet fault={fault} model={model} onPick={setChosen} onClose={() => setChosen(null)} onPanel={goTo} /> : join ? <JoinSheet key={join.key} row={join} busy={busy} error={error} onClose={() => setChosen(null)} onPart={() => write({ joins: (splice.joins ?? []).filter((j) => j.need !== join.need.key) })}
             onJoin={(s) => write({ joins: [...(splice.joins ?? []), { a: s.name, b: join.need.part, need: join.need.key, state: s.state, says: s.why }] })}
