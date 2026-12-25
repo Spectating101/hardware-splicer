@@ -485,7 +485,7 @@
     },
     {
      "what": "power",
-     "say": "Stepper of the CX7300 to TX400 family: 43 or 48 ohm a phase, fed from 42 V. MX340: 15 ohm, fed from 24 V in short pulses. Set the driver to 0.2 to 0.3 A and feel the motor.",
+     "say": "Stepper of the CX7300 to TX400 family: 43 or 48 ohm a phase. MX340: 15 ohm. Their printers feed the driver with 42 or 24 V, and the driver chops that down; set yours to 0.2 to 0.3 A and feel the motor. Without a driver the motor takes what its coil lets through: 0.25 to 0.8 A at 12 V, and up to 1 A at 42 V.",
      "figures": {
       "v": [
        12,
@@ -495,7 +495,7 @@
        15,
        48
       ],
-      "a": [
+      "set_a": [
        0.2,
        0.3
       ]
