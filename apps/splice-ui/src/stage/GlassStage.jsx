@@ -47,6 +47,7 @@ function Load({ s, colours }) {
  * A click takes a part out (``onTake``) and opens it at the side (``onPick``); what could feed it draws its lead by itself, and is joined only when the person says so (``onJoin(row, source)``).
  * What the part does then is HS's answer (``runs`` for what is joined, ``onTry(row, source)`` for what is only tried): it is played, its words and figures are shown, and without it nothing moves.
  * ``onTry`` answers as the joins do: {runs, joins, supplies}. ``supplies``: what hangs on each supply together; over its end nothing on it runs.
+ * ``before``: what to do or know before anybody does this for real, dangers first: [{say, why, from}].
  * ``fed``: what a part does at any voltage, for the knob of those that do not move.
  * ``onNext(next, tried)``: the one step HS names next, a piece put in between or a part taken along; ``tried`` is the offer it was worked out for, if that is not joined yet.
  * ``pieceUrl(kind)``: where such a piece is drawn, if it is.
@@ -54,7 +55,7 @@ function Load({ s, colours }) {
  * ``begin``: the whole comes together by itself as soon as the stage stands.
  * ``onMeter(map, module)``: what a meter should show at its contacts; ``onWithout(map, modules)``: whether the rest runs with their plugs out.
  */
-export default function GlassStage({ devices, parts, rows, runs = [], supplies = [], fed: feeds = [], made = null, begin = false, onPick, onTake, onJoin, onTry, onNext, pieceUrl, onMeter, onWithout, wide, onWide }) {
+export default function GlassStage({ devices, parts, rows, runs = [], supplies = [], fed: feeds = [], before = [], made = null, begin = false, onPick, onTake, onJoin, onTry, onNext, pieceUrl, onMeter, onWithout, wide, onWide }) {
   const host = useRef(null); const api = useRef(null); const words = useRef({}); const lines = useRef({}); const does = useRef(null); const now = useRef(null); const pickOf = useRef(null);
   const [ready, setReady] = useState(false); const [error, setError] = useState("");
   const [held, setHeld] = useState(null); const [near, setNear] = useState(false); const [over, setOver] = useState(null); // {key, part}; near: it hangs in front
@@ -130,7 +131,7 @@ export default function GlassStage({ devices, parts, rows, runs = [], supplies =
     if (!trial || !onTry || trials[trial]) return undefined; let gone = false; const keep = (got) => { if (!gone) setTrials((t) => ({ ...t, [trial]: got ?? {} })); };
     Promise.resolve(onTry(shown.need.row, shown.source)).then(keep).catch(() => keep({})); return () => { gone = true; };
   }, [trial, trials]); // eslint-disable-line react-hooks/exhaustive-deps
-  const answers = (trial && trials[trial]) || { runs, supplies, fed: feeds, joins: rows.flatMap((r) => (r.join ? [{ need: r.need?.key, ...r.join }] : [])) }; // the answer that holds now, for everything that is out
+  const answers = (trial && trials[trial]) || { runs, supplies, fed: feeds, before, joins: rows.flatMap((r) => (r.join ? [{ need: r.need?.key, ...r.join }] : [])) }; // the answer that holds now, for everything that is out
   const load = (o) => answers.supplies?.find((s) => s.supply === o.source.name) ?? null; const said = shown && !refused ? answers.joins?.find((j) => j.need === shown.need.row.need.key) : null; const beyond = said?.state === "refused" ? load(shown)?.says ?? said.says ?? "" : null; // alone it might do, with all that hangs there it does not
   const run = shown && !refused && beyond == null && device && module ? (answers.runs ?? []).find((r) => r.device === device.name && r.module === module.id && r.state !== "refused") ?? null : null;
   now.current.joined = Boolean(shown?.need.joined);
@@ -242,6 +243,7 @@ export default function GlassStage({ devices, parts, rows, runs = [], supplies =
             <div className="gs-spots">{spots.map((c) => <button key={c.id} type="button" aria-pressed={c === spot} onClick={() => setMeter(c.id)}>{c.whose ? `${c.whose}: ` : ""}{c.by}</button>)}{!spots.length && <span>{wanted.length ? "" : "HS knows no contacts of this part."}</span>}</div>
             {spot && <p data-mains={spot.mains || undefined}>{spot.mains ? "Mains voltage. No probe goes here." : <>{fed && <b ref={is("volt")} />} {spot.known && spot.shows.length ? <><span>{spot.is === "gives" ? "Should show" : "Takes"}</span> <strong>{spot.shows.join(", ")}</strong></> : "HS does not know what stands here."}{spot.never_above_v != null && <em> Never above {spot.never_above_v} V.</em>}</>}</p>}
             {spot && <details><summary>{spot.from.length ? `From ${spot.from.length} ${spot.from.length === 1 ? "source" : "sources"}. ` : ""}{first(spot.says)}.{!drawn && !spot.mains ? " The places for the probes are not drawn." : ""}</summary><ul><li>{spot.says}</li>{spot.from.map((f, i) => <li key={i}>{f.url ? <a href={f.url} target="_blank" rel="noreferrer">{f.model ?? f.who}</a> : f.model ?? ""} {f.who}</li>)}</ul></details>}</div>}
+          {shown && !refused && answers.before?.length > 0 && <details className="gs-before"><summary><b>Before you do it for real:</b> {answers.before[0].say}{answers.before.length > 1 ? ` And ${answers.before.length - 1} more.` : ""}</summary><ol>{answers.before.map((b, i) => <li key={i}>{b.say}{b.why && <span> {b.why}</span>}{(b.from ?? []).filter((f) => f.url).map((f) => <a key={f.url} href={f.url} target="_blank" rel="noreferrer">{f.model ?? f.who}</a>)}</li>)}</ol></details>}
           {hands && !meter && <div className="gs-hands"><label>Volts <input type="range" min="0" max={Math.ceil(law.most_v * 1.25)} step="0.1" value={volts} data-over={volts > law.most_v || undefined} onChange={(e) => setHand((h) => ({ ...h, volts: Number(e.target.value) }))} /><b>{volts.toFixed(1)} V</b></label>
             <button type="button" aria-pressed={hand.swapped} onClick={() => setHand((h) => ({ ...h, swapped: !h.swapped }))}>Swap the motor's wires</button><button type="button" aria-pressed={hand.slow} onClick={() => setHand((h) => ({ ...h, slow: !h.slow }))}>Ten times slower</button>
             <span>{turned ? `The supply gives ${gives} V: this takes a bench supply.` : "Press on it to hold it."}</span></div>}

@@ -148,4 +148,9 @@ describe("devices of clear glass on the stage", () => {
     const fed = [{ device: "old printer", module: "axis", part: "Slide", need: "k1", bands: [{ from_v: 0, to_v: 24, does: "runs", says: "It runs." }, { from_v: 24, to_v: null, does: "may die", says: "Above 24 V damage is possible." }] }];
     await open({ ...made(), fed }); await takeOut("a", "axis"); fireEvent.click(await screen.findByRole("button", { name: "42 V power supply, refused" })); expect(screen.getByRole("status")).toHaveTextContent("Refused. It is given 42 V. Above 24 V damage is possible.");
   });
+  it("says before the first join what to mind for real, the danger openly and the rest with its sources a press away", async () => {
+    const before = [{ say: "Never open the supply.", why: "It holds its charge.", about: "old printer", from: [{ who: "the maker's own papers", model: "R220", url: "https://example.org/r" }] }, { say: "Put a fuse of about 1 A in the way.", why: "", about: "Slide", from: [] }];
+    await open({ ...made(), onTry: async () => ({ runs: [], before }) }); await takeOut("a", "axis"); expect(screen.queryByText(/Before you do it for real/)).toBeNull(); await feed(); const box = (await screen.findByText("Before you do it for real:")).closest("details");
+    expect(box.querySelector("summary")).toHaveTextContent("Never open the supply. And 1 more."); expect(box).toHaveTextContent("Put a fuse of about 1 A in the way."); expect(box.querySelector("a")).toHaveAttribute("href", "https://example.org/r");
+  });
 });
