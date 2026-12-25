@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { roughBox, roughMachine } from "./rough.fixture.js";
-import { contactOf, leadEnd, pinsOf, readThing, runsNow, wayOut } from "./thing.js";
+import { contactOf, leadEnd, outside, pinsOf, readThing, runsNow, wayOut } from "./thing.js";
 
 describe("a device read from its file", () => {
   const thing = readThing(roughMachine());
@@ -35,6 +35,10 @@ describe("a device read from its file", () => {
   it("takes the free end of a part's own lead where the map names no contact", () => {
     const lead = { is: "motor", part: "slide", to: "slide", from: "board", node: new THREE.Object3D(), frame: new THREE.Matrix4(), d: 0.002, at: [[0.4, 0, 0.3], [0.2, 0.05, 0.1], [-0.18, 0.06, 0.02]].map((p) => new THREE.Vector3(...p)) };
     const end = leadEnd(thing.parts.get("slide"), [lead]); expect(end.at.toArray()).toEqual([0.4, 0, 0.3]); expect(end.dir.x).toBeGreaterThan(0); expect(leadEnd(thing.parts.get("lamp"), [lead])).toBeNull();
+  });
+  it("draws only the outer faces of a clear wall, and keeps the whole body for a cut", () => {
+    const g = new THREE.BoxGeometry(); const green = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < 4; i += 1) green[i * 3 + 1] = 1; g.setAttribute("color", new THREE.BufferAttribute(green, 3)); // one side of the box
+    const seen = outside(g); expect(seen.index.count).toBe(30); expect(seen.userData.whole).toBe(g); expect(g.index.count).toBe(36); const plain = new THREE.BoxGeometry(); expect(outside(plain)).toBe(plain);
   });
   it("knows which clip and which light belong to which part", () => {
     expect(thing.clips.map((c) => c.part)).toEqual(["slide"]);

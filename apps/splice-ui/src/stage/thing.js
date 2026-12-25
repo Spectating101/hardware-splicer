@@ -11,6 +11,13 @@ const flagged = (o, root, key) => { for (let n = o; n && n !== root.parent; n = 
 const v3 = (a) => new THREE.Vector3(...a);
 const named = (mesh, word) => [mesh.material].flat().some((m) => (m?.name ?? "").replace(/^hs-part[ -]/, "").toLowerCase().startsWith(word));
 
+/** A clear wall as it is seen: a file marks its inner faces (COLOR_0 green), and drawn too they would make every pane double. The whole body stays under ``geometry.userData.whole``, for a cut through it. */
+export function outside(geometry) {
+  const c = geometry.attributes.color; if (!c) return geometry; const at = geometry.index; const n = at ? at.count : geometry.attributes.position.count; const keep = [];
+  for (let i = 0; i < n; i += 3) { const v = [0, 1, 2].map((k) => (at ? at.getX(i + k) : i + k)); if (!v.every((x) => c.getY(x) > 0.5)) keep.push(...v); }
+  if (keep.length === n) return geometry; const got = new THREE.BufferGeometry(); for (const [name, a] of Object.entries(geometry.attributes)) got.setAttribute(name, a); got.morphAttributes = geometry.morphAttributes; got.morphTargetsRelative = geometry.morphTargetsRelative; got.setIndex(keep); got.userData = { ...geometry.userData, whole: geometry }; return got;
+}
+
 /**
  * ``gltf`` as the loader gives it. Gives {root, parts, covers, clear, liquids, lit, slides, runs, clips, rails, feeds, says, assumed}.
  * ``parts``: Map of id to {id, meshes, tops, out, contacts, clips, lit, warm}; ``tops`` are the nodes to take hold of when it leaves.
@@ -27,6 +34,7 @@ export function readThing(gltf) {
     for (const r of x.runs ?? []) if (r.at?.length > 1) runs.push({ ...r, node: o, frame: own(o), part: id, at: r.at.map(v3), d: r.d > 0.05 ? r.d / 1000 : r.d ?? 0.0012 }); // the first files had the width in millimetres
     if (x.slides?.node) slides.push({ ...x.slides, mesh: o });
     if (!o.isMesh) return;
+    if (named(o, "glass") || named(o, "clear")) o.geometry = outside(o.geometry);
     if (flagged(o, root, "cover")) { covers.push({ mesh: o, part: id }); return; }
     if (named(o, "glass") || named(o, "clear")) clear.push(o); else if (named(o, "liquid")) liquids.push(o);
     const glow = flagged(o, root, "glow");
