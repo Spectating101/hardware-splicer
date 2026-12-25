@@ -7,8 +7,8 @@ const find = (more) => ({ item: "A turner", ntd: 544, door_ntd: 604, delivery_nt
 const answer = (more) => ({
   kind: "make", for: "both", not_opened: 0, rate_ntd_h: null, broken: "", from_version: null, moves: null, mend: null, left_out: [], claim_boundary: "Not a promise.",
   verdict: { is: "buy", title: "Buy it finished", says: "It costs less than making one.", next: null, because: [
-    { what: "A finished one, at the door", adds: "", ntd: [604, 604], basis: "seen", from: [find()] }, { what: "Making one with delivery", adds: "5 to 9 hours of work", ntd: [1079, 1149], basis: "estimate", from: [] }] },
-  cost: { parts: [664, 734], delivery: [415, 415], tools: [0, 0], one: [1079, 1149], each_of_ten: [700, 800], delivery_estimated: false, delivery_open: "", unpriced: [], again_unknown: ["a dead oven"], at_least: false, estimated_ntd: 140, once: [], own: [{ thing: "a dead oven", brings: null, from: [], listed: null }], basis: "estimate" },
+    { what: "A finished one, at the door", adds: "", ntd: [604, 604], basis: "seen", from: [find()] }, { what: "Making one with delivery", adds: "5 to 9 hours of work", ntd: [1114, 1114], basis: "estimate", from: [] }] },
+  cost: { parts: [664, 734], delivery: [415, 415], tools: [0, 0], one: [1079, 1149], point: 1114, listed: { ntd: 1114, delivery: true }, besides: 0, from: [], each_of_ten: [700, 800], delivery_estimated: false, delivery_open: "", unpriced: [], again_unknown: ["a dead oven"], at_least: false, estimated_ntd: 140, once: [], own: [{ thing: "a dead oven", brings: null, from: [], listed: null }], basis: "estimate" },
   hours: { first: [5, 9], again: [3, 4], each_of_ten: [3.2, 4.5], by: "the designer", untimed: [] },
   price: { ntd: [544, 544], at_most: true, sold: 0, rows: [find()], part: [] }, demand: { level: "none", says: "No sign that anybody wants it was found", signs: [], looked: ["a board"] },
   left: { one: { ntd: [-605, -535], an_hour: null, pays: "no" }, ten: { ntd: [-256, -156], an_hour: null, pays: "no" }, one_is_for: "sale", at_most: true, needs_ntd: 1400 },
@@ -27,9 +27,19 @@ describe("what a project is worth", () => {
   });
   it("lets an estimate look like one", async () => {
     render(<Worth id="a" onParts={() => {}} />);
-    const rough = await screen.findByText(/about NT\$1,079 to 1,149/, { selector: ".wo-rest .wo-money" });
+    const rough = await screen.findByText("about NT$1,114", { selector: ".wo-rest .wo-money" });
     expect(rough).toHaveClass("is-rough");
     expect(screen.getByRole("button", { name: "From the parts list, some of it guessed" })).toBeInTheDocument();
+  });
+  it("shows the sum that the parts page shows, and says what the range round it comes from", async () => {
+    render(<Worth id="a" onParts={() => {}} />);
+    expect(await screen.findByText(/HS reckons with NT\$1,079 to 1,149/)).toHaveTextContent("a guess can be a quarter off");
+    expect(screen.queryByText(/not in the sum under Parts and cost/)).toBeNull();
+  });
+  it("says so where the list's own sum leaves out delivery", async () => {
+    const a = answer(); serve({ ...a, cost: { ...a.cost, listed: { ntd: 699, delivery: false } } });
+    render(<Worth id="a" onParts={() => {}} />);
+    expect(await screen.findByText("not in the sum under Parts and cost, NT$699")).toBeInTheDocument();
   });
   it("never shows an asking price as more than the most one could get", async () => {
     render(<Worth id="a" onParts={() => {}} />);

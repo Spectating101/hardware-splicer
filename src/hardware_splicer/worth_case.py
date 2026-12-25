@@ -39,7 +39,8 @@ Every find needs its own page (`source`), its price in NT$ and the day you saw i
 - `fee`: {"where": "the shop", "share": 0.1, "source", "on"}: what the place where it is sold keeps. `way`: {"radio": false, "mains": false, "battery": true, "child": false, "food": false}.
 - `must_not`: {"why": "..."} where it should not be made at all. `rough`: {"ntd": 900, "counts": "what it holds"} while there is no parts list.
 - `mend`: {"fault_known": true, "works": [the same thing, used and working], "as_is": [the same thing, broken, as others sell it], "parts_bring": [its good parts, one row each]}, rows as in `sells`. The parts list is then what the mending takes.
-In a project that is kept, name the file under `docs` of project.json, so that it stays with it."""
+What one costs is not yours to say: HS takes the sum of the parts list, the same that the other pages show.
+In a project that is worked on, name the file under `docs` of project.json, so that it stays with it. For a version that is kept already, `PUT /v1/builds/ID/worth` with these fields lays them beside it: no new version, no other fingerprint."""
 
 
 class BadWorth(ValueError):
@@ -76,7 +77,7 @@ def _first(folder: Path, *names: str) -> Path | None:
 
 def said_in(folder: Path) -> tuple[dict[str, Any], str]:
     """The fields that lie with a design, and what is wrong with them."""
-    at = _first(folder, f"design/{FILE}", FILE, f"design/design/{FILE}")
+    at = _first(folder, FILE, f"design/{FILE}", f"design/design/{FILE}")
     if at is None:
         return {}, ""
     try:
@@ -87,22 +88,23 @@ def said_in(folder: Path) -> tuple[dict[str, Any], str]:
 
 def _line(q: dict[str, Any], answers: dict[str, Any], checks: dict[str, Any], paper: dict[str, Any] | None = None) -> dict[str, Any]:
     """One line of a parts list with what its price rests on. ``paper``: the same row in a kept project's papers."""
-    got = pe.judge(q, answers, checks) if pe.bought(q) else None
-    if got and (now := worth.page_price(got)):  # what it costs today, not what the list says
-        got = {**pe.judge({**q, "unit_price_ntd": now}, answers, checks), "ntd": now}
+    counted = pe.bought(q) or bool(paper and paper.get("unit_ntd"))  # a project's page counts the price of an old device too
+    got, now = pe.judge(q, answers, checks) if counted else None, None
+    if got and (now := worth.page_price(got)):  # its page asks another price today: the list's figure stays the list's, and the range takes in both
+        got = {**pe.judge({**q, "unit_price_ntd": now}, answers, checks), "ntd": got["ntd"]}
     basis = None if got is None or got["ntd"] is None else {pe.FOUND: worth.SEEN, pe.NOT_CHECKED: worth.TOLD}.get(got["state"], worth.ESTIMATE)
     on = (got or {}).get("seen") or (paper or {}).get("seen_on")
     if basis == worth.TOLD and not on:
         basis = worth.ESTIMATE  # a page and no day
     qty = q.get("qty") or q.get("quantity")
-    return {"name": " ".join(str(q.get("item") or q.get("description") or q.get("name") or q.get("part") or q.get("part_number") or "part").split())[:160], "qty": worth.number(qty, 0.001) or 1.0, "ntd": None if got is None else got["ntd"], "basis": basis, "own": got is None,
+    return {"name": " ".join(str(q.get("item") or q.get("description") or q.get("name") or q.get("part") or q.get("part_number") or "part").split())[:160], "qty": worth.number(qty, 0.001) or 1.0, "ntd": None if got is None else got["ntd"], **({"now": now} if now else {}), "basis": basis, "own": got is None,
             "thing": (q.get("owned") or q.get("donor")) if got is None else None, "link": (got or {}).get("link") if basis in (worth.SEEN, worth.TOLD) else None, "on": str(on)[:10] if on and basis != worth.ESTIMATE else None}
 
 
-def _of_project(p: dict[str, Any]) -> list[dict[str, Any]]:
-    """A kept project's parts in the form of a design's parts list."""
+def _of_page(parts: list[Any]) -> list[dict[str, Any]]:
+    """The parts on a project's own page in the form of a design's parts list."""
     return [{"item": x.get("name"), "qty": x.get("qty"), "unit_price_ntd": x.get("unit_ntd"), "origin": "salvaged" if x.get("from") in ("own", "salvage") else "used" if x.get("price") == "used" else "new", "source": x.get("link") or "", "owned": x.get("donor"),
-             **({"price_basis": "estimate", "estimate_why": str(x.get("note") or "") + " an estimate in the project's papers"} if x.get("price") == "estimate" or x.get("unit_ntd") is not None and not x.get("link") else {})} for x in p.get("parts") or [] if isinstance(x, dict)]
+             **({"price_basis": "estimate", "estimate_why": str(x.get("note") or "") + " an estimate in the project's papers"} if x.get("price") == "estimate" or x.get("unit_ntd") is not None and not x.get("link") else {})} for x in parts]
 
 
 def _things(lines: list[dict[str, Any]], have: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -118,39 +120,56 @@ def _things(lines: list[dict[str, Any]], have: list[dict[str, Any]]) -> list[dic
     return out
 
 
+def listed(papers: design_papers.Papers, folder: Path, budget: float | None = None) -> dict[str, Any] | None:
+    """What the parts list of a folder comes to, as the page of its parts says it: {ntd, delivery: whether that is in it}. The same functions add it up."""
+    from . import builds
+
+    if own := papers.project.get("parts"):
+        try:
+            return _told(kept_projects.cost(own))
+        except (KeyError, TypeError, AttributeError):  # papers that nobody has checked
+            return None
+    got = builds._parts(papers.machine, set(), {}, folder, budget)
+    return {"ntd": float(got["bill"]["total_ntd"] if got["bill"] else got["total_ntd"]), "delivery": True} if got["rows"] else None
+
+
+def _told(cost: dict[str, Any]) -> dict[str, Any]:
+    return {"ntd": float(cost["total_ntd"]), "delivery": cost["delivery_ntd"] is not None}
+
+
 def read(folder: Path, answers: dict[str, Any], checks: dict[str, Any], have: list[dict[str, Any]] | None = None, budget: float | None = None, title: str = "") -> dict[str, Any]:
-    """What a folder says of a design, as ``worth.reckon`` takes it. Empty where there is only a wish."""
-    papers, made = _first(folder, "design/project.json"), _first(folder, "design/machine.json", "machine.json", "design/design/machine.json")
-    machine = _json(made) if made else {}
-    papers = papers or (None if machine.get("bom") or machine.get("bom_lines") else _first(folder, "project.json"))
-    project = _json(papers) if papers else {}
-    beside = _first(folder, "project.json")
-    named = project or (_json(beside) if beside else {})
-    bom = _of_project(project) if project else [q for q in machine.get("bom") or machine.get("bom_lines") or [] if isinstance(q, dict)]
-    bom = [q if q.get("item") or q.get("description") else {**q, "item": q.get("part") or q.get("part_number")} for q in bom]
-    rows = project.get("parts") if project else None
+    """What a folder says of a design, as ``worth.reckon`` takes it. Empty where there is only a wish. The parts list is the one that the page of its parts shows (``design_papers``): the project's own, else the one in
+    machine.json."""
+    papers = design_papers.load(folder)
+    project, machine = papers.project, papers.machine
+    rows = [x for x in project.get("parts") or [] if isinstance(x, dict)]
+    bom = _of_page(rows) if rows else [q if q.get("item") or q.get("description") else {**q, "item": q.get("part") or q.get("part_number")} for q in machine.get("bom") or machine.get("bom_lines") or [] if isinstance(q, dict)]
     sent = [bool(design_papers.is_delivery(str(q.get("item") or "")) or rows and rows[n].get("delivery") is True) for n, q in enumerate(bom)]
     lines = [_line(q, answers, checks, rows[n] if rows else None) for n, q in enumerate(bom) if not sent[n]]
     paid = sum((pe._price_ntd(q) or 0.0) * (worth.number(q.get("qty"), 0.001) or 1.0) for q, s in zip(bom, sent) if s)
     whole = bill([q for q, s in zip(bom, sent) if not s], answers, checks) or {}
-    reckoned = float(whole.get("delivery_ntd") or 0)  # the parcels of every shop on the list: one line for one parcel does not cover the others
-    have = have if have is not None else named["have"] if isinstance(named.get("have"), list) else _json(folder / ".hs-job.json").get("have") or []
+    reckoned = float(whole.get("delivery_ntd") or 0)  # the parcels of every shop on the list
+    have = have if have is not None else project["have"] if isinstance(project.get("have"), list) else _json(folder / ".hs-job.json").get("have") or []
     said = machine.get(buy_instead.FIELD) if isinstance(machine.get(buy_instead.FIELD), dict) else {}
-    steps = [str(s.get("title") or "") for s in named.get("steps") or [] if isinstance(s, dict)]
-    if not steps and (guide := _first(folder, "design/assembly.md")):
-        steps = [m[2] for m in kept_projects._HEAD.finditer(guide.read_text(encoding="utf-8", errors="replace"))]
+    steps = [str(s.get("title") or "") for s in project.get("steps") or [] if isinstance(s, dict)] or [m[2] for m in kept_projects._HEAD.finditer(papers.texts.get("assembly.md", ""))]
     if not lines and (rough := worth.number(said.get("build_ntd"), 0.01)):
-        lines = [{"name": "The rough count of building it: " + str(said.get("build_counts") or "what it holds is not said")[:200], "qty": 1.0, "ntd": rough, "basis": worth.ESTIMATE, "own": False, "thing": None, "link": None, "on": None}]
+        lines = [_rough(rough, said.get("build_counts"))]
     crowd = sum(r["parts"] for r in whole.get("sellers") or [] if r["at_least"])
-    more = f"HS does not know yet who sells {crowd} of the parts, and every seller sends a parcel of his own" if crowd and not paid else "no shop is named for any part" if lines and not whole.get("sellers") and not paid and any(q["ntd"] for q in lines) else ""
-    return {"title": title or named.get("title") or "", "lines": lines, "delivery": {"ntd": max(paid, reckoned), "estimated": reckoned > paid and bool(whole.get("delivery_estimated")), "open": more}, "links": [u for q in bom if pe.bought(q) and (u := pe.link_of(q)) and pe.read_link(u)["kind"] == "product" and (not (seen := pe.record_of(q, answers, checks)) or pe.shop_of(u) in MARKETS and not seen.get("seller"))], "steps": [s for s in steps if s], "finds": buy_instead.lines(machine),
-            "searched": [str(w) for w in said.get("searched") or [] if str(w).strip()] if isinstance(said.get("searched"), list) else [], "things": _things(lines, have or []), "budget_ntd": budget or worth.number(named.get("budget_ntd"), 1)}
+    more = f"HS does not know yet who sells {crowd} of the parts, and every seller sends a parcel of his own" if crowd and not paid else "no shop is named for any part" if bom and not whole.get("sellers") and not paid and any(q["ntd"] for q in lines) else ""
+    return {"title": title or project.get("title") or "", "lines": lines, "listed": listed(papers, folder, budget) if bom else None, "finds": buy_instead.lines(machine), "steps": [s for s in steps if s],
+            "delivery": {"ntd": paid or reckoned, "more": reckoned, "estimated": not paid and bool(whole.get("delivery_estimated")), "open": more},  # what the list says itself; the parcels it may have forgotten are in the range
+            "links": [u for q in bom if pe.bought(q) and (u := pe.link_of(q)) and pe.read_link(u)["kind"] == "product" and (not (seen := pe.record_of(q, answers, checks)) or pe.shop_of(u) in MARKETS and not seen.get("seller"))],
+            "searched": [str(w) for w in said.get("searched") or [] if str(w).strip()] if isinstance(said.get("searched"), list) else [], "things": _things(lines, have), "budget_ntd": budget or worth.number(project.get("budget_ntd"), 1)}
+
+
+def _rough(ntd: float, counts: Any) -> dict[str, Any]:
+    return {"name": "The rough count of building it: " + str(counts or "what it holds is not said")[:200], "qty": 1.0, "ntd": ntd, "basis": worth.ESTIMATE, "own": False, "thing": None, "link": None, "on": None}
 
 
 def _asked(said: dict[str, Any], design: dict[str, Any]) -> dict[str, Any]:
     """A wish has no parts list: then the rough count that was written down stands for it."""
     if not design["lines"] and (ntd := worth.number((said.get("rough") or {}).get("ntd"), 0.01)):
-        design["lines"] = [{"name": "The rough count of building it: " + str(said["rough"].get("counts") or "what it holds is not said")[:200], "qty": 1.0, "ntd": ntd, "basis": worth.ESTIMATE, "own": False, "thing": None, "link": None, "on": None}]
+        design["lines"] = [_rough(ntd, said["rough"].get("counts"))]
     return design
 
 
@@ -170,6 +189,7 @@ def set_rate(value: Any, root: Path | None = None) -> float | None:
 # ----------------------------------------------------------------------------------------------------------------- the answers
 
 def _answer(said: dict[str, Any], broken: str, design: dict[str, Any], records: tuple[dict[str, Any], dict[str, Any]], pages: dict[str, Any], today: dt.date | None) -> dict[str, Any]:
+    records = (records[0], records[1] | (pages.get("found") or {}))
     out = worth.reckon(said, _asked(said, design), *records, pages, rate(), today)
     wait = [u for u in _named(said, design) if u not in pages.get("tried", []) and not any(r.get("url") == u for r in (*records[0].values(), *records[1].values()) if isinstance(r, dict))]
     return {**out, "broken": broken, "not_opened": len(wait), "rate_ntd_h": rate()}
@@ -184,34 +204,68 @@ def of_folder(folder: Path | str, today: dt.date | None = None) -> dict[str, Any
     return _answer(said, broken, read(folder, *records), records, _json(folder / PAGES), today)
 
 
-def _places(state: dict[str, Any]) -> tuple[dict[str, Any], str, int | None]:
-    """The fields of a project of the app; where this version has none, those on its desk, then those of the version it follows, and which that was."""
+def _home(state: dict[str, Any]) -> Path:
+    """The project's own folder in HS's state, wherever its design is worked on."""
+    from . import builds
+
+    return builds.root() / str(state["id"])
+
+
+def _places(state: dict[str, Any]) -> tuple[dict[str, Any], str, dict[str, Any]]:
+    """The fields of a project of the app, what is wrong with them, and the version they were written for. Those handed in for this version (``hand_in_state``) or lying with its design; else those on its desk; else
+    those of the version it follows."""
     from . import builds, work_session
 
-    said, broken = said_in(Path(state["job_dir"]))
-    if not said and not broken and work_session.begun(state):  # kept without being named among its documents
-        said, broken = said_in(work_session.of(state).own / "seen")
-    before, was = state, None
-    while not said and not broken and before.get("after") and len(str(before["after"])) < 40:
+    places = [Path(state["job_dir"]), _home(state)]
+    if work_session.begun(state):  # kept without being named among its documents
+        places.append(work_session.of(state).own / "seen")
+    for at in places:
+        said, broken = said_in(at)
+        if said or broken:
+            return said, broken, state
+    before = state
+    while before.get("after") and len(str(before["after"])) < 40:
         try:
             before = builds.receipts().get(str(before["after"]))
         except (FileNotFoundError, OSError, ValueError, RuntimeError):
             break
         said, broken = said_in(Path(before["job_dir"]))
-        was = before.get("version") if said else None
-    return said, broken, was
+        if said or broken:
+            return said, broken, before
+    return {}, "", state
+
+
+def _book(state: dict[str, Any], of: dict[str, Any]) -> dict[str, Any]:
+    """What HS read on the pages that the finds name: with finds that were taken over from an earlier version comes what was read for it."""
+    old, new = _json(_home(of) / PAGES), _json(_home(state) / PAGES)
+    return {**old, **new, "found": {**(old.get("found") or {}), **(new.get("found") or {})}, "tried": [*(old.get("tried") or []), *(new.get("tried") or [])]}
+
+
+def _design(state: dict[str, Any]) -> tuple[dict[str, Any], str]:
+    """The design of a project of the app, with the sum that its page shows; and why it is another version's, where the papers on the desk cannot be read in the middle of a change."""
+    from . import builds
+
+    request, why = state.get("request") or {}, ""
+    cost = None
+    if state.get("kept"):
+        try:
+            cost = kept_projects.view(state)["cost"]
+        except kept_projects.NotAProject:
+            if not state.get("live"):
+                raise
+            state, why = builds.receipts().get(str(state["id"])), "the design is in the middle of a change; this is the version last kept"
+            cost = kept_projects.view(state)["cost"]
+    folder = Path(state["job_dir"])
+    design = read(folder, *pe.recorded(folder), have=request.get("have") or [], budget=worth.number(request.get("budget_ntd"), 1), title=str(state.get("title") or ""))
+    return {**design, **({"listed": _told(cost)} if cost and design["listed"] else {})}, why
 
 
 def of_state(state: dict[str, Any], today: dt.date | None = None) -> dict[str, Any]:
     """The answer for a build or kept project of the app, as it lies there now."""
-    from . import builds
-
-    folder, home, request = Path(state["job_dir"]), builds.root() / str(state["id"]), state.get("request") or {}
-    records = pe.recorded_for(state, folder)
-    said, broken, was = _places(state)
-    seen = pe.recorded(home) if state.get("live") else records  # what lies on the desk the agent there can write: for a find only what HS read itself counts as seen
-    design = read(folder, *records, have=request.get("have") or [], budget=worth.number(request.get("budget_ntd"), 1), title=str(state.get("title") or ""))
-    return {**_answer(said, broken, design, seen, _json(home / PAGES), today), "from_version": was}
+    said, broken, of = _places(state)
+    design, why = _design(state)
+    home = _home(state)  # what lies on a desk the agent there can write: for a find only what HS read itself counts as seen
+    return {**_answer(said, broken or why, design, pe.recorded(home if state.get("live") else Path(state["job_dir"])), _book(state, of), today), "from_version": None if of is state else of.get("version")}
 
 
 def _named(said: dict[str, Any], design: dict[str, Any]) -> list[str]:
@@ -233,17 +287,22 @@ def _opened(url: str, get: pe.Get, cache: Path | None) -> dict[str, Any]:
     return got if not card.get("ntd") else {**got, "state": "product", "why": "", "name": card["name"], "ntd": card["ntd"], "variants": [{"name": v["name"], "ntd": v["ntd"]} for v in card["variants"]][:30], "sold": card.get("sold"), "seller": card.get("seller") or None}
 
 
-def look_up(home: Path, said: dict[str, Any], design: dict[str, Any], get: pe.Get = pe.web_get, cache: Path | None = None) -> None:
-    """Open the pages that are named, one a second: what each product costs there, and whether the words quoted from a page stand on it. Written down in ``home``."""
+def look_up(home: Path, said: dict[str, Any], design: dict[str, Any], get: pe.Get = pe.web_get, cache: Path | None = None, parts: bool = True) -> None:
+    """Open the pages that are named, one a second: what each product costs there, and whether the words quoted from a page stand on it. Written down in ``home``, in a book of their own (``PAGES``). ``parts``: the pages of
+    the parts too, into the job's own shop answers; not in the app, where the sum of a version must not change behind the other pages."""
     from .shop_card import _text
 
     links, had = _named(said, design), _json(home / PAGES)
     known = pe.recorded(home)
-    wanted_ = [u for u in links if (pe.record_of({"source": u}, *known) or {}).get("state") in (None, "not_checked")]
-    rows = [_opened(u, get, cache) for u in list(dict.fromkeys([*wanted_, *(design.get("links") or [])]))[:MOST_PAGES + MOST_PARTS]]  # what each part costs and who sells it too: every seller is a parcel
-    pe.remember(home, [r for r in rows if r.get("id")])
-    if others := {r["url"]: r for r in rows if not r.get("id") or r["state"] != "product"}:
-        pe._write(home / pe.CHECKS, _json(home / pe.CHECKS) | others)
+    found = had.setdefault("found", {})
+    for u in links:
+        if (pe.record_of({"source": u}, known[0], known[1] | found) or {}).get("state") in (None, "not_checked"):
+            found[u] = _opened(u, get, cache)
+    if parts:
+        rows = [_opened(u, get, cache) for u in list(dict.fromkeys(design.get("links") or []))[:MOST_PARTS]]  # what each costs and who sells it: every seller is a parcel
+        pe.remember(home, [r for r in rows if r.get("id")])
+        if others := {r["url"]: r for r in rows if not r.get("id") or r["state"] != "product"}:
+            pe._write(home / pe.CHECKS, _json(home / pe.CHECKS) | others)
     mend = said.get("mend") or {}
     quotes = [x for x in [*(said.get("sells") or []), *design["finds"], *(said.get("demand") or []), *(mend.get("works") or [])] if isinstance(x, dict) and pe.link_of(x) and len(worth.flat(x.get("quote"))) >= 4]
     for url in list(dict.fromkeys(pe.link_of(x) for x in quotes))[:MOST_PAGES]:
@@ -297,12 +356,22 @@ def of_fields(fields: dict[str, Any], folder: Path | str | None = None, open_pag
         return _answer(said, "", read(base or home, *records), records, _json(home / PAGES), today)
 
 
-def look_up_state(state: dict[str, Any], get: pe.Get = pe.web_get, today: dt.date | None = None) -> dict[str, Any]:
-    from . import builds
-
-    folder = Path(state["job_dir"])
-    look_up(builds.root() / str(state["id"]), _places(state)[0], read(folder, *pe.recorded_for(state, folder), have=(state.get("request") or {}).get("have") or []), get)
+def look_up_state(state: dict[str, Any], get: pe.Get = pe.web_get, today: dt.date | None = None, cache: Path | None = None) -> dict[str, Any]:
+    """Open the pages that a project's finds name. No other page of the project, no version and no fingerprint changes by it."""
+    look_up(_home(state), _places(state)[0], _design(state)[0], get, cache, parts=False)
     return of_state(state, today)
+
+
+def hand_in_state(state: dict[str, Any], fields: dict[str, Any]) -> Path:
+    """Put fields beside a version of a project, as its splice record lies: not in the design, so that neither the version nor its fingerprint changes. Later versions take them over until they have their own."""
+    from . import work_session
+
+    if state.get("live") and work_session.begun(state) and said_in(Path(state["job_dir"]))[0]:
+        raise BadWorth("Whoever works on this project keeps its finds on the desk, in design/worth.json; they go there.")
+    home = _home(state)
+    if not home.is_dir():
+        raise BadWorth("HS has no folder for this project.")
+    return _put(home / FILE, fields)
 
 
 def hand_in(folder: Path | str, fields: dict[str, Any]) -> Path:
@@ -310,9 +379,11 @@ def hand_in(folder: Path | str, fields: dict[str, Any]) -> Path:
     folder = Path(folder).expanduser()
     if not folder.is_dir():
         raise BadWorth(f"there is no folder {folder}")
-    new = checked(fields)
-    at = _first(folder, f"design/{FILE}", FILE) or (folder / "design" / FILE if (folder / "design").is_dir() and not (folder / "project.json").is_file() else folder / FILE)
-    whole = json.dumps(checked({"schema": worth.SCHEMA, **_json(at), **new}), ensure_ascii=False, indent=1) + "\n"
+    return _put(_first(folder, FILE, f"design/{FILE}") or (folder / "design" / FILE if (folder / "design").is_dir() and not (folder / "project.json").is_file() else folder / FILE), fields)
+
+
+def _put(at: Path, fields: dict[str, Any]) -> Path:
+    whole = json.dumps(checked({"schema": worth.SCHEMA, **_json(at), **checked(fields)}), ensure_ascii=False, indent=1) + "\n"
     tmp = at.with_suffix(f".{os.getpid()}.part")
     tmp.write_text(whole, encoding="utf-8")
     tmp.replace(at)
@@ -345,7 +416,7 @@ def say(o: dict[str, Any]) -> list[str]:
     out = [f"{v['title'].upper()}. {v['says']}", *(f"  - {b['says']}{mark[b['basis']]}" + "".join(f"\n      {f['item'][:70]}: {money(f['ntd'])}, {f['on']} {f['link']}{' (HS saw page and price, not that it is this)' if f.get('doubt') else mark[f['basis']]}" for f in b["from"][:3] if f["ntd"]) for b in v["because"])]
     out += [f"  find out next: {v['next']}"] if v["next"] else []
     if c["one"]:
-        out.append(f"cost of one: {'at least ' if c['at_least'] else ''}{money(c['one'])} = parts {money(c['parts'])}, delivery {money(c['delivery'])}{' (reckoned)' if c['delivery_estimated'] else ''}, tools {money(c['tools'])}" + (f"; NT${c['estimated_ntd']:,} of it estimates" if c["estimated_ntd"] else ""))
+        out.append(f"cost of one: {'at least ' if c['at_least'] else ''}{money(c['point'])}{'' if c['one'][0] == c['one'][1] else f", between {money(c['one'][0])} and {money(c['one'][1])}"} = parts {money(c['parts'])}, delivery {money(c['delivery'])}{' (reckoned)' if c['delivery_estimated'] else ''}, tools {money(c['tools'])}" + (f"; NT${c['estimated_ntd']:,} of it estimates" if c["estimated_ntd"] else ""))
     if o["kind"] == "make" and c["each_of_ten"]:
         out.append(f"each of ten: {'at least ' if c['ten_at_least'] else ''}{money(c['each_of_ten'])}" + (f"; not in it: {', '.join(c['again_unknown'])}, nine more times" if c["again_unknown"] else ""))
     out += [f"used up, {x['thing']}: " + (f"others ask {money(x['brings'])} for one like it{mark[x['basis']]}" if x["brings"] else "what it would bring is not known") for x in c["own"]]

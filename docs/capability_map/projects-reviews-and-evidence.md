@@ -69,10 +69,10 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `materials_cli` (plumbing) | 63 | 1 | product | C | Operate project materials and the read-only InvenTree integration headlessly. |
 | `engineering_review_api` (plumbing) | 61 | 0 | product | MRC | Product routes for optional external engineering review adapters. |
 | `project_materials_api` (plumbing) | 60 | 1 | product | MRC | Canonical HTTP adapter for the shared project material-assessment engine. |
+| `worth_api` (plumbing) | 59 | 1 | product | MRC | ``/v1/builds/{id}/worth``: what a project is worth, its named pages opened again, and what the person counts for an hour. Logic lives in ``worth`` and ``worth_case``. |
 | `project_findings_api` (plumbing) | 58 | 2 | product | MRC | Read-only HTTP projection of persisted finding provenance. |
 | `wiring_cli` (plumbing) | 53 | 1 | product | C | Assess explicit project harnesses and export digital wiring review packages. |
 | `project_review_packet_api` (plumbing) | 51 | 0 | product | MRC | HTTP surface for the review packet. Read-only: it reports and changes nothing. |
-| `worth_api` (plumbing) | 49 | 1 | product | MRC | ``/v1/builds/{id}/worth``: what a project is worth, its named pages opened again, and what the person counts for an hour. Logic lives in ``worth`` and ``worth_case``. |
 | `capability_api` (plumbing) | 40 | 0 | product | MRC | Product API for runtime capability and project-use truth. |
 | `change_history_api` (plumbing) | 29 | 1 | product | MRC | Read-only HTTP view of a project's recorded Policy Lab changes. |
 | `extended_product_api` (plumbing) | 21 | 2 | tests-only | - | Compatibility alias for the canonical product API. Strict physical-evidence and scoped-release routes are now mounted directly by :mod:`hardware_splicer.product_api`. This module remains for deploymen... |
