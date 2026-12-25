@@ -1153,6 +1153,8 @@ def measure_first(state: dict[str, Any], machine: dict[str, Any] | None = None) 
 
 def record_measurements(state: dict[str, Any], values: Any) -> list[dict[str, Any]]:
     """Keep what the person measured. The design is not touched: a figure outside its range means it does not hold."""
+    if state.get("kept"):
+        raise BuildError("A kept version is never changed. Say what you measured to whoever works on it.")
     job = Path(state["job_dir"])
     owned = _json(job / owned_parts.FILE)
     if not isinstance(owned, dict) or not isinstance(values, list) or not values:

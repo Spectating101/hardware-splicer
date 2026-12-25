@@ -285,6 +285,7 @@ def test_keeping_a_job_takes_its_tests_rules_answers_readings_and_run(client, fo
     home = Path(first["job_dir"])
     assert kept_projects.beside(home) == ["acceptance.py", "function_spec.json", "rules.json", "price_answers.json", "owned.json", "playback.json", "reviews/R1/review.json"]
     assert {"design/machine.json", "design/cad/lamp.parts.json", "design/stage.glb"} <= {p.relative_to(home / "design").as_posix() for p in (home / "design").rglob("*") if p.is_file()}
+    assert client.post(f"/v1/builds/{first['id']}/measured", json={"values": [{"owned": "own-1", "what": "x", "value": 1}]}).status_code == 422
     assert not list(home.rglob("seen.glb")) and not list(home.rglob("big.txt")) and not list(home.rglob("scratch.txt"))
     assert kept_projects.keep(folder)["unchanged"] and len(kept_projects.kept()) == 1
     (folder / "rules.json").write_text('{"main_job": "light"}')
