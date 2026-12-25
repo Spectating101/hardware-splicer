@@ -20,6 +20,7 @@ OFF = ("apps", "plugins", "browser_use", "browser_use_external", "computer_use",
 class Codex(Plug):
     id, label, models = "codex", "Codex", ("",)
     pays = "your ChatGPT plan, never more than it"
+    goes_to = "OpenAI"
     can = {"shell": True, "web": True, "pictures": True, "resume": True, "hears": False}
 
     def _home(self) -> Path:

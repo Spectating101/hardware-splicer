@@ -270,7 +270,8 @@ def steps_of_map(whole: dict[str, Any], g: dict[str, Any], faults: list[dict[str
 
     def add(part: str, row: dict[str, Any], does: str, should: dict[str, Any], say: str, opens: bool, loaded: bool, wakes: str = "") -> None:
         out.append({"id": f"map:{does}:{part}", "do": does, "at": {"module": part, "contact": row.get("by") or "its plug"}, "side": row.get("is"), "say": say, "power": "off" if does == "ohms" else "on", "opens": [part] if opens else [], "danger": "none",
-                    "minutes": 10 if opens else 3, "needs": ["multimeter"], "should": should, "loaded": loaded, "outcomes": [], "by": "map", **({"wakes": wakes} if wakes else {})})
+                    "minutes": 10 if opens else 3, "needs": ["multimeter"], "should": should, "loaded": loaded, "outcomes": [], "by": "map", **({"wakes": wakes} if wakes else {}),
+                    **({"reads": [{**x, "own": "general" in (x.get("models") or []) or any(same_model(one, model) for one in x.get("models") or [])} for x in row["reads"]]} if row.get("reads") else {})})
 
     for part in sorted({f["on"] for f in faults if f["on"]} | {p for f in faults for p in f["between"] or []}):
         m = mods.get(part)
@@ -332,6 +333,18 @@ def judge(should: dict[str, Any] | None, value: float) -> dict[str, str]:
     return {"is": "off", "says": f"{size:g} V is neither the {_span(pair, 'V')} that should be there nor nothing. HS clears and blames nothing by it.{swapped}"}
 
 
+def _meant(step: dict[str, Any], value: float) -> dict[str, str] | None:
+    """What the map says such a reading means, where it says it of this very contact: "whole" is good, "faulty" speaks against the part, "no proof" decides nothing, and nor does a row seen on another model."""
+    unit = "ohm" if step["do"] == "ohms" else "v"
+    row = next((r for r in step.get("reads") or [] if bench_run._pair(r.get(unit)) and bench_run._pair(r[unit])[0] <= abs(value) <= bench_run._pair(r[unit])[1]), None)
+    if row is None:
+        return None
+    says = f"{value:g} {'ohm' if unit == 'ohm' else 'V'}: {row.get('means')}"
+    if not row.get("own"):
+        return {"is": "told", "says": f"{says} That was seen on {', '.join(map(str, row.get('models') or ['another model']))}, so HS decides nothing by it."}
+    return {"is": {"whole": "good", "faulty": "bad"}.get(str(row.get("is")), "told"), "says": says}
+
+
 def _by_reading(step: dict[str, Any], got: str, faults: list[dict[str, Any]], g: dict[str, Any]) -> tuple[set[str], set[str], set[str]]:
     """(out, pointed at, less likely): what a reading at one place says about every fault, by the way the electricity takes."""
     part, none = step["at"].get("module"), (set(), set(), set())
@@ -340,6 +353,8 @@ def _by_reading(step: dict[str, Any], got: str, faults: list[dict[str, Any]], g:
     pick = lambda want: {f["id"] for f in faults if f.get("in", True) and want(f)}  # noqa: E731
     before = set(way_to(g, part)[:-1])
     itself, short_ = pick(lambda f: f["on"] == part), pick(lambda f: f["way"] == "short")
+    if got == "bad":
+        return set(), itself, set()
     if step["do"] == "ohms":
         winding = pick(lambda f: f["on"] == part and f["way"] in ("broken", "short", "no power"))
         return {"open": (set(), winding, set()), "none": (set(), winding, set()), "good": (set(), set(), winding)}.get(got, none)
@@ -361,8 +376,10 @@ def refused(step: dict[str, Any], whole: dict[str, Any], inside: str = "") -> st
     opens, danger, power = step.get("opens"), step.get("danger"), step.get("power")
     if danger in NEVER:
         return f"It leads to a danger HS leads nobody to: {danger}."
-    if danger not in DANGERS or step.get("do") not in DO or power not in ("on", "off") or not isinstance(opens, list):
+    if danger not in DANGERS or step.get("do") not in DO or power not in ("on", "off") or not isinstance(opens, list) or step.get("by") == "agent" and not isinstance(step.get("most_v"), (int, float)):
         return "Its fields do not say whether it is safe."
+    if (step.get("most_v") or 0) > MOST_V:
+        return f"There can be {step['most_v']:g} V where hands or probes go."
     if hit := next((p for p in opens if p in shut), None):
         return f"It opens {the(name_of(whole, hit))}. {shut[hit]}"
     if part in stays(whole):
@@ -391,7 +408,7 @@ def _effect(step: dict[str, Any], answer: dict[str, Any], faults: list[dict[str,
     known = {f["id"] for f in faults}
     out, at, less = set(), set(), set()
     if isinstance(answer.get("value"), (int, float)) and not isinstance(answer["value"], bool):
-        got = judge(step.get("should"), float(answer["value"]))
+        got = _meant(step, float(answer["value"])) or judge(step.get("should"), float(answer["value"]))
         says = got["says"] + (f" That decides nothing: some of this kind give nothing until the machine wakes them. {step['wakes']}" if got["is"] == "none" and step.get("wakes") else "")
         if step["do"] in ("volts", "ohms"):
             out, at, less = _by_reading(step, got["is"], faults, g)
@@ -429,6 +446,10 @@ def stand(faults: list[dict[str, Any]], said: dict[str, str], steps: list[dict[s
                 r["in"], r["part"] = False, True
             else:
                 r["weight"] /= 4
+    for r in rows.values():
+        if r["in"] and r.get("shown"):  # a picture shows it: that points at it as an answer would, and is no proof
+            r["points"] = 1
+            note(r, "A picture shows it.", True)
     by_id = {s["id"]: s for s in steps}
     for a in answers:
         step = by_id.get(a.get("step"))
@@ -515,6 +536,18 @@ def next_step(rows: list[dict[str, Any]], steps: list[dict[str, Any]], answers: 
     return best[1] if best else None
 
 
+def with_labels(steps: Iterable[dict[str, Any]], labels: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Steps that measure a supply whose figure stands on the person's own label, with that figure."""
+    by = {x["module"]: x for x in labels if x.get("module") and isinstance(x.get("v"), (int, float)) and x.get("dc") is not False}
+    return [{**s, "should": _should(None, by[s["at"]["module"]], "", [])} if s["do"] == "volts" and not s.get("should") and (s.get("at") or {}).get("module") in by else s for s in steps]
+
+
+def cheapest(rows: list[dict[str, Any]], whole: dict[str, Any]) -> list[dict[str, Any]]:
+    """What is left, in the order to try it: what needs no part and the least skill first."""
+    skill = {"anyone": 0, "screwdriver": 1, "soldering iron": 2}
+    return sorted(rows, key=lambda r: (skill.get(((r.get("mend") or {}).get("skill")), 3), bool((r.get("mend") or {}).get("buy")), (r.get("mend") or {}).get("minutes") or 999, -r["weight"]))
+
+
 def find(whole: dict[str, Any], said: dict[str, str], *, faults: Iterable[dict[str, Any]] = (), steps: Iterable[dict[str, Any]] = (), answers: Iterable[dict[str, Any]] = (), absent: Iterable[str] = (), model: str = "", labels: Iterable[dict[str, Any]] = (),
          sometimes: bool = False, inside: str = "", battery: bool = False, seen: Iterable[dict[str, Any]] = ()) -> dict[str, Any]:
     """The state of the search: {"end", "says", "next", "fault", "left", "out", "refused", "stop"}.
@@ -536,7 +569,8 @@ def find(whole: dict[str, Any], said: dict[str, str], *, faults: Iterable[dict[s
         return {**base, "says": "One thing comes before everything else.", "next": FIRST}
     g = graph(whole, absent)
     every = [*from_map(whole, g, dead), *faults]
-    ways = [*steps_of_map(whole, g, every, model, labels, inside), *steps]
+    labels = list(labels)
+    ways = [*steps_of_map(whole, g, every, model, labels, inside), *with_labels(steps, labels)]
     two = False
     rows = stand(every, said, ways, answers, g, whole, sometimes)
     if not any(r["in"] for r in rows) and any(r.get("part") for r in rows):
@@ -558,7 +592,7 @@ def find(whole: dict[str, Any], said: dict[str, str], *, faults: Iterable[dict[s
     if one is None and len(top) == 1:
         one = top[0]
     if one is None:
-        return {**base, "end": "one of", "says": f"HS cannot tell these {len(top)} apart from here. Begin with the one that is cheapest to try." if len(top) > 1 else ""}
+        return {**base, "end": "one of", "left": [*cheapest(top, whole), *(r for r in left if r not in top)], "says": f"HS cannot tell these {len(top)} apart from here. Begin with the one that is cheapest to try." if len(top) > 1 else ""}
     if one["on"] in stays(whole):
         return {**base, "end": "workshop", "fault": one, "says": f"It is {one['what']}, as far as HS can tell from outside. {shut[one['on']]} A workshop takes over here, or the collection for old appliances."}
     others = len(left) - 1
