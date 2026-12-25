@@ -278,7 +278,7 @@ function PackagePanel({ projectId, revision, latestRevision, studyPackages, obje
   </section>;
 }
 
-export default function ProjectBench({ session, study, children, references, evidenceExtra, tools, onToast, onReference,
+export default function ProjectBench({ session, study, children, references, evidenceExtra, onToast,
   caseId, latestRevision, studyPackages, onOpenScene, onOpenRevision, readOnlyRevision = false, onAskProjectAi }) {
   const [tab, setTab] = useState("design");
   const [selection, setSelection] = useState(null);
@@ -377,7 +377,7 @@ export default function ProjectBench({ session, study, children, references, evi
   const linkedPart = matches.length === 1 ? matches[0] : null;
   const focusPart = currentSelection?.record ?? linkedPart;
   const canStudy = Boolean(session.projectId && revision && !readOnlyRevision && !olderRevision
-    && revision === session.snapshotRevision && session.persistenceStatus !== "saving");
+    && revision === session.snapshotRevision);
   useEffect(() => { setSubstitutionRequest(null); }, [selectionScope, canStudy]);
   const onPrepareHandled = useCallback((req) => {
     setSubstitutionRequest(current => current === req ? null : current);
@@ -435,7 +435,7 @@ export default function ProjectBench({ session, study, children, references, evi
   return <div className="project-bench" data-testid="project-bench" data-active-pane={tab}>
     <header className="bench-heading"><h1>{session.projectName?.trim() || "Untitled project"}</h1>
       <p className="muted">{revision ? `Revision ${revision}` : "Not saved yet"}{olderRevision ? ` · the latest saved revision is ${latest}` : ""}{readOnlyRevision
-        ? " · opened from a revision link, read-only; changes here are not saved" : ""}{!readOnlyRevision && session.persistenceStatus === "saving" ? " · Saving…" : ""}</p>
+        ? " · opened from a revision link, read-only; changes here are not saved" : ""}</p>
       {compact ? <details className="bench-objective"><summary>Objective</summary>{objective || "not recorded for this project"}</details>
         : <p className="bench-objective"><span>Objective</span> {objective || "not recorded for this project"}</p>}
     </header>
@@ -528,11 +528,6 @@ export default function ProjectBench({ session, study, children, references, evi
       summaryNext={summary.next} />
     <details className="bench-references"><summary>References</summary>
       {references || <p>Reference artifacts: unknown</p>}
-      {onReference && <div className="hero-actions">
-        <button className="secondary" onClick={() => onReference("reference")}>Full CAD assembly reference</button>
-        <button className="secondary" onClick={() => onReference("sortcell")}>Sorting workcell</button>
-      </div>}
     </details>
-    {tools && <details className="bench-tools"><summary>Project tools</summary>{tools}</details>}
   </div>;
 }

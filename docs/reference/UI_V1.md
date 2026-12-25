@@ -1,5 +1,7 @@
 # Splice UI — v1.0 product interface
 
+> The pages described here left the app on 25 Dec 2026. What the app does now: [`HOW_TO_USE.md`](../HOW_TO_USE.md).
+
 **Location:** `apps/splice-ui/`  
 **Purpose:** **Consumer-facing** Hardware-Splicer interface — plain-English project start, guided wizard, async builds, project package tabs.
 
