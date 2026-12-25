@@ -14,10 +14,11 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import kept_projects, splice_joins, splice_record
+from . import drilling, kept_projects, own_fault, splice_joins, splice_record
 from .project_store import _atomic_write_json
 
 _ONE = threading.Lock()
+NEAR_MM = 3.0  # what lies at two voltages keeps this far apart
 SINCE = "changed since"
 
 
@@ -47,27 +48,35 @@ def _papers(folder: Path) -> dict[str, Any]:
 def _wiring(folder: Path) -> dict[str, Any]:
     from . import board_wiring
 
-    try:
-        got = board_wiring.for_page(folder)
-    except Exception as exc:  # noqa: BLE001 - papers of any form come in here; one HS cannot read is "not known", never "clear"
-        return _unknown("Wiring", f"HS could not read the connections: {str(exc)[:160]}")
+    got = board_wiring.for_page(folder)
     wrong = [str(w.get("says") or w.get("what") or w) if isinstance(w, dict) else str(w) for w in got.get("wrong") or []]
     if not wrong and not got.get("connections"):
         return _unknown("Wiring", "The design lists no connections HS can hold to the boards' figures.")
-    asks = len(got.get("ask") or [])
-    return _row("Wiring", wrong, f"nothing against the makers' figures{f'; {asks} left to settle' if asks else ''}")
+    asks, judged = int(got.get("ask") or 0), [p for p in got.get("parts") or [] if p.get("wired")]
+    if wrong:
+        return _row("Wiring", wrong, "")
+    n = f"{got['connections']} connections; HS knows the pins of {len(judged)} part{'' if len(judged) == 1 else 's'} in them"
+    if asks or got.get("unjudged"):  # a connection between parts HS has no figures for was not looked at
+        return _unknown("Wiring", f"nothing wrong at the pins HS knows. {n}" + (f"; {got['unjudged']} connections it cannot judge" if got.get("unjudged") else "") + (f"; {asks} to settle" if asks else ""))
+    return _row("Wiring", [], f"nothing against the makers' figures: {n}")
 
 
 def _joins(folder: Path, state: dict[str, Any]) -> dict[str, Any]:
     from . import builds
 
-    bad = splice_joins.refused(splice_record.load(folder), (state.get("request") or {}).get("have"), builds.maps_of(state))
-    return _row("Joins", [f"{b['a']} is joined to {b['b']}: {b['says']}" for b in bad], "none that would destroy something")
+    record, have, maps = splice_record.load(folder), (state.get("request") or {}).get("have"), builds.maps_of(state)
+    if bad := splice_joins.refused(record, have, maps):
+        return _row("Joins", [f"{b['a']} is joined to {b['b']}: {b['says']}" for b in bad], "")
+    joins = splice_joins.of_job({**state, "job_dir": str(folder)}, maps, Path(state["job_dir"]))["joins"]
+    if left := sum(j["state"] not in ("fits", "reckoned") for j in joins):
+        return _unknown("Joins", f"none that would destroy something; {left} of {len(joins)} not shown to fit")
+    return _row("Joins", [], "none that would destroy something")
 
 
-def _sized(folder: Path, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """What the fit rests on is looked at anew each time: the parts list and the shops' pages change while the model stays."""
-    from . import part_sizes, price_evidence
+def _sized(folder: Path, rows: list[dict[str, Any]], own: Path | None = None, job: Path | None = None) -> list[dict[str, Any]]:
+    """What the fit rests on is looked at anew each time: the parts list and the shops' pages change while the model stays. ``job``: where HS keeps what it read of the
+    shops itself; what lies on the desk was within the agent's reach."""
+    from . import live_gaps, part_sizes, price_evidence
 
     def read(at: Path) -> dict[str, Any]:
         with contextlib.suppress(OSError, ValueError):
@@ -78,8 +87,48 @@ def _sized(folder: Path, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     if not rows:
         return rows
     model = _model(folder)
-    got = part_sizes.held(read(folder / "design/machine.json").get("bom"), read(model.with_suffix(".parts.json")) if model else {}, *price_evidence.recorded(folder))
-    return [part_sizes.on(r, got) if r["what"] == "Fit" else r for r in rows]
+    machine, beside, seen = read(folder / "design/machine.json"), read(model.with_suffix(".parts.json")) if model else {}, price_evidence.recorded(job or folder)
+    fit = read(own / "fit.json") if own else {}
+    bom, bodies, pairs = machine.get("bom"), fit.get("bodies"), fit.get("pairs")
+    got = part_sizes.held(bom, beside, *seen, bodies, pairs)
+    out = [part_sizes.on(r, got) if r["what"] == "Fit" else r for r in rows]
+    if bodies and machine.get("connections"):
+        sizes = {str(b["part_number"]): s for b in bom if isinstance(b, dict) and b.get("part_number") and (s := part_sizes.of_page(b, *seen))}
+        gaps = live_gaps.look(bom, machine["connections"], beside, bodies, sizes, pairs)
+        if gaps["asked"]:
+            near = gaps["near"]
+            told = f"{len(near)} pair{'' if len(near) == 1 else 's'} at two voltages closer than {live_gaps.APART_MM:g} mm: {'; '.join(near[:3])}" + (f", and {len(near) - 3} more" if len(near) > 3 else "")
+            out.append(_row("Voltages apart", gaps["touch"], "") if gaps["touch"] else {**_unknown("Voltages apart", told), "look": near} if near
+                       else _row("Voltages apart", [], f"{gaps['asked']} pairs at two voltages, none closer than {live_gaps.APART_MM:g} mm"))
+            if gaps["touch"] and near:
+                out[-1]["look"] = near
+    return out
+
+
+def _holes(folder: Path, own: Path) -> list[dict[str, Any]]:
+    """The drilling sheet against the model, the parts list and the guide."""
+    from .outside_tools_setup import read_env_file
+
+    model, sheet = _model(folder), drilling.read(folder / "design")
+    python = os.environ.get("HARDWARE_SPLICER_CAD_PYTHON") or read_env_file().get("HARDWARE_SPLICER_CAD_PYTHON")
+    if model is None:
+        return [_unknown("Holes", "There is a drilling sheet and no 3D model to hold it against.")] if sheet is not None else []
+    machine, beside = (json.loads(at.read_text(encoding="utf-8")) if at.is_file() else {} for at in (folder / "design/machine.json", model.with_suffix(".parts.json")))
+    if not python or not Path(python).exists():
+        return [_unknown("Holes", "HS's CAD tools are not installed here, so no hole was measured.")] if sheet is not None else []
+    mark, kept = hashlib.sha256(model.read_bytes()).hexdigest(), own / "holes.json"
+    said = json.loads(kept.read_text(encoding="utf-8")) if kept.is_file() else {}
+    if said.get("of") != mark:
+        said = {"of": mark, "bodies": drilling.measure(model, python)}
+        _atomic_write_json(kept, said)
+    guide = drilling.guide_of(folder / "design")
+    got = drilling.compare(sheet, said["bodies"], beside, machine.get("bom"), guide.read_text(encoding="utf-8") if guide.is_file() else "")
+    if got["wrong"]:
+        return [_row("Holes", got["wrong"], "")]
+    if got["open"]:
+        text = "; ".join(got["open"])
+        return [_unknown("Holes", f"{text[:1].upper()}{text[1:]}.")]
+    return [_row("Holes", [], f"{got['holes']} holes stand alike in the drilling sheet, the model, the parts list and the guide")] if got["holes"] else []
 
 
 def _model(folder: Path) -> Path | None:
@@ -99,23 +148,25 @@ def _fit(folder: Path, own: Path) -> list[dict[str, Any]]:
     kept = own / "fit.json"
     with contextlib.suppress(OSError, ValueError, KeyError):
         said = json.loads(kept.read_text(encoding="utf-8"))
-        if said["of"] == mark:
+        if said["of"] == mark and "bodies" in said:
             return [said["row"]]
     python = os.environ.get("HARDWARE_SPLICER_CAD_PYTHON") or read_env_file().get("HARDWARE_SPLICER_CAD_PYTHON")
     if not python or not Path(python).exists():
         return [_unknown("Fit", "HS's CAD tools are not installed here, so nothing was measured.")]
-    try:
-        run = subprocess.run(["nice", "-n", "12", python, str(Path(__file__).with_name("step_fit.py")), str(model)], capture_output=True, text=True, timeout=900, stdin=subprocess.DEVNULL, env={**os.environ, "PYTHONPATH": ""})
-        got = json.loads(run.stdout)
-        solids, clashes = got["summary"]["parts"], [p for p in got["fit"]["pairs"] if p.get("kind") == "overlap"]
-    except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
-        return [_unknown("Fit", "HS could not measure the 3D model.")]
+    run = subprocess.run(["nice", "-n", "12", python, str(Path(__file__).with_name("step_fit.py")), str(model), "--near", str(NEAR_MM)], capture_output=True, text=True, timeout=900, stdin=subprocess.DEVNULL, env={**os.environ, "PYTHONPATH": ""})
+    if not run.stdout.lstrip().startswith("{"):
+        said = (run.stderr or "").strip().splitlines()[-1:] or ["nothing"]
+        if "cannot read" in said[0]:  # its file is no STEP model: that is the design's
+            return [_row("Fit", [f"The file of the 3D model, {model.name}, cannot be read"], "")]
+        raise RuntimeError(f"step_fit said no result: {said[0][:300]}")
+    got = json.loads(run.stdout)
+    solids, clashes = got["summary"]["parts"], [p for p in (got["fit"] or {}).get("pairs", []) if p.get("kind") == "overlap"]
     short = lambda name: str(name).rsplit("/", 1)[-1].replace("_", " ")  # noqa: E731
-    loose = len(got["fit"].get("loose_parts") or [])
+    loose = len((got["fit"] or {}).get("loose_parts") or [])
     row = _unknown("Fit", "There is no solid in the 3D model to measure.") if not solids else _row(
         "Fit", [f"In the 3D model {short(c.get('a'))} runs into {short(c.get('b'))}" + (f", by {c['overlap_mm3']:g} mm3" if isinstance(c.get("overlap_mm3"), (int, float)) else "") for c in clashes],
         f"no two of the {solids} solids in the model run into each other" + (f"; {loose} touch{'es' if loose == 1 else ''} nothing" if loose else ""))
-    _atomic_write_json(kept, {"of": mark, "row": row})
+    _atomic_write_json(kept, {"of": mark, "row": row, "bodies": {p["part"]: p["bbox_mm"] for p in got["parts"]}, "pairs": [{k: p.get(k) for k in ("a", "b", "kind", "gap_mm")} for p in (got["fit"] or {}).get("pairs", [])]})
     return [row]
 
 
@@ -143,10 +194,14 @@ def _kicad(folder: Path) -> list[dict[str, Any]]:
             argv = ["kicad-cli", *(["sch", "erc"] if kind == "circuit" else ["pcb", "drc", *(["--schematic-parity"] if at.with_suffix(".kicad_sch").is_file() else [])]), "--format", "json", "--severity-all", "-o", out.name, str(at)]
             try:
                 subprocess.run(argv, capture_output=True, timeout=180, stdin=subprocess.DEVNULL, check=False)
-                said = json.loads(Path(out.name).read_text(encoding="utf-8"))
-            except (OSError, ValueError, subprocess.TimeoutExpired):
-                rows.append(_unknown(name, "KiCad could not read it."))
+                text = Path(out.name).read_text(encoding="utf-8")
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                rows.append(own_fault.row(name, f"the {kind} with KiCad", exc, at.name))
                 continue
+            if not text.strip():  # KiCad ran and wrote nothing: it could not open the file
+                rows.append(_row(name, ["KiCad cannot open it, so nobody has checked it"], ""))
+                continue
+            said = json.loads(text)
         hits = [*(said.get("violations") or []), *(said.get("unconnected_items") or []), *(said.get("schematic_parity") or []), *(v for sheet in said.get("sheets") or [] for v in sheet.get("violations") or [])]
         hits = [h for h in hits if isinstance(h, dict) and not h.get("excluded")]
         errors = [h for h in hits if h.get("severity") == "error"]
@@ -171,7 +226,7 @@ def _rules(folder: Path, job: Path) -> str:
         return ""
     try:
         aj.change(job, rules=new, rules_by=BY_THE_DESIGNER)
-    except (aj.JobError, KeyError, TypeError, ValueError) as exc:
+    except aj.JobError as exc:
         return f"HS could not use the rules on the desk: {str(exc)[:200]}"
     return ""
 
@@ -196,6 +251,7 @@ def _suite(folder: Path, job: Path) -> tuple[dict[str, Any], dict[str, Any] | No
     unusable = _rules(folder, job)
     if not (folder / "design/machine.json").is_file():
         return _unknown("Tests", "There is no parts list to test yet."), None
+    al.ask_shops(job, folder / "design")  # HS opens the pages itself: what the desk says of them was within the agent's reach
     verdict = al.run_suite(job, folder / "design")
     failed = [str(f) for f in verdict.get("failures") or []]
     if gone := next((f for f in failed if build_flow.NO_TOOL.search(f)), None):
@@ -213,13 +269,18 @@ def look(session: Any) -> dict[str, Any]:
         try:
             with session.lock:
                 shutil.copytree(session.own / "seen", folder, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".*"))
-            verdict = None
+            verdict, about = None, str(state.get("title") or state["id"])
             if state.get("kept"):
-                rows = [_papers(folder), _wiring(folder), _joins(folder, state)]
+                rows = own_fault.rows("Papers", "the project's papers", lambda: _papers(folder), about)
             else:
-                tests, verdict = _suite(folder, Path(state["job_dir"])) if (Path(state["job_dir"]) / "acceptance.py").is_file() else (_unknown("Tests", "HS has no tests for this one."), None)
-                rows = [tests, _wiring(folder), _joins(folder, state)]
-            rows += _kicad(folder) + _sized(folder, _fit(folder, session.own))
+                try:
+                    tests, verdict = _suite(folder, Path(state["job_dir"])) if (Path(state["job_dir"]) / "acceptance.py").is_file() else (_unknown("Tests", "HS has no tests for this one."), None)
+                except Exception as exc:  # noqa: BLE001 - told as a fault of HS
+                    tests = own_fault.row("Tests", "what the design must do", exc, about)
+                rows = [tests]
+            rows += own_fault.rows("Wiring", "the wiring", lambda: _wiring(folder), about) + own_fault.rows("Joins", "the joins", lambda: _joins(folder, state), about)
+            rows += own_fault.rows("KiCad", "the circuits and boards", lambda: _kicad(folder), about) + own_fault.rows("Fit", "whether the parts fit", lambda: _sized(folder, _fit(folder, session.own), session.own, None if state.get("kept") else Path(state["job_dir"])), about)
+            rows += own_fault.rows("Holes", "the drilled holes", lambda: _holes(folder, session.own), about)
         finally:
             shutil.rmtree(folder, ignore_errors=True)
         before = {f for r in (session.about()["judged"] or {}).get("checks", []) for f in r["faults"]}

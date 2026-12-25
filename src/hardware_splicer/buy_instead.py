@@ -12,13 +12,14 @@ from . import price_evidence as pe
 
 FIELD = "buy_instead"
 DOES = ("all", "part", "none")
+ANSWERS = ("salvage", "buy", "build")
 ASK = """## First: can it be bought finished?
 
 HS's order is: use what the person has, then buy, then build. Before you design anything, look for a finished product, new or used, that does what is asked, and write the answer into `design/machine.json`, also where it speaks against building:
 
-`"buy_instead": {"searched": ["the words you searched for"], "found": [{"item": "what it is", "source": "https://... its own page", "unit_price_ntd": 420, "does": "all", "lacks": "what it does not do of what was asked"}]}`
+`"buy_instead": {"answer": "build", "why": "one sentence", "searched": ["the words you searched for"], "found": [{"item": "what it is", "source": "https://... its own page", "unit_price_ntd": 420, "does": "all", "lacks": "what it does not do of what was asked"}]}`
 
-`does` is `all`, `part` or `none`. Say in one sentence to the person what you found before you go on. HS opens the page itself and shows the answer beside the design; an answer without a page and a price it can see stays open.
+`answer` is `salvage`, `buy` or `build`; `does` is `all`, `part` or `none`. Say to the person in a sentence or two what you found, before you draw anything. HS opens the page itself and shows the answer beside the design; an answer without a page and a price it can see stays open.
 """
 
 
@@ -31,13 +32,13 @@ def look(machine: dict[str, Any], answers: dict[str, Any], checks: dict[str, Any
     """{state: "not_asked" | "none_found" | "unseen" | "answered", searched, found: [{item, ntd, link, does, lacks, seen, why}]}."""
     said = machine.get(FIELD) if isinstance(machine.get(FIELD), dict) else {}
     words = said.get("searched")
-    out: dict[str, Any] = {"searched": [str(w)[:80] for w in words if str(w).strip()][:8] if isinstance(words, list) else [], "found": []}
+    out: dict[str, Any] = {"answer": said["answer"] if said.get("answer") in ANSWERS else None, "says": str(said.get("why") or "")[:400], "searched": [str(w)[:80] for w in words if str(w).strip()][:8] if isinstance(words, list) else [], "found": []}
     for x in lines(machine):
         got = pe.judge(x, answers, checks)
         out["found"].append({"item": str(x.get("item") or "a product")[:160], "ntd": got["ntd"], "link": got["link"], "does": x["does"] if x.get("does") in DOES else None, "lacks": str(x.get("lacks") or "")[:400],
                              "seen": got["state"] != pe.WRONG and got.get("there") == "product" and bool(got.get("shop_ntd")), "why": got["why"]})
     state = "answered" if any(f["seen"] and f["does"] for f in out["found"]) else "unseen" if out["found"] else "none_found" if out["searched"] else "not_asked"
-    return {"state": state, **out}
+    return {**out, "state": state}
 
 
 def point(got: dict[str, Any], build_ntd: float | None) -> dict[str, Any] | None:
