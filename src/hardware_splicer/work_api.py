@@ -131,7 +131,7 @@ def create_work_router() -> APIRouter:
         """A sentence, at any moment; ``about`` is what is chosen on the screen, ``who`` and ``model`` whom it is for. Begins the session where there is none."""
         state = _state(build_id)
         if state.get("state") == "running":
-            raise HTTPException(status_code=409, detail="HS is still designing this one. Stop it, or wait until it is done.")
+            raise HTTPException(status_code=409, detail="HS is testing what you kept. Send it again in a few minutes." if state.get("stage") == "checking" else "HS is still designing this one. Stop it, or wait until it is done.")
         s = work_session.of(state)
         acted(s.say, state, _text(payload), _about(payload.get("about")), agent=str(payload.get("who") or ""), model=str(payload.get("model") or ""))
         return _whole(state, s, choices=False)

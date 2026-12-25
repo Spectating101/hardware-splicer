@@ -137,6 +137,10 @@ def _unit_re(units: dict[str, float]) -> str:
     return "(" + "|".join(sorted(map(re.escape, units), key=len, reverse=True)) + r")(?![A-Za-z])(?!\s*[x×])"
 
 
+# "My phone weighs about 200 g" tells what the person's own thing weighs, and sets no limit for the new one (26 Dec 2026: a slider of 3.7 kg failed over it).
+_MINE_WEIGHS = re.compile(r"\b(?:my|our)\s+(?:[\w-]+\s+){1,4}weighs\s+(?:(?:about|around|roughly|some|nearly|almost)\s+)?$", re.I)
+
+
 def _figures(prompt: str, units: dict[str, float], *, ceiling: bool) -> list[float]:
     """Every figure in these units; with ``ceiling``, only those the client caps: "no more than 15 W",
     "max: 15 W", "<= 15 W" or "15 W max"."""
@@ -341,7 +345,7 @@ def _extract_constraints(
     # Without a capped figure, the first mass counts unless it is material the machine handles ("500 g of rolls",
     # "1.5 kg per run"); "no weight cap" means none.
     loose = [_num(m.group(1)) * _G_UNITS[m.group(2)] for m in re.finditer(_NUM + r"\s*" + _unit_re(_G_UNITS), prompt)
-             if not re.match(r"\s+(?:of|per|each|a\s+(?:run|batch|load|day|bag|pouch))\b", prompt[m.end():], re.I)]
+             if not re.match(r"\s+(?:of|per|each|a\s+(?:run|batch|load|day|bag|pouch))\b", prompt[m.end():], re.I) and not _MINE_WEIGHS.search(prompt[:m.start()])]
     no_cap = re.search(r"\bno\s+(?:strict\s+)?(?:(?:size\s+or\s+)?weight|mass)\s+(?:cap|limit|box)\b", prompt, re.I)
     if no_cap and not mass_caps:
         c["max_mass_g"] = {"value": _NO_LIMIT_MASS_G, "source": "none (the client set no weight limit)"}

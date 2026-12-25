@@ -497,6 +497,42 @@ def test_the_agents_rules_are_tested_only_where_the_person_said_so_and_are_calle
     assert (job / "acceptance.py").read_text() == before and agent_job.load(job / agent_job.META)["rules_by"] == "a second reader"
 
 
+def test_what_the_person_said_later_is_tested_and_nobody_can_put_words_into_their_mouth(project):
+    from hardware_splicer import agent_job, work_judge
+
+    made = builds.start({"goal": "Move a phone slowly along a shelf, for videos.", "have": [], "budget_ntd": 900, "work": "session"})
+    s, job = work_session.of(made), Path(made["job_dir"])
+    s.set_up(made)
+    s.tell("person", "person", "Go on, please. My phone weighs about 200 g, and I want one button to start and stop it.")
+    s.tell("agent", "say", "I want it painted red.")
+    toggle = lambda quote, output: {"type": "toggle", "quote": quote, "event": "button", "output": output}  # noqa: E731
+    (s.desk / "rules.json").write_text(json.dumps({"signals": {"button": {"kind": "event", "momentary": True}, "moving": {"kind": "output"}, "red": {"kind": "output"}},
+                                                   "rules": [toggle("I want one button to start and stop it", "moving"), toggle("I want it painted red", "red")]}))
+    (s.desk / "request.txt").write_text((s.desk / "request.txt").read_text() + " It must fly.")
+    s.look(whole=True)
+    said = work_judge.said_by_person(s)
+    assert work_judge._rules(s.own / "seen", job, said) == ""
+    goal, spec = agent_job.load(job / agent_job.META)["goal"], agent_job.load(job / agent_job.SPEC)
+    assert goal == "Move a phone slowly along a shelf, for videos. My phone weighs about 200 g, and I want one button to start and stop it."
+    assert [r["quote"] for r in spec["rules"]] == ["I want one button to start and stop it"]
+    assert not any(r["what"] == "max_mass_g" for r in agent_job.limits(job))  # what their phone weighs is no limit for the machine
+    changes = len(agent_job.load(job / agent_job.META)["changes"])
+    assert work_judge._rules(s.own / "seen", job, said) == "" and len(agent_job.load(job / agent_job.META)["changes"]) == changes  # nothing new, nothing written
+
+
+def test_how_the_tests_of_a_kept_design_ended_is_said_in_the_conversation(project):
+    from hardware_splicer import work_judge
+
+    s = work_session.of(project)
+    s.set_up(project)
+    work_judge._tested(s, {"id": project["id"], "state": "done", "result": {"result": {"failures": []}}})
+    assert s.events[-1]["says"].startswith("Kept and tested: ") and "Nothing has been built" in s.events[-1]["says"]
+    work_judge._tested(s, {"id": project["id"], "state": "done", "result": {"result": {"failures": ["too heavy"]}}})
+    assert s.events[-1]["says"] == "Kept and tested. 1 of HS's tests finds a fault: too heavy"
+    work_judge._tested(s, {"id": project["id"], "state": "waiting", "error": "HS could not take the design in: no list"})
+    assert s.events[-1]["says"].endswith("no list")
+
+
 def test_a_stream_ends_and_goes_on_where_it_was_and_a_new_hs_waits_for_the_old_one(project, monkeypatch):
     import fcntl
     import os
