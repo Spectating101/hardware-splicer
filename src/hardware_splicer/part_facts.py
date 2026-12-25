@@ -10,7 +10,7 @@ Every check that asks for a limit of a part asks here. The sources, the surer fi
 3. ``symbol``: the supply range KiCad's own library writes of a part;
 4. ``board``: HS's library of ready-made boards (``board_facts``), for the boards no parts list has.
 
-IBIS files of makers would stand between the first two. HS has none: the makers' sites forbid automatic fetching.
+IBIS files of makers would stand between the first two. HS has none yet: they come one by one from the makers' pages, which do not allow bulk crawling.
 
 ``judge`` is the figure HS may clear and accuse by: a quoted one, or KiCad's. The shop's list may only make HS ask. Of 60 of its figures held against the makers'
 sheets on 25 Dec 2026, three were too high (examples/part_facts/catalogue_sample_20261225.json): it lists copies under the original's number, and headline figures above the recommended ones.
