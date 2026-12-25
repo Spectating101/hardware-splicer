@@ -36,14 +36,14 @@ def of(fault: dict[str, Any], whole: dict[str, Any], search: Search | None = Non
     search = search or price_evidence.search
     mend = fault.get("mend") or {}
     buy = mend.get("buy")
-    part, reached = _offers(buy["words"], search) if buy else ([], True)
+    part, reached = _offers(buy.get("words") or [], search) if buy else ([], True)
     used, _ = _offers(whole.get("words") or [], search)
     middle = lambda rows: round(median(r["ntd"][0] for r in rows)) if rows else None  # noqa: E731
     part_ntd, whole_ntd = 0 if not buy else (middle(part) + DELIVERY_NTD if part else None), middle(used)
     minutes = mend.get("minutes")
     took = f" and about {round(minutes)} minutes" if minutes else ""
     if part_ntd is None:
-        worth, says = "not known", f"HS found no offer for {buy['what']}{'' if reached else ', the shop did not answer'}, so it cannot say whether mending pays."
+        worth, says = "not known", f"HS does not look for {buy['what']} before it has seen the label of yours: add a photograph of it." if not buy.get("words") else f"HS found no offer for {buy['what']}{'' if reached else ', the shop did not answer'}, so it cannot say whether mending pays."
     elif not buy:
         worth, says = "yes", f"Nothing has to be bought. It takes{took[4:] if took else ' only time'}."
     elif whole_ntd is None:

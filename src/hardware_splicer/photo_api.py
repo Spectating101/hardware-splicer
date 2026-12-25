@@ -11,9 +11,10 @@ from typing import Any, Callable
 from urllib.parse import unquote
 
 from fastapi import APIRouter, Body, Depends, Header, HTTPException, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 
-from . import find_fault as ff, find_fault_ask as asks, find_fault_cost as cost, photo_look as pl, photo_store as store, splice_map
+from . import find_fault as ff, find_fault_ask as asks, find_fault_cost as cost, photo_circuit, photo_look as pl, photo_store as store, splice_map
 from .work_api import _from_here
 
 
@@ -57,7 +58,7 @@ def view(record: dict[str, Any]) -> dict[str, Any]:
     return {**{k: record.get(k) for k in ("id", "at", "changed_at", "want", "words", "name", "kind", "pictures", "files", "look", "work", "when")}, "known": known, "going": store.going(record["id"]),
             "inside": [{"id": m["id"], "name": ff.short(m["name"]), "function": m.get("function") or "", "gone": m["id"] in absent, "stays": (m.get("stays") or {}).get("say")} for m in whole.get("modules") or []], "feeds": feeds(whole, absent),
             "map": whole.get("id") if not whole.get("seen") else None, "said": said_of(record, whole), "find": found, "answered": answered, "asked": bool((record.get("causes") or {}).get("for") == whole.get("id") and record.get("causes")), "left_out": (record.get("causes") or {}).get("left_out") or [],
-            "never": [{"rule": h["rule"], "say": h["say"]} for h in whole.get("hazards") or []], "cost": record.get("cost")}
+            "never": [{"rule": h["rule"], "say": h["say"]} for h in whole.get("hazards") or []], "cost": record.get("cost"), "circuits": record.get("circuits") or []}
 
 
 def feeds(whole: dict[str, Any], absent: set[str]) -> list[dict[str, Any]]:
@@ -199,7 +200,13 @@ def create_repair_router() -> APIRouter:
     @router.post("/{repair}/files")
     async def add_file(repair: str, request: Request, x_file_name: str = Header(min_length=1, max_length=600)) -> dict[str, Any]:
         """A circuit or program of the thing, as the body of the request. Its name comes percent-coded in a header, because addresses are written into logs."""
-        held(store.add_file, repair, unquote(x_file_name), await body(request, store.MOST_FILE_BYTES))
+        row = held(store.add_file, repair, unquote(x_file_name), await body(request, store.MOST_FILE_BYTES))
+        drawn = await run_in_threadpool(photo_circuit.read, store.folder(repair) / "files" / row["name"])
+        if drawn:
+            def put() -> None:
+                with store.change(repair) as r:
+                    r["circuits"] = [*(c for c in r.get("circuits") or [] if c["name"] != drawn["name"]), drawn]
+            held(put)
         return shown(repair)
 
     @router.post("/{repair}/look", dependencies=here)

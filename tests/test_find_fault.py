@@ -166,6 +166,18 @@ def test_one_fault_that_explains_everything_comes_before_two():
     assert {r["id"] for r in ff.find(_map("wifi-router"), dead)["left"]} == {"part:power_brick", "weak:power_brick", "power:power_brick>main_board", "part:main_board"}
 
 
+def test_every_swap_of_a_supply_carries_the_word_about_its_volts():
+    """In the router case the map's 12 V came from other models; the adapter of this one gives 5."""
+    steps = [_step(do="swap", at={"module": "power_brick"}, outcomes=[{"id": "a", "say": "works", "clears": [], "points": ["f"]}, {"id": "b", "say": "does not", "clears": ["f"], "points": []}])]
+    fault = _fault(on="power_brick", way="weak", may=["wifi_radios"], mend={"do": "swap", "skill": "anyone", "minutes": 5})
+    said = {"wifi_radios": "dead", "gpio_lines": "works"}
+    blind = ff.find(_map("wifi-router"), said, faults=[fault], steps=steps, answers=[{"step": "map:volts:power_brick"}, {"step": "map:volts:main_board"}])
+    assert blind["next"]["id"] == "s" and "same volts" in blind["next"]["care"] and "has not seen the label" in blind["next"]["care"]
+    assert "same volts" in next(r for r in blind["left"] if r["id"] == "f")["care"]
+    seen = ff.find(_map("wifi-router"), said, faults=[fault], steps=steps, answers=[{"step": "map:volts:power_brick"}, {"step": "map:volts:main_board"}], labels=[{"module": "power_brick", "v": 5, "says": "OUTPUT 5V 2.5A"}])
+    assert "OUTPUT 5V 2.5A" in seen["next"]["care"]
+
+
 # ---------------------------------------------------------------------------------------------------------------- readings
 
 ROUTER = {k: "dead" for k in ("main_board", "wifi_radios", "ethernet", "gpio_lines")}

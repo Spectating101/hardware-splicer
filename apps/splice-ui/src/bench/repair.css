@@ -144,6 +144,7 @@
 .rp-seen em { font-style: normal; color: var(--b-unknown); font-size: var(--b-fs-2); } .rp-seen code { font-family: var(--b-mono); color: var(--b-text); }
 .rp-held { padding: 4px 6px 8px; color: var(--b-text-2); font-size: var(--b-fs-2); }
 .rp-closer ul { display: grid; gap: 10px; padding: 10px 0; } .rp-closer li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: center; } .rp-closer img { width: 96px; height: 72px; object-fit: contain; background: var(--b-raised); border-radius: 4px; }
+.rp-circuit { display: grid; gap: 8px; } .rp-circuit ul { display: grid; gap: 6px; } .rp-circuit li { padding-left: 16px; position: relative; } .rp-circuit li::before { content: ""; position: absolute; left: 0; top: 0.5em; width: 8px; height: 8px; border-radius: 2px; background: var(--b-unknown); } .rp-circuit li[data-severity="error"]::before { background: var(--b-failed); }
 .rp-again { color: var(--b-text-2); }
 
 @container wbview (max-width: 900px) {

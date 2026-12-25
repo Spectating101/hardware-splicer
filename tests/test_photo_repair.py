@@ -332,6 +332,16 @@ def test_a_figure_stays_only_if_its_line_stands_on_the_page():
         assert asks.prove(bad, "Epson Stylus C110", lambda u, t=text: ("opens", t) if t else ("gone", "")) and bad["steps"][0]["should"] is None
 
 
+def test_no_supply_is_looked_for_by_the_volts_of_another_model():
+    def got():
+        return {"faults": [{"on": "power_brick", "mend": {"buy": {"what": "12 V adapter", "words": ["12V 變壓器", "WRT54GC 變壓器"]}}}, {"on": "main_board", "mend": {"buy": {"what": "16 V part", "words": ["16V 電容"]}}}]}
+    blind, own = got(), got()
+    asks.no_guessed_volts(blind, ["power_brick"], [])
+    assert blind["faults"][0]["mend"]["buy"] == {"what": "adapter", "words": ["WRT54GC 變壓器"]} and blind["faults"][1]["mend"]["buy"]["words"] == ["16V 電容"]
+    asks.no_guessed_volts(own, ["power_brick"], [{"module": "power_brick", "v": 12}])
+    assert own["faults"][0]["mend"]["buy"]["words"] == ["12V 變壓器", "WRT54GC 變壓器"]
+
+
 def test_what_an_answer_rules_out_is_asked_a_second_time_without_the_first_opinion():
     got, _ = asks.usable(_causes(), splice_map.maps()[PRINTER], {"paper_feed"}, set())
     told = []
@@ -428,8 +438,23 @@ def test_what_needs_no_part_is_worth_it_and_a_shop_that_is_down_is_said():
 
 def test_a_file_comes_with_its_name_in_a_header_and_not_in_the_address(web):
     id_ = _new(0)
-    got = web.post(f"/v1/repairs/{id_}/files", content=b"(kicad_sch)", headers={"x-file-name": "my%20lamp.kicad_sch"})
-    assert got.status_code == 200 and got.json()["files"][0]["name"] == "my_lamp.kicad_sch"
+    got = web.post(f"/v1/repairs/{id_}/files", content=b"void loop() {}", headers={"x-file-name": "my%20lamp.ino"})
+    assert got.status_code == 200 and got.json()["files"][0]["name"] == "my_lamp.ino" and got.json()["circuits"] == []
+
+
+def test_a_circuit_file_is_read_and_one_that_cannot_be_is_told_without_its_folder(web, monkeypatch):
+    from hardware_splicer import kicad_design_review as review
+
+    monkeypatch.setattr(review, "review_schematic", lambda p: {"components": 9, "nets": 4, "findings": [{"severity": "info", "message": "x"}, {"severity": "warning", "message": "No decoupling"}, {"severity": "error", "message": "VCC is shorted", "refs": ["U1"]}]})
+    id_ = _new(0)
+    row = web.post(f"/v1/repairs/{id_}/files", content=b"(kicad_sch)", headers={"x-file-name": "a.kicad_sch"}).json()["circuits"][0]
+    assert row["parts"] == 9 and [f["severity"] for f in row["findings"]] == ["error", "warning"]
+
+    def broken(p):
+        raise review.KicadReviewError(f"cannot open {p}")
+    monkeypatch.setattr(review, "review_schematic", broken)
+    row = web.post(f"/v1/repairs/{id_}/files", content=b"(kicad_sch)", headers={"x-file-name": "a.kicad_sch"}).json()["circuits"]
+    assert len(row) == 1 and row[0]["failed"] and "repairs" not in row[0]["failed"]
 
 
 @pytest.mark.parametrize("wall, shut", [("yes", True), ("not known", True), ("no", False)])

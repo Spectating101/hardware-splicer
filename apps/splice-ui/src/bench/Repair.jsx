@@ -118,7 +118,7 @@ function Step({ step, id, inside, busy, onAnswer }) {
     <section className="rp-step" aria-labelledby="rp-step-title" data-testid="next-step">
       <h2 id="rp-step-title">{step.gate ? "First" : "Do this next"}</h2>
       {opens.length > 0 && step.power === "off" && <p className="rp-first"><strong>Before you open it:</strong> pull every plug, take the battery out if it comes out, and wait a minute.</p>}
-      <p className="rp-say">{step.say}</p>
+      <p className="rp-say">{step.say}</p>{step.care && <p className="rp-first">{step.care}</p>}
       <ul className="rp-meta"><li>{step.minutes} minute{step.minutes === 1 ? "" : "s"}</li><li>{opens.length ? `Opens the ${list(opens)}` : "Nothing is opened"}</li>{!step.gate && <li>{PLUGS[step.power]}</li>}{step.needs?.length > 0 && <li>{cap(list(step.needs))}</li>}</ul>
       <Should step={step} id={id} />
       {measured && <form className="rp-reading" onSubmit={send}><label htmlFor="rp-value">What the meter shows</label><div><input id="rp-value" ref={field} inputMode="decimal" autoComplete="off" value={value} disabled={busy} onChange={(e) => setValue(e.target.value)} /><span>{unit}</span>
@@ -137,7 +137,7 @@ function Mend({ fault, id, cost, busy, onHelped, onCost }) {
   const shop = !m || m.skill === "workshop";
   return (
     <div className="rp-mend">
-      {fault.shut && <p className="rp-shut">{fault.shut}</p>}
+      {fault.shut && <p className="rp-shut">{fault.shut}</p>}{fault.care && <p className="rp-first">{fault.care}</p>}
       {m && <p className="rp-meta-line"><strong>{SKILL[m.skill]}</strong>{m.minutes ? `, about ${m.minutes} minutes` : ""}{m.buy ? `. To buy: ${m.buy.what}` : ". Nothing to buy"}.</p>}
       {!m && !fault.shut && <p>HS has no steps for this. Show it to somebody who repairs such things, with what you measured.</p>}
       {shop && m && <p>HS does not lead you there yourself.</p>}
@@ -234,6 +234,13 @@ function SeenParts({ repair, spot, onPick, numbers }) {
       {p.marking && <span className="rp-mark"><code>{p.marking}</code> {READ[p.read_twice] ?? "read once"}{p.second_reading ? <>: <code>{p.second_reading}</code></> : ""}</span>}
       {p.sure !== "sure" && <em>{p.sure === "guess" ? "A guess" : "Probably"}</em>}</span></button>
     {spot === p.id && p.held && <p className="rp-held">{p.held.says ? `${p.held.name}: ${p.held.says}. ` : ""}{p.held.limits.map((l) => l.says).join(". ")}{p.held.limits.length ? ". " : ""}{p.held.note} {p.held.sheet && <a href={p.held.sheet} target="_blank" rel="noreferrer noopener">Its sheet</a>}</p>}</li>)}</ol>;
+}
+
+/** What HS's own review finds in a circuit file. Nothing found there says nothing about the board on the table. */
+function Circuits({ rows }) {
+  return rows.map((c) => <section key={c.name} className="rp-circuit"><h2>What {c.name} shows</h2>
+    {c.failed ? <p>HS could not read it: {c.failed}</p> : <><p>{c.parts} parts, {c.nets} connections. {c.findings.length ? "A fault in the drawing is in every board made from it:" : "HS finds nothing wrong in the drawing. The board on your table can still have a bad joint or a dead part."}</p>
+      {c.findings.length > 0 && <ul>{c.findings.map((f, i) => <li key={i} data-severity={f.severity}>{f.says}</li>)}</ul>}{c.more > 0 && <p>And {c.more} more.</p>}</>}</section>);
 }
 
 function Closer({ repair, busy, onAdd }) {
@@ -361,6 +368,7 @@ export function RepairPage({ id, told, onGone, onNew }) {
         </div>
         <div className="rp-side">
           {(repair.inside.length > 0 || look) && <Inside repair={repair} marks={marks} chosen={chosen} onPick={setChosen} />}
+          {repair.circuits?.length > 0 && <Circuits rows={repair.circuits} />}
           <Closer repair={repair} busy={busy || going} onAdd={add} />
           {find && repair.pictures.length > 0 && <Pictures repair={repair} busy={busy || going} onAdd={add} onDrop={(n) => act(() => dropPicture(id, n))} />}
           {look && !going && agent && <p className="rp-again"><button type="button" className="bd-link" disabled={busy} onClick={() => act(() => lookAt(id, agent.id))}>Have all photographs looked at anew</button> by {agent.label}. What you answered so far is then asked again.</p>}

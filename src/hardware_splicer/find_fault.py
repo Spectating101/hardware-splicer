@@ -580,6 +580,15 @@ def with_labels(steps: Iterable[dict[str, Any]], labels: Iterable[dict[str, Any]
     return [{**s, "should": _should(None, by[s["at"]["module"]], "", [])} if s["do"] == "volts" and not s.get("should") and (s.get("at") or {}).get("module") in by else s for s in steps]
 
 
+def supply_care(part: str | None, g: dict[str, Any], labels: Iterable[dict[str, Any]]) -> str:
+    """What HS says to every swap of a supply, whoever proposed it: the wrong one destroys the thing. Empty where the part is none."""
+    if part not in g["sources"]:
+        return ""
+    own = next((x for x in labels if x.get("module") == part and x.get("v")), None)
+    same = "Only with one that has the same volts, at least the same amps, the same plug and the same pole in its middle as its own label says. The wrong volts destroy the thing."
+    return f"{same} On yours it says: {own['says']}." if own else f"{same} HS has not seen the label of yours: read it first."
+
+
 def cheapest(rows: list[dict[str, Any]], whole: dict[str, Any]) -> list[dict[str, Any]]:
     """What is left, in the order to try it: what needs no part and the least skill first."""
     skill = {"anyone": 0, "screwdriver": 1, "soldering iron": 2}
@@ -617,6 +626,8 @@ def find(whole: dict[str, Any], said: dict[str, str], *, faults: Iterable[dict[s
     for r in left:
         if r["on"] in shut:
             r["shut"] = shut[r["on"]]
+        if (r.get("mend") or {}).get("do") == "swap" and (care := supply_care(r["on"], g, labels)):
+            r["care"] = care
     base |= {"left": left, "out": [r for r in rows if not r["in"]], "refused": [{"id": s["id"], "say": s["say"], "why": why} for s in ways if (why := refused(s, whole, inside))], "two": two, "ways": {s["id"]: s for s in (FIRST, *ways)}}
     if won := next((a for a in answers if a.get("helped")), None):
         return {**base, "end": "mended", "says": "It works again.", "fault": next((r for r in rows if r["id"] == won.get("fault")), None)}
@@ -626,6 +637,8 @@ def find(whole: dict[str, Any], said: dict[str, str], *, faults: Iterable[dict[s
         return {**base, "end": "cannot tell", "says": "HS cannot tell from this. Everything it thought of is ruled out by what you saw and measured: it is something else, or one answer is not as it seemed."}
     one = left[0] if left[0]["sure"] and not (len(left) > 1 and left[1]["sure"] and left[1]["points"] >= left[0]["points"]) else None
     step = None if one else next_step(rows, ways, answers, g, whole, inside)
+    if step and step["do"] == "swap" and (care := supply_care((step.get("at") or {}).get("module"), g, labels)):
+        step = {**step, "care": care}
     if step:
         return {**base, "says": f"{len(left)} things can still be at fault." if len(left) > 1 else "One thing is left. One more step shows whether it is that.", "next": step}
     top = _focus(left)

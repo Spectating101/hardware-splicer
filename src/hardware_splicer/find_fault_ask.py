@@ -285,6 +285,18 @@ def prove(got: dict[str, Any], model: str, opener: Callable[[str], tuple[str, st
     return gone
 
 
+def no_guessed_volts(got: dict[str, Any], sources: Iterable[str], labels: Iterable[dict[str, Any]]) -> None:
+    """Search words for a supply name no volts but those of the person's own label: whoever buys by another model's figure destroys the thing."""
+    own = {x.get("module"): x.get("v") for x in labels}
+    for f in got["faults"]:
+        buy = (f.get("mend") or {}).get("buy")
+        if buy and f["on"] in set(sources):
+            said = lambda w: [float(m.group(1).replace(",", ".")) for m in re.finditer(r"(\d+(?:[.,]\d+)?)\s*V(?![A-Za-z])", str(w))]  # noqa: E731
+            buy["words"] = [w for w in buy.get("words") or [] if all(v == own.get(f["on"]) for v in said(w))]
+            if any(v != own.get(f["on"]) for v in said(buy["what"])):
+                buy["what"] = re.sub(r"\s*\d+(?:[.,]\d+)?\s*V(?![A-Za-z])", "", str(buy["what"])).strip() or "a supply like the old one"
+
+
 def causes(record: dict[str, Any], whole: dict[str, Any], state: dict[str, Any], files: list[Path], ask: Ask, *, web: bool = True, so_far: dict[str, Any] | None = None, opener: Callable[[str], tuple[str, str]] = map_maker.open_page, doing: Callable[[str], None] = lambda _: None) -> dict[str, Any]:
     """Faults and steps for this one thing: {faults, steps, whole, left_out}. RuntimeError in plain words where nothing came that can be used.
     ``so_far``: {answered: [words], left, out: faults} where the first steps did not settle it; then only what is new comes back."""
@@ -312,6 +324,7 @@ def causes(record: dict[str, Any], whole: dict[str, Any], state: dict[str, Any],
     if got is None:
         raise RuntimeError("What came back cannot be read. Try again, or let another agent do it.")
     out, left = usable(got, whole, dead, known, inside, damage)
+    no_guessed_volts(out, ff.graph(whole, state.get("absent") or ())["sources"], (state.get("look") or {}).get("labels") or [])
     if not out["steps"] or not out["faults"] and not so_far:
         raise RuntimeError(f"What came back breaks HS's rules, so it is not used: {(left or wrong)[0]}")
     doing("asks once more what each answer really rules out")
