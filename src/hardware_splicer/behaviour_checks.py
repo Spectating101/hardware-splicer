@@ -1157,6 +1157,7 @@ class Seen:
         works = {f["output"] for f in hw["flows"] if f["state"] in kept} | {n for f in hw["flows"] if f["state"] in kept for n in f["needs"]}
         self.gap = {n: STEADY_S if n in works or _SIGNALLING.search(n) else DROP_S for n in self.kinds}
         self.t, self.rows = world.times, world.rows
+        self.edges = {n: p["states"] for run in (runs or {}).values() for n, p in ((run or {}).get("pins") or {}).items() if p.get("states") is not None}
         self.lines: dict[str, list[tuple[float, float]]] = {}
         self.missing: list[str] = []
         host = {k: usb_hid.timeline(((runs or {}).get(k) or {}).get("usb") or {}) if b["usb"] else ({}, set()) for k, b in hw["boards"].items()}
@@ -2850,6 +2851,9 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
             elfs[k] = elf
         firmware = [[k, hw["boards"][k]["fqbn"], _sources(sketches[k])] for k in hw["boards"]] + [str(firmware_sim.harness_path())] if run_cache.folder() else []
 
+        # the four coils of a stepper switch faster than HS looks at the pins: every edge of them is kept, so that its steps can be counted
+        coils = [n for o in hw["outputs"].values() if len(o.get("any_of") or []) == 4 for n in o["any_of"] if hw["outputs"][n]["port"]]
+
         def board(k: str, sc: dict[str, Any], model: Any, links: list[dict[str, Any]]) -> dict[str, Any]:
             b = hw["boards"][k]
             mine = [i for i, c in enumerate(hw["contacts"]) if c["ctl"] == k]
@@ -2857,7 +2861,7 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list,
             dig = {f"e_{n}": p for n, e in hw["events"].items() for c, p in e["wires"] if c == k} | {s["id"]: s["port"] for s in hw["inputs"] if "port" in s and s["ctl"] == k}
             dig |= {f"k{i}": f"Y{n}" for n, i in enumerate(mine)} | ({f"x{i}": f"X{i}" for i in range(len(hw["cables"]))} if hw["chips"][k] or links else {})
             return firmware_sim.simulate({
-                "sketch": str(sketches[k]), "elf": str(elfs[k]), "fqbn": b["fqbn"], "seconds": sc["seconds"], "pins": {}, "usb": b["usb"], "keep_run": True,
+                "sketch": str(sketches[k]), "elf": str(elfs[k]), "fqbn": b["fqbn"], "seconds": sc["seconds"], "pins": {n: hw["outputs"][n]["port"] for n in coils if hw["outputs"][n]["ctl"] == k}, "usb": b["usb"], "keep_run": True,
                 **({"wiring": wiring} if any(wiring.values()) else {}), **({"links": links} if links else {}),
                 **({"rtc": sc["rtc"]} if sc.get("rtc") else {}), **({"power_cuts": sc["power_cuts"]} if sc.get("power_cuts") else {}),
                 "plant": {"dt_s": DT, "model": model, "analog_full_scale_v": b["full"], "outputs": {n: o["port"] for n, o in hw["outputs"].items() if o["ctl"] == k and o["port"]},

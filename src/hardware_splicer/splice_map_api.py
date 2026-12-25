@@ -65,6 +65,16 @@ def create_splice_map_router() -> APIRouter:
         except splice_record.BadRecord as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
+    @router.get("/{device_id}/meter/{module}")
+    def meter(device_id: str, module: str) -> dict[str, Any]:
+        """What a meter should show at the contacts of one part, and who says so."""
+        from . import bench_run
+
+        found = bench_run.meter(maps().get(device_id) or {}, module)
+        if found is None:
+            raise HTTPException(status_code=404, detail="HS has no map of that part.")
+        return {"device": device_id, "module": module, "contacts": found, "rule": "Volts between the contact and ground unless it says otherwise; ohms only with every plug out."}
+
     @router.get("/{device_id}")
     def one(device_id: str) -> dict[str, Any]:
         """The whole map, as it is written."""

@@ -1,3 +1,4 @@
+import { noDelivery } from "./buildWords.js";
 import { Icon } from "./icons.jsx";
 import { Markdown } from "./markdown.jsx";
 import { brief } from "./splice.js";
@@ -54,6 +55,8 @@ export function Checks({ faults, check, wiring, bill, made, rows, onPanel, onSte
   const lost = faults.some((f) => f.lost);
   const money = (v) => `NT$${Math.round(v).toLocaleString("en-US")}`;
   const main = faults.find((f) => f.first);
+  const sum = made.project;
+  const over = sum?.budget_ntd ? sum.cost.total_ntd - sum.budget_ntd : 0;
   const broken = (what) => (judged?.checks ?? []).find((c) => c.what === what && c.state === "broke")?.says; // HS's own check broke: red, never "not known"
   const list = [
     ...(main ? [["What you asked for", "fault", "the main thing was not tested", () => onPick(main.key)]] : []),
@@ -63,7 +66,7 @@ export function Checks({ faults, check, wiring, bill, made, rows, onPanel, onSte
     ...(judged?.checks ?? []).filter((c) => !["Tests", "Wiring", "Joins"].includes(c.what)).map((c) => [c.what, { clear: "done", faults: "fault", broke: "fault" }[c.state] ?? "open", c.says, null]),
     ["Tests", broken("Tests") || faults.some((f) => f.stops && f.step === "tests" && f.by !== "Second reader") ? "fault" : worked ? "open" : "none", broken("Tests") ?? (worked ? `${worked} worked in simulation or by figures` : "nothing was tested"), () => onPanel("tests")],
     ["Second reader", reader || lost ? "fault" : check?.read_by ? check.wrong.length ? "fault" : "open" : reviews ? "open" : "none", !reader && check?.read_by ? `read it before buying, ${check.wrong.length} found` : reader ? `${reader} known and not mended` : lost ? "its readings cannot be found" : reviews ? `read ${reviews === 1 ? "once" : `${reviews} times`}` : "nobody, as far as this page knows", () => onPanel("tests")],
-    ["Cost with delivery", bill ? bill.over_ntd > 0 ? "fault" : "open" : "none", bill ? `${money(bill.total_ntd)}${bill.over_ntd > 0 ? `, ${money(bill.over_ntd)} over your budget` : ""}` : made.project ? `${money(made.project.cost.total_ntd)}, as its own list counts it` : "delivery is not counted", () => onPanel("parts")],
+    [sum && noDelivery(sum) ? "Cost without delivery" : "Cost with delivery", (bill?.over_ntd ?? over) > 0 ? "fault" : bill || sum ? "open" : "none", bill ? `${money(bill.total_ntd)}${bill.over_ntd > 0 ? `, ${money(bill.over_ntd)} over your budget` : ""}` : sum ? `${money(sum.cost.total_ntd)}${over > 0 ? `, ${money(over)} over your budget` : ""}, as its own list counts it. ${noDelivery(sum)}`.trim() : "delivery is not counted", () => onPanel("parts")],
     ...(made.buy_instead ? [["Buy it finished", ...(INSTEAD[made.buy_instead.state] ?? INSTEAD.not_asked), () => onPanel("overview")]] : []),
     ["Before I buy", check ? check.wrong.length ? "fault" : check.read_by && !check.not_checked?.length ? "done" : "open" : "none", check ? `${check.wrong.length} to put right${check.not_checked?.length ? `, ${check.not_checked.length} it could not settle` : ""}` : `HS has not opened the shops' pages for this version${reviews ? "; what readers did stands under Second reader" : ""}`, () => onPanel("buy")],
   ];

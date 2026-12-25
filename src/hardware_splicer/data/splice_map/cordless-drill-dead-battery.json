@@ -19,7 +19,7 @@
     {"what": "its own board", "say": "Fuse and a motor driver for the current you ALLOW, with current limiting: 20 to 30 A continuous for the 550 size. The small L298 and similar boards are good for 1 to 2 A and burn.", "figures": {"a_driver": [20, 30]}, "evidence": ["e13", "e14", "e20"]},
     {"what": "cooling", "say": "It cools itself with a fan on its shaft: slow and strong means hot. Work in minutes and pauses, touch it, and stay near 10 A for the 550 size.", "figures": {"a_steady": 10}, "evidence": ["e1", "e20"]}
    ],
-   "offers": [{"what": "motion", "by": "small gear on a 3.17 mm shaft", "say": "550 at 12 V: 17,600 turns a minute free, 15,730 at best efficiency with 58 mNm and 96 W; 549 mNm stalled. Hopeless without gears.", "figures": {"rpm": [15730, 17600], "torque_nm": [0.058, 0.549], "w": 96}, "evidence": ["e1"]}],
+   "offers": [{"what": "motion", "by": "small gear on a 3.17 mm shaft", "moves": "brushed", "say": "550 at 12 V: 17,600 turns a minute free, 15,730 at best efficiency with 58 mNm and 96 W; 549 mNm stalled. Hopeless without gears.", "figures": {"rpm": [15730, 17600], "torque_nm": [0.058, 0.549], "w": 96}, "evidence": ["e1"]}],
    "alone": "with a bought driver", "say": "Two wires and 12 V turn it at once; a controlled motor needs a real driver.", "size_mm": [57, 38.5, 38.5],
    "how_out": "Open the shell (6 to 10 screws), lift the drive train out, pull the two tabs, then two screws or a twist to part it from the gearbox. The pressed gear is best left on.",
    "models": ["Mabuchi RS-550VC-7525 motor", "DeWalt 18 V brushed drill motor 393111-01", "Generic cheap brushed drill"], "evidence": ["e1", "e3", "e5"]},
@@ -69,7 +69,7 @@
     {"what": "its own board", "by": "three thick wires, sometimes five thin ones", "say": "Its own board, or a bought brushless controller for the full voltage and with a current limit. Reports differ on whether position sensors are fitted: count the thin wires.", "evidence": ["e12", "e21"]},
     {"what": "mechanical", "say": "Keep the part of the shell that holds it, or it rubs.", "evidence": ["e12", "e20"]}
    ],
-   "offers": [{"what": "motion", "by": "gear on the shaft", "say": "No measured figures found for a motor out of its drill.", "evidence": ["e20"]}],
+   "offers": [{"what": "motion", "by": "gear on the shaft", "moves": "brushless", "say": "No measured figures found for a motor out of its drill.", "evidence": ["e20"]}],
    "alone": "with its own board", "say": "Never put DC on two of its three wires. Reuse the whole drive, not the bare motor.", "how_out": "Leave it in the cut-down shell together with the gearbox and the board.",
    "models": ["Makita DDF484", "DeWalt-shaped brushless copy"], "evidence": ["e12", "e21"]},
   {"id": "brushless_board", "name": "Control board of a brushless drill", "function": "turns DC into the three motor currents, with speed and direction inputs", "gives": ["motor driver"],

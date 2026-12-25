@@ -71,6 +71,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `operator_hypothesis_cycle` | 73 | 1 | research | - | Two-stage advisory hypothesis evaluation over independent HS findings. |
 | `integrations.kikit_bridge` | 66 | 2 | product | MRC | KiKit glue — opt-in manufacturer fab preset export. |
 | `solidcraft_workspace` | 66 | 1 | product | MRC | Opt-in, local SolidCraft reference documents; no design mutation endpoint. |
+| `coil_steps` | 65 | 1 | product | TMRC | Where a stepper's shaft stands, counted from the switching of its four coils and from nothing else. The coils of a four-wire (unipolar) stepper pull its rotor to one of eight places: one coil alone, o... |
 | `own_fault` | 59 | 1 | product | TMRC | When a check of HS breaks, that is said as what it is: a fault in HS, red, with the trace in a file. It is never "not known" and never "nothing found". On 25 Dec 2026 the wiring check crashed on a rea... |
 | `hypothesis_discrimination` | 57 | 1 | research | - | Quantify which proposed diagnostic inspection splits competing fault causes. Outcome matrices are authored ground truth for synthetic fixtures only. No physical observation is inferred from a test rec... |
 | `geometry_snapshot` | 56 | 1 | research | - | Golden geometry snapshot helpers (gate 5.4). |
