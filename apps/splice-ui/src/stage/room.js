@@ -45,7 +45,7 @@ export function roomOf(el) {
   const rim = new THREE.SpotLight(0x9cc0ff, 1, 60, 0.5, 0.9, 1.6);
   const hand = new THREE.SpotLight(0xffffff, 0, 14, 0.8, 0.9, 1.3); // only for what has been taken out
   const fill = new THREE.HemisphereLight(0xdce8f6, 0x3a3f46, 1); // so that the inside is seen, not only its edges
-  const warm = new THREE.PointLight(0xffc48a, 1, 9, 1.4); // in the works, and with what moves there: the eye goes where something is done
+  const warm = new THREE.PointLight(0xffe2c4, 1, 9, 1.4); // in the works, and with what moves there: the eye goes where something is done
   scene.add(warm, key, key.target, rim, rim.target, hand, hand.target, fill);
   const world = new THREE.Group(); scene.add(world); // all that stands there; upside down for a moment, it is its own picture in the floor
   const glossy = soft ? null : { uMirror: { value: null }, uSize: { value: new THREE.Vector2(1, 1) } }; const floor = floorOf(glossy); scene.add(floor); const below = soft ? null : new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }); if (glossy) glossy.uMirror.value = below.texture;
@@ -66,7 +66,7 @@ export function roomOf(el) {
       const c = box.getCenter(home); const r = box.getSize(new THREE.Vector3()).length() / 2; wide = r; const k = r * r;
       key.position.set(c.x - r * 2.3, r * 2.7, c.z + r * 0.7); key.target.position.copy(c); key.shadow.camera.near = r; key.shadow.camera.far = r * 7; key.angle = 0.44; key.shadow.camera.updateProjectionMatrix();
       rim.position.set(c.x + r * 1.5, r * 1.9, c.z - r * 2.2); rim.target.position.copy(c);
-      { const m = inside.getCenter(new THREE.Vector3()); const s = inside.getSize(new THREE.Vector3()); const big = s.length() / 5.6; warm.position.set(m.x, inside.min.y + s.y * 0.58, m.z + s.z * 0.06); warm.distance = 2.3 * big; lamps = [12 * k ** 0.8, 30 * k ** 0.8, 20 * big ** 1.6]; } this.shade(1);
+      { const m = inside.getCenter(new THREE.Vector3()); const s = inside.getSize(new THREE.Vector3()); const big = s.length() / 5.6; warm.position.set(m.x, inside.min.y + s.y * 0.58, m.z + s.z * 0.06); warm.distance = 2.3 * big; lamps = [12 * k ** 0.8, 30 * k ** 0.8, 10 * big ** 1.6]; } this.shade(1);
     },
     /** How bright everything is that has not been taken out: 1 as it stands, less while a part hangs in front. */
     shade(k) { shade = k; dim.value = 0.2 + 0.8 * k; key.intensity = lamps[0] * (0.05 + 0.95 * k); rim.intensity = lamps[1] * (0.35 + 0.65 * k); warm.intensity = lamps[2] * k; scene.environmentIntensity = 0.34 + 0.42 * k; fill.intensity = 0.03 + 0.09 * k; },

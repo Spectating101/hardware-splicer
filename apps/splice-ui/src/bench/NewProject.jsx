@@ -17,7 +17,7 @@ const KEY = "hs.build.chosen.v1";
 const kept = () => { try { const v = JSON.parse(window.localStorage.getItem(KEY) || "null"); return v && v.own ? { ...EMPTY, ...v } : EMPTY; } catch { return EMPTY; } };
 
 /** The old devices from the inside, in the middle of the screen: drawn, or as a list where the screen is too narrow for a drawing. */
-function Inside({ devices, maps, parts, rows, onTake, onPick, onJoin, onFeed, onTry, onNext, runs, chosen }) {
+function Inside({ devices, maps, parts, rows, onTake, onPick, onJoin, onFeed, onTry, onNext, runs, supplies, chosen }) {
   const [wide, setWide] = useState(false);
   const [narrow] = useState(() => window.matchMedia?.("(max-width: 700px)").matches ?? false);
   const [listed, setListed] = useState(narrow);
@@ -27,7 +27,7 @@ function Inside({ devices, maps, parts, rows, onTake, onPick, onJoin, onFeed, on
   const of = (d, m) => parts.find((x) => x.device === d.key && x.module === m.id);
   const row = (d, m) => { const p = of(d, m); const used = p.fate === "used"; return <li key={m.id} data-on={used || undefined}><button type="button" className="dk-inside-name" aria-pressed={chosen === p.key} onClick={() => onPick(p.key)}><strong>{p.name}</strong><span>{m.function}</span></button>
     {p.fate !== "unsaid" && <em>{FATES[p.fate]}</em>}{used ? <button type="button" className="wb-btn" aria-label={`Put the ${p.name} back`} onClick={() => onTake(p, false)}>Put it back</button> : <button type="button" className="wb-btn" aria-label={`Take the ${p.name}`} onClick={() => onTake(p, true)}>Take this</button>}</li>; };
-  const stage = drawn.length > 0 && !listed && <Suspense fallback={<div className="dk-glass" />}><div className="dk-glass"><GlassStage devices={drawn} parts={parts} rows={rows} onPick={onPick} onTake={onTake} onJoin={onFeed} onTry={onTry} onNext={onNext} pieceUrl={pieceUrl} onMeter={getMeter} onWithout={askWithout} runs={runs} wide={wide} onWide={setWide} /></div></Suspense>;
+  const stage = drawn.length > 0 && !listed && <Suspense fallback={<div className="dk-glass" />}><div className="dk-glass"><GlassStage devices={drawn} parts={parts} rows={rows} onPick={onPick} onTake={onTake} onJoin={onFeed} onTry={onTry} onNext={onNext} pieceUrl={pieceUrl} onMeter={getMeter} onWithout={askWithout} runs={runs} supplies={supplies} wide={wide} onWide={setWide} /></div></Suspense>;
   return <>{stage}<section className="dk-inside" data-under={stage ? "" : undefined} aria-label="Inside your things">{(!stage || plain.length > 0) && <header className="im-head"><div><h2>Inside {devices.length > 1 ? "your things" : `your ${devices[0].name}`}</h2><p>Take what you need. What a part asks for shows up on it.</p></div>
     {!narrow && <button type="button" className="bd-link" onClick={() => setListed(!listed)}>{listed ? "Draw it" : "As a list"}</button>}</header>}
     {listed ? all.map((d) => <Fragment key={d.key}>{all.length > 1 && <h3>{d.name}</h3>}<ul>{d.modules.filter((m) => of(d, m)).map((m) => row(d, m))}</ul></Fragment>) : plain.length > 0 && <InsideMap devices={plain} parts={parts} rows={rows} chosen={chosen} onPick={onPick} onTake={onTake} onJoin={onJoin} />}
@@ -84,7 +84,7 @@ export function NewProject({ designers, takes, startAt, seed, focus, live, maps:
   const take = (p, on, splice) => {
     const list = splice ? model.parts.filter((x) => x.device === p.key && splice.keep.includes(x.module)) : [p]; // for a splice p is the device
     const of = splice ? p : model.devices.find((d) => d.key === p.device);
-    setRecord((r) => ({ ...r, own: { ...r.own, ...Object.fromEntries(list.map((x) => [`${of.name}/${x.module}`, on ? "used" : ""])) } }));
+    setRecord((r) => ({ ...r, own: { ...r.own, ...Object.fromEntries(list.map((x) => [`${of.name}/${x.module}`, on ? "used" : ""])) }, joins: on ? r.joins : r.joins.filter((j) => !list.some((x) => j.need?.startsWith(`${of.name}/${x.module}/`))) })); // what goes back takes its joins with it
     if (splice && !draft.goal.trim()) setDraft((d) => ({ ...d, goal: `Make this out of my ${of.name}: ${splice.function}.` }));
   };
   const joined = (row, s) => ({ a: s.name, b: row.need.part, need: row.need.key, state: s.state, says: s.why });
@@ -97,7 +97,7 @@ export function NewProject({ designers, takes, startAt, seed, focus, live, maps:
     return { ...r, joins, made: next.piece ? [...r.made.filter((m) => m.name !== next.piece.name), { ...next.piece, buy: true }] : r.made, own: next.module ? { ...r.own, [`${at[0]}/${next.module}`]: "used" } : r.own };
   });
   /** What HS says would happen if these two were joined; nothing is written down. */
-  const attempt = (row, s) => tryJoins({ ...mine, joins: [...mine.joins.filter((j) => j.need !== row.need.key), joined(row, s)] }, have.map(({ name, kind }) => ({ name, ...(kind ? { kind } : {}) }))).then((got) => got.runs ?? []);
+  const attempt = (row, s) => tryJoins({ ...mine, joins: [...mine.joins.filter((j) => j.need !== row.need.key), joined(row, s)] }, have.map(({ name, kind }) => ({ name, ...(kind ? { kind } : {}) })));
   const path = pathOf({ made: NOTHING, model, faults: [], joins: rows });
   const start = (e) => go(e, mine.devices.length || mine.made.length || mine.joins.length ? { ...mine, by: Object.keys(record.own).length || mine.made.length || mine.joins.length ? "you and HS, from your words" : "HS, from your words" } : null).then((ok) => { if (ok) setRecord(EMPTY); });
   const taken = model.parts.filter((p) => p.fate === "used");
@@ -122,7 +122,7 @@ export function NewProject({ designers, takes, startAt, seed, focus, live, maps:
           <div className="dk-goal"><label htmlFor="bd-goal">What should it do?</label><textarea ref={field} id="bd-goal" aria-label="What it should do" rows={4} value={draft.goal} disabled={busy} onChange={(e) => setDraft((d) => ({ ...d, goal: e.target.value }))}
             placeholder="Run the phone without its battery, from the adapter, with a fuse, a switch and a light." />{putBack && <p className="bd-quiet">HS filled this in. <button type="button" className="bd-link" onClick={putBack}>Put back what I wrote</button></p>}{draft.after && <p className="bd-quiet">This becomes a new version of the same project. <button type="button" className="bd-link" onClick={() => setDraft(({ after: _, ...d }) => d)}>Make it a project of its own</button></p>}
             {quotes.length > 0 && <ul className="dk-understood" aria-label="What HS read">{quotes.map(([q, list]) => <li key={q}><q>{q}</q><span>{list}</span></li>)}</ul>}</div>
-          {open.length ? <Inside devices={open} maps={maps} parts={model.parts} rows={rows} chosen={chosen} onPick={setChosen} onTake={take} onJoin={(k) => { setStep("joins"); setChosen(k); }} onFeed={feed} onTry={attempt} onNext={goOn} runs={found?.runs} /> : <div className="dk-inside"><MapList maps={known} title={have.length ? "HS has no map of what you named. These it knows from the inside" : "Devices HS knows from the inside"} /></div>}
+          {open.length ? <Inside devices={open} maps={maps} parts={model.parts} rows={rows} chosen={chosen} onPick={setChosen} onTake={take} onJoin={(k) => { setStep("joins"); setChosen(k); }} onFeed={feed} onTry={attempt} onNext={goOn} runs={found?.runs} supplies={found?.supplies} /> : <div className="dk-inside"><MapList maps={known} title={have.length ? "HS has no map of what you named. These it knows from the inside" : "Devices HS knows from the inside"} /></div>}
         </section>
         <section className="dk-side bd-side" aria-label="What is chosen">
           {join ? <JoinSheet key={join.key} row={join} onClose={() => setChosen(null)} error={wrong} onPart={() => setRecord((r) => ({ ...r, joins: r.joins.filter((j) => j.need !== join.need.key) }))}

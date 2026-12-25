@@ -56,6 +56,13 @@ export function runsNow(thing, id, { out = new Set(), fed = new Set(), still = f
   return !still && !(thing.feeds && out.has(thing.feeds));
 }
 
+/** Where a need joins that the map names no contact for: the free end of the part's own lead, for that is what one has in the hand. */
+export function leadEnd(part, runs) {
+  const r = runs.find((x) => x.part === part?.id && (x.is === "motor" || x.is === "supply") && x.to === part.id); if (!r) return null;
+  const body = new THREE.Box3(); part.meshes.forEach((m) => body.expandByObject(m)); const ends = [[r.at[0], r.at[1]], [r.at.at(-1), r.at.at(-2)]].map(([p, q]) => ({ p, q, far: body.distanceToPoint(p.clone().applyMatrix4(r.frame).applyMatrix4(r.node.matrixWorld)) }));
+  const [end] = ends.sort((a, b) => b.far - a.far); return { by: "", needs: true, node: r.node, at: end.p.clone().applyMatrix4(r.frame), dir: end.p.clone().sub(end.q).normalize().transformDirection(r.frame), d: r.d, pins: [] };
+}
+
 /** The two places of a contact at which a meter's probes stand: what is asked about and its ground, or the first two. By the contact's own words only; null where the file draws no such places. */
 export function pinsOf(part, by, needs) {
   const c = (part?.contacts ?? []).find((x) => x.needs === needs && x.by?.toLowerCase() === by?.toLowerCase() && x.pins.length > 1); if (!c) return null;

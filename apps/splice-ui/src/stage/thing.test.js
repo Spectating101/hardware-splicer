@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { roughBox, roughMachine } from "./rough.fixture.js";
-import { contactOf, pinsOf, readThing, runsNow, wayOut } from "./thing.js";
+import { contactOf, leadEnd, pinsOf, readThing, runsNow, wayOut } from "./thing.js";
 
 describe("a device read from its file", () => {
   const thing = readThing(roughMachine());
@@ -31,6 +31,10 @@ describe("a device read from its file", () => {
   it("puts the probes where the file draws the places, one of them on the ground, and nowhere else", () => {
     const box = readThing(roughBox()).parts.get("adapter"); expect(pinsOf(box, "Round plug", false).pins.map((p) => p.name)).toEqual(["12 V, inside", "ground, outside"]);
     expect(pinsOf(box, "said otherwise", false)).toBeNull(); expect(pinsOf(thing.parts.get("slide"), "two motor wires", true)).toBeNull(); expect(pinsOf(undefined, "x", true)).toBeNull();
+  });
+  it("takes the free end of a part's own lead where the map names no contact", () => {
+    const lead = { is: "motor", part: "slide", to: "slide", from: "board", node: new THREE.Object3D(), frame: new THREE.Matrix4(), d: 0.002, at: [[0.4, 0, 0.3], [0.2, 0.05, 0.1], [-0.18, 0.06, 0.02]].map((p) => new THREE.Vector3(...p)) };
+    const end = leadEnd(thing.parts.get("slide"), [lead]); expect(end.at.toArray()).toEqual([0.4, 0, 0.3]); expect(end.dir.x).toBeGreaterThan(0); expect(leadEnd(thing.parts.get("lamp"), [lead])).toBeNull();
   });
   it("knows which clip and which light belong to which part", () => {
     expect(thing.clips.map((c) => c.part)).toEqual(["slide"]);
