@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const stage = vi.hoisted(() => ({ api: null, args: null }));
 vi.mock("./show.js", () => ({ show: vi.fn(async (el, args) => { stage.args = args; stage.api = { things: [{ key: "a", parts: ["axis", "supply"], assumed: ["its colour"] }], places: vi.fn(() => [{ part: "axis", at: [5, 5] }]), take: vi.fn(), back: vi.fn(), join: vi.fn(), handle: vi.fn(), casing: vi.fn(), run: vi.fn(), view: vi.fn(), probe: vi.fn(() => true), pull: vi.fn(), hear: vi.fn(), others: vi.fn(), apart: vi.fn(), together: vi.fn(), program: vi.fn(), clock: vi.fn(), paint: vi.fn(), become: vi.fn(async ({ bodies }) => ({ groups: [{ id: "device own-1", kind: "device", key: "own-1", bodies: [bodies[0]] }, { id: "unsaid", kind: "unsaid", key: null, bodies: [bodies[1]] }], missing: [bodies[2]] })), mark: vi.fn(), dispose: vi.fn() }; return stage.api; }) }));
-const { default: GlassStage, beside, staysShut } = await import("./GlassStage.jsx");
+const { default: GlassStage, beside, small, staysShut } = await import("./GlassStage.jsx");
 
 const devices = [{ key: "a", name: "old printer", model: "/a.glb", modules: [{ id: "axis", name: "Slide: rod, belt", function: "Moves something light" }, { id: "supply", name: "Power supply", function: "Feeds it", offers: [{ what: "power", by: "output plug" }] }] },
   { key: "b", name: "old router", model: "/b.glb", modules: [{ id: "brick", name: "Mains adapter", function: "Gives 12 V", offers: [{ what: "power", by: "round plug" }] }] }];
@@ -153,4 +153,5 @@ describe("devices of clear glass on the stage", () => {
     await open({ ...made(), onTry: async () => ({ runs: [], before }) }); await takeOut("a", "axis"); expect(screen.queryByText(/Before you do it for real/)).toBeNull(); await feed(); const box = (await screen.findByText("Before you do it for real:")).closest("details");
     expect(box.querySelector("summary")).toHaveTextContent("It holds its charge. Never open the supply. And 1 more."); expect(box).toHaveTextContent("Put a fuse of about 1 A in the way."); expect(box.querySelector("a")).toHaveAttribute("href", "https://example.org/r");
   });
+  it("writes a name into a sentence without breaking what is written in capitals", () => { expect([small("Mains adapter"), small("USB sockets"), small("LED"), small("")]).toEqual(["mains adapter", "USB sockets", "LED", ""]); });
 });

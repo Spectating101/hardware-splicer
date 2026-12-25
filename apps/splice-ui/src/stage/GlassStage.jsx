@@ -13,7 +13,7 @@ const [QUIET, EACH] = [9000, 3600]; // milliseconds: how long nobody has touched
 const VIEWS = [["whole", "Whole"], ["front", "Front"], ["side", "Side"], ["back", "Back"], ["top", "Top"]];
 // HS's word on a device with parts gone; whatever is not here it does not know
 const REST = { works: "works", "works less well": "works less well. It stands still here, for HS cannot say what exactly still goes", stops: "stops", "depends on the model": "runs or stops by its model, so it stands still here" };
-const small = (t = "") => `${t[0]?.toLowerCase() ?? ""}${t.slice(1)}`;
+export const small = (t = "") => (/^[A-Z][A-Z0-9]/.test(t) ? t : `${t[0]?.toLowerCase() ?? ""}${t.slice(1)}`); // inside a sentence; what is written in capitals stays so
 const software = () => {
   try {
     const gl = document.createElement("canvas").getContext("webgl2"); if (!gl) return true;
