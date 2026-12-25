@@ -48,6 +48,19 @@ def _build(monkeypatch, *, facts=(), designer=None, goal="Dry my screen printing
                         designer=designer or copies, wait=True)
 
 
+def test_a_design_drawn_for_the_stage_is_given_out_of_its_own_folder_and_is_not_taken_for_its_model(client, monkeypatch):
+    state = _build(monkeypatch)
+    before = client.get(f"/v1/builds/{state['id']}/made").json()
+    assert client.get(f"/v1/builds/{state['id']}/stage.glb").status_code == 404
+    folder = Path(client.get(f"/v1/builds/{state['id']}").json()["folder"])
+    (folder / "design" / "stage.glb").write_bytes(b"glTF")
+    got = client.get(f"/v1/builds/{state['id']}/stage.glb")
+    assert got.content == b"glTF" and got.headers["content-type"] == "model/gltf-binary"
+    after = client.get(f"/v1/builds/{state['id']}/made").json()
+    assert after["best_model"] == before["best_model"] and [f["path"] for f in after["files"] if f["path"].endswith("stage.glb")] == ["design/stage.glb"]
+    assert client.get("/v1/builds/000000000000/stage.glb").status_code == 404
+
+
 def test_a_finished_build_gives_a_person_everything_they_need_to_make_it(client, monkeypatch):
     state = _build(monkeypatch, have=[{"name": "broken Ender-3 3D printer", "condition": "mainboard dead"}], budget_ntd=6000)
     got = client.get(f"/v1/builds/{state['id']}").json()
