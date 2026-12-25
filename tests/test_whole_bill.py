@@ -1,7 +1,15 @@
 """What a list costs is the parts and the delivery, by seller; what a shop did not say is an estimate; one parcel less is named."""
 from __future__ import annotations
 
+import pytest
+
 from hardware_splicer import price_evidence as pe, whole_bill as wb
+
+
+@pytest.fixture(autouse=True)
+def _no_pages_kept_from_before(tmp_path, monkeypatch):
+    """A seller's name is taken from the shop pages this machine has kept; here none are."""
+    monkeypatch.setenv("HARDWARE_SPLICER_TMP_ROOT", str(tmp_path))
 
 
 def _offer(number, name, ntd, seller, delivery=60.0):

@@ -119,7 +119,7 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
       <div className="dk-dock">
         {step === "build" ? <StepList steps={steps} done={did} at={open} panel={at} files={made.files.length} edits={made.files.filter((f) => f.edits).length} sizes={Boolean(sizes)} onAgain={onAgain} onStep={(n) => { setChosen(null); onStep(n); }} onPanel={(k) => (k === "shape" ? setWant({ way: "edit" }) : goTo(k))} />
           : step === "checks" ? <FaultList faults={faults} chosen={chosen} onPick={pick} /> : step === "joins" ? <JoinList rows={rows} chosen={chosen} onPick={pick} /> : <PartList model={model} faults={faults} chosen={chosen} onPick={pick} />}
-        <section className="dk-middle" aria-label="What it looks like"><Middle build={build} made={made} pictures={pictures} show={show} paint={paint} onPick={pickUnit} onUnits={setUnits} source={source} onSaved={onSaved} drawn={drawn} howFar={together ? <KnownSoFar goal={build.request.goal} rows={rows} onPick={(k) => { onPanel("joins"); setChosen(k); }} /> : howFar} want={want} look={look} leads={leads} wide={wide} onWide={setWide} /></section>
+        <section className="dk-middle" aria-label="What it looks like"><Middle build={build} made={made} pictures={pictures} show={show} paint={paint} onPick={pickUnit} onUnits={setUnits} source={source} onSaved={onSaved} drawn={drawn} howFar={together ? <KnownSoFar goal={build.request.goal} rows={rows} bought={made?.buy_instead} onPick={(k) => { onPanel("joins"); setChosen(k); }} /> : howFar} want={want} look={look} leads={leads} wide={wide} onWide={setWide} /></section>
         <section ref={side} className="dk-side bd-side" aria-label="About this project">
           {fault ? <FaultSheet fault={fault} model={model} onPick={setChosen} onClose={() => setChosen(null)} onPanel={goTo} /> : join ? <JoinSheet key={join.key} row={join} busy={busy} error={error} onClose={() => setChosen(null)} onPart={() => write({ joins: (splice.joins ?? []).filter((j) => j.need !== join.need.key) })}
             onJoin={(s) => write({ joins: [...(splice.joins ?? []), { a: s.name, b: join.need.part, need: join.need.key, state: s.state, says: s.why }] })}
@@ -132,8 +132,8 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
                 <h2 className="sr-only">{now[1]}</h2>{now[0] === "overview" && <LastSaid session={session} />}{now[2]}{foot && <p className="bd-boundary">{foot}</p>}</div></>}
         </section>
       </div>
-      <Talk id={build.id} session={session} look={look_} about={part ? { kind: "part", key: part.key, name: part.name } : device ? { kind: "device", key: device.key, name: device.name } : join ? { kind: "join", key: join.key, name: join.title } : fault ? { kind: "fault", key: fault.key, name: fault.says } : null}
-        onKept={onOpen} onAbout={(name) => { const x = model.parts.find((p) => p.name === name) ?? model.devices.find((d) => d.name === name); if (x) setChosen(x.key); }} />
+      <Talk id={build.id} session={session} look={look_} answer={made?.buy_instead?.answer} about={part ? { kind: "part", key: part.key, name: part.name } : device ? { kind: "device", key: device.key, name: device.name } : join ? { kind: "join", key: join.key, name: join.title } : fault ? { kind: "fault", key: fault.key, name: fault.says } : null}
+        onKept={onOpen} onAbout={(name) => { const x = model.parts.find((p) => p.name === name) ?? model.devices.find((d) => d.name === name); if (x) setChosen(x.key); }} onStopped={onSaved} />
       <OpenStrip needs={rows.filter((r) => r.state === "open").length} onNeeds={() => goTo("joins")} faults={faults} onFault={(f) => { onPanel("checks"); setChosen(f.key); }} />
     </div></DeskContext.Provider>
   );

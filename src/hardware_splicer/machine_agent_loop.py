@@ -296,8 +296,10 @@ def ask_shops(job: Path, design: Path) -> None:
             return
         machine = json.loads((design / "machine.json").read_text(encoding="utf-8"))
         price_evidence.refresh(job, machine.get("bom") or machine.get("bom_lines"))
-    except (OSError, ValueError, AttributeError, TypeError, KeyError):
-        return
+    except (OSError, ValueError, AttributeError, TypeError, KeyError) as exc:  # the lines then stand as "not opened", and the prices are not called right
+        from . import own_fault
+
+        own_fault.write_down("what the shops ask", exc, job.name)
 
 
 def run_suite(job: Path, design: Path, only: list[str] | None = None, timeout_s: int = 1800) -> dict:

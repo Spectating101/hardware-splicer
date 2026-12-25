@@ -1,0 +1,786 @@
+{
+ "name": "Battery-free supply for a Xiaomi 11 Lite 5G",
+ "summary": "The 12 V adapter feeds a small grey box: round rocker switch, an XL4015 step-down board set to 4.21 V with its current limit at 3.1 A, a front-panel 3.15 A slow fuse, a red lamp that shows the output is live, and two 4 mm banana sockets. A Mechanic iBoot AD boot lead plugs into them and, with the battery plug that fits, into the phone's battery socket. About 4.17 V reaches the plug at idle and about 3.83 V at a 3 A peak.",
+ "bom": [
+  {
+   "part_number": "PHONE-1",
+   "item": "Xiaomi 11 Lite 5G phone, kept whole, run with its battery unplugged and out of the room",
+   "maker": "Xiaomi",
+   "qty": 1,
+   "origin": "salvaged",
+   "owned": "own-1",
+   "donor": "phone-android-cracked",
+   "source": "donor:own-1",
+   "unit_price_ntd": 0,
+   "provides": "wifi_compute",
+   "modules": [
+    "main_board",
+    "display",
+    "rear_cameras",
+    "front_camera",
+    "loudspeaker",
+    "earpiece_motor",
+    "fingerprint_key",
+    "sim_board",
+    "antennas"
+   ],
+   "leaves_out": [
+    "battery"
+   ],
+   "meets": [
+    {
+     "module": "main_board",
+     "need": "power",
+     "at": "battery connector",
+     "by": "BUCK-1",
+     "v": 4.21,
+     "a": 3,
+     "in_the_way": [
+      {
+       "part": "BUCK-1",
+       "mohm": 5,
+       "basis": "screw terminals, estimate"
+      },
+      {
+       "part": "FUSE-1",
+       "mohm": 35,
+       "basis": "typical cold resistance of a T3.15A 5x20 slow fuse"
+      },
+      {
+       "part": "FH-1",
+       "mohm": 10,
+       "basis": "clip contacts, estimate"
+      },
+      {
+       "part": "WIRE-1",
+       "mohm": 6,
+       "basis": "0.25 m of 0.75 mm2 inside the box, there and back"
+      },
+      {
+       "part": "BAN-1",
+       "mohm": 5,
+       "basis": "4 mm banana socket and plug, plus side, estimate"
+      },
+      {
+       "part": "BAN-2",
+       "mohm": 5,
+       "basis": "4 mm banana socket and plug, minus side, estimate"
+      },
+      {
+       "part": "LEAD-1",
+       "mohm": 60,
+       "basis": "assumed; the lead's blue cores there and back plus its battery plug; works up to 109"
+      }
+     ],
+     "how": "XL4015 output set to 4.21 V with no load: the middle of HS's window (4.025 V + 1.5 x 3 A-drop), so 3.6 V at 3 A and 4.45 V at no load are equally far, each with 2 % setting error. Through the panel fuse to two 4 mm banana sockets on the box; the boot lead's own banana plugs go in, and its battery plug onto the phone. 126 mohm in the way: about 4.17 V at the plug at 0.3 A, about 3.83 V at 3 A. The switch SW-1, the jack and the adapter sit on the 12 V side before the step-down, so none of the 4 V current passes them; their drop is in the ngspice deck's 12 V rail.",
+     "if_it_fails": {
+      "by": "THY-1",
+      "stops_at_v": 4.44,
+      "how": "Crowbar: TL431A (U-1) with 7.5 k over 10 k senses the box output and trips at 4.366 V (4.29 to 4.44 V with part tolerances; measured on the bench in test 2.2 before the phone is connected). Through the S8550 (Q-1) it fires two TIC106 thyristors (THY-1): one across the box output after the 3.15 A fuse, which also takes the converter coil's stored energy, and one across the 12 V line after the T1.5A input fuse (FUSE-2), so the adapter's current blows that fuse within seconds. Behavioural simulation (design/electrical/ovp_fault.cir), switch shorted at 2 ms with the phone at 1 A: trips in 50 us, plug at most 4.28 V, box output at most 4.41 V, then about 1.2 V."
+     }
+    },
+    {
+     "module": "main_board",
+     "need": "signal",
+     "at": "battery connector, identity contact",
+     "by": "R-1",
+     "ohm": 7500,
+     "how": "The lead's battery plug carries its own identity board ('自帶識別電阻', maker's picture). Test 1 measures what its identity contact shows to minus. Only if it reads open, R-1 is soldered from that contact to minus at the back of the plug, under the slit yellow sleeve, re-sealed with heat-shrink; if it reads 2 to 14 kohm, R-1 stays unused."
+    },
+    {
+     "module": "main_board",
+     "need": "signal",
+     "at": "battery connector, temperature contact",
+     "by": "R-2",
+     "ohm": 10000,
+     "how": "Same: only if the lead's plug shows nothing on its temperature contact, R-2 (or the pack's measured value) goes from that contact to minus at the back of the plug."
+    },
+    {
+     "module": "main_board",
+     "need": "cooling",
+     "by": "the phone's own case, lying open on the bench",
+     "how": "0.8 to 2.5 W, as with its battery"
+    },
+    {
+     "module": "main_board",
+     "need": "firmware",
+     "by": "the phone's own MIUI, unchanged",
+     "how": "no root and no change"
+    }
+   ],
+   "draws": {
+    "rail": "4V",
+    "a": 3.0,
+    "basis": "HS map: peak rule of thumb 3 A; busy 2.5 W is about 0.65 A"
+   },
+   "measure": [
+    {
+     "what": "resistance from the BP42 pack's identity contact to its minus",
+     "unit": "kohm",
+     "assumed": 100,
+     "works_from": 0,
+     "works_to": 1000,
+     "how": "test 3: adb, or ohms with a fine insulated probe on the unplugged pack, one contact at a time"
+    },
+    {
+     "what": "resistance from the BP42 pack's temperature contact to its minus at room temperature",
+     "unit": "kohm",
+     "assumed": 10,
+     "works_from": 4.7,
+     "works_to": 47,
+     "how": "test 3, same way; R-2 is then replaced by the nearest standard value"
+    }
+   ],
+   "mass_g": 160
+  },
+  {
+   "part_number": "ADAPTER-1",
+   "item": "12 V 3 A plug-in power adapter, the person's own, used whole and closed",
+   "maker": "unknown (label to be read)",
+   "qty": 1,
+   "origin": "salvaged",
+   "owned": "own-2",
+   "source": "donor:own-2",
+   "unit_price_ntd": 0,
+   "feeds": {
+    "rail": "12V",
+    "v": 12,
+    "a": 3,
+    "basis": "the person's description: 12 V 3 A; label not yet read"
+   },
+   "measure": [
+    {
+     "what": "output volts with no load",
+     "unit": "V",
+     "assumed": 12.2,
+     "works_from": 7,
+     "works_to": 30,
+     "how": "meter on the plug, centre and sleeve"
+    },
+    {
+     "what": "current printed on its label",
+     "unit": "A",
+     "assumed": 3,
+     "works_from": 1.5,
+     "works_to": 10,
+     "how": "read the label; the box takes 1.2 A at most"
+    },
+    {
+     "what": "barrel plug outside diameter",
+     "unit": "mm",
+     "assumed": 5.5,
+     "works_from": 5.4,
+     "works_to": 5.6,
+     "how": "calipers across the plug's metal sleeve"
+    },
+    {
+     "what": "barrel plug hole diameter",
+     "unit": "mm",
+     "assumed": 2.1,
+     "works_from": 2.0,
+     "works_to": 2.2,
+     "how": "a 2.1 mm drill shank slides in snugly, a 2.5 mm one does not"
+    },
+    {
+     "what": "centre contact polarity",
+     "unit": "V",
+     "assumed": 12,
+     "works_from": 7,
+     "works_to": 30,
+     "how": "red probe in the centre, black on the sleeve: the reading must be positive"
+    }
+   ],
+   "mass_g": 200
+  },
+  {
+   "part_number": "JACK-1",
+   "item": "DC-099 panel jack 5.5 x 2.1 mm, threaded, with wires moulded on and dust cap",
+   "maker": "generic",
+   "qty": 1,
+   "find": "DC-099 5.5x2.1 DC母座 面板",
+   "unit_price_ntd": 44,
+   "draws": {
+    "rail": "12V",
+    "a": 0,
+    "basis": "contact only"
+   },
+   "mass_g": 5,
+   "source": "https://www.ruten.com.tw/item/show?22648274323339",
+   "seller": "seller 1",
+   "variant": "DC-099帶線新 2.0針 配防水帽",
+   "price_seen": "2026-12-25"
+  },
+  {
+   "part_number": "SW-1",
+   "item": "round rocker switch KCD1, 20 mm hole, 23 mm bezel, 3 pins 2 positions with lamp, 6 A 250 V AC (lamp pin left free)",
+   "maker": "generic",
+   "qty": 1,
+   "find": "圓形船型開關 20mm 2腳",
+   "unit_price_ntd": 8,
+   "draws": {
+    "rail": "12V",
+    "a": 0,
+    "basis": "switch in the 12 V plus line, 1.2 A at most"
+   },
+   "mass_g": 4,
+   "source": "https://www.ruten.com.tw/item/show?22011340465491",
+   "seller": "seller 1",
+   "price_seen": "2026-12-25"
+  },
+  {
+   "part_number": "BUCK-1",
+   "item": "XL4015 step-down converter module with constant current and constant voltage, 5 A, without display (4 to 38 V in, 1.25 to 36 V out by the XL4015 data sheet)",
+   "maker": "generic (XLSEMI XL4015 chip)",
+   "qty": 1,
+   "find": "XL4015 5A 恆流 恆壓 降壓模組",
+   "unit_price_ntd": 41,
+   "draws": {
+    "rail": "12V",
+    "a": 1.21,
+    "basis": "4.1 V x 3 A / 85 % / 12 V at the 3 A peak"
+   },
+   "feeds": {
+    "rail": "4V",
+    "v": 4.21,
+    "a": 5,
+    "basis": "module rated 5 A; current limit set to 3.1 A with its CC trimmer"
+   },
+   "mass_g": 25,
+   "source": "https://www.ruten.com.tw/item/show?22645115300874",
+   "seller": "seller 1",
+   "variant": "5A恆流恆壓降壓模塊（不帶數顯）",
+   "price_seen": "2026-12-25"
+  },
+  {
+   "part_number": "FH-1",
+   "item": "panel-mount screw-cap fuse holder for 5 x 20 mm fuses, pack of 2 (both used: output fuse on the front, input fuse on the left side)",
+   "maker": "generic",
+   "qty": 1,
+   "find": "5x20 保險絲座 面板型",
+   "unit_price_ntd": 24,
+   "mass_g": 6,
+   "source": "https://www.ruten.com.tw/item/show?22649316073632",
+   "seller": "seller 1",
+   "variant": "5*20保險絲座（2只）",
+   "price_seen": "2026-12-25"
+  },
+  {
+   "part_number": "FUSE-1",
+   "item": "slow-blow glass fuse 5 x 20 mm T3.15A, pack of 5",
+   "maker": "generic",
+   "qty": 1,
+   "find": "5x20 保險絲 T3.15A 慢斷",
+   "unit_price_ntd": 40,
+   "mass_g": 1,
+   "source": "https://www.ruten.com.tw/item/show?22644061265660",
+   "seller": "seller 1",
+   "variant": "5*20MM T3.15A（5個）",
+   "price_seen": "2026-12-25"
+  },
+  {
+   "part_number": "LED-1",
+   "item": "3 mm red LED",
+   "maker": "generic",
+   "qty": 1,
+   "find": "3mm 紅色 LED",
+   "unit_price_ntd": 1,
+   "draws": {
+    "rail": "4V",
+    "a": 0.002,
+    "basis": "(4.07 - 1.9 V) / 1 kohm"
+   },
+   "mass_g": 1,
+   "source": "https://www.ruten.com.tw/item/show?22011335011177",
+   "seller": "seller 1",
+   "price_seen": "2026-12-25"
+  },
+  {
+   "part_number": "LEDH-1",
+   "item": "3 mm LED metal holder (copper sleeve), about 6 mm across: 6 mm hole",
+   "maker": "generic",
+   "qty": 1,
+   "find": "3mm LED 燈座 金屬",
+   "unit_price_ntd": 2,
+   "mass_g": 1,
+   "source": "https://www.ruten.com.tw/item/show?22645104471938",
+   "seller": "seller 1",
+   "price_seen": "2026-12-25"
+  },
+  {
+   "part_number": "R-LED",
+   "item": "1 kohm resistor 1/4 W metal film 1 %, pack of 100",
+   "maker": "generic",
+   "qty": 1,
+   "find": "1K 1/4W 金屬膜電阻",
+   "unit_price_ntd": 12,
+   "mass_g": 1,
+   "source": "https://www.ruten.com.tw/item/show?22015429521070",
+   "seller": "seller 1",
+   "price_seen": "2026-12-25"
+  },
+  {
+   "part_number": "R-1",
+   "item": "7.5 kohm resistor 1/4 W metal film 1 %, pack of 100, for the identity contact",
+   "maker": "generic",
+   "qty": 1,
+   "find": "7.5K 1/4W 金屬膜電阻 1%",
+   "unit_price_ntd": 15,
+   "mass_g": 1,
+   "source": "https://www.ruten.com.tw/item/show?22645115693239",
+   "seller": "seller 1",
+   "variant": "7.5K1/4W（100只）",
+   "price_seen": "2026-12-25"
+  },
+  {
+   "part_number": "R-2",
+   "item": "10 kohm resistor 1/4 W metal film 1 %, pack of 100, for the temperature contact",
+   "maker": "generic",
+   "qty": 1,
+   "find": "10K 1/4W 金屬膜電阻 1%",
+   "unit_price_ntd": 10,
+   "mass_g": 1,
+   "source": "https://www.ruten.com.tw/item/show?22645115693239",
+   "seller": "seller 1",
+   "variant": "10K1/4W（100只）",
+   "price_seen": "2026-12-25"
+  },
+  {
+   "part_number": "LEAD-1",
+   "item": "Mechanic (維修佬) iBoot AD Android boot lead, 2nd generation: 4 mm gold banana plugs, eight battery plugs MC-01 to MC-08 with the maker's identity/decoder board; which plug fits the 11 Lite 5G BP42 socket is not confirmed",
+   "maker": "Mechanic (香港維修佬)",
+   "qty": 1,
+   "find": "小米11 Lite 開機線 BP42",
+   "unit_price_ntd": 230,
+   "measure": [
+    {
+     "what": "resistance of the lead's plus and minus cores there and back, with its battery plug",
+     "unit": "mohm",
+     "assumed": 60,
+     "works_from": 0,
+     "works_to": 109,
+     "how": "test 7: box output volts minus the phone's own reading (adb voltage_now) at a known current, divided by that current"
+    },
+    {
+     "what": "resistance on the chosen battery plug from its identity contact to minus",
+     "unit": "kohm",
+     "assumed": 7.5,
+     "works_from": 2,
+     "works_to": 14,
+     "how": "test 1: ohms on the lead's plug, one contact at a time, lead out of the box; open means R-1 is needed"
+    }
+   ],
+   "mass_g": 15,
+   "source": "https://www.ruten.com.tw/item/show?22537871915785",
+   "seller": "seller 2",
+   "variant": "維修佬安卓開嘰線",
+   "price_seen": "2026-12-25",
+   "rated": {
+    "rail": "4V",
+    "v_max": 5.0,
+    "basis": "sellers' figure: 3.7 to 5.0 V in, 3.8 to 4.2 V recommended (katemedia.pl, martview.com)"
+   },
+   "pins": [
+    {
+     "name": "red banana plug",
+     "dir": "power_in",
+     "stands": [
+      0,
+      5.0
+     ],
+     "needs_v": 3.7,
+     "basis": "sellers' figure: 3.7 to 5.0 V in, 3.8 to 4.2 V recommended (katemedia.pl, martview.com); box gives 4.21 V, crowbar at most 4.44 V"
+    },
+    {
+     "name": "black banana plug",
+     "dir": "ground",
+     "basis": "lead minus"
+    },
+    {
+     "name": "battery plug plus",
+     "dir": "power_out",
+     "gives": 4.21,
+     "basis": "straight through from the red plug, less the cores' drop"
+    },
+    {
+     "name": "battery plug identity contact",
+     "dir": "analog_out",
+     "basis": "the plug's own identity board, value measured in test 4.2"
+    }
+   ]
+  },
+  {
+   "part_number": "WIRE-1",
+   "item": "red and black twin wire RVB 2 x 0.75 mm2, 1 m (used inside the box)",
+   "maker": "generic",
+   "qty": 1,
+   "find": "0.75mm2 紅黑線 1米",
+   "unit_price_ntd": 26,
+   "mass_g": 20,
+   "source": "https://www.ruten.com.tw/item/show?22650373900940",
+   "seller": "seller 1",
+   "variant": "紅黑RVB2*0.75（1米）",
+   "price_seen": "2026-12-25"
+  },
+  {
+   "part_number": "BOX-1",
+   "item": "ABS junction box 100 x 68 x 50 mm (YX-F4) with screwed lid",
+   "maker": "generic",
+   "qty": 1,
+   "find": "ABS 塑膠盒 100x68x50",
+   "unit_price_ntd": 38,
+   "mass_g": 60,
+   "source": "https://www.ruten.com.tw/item/show?22650356706068",
+   "seller": "seller 1",
+   "price_seen": "2026-12-25",
+   "variant": "F4原料（不含銅牙）"
+  },
+  {
+   "part_number": "HS-1",
+   "item": "black heat-shrink tubing 3 mm, 5 m pack",
+   "maker": "generic",
+   "qty": 1,
+   "find": "3mm 熱縮套管 1米",
+   "unit_price_ntd": 16,
+   "mass_g": 2,
+   "source": "https://www.ruten.com.tw/item/show?21630197641976",
+   "seller": "seller 1",
+   "variant": "3mm(5米/包)",
+   "price_seen": "2026-12-25"
+  },
+  {
+   "part_number": "SO-1",
+   "item": "M3 x 13 mm hexagonal brass standoff, female both ends, pack of 10 (4 used)",
+   "maker": "generic",
+   "qty": 1,
+   "source": "https://www.ruten.com.tw/item/show?22645115729532",
+   "unit_price_ntd": 19,
+   "variant": "雙通 M3*13mm（10粒）",
+   "seller": "seller 1",
+   "price_seen": "2026-12-25",
+   "find": "六角雙通銅柱 M3*13",
+   "mass_g": 8
+  },
+  {
+   "part_number": "SCR-1",
+   "item": "M3 x 8 mm screws to match the standoffs, pack of 100 (8 used)",
+   "maker": "generic",
+   "qty": 1,
+   "source": "https://www.ruten.com.tw/item/show?22645115729532",
+   "unit_price_ntd": 14,
+   "variant": "配套螺絲3*8（100粒）",
+   "seller": "seller 1",
+   "price_seen": "2026-12-25",
+   "find": "銅柱 配套螺絲 M3*8",
+   "mass_g": 10
+  },
+  {
+   "part_number": "BAN-1",
+   "item": "4 mm banana panel socket, red, all copper, 8 mm hole",
+   "maker": "generic",
+   "qty": 1,
+   "source": "https://www.ruten.com.tw/item/show?22652452704346",
+   "unit_price_ntd": 4,
+   "variant": "紅色",
+   "seller": "seller 1",
+   "price_seen": "2026-12-25",
+   "find": "4mm香蕉插座 面板 紅色",
+   "mass_g": 5
+  },
+  {
+   "part_number": "BAN-2",
+   "item": "4 mm banana panel socket, black, all copper, 8 mm hole",
+   "maker": "generic",
+   "qty": 1,
+   "source": "https://www.ruten.com.tw/item/show?22652452704346",
+   "unit_price_ntd": 4,
+   "variant": "黑色",
+   "seller": "seller 1",
+   "price_seen": "2026-12-25",
+   "find": "4mm香蕉插座 面板 黑色",
+   "mass_g": 5
+  },
+  {
+   "part_number": "LOAD-1",
+   "item": "7.5 ohm 5 W cement resistors, pack of 10: five in parallel make a 1.5 ohm bench load (2.8 A at 4.21 V, 2.4 W each)",
+   "maker": "generic",
+   "qty": 1,
+   "source": "https://www.ruten.com.tw/item/show?22012354380628",
+   "unit_price_ntd": 57,
+   "seller": "seller 1",
+   "price_seen": "2026-12-25",
+   "find": "5W 水泥電阻 7.5R",
+   "mass_g": 30
+  },
+  {
+   "part_number": "HS-2",
+   "item": "black heat-shrink tubing 5 mm, 5 m pack, for the switch and fuse-holder tabs",
+   "maker": "generic",
+   "qty": 1,
+   "source": "https://www.ruten.com.tw/item/show?21630197641976",
+   "unit_price_ntd": 37,
+   "variant": "5mm(5米/包)",
+   "seller": "seller 1",
+   "price_seen": "2026-12-25",
+   "find": "黑色 熱縮管 5mm 5米",
+   "mass_g": 5
+  },
+  {
+   "part_number": "FUSE-2",
+   "item": "slow-blow glass fuse 5 x 20 mm T1.5A, pack of 5, for the 12 V input (crowbar fuse; spares for the trip test)",
+   "maker": "generic",
+   "qty": 1,
+   "source": "https://www.ruten.com.tw/item/show?22644061265660",
+   "unit_price_ntd": 40,
+   "variant": "5*20MM T1.5A（5個）",
+   "find": "5x20 保險絲 T1.5A 慢斷",
+   "mass_g": 2,
+   "seller": "seller 1",
+   "price_seen": "2026-12-25"
+  },
+  {
+   "part_number": "U-1",
+   "item": "TL431A adjustable voltage reference, TO-92 (crowbar sense, trips at 4.37 V with 7.5 k over 10 k)",
+   "maker": "generic (TI TL431 type)",
+   "qty": 1,
+   "source": "https://www.ruten.com.tw/item/show?22015418046711",
+   "unit_price_ntd": 1,
+   "find": "TL431A TO-92",
+   "mass_g": 0.3,
+   "seller": "seller 1",
+   "price_seen": "2026-12-25"
+  },
+  {
+   "part_number": "Q-1",
+   "item": "S8550 PNP transistor, TO-92 (crowbar gate driver)",
+   "maker": "generic",
+   "qty": 1,
+   "source": "https://www.ruten.com.tw/item/show?22013391718119",
+   "unit_price_ntd": 1,
+   "find": "S8550 TO-92 PNP",
+   "mass_g": 0.3,
+   "seller": "seller 1",
+   "price_seen": "2026-12-25"
+  },
+  {
+   "part_number": "THY-1",
+   "item": "TIC106M sensitive-gate thyristor (SCR) 5 A 600 V, TO-220, two: one across the output, one across the fused 12 V line",
+   "maker": "generic (Bourns TIC106 type)",
+   "qty": 2,
+   "source": "https://www.ruten.com.tw/item/show?22644036110403",
+   "unit_price_ntd": 10,
+   "find": "TIC106M TO-220 可控硅",
+   "mass_g": 2,
+   "rated": {
+    "rail": "4V",
+    "v_max": 600,
+    "basis": "Bourns TIC106 data sheet: 600 V off-state (M), 5 A on, 30 A surge, IGT 200 uA max, VTM 1.7 V at 5 A"
+   },
+   "seller": "seller 1",
+   "price_seen": "2026-12-25"
+  },
+  {
+   "part_number": "HSK-1",
+   "item": "aluminium heatsink for TO-220, 20 x 15 x 10 mm, no pins, one per thyristor (each heatsink is live: tab = anode)",
+   "maker": "generic",
+   "qty": 2,
+   "source": "https://www.ruten.com.tw/item/show?22014400611809",
+   "unit_price_ntd": 1,
+   "find": "TO-220 散熱片 15*10*20",
+   "mass_g": 3,
+   "seller": "seller 1",
+   "price_seen": "2026-12-25"
+  },
+  {
+   "part_number": "NUT-1",
+   "item": "M3 flange nuts for the heatsink screws",
+   "maker": "generic",
+   "qty": 1,
+   "source": "https://www.ruten.com.tw/item/show?22645115100467",
+   "unit_price_ntd": 1,
+   "variant": "M3",
+   "find": "法蘭螺母 M3",
+   "mass_g": 2,
+   "seller": "seller 1",
+   "price_seen": "2026-12-25"
+  },
+  {
+   "part_number": "PB-1",
+   "item": "single-sided perfboard 4 x 6 cm, pack of 2 (one cut to 30 x 25 mm for the crowbar)",
+   "maker": "generic",
+   "qty": 1,
+   "source": "https://www.ruten.com.tw/item/show?22645103322101",
+   "unit_price_ntd": 26,
+   "variant": "單面噴錫 4×6cm（2片）",
+   "find": "洞洞板 單面 4x6",
+   "mass_g": 5,
+   "seller": "seller 1",
+   "price_seen": "2026-12-25"
+  }
+ ],
+ "connections": [
+  {
+   "from": "ADAPTER-1 plug",
+   "to": "JACK-1 socket"
+  },
+  {
+   "from": "JACK-1 centre",
+   "to": "SW-1 pin 1"
+  },
+  {
+   "from": "JACK-1 sleeve",
+   "to": "BUCK-1 IN-"
+  },
+  {
+   "from": "BUCK-1 OUT+",
+   "to": "FH-1 back tag"
+  },
+  {
+   "from": "FH-1 side tag",
+   "to": "LED-1 anode",
+   "through": "1 k"
+  },
+  {
+   "from": "LED-1 cathode",
+   "to": "BUCK-1 OUT-"
+  },
+  {
+   "from": "LEAD-1 identity contact",
+   "to": "LEAD-1 minus",
+   "through": "7.5 k"
+  },
+  {
+   "from": "LEAD-1 temperature contact",
+   "to": "LEAD-1 minus",
+   "through": "10 k"
+  },
+  {
+   "from": "FH-1 side tag",
+   "to": "BAN-1 solder lug"
+  },
+  {
+   "from": "BUCK-1 OUT-",
+   "to": "BAN-2 solder lug"
+  },
+  {
+   "from": "LEAD-1 red banana plug",
+   "to": "BAN-1 socket"
+  },
+  {
+   "from": "LEAD-1 black banana plug",
+   "to": "BAN-2 socket"
+  },
+  {
+   "from": "LEAD-1 battery plug (MC-0x, the one that fits)",
+   "to": "PHONE-1 battery connector"
+  },
+  {
+   "from": "SW-1 pin 2",
+   "to": "input FH-1 back tag"
+  },
+  {
+   "from": "input FH-1 side tag",
+   "to": "BUCK-1 IN+"
+  },
+  {
+   "from": "BAN-1 solder lug",
+   "to": "U-1 REF",
+   "through": "7.5 k"
+  },
+  {
+   "from": "U-1 REF",
+   "to": "BAN-2 solder lug",
+   "through": "10 k"
+  },
+  {
+   "from": "U-1 anode",
+   "to": "BAN-2 solder lug"
+  },
+  {
+   "from": "U-1 cathode",
+   "to": "Q-1 base",
+   "through": "1 k"
+  },
+  {
+   "from": "Q-1 emitter",
+   "to": "BAN-1 solder lug"
+  },
+  {
+   "from": "Q-1 base",
+   "to": "Q-1 emitter",
+   "through": "10 k"
+  },
+  {
+   "from": "Q-1 collector",
+   "to": "output THY-1 gate",
+   "through": "1 k"
+  },
+  {
+   "from": "Q-1 collector",
+   "to": "input THY-1 gate",
+   "through": "1 k"
+  },
+  {
+   "from": "output THY-1 gate",
+   "to": "output THY-1 cathode",
+   "through": "1 k"
+  },
+  {
+   "from": "input THY-1 gate",
+   "to": "input THY-1 cathode",
+   "through": "1 k"
+  },
+  {
+   "from": "output THY-1 anode",
+   "to": "BAN-1 solder lug"
+  },
+  {
+   "from": "output THY-1 cathode",
+   "to": "BAN-2 solder lug"
+  },
+  {
+   "from": "input THY-1 anode",
+   "to": "BUCK-1 IN+"
+  },
+  {
+   "from": "input THY-1 cathode",
+   "to": "BUCK-1 IN-"
+  }
+ ],
+ "power_budget": {
+  "sustained_load_w": 3.5,
+  "peak_load_w": 14.5,
+  "basis": "phone busy 2.5 W at the plug, peak 4.1 V x 3 A, through an 85 % step-down; from the 12 V adapter"
+ },
+ "enclosure": {
+  "closed_dimensions_mm": {
+   "w": 100,
+   "d": 68,
+   "h": 50
+  },
+  "min_wall_thickness_mm": 2.5,
+  "total_mass_g": 586,
+  "mass_basis": "every line of the parts list, phone (160 g without battery, estimate) and adapter (200 g, estimate) included"
+ },
+ "safety": [
+  "The phone's battery stays whole: unplugged, taped over and out of the room while the phone runs on the box. Never cut, solder or pierce it or its lead.",
+  "Set and measure 4.21 V at the banana sockets with nothing plugged in before the lead goes on; above 4.45 V the phone can be destroyed.",
+  "An over-voltage crowbar (TL431 + S8550 + two TIC106) shorts the output and blows the 1.5 A input fuse if the box output passes about 4.37 V. Its trip voltage is tested on the bench before the phone is ever connected.",
+  "Only a battery plug that the seller or the lead's chart names for this phone goes on it; a wrong plug can put plus on a signal pin.",
+  "The lead's sellers recommend a 1 to 2 A limit for repair work; this box allows 3.1 A because the phone may peak at 3 A. Feel the lead and its plug during test 7: warm is fine, hot is not.",
+  "No mains work: the adapter is used whole and closed."
+ ],
+ "protection": {
+  "what": "over-voltage crowbar against a converter that fails with its switch shorted (12 V on a phone that stands 4.45 V)",
+  "trips_v": 4.366,
+  "trips_v_range": [
+   4.29,
+   4.44
+  ],
+  "basis": "TL431A 2.495 V +/-1 %, 1 % resistors 7.5 k over 10 k; checked on the bench (test 2)",
+  "acts": "The output thyristor shorts the box output (after the 3.15 A fuse) and takes the coil's stored energy; the input thyristor shorts the fused 12 V line, so the adapter's whole short-circuit current goes through the T1.5A input fuse, which blows within seconds. Both are fired together by Q-1.",
+  "sim": "design/electrical/ovp_fault.cir (behavioural): switch shorts at 2 ms with the phone at 1 A: trips in 50 us, plug at most 4.28 V, box output at most 4.41 V, then 1.2 V; output thyristor 25 A surge from the capacitors (30 A allowed); input fuse carries the adapter's limit (4 A assumed).",
+  "cost_ntd": 101,
+  "effect_on_3a": "none in normal use: nothing is in series with the phone; the sense draws 0.25 mA. The input fuse adds about 0.1 ohm on the 12 V side (0.12 V at 1.2 A). A false trip blows the input fuse and switches the phone off.",
+  "not_covered": "a converter that fails open (the phone just goes off); a spike faster than about 50 us that the converter's output capacitor does not absorb; the adapter's own failure beyond 12 V reaches only the converter (rated 38 V)."
+ }
+}

@@ -104,7 +104,7 @@ def gather(folder: Path | str, *, ask: bool = True, into: Path | None = None) ->
         for name, text in {**_reading(p, solids, bought["rows"]), **({"boards": BOARDS + board_wiring.cards_of(p)} if wired["parts"] else {})}.items():
             (into / f"{name}.md").write_text(text, encoding="utf-8")
             files[name] = str(into / f"{name}.md")
-    return {"schema": "hs.before_buying.v1", "ok": not any(found.values()), "folder": str(p.folder), "risks": named, "wrong": [row(f, kind, AT[kind]) for kind, rows in found.items() for f in rows],
+    return {"schema": "hs.before_buying.v1", "ok": not any(found.values()) and not any(r.get("unread") for r in bought["rows"]), "folder": str(p.folder), "risks": named, "wrong": [row(f, kind, AT[kind]) for kind, rows in found.items() for f in rows],
             "look": [f"{kind}: {s.removeprefix(kind + ': ')}" for kind, rows in look.items() for s in rows], "asked": [{"what": a["quote"][0].upper() + a["quote"][1:], "why": a["why"]} for a in asks], "not_read": [f"{r['part'][:60]}: {r['unread']}" for r in bought["rows"] if r.get("unread")], "reading": files,
             "seconds": round(time.time() - began, 1), "model": model.name if model else None, "claim_boundary": BOUNDARY}, p, solids, bought["rows"]
 

@@ -188,6 +188,7 @@ export function faultsOf({ build, made, splice = {}, model, check, wiring, judge
   const put = (says, by, stops, more = {}) => out.push({ key: `f${out.length}`, says, by, stops, on: more.lines?.length ? more.lines.map((l) => (l.part_number && (model.listed.find((p) => p.number === l.part_number)?.is?.[0] ?? model.listed.find((p) => p.number === l.part_number)?.key)) ?? model.listed[l.index]?.key).filter(Boolean) : about(`${more.name ?? ""} ${says}`.trim().startsWith(says) ? says : `${more.name} ${says}`), ...more });
   if (made.project) {
     for (const t of made.project.tests) if (t.result === "failed") put(t.says, "A test of the design", true, { step: "tests" });
+    for (const o of build.open_points ?? []) if (o.kind === "papers") put(o.says.replace(/^./, (c) => c.toUpperCase()), "Papers that are gone", true, { step: "open", instead: o.next });
     for (const o of made.project.open) put(o.says, o.blocks ? "Settle before you build" : "Can wait", Boolean(o.blocks), { waits: !o.blocks, step: "open" });
   } else {
     for (const g of obstacles([...(made.failures ?? []), ...(made.gate_problems ?? []).map((f) => (typeof f === "string" ? f : JSON.stringify(f)))])) for (const x of g.items) put(x.name ? `${x.name}: ${x.says}` : x.says, "HS's tests", true, { step: "tests" });
@@ -197,11 +198,12 @@ export function faultsOf({ build, made, splice = {}, model, check, wiring, judge
     if (read.length) for (const o of read) put(o.says, "Second reader", true, { step: "tests", more: o.more, lines: o.parts });
     else if (build.reading?.known > 0) put(build.reading.says, "Second reader", true, { step: "tests" });
     else if (review?.blocking > 0) put(`The second reader found ${review.blocking} ${review.blocking === 1 ? "problem" : "problems"} that ${review.blocking === 1 ? "stops" : "stop"} it.`, "Second reader", true, { step: "tests" });
-    for (const o of build.open_points ?? []) if (o.kind !== "fault") put(o.says.replace(/^./, (c) => c.toUpperCase()), o.first ? "What you asked for" : "Settle before you buy", Boolean(o.blocks || o.first), { lines: o.parts, first: Boolean(o.first), step: "tests", instead: o.next, name: o.part });
+    for (const o of build.open_points ?? []) if (o.kind !== "fault") put(o.says.replace(/^./, (c) => c.toUpperCase()), o.first ? "What you asked for" : "Settle before you buy", Boolean(o.blocks || o.first), { lines: o.parts, first: Boolean(o.first), step: "tests", instead: o.next, name: o.part, lost: o.kind === "papers" && Boolean(build.reading?.lost) });
     for (const n of made.not_tested ?? []) put(inWords(`${n.quote}: ${n.why}`, model.listed), "Not tested", false, { waits: true, step: "tests" });
   }
   for (const w of wiring?.rows ?? []) put(w.says.replace(/^./, (c) => c.toUpperCase()), "Wiring, by the makers' figures", w.level === "wrong", { step: "checks", more: w.why, instead: w.do, gets: w.gets, stands: w.stands, unit: w.unit, source: w.from, lines: w.at.filter((x) => x.line != null).map((x) => ({ index: x.line })) });
-  for (const c of judged?.checks ?? []) if (!["Tests", "Wiring", "Joins"].includes(c.what)) for (const f of c.faults ?? []) put(typeof f === "string" ? f : f.says ?? JSON.stringify(f), c.what, true, { step: "checks" });
+  if (wiring?.broke) put(wiring.broke, "HS itself", true, { step: "checks" });
+  for (const c of judged?.checks ?? []) if (c.state === "broke" || !["Tests", "Wiring", "Joins"].includes(c.what)) for (const f of c.faults ?? []) put(typeof f === "string" ? f : f.says ?? JSON.stringify(f), c.what, true, { step: "checks" });
   for (const f of check?.wrong ?? []) put(f.title, "Check before I buy", f.harm !== "delay", { step: "buy", name: f.name, instead: f.instead, what: f.what });
   return out.sort((a, b) => Boolean(b.first) - Boolean(a.first)); // what the thing is for stands above everything else
 }

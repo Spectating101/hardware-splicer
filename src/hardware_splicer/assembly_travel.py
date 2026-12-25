@@ -154,7 +154,7 @@ def check(model: str, moves: list[dict[str, Any]], steps: int = 19, pairs: list[
             problems.append(f"{' with '.join(s['joints'])}: {', '.join(row['touching'][:4])}{' and more' if len(row['touching']) > 4 else ''} run into each other{free}")
     warnings = [f"{n}: its surface is not closed, so an overlap with it cannot be measured" for n in open_ if home.get(n)] + ([f"{len([n for n in open_ if not home.get(n)])} standing parts are not closed solids; overlaps with them are not measured"]
                                                                                                                       if any(not home.get(n) for n in open_) else [])
-    return {"schema": SCHEMA, "ok": not problems, "parts": len(shown), "moving": {n: sum(1 for v in home.values() if v == n) for n in by_name}, "left_out": skipped, "travel": rows, "problems": problems, "warnings": warnings,
+    return {"schema": SCHEMA, "ok": not problems and not warnings and not skipped, "parts": len(shown), "moving": {n: sum(1 for v in home.values() if v == n) for n in by_name}, "left_out": skipped, "travel": rows, "problems": problems, "warnings": warnings,
             "claim_boundary": "The drawn shapes at the positions sampled. Cables, belts and hoses, play in the bearings and what lies between two samples are not in it."}
 
 

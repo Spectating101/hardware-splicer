@@ -1,0 +1,471 @@
+{
+ "model": "assembly.step",
+ "parts": [
+  {
+   "name": "box",
+   "bom": "BOX-1",
+   "from": "part",
+   "part": "project_box",
+   "stand_in": true,
+   "context": false,
+   "label": "box_stand-in",
+   "count": 1,
+   "box_mm": [
+    -50.0,
+    -34.0,
+    -0.0,
+    50.0,
+    34.0,
+    50.0
+   ]
+  },
+  {
+   "name": "standoffs",
+   "bom": "SO-1",
+   "from": "made",
+   "stand_in": false,
+   "context": false,
+   "label": "standoffs",
+   "count": 4,
+   "box_mm": [
+    -14.75,
+    -6.75,
+    2.5,
+    35.75,
+    19.25,
+    15.5
+   ]
+  },
+  {
+   "name": "step-down_board",
+   "bom": "BUCK-1",
+   "from": "part",
+   "part": "circuit_module",
+   "stand_in": true,
+   "context": false,
+   "label": "step-down_board_stand-in",
+   "count": 1,
+   "box_mm": [
+    -15.0,
+    -7.0,
+    11.08,
+    36.0,
+    19.5,
+    28.15
+   ]
+  },
+  {
+   "name": "rocker_switch",
+   "bom": "SW-1",
+   "from": "made",
+   "stand_in": false,
+   "context": false,
+   "label": "rocker_switch",
+   "count": 1,
+   "box_mm": [
+    -16.5,
+    -38.5,
+    7.5,
+    6.5,
+    -16.0,
+    30.5
+   ]
+  },
+  {
+   "name": "fuse_holder",
+   "bom": "FH-1",
+   "from": "made",
+   "stand_in": false,
+   "context": false,
+   "label": "fuse_holder",
+   "count": 1,
+   "box_mm": [
+    8.0,
+    -48.0,
+    12.0,
+    24.0,
+    -8.0,
+    28.0
+   ]
+  },
+  {
+   "name": "lamp_bezel",
+   "bom": "LEDH-1",
+   "from": "made",
+   "stand_in": false,
+   "context": false,
+   "label": "lamp_bezel",
+   "count": 1,
+   "box_mm": [
+    34.0,
+    -36.0,
+    16.0,
+    42.0,
+    -28.0,
+    24.0
+   ]
+  },
+  {
+   "name": "red_lamp",
+   "bom": "LED-1",
+   "from": "made",
+   "stand_in": false,
+   "context": false,
+   "label": "red_lamp",
+   "count": 1,
+   "box_mm": [
+    36.2,
+    -36.0,
+    18.2,
+    39.8,
+    -27.0,
+    21.8
+   ]
+  },
+  {
+   "name": "DC_jack",
+   "bom": "JACK-1",
+   "from": "made",
+   "stand_in": false,
+   "context": false,
+   "label": "DC_jack",
+   "count": 1,
+   "box_mm": [
+    37.0,
+    9.5,
+    14.5,
+    52.5,
+    20.5,
+    25.5
+   ]
+  },
+  {
+   "name": "adapter",
+   "bom": "ADAPTER-1",
+   "from": "part",
+   "part": "power_brick",
+   "stand_in": true,
+   "context": false,
+   "label": "adapter_stand-in",
+   "count": 1,
+   "box_mm": [
+    123.5,
+    43.0,
+    -0.0,
+    232.5,
+    97.0,
+    36.0
+   ]
+  },
+  {
+   "name": "adapter_plug_cable",
+   "bom": "ADAPTER-1",
+   "from": "part",
+   "part": "cable",
+   "stand_in": true,
+   "context": false,
+   "label": "adapter_plug_cable_stand-in",
+   "count": 1,
+   "box_mm": [
+    66.55,
+    13.25,
+    12.25,
+    251.75,
+    71.75,
+    23.72
+   ]
+  },
+  {
+   "name": "barrel_plug",
+   "bom": "ADAPTER-1",
+   "from": "made",
+   "stand_in": false,
+   "context": false,
+   "label": "barrel_plug",
+   "count": 1,
+   "box_mm": [
+    52.5,
+    10.5,
+    15.5,
+    66.5,
+    19.5,
+    24.5
+   ]
+  },
+  {
+   "name": "phone",
+   "bom": "PHONE-1",
+   "from": "made",
+   "stand_in": false,
+   "context": false,
+   "label": "phone",
+   "count": 1,
+   "box_mm": [
+    -227.85,
+    -80.25,
+    -0.0,
+    -152.15,
+    80.25,
+    7.4
+   ]
+  },
+  {
+   "name": "input_fuse_holder",
+   "bom": "FH-1",
+   "from": "made",
+   "stand_in": false,
+   "context": false,
+   "label": "input_fuse_holder",
+   "count": 1,
+   "box_mm": [
+    -64.0,
+    12.0,
+    12.0,
+    -26.0,
+    28.0,
+    28.0
+   ]
+  },
+  {
+   "name": "red_socket",
+   "bom": "BAN-1",
+   "from": "made",
+   "stand_in": false,
+   "context": false,
+   "label": "red_socket",
+   "count": 1,
+   "box_mm": [
+    -45.5,
+    -37.0,
+    14.5,
+    -34.5,
+    -20.0,
+    25.5
+   ]
+  },
+  {
+   "name": "black_socket",
+   "bom": "BAN-2",
+   "from": "made",
+   "stand_in": false,
+   "context": false,
+   "label": "black_socket",
+   "count": 1,
+   "box_mm": [
+    -31.5,
+    -37.0,
+    14.5,
+    -20.5,
+    -20.0,
+    25.5
+   ]
+  },
+  {
+   "name": "crowbar_standoffs",
+   "bom": "SO-1",
+   "from": "made",
+   "stand_in": false,
+   "context": false,
+   "label": "crowbar_standoffs",
+   "count": 2,
+   "box_mm": [
+    -45.75,
+    -5.75,
+    2.5,
+    -18.25,
+    -0.25,
+    15.5
+   ]
+  },
+  {
+   "name": "crowbar_board",
+   "bom": "PB-1",
+   "from": "made",
+   "stand_in": false,
+   "context": false,
+   "label": "crowbar_board",
+   "count": 1,
+   "box_mm": [
+    -47.0,
+    -15.5,
+    15.5,
+    -17.0,
+    9.5,
+    17.1
+   ]
+  },
+  {
+   "name": "sense_parts",
+   "bom": "U-1",
+   "from": "made",
+   "stand_in": false,
+   "context": false,
+   "label": "sense_parts",
+   "count": 1,
+   "box_mm": [
+    -42.4,
+    -14.4,
+    17.1,
+    -37.6,
+    -9.6,
+    22.1
+   ]
+  },
+  {
+   "name": "gate_driver",
+   "bom": "Q-1",
+   "from": "made",
+   "stand_in": false,
+   "context": false,
+   "label": "gate_driver",
+   "count": 1,
+   "box_mm": [
+    -35.4,
+    -14.4,
+    17.1,
+    -30.6,
+    -9.6,
+    22.1
+   ]
+  },
+  {
+   "name": "thyristors",
+   "bom": "THY-1",
+   "from": "made",
+   "stand_in": false,
+   "context": false,
+   "label": "thyristors",
+   "count": 2,
+   "box_mm": [
+    -43.5,
+    -3.5,
+    17.1,
+    -20.5,
+    11.5,
+    21.6
+   ]
+  },
+  {
+   "name": "heatsinks",
+   "bom": "HSK-1",
+   "from": "made",
+   "stand_in": false,
+   "context": false,
+   "label": "heatsinks",
+   "count": 2,
+   "box_mm": [
+    -44.0,
+    -3.5,
+    21.6,
+    -20.0,
+    11.5,
+    31.6
+   ]
+  },
+  {
+   "name": "lead_banana_plugs",
+   "bom": "LEAD-1",
+   "from": "made",
+   "stand_in": false,
+   "context": false,
+   "label": "lead_banana_plugs",
+   "count": 2,
+   "box_mm": [
+    -44.0,
+    -59.0,
+    16.0,
+    -22.0,
+    -37.0,
+    24.0
+   ]
+  },
+  {
+   "name": "lead_red_tail",
+   "bom": "LEAD-1",
+   "from": "part",
+   "part": "cable",
+   "stand_in": true,
+   "context": false,
+   "label": "lead_red_tail_stand-in",
+   "count": 1,
+   "box_mm": [
+    -75.0,
+    -101.25,
+    3.75,
+    -38.25,
+    -59.05,
+    21.75
+   ]
+  },
+  {
+   "name": "lead_black_tail",
+   "bom": "LEAD-1",
+   "from": "part",
+   "part": "cable",
+   "stand_in": true,
+   "context": false,
+   "label": "lead_black_tail_stand-in",
+   "count": 1,
+   "box_mm": [
+    -75.0,
+    -105.75,
+    3.75,
+    -24.25,
+    -59.05,
+    21.75
+   ]
+  },
+  {
+   "name": "lead_yellow_sleeve",
+   "bom": "LEAD-1",
+   "from": "made",
+   "stand_in": false,
+   "context": false,
+   "label": "lead_yellow_sleeve",
+   "count": 1,
+   "box_mm": [
+    -97.0,
+    -107.25,
+    0.0,
+    -75.0,
+    -96.25,
+    11.0
+   ]
+  },
+  {
+   "name": "lead_blue_cable",
+   "bom": "LEAD-1",
+   "from": "part",
+   "part": "cable",
+   "stand_in": true,
+   "context": false,
+   "label": "lead_blue_cable_stand-in",
+   "count": 1,
+   "box_mm": [
+    -176.0,
+    -103.75,
+    3.5,
+    -97.0,
+    -30.0,
+    11.0
+   ]
+  },
+  {
+   "name": "lead_battery_plug",
+   "bom": "LEAD-1",
+   "from": "made",
+   "stand_in": false,
+   "context": false,
+   "label": "lead_battery_plug",
+   "count": 1,
+   "box_mm": [
+    -201.0,
+    -35.5,
+    3.3,
+    -176.0,
+    -28.5,
+    10.3
+   ]
+  }
+ ]
+}
