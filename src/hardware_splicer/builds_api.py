@@ -8,7 +8,7 @@ from typing import Any
 from fastapi import APIRouter, Body, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse
 
-from . import allowance, build_draft, build_flow, build_time, builds, buy_check, claude_designer, design_sizes, device_names, kept_projects, not_finished, papers, project_words, second_reading, splice_joins, splice_record, work_api, work_session
+from . import allowance, build_draft, build_flow, build_time, builds, buy_check, claude_designer, design_sizes, device_names, kept_projects, not_finished, own_fault, papers, project_words, second_reading, splice_joins, splice_record, work_api, work_session
 from .agent_run_receipts import RunConflict, RunUnavailable
 
 ROW = ("id", "title", "state", "stage", "started_at", "finished_at", "error")
@@ -41,6 +41,16 @@ def _made(call, *args):
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:  # noqa: BLE001 - a converter that fails is reported, with its last line
         raise HTTPException(status_code=502, detail=f"The model could not be converted: {str(exc)[:300]}") from exc
+
+
+def _looked(what: str, look: Any, none: dict[str, Any], about: str) -> dict[str, Any]:
+    """What a check says; where HS breaks over it, that is the answer (``broke``), so that the page can say it in red and nobody takes silence for a clean look."""
+    try:
+        return look()
+    except HTTPException:
+        raise
+    except Exception as exc:  # noqa: BLE001 - told, with the trace in a file
+        return {**none, "broke": own_fault.said(what, exc, about)}
 
 
 def _public(state: dict[str, Any]) -> dict[str, Any]:
@@ -236,7 +246,8 @@ def create_builds_router() -> APIRouter:
         """Each connection of the design held to what the boards' pins give and stand, and what HS knows of each board. By rule, in a second."""
         from . import board_wiring
 
-        return board_wiring.for_page(_job(build_id))
+        job = _job(build_id)
+        return _looked("the wiring", lambda: board_wiring.for_page(job), {"connections": 0, "rows": [], "parts": [], "facts": {}, "wrong": 0, "ask": 0}, build_id)
 
     @router.get("/{build_id}/sizes")
     def get_sizes(build_id: str) -> dict[str, Any]:

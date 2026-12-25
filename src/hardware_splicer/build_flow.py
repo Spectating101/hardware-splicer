@@ -251,7 +251,10 @@ def status(state: dict[str, Any], now: float | None = None) -> dict[str, Any]:
         if said["kind"] == "working":  # the page has a list of steps already; this is the one thing it does not know
             said["line"] = line_says(state.get("line"), time.time() if now is None else now) or None
         return said
-    except (KeyError, TypeError, ValueError, AttributeError):
+    except Exception as exc:  # noqa: BLE001 - one bad record must not take the page, and it is told as what it is
+        from . import own_fault
+
+        own_fault.write_down("how this one stands", exc, str(state.get("id") or ""))
         return {"kind": "failed" if state.get("state") != "running" else "working", "says": "HS cannot read all of this one's record; it may be from another version.", "next": "Open it, or start it again.", "until": None, "do": ["open", "again"]}
 
 

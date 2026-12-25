@@ -267,6 +267,17 @@ def _kept(job: Path) -> dict[str, Any]:
 
 
 def of(state: dict[str, Any]) -> dict[str, Any]:
+    """``_of``; where HS breaks over it, that is said, and it counts against the design as any unknown fault would."""
+    try:
+        return _of(state)
+    except Exception as exc:  # noqa: BLE001 - told as a fault of HS, never as "nobody has read it"
+        from . import own_fault
+
+        says = own_fault.said("what second readers found", exc, str(state.get("title") or state.get("id") or ""))
+        return {"readings": 0, "tried": True, "of_this": False, "changed_since": False, "at": None, "by": "", "known": None, "open": [], "earlier": [], "says": says + ".", "line": "", "lost": False, "broke": says}
+
+
+def _of(state: dict[str, Any]) -> dict[str, Any]:
     """{readings, tried, of_this, changed_since, at, by, known, open, earlier, says, line}: ``known`` is the number of serious faults known of the version
     there is now, None when nobody read any; ``open`` names them, each with the ``parts`` of the list it is about (``index`` counts the list's lines from 0); ``earlier`` is what readings before found, each with what is known of it."""
     job = Path(str(state.get("job_dir") or "."))
