@@ -12,12 +12,12 @@ const v3 = (a) => new THREE.Vector3(...a);
 const named = (mesh, word) => [mesh.material].flat().some((m) => (m?.name ?? "").replace(/^hs-part[ -]/, "").toLowerCase().startsWith(word));
 
 /**
- * ``gltf`` as the loader gives it. Gives {root, parts, covers, clear, lit, slides, runs, clips, feeds, says, assumed}.
+ * ``gltf`` as the loader gives it. Gives {root, parts, covers, clear, liquids, lit, slides, runs, clips, feeds, says, assumed}.
  * ``parts``: Map of id to {id, meshes, tops, out, contacts, clips, lit}; ``tops`` are the nodes to take hold of when it leaves.
  */
 export function readThing(gltf) {
   const root = gltf.scene; const whole = gltf.parser?.json?.asset?.extras ?? gltf.asset?.extras ?? {};
-  const parts = new Map(); const covers = []; const clear = []; const lit = []; const slides = []; const runs = [];
+  const parts = new Map(); const covers = []; const clear = []; const liquids = []; const lit = []; const slides = []; const runs = [];
   const part = (id) => { if (!parts.has(id)) parts.set(id, { id, meshes: [], tops: [], out: null, contacts: [], clips: [], lit: [] }); return parts.get(id); };
   root.updateMatrixWorld(true); const up = root.matrixWorld.clone().invert(); const own = (o) => up.clone().multiply(o.matrixWorld).invert(); // from the device's metres into the frame of a body, which may carry a scale
   root.traverse((o) => {
@@ -28,7 +28,7 @@ export function readThing(gltf) {
     if (x.slides?.node) slides.push({ ...x.slides, mesh: o });
     if (!o.isMesh) return;
     if (flagged(o, root, "cover")) { covers.push({ mesh: o, part: id }); return; }
-    if (named(o, "glass") || named(o, "clear")) clear.push(o);
+    if (named(o, "glass") || named(o, "clear")) clear.push(o); else if (named(o, "liquid")) liquids.push(o);
     const glow = flagged(o, root, "glow");
     if (named(o, "lit") || glow?.colour) { const l = { mesh: o, part: id, colour: new THREE.Color(glow?.colour ?? 0xffffff), power: glow?.power ?? 1, clip: glow?.with ?? null, own: !glow?.colour }; lit.push(l); if (id) part(id).lit.push(l); }
     if (id) part(id).meshes.push(o);
@@ -40,7 +40,7 @@ export function readThing(gltf) {
     if (belongs) part(belongs).clips.push(clip.name);
     return { clip, part: belongs };
   });
-  return { root, parts, covers, clear, lit, slides, runs, clips, feeds: whole.feeds ?? null, says: whole.says ?? "", assumed: whole.assumed ?? [], open: whole.inside ?? null };
+  return { root, parts, covers, clear, liquids, lit, slides, runs, clips, feeds: whole.feeds ?? null, says: whole.says ?? "", assumed: whole.assumed ?? [], open: whole.inside ?? null };
 }
 
 /** Whether a part runs where it is: in its device while what feeds it is there, outside only when something feeds it. ``out``: the parts taken out, ``fed``: those fed outside. */

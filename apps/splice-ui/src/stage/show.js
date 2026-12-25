@@ -5,7 +5,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import { clear, glass } from "./glass.js";
+import { clear, glass, liquid } from "./glass.js";
 import { across, COLOUR, flow, spark, ways } from "./leads.js";
 import { roomOf, SCALE } from "./room.js";
 import { contactOf, readThing, runsNow, wayOut } from "./thing.js";
@@ -29,8 +29,8 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
   const room = roomOf(el); const { scene } = room; let gone = false;
   const flare = new THREE.PointLight(0xffffff, 0, 3, 1.8); scene.add(flare); const glowing = halo(); const wanting = [0, 1].map(() => spark(scene, COLOUR.supply)); // where a part that hangs in front asks for power
   const all = files.map((gltf, i) => {
-    const thing = readThing(gltf); const { root } = thing; const stand = new THREE.Group(); stand.scale.setScalar(SCALE); stand.add(root); scene.add(stand); stand.updateMatrixWorld(true);
-    thing.covers.forEach(({ mesh }) => glass(mesh, room)); thing.clear.forEach((m) => { m.material = clear(room, m.material.color?.getHex?.() ?? 0x9fb8cc); m.castShadow = false; m.renderOrder = 12; });
+    const thing = readThing(gltf); const { root } = thing; const stand = new THREE.Group(); stand.scale.setScalar(SCALE); stand.add(root); room.world.add(stand); stand.updateMatrixWorld(true);
+    thing.covers.forEach(({ mesh }) => glass(mesh, room)); thing.clear.forEach((m) => { m.material = clear(room, m.material.color?.getHex?.() ?? 0x9fb8cc); m.castShadow = false; m.renderOrder = 12; }); thing.liquids.forEach((m) => { m.material = liquid(room, m.material.color); m.castShadow = false; m.renderOrder = 10; });
     root.traverse((o) => { if (o.isMesh && !o.material.isShaderMaterial) { o.castShadow = o.receiveShadow = true; for (const t of [o.material.map, o.material.normalMap, o.material.roughnessMap]) if (t) t.anisotropy = 16; } });
     for (const l of thing.lit) { l.mesh.castShadow = false; const m = l.mesh.material = l.mesh.material.clone(); if (!l.own || m.emissive?.getHex() === 0) m.emissive = l.colour.clone(); l.most = (m.emissiveIntensity || 1) * 2.6 * l.power; l.at = 0; }
     const mixer = new THREE.AnimationMixer(root); const acts = thing.clips.map(({ clip, part }) => { const a = mixer.clipAction(clip); a.play(); return { a, part, name: clip.name, pace: 1 }; });
@@ -39,6 +39,9 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
     const leads = ways(thing.runs, room.dim);
     return { key: things[i].key, thing, stand, mixer, acts, slides, leads, size: new THREE.Vector3() };
   });
+  // the largest thing that shines and moves carries a light with it: it is seen on what it passes
+  const ember = new THREE.PointLight(0xffd9ab, 0, 3, 1.5); scene.add(ember); const moves = (t, mesh) => t.thing.clips.some(({ clip }) => clip.tracks.some((k) => { const n = t.thing.root.getObjectByName(k.name.slice(0, k.name.lastIndexOf("."))); for (let p = mesh; p; p = p.parent) if (p === n) return true; return false; }));
+  const shining = all.flatMap((t) => t.thing.lit.filter((l) => moves(t, l.mesh)).map((l) => ({ l, long: new THREE.Box3().setFromObject(l.mesh).getSize(new THREE.Vector3()).length() }))).sort((a, b) => b.long - a.long)[0]?.l ?? null;
   // side by side, each at its own size, the widest first
   const boxes = all.map((t) => new THREE.Box3().setFromObject(t.stand)); let x = 0; const whole = new THREE.Box3();
   all.forEach((t, i) => { const b = boxes[i]; b.getSize(t.size); t.stand.position.set(x - b.min.x, -b.min.y, -(b.min.z + b.max.z) / 2); x += t.size.x + 0.5; t.stand.updateMatrixWorld(true); whole.union(b.setFromObject(t.stand)); });
@@ -51,7 +54,7 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
   const centre = (part) => { const b = new THREE.Box3(); part.meshes.forEach((m) => b.expandByObject(m)); return b; };
   /** Takes the bodies of a part out of the tree without moving them, and leaves behind what belongs to others. */
   function lift(t, part) {
-    const hand = new THREE.Group(); scene.add(hand); const moved = [];
+    const hand = new THREE.Group(); room.world.add(hand); const moved = [];
     for (const top of part.tops) {
       const hold = new THREE.Group(); top.parent.updateWorldMatrix(true, false); top.parent.matrixWorld.decompose(hold.position, hold.quaternion, hold.scale); hand.add(hold);
       const others = []; top.traverse((o) => { const m = o.userData.module; if (o !== top && m && m !== part.id && !others.some((x) => isUnder(o, x.o))) others.push({ o, from: o.parent, at: [o.position.clone(), o.quaternion.clone(), o.scale.clone()] }); });
@@ -78,7 +81,7 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
     if (!held || !to) { unjoin(); room.wake(); return; }
     const giver = of(to.key)?.thing.parts.get(to.part); const a = contactOf(giver, to.by, false); const b = contactOf(held.part, to.need, true);
     if (lead?.id === `${to.key}/${to.part}/${to.state}`) return; unjoin(); if (!a || !b) return;
-    lead = { id: `${to.key}/${to.part}/${to.state}`, state: to.state, a, b, line: across(scene, room.dim, to.state === "refused", flare) }; room.wake();
+    lead = { id: `${to.key}/${to.part}/${to.state}`, state: to.state, a, b, line: across(room.world, room.dim, to.state === "refused", flare) }; room.wake();
   }
   const place = (c) => { c.node.updateWorldMatrix(true, false); const at = c.at.clone().applyMatrix4(c.node.matrixWorld); return { at, dir: c.dir.clone().transformDirection(c.node.matrixWorld) }; };
 
@@ -112,6 +115,7 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
       for (const l of t.thing.lit) { const clip = l.clip && t.acts.find((c) => c.name === l.clip); const to = is(l.part) ? clip ? clip.pace : 1 : 0; l.at += (to - l.at) * (1 - Math.exp(-dt * 6)); l.mesh.material.emissiveIntensity = l.most * (0.03 + 0.97 * l.at); }
       for (const w of t.leads) w.want = is(w.from ?? w.part) && is(w.part) && !(out.size && mine && !out.has(w.part)) ? 1 : 0; flow(t.leads, dt); moving ||= t.leads.some((w) => w.u.on.value > 0.01);
     }
+    if (shining) { shining.mesh.geometry.boundingBox ?? shining.mesh.geometry.computeBoundingBox(); shining.mesh.geometry.boundingBox.getCenter(ember.position).applyMatrix4(shining.mesh.matrixWorld); ember.position.y -= 0.12; ember.distance = whole.max.y * 1.7; ember.intensity = 0.34 * shining.at * room.shaded; }
     if (held) hang(dt, now); else if (room.shaded < 1) room.shade(Math.min(1, room.shaded + dt * 1.6));
     { const open = held && !held.leaving ? held.part.contacts.filter((c) => c.needs) : []; wanting.forEach((s, i) => { const c = open[i]; const seen = Boolean(c) && held.k > 0.8 && !(lead?.line.there); s.visible = seen; if (seen) { s.position.copy(place(c).at); s.scale.setScalar((0.34 + 0.07 * Math.sin(now / 260)) * smooth((held.k - 0.8) * 5)); } }); }
     if (lead) { const [a, b] = [place(lead.a), place(lead.b)]; lead.line.step(dt, a, b); }

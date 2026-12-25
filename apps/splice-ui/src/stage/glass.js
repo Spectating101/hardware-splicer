@@ -30,10 +30,44 @@ export function clear({ lamp, dim }, tint = null) {
         gl_FragColor = vec4(mix(pane, edge, vCut), clamp(mix(0.02 + 0.26 * f + s * (0.09 + 0.7 * much), 0.20 + 0.42 * f + 0.4 * s, vCut), 0.0, 0.95)); }`
     : "gl_FragColor = vec4(tint * (0.5 + 0.8 * f) * dim + L * (0.3 + much), clamp(0.09 + 0.34 * f + s * (0.08 + 0.6 * much), 0.0, 0.9)); }"}` });
 }
-/** Turns a body of the shell to glass. */
+/** Wide soft panes of light, for walls one looks through: one for each way a wall can face, so that light lies across a whole face and wanders over it as one goes round. */
+const PANES = `float pane(vec3 r, vec3 d, vec3 u, vec2 s, vec2 e){ float f=dot(r,d); if(f<=0.) return 0.; vec3 p=r/f-d; vec3 v=normalize(cross(d,u)); vec3 w=cross(v,d); vec2 q=abs(vec2(dot(p,v),dot(p,w))); vec2 g=smoothstep(s+e,s-e,q); return g.x*g.x*g.y*(.55+.45*clamp(dot(p,w)/s.y*.5+.5,0.,1.)); }
+  vec3 panes(vec3 r){ return vec3(1.,.96,.91)*(pane(r,normalize(vec3(.52,-.20,.80)),vec3(.25,1.,0.),vec2(.11,1.1),vec2(.13,.6))*.8+pane(r,normalize(vec3(.78,-.20,.58)),vec3(.25,1.,0.),vec2(.04,1.1),vec2(.05,.6))*.6)
+    + vec3(.80,.89,1.)*(pane(r,normalize(vec3(-.62,-.16,-.76)),vec3(.2,1.,0.),vec2(.16,1.1),vec2(.16,.6))*.6+pane(r,normalize(vec3(.42,.52,-.74)),vec3(1.,0.,.35),vec2(.13,1.3),vec2(.13,.6))*.75+pane(r,normalize(vec3(.30,.78,-.52)),vec3(1.,0.,.35),vec2(.05,1.3),vec2(.03,.5))*.5); }`;
+/** The near wall of the shell: what lies behind it is looked up a little to the side, blue further than red, and soft panes of light lie on it. The picture behind is taken once (``picture.js``, layer 1); of two walls the nearer one is seen. */
+function thick({ lamp, dim, behind }) {
+  return new THREE.ShaderMaterial({ side: THREE.FrontSide, uniforms: { lamp, dim, ...behind },
+    vertexShader: `#include <common>
+      #include <morphtarget_pars_vertex>
+      attribute float cut; varying float vCut, vZ; varying vec3 vN, vW, vE; void main() { vCut = cut;
+      #include <beginnormal_vertex>
+      #include <morphinstance_vertex>
+      #include <morphnormal_vertex>
+      #include <begin_vertex>
+      #include <morphtarget_vertex>
+      vec4 w = modelMatrix * vec4(transformed, 1.0); vW = w.xyz; vN = mat3(modelMatrix) * objectNormal; vE = mat3(viewMatrix) * vN; vec4 e = viewMatrix * w; vZ = -e.z; gl_Position = projectionMatrix * e; }`,
+    fragmentShader: `uniform sampler2D uBack; uniform vec2 uPx; uniform vec3 lamp; uniform float dim; varying float vCut, vZ; varying vec3 vN, vW, vE; ${STRIPS} ${PANES}
+      void main() { vec3 V = normalize(vW - cameraPosition); vec3 n = normalize(vN); float c = clamp(1.0 + dot(n, V), 0.0, 1.0); vec3 r = reflect(V, n); float f = 0.045 + 0.955 * pow(c, 4.5);
+        vec2 at = gl_FragCoord.xy * uPx; vec2 o = normalize(vE).xy * vec2(uPx.x / uPx.y, 1.0) * -(0.30 + c + 1.2 * vCut) * 0.105 / vZ;
+        vec3 b = vec3(texture2D(uBack, at + o * 0.9).r, texture2D(uBack, at + o).g, texture2D(uBack, at + o * 1.12).b); b = mix(b, texture2D(uBack, at - o * 2.4).rgb, pow(c, 3.0) * 0.55);
+        float sky = smoothstep(-0.1, 0.9, r.y); vec3 L = strips(r) + vec3(0.42, 0.50, 0.58) * sky * sky * 0.35; float side = 0.35 + 0.65 * max(0.0, dot(n, normalize(vec3(-0.55, 0.7, 0.45))));
+        vec3 body = b * mix(vec3(0.985, 0.992, 1.0), vec3(0.80, 0.88, 0.93), min(1.0, 0.25 * vCut + c * c)) * (1.0 - 0.45 * pow(c, 3.0));
+        vec3 edge = lamp * dim * vCut * side * (0.05 + 0.30 * pow(c, 1.5));
+        gl_FragColor = vec4(body + edge + (L * (0.10 + f + 0.25 * vCut * side) + panes(r) * (0.13 + f)) * dim, 1.0); }` });
+}
+/** Coloured liquid behind clear walls: lit through, darker where one looks along it, a bright line at its surface. */
+export function liquid({ dim }, colour) {
+  return new THREE.ShaderMaterial({ transparent: true, depthWrite: true, side: THREE.FrontSide, uniforms: { dim, ink: { value: new THREE.Color(colour) } },
+    vertexShader: "#include <common>\n#include <morphtarget_pars_vertex>\nvarying vec3 vN, vW; void main() {\n#include <beginnormal_vertex>\n#include <morphinstance_vertex>\n#include <morphnormal_vertex>\n#include <begin_vertex>\n#include <morphtarget_vertex>\nvec4 w = modelMatrix * vec4(transformed, 1.0); vW = w.xyz; vN = mat3(modelMatrix) * objectNormal; gl_Position = projectionMatrix * viewMatrix * w; }",
+    fragmentShader: `uniform vec3 ink; uniform float dim; varying vec3 vN, vW; ${STRIPS}
+      void main() { vec3 V = normalize(vW - cameraPosition); vec3 n = normalize(vN); float c = clamp(1.0 + dot(n, V), 0.0, 1.0); vec3 deep = pow(ink, vec3(1.0 + 1.6 * c)); float top = smoothstep(0.75, 0.95, n.y); float lit = 0.55 + 0.45 * max(0.0, dot(-n, normalize(vec3(0.5, -0.3, -0.8)))); vec3 L = strips(reflect(V, n));
+        gl_FragColor = vec4((deep * lit * 1.25 + ink * top * 0.7 + L * (0.04 + 0.5 * pow(c, 4.0))) * dim, 0.93); }` });
+}
+/** Turns a body of the shell to glass: a near wall that bends what is behind it, and a far wall seen through it. ``behind`` is missing without a graphics card: then it is a thin pane with its edges drawn. */
 export function glass(m, room) {
   const box = (m.geometry.computeBoundingBox(), m.geometry.boundingBox).getSize(new THREE.Vector3()); const wide = Math.max(box.x, box.y, box.z); m.geometry = cutFaces(m.geometry, wide * wide * 0.012);
-  m.material = clear(room); m.castShadow = m.receiveShadow = false; m.renderOrder = 20; m.raycast = () => {};
-  const l = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 38), new THREE.LineBasicMaterial({ color: new THREE.Color(0.6, 0.85, 1.2), transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false })); l.renderOrder = 21; l.raycast = () => {}; m.add(l);
-  return m;
+  m.castShadow = m.receiveShadow = false; m.raycast = () => {};
+  if (!room.behind) { m.material = clear(room); m.renderOrder = 20; const l = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 38), new THREE.LineBasicMaterial({ color: new THREE.Color(0.6, 0.85, 1.2), transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false })); l.renderOrder = 21; l.raycast = () => {}; m.add(l); return m; }
+  const far = new THREE.Mesh(m.geometry, clear(room)); far.material.side = THREE.BackSide; far.renderOrder = 20; far.raycast = () => {}; if (m.morphTargetInfluences) { far.morphTargetInfluences = m.morphTargetInfluences; far.morphTargetDictionary = m.morphTargetDictionary; }
+  m.material = thick(room); m.layers.set(1); m.add(far); return m;
 }

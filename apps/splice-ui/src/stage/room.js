@@ -21,12 +21,13 @@ function studioLight(renderer) {
   return got;
 }
 
-/** The floor: a pool of lamp light that falls off into the dark, and the shadow of what stands on it. */
-function floorOf() {
-  const m = new THREE.MeshLambertMaterial({ color: 0x15171a }); // it mirrors nothing: a bright floor takes the depth out of the glass
+/** The floor: a pool of lamp light that falls off into the dark, the shadow of what stands on it, and a faint picture of it. ``mirror``: {uMirror, uSize}. */
+function floorOf(mirror) {
+  const m = new THREE.MeshLambertMaterial({ color: 0x2b2e33 }); // it mirrors nothing: a bright floor takes the depth out of the glass
   m.onBeforeCompile = (s) => {
+    if (mirror) Object.assign(s.uniforms, mirror);
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vOn;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvOn = (modelMatrix * vec4(position, 1.0)).xz;");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vOn;").replace("#include <opaque_fragment>", "float far = dot(vOn, vOn); outgoingLight *= 1.0 / (1.0 + far * 0.03); outgoingLight += vec3(0.0018, 0.0021, 0.0027);\n#include <opaque_fragment>");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec2 vOn;${mirror ? "uniform sampler2D uMirror; uniform vec2 uSize;" : ""}`).replace("#include <opaque_fragment>", `${mirror ? "vec2 on = gl_FragCoord.xy / uSize; vec3 seen = vec3(0.0); for (int i = 0; i < 12; i++) { float a = float(i) * 2.4; float w = sqrt((float(i) + 0.5) / 12.0) * 0.011; seen += min(texture2D(uMirror, on + vec2(cos(a) * uSize.y / uSize.x, sin(a)) * w).rgb, vec3(1.2)); } seen /= 12.0; float up = 1.0 - abs(normalize(vViewPosition).y);" : ""} float far = dot(vOn, vOn); outgoingLight *= 1.0 / (1.0 + far * 0.03); outgoingLight += vec3(0.0018, 0.0021, 0.0027);${mirror ? " outgoingLight += seen * 0.085;" : ""}\n#include <opaque_fragment>`);
   };
   const floor = new THREE.Mesh(new THREE.CircleGeometry(60, 96).rotateX(-Math.PI / 2), m); floor.receiveShadow = true; return floor;
 }
@@ -44,26 +45,30 @@ export function roomOf(el) {
   const rim = new THREE.SpotLight(0x9cc0ff, 1, 60, 0.5, 0.9, 1.6);
   const hand = new THREE.SpotLight(0xffffff, 0, 14, 0.5, 0.9, 1.3); // only for what has been taken out
   const fill = new THREE.HemisphereLight(0xdce8f6, 0x3a3f46, 1); // so that the inside is seen, not only its edges
-  scene.add(key, key.target, rim, rim.target, hand, hand.target, fill, floorOf());
-  renderer.toneMapping = soft ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping; renderer.toneMappingExposure = 1.12;
-  const picture = soft ? null : new Picture(renderer, scene, camera, null, { film: 1, corner: 0.5, glow: [0.5, 0.6, 1.25] }); const average = soft ? gatherer(renderer) : null;
+  scene.add(key, key.target, rim, rim.target, hand, hand.target, fill);
+  const world = new THREE.Group(); scene.add(world); // all that stands there; upside down for a moment, it is its own picture in the floor
+  const glossy = soft ? null : { uMirror: { value: null }, uSize: { value: new THREE.Vector2(1, 1) } }; const floor = floorOf(glossy); scene.add(floor); const below = soft ? null : new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }); if (glossy) glossy.uMirror.value = below.texture;
+  const behind = soft ? null : { uBack: { value: null }, uPx: { value: new THREE.Vector2(1, 1) } }; // what lies behind the near walls of glass
+  renderer.toneMapping = soft ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping; renderer.toneMappingExposure = 1.0;
+  const picture = soft ? null : new Picture(renderer, scene, camera, behind, { film: 1, corner: 0.5, glow: [0.5, 0.6, 1.25] }); const average = soft ? gatherer(renderer) : null;
 
   let going = null; let quiet = 0; let wide = 4; let shade = 1; let lamps = [1, 1]; const home = new THREE.Vector3(); const seen = { p: new THREE.Vector3(), was: new THREE.Vector3(9, 9, 9), eye: new THREE.Vector3() }; const spare = { x: 0, y: 0 }; let touched = false; let jitter = 0;
-  const low = () => spare.y; const size = () => { const [w, h] = [el.clientWidth || 1, el.clientHeight || 1]; quiet = 0; renderer.setSize(w, h); picture?.size(w, h, ratio, low()); camera.aspect = w / h; camera.setViewOffset(w, h, 0, low(), w, h); camera.updateProjectionMatrix(); };
+  const low = () => spare.y; const size = () => { const [w, h] = [el.clientWidth || 1, el.clientHeight || 1]; quiet = 0; renderer.setSize(w, h); picture?.size(w, h, ratio, low()); below?.setSize(Math.ceil((w * ratio) / 3), Math.ceil((h * ratio) / 3)); glossy?.uSize.value.set(w * ratio, h * ratio); camera.aspect = w / h; camera.setViewOffset(w, h, 0, low(), w, h); camera.updateProjectionMatrix(); };
+  const mirror = () => { world.scale.y = -1; floor.visible = false; const at = scene.background; scene.background = null; renderer.setRenderTarget(below); renderer.setClearColor(0, 1); renderer.clear(); renderer.render(scene, camera); renderer.setRenderTarget(null); scene.background = at; floor.visible = true; world.scale.y = 1; world.updateMatrixWorld(true); };
   const watch = new ResizeObserver(size); watch.observe(el); size();
   controls.addEventListener("start", () => { going = null; touched = true; });
   const shift = () => { const p = seen.p.copy(controls.target).project(camera); const d = Math.hypot(p.x - seen.was.x, p.y - seen.was.y) * el.clientWidth * ratio * 0.5 + camera.position.distanceTo(seen.eye) * 160; seen.was.copy(p); seen.eye.copy(camera.position); return d; };
   return {
-    renderer, scene, camera, controls, lamp, dim, soft, picture, el,
+    renderer, scene, camera, controls, lamp, dim, soft, picture, el, behind, world,
     /** The lamps and the shadow are set for what stands there: ``box`` in units of the room. */
     light(box) {
       const c = box.getCenter(home); const r = box.getSize(new THREE.Vector3()).length() / 2; wide = r; const k = r * r;
       key.position.set(c.x - r * 1.5, r * 3.1, c.z + r * 1.7); key.target.position.copy(c); key.shadow.camera.near = r; key.shadow.camera.far = r * 7; key.angle = 0.44; key.shadow.camera.updateProjectionMatrix();
       rim.position.set(c.x + r * 1.5, r * 1.9, c.z - r * 2.2); rim.target.position.copy(c);
-      lamps = [24 * k ** 0.8, 8 * k ** 0.8]; this.shade(1);
+      lamps = [25 * k ** 0.8, 12 * k ** 0.8]; this.shade(1);
     },
     /** How bright everything is that has not been taken out: 1 as it stands, less while a part hangs in front. */
-    shade(k) { shade = k; dim.value = 0.35 + 0.65 * k; key.intensity = lamps[0] * (0.12 + 0.88 * k); rim.intensity = lamps[1] * (0.3 + 0.7 * k); scene.environmentIntensity = 0.3 + 1.0 * k; fill.intensity = 0.12 + 0.75 * k; },
+    shade(k) { shade = k; dim.value = 0.35 + 0.65 * k; key.intensity = lamps[0] * (0.12 + 0.88 * k); rim.intensity = lamps[1] * (0.3 + 0.7 * k); scene.environmentIntensity = 0.3 + 1.0 * k; fill.intensity = 0.10 + 0.5 * k; },
     /** The light on what hangs in front. */
     hold(at, power) { hand.intensity = power * wide ** 1.3 * 9; hand.target.position.copy(at); hand.position.copy(camera.position).sub(at).multiplyScalar(0.8).applyAxisAngle(new THREE.Vector3(0, 1, 0), -0.55).add(at).add(new THREE.Vector3(0, wide * 0.8, 0)); hand.distance = hand.position.distanceTo(at) * 1.6; },
     /** Where the camera stands to see ``box`` whole from ``dir``; ``fill``: how much of the window it takes, ``points``: what there really is of it, for the corners of a box are mostly empty. */
@@ -90,7 +95,7 @@ export function roomOf(el) {
       if (Math.abs(spare.x - spare.y) > 0.3) { spare.y += (spare.x - spare.y) * (1 - Math.exp(-dt * 5)); const [w, h] = [el.clientWidth, el.clientHeight]; if (picture) picture.oy = spare.y; camera.setViewOffset(w, h, 0, spare.y, w, h); quiet = 0; }
       controls.update(); const moved = shift(); quiet = still && !going && moved < 0.01 ? quiet + 1 : 0;
       if (picture) { // the lamp stands a little elsewhere each time: together the pictures make a wide soft lamp
-        if (quiet < 50) { jitter = (jitter + 1) % 16; const [x, y] = shiftOf(jitter, 1); const p = key.position; const [px, pz] = [p.x, p.z]; p.x += x * wide * 0.16; p.z += y * wide * 0.16; renderer.shadowMap.needsUpdate = true; picture.paint(moved, quiet > 1); p.x = px; p.z = pz; }
+        if (quiet < 50) { jitter = (jitter + 1) % 16; const [x, y] = shiftOf(jitter, 1); const p = key.position; const [px, pz] = [p.x, p.z]; p.x += x * wide * 0.16; p.z += y * wide * 0.16; mirror(); renderer.shadowMap.needsUpdate = true; picture.paint(moved, quiet > 1); p.x = px; p.z = pz; }
         return;
       }
       if (quiet > 10) return; const n = Math.max(0, quiet - 1); const [w, h] = [el.clientWidth, el.clientHeight]; const [x, y] = shiftOf(n); renderer.shadowMap.needsUpdate = n === 0;
@@ -98,6 +103,6 @@ export function roomOf(el) {
     },
     where(v) { const p = v.clone().project(camera); return [((p.x + 1) / 2) * el.clientWidth, ((1 - p.y) / 2) * el.clientHeight, p.z < 1]; },
     get shaded() { return shade; },
-    dispose() { watch.disconnect(); controls.dispose(); scene.traverse((o) => { o.geometry?.dispose?.(); for (const m of [o.material].flat()) if (m) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose?.(); } }); scene.environment.dispose(); picture?.dispose(); average?.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); },
+    dispose() { watch.disconnect(); controls.dispose(); scene.traverse((o) => { o.geometry?.dispose?.(); for (const m of [o.material].flat()) if (m) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose?.(); } }); scene.environment.dispose(); below?.dispose(); picture?.dispose(); average?.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); },
   };
 }
