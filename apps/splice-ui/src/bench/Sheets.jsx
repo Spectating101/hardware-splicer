@@ -91,7 +91,7 @@ export function PartSheet({ part, model, faults, step, steps, joins, onJoin, onT
       <Head chip={<Chip device={source} from={part.from} />} title={part.name} from={`${from}${part.qty > 1 && part.from !== "none" ? `, ${part.qty} of them` : ""}`} onClose={onClose} />
       <div className="dk-sheet-body">
         {(module || part.says) && <p>{module?.function ?? part.says}</p>}
-        {module?.stays && <p className="dk-shut" role="note">Stays shut. {module.stays.say ?? module.stays}</p>}
+        {module?.stays && <p className="dk-shut" role="note">Not to be taken off or apart. {module.stays.say ?? module.stays}</p>}
         {part.fate === "unsaid" && onTake && !module?.stays && <button type="button" className="wb-btn is-primary dk-take" disabled={busy} onClick={() => onTake(part, true)}>Take this</button>}
         {part.fate && <section><h3>In this design: {FATES[part.fate] ?? FATES.unsaid}</h3><p>{part.says || (part.fate === "unsaid" ? "The design's papers do not say what happens to it." : "")}</p>{part.quote ? <p className="bd-quiet">From your words: <q>{part.quote}</q></p> : part.said && part.said !== "you" && <p className="bd-quiet">From: {part.said}</p>}</section>}
         <dl className="dk-facts">
@@ -124,7 +124,7 @@ export function DeviceSheet({ device, model, faults, record, onConfirm, onTake, 
         {device.says && <p>{cap(device.says)}</p>}
         {row && <dl className="dk-facts"><Fact name="Price">{row.ntd == null ? "no price yet" : <>NT${row.ntd.toLocaleString("en-US")}, {KIND[row.kind] ?? "not checked"}{row.seen && `, seen ${day(row.seen)}`}</>}{row.link && <>. <a href={row.link} target="_blank" rel="noreferrer noopener">Open the page</a></>}</Fact></dl>}
         {parts.some((p) => !p.inside) && <section><h3>What is inside, and what this design does with it</h3><ul className="dk-fates">{parts.filter((p) => !p.inside).map((p) => <li key={p.key} data-fate={p.fate}><button type="button" className="bd-link" onClick={() => onPick(p.key)}>{p.name}</button>
-          {map?.modules.find((m) => m.id === p.module)?.stays ? <span>stays shut</span> : p.fate === "unsaid" ? <button type="button" className="wb-btn" disabled={busy} aria-label={`Take the ${p.name}`} onClick={() => onTake(p, true)}>Take this</button> : p.taken ? <button type="button" className="wb-btn" disabled={busy} onClick={() => onTake(p, false)}>Put it back</button> : <span>{FATES[p.fate] ?? "used"}</span>}</li>)}</ul>
+          {map?.modules.find((m) => m.id === p.module)?.stays ? <span>not to be taken off</span> : p.fate === "unsaid" ? <button type="button" className="wb-btn" disabled={busy} aria-label={`Take the ${p.name}`} onClick={() => onTake(p, true)}>Take this</button> : p.taken ? <button type="button" className="wb-btn" disabled={busy} onClick={() => onTake(p, false)}>Put it back</button> : <span>{FATES[p.fate] ?? "used"}</span>}</li>)}</ul>
           {error && <p className="bd-error" role="alert">{error}</p>}</section>}
         {map?.splices?.length > 0 && <details className="bd-fold"><summary>What it can become <span className="bd-n">{map.splices.length}</span></summary><ul className="dk-plain">{map.splices.map((x) => <li key={x.function}><strong>{cap(x.function)}</strong><span>{x.effort}{x.done_before ? ". Done before" : ". Nobody found who did it"}</span></li>)}</ul></details>}
         {map?.hazards?.length > 0 && <details className="bd-fold"><summary>What is never done</summary><ul className="dk-plain">{map.hazards.map((h, i) => <li key={i}><strong>{h.rule}</strong><span>{h.say}</span></li>)}</ul></details>}

@@ -26,10 +26,10 @@ const halo = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: fal
   fragmentShader: "uniform float on; uniform vec3 colour; varying vec3 vN, vP; void main() { float f = pow(1.0 - abs(dot(normalize(vN), normalize(vP))), 2.0); gl_FragColor = vec4(colour * on * (0.03 + 0.42 * f), 1.0); }" });
 
 /**
- * ``things``: [{key, url}], or a file that is read already. ``tell(s)`` hears every picture: {over, held, places}. ``onPick(key, part)``: a part was clicked, or null for nothing.
+ * ``things``: [{key, url}], or a file that is read already. ``tell(s)`` hears every picture: {over, held, places}. ``shy(key, part)``: a clear part that a hand reaches through, a door for one, when something lies behind it. ``onPick(key, part)``: a part was clicked, or null for nothing.
  * Gives {take(key, part), along(part), back(), join({key, part, by, need, state, piece}, run), view(name), casing(on), run(on), dispose, still}.
  */
-export async function show(el, { things, tell = () => {}, onPick = () => {}, still = false }) {
+export async function show(el, { things, tell = () => {}, onPick = () => {}, shy = () => false, still = false }) {
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
   const files = await Promise.all(things.map((t) => t.file ?? loader.loadAsync(t.url)));
   const room = roomOf(el); const { scene } = room; let gone = false;
@@ -116,6 +116,8 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
     held = { key, t, part, ...got, mid, size, way: new THREE.CatmullRomCurve3(way, false, "centripetal"), also: [], acts: t.acts.filter((c) => c.part === id).map((c) => ({ c, sweep: sweepOf(c.a.getClip()), turn: turnOf(c.a.getClip()), was: c.a.time })), at: performance.now(), k: still || room.soft ? 1 : 0, leaving: false, front: 1, centre: new THREE.Vector3() };
     { const first = held.acts.find((x) => x.sweep); held.share = held.home = first ? first.sweep.shareAt(first.was) : 0; }
     held.warm = part.warm.map((m) => { const was = m.material; m.material = was.clone(); m.material.emissive = new THREE.Color(0xff2408); m.material.emissiveMap = null; m.material.emissiveIntensity = 0; held.undo = [...(held.undo ?? []), () => { m.material.dispose(); m.material = was; }]; return m.material; });
+    // a clear part in the hand is lit like any other one there, and stands in front of what is out of focus
+    for (const m of part.meshes) if (t.thing.clear.includes(m)) { const was = m.material; const mine = clear({ ...room, dim: { value: 1 } }, was.uniforms?.tint?.value.getHex() || 0x9fb8cc); mine.depthWrite = true; m.material = mine; held.undo = [...(held.undo ?? []), () => { mine.dispose(); m.material = was; }]; }
     { const rail = t.thing.rails.get(id); if (rail) { held.rail = t.mixer.clipAction(rail); held.rail.reset().play(); held.rail.timeScale = 0; held.acts.forEach((x) => { x.c.a.enabled = false; }); } } // from here on it goes by its own way
     t.leads.filter((l) => l.part === id).forEach((l) => { l.u.dim = { value: 1 }; }); room.wake(); room.spare(70); room.fly(see([-0.5, 0.42, 1], 0.84), false, 1300);
   }
@@ -140,8 +142,8 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
   const ray = new THREE.Raycaster(); const mouse = new THREE.Vector2(); let asked = null; let down = null; const shells = [];
   function under(e) {
     const r = room.renderer.domElement.getBoundingClientRect(); mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2); ray.setFromCamera(mouse, room.camera);
-    let best = null; for (const t of all) for (const p of t.thing.parts.values()) { if (!p.id) continue; const hit = ray.intersectObjects(p.meshes, false)[0]; if (hit && (!best || hit.distance < best.far)) best = { far: hit.distance, key: t.key, part: p }; }
-    return best;
+    let best = null; let behind = null; for (const t of all) for (const p of t.thing.parts.values()) { if (!p.id) continue; const hit = ray.intersectObjects(p.meshes.filter((m) => m.visible), false)[0]; if (!hit) continue; const one = { far: hit.distance, key: t.key, part: p }; if (t.thing.clear.includes(hit.object) && shy(t.key, p.id)) { if (!behind || one.far < behind.far) behind = one; } else if (!best || one.far < best.far) best = one; }
+    return best ?? behind;
   }
   function point(to) {
     if (to?.part === over?.part) return; over = to; for (const s of shells.splice(0)) s.removeFromParent(); room.renderer.domElement.style.cursor = to ? "pointer" : "grab"; glowing.uniforms.on.value = 0;
@@ -202,7 +204,7 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
     if (shining) { shining.mesh.geometry.boundingBox ?? shining.mesh.geometry.computeBoundingBox(); shining.mesh.geometry.boundingBox.getCenter(ember.position).applyMatrix4(shining.mesh.matrixWorld); ember.position.y -= 0.12; ember.distance = whole.max.y * 1.7; ember.intensity = 0.6 * shining.at * room.shaded; }
     if (works && held?.t !== works.t) room.follow(works.node.getWorldPosition(ember.up.clone()).add(works.off));
     for (const h of [...kept]) as(h, () => hang(dt, now, kept.indexOf(h) + 1)); if (made && gather(dt)) moving = true; if (held) hang(dt, now, 0); else if (!made && room.shaded < 1) room.shade(Math.min(1, room.shaded + dt * 1.6));
-    { const open = held && !held.leaving ? held.part.contacts.filter((c) => c.needs) : []; wanting.forEach((s, i) => { const c = open[i]; const seen = Boolean(c) && held.k > 0.8 && !(lead?.line.there); s.visible = seen; if (seen) { s.position.copy(place(c).at); s.scale.setScalar((0.17 + 0.03 * Math.sin(now / 260)) * smooth((held.k - 0.8) * 5)); } }); }
+    { const open = held && !held.leaving ? held.part.contacts.filter((c) => c.needs) : []; wanting.forEach((s, i) => { const c = open[i]; const seen = Boolean(c) && held.k > 0.8 && !(lead?.line.there) && !hands.does; s.visible = seen; if (seen) { s.position.copy(place(c).at); s.scale.setScalar(Math.min(1, held.size.length() / 2.2) * (0.17 + 0.03 * Math.sin(now / 260)) * smooth((held.k - 0.8) * 5)); } }); }
     { const heat = held?.warm.length ? held.heat ?? 0 : 0; hot.visible = heat > 0.02; cinder.intensity = 5 * heat * heat; if (hot.visible) { const b = new THREE.Box3(); held.part.warm.forEach((m) => b.expandByObject(m)); b.getCenter(hot.position); cinder.position.copy(hot.position); const s = b.getSize(new THREE.Vector3()).length(); hot.scale.setScalar(s * 1.5); hot.material.opacity = 0.6 * heat * heat; } }
     const draw = (d) => { if (lead) { const [a, b] = [place(lead.a), place(lead.b)]; lead.line.step(dt, a, b, d?.current ?? null); } }; for (const f of fronts) if (f.h !== held && kept.includes(f.h)) as(f.h, () => draw(f.does)); draw(does);
     { const p = touched && (!held || held.k > 0.95) ? touched : null; if (p) p.node.updateWorldMatrix(true, false); meter.step(dt, p?.pins.map((x) => x.at.clone().applyMatrix4(p.node.matrixWorld)) ?? null, right, front.clone().negate()); if (p) moving = true; }
@@ -247,9 +249,10 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
   // a whole made of parts out of these things and others: ``k`` how far it is together, ``to`` where that goes, ``pace`` a second
   let made = null;
   /** ``url`` or ``file``: the model of the whole; ``bodies``: [{label, name, from, ntd}] as in together.js. The old things step back into the dark; each part sets out from where it sits in them, the rest from beside. Comes together by itself. */
-  async function become({ url, file, bodies }) {
+  async function become({ url, file, bodies: told }) {
     apart(); const g = file ?? await loader.loadAsync(url); if (gone) return null; const bright = { ...room, dim: { value: 1 } }; const own = g.parser?.json?.asset?.extras?.device ? dress(g, "", bright) : null; if (own) own.stand.removeFromParent(); // a file of the stage's own form, or a model of a design as HS keeps it
     const shown = own ? piecesOf(own.thing) : bodiesOf(g); if (!own) for (const list of shown.values()) for (const m of list) if (/clear|glass/.test(m.material.name ?? "")) { m.material = clear(bright, m.material.color?.getHex?.() ?? 0x9fb8cc); m.renderOrder = 12; m.userData.clear = true; }
+    const bodies = [...told, ...[...shown.keys()].filter((l) => !told.some((b) => b.label === l)).map((l) => ({ label: l, name: l.replaceAll("_", " ") }))]; // what is drawn and in no paper stands there too, and is called so
     const deep = whole.max.z + 3.2; const at = new THREE.Vector3(0, 0, deep); const strange = [...new Set(bodies.filter((b) => b.from?.kind === "device" && !of(b.from.key)).map((b) => b.from.key))];
     const starts = (group, b) => {
       if (group.kind === "device") { const t = of(group.key); const p = t?.thing.parts.get(b.from.part); if (p?.meshes.length) return centre(p).getCenter(new THREE.Vector3()); if (t) return new THREE.Box3().setFromObject(t.stand).getCenter(new THREE.Vector3()); return new THREE.Vector3(-3.4, 0.5, deep + 0.4 - strange.indexOf(group.key) * 1.6); }

@@ -121,7 +121,7 @@ describe("devices of clear glass on the stage", () => {
   });
   it("tells why a part stays shut, and takes nothing out of it, plugs nothing in and offers nothing", async () => {
     const p = made(); const why = "High voltage inside. The capacitor can hold up to 5,000 V after the plug is out."; const shut = devices.map((d) => (d.key === "a" ? { ...d, modules: d.modules.map((m) => (m.id === "supply" ? { ...m, stays: why } : m)) } : d));
-    await open({ ...p, devices: shut }); await act(async () => { stage.args.onPick("a", "supply"); }); expect(screen.getByRole("status")).toHaveTextContent(`Power supply stays shut. ${why}`); expect(stage.api.take).not.toHaveBeenCalled(); expect(p.onTake).not.toHaveBeenCalled(); expect(p.onPick).toHaveBeenCalledWith("a:supply");
+    await open({ ...p, devices: shut }); await act(async () => { stage.args.onPick("a", "supply"); }); expect(screen.getByRole("status")).toHaveTextContent(`Power supply: not to be taken off or apart. ${why}`); expect(stage.api.take).not.toHaveBeenCalled(); expect(p.onTake).not.toHaveBeenCalled(); expect(p.onPick).toHaveBeenCalledWith("a:supply");
     fireEvent.click(screen.getByRole("button", { name: "Understood" })); expect(screen.queryByRole("status")).toBeNull();
     expect(staysShut(devices, [{ key: "a", danger: { modules: ["supply"], says: "It can kill." } }], "a", "supply")).toBe("It can kill."); expect(staysShut(devices, [], "a", "supply")).toBe("");
   });
@@ -131,5 +131,9 @@ describe("devices of clear glass on the stage", () => {
     fireEvent.change(knob, { target: { value: "3.4" } }); expect(says).toHaveTextContent("It goes on, but does not start."); expect(last()).toBe("holds"); fireEvent.change(knob, { target: { value: "4" } }); expect(says).toHaveTextContent("It gets what it asks for."); expect(last()).toBe("runs");
     fireEvent.change(knob, { target: { value: "5" } }); await waitFor(() => expect(says).toHaveTextContent("At 5.00 V it may have died. Above 4.4 V it is destroyed. Put it back to begin again.")); expect(knob).toBeDisabled(); expect(last()).toBe("may die");
     fireEvent.click(screen.getByRole("button", { name: "Put it back" })); await takeOut("a", "axis"); expect(await screen.findByRole("slider", { name: /Volts/ })).toBeEnabled(); expect(last()).toBe("off");
+  });
+  it("lets one choose a part by its name, for what lies covered and for whoever has no mouse", async () => {
+    const p = made(); await open(p); const list = screen.getByRole("combobox", { name: "Choose a part" }); expect([...list.querySelectorAll("optgroup")].map((g) => g.label)).toEqual(["old printer", "old router"]);
+    await act(async () => { fireEvent.change(list, { target: { value: "a\u0000axis" } }); }); expect(stage.api.take).toHaveBeenCalledWith("a", "axis", false); expect(p.onPick).toHaveBeenCalledWith("a:axis");
   });
 });

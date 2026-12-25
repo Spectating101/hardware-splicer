@@ -1,6 +1,6 @@
 /** What the stage says beside a part, out of the maps and HS's joins. No sentence is made up here, and no device is known. */
 
-export const partName = (m) => m.name.split(/:| \(/)[0];
+export const partName = (m) => m.name.split(/:| \(|, /)[0];
 export const partKey = (device, id) => `${device}/${id}`;
 
 /** "12 to 24 V, up to 1.1 A": the figures of a map, or "" where it has none. */
