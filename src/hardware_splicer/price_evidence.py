@@ -43,6 +43,8 @@ KEEP_S = 3 * 86400
 FOUND, ESTIMATE, NOT_CHECKED, WRONG = "found", "estimate", "not_checked", "wrong"
 UA = "Mozilla/5.0 (X11; Linux x86_64) HardwareSplicer-price-check/1.0"
 SHOPS = {"ruten.com.tw": "Ruten", "24h.pchome.com.tw": "PChome", "lcsc.com": "LCSC", "jlcpcb.com": "JLCPCB", "icshop.com.tw": "iCShop", "shopee.tw": "Shopee"}
+COMPARE = {"feebee.com.tw": {"s", "bid"}, "biggo.com.tw": {"s"}}  # sites that compare shops: the first step of the address of their search pages
+SPAN = 10  # the widest span of one real product with its variants among the pages read so far was 8 times
 BOUNDARY = ("Compares the parts list with what the shops' own pages said on the date given. It does not say that a seller is honest, that the part is in stock "
             "when you buy, or what delivery costs.")
 
@@ -78,7 +80,7 @@ def read_link(url: str) -> dict[str, Any]:
     if not path and not parts.query:
         return out | {"kind": "front page"}
     steps = [s for s in path.lower().split("/") if s]
-    if set(asked) & {"q", "k", "kw", "keyword", "keywords", "search", "s", "query"} or any(s in ("find", "search", "filter") for s in steps):
+    if set(asked) & {"q", "k", "kw", "keyword", "keywords", "search", "s", "query"} or any(s in ("find", "search", "filter") for s in steps) or steps[0] in COMPARE.get(shop, ()):
         return out | {"kind": "search"}
     if any(s in ("category", "categories", "product-category", "catalog", "parts") for s in steps) or ("collections" in steps and "products" not in steps):
         return out | {"kind": "list of products"}
@@ -301,6 +303,8 @@ def _page(url: str, get: Get) -> dict[str, Any]:
             currency = o.get("priceCurrency") or spec.get("priceCurrency") or currency
     if not prices and (p := _money(_meta(text, "product:price:amount") or _meta(text, "og:price:amount"))):
         prices, currency = [p], _meta(text, "product:price:currency") or _meta(text, "og:price:currency")
+    if len(prices) > 1 and max(prices) > SPAN * min(prices):  # a search page calls itself one product with offers from 199 to 99999: any price would "fit"
+        return _record(url, "not_checked", f"the page lists things from {min(prices):g} to {max(prices):g} {currency or ''}".rstrip() + ": that is a list, not one product")
     rate = NTD.get(str(currency or "").upper())
     return _record(url, "product", name=html.unescape(f"{name} {(product or {}).get('sku') or ''}").strip()[:300], mpn=str((product or {}).get("mpn") or "") or None,
                    ntd=[round(min(prices) * rate, 2), round(max(prices) * rate, 2)] if prices and rate else None,
@@ -492,6 +496,17 @@ def recorded(job: Path | str | None) -> tuple[dict[str, Any], dict[str, Any]]:
     return (_kept(Path(job) / ANSWERS), _kept(Path(job) / CHECKS)) if job is not None else ({}, {})
 
 
+def recorded_for(state: dict[str, Any], folder: Path) -> tuple[dict[str, Any], dict[str, Any]]:
+    """``recorded`` of a design that is worked on live: what HS itself read of a page stands before what lies on the desk, which the agent can write."""
+    answers, checks = recorded(folder)
+    if state.get("live") and state.get("id"):
+        from . import builds
+
+        own = recorded(builds.root() / str(state["id"]))
+        answers, checks = answers | own[0], checks | own[1]
+    return answers, checks
+
+
 def record_of(line: dict[str, Any], answers: dict[str, Any], checks: dict[str, Any]) -> dict[str, Any] | None:
     """What the shop said of the product a line links to."""
     if not (link := link_of(line)):
@@ -527,7 +542,9 @@ def check(job: Path | str | None, bom: Any) -> dict[str, Any]:
     if nameless := [str(q.get("part_number") or f"line {i}") for i, q in enumerate(bom if isinstance(bom, list) else [], 1)
                     if isinstance(q, dict) and bought(q) and not any(str(q.get(k) or "").strip() for k in ("item", "description", "name", "part"))]:
         failures.append(f"parts list: {', '.join(nameless[:12])}: only a code. Give each line `item`: what it is in plain English words (\"PIR motion sensor module\"); a person buys from this list")
-    return {"schema": SCHEMA, "ok": not failures, "failures": failures, "count": {s: sum(r["state"] == s for r in rows) for s in (FOUND, ESTIMATE, NOT_CHECKED, WRONG)},
+    unopened = sum(r["state"] == NOT_CHECKED for r in rows)
+    return {"schema": SCHEMA, "ok": not failures and not unopened, "says": "; ".join(filter(None, [f"{unopened} of {len(rows)} pages not opened" if unopened else "", f"{len(failures)} wrong" if failures else ""])) or "every bought line was looked at",
+            "failures": failures, "count": {s: sum(r["state"] == s for r in rows) for s in (FOUND, ESTIMATE, NOT_CHECKED, WRONG)},
             "lines": rows, "delivery": _delivery(bom, answers, checks), "margin": MARGIN, "claim_boundary": BOUNDARY}
 
 

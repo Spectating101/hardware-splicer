@@ -269,8 +269,11 @@ def tell_parts(state: dict[str, Any], answered: Any = None) -> None:
         if isinstance(answered, list):
             state["inside"] = request_parts.held(answered, owned, request_parts.said(req["goal"], idea))
         splice_record.fill(Path(state["job_dir"]), {"by": request_parts.BY, "devices": request_parts.read(owned, req["goal"], idea, state.get("inside"))})
-    except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError):
-        return
+        (state.get("broke") or {}).pop("parts", None)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError) as exc:
+        from . import own_fault
+
+        state["broke"] = {**(state.get("broke") or {}), "parts": own_fault.said("which parts of the old devices are used", exc, str(state.get("title") or ""))}
 
 
 def reading(goal: str, have: Any) -> dict[str, Any]:
@@ -1027,7 +1030,7 @@ def deliverables(state: dict[str, Any]) -> dict[str, Any]:
     return {"id": state["id"], "files": files(job), "parts": _parts(machine, owned, names, job, request.get("budget_ntd")), "measure_first": measure_first(state, machine),
             "wiring": wiring(job, machine), "assembly": _text(job / "design/assembly.md"), "test_first": _text(job / "design/test_procedure.md"),
             "decisions": _text(job / "design/decisions.md"), "research": _json(job / "design_research.json"), "form": _text(job / "design/form.md"),
-            "best_model": best_model(job), "buy_instead": buy_instead.look(machine, *price_evidence.recorded(job)) if machine else None, "tested": _scenarios(last.get("report") or {}), "failures": last.get("failures") or [],
+            "best_model": best_model(job), "buy_instead": buy_instead.look(machine, *price_evidence.recorded_for(state, job)) if machine else None, "tested": _scenarios(last.get("report") or {}), "failures": last.get("failures") or [],
             "rules": _rules(last.get("report") or {}), "beside": _beside(last.get("report") or {}), "not_tested": _untested(_asked_for(state), last.get("report") or {}), "machine_class": tests.get("class"),
             "gate_problems": (state.get("buildability_gate") or {}).get("problems") or [], "claim_boundary": BOUNDARY}
 
