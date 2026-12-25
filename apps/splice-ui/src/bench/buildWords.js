@@ -18,6 +18,7 @@ const TOOLS = {
   hs_tip_over: "checked that it does not fall over",
   hs_projected_light: "worked out the projected picture",
   hs_part_signal: "checked that each part gives the signal the program reads",
+  hs_part_confirm: "read a limit in a maker's data sheet",
   hs_shared_supply: "checked that one supply carries it all",
   hs_delay_chain: "added up the delays between the devices",
 };
