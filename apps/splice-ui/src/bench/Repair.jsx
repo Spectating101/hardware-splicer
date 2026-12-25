@@ -280,7 +280,8 @@ function Inside({ repair, marks, chosen, onPick }) {
     <section className="rp-inside" aria-labelledby="rp-inside-title"><h2 id="rp-inside-title">From the inside</h2>
       {repair.map ? <><p>{repair.known.near ? "HS has no map of such a thing. This is the nearest kind it knows, so its figures are not yours:" : "What HS knows of this kind of device, not of yours:"} {low(repair.known.map_name?.replace(/\s*\[made by HS.*\]$/, "") ?? "")}. <a href={mapAddress(repair.map)}>Everything on this map</a></p>
         <div className="rp-stage" data-drawn={Boolean(map?.drawn?.glb) || undefined}>{map ? <Suspense fallback={<p className="bd-quiet">Loading…</p>}><DeviceView map={map} marks={marks} chosen={chosen} onPick={onPick} /></Suspense> : <p className="bd-quiet">Loading…</p>}</div></>
-        : <><p>HS has no map of such a thing. This is what the photographs show.</p>{/\d/.test(repair.known.name) && <HaveItLookedUp name={repair.known.name} kind={repair.known.kind} />}</>}
+        : <p>HS has no map of such a thing. This is what the photographs show.</p>}
+      {(!repair.map || repair.known.near) && /\d/.test(repair.known.name) && <HaveItLookedUp name={repair.known.name} kind={repair.known.kind} />}
       {repair.map && !map?.drawn?.glb && <ul className="rp-list" aria-label="Its parts">{repair.inside.filter((m) => !m.gone).map((m) => <li key={m.id}><button type="button" aria-pressed={m.id === chosen} data-mark={marks[m.id]} onClick={() => onPick(m.id === chosen ? null : m.id)}><strong>{m.name}</strong><span>{MARK[marks[m.id]] ?? ""}</span></button></li>)}</ul>}
       {part && <div className="rp-part"><h3>{part.name}</h3><p>{part.function}</p>{part.stays && <p className="rp-shut">{part.stays}</p>}<button type="button" className="bd-link" onClick={() => onPick(null)}>Show everything again</button></div>}
       {flows.length > 0 && <details className="rp-flows" open={Boolean(chosen) || !repair.map || undefined}><summary>What feeds what</summary><ul>{flows.map((f, i) => <li key={i} data-what={f.what.split(" ")[0]}><span>{name(f.from)}</span><i aria-hidden="true" /><span>{name(f.to)}</span><em>{f.what}</em></li>)}</ul></details>}
@@ -309,11 +310,11 @@ function Search({ repair, busy, lookers, who, act }) {
   if (find.end === "nothing") return repair.look && !repair.asked ? <section className="rp-end"><h2>What is wrong with it?</h2><p>{repair.strange?.some((s) => s.on) ? find.says : "HS did not find in your words what does not work. Press it below, or what it does that it should not."}</p></section> : null;
   if (find.next) return <><p className="rp-state">{find.says}{find.two ? " One fault alone does not explain it, so HS thinks of two." : ""}</p><Step step={find.next} id={id} inside={repair.inside} busy={busy} onAnswer={answer} /></>;
   if (find.end === "mended") return <section className="rp-end is-good"><h2>It works again</h2>{find.fault && <p>It was {find.fault.what}.</p>}</section>;
-  if (find.end === "one of") return <section className="rp-end"><h2>{find.says.split(". ")[0]}.</h2><p>{find.says.split(". ").slice(1).join(". ")}</p>
+  if (find.end === "one of") return <section className="rp-end"><h2>{find.says}</h2><p>{find.more}</p>
     <ul className="rp-each">{find.left.filter((f) => f.points === Math.max(...find.left.map((x) => x.points))).map((f, i) => <li key={f.id}><details open={i === 0 || undefined}><summary>{cap(f.what)}</summary>{f.why && <p>{f.why}</p>}{mend(f)}</details></li>)}</ul>
     {repair.asked ? ask({ more: true }, "Look for a step that settles it") : ask({ again: true }, "Work out how to tell them apart")}</section>;
-  if (find.end === "cannot tell") return <section className="rp-end"><h2>HS cannot tell</h2><p>{find.says}</p>{ask({ more: true }, "Think again, with everything you found")}</section>;
-  return <section className="rp-end" data-end={find.end}><h2>{find.says}</h2>{find.fault.why && <p>{find.fault.why}</p>}<Because rows={find.fault.because.filter((b) => b.for)} />{find.end !== "workshop" && mend(find.fault)}
+  if (find.end === "cannot tell") return <section className="rp-end"><h2>{find.says}</h2><p>{find.more}</p>{ask({ more: true }, "Think again, with everything you found")}</section>;
+  return <section className="rp-end" data-end={find.end}><h2>{find.says}</h2>{find.fault.why && <p>{find.fault.why}</p>}{find.more && <p className="rp-state">{find.more}</p>}<Because rows={find.fault.because.filter((b) => b.for)} />{find.end !== "workshop" && mend(find.fault)}
     {repair.asked && find.left.length > 1 && ask({ more: true }, "Look for a step that makes it sure")}</section>;
 }
 

@@ -98,7 +98,7 @@ def test_a_part_that_stays_shut_is_neither_opened_nor_measured_and_ends_the_way_
     assert not [s for s in found["ways"].values() if s["at"].get("module") == part and not ff.refused(s, oven)]
     assert found["next"] is None or found["next"]["at"].get("module") != part
     one = ff.find(oven, {part: "dead"}, faults=[_fault(on=part, stops=[part], may=[])], steps=[_step(outcomes=[{"id": "a", "say": "x", "clears": [], "points": ["f"]}, {"id": "b", "say": "y", "clears": ["f"], "points": []}])], answers=[{"step": "s", "outcome": "a"}])
-    assert one["end"] == "workshop" and "workshop" in one["says"]
+    assert one["end"] == "workshop" and "workshop" in one["more"]
 
 
 def test_no_unsafe_step_is_ever_the_next_one():
@@ -176,6 +176,12 @@ def test_every_swap_of_a_supply_carries_the_word_about_its_volts():
     assert "same volts" in next(r for r in blind["left"] if r["id"] == "f")["care"]
     seen = ff.find(_map("wifi-router"), said, faults=[fault], steps=steps, answers=[{"step": "map:volts:power_brick"}, {"step": "map:volts:main_board"}], labels=[{"module": "power_brick", "v": 5, "says": "OUTPUT 5V 2.5A"}])
     assert "OUTPUT 5V 2.5A" in seen["next"]["care"]
+
+
+def test_a_board_with_a_socket_is_no_supply_to_be_warned_of():
+    fault = _fault(on="charging_board", may=["charging_board"], mend={"do": "swap", "skill": "screwdriver", "minutes": 60})
+    got = ff.find(_map("phone-android-cracked"), {"charging_board": "dead"}, faults=[fault], answers=[FLAT])
+    assert "care" not in next(r for r in got["left"] if r["id"] == "f")
 
 
 # ---------------------------------------------------------------------------------------------------------------- readings

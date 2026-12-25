@@ -588,9 +588,9 @@ def with_labels(steps: Iterable[dict[str, Any]], labels: Iterable[dict[str, Any]
     return [{**s, "should": _should(None, by[s["at"]["module"]], "", [])} if s["do"] == "volts" and not s.get("should") and (s.get("at") or {}).get("module") in by else s for s in steps]
 
 
-def supply_care(part: str | None, g: dict[str, Any], labels: Iterable[dict[str, Any]]) -> str:
-    """What HS says to every swap of a supply, whoever proposed it: the wrong one destroys the thing. Empty where the part is none."""
-    if part not in g["sources"]:
+def supply_care(part: str | None, supplies: Iterable[str], labels: Iterable[dict[str, Any]]) -> str:
+    """What HS says to every swap of a supply or a battery, whoever proposed it: the wrong one destroys the thing. Empty where the part is none."""
+    if part not in supplies:
         return ""
     own = next((x for x in labels if x.get("module") == part and x.get("v")), None)
     same = "Only with one that has the same volts, at least the same amps, the same plug and the same pole in its middle as its own label says. The wrong volts destroy the thing."
@@ -616,7 +616,7 @@ def find(whole: dict[str, Any], said: dict[str, str], *, faults: Iterable[dict[s
     [{danger, say}]. ``strange``: what the thing does that it should not (``STRANGE``), where nothing has stopped working. ``battery``: there is one, whatever the map says. ``end`` is None while there is a next step, else one of: nothing (nobody said what does not work), stop (a danger comes
     first), found (an answer points at this one), left (one is left, by elimination only), workshop (it lies where HS leads nobody), one of (several HS cannot tell apart), cannot tell, mended."""
     answers, faults, steps = list(answers), list(faults), list(steps)
-    base: dict[str, Any] = {"schema": SCHEMA, "end": None, "says": "", "next": None, "fault": None, "stop": None, "left": [], "out": [], "refused": [], "two": False}
+    base: dict[str, Any] = {"schema": SCHEMA, "end": None, "says": "", "more": "", "next": None, "fault": None, "stop": None, "left": [], "out": [], "refused": [], "two": False}
     settled = {a["settled"] for a in answers if a.get("settled")}
     gate = next((a for a in answers if a.get("step") == GATE), None)
     strange = list(strange)
@@ -640,7 +640,7 @@ def find(whole: dict[str, Any], said: dict[str, str], *, faults: Iterable[dict[s
     for r in left:
         if r["on"] in shut:
             r["shut"] = shut[r["on"]]
-        if (r.get("mend") or {}).get("do") == "swap" and (care := supply_care(r["on"], g, labels)):
+        if (r.get("mend") or {}).get("do") == "swap" and (care := supply_care(r["on"], shut, labels)):
             r["care"] = care
     base |= {"left": left, "out": [r for r in rows if not r["in"]], "refused": [{"id": s["id"], "say": s["say"], "why": why} for s in ways if (why := refused(s, whole, inside))], "two": two, "ways": {s["id"]: s for s in (FIRST, *ways)}}
     if won := next((a for a in answers if a.get("helped")), None):
@@ -648,10 +648,10 @@ def find(whole: dict[str, Any], said: dict[str, str], *, faults: Iterable[dict[s
     if any(o["id"] == a.get("outcome") and o.get("works_again") for s in ways for a in answers if a.get("step") == s["id"] for o in s.get("outcomes") or []):
         return {**base, "end": "mended", "says": "It works again.", "fault": next(iter(_focus(left)), None)}
     if not left:
-        return {**base, "end": "cannot tell", "says": "HS cannot tell from this. Everything it thought of is ruled out by what you saw and measured: it is something else, or one answer is not as it seemed."}
+        return {**base, "end": "cannot tell", "says": "HS cannot tell from this.", "more": "Everything it thought of is ruled out by what you saw and measured: it is something else, or one answer is not as it seemed."}
     one = left[0] if left[0]["sure"] and not (len(left) > 1 and left[1]["sure"] and left[1]["points"] >= left[0]["points"]) else None
     step = None if one else next_step(rows, ways, answers, g, whole, inside)
-    if step and step["do"] == "swap" and (care := supply_care((step.get("at") or {}).get("module"), g, labels)):
+    if step and step["do"] == "swap" and (care := supply_care((step.get("at") or {}).get("module"), shut, labels)):
         step = {**step, "care": care}
     if step:
         return {**base, "says": f"{len(left)} things can still be at fault." if len(left) > 1 else "One thing is left. One more step shows whether it is that.", "next": step}
@@ -659,12 +659,12 @@ def find(whole: dict[str, Any], said: dict[str, str], *, faults: Iterable[dict[s
     if one is None and len(top) == 1:
         one = top[0]
     if one is None:
-        return {**base, "end": "one of", "left": [*cheapest(top, whole), *(r for r in left if r not in top)], "says": f"HS cannot tell these {len(top)} apart from here. Begin with the one that is cheapest to try." if len(top) > 1 else ""}
+        return {**base, "end": "one of", "left": [*cheapest(top, whole), *(r for r in left if r not in top)], "says": f"HS cannot tell these {len(top)} apart from here.", "more": "Begin with the one that is cheapest to try."}
     if one["on"] in stays(whole):
-        return {**base, "end": "workshop", "fault": one, "says": f"At fault, as far as HS can tell from outside: {one['what']}. {shut[one['on']]} A workshop takes over here, or the collection for old appliances."}
+        return {**base, "end": "workshop", "fault": one, "says": f"At fault, as far as HS can tell from outside: {one['what']}.", "more": f"{shut[one['on']]} A workshop takes over here, or the collection for old appliances."}
     others = len(left) - 1
+    rest = f"{others} other thing{' is' if others == 1 else 's are'} not ruled out." if others else ""
     if one["points"]:
-        says = f"At fault: {one['what']}." if not others else f"Most likely: {one['what']}. {others} other thing{' is' if others == 1 else 's are'} not ruled out."
-    else:
-        says = f"Only this is left: {one['what']}. Nothing you saw or measured points at it: it is what remains." if not others else f"First in line: {one['what']}. Nothing you saw points at it."
-    return {**base, "end": "found" if one["points"] else "left", "says": says, "fault": one}
+        return {**base, "end": "found", "says": f"{'Most likely' if others else 'At fault'}: {one['what']}.", "more": rest, "fault": one}
+    nothing = "Nothing you saw or measured points at it."
+    return {**base, "end": "left", "says": f"{'First in line' if others else 'Only this is left'}: {one['what']}.", "more": f"{nothing} {rest}" if others else f"{nothing} It is what remains.", "fault": one}
