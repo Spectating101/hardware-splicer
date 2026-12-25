@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Icon } from "./icons.jsx";
+import { BuyInstead } from "./Reading.jsx";
 import { shortName } from "./splice.js";
 
 const SAYS = { reckoned: "Holds by the design's own figures", fits: "It fits", refused: "Refused", not_known: "Not known", missing: "Something is missing", open: "Still needed" };
@@ -85,10 +86,10 @@ export function JoinSheet({ row, onClose, onJoin, onPart, onAdd, busy, error }) 
   );
 }
 
-/** Before anything is drawn: what is known already. Each used part with what it needs, and the nearest thing at hand with its verdict. */
-export function KnownSoFar({ goal, rows, onPick }) {
+/** Before anything is drawn: what is known already. Whether it can be bought finished, then each used part with what it needs, and the nearest thing at hand with its verdict. */
+export function KnownSoFar({ goal, rows, onPick, bought }) {
   const needs = rows.filter((r) => r.need);
-  return <div className="bd-drawn"><div className="dk-known"><p className="bd-goal">{goal}</p>
+  return <div className="bd-drawn"><div className="dk-known">{bought?.answer ? <BuyInstead answer={bought} /> : <p className="bd-goal">{goal}</p>}
     {needs.length === 0 ? <p className="bd-quiet">Nothing is drawn yet. What is made shows up here, piece by piece.</p> : <>
       <h2>Known so far</h2>
       <ul>{needs.map((r) => { const n = r.need; const near = r.join ? null : n.sources?.find((s) => s.missing) ?? n.sources?.[0]; return <li key={r.key}><button type="button" onClick={() => onPick(r.key)}>

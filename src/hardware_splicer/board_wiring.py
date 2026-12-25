@@ -149,6 +149,7 @@ class Wiring:
         self.series: list[tuple[int, int, str]] = []
         self.unknown_pins: list[str] = []
         self.links = 0
+        self.rows: list[tuple[int, int]] = []
         self.cells: list[str] = []
         for c in connections:
             if not isinstance(c, dict):
@@ -254,6 +255,7 @@ class Wiring:
             return
         self.links += 1
         i, j = self._end(a), self._end(b)
+        self.rows.append((i, j))
         if by:
             self.series.append((i, j, by))
         else:
@@ -327,6 +329,10 @@ class Wiring:
             return None
         got = ls.volts_of(line)
         return got[2] if got else None
+
+    def blind(self) -> int:
+        """Connections with no pin at either end that HS has figures for."""
+        return sum(self.pin[i] is None and self.pin[j] is None for i, j in self.rows)
 
     def strangers(self) -> list[str]:
         """Boards of the list that are wired and that HS has no pins for."""
@@ -691,7 +697,7 @@ def check(bom: Any, connections: list[dict[str, Any]] | None = None, *, words: s
     place = {id(b): i for i, b in enumerate(bom or [])}
     for r in rows:
         r["at"] = [{**a, "line": place.get(id(a["line"]))} for a in r["at"]]
-    return {"schema": "hardware_splicer.board_wiring.v1", "connections": w.links, "parts": [{"part": _title(b), "line": place.get(id(b)), "id": e["id"], "wired": id(b) in met} for b, e in pairs], "rows": [{k: v for k, v in r.items() if k != "keys"} for r in rows],
+    return {"schema": "hardware_splicer.board_wiring.v1", "connections": w.links, "unjudged": w.blind(), "parts": [{"part": _title(b), "line": place.get(id(b)), "id": e["id"], "wired": id(b) in met} for b, e in pairs], "rows": [{k: v for k, v in r.items() if k != "keys"} for r in rows],
             "wrong": sum(r["level"] == "wrong" for r in rows), "ask": sum(r["level"] == "ask" for r in rows), "pins_not_known": w.unknown_pins, "not_confirmed": _estimates(w), "claim_boundary": BOUNDARY}
 
 

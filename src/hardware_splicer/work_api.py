@@ -72,7 +72,7 @@ def _whole(state: dict[str, Any], s: work_session.Session | None, choices: bool 
     last = next((e for e in reversed(s.events) if e["kind"] == "state"), {})
     who = {"id": a["agent"]["id"], "say": a["agent"]["label"], "model": a["agent"]["model"], "can": a["agent"]["can"]} if a["agent"] and not a["outside"] else {"id": "", "say": a["outside"]} if a["outside"] else None
     return {"state": "working" if s.state != "resting" else "stopped" if last.get("state") == "stopped" else "waiting" if s.events else "none", "who": who, "since": a["since"], "now": _now(s), "doing": _doing(s), "last": a["last"],
-            "says": [_spoken(e) for e in s.events if e["kind"] in SPOKEN][-200:], "changed": next((e["n"] for e in reversed(s.events) if e["kind"] in ("file", "change")), 0), "unkept": a["changed"], "build": a["build"], "waiting": a["waiting"],
+            "says": [_spoken(e) for e in s.events if e["kind"] in SPOKEN][-200:], "changed": next((e["n"] for e in reversed(s.events) if e["kind"] in ("file", "change")), 0), "unkept": a["changed"], "build": a["build"], "waiting": a["waiting"], "first": s.meta.get("first"),
             "judged": {k: a["judged"].get(k) for k in ("at", "says", "faults", "checks", "set_aside")} if a["judged"] else None, "used": a["used"], **({"choices": _choices()} if choices else {})}
 
 

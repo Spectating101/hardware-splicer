@@ -251,18 +251,21 @@ def status(state: dict[str, Any], now: float | None = None) -> dict[str, Any]:
         if said["kind"] == "working":  # the page has a list of steps already; this is the one thing it does not know
             said["line"] = line_says(state.get("line"), time.time() if now is None else now) or None
         return said
-    except (KeyError, TypeError, ValueError, AttributeError):
+    except Exception as exc:  # noqa: BLE001 - one bad record must not take the page, and it is told as what it is
+        from . import own_fault
+
+        own_fault.write_down("how this one stands", exc, str(state.get("id") or ""))
         return {"kind": "failed" if state.get("state") != "running" else "working", "says": "HS cannot read all of this one's record; it may be from another version.", "next": "Open it, or start it again.", "until": None, "do": ["open", "again"]}
 
 
 def _status(state: dict[str, Any], now: float | None = None) -> dict[str, Any]:
     now = time.time() if now is None else now
     where, stage, job = state.get("state"), state.get("stage"), Path(str(state.get("job_dir") or "."))
-    from . import not_finished, second_reading
+    from . import not_finished, papers, second_reading
 
     result, idea = state.get("result") or {}, state.get("idea") or {}
     reading = second_reading.of(state)
-    known = f" {second_reading.count(reading['known'], 'serious fault')} {'is' if reading['known'] == 1 else 'are'} known in it." if reading["known"] else ""
+    known = f" {second_reading.count(reading['known'], 'serious fault')} {'is' if reading['known'] == 1 else 'are'} known in it." if reading["known"] else f" {second_reading.LOST}" if reading.get("lost") else ""
     has_design = (job / "design/machine.json").is_file()
     wait = state.get("wait") or {}
 
@@ -271,6 +274,8 @@ def _status(state: dict[str, Any], now: float | None = None) -> dict[str, Any]:
 
     if state.get("kept"):
         standing = state.get("standing") or {}
+        if gone := not_finished.open_points(state, reading):
+            return out("unfinished", f"Not finished. {not_finished.line(gone)}", " ".join(p["next"] for p in gone), ["open", "again"])
         return out("finished", str(standing.get("says") or "Kept.").rstrip(".") + ".", standing.get("why"), ["open", "again"])
     if where == "running":
         if (job / OWN).exists():
@@ -312,6 +317,8 @@ def _status(state: dict[str, Any], now: float | None = None) -> dict[str, Any]:
         elif state.get("turns"):
             says = says.replace("starts by itself", "goes on by itself")
         return out("waiting", says, "Nothing to do. If you are in a hurry, hand it to your own agent.", ["now", "own_agent", "stop"], until)
+    if not has_design and (gone := [p for p in papers.missing(state) if p["kind"] == "design"]):
+        return out("unfinished", f"Not finished. {gone[0]['says'].replace('t', 'T', 1)}. HS has had one of this.", gone[0]["next"], ["now", "own_agent", "again"])
     if stage == "refused":
         return out("refused", idea.get("verdict_why") or "HS does not make this.", "Ask for something else.", ["again"])
     if stage == "stopped":
@@ -566,7 +573,7 @@ NO_TOOL = re.compile(r"(?:arduino-cli|step harness) not found|this simavr step h
 
 
 def _check(state: dict[str, Any], journal: Any, lease: int, folder: Path, by: str = "your own agent") -> None:
-    from . import buildability_gate, machine_agent_loop as al
+    from . import buildability_gate, machine_agent_loop as al, papers
 
     job = Path(state["job_dir"])
     try:
@@ -574,10 +581,10 @@ def _check(state: dict[str, Any], journal: Any, lease: int, folder: Path, by: st
         if (folder / "notes.md").is_file() and not (folder / "notes.md").is_symlink():
             shutil.copy2(folder / "notes.md", job / "design_notes.md")
         if (folder / "reviews").is_dir():  # the readings its agent had made are part of what is known of this design
-            shutil.rmtree(job / "reviews", ignore_errors=True)
-            shutil.copytree(folder / "reviews", job / "reviews", ignore=shutil.ignore_patterns("pack"))
+            papers.copy_readings(folder / "reviews", job)
         al.ask_shops(job, job / "design")
         verdict = al.run_suite(job, job / "design")
+        papers.looked_anew(job, "prices", "tests", "design")
         failures = verdict.get("failures") or []
         if gone := [f for f in failures if NO_TOOL.search(str(f))]:  # said of this machine, not of the design (a sound one was shown as failing two tests, 24 Dec 2026)
             raise RuntimeError(f"HS's own tools were not found, so nothing was tested: {gone[0]}. The design is as it was; bring it back once that is mended")
@@ -638,6 +645,10 @@ def watch(every_s: float = 60.0) -> None:
         return
 
     def loop() -> None:
+        from . import papers
+
+        with contextlib.suppress(Exception):
+            papers.at_start()
         while True:
             time.sleep(every_s)
             with contextlib.suppress(Exception):  # one bad record must not stop the others from ever starting

@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .agent_run_receipts import AgentRunReceipts, RunConflict, RunUnavailable
-from . import allowance, build_flow, build_time, buy_instead, claude_designer, device_names, household, idea_reader, not_finished, owned_parts, price_evidence, request_parts, second_reading, splice_ask, splice_facts, splice_joins, splice_lines, splice_record, stoppable, whole_bill
+from . import allowance, build_flow, build_time, buy_instead, claude_designer, device_names, household, idea_reader, not_finished, owned_parts, papers, price_evidence, request_parts, second_reading, splice_ask, splice_facts, splice_joins, splice_lines, splice_record, stoppable, whole_bill
 from .build_flow import first_answer as _first
 from .state_paths import state_dir
 
@@ -269,8 +269,11 @@ def tell_parts(state: dict[str, Any], answered: Any = None) -> None:
         if isinstance(answered, list):
             state["inside"] = request_parts.held(answered, owned, request_parts.said(req["goal"], idea))
         splice_record.fill(Path(state["job_dir"]), {"by": request_parts.BY, "devices": request_parts.read(owned, req["goal"], idea, state.get("inside"))})
-    except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError):
-        return
+        (state.get("broke") or {}).pop("parts", None)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError) as exc:
+        from . import own_fault
+
+        state["broke"] = {**(state.get("broke") or {}), "parts": own_fault.said("which parts of the old devices are used", exc, str(state.get("title") or ""))}
 
 
 def reading(goal: str, have: Any) -> dict[str, Any]:
@@ -533,6 +536,7 @@ def recheck(build_id: str) -> dict[str, Any]:
     ptj.refresh_suite(job)
     al.ask_shops(job, job / "design")
     verdict = al.run_suite(job, job / "design")
+    papers.looked_anew(job, "prices", "tests")
     failures = verdict.get("failures") or []
     result = state.get("result") or {}
     state["result"] = {**result, "ok": bool(verdict.get("ok")), "result": verdict,
@@ -792,6 +796,7 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, roles: dict[str, A
         state.update(state="error", error=f"The build stopped on an error: {type(exc).__name__}: {str(exc)[:300]}", finished_at=time.time())
         journal.save(state)
     finally:
+        papers.looked_anew(job, "design", "prices", "tests")  # this run made them anew, or HS took them away itself
         try:
             _hand_over(state, journal)
         finally:
@@ -1003,10 +1008,11 @@ def coverage(state: dict[str, Any]) -> dict[str, Any]:
     review = result.get("review")
     reading = second_reading.of(state)
     words = f"kept {state['slug']}" if state.get("kept") else " ".join(re.findall(r"\w+", str(request.get("goal") or "").lower()))
+    points = not_finished.open_points(state, reading)
     return {"tested": bool(tests.get("class")), "untested": len(left := _untested(_asked_for(state), (result.get("result") or {}).get("report") or {})),
             "main_job_untested": any(n.get("kind") == "main_job" for n in left),
             "review": {"blocking": review.get("blocking")} if isinstance(review, dict) else None,
-            "known_faults": reading["known"], "unfinished": any(p["blocks"] for p in not_finished.open_points(state, reading)),
+            "known_faults": reading["known"], "unfinished": any(p["blocks"] for p in points), "lost": any(p["kind"] == "papers" for p in points),
             "asks": hashlib.sha256(words.encode()).hexdigest()[:12], "after": state.get("after")}
 
 
@@ -1024,7 +1030,7 @@ def deliverables(state: dict[str, Any]) -> dict[str, Any]:
     return {"id": state["id"], "files": files(job), "parts": _parts(machine, owned, names, job, request.get("budget_ntd")), "measure_first": measure_first(state, machine),
             "wiring": wiring(job, machine), "assembly": _text(job / "design/assembly.md"), "test_first": _text(job / "design/test_procedure.md"),
             "decisions": _text(job / "design/decisions.md"), "research": _json(job / "design_research.json"), "form": _text(job / "design/form.md"),
-            "best_model": best_model(job), "buy_instead": buy_instead.look(machine, *price_evidence.recorded(job)) if machine else None, "tested": _scenarios(last.get("report") or {}), "failures": last.get("failures") or [],
+            "best_model": best_model(job), "buy_instead": buy_instead.look(machine, *price_evidence.recorded_for(state, job)) if machine else None, "tested": _scenarios(last.get("report") or {}), "failures": last.get("failures") or [],
             "rules": _rules(last.get("report") or {}), "beside": _beside(last.get("report") or {}), "not_tested": _untested(_asked_for(state), last.get("report") or {}), "machine_class": tests.get("class"),
             "gate_problems": (state.get("buildability_gate") or {}).get("problems") or [], "claim_boundary": BOUNDARY}
 

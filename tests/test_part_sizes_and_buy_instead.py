@@ -8,7 +8,7 @@ from hardware_splicer import builds, buy_instead, not_finished as nf, part_sizes
 
 URL = "https://shop.example/heatsink"
 SINK = {"part_number": "HSK-1", "item": "aluminium heatsink for TO-220", "qty": 2, "unit_price_ntd": 1, "source": URL, "size_mm": [20, 15, 10], "size_page_says": "15*10*20MM"}
-SAID = {URL: {"state": "product", "name": "TO-220 散熱片 15*10*20MM", "ntd": [1.0, 1.0]}}
+SAID = {URL: {"state": "product", "name": "TO-220 散熱片 15*10*20MM / 25*23*16MM", "ntd": [1.0, 1.0]}}  # two sizes in one name: the line has to say which
 CLEAR = {"what": "Fit", "state": "clear", "says": "no two of the 4 solids in the model run into each other", "faults": []}
 
 
@@ -39,7 +39,7 @@ def test_a_part_drawn_smaller_than_it_is_sold_is_a_fault_and_one_tick_needs_all_
     assert row["state"] == "not_known" and row["says"] == "clear in the model; the size of 1 part is assumed" and row["assumed"] == ["aluminium heatsink for TO-220"]
     assert part_sizes.on(CLEAR, None)["state"] == "not_known"
     clash = {**CLEAR, "state": "faults", "faults": ["a runs into b"]}
-    assert part_sizes.on(clash, _held()) == clash
+    assert part_sizes.on(clash, _held())["faults"] == clash["faults"] and part_sizes.on(clash, _held())["state"] == "faults"
 
 
 def test_a_kept_answer_of_the_fit_check_is_held_to_the_sizes_of_today(tmp_path):
@@ -71,6 +71,12 @@ def test_a_finished_product_counts_once_hs_saw_its_page_and_price():
     assert _look({**SUPPLY, "unit_price_ntd": 200}, checks=SEEN)["state"] == "unseen"  # another price than the page asks
     assert _look({**SUPPLY, "does": "surely"}, checks=SEEN)["state"] == "unseen"
     assert buy_instead.point(_look({**SUPPLY, "does": "part", "lacks": "no plug for the phone"}, checks=SEEN), None) is None
+    assert "no more than building" not in point["next"]
+    tie = buy_instead.point(_look(SUPPLY, checks={SUPPLY["source"]: {**SEEN[SUPPLY["source"]], "delivery_ntd": 60.0}}), 960)
+    assert "NT$960 with delivery" in tie["says"] and "no more than building" in tie["next"]  # a tie goes to buying
+    rough = buy_instead.look({"buy_instead": {"need": "feed it", "answer": "build", "build_ntd": 1000, "found": [SUPPLY]}}, {}, SEEN)
+    assert rough["need"] == "feed it" and "about NT$1,000" in buy_instead.point(rough, None)["says"]
+    assert buy_instead.look({"buy_instead": {"build_ntd": "cheap", "found": [SUPPLY]}}, {}, SEEN)["build_ntd"] is None
     none = buy_instead.point(_look(), None)
     assert not none["blocks"] and "bench supply" in none["says"]
     for odd in ("yes", [], {"found": "none"}, {"found": ["a"], "searched": 3}):

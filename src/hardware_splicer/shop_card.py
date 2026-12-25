@@ -98,8 +98,12 @@ def look(url: str, get: pe.Get = pe.web_get) -> dict[str, Any]:
         return out | {"why": f"this is the shop's {ref['kind']}, not a product"}
     try:
         got = _ruten(url, ref["id"], get) if ref["shop"] == "Ruten" and ref["id"] else _yahoo(url, get) if "bid.yahoo.com" in url else _any(url, get)
-    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+    except (OSError, ValueError) as exc:
         return out | {"why": str(exc)[:200] or type(exc).__name__}
+    except (KeyError, TypeError, AttributeError) as exc:
+        from . import own_fault
+
+        return out | {"why": own_fault.said("this shop's page", exc, url)}
     got["pictures"] = list(dict.fromkeys(u if u.startswith("http") else "https:" + u for u in got["pictures"] if u and not re.search(r"\.gif|logo|icon|/s\.gif", u)))[:PICTURES * 2]
     return out | got
 

@@ -306,6 +306,45 @@ def test_nobody_is_let_in_where_the_program_is_there_but_walls_are_forbidden(tmp
     assert "does not let a program make walls" in work_wall.ready()
 
 
+def test_the_first_turn_of_a_new_project_is_one_question_and_the_person_says_go_on(project, monkeypatch):
+    from hardware_splicer import price_evidence, work_api, work_judge
+
+    looked, heard = [], []
+    monkeypatch.setattr(work_judge, "look", lambda s: looked.append(1))
+    monkeypatch.setattr(price_evidence, "look_kept", lambda url, get, cache: price_evidence._record(url, "not_checked", "no answer from the shop"))
+    ann = Fake("ann")
+    ann.say = lambda text, pictures: heard.append(text) or Fake.say(ann, text, pictures)
+    work_agents.add(ann)
+    state = builds.start({"goal": "A box that runs an old phone without its battery", "have": [{"name": "Xiaomi 11 Lite 5G"}], "work": "session"})
+    s = work_session.of(state)
+    s.set_up(state)
+    assert s.meta["first"] == "open"
+    s.say(state, """RUN: echo '{"buy_instead": {"answer": "build", "why": "none has the plug", "searched": ["x"], "found": [{"item": "A bench supply", "source": "https://shop.example.com/psu", "unit_price_ntd": 900, "does": "all"}]}}' > design/machine.json""")
+    rests(s)
+    assert "THIS TURN IS ONLY ONE QUESTION" in heard[0] and "Draw nothing" in heard[0]
+    got = work_api._whole(state, s, choices=False)
+    assert got["first"] == "asked" and got["state"] == "waiting" and not looked  # nothing is drawn, so there is nothing to judge
+    until(s, lambda: any("HS opened the 1 page named: none is a product at the price given" in e["says"] for e in s.events))
+    s.say(state, "Go on with what you propose.")
+    rests(s)
+    assert "The person has read your first answer" in heard[1] and "ONLY ONE QUESTION" not in heard[1] and s.meta["first"] == "done"
+    s.say(state, "Make it red.")
+    rests(s)
+    assert "first answer" not in heard[2]
+
+
+def test_a_look_that_breaks_is_told_in_the_conversation(project, monkeypatch):
+    from hardware_splicer import work_judge
+
+    work_agents.add(Fake("ann"))
+    s = work_session.of(project)
+    monkeypatch.setattr(work_judge, "look", lambda s: {}["gone"])
+    s.say(project, "RUN: echo x > design/notes.txt")
+    rests(s)
+    until(s, lambda: any("HS's own check of what lies on the desk broke" in e["says"] for e in s.events))
+    assert s.about()["judged"]["checks"][0]["state"] == "broke"
+
+
 def test_no_agent_is_named_in_the_core():
     src = Path(work_session.__file__).parent
     for name in ("work_session", "work_brief", "work_words", "work_wall", "work_web", "work_judge", "work_door", "work_api"):
@@ -532,7 +571,7 @@ def test_hs_runs_kicad_itself_on_what_the_agent_drew(tmp_path):
     (at / "short.kicad_pcb").write_text(head + edge + pad("P1", 5, 1) + pad("P2", 15, 1) + pad("P3", 10, 2) + track + ")")
     (at / "torn.kicad_pcb").write_text("(kicad_pcb (vers")
     good, short, torn = work_judge._kicad(tmp_path)
-    assert good["state"] == "clear" and short["state"] == "faults" and torn["state"] == "not_known"
+    assert good["state"] == "clear" and short["state"] == "faults" and torn["state"] == "faults" and "KiCad cannot open it" in torn["faults"][0]
     assert work_judge._kicad(at) == []
 
 
@@ -562,11 +601,14 @@ def test_hs_measures_the_model_itself_once_for_each_file(tmp_path, monkeypatch):
     def run(argv, **how):
         ran.append(argv)
         clash = [{"a": "box/lid", "b": "box/knob_1", "kind": "overlap", "overlap_mm3": 12.5}] if model.read_text() == "bad" else []
-        return type("R", (), {"stdout": json.dumps({"summary": {"parts": 4 if model.read_text() != "empty" else 0}, "fit": {"pairs": clash, "loose_parts": []}}) if model.read_text() != "torn" else ""})()
+        return type("R", (), {"stdout": json.dumps({"summary": {"parts": 4 if model.read_text() != "empty" else 0}, "parts": [], "fit": {"pairs": clash, "loose_parts": []}}) if model.read_text() not in ("torn", "no model") else "", "stderr": "ValueError: cannot read assembly.step" if model.read_text() == "no model" else "Segmentation fault"})()
     monkeypatch.setattr(work_judge.subprocess, "run", run)
     look = lambda text: (model.write_text(text), work_judge._fit(tmp_path / "seen", tmp_path)[0])[1]  # noqa: E731
     assert look("bad")["faults"] == ["In the 3D model lid runs into knob 1, by 12.5 mm3"] and look("bad")["state"] == "faults" and len(ran) == 1
-    assert look("good")["state"] == "clear" and look("torn")["state"] == "not_known" and look("empty")["state"] == "not_known"
+    assert look("good")["state"] == "clear" and look("empty")["state"] == "not_known"
+    assert look("no model")["faults"] == ["The file of the 3D model, assembly.step, cannot be read"]  # the design's file
+    with pytest.raises(RuntimeError, match="Segmentation fault"):  # HS's own measuring: ``look`` tells it as a fault of HS
+        look("torn")
     model.unlink()
     assert work_judge._fit(tmp_path / "seen", tmp_path) == []
 

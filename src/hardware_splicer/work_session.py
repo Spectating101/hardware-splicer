@@ -29,7 +29,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
-from . import splice_record, work_agents, work_brief, work_wall, work_web, work_words
+from . import papers, splice_record, work_agents, work_brief, work_wall, work_web, work_words
 from .project_store import _atomic_write_json
 from .state_paths import state_dir
 
@@ -207,6 +207,8 @@ class Session:
             if not (self.desk / "design").is_dir():
                 work_brief.lay(state, self.desk)
                 self.meta.update(build=state["id"], title=state.get("title"), changed=False)
+                if state.get("asked_instead") and state.get("stage") == "session" and not any((self.desk / "design").iterdir()):
+                    self.meta["first"] = "open"  # salvage, buy or build: answered before anything is drawn
                 self.save()
             if self.copy is None:
                 self.copy = Copy(self.desk, self.own / "seen")
@@ -302,6 +304,7 @@ class Session:
             self.look(whole=True)
             self.meta.update(build=state["id"], changed=False)
             (self.own / "judged.json").unlink(missing_ok=True)
+            papers.forget(state["id"], where="desk")
             self.save()
             self.leave_program()  # its folder was taken from under it
             self.tell("hs", "told", "The changes that were not kept are gone; the design lies here as it was last kept.")
@@ -417,6 +420,8 @@ class Session:
         self._hold()
         native = self.meta.setdefault("sessions", {}).setdefault(plug.id, {})
         text = work_brief.message(self, plug, native, items)
+        if self.meta.get("first") == "asked":  # the person has answered
+            self.meta["first"] = "done"
         new_hand = self.meta.get("agent") not in (None, plug.id)
         opened = self.proc is not None and self.proc.poll() is None and plug.stays and plug is self.plug and model == self.model and not plug.stale(self.born)
         if not opened:
@@ -558,17 +563,49 @@ class Session:
             stopped, why, ok = self.state == "stopping", self.why_ended or why, ok and not self.why_ended  # what HS ended it for counts, whatever its last line said
             for step in list(self.doing):
                 self.tell("agent", "did", "Cut off" if stopped else "", id=step, ok=not stopped, seconds=round(time.time() - self.doing.pop(step)[0], 1))
+            first = self.meta.get("first") == "open" and ok and not stopped
+            if first:
+                self.meta["first"] = "asked"  # before it rests: whoever sees that it is over sees the question too
             self.state, self.why_ended, self.quiet_since = "resting", "", time.time()
             self.tell("hs", "state", why if stopped or why else f"{plug.label} has finished; it is your turn.", state="stopped" if stopped or not ok else "resting")
             self.meta["sessions"][plug.id]["seen"] = min(self.between) - 1 if stopped and self.between else self.events[-1]["n"]
             self.save()
-            touched, items, self.waiting = self.touched, self.waiting, []
+            touched, items, self.waiting = self.touched and not first, self.waiting, []
             if items and not stopped:
                 self._begin(plug, self.model, items)
+        if first:
+            threading.Thread(target=self._open_the_named, daemon=True, name=f"hs-work-first-{self.key}").start()
         if touched:
-            from . import work_judge
+            threading.Thread(target=self._judged, daemon=True, name=f"hs-work-judge-{self.key}").start()
 
-            threading.Thread(target=work_judge.look, args=(self,), daemon=True, name=f"hs-work-judge-{self.key}").start()
+    def _open_the_named(self) -> None:
+        """HS opens the pages of the products named in the first answer itself, so that the person reads which of them it has seen, and at what price."""
+        from . import builds, buy_instead, own_fault, price_evidence as pe
+
+        try:
+            machine = work_words._json(self.own / "seen/design/machine.json")
+            lines, job = buy_instead.lines(machine), builds.root() / str(self.meta.get("build"))
+            if not lines or not job.is_dir():
+                return
+            pe.refresh(job, lines)
+            got = buy_instead.look(machine, *pe.recorded(job))["found"]
+            seen = [f for f in got if f["seen"]]
+            self.tell("hs", "check", f"HS opened the {len(got)} page{'' if len(got) == 1 else 's'} named: " + (f"{len(seen)} {'is' if len(seen) == 1 else 'are'} a product at the price given" if seen else "none is a product at the price given")
+                      + "".join(f". {f['item'].split(',')[0][:60]}: {f['why'][:140]}" for f in got if not f["seen"]) + ".", tool="HS", faults=len(got) - len(seen))
+        except Exception as exc:  # noqa: BLE001 - told as a fault of HS
+            self.tell("hs", "check", f"{own_fault.said('the pages of the first answer', exc, self.key)}.", tool="HS", faults=1)
+
+    def _judged(self) -> None:
+        """HS's look at what lies there now. Where HS itself breaks over it, the person reads that; a look that ends in silence would pass for a clean one."""
+        from . import own_fault, work_judge
+
+        try:
+            work_judge.look(self)
+        except Exception as exc:  # noqa: BLE001 - told, with the trace in a file
+            says = own_fault.said("what lies on the desk", exc, self.key)
+            work_judge._atomic_write_json(self.own / "judged.json", {"at": time.time(), "seconds": 0, "after": self.events[-1]["n"] if self.events else 0, "checks": [{"what": "HS", "state": own_fault.STATE, "says": says, "faults": [says]}],
+                                                                     "result": None, "set_aside": None, "says": says, "faults": 1})
+            self.tell("hs", "check", f"{says}.", tool="HS", faults=1)
 
     def _watch(self, turn: int) -> None:
         """While a turn is under way: the files on the desk each second, the allowance and the disk each few minutes."""

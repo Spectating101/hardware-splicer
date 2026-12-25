@@ -189,11 +189,14 @@ def outline(value: Any, depth: int = 0) -> list[str]:
 
 
 def offer(r: Any) -> str | None:
-    """A shop's product on one line: price, name, page."""
+    """A shop's product on one line: price, delivery, name, page; where the price goes by variant, the cheapest of them on a second line."""
     if not isinstance(r, dict) or not isinstance(r.get("ntd"), list) or not r.get("page"):
         return None
     low, high = min(r["ntd"]), max(r["ntd"])
-    return f"NT${low:g}{f' to {high:g}' if high > low else ''}  {r.get('name')}  {r['page']}" + ("  SOLD OUT" if r.get("stock") == 0 else "")
+    brings = f" + {float(r['delivery_ntd']):g} delivery" if r.get("delivery_ntd") else ""
+    kinds = sorted((v for v in r.get("variants") or [] if v.get("ntd")), key=lambda v: v["ntd"])[:6] if high > low else []
+    return (f"NT${low:g}{f' to {high:g}' if high > low else ''}{brings}  {r.get('name')}  {r['page']}" + ("  SOLD OUT" if r.get("stock") == 0 else "")
+            + ("\n    by variant: " + "; ".join(f"{v['name']} NT${v['ntd']:g}" for v in kinds) if kinds else ""))
 
 
 def say_price(o: dict[str, Any]) -> list[str]:
@@ -302,6 +305,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--reader", action="store_true", help="have a model read the new request")
     p = add("set", "change a figure of the design (sizes.json) and make all that hangs on it again; any folder, no job needed")
     p.add_argument("figures", nargs="*", metavar="NAME=FIGURE", help="none: make everything again as the file has it")
+    add("holes", "write the guide's table of holes from design/drilling.json, so that the two cannot differ")
     add("sizes", "the figures of the design, what follows from them, and which pieces are not in the file yet")
     p = add("review", "write the pack for a reader who did not design this")
     p.add_argument("--ask", metavar="WHO", nargs="?", const=rl.BEST, help="have HS ask instead: the best it can reach, or claude, opus, neon, helium")
@@ -382,6 +386,13 @@ def do(ns: argparse.Namespace) -> Any:
         return rl.ruling(ns.job, ns.case, _file(ns.answer or "-"), ns.by)
     if ns.do == "change":
         return aj.change(ns.job, add=ns.words, replace=tuple(ns.replace) if ns.replace else None, budget_ntd=ns.budget, have=_have(ns.have) if ns.have else None, rules=_rules(ns.rules), rules_by=ns.rules_by, reader=_reader(ns.reader), title=ns.title)
+    if ns.do == "holes":
+        from . import drilling
+
+        try:
+            return drilling.write_table(aj.folder(ns.job) / "design")
+        except drilling.BadSheet as exc:
+            raise aj.JobError(str(exc)) from None
     if ns.do in ("set", "sizes"):
         from . import design_sizes as ds
 
