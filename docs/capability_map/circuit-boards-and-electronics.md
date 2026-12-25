@@ -135,6 +135,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `settle_findings` | 108 | 0 | product | C | Settle every upheld model-read finding in a folder of boards, and score the verdicts against judged answers. PYTHONPATH=src python -m hardware_splicer.settle_findings BOARDS_DIR --out RESULT.json [--a... |
 | `kicad_registered_source_check` | 105 | 1 | product | TMRC | Opt-in KiCad CLI analysis of hash-verified registered engineering files. Returns bounded diagnostics and netlist counts; never certifies a design or a physical operation. This examines real third-part... |
 | `integrations.qwen_compose_retry` | 100 | 0 | product | TMRC | One-shot Qwen compose retry when compile/DRC fails on first netlist. |
+| `signal_paths` | 100 | 1 | product | TMRC | Which contact a signal of the simulation is on: from which pin of the controller to which contact of which part, and what else hangs on that wire. Two things the design writes are put together. The fu... |
 | `pcb.netlist_pcb_parity` | 99 | 1 | product | TMRC | Netlist-to-PCB connectivity parity. KiCad's own ``--schematic-parity`` cannot judge generated boards (reference designators and footprint ids are assigned independently of the schematic symbols), so t... |
 | `integrations.ibom_bridge` | 97 | 2 | product | TMRC | InteractiveHtmlBom glue — best-effort HTML BOM from .kicad_pcb. |
 | `netlist.ir` | 97 | 8 | product | TMRC | Circuit netlist intermediate representation. |
