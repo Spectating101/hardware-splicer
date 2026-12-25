@@ -1,0 +1,82 @@
+"""What a motor out of an old device does on a supply, worked out from the maps' own figures. No animation: a wrong answer here would be shown to a person as what happens."""
+import json
+
+import pytest
+
+from hardware_splicer import bench_run, splice_joins, splice_map, splice_record
+
+AXIS, STRIP = "printer/carriage_axis", "printer/carriage_encoder/0"
+ADAPTER = {"a": "Mains adapter of router", "b": "carriage", "need": f"{AXIS}/1", "state": "not_known"}
+DRIVER = {"a": "driver board", "b": "carriage", "need": f"{AXIS}/0", "state": "not_known"}
+READER = {"a": "controller", "b": "strip", "need": STRIP, "state": "not_known"}
+
+
+def ran(modules, joins=(), device="printer", map_="inkjet-printer"):
+    record = splice_record.checked({"devices": [{"name": device, "map": map_, "modules": [{"module": m, "state": "used"} for m in modules]},
+                                                {"name": "router", "map": "wifi-router", "modules": [{"module": "power_brick", "state": "used"}]}], "joins": list(joins)})
+    return {r["module"]: r for r in splice_joins.look(record)["runs"]}
+
+
+def test_a_brushed_motor_on_a_bare_supply_runs_one_way_and_stands_at_the_end():
+    r = ran(["carriage_axis"], [ADAPTER])["carriage_axis"]
+    assert r["state"] == "one_way" and not r["loops"]
+    places = [x for _, x in r["tracks"]["position_mm"]]
+    assert places == sorted(places) and places[-1] == places[-2] == 323  # it never comes back
+    assert r["figures"]["standstill_a"] == [0.42, 0.61]  # 12 V over 28.8 and 19.7 ohm; about 0.5 A was measured on one
+    assert r["tracks"]["current_a"][-1][1] == pytest.approx(sum(r["figures"]["standstill_a"]) / 2, abs=0.01)
+    assert r["next"]["need"] == f"{AXIS}/0" and any("speed" in a for a in r["assumed"]) and r["evidence"]
+
+
+def test_nothing_moves_without_a_supply_or_on_a_refused_one():
+    assert ran(["carriage_axis"])["carriage_axis"]["tracks"] == {}
+    own = ran(["carriage_axis"], [{**ADAPTER, "a": "Power supply of printer"}])["carriage_axis"]
+    assert own["state"] == "refused" and own["tracks"] == {} and "24 V" in own["says"]
+
+
+def test_to_and_fro_takes_a_driver_and_counting_takes_a_fed_reader():
+    blind = ran(["carriage_axis"], [ADAPTER, DRIVER])["carriage_axis"]
+    assert blind["state"] == "blind" and blind["loops"] and blind["tracks"]["position_mm"][-1][1] == 0
+    dark = ran(["carriage_axis", "carriage_encoder"], [ADAPTER, DRIVER])["carriage_axis"]
+    assert dark["state"] == "blind" and dark["next"]["need"] == STRIP
+    seen = ran(["carriage_axis", "carriage_encoder"], [ADAPTER, DRIVER, READER])["carriage_axis"]
+    assert seen["state"] == "counted" and seen["figures"]["counts"] == [round(323 / 25.4 * 600), round(323 / 25.4 * 720)] and seen["next"] is None
+    most = lambda r, t0: max(a for t, a in r["tracks"]["current_a"] if t > t0)  # noqa: E731
+    assert most(blind, 1.0) == most(blind, 0) and seen["tracks"]["current_a"][-1][1] == 0  # who does not know the end runs into it
+
+
+def test_what_the_map_does_not_say_hs_does_not_say():
+    r = ran(["scanner_axis"], [{**ADAPTER, "need": "printer/scanner_axis/1"}])["scanner_axis"]
+    assert r["state"] == "not_known" and r["tracks"] == {} and "Count its wires" in r["says"]
+
+
+def test_a_supply_that_cannot_give_the_first_current_starts_nothing():
+    drill = ran(["motor"], [{**ADAPTER, "need": "printer/motor/0"}], map_="cordless-drill-dead-battery")["motor"]
+    assert drill["state"] == "refused" and drill["tracks"] == {}  # it asks 85 A and more: the join itself is refused
+    whole = splice_map.maps()["inkjet-printer"]
+    tiny = {"name": "tiny", "figures": {"v": 12, "a_max": 0.2}}
+    [r] = bench_run.runs([{"name": "printer", "map": whole, "modules": [{"module": "carriage_axis", "state": "used"}]}], [], [{**ADAPTER, "a": "tiny"}], [tiny])
+    assert r["state"] == "still" and "does not start" in r["says"] and r["tracks"] == {}
+
+
+def test_a_design_cannot_talk_a_motor_into_moving():
+    """A join called "fits" by whoever wrote it gives no figures: without volts there is no answer, and no motion."""
+    r = ran(["carriage_axis"], [{**ADAPTER, "a": "my magic box", "state": "fits", "says": "trust me"}])["carriage_axis"]
+    assert r["state"] == "not_known" and r["tracks"] == {}
+
+
+def test_every_motion_of_every_map_says_which_motor_makes_it_or_is_not_played():
+    assert set(splice_map.MOVES) == {"brushed", "stepper", "brushless", "either"}
+    for m in splice_map.maps().values():
+        for part in m["modules"]:
+            for o in part.get("offers") or []:
+                if o.get("moves"):
+                    assert o["what"] == "motion" and "motor" in part["gives"], (m["id"], part["id"])
+
+
+def test_the_answer_is_the_same_each_time_and_plain_json():
+    a, b = (ran(["carriage_axis"], [ADAPTER]) for _ in range(2))
+    assert json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
+    for r in a.values():
+        for track in r["tracks"].values():
+            assert [t for t, _ in track] == sorted(t for t, _ in track)
+    assert bench_run.standstill([12, 12], {}) is None

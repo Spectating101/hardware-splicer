@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from . import splice_ask
+from . import bench_run, splice_ask
 from .splice_map import maps
 
 RULE = "From the maps and the figures named, before anything was measured. It says what may be joined, not that it works."
@@ -204,7 +204,8 @@ def look(record: dict[str, Any], have: list[dict[str, Any]] | None = None, have_
     joins = judged(record, needs)
     done = {j.get("need") for j in joins}
     joins += [j for n in needs if n["key"] not in done and (j := designed(n, bom, owned, _asked(goal)))]
-    return {"needs": needs, "without": without, "unsaid": unsaid, "joins": joins, "rule": RULE}
+    moving = bench_run.runs([{**d, "map": maps().get(d.get("map") or "")} for d in devices], needs, joins, sources)
+    return {"needs": needs, "without": without, "unsaid": unsaid, "joins": joins, "runs": moving, "rule": RULE}
 
 
 def _asked(goal: str) -> dict[str, float] | None:
