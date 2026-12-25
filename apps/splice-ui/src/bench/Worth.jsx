@@ -9,13 +9,13 @@ export const money = (r) => (r == null ? "not known" : typeof r === "number" ? `
 const hours = (r) => (r ? (r[0] === r[1] ? `${+r[0].toFixed(1)} h` : `${+r[0].toFixed(1)} to ${+r[1].toFixed(1)} h`) : "not said");
 const day = (d) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(d.slice(0, 4) === String(new Date().getFullYear()) ? {} : { year: "numeric" }) }) : null);
 const upper = (t = "") => t.replace(/^./, (c) => c.toUpperCase());
-const BASIS = { seen: "seen", told: "told, HS has not seen it", estimate: "an estimate" };
+const BASIS = { seen: "seen", told: "told, not checked by HS", estimate: "an estimate" };
 export const ASK = "Find out what this is worth and write it into design/worth.json (hs-job help worth has the form): what finished ones sell for, new and used, each with page, price and day; who asked for one or bought one; the hours of each step. Look it up, leave out what you do not find, change nothing in the design, and tell me in two sentences what you found.";
 
 /** Where a figure comes from: its page and its day. Without one it says so. */
 function From({ row }) {
   const when = day(row.on);
-  return <span className="wo-from">{row.link ? <a href={row.link} target="_blank" rel="noreferrer noopener">{when ? `Page, ${when}` : "Page"}</a> : when ?? "no page"}{row.basis && row.basis !== "seen" && `, ${BASIS[row.basis]}`}</span>;
+  return <span className="wo-from">{row.link ? <a href={row.link} target="_blank" rel="noreferrer noopener">{when ? `Page, ${when}` : "Page"}</a> : when ?? "no page"}{row.doubt ? ", HS saw the price, not that it is this" : row.basis && row.basis !== "seen" && `, ${BASIS[row.basis]}`}</span>;
 }
 
 /** A figure that is only an estimate looks like one wherever it stands. */
@@ -28,7 +28,7 @@ function Money({ is, basis }) {
 function Rests({ row, onParts }) {
   const making = /^(Making|Mending|Each)/.test(row.what);
   return <div className="wo-rest"><dt>{row.what}</dt><dd><strong><Money is={row.ntd} basis={row.basis} /></strong>{row.adds && <span>{row.adds}</span>}
-    <small>{making ? <button type="button" className="bd-link" onClick={onParts}>{row.basis === "estimate" ? "From the parts list, some of it guessed" : "From the parts list"}</button> : row.from.slice(0, 2).map((f) => <From key={f.link ?? f.item} row={f} />)}</small></dd></div>;
+    <small>{making ? <button type="button" className="bd-link" onClick={onParts}>{row.basis === "estimate" ? "From the parts list, some of it guessed" : "From the parts list"}</button> : row.from.slice(0, 3).map((f) => <span key={f.link ?? f.item} title={f.item}>{row.from.length > 1 && `${f.item.split(/[,(]/)[0]}: `}<From row={f} /></span>)}</small></dd></div>;
 }
 
 function Left({ answer }) {
@@ -38,13 +38,13 @@ function Left({ answer }) {
   const one = left.one_is_for === "request";
   const cols = [["one", one ? "One, for the one who asks" : "One", cost.one, h.first, one ? "" : most], ["ten", "Each of ten", cost.each_of_ten, h.each_of_ten, most]].filter(([k]) => left[k].ntd);
   const end = (range, only) => (range == null ? "–" : only ? `${only}${money(range[1])}` : money(range));
-  return <section><h3>What is left</h3>
+  return <section><h3>If you make it to sell</h3>
     <table className="wo-table"><thead><tr><td />{cols.map(([k, name]) => <th key={k} scope="col">{name}</th>)}</tr></thead>
       <tbody>
         <tr><th scope="row">Costs</th>{cols.map(([k, , c]) => <td key={k}><Money is={c} basis={cost.basis} /></td>)}</tr>
         <tr><th scope="row">Work</th>{cols.map(([k, , , t]) => <td key={k}>{hours(t)}</td>)}</tr>
         <tr className="is-sum"><th scope="row">Left</th>{cols.map(([k, , , , m]) => <td key={k}>{end(left[k].ntd, m)}</td>)}</tr>
-        <tr><th scope="row">For an hour</th>{cols.map(([k, , , , m]) => <td key={k}>{end(left[k].an_hour, m)}</td>)}</tr>
+        {cols.some(([k]) => left[k].an_hour) && <tr><th scope="row">For an hour</th>{cols.map(([k, , , , m]) => <td key={k}>{end(left[k].an_hour, m)}</td>)}</tr>}
       </tbody></table>
     <p className="bd-quiet">{[cost.at_least && `The cost can still grow: ${cost.delivery_open || `no price yet for ${cost.unpriced[0]}`}.`, cost.again_unknown.length > 0 && left.ten.ntd && `Not in it for ten: nine more of ${cost.again_unknown.join(", ")}.`,
       price.at_most && left.ten.ntd && "Nobody was seen paying these prices; they are asked.", left.ten.ntd && (fee.share == null ? "What the place where you sell keeps is not taken off." : `${Math.round(fee.share * 100)}% for ${fee.where || "the shop"} is taken off.`)].filter(Boolean).join(" ")}</p>
@@ -61,8 +61,8 @@ function Costs({ answer, onParts }) {
     <dt><button type="button" className="bd-link" onClick={onParts}>Parts</button></dt><dd><Money is={cost.parts} basis={cost.basis} />{cost.estimated_ntd > 0 && <small>NT${full(cost.estimated_ntd)} of it guessed</small>}</dd>
     <dt>Delivery</dt><dd><Money is={cost.delivery} basis={cost.delivery_estimated ? "estimate" : "seen"} /></dd>
     {cost.tools[1] > 0 && <><dt>Tools, once</dt><dd><Money is={cost.tools} />{cost.once.length > 0 && <small>{cost.once.join(", ")}</small>}</dd></>}
-    <dt>Work</dt><dd>{h.first ? <>{hours(h.first)}, then {hours(h.again)} for a later one<small>says {h.by}; nobody has built it</small></> : "Nobody has said how long it takes"}{h.first && h.untimed.length > 0 && <small>no time given for: {h.untimed.join(", ")}</small>}</dd>
-    {cost.own.map((o) => <div key={o.thing} className="wo-own"><dt>Your {o.thing.replace(/^(an?|the|my|your|old) /i, "")}</dt><dd>costs you nothing{o.brings ? <>; it would bring <Money is={o.brings} basis={o.basis} /></> : "; what it would bring is not known"}
+    <dt>Work</dt><dd>{h.first ? <>{hours(h.first)}, then {hours(h.again)} for a later one<small>says {h.by}</small></> : "Nobody has said how long it takes"}{h.first && h.untimed.length > 0 && <small>no time given for: {h.untimed.join(", ")}</small>}</dd>
+    {cost.own.map((o) => <div key={o.thing} className="wo-own"><dt>Your {o.thing.replace(/^(an?|the|my|your) /i, "")}</dt><dd>costs you nothing{o.brings ? <>; others ask <Money is={o.brings} basis={o.basis} /> for one like it</> : "; what it would bring is not known"}
       {o.from.map((f) => <small key={f.link}><From row={f} /></small>)}{o.listed && <small>{o.listed.says}, {o.listed.where}, {day(o.listed.on)}</small>}</dd></div>)}
   </dl></Fold>;
 }
@@ -72,8 +72,8 @@ function Finds({ price }) {
   const rows = price.rows.filter((r) => r.counts);
   if (!rows.length) return null;
   return <Fold name="What finished ones cost" n={rows.length}><ul className="wo-list">{rows.map((r) => <li key={r.link ?? r.item}><strong>{r.item}</strong>
-    <span><Money is={r.ntd} />{r.delivery_ntd ? <> and {r.delivery_said ? "" : "about "}{money(r.delivery_ntd)} delivery</> : ", delivery free"}. {[r.condition, r.price_is === "sold" ? `${r.sold} sold` : "asked", r.variant && `"${r.variant}"`, DOES[r.does], r.old && "an old price"].filter(Boolean).join(", ")}. <From row={r} /></span>
-    {r.lacks && <small>It lacks: {r.lacks.replace(/\.$/, "")}.</small>}{r.more && <small>It does more: {r.more.replace(/\.$/, "")}.</small>}{r.note && <small>{upper(r.note)}.</small>}{r.quote && <small>The page says: {r.quote}</small>}</li>)}</ul></Fold>;
+    <span><Money is={r.ntd} />{r.delivery_ntd ? <> and {r.delivery_said ? "" : "about "}{money(r.delivery_ntd)} delivery</> : ", delivery free"}. {[upper(r.condition ?? "") , r.price_is === "sold" ? `${r.sold} sold` : "asked", r.variant && `"${r.variant}"`, DOES[r.does], r.old && "an old price"].filter(Boolean).join(", ")}. <From row={r} /></span>
+    {r.lacks && <small>It lacks: {r.lacks.replace(/\.$/, "")}.</small>}{r.more && <small>It does more: {r.more.replace(/\.$/, "")}.</small>}{r.note && <small>{upper(r.note)}.</small>}{r.with?.map((w) => <small key={w.link}>With it: {w.item}, {money(w.ntd)}. <From row={w} /></small>)}{r.doubt && <small>Its page calls it: {r.page_name}</small>}{r.quote && <small>The page says: {r.quote}</small>}</li>)}</ul></Fold>;
 }
 
 const KIND = { request: "asked", sold: "sold", waiting: "waiting" };
@@ -82,7 +82,7 @@ function Wanted({ demand }) {
     {demand.signs.length > 0 && <Fold name="The signs" n={demand.signs.length}><ul className="wo-list">{demand.signs.map((s) => <li key={s.link}><strong>{s.says}</strong>
       <span>{[KIND[s.is], s.pays_ntd && `${s.is === "request" ? "offers" : "at"} ${money(s.pays_ntd)}`, s.open === false && "closed now", s.rivals > 0 && `${s.rivals} others answered`, s.does === "part" && "something like it", s.where === "abroad" && "abroad"].filter(Boolean).join(", ")}. <From row={s} /></span>
       {s.quote && <small>The page says: {s.quote}</small>}</li>)}</ul></Fold>}
-    {!demand.signs.length && demand.looked.length > 0 && <p className="bd-quiet">Looked at: {demand.looked.join(", ")}.</p>}</section>;
+    {!demand.signs.length && demand.looked.length > 0 && <p className="bd-quiet">Looked at: {demand.looked.join("; ")}.</p>}</section>;
 }
 
 /** What an hour of the person's own counts for, in every project. Without a figure hours stay hours. */
@@ -112,7 +112,7 @@ export function Worth({ id, turn, onParts, onAsk }) {
         {answer.not_opened > 0 && <button type="button" className="wb-btn" disabled={Boolean(busy)} onClick={() => run("look", () => lookWorth(id).then(setAnswer))}>{busy === "look" ? "Opening the pages…" : `Open the ${answer.not_opened === 1 ? "page" : `${answer.not_opened} pages`} named`}</button>}
         {missing && onAsk && <button type="button" className="wb-btn" disabled={Boolean(busy)} onClick={() => run("ask", () => onAsk(ASK))} title="Whoever works on this project looks it up. It takes some minutes of their allowance.">Have it looked up</button>}</p>}
       {error && <p className="bd-error" role="alert">{error}</p>}{answer.broken && <p className="bd-error">{upper(answer.broken)}</p>}</section>
-    {answer.kind === "make" && <Left answer={answer} />}
+    {answer.kind === "make" && answer.for !== "own" && <Left answer={answer} />}
     <Wanted demand={demand} />
     <Costs answer={answer} onParts={onParts} />
     <Finds price={price} />

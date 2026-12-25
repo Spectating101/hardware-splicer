@@ -31,7 +31,7 @@ Every find needs its own page (`source`), its price in NT$ and the day you saw i
 - `sells`: finished products, new and used, beside those in `buy_instead.found` of machine.json, which count already. [{"item", "source", "unit_price_ntd", "delivery_ntd", "on": "2026-12-26", "condition": "new" | "used", "does": "all" | "part" | "none",
   "more": "what it does that ours does not", "lacks": "what it lacks", "variant": "as the page calls it, where the page has several prices", "price_is": "asked" | "sold", "sold": 12, "quote": "the page's own words that say it sold", "with": [what it needs beside it to do the job, each with page, price and day]}]. Sold without such words is asked, except where HS reads the shop's own count.
   `searched`: the words you searched for.
-- `demand`: who wants one. [{"is": "request" | "sold" | "waiting", "says": "who asks for what", "source", "on", "quote": "words on that page", "people": 1, "pays_ntd": 5000, "open": true, "rivals": 11, "does": "all" | "part", "where": "TW" | "abroad"}]. An offer that
+- `demand`: who wants one. [{"is": "request" | "sold" | "waiting", "says": "who asks for what", "source", "on", "quote": "words on that page", "people": 1, "pays_ntd": 5000, "open": true, "rivals": 11, "does": "all" | "part", "where": "TW" | "abroad"}], `on` being the day of the request itself. An offer that
   nobody bought is no demand. `looked_for_demand`: where you looked, also when you found nothing.
 - `hours`: {"by": "who says so", "why": "from what", "steps": [{"step": "its title or number", "first": [1, 2], "again": [0.5, 1]}]}: hours for the first piece and for a later one.
 - `tools`: what must be bought once: [{"item", "unit_price_ntd", "source", "on"}] or [{"line": "words of a line in the parts list"}]. `lasts`: {"Resistor kit": 10}: a pack that is enough for so many pieces.
@@ -183,10 +183,12 @@ def of_folder(folder: Path | str, today: dt.date | None = None) -> dict[str, Any
 
 
 def _places(state: dict[str, Any]) -> tuple[dict[str, Any], str, int | None]:
-    """The fields of a project of the app; where this version has none, those of the version it follows, and which that was."""
-    from . import builds
+    """The fields of a project of the app; where this version has none, those on its desk, then those of the version it follows, and which that was."""
+    from . import builds, work_session
 
     said, broken = said_in(Path(state["job_dir"]))
+    if not said and not broken and work_session.begun(state):  # kept without being named among its documents
+        said, broken = said_in(work_session.of(state).own / "seen")
     before, was = state, None
     while not said and not broken and before.get("after") and len(str(before["after"])) < 40:
         try:
@@ -205,8 +207,9 @@ def of_state(state: dict[str, Any], today: dt.date | None = None) -> dict[str, A
     folder, home, request = Path(state["job_dir"]), builds.root() / str(state["id"]), state.get("request") or {}
     records = pe.recorded_for(state, folder)
     said, broken, was = _places(state)
+    seen = pe.recorded(home) if state.get("live") else records  # what lies on the desk the agent there can write: for a find only what HS read itself counts as seen
     design = read(folder, *records, have=request.get("have") or [], budget=worth.number(request.get("budget_ntd"), 1), title=str(state.get("title") or ""))
-    return {**_answer(said, broken, design, records, _json(home / PAGES), today), "from_version": was}
+    return {**_answer(said, broken, design, seen, _json(home / PAGES), today), "from_version": was}
 
 
 def _named(said: dict[str, Any], design: dict[str, Any]) -> list[str]:
@@ -324,9 +327,10 @@ def of_wish(goal: str, have: list[Any], today: dt.date | None = None) -> dict[st
         seen = (builds.donor_of(h) or {}).get("price_seen") if builds.named(h).get("sure") else None
         rows.append({"thing": str(h.get("name") or ""), "ntd": seen["ntd"] if seen else None, "where": (seen or {}).get("where"), "on": (seen or {}).get("date")})
     told = [r for r in rows if r["ntd"]]
-    says = "What it is worth is not known yet. The first answer says what a finished one costs, before anything is drawn." if goal.strip() else ""
+    says = "What the new thing is worth is not known yet; what a finished one costs is looked up before anything is drawn." if goal.strip() else ""
     if told:
-        says = " ".join(filter(None, [f"Broken ones like {'yours' if len(told) == len(rows) == 1 else 'your ' + told[0]['thing']} are offered at {worth.ntd(worth.span(told[0]['ntd']))} ({told[0]['where']}, {told[0]['on']}).", says]))
+        first, day = told[0], worth._day(told[0]["on"])
+        says = " ".join(filter(None, [f"Broken ones of the same kind{'' if len(rows) == 1 else ' as ' + first['thing']} were offered at {worth.ntd(worth.span(first['ntd']))} ({first['where']}{f', {day.day} {day:%b %Y}' if day else ''}).", says]))
     return {"says": says, "own": rows, "estimate": bool(told)}
 
 
@@ -335,14 +339,14 @@ def of_wish(goal: str, have: list[Any], today: dt.date | None = None) -> dict[st
 def say(o: dict[str, Any]) -> list[str]:
     """The answer as a few lines for a terminal."""
     v, c, left_, money = o["verdict"], o["cost"], o["left"], worth.ntd
-    mark = {worth.SEEN: "", worth.TOLD: " (told, not seen by HS)", worth.ESTIMATE: " (estimate)"}
-    out = [f"{v['title'].upper()}. {v['says']}", *(f"  - {b['says']}{mark[b['basis']]}" + "".join(f"\n      {f['item'][:70]}: {money(f['ntd'])}, {f['on']} {f['link']}{mark[f['basis']]}" for f in b["from"][:3] if f["ntd"]) for b in v["because"])]
+    mark = {worth.SEEN: "", worth.TOLD: " (told, not checked by HS)", worth.ESTIMATE: " (estimate)"}
+    out = [f"{v['title'].upper()}. {v['says']}", *(f"  - {b['says']}{mark[b['basis']]}" + "".join(f"\n      {f['item'][:70]}: {money(f['ntd'])}, {f['on']} {f['link']}{' (HS saw page and price, not that it is this)' if f.get('doubt') else mark[f['basis']]}" for f in b["from"][:3] if f["ntd"]) for b in v["because"])]
     out += [f"  find out next: {v['next']}"] if v["next"] else []
     if c["one"]:
         out.append(f"cost of one: {'at least ' if c['at_least'] else ''}{money(c['one'])} = parts {money(c['parts'])}, delivery {money(c['delivery'])}{' (reckoned)' if c['delivery_estimated'] else ''}, tools {money(c['tools'])}" + (f"; NT${c['estimated_ntd']:,} of it estimates" if c["estimated_ntd"] else ""))
     if o["kind"] == "make" and c["each_of_ten"]:
         out.append(f"each of ten: {'at least ' if c['ten_at_least'] else ''}{money(c['each_of_ten'])}" + (f"; not in it: {', '.join(c['again_unknown'])}, nine more times" if c["again_unknown"] else ""))
-    out += [f"used up, {x['thing']}: " + (f"would sell for {money(x['brings'])}{mark[x['basis']]}" if x["brings"] else "what it would sell for is not known") for x in c["own"]]
+    out += [f"used up, {x['thing']}: " + (f"others ask {money(x['brings'])} for one like it{mark[x['basis']]}" if x["brings"] else "what it would bring is not known") for x in c["own"]]
     h = o["hours"]
     out.append(f"hours: {worth.hours_say(h['first'])} for the first, {worth.hours_say(h['again'])} for a later one, says {h['by']}" + (f"; no time for: {', '.join(h['untimed'][:4])}" if h["untimed"] else "") if h["first"] else f"hours: nobody has said{f' ({len(h['untimed'])} steps)' if h['untimed'] else ''}")
     p = o["price"]
@@ -351,7 +355,7 @@ def say(o: dict[str, Any]) -> list[str]:
     for n, name in (("one", "one"), ("ten", "each of ten")):
         if (row := left_[n])["ntd"] and o["kind"] == "make":
             out.append(f"left on {name}{' if the one who asked takes it' if n == 'one' and left_['one_is_for'] == 'request' else ''}: {money(row['ntd'])}" + (f", {money(row['an_hour'])} an hour" if row["an_hour"] else ""))
-    out += [f"to earn {o['yardstick']['says']} (NT${o['yardstick']['ntd']:g} an hour) each of ten has to fetch {money(left_['needs_ntd'])}"] if left_["needs_ntd"] and o["kind"] == "make" else []
+    out += [f"to earn {o['yardstick']['says']} (NT${o['yardstick']['ntd']:g} an hour) each of ten has to fetch {money(left_['needs_ntd'])}"] if left_["needs_ntd"] and p["ntd"] and o["kind"] == "make" else []
     out += [f"what moves it most: {m['figure']}; what is left goes from {money(m['left'][0])} to {money(m['left'][1])}"] if (m := o["moves"]) else []
     out += ["before you sell, ask: " + " ".join(a["ask"] for a in o["way"]["ask"])] if o["for"] != "own" else []
     out += [f"nobody said whether it has: {', '.join(o['way']['unsaid'])}"] if o["way"]["unsaid"] and o["for"] != "own" else []

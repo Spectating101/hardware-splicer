@@ -44,3 +44,7 @@ def test_a_delivery_the_shop_did_not_say_is_an_estimate():
     abroad = wb.bill([{"item": "chip", "qty": 1, "unit_price_ntd": 5, "source": "https://www.lcsc.com/product-detail/C2040.html"}], {}, {})
     assert abroad["delivery_ntd"] == wb.FROM_ABROAD_NTD
     assert wb.bill([], {}, {}) is None
+
+
+def test_a_shop_under_tw_in_front_is_no_shop_abroad():
+    assert not wb._abroad("tw.bid.yahoo.com") and not wb._abroad("shop.example.tw") and wb._abroad("shop.example.com")

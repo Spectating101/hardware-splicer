@@ -17,7 +17,7 @@
 .wo-table tbody th, .wo-table thead td { text-align: left; padding-left: 0; color: var(--b-text-2); white-space: nowrap; }
 .wo-table thead th { font-size: var(--b-fs-1); color: var(--b-text-3); }
 .wo-table .is-sum :is(th, td) { font-weight: 600; color: var(--b-text); }
-.wo-sum { display: grid; grid-template-columns: minmax(84px, auto) 1fr; gap: 8px 16px; margin: 0; }
+.wo-sum { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); gap: 8px 16px; margin: 0; }
 .wo-sum dt { color: var(--b-text-2); }
 .wo-sum dd { margin: 0; font-variant-numeric: tabular-nums; }
 .wo-sum small { display: block; }

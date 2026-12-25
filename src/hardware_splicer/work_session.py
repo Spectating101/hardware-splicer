@@ -36,7 +36,7 @@ from .state_paths import state_dir
 LOOK_S, ALLOWANCE_S, REST_S, STOP_S, HANDS_OFF_S = 1.0, 180.0, 900.0, 3.0, 25.0
 MOST_FILES, MOST_BYTES, KEEP_FREE = 6000, 1024**3, 3 * 1024**3
 SHOWS = {**dict.fromkeys(work_words.PICTURES, "picture"), **dict.fromkeys(work_words.MODELS, "model"), ".kicad_pcb": "board", ".kicad_sch": "circuit", ".md": "text"}
-BOOKS = {"job_log.jsonl", "price_answers.json", "price_checks.json", "result.json", "rulings.json"}  # HS's own books, written by its tools on the desk: no news to anybody
+BOOKS = {"job_log.jsonl", "price_answers.json", "price_checks.json", "result.json", "rulings.json", "worth_pages.json"}  # HS's own books, written by its tools on the desk: no news to anybody
 _KEY = re.compile(r"[a-z0-9][a-z0-9-]{0,80}\Z")
 
 

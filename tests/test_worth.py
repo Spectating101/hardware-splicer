@@ -92,6 +92,22 @@ def test_what_costs_more_than_it_fetches_is_not_built_to_sell():
     assert few["verdict"]["is"] == "do_not" and few["left"]["ten"]["ntd"][1] > 0 and few["left"]["needs_ntd"] > 2000  # something is left, and far too little for ten hours
 
 
+def test_guessed_costs_and_told_buyers_never_make_it_pay():
+    said = {"for": "sell", "sells": [sold("a", 2000), sold("b", 2200)], "hours": HOURS, "fee": FEE}
+    pages, both = [page("a", 2000), page("b", 2200)], {**quote("a", "已售出 5 件"), **quote("b", "已售出 5 件")}
+    guessed = reckon(said, pages, [line(basis=worth.ESTIMATE)], both)
+    assert guessed["verdict"]["is"] == "not_known" and "guessed parts" in guessed["verdict"]["next"]
+    asks = [{"is": "request", "says": "wants one", "source": f"https://jobs.example.tw/case/{n}", "on": "2026-12-01", "does": "all"} for n in range(5)]
+    assert reckon({"demand": asks})["demand"]["level"] == "some"  # five pages that HS has not read
+
+
+def test_a_find_that_does_not_say_what_it_does_is_left_out_and_two_variants_are_two_finds():
+    assert "does the job" in reckon({"sells": [find(does=None)]}, [page("turner", 2000)])["left_out"][0]["why"]
+    many = page("turner", 199, 2400, variants=[{"name": "small", "ntd": 199.0}, {"name": "large", "ntd": 2400.0}])
+    got = reckon({"sells": [find(price=199, variant="small"), find(price=2400, variant="large")]}, [many], finds=[find(price=199)])["price"]
+    assert [r["ntd"] for r in got["rows"]] == [199, 2400]
+
+
 ASKED = {"is": "request", "says": "wants one", "source": "https://jobs.example.tw/case/1", "on": "2026-12-01", "pays_ntd": 9000, "does": "all", "quote": "徵求一台轉盤機", "open": True}
 
 
@@ -161,6 +177,18 @@ def test_what_a_finished_one_needs_beside_it_is_part_of_its_price():
 def test_the_shops_own_count_of_sales_counts_without_a_word_of_the_design():
     got = reckon({"sells": [find(price=500)]}, [page("turner", 500, sold=128)])
     assert got["price"]["sold"] == 128 and not got["price"]["at_most"] and got["demand"]["people"] == 128 and got["demand"]["level"] == "some"
+
+
+def test_sales_of_one_half_are_no_sales_of_the_set():
+    load = {k: v for k, v in find("load", 300).items() if k != "does"}
+    row = reckon({"sells": [find(price=500, **{"with": [load]})]}, [page("turner", 500, sold=128), page("load", 300)])["price"]["rows"][0]
+    assert row["price_is"] == "asked" and row["sold"] == 0 and "128 of the first" in row["note"]
+
+
+def test_where_the_pages_name_does_not_show_that_it_is_this_hs_does_not_vouch_for_it():
+    motor = {**find(price=500), "item": "Motor for a plate"}
+    got = reckon({"sells": [motor]}, [page("turner", 500, sold=9) | {"name": "攝影 相機 電池"}])["price"]
+    assert got["buy"]["basis"] == "told" and got["buy"]["page_name"] == "攝影 相機 電池" and not got["seen_sold"]
 
 
 def test_an_asking_price_is_not_taken_for_a_sale():
@@ -300,12 +328,22 @@ def test_every_seller_nobody_knows_yet_is_a_parcel_that_may_come(job):
     assert got["cost"]["at_least"] and "3 of the parts" in got["cost"]["delivery_open"]
 
 
+def test_on_a_live_desk_only_what_hs_read_itself_counts_as_seen(job, monkeypatch):
+    from hardware_splicer import builds
+
+    pe._write(job / pe.CHECKS, {SHOP + "turner": page("turner", 1900, sold=500)})  # as an agent could write it on its desk
+    state = {"id": "abc", "job_dir": str(job), "title": "A turner", "request": {}, "live": True}
+    assert wc.of_state(state, TODAY)["price"]["buy"]["basis"] == "told" and wc.of_state(state, TODAY)["price"]["sold"] == 0
+    pe._write(builds.root() / "abc" / pe.CHECKS, {SHOP + "turner": page("turner", 1900, sold=5)})
+    assert wc.of_state(state, TODAY)["price"]["buy"]["basis"] == "seen" and wc.of_state(state, TODAY)["price"]["sold"] == 5
+
+
 def test_a_wish_before_anything_is_designed(monkeypatch, tmp_path):
     monkeypatch.setenv("HARDWARE_SPLICER_STATE_DIR", str(tmp_path))
     got = wc.of_fields({"thing": "a turner", "rough": {"ntd": 900, "counts": "motor, board, wood"}, "sells": [find(price=700)]}, None, False, today=TODAY)
     assert got["verdict"]["is"] == "buy" and got["cost"]["one"] == [675, 1125] and got["cost"]["basis"] == worth.ESTIMATE
     line_ = wc.of_wish("Make me a camera", [{"name": "cracked Android phone"}, {"name": "an odd thing"}])
-    assert "NT$" in line_["says"] and "not known yet" in line_["says"] and line_["own"][1]["ntd"] is None
+    assert "NT$" in line_["says"] and "Nov 2026" in line_["says"] and "not known yet" in line_["says"] and line_["own"][1]["ntd"] is None
     assert wc.of_wish("", [])["says"] == ""
 
 
@@ -331,5 +369,5 @@ def test_the_web_routes(monkeypatch, tmp_path, job):
     assert web.get("/v1/builds/abc/worth").json()["yardstick"]["ntd"] == 250
     assert web.put("/v1/builds/worth/hour", json={"rate_ntd_h": "much"}).status_code == 422
     assert web.put("/v1/builds/worth/hour", json={"rate_ntd_h": None}).json() == {"rate_ntd_h": None}
-    assert web.post("/v1/builds/worth", json={"goal": "a lamp", "have": []}).json()["says"].startswith("What it is worth")
+    assert web.post("/v1/builds/worth", json={"goal": "a lamp", "have": []}).json()["says"].startswith("What the new thing is worth")
     assert web.post("/v1/builds/worth", json={"goal": 7}).status_code == 422
