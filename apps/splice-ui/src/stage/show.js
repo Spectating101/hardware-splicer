@@ -69,7 +69,7 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
   const isUnder = (o, up) => { for (let n = o.parent; n; n = n.parent) if (n === up) return true; return false; };
   function put({ hand, moved }) { for (const m of moved) { m.from.add(m.top); m.others.forEach(({ o, from, at }) => { from.add(o); o.position.copy(at[0]); o.quaternion.copy(at[1]); o.scale.copy(at[2]); }); } hand.removeFromParent(); }
 
-  const middle = (v) => (Array.isArray(v) ? (v[0] + v.at(-1)) / 2 : v ?? 0);
+  const mean = (v) => (Array.isArray(v) ? (v[0] + v.at(-1)) / 2 : v ?? 0);
   // what a person does with it: the volts turned to (null: what the supply gives), a hand on it, the clock slowed down
   const hands = { volts: null, holds: null, slow: 1 };
   /** Begins what HS worked out; an axis with a law goes on from where it stands. */
@@ -83,7 +83,7 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
     held.also.push({ part, ...got, riding, at: performance.now(), k: 0 }); held.t.leads.filter((l) => l.part === id).forEach((l) => { l.u.dim = { value: 1 }; }); room.wake();
   }
   const settle = (x) => { for (const r of x.riding) { r.from.add(r.o); r.o.position.copy(r.at[0]); r.o.quaternion.copy(r.at[1]); r.o.scale.copy(r.at[2]); } x.moved = x.moved.filter((m) => !x.riding.some((r) => r.m === m)); x.riding = []; };
-  const putAll = (h) => { if (h.rail) { h.rail.stop(); h.acts.forEach((x) => { x.c.a.enabled = true; }); } h.also.forEach((x) => { settle(x); put(x); }); put(h); };
+  const putAll = (h) => { h.undo?.forEach((f) => f()); if (h.rail) { h.rail.stop(); h.acts.forEach((x) => { x.c.a.enabled = true; }); } h.also.forEach((x) => { settle(x); put(x); }); put(h); };
   function take(key, id) {
     point(null);
     if (held) { if (held.key === key && held.part.id === id && !held.leaving) return; unjoin(); putAll(held); held = null; }
@@ -92,8 +92,9 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
     const way = wayOut(part, t.size.clone().divideScalar(SCALE)).map((p) => p.clone().multiplyScalar(SCALE));
     held = { key, t, part, ...got, mid, size, way: new THREE.CatmullRomCurve3(way, false, "centripetal"), also: [], acts: t.acts.filter((c) => c.part === id).map((c) => ({ c, sweep: sweepOf(c.a.getClip()), turn: turnOf(c.a.getClip()), was: c.a.time })), at: performance.now(), k: still || room.soft ? 1 : 0, leaving: false, centre: new THREE.Vector3() };
     { const first = held.acts.find((x) => x.sweep); held.share = held.home = first ? first.sweep.shareAt(first.was) : 0; }
+    held.warm = part.warm.map((m) => { const was = m.material; m.material = was.clone(); m.material.emissive = new THREE.Color(0xff2408); m.material.emissiveMap = null; m.material.emissiveIntensity = 0; held.undo = [...(held.undo ?? []), () => { m.material.dispose(); m.material = was; }]; return m.material; });
     { const rail = t.thing.rails.get(id); if (rail) { held.rail = t.mixer.clipAction(rail); held.rail.reset().play(); held.rail.timeScale = 0; held.acts.forEach((x) => { x.c.a.enabled = false; }); } } // from here on it goes by its own way
-    t.leads.filter((l) => l.part === id).forEach((l) => { l.u.dim = { value: 1 }; }); room.wake(); room.spare(96); room.fly(see([-0.5, 0.42, 1], 0.84), false, 1300);
+    t.leads.filter((l) => l.part === id).forEach((l) => { l.u.dim = { value: 1 }; }); room.wake(); room.spare(70); room.fly(see([-0.5, 0.42, 1], 0.84), false, 1300);
   }
   const back = () => { if (!held) return; unjoin(); held.leaving = true; held.at = performance.now(); room.wake(); room.spare(26); room.fly(eye(), false, 1400); };
   /** Joins what hangs in front to what another part gives. ``state``: HS's word on the voltage; ``run``: what HS worked out that it does then; ``piece``: {there}, a piece that belongs between them, there or still missing. */
@@ -101,7 +102,7 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
     if (!held || !to) { unjoin(); room.wake(); return; }
     const giver = of(to.key)?.thing.parts.get(to.part); const a = contactOf(giver, to.by, false); const b = contactOf(held.part, to.need, true);
     const id = `${to.key}/${to.part}/${to.state}/${to.piece ? to.piece.there : ""}`; if (lead?.id === id) { if (playing?.run !== run) begin(run, playing?.axis?.x); room.wake(); return; } const from = playing?.axis?.x; unjoin(); if (!a || !b) return; begin(run, from);
-    lead = { id, state: to.state, a, b, line: across(room.world, room.dim, to.state === "refused", flare, to.piece ?? null) }; room.wake();
+    lead = { id, key: to.key, state: to.state, a, b, line: across(room.world, room.dim, to.state === "refused", flare, to.piece ?? null) }; room.wake();
   }
   const place = (c) => { c.node.updateWorldMatrix(true, false); const at = c.at.clone().applyMatrix4(c.node.matrixWorld); return { at, dir: c.dir.clone().transformDirection(c.node.matrixWorld) }; };
 
@@ -138,14 +139,18 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
   /** The part in front stands where HS says it stands at this moment, and all that belongs to it (belt, pulleys, cables) with it. */
   function drive(dt, live) {
     const goes = playing && moves(playing.run) && playing.run.tracks.position_mm; const told = live && goes; const t = running ? dt * hands.slow : 0; if (live && playing) playing.since += t;
-    const axis = goes ? playing.axis : null; if (told && axis) axis.step(t, { volts: hands.volts ?? middle(playing.run.figures.v), held: Boolean(hands.holds) });
+    const axis = goes ? playing.axis : null; if (told && axis) axis.step(t, { volts: hands.volts ?? mean(playing.run.figures.v), held: Boolean(hands.holds) });
     const s = !playing ? null : axis ? { position: axis.x, current: axis.amps, turns: null, state: axis.state, says: axis.says, volts: axis.volts } : nowOf(playing.run, playing.since);
+    // the knock at the end of its way, and the heat of a motor that is held fast: a sign for what HS says, not a temperature
+    if (told && axis) { if (axis.state === "end" && held.did === "runs" && !hands.holds) held.knock = performance.now(); held.did = axis.state; }
+    const stalled = told && axis && (axis.state === "end" || axis.state === "held") && s.current > 0.05; held.heat = Math.min(1, Math.max(0, (held.heat ?? 0) + dt * hands.slow * (stalled ? 0.45 : -0.35)));
+    for (const w of held.warm) w.emissiveIntensity = held.heat * held.heat * 1.5;
     if (told) held.share = s.position / wayOf(playing.run); else { const to = held.leaving ? held.home : goes ? nowOf(playing.run, 0).position / wayOf(playing.run) : held.share; held.share += (to - held.share) * (1 - Math.exp(-dt * 6)); }
     const spins = live && playing && moves(playing.run) && s.turns != null; for (const x of held.acts) if (spins) { if (x.turn) { x.c.a.enabled = true; x.c.a.time = x.turn(s.turns); } } else if (held.rail) held.rail.time = held.share * held.rail.getClip().duration; else if (x.sweep) x.c.a.time = momentAt(x.sweep, held.share);
     return live ? s : null;
   }
   const tilt = new THREE.Quaternion(); const front = new THREE.Vector3(); const right = new THREE.Vector3();
-  /** How much the light in a lead of the whole device swells: with the clip of the motor it feeds, as such a device works; no figure of anybody's own. */
+  /** A motor takes most where it turns round. How much the light in a lead of the whole device swells: with the clip of the motor it feeds, as such a device works; no figure of anybody's own. */
   const drawnLoad = (t, w) => { const c = w.is === "motor" ? t.acts.find((x) => x.part === (w.to ?? w.part) && x.sweep) : null; return c ? 0.25 + 0.35 * Math.min(1, Math.abs(c.v) * 3) + 1.5 * c.load : 1; };
   function frame(dt, now) {
     const out = new Set(held && !held.leaving ? [held.part.id, ...held.also.map((x) => x.part.id)] : []); const live = lead && !lead.line.refused && lead.line.there;
@@ -156,7 +161,8 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
       let any = false; const runs = new Map(); const is = (id) => { if (!runs.has(id)) runs.set(id, mine && out.size && !out.has(id) ? false : runsNow(t.thing, id, how)); return runs.get(id); }; // with a part missing the whole device stands
       for (const c of t.acts) { c.pace += ((is(c.part) && !(mine && c.part === held.part.id) ? 1 : 0) - c.pace) * (1 - Math.exp(-dt * 4)); if (c.pace < 0.004) c.pace = 0; c.a.timeScale = room.soft || still ? 0 : c.pace; any ||= c.pace > 0; }
       if (any) t.mixer.update(dt); else if (mine) t.mixer.update(0);
-      for (const c of t.acts) if (c.sweep && dt > 0) { const share = c.sweep.shareAt(c.a.time); const v = (share - (c.share ?? share)) / dt; c.share = share; c.load = Math.max(c.load * Math.exp(-dt * 7), Math.min(1, Math.abs(v - c.v) * 2.2)); c.v = v; } // a motor takes most where it turns round moving ||= any;
+      for (const c of t.acts) if (c.sweep && dt > 0) { const share = c.sweep.shareAt(c.a.time); const v = (share - (c.share ?? share)) / dt; c.share = share; c.load = Math.max(c.load * Math.exp(-dt * 7), Math.min(1, Math.abs(v - c.v) * 2.2)); c.v = v; }
+      moving ||= any;
       for (const s of t.slides) { const v = s.by.position[s.axis]; s.maps.forEach((m) => m.offset.set(v * s.per_m[0], v * s.per_m[1])); }
       for (const l of t.thing.lit) { const clip = l.clip && t.acts.find((c) => c.name === l.clip); const to = is(l.part) ? clip ? clip.pace : 1 : 0; l.at += (to - l.at) * (1 - Math.exp(-dt * 6)); l.mesh.material.emissiveIntensity = l.most * (0.03 + 0.97 * l.at); }
       for (const w of t.leads) w.want = is(w.from ?? w.part) && is(w.part) && !(out.size && mine && !out.has(w.part)) ? drawnLoad(t, w) : mine && out.has(w.part) && carries && w.is !== "data" ? Math.min(2, 0.3 + (does?.current ?? 0) * 2.6) : 0; flow(t.leads, dt); moving ||= t.leads.some((w) => w.u.on.value > 0.01);
@@ -168,34 +174,49 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
     if (asked && now > next && !room.flying) { next = now + 70; const e = asked; asked = null; point(under(e)); }
     if (over && glowing.uniforms.on.value < 0.99) { glowing.uniforms.on.value += (1 - glowing.uniforms.on.value) * (1 - Math.exp(-dt * 14)); moving = true; }
     if (room.soft || still) moving = false; if (moving) wasStill = false; else if (!wasStill) { wasStill = true; room.wake(); }
-    room.step(dt, now, !moving, !held && !still);
+    // how many points the part in front goes from one picture to the next
+    const quick = does?.state === "runs" && playing?.axis ? (Math.abs(playing.axis.v) / playing.run.law.travel_mm) * el.clientWidth * 0.55 * dt * hands.slow : 0;
+    room.step(dt, now, !moving, !held && !still, quick);
+    const boxOf = (part) => { const b = centre(part); const [xs, ys] = [[], []]; for (let i = 0; i < 8; i += 1) { const [x, y] = room.where(new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z)); xs.push(x); ys.push(y); } return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
     const tag = (part, key) => { const b = centre(part); const c = b.getCenter(new THREE.Vector3()); c.y = b.max.y; return { key, part: part.id, at: room.where(c) }; };
-    tell({ over: over ? tag(over.part, over.key) : null, held: held && !held.leaving && held.k > 0.75 ? { ...tag(held.part, held.key), needs: held.part.contacts.filter((c) => c.needs).map((c) => ({ by: c.by, at: room.where(place(c).at) })) } : null, live: Boolean(live), refused: Boolean(lead?.line.refused), does, piece: lead?.line.piece ? room.where(lead.line.piece) : null });
+    tell({ over: over ? tag(over.part, over.key) : null, held: held && !held.leaving && held.k > 0.75 ? { ...tag(held.part, held.key), box: boxOf(held.part), needs: held.part.contacts.filter((c) => c.needs).map((c) => ({ by: c.by, at: room.where(place(c).at) })) } : null, live: Boolean(live), refused: Boolean(lead?.line.refused), does, piece: lead?.line.piece ? room.where(lead.line.piece) : null, marks: held && !held.leaving && held.k > 0.75 ? marks.map((m) => { const c = contactOf(of(m.key)?.thing.parts.get(m.part), m.by, false); return { id: m.id, at: c ? room.where(place(c).at) : null }; }) : [] });
   }
   /** Where the part is that was taken out: on its way, or hanging in front, large, turning a little. */
   function hang(dt, now) {
     const h = held; const k = room.soft || still ? (h.leaving ? 0 : 1) : Math.min(1, (now - h.at) / COMES); h.k = h.leaving ? 1 - k : k;
-    if (h.leaving && k >= 1) { putAll(h); h.acts.forEach((x) => { x.c.a.time = x.was; }); h.t.leads.forEach((l) => { l.u.dim = room.dim; }); held = null; room.shade(1); return; }
+    if (h.leaving && k >= 1) { putAll(h); h.acts.forEach((x) => { x.c.a.time = x.was; }); h.t.leads.forEach((l) => { l.u.dim = room.dim; }); all.forEach((t) => { t.stand.position.copy(t.home); t.near = 0; t.moved = false; t.stand.updateMatrixWorld(true); }); held = null; room.shade(1); room.focus(0, 0); return; }
     const cam = room.camera; cam.getWorldDirection(front); right.crossVectors(front, cam.up).normalize(); const far = cam.position.distanceTo(room.controls.target) * 0.52; const tall = 2 * far * Math.tan((cam.fov * Math.PI) / 360); const wide = tall * cam.aspect;
-    const long = h.size.x >= h.size.z; const across_ = Math.max(h.size.x, h.size.z); const big = Math.min(3, (tall * 0.42) / Math.hypot(h.size.y, Math.min(h.size.x, h.size.z)), (wide * 0.50) / across_); // as large as it goes, its long side across the window
+    // the device that gives comes forward too, to the right below the part and into the same light
+    const giver = h.leaving || !lead ? null : all.find((t) => t !== h.t && t.key === lead.key);
+    for (const t of all) if (t !== h.t) {
+      t.near = still || room.soft ? (t === giver ? 1 : 0) : Math.min(1, Math.max(0, t.near + (t === giver ? 1 : -1) * dt / 0.9)); if (!t.near && !t.moved) continue; t.moved = t.near > 0;
+      const deep = 1.5; const to = cam.position.clone().addScaledVector(front, far * deep).addScaledVector(right, wide * deep * 0.29).addScaledVector(cam.up, -tall * deep * 0.055); to.x -= t.size.x / 2; to.y -= t.size.y / 2; t.stand.position.lerpVectors(t.home, to, smooth(t.near)); t.stand.updateMatrixWorld(true);
+    }
+    const long = h.size.x >= h.size.z; const across_ = Math.max(h.size.x, h.size.z); const big = Math.min(4, (tall * 0.46) / Math.hypot(h.size.y, Math.min(h.size.x, h.size.z)), (wide * 0.62) / across_); // as large as it goes, its long side across the window
     const flat = 1 - Math.min(1, h.size.y / (0.45 * Math.max(h.size.x, h.size.z))); // a flat thing is held up to the eye
-    const there = cam.position.clone().addScaledVector(front, far).addScaledVector(right, -wide * 0.15).addScaledVector(cam.up, tall * 0.07);
+    const there = cam.position.clone().addScaledVector(front, far).addScaledVector(right, -wide * 0.12).addScaledVector(cam.up, tall * 0.105);
+    // it meets the stop: a short shake along its way
+    const since = h.knock ? (now - h.knock) / 1000 : 9; if (since < 0.6) there.addScaledVector(right, wide * 0.006 * Math.exp(-since * 9) * Math.sin(since * 75));
     const [a, b] = [smooth(h.k / 0.62), smooth((h.k - 0.42) / 0.58)]; const path = h.way.getPoint(a).add(h.mid); const at = path.lerp(there, b); const s = 1 + (big - 1) * b; const face = Math.atan2(long ? -right.z : right.x, long ? right.x : right.z); const turn = b * (Math.atan2(Math.sin(face), Math.cos(face)) - 0.2); // it turns to whoever looks, a little aslant, and then stands still: what sways has no sharp edges
     h.hand.quaternion.setFromAxisAngle(cam.up, turn).premultiply(tilt.setFromAxisAngle(right, b * flat * 0.62)); h.hand.scale.setScalar(s); h.hand.position.copy(at).sub(h.mid.clone().multiplyScalar(s).applyQuaternion(h.hand.quaternion)); h.hand.updateMatrixWorld(true); h.centre.copy(at);
     for (const x of h.also) { x.k = room.soft || still ? 1 : Math.min(1, (now - x.at) / 1000); const e = smooth(x.k); if (e === 1 && x.riding.length) settle(x); x.hand.position.copy(h.hand.position).multiplyScalar(e); x.hand.quaternion.identity().slerp(h.hand.quaternion, e); x.hand.scale.setScalar(1 + (s - 1) * e); }
-    room.shade(1 - 0.72 * smooth(h.k)); room.hold(at, 1.0 * b);
+    room.shade(1 - 0.9 * smooth(h.k)); room.hold(at, b); room.focus(far * (giver ? 1.5 : 1.12) + (giver ? giver.size.length() * 0.45 : h.size.length() * s * 0.5), b);
   }
 
   let before = performance.now(); let raf = 0;
   const tick = (now) => { if (gone) return; raf = requestAnimationFrame(tick); if (document.hidden) { before = now; return; } const dt = Math.min(0.05, (now - before) / 1000); before = now; frame(dt, now); };
   room.spare(26); room.fly(eye(), true); const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false; if (calm) running = false;
   raf = requestAnimationFrame(tick);
+  let marks = [];
+  all.forEach((t) => { t.home = t.stand.position.clone(); t.near = 0; });
   const VIEWS = { whole: HOME, front: [0, 0.2, 1], back: [0.5, 0.45, -1], side: [-1, 0.25, 0.12], top: [0, 1, 0.12] };
   return {
     things: all.map((t) => ({ key: t.key, parts: [...t.thing.parts.keys()].filter(Boolean), says: t.thing.says, assumed: t.thing.assumed })), soft: room.soft,
     take, along, back, join, view: (name) => room.fly(see(VIEWS[name])),
     /** ``volts``: turned to, null for what the supply gives; ``slow``: how fast the clock runs, 1 as it is. */
     handle(how) { Object.assign(hands, how); room.wake(); },
+    /** ``list``: [{id, key, part, by}], contacts whose places are told with every picture. */
+    mark(list) { marks = list; },
     casing(on) { cased = on; all.forEach((t) => t.thing.covers.forEach(({ mesh }) => { mesh.visible = cased; })); room.wake(); },
     get inner() { return { all, room }; }, // for tests on the page
     run(on) { running = on; room.wake(); },

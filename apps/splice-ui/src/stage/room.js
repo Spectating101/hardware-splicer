@@ -43,7 +43,7 @@ export function roomOf(el) {
   const controls = new OrbitControls(camera, renderer.domElement); Object.assign(controls, { enableDamping: !soft, dampingFactor: 0.08, minDistance: 1.2, maxDistance: 60, maxPolarAngle: 1.54, zoomToCursor: true });
   const key = new THREE.SpotLight(0xfff0de, 1, 60, 0.42, 0.9, 1.6); key.castShadow = true; key.shadow.mapSize.setScalar(soft ? 1024 : 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; key.shadow.radius = 4;
   const rim = new THREE.SpotLight(0x9cc0ff, 1, 60, 0.5, 0.9, 1.6);
-  const hand = new THREE.SpotLight(0xffffff, 0, 14, 0.5, 0.9, 1.3); // only for what has been taken out
+  const hand = new THREE.SpotLight(0xffffff, 0, 14, 0.8, 0.9, 1.3); // only for what has been taken out
   const fill = new THREE.HemisphereLight(0xdce8f6, 0x3a3f46, 1); // so that the inside is seen, not only its edges
   scene.add(key, key.target, rim, rim.target, hand, hand.target, fill);
   const world = new THREE.Group(); scene.add(world); // all that stands there; upside down for a moment, it is its own picture in the floor
@@ -68,9 +68,11 @@ export function roomOf(el) {
       lamps = [25 * k ** 0.8, 12 * k ** 0.8]; this.shade(1);
     },
     /** How bright everything is that has not been taken out: 1 as it stands, less while a part hangs in front. */
-    shade(k) { shade = k; dim.value = 0.35 + 0.65 * k; key.intensity = lamps[0] * (0.12 + 0.88 * k); rim.intensity = lamps[1] * (0.3 + 0.7 * k); scene.environmentIntensity = 0.3 + 1.0 * k; fill.intensity = 0.10 + 0.5 * k; },
+    shade(k) { shade = k; dim.value = 0.2 + 0.8 * k; key.intensity = lamps[0] * (0.05 + 0.95 * k); rim.intensity = lamps[1] * (0.35 + 0.65 * k); scene.environmentIntensity = 0.34 + 0.96 * k; fill.intensity = 0.04 + 0.56 * k; },
+    /** What lies further away than ``far`` goes out of focus; ``much`` 0 to 1. */
+    focus(far, much) { picture?.focus(far, much); },
     /** The light on what hangs in front. */
-    hold(at, power) { hand.intensity = power * wide ** 1.3 * 9; hand.target.position.copy(at); hand.position.copy(camera.position).sub(at).multiplyScalar(0.8).applyAxisAngle(new THREE.Vector3(0, 1, 0), -0.55).add(at).add(new THREE.Vector3(0, wide * 0.8, 0)); hand.distance = hand.position.distanceTo(at) * 1.6; },
+    hold(at, power) { hand.intensity = power * wide ** 1.3 * 19; hand.target.position.copy(at); hand.position.copy(camera.position).sub(at).multiplyScalar(0.8).applyAxisAngle(new THREE.Vector3(0, 1, 0), -0.55).add(at).add(new THREE.Vector3(0, wide * 0.8, 0)); hand.distance = hand.position.distanceTo(at) * 1.6; },
     /** Where the camera stands to see ``box`` whole from ``dir``; ``fill``: how much of the window it takes, ``points``: what there really is of it, for the corners of a box are mostly empty. */
     seeing(box, dir = [-0.62, 0.52, 1], fill = 0.9, points = null) {
       const c = box.getCenter(new THREE.Vector3()); const d = new THREE.Vector3(...dir).normalize(); const right = new THREE.Vector3(0, 1, 0).cross(d).normalize(); const up = d.clone().cross(right);
@@ -89,14 +91,14 @@ export function roomOf(el) {
     spare(y) { spare.x = y; if (soft) { spare.y = y; size(); } },
     wake() { quiet = 0; },
     /** One picture. ``still``: nothing of what stands there moves. ``turn``: it turns by itself, slowly. */
-    step(dt, now, still, turn) {
+    step(dt, now, still, turn, quick = 0) {
       if (going) { const k = Math.min(1, (now - going.at) / going.ms); const e = ease(k); camera.position.lerpVectors(going.from[0], going.to[0], e); controls.target.lerpVectors(going.from[1], going.to[1], e); if (k === 1) going = null; }
       else if (turn && !touched) camera.position.sub(controls.target).applyAxisAngle(new THREE.Vector3(0, 1, 0), Math.cos(now / 5200) * 0.0008).add(controls.target);
       if (Math.abs(spare.x - spare.y) > 0.3) { spare.y += (spare.x - spare.y) * (1 - Math.exp(-dt * 5)); const [w, h] = [el.clientWidth, el.clientHeight]; if (picture) picture.oy = spare.y; camera.setViewOffset(w, h, 0, spare.y, w, h); quiet = 0; }
       controls.update(); const moved = shift(); quiet = still && !going && moved < 0.01 ? quiet + 1 : 0;
       // the lamp stands a little elsewhere each time: together the pictures make a wide soft lamp; shadow and mirror take turns, neither is missed for one picture
       if (picture) {
-        if (quiet < 50) { jitter = (jitter + 1) % 16; const [x, y] = shiftOf(jitter, 1); const p = key.position; const [px, pz] = [p.x, p.z]; p.x += x * wide * 0.16; p.z += y * wide * 0.16; late = late * 0.95 + dt * 50; if (quiet > 1 || (late > 34 ? jitter % 6 === 1 : jitter % 2 === 1)) mirror(); if (!(jitter % 2) || quiet > 1) renderer.shadowMap.needsUpdate = true; picture.paint(moved, quiet > 1); p.x = px; p.z = pz; }
+        if (quiet < 50) { jitter = (jitter + 1) % 16; const [x, y] = shiftOf(jitter, 1); const p = key.position; const [px, pz] = [p.x, p.z]; p.x += x * wide * 0.16; p.z += y * wide * 0.16; late = late * 0.95 + dt * 50; if (quiet > 1 || (late > 34 ? jitter % 6 === 1 : jitter % 2 === 1)) mirror(); if (!(jitter % 2) || quiet > 1) renderer.shadowMap.needsUpdate = true; picture.paint(moved, quiet > 1, quick); p.x = px; p.z = pz; }
         return;
       }
       if (quiet > 10) return; const n = Math.max(0, quiet - 1); const [w, h] = [el.clientWidth, el.clientHeight]; const [x, y] = shiftOf(n); renderer.shadowMap.needsUpdate = n === 0;

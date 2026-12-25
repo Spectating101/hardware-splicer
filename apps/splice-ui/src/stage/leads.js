@@ -35,15 +35,21 @@ export function flow(list, dt) {
   for (const w of list) { const { u } = w; u.on.value += (w.want - u.on.value) * (1 - Math.exp(-dt * (w.want > u.on.value ? 9 : 6))); u.along.value += dt * w.speed * Math.min(1, u.on.value * 1.5); w.mesh.visible = u.on.value > 0.01; }
 }
 
-/** A piece that belongs between two devices: a small plain body, for HS knows its figures and not its look. Missing, it is only an outline that glows. */
+/**
+ * A piece that belongs between two devices, as a board with screw terminals at both ends and a chip: that much every driver board has; HS knows its figures, not its look.
+ * Missing, the same board stands there as an amber ghost.
+ */
 function pieceOf(there) {
-  const shape = new RoundedBoxGeometry(0.34, 0.05, 0.24, 4, 0.012);
-  if (there) { // a board with screw terminals at both ends and a chip: that much every one of them has
-    const part = (w, h, d, x, y, z, colour, metalness = 0.1) => { const p = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, Math.min(w, h, d) * 0.18), new THREE.MeshStandardMaterial({ color: colour, roughness: 0.42, metalness })); p.position.set(x, y, z); p.castShadow = true; p.raycast = () => {}; return p; };
-    const m = part(0.34, 0.016, 0.24, 0, 0, 0, 0x16402c); m.add(part(0.05, 0.075, 0.13, -0.135, 0.045, 0, 0x2a5fa8), part(0.05, 0.075, 0.13, 0.135, 0.045, 0, 0x2a5fa8), part(0.09, 0.028, 0.09, 0.01, 0.022, 0.01, 0x111316)); for (const z of [-0.03, 0.03]) for (const x of [-0.135, 0.135]) m.add(part(0.024, 0.008, 0.024, x, 0.084, z, 0xb9c0c8, 0.9)); return m;
-  }
-  const on = { value: 1 }; const m = new THREE.Mesh(shape, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { on, colour: { value: new THREE.Color(COLOUR.supply) } }, vertexShader: vertex, fragmentShader: "uniform vec3 colour; uniform float on; varying vec2 vAt; varying vec3 vN, vP; void main() { float f = pow(1.0 - abs(dot(normalize(vN), normalize(vP))), 1.6); gl_FragColor = vec4(colour * on * (0.22 + 2.4 * f), 1.0); }" }));
-  m.userData.on = on; m.renderOrder = 8; m.raycast = () => {}; return m;
+  const on = { value: 1 };
+  const ghost = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { on, colour: { value: new THREE.Color(COLOUR.supply) } }, vertexShader: vertex, fragmentShader: "uniform vec3 colour; uniform float on; varying vec2 vAt; varying vec3 vN, vP; void main() { float f = pow(1.0 - abs(dot(normalize(vN), normalize(vP))), 1.6); gl_FragColor = vec4(colour * on * (0.12 + 1.7 * f), 1.0); }" });
+  const part = (w, h, d, x, y, z, colour, metalness = 0.1) => {
+    const p = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, Math.min(w, h, d) * 0.18), there ? new THREE.MeshStandardMaterial({ color: colour, roughness: 0.42, metalness }) : ghost());
+    p.position.set(x, y, z); p.castShadow = there; p.raycast = () => {}; p.renderOrder = there ? 0 : 8; return p;
+  };
+  const board = part(0.4, 0.018, 0.28, 0, 0, 0, 0x16402c); board.userData.on = on;
+  board.add(part(0.06, 0.09, 0.16, -0.16, 0.054, 0, 0x2a5fa8), part(0.06, 0.09, 0.16, 0.16, 0.054, 0, 0x2a5fa8), part(0.1, 0.03, 0.1, 0.01, 0.024, 0.01, 0x111316), part(0.05, 0.06, 0.05, -0.07, 0.04, -0.09, 0x23262b, 0.5));
+  for (const z of [-0.04, 0.04]) for (const x of [-0.16, 0.16]) board.add(part(0.03, 0.01, 0.03, x, 0.1, z, 0xb9c0c8, 0.9));
+  return board;
 }
 
 /** A lead across: from what gives to what needs, hanging as a cable hangs. ``refused``: it turns red and stops before it touches. */
@@ -61,7 +67,7 @@ export function across(scene, dim, refused, flare, between = null) { // ``flare`
     step(dt, a, b, amps = null) {
       age += dt; const most = refused ? 0.9 : 1; const k = Math.min(1, age / 1.1); u.reach.value = most * (1 - (1 - k) ** 3);
       if (last.a.distanceTo(a.at) > 0.002 || last.b.distanceTo(b.at) > 0.002) {
-        last.a.copy(a.at); last.b.copy(b.at); const far = a.at.distanceTo(b.at); const out = (e, n) => e.at.clone().addScaledVector(e.dir, Math.min(0.9, far * n));
+        last.a.copy(a.at); last.b.copy(b.at); const far = a.at.distanceTo(b.at); const out = (e, n) => e.at.clone().addScaledVector(e.dir, Math.min(0.42, far * n));
         const [p, q] = [out(a, 0.16), out(b, 0.12)]; const mid = p.clone().lerp(q, 0.5); mid.y = Math.max(0.05, mid.y - far * 0.16);
         this.curve = new THREE.CatmullRomCurve3(new THREE.CatmullRomCurve3([a.at, p, mid, q, b.at], false, "centripetal").getPoints(28).map((v) => v.setY(Math.max(0.03, v.y))), false, "centripetal"); // what would hang below the floor lies on it
          m.geometry.dispose(); m.geometry = new THREE.TubeGeometry(this.curve, 160, 0.024, 16); u.len.value = Math.max(2, Math.round(far * 2.6));
@@ -69,7 +75,7 @@ export function across(scene, dim, refused, flare, between = null) { // ``flare`
       }
       const tip = this.curve.getPointAt(Math.min(1, u.reach.value)); const way = this.curve.getTangentAt(Math.min(1, u.reach.value)); stub.position.copy(tip); stub.quaternion.setFromUnitVectors(up, way); flare.position.copy(tip);
       u.on.value += ((refused ? 0.9 + 0.5 * Math.sin(age * 9) * Math.exp(-Math.max(0, age - 1.1)) : this.there ? (amps == null ? 0.35 : 0.25 + Math.min(1.6, amps * 2.2)) : 0.35) - u.on.value) * Math.min(1, dt * 7); u.along.value += dt * (this.there ? Math.min(2.4, (amps ?? 0) * 4) : refused ? 0 : 0.6);
-      if (piece) { const at = this.curve.getPointAt(0.84); piece.visible = age > 0.9; piece.position.copy(at); if (!between.there) { piece.position.y += 0.16; piece.userData.on.value = 0.6 + 0.4 * Math.sin(age * 4.2); } }
+      if (piece) { const at = this.curve.getPointAt(0.52); piece.visible = age > 0.9; piece.position.copy(at); piece.rotation.y = Math.atan2(-this.curve.getTangentAt(0.52).z, this.curve.getTangentAt(0.52).x); if (!between.there) piece.userData.on.value = 0.7 + 0.3 * Math.sin(age * 4.2); }
       if (back) { const v = back.material.uniforms; v.reach.value = u.reach.value; v.on.value = u.on.value * 0.5; v.along.value = -u.along.value; }
       flare.intensity = refused ? 0.9 * u.on.value * (k === 1 ? 1 : 0.3) : 0.12 * u.on.value;
     },

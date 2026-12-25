@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const stage = vi.hoisted(() => ({ api: null, args: null }));
 vi.mock("./show.js", () => ({ show: vi.fn(async (el, args) => { stage.args = args; stage.api = { things: [{ key: "a", assumed: ["its colour"] }], take: vi.fn(), back: vi.fn(), join: vi.fn(), handle: vi.fn(), casing: vi.fn(), run: vi.fn(), view: vi.fn(), dispose: vi.fn() }; return stage.api; }) }));
-const { default: GlassStage } = await import("./GlassStage.jsx");
+const { default: GlassStage, beside } = await import("./GlassStage.jsx");
 
 const devices = [{ key: "a", name: "old printer", model: "/a.glb", modules: [{ id: "axis", name: "Slide: rod, belt", function: "Moves something light" }, { id: "supply", name: "Power supply", function: "Feeds it", offers: [{ what: "power", by: "output plug" }] }] },
   { key: "b", name: "old router", model: "/b.glb", modules: [{ id: "brick", name: "Mains adapter", function: "Gives 12 V", offers: [{ what: "power", by: "round plug" }] }] }];
@@ -15,6 +15,13 @@ const made = () => ({ devices, parts, rows, onPick: vi.fn(), onTake: vi.fn(), on
 const open = async (p) => { const got = render(<GlassStage {...p} />); await waitFor(() => expect(stage.api).not.toBeNull()); await screen.findByRole("button", { name: "Stop" }); return got; };
 const takeOut = async (key, part) => { await act(async () => { stage.args.onPick(key, part); }); await act(async () => { stage.args.tell({ over: null, held: { key, part, at: [10, 10], needs: [{ by: "two wires", at: [20, 20] }] } }); }); };
 beforeEach(() => { stage.api = null; vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ getExtension: () => null, RENDERER: 1, getParameter: () => "A real card" }); });
+
+describe("where a word stands", () => {
+  it("is beside the part and inside the window, never on the part", () => {
+    const box = [200, 200, 700, 330]; const size = [900, 560];
+    for (const [kind, at] of [["name", [450, 200]], ["need", [260, 230]], ["piece", [300, 300]]]) { const word = [150, 24]; const [x, y] = beside(kind, at, box, size, word); expect(x).toBeGreaterThanOrEqual(10); expect(x + word[0]).toBeLessThanOrEqual(890); expect(y + word[1] <= box[1] || y >= box[3]).toBe(true); }
+  });
+});
 
 describe("devices of clear glass on the stage", () => {
   it("takes a part out by a click, and shows the map's figures beside it", async () => {
@@ -32,15 +39,15 @@ describe("devices of clear glass on the stage", () => {
     const run = { device: "old printer", module: "axis", state: "one_way", says: "It runs one way, meets the end and stands there.", tracks: { position_mm: [[0, 0], [1, 323]], current_a: [[0, 0.1], [1, 0.5]] }, assumed: ["how fast it runs"], next: { need: "old printer/axis/0", piece: { name: "Driver board" }, says: "To turn round it needs a driver. It costs little." } };
     const p = { ...made(), onTry: vi.fn(async () => [{ ...run, module: "other" }, run]), onNext: vi.fn() }; await open(p); await takeOut("a", "axis");
     await waitFor(() => expect(stage.api.join).toHaveBeenLastCalledWith(expect.objectContaining({ piece: { there: false } }), run), { timeout: 3000 });
-    expect(p.onTry).toHaveBeenCalledWith(rows[0], need.sources[0]); const says = screen.getByRole("status"); for (const t of [run.says, "To turn round it needs a driver.", "not measured, 1 assumed", "how fast it runs"]) expect(says).toHaveTextContent(t);
+    expect(p.onTry).toHaveBeenCalledWith(rows[0], need.sources[0]); const says = screen.getByRole("status"); for (const t of [run.says, "To turn round it needs a driver.", "not measured; 1 assumed", "how fast it runs"]) expect(says).toHaveTextContent(t);
     await act(async () => { stage.args.tell({ over: null, held: { key: "a", part: "axis", at: [1, 1], needs: [] }, does: { current: 0.5, position: 323 }, piece: [5, 5] }); });
-    expect(document.querySelector(".gs-live")).toHaveTextContent(/^0\.50 A$/); // nobody counts it, so no place is said
-    fireEvent.click(screen.getByRole("button", { name: "Add: driver board" })); expect(p.onNext).toHaveBeenCalledWith(run.next, { row: rows[0], source: need.sources[0] });
+    expect(document.querySelector(".gs-live b")).toHaveTextContent(/^0\.50 A$/); // nobody counts it, so no place is said
+    fireEvent.click(screen.getByRole("button", { name: "Add the driver board" })); expect(p.onNext).toHaveBeenCalledWith(run.next, { row: rows[0], source: need.sources[0] });
   });
   it("lets one turn the volts, swap the wires and slow the clock, and says when that is no longer the adapter", async () => {
     const run = { device: "old printer", module: "axis", state: "one_way", says: "It runs one way.", figures: { v: [12, 12] }, law: { ohm: [20, 28], start_v: 0.5, most_v: 24 }, tracks: { position_mm: [[0, 0], [1, 323]] }, assumed: [], next: null };
     await open({ ...made(), onTry: async () => [run] }); await takeOut("a", "axis"); const knob = await screen.findByRole("slider", { name: /Volts/ }, { timeout: 3000 });
-    expect(stage.api.handle).toHaveBeenLastCalledWith({ volts: 12, slow: 1 }); fireEvent.change(knob, { target: { value: "5" } }); expect(stage.api.handle).toHaveBeenLastCalledWith({ volts: 5, slow: 1 }); expect(screen.getByText("The adapter gives 12 V: this takes a bench supply.")).toBeInTheDocument();
+    expect(stage.api.handle).toHaveBeenLastCalledWith({ volts: 12, slow: 1 }); fireEvent.change(knob, { target: { value: "5" } }); expect(stage.api.handle).toHaveBeenLastCalledWith({ volts: 5, slow: 1 }); expect(screen.getByText("The supply gives 12 V: this takes a bench supply.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Swap the two wires" })); expect(stage.api.handle).toHaveBeenLastCalledWith({ volts: -5, slow: 1 }); fireEvent.click(screen.getByRole("button", { name: "Ten times slower" })); expect(stage.api.handle).toHaveBeenLastCalledWith({ volts: -5, slow: 0.1 });
     await act(async () => { stage.args.tell({ over: null, held: { key: "a", part: "axis", at: [1, 1], needs: [] }, does: { current: 0, position: 0, state: "refused", says: "30 V is more than the 24 V the map allows." } }); }); expect(screen.getByRole("status")).toHaveTextContent("Refused. 30 V is more than the 24 V the map allows.");
   });
@@ -49,7 +56,7 @@ describe("devices of clear glass on the stage", () => {
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("HS has not worked out what it would do, so it stands still."), { timeout: 3000 }); expect(stage.api.join.mock.lastCall[1]).toBeNull();
   });
   it("lets one see why something is refused, and never offers to join it", async () => {
-    await open(made()); await takeOut("a", "axis"); fireEvent.click(await screen.findByRole("button", { name: "Its own power supply, 42 V refused" }));
+    await open(made()); await takeOut("a", "axis"); fireEvent.click(await screen.findByRole("button", { name: "42 V refused" }));
     expect(stage.api.join).toHaveBeenLastCalledWith(expect.objectContaining({ part: "supply", state: "refused" }), null); expect(screen.getByRole("status")).toHaveTextContent("Refused. It is given 42 V."); expect(screen.queryByRole("button", { name: "Join them" })).toBeNull();
   });
   it("puts a part back where it was, and clears the stage behind it", async () => {

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { at, countAt, lengthOf, momentAt, moves, now, sweepOf, turnOf, wayOf } from "./run.js";
+import { at, countsAt, lengthOf, momentAt, moves, now, sweepOf, turnOf, wayOf } from "./run.js";
 
 // by hand, in the form HS gives: a motor on a bare adapter runs one way, meets the end and stands there with the current of a held motor
 const bare = { device: "old printer", module: "slide", state: "one_way", says: "It runs one way, meets the end and stands there.", figures: { travel_mm: [323, 380] }, tracks: { position_mm: [[0, 0], [0.1, 20], [0.8, 323], [3, 323]], current_a: [[0, 0.5], [0.2, 0.15], [0.8, 0.15], [0.82, 0.5], [3, 0.5]] }, loops: false, assumed: ["its speed"], next: { need: "its own board", piece: "Driver board", says: "To turn round it needs a driver." } };
@@ -20,9 +20,10 @@ describe("what HS worked out, played as it stands", () => {
     expect([bare, driven, { ...bare, state: "still" }, { ...bare, state: "refused" }, { ...bare, tracks: {} }, null].map(moves)).toEqual([true, true, false, false, false, false]);
   });
   it("lets the end HS gives be the end of the way in the model, though such a device may be longer", () => { expect(wayOf(bare)).toBe(323); });
-  it("counts along only where HS says that it is counted", () => {
-    const counted = { ...bare, state: "counted", figures: { counts: [7630, 9156] } };
-    expect([countAt(counted, 0), countAt(counted, 161.5), countAt(counted, 323), countAt(bare, 100), countAt({ ...counted, state: "blind" }, 100), countAt(counted, null)]).toEqual([0, 3815, 7630, null, null, null]);
+  it("counts along only where HS says that it is counted, once for each strip it may be", () => {
+    const counted = { ...bare, state: "counted", figures: { strips: [{ per_inch: 600, counts: 7630 }, { per_inch: 720, counts: 9156 }] } };
+    expect(countsAt(counted, 161.5)).toEqual([{ per_inch: 600, count: 3815 }, { per_inch: 720, count: 4578 }]);
+    expect([countsAt(bare, 100), countsAt({ ...counted, state: "blind" }, 100), countsAt(counted, null)]).toEqual([[], [], []]);
   });
 });
 

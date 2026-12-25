@@ -13,12 +13,12 @@ const named = (mesh, word) => [mesh.material].flat().some((m) => (m?.name ?? "")
 
 /**
  * ``gltf`` as the loader gives it. Gives {root, parts, covers, clear, liquids, lit, slides, runs, clips, rails, feeds, says, assumed}.
- * ``parts``: Map of id to {id, meshes, tops, out, contacts, clips, lit}; ``tops`` are the nodes to take hold of when it leaves.
+ * ``parts``: Map of id to {id, meshes, tops, out, contacts, clips, lit, warm}; ``tops`` are the nodes to take hold of when it leaves.
  */
 export function readThing(gltf) {
   const root = gltf.scene; const whole = gltf.parser?.json?.asset?.extras ?? gltf.asset?.extras ?? {};
   const parts = new Map(); const covers = []; const clear = []; const liquids = []; const lit = []; const slides = []; const runs = [];
-  const part = (id) => { if (!parts.has(id)) parts.set(id, { id, meshes: [], tops: [], out: null, contacts: [], clips: [], lit: [] }); return parts.get(id); };
+  const part = (id) => { if (!parts.has(id)) parts.set(id, { id, meshes: [], tops: [], out: null, contacts: [], clips: [], lit: [], warm: [] }); return parts.get(id); };
   root.updateMatrixWorld(true); const up = root.matrixWorld.clone().invert(); const own = (o) => up.clone().multiply(o.matrixWorld).invert(); // from the device's metres into the frame of a body, which may carry a scale
   root.traverse((o) => {
     const id = partOf(o, root); const x = said(o);
@@ -31,6 +31,7 @@ export function readThing(gltf) {
     if (named(o, "glass") || named(o, "clear")) clear.push(o); else if (named(o, "liquid")) liquids.push(o);
     const glow = flagged(o, root, "glow");
     if (named(o, "lit") || glow?.colour) { const l = { mesh: o, part: id, colour: new THREE.Color(glow?.colour ?? 0xffffff), power: glow?.power ?? 1, clip: glow?.with ?? null, own: !glow?.colour }; lit.push(l); if (id) part(id).lit.push(l); }
+    if (id && flagged(o, root, "heats")) part(id).warm.push(o); // gets warm when its motor is held fast
     if (id) part(id).meshes.push(o);
   });
   // the nodes to take hold of: the highest one of a part on each branch

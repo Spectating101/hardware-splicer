@@ -23,10 +23,10 @@ export function now(run, since) {
 }
 /** How long the way is that the places are given on: the end HS lets it meet is the end of the way in the model. */
 export const wayOf = (run) => Math.max(1e-6, ...(run?.tracks?.position_mm ?? []).map(([, x]) => x));
-/** The count at a place, where HS says that it is counted: its own count for the whole way, shared out. null where nobody counts. */
-export function countAt(run, position) {
-  const all = run?.state === "counted" ? run.figures?.counts : null; const most = Array.isArray(all) ? all[0] : all;
-  return most && position != null ? Math.round((most * position) / wayOf(run)) : null;
+/** The counts at a place, where HS says that it is counted: one for each strip such a device may have, [{per_inch, count}]. Empty where nobody counts. */
+export function countsAt(run, position) {
+  if (run?.state !== "counted" || position == null) return [];
+  return (run.figures?.strips ?? []).map((s) => ({ per_inch: s.per_inch, count: Math.round((s.counts * position) / wayOf(run)) }));
 }
 
 /**
