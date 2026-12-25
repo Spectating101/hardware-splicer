@@ -219,6 +219,8 @@ def meter(whole: dict[str, Any], module: str) -> list[dict[str, Any]] | None:
     m = next((x for x in whole.get("modules") or [] if x["id"] == module), None)
     if m is None:
         return None
+    if m.get("stays"):  # nobody puts a probe there
+        return []
     papers, out = whole.get("evidence") or {}, []
     for side in ("needs", "offers"):
         for n in m.get(side) or []:

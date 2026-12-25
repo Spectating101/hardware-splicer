@@ -174,7 +174,7 @@ def _module(m: dict[str, Any], x: dict[str, Any], full: bool = False) -> dict[st
     needs = [_claim(m, n, "what", "by", "instead_of", "say", "figures") if full else {k: n[k] for k in ("what", "by", "instead_of", "say", "figures") if n.get(k) not in (None, "", {})} for n in x["needs"]]
     return {"id": x["id"], "name": x["name"], "function": x["function"], "gives": x["gives"], "alone": x["alone"], "say": x["say"], "needs": needs,
             **({"offers": [_claim(m, o, "what", "by", "say", "figures") for o in x.get("offers") or []]} if full else {}),
-            "how_out": x["how_out"], "joined": x["joined"], **({"size_mm": x["size_mm"]} if x.get("size_mm") else {}), "models": x["models"], **proof(m, x["evidence"])}
+            "how_out": x["how_out"], **({"stays": _claim(m, x["stays"], "say")} if x.get("stays") else {}), "joined": x["joined"], **({"size_mm": x["size_mm"]} if x.get("size_mm") else {}), "models": x["models"], **proof(m, x["evidence"])}
 
 
 def open_tests(m: dict[str, Any], about: set[str]) -> list[dict[str, Any]]:
@@ -213,7 +213,7 @@ def need(words: str) -> dict[str, Any]:
 
     ways = []
     for m in maps().values():
-        by_tag = {t: [x for x in m["modules"] if t in x["gives"]] for t in tags}
+        by_tag = {t: [x for x in m["modules"] if t in x["gives"] and not x.get("stays")] for t in tags}
         if not all(by_tag.values()):
             continue
         givers = {x["id"] for xs in by_tag.values() for x in xs}

@@ -35,7 +35,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `function_technology_selection` | 267 | 3 | research | - | Requirement-grounded screening of technology candidates for a function-first HS project. This is a transparent candidate-study selector, NOT validated process modeling. It compares proposed ways to sa... |
 | `integrations.oss_catalog` | 262 | 1 | product | MRC | Canonical OSS integration catalog for API + docs. |
 | `scene_evidence` | 245 | 1 | product | MRC | Evidence records a scene manifest lists, read into one shape the device workspace can show. A scene manifest may carry ``"evidence": [{"kind": ..., "path": ..., "label": ...}]`` with repo-relative JSO... |
-| `bench_run` | 237 | 1 | product | TMRC | What a motor taken out of an old device really does on the supply it is joined to: whether it moves, which way, where it stops, and the current in it. Worked out from the figures of the device's map, ... |
+| `bench_run` | 239 | 2 | product | TMRC | What a motor taken out of an old device really does on the supply it is joined to: whether it moves, which way, where it stops, and the current in it. Worked out from the figures of the device's map, ... |
 | `bom_generator` | 236 | 3 | product | TMRC | (no description) |
 | `integrations.inventree` | 227 | 1 | product | TMRC | Read-only InvenTree REST integration; no stock allocations or supplier orders. |
 | `vision_inventory` | 226 | 2 | product | TMRC | Merge vision-identified parts into intake inventory. |
