@@ -1,6 +1,7 @@
 """A person's pictures stay theirs, what an agent says of them is held to a form, and the interface carries a repair from the first picture to its end. No model and no web here."""
 from __future__ import annotations
 
+import contextlib
 import copy
 import io
 import json
@@ -147,7 +148,7 @@ def test_pictures_go_to_the_agent_that_was_named_and_only_when_asked(web, monkey
         return P()
     monkeypatch.setattr(work_agents, "KNOWN", ())
     monkeypatch.setattr(work_agents, "_MADE", {k: plug(k) for k in shown})
-    id_ = web.post("/v1/repairs", json={"want": "repair", "words": WORDS, "name": "Canon iP3600"}).json()["id"]
+    id_ = web.post("/v1/repairs", json={"want": "repair", "words": WORDS, "name": "Canon iP3600", "agent": "two"}).json()["id"]
     web.post(f"/v1/repairs/{id_}/pictures", content=_jpeg())
     assert shown == {"one": [], "two": []}
     assert web.post(f"/v1/repairs/{id_}/look", json={"agent": "nobody"}).status_code == 409
@@ -588,9 +589,145 @@ def test_what_goes_along_holds_no_picture_and_none_of_the_persons_words():
     with store.change(id_) as r:
         r["causes"], r["answers"] = None, []
     got = photo_api.view(store.load(id_))["onward"]
-    assert got["kind"] == "inkjet printer" and got["condition"].startswith("Without its paper feed, which is at fault.") and WORDS not in str(got) and "picture" not in str(got)
+    assert got["kind"] == "inkjet printer" and got["condition"].startswith("Without its paper feed, which does not work.") and WORDS not in str(got) and "picture" not in str(got)
+    from hardware_splicer import splice_facts
+    assert splice_facts.left_out(splice_map.maps()[PRINTER], "inkjet printer", "", got["condition"]) == ["paper_feed"]  # and the new project leaves the same part out
 
 
 def test_the_question_says_which_way_a_join_goes():
     asked = pl.question(store.load(_new()), ["picture1.jpg"], [])
     assert '"from" is what gives' in asked and "NEVER complete a number" in asked and "Never ask that anything be opened" in asked
+
+
+# ---------------------------------------------------------------------------------------------------- what a stranger tripped on
+
+def _plugged(monkeypatch, *replies):
+    given = []
+
+    class P(work_agents.Plug):
+        id, label, can, goes_to = "one", "One", {"pictures": True}, "Somebody"
+
+        def ready(self):
+            return True, ""
+
+        def think(self, text, files, model, stopped, web=False):
+            given.append([f.name for f in files])
+            return replies[min(len(given), len(replies)) - 1]
+    monkeypatch.setattr(work_agents, "KNOWN", ())
+    monkeypatch.setattr(work_agents, "_MADE", {"one": P()})
+    return given
+
+
+def _rested(web, id_):
+    for _ in range(1200):
+        got = web.get(f"/v1/repairs/{id_}").json()
+        if not got["going"]:
+            return got
+        time.sleep(0.05)
+    raise AssertionError("it never ended")
+
+
+def test_who_chose_nobody_is_asked_before_anything_goes_to_an_agent(web, monkeypatch):
+    given = _plugged(monkeypatch, _reply(_look(parts=[])), _reply(_causes()), _reply({"1": "cannot", "2": "cannot"}))
+    id_ = web.post("/v1/repairs", json={"want": "repair", "words": WORDS, "name": "Canon iP3600", "agent": ""}).json()["id"]
+    web.post(f"/v1/repairs/{id_}/pictures", content=_jpeg())
+    for how in ({}, {"again": True}, {"more": True}):
+        no = web.post(f"/v1/repairs/{id_}/look", json={"agent": "one", "web": False, **how})
+        assert no.status_code == 403 and "let this one see it" in no.json()["detail"]
+    assert given == [] and web.get(f"/v1/repairs/{id_}").json()["let"] == ""
+    assert web.post(f"/v1/repairs/{id_}/look", json={"agent": "one", "web": False, "may": True}).status_code == 200
+    assert _rested(web, id_)["let"] == "one" and given
+    assert web.post(f"/v1/repairs/{id_}/look", json={"agent": "one", "web": False, "again": True}).status_code == 200  # said once
+    _rested(web, id_)
+
+
+def test_words_alone_are_read_and_lead_to_a_step(web, monkeypatch):
+    look = _look(parts=[])
+    look["thing"]["picture"] = None
+    given = _plugged(monkeypatch, _reply(look), _reply(_causes()), _reply({"1": "cannot", "2": "cannot"}))
+    id_ = web.post("/v1/repairs", json={"want": "repair", "words": WORDS, "name": "Canon iP3600", "agent": "one"}).json()["id"]
+    web.post(f"/v1/repairs/{id_}/look", json={"agent": "one", "web": False})
+    got = _rested(web, id_)
+    assert got["work"]["failed"] is None and given == [[], [], []]
+    assert got["said"]["carriage_axis"]["is"] == "works" and got["find"]["next"]["id"] == "ask:s1"
+    empty = web.post("/v1/repairs", json={"want": "repair", "words": "", "name": "", "agent": "one"}).json()["id"]
+    web.post(f"/v1/repairs/{empty}/look", json={"agent": "one"})
+    assert "nothing was said" in _rested(web, empty)["work"]["failed"]
+
+
+def test_what_the_words_answer_already_is_not_asked(web, monkeypatch):
+    words = f"{WORDS} It hums and nothing turns."
+    causes = {**_causes(), "known": [{"step": "s1", "outcome": "b", "words": "It hums and nothing turns"}, {"step": "s1", "outcome": "a", "words": "I made this up"}]}
+    _plugged(monkeypatch, _reply(_look(parts=[])), _reply(causes), _reply({"1": "cannot", "2": "cannot"}))
+    id_ = web.post("/v1/repairs", json={"want": "repair", "words": words, "name": "Canon iP3600", "agent": "one"}).json()["id"]
+    web.post(f"/v1/repairs/{id_}/pictures", content=_jpeg())
+    web.post(f"/v1/repairs/{id_}/look", json={"agent": "one", "web": False})
+    got = _rested(web, id_)
+    assert [a["outcome"] for a in got["answered"]] == ["b"] and "You wrote it already" in got["answered"][0]["means"]
+    assert (got["find"]["next"] or {}).get("id") != "ask:s1" and got["find"]["fault"]["id"] == "f2"
+    assert web.post(f"/v1/repairs/{id_}/back", json={"n": 0}).json()["find"]["next"]["id"] == "ask:s1"
+
+
+def test_a_part_that_moves_by_the_persons_words_is_told_as_running():
+    words = "The rollers turn but the paper stays."
+    look = _look(symptom={"dead": [{"module": "paper_feed", "words": "the paper stays"}], "works": [], "runs": [{"module": "paper_feed", "words": "The rollers turn"}], "when": "not said", "since": ""})
+    assert pl.check(look, words, [1]) == []
+    assert any("symptom.runs" in w for w in pl.check(look, WORDS, [1]))
+    record = {**store.load(_new(words=words)), "look": pl.tidy(look)}
+    whole, known = photo_api.whole_of(record)
+    assert photo_api.said_of(record, whole)["paper_feed"]["runs"] == "The rollers turn"
+    assert "part:main_board" not in {r["id"] for r in photo_api.search(record, whole, known)["left"]}
+
+
+COST = {"worth": "yes", "part_ntd": 242, "whole_ntd": 1500, "seen_on": "2026-12-26", "whole": [{"name": "Epson L3110", "ntd": [1500.0, 1500.0], "url": "https://shop.example/item?1"}], "says": "PRIVATE"}
+
+
+def test_what_mending_costs_goes_along_as_figures_and_in_hs_own_words():
+    got = find_fault_cost.carried(COST)
+    assert got["says"] == "Mending it costs about NT$242; a used one that works sells for about NT$1,500, so mending it is worth it." and (got["mend_ntd"], got["used_ntd"]) == (242.0, 1500.0)
+    assert find_fault_cost.carried(got) == got  # it comes back from the browser the same
+    assert find_fault_cost.brings(got)["ntd"] == 1258
+    assert "workshop's work not counted" in find_fault_cost.carried({**COST, "shop": True, "worth": "not known"})["says"] and find_fault_cost.brings({**COST, "shop": True}) is None
+    for bad in (None, "x", {}, {**COST, "part_ntd": "242"}, {**COST, "part_ntd": -1}, {**COST, "worth": "buy now!"}, {**COST, "seen_on": "today"}):
+        assert find_fault_cost.carried(bad) is None
+    assert find_fault_cost.carried({**COST, "whole": [{"name": "x", "ntd": 5, "url": "javascript:alert(1)"}]})["used"] == []
+
+
+def test_a_new_project_keeps_it_with_the_thing_and_worth_reckons_with_it():
+    from hardware_splicer import builds, worth_case
+
+    have = builds._have([{"name": "Epson L3110", "kind": "inkjet printer", "condition": "Without its paper feed.", "mending": {**COST, "says": "anything the browser says"}}, {"name": "Lamp", "mending": {"worth": "yes"}}])
+    assert have[0]["mending"]["says"].startswith("Mending it costs about NT$242") and "mending" not in have[1]
+    told = worth_case.of_wish("a camera slide", have)
+    assert told["own"][0]["ntd"] == 1258 and "NT$1,500" in told["says"]
+    listed = worth_case._things([{"own": True, "thing": "own-1"}], have)[0]["listed"]
+    assert listed["ntd"] == 1258 and listed["on"] == "2026-12-26"
+
+
+def test_the_way_on_carries_the_figures_of_the_fault_that_was_found():
+    record = {"want": "repair", "words": "PRIVATE", "said": {}, "answers": [], "look": None, "cost": {"f1": COST, "f2": {**COST, "part_ntd": 9}}}
+    got = photo_api.onward(record, splice_map.maps()[PRINTER], {"name": "Epson L3110", "printed": "", "say": "", "kind": "inkjet printer", "map": PRINTER}, {"end": "found", "fault": {"id": "f1", "on": "paper_feed", "between": None}})
+    assert got["mending"]["mend_ntd"] == 242.0 and "PRIVATE" not in str(got)
+    assert got["condition"] == "Without its paper feed, which is at fault."
+
+
+def test_why_it_ended_is_written_before_it_counts_as_ended(monkeypatch):
+    """A page that asked in between saw "not going, nothing failed", stopped asking and never told the reason."""
+    id_, seen, real = _new(), [], store.change
+
+    @contextlib.contextmanager
+    def watched(repair):
+        with real(repair) as record:
+            yield record
+        if (record.get("work") or {}).get("failed"):
+            seen.append(store.going(repair))
+    monkeypatch.setattr(store, "change", watched)
+
+    def work(doing, stopped):
+        raise RuntimeError("no luck")
+    store.begin(id_, work)
+    for _ in range(200):
+        if not store.going(id_):
+            break
+        time.sleep(0.02)
+    assert seen == [True] and store.load(id_)["work"]["failed"] == "no luck"

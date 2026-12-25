@@ -35,7 +35,7 @@ def search(record: dict[str, Any], whole: dict[str, Any], known: dict[str, Any])
     look, causes, said = record.get("look") or {}, record.get("causes") or {}, said_of(record, whole)
     fits = causes.get("for") == whole.get("id")
     return ff.find(whole, {k: v["is"] for k, v in said.items()}, faults=causes.get("faults") or [] if fits else [], steps=causes.get("steps") or [] if fits else [], answers=record.get("answers") or [], absent=look.get("not_in_it") or [], model=f"{known['name']} {known['printed']}",
-                   labels=look.get("labels") or [], sometimes=record.get("when") == "sometimes" or not record.get("when") and (look.get("symptom") or {}).get("when") == "sometimes", inside=look.get("mains_inside") or "", battery=look.get("battery") == "yes", seen=_seen(record), strange=strange_of(record))
+                   labels=look.get("labels") or [], sometimes=record.get("when") == "sometimes" or not record.get("when") and (look.get("symptom") or {}).get("when") == "sometimes", inside=look.get("mains_inside") or "", battery=look.get("battery") == "yes", seen=_seen(record), strange=strange_of(record), runs=[r["module"] for r in (look.get("symptom") or {}).get("runs") or []])
 
 
 def strange_of(record: dict[str, Any]) -> dict[str, str]:
@@ -50,19 +50,22 @@ def said_of(record: dict[str, Any], whole: dict[str, Any]) -> dict[str, dict[str
     modules = {m["id"] for m in whole.get("modules") or []}
     symptom = (record.get("look") or {}).get("symptom") or {}
     read = {r["module"]: {"is": side, "words": r["words"], "by": "words"} for side in (ff.WORKS, ff.DEAD) for r in symptom.get(side) or [] if r["module"] in modules}
+    for r in symptom.get("runs") or []:
+        if r["module"] in read:
+            read[r["module"]]["runs"] = r["words"]
     own = {k: {"is": v, "by": "you"} for k, v in (record.get("said") or {}).items() if k in modules}
     return {k: v for k, v in {**read, **own}.items() if v["is"] in (ff.DEAD, ff.WORKS)}
 
 
-def view(record: dict[str, Any]) -> dict[str, Any]:
-    """Everything the page shows of one repair."""
+def view(record: dict[str, Any], going: bool | None = None) -> dict[str, Any]:
+    """Everything the page shows of one repair. ``going``: whether it was still being looked at when the record was read."""
     whole, known = whole_of(record)
     found = search(record, whole, known) if record["want"] == "repair" else None
     ways = (found or {}).pop("ways", {})
     absent = set((record.get("look") or {}).get("not_in_it") or [])
     answered = [{**a, "say": (ways.get(a.get("step")) or {}).get("say"), "do": (ways.get(a.get("step")) or {}).get("do"), "at": (ways.get(a.get("step")) or {}).get("at"),
-                 "means": ff.means(ways.get(a.get("step")), a)} for a in record.get("answers") or []]
-    return {**{k: record.get(k) for k in ("id", "at", "changed_at", "want", "words", "name", "kind", "pictures", "files", "look", "work", "when")}, "known": known, "going": store.going(record["id"]),
+                 "means": f"You wrote it already: {a['words']}" if a.get("words") else ff.means(ways.get(a.get("step")), a)} for a in record.get("answers") or []]
+    return {**{k: record.get(k) for k in ("id", "at", "changed_at", "want", "words", "name", "kind", "pictures", "files", "look", "work", "when", "let")}, "known": known, "going": store.going(record["id"]) if going is None else going,
             "inside": [{"id": m["id"], "name": ff.short(m["name"]), "function": m.get("function") or "", "gone": m["id"] in absent, "stays": (m.get("stays") or {}).get("say")} for m in whole.get("modules") or []], "feeds": feeds(whole, absent), "seen_joins": seen_joins(record.get("look") or {}),
             "map": whole.get("id") if not whole.get("seen") else None, "said": said_of(record, whole), "strange": [{"what": k, "say": say, "on": k in strange_of(record), "words": strange_of(record).get(k) or None} for k, say in ff.STRANGE.items()], "find": found, "answered": answered, "asked": bool((record.get("causes") or {}).get("for") == whole.get("id") and record.get("causes")), "left_out": (record.get("causes") or {}).get("left_out") or [],
             "never": [{"rule": h["rule"], "say": h["say"]} for h in whole.get("hazards") or []], "onward": onward(record, whole, known, found), "cost": record.get("cost"), "circuits": record.get("circuits") or []}
@@ -90,8 +93,10 @@ def onward(record: dict[str, Any], whole: dict[str, Any], known: dict[str, Any],
             say = next((w for w in (ff.name_of(whole, m).lower(), m.replace("_", " ")) if known["map"] and splice_facts.left_out(splice_map.maps()[known["map"]], kind, "", f"Without its {w}.") == [m]), None)
             out, words = [*out, m], [*words, say or ff.name_of(whole, m).lower()]
     good = [ff.name_of(whole, k).lower() for k, v in said.items() if v == ff.WORKS and k not in out]
-    parts = [f"Without its {' and its '.join(words)}, which {'is' if len(words) == 1 else 'are'} at fault." if words else "It was mended." if (found or {}).get("end") == "mended" else "", f"Seen working: {', '.join(good)}." if good else ""]
-    return {"name": known["name"] or known["printed"] or known["say"], **({"kind": kind} if kind else {}), "condition": " ".join(p for p in parts if p), "out": out}
+    one, sure = len(words) == 1, (found or {}).get("end") == "found"  # "at fault" only where the search came to it; before that it is what does not work
+    parts = [f"Without its {' and its '.join(words)}, which {('is' if one else 'are') + ' at fault' if sure else ('does' if one else 'do') + ' not work'}." if words else "It was mended." if (found or {}).get("end") == "mended" else "", f"Seen working: {', '.join(good)}." if good else ""]
+    mending = cost.carried((record.get("cost") or {}).get(str(fault.get("id")))) if fault else None
+    return {"name": known["name"] or known["printed"] or known["say"], **({"kind": kind} if kind else {}), "condition": " ".join(p for p in parts if p), **({"mending": mending} if mending else {}), "out": out}
 
 
 def seen_joins(look: dict[str, Any]) -> list[dict[str, Any]]:
@@ -111,7 +116,7 @@ def causes_state(record: dict[str, Any], whole: dict[str, Any], known: dict[str,
     g = ff.graph(whole, look.get("not_in_it") or [])
     faults = ff.from_map(whole, g, [k for k, v in said.items() if v == ff.DEAD])
     model = f"{known['name']} {known['printed']}"
-    return {"name": known["name"] if known["name"] == known["printed"] or not known["printed"] else f"{known['name']} (printed on it: {known['printed']})", "said": said, "sometimes": (record.get("when") or (look.get("symptom") or {}).get("when")) == "sometimes", "since": (look.get("symptom") or {}).get("since"), "absent": look.get("not_in_it") or [], "look": look, "strange": strange_of(record),
+    return {"name": known["name"] if known["name"] == known["printed"] or not known["printed"] else f"{known['name']} (printed on it: {known['printed']})", "said": said, "sometimes": (record.get("when") or (look.get("symptom") or {}).get("when")) == "sometimes", "since": (look.get("symptom") or {}).get("since"), "absent": look.get("not_in_it") or [], "look": look, "strange": strange_of(record), "runs": [ff.name_of(whole, r["module"]) for r in (look.get("symptom") or {}).get("runs") or []],
             "faults": faults, "steps": [s for s in ff.steps_of_map(whole, g, faults, model, look.get("labels") or [], look.get("mains_inside") or "") if not ff.refused(s, whole, look.get("mains_inside") or "")], "inside": look.get("mains_inside") or ""}
 
 
@@ -137,7 +142,12 @@ def work_out(repair: str, ask: pl.Ask, web: bool, doing: Callable[[str], None], 
             now["causes"] = {**was, "faults": [*was["faults"], *got["faults"]], "steps": [*was["steps"], *({**s, "id": s["id"] if s["id"] not in new else f"{s['id']}-{len(new)}"} for s in got["steps"])], "left_out": [*was["left_out"], *got["left_out"]], "rounds": was.get("rounds", 1) + 1}
             return
         now["causes"] = {**got, "for": whole["id"]}
-        now["answers"] = [a for a in now["answers"] if not str(a.get("step") or a.get("fault") or "").startswith(("ask:", "f"))]
+        now["answers"] = [*_lasting(now["answers"]), *({**k, "by": "words"} for k in got.get("known") or [])]
+
+
+def _lasting(answers: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The answers that belong to the thing itself and not to a list of faults that is made anew."""
+    return [a for a in answers if not str(a.get("step") or a.get("fault") or "").startswith(("ask:", "f"))]
 
 
 FORM = {"look": {"form": pl.FORM.format(), "rules": "The rules stand in the question an agent is asked: GET /v1/repairs/{id}/question. Hand in with PUT /v1/repairs/{id}/look."},
@@ -157,7 +167,8 @@ def create_repair_router() -> APIRouter:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     def shown(repair: str) -> dict[str, Any]:
-        return view(held(store.load, repair))
+        going = store.going(repair)  # asked before the record is read, so that an end is never told without its reason
+        return view(held(store.load, repair), going)
 
     async def body(request: Request, most: int) -> bytes:
         data = b""
@@ -181,8 +192,8 @@ def create_repair_router() -> APIRouter:
 
     @router.post("")
     def new(asked: dict[str, Any] = Body(...)) -> dict[str, Any]:
-        """``want``: repair or understand; ``words``, ``name``, and ``kind`` where the person picked it."""
-        return view(held(store.new, str(asked.get("want") or ""), str(asked.get("words") or ""), str(asked.get("name") or ""), str(asked.get("kind") or "")))
+        """``want``: repair or understand; ``words``, ``name``, and ``kind`` where the person picked it. ``agent``: the one that may see it, "" for nobody."""
+        return view(held(store.new, str(asked.get("want") or ""), str(asked.get("words") or ""), str(asked.get("name") or ""), str(asked.get("kind") or ""), str(asked["agent"])[:40] if isinstance(asked.get("agent"), str) else None))
 
     @router.get("/{repair}")
     def one(repair: str) -> dict[str, Any]:
@@ -251,8 +262,8 @@ def create_repair_router() -> APIRouter:
     @router.post("/{repair}/look", dependencies=here)
     def look(repair: str, asked: dict[str, Any] = Body(...)) -> dict[str, Any]:
         """Hand the pictures to ``agent`` and to nobody else. ``again``: only what can be wrong is worked out anew, from what was seen. ``more``: further steps
-        where those so far did not settle it. ``web``: whether it may look things up."""
-        held(store.load, repair)
+        where those so far did not settle it. ``may``: the person said now that this agent may see it; without it only the one they chose before gets anything. ``web``: whether it may look things up."""
+        record = held(store.load, repair)
         agent, model, web, more = str(asked.get("agent") or ""), str(asked.get("model") or ""), asked.get("web") is not False, bool(asked.get("more"))
         again = more or bool(asked.get("again"))
 
@@ -261,12 +272,16 @@ def create_repair_router() -> APIRouter:
             if not again:
                 seen = pl.look(repair, ask, doing)
                 with store.change(repair) as r:
-                    r["look"], r["causes"], r["answers"], r["looked_by"] = seen, None, [], agent
+                    r["look"], r["causes"], r["answers"], r["looked_by"] = seen, None, _lasting(r["answers"]), agent
             work_out(repair, ask, web, doing, more)
         try:
             pl.asker(agent, model, lambda: False)
         except RuntimeError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
+        if agent not in (record.get("let"), record.get("looked_by")) and asked.get("may") is not True:  # said by the person, not by a button that happens to stand there
+            raise HTTPException(status_code=403, detail="You have not let this one see it yet. Say first that it may.")
+        with store.change(repair) as r:
+            r["let"] = agent
         held(store.begin, repair, work)
         return shown(repair)
 
@@ -368,7 +383,7 @@ def create_repair_router() -> APIRouter:
         if fault is None:
             raise HTTPException(status_code=422, detail="HS has no words to look for this in a shop.")
         known = pl.known_as(record, record.get("look"))
-        found = cost.of(fault, (record.get("causes") or {}).get("whole") or {}, f"{known['name']} {known['printed']}")
+        found = cost.of(ff.still_to_do(fault, record.get("answers") or []), (record.get("causes") or {}).get("whole") or {}, f"{known['name']} {known['printed']}")
 
         def put() -> None:
             with store.change(repair) as r:

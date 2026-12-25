@@ -30,7 +30,7 @@ export const changeWords = (id, asked) => post(`${of(id)}/words`, asked);
 export const addPicture = (id, file) => ask(`${of(id)}/pictures`, { method: "POST", headers: { "content-type": file.type || "application/octet-stream" }, body: file });
 export const dropPicture = (id, n) => ask(`${of(id)}/pictures/${n}`, { method: "DELETE" });
 export const addFile = (id, file) => ask(`${of(id)}/files`, { method: "POST", headers: { "content-type": "application/octet-stream", "x-file-name": encodeURIComponent(file.name) }, body: file });
-/** Hand the pictures to one agent. ``how``: {again} works out anew what can be wrong, {more} looks for further steps. */
+/** Hand the words and pictures to one agent. ``how``: {again} works out anew what can be wrong, {more} looks for further steps, {may} the person said just now that this one may see it. */
 export const lookAt = (id, agent, how = {}) => post(`${of(id)}/look`, { agent, ...how });
 export const stopLooking = (id) => post(`${of(id)}/stop`, {});
 export const sayOf = (id, module, is) => post(`${of(id)}/said`, { module, is });
@@ -56,13 +56,13 @@ export const isPicture = (file) => /^image\//.test(file.type) || /\.(jpe?g|png|w
 
 /** The start of a repair: the record, then every picture and file, then the look. What could not be taken is told and does not stop the rest. */
 export async function begin({ want, words, name, kind, files, agent }, onStep = () => {}) {
-  const made = await newRepair({ want, words, name, kind });
+  const made = await newRepair({ want, words, name, kind, ...(agent == null ? {} : { agent }) }); // "" is an answer too: nobody may see it; without one the person was not asked
   const failed = [];
   for (const [i, f] of files.entries()) {
     onStep(`Takes in ${i + 1} of ${files.length}`);
     try { await (isPicture(f) ? addPicture : addFile)(made.id, f); } catch (err) { failed.push(`${f.name}: ${err.message}`); }
   }
-  if (agent && files.some(isPicture) && failed.length < files.length) {
+  if (agent && (!files.length || failed.length < files.length)) {
     try { await lookAt(made.id, agent); } catch (err) { failed.push(err.message); }
   }
   return { id: made.id, failed };

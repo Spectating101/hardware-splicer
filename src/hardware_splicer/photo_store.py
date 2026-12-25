@@ -80,7 +80,8 @@ def change(repair: str) -> Iterator[dict[str, Any]]:
             _write(root() / repair / "record.json", (json.dumps(record, ensure_ascii=False, indent=1) + "\n").encode())
 
 
-def new(want: str, words: str = "", name: str = "", kind: str = "") -> dict[str, Any]:
+def new(want: str, words: str = "", name: str = "", kind: str = "", let: str | None = None) -> dict[str, Any]:
+    """``let``: the one agent that may see it, "" where the person chose that nobody does, None where they were not asked."""
     if want not in WANTS:
         raise Refused(f"want is one of {', '.join(WANTS)}")
     now = time.time()
@@ -88,7 +89,7 @@ def new(want: str, words: str = "", name: str = "", kind: str = "") -> dict[str,
     _private(root())
     at = _private(root() / repair)
     _private(at / "pictures")
-    record = {"schema": SCHEMA, "id": repair, "at": now, "changed_at": now, "want": want, "words": words.strip()[:6000], "name": " ".join(name.split())[:120], "kind": kind.strip() or None, "pictures": [], "files": [], "look": None, "causes": None, "said": {}, "answers": [], "work": None}
+    record = {"schema": SCHEMA, "id": repair, "at": now, "changed_at": now, "want": want, "words": words.strip()[:6000], "name": " ".join(name.split())[:120], "kind": kind.strip() or None, "let": let, "pictures": [], "files": [], "look": None, "causes": None, "said": {}, "answers": [], "work": None}
     _write(at / "record.json", (json.dumps(record, ensure_ascii=False, indent=1) + "\n").encode())
     return record
 
@@ -256,9 +257,11 @@ def begin(repair: str, work: Callable[[Callable[[str], None], Callable[[], bool]
 
             failed = f"{own_fault.said('the pictures', exc, repair)}."
         finally:
-            _GOING.pop(key, None)
-            with contextlib.suppress(FileNotFoundError), change(repair) as record:
-                record["work"] = {"since": None, "does": None, "failed": failed}
+            try:  # why it ended is written before it counts as ended: a page that asks in between would stop asking and never say it
+                with contextlib.suppress(FileNotFoundError), change(repair) as record:
+                    record["work"] = {"since": None, "does": None, "failed": failed}
+            finally:
+                _GOING.pop(key, None)
 
     with change(repair) as record:
         record["work"] = {"since": time.time(), "does": "begins", "failed": None}

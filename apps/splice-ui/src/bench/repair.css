@@ -84,6 +84,10 @@
 .hs-bench .rp-skip { color: var(--b-text-2); min-height: 32px; }
 .rp-stop { border: 2px solid var(--b-failed); } .rp-stop h2 { color: var(--b-failed); font-size: var(--b-fs-5); } .rp-stop > p:first-of-type { font-size: var(--b-fs-4); }
 .rp-end h2 { font-size: var(--b-fs-5); line-height: 1.3; } .rp-end.is-good h2 { color: var(--b-clean); }
+.rp-let { display: grid; gap: 6px; justify-items: start; } .rp-let small { color: var(--b-text-2); font-size: var(--b-fs-2); } .hs-bench .rp-let .wb-btn[data-big] { height: 46px; padding: 0 24px; font-size: var(--b-fs-4); }
+.rp-consent { display: grid; gap: 14px; background: var(--b-raised); border-radius: var(--b-radius); padding: 14px 16px; } .rp-consent > div:last-child { display: flex; flex-wrap: wrap; gap: 8px; } .rp-consent .wb-btn { min-height: 40px; }
+.rp-wait { display: flex; gap: 10px; align-items: baseline; color: var(--b-text); background: var(--b-accent-soft); border-radius: var(--b-radius); padding: 10px 12px; } .rp-wait i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--b-accent); animation: bd-pulse 1.6s ease-in-out infinite; }
+.rp-places { display: grid; gap: 6px; padding: 10px 0 0 16px; color: var(--b-text-2); } .rp-did { color: var(--b-clean); }
 .rp-undone { display: grid; gap: 6px; } .rp-undone li { background: var(--b-raised); border-radius: var(--b-radius); padding: 8px 12px; }
 .rp-end > .wb-btn { justify-self: start; }
 .rp-mend { display: grid; gap: 12px; justify-items: start; }
@@ -106,9 +110,10 @@
 .rp-out ul { display: grid; gap: 10px; padding-top: 6px; } .rp-out li strong { font-weight: 500; color: var(--b-text-2); }
 .rp-said { display: grid; gap: 10px; } .rp-said ul { display: grid; gap: 8px; }
 .rp-said li { display: grid; gap: 2px; } .rp-said q { color: var(--b-text-2); font-size: var(--b-fs-2); }
-.rp-said li button { display: flex; gap: 12px; justify-content: space-between; align-items: center; border: 1px solid var(--b-line); background: #fff; border-radius: var(--b-radius); padding: 8px 12px; cursor: pointer; text-align: left; min-height: 40px; }
-.rp-said li button:hover:not(:disabled) { border-color: var(--b-accent); } .rp-said li button strong { font-weight: 500; }
-.rp-said li button span { flex: none; color: var(--b-text-3); } .rp-said [data-is="dead"] span { color: var(--b-failed); font-weight: 600; } .rp-said [data-is="works"] span { color: var(--b-clean); font-weight: 600; }
+.rp-said li > div { display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: space-between; align-items: center; border: 1px solid var(--b-line); background: #fff; border-radius: var(--b-radius); padding: 5px 5px 5px 12px; } .rp-said li > div > strong { font-weight: 500; flex: 1 1 120px; }
+.rp-said li > div > span { display: flex; flex: none; } .rp-said li button { border: 1px solid var(--b-line-strong); background: var(--b-panel); color: var(--b-text-2); padding: 5px 11px; min-height: 34px; cursor: pointer; } .rp-said li button:first-child { border-radius: 5px 0 0 5px; } .rp-said li button + button { border-left: 0; border-radius: 0 5px 5px 0; }
+.rp-said li button:hover:not(:disabled) { background: var(--b-hover); color: var(--b-text); } .rp-said li small { color: var(--b-text-2); font-size: var(--b-fs-2); }
+.rp-said button[data-k="works"][aria-pressed="true"] { background: #e5f4ed; color: var(--b-clean); font-weight: 600; } .rp-said button[data-k="dead"][aria-pressed="true"] { background: #fbe9ea; color: var(--b-failed); font-weight: 600; }
 .rp-strange { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; color: var(--b-text-2); } .rp-strange button { border: 1px solid var(--b-line-strong); background: #fff; border-radius: 999px; padding: 5px 12px; min-height: 32px; cursor: pointer; }
 .rp-strange button[aria-pressed="true"] { background: #fdf3df; border-color: #c27c00; color: var(--b-text); font-weight: 600; }
 .rp-when { display: flex; gap: 8px; align-items: center; min-height: 32px; }
@@ -151,7 +156,7 @@
 .rp-closer ul { display: grid; gap: 10px; padding: 10px 0; } .rp-closer li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: center; } .rp-closer img { width: 96px; height: 72px; object-fit: contain; background: var(--b-raised); border-radius: 4px; }
 .rp-circuit { display: grid; gap: 8px; } .rp-circuit ul { display: grid; gap: 6px; } .rp-circuit li { padding-left: 16px; position: relative; } .rp-circuit li::before { content: ""; position: absolute; left: 0; top: 0.5em; width: 8px; height: 8px; border-radius: 2px; background: var(--b-unknown); } .rp-circuit li[data-severity="error"]::before { background: var(--b-failed); }
 .rp-onward { display: grid; gap: 8px; justify-items: start; border-top: 1px solid var(--b-line); padding-top: 18px; } .rp-onward p { color: var(--b-text-2); max-width: 60ch; }
-.rp-again { color: var(--b-text-2); }
+.rp-again { display: grid; gap: 4px; color: var(--b-text-2); }
 
 @container wbview (max-width: 900px) {
   .rp-ways, .rp-cols { grid-template-columns: minmax(0, 1fr); }
@@ -164,6 +169,7 @@
   .rp-want { width: 100%; } .rp-want button { flex: 1; }
   .rp-go .wb-btn, .rp-add .wb-btn { width: 100%; height: 46px; justify-content: center; } .hs-bench .rp-ask input { max-width: none; font-size: 16px; }
   .rp-step, .rp-end, .rp-stop { padding: 16px; margin-inline: -4px; }
+  .hs-bench .rp-let .wb-btn[data-big] { width: 100%; } .rp-let { justify-items: stretch; } .rp-said li button { min-height: 42px; }
   .rp-helped .wb-btn { flex: 1; min-height: 44px; } .rp-helped span { flex-basis: 100%; }
   .rp-flows li { grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); } .rp-flows em { grid-column: 1 / -1; margin-top: -4px; }
   .bd-mended button { width: 100%; } .bd-mended li { flex: 1 1 100%; }

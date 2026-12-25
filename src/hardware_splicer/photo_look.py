@@ -40,7 +40,7 @@ FORM = """{{
  "damage": [{{"what": "burnt" | "broken" | "swollen" | "leaking" | "corroded" | "loose" | "missing" | "worn" | "dirty" | "wet" | "other", "on": "what it is on", "module": map module or null, "danger": "none" | "swollen battery" | "leaking battery" | "mains" | "charged capacitor", "say": "one sentence", "picture": 1, "at": [...], "sure": ...}}],
  "closer": [{{"picture": 1, "at": [...], "opens": true if a case or cover has to come off for it, else false, "ask": "what to photograph, from where, so that what can be read or seen"}}],
  "answer": [{{"says": "one plain sentence", "rests_on": "picture" | "map" | "usual", "picture": number or null, "module": map module or null}}],
- "symptom": {{"dead": [{{"module": map module, "words": "the person's own words that say so"}}], "works": [the same], "strange": [{{"what": STRANGE, "words": "the person's own words"}}], "when": "always" | "sometimes" | "not said", "since": "what happened before it, in the person's words, else empty"}}
+ "symptom": {{"dead": [{{"module": map module, "words": "the person's own words that say so"}}], "works": [the same], "runs": [the same], "strange": [{{"what": STRANGE, "words": "the person's own words"}}], "when": "always" | "sometimes" | "not said", "since": "what happened before it, in the person's words, else empty"}}
 }}"""
 
 PROMPT = """Somebody took these photographs of a thing they own and {want}. Look at every picture yourself, whole and then part by part, and write down in fields what you see. A program reads your answer; nobody can answer questions.
@@ -71,9 +71,12 @@ How to look:
 - A label counts under "labels" only with figures that are printed on it. The supply label of the thing itself and the one of its adapter are two different ones.
 - A battery that bulges, a case that gapes over one, an open mains supply: "damage" with its "danger", also when you only think so.
 - "symptom": what does not work and what does, by the map's modules, ONLY where the person's words or a picture say so, with those words. "It does not feed paper" says that the paper feed is dead; it says nothing of the carriage. "Nothing happens at all" says that every part a person would notice is dead. Where the words say something works ("the lights come on, the head moves"), put it under "works": it helps as much. No map, or no words: leave both empty.
+- "runs": a part that is dead for its job and yet moves or lights, by the person's words: "the rollers turn, but the paper stays" puts the paper feed under "dead" AND under "runs". It shows that power and signals reach it.
 - "strange": what it does that it should not, one of {strange}. A thing that whines or gets hot and otherwise works has nothing under "dead".
 - "answer": {answer}
 - Do not say what is at fault and do not say what to do. That comes later, from others."""
+
+NO_PICTURES = "none. There are only the words: \"picture\" is null, \"parts\", \"labels\", \"joins\", \"damage\" and \"closer\" stay empty; fill in \"thing\", \"map\", \"mains_inside\", \"battery\" and \"symptom\""
 
 ANSWER = {
     "understand": "answer what the person asks, else say how the thing works, in 3 to 8 sentences in the order the electricity and the movement take. \"rests_on\" is picture where a photograph shows it (its number), map where a module above says it (its id), and usual where it is only how such things are mostly built: nobody saw it here.",
@@ -264,6 +267,11 @@ def check(look: Any, words: str, pictures: list[int]) -> list[str]:
             wrong.append(f"symptom.strange {i}: what is one of {', '.join(find_fault.STRANGE)}")
         elif not _said(words, r.get("words")):
             wrong.append(f"symptom.strange {i}: {str(r.get('words'))!r} are not the person's words")
+    for i, r in enumerate(symptom.get("runs") or [], 1):
+        if not isinstance(r, dict) or r.get("module") not in modules:
+            wrong.append(f"symptom.runs {i}: it needs a module of the map")
+        elif not _said(words, r.get("words")):
+            wrong.append(f"symptom.runs {i}: {str(r.get('words'))!r} are not the person's words")
     if twice := {r.get("module") for r in both["dead"]} & {r.get("module") for r in both["works"]}:
         wrong.append(f"symptom says of {', '.join(map(str, twice))} that it works and that it does not")
     return wrong
@@ -279,7 +287,7 @@ def _maps_said() -> str:
 
 def question(record: dict[str, Any], pictures: list[str], texts: list[str]) -> str:
     want = "it does not work as it should" if record["want"] == "repair" else "want to understand what is inside and how it works"
-    return PROMPT.format(want=want, words=record["words"] or "(nothing)", name=record["name"] or "(none)", pictures=", ".join(pictures), files=f"Files of the thing, as text: {', '.join(texts)}\n" if texts else "", kinds=", ".join(device_names.names()["kinds"]), gives=", ".join(splice_map.GIVES), maps=_maps_said(), strange=", ".join(find_fault.STRANGE), answer=ANSWER[record["want"]], form=FORM.format())
+    return PROMPT.format(want=want, words=record["words"] or "(nothing)", name=record["name"] or "(none)", pictures=", ".join(pictures) or NO_PICTURES, files=f"Files of the thing, as text: {', '.join(texts)}\n" if texts else "", kinds=", ".join(device_names.names()["kinds"]), gives=", ".join(splice_map.GIVES), maps=_maps_said(), strange=", ".join(find_fault.STRANGE), answer=ANSWER[record["want"]], form=FORM.format())
 
 
 # ------------------------------------------------------------------------------------------------------- the second reading
@@ -433,15 +441,15 @@ def tidy(look: dict[str, Any]) -> dict[str, Any]:
     symptom = look.get("symptom") or {}
     return {"schema": SCHEMA, "thing": row(look["thing"], keep["thing"]), "map": look.get("map"), "not_in_it": list(look.get("not_in_it") or []), "mains_inside": look["mains_inside"], "battery": look["battery"],
             **{k: [row(r, keep[k]) for r in look.get(k) or []] for k in ("parts", "labels", "joins", "damage", "closer", "answer")},
-            "symptom": {**{s: [{"module": r["module"], "words": str(r["words"])[:300]} for r in symptom.get(s) or []] for s in ("dead", "works")}, "strange": [{"what": r["what"], "words": str(r["words"])[:300]} for r in symptom.get("strange") or []], "when": symptom.get("when", "not said"), "since": str(symptom.get("since") or "")[:300]}}
+            "symptom": {**{s: [{"module": r["module"], "words": str(r["words"])[:300]} for r in symptom.get(s) or []] for s in ("dead", "works", "runs")}, "strange": [{"what": r["what"], "words": str(r["words"])[:300]} for r in symptom.get("strange") or []], "when": symptom.get("when", "not said"), "since": str(symptom.get("since") or "")[:300]}}
 
 
 def look(repair: str, ask: Ask, doing: Callable[[str], None] = lambda _: None) -> dict[str, Any]:
     """Have the pictures looked at, hold the answer to the form, read the print again. RuntimeError in plain words where it cannot be used."""
     record = photo_store.load(repair)
     pictures = [p["n"] for p in record["pictures"]]
-    if not pictures:
-        raise RuntimeError("There is no picture to look at.")
+    if not pictures and not record["words"].strip() and not record["name"].strip():
+        raise RuntimeError("There is no picture to look at, and nothing was said.")
     with tempfile.TemporaryDirectory(prefix="hs-seen-") as tmp:
         files = small(repair, pictures, Path(tmp))
         texts = []
@@ -450,7 +458,7 @@ def look(repair: str, ask: Ask, doing: Callable[[str], None] = lambda _: None) -
             to.write_text(f.read_text(encoding="utf-8", errors="replace")[:200_000], encoding="utf-8")
             texts.append(to)
         asked = question(record, [f.name for f in files], [t.name for t in texts])
-        doing(f"looks at {'the picture' if len(files) == 1 else f'the {len(files)} pictures'}")
+        doing("reads what you wrote" if not files else f"looks at {'the picture' if len(files) == 1 else f'the {len(files)} pictures'}")
         text, got, wrong = asked, None, ["it did not answer"]
         for turn in range(ROUNDS + 1):
             reply = ask(text, [*files, *texts], False)

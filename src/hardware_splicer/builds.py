@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .agent_run_receipts import AgentRunReceipts, RunConflict, RunUnavailable
-from . import allowance, build_flow, build_time, buy_instead, claude_designer, design_papers, device_names, household, idea_reader, not_finished, owned_parts, papers, price_evidence, request_parts, second_reading, splice_ask, splice_facts, splice_joins, splice_lines, splice_record, stoppable, whole_bill
+from . import allowance, build_flow, build_time, buy_instead, claude_designer, design_papers, device_names, find_fault_cost, household, idea_reader, not_finished, owned_parts, papers, price_evidence, request_parts, second_reading, splice_ask, splice_facts, splice_joins, splice_lines, splice_record, stoppable, whole_bill
 from .build_flow import first_answer as _first
 from .state_paths import state_dir
 
@@ -144,7 +144,7 @@ def _have(rows: Any) -> list[dict[str, str]]:
             raise BuildError(f"HS has no kind {kind!r} for {name}. One of: {', '.join(device_names.names()['kinds'])}.")
         if name:
             out.append({"name": name, "condition": " ".join(str(row.get("condition") or "").split())[:240],
-                        **({"kind": kind} if kind else {}), **({"measured": measured} if measured else {})})
+                        **({"kind": kind} if kind else {}), **({"measured": measured} if measured else {}), **({"mending": mending} if (mending := find_fault_cost.carried(row.get("mending"))) else {})})
     return out[:40]
 
 
