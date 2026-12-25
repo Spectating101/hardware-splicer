@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { billSays, byQuote, costSays, counts, inTheirWords, meaning, modelGroups, outcome, priceSays, reviewed, ruling, sectionsOf, stands, thingNames } from "./buildWords.js";
+import { billSays, byQuote, costSays, counts, inTheirWords, meaning, modelGroups, noDelivery, outcome, priceSays, reviewed, ruling, sectionsOf, stands, thingNames } from "./buildWords.js";
 import { faceOf, families } from "./versions.js";
 import { fieldLabel } from "./SchemaForm.jsx";
 
@@ -141,4 +141,17 @@ it("lists models by what they show, once each", () => {
     { group: "Circuit boards", models: [{ path: "design/b/main_rev1.kicad_pcb", name: "Main rev1" }] },
     { group: "Single parts", models: [{ path: "design/cad/lid.step", name: "cad/lid.step" }, { path: "design/x/lid.step", name: "x/lid.step" }, { path: "design/only.stl", name: "Only" }] },
     { group: "Your edits", models: [{ path: "edits/lid-edit1.step", name: "Lid edit1" }] }]);
+});
+
+describe("a sum without delivery", () => {
+  const buys = [{ name: "Motor", from: "buy" }];
+  it("is said to be one, and claims nothing about the budget", () => {
+    expect(noDelivery({ cost: { total_ntd: 699, delivery_ntd: null }, budget_ntd: 700, parts: buys })).toBe("Delivery is not in this sum, so nobody knows yet whether it stays within your NT$700.");
+    expect(noDelivery({ cost: { total_ntd: 900, delivery_ntd: null }, budget_ntd: 700, parts: buys })).toBe("Delivery is not in this sum.");
+  });
+  it("says nothing where delivery is counted, nothing is bought, or an older engine does not tell", () => {
+    expect(noDelivery({ cost: { total_ntd: 699, delivery_ntd: 60 }, budget_ntd: 700, parts: buys })).toBe("");
+    expect(noDelivery({ cost: { total_ntd: 0, delivery_ntd: null }, parts: [{ name: "Old wire", from: "own" }] })).toBe("");
+    expect(noDelivery({ cost: { total_ntd: 699 }, parts: buys })).toBe("");
+  });
 });

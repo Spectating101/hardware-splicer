@@ -4,8 +4,9 @@
 went on and off, what each quantity was, what HS did to the machine, and when something broke which rule. They are the very runs the verdict rests on.
 
 Nothing is drawn from anywhere else. A body stands beside a signal only where the design says so (the signal's ``part_number`` is the body's line in
-the parts list, or the signal names its ``bodies``); every other body is listed under ``not_simulated``. No position of a body is computed anywhere in
-HS, so there is no motion in this file.
+the parts list, or the signal names its ``bodies``); every other body is listed under ``not_simulated``. The one motion in this file is that of a
+stepper: ``half_steps``, counted from every switching of its four coils, and ``turns`` where the design names, with its basis, how many of them make one
+turn of what hangs on it. That the shaft follows the coils is the motor's to show, not HS's. No other position of a body is computed anywhere in HS.
 """
 from __future__ import annotations
 
@@ -14,13 +15,14 @@ import json
 from pathlib import Path
 from typing import Any
 
-from . import behaviour_checks as bc, rule_timeline, signal_paths
+from . import behaviour_checks as bc, coil_steps, rule_timeline, signal_paths
 
 SCHEMA = "hs.playback.v1"
 FILE = "playback.json"
 SKIPPED_S = 0.05     # two looks further apart than this were joined by a time-lapse jump
 PART_ON = 0.05       # shares of the time are kept in steps of this
 FINE = 0.004         # a curve is thinned until it strays this far of its range from what was computed
+STEP_STRAY = 1.0     # a stepper's way is thinned until it strays this many half steps
 MOST_BROKEN = 3      # runs kept of a rule that is broken
 BOUNDARY = ("Computed by HS from the design's compiled firmware in a simulated controller. The world round it (how fast a level falls, what a sensor reads) is what the design "
             "declares, not a measurement. Nothing was built or run for real. What is not in a track was not computed.")
@@ -85,7 +87,22 @@ def _track(seen: bc.Seen, hw: dict[str, Any], name: str) -> dict[str, Any]:
     share = _steps([(t, round(round(v / PART_ON) * PART_ON, 2)) for t, v in zip(seen.t, seen.fed(name)[0])])
     if any(0 < v < 1 and b - a > 3 * bc.DT for (a, v), (b, _) in zip(share, share[1:])):  # held in between, not one look that caught the edge
         out["share"] = share
+    if stepped := _stepped(seen, hw, name):
+        out.update(stepped)
     return out
+
+
+def _stepped(seen: bc.Seen, hw: dict[str, Any], name: str) -> dict[str, Any] | None:
+    """The way of a stepper that this output stands for, counted from its coils. None for anything else, and where the count was not kept whole."""
+    of = (hw["outputs"].get(name) or {}).get("any_of") or []
+    if len(of) != 4 or any(n not in seen.edges for n in of):
+        return None
+    got = coil_steps.half_steps([[[t, v ^ int(hw["outputs"][n]["low"])] for t, v in ((t, int(v)) for t, v in seen.edges[n])] for n in of])
+    if not got:
+        return None
+    end = seen.t[-1] if seen.t else got["track"][-1][0]
+    line = _thin([(0.0, 0.0), *((t, float(n)) for t, n in got["track"]), (end, float(got["track"][-1][1]))], STEP_STRAY)
+    return {"half_steps": line, "lost_steps": got["lost"], "made_up": [_r(t) for t in got["made_up"]]}
 
 
 def _skipped(times: list[float]) -> list[list[float]]:
@@ -232,6 +249,11 @@ def make(spec: dict[str, Any], design: Path, mj: dict[str, Any]) -> dict[str, An
         run["faults"] = [f for f in run["faults"] if f["rule"] in failed]
     signals, odd = _signals(resolved, hw, mj, bodies)
     bound = ((mj.get("function") or {}).get("behaviour") or {}).get("signals") or {}
+    figures = ((mj.get("function") or {}).get("behaviour") or {}).get("figures") or {}
+    for name, row in signals.items():  # how many half steps make one turn of what hangs on the shaft: the design's word, with its basis, never HS's guess
+        gear = figures.get(f"{name}.half_steps_a_turn")
+        if isinstance(gear, dict) and isinstance(gear.get("value"), (int, float)) and gear["value"] > 0 and str(gear.get("basis") or "").strip():
+            row["half_steps_a_turn"] = {"value": gear["value"], "basis": str(gear["basis"])[:400]}
     for name, way in signal_paths.Paths(design, mj, bodies).of_signals(bound, {n: s["kind"] for n, s in signals.items()}).items():
         signals[name].update(way)
     for run in runs:

@@ -160,6 +160,7 @@ def runs(devices: list[dict[str, Any]], needs: list[dict[str, Any]], joins: list
             row["care"] = ["Read the supply's label first: direct current, and which pole is inside the plug. Then measure both.",
                            f"Put a fuse or a current limit of about {limit[1]:.1g} A in the way." if limit else "Put a fuse or a current limit in the way.",
                            "Take the supply off before you touch or swap the wires."]
+            row["care_at_v"] = volts  # the watts in ``care`` are for these volts and no others
             row["figures"] = {"v": volts, "standstill_w": [round(x, 1) for x in heat], "standstill_a": [round(x, 2) for x in held], **({"gives_a": most} if most else {})}
             if most and most[1] < held[0]:
                 row["says"] = f"{part} asks {_said(held, 'A')} to begin to turn at {_said(volts, 'V')}, and {join.get('a')} gives {_said(most, 'A')} at most: it does not start."
