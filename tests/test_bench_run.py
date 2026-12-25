@@ -90,3 +90,48 @@ def test_the_answer_is_the_same_each_time_and_plain_json():
         for track in r["tracks"].values():
             assert [t for t, _ in track] == sorted(t for t, _ in track)
     assert bench_run.standstill([12, 12], {}) is None
+
+
+LAW = {"ohm": [19.7, 28.8], "start_v": 0.5, "most_v": 24, "mm_s": 250.0, "at_v": 12.0, "share_free": 0.25, "rise_s": 0.12, "travel_mm": 323.0}
+
+
+def test_the_knob_moves_it_by_one_law_and_ends_where_the_map_ends():
+    law = ran(["carriage_axis"], [ADAPTER])["carriage_axis"]["law"]
+    assert law == LAW
+    assert [bench_run.at(law, v)["state"] for v in (0, 0.4, 0.6, 12, 24, 24.5, 42)] == ["still", "still", "runs", "runs", "runs", "refused", "refused"]
+    speeds = [bench_run.at(law, v)["mm_s"] for v in (1, 6, 12, 24)]
+    assert speeds == sorted(speeds) and speeds[2] == 250
+    assert bench_run.at(law, -12)["mm_s"] == -250 and bench_run.at(law, -12)["amps"] == bench_run.at(law, 12)["amps"]  # wires swapped
+    held = bench_run.at(law, 12, held=True)
+    assert held["mm_s"] == 0 and [round(a, 2) for a in held["amps"]] == [0.42, 0.61] and held["amps"][0] > bench_run.at(law, 12)["amps"][0]
+    assert [round(a, 1) for a in bench_run.at(law, 24, held=True)["amps"]] == [0.8, 1.2]  # "at 24 V about 1 A", says the map
+
+
+def test_the_tracks_follow_the_law():
+    r = ran(["carriage_axis"], [ADAPTER])["carriage_axis"]
+    (t0, x0), (t1, x1) = r["tracks"]["position_mm"][1:3]
+    assert (x1 - x0) / (t1 - t0) == pytest.approx(bench_run.at(r["law"], 12)["mm_s"], rel=0.06)
+
+
+def test_the_meter_shows_what_the_papers_say_and_who_says_it():
+    printer = splice_map.maps()["inkjet-printer"]
+    wires = next(c for c in bench_run.meter(printer, "carriage_axis") if c["by"] == "two motor wires")
+    assert wires["shows"] == ["12 to 24 V", "19.7 to 28.8 ohm with everything off"] and any(f["who"] == "the maker's own papers" and f["model"] for f in wires["from"])
+    assert bench_run.meter(printer, "no such part") is None
+    for m in splice_map.maps().values():
+        for part in m["modules"]:
+            for c in bench_run.meter(m, part["id"]):
+                assert c["known"] == bool(c["shows"]) and c["from"], (m["id"], part["id"], c["by"])
+
+
+def test_the_meter_is_served(tmp_path):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from hardware_splicer import splice_map_api
+
+    app = FastAPI()
+    app.include_router(splice_map_api.create_splice_map_router())
+    web = TestClient(app)
+    assert web.get("/v1/splice-maps/inkjet-printer/meter/carriage_encoder").json()["contacts"][0]["shows"] == ["3.3 V"]
+    assert web.get("/v1/splice-maps/inkjet-printer/meter/nothing").status_code == 404
