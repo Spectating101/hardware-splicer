@@ -20,7 +20,7 @@ from urllib.parse import parse_qs, urlsplit
 
 FORM = {"schema": "hs.splice_record.v1", "devices": [{"name": "Xiaomi 11 Lite 5G", "map": "id of HS's map or null", "row": "start of its line in the parts list", "bodies": ["names in the 3D model, * for anything"],
         "modules": [{"module": "id in the map", "state": "used | stays | out | replaced | open", "says": "one sentence", "from": "Step 1", "bodies": []}]}], "made": [{"name": "", "says": "", "of": [], "bodies": []}],
-        "taken": [{"name": "", "map": "", "module": "", "device": ""}], "joins": [{"a": "", "b": "", "state": "fits | refused | missing | not_known", "says": "", "missing": "", "from": "", "kind": "radio, where two whole devices only talk by air", "short": "the few words that stand on it in the 3D view"}],
+        "taken": [{"name": "", "map": "", "module": "", "device": ""}], "joins": [{"a": "", "b": "", "state": "fits | refused | missing | not_known", "says": "", "missing": "", "from": "", "kind": "radio, where two whole devices only talk by air; else power, signal, data, light or motion", "short": "what is passed on, with its figures: 5 V, up to 1 A"}],
         "links": {"body in the model": "start of a line in the parts list, or - for what is drawn and in no list"}, "steps": [{"step": "start of its title", "parts": []}]}
 
 

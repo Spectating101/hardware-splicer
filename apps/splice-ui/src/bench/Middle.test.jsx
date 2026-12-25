@@ -46,3 +46,16 @@ it("stays with what the person chose", async () => {
   rerender(<Middle build={{ id: "1", title: "A light" }} made={made} pictures={[]} paint={paint} source={{ share: 1, knows: true }} />);
   expect(on("As it looks")).toBe("true");
 });
+
+it("opens the joins at what comes from where, and leaves the person's own choice alone", async () => {
+  const at = (joins) => <Middle build={{ id: "1", title: "A light" }} made={made} pictures={[]} paint={paint} source={{ share: 0.2, knows: true }} joins={joins} />;
+  const { rerender } = render(at(false));
+  await screen.findByText("the model");
+  expect(on("As it looks")).toBe("true");
+  rerender(at(true));
+  expect(on("By source")).toBe("true");
+  await userEvent.click(screen.getByRole("button", { name: "As it looks" }));
+  expect(on("As it looks")).toBe("true");
+  rerender(at(false));
+  expect(on("As it looks")).toBe("true");
+});
