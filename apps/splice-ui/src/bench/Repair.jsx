@@ -16,14 +16,16 @@ const span = (pair, unit) => (pair[0] === pair[1] ? `${pair[0]} ${unit}` : `${pa
 // ------------------------------------------------------------------------------------------------------------------ the start
 
 /** Who gets to see the pictures, and where they go then. Said before anything is sent. */
-function Who({ lookers, who, setWho, pictures }) {
-  const one = lookers.find((l) => l.id === who);
+function Who({ lookers, who, setWho, pictures, words = true, nobody = true }) {
+  const one = lookers?.find((l) => l.id === who);
+  const goes = pictures ? `your photograph${pictures === 1 ? "" : "s"} and your words go` : "your words go";
+  if (!lookers) return <p className="rp-who bd-quiet" role="status">HS asks who is ready to look at it.</p>;
   return (
-    <fieldset className="rp-who"><legend>Who looks at the photographs</legend>
+    <fieldset className="rp-who"><legend>{nobody ? "Who may look at it" : "Who may see it"}</legend>
       <div>{lookers.map((l) => <label key={l.id} data-off={!l.ready || undefined}><input type="radio" name="looker" checked={who === l.id} disabled={!l.ready} onChange={() => setWho(l.id)} /><span>{l.label}<small>{l.ready ? l.left ?? l.pays : l.why}</small></span></label>)}
-        <label><input type="radio" name="looker" checked={!who} onChange={() => setWho("")} /><span>Nobody<small>I say myself what it is and what does not work</small></span></label></div>
-      <p>{one ? `Your photographs are kept on this machine. When you press the button, ${pictures === 1 ? "it goes" : "they go"} to ${one.label} on ${one.goes_to}'s computers, and to nobody else. The place and time inside ${pictures === 1 ? "it" : "them"} are taken out first.`
-        : "Your photographs stay on this machine. Nobody sees them but you."}</p></fieldset>
+        {nobody && <label><input type="radio" name="looker" checked={!who} onChange={() => setWho("")} /><span>Nobody<small>I say myself what does not work, part by part</small></span></label>}</div>
+      <p>{one ? `Everything is kept on this machine. When you press the button, ${words || !pictures ? goes : goes.replace(" and your words", "")} to ${one.label} on ${one.goes_to}'s computers, and to nobody else.${pictures ? ` Place and time are taken out of the photograph${pictures === 1 ? "" : "s"} first.` : ""}`
+        : nobody ? "Everything stays on this machine. Nobody sees it but you. You are asked again before that changes." : "Choose one."}</p></fieldset>
   );
 }
 
@@ -42,14 +44,14 @@ export function RepairStart({ seed, onStarted }) {
   const [name, setName] = useState(seed?.name ?? "");
   const [files, setFiles] = useState([]);
   const kind = seed?.kind && name === seed.name ? seed.kind : "";
-  const [lookers, setLookers] = useState([]);
-  const [who, setWho] = useState("");
+  const [lookers, setLookers] = useState(null); // null: not known yet, and then nobody is chosen for the person either
+  const [who, setWho] = useState(null);
   const [doing, setDoing] = useState("");
   const [error, setError] = useState("");
   const [over, setOver] = useState(false);
   useEffect(() => {
     const ctrl = new AbortController();
-    listRepairs(ctrl.signal).then((got) => { setLookers(got.lookers); setWho(got.lookers.find((l) => l.ready)?.id ?? ""); }).catch((err) => { if (!ctrl.signal.aborted) setError(err.message); });
+    listRepairs(ctrl.signal).then((got) => { setLookers(got.lookers); setWho(got.lookers.find((l) => l.ready)?.id ?? null); }).catch((err) => { if (!ctrl.signal.aborted) { setLookers([]); setError(err.message); } });
     return () => ctrl.abort();
   }, []);
   const take = (more) => setFiles((f) => [...f, ...more].slice(0, 18));
@@ -63,7 +65,7 @@ export function RepairStart({ seed, onStarted }) {
       onStarted(got.id, got.failed);
     } catch (err) { setError(err.message); setDoing(""); }
   }
-  const ready = pictures > 0 || (!who && (name.trim() || words.trim()));
+  const ready = pictures > 0 || Boolean(name.trim() || words.trim());
   return (
     <form className="bd-page rp rp-start" data-testid="repair-start" onSubmit={go}>
       <header><h1>{want === "repair" ? "What does not work?" : "What do you want to understand?"}</h1>
@@ -84,8 +86,8 @@ export function RepairStart({ seed, onStarted }) {
       </div>
       <Who lookers={lookers} who={who} setWho={setWho} pictures={pictures} />
       {error && <p className="bd-error" role="alert">{error}</p>}
-      <div className="rp-go"><button type="submit" className="wb-btn is-primary" disabled={Boolean(doing) || !ready}>{doing || (who ? "Look at it" : "Begin")}</button>
-        {!ready && <span className="bd-quiet">{who ? "Add at least one photograph." : "Give its name, or say what is wrong."}</span>}</div>
+      <div className="rp-go"><button type="submit" className="wb-btn is-primary" disabled={Boolean(doing) || !ready}>{doing || (!who ? "Begin" : pictures ? "Look at it" : "Work it out")}</button>
+        {!ready ? <span className="bd-quiet">Say what is wrong, give its name, or add a photograph.</span> : who && !pictures && <span className="bd-quiet">It works without photographs too. With some, HS sees more.</span>}</div>
     </form>
   );
 }
@@ -133,18 +135,22 @@ function Step({ step, id, inside, busy, onAnswer }) {
 const SKILL = { anyone: "Anyone can do it", screwdriver: "With a screwdriver", "soldering iron": "With a soldering iron", workshop: "For a workshop" };
 
 /** How a fault is mended, and what it costs. Where HS leads nobody it says who takes over. */
-function Mend({ fault, id, cost, busy, onHelped, onCost }) {
+function Mend({ fault, id, cost, busy, doing, onHelped, onCost }) {
   const m = fault.mend;
   const shop = !m || m.skill === "workshop";
+  const todo = m?.steps?.filter((s) => !s.done) ?? [];
+  const done = m?.steps?.filter((s) => s.done) ?? [];
   return (
     <div className="rp-mend">
       {fault.shut && <p className="rp-shut">{fault.shut}</p>}{fault.care && <p className="rp-first">{fault.care}</p>}
       {m && <p className="rp-meta-line"><strong>{SKILL[m.skill]}</strong>{m.minutes ? `, about ${m.minutes} minutes` : ""}{m.buy ? `. To buy: ${m.buy.what}` : ". Nothing to buy"}.</p>}
       {!m && !fault.shut && <p>HS has no steps for this. Show it to somebody who repairs such things, with what you measured.</p>}
       {shop && m && <p>HS does not lead you there yourself.</p>}
-      {!shop && m.steps.length > 0 && <ol>{m.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>}
+      {!shop && done.length > 0 && <p className="rp-did">You did this already while looking: {done.map((s) => low(s.say.replace(/\.$/, ""))).join("; ")}.</p>}
+      {!shop && todo.length > 0 && <ol>{todo.map((s, i) => <li key={i}>{s.say}</li>)}</ol>}
       {fault.page && <p className="bd-quiet">Seen before: <a href={fault.page.url} target="_blank" rel="noreferrer noopener">a page that HS opened</a> says “{fault.page.quote}”.</p>}
       {cost ? <div className="rp-cost" data-worth={cost.worth}><p><strong>{cost.says}</strong></p>{[["The part", cost.part], ["The whole thing, used", cost.whole]].filter(([, rows]) => rows.length).map(([say, rows]) => <details key={say}><summary>{say}: {rows.length} offers seen on {cost.seen_on}</summary><ul>{rows.map((r) => <li key={r.url}><a href={r.url} target="_blank" rel="noreferrer noopener">{r.name}</a> <span>NT${Math.round(r.ntd[0]).toLocaleString()}</span></li>)}</ul></details>)}<p className="bd-quiet">{cost.note}</p></div>
+        : doing === `cost ${fault.id}` ? <p className="rp-wait" role="status"><i aria-hidden="true" />HS asks a shop what the part costs and what a used one sells for. About a quarter of a minute.</p>
         : m && fault.by === "agent" && <button type="button" className="wb-btn" disabled={busy} onClick={() => onCost(fault.id)}>What does it cost, and is it worth it?</button>}
       <div className="rp-helped" role="group" aria-label="Did it help?"><span>Mended?</span><button type="button" className="wb-btn" disabled={busy} onClick={() => onHelped(fault.id, true)}>It works again</button><button type="button" className="wb-btn" disabled={busy} onClick={() => onHelped(fault.id, false)}>That did not help</button></div>
     </div>
@@ -175,8 +181,7 @@ function Faults({ find, chosen }) {
   );
 }
 
-const NEXT = { dead: "works", works: "", "": "dead" };
-const STATE = { dead: "Does not work", works: "Works", "": "Not tried" };
+const STATES = [["works", "Works"], ["dead", "Does not work"]];
 
 /** What works and what does not, part by part: read out of the person's words, with those words, and theirs to change. */
 function Said({ repair, busy, onSay, onWhen, onStrange }) {
@@ -189,8 +194,9 @@ function Said({ repair, busy, onSay, onWhen, onStrange }) {
   const when = repair.when ?? repair.look?.symptom?.when;
   return (
     <section className="rp-said" aria-labelledby="rp-said-title"><h2 id="rp-said-title">What works, what does not</h2>
-      {!told.length && <p>Press what you have tried. HS begins with what does not work.</p>}
-      <ul>{shown.map((m) => { const is = said[m.id]?.is ?? ""; return <li key={m.id}><button type="button" data-is={is || undefined} disabled={busy} aria-label={`${m.name}: ${STATE[is]}. Change`} onClick={() => onSay(m.id, NEXT[is])}><strong>{m.name}</strong><span>{STATE[is]}</span></button>{said[m.id]?.words && <q>{said[m.id].words}</q>}</li>; })}</ul>
+      {!told.length && <p>Say it of the parts you have tried, and leave the others. HS begins with what does not work.</p>}
+      <ul>{shown.map((m) => { const is = said[m.id]?.is ?? ""; return <li key={m.id} data-is={is || undefined}><div role="group" aria-label={m.name}><strong>{m.name}</strong><span>{STATES.map(([k, say]) => <button key={k} type="button" data-k={k} aria-pressed={is === k} disabled={busy} title={is === k ? "Press again to take it back" : undefined} onClick={() => onSay(m.id, is === k ? "" : k)}>{say}</button>)}</span></div>
+        {said[m.id]?.words && <q>{said[m.id].words}</q>}{is === "dead" && said[m.id]?.runs && <small>It moves or lights, so power and signals reach it.</small>}</li>; })}</ul>
       {told.length > 0 && told.length < parts.length && <button type="button" className="bd-link" onClick={() => setEvery((v) => !v)}>{every ? "Only what was said" : `Say more: ${parts.length - told.length} other parts`}</button>}
       {repair.strange?.length > 0 && <div className="rp-strange" role="group" aria-label="What it does that it should not"><span>It also</span>{repair.strange.map((s) => <button key={s.what} type="button" aria-pressed={s.on} disabled={busy} title={s.words ?? undefined} onClick={() => onStrange(s.what, !s.on)}>{s.say}</button>)}</div>}
       <label className="rp-when"><input type="checkbox" checked={when === "sometimes"} disabled={busy} onChange={(e) => onWhen(e.target.checked ? "sometimes" : "always")} />It comes and goes</label>
@@ -216,7 +222,7 @@ function Pictures({ repair, busy, onAdd, onDrop }) {
   const here = parts.filter((p) => p.picture === now?.n);
   const pick = (p) => { setN(p.picture); setSpot((s) => (s === p.id ? null : p.id)); };
   return (
-    <section className="rp-pictures" aria-labelledby="rp-pictures-title"><h2 id="rp-pictures-title">Your photographs</h2>
+    <section className="rp-pictures" aria-labelledby="rp-pictures-title"><h2 id="rp-pictures-title">Your photographs</h2>{!now && <p className="bd-quiet">None yet. With some, HS sees what is in yours and not only what is in such a thing.</p>}
       {now && <div className="rp-big"><div className="rp-frame" style={{ "--ratio": now.w / now.h }}><img src={pictureUrl(id, now.n, { side: 1600 })} alt={`Photograph ${now.n}`} />
         {here.map((p, i) => <button key={p.id} type="button" className="rp-spot" data-on={spot === p.id || undefined} data-sure={p.sure} aria-label={p.name} style={{ left: `${p.at[0] * 100}%`, top: `${p.at[1] * 100}%`, width: `${p.at[2] * 100}%`, height: `${p.at[3] * 100}%` }} onClick={() => pick(p)}><span>{i + 1}</span></button>)}</div></div>}
       <div className="rp-strip">{pictures.map((p) => <button key={p.n} type="button" aria-label={`Photograph ${p.n}`} aria-pressed={p.n === now?.n} onClick={() => { setN(p.n); setSpot(null); }}><img src={pictureUrl(id, p.n, { side: 160 })} alt="" /></button>)}
@@ -321,47 +327,70 @@ function marksOf(find) {
   return marks;
 }
 
-/** What the search has come to: the next step, or its end. */
-function Search({ repair, busy, lookers, who, act }) {
-  const { find, id } = repair;
+/** Hand it to an agent: by one press where the person let that one see it before, else only after they are asked and say yes. */
+function LetLook({ repair, lookers, busy, say, how = {}, big = false, act }) {
+  const ready = (lookers ?? []).filter((l) => l.ready);
+  const may = ready.find((l) => l.id === repair.let);
+  const [asking, setAsking] = useState(false);
+  const [who, setWho] = useState("");
+  const pick = ready.some((l) => l.id === who) ? who : ready[0]?.id ?? "";
+  const look = (agent, more) => act(() => lookAt(repair.id, agent, { ...how, ...more }));
+  if (!lookers) return <p className="bd-quiet" role="status">HS asks who is ready to look at it.</p>;
+  if (!ready.length) return lookers.length ? <p className="bd-quiet">Nobody can work it out just now. {lookers.map((l) => `${l.label}: ${l.why}`).join(" ")}</p> : null;
+  if (may) return <div className="rp-let"><button type="button" className={`wb-btn${big ? " is-primary" : ""}`} data-big={big || undefined} disabled={busy} onClick={() => look(may.id)}>{say}</button><small>{may.label} does it, in two to five minutes.</small></div>;
+  if (!asking) return <div className="rp-let"><button type="button" className={`wb-btn${big ? " is-primary" : ""}`} data-big={big || undefined} disabled={busy} onClick={() => setAsking(true)}>{say}</button><small>{repair.let === "" ? "You chose that nobody looks at it, so you are asked first." : "You are asked first who may see it."}</small></div>;
+  return <div className="rp-consent" role="group" aria-label="Who may see it"><Who lookers={lookers} who={pick} setWho={setWho} pictures={repair.pictures.length} nobody={false} />
+    <div><button type="button" className="wb-btn is-primary" disabled={busy || !pick} onClick={() => { setAsking(false); look(pick, { may: true }); }}>{`Yes, ${ready.find((l) => l.id === pick)?.label ?? "it"} may see it`}</button><button type="button" className="wb-btn" onClick={() => setAsking(false)}>No, leave it</button></div></div>;
+}
+
+/** What the search has come to: the next step, or its end. A bare list of places never stands as the answer: what to do first does. */
+function Search({ repair, busy, doing, lookers, act }) {
+  const { find, id, asked } = repair;
   const answer = (a) => act(() => answerStep(id, a));
-  const agent = lookers.find((l) => l.id === who && l.ready) ?? lookers.find((l) => l.ready);
-  const ask = (how, say) => agent && <button type="button" className="wb-btn" disabled={busy} onClick={() => act(() => lookAt(id, agent.id, how))}>{say}</button>;
-  const mend = (f) => <Mend fault={f} id={id} cost={repair.cost?.[f.id]} busy={busy} onHelped={(fault, helped) => answer({ fault, helped })} onCost={(fault) => act(() => costOf(id, fault))} />;
+  const let_ = (say, how, big) => <LetLook repair={repair} lookers={lookers} busy={busy} say={say} how={how} big={big} act={act} />;
+  const fresh = repair.look ? { again: true } : {}; // nobody has read the words yet: then they are read first
+  const mend = (f) => <Mend fault={f} id={id} cost={repair.cost?.[f.id]} busy={busy} doing={doing} onHelped={(fault, helped) => answer({ fault, helped })} onCost={(fault) => act(() => costOf(id, fault), `cost ${fault}`)} />;
   if (find.end === "stop") return <section className="rp-stop" role="alert" data-testid="danger"><h2>Stop here first</h2><p>{find.says}</p>{find.stop.say && <p className="bd-quiet">{find.stop.picture ? "Seen in a photograph: " : ""}{find.stop.say}{find.stop.sure === "guess" ? " That is a guess from a picture, and HS takes it seriously." : ""}</p>}
     <div><button type="button" className="wb-btn" disabled={busy} onClick={() => answer({ settled: find.stop.danger })}>{find.stop.danger === "smoke or sparks" ? "It is unplugged and cold" : find.stop.picture ? "I looked: it is flat and dry, or it is out" : "It is out and safe"}</button></div></section>;
-  if (find.end === "nothing") return repair.look && !repair.asked ? <section className="rp-end"><h2>What is wrong with it?</h2><p>{repair.strange?.some((s) => s.on) ? find.says : "HS did not find in your words what does not work. Press it below, or what it does that it should not."}</p></section> : null;
-  if (find.next) return <><p className="rp-state">{find.says}{find.two ? " One fault alone does not explain it, so HS thinks of two." : ""}</p><Step step={find.next} id={id} inside={repair.inside} busy={busy} onAnswer={answer} /></>;
-  if (find.end === "mended") return <section className="rp-end is-good"><h2>It works again</h2>{find.fault && <p>It was {find.fault.what}.</p>}</section>;
-  if (find.end === "one of") return <section className="rp-end"><h2>{find.says}</h2><p>{find.more}</p>
-    <ul className="rp-each">{find.left.filter((f) => f.points === Math.max(...find.left.map((x) => x.points))).map((f, i) => <li key={f.id}><details open={i === 0 || undefined}><summary>{cap(f.what)}</summary>{f.why && <p>{f.why}</p>}{mend(f)}</details></li>)}</ul>
-    {repair.asked ? ask({ more: true }, "Look for a step that settles it") : ask({ again: true }, "Work out how to tell them apart")}</section>;
-  if (find.end === "cannot tell") return <section className="rp-end"><h2>{find.says}</h2><p>{find.more}</p>{ask({ more: true }, "Think again, with everything you found")}</section>;
-  return <section className="rp-end" data-end={find.end}><h2>{find.says}</h2>{find.fault.why && <p>{find.fault.why}</p>}{find.more && <p className="rp-state">{find.more}</p>}{find.undone?.length > 0 && <ul className="rp-undone">{find.undone.map((u) => <li key={u}>{u}</li>)}</ul>}<Because rows={find.fault.because.filter((b) => b.for)} />{find.end !== "workshop" && mend(find.fault)}
-    {repair.asked && find.left.length > 1 && ask({ more: true }, "Look for a step that makes it sure")}</section>;
+  if (find.end === "nothing") return <section className="rp-end" data-testid="what-is-wrong"><h2>What is wrong with it?</h2>
+    {repair.strange?.some((x) => x.on) ? <><p>{find.says}</p>{let_("Work out what can be behind it", fresh, true)}</>
+      : repair.look ? <p>HS did not find in your words what does not work. Say it below, part by part, or what it does that it should not.</p>
+        : repair.words || repair.pictures.length ? <>{let_(repair.pictures.length ? "Look at it" : "Read what I wrote", {}, true)}<p>Or say it yourself below, part by part.</p></> : <p>Say it below, part by part.</p>}</section>;
+  if (find.next) return <><p className="rp-state">{find.says}{find.two ? " One fault alone does not explain it, so HS thinks of two." : ""}</p><Step step={find.next} id={id} inside={repair.inside} busy={busy} onAnswer={answer} />{!asked && !find.next.gate && let_("Work out what usually goes wrong here", fresh)}</>;
+  if (find.end === "mended") return <section className="rp-end is-good"><h2>It works again</h2>{find.fault && <p>At fault was this: {find.fault.what}.</p>}</section>;
+  if (!asked && ["one of", "left", "cannot tell"].includes(find.end)) return <section className="rp-end" data-testid="work-it-out"><h2>Next: what to look at first</h2>
+    <p>{find.left.length ? `From what you said it can lie in ${find.left.length} place${find.left.length === 1 ? "" : "s"}, and more HS does not know yet. ` : ""}What usually goes wrong with such a thing, and how to tell it apart at your table, has to be worked out for this one.</p>
+    {let_("Work out what to do first", fresh, true)}
+    {find.left.length > 0 && <details><summary>Where it can lie, from the way it is built</summary><ul className="rp-places">{find.left.map((f) => <li key={f.id}>{cap(f.what)}</li>)}</ul></details>}</section>;
+  if (find.end === "one of") return <section className="rp-end"><h2>{find.says}</h2><p>{find.more}</p>{let_("Look for a step that settles it", { more: true }, true)}
+    <ul className="rp-each">{find.left.filter((f) => f.points === Math.max(...find.left.map((x) => x.points))).map((f) => <li key={f.id}><details><summary>{cap(f.what)}</summary>{f.why && <p>{f.why}</p>}{mend(f)}</details></li>)}</ul></section>;
+  if (find.end === "cannot tell") return <section className="rp-end"><h2>{find.says}</h2><p>{find.more}</p>{let_("Think again, with everything I found", { more: true }, true)}</section>;
+  return <section className="rp-end" data-end={find.end}><h2>{find.says}</h2>{find.fault.why && <p>{find.fault.why}</p>}{find.more && <p className="rp-state">{find.more}</p>}{find.undone?.length > 0 && <ul className="rp-undone">{find.undone.map((u) => <li key={u}>{u}</li>)}</ul>}
+    {find.end === "left" && find.left.length > 1 && let_("Look for a step that makes it sure", { more: true }, true)}<Because rows={find.fault.because.filter((b) => b.for)} />{find.end !== "workshop" && mend(find.fault)}
+    {!asked ? let_("Work out how it is mended", fresh, true) : find.end !== "left" && find.left.length > 1 && let_("Look for a step that makes it sure", { more: true })}</section>;
 }
 
 /** The way on from every end: what is dead is left out, the rest is still full of good parts. Only fields go along, no photograph and none of the person's words. */
 function Onward({ thing, onBuild }) {
   if (!thing || !onBuild) return null;
   const { out: _out, ...have } = thing;
-  return <section className="rp-onward"><h2>Build something out of it</h2><p>{thing.condition ? `${thing.condition} The rest can become a part of something else.` : "Its parts can become a part of something else."}</p>
+  return <section className="rp-onward"><h2>Build something out of it</h2>{thing.mending && <p className="rp-first">{thing.mending.says}</p>}<p>{thing.condition ? `${thing.condition} The rest can become a part of something else.` : "Its parts can become a part of something else."}</p>
     <button type="button" className="wb-btn" onClick={() => onBuild({ goal: "", have: [have] })}>Build something out of it</button></section>;
 }
 
 export function RepairPage({ id, told, onGone, onNew, onBuild }) {
   const [repair, setRepair] = useState(null);
-  const [lookers, setLookers] = useState([]);
+  const [lookers, setLookers] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [chosen, setChosen] = useState(null);
   const [sure, setSure] = useState(false);
-  const [who, setWho] = useState("");
+  const [doing, setDoing] = useState(""); // what takes longer than a moment, said where the person waits for it
   const load = useCallback((signal) => getRepair(id, signal).then((r) => { if (!signal?.aborted) { setRepair(r); setError(""); } }).catch((err) => { if (!signal?.aborted) setError(err.message); }), [id]);
   useEffect(() => {
     const ctrl = new AbortController();
     setRepair(null); setChosen(null); setSure(false); load(ctrl.signal);
-    listRepairs(ctrl.signal).then((got) => { setLookers(got.lookers); setWho(got.lookers.find((l) => l.ready)?.id ?? ""); }).catch(() => { /* the page works without an agent */ });
+    listRepairs(ctrl.signal).then((got) => setLookers(got.lookers)).catch(() => setLookers((l) => l ?? [])); // the page works without an agent
     return () => ctrl.abort();
   }, [load]);
   const going = Boolean(repair?.going);
@@ -371,16 +400,16 @@ export function RepairPage({ id, told, onGone, onNew, onBuild }) {
     const timer = setInterval(() => load(ctrl.signal), LOOK_MS);
     return () => { clearInterval(timer); ctrl.abort(); };
   }, [going, load]);
-  const act = async (call) => {
-    setBusy(true); setError("");
-    try { const got = await call(); if (got?.id) setRepair(got); } catch (err) { setError(err.message); } finally { setBusy(false); }
+  const act = async (call, what = "") => {
+    setBusy(true); setDoing(what); setError("");
+    try { const got = await call(); if (got?.id) setRepair(got); } catch (err) { setError(err.message); } finally { setBusy(false); setDoing(""); }
   };
-  const add = (files) => act(async () => { let last = null; for (const f of files) last = await (isPicture(f) ? addPicture : addFile)(id, f); return last; });
+  const add = (files) => act(async () => { let last = null; for (const f of files) last = await (isPicture(f) ? addPicture : addFile)(id, f); return last; }, "add");
   const marks = useMemo(() => marksOf(repair?.find), [repair?.find]);
   if (!repair) return <div className="bd-page bd-one">{error ? <p className="bd-error" role="alert">{error} <button type="button" className="bd-link" onClick={onNew}>Begin a new one</button></p> : <p className="bd-quiet" role="status">Opening…</p>}</div>;
   const { known, find, look, work } = repair;
-  const agent = lookers.find((l) => l.id === who);
-  const unread = repair.pictures.length > 0 && !look;
+  const agent = lookers?.find((l) => l.id === repair.let);
+  const let_ = (say, how, big) => <LetLook repair={repair} lookers={lookers} busy={busy || going} say={say} how={how} big={big} act={act} />;
   return (
     <div className="bd-page rp rp-page" data-testid="repair" data-want={repair.want}>
       <header className="rp-head"><div><h1>{known.name || "Your thing"}</h1><p>{look?.thing?.say || (known.say && `${cap(known.say)}.`)}</p>{known.doubt && <p className="rp-doubt">{known.doubt} <button type="button" className="bd-link" disabled={busy} onClick={() => act(() => changeWords(id, { kind: look.thing.kind }))}>Take what the photographs show</button></p>}{known.note && <p className="rp-doubt">{known.note}</p>}{repair.words && <blockquote>{repair.words}</blockquote>}</div>
@@ -389,14 +418,14 @@ export function RepairPage({ id, told, onGone, onNew, onBuild }) {
       {error && <p className="bd-error" role="alert">{error}</p>}
       {going && <p className="rp-going" role="status"><i aria-hidden="true" />{agent?.label ?? "The agent"} {work?.does ?? "begins"}. It takes a few minutes; you can leave this page. <button type="button" className="bd-link" onClick={() => act(() => stopLooking(id))}>Stop</button></p>}
       {!going && work?.failed && <p className="bd-error" role="alert">{work.failed}</p>}
-      {!going && unread && <div className="rp-unread"><Who lookers={lookers} who={who} setWho={setWho} pictures={repair.pictures.length} />{who && <button type="button" className="wb-btn is-primary" disabled={busy} onClick={() => act(() => lookAt(id, who))}>Look at {repair.pictures.length === 1 ? "it" : "them"}</button>}</div>}
+      {doing === "add" && <p className="rp-wait" role="status"><i aria-hidden="true" />HS takes your photographs in.</p>}
+      {!going && !look && !find && <section className="rp-end" data-testid="have-it-looked-at"><h2>Have it looked at</h2><p>HS then says what is in it, what feeds what, and answers what you want to know.</p>{let_(repair.pictures.length ? "Look at it" : "Read what I wrote", {}, true)}</section>}
       <div className="rp-cols">
         <div className="rp-main">
-          {find && <><Done answered={repair.answered} busy={busy || going} onBack={(n) => act(() => takeBack(id, n))} /><Search repair={repair} busy={busy || going} lookers={lookers} who={who} act={act} />
+          {find && <><Done answered={repair.answered} busy={busy || going} onBack={(n) => act(() => takeBack(id, n))} /><Search repair={repair} busy={busy || going} doing={doing} lookers={lookers} act={act} />
             <Onward thing={going ? null : repair.onward} onBuild={onBuild} />
-            {find.end !== "stop" && <Faults find={find} chosen={chosen} />}
-            <Said repair={repair} busy={busy || going} onSay={(m, is) => act(() => sayOf(id, m, is))} onWhen={(w) => act(() => sayWhen(id, w))} onStrange={(s, on) => act(() => sayStrange(id, s, on))} />
-            {look && !repair.asked && find.end !== "stop" && (find.end !== "nothing" || repair.strange?.some((s) => s.on)) && agent && !going && <button type="button" className="wb-btn" disabled={busy} onClick={() => act(() => lookAt(id, agent.id, { again: true }))}>Work out what usually goes wrong here</button>}</>}
+            {find.end !== "stop" && repair.asked && <Faults find={find} chosen={chosen} />}
+            <Said repair={repair} busy={busy || going} onSay={(m, is) => act(() => sayOf(id, m, is))} onWhen={(w) => act(() => sayWhen(id, w))} onStrange={(s, on) => act(() => sayStrange(id, s, on))} /></>}
           {!find && <Answer rows={look?.answer} onPart={setChosen} />}
           {!find && <Onward thing={going ? null : repair.onward} onBuild={onBuild} />}
           {!find && <Pictures repair={repair} busy={busy || going} onAdd={add} onDrop={(n) => act(() => dropPicture(id, n))} />}
@@ -406,8 +435,8 @@ export function RepairPage({ id, told, onGone, onNew, onBuild }) {
           {(repair.inside.length > 0 || look) && <Inside repair={repair} marks={marks} chosen={chosen} onPick={setChosen} />}
           {repair.circuits?.length > 0 && <Circuits rows={repair.circuits} />}
           <Closer repair={repair} busy={busy || going} onAdd={add} />
-          {find && repair.pictures.length > 0 && <Pictures repair={repair} busy={busy || going} onAdd={add} onDrop={(n) => act(() => dropPicture(id, n))} />}
-          {look && !going && agent && <p className="rp-again"><button type="button" className="bd-link" disabled={busy} onClick={() => act(() => lookAt(id, agent.id))}>Have all photographs looked at anew</button> by {agent.label}. What you answered so far is then asked again.</p>}
+          {find && <Pictures repair={repair} busy={busy || going} onAdd={add} onDrop={(n) => act(() => dropPicture(id, n))} />}
+          {look && !going && <div className="rp-again"><LetLook repair={repair} lookers={lookers} busy={busy} say={repair.pictures.length ? "Have it all looked at anew" : "Have it read anew"} act={act} /><p>The steps are then worked out anew.</p></div>}
         </div>
       </div>
     </div>
