@@ -33,6 +33,11 @@ def test_parts_and_delivery_by_seller_against_the_budget():
     assert (got["parts_ntd"], got["delivery_ntd"], got["total_ntd"], got["over_ntd"], got["no_shop"]["parts"]) == (170, 125, 295, 45, 1)
 
 
+def test_a_list_that_says_itself_what_the_sending_costs_is_not_charged_twice():
+    got = wb.bill([*BOM, {"part_number": "POST", "item": "Delivery from two sellers", "qty": 1, "unit_price_ntd": 125, "price_basis": "estimate"}], {}, {}, 250)
+    assert (got["parts_ntd"], got["delivery_ntd"], got["total_ntd"], got["delivery_estimated"]) == (170, 125, 295, 0)
+
+
 def test_the_same_thing_at_a_seller_on_the_list_is_named():
     got = wb.bill(BOM, OFFERS, {})["elsewhere"]
     assert [(e["part"], e["name"], e["ntd"], e["saves_ntd"]) for e in got] == [("Waterproof connector PG7", "seller 7", 15.0, 61)]

@@ -1019,7 +1019,9 @@ def coverage(state: dict[str, Any]) -> dict[str, Any]:
 
 def deliverables(state: dict[str, Any]) -> dict[str, Any]:
     job = Path(state["job_dir"])
-    design, machine = design_papers.home(job), design_papers.machine(job)  # a kept project's rows and their sum are in its own papers, and stand in the answer once
+    papers_ = design_papers.load(job)
+    design, machine = papers_.folder, papers_.machine
+    listed = {} if state.get("kept") and papers_.project.get("parts") else machine  # rows that an older version has on its page stand in the answer once
     last = (state.get("result") or {}).get("result") or {}
     tests = state.get("tests") or {}
     from .prompt_to_job import _named_donors
@@ -1027,7 +1029,7 @@ def deliverables(state: dict[str, Any]) -> dict[str, Any]:
     request = state.get("request") or {}
     names = {f"own-{i}": n for i, n in enumerate(owned_parts.labels(things_of(request.get("have") or [], request.get("goal") or "")), 1)}
     owned = {m["id"] for h in request.get("have") or [] if (m := donor_of(h))} | set(_named_donors(request.get("goal") or ""))
-    return {"id": state["id"], "files": files(job), "parts": _parts({} if state.get("kept") else machine, owned, names, job, request.get("budget_ntd")), "measure_first": measure_first(state, machine),
+    return {"id": state["id"], "files": files(job), "parts": _parts(listed, owned, names, job, request.get("budget_ntd")), "measure_first": measure_first(state, machine),
             "wiring": wiring(job, machine), "assembly": _text(design / "assembly.md"), "test_first": _text(design / "test_procedure.md"),
             "decisions": _text(design / "decisions.md"), "research": _json(job / "design_research.json"), "form": _text(design / "form.md"),
             "best_model": best_model(job), "buy_instead": buy_instead.look(machine, *price_evidence.recorded_for(state, job)) if machine and (machine.get("buy_instead") or not state.get("kept")) else None, "tested": _scenarios(last.get("report") or {}), "failures": last.get("failures") or [],
