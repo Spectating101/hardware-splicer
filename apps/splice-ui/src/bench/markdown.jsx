@@ -50,6 +50,7 @@ const cells = (line) => line.trim().replace(/^\|/, "").replace(/\|$/, "").split(
 const isRule = (line) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(line);
 
 export function parseMarkdown(src) {
+  src = String(src ?? "").replace(/(```[\s\S]*?(?:```|$))|<!--[\s\S]*?-->/g, (_, code) => code ?? ""); // a design marks its figures with comments; they are for HS
   const lines = String(src ?? "").replace(/\r\n?/g, "\n").split("\n");
   const blocks = [];
   let i = 0;

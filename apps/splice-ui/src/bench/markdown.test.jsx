@@ -41,3 +41,10 @@ describe("job report helpers", () => {
     expect(readMeasured("not a dict")).toBe("not a dict");
   });
 });
+
+it("does not show the marks a design puts round its figures, but leaves a program's text alone", () => {
+  const { container } = render(<Markdown text={"Bore <!--=ring.bore-->12.4<!--/=--> mm wide.\n\n```\n<!-- kept -->\n```"} />);
+  expect(container.querySelector("p").textContent).toBe("Bore 12.4 mm wide.");
+  expect(container.querySelector("pre").textContent).toContain("<!-- kept -->");
+  expect(container.textContent).not.toContain("ring.bore");
+});
