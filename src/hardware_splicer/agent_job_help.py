@@ -43,6 +43,10 @@ MODEL = """The 3D model, `design/cad/assembly.step`: the whole machine in use, w
 - While parts still change: a sketch with `hs_machine_model` from a written list (`hs-job tools show hs_machine_model` has the form). The page calls it a sketch.
 - The finished model is yours: a CadQuery or build123d script, `design/cad/build_model.py`, that writes `assembly.step` and beside it `assembly.parts.json`:
   `{"model": "assembly.step", "made_by": "design/cad/build_model.py", "parts": [{"name": "box", "bom": "BOX-1", "from": "made", "count": 1, "box_mm": [x0, y0, z0, x1, y1, z1]}]}`; body names are the part names. Never type STEP by hand.
+- Holes a person drills stand in one file, `design/drilling.json`, written by the same script that draws them:
+  `{"schema": "hs.drilling.v1", "of": "BOX-1", "holes": [{"for": "BAN-1", "what": "red banana socket", "face": "front", "across_mm": -40, "up_mm": 20, "d_mm": 8}]}`. `face`: front (-y), back, left (-x),
+  right, floor, lid. `across_mm` counts from the middle of the face, to the right as one looks at it from outside; `up_mm` from its bottom edge (floor and lid: from the middle, to the back).
+  `hs-job holes` writes the guide's table from it. HS measures the holes in the STEP file and holds all four against each other: sheet, model, parts list (`hole_mm` on a line), guide.
 - Bought and salvaged parts come from `hs_part_model` ({"find": ["a line of your parts list", ...]} names the kind for each). A part that is missing, or only a plain box or
   cylinder, fails, unless `plain` gives the reason it really is one.
 - `moves` names what moves; `poses` says where it is at the other end of its travel and wherever parts come closest. HS looks for clashes and loose parts in every one.

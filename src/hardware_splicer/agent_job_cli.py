@@ -302,6 +302,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--reader", action="store_true", help="have a model read the new request")
     p = add("set", "change a figure of the design (sizes.json) and make all that hangs on it again; any folder, no job needed")
     p.add_argument("figures", nargs="*", metavar="NAME=FIGURE", help="none: make everything again as the file has it")
+    add("holes", "write the guide's table of holes from design/drilling.json, so that the two cannot differ")
     add("sizes", "the figures of the design, what follows from them, and which pieces are not in the file yet")
     p = add("review", "write the pack for a reader who did not design this")
     p.add_argument("--ask", metavar="WHO", nargs="?", const=rl.BEST, help="have HS ask instead: the best it can reach, or claude, opus, neon, helium")
@@ -382,6 +383,13 @@ def do(ns: argparse.Namespace) -> Any:
         return rl.ruling(ns.job, ns.case, _file(ns.answer or "-"), ns.by)
     if ns.do == "change":
         return aj.change(ns.job, add=ns.words, replace=tuple(ns.replace) if ns.replace else None, budget_ntd=ns.budget, have=_have(ns.have) if ns.have else None, rules=_rules(ns.rules), rules_by=ns.rules_by, reader=_reader(ns.reader), title=ns.title)
+    if ns.do == "holes":
+        from . import drilling
+
+        try:
+            return drilling.write_table(aj.folder(ns.job) / "design")
+        except drilling.BadSheet as exc:
+            raise aj.JobError(str(exc)) from None
     if ns.do in ("set", "sizes"):
         from . import design_sizes as ds
 
