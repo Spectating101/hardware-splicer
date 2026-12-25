@@ -73,7 +73,8 @@ def create_splice_map_router() -> APIRouter:
         found = bench_run.meter(maps().get(device_id) or {}, module)
         if found is None:
             raise HTTPException(status_code=404, detail="HS has no map of that part.")
-        return {"device": device_id, "module": module, "contacts": found, "rule": "Volts between the contact and ground unless it says otherwise; ohms only with every plug out."}
+        shut = next((x["stays"]["say"] for x in maps()[device_id]["modules"] if x["id"] == module and x.get("stays")), None)
+        return {"device": device_id, "module": module, "contacts": found, **({"stays": shut} if shut else {}), "rule": "Volts between the contact and ground unless it says otherwise; ohms only with every plug out."}
 
     @router.get("/{device_id}")
     def one(device_id: str) -> dict[str, Any]:

@@ -1,0 +1,420 @@
+{
+ "schema": "hs.splice_map.v1",
+ "id": "usb-charger-5v",
+ "name": "5 V USB phone charger",
+ "covers": "Plug-in chargers with a USB-A socket that give 5 V and nothing else, of about 0.7 to 2.4 A, as they came with phones and tablets. Not fast chargers that change their voltage (they start at 5 V too, but their labels list several), not laptop chargers, not wireless pads.",
+ "examined": [
+  {
+   "model": "Apple iPhone charger, 5 V 1 A",
+   "why": "measured and taken apart by the same author",
+   "sources": [
+    "e1",
+    "e2",
+    "e6"
+   ]
+  },
+  {
+   "model": "Apple iPad charger, 5.1 V 2.1 A",
+   "why": "the strongest of the common ones, measured",
+   "sources": [
+    "e1",
+    "e3"
+   ]
+  },
+  {
+   "model": "Samsung cube charger, 5 V 1 A",
+   "why": "measured in the same row",
+   "sources": [
+    "e1"
+   ]
+  },
+  {
+   "model": "Samsung oblong charger, 5 V 0.7 A",
+   "why": "the weakest of the makers' own, measured",
+   "sources": [
+    "e1"
+   ]
+  },
+  {
+   "model": "counterfeit chargers of Apple's shape",
+   "why": "look the same and give far less",
+   "sources": [
+    "e4"
+   ]
+  }
+ ],
+ "modules": [
+  {
+   "id": "charger",
+   "name": "USB socket of the charger: 5 V",
+   "function": "closed, safe 5 V supply for a small machine",
+   "gives": [
+    "power supply"
+   ],
+   "joined": {
+    "how": "part of the main board",
+    "to": [
+     "mains_part",
+     "case",
+     "data_pins"
+    ]
+   },
+   "needs": [
+    {
+     "what": "mechanical",
+     "say": "Its case stays shut; one that is cracked, hums, smells or runs hot is thrown away.",
+     "evidence": [
+      "e6"
+     ]
+    }
+   ],
+   "offers": [
+    {
+     "what": "power",
+     "by": "USB socket, outer contacts",
+     "say": "5 V at what the label says, 0.7 to 2.1 A on those measured. Under full load it falls: 4.6 V at the Apple 1 A one, 4.4 V at the 2.1 A one. Counterfeits give a third to a half of their label.",
+     "figures": {
+      "v": 5,
+      "a_max": [
+       0.7,
+       2.1
+      ],
+      "full_load_v": [
+       4.4,
+       4.6
+      ]
+     },
+     "reads": [
+      {"v": [4.9, 5.3], "when": "at the end of a lead, nothing on it", "power": "on", "means": "As measured on makers' own chargers, 5.1 and 5.2 V. It says nothing about how much it can carry.", "is": "whole", "models": ["Apple iPhone charger, 5 V 1 A", "Apple iPad charger, 5.1 V 2.1 A"], "evidence": ["e2", "e3"]},
+      {"v": [4.4, 4.9], "when": "at the end of a lead, with a machine on it", "power": "on", "means": "It sags under load. Good makers' chargers fall to 4.6 and 4.4 V at their very most, so yours is near its limit or the lead is thin.", "is": "no proof", "models": ["Apple iPhone charger, 5 V 1 A", "Apple iPad charger, 5.1 V 2.1 A"], "evidence": ["e2", "e3"]}
+     ],
+     "evidence": [
+      "e1",
+      "e2",
+      "e3",
+      "e4"
+     ]
+    }
+   ],
+   "alone": "yes",
+   "say": "The cheapest safe supply there is. Take the one with the highest amps on its label, from a phone maker, and keep a quarter in hand.",
+   "how_out": "Nothing to take out: put a USB lead in.",
+   "models": [
+    "Apple iPhone charger, 5 V 1 A",
+    "Apple iPad charger, 5.1 V 2.1 A",
+    "Samsung cube charger, 5 V 1 A",
+    "Samsung oblong charger, 5 V 0.7 A"
+   ],
+   "evidence": [
+    "e1",
+    "e2",
+    "e3"
+   ]
+  },
+  {
+   "id": "data_pins",
+   "name": "The two inner contacts",
+   "function": "tell a phone what the charger can give",
+   "gives": [],
+   "joined": {
+    "how": "part of the main board",
+    "to": [
+     "charger"
+    ]
+   },
+   "needs": [
+    {
+     "what": "its own board",
+     "say": "The charger's own.",
+     "evidence": [
+      "e5"
+     ]
+    },
+    {
+     "what": "signal",
+     "say": "A machine of your own needs nothing from them; it takes 5 V from the outer contacts. A phone or tablet may charge slowly or refuse if it does not know the scheme.",
+     "evidence": [
+      "e5",
+      "e7"
+     ]
+    }
+   ],
+   "alone": "with its own board",
+   "say": "Left alone when the charger feeds a machine.",
+   "how_out": "Stays.",
+   "models": [
+    "general"
+   ],
+   "evidence": [
+    "e5",
+    "e7"
+   ]
+  },
+  {
+   "id": "mains_part",
+   "name": "Mains part inside",
+   "function": "turns the mains into 5 V",
+   "gives": [],
+   "joined": {
+    "how": "solder",
+    "to": [
+     "charger",
+     "case"
+    ]
+   },
+   "needs": [
+    {
+     "what": "power",
+     "say": "The wall socket.",
+     "evidence": [
+      "e6"
+     ]
+    }
+   ],
+   "alone": "no",
+   "say": "Never opened, measured or used outside the case.",
+   "how_out": "Not taken out.",
+   "stays": {
+    "say": "Mains inside, up to 340 V DC on its capacitors. Only the closed case keeps it from your hand and from the USB side.",
+    "evidence": [
+     "e6"
+    ]
+   },
+   "models": [
+    "Apple iPhone charger, 5 V 1 A"
+   ],
+   "evidence": [
+    "e6"
+   ]
+  },
+  {
+   "id": "case",
+   "name": "Case with the plug",
+   "function": "keeps the mains inside",
+   "gives": [],
+   "joined": {
+    "how": "glue",
+    "to": [
+     "mains_part",
+     "charger"
+    ]
+   },
+   "needs": [
+    {
+     "what": "mechanical",
+     "say": "Whole and dry.",
+     "evidence": [
+      "e6"
+     ]
+    }
+   ],
+   "alone": "no",
+   "say": "It is the protection.",
+   "how_out": "Not opened.",
+   "stays": {
+    "say": "Mains inside, up to 340 V DC on its capacitors. Only the closed case keeps it from your hand and from the USB side.",
+    "evidence": [
+     "e6"
+    ]
+   },
+   "models": [
+    "Apple iPhone charger, 5 V 1 A"
+   ],
+   "evidence": [
+    "e6"
+   ]
+  }
+ ],
+ "without": [
+  {
+   "remove": [
+    "data_pins"
+   ],
+   "then": "works",
+   "say": "A machine that takes its 5 V from the outer contacts does not use them; HS worked this out from how the contacts are used and nobody was found who tried it on purpose.",
+   "models": [
+    "general"
+   ],
+   "evidence": [
+    "e5",
+    "e9"
+   ]
+  },
+  {
+   "remove": [
+    "case"
+   ],
+   "then": "stops",
+   "say": "Not to be used any more: the mains part lies open.",
+   "models": [
+    "Apple iPhone charger, 5 V 1 A"
+   ],
+   "evidence": [
+    "e6"
+   ]
+  }
+ ],
+ "splices": [
+  {
+   "function": "5 V supply for a small machine: controller, small stepper, lights",
+   "keep": [
+    "charger",
+    "data_pins",
+    "mains_part",
+    "case"
+   ],
+   "leave_out": [],
+   "supply": "The wall socket.",
+   "control": "None; whatever hangs on it switches itself.",
+   "limits": "Add up everything on it and stay under three quarters of the label. A motor that starts hard needs a capacitor beside it or a charger of its own. The voltage under load was measured on the models named and is untested on yours.",
+   "done_before": null,
+   "effort": "five minutes and a USB lead",
+   "evidence": [
+    "e1",
+    "e2",
+    "e8",
+    "e9"
+   ]
+  },
+  {
+   "function": "higher voltage for a small motor through a bought step-up board",
+   "keep": [
+    "charger",
+    "data_pins",
+    "mains_part",
+    "case"
+   ],
+   "leave_out": [],
+   "supply": "The wall socket.",
+   "control": "The board is set to the voltage before the motor is joined.",
+   "limits": "What comes out has fewer amps: at 12 V less than half of what goes in at 5 V. Untested on your charger.",
+   "done_before": null,
+   "effort": "half an hour, with a meter",
+   "evidence": [
+    "e8",
+    "e9"
+   ]
+  },
+  {
+   "function": "charger for an old phone or tablet that is used in a machine",
+   "keep": [
+    "charger",
+    "data_pins",
+    "mains_part",
+    "case"
+   ],
+   "leave_out": [],
+   "supply": "The wall socket.",
+   "control": "The phone takes what it wants.",
+   "limits": "The phone may take less than it can if it does not know the charger; not tried on yours. A phone that takes 2 A and more needs a charger that gives it.",
+   "done_before": "its normal use",
+   "effort": "none",
+   "evidence": [
+    "e1",
+    "e5"
+   ]
+  }
+ ],
+ "hazards": [
+  {
+   "say": "Mains inside, up to 340 V DC on its capacitors. Only the closed case keeps it from your hand and from the USB side.",
+   "rule": "The case is never opened. Cracked, humming, smelling or hot: throw it away.",
+   "evidence": [
+    "e6"
+   ]
+  },
+  {
+   "say": "Counterfeits look right and give a third to a half of what is printed on them, with less between the mains and your hand.",
+   "rule": "Use those that came with a phone. One without a maker's name feeds nothing that runs alone.",
+   "evidence": [
+    "e4",
+    "e6"
+   ]
+  }
+ ],
+ "open": [
+  {
+   "question": "What does the label say, and is it a maker's own?",
+   "matters_for": [
+    "charger",
+    "5 V supply for a small machine: controller, small stepper, lights"
+   ],
+   "cheapest_test": "Read V and A for the output on the label; write both down.",
+   "minutes": 2,
+   "ntd": 0,
+   "if_yes": "Those are the figures to reckon with.",
+   "if_no": "Reckon with 0.5 A."
+  },
+  {
+   "question": "Does it hold its voltage with your machine on it?",
+   "matters_for": [
+    "charger",
+    "5 V supply for a small machine: controller, small stepper, lights"
+   ],
+   "cheapest_test": "With the machine working, measure between plus and minus where the lead ends: it should stay above the least that the papers of your parts ask for.",
+   "minutes": 10,
+   "ntd": 0,
+   "if_yes": "Leave it so.",
+   "if_no": "A shorter, thicker lead first, then a stronger charger."
+  }
+ ],
+ "evidence": {
+  "e1": {
+   "kind": "measured",
+   "says": "Twelve USB chargers measured in a laboratory set-up at rising load. Those of phone makers gave their labelled watts or more: Apple 5 V 1 A gave 6.0 W, a Samsung cube 5.5 W, a Samsung 0.7 A one 4.0 W; the Apple 2.1 A one 10.1 W of 10.7 W.",
+   "model": "general",
+   "url": "http://www.righto.com/2012/10/a-dozen-usb-chargers-in-lab-apple-is.html",
+   "seen_on": "2026-12-26"
+  },
+  "e2": {
+   "kind": "measured",
+   "says": "The Apple 5 V 1 A charger starts at 5.2 V with nothing on it and falls to 4.6 V as the load rises to its most.",
+   "model": "Apple iPhone charger, 5 V 1 A",
+   "url": "http://www.righto.com/2012/10/a-dozen-usb-chargers-in-lab-apple-is.html",
+   "seen_on": "2026-12-26"
+  },
+  "e3": {
+   "kind": "measured",
+   "says": "The Apple 2.1 A charger stands at about 5.1 V unloaded and 4.4 V at 2.3 A.",
+   "model": "Apple iPad charger, 5.1 V 2.1 A",
+   "url": "http://www.righto.com/2012/10/a-dozen-usb-chargers-in-lab-apple-is.html",
+   "seen_on": "2026-12-26"
+  },
+  "e4": {
+   "kind": "measured",
+   "says": "Counterfeits gave a part of what is printed on them: 2.7 W and 1.7 W of 5 W, 5.9 W of 10.7 W, with very uneven output.",
+   "model": "counterfeit chargers of Apple's shape",
+   "url": "http://www.righto.com/2012/10/a-dozen-usb-chargers-in-lab-apple-is.html",
+   "seen_on": "2026-12-26"
+  },
+  "e5": {
+   "kind": "measured",
+   "says": "A device reads from voltages on the two USB data contacts which charger it has; some makers use their own scheme, so that a device may refuse a good charger of another make.",
+   "model": "general",
+   "url": "http://www.righto.com/2012/10/a-dozen-usb-chargers-in-lab-apple-is.html",
+   "seen_on": "2026-12-26"
+  },
+  "e6": {
+   "kind": "teardown",
+   "says": "Inside an Apple charger the mains is turned into 125 to 340 V DC on two capacitors; the safe side is kept apart by distance, insulation and a transformer.",
+   "model": "Apple iPhone charger, 5 V 1 A",
+   "url": "http://www.righto.com/2012/05/apple-iphone-charger-teardown-quality.html",
+   "seen_on": "2026-12-26"
+  },
+  "e7": {
+   "kind": "maker",
+   "says": "A chip for such sockets lists the schemes: data contacts shorted together under the USB charging rule, or held at 2 V and 2.7 V, or 1.2 V.",
+   "model": "TPS2513, TPS2514 port controllers",
+   "url": "https://www.ti.com/lit/ds/symlink/tps2514.pdf",
+   "seen_on": "2026-12-26"
+  },
+  "e8": {
+   "kind": "inferred",
+   "says": "A charger holds its voltage up to a current and then lets the voltage fall, so a motor that starts hard can pull a small controller on the same charger below what it needs."
+  },
+  "e9": {
+   "kind": "inferred",
+   "says": "A closed charger is a finished supply that is kept apart from the mains, so it can feed a small machine as it is, and no reason is left to open it."
+  }
+ }
+}

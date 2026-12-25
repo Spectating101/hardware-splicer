@@ -57,6 +57,7 @@ What to read, in this order, opening the pages themselves:
 Words with a fixed list: joined.how {how}; needs.what {needs}; offers.what {offers}; alone {alone}; then {then}; evidence.kind {kinds}; gives {gives}.
 Figures are numbers, or [low, high], with the unit in the name: "v", "a_peak", "w", "logic_v", "temp_c", "mm", "ohm", "pins". "limit_v" is what destroys a part. A figure nobody published is left out.
 `"holds"` of a need may be used only where the maker's papers or a measurement give a hard limit for this very model that whoever replaces a missing module must keep: [{{"without": [module ids], "models": [...], "v": [least, most], "a": amps, "say": "..."}}] or "ohm": [least, most] in place of v and a.
+`"reads"` of a need or an offer says what a meter's reading at that contact means, wherever a page says it (a resting voltage, a tripped protection, a coil's ohms): [{{"v" or "ohm": [least, most], "when": "how it is measured, in one sentence a person can do", "power": "on" | "off", "means": "...", "is": "whole" | "faulty" | "no proof", "models": [...], "evidence": [...]}}]. "no proof" is the most useful of the three: a reading that looks like a dead part and is none.
 
 Rules of evidence. They matter more than completeness:
 - "measured": somebody measured or ran it and shows how. "maker": data sheet, manual, regulator filing. "teardown": seen in photographs or a repair guide. "reported": a person says so. "inferred": your own reasoning, with the reason; it has no url. A page you could not open, or know only from a search result, is "reported" at best, and says so.
@@ -65,7 +66,7 @@ Rules of evidence. They matter more than completeness:
 - One piece of reasoning, one "inferred" entry: no entry that carries many unlike claims.
 - Beside a maker's figure for what a thing gives (light, power, time) stands what somebody measured, on this model or its closest sister, where anybody did.
 - A plug or cable is told by what each contact does at both ends, not by its trade name: a "crossed" cable is right between two sockets that both send on pin 3 and wrong at a ready-made adapter that sends on pin 2. Where that depends on what is bought, say how to find out with a meter.
-- What a hazard forbids is nowhere offered: a part whose way out leads through something that must stay shut has "alone": "no".
+- What a hazard forbids is nowhere offered: a part whose way out leads through something that must stay shut has "alone": "no", no "offers", and "stays": {{"say": why nobody opens it or takes it out, in one sentence, "evidence"}}.
 - Your own words throughout, plain English, for a person with a soldering iron, a multimeter and a bench supply who is no engineer.
 - Safety: battery cells are never opened, cut or soldered. Nothing on the mains side of a supply is touched, measured or reused outside its closed case. High-voltage lamps, laser light sources, tubes, microwave ovens and flash capacitors stay shut; nobody runs a laser or a lamp outside the housing it came in.
 
