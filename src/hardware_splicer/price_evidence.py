@@ -183,7 +183,7 @@ def _ruten_rows(rows: Any) -> list[dict[str, Any]]:
         ended = bool(closed) and closed[:10] < time.strftime("%Y/%m/%d")
         link = f"https://www.ruten.com.tw/item/show?{number}"
         out.append(_record(link, "gone" if ended else "product", f"the listing ended on {closed[:10]}" if ended else "", id=number, name=r.get("ProdName"),
-                           ntd=[float(min(price)), float(max(price))] if price else None, stock=r.get("StockQty"), seller=str(r.get("SellerId") or "") or None,
+                           ntd=[float(min(price)), float(max(price))] if price else None, stock=r.get("StockQty"), sold=r["SoldQty"] if isinstance(r.get("SoldQty"), int) and r["SoldQty"] > 0 else None, seller=str(r.get("SellerId") or "") or None,
                            delivery_ntd=float(r["ShippingCost"]) if isinstance(r.get("ShippingCost"), (int, float)) and r["ShippingCost"] > 0 else None))
     return out
 

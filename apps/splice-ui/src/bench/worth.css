@@ -1,0 +1,31 @@
+/* What a thing is worth. Figures lead; an estimate is told from a price that was seen by its dotted line and by the word "about". */
+.wo { display: grid; gap: 18px; }
+.wo-head h3 { font-size: var(--b-fs-4); }
+.wo-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 20px; margin: 6px 0; padding: 12px 0; border-block: 1px solid var(--b-line); }
+.wo-rest { display: grid; gap: 3px; align-content: start; min-width: 0; }
+.wo-rest dt { font-size: var(--b-fs-1); color: var(--b-text-3); }
+.wo-rest dd { margin: 0; display: grid; gap: 3px; }
+.wo-rest strong { font-size: var(--b-fs-4); font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.wo-rest dd > span { color: var(--b-text-2); }
+.wo small, .wo-from { font-size: var(--b-fs-1); color: var(--b-text-3); }
+.wo small .bd-link { font-size: inherit; }
+.wo-rest small { display: grid; gap: 2px; justify-items: start; }
+.wo-money.is-rough { text-decoration: underline dotted var(--b-text-3); text-underline-offset: 4px; }
+.wo-do { display: flex; flex-wrap: wrap; gap: 8px; }
+.wo-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.wo-table :is(th, td) { padding: 6px 0 6px 12px; text-align: right; font-weight: 400; vertical-align: top; border-bottom: 1px solid var(--b-line); }
+.wo-table tbody th, .wo-table thead td { text-align: left; padding-left: 0; color: var(--b-text-2); white-space: nowrap; }
+.wo-table thead th { font-size: var(--b-fs-1); color: var(--b-text-3); }
+.wo-table .is-sum :is(th, td) { font-weight: 600; color: var(--b-text); }
+.wo-sum { display: grid; grid-template-columns: minmax(84px, auto) 1fr; gap: 8px 16px; margin: 0; }
+.wo-sum dt { color: var(--b-text-2); }
+.wo-sum dd { margin: 0; font-variant-numeric: tabular-nums; }
+.wo-sum small { display: block; }
+.wo-own { display: contents; }
+.wo-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.wo-list li { display: grid; gap: 2px; }
+.wo-list strong { font-weight: 600; overflow-wrap: anywhere; }
+.wo-hour { display: grid; grid-template-columns: auto 92px 1fr; align-items: center; gap: 8px; }
+.wo-hour input { height: 32px; padding: 0 8px; border: 1px solid var(--b-line-strong); border-radius: var(--b-radius); background: var(--b-panel); color: var(--b-text); font: inherit; min-width: 0; }
+.wo-hour p { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 900px) { .wo-hour input { height: 40px; } }

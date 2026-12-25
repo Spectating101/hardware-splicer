@@ -9,6 +9,7 @@ import { Middle } from "./Middle.jsx";
 import { Sizes } from "./Sizes.jsx";
 import { StepList } from "./StepList.jsx";
 import { LastSaid, Talk, useSession } from "./Talk.jsx";
+import { Worth } from "./Worth.jsx";
 import { readDone } from "./Guide.jsx";
 import { drawnRows, leadsOf } from "./leads.js";
 import { DeskContext } from "./deskContext.jsx";
@@ -16,7 +17,7 @@ import { DeviceSheet, PartSheet, useMaps } from "./Sheets.jsx";
 import { brief, faultsOf, pathOf, sourceView, spliceOf, stepsOf, toMend } from "./splice.js";
 
 /** Which step of the way each page belongs to; the addresses of the old tabs still open what they showed. */
-export const STEP_OF = { have: "have", joins: "joins", overview: "design", parts: "design", checks: "checks", tests: "checks", buy: "checks", steps: "build", sizes: "build", files: "build" };
+export const STEP_OF = { have: "have", joins: "joins", overview: "design", parts: "design", worth: "design", checks: "checks", tests: "checks", buy: "checks", steps: "build", sizes: "build", files: "build" };
 const FIRST = { have: "have", joins: "joins", design: "overview", checks: "checks", build: "steps" };
 
 /** How much is open, and the most serious of it in a few words. The whole text stands in one place, and this leads there. */
@@ -106,7 +107,7 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
     return { colourOf: model.colourOf, chosen: one.size || now == null ? one : mounted((k) => k === now), bad: wrong, later: now == null ? null : mounted((k) => k > now) };
   }, [model, units, chosen, join, fault, step, at, open, mounts, faults]);
 
-  const panels = [["have", "Old devices", <Have model={model} onPick={setChosen} chip={Chip} />], ["joins", "Joins", <Joins found={found} rows={rows} />], ["checks", "Checks", <Checks judged={session?.judged} faults={faults} check={check} wiring={wiring} bill={made.parts?.bill} made={made} rows={rows} onPanel={goTo} onStep={(k) => goTo(FIRST[k])} onPick={setChosen} onMend={session?.who && session.state !== "working" && toMend(faults) ? () => sayTo(build.id, toMend(faults)).then(() => look_()).catch((err) => setError(err.message)) : null} />], ...given, ...(sizes ? [["sizes", "Sizes", <Sizes key="s" id={build.id} found={sizes} onVersion={onOpen} />]] : [])];
+  const panels = [["have", "Old devices", <Have model={model} onPick={setChosen} chip={Chip} />], ["joins", "Joins", <Joins found={found} rows={rows} />], ["checks", "Checks", <Checks judged={session?.judged} faults={faults} check={check} wiring={wiring} bill={made.parts?.bill} made={made} rows={rows} onPanel={goTo} onStep={(k) => goTo(FIRST[k])} onPick={setChosen} onMend={session?.who && session.state !== "working" && toMend(faults) ? () => sayTo(build.id, toMend(faults)).then(() => look_()).catch((err) => setError(err.message)) : null} />], ...given, ["worth", "Worth", <Worth key="w" id={build.id} turn={turn} onParts={() => goTo("parts")} onAsk={live == null && session?.state !== "working" ? (text) => sayTo(build.id, text).then(() => look_()) : null} />], ...(sizes ? [["sizes", "Sizes", <Sizes key="s" id={build.id} found={sizes} onVersion={onOpen} />]] : [])];
   const side = useRef(null);
   useEffect(() => { if (chosen && window.matchMedia?.("(max-width: 900px)").matches) side.current?.scrollIntoView?.({ block: "start", behavior: "smooth" }); }, [chosen]); // on a phone it stands under the model
   const mine = panels.filter(([k]) => STEP_OF[k] === step);

@@ -29,7 +29,7 @@ Every find needs its own page (`source`), its price in NT$ and the day you saw i
 
 - `kind`: "make", or "mend" for a repair. `for`: "own" (to use), "sell", or leave it out for both. `thing`: the finished thing in one sentence. `by`: who you are.
 - `sells`: finished products, new and used, beside those in `buy_instead.found` of machine.json, which count already. [{"item", "source", "unit_price_ntd", "delivery_ntd", "on": "2026-12-26", "condition": "new" | "used", "does": "all" | "part" | "none",
-  "more": "what it does that ours does not", "lacks": "what it lacks", "variant": "as the page calls it, where the page has several prices", "price_is": "asked" | "sold", "sold": 12, "quote": "the page's own words that say it sold"}]. Sold without such words is asked.
+  "more": "what it does that ours does not", "lacks": "what it lacks", "variant": "as the page calls it, where the page has several prices", "price_is": "asked" | "sold", "sold": 12, "quote": "the page's own words that say it sold", "with": [what it needs beside it to do the job, each with page, price and day]}]. Sold without such words is asked, except where HS reads the shop's own count.
   `searched`: the words you searched for.
 - `demand`: who wants one. [{"is": "request" | "sold" | "waiting", "says": "who asks for what", "source", "on", "quote": "words on that page", "people": 1, "pays_ntd": 5000, "open": true, "rivals": 11, "does": "all" | "part", "where": "TW" | "abroad"}]. An offer that
   nobody bought is no demand. `looked_for_demand`: where you looked, also when you found nothing.
@@ -213,7 +213,19 @@ def _named(said: dict[str, Any], design: dict[str, Any]) -> list[str]:
     """Every page that the fields name, once."""
     mend = said.get("mend") or {}
     rows = [*design["finds"], *(x for k in ("sells", "tools", "own") for x in said.get(k) or []), *(x for k in ("works", "as_is", "parts_bring") for x in (mend.get(k) if isinstance(mend.get(k), list) else []) if isinstance(x, dict))]
+    rows += [w for x in rows for w in (x.get("with") if isinstance(x.get("with"), list) else []) if isinstance(w, dict)]
     return list(dict.fromkeys(u for x in rows if (u := pe.link_of(x)) and pe.read_link(u)["kind"] == "product"))[:MOST_PAGES]
+
+
+def _opened(url: str, get: pe.Get, cache: Path | None) -> dict[str, Any]:
+    """What the shop says is there; where the page has it only as the shop's own data (Yahoo auctions), read from that, with how many it sold."""
+    from . import shop_card
+
+    got = pe.look_kept(url, get, cache)
+    if got["state"] != "not_checked" or "cannot read a product" not in got["why"]:
+        return got
+    card = shop_card.kept(url, get, cache.parent / "cards" if cache else None) or {}
+    return got if not card.get("ntd") else {**got, "state": "product", "why": "", "name": card["name"], "ntd": card["ntd"], "variants": [{"name": v["name"], "ntd": v["ntd"]} for v in card["variants"]][:30], "sold": card.get("sold"), "seller": card.get("seller") or None}
 
 
 def look_up(home: Path, said: dict[str, Any], design: dict[str, Any], get: pe.Get = pe.web_get, cache: Path | None = None) -> None:
@@ -221,15 +233,16 @@ def look_up(home: Path, said: dict[str, Any], design: dict[str, Any], get: pe.Ge
     from .shop_card import _text
 
     links, had = _named(said, design), _json(home / PAGES)
-    pe.refresh(home, [{"item": x, "source": x, "unit_price_ntd": 1.0} for x in links], get, cache)
-    parts = [pe.look_kept(u, get, cache) for u in list(dict.fromkeys(design.get("links") or []))[:MOST_PARTS]]  # what each part costs and who sells it: every seller is a parcel
-    pe.remember(home, [r for r in parts if r.get("id")])
-    if others := {r["url"]: r for r in parts if not r.get("id")}:
+    known = pe.recorded(home)
+    wanted_ = [u for u in links if (pe.record_of({"source": u}, *known) or {}).get("state") in (None, "not_checked")]
+    rows = [_opened(u, get, cache) for u in list(dict.fromkeys([*wanted_, *(design.get("links") or [])]))[:MOST_PAGES + MOST_PARTS]]  # what each part costs and who sells it too: every seller is a parcel
+    pe.remember(home, [r for r in rows if r.get("id")])
+    if others := {r["url"]: r for r in rows if not r.get("id") or r["state"] != "product"}:
         pe._write(home / pe.CHECKS, _json(home / pe.CHECKS) | others)
     mend = said.get("mend") or {}
-    rows = [x for x in [*(said.get("sells") or []), *design["finds"], *(said.get("demand") or []), *(mend.get("works") or [])] if isinstance(x, dict) and pe.link_of(x) and len(worth.flat(x.get("quote"))) >= 4]
-    for url in list(dict.fromkeys(pe.link_of(x) for x in rows))[:MOST_PAGES]:
-        words = {worth.flat(x["quote"]) for x in rows if pe.link_of(x) == url}
+    quotes = [x for x in [*(said.get("sells") or []), *design["finds"], *(said.get("demand") or []), *(mend.get("works") or [])] if isinstance(x, dict) and pe.link_of(x) and len(worth.flat(x.get("quote"))) >= 4]
+    for url in list(dict.fromkeys(pe.link_of(x) for x in quotes))[:MOST_PAGES]:
+        words = {worth.flat(x["quote"]) for x in quotes if pe.link_of(x) == url}
         old = had.get(url) or {}
         if words <= set(old.get("quotes") or {}) and time.time() - float(old.get("looked") or 0) < pe.KEEP_S:
             continue

@@ -151,6 +151,18 @@ def test_a_listing_is_no_demand_and_one_buyer_no_market():
     assert reckon({"demand": [{**one, "on": "2025-01-01"}]})["demand"]["signs"] == []
 
 
+def test_what_a_finished_one_needs_beside_it_is_part_of_its_price():
+    load = {**{k: v for k, v in find("load", 300).items() if k != "does"}}
+    got = reckon({"sells": [find(price=500, **{"with": [load]})]}, [page("turner", 500), page("load", 300)])["price"]["buy"]
+    assert got["door_ntd"] == 560 + 360 and got["with"][0]["ntd"] == 300
+    assert "carries no price" in reckon({"sells": [find(price=500, **{"with": [{**load, "source": ""}]})]}, [page("turner", 500)])["left_out"][0]["why"]
+
+
+def test_the_shops_own_count_of_sales_counts_without_a_word_of_the_design():
+    got = reckon({"sells": [find(price=500)]}, [page("turner", 500, sold=128)])
+    assert got["price"]["sold"] == 128 and not got["price"]["at_most"] and got["demand"]["people"] == 128 and got["demand"]["level"] == "some"
+
+
 def test_an_asking_price_is_not_taken_for_a_sale():
     unproven = reckon({"for": "sell", "sells": [sold("a", 2000)], "hours": HOURS}, [page("a", 2000)])
     assert unproven["price"]["at_most"] and unproven["price"]["sold"] == 0 and unproven["price"]["rows"][0]["price_is"] == "asked"

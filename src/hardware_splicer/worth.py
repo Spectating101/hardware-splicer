@@ -147,13 +147,18 @@ def finding(x: dict[str, Any], answers: dict[str, Any], checks: dict[str, Any], 
                   else _variant(x, record, price))
     if out["why"]:
         return out
-    stands = quoted(x, pages)
-    if out["price_is"] == "sold" and stands is not True:  # what a seller asks is not what anybody paid
+    beside = [finding({**w, "does": "all"}, answers, checks, pages, today) for w in _rows(x.get("with"))]  # what it needs beside it to do the job is part of its price
+    if bad := next((w for w in beside if not w["counts"]), None):
+        return out | {"why": f"what it needs beside it, {bad['item']}, carries no price: {bad['why']}"}
+    stands, there = quoted(x, pages), int(number(record.get("sold")) or 0) if seen else 0
+    if there:  # the shop's own count, read by HS
+        out["price_is"] = "sold"
+    elif out["price_is"] == "sold" and stands is not True:  # what a seller asks is not what anybody paid
         out["price_is"], out["note"] = "asked", "said to have sold, " + ("but its page does not say so" if stands is False else "but HS has not seen the words for it on its page")
-    out["sold"], out["quote"] = many(x.get("sold"), x, stands) if out["price_is"] == "sold" else 0, _text(x.get("quote"), 120) if stands else ""
+    out["sold"], out["quote"] = there or (many(x.get("sold"), x, stands) if out["price_is"] == "sold" else 0), _text(x.get("quote"), 120) if stands else ""
     if (today - day).days > OLD_DAYS:
         out["old"] = True
-    return out | {"counts": True, "door_ntd": round(price + out["delivery_ntd"])}
+    return out | {"counts": True, "with": [{k: w[k] for k in ("item", "ntd", "door_ntd", "link", "on", "basis")} for w in beside], "basis": worst([out["basis"], *(w["basis"] for w in beside)]), "door_ntd": round(price + out["delivery_ntd"] + sum(w["door_ntd"] for w in beside))}
 
 
 def fetches(rows: list[dict[str, Any]]) -> dict[str, Any]:
@@ -305,8 +310,9 @@ def yardstick(rate: float | None, today: dt.date) -> dict[str, Any]:
     return {"ntd": next(w for d, w in reversed(WAGES) if d <= max(str(today), WAGES[0][0])), "says": "the minimum wage in Taiwan", "link": WAGE_PAGE, "on": WAGE_SEEN}
 
 
-def _why(says: str, figure: Range | None, basis: str, rows: list[dict[str, Any]] = ()) -> dict[str, Any]:
-    return {"says": says, "ntd": _ints(figure), "basis": basis, "from": [{"item": r["item"], "ntd": r["ntd"], "link": r["link"], "on": r["on"], "basis": r["basis"]} for r in rows]}
+def _why(what: str, says: str, figure: Range | None, basis: str, rows: list[dict[str, Any]] = (), adds: str = "") -> dict[str, Any]:
+    """A figure the verdict rests on: a name for it, the whole sentence, and its pages."""
+    return {"what": what, "adds": adds, "says": says, "ntd": _ints(figure), "basis": basis, "from": [{"item": r["item"], "ntd": r["ntd"], "link": r["link"], "on": r["on"], "basis": r["basis"]} for r in rows]}
 
 
 def _cost_basis(c: dict[str, Any]) -> str:
@@ -363,19 +369,19 @@ def _made(said: dict[str, Any], c: dict[str, Any], price: dict[str, Any], want: 
     one, ten = sums["one"], sums["ten"]
     sell = _to_sell(c, price, want, one, ten)
     at_least = "at least " if c["at_least"] else ""
-    took = f" and {hours_say(hrs['first'])} of work" if hrs["first"] else ""
-    makes = [_why(f"Making one costs {at_least}{ntd(c['one'])} with delivery{took}", c["one"], _cost_basis(c))] if c["one"] else []
+    takes = f"{hours_say(hrs['first'])} of work" if hrs["first"] else ""
+    makes = [_why(f"Making one, {at_least}with delivery", f"Making one costs {at_least}{ntd(c['one'])} with delivery{f' and {takes}' if takes else ''}", c["one"], _cost_basis(c), adds=takes or "hours not said")] if c["one"] else []
     next_ = _next(c, price, want, hrs, fee, searched, for_ != "own")
     buy = price["buy"]
     if for_ != "own" and sell[0] == "yes":
         s = want["customer"]
         if s:
-            return _verdict("build_to_sell", "One piece, for the one who asks. " + sell[1], [_why(f"He offers {ntd(s['pays_ntd'])}", [s["pays_ntd"]] * 2, SEEN, [{"item": s["says"], "ntd": s["pays_ntd"], **{k: s[k] for k in ("link", "on", "basis")}}]), *makes], "His yes in writing, and a deposit, before you buy a part.", sell)
-        return _verdict("build_to_sell", sell[1], [_why(f"A finished one fetches {ntd(price['ntd'])}", price["ntd"], SEEN, price["from"]), _why(f"Each of ten costs {ntd(c['each_of_ten'])} and {hours_say(hrs['each_of_ten'])}", c["each_of_ten"], _cost_basis(c))], next_, sell)
+            return _verdict("build_to_sell", "One piece, for the one who asks. " + sell[1], [_why("Offered for one", f"He offers {ntd(s['pays_ntd'])}", [s["pays_ntd"]] * 2, SEEN, [{"item": s["says"], "ntd": s["pays_ntd"], **{k: s[k] for k in ("link", "on", "basis")}}]), *makes], "His yes in writing, and a deposit, before you buy a part.", sell)
+        return _verdict("build_to_sell", sell[1], [_why("A finished one fetches", f"A finished one fetches {ntd(price['ntd'])}", price["ntd"], SEEN, price["from"]), _why("Each of ten costs", f"Each of ten costs {ntd(c['each_of_ten'])} and {hours_say(hrs['each_of_ten'])}", c["each_of_ten"], _cost_basis(c), adds=f"{hours_say(hrs['each_of_ten'])} of work")], next_, sell)
     offered = max(want["offers"], key=lambda s: s["pays_ntd"], default=None)
     if for_ == "sell":
-        fetch = [_why(f"A finished one fetches {'at most ' if price['at_most'] else ''}{ntd(price['ntd'][1] if price['at_most'] else price['ntd'])}", price["ntd"], worst(r["basis"] for r in price["from"]), price["from"])] if price["ntd"] else \
-            [_why(f"{ntd(offered['pays_ntd'])} was offered for one", [offered["pays_ntd"]] * 2, offered["basis"], [{"item": offered["says"], "ntd": offered["pays_ntd"], **{k: offered[k] for k in ("link", "on", "basis")}}])] if offered else []
+        fetch = [_why("A finished one fetches" + (" at most" if price["at_most"] else ""), f"A finished one fetches {'at most ' if price['at_most'] else ''}{ntd(price['ntd'][1] if price['at_most'] else price['ntd'])}", [price["ntd"][1]] * 2 if price["at_most"] else price["ntd"], worst(r["basis"] for r in price["from"]), price["from"])] if price["ntd"] else \
+            [_why("Offered for one" + ("" if offered["open"] else ", then closed"), f"{ntd(offered['pays_ntd'])} was offered for one", [offered["pays_ntd"]] * 2, offered["basis"], [{"item": offered["says"], "ntd": offered["pays_ntd"], **{k: offered[k] for k in ("link", "on", "basis")}}])] if offered else []
         order = price["ntd"] is None and offered and one["pays"] != "no"
         if sell[0] == "no":
             return _verdict("do_not", "Do not build it before somebody orders it. " + sell[1] if order else "Do not build it to sell. " + sell[1], [*fetch, *makes], "Somebody who asks for one now." if order else None, sell)
@@ -384,23 +390,24 @@ def _made(said: dict[str, Any], c: dict[str, Any], price: dict[str, Any], want: 
         kept = _plus(c["one"], [sum(o["brings"][0] for o in c["own"] if o["brings"]), sum(o["brings"][1] for o in c["own"] if o["brings"])])  # what is used up could have been sold
         paid = [h * rate for h in hrs["first"]] if rate and hrs["first"] else [0.0, 0.0]
         full = _mid(_plus(kept, paid))
-        ready = _why(f"A finished one costs {ntd(buy['door_ntd'])} at the door", [buy["door_ntd"]] * 2, buy["basis"], [buy])
+        ready = _why("A finished one, at the door", f"A finished one costs {ntd(buy['door_ntd'])} at the door", [buy["door_ntd"]] * 2, buy["basis"], [buy])
         if buy["door_ntd"] <= TIE * full:
             return _verdict("buy", ("It costs less than making one." if buy["door_ntd"] <= full else "It costs hardly more than making one, and making takes hours and can fail."), [ready, *makes], "Look at its page yourself before you order." if buy["basis"] != SEEN else None, sell)
         if not c["at_least"]:
             return _verdict("build_for_yourself", f"It saves {ntd(buy['door_ntd'] - full)} against a finished one. " + {"no": "Do not make it to sell: ", "open": "Whether it can be sold is not known: "}[sell[0]] + sell[1][:1].lower() + sell[1][1:], [ready, *makes], next_, sell)
     if not buy and searched and c["one"] and not c["at_least"]:
-        return _verdict("build_for_yourself", "If you need it: no finished one that does all of it was found. " + {"no": "Do not make it to sell: ", "open": "Whether it can be sold is not known: "}[sell[0]] + sell[1][:1].lower() + sell[1][1:], makes + ([_why(f"What does part of it costs from {ntd(min(r['door_ntd'] for r in price['part']))} at the door", None, TOLD, price["part"])] if price["part"] else []), next_, sell)
-    return _verdict("not_known", "What is known does not settle it.", ([_why(f"A finished one costs {ntd(buy['door_ntd'])} at the door", [buy["door_ntd"]] * 2, buy["basis"], [buy])] if buy else []) + makes, next_, sell)
+        return _verdict("build_for_yourself", "If you need it: no finished one that does all of it was found. " + {"no": "Do not make it to sell: ", "open": "Whether it can be sold is not known: "}[sell[0]] + sell[1][:1].lower() + sell[1][1:], makes + ([_why("What does part of it, from", f"What does part of it costs from {ntd(min(r['door_ntd'] for r in price['part']))} at the door", [min(r['door_ntd'] for r in price['part'])] * 2, worst(r["basis"] for r in price["part"]), price["part"])] if price["part"] else []), next_, sell)
+    return _verdict("not_known", "What is known does not settle it.", ([_why("A finished one, at the door", f"A finished one costs {ntd(buy['door_ntd'])} at the door", [buy["door_ntd"]] * 2, buy["basis"], [buy])] if buy else []) + makes, next_, sell)
 
 
 def _mended(said: dict[str, Any], mend: dict[str, Any], c: dict[str, Any], hrs: dict[str, Any], share: float, yard: dict[str, Any], fee: dict[str, Any], rate: float | None) -> dict[str, Any]:
     works, brings = mend["works"], mend["brings"]
     known, for_ = mend["fault_known"], said.get("for") if said.get("for") in ("own", "sell") else "own"
     again = works["buy"]
-    ready = [_why(f"One that works costs {ntd(again['door_ntd'])} at the door", [again["door_ntd"]] * 2, again["basis"], [again])] if again else []
-    makes = [_why(f"Mending it costs {'at least ' if c['at_least'] else ''}{ntd(c['one'])} with delivery" + (f" and {hours_say(hrs['first'])} of work" if hrs["first"] else ""), c["one"], _cost_basis(c))] if c["one"] else []
-    gives = [_why(f"As it is, or in parts, it brings {ntd(brings['ntd'])}", brings["ntd"], TOLD, brings["from"])] if brings["ntd"] else []
+    ready = [_why("One that works, at the door", f"One that works costs {ntd(again['door_ntd'])} at the door", [again["door_ntd"]] * 2, again["basis"], [again])] if again else []
+    takes, least_ = f"{hours_say(hrs['first'])} of work" if hrs["first"] else "", "at least " if c["at_least"] else ""
+    makes = [_why(f"Mending it, {least_}with delivery", f"Mending it costs {least_}{ntd(c['one'])} with delivery" + (f" and {takes}" if takes else ""), c["one"], _cost_basis(c), adds=takes or "hours not said")] if c["one"] else []
+    gives = [_why("As it is, or in parts", f"As it is, or in parts, it brings {ntd(brings['ntd'])}", brings["ntd"], worst(r["basis"] for r in brings["from"]), brings["from"])] if brings["ntd"] else []
     away = "sell_parts" if brings["ntd"] and brings["ntd"][1] > 0 else "do_not"
     gone = " Somebody will still pay for it as it is." if away == "sell_parts" else " Nobody was found who pays for it as it is."
     if not again:
