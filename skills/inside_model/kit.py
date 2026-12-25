@@ -68,6 +68,7 @@ def band(pts, w, z0, z1, r=.8):
     return W("XY", origin=(0, 0, z0)).polyline([tuple(p) for p in np.vstack([line+m*w/2, (line-m*w/2)[::-1]])]).close().extrude(z1-z0)
 class cable:
     """a round cable along a smooth line through the points: a light tube on the screen, a solid in the STEP"""
+    turn, sides = 9, (8, 12)                    # degrees from ring to ring, and sides of a thin and a thicker one; finer where the eye comes close
     def __init__(s, pts, d): s.pts, s.d = [tuple(map(float, p)) for p in pts], d
     def line(s, n=400):
         """``n`` points of the line it is really drawn along: what shines in a wire has to run where the wire lies"""
@@ -75,10 +76,10 @@ class cable:
         q = np.array(s.pts); at = np.concatenate([[0], np.cumsum(np.maximum(np.linalg.norm(np.diff(q, axis=0), axis=1), 1e-6)**.5)]); return CubicSpline(at, q)(np.linspace(0, at[-1], n))
     def mesh(s):
         fine = s.line(); u = np.diff(fine, axis=0); u /= np.maximum(np.linalg.norm(u, axis=1), 1e-9)[:, None]
-        keep, was = [0], u[0]                       # a new ring where it has turned by 9 degrees
+        keep, was = [0], u[0]                       # a new ring where it has turned by so much
         for i in range(1, 399):
-            if u[i] @ was < .9877: keep.append(i); was = u[i]
-        c = fine[keep+[399]]; t = u[keep+[398]]; k = 8 if s.d < 1.5 else 12; a = np.linspace(0, 2*math.pi, k, endpoint=False); n = np.cross(t[0], (0, 0, 1) if abs(t[0][2]) < .9 else (1, 0, 0)); P, N = [], []
+            if u[i] @ was < math.cos(math.radians(s.turn)): keep.append(i); was = u[i]
+        c = fine[keep+[399]]; t = u[keep+[398]]; k = s.sides[s.d >= 1.5]; a = np.linspace(0, 2*math.pi, k, endpoint=False); n = np.cross(t[0], (0, 0, 1) if abs(t[0][2]) < .9 else (1, 0, 0)); P, N = [], []
         for o, w in zip(c, t): n = n-w*(n @ w); n /= np.linalg.norm(n); b = np.cross(w, n); ring = np.cos(a)[:, None]*n+np.sin(a)[:, None]*b; N.append(ring); P.append(o+ring*s.d/2)
         P, N = np.concatenate(P), np.concatenate(N); i = np.arange(len(c)-1)[:, None]*k+np.arange(k); j = np.arange(len(c)-1)[:, None]*k+(np.arange(k)+1) % k; out = [(P, N, np.concatenate([np.stack([i, j, i+k], -1).reshape(-1, 3), np.stack([j, j+k, i+k], -1).reshape(-1, 3)]), 0)]
         for o, w, ring, g in ((c[0], -t[0], P[:k], -1), (c[-1], t[-1], P[-k:], 1)): fan = np.array([(k, m, (m+1) % k)[::g] for m in range(k)]); out.append((np.vstack([ring, o]), np.tile(w, (k+1, 1)), fan, 0))
@@ -149,6 +150,7 @@ def lin(h):
 def mesh(sh, tol, ang):
     """[(positions, normals, indices, whether it looks up)] for each face, with the surface's own normals"""
     if isinstance(sh, (cable, lot, path)): return sh.mesh()
+    wide = sh.BoundingBox().DiagonalLength; ang = max(ang, min(.42, .42-(wide-3.5)*.06))   # a pin or a solder joint needs no fine rounding, a post or a knob does
     BRepMesh_IncrementalMesh(sh.wrapped, tol, False, ang, True); out = []
     for f in sh.Faces():
         loc = TopLoc_Location(); t = BRep_Tool.Triangulation_s(f.wrapped, loc)

@@ -11,7 +11,8 @@ t0 = time.time(); p = Plan(); A = {}
 CAD, SHOP, ROOM = "size and place: the design's CAD script", "looks: the shop's picture of it; place: the design's CAD script", "values: the design; that it lies on the controller board: its drawing; the exact holes: assumed"
 WAY = "both ends: the design's pin-to-pin table, line %s; its way between them: drawn"
 ZB = 15.6                                   # upper side of the controller board
-RUNNING = "--running" in sys.argv; OPEN = 0 if RUNNING else -176                                 # the lid laid back like a book, about its left edge
+RUNNING = "--running" in sys.argv; OPEN = 0 if RUNNING else -176; FINE = dict(tol=.025, ang=.18, most=9) if RUNNING else dict(tol=.05, ang=.3); cable.turn, cable.sides = (4.5, (12, 20)) if RUNNING else (7, (8, 14))   # the running view goes close
+                                # the lid laid back like a book, about its left edge
 
 # ---------------------------------------------------------------- surfaces
 G, W_ = (150, 154, 158), (222, 226, 230)
@@ -176,7 +177,7 @@ def L(q):
     x, y, z = q[0]+100, q[1], q[2]-60; return (x*math.cos(a_)+z*math.sin(a_)-100, y, -x*math.sin(a_)+z*math.cos(a_)+60)
 def wire(name, a, b_, d, mat, is_, kind, line, says=None, figures=None, via=(), of=None, frm=None, to=None, quiet=True, flows=False, open_=False, lift=9):
     a, b_ = tuple(map(float, a)), tuple(map(float, b_)); way = list(via) or [((a[0]*.8+b_[0]*.2), (a[1]*.8+b_[1]*.2), max(a[2], b_[2])+lift), ((a[0]*.2+b_[0]*.8), (a[1]*.2+b_[1]*.8), max(a[2], b_[2])+lift)]; pts = [a, *way, b_]
-    unit(name, says or "", WAY % line, 2, None, False, runs=[dict({"is": is_, "wire": kind, "a": frm, "b": to, "at": [tuple(map(float, q)) for q in cable(pts, d).line(22)], "d": d}, **({"figures": figures} if figures else {}), **({"quiet": True} if quiet else {}), **({"flows": True} if flows else {}))], bom="Wire AWG 20" if d > 1.5 else "Wire and rubber from scrap", **({"when": "open"} if open_ else {}))
+    unit(name, says or "", WAY % line, 2, None, False, runs=[dict({"is": is_, "wire": kind, "a": frm, "b": to, "at": [tuple(map(float, q)) for q in cable(pts, d).line(96 if RUNNING else 22)], "d": d}, **({"figures": figures} if figures else {}), **({"quiet": True} if quiet else {}), **({"flows": True} if flows else {}))], bom="Wire AWG 20" if d > 1.5 else "Wire and rubber from scrap", **({"when": "open"} if open_ else {}))
     put(name, p.cable(pts, d), mat)
 T_, S_ = 1.9, 1.15; IN12, OUTL, SRC = {"v": 12, "a_max": 2}, {"v": 12, "a_max": 1.5}, {"v": [3.5, 21], "a_max": 2}
 hot = dict(quiet=False, flows=True)
@@ -220,6 +221,6 @@ if RUNNING:
 BODY = f"Phone shop test box, {len(UNITS)} bodies"
 says = {**({"stage": "test-box"} if RUNNING else {}), "says": "The phone shop's test box and what it is joined to", "drawn": "HS, 25 December 2026, from the design's CAD script, its wiring table and the shops' pictures; nothing was built",
     "inside": {"turn": {"units": ", in the lid", "also": lid, "at": [-.1, .06, 0], "dir": [0, 0, 1], "deg": -OPEN}, "over": False, "from": [.10, 1, .92]}}
-export(sys.argv[1], [("", np.eye(4), UNITS)], A, "Test box", tol=.06, ang=.42, extras=says)
+export(sys.argv[1], [("", np.eye(4), UNITS)], A, "Test box", **FINE, extras=says)
 if "--step" in sys.argv: step(sys.argv[1].replace(".glb", ".step"), [("", np.eye(4), UNITS)], "test box")
 print(BODY, round(time.time()-t0), "s")
