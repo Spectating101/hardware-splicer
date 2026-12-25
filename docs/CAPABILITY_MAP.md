@@ -6,11 +6,11 @@ their reach and tests; `... show <module>` gives one module's importers, imports
 tables are in `docs/capability_map/`; the job-level map (which module is canonical for which job) is
 `docs/CAPABILITY_CONSOLIDATION.md`.
 
-**818 modules, 250,535 lines; 716 referenced by a test; 101 called by an engine tool.**
+**818 modules, 250,545 lines; 716 referenced by a test; 101 called by an engine tool.**
 
 | Status | Modules | Lines | Meaning |
 |---|---|---|---|
-| product | 665 | 211,621 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
+| product | 665 | 211,631 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
 | research | 144 | 36,599 | not shipped on purpose: part of a declared research line (RESEARCH_LINES) |
 | script | 5 | 1,475 | reached only from scripts/, projects/, eval/, experiments/, the Makefile or CI |
 | runnable | 1 | 566 | has its own `python -m` main, and nothing shipped imports it |
@@ -38,7 +38,7 @@ Reach codes in the area pages: **T** toolbelt, **M** MCP server, **R** REST prod
 | circuit boards and electronics | 180 | 160 | 55,151 | 147 | 167 | 29 | [circuit-boards-and-electronics](capability_map/circuit-boards-and-electronics.md) |
 | salvage, donors, repair | 138 | 123 | 37,248 | 132 | 75 | 13 | [salvage-donors-repair](capability_map/salvage-donors-repair.md) |
 | AI, agents and models | 86 | 66 | 28,869 | 77 | 77 | 1 | [ai-agents-and-models](capability_map/ai-agents-and-models.md) |
-| parts, BOM and sourcing | 84 | 70 | 26,848 | 76 | 74 | 10 | [parts-bom-and-sourcing](capability_map/parts-bom-and-sourcing.md) |
+| parts, BOM and sourcing | 84 | 70 | 26,858 | 76 | 74 | 10 | [parts-bom-and-sourcing](capability_map/parts-bom-and-sourcing.md) |
 | mechanical, CAD and FEM | 72 | 68 | 26,154 | 58 | 57 | 17 | [mechanical-cad-and-fem](capability_map/mechanical-cad-and-fem.md) |
 | other | 95 | 82 | 25,081 | 77 | 79 | 10 | [other](capability_map/other.md) |
 | projects, reviews and evidence | 71 | 43 | 17,837 | 60 | 63 | 4 | [projects-reviews-and-evidence](capability_map/projects-reviews-and-evidence.md) |

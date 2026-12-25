@@ -300,7 +300,7 @@ function Inside({ repair, marks, chosen, onPick }) {
   const flows = repair.feeds.filter((f) => !chosen || f.from === chosen || f.to === chosen);
   return (
     <section className="rp-inside" aria-labelledby="rp-inside-title"><h2 id="rp-inside-title">From the inside</h2>
-      {repair.map ? <><p>{repair.known.near ? "HS has no map of such a thing. This is the nearest kind it knows, so its figures are not yours:" : "What HS knows of this kind of device, not of yours:"} {low(repair.known.map_name?.replace(/\s*\[made by HS.*\]$/, "") ?? "")}. <a href={mapAddress(repair.map)}>Everything on this map</a></p>
+      {repair.map ? <><p>{repair.known.near ? "HS has no map of such a thing. This is the nearest kind it knows, so its figures are not yours:" : "What HS knows of this kind of device, not of yours:"} {low(repair.known.map_name?.replace(/\s*\[made by HS.*\]$/, "").replace(/\s*\([^)]*\)\s*$/, "") ?? "")}. <a href={mapAddress(repair.map)}>Everything on this map</a></p>
         <div className="rp-stage" data-drawn={Boolean(map?.drawn?.glb) || undefined}>{map ? <Suspense fallback={<p className="bd-quiet">Loading…</p>}><DeviceView map={map} marks={marks} chosen={chosen} onPick={onPick} /></Suspense> : <p className="bd-quiet">Loading…</p>}</div></>
         : <p>HS has no map of such a thing. This is what the photographs show.</p>}
       {(!repair.map || repair.known.near) && /\d/.test(repair.known.name) && <HaveItLookedUp name={repair.known.name} kind={repair.known.kind} />}
