@@ -98,7 +98,7 @@ def test_a_part_that_stays_shut_is_neither_opened_nor_measured_and_ends_the_way_
     assert not [s for s in found["ways"].values() if s["at"].get("module") == part and not ff.refused(s, oven)]
     assert found["next"] is None or found["next"]["at"].get("module") != part
     one = ff.find(oven, {part: "dead"}, faults=[_fault(on=part, stops=[part], may=[])], steps=[_step(outcomes=[{"id": "a", "say": "x", "clears": [], "points": ["f"]}, {"id": "b", "say": "y", "clears": ["f"], "points": []}])], answers=[{"step": "s", "outcome": "a"}])
-    assert one["end"] == "workshop" and "workshop" in one["says"]
+    assert one["end"] == "workshop" and "workshop" in one["more"]
 
 
 def test_no_unsafe_step_is_ever_the_next_one():
@@ -176,6 +176,12 @@ def test_every_swap_of_a_supply_carries_the_word_about_its_volts():
     assert "same volts" in next(r for r in blind["left"] if r["id"] == "f")["care"]
     seen = ff.find(_map("wifi-router"), said, faults=[fault], steps=steps, answers=[{"step": "map:volts:power_brick"}, {"step": "map:volts:main_board"}], labels=[{"module": "power_brick", "v": 5, "says": "OUTPUT 5V 2.5A"}])
     assert "OUTPUT 5V 2.5A" in seen["next"]["care"]
+
+
+def test_a_board_with_a_socket_is_no_supply_to_be_warned_of():
+    fault = _fault(on="charging_board", may=["charging_board"], mend={"do": "swap", "skill": "screwdriver", "minutes": 60})
+    got = ff.find(_map("phone-android-cracked"), {"charging_board": "dead"}, faults=[fault], answers=[FLAT])
+    assert "care" not in next(r for r in got["left"] if r["id"] == "f")
 
 
 # ---------------------------------------------------------------------------------------------------------------- readings
@@ -376,3 +382,28 @@ def test_pointing_at_the_part_itself_points_at_what_was_named_there_and_clearing
     assert {r["id"] for r in named["left"] if r["points"]} == {"f", "g"}
     cleared = ff.find(m, said, faults=_two(), steps=steps, answers=[{"step": "s", "outcome": "b"}])
     assert {"f", "g"} <= {r["id"] for r in cleared["left"]}
+
+
+def test_where_all_that_is_left_is_a_workshops_nobody_is_told_to_try():
+    shop = {"skill": "workshop", "minutes": 60}
+    faults = [_fault(on="paper_feed", stops=["paper_feed"], may=[], mend=shop), _fault("g", on="paper_feed", stops=["paper_feed"], may=[], mend=shop)]
+    steps = [_step(do="try", outcomes=[{"id": "a", "say": "x", "clears": [], "points": ["f", "g"]}, {"id": "b", "say": "y", "clears": ["f"], "points": []}])]
+    got = ff.find(_map("inkjet-printer"), {"paper_feed": "dead"}, faults=faults, steps=steps, answers=[{"step": "s", "outcome": "a"}], inside="yes")
+    assert got["end"] == "one of" and "work for a workshop" in got["says"] and "do not open it" in got["more"] and "cheapest to try" not in got["more"]
+
+
+def test_what_would_have_mended_it_and_did_not_counts_against_the_fault():
+    m, said = _map("inkjet-printer"), {"paper_feed": "dead", "carriage_axis": "works"}
+
+    def after(do):
+        steps = [_step(do=do, outcomes=[{"id": "a", "say": "works again", "clears": [], "points": ["f"], "works_again": True}, {"id": "b", "say": "the same", "clears": [], "points": []}])]
+        return ff.find(m, said, faults=_two(), steps=steps, answers=[{"step": "s", "outcome": "b"}])
+    assert "f" in {r["id"] for r in after("swap")["out"]}
+    cleaned = next(r for r in after("clean")["left"] if r["id"] == "f")
+    assert cleaned["weight"] == 1.0
+
+
+def test_who_looked_at_the_thing_itself_knows_more_than_a_picture():
+    steps = [_step(outcomes=[{"id": "a", "say": "clean from end to end", "clears": [], "less": ["f"], "points": []}, {"id": "b", "say": "dirty", "clears": [], "points": ["f"]}])]
+    got = ff.find(_map("inkjet-printer"), {"paper_feed": "dead", "carriage_axis": "works"}, faults=[_fault(shown=[1]), _fault("g", shown=[2])], steps=steps, answers=[{"step": "s", "outcome": "a"}])
+    assert got["left"][0]["id"] == "g" and next(r for r in got["left"] if r["id"] == "f")["points"] == 0

@@ -39,6 +39,7 @@ FORM = """{{
  "joins": [{{"from": part id, "to": part id, "carries": "power" | "signal" | "data" | "motion" | "air or liquid" | "holds it", "picture": 1, "sure": ...}}],
  "damage": [{{"what": "burnt" | "broken" | "swollen" | "leaking" | "corroded" | "loose" | "missing" | "worn" | "dirty" | "wet" | "other", "on": "what it is on", "module": map module or null, "danger": "none" | "swollen battery" | "leaking battery" | "mains" | "charged capacitor", "say": "one sentence", "picture": 1, "at": [...], "sure": ...}}],
  "closer": [{{"picture": 1, "at": [...], "opens": true if a case or cover has to come off for it, else false, "ask": "what to photograph, from where, so that what can be read or seen"}}],
+ "answer": [{{"says": "one plain sentence", "rests_on": "picture" | "map" | "usual", "picture": number or null, "module": map module or null}}],
  "symptom": {{"dead": [{{"module": map module, "words": "the person's own words that say so"}}], "works": [the same], "strange": [{{"what": STRANGE, "words": "the person's own words"}}], "when": "always" | "sometimes" | "not said", "since": "what happened before it, in the person's words, else empty"}}
 }}"""
 
@@ -71,7 +72,13 @@ How to look:
 - A battery that bulges, a case that gapes over one, an open mains supply: "damage" with its "danger", also when you only think so.
 - "symptom": what does not work and what does, by the map's modules, ONLY where the person's words or a picture say so, with those words. "It does not feed paper" says that the paper feed is dead; it says nothing of the carriage. "Nothing happens at all" says that every part a person would notice is dead. Where the words say something works ("the lights come on, the head moves"), put it under "works": it helps as much. No map, or no words: leave both empty.
 - "strange": what it does that it should not, one of {strange}. A thing that whines or gets hot and otherwise works has nothing under "dead".
+- "answer": {answer}
 - Do not say what is at fault and do not say what to do. That comes later, from others."""
+
+ANSWER = {
+    "understand": "answer what the person asks, else say how the thing works, in 3 to 8 sentences in the order the electricity and the movement take. \"rests_on\" is picture where a photograph shows it (its number), map where a module above says it (its id), and usual where it is only how such things are mostly built: nobody saw it here.",
+    "repair": "leave it empty.",
+}
 
 AGAIN = """Your answer cannot be used as it is. Look again where needed and give the WHOLE JSON object once more, in a ```json block, with this put right. Do not make something up to satisfy a rule: what you cannot show is left out.
 
@@ -233,6 +240,13 @@ def check(look: Any, words: str, pictures: list[int]) -> list[str]:
                 wrong.append(f"closer {i}: its words open something and opens is false")
             elif c["opens"] and look.get("mains_inside") != "no":
                 wrong.append(f"closer {i} asks to open a thing that has the mains in it, or may have. Take it out, or ask for a picture from outside")
+    for i, a in enumerate(rows("answer"), 1):
+        if not isinstance(a, dict) or not str(a.get("says") or "").strip() or a.get("rests_on") not in ("picture", "map", "usual"):
+            wrong.append(f"answer {i}: says and rests_on (picture, map or usual) are needed")
+        elif a["rests_on"] == "picture" and a.get("picture") not in pictures:
+            wrong.append(f"answer {i} rests on a picture; give its number")
+        elif a["rests_on"] == "map" and a.get("module") not in modules:
+            wrong.append(f"answer {i} rests on the map; give the id of the module that says it")
     symptom = look.get("symptom") or {}
     if not isinstance(symptom, dict):
         wrong.append("symptom must be an object")
@@ -265,7 +279,7 @@ def _maps_said() -> str:
 
 def question(record: dict[str, Any], pictures: list[str], texts: list[str]) -> str:
     want = "it does not work as it should" if record["want"] == "repair" else "want to understand what is inside and how it works"
-    return PROMPT.format(want=want, words=record["words"] or "(nothing)", name=record["name"] or "(none)", pictures=", ".join(pictures), files=f"Files of the thing, as text: {', '.join(texts)}\n" if texts else "", kinds=", ".join(device_names.names()["kinds"]), gives=", ".join(splice_map.GIVES), maps=_maps_said(), strange=", ".join(find_fault.STRANGE), form=FORM.format())
+    return PROMPT.format(want=want, words=record["words"] or "(nothing)", name=record["name"] or "(none)", pictures=", ".join(pictures), files=f"Files of the thing, as text: {', '.join(texts)}\n" if texts else "", kinds=", ".join(device_names.names()["kinds"]), gives=", ".join(splice_map.GIVES), maps=_maps_said(), strange=", ".join(find_fault.STRANGE), answer=ANSWER[record["want"]], form=FORM.format())
 
 
 # ------------------------------------------------------------------------------------------------------- the second reading
@@ -411,14 +425,14 @@ def small(repair: str, pictures: list[int], to: Path) -> list[Path]:
 def tidy(look: dict[str, Any]) -> dict[str, Any]:
     """The fields HS uses and no others, places inside their picture."""
     keep = {"thing": ("kind", "maker", "model", "from", "picture", "sure", "say"), "parts": ("id", "name", "does", "gives", "wall", "module", "marking", "reads", "picture", "at", "sure"), "labels": ("on", "part", "module", "says", "v", "a", "dc", "picture", "at", "sure"),
-            "joins": ("from", "to", "carries", "picture", "sure"), "damage": ("what", "on", "module", "danger", "say", "picture", "at", "sure"), "closer": ("picture", "at", "ask", "opens")}
+            "joins": ("from", "to", "carries", "picture", "sure"), "damage": ("what", "on", "module", "danger", "say", "picture", "at", "sure"), "closer": ("picture", "at", "ask", "opens"), "answer": ("says", "rests_on", "picture", "module")}
 
     def row(r: dict[str, Any], keys: tuple[str, ...]) -> dict[str, Any]:
         got = {k: r[k][:400] if isinstance(r.get(k), str) else r.get(k) for k in keys if k in r}
         return {**got, "at": photo_store.place(r["at"])} if "at" in got else got
     symptom = look.get("symptom") or {}
     return {"schema": SCHEMA, "thing": row(look["thing"], keep["thing"]), "map": look.get("map"), "not_in_it": list(look.get("not_in_it") or []), "mains_inside": look["mains_inside"], "battery": look["battery"],
-            **{k: [row(r, keep[k]) for r in look.get(k) or []] for k in ("parts", "labels", "joins", "damage", "closer")},
+            **{k: [row(r, keep[k]) for r in look.get(k) or []] for k in ("parts", "labels", "joins", "damage", "closer", "answer")},
             "symptom": {**{s: [{"module": r["module"], "words": str(r["words"])[:300]} for r in symptom.get(s) or []] for s in ("dead", "works")}, "strange": [{"what": r["what"], "words": str(r["words"])[:300]} for r in symptom.get("strange") or []], "when": symptom.get("when", "not said"), "since": str(symptom.get("since") or "")[:300]}}
 
 

@@ -45,6 +45,12 @@ export const pictureUrl = (id, n, { at, side } = {}) => {
   return `${API_BASE}/v1/repairs${of(id)}/pictures/${n}${q ? `?${q}` : ""}`;
 };
 
+/** What a meter shows at the contacts of a part, by HS's map of its kind, and who says so. */
+export async function contactsOf(map, module, signal) {
+  const res = await fetch(`${API_BASE}/v1/splice-maps/${encodeURIComponent(map)}/meter/${encodeURIComponent(module)}`, { signal });
+  return res.ok ? (await res.json()).contacts ?? [] : [];
+}
+
 export const isPicture = (file) => /^image\//.test(file.type) || /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name);
 
 /** The start of a repair: the record, then every picture and file, then the look. What could not be taken is told and does not stop the rest. */

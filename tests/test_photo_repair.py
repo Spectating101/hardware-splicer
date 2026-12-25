@@ -545,3 +545,47 @@ def test_an_agent_that_points_only_at_the_part_itself_is_asked_to_name_its_own_f
     got = _causes()
     got["steps"][0]["outcomes"][0]["points"] = ["part:paper_feed"]
     assert any("name which of your own faults f1, f2" in w for w in _checked(got))
+
+
+@pytest.mark.parametrize("row, says", [({"says": "x", "rests_on": "picture", "picture": 9}, "give its number"), ({"says": "x", "rests_on": "map", "module": "wings"}, "id of the module"), ({"says": "x", "rests_on": "my feeling"}, "rests_on"), ({"says": "", "rests_on": "usual"}, "says")])
+def test_every_sentence_of_an_explanation_says_what_it_rests_on(row, says):
+    assert any(says in w for w in pl.check(_look(answer=[row]), WORDS, [1]))
+    assert pl.check(_look(answer=[{"says": "x", "rests_on": "usual"}, {"says": "x", "rests_on": "map", "module": "paper_feed"}, {"says": "x", "rests_on": "picture", "picture": 1}]), WORDS, [1]) == []
+
+
+def test_what_could_be_followed_in_the_pictures_is_shown_with_the_names_of_the_parts():
+    look = pl.tidy(_look(joins=[{"from": "p1", "to": "p2", "carries": "power", "picture": 1, "sure": "likely"}]))
+    assert photo_api.seen_joins(look) == [{"from": "roller", "to": "chip", "what": "power", "picture": 1, "sure": "likely"}]
+
+
+def test_every_part_that_is_at_fault_is_left_out_of_what_is_built_from_the_thing():
+    """The words HS makes are held to the reader of a new project: whatever the map calls the part, it is not offered there."""
+    from hardware_splicer import splice_facts
+
+    missed = []
+    for id_, m in splice_map.maps().items():
+        record = {"want": "repair", "words": "PRIVATE WORDS", "said": {}, "answers": [], "look": None}
+        for part in m["modules"]:
+            got = photo_api.onward(record, m, {"name": "Thing", "printed": "", "say": "a thing", "kind": None, "map": id_}, {"end": "found", "fault": {"on": part["id"], "between": None}})
+            assert got["out"] == [part["id"]] and "PRIVATE" not in str(got)
+            if splice_facts.left_out(m, None, "", got["condition"]) != [part["id"]]:
+                missed.append((id_, part["id"], got["condition"]))
+    assert not missed, missed
+
+
+def test_what_goes_along_holds_no_picture_and_none_of_the_persons_words():
+    id_ = _new()
+    with store.change(id_) as r:
+        r["look"] = pl.finish(pl.tidy(_look()))
+        r["causes"] = {**_causes(), "for": PRINTER, "left_out": []}
+        for f in r["causes"]["faults"]:
+            f["by"] = "agent"
+    under_way = photo_api.view(store.load(id_))
+    assert under_way["onward"] is None
+    with store.change(id_) as r:
+        r["answers"] = [{"fault": "f1", "helped": True}]
+    assert photo_api.view(store.load(id_))["onward"]["condition"] == "It was mended. Seen working: print-head carriage."
+    with store.change(id_) as r:
+        r["causes"], r["answers"] = None, []
+    got = photo_api.view(store.load(id_))["onward"]
+    assert got["kind"] == "inkjet printer" and got["condition"].startswith("Without its paper feed, which is at fault.") and WORDS not in str(got) and "picture" not in str(got)

@@ -39,7 +39,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `runtime` | 273 | 6 | product | TMRC | (no description) |
 | `behaviour_reader` | 271 | 4 | product | TMRC | A model writes down what a request says the machine must do, as rules HS can run. HS keeps only what the request says. ``request_reader`` reads a request's facts (a budget, a size, a setpoint). This r... |
 | `codex_astra_proof_bundle` | 270 | 1 | research | - | Publish a sanitized, hash-accounted Codex/Astra observer proof bundle. |
-| `splice_facts` | 262 | 2 | product | TMRC | What a splice map says about the very device a person has, for the very thing they want of it. On 24 December 2026 HS's own map held that a Xiaomi 11 Lite 5G starts on a 2 to 14 kohm resistor and 3.6 ... |
+| `splice_facts` | 262 | 3 | product | TMRC | What a splice map says about the very device a person has, for the very thing they want of it. On 24 December 2026 HS's own map held that a Xiaomi 11 Lite 5G starts on a 2 to 14 kohm resistor and 3.6 ... |
 | `codex_astra_case` | 257 | 3 | research | - | Build model-visible Codex/Astra case input without leaking outer evaluator labels. |
 | `not_finished` | 240 | 4 | product | TMRC | What keeps a design from being called finished, though HS's own tests pass. HS's tests find what they look for. On 24 Dec 2026 a box passed them all while a second reader knew of three serious faults,... |
 | `codex_astra_context_profile` | 232 | 1 | research | - | Offline context-material profiling for durable Codex/Astra JSONL traces. The Codex usage report is authoritative for billed/reported tokens. This module only attributes serialized prompt material by b... |

@@ -135,6 +135,15 @@ describe("a repair", () => {
     await waitFor(() => expect(sent("POST /v1/repairs/r-1/answer")[0].body).toEqual({ fault: "f1", helped: false }));
   });
 
+  it("leads on to something built out of it, with fields only", async () => {
+    const onBuild = vi.fn();
+    answers["GET /v1/repairs/r-1"] = { ...REPAIR, onward: { name: "Canon iP3600", kind: "inkjet printer", condition: "Without its paper feed, which is at fault.", out: ["paper_feed"] }, find: { ...REPAIR.find, end: "found", says: "At fault: the roller.", next: null, left: [FAULT], fault: FAULT } };
+    render(<RepairPage id="r-1" onBuild={onBuild} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Build something out of it" }));
+    expect(onBuild).toHaveBeenCalledWith({ goal: "", have: [{ name: "Canon iP3600", kind: "inkjet printer", condition: "Without its paper feed, which is at fault." }] });
+    expect(JSON.stringify(onBuild.mock.calls)).not.toMatch(/It takes no paper/);
+  });
+
   it("gives no steps where HS leads nobody", async () => {
     const shut = { ...FAULT, shut: "It is fed from the wall.", mend: { ...FAULT.mend, skill: "workshop", steps: [] } };
     answers["GET /v1/repairs/r-1"] = { ...REPAIR, find: { ...REPAIR.find, end: "found", says: "It is the supply.", next: null, left: [shut], fault: shut } };
@@ -168,10 +177,13 @@ describe("a repair", () => {
   });
 
   it("shows what a thing is from the inside, without a search, to somebody who wants to understand it", async () => {
-    answers["GET /v1/repairs/r-1"] = { ...REPAIR, want: "understand", find: null };
+    answers["GET /v1/repairs/r-1"] = { ...REPAIR, want: "understand", find: null, look: { ...REPAIR.look, answer: [{ says: "The cell feeds the board.", rests_on: "picture", picture: 1 }, { says: "The board charges the cell.", rests_on: "usual" }] } };
     render(<RepairPage id="r-1" />);
     expect(await screen.findByText("From the inside")).toBeTruthy();
     expect(screen.queryByText("What works, what does not")).toBeNull();
-    expect(screen.getByText("What feeds what")).toBeTruthy();
+    expect(screen.getByText("What feeds what, by the map")).toBeTruthy();
+    expect(screen.getByText("The cell feeds the board.")).toBeTruthy();
+    expect(screen.getByText("Seen in photograph 1")).toBeTruthy();
+    expect(screen.getByText("How such things are mostly built. Nobody saw it in yours")).toBeTruthy();
   });
 });
