@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import threading
 from fnmatch import fnmatchcase
 from pathlib import Path
@@ -177,7 +178,7 @@ def bodies(job: Path) -> list[dict[str, Any]]:
         module = inside[1].get("module") if inside else said["modules"][0] if donor and len(said.get("modules") or []) == 1 else None
         by_hand = number and number == cut or any(on(m.get("bodies")) or number and number in (m.get("of") or []) for m in record["made"] if not m.get("buy"))
         where = {"kind": "make"} if by_hand else {"kind": "device", "key": inside[0] if inside else called.get(donor, donor), **({"part": module} if module else {})} if inside or donor else {"kind": "unsaid" if line is None else "buy" if line.kind == "buy" else "own"}
-        out.append({"label": str(r["name"]), "name": line.name.split(",")[0] if line else str(r["name"]).replace("_", " "), "number": number if line else None, "from": where, "ntd": line.price if line and line.kind == "buy" else None})
+        out.append({"label": str(r["name"]), "name": re.sub(r"\s*\([^)]*\)", "", line.name).split(",")[0].strip() if line else str(r["name"]).replace("_", " "), "number": number if line else None, "from": where, "ntd": line.price if line and line.kind == "buy" else None})
     return out
 
 
