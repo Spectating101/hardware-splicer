@@ -3,9 +3,9 @@ message: "If you use this software or engineering artifact, please cite it using
 title: "Hardware Splicer: Evidence-Gated Agentic Hardware Engineering"
 type: software
 authors:
-  - family-names: Ongko
-    given-names: Christopher
-    orcid: "https://orcid.org/0009-0007-9339-9098"
+  - family-names: "[withheld]"
+    given-names: "[withheld]"
+    orcid: "https://orcid.org/[ORCID withheld]"
 version: "2026.09.1"
 date-released: 2026-09-16
 repository-code: "https://github.com/Spectating101/hardware-splicer"

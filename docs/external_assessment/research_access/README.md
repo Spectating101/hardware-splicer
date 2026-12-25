@@ -2,7 +2,6 @@
 
 **Purpose:** turn the existing Hardware-Splicer evidence core into low-marginal-work applications for research credits, research previews, compute access, speaking opportunities and later scientific-resource programs.
 
-**FIRE NOW copy:** [`FIRE_NOW_SUBMISSION_COPY_2026-09-05.md`](FIRE_NOW_SUBMISSION_COPY_2026-09-05.md) — use this first for the current AWS Community Day, OpenAI Researcher Access, and Anthropic External Researcher Access shots.
 
 **Release audit:** [`PACKAGING_AUDIT_2026-09-04.md`](PACKAGING_AUDIT_2026-09-04.md) — use this as the current cross-route/cross-repo packaging verdict and merge gate.
 
@@ -39,7 +38,6 @@ The aim here is therefore:
 
 ## Required reusable assets
 
-1. `FIRE_NOW_SUBMISSION_COPY_2026-09-05.md` — final paste-ready current shots.
 2. `CORE_RESEARCH_PROTOCOL.md` — canonical matched-condition experiment across OpenAI, Anthropic and later science/evaluation routes.
 3. `PACKAGING_AUDIT_2026-09-04.md` — current release-grade consistency/methodology/source audit.
 4. 100/250/500-word project descriptions from `../SUBMISSION_COPY_BANK.md`.

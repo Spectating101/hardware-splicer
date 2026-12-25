@@ -3,7 +3,7 @@
 To:
 
 ```text
-carrielee@saturn.yzu.edu.tw
+[contest office email]
 ```
 
 Subject:

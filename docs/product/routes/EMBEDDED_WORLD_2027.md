@@ -43,7 +43,7 @@ AI agents can accelerate hardware engineering, but a plausible answer can reach 
 
 ## Presenter CV — portal-ready draft
 
-Christopher Ongko is a master's student and research assistant at Yuan Ze University. He develops auditable research and engineering systems that separate AI-generated proposals from deterministic evidence, revision state, and human authority.
+[author name withheld] is a master's student and research assistant at Yuan Ze University. He develops auditable research and engineering systems that separate AI-generated proposals from deterministic evidence, revision state, and human authority.
 
 ## Audience takeaways
 
@@ -75,7 +75,7 @@ Christopher Ongko is a master's student and research assistant at Yuan Ze Univer
 - preferred email identity;
 - form of address;
 - public institution, department, occupation, and postal address fields;
-- confirmation that Christopher Ongko is the sole presenter;
+- confirmation that [author name withheld] is the sole presenter;
 - confirmation of willingness and ability to be physically present in Nuremberg if accepted;
 - originality/concurrent-submission attestation after checking all active venue plans;
 - privacy/terms acceptance;

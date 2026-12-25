@@ -40,6 +40,6 @@
 ---
 
 **送件方式：**
-Email：**carrielee@saturn.yzu.edu.tw**
+Email：**[contest office email]**
 截止：**2026 年 6 月 20 日（星期六）**
 附件：① 提案書 PDF　② 授權同意書 PDF（每位組員）

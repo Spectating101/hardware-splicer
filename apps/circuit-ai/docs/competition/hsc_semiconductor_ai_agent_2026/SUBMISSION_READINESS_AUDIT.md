@@ -11,7 +11,7 @@ those attachments are not in this repo.
 | Applicant eligibility | Participants must be enrolled at Yuan Ze University in September 2026 | Not proven in package | Fill school/program/student ID and confirm enrollment status |
 | Team size | Teams of 1-3 members | Covered as solo applicant | Keep `solo` unless adding teammates |
 | Application deadline | June 20, 2026, Saturday | Tracked in README | Submit before June 20, ideally by June 18-19 |
-| Submission email | Send proposal and authorization agreement PDF to `carrielee@saturn.yzu.edu.tw` | Email draft exists | Fill personal fields and attach PDFs |
+| Submission email | Send proposal and authorization agreement PDF to `[contest office email]` | Email draft exists | Fill personal fields and attach PDFs |
 | Proposal PDF | Required | Draft and styled PDF generated | Replace `<fill in>` fields before final export |
 | Authorization agreement PDF | Required | Checklist exists only | Complete the official attachment PDF manually |
 | Shortlist result | June 30, 2026 | Tracked | Prepare light demo polish before this date |
