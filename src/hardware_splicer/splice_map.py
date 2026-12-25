@@ -10,7 +10,7 @@ says is for a reader who opens it. Among the figures ``v`` is a range in which e
 ``limit_v`` the absolute limit above which the part dies. ``holds`` of a need are the
 limits HS tests a design against that leaves out the modules ``without`` names, for the models it names and no other: ``v`` [least, most] at that contact while ``a`` flow, or
 ``ohm`` [least, most] from that contact to minus. ``reads`` of a need or an offer says what a meter's reading there means: ``is`` whole, faulty, or no proof of either. ``buy`` of a splice is what has to be bought for it, with the prices seen. A map never says that a design works or that the device in somebody's hand is whole. Questions to the map
-are in ``splice_ask``. ``stays`` of a module is the reason why nobody opens it or takes it out: then it offers nothing, and no splice keeps it without all it is joined to. This file uses the standard library only, so a copy of it runs anywhere.
+are in ``splice_ask``. ``first`` of a hazard says that it is told before the first join is made. ``stays`` of a module is the reason why nobody opens it or takes it out: then it offers nothing, and no splice keeps it without all it is joined to. This file uses the standard library only, so a copy of it runs anywhere.
 """
 from __future__ import annotations
 
@@ -64,7 +64,7 @@ _FIELDS = {
     "offer": {"what": True, "say": True, "by": True, "figures": False, "moves": False, "reads": False, "evidence": True},
     "without": {"remove": True, "then": True, "say": True, "models": True, "evidence": True},
     "splice": {"function": True, "keep": True, "leave_out": True, "supply": True, "control": True, "limits": True, "done_before": False, "effort": True, "buy": False, "evidence": True},
-    "hazard": {"say": True, "rule": True, "evidence": True},
+    "hazard": {"say": True, "rule": True, "first": False, "evidence": True},
     "open": {"question": True, "matters_for": True, "cheapest_test": True, "minutes": True, "ntd": True, "if_yes": True, "if_no": True},
     "evidence": {"kind": True, "says": True, "model": False, "url": False, "seen_on": False},
 }
@@ -249,7 +249,10 @@ def check(data: Any, file_id: str = "") -> tuple[list[str], list[str]]:
     functions = _splices(r, top, known, modules, removed)
 
     for i, row in enumerate(r.rows(top, "hazards", "the file", "say what may hurt somebody"), 1):
-        r.proof(r.fields(row, "hazard", f"hazard {i}"), f"hazard {i}")
+        row = r.fields(row, "hazard", f"hazard {i}")
+        r.proof(row, f"hazard {i}")
+        if "first" in row and row["first"] is not True:
+            r.bad(f"hazard {i}", "first is true, or it is left out")
     asked = _open(r, top, known | functions)
     for gone, row in removed.items():
         if row.get("then") == "not known" and gone and not asked & set(gone):

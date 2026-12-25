@@ -821,6 +821,15 @@
  ],
  "hazards": [
   {
+   "say": "The same round plug is sold with 5, 9 and 12 V.",
+   "rule": "Read volts, amps and the sign for plus and minus on the adapter's label, then measure all of it before the plug goes into anything.",
+   "evidence": [
+    "e1",
+    "e4",
+    "e7"
+   ]
+  },
+  {
    "say": "Routers without updates are taken over from outside and used for attacks; Hong Kong's warning of April 2026 names discontinued D-Link models and says that TP-Link and ZTE devices are attacked too.",
    "rule": "An old router with old firmware never faces the internet. Behind the house router, remote management off, new passwords; or current OpenWrt; or a network of its own without internet.",
    "evidence": [

@@ -18,7 +18,7 @@ def test_two_motors_on_one_adapter_are_added_up():
     assert [j["state"] for j in alone["joins"]] == ["fits"] and alone["supplies"][0]["state"] == "enough"
     both = look(["carriage_axis", "scanner_axis"], joins=[(ROUTER, CARRIAGE), (ROUTER, SCANNER)])
     [s] = both["supplies"]
-    assert (s["least_a"], s["most_a"], s["gives_a"]) == (0.7, 1.4, [1.0, 1.5]) and s["state"] == "not certain"
+    assert (s["least_a"], s["most_a"], s["gives_a"]) == (0.67, 1.41, [1.0, 1.5]) and s["state"] == "not certain"
     assert {j["state"] for j in both["joins"]} == {"not_known"}  # the one that fits alone does not say so any more
     assert "not alone on it" in next(j for j in both["joins"] if j["need"] == SCANNER)["says"]
 
@@ -27,7 +27,7 @@ def test_what_the_supply_feeds_at_home_counts_too():
     """The router's own board hangs on the same adapter: with a printer's two motors beside it the adapter is overloaded, and nothing on it may run."""
     got = look(["carriage_axis", "scanner_axis"], router=("power_brick", "main_board"), joins=[(ROUTER, CARRIAGE), (ROUTER, SCANNER)])
     [s] = got["supplies"]
-    assert [x["part"] for x in s["loads"] if x["inside"]] == ["Main board"] and s["least_a"] == 1.7 and s["state"] == "too much"
+    assert [x["part"] for x in s["loads"] if x["inside"]] == ["Main board"] and s["least_a"] == 1.67 and s["state"] == "too much"
     assert {j["state"] for j in got["joins"]} == {"refused"}
     carriage = next(r for r in got["runs"] if r["module"] == "carriage_axis")
     assert carriage["state"] == "refused" and carriage["tracks"] == {}
