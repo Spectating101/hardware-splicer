@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { readWords, tryJoins } from "./buildsApi.js";
 import { MapList } from "./DeviceMap.jsx";
 import { Path } from "./DeskParts.jsx";
 import { AskSettings, clock, OWN, Salvaged, TOGETHER, useAsk } from "./Home.jsx";
 import { Icon } from "./icons.jsx";
+import { InsideMap } from "./InsideMap.jsx";
 import { JoinList, joinRows, JoinSheet } from "./Joins.jsx";
 import { DeviceSheet, PartSheet, useMaps } from "./Sheets.jsx";
 import { FATES, pathOf, spliceOf } from "./splice.js";
@@ -13,19 +14,19 @@ const EMPTY = { own: {}, made: [], joins: [] }; // own: what the person said of 
 const KEY = "hs.build.chosen.v1";
 const kept = () => { try { const v = JSON.parse(window.localStorage.getItem(KEY) || "null"); return v && v.own ? { ...EMPTY, ...v } : EMPTY; } catch { return EMPTY; } };
 
-/** One old device from the inside, in the middle of the screen: what each part gives, and the way to take it. */
-function Inside({ wanted, device, map, parts, onTake, onPick, chosen }) {
-  const of = (m) => parts.find((x) => x.device === device.key && x.module === m.id);
-  const row = (m) => { const p = of(m); const used = p.fate === "used"; return <li key={m.id} data-on={used || undefined}><button type="button" className="dk-inside-name" aria-pressed={chosen === p.key} onClick={() => onPick(p.key)}><strong>{p.name}</strong><span>{m.function}</span></button>
+/** The old devices from the inside, in the middle of the screen: drawn, or as a list where the screen is too narrow for a drawing. */
+function Inside({ devices, maps, parts, rows, onTake, onPick, onJoin, chosen }) {
+  const [narrow] = useState(() => window.matchMedia?.("(max-width: 700px)").matches ?? false);
+  const [listed, setListed] = useState(narrow);
+  const all = useMemo(() => devices.map((d) => ({ ...d, modules: maps[d.map].modules })), [devices, maps]);
+  const of = (d, m) => parts.find((x) => x.device === d.key && x.module === m.id);
+  const row = (d, m) => { const p = of(d, m); const used = p.fate === "used"; return <li key={m.id} data-on={used || undefined}><button type="button" className="dk-inside-name" aria-pressed={chosen === p.key} onClick={() => onPick(p.key)}><strong>{p.name}</strong><span>{m.function}</span></button>
     {p.fate !== "unsaid" && <em>{FATES[p.fate]}</em>}{used ? <button type="button" className="wb-btn" aria-label={`Put the ${p.name} back`} onClick={() => onTake(p, false)}>Put it back</button> : <button type="button" className="wb-btn" aria-label={`Take the ${p.name}`} onClick={() => onTake(p, true)}>Take this</button>}</li>; };
-  const there = map.modules.filter(of);
-  const said = there.filter((m) => of(m).fate !== "unsaid"); // what the request is about stands first; the rest is one press away
-  const rest = there.filter((m) => of(m).fate === "unsaid");
-  return <section className="dk-inside" aria-label={`Inside ${device.name}`}><header><h2>{device.name}</h2><p>{map.name}</p>{map.made_by && <p>{map.made_by}</p>}</header>
-    {said.length > 0 && <ul aria-label="What your words are about">{said.map(row)}</ul>}
-    {said.length > 0 ? <details className="dk-rest"><summary>What else is in it <span className="bd-n">{rest.length}</span></summary><ul>{rest.map(row)}</ul></details> : <ul>{rest.map(row)}</ul>}
-    {map.splices.length > 0 && <details className="dk-rest" key={String(wanted)} open={!wanted || undefined}><summary>What it can become <span className="bd-n">{map.splices.length}</span></summary><ul>{map.splices.map((s) => <li key={s.function}><div className="dk-inside-name"><strong>{s.function[0].toUpperCase() + s.function.slice(1)}</strong><span>{s.effort}{s.done_before ? ". Done before" : ". Nobody found who did it"}</span></div>
-      <button type="button" className="wb-btn" onClick={() => onTake(s.keep, true, s)}>Use this</button></li>)}</ul></details>}</section>;
+  return <section className="dk-inside" aria-label="Inside your things"><header className="im-head"><div><h2>Inside {devices.length > 1 ? "your things" : `your ${devices[0].name}`}</h2><p>Take what you need. What a part asks for shows up on it.</p></div>
+    {!narrow && <button type="button" className="bd-link" onClick={() => setListed(!listed)}>{listed ? "Draw it" : "As a list"}</button>}</header>
+    {listed ? all.map((d) => <Fragment key={d.key}>{all.length > 1 && <h3>{d.name}</h3>}<ul>{d.modules.filter((m) => of(d, m)).map((m) => row(d, m))}</ul></Fragment>) : <InsideMap devices={all} parts={parts} rows={rows} chosen={chosen} onPick={onPick} onTake={onTake} onJoin={onJoin} />}
+    {devices.map((d) => maps[d.map].splices.length > 0 && <details className="dk-rest" key={d.key}><summary>What {devices.length > 1 ? d.name : "it"} can become <span className="bd-n">{maps[d.map].splices.length}</span></summary><ul>{maps[d.map].splices.map((s) => <li key={s.function}><div className="dk-inside-name"><strong>{s.function[0].toUpperCase() + s.function.slice(1)}</strong><span>{s.effort}{s.done_before ? ". Done before" : ". Nobody found who did it"}</span></div>
+      <button type="button" className="wb-btn" onClick={() => onTake(d, true, s)}>Use this</button></li>)}</ul></details>)}</section>;
 }
 
 /** A new project on the same screen as every other: what one has on the left, what is inside it in the middle, what is chosen and the start on the right. */
@@ -73,10 +74,10 @@ export function NewProject({ designers, takes, startAt, seed, focus, live, maps:
   const join = rows.find((r) => r.key === chosen);
   const part = model.parts.find((p) => p.key === chosen);
   const device = model.devices.find((d) => d.key === chosen) ?? (part ? model.devices.find((d) => d.key === part.device) : null) ?? model.devices.find((d) => d.map && maps[d.map]);
-  const map = device && maps[device.map];
+  const open = model.devices.filter((d) => d.map && maps[d.map]);
   const take = (p, on, splice) => {
-    const list = splice ? model.parts.filter((x) => x.device === device.key && splice.keep.includes(x.module)) : [p];
-    const of = splice ? device : model.devices.find((d) => d.key === p.device);
+    const list = splice ? model.parts.filter((x) => x.device === p.key && splice.keep.includes(x.module)) : [p]; // for a splice p is the device
+    const of = splice ? p : model.devices.find((d) => d.key === p.device);
     setRecord((r) => ({ ...r, own: { ...r.own, ...Object.fromEntries(list.map((x) => [`${of.name}/${x.module}`, on ? "used" : ""])) } }));
     if (splice && !draft.goal.trim()) setDraft((d) => ({ ...d, goal: `Make this out of my ${of.name}: ${splice.function}.` }));
   };
@@ -104,7 +105,7 @@ export function NewProject({ designers, takes, startAt, seed, focus, live, maps:
           <div className="dk-goal"><label htmlFor="bd-goal">What should it do?</label><textarea ref={field} id="bd-goal" aria-label="What it should do" rows={4} value={draft.goal} disabled={busy} onChange={(e) => setDraft((d) => ({ ...d, goal: e.target.value }))}
             placeholder="Run the phone without its battery, from the adapter, with a fuse, a switch and a light." />{putBack && <p className="bd-quiet">HS filled this in. <button type="button" className="bd-link" onClick={putBack}>Put back what I wrote</button></p>}{draft.after && <p className="bd-quiet">This becomes a new version of the same project. <button type="button" className="bd-link" onClick={() => setDraft(({ after: _, ...d }) => d)}>Make it a project of its own</button></p>}
             {quotes.length > 0 && <ul className="dk-understood" aria-label="What HS read">{quotes.map(([q, list]) => <li key={q}><q>{q}</q><span>{list}</span></li>)}</ul>}</div>
-          {map ? <Inside wanted={words.length > 1} device={device} map={map} parts={model.parts} chosen={chosen} onPick={setChosen} onTake={take} /> : <div className="dk-inside"><MapList maps={known} title={have.length ? "HS has no map of what you named. These it knows from the inside" : "Devices HS knows from the inside"} /></div>}
+          {open.length ? <Inside devices={open} maps={maps} parts={model.parts} rows={rows} chosen={chosen} onPick={setChosen} onTake={take} onJoin={(k) => { setStep("joins"); setChosen(k); }} /> : <div className="dk-inside"><MapList maps={known} title={have.length ? "HS has no map of what you named. These it knows from the inside" : "Devices HS knows from the inside"} /></div>}
         </section>
         <section className="dk-side bd-side" aria-label="What is chosen">
           {join ? <JoinSheet key={join.key} row={join} onClose={() => setChosen(null)} error={wrong} onPart={() => setRecord((r) => ({ ...r, joins: r.joins.filter((j) => j.need !== join.need.key) }))}
