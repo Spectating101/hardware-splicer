@@ -96,10 +96,9 @@ def gather(folder: Path | str, *, ask: bool = True, into: Path | None = None) ->
                                                               passes="a heading \"What can still go wrong\" with three rows: what, the cheapest test that would show it, and what that costs. Physics, the inside of an old device, a shop part, the person")]
     bought = bought_part_check.check(p, solids, ask=ask)
     screws, more = build_steps_check.screws(p, solids, {r["part"]: f"{r.get('page', '')} {r.get('says', '')}" for r in bought["rows"]})
-    steps, tell = build_steps_check.steps(p)
     _, asks = board_wiring.as_failures(wired := board_wiring.of_papers(p))
-    found = {"risks": none, "bought": bought["found"], "wiring": [failure(r["says"], at="the wiring" + (f"; {r['from']}" if r["from"] else ""), passes=r["passes_when"]) for r in wired["rows"] if r["level"] == "wrong"], "screws": screws + build_steps_check.glue(p), "steps": steps}
-    look = {"bought": bought["look"], "wiring": [f"{a['quote']} {a['why']}" for a in asks], "screws": more, "steps": tell}
+    found = {"risks": none, "bought": bought["found"], "wiring": [failure(r["says"], at="the wiring" + (f"; {r['from']}" if r["from"] else ""), passes=r["passes_when"]) for r in wired["rows"] if r["level"] == "wrong"], "screws": screws, "steps": build_steps_check.steps(p)}
+    look = {"bought": bought["look"], "wiring": [f"{a['quote']} {a['why']}" for a in asks] + ([f"the design has no `connections`; HS took them out of {wired['read_from']}, where a cell in other words can be misread"] if str(wired["read_from"]).startswith("the table") else []), "screws": more}
     files = {}
     if into is not None:
         bought_part_check.sheets(bought["rows"], into / "pictures")

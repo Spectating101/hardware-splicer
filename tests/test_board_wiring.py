@@ -229,7 +229,15 @@ def test_the_same_fault_in_the_jobs_check_and_before_buying(tmp_path):
     assert kept["wrong"][0]["title"].startswith("MAX3232 TX puts 5 V") and any(u["what"].startswith("Which kind of MAX3232") or "crossed cable" in u["what"] for u in kept["not_checked"])
     assert "MAX3232-BOARD" in (tmp_path / "out/boards.md").read_text(encoding="utf-8")
     page = bw.for_page(job)
+    assert page["read_from"] == "connections" and not any("no `connections`" in x for x in last["look"])
     assert page["rows"][0]["at"][-1]["pin"] == "GPIO10" and page["facts"]["MAX3232-BOARD"]["pins"][0]["pin"] == "VCC"
+
+
+def test_a_table_of_the_guide_is_read_only_without_connections_and_that_is_said(tmp_path):
+    job = design(tmp_path)
+    (job / "design/assembly.md").write_text("# Build\n\n| From | To |\n|---|---|\n" + "".join(f"| {w['from']} | {w['to']} |\n" for w in WIRES), encoding="utf-8")
+    got = before_buying.check(job, ask=False)
+    assert bw.for_page(job)["read_from"] == "the table in assembly.md" and any("puts 5 V" in w["wrong"] for w in got["wrong"]) and any("no `connections`" in x for x in got["look"])
 
 
 def test_without_connections_hs_asks_for_them_and_reads_the_drawing(tmp_path):
