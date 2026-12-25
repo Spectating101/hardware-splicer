@@ -27,7 +27,7 @@ function floorOf(mirror) {
   m.onBeforeCompile = (s) => {
     if (mirror) Object.assign(s.uniforms, mirror);
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vOn;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvOn = (modelMatrix * vec4(position, 1.0)).xz;");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec2 vOn;${mirror ? "uniform sampler2D uMirror; uniform vec2 uSize;" : ""}`).replace("#include <opaque_fragment>", `${mirror ? "vec2 on = gl_FragCoord.xy / uSize; vec3 seen = vec3(0.0); for (int i = 0; i < 12; i++) { float a = float(i) * 2.4; float w = sqrt((float(i) + 0.5) / 12.0) * 0.011; seen += min(texture2D(uMirror, on + vec2(cos(a) * uSize.y / uSize.x, sin(a)) * w).rgb, vec3(1.2)); } seen /= 12.0; float up = 1.0 - abs(normalize(vViewPosition).y);" : ""} float far = dot(vOn, vOn); outgoingLight *= 1.0 / (1.0 + far * 0.03); outgoingLight += vec3(0.0018, 0.0021, 0.0027);${mirror ? " outgoingLight += seen * 0.085;" : ""}\n#include <opaque_fragment>`);
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec2 vOn;${mirror ? "uniform sampler2D uMirror; uniform vec2 uSize;" : ""}`).replace("#include <opaque_fragment>", `${mirror ? "vec2 on = gl_FragCoord.xy / uSize; vec3 seen = vec3(0.0); for (int i = 0; i < 12; i++) { float a = float(i) * 2.4; float w = sqrt((float(i) + 0.5) / 12.0) * 0.011; seen += min(texture2D(uMirror, on + vec2(cos(a) * uSize.y / uSize.x, sin(a)) * w).rgb, vec3(1.2)); } seen /= 12.0; float up = 1.0 - abs(normalize(vViewPosition).y);" : ""} float far = dot(vOn, vOn); outgoingLight = min(outgoingLight, vec3(0.020) + outgoingLight * 0.22); outgoingLight *= 1.0 / (1.0 + far * 0.03); outgoingLight += vec3(0.0018, 0.0021, 0.0027);${mirror ? " outgoingLight += seen * 0.085;" : ""}\n#include <opaque_fragment>`);
   };
   const floor = new THREE.Mesh(new THREE.CircleGeometry(60, 96).rotateX(-Math.PI / 2), m); floor.receiveShadow = true; return floor;
 }
@@ -50,7 +50,7 @@ export function roomOf(el) {
   const world = new THREE.Group(); scene.add(world); // all that stands there; upside down for a moment, it is its own picture in the floor
   const glossy = soft ? null : { uMirror: { value: null }, uSize: { value: new THREE.Vector2(1, 1) } }; const floor = floorOf(glossy); scene.add(floor); const below = soft ? null : new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }); if (glossy) glossy.uMirror.value = below.texture;
   const behind = soft ? null : { uBack: { value: null }, uPx: { value: new THREE.Vector2(1, 1) } }; // what lies behind the near walls of glass
-  renderer.toneMapping = soft ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping; renderer.toneMappingExposure = 1.12;
+  renderer.toneMapping = soft ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping; renderer.toneMappingExposure = 1.3;
   const picture = soft ? null : new Picture(renderer, scene, camera, behind, { film: 1, corner: 0.5, samples: 4, glow: [0.5, 0.6, 1.25] }); const average = soft ? gatherer(renderer) : null;
 
   let going = null; let quiet = 0; let wide = 4; let shade = 1; let lamps = [1, 1, 1]; const home = new THREE.Vector3(); const seen = { p: new THREE.Vector3(), was: new THREE.Vector3(9, 9, 9), eye: new THREE.Vector3() }; const spare = { x: 0, y: 0 }; let touched = false; let jitter = 0; let late = 16;
