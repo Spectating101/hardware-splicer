@@ -16,7 +16,7 @@ HS narrows a fault down; it does not replace somebody who repairs such things. I
 
 1. Choose **What do you want to build?** One rough sentence is enough, in any language. Add what you have by the name on it, broken or not.
 2. For devices HS knows you can look inside, take parts out and feed them from something else you own. A supply that would destroy a part is refused, with the reason.
-3. Choose who works on it. **Work on it here, with me** opens the project at once: you see each change and can say something at any time. It takes from a quarter of an hour to an hour, and you may leave the page.
+3. Choose who works on it. **Work on it here, with me** opens the project at once: you see each change and can say something at any time. It takes from a quarter of an hour to an hour, and the line at the foot says what is being done, and you may leave the page.
 4. **Keep as a new version** keeps what is there, finished or not. What is missing is listed.
 
 ## Read a project
