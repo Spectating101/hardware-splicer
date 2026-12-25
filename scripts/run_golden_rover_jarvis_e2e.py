@@ -274,7 +274,7 @@ def run(catalog: Mapping[str, Any], case: Mapping[str, Any], out_dir: Path) -> d
     app.include_router(create_ai_project_conversation_router(store, llm_callable=conversation_llm(state)))
     app.include_router(create_engineering_package_router(store))
     app.include_router(create_engineering_package_download_router(store))
-    client = TestClient(app)
+    client = TestClient(app, base_url="http://127.0.0.1")
 
     intake = dict(case.get("intake") or {})
     proposed = require_ok(

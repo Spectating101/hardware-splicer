@@ -32,6 +32,7 @@ from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import parse_qs, quote, urljoin, urlsplit
 
+from . import asked_and_sold
 from .state_paths import scratch_dir
 
 SCHEMA = "hardware_splicer.price_evidence.v1"
@@ -461,6 +462,11 @@ def judge(line: dict[str, Any], answers: dict[str, Any], checks: dict[str, Any])
     same, why = same_part(line, record)
     if same is False:
         return say(WRONG, f"the link is for {why}: {ref['shop']} calls it \"{more['shop_name'][:90]}\"", **more)
+    fits, how = asked_and_sold.compare(line, str(record.get("name") or ""), record.get("variants"))
+    if fits == "wrong":
+        return say(WRONG, f"the link is for another thing: {how}. {ref['shop']} calls it \"{more['shop_name'][:90]}\"", **more)
+    if fits == "look":
+        more["look"] = f"Look at the page before you buy: {how}."
     asked = _shop_price(record, float(line.get("qty") or line.get("quantity") or 1))
     if asked is None or price is None:
         return say(NOT_CHECKED, f"the product is real, but its page gives no price HS can compare{' (' + record['asked'] + ')' if record.get('asked') else ''}", **more)
@@ -486,16 +492,27 @@ def recorded(job: Path | str | None) -> tuple[dict[str, Any], dict[str, Any]]:
     return (_kept(Path(job) / ANSWERS), _kept(Path(job) / CHECKS)) if job is not None else ({}, {})
 
 
+def record_of(line: dict[str, Any], answers: dict[str, Any], checks: dict[str, Any]) -> dict[str, Any] | None:
+    """What the shop said of the product a line links to."""
+    if not (link := link_of(line)):
+        return None
+    ref = read_link(link)
+    return next((r for r in (answers.get(f"{'LCSC' if ref['shop'] == 'JLCPCB' else ref['shop']}:{ref['id']}"), checks.get(link)) if isinstance(r, dict)), None)
+
+
+def sellers(bom: Any, answers: dict[str, Any], checks: dict[str, Any]) -> set[str]:
+    """Who sells what is on the list already."""
+    return {str(r["seller"]) for q in bom if isinstance(q, dict) and bought(q) and (r := record_of(q, answers, checks)) and r.get("seller")} if isinstance(bom, list) else set()
+
+
 def _delivery(bom: Any, answers: dict[str, Any], checks: dict[str, Any]) -> dict[str, Any] | None:
     """What the shops add for delivery, once for each seller, as far as they said: {sellers, ntd, silent}. None when none said."""
     each, silent = {}, 0
     for line in bom if isinstance(bom, list) else []:
-        link = link_of(line) if isinstance(line, dict) and bought(line) else None
-        if not link:
+        if not (isinstance(line, dict) and bought(line) and link_of(line)):
             continue
-        ref = read_link(link)
-        record = next((r for r in (answers.get(f"{ref['shop']}:{ref['id']}"), checks.get(link)) if isinstance(r, dict) and r.get("seller")), None)
-        if record and record.get("delivery_ntd"):
+        record = record_of(line, answers, checks)
+        if record and record.get("seller") and record.get("delivery_ntd"):
             each[record["seller"]] = max(each.get(record["seller"], 0.0), float(record["delivery_ntd"]))
         else:
             silent += 1

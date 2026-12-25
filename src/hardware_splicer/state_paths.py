@@ -22,6 +22,12 @@ from pathlib import Path
 _PACKAGE_DIR = Path(__file__).resolve().parent
 
 
+def import_root() -> Path:
+    """The folder Python finds ``hardware_splicer`` in: ``src`` of a checkout, or site-packages."""
+
+    return _PACKAGE_DIR.parent
+
+
 def checkout_root(package_dir: Path | None = None) -> Path | None:
     """Return the source checkout containing this package, or None when installed."""
 

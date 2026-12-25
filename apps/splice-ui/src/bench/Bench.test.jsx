@@ -165,7 +165,7 @@ describe("Examples and expert tools", () => {
     expect(screen.queryByLabelText("What it should do")).toBeNull(); // a new idea is described in one place
     await user.click(screen.getByRole("button", { name: "New" }));
     expect(screen.getByLabelText("What it should do")).toHaveFocus();
-    expect(window.location.search).toBe("");
+    expect(window.location.search).toBe("?view=new"); // the project screen, still empty
   });
 
   it("opens an example on the page a project has, with its parts, steps, tests and files", async () => {
@@ -203,7 +203,7 @@ describe("Examples and expert tools", () => {
   });
 
   it.each([
-    ["/?tab=overview&mode=learn", () => screen.findByLabelText("What it should do")], ["/?tab=splice", () => screen.findByLabelText("What it should do")],
+    ["/?tab=overview&mode=learn", () => screen.findByRole("heading", { level: 1, name: "What do you want to build?" })], ["/?tab=splice", () => screen.findByRole("heading", { level: 1, name: "What do you want to build?" })],
     ["/?tab=jobs", () => screen.findByTestId("examples-page")], ["/?tab=jobs&job=pump-alternation", () => screen.findByRole("heading", { level: 1, name: /Three-pump/ })],
     ["/?tab=preflight", () => screen.findByTestId("preflight-view")], ["/?tab=measures", () => screen.findByRole("heading", { name: "How good HS's checks are" })],
     ["/?tab=result", () => screen.findByLabelText("Find a tool")],

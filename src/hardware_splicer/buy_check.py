@@ -101,6 +101,7 @@ def check(design: Path, home: Path, *, also: list[Path] | None = None, request: 
     unseen = [{"what": q.name, "why": "No shop page is named for it."} for q in p.bought() if not q.link] + [{"what": r["part"], "why": f"Its page could not be read: {r['unread']}."} for r in rows if r.get("unread")]
     dear = buy_reader.dear(p, rows) if ask else {}
     unseen += [{"what": r["part"], "why": " ".join(filter(None, ["The link is a search or a list, so nobody has seen the page of the one that will come.", dear.get(r["part"])]))} for r in rows if any(w.endswith(_UNSEEN) for w in r["wrong"])]
+    unseen = ruled.get("asked", []) + unseen  # what the boards' papers leave open about the wiring: a question to settle before money is spent
     if not solids:
         unseen.append({"what": "Sizes in the 3D model", "why": "There is no STEP model HS could measure."})
     if read and not got:
@@ -170,6 +171,10 @@ def start(design: Path, home: Path, *, also: list[Path] | None = None, request: 
 
 def _of_build(state: dict[str, Any]) -> tuple[Path, Path, list[Path]]:
     job = Path(state["job_dir"])
+    if state.get("live"):  # what lies on the desk is laid out anew at every change, so the answer is kept with the project
+        from . import builds
+
+        return job / "design", builds.root() / str(state["id"]) / FOLDER, [job / "edits", job / "owned.json"]
     return job / "design", job / FOLDER, [job / "edits", job / "owned.json"]
 
 

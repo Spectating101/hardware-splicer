@@ -49,7 +49,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `machine_release` | 33 | 2 | product | MRC | Release-state ordering for canonical machine projects. Release authority is monotonic: evidence supporting a higher state also satisfies lower requested states. Blockers always win. Keep this policy s... |
 | `_exports` | 15 | 0 | product | TMRC | Resolve a package re-export without importing unrelated engine subsystems. |
 | `document_evidence_api` (plumbing) | 439 | 0 | product | MRC | Canonical API for hash-bound PDF reading and anchored claim proposals. |
-| `project_store` (plumbing) | 420 | 113 | product | TMRC | (no description) |
+| `project_store` (plumbing) | 420 | 114 | product | TMRC | (no description) |
 | `project_scene_api` (plumbing) | 370 | 6 | product | MRC | Read-only manifests and assets for project scenes. |
 | `project_pre_fabrication_plan_api` (plumbing) | 346 | 1 | product | MRC | Persist evidence-bounded pre-fabrication engineering plans without physical authority. |
 | `engineering_assurance_api` (plumbing) | 302 | 3 | product | MRC | Product API for derived engineering assurance and evidence-delta analysis. |

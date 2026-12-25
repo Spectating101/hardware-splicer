@@ -392,6 +392,16 @@
    "status": "integrated",
    "measured": "ATmega328P 30 s @ 16 MHz benchmark (-O3 -flto=auto -march=native + two-pass PGO vs -O2): 9.735 s -> 5.395 s pure (1.80x) and 8.056 s -> 5.285 s closed-loop plant (1.52x), bit-exact SHA-256 parity",
    "record": "third_party/simavr_step_harness/README.md"
+  },
+  {
+   "role": "cad",
+   "name": "text-to-cad",
+   "source": "https://github.com/earthtojake/text-to-cad",
+   "licence": "MIT",
+   "how": "the PyPI package cad 0.11.30 in its own environment and the release's skills, for whichever agent works in a project (/hs/skills/text-to-cad); telemetry and its own updates off; its installer is not used",
+   "status": "integrated",
+   "measured": "25 Dec 2026: an agent that was not told of it drew a bent foot of 1.5 mm sheet with it: 3D part, bending check, flat pattern and a dimensioned drawing. The flat length agrees with a bend allowance worked out by hand at a K factor of 0.42 (88.26 mm). Nobody has bent it",
+   "record": "docs/AGENT_WORKSHOP.md"
   }
  ]
 }

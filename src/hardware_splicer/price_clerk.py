@@ -14,7 +14,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from . import price_evidence as pe
+from . import asked_and_sold, buy_instead, price_evidence as pe
 
 ASK = ("In `item` say what the thing is in plain English words (\"PIR motion sensor module\"), for the person who buys it and for HS's checks, never a code of your own. You need not look up shops. For every bought line give `find`: two to six words as the search of a Taiwanese shop wants them, in Traditional Chinese with the type or size "
        "(\"5V 主動式 蜂鳴器\", \"MG996R 伺服馬達\"), and `unit_price_ntd`: your own guess. Leave `source` out. HS finds the product and puts its link and price in; where it finds none the "
@@ -40,17 +40,22 @@ def _other_volts(line: dict[str, Any], name: str) -> bool:
     return bool(want and have) and not any(low - 0.01 <= w <= high + 0.01 for w in want for low, high in have)
 
 
-def _best(line: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str, Any] | None:
+def _best(line: dict[str, Any], rows: list[dict[str, Any]], known: Any = ()) -> dict[str, Any] | None:
+    """``known``: the sellers already on the list. Another seller costs another delivery, NT$60 or so, which is more than most of these parts."""
     guess, best, score = _own_price(line), None, math.inf
     for row in rows:
         asked = pe._shop_price(row, 1)
         if not asked or _other_volts(line, str(row.get("name") or "")) or _PACK.search(str(row.get("name") or "")) or row.get("stock") == 0:
+            continue
+        fits = asked_and_sold.compare(line, str(row.get("name") or ""), row.get("variants"))[0]
+        if fits == "wrong":
             continue
         price = asked[0]
         away = abs(math.log(price / guess)) if guess and price else 0.0
         if away > math.log(FAR):
             continue
         away += 0.5 * math.log(max(asked[1] / asked[0], 1.0)) if asked[0] else 0.0  # one listing with many sizes leaves the buyer to guess which
+        away += (0.2 if fits == "look" else 0.0) - (0.3 if row.get("seller") and row["seller"] in known else 0.0)
         if away >= score:
             continue
         if pe.same_part(line, row)[0] or pe.same_part({"item": str(line.get("find") or "")}, row)[0] and pe.same_part(line, row)[0] is not False:
@@ -71,6 +76,10 @@ def settle(job: Path, design: Path, get: pe.Get = pe.web_get) -> dict[str, int]:
         if any(isinstance(q, dict) and pe.bought(q) and pe.link_of(q) for q in bom):
             pe.refresh(job, bom, get)
             answers, checks = pe.recorded(job)
+        if whole := buy_instead.lines(machine):  # the finished product that may do instead of all of it
+            pe.refresh(job, whole, get)
+            answers, checks = pe.recorded(job)
+        known = pe.sellers(bom, answers, checks)
         for line in [q for q in bom if isinstance(q, dict) and pe.bought(q)][:MOST]:
             row = pe.judge(line, answers, checks)
             guessed = row["state"] == pe.ESTIMATE and line.get("find") and not line.get("looked_up")
@@ -80,8 +89,10 @@ def settle(job: Path, design: Path, get: pe.Get = pe.web_get) -> dict[str, int]:
             got, answered = None, False
             for shop in SHOPS if words else ():
                 try:
-                    got = _best(line, pe.search(shop, words, 8, get))
+                    offers = pe.search(shop, words, 8, get)
+                    got = _best(line, offers, known)
                     answered = True
+                    pe.remember(job, [r for r in offers if r is not got and _best(line, [r])])  # so that the bill can say where the same thing is at a shop already on the list
                 except (OSError, ValueError, KeyError, TypeError):
                     continue
                 if got:
@@ -94,6 +105,7 @@ def settle(job: Path, design: Path, get: pe.Get = pe.web_get) -> dict[str, int]:
                     line.pop(key, None)
                 line.update(source=got["url"], unit_price_ntd=round(price, 2), shop_name=str(got.get("name") or "")[:120], priced_by="HS")
                 pe.remember(job, [got])
+                known |= {got["seller"]} if got.get("seller") else set()
                 did["found"] += 1
             elif not guessed and _own_price(line) is not None:
                 line.pop("source", None)

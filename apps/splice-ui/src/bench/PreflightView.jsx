@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CircuitCheck, canCheck } from "./CircuitCheck.jsx";
 import { PreflightDiagram } from "./PreflightDiagram.jsx";
-import { PREFLIGHT_SAMPLES, runBrowserPreflight } from "./preflightEngine.js";
+import { notACircuit, PREFLIGHT_SAMPLES, runBrowserPreflight } from "./preflightEngine.js";
 
 const CLI = "hs-preflight board.kicad_sch --pcb board.kicad_pcb --model-read --settle";
 
@@ -43,6 +43,8 @@ export function PreflightView({ files = [], onReportChange }) {
     const turn = (asked.current += 1);
     Promise.all(given.map((f) => f.text().then((body) => ({ name: f.name, text: body })))).then((read) => {
       if (turn !== asked.current) return;
+      const why = read.map((f) => notACircuit(f.name, f.text)).find(Boolean);
+      if (why) { setOpen(null); setError(why); return; }
       const top = read.find((f) => !read.some((o) => o !== f && o.text.includes(`"${f.name}"`))) ?? read[0];
       setError("");
       setOpen({ ...top, others: read.length > 1 ? Object.fromEntries(read.filter((f) => f !== top).map((f) => [f.name, f.text])) : undefined });

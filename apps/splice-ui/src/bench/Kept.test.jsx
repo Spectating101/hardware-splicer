@@ -50,8 +50,8 @@ describe("a kept project", () => {
     expect(under("Not known yet, and can wait")).toHaveTextContent(/^The video link: step 1 settles it\.$/);
     expect(under("Settle before you build").compareDocumentPosition(under("Not known yet, and can wait"))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     await userEvent.setup().click(screen.getByRole("button", { name: "step 1" })); // the guide's own number, which is not the second in the list
-    expect(screen.getByRole("button", { name: /Fit the hinge/ })).toHaveAttribute("aria-expanded", "true");
-    await userEvent.setup().click(screen.getByRole("tab", { name: "Overview" }));
+    expect(within(screen.getByRole("tabpanel")).getByRole("button", { name: /Fit the hinge/ })).toHaveAttribute("aria-expanded", "true");
+    await userEvent.setup().click(screen.getByRole("button", { name: /^3 Design/ }));
     expect(screen.getByRole("button", { name: /^Tests 1 checks out, 1 does not, 1 not tested/ })).toBeInTheDocument();
   });
 
@@ -81,11 +81,11 @@ describe("a kept project", () => {
     expect(screen.queryByText("It holds 1 kg.")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Done, next step" }));
     expect(screen.getByText("It holds 1 kg.")).toBeInTheDocument();
-    expect(screen.getByAltText("Cut in half")).toBeInTheDocument(); // the large view follows the step
+    expect(screen.getByRole("button", { name: "Enlarge the picture of this step" })).toBeInTheDocument(); // the model stays; the step carries its own picture
     cleanup();
     await open("&panel=steps");
     expect(await screen.findByText("1 of 2 steps done")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Fit the hinge/ })).toHaveAttribute("aria-expanded", "true");
+    expect(within(screen.getByRole("tabpanel")).getByRole("button", { name: /Fit the hinge/ })).toHaveAttribute("aria-expanded", "true");
     await user.click(screen.getByRole("button", { name: "Done" }));
     expect(screen.getByText("All 2 steps done")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Now try what nobody has tested" })).toBeInTheDocument();

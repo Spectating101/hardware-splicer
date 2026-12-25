@@ -14,7 +14,7 @@ def run(ws:Path,source:Path):
     repo=source.parent.parent
     project='cyberdeck-source-project-20261020'
     store=ProjectStore(ws/'store')
-    client=TestClient(create_product_app(store))
+    client=TestClient(create_product_app(store), base_url="http://127.0.0.1")
     original=source.read_bytes()
     revision=store.load_latest_with_recovery(project)['revision']
     resp=client.post(f'/v1/projects/{project}/sources/ingest',json={

@@ -12,7 +12,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from . import splice_ask
+from . import splice_ask, splice_facts
 from .suite_failure import failure
 
 MOST_WORDS = 460
@@ -41,7 +41,7 @@ def brief(device: str, tool: str = "hs_splice_map") -> str:
     if m is None:
         return ""
     proof = lambda row: splice_ask.proof(m, row["evidence"])["rests_on"]  # noqa: E731
-    parts = [f"HS's map of `{m['id']}` (seen on {', '.join(e['model'] for e in m['examined'][:4])}; the one in hand may differ). All of it, with sources: `{tool}` {{\"device\": \"{m['id']}\", \"modules\": [...]}}.", "", "Modules:"]
+    parts = [(f"**{m['made_by'][0].upper()}{m['made_by'][1:]}.** " if m.get("made_by") else "") + f"HS's map of `{m['id']}` (seen on {', '.join(e['model'] for e in m['examined'][:4])}; the one in hand may differ). All of it, with sources: `{tool}` {{\"device\": \"{m['id']}\", \"modules\": [...]}}.", "", "Modules:"]
     useless = [x["id"] for x in m["modules"] if x["alone"] == "no" and not any(x["id"] in s["keep"] for s in m["splices"])]
     for x in m["modules"]:
         if x["id"] in useless:
@@ -133,6 +133,9 @@ def check(bom: Any, owned: dict[str, Any] | None = None) -> tuple[list[str], lis
                 fails.append(failure(f"{part}: {m['id']} stops without {', '.join(gone)}. {got['why']}", at=at, passes=f"keep {', '.join(gone)}, or take only modules that work without the rest"))
             elif got["then"] in ("not known", "depends on the model") or all(w["rests_on"] == "inferred" for w in got["parts"]):
                 say(f"that it runs without {', '.join(gone)}", f"{got['then'][0].upper()}{got['then'][1:]}. {got['why']}", got.get("find_out") or ())
+    held, unsure = splice_facts.check(lines, owned)
+    fails += [failure(what, at="design/machine.json bom", passes=passes) for what, passes in held]
+    open_ += [{"part": part, "device": "", "what": what, "why": why, "find_out": []} for part, what, why in unsure]
     return fails, open_
 
 

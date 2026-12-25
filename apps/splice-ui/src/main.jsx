@@ -11,6 +11,9 @@ import { createRoot } from "react-dom/client";
 import App from "./App.jsx";
 import "./styles.css";
 
+// HS was updated while this page stood open: the old pieces are gone, so it is loaded anew, once. What was typed is kept in the browser.
+window.addEventListener("vite:preloadError", (e) => { const at = Number(window.sessionStorage.getItem("hs.reloaded") || 0); if (Date.now() - at < 60000) return; window.sessionStorage.setItem("hs.reloaded", String(Date.now())); e.preventDefault(); window.location.reload(); });
+
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <App />

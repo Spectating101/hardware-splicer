@@ -164,6 +164,22 @@
       "boot_min_v": 3.6,
       "shutdown_v": 3.2
      },
+     "holds": [
+      {
+       "without": [
+        "battery"
+       ],
+       "models": [
+        "Xiaomi 11 Lite 5G (renoir)"
+       ],
+       "v": [
+        3.6,
+        4.45
+       ],
+       "a": 3.0,
+       "say": "At the phone's battery plug the supply stays between 3.6 and 4.45 V, also while 3 A flow. Below 3.6 V the phone does not start; above 4.45 V it can be destroyed."
+      }
+     ],
      "evidence": [
       "e1",
       "e10",
@@ -188,6 +204,21 @@
        450
       ]
      },
+     "holds": [
+      {
+       "without": [
+        "battery"
+       ],
+       "models": [
+        "Xiaomi 11 Lite 5G (renoir)"
+       ],
+       "ohm": [
+        2000,
+        14000
+       ],
+       "say": "A fixed resistor of 2 to 14 kohm sits between the identity contact of the battery plug and minus. By the phone's own start program it is then taken for a test supply and starts."
+      }
+     ],
      "evidence": [
       "e1"
      ]
@@ -1015,6 +1046,19 @@
    "limits": "Shown on other models, not on the 11 Lite 5G. No reserve: a pulled plug is a hard stop. Capacitors instead of a battery held one phone about 10 seconds and must be filled to about 4 V first, or the phone refuses them. Often better: leave the battery in and stop charging at a middle level by software, which measured near zero battery current on a rooted Mi Note 3.",
    "done_before": "postmarketOS test rigs; Cellhasher racks of 20 Samsung phones; a writer on sspai with 3.8 V from a USB regulator",
    "effort": "2 to 3 hours, soldering on the lead only; lead about NT$600",
+   "buy": [
+    {
+     "what": "lead with the battery plug",
+     "ntd": [
+      303,
+      599
+     ],
+     "say": "A lead with the phone's battery plug (boot lead, 開機線): about NT$600 with a Xiaomi plug, clip leads from about NT$300. Whether it fits this phone's socket was not checked; ask the shop for the plug of the BP42 battery.",
+     "evidence": [
+      "e53"
+     ]
+    }
+   ],
    "evidence": [
     "e12",
     "e18",

@@ -29,7 +29,7 @@ export function subjectOf({ place, project, record, boards }) {
     return { key: build.id, build: build.id, title: build.title, paths, folder: "design",
       steps: made.files.filter((f) => f.edits), boards: paths.filter((p) => p.endsWith(".kicad_pcb")), best: made.best_model,
       circuits: paths.filter((p) => CIRCUIT.test(p)).map((p) => ({ name: last(p), path: p, read: (signal) => readText(build.id, p, signal) })),
-      about: { project: build.title, asked_for: build.request.goal, stands: outcome(build, made).label, wrong: whatIsWrong(build, made), not_tested: made.not_tested.map((n) => `${n.quote} (${n.why})`), files: paths } };
+      about: { project: build.title, asked_for: build.request.goal, stands: outcome(build, made).label, wrong: [...(build.reading?.open ?? []).map((f) => f.says), ...whatIsWrong(build, made)], not_tested: made.not_tested.map((n) => `${n.quote} (${n.why})`), files: paths } };
   }
   if (place.at === "example" && place.kind === "job") {
     const { job } = record;
@@ -61,7 +61,7 @@ export function toolsFor(subject, count) {
     board && ["board", "layers", "Lift the board's layers apart", `Copper, mask, printing and parts of ${last(board)}, one by one.`],
     ["check", "check", "Check a circuit", subject?.circuits.length ? `Looks for wiring mistakes in ${subject.circuits.length === 1 ? subject.circuits[0].name : `its ${subject.circuits.length} circuit files`}, or in a file of yours.` : "Drop in a circuit file and see which wiring mistakes it has. The file stays on this computer."],
     subject?.job && ["record", "result", "The full record", "Every design round, test run and price check of this example."],
-    ["ask", "spark", subject ? "Ask an AI about it" : "Ask an AI", subject ? "It is given this project's tests and files, so the answer is about this design." : "A question about hardware, without a project."],
+    ["ask", "spark", subject ? "Ask an AI about it" : "Ask an AI", subject?.build ? "It is given what this project's papers, parts list and program say, so the answer is about this design." : subject ? "It is given this example's figures, not its files." : "A question about hardware, without a project."],
     ["all", "tool", "Run one tool yourself", `The ${count ? `${count} ` : ""}tools HS designs with: strength, routing, power, prices and more.${subject?.paths.length ? " They open on this project's files." : ""}`],
     ["measures", "chart", "How good HS's checks are", "HS and other tools on the same faults, with what each one missed."],
   ].filter(Boolean);
@@ -159,7 +159,7 @@ export function ExpertTools({ place, subject, waiting, box, engine, runs, runId,
         {key === "check" && <PreflightView key={subject?.key ?? "none"} files={subject?.circuits ?? []} onReportChange={setReport} />}
         {key === "record" && <JobsView record={record} onAskAi={() => onPick("ask")} />}
         {key === "ask" && <div className="bd-tool-page"><AskAi engine={engine} aiStatus={aiStatus} tab={subject?.job ? "jobs" : subject ? "project" : "question"} activeJob={subject?.job}
-          activePreflight={report?.report ? report : null} project={subject?.about} selectedBoardName={subject?.board} seed={seed} /></div>}
+          activePreflight={report?.report ? report : null} project={subject?.about} build={subject?.build} selectedBoardName={subject?.board} seed={seed} /></div>}
         {key === "all" && <AllTools subject={subject} box={box} engine={engine} runs={runs} run={place.run} runId={runId} onRun={onRun} onOpenRun={onOpenRun} onPick={(run) => onPick("all", run)} />}
         {key === "measures" && <MeasuresView measures={measures} pluginNames={names} onSelectPlugin={(name) => onPick("all", name)} />}
       </div>

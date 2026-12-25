@@ -86,9 +86,10 @@ def test_prices_for_whole_lines_are_known_by_the_lists_own_total(tmp_path):
 
 def test_the_price_of_the_other_variant_is_seen(tmp_path, shop):
     shop["22347191113501"] = ruten("步進驅動 TMC2209 TMC2208", [("TMC2209驅動模塊", 148), ("TMC2208驅動模塊", 113)])
-    bad = wrong(design(tmp_path, [part("TMC2209 driver module", 113, "22347191113501", note="ask for TMC2209, not the TMC2208 of the same page")]))
+    set_up = "# Steps\n1. Turn the small screw until VREF reads 0.7 V.\n"  # else the driver's current is a fault of its own
+    bad = wrong(design(tmp_path, [part("TMC2209 driver module", 113, "22347191113501", note="ask for TMC2209, not the TMC2208 of the same page")], set_up))
     assert len(bad) == 1 and "NT$148" in bad[0] and "TMC2208" in bad[0]
-    assert not wrong(design(tmp_path, [part("TMC2209 driver module", 148, "22347191113501")]))
+    assert not wrong(design(tmp_path, [part("TMC2209 driver module", 148, "22347191113501")], set_up))
     unsaid = bb.check(design(tmp_path, [part("Silent stepper driver", 113, "22347191113501")]))
     assert not unsaid["wrong"] and any("does not say which one" in s for s in unsaid["look"])
 

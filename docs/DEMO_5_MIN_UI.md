@@ -28,7 +28,7 @@ Confirm sidebar shows **Engine: Online**.
 - Headline: auditable bring-up + **design verification**
 - **Before you fabricate or power on** pitch box
 - Pipeline: Describe → Compile → **Verify** → Package → Gates
-- Click **Quick demo (1-click)**
+- **New**, or a project under **My projects**
 
 *Faster path:* **Recent builds** → succeeded job
 

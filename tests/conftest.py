@@ -15,6 +15,8 @@ import pytest
 os.environ.setdefault("HARDWARE_SPLICER_PREWARM_RUNTIME", "0")
 # No test asks a shop anything: tests of the price check use recorded answers.
 os.environ.setdefault("HARDWARE_SPLICER_SHOPS", "off")
+# The name Starlette's TestClient gives itself. The app answers to this machine's own names only; test_front_door.py tests that without this.
+os.environ.setdefault("HARDWARE_SPLICER_ALLOWED_HOSTS", "testserver")
 
 # Optional extras. Tests marked ``requires_cadquery`` / ``requires_trimesh`` / ``requires_shapely``
 # are skipped, with a reason, when the package cannot be found.

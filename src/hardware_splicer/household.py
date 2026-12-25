@@ -3,8 +3,8 @@
 The donor catalogue (``data/junk_devices.json``) knows 36 devices worth taking apart. People own other things, and call them by other names:
 on 24 December 2026 "old desk fan" was matched with server rack fans, and a design that passed every test ran its mains motor from 12 V;
 "old printer" became a 3D printer, "old vacuum" a robot one, and no Chinese name matched anything. This module gives the English for a
-Chinese name, says which catalogue entries need which word before they may be matched, and holds the few facts that decide a design for
-things the catalogue does not have. They are general facts about the kind of thing; nothing here was checked on the one a person has.
+Chinese name and holds the few facts that decide a design for things the catalogue does not have. What kind a make and model is stands in
+``device_names``. They are general facts about the kind of thing; nothing here was checked on the one a person has.
 """
 from __future__ import annotations
 
@@ -17,12 +17,6 @@ CHINESE = (("3D列印|3D打印|三維列印", "3d printer"), ("掃地機|掃拖�
            ("掃描器|掃描機", "flatbed scanner"), ("(?:電動)?工具.{0,3}電池|電鑽電池|牧田.{0,12}電池", "tool battery pack"), ("滑板車|電動車|電動自行車", "electric scooter ebike"), ("平衡車", "hoverboard"), ("遙控車|玩具車", "rc toy car"), ("沉水馬達|水族.{0,2}馬達|魚缸.{0,2}(?:馬達|幫浦)", "aquarium pump"),
            ("雨刷", "car wiper motor"), ("光碟機", "optical drive"), ("電源供應器", "pc power supply"), ("空拍機|無人機", "drone"), ("檯燈|桌燈|電燈", "desk lamp"), ("電視", "tv"), ("螢幕|顯示器", "monitor"),
            ("喇叭|音箱|音響", "speaker"), ("電暖器|暖爐", "electric heater"), ("果汁機", "blender"), ("鬧鐘", "alarm clock"), ("不斷電", "ups"))
-# A catalogue entry that may be matched only when the name has the word that sets it apart from its everyday namesake.
-NEEDS = {"tool-battery-pack": r"(?:tool|drill|makita|bosch|dewalt|milwaukee|ryobi|1[0-9](?:\.\d)? ?v|20 ?v)\b.*\b(?:battery|batteries|pack)", "laptop-battery-pack": r"battery|batteries|pack", "server-rack-fans": r"server|rack|blower|computer|\bpc\b|case fan|cooling fan|\b(?:80|92|120|140) ?mm", "printer-3d-broken": r"\b3-?d\b|ender|prusa|creality|bambu",
-         "robot-vacuum": r"robot|roomba|robo", "robot-vacuum-lidar-xiaomi-roborock": r"robot|robo|xiaomi|mi vac", "robot-vacuum-lidar-neato": r"neato|botvac", "robot-vacuum-mop-crl200s": r"crl|conga|viomi",
-         "server-psu-12v": r"server|rack", "industrial-surplus-plc-vfd": r"plc|vfd|inverter|industrial", "office-copier-laser": r"copier|laser|office", "boat-bilge-pump": r"bilge|boat", "usb-keyboard": r"keyboard|keypad",
-         "aquarium-fountain-pump": r"\b(?:3|5|6|9|12|24) ?v\b|\busb\b|low.?voltage|solar"}
-
 # A wire from a pin to a smart plug does not exist: designers wrote "relay module, triggers the smart plug" and left it at that (24 Dec 2026).
 _REACH = (" A controller reaches such a plug without touching mains in one of two ways: by radio, a bought "
           "remote-controlled socket set whose hand-held remote has its ON and OFF buttons pressed by the controller through two optocouplers (HS can run that program: `on_by` and `off_by`); or over Wi-Fi, an ESP32 "
@@ -68,12 +62,8 @@ def english(name: str) -> str:
     return " ".join([name, *said])
 
 
-def may_be(device_id: str, name: str) -> bool:
-    """Whether a name says enough to be this catalogue entry."""
-    return device_id not in NEEDS or bool(re.search(NEEDS[device_id], english(name), re.I))
-
-
-def fact(name: str) -> str | None:
-    """What decides a design about a thing of this kind, or None where HS has nothing to say."""
-    said = english(name)
+def fact(name: str, kind: str | None = None) -> str | None:
+    """What decides a design about a thing of this kind, or None where HS has nothing to say. ``kind``: what a model name was read as; it counts only where
+    every thing of the kind is alike (a fan or a vacuum cleaner may run from the wall or from a battery, and its name does not say)."""
+    said = english(name) + (f" {kind}" if kind in ("tv", "monitor", "drone", "speaker", "kettle") else "")
     return next((text for pattern, text in FACTS if re.search(pattern, said, re.I)), None)

@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { partList, plainPart, pullApart, unitOf } from "./parts3d.js";
 import { sceneTheme } from "./sceneTheme.js";
 import { canUseWebGL } from "./webgl.js";
@@ -23,7 +24,7 @@ function Waiting({ since }) {
 
 /** One model of a design, free to turn, with its parts named under the pointer or finger. ``apart`` pulls the parts away from
     each other, a slider sets how far, and the names stand beside it: pressing one lights the part up. */
-export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: pulled = false, still = false, onParts }) {
+export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: pulled = false, still = false, onParts, paint, onPick, onUnits }) {
   const host = useRef(null);
   const api = useRef(null);
   const [state, setState] = useState("loading");
@@ -37,6 +38,10 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
   const [since, setSince] = useState(() => Date.now());
   const told = useRef(onParts);
   told.current = onParts;
+  const picks = useRef(onPick);
+  picks.current = onPick;
+  const tells = useRef(onUnits);
+  tells.current = onUnits;
   const at = useRef(0);
 
   useEffect(() => {
@@ -47,7 +52,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
     if (!canUseWebGL()) { setState("nogl"); return undefined; }
     const ctrl = new AbortController();
     const theme = sceneTheme(el);
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true });
     renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 2)); // drawn only when something moves, so smooth edges are cheap
     renderer.setClearColor(theme.bg, 1);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -113,7 +118,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
     const light = (unit) => {
       if (unit === lit) return;
       lit = unit;
-      for (const p of pieces) { const on = p.unit === unit || kept.has(p.unit); for (const m of p.materials) m.emissive?.set(on ? theme.accent : 0x000000).multiplyScalar(on ? 0.5 : 0); }
+      for (const p of pieces) { const on = (unit && p.unit === unit) || kept.has(p.unit); for (const m of p.materials) m.emissive?.set(on ? theme.accent : 0x000000).multiplyScalar(on ? 0.5 : 0); }
       draw();
     };
     fetch(url, { signal: ctrl.signal }).then(async (res) => {
@@ -220,7 +225,39 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
         grid.position.y = low;
         if (floor) floor.position.y = low;
         refit();
-      }, reset: home, light: (keys) => { kept = new Set(keys); lit = undefined; light(null); }, room: (px) => {
+      }, reset: home, paint: (how) => { // {colourOf, chosen: Set, bad: Set, pale: Set|null}: where each part comes from, and what is being looked at
+        const any = how?.chosen?.size > 0 || how?.bad?.size > 0;
+        for (const p of pieces) {
+          const m = p.materials[0];
+          p.own ??= { color: m.color.clone(), map: m.map ?? null, metalness: m.metalness, roughness: m.roughness, glow: m.emissive?.clone() };
+          const colour = how?.colourOf?.(p.unit);
+          const screen = Boolean(p.own.map); // what stands on a screen stays readable
+          const edge = how?.chosen?.has(p.unit) ? theme.accent : how?.bad?.has(p.unit) ? theme.failed : null;
+          m.color.set(colour && !screen ? colour : p.own.color);
+          m.metalness = colour && !screen ? 0 : p.own.metalness;
+          m.roughness = colour && !screen ? 0.75 : p.own.roughness;
+          const later = how?.later?.has(p.unit); // not mounted yet at the step that stands open
+          if (!edge && (later || any && !screen)) m.color.lerp(theme.bg, later ? 0.82 : 0.35); // the rest steps back, and nothing is painted over
+          m.stencilWrite = Boolean(edge); m.stencilRef = 1; m.stencilZPass = m.stencilZFail = edge ? THREE.ReplaceStencilOp : THREE.KeepStencilOp;
+          if (edge && !p.outline) {
+            const width = 0.03 / (holder.scale.x * p.mesh.getWorldScale(new THREE.Vector3()).x / holder.scale.x);
+            const line = new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc });
+            line.onBeforeCompile = (shader) => { shader.vertexShader = shader.vertexShader.replace("#include <begin_vertex>", `vec3 transformed = position + normalize(normal) * ${width.toFixed(6)};`); };
+            line.customProgramCacheKey = () => `edge${width.toFixed(6)}`;
+            let shell = new THREE.BufferGeometry(); // corners joined and normals of its own: a CAD file has flat faces, and often no normals at all
+            shell.setAttribute("position", p.mesh.geometry.attributes.position);
+            if (p.mesh.geometry.index) shell.setIndex(p.mesh.geometry.index);
+            shell = mergeVertices(shell);
+            shell.computeVertexNormals();
+            p.outline = new THREE.Mesh(shell, line);
+            p.outline.raycast = () => {};
+            p.outline.renderOrder = 10;
+            p.mesh.add(p.outline);
+          }
+          if (p.outline) { p.outline.visible = Boolean(edge); if (edge) p.outline.material.color.set(edge); }
+        }
+        kept = new Set(); lit = undefined; light(null);
+      }, light: (keys) => { kept = new Set(keys); lit = undefined; light(null); }, room: (px) => {
         const { clientWidth: w, clientHeight: h } = el;
         if (px) camera.setViewOffset(w, h, -px / 2, 0, w, h); else camera.clearViewOffset();
         refit();
@@ -230,6 +267,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
       const count = units.length;
       setParts(count);
       told.current?.(count);
+      tells.current?.(units.map((u) => u.key));
       setState("shown");
       draw();
     }).catch((err) => { if (!ctrl.signal.aborted) { setError(err.message); setState("error"); } });
@@ -248,7 +286,11 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
     const move = (e) => { if (!e.buttons && e.pointerType !== "touch") at3d(e); };
     let down = null;
     const press = (e) => { down = [e.clientX, e.clientY]; };
-    const tap = (e) => { if (e.pointerType === "touch" && down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 8) at3d(e); }; // a finger names a part by touching it
+    const tap = (e) => {
+      if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) >= 8) return;
+      if (e.pointerType === "touch") at3d(e);
+      if (picks.current && e.button === 0) { at3d(e); picks.current(lit ?? null); }
+    }; // a finger names a part by touching it
     const leave = (e) => { if (e.pointerType === "touch") return; light(null); setHover(null); };
     renderer.domElement.addEventListener("pointermove", move);
     renderer.domElement.addEventListener("pointerleave", leave);
@@ -285,10 +327,11 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
     return () => cancelAnimationFrame(frame);
   }, [pulled, still, state, parts]);
 
-  const shown = pulled && state === "shown" && names.length > 1;
+  useEffect(() => { if (state === "shown" && paint) api.current?.paint(paint); }, [paint, state]);
+  const shown = !paint && pulled && state === "shown" && names.length > 1;
   const open = shown && (listed ?? (host.current?.clientWidth ?? 0) > 700);
   useEffect(() => { if (state === "shown") api.current?.room(open && (host.current?.clientWidth ?? 0) > 700 ? 230 : 0); }, [open, state]);
-  useEffect(() => { if (state === "shown") api.current?.light(shown && chosen ? names.find((n) => n.name === chosen)?.keys ?? [] : []); }, [chosen, shown, names, state]);
+  useEffect(() => { if (state === "shown" && !paint) api.current?.light(shown && chosen ? names.find((n) => n.name === chosen)?.keys ?? [] : []); }, [chosen, shown, names, state]);
 
   return (
     <div className="bd-stage" data-model-state={state}>

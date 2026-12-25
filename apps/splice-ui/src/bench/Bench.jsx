@@ -1,19 +1,21 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./bench.css";
 import "./builds.css";
 import { addressOf, HOME, readAddress } from "./address.js";
 import { fetchAiStatus, fetchDesignBoards, fetchJobs, fetchMeasures, fetchOutsideTools, fetchSpine, fetchTools, isStaticSnapshot, runToolJob, staticRequested } from "./benchApi.js";
-import { listBuilds, listSaved } from "./buildsApi.js";
-import { ExamplePage } from "./Example.jsx";
-import { ExamplesPage } from "./Examples.jsx";
+import { listBuilds, listDeviceMaps, listSaved } from "./buildsApi.js";
 import { ExpertTools, subjectOf } from "./ExpertTools.jsx";
-import { DeviceMap } from "./DeviceMap.jsx";
-import { Help } from "./Help.jsx";
 import { Home } from "./Home.jsx";
+import { NewProject } from "./NewProject.jsx";
 import { useJob } from "./JobsView.jsx";
 import { ProjectPage, requestOf, useBuild } from "./Project.jsx";
 import { families } from "./versions.js";
 import { TopBar } from "./TopBar.jsx";
+
+const ExamplePage = lazy(() => import("./Example.jsx").then((m) => ({ default: m.ExamplePage })));
+const ExamplesPage = lazy(() => import("./Examples.jsx").then((m) => ({ default: m.ExamplesPage })));
+const DeviceMap = lazy(() => import("./DeviceMap.jsx").then((m) => ({ default: m.DeviceMap })));
+const Help = lazy(() => import("./Help.jsx").then((m) => ({ default: m.Help })));
 
 const clock = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
 const none = { builds: [], designers: [] };
@@ -65,6 +67,7 @@ export default function Bench({ onNavigate, onOpenSaved, initialAiSeed, onConsum
   const [engine, setEngine] = useState("connecting");
   const [list, setList] = useState(none);
   const [saved, setSaved] = useState([]);
+  const [maps, setMaps] = useState([]);
   const [records, setRecords] = useState({ jobs: null, archive: null, boards: null });
   const [error, setError] = useState("");
   const [form, setForm] = useState({ seed: null, focus: 0 });
@@ -104,6 +107,13 @@ export default function Bench({ onNavigate, onOpenSaved, initialAiSeed, onConsum
     return () => { ctrl.abort(); clearInterval(timer); };
   }, [live, place.at]);
 
+  useEffect(() => { // read-only answers of the engine; without one there is no list
+    if (!live || (place.at !== "home" && place.at !== "help")) return undefined;
+    const ctrl = new AbortController();
+    listDeviceMaps(ctrl.signal).then((m) => { if (!ctrl.signal.aborted) setMaps(m); }).catch(() => { /* an engine from before this has none */ });
+    return () => ctrl.abort();
+  }, [live, place.at]);
+
   const project = useBuild(place.at === "project" ? place.id : null, live);
   const record = useJob(place.at === "example" && place.kind === "job" ? place.id : null);
   const box = useToolbox(Boolean(place.tool));
@@ -116,7 +126,7 @@ export default function Bench({ onNavigate, onOpenSaved, initialAiSeed, onConsum
   useEffect(() => { document.title = [place.tool && "Expert tools", subject?.title, "Hardware Splicer"].filter(Boolean).join(" · "); }, [place.tool, subject?.title]);
 
   const versions = useMemo(() => families(list.builds).find((v) => v.some((b) => b.id === place.id)) ?? [], [list.builds, place.id]);
-  const describe = (seed = null) => { setForm((f) => ({ seed: seed ? { ...seed, nonce: Date.now() } : f.seed, focus: f.focus + 1 })); go(HOME); };
+  const describe = (seed = null) => { setForm((f) => ({ seed: seed ? { ...seed, nonce: Date.now() } : f.seed, focus: f.focus + 1 })); go({ at: "new" }); };
   const toProjects = () => {
     if (place.at === "home") { const el = document.getElementById("my-projects"); el?.scrollIntoView?.({ block: "start", behavior: "smooth" }); }
     else go(HOME);
@@ -151,11 +161,12 @@ export default function Bench({ onNavigate, onOpenSaved, initialAiSeed, onConsum
           onSaved={() => project.reload().catch((err) => project.setError(err.message))} onOlder={live && onNavigate ? () => onNavigate("advanced") : undefined} />
           : place.at === "project" ? engine === "static" || engine === "offline" ? <div className="bd-page bd-one"><p className="bd-error" role="alert">{engine === "static" ? "Projects open where HS is running. This is a recorded copy." : error}</p></div>
             : <ProjectPage project={project} versions={versions} onOpen={(id) => go({ at: "project", id })} panel={place.panel} doc={place.doc} onRead={onRead} onPanel={onPanel} onTools={() => onTools()} onAgain={(rows) => describe(requestOf(project.build, rows))} />
-          : place.at === "example" ? <ExamplePage kind={place.kind} id={place.id} look={place.look} record={record} boards={records.boards} archive={records.archive} panel={place.panel} doc={place.doc} onRead={onRead} onPanel={onPanel} onTools={onTools} onOpen={openExample} onAll={() => go({ at: "examples" })} />
-          : place.at === "map" ? <DeviceMap id={place.id} />
-          : place.at === "help" ? <Help />
-          : place.at === "examples" ? <ExamplesPage {...records} onOpen={openExample} onReferences={live && onNavigate ? () => onNavigate("library") : undefined} />
-          : <Home engine={engine} list={list} saved={saved} error={error} seed={form.seed} focus={form.focus} jobs={records.jobs} boards={records.boards} onStarted={(id) => go({ at: "project", id })}
+          : place.at === "example" ? <Suspense fallback={<p className="bd-stage-note">Loading…</p>}><ExamplePage kind={place.kind} id={place.id} look={place.look} record={record} boards={records.boards} archive={records.archive} panel={place.panel} doc={place.doc} onRead={onRead} onPanel={onPanel} onTools={onTools} onOpen={openExample} onAll={() => go({ at: "examples" })} /></Suspense>
+          : place.at === "new" ? <NewProject designers={list.designers} takes={list.takes} startAt={list.can_start_at} seed={form.seed} focus={form.focus} live={live} maps={maps} onStarted={(id) => go({ at: "project", id })} />
+          : place.at === "map" ? <Suspense fallback={<p className="bd-stage-note">Loading…</p>}><DeviceMap id={place.id} onStart={live ? describe : undefined} /></Suspense>
+          : place.at === "help" ? <Suspense fallback={<p className="bd-stage-note">Loading…</p>}><Help maps={maps} /></Suspense>
+          : place.at === "examples" ? <Suspense fallback={<p className="bd-stage-note">Loading…</p>}><ExamplesPage {...records} onOpen={openExample} onReferences={live && onNavigate ? () => onNavigate("library") : undefined} /></Suspense>
+          : <Home engine={engine} maps={maps} list={list} saved={saved} error={error} jobs={records.jobs} boards={records.boards} onNew={(s) => describe(s ?? null)}
             onOpen={(id) => go({ at: "project", id })} onOpenSaved={onOpenSaved} onExample={openExample} onExamples={() => go({ at: "examples" })} onTools={() => go({ at: "tools", tool: "check" })} />}
       </main>
     </div>

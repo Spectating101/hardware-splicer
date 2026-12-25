@@ -19,6 +19,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 
+from . import route_table
 from .ai_project_conversation_api import create_ai_project_conversation_router
 from .ai_project_orchestrator_api import create_ai_project_orchestrator_router
 from .ai_project_repair_api import create_ai_project_repair_router
@@ -87,6 +88,7 @@ from .source_conflict_api import create_source_conflict_router
 from .engineering_toolbelt_api import create_engineering_toolbelt_router
 from .bench_api import create_bench_router
 from .builds_api import create_builds_router
+from .work_api import create_work_router
 from .source_storage_operations_api import create_source_storage_operations_router
 from .source_upload_session_api import create_source_upload_session_router
 from .stored_source_parser_api import create_stored_source_parser_router
@@ -98,7 +100,7 @@ def _include_anchored_execution_surface(app: FastAPI, store: ProjectStore) -> No
     app.include_router(router)
     existing = [
         route
-        for route in app.routes
+        for route in route_table.every(app)
         if getattr(route, "path", None) == ENGINEERING_EXECUTION_SAVE_PATH
     ]
     if existing:
@@ -142,6 +144,7 @@ def create_product_app(
     app.include_router(create_donor_router())
     app.include_router(create_engineering_toolbelt_router())
     app.include_router(create_bench_router())
+    app.include_router(create_work_router())
     app.include_router(create_builds_router())
     app.include_router(create_parts_lookup_router())
     app.include_router(create_splice_map_router())

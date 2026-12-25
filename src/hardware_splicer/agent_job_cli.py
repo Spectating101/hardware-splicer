@@ -2,12 +2,14 @@
 
   hs-job new FOLDER "what is wanted" [--have "a dead router: adapter works"] [--budget 1500] [--rules rules.json | --reader]
   hs-job tools find WORDS | show TOOL      hs-job help [TOPIC]      hs-job use TOOL '{"json": "arguments"}'
+  hs-job map-device "Casio XJ-A142" [--look]   have a device HS has no map of looked up (Claude on the owner's plan, ten to forty minutes)
   hs-job price "MOSFET 模組" "蜂鳴器 5V" [--shop ruten|pchome|lcsc]     products with price and page
   hs-job before-buying [DESIGN FOLDER] [--read]                             the last look before money is spent; any folder
   hs-job check [files parts power wiring firmware fit model rules r1 ...]     seconds; where, how far off, what would pass
   hs-job run                               the whole suite; repeats only what the changed files touch
   hs-job dispute r3 "why the test is wrong"      hs-job ruling D1 answer.json --by "who read it" | --ask
   hs-job change "new words" | --replace OLD NEW | --budget N | --rules FILE
+  hs-job set ring.bore=155                 one figure of the design: model, drawings, cutting files, list, guide and checks follow; hs-job sizes
   hs-job review      hs-job reading answer.md --by "who read it"      hs-job answer R1-2 mended|no-fault|left-open "why"
   hs-job picture     hs-job status     hs-job keep --summary "what it is and does"
 
@@ -53,7 +55,12 @@ def _rules(path: str | None) -> dict[str, Any] | None:
 
 
 def _have(rows: list[str]) -> list[dict[str, str]]:
-    return [{"name": name.strip(), "condition": rest.strip()} for name, _, rest in (r.partition(":") for r in rows)]
+    """"Xiaomi 4C = wifi router: adapter works": the thing, what kind it is where its name does not say, and its state."""
+    out = []
+    for name, _, rest in (r.partition(":") for r in rows):
+        name, _, kind = name.partition("=")
+        out.append({"name": name.strip(), "condition": rest.strip(), **({"kind": kind.strip()} if kind.strip() else {})})
+    return out
 
 
 def _reader(wanted: bool) -> Any:
@@ -74,6 +81,8 @@ def _wrong(rows: list[dict[str, Any]]) -> list[str]:
 
 def say_new(o: dict[str, Any]) -> list[str]:
     out = [f"{o['title']}: {o['job']}", f"brief.md ({o['brief_words']} words) is the place to start.", ""]
+    out += [(f"{h['name']}: HS has nothing about a thing of this kind." if h["kind"] == "other" else f"{h['name']}: {h['say']}. {h['note'] if h.get('note') else ''}".strip()) if h["sure"] else f"{h['name']}: HS is not sure what this is. {h['ask']} Say it: --have \"{h['name']} = {h['choices'][0]}: ...\"" if h["choices"] else f"{h['name']}: HS does not know this; its parts and ratings are unknown."
+            for h in o.get("have") or []] + ([""] if o.get("have") else [])
     out += ["HS will test:"] + [f"  {r['id']}: {r['says']}" for r in o["rules"]] if o["rules"] else [f"NO RULES, so nothing the machine does is tested: {o['rules_missing']}.", "Write them (hs-job help rules), then: hs-job change --rules rules.json"]
     out += [f"  not tested: \"{n.get('quote', '')}\" ({n.get('why', '')})" for n in o["not_tested"]]
     out += ["Held to:"] + [f"  {r['says']}" + (f"  [{r['from']}]" if r["from"].startswith("HS") else "") for r in o["limits"]]
@@ -198,14 +207,34 @@ def say_price(o: dict[str, Any]) -> list[str]:
 def say_use(o: dict[str, Any]) -> list[str]:
     if o.get("error"):
         return [f"REFUSED: {o['error']}"]
-    out = [("ok: " if o.get("ok") else "NOT OK: ") + str(o.get("summary") or ""), *(f"  problem: {p}" for p in o.get("problems") or [])]
+    unknown = isinstance(o.get("result"), dict) and o["result"].get("found") is False
+    out = [("ok: " if o.get("ok") else "" if unknown else "NOT OK: ") + str(o.get("summary") or ""), *(f"  problem: {p}" for p in o.get("problems") or [])]
     out += ["wrote: " + ", ".join(o["files_written"])] if o.get("files_written") else []
     body = "\n".join(outline(o.get("result")))
     out += [body if len(body) <= MOST_CHARS else body[:MOST_CHARS].rsplit("\n", 1)[0] + "\n... cut here; --json has all of it"] if body else []
     return [*out, *([f"({o['claim_boundary']})"] if o.get("claim_boundary") else [])]
 
 
-SAY = {"price": say_price, "use": say_use, "new": say_new, "check": say_check, "before-buying": say_before, "run": say_run, "status": say_status, "change": say_change, "reading": say_reading}
+def say_map(o: dict[str, Any]) -> list[str]:
+    from . import map_maker
+
+    return map_maker.say(o)
+
+
+
+def say_set(o: dict[str, Any]) -> list[str]:
+    from . import design_sizes as ds
+
+    return ds.say(o)
+
+
+def say_sizes(o: dict[str, Any]) -> list[str]:
+    from . import design_sizes as ds
+
+    return ds.say_look(o)
+
+
+SAY = {"set": say_set, "sizes": say_sizes, "price": say_price, "use": say_use, "new": say_new, "check": say_check, "before-buying": say_before, "map-device": say_map, "run": say_run, "status": say_status, "change": say_change, "reading": say_reading}
 
 
 # -------------------------------------------------------------------------------------------------------- the command
@@ -223,7 +252,7 @@ def parser() -> argparse.ArgumentParser:
     p = add("new", "make a job folder: a short brief, HS's tests, a machine.json to fill in")
     p.add_argument("folder")
     p.add_argument("goal", help="what is wanted, in plain words, or @file")
-    p.add_argument("--have", action="append", default=[], metavar="NAME[: CONDITION]", help="a thing the person owns; repeat it")
+    p.add_argument("--have", action="append", default=[], metavar="NAME[= KIND][: CONDITION]", help="a thing the person owns, as it is named on it; repeat it. = KIND where HS asks what it is")
     p.add_argument("--budget", type=float, help="NT$ for parts")
     p.add_argument("--title", default="")
     p.add_argument("--rules", metavar="FILE", help="what the machine must do, as hs-job help rules says ('-' reads it from the pipe)")
@@ -238,6 +267,10 @@ def parser() -> argparse.ArgumentParser:
     p = add("use", "run one of HS's tools on this job")
     p.add_argument("tool")
     p.add_argument("args", nargs="?", default="{}", help="JSON, or @file.json")
+    p = add("map-device", "have a device HS has no map of looked up: what is inside, what each part needs, what it runs without, what it can become. A fresh Claude reads the maker's papers, teardowns and forums on the owner's plan, where he turned that on")
+    p.add_argument("name", help="the name and number on the device")
+    p.add_argument("--kind", default="", help="what it is, where its name does not say (projector, phone ...)")
+    p.add_argument("--look", action="store_true", help="only say how far it is")
     p = add("price", "real products with price and page, for several things at once")
     p.add_argument("words", nargs="+", help="each in quotes; Chinese words find more")
     p.add_argument("--shop", default="ruten", choices=("ruten", "pchome", "lcsc"))
@@ -263,10 +296,13 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--replace", nargs=2, metavar=("OLD", "NEW"))
     p.add_argument("--budget", type=float)
     p.add_argument("--title", default="")
-    p.add_argument("--have", action="append", metavar="NAME[: CONDITION]", help="what the person owns, the whole list anew")
+    p.add_argument("--have", action="append", metavar="NAME[= KIND][: CONDITION]", help="what the person owns, the whole list anew")
     p.add_argument("--rules", metavar="FILE", help="rules for the whole new request, or for the new words only")
     p.add_argument("--rules-by", default="")
     p.add_argument("--reader", action="store_true", help="have a model read the new request")
+    p = add("set", "change a figure of the design (sizes.json) and make all that hangs on it again; any folder, no job needed")
+    p.add_argument("figures", nargs="*", metavar="NAME=FIGURE", help="none: make everything again as the file has it")
+    add("sizes", "the figures of the design, what follows from them, and which pieces are not in the file yet")
     p = add("review", "write the pack for a reader who did not design this")
     p.add_argument("--ask", metavar="WHO", nargs="?", const=rl.BEST, help="have HS ask instead: the best it can reach, or claude, opus, neon, helium")
     p.add_argument("--anyway", action="store_true", help="although the design fails its suite")
@@ -309,6 +345,16 @@ def do(ns: argparse.Namespace) -> Any:
         return hlp.use(ns.job, ns.tool, _json_arg(ns.args))
     if ns.do == "price":
         return {"asked": {w: hlp.use(ns.job, "hs_price_parts", {"query": w, "limit": ns.limit, **({"shop": ns.shop} if ns.shop != "lcsc" else {})}) for w in ns.words}}
+    if ns.do == "map-device":
+        from . import map_maker
+
+        if ns.look:
+            return map_maker.look(ns.name)
+        try:
+            # it stays until it is done: the reading lives in this program
+            return map_maker.start(ns.name, ns.kind or None, wait_s=3 * map_maker.TIMEOUT_S)
+        except ValueError as exc:
+            raise aj.JobError(str(exc)) from None
     if ns.do == "check":
         return checks.check(ns.job, ns.what)
     if ns.do == "before-buying":
@@ -336,6 +382,17 @@ def do(ns: argparse.Namespace) -> Any:
         return rl.ruling(ns.job, ns.case, _file(ns.answer or "-"), ns.by)
     if ns.do == "change":
         return aj.change(ns.job, add=ns.words, replace=tuple(ns.replace) if ns.replace else None, budget_ntd=ns.budget, have=_have(ns.have) if ns.have else None, rules=_rules(ns.rules), rules_by=ns.rules_by, reader=_reader(ns.reader), title=ns.title)
+    if ns.do in ("set", "sizes"):
+        from . import design_sizes as ds
+
+        try:
+            if ns.do == "sizes":
+                return ds.look(ns.job)
+            if odd := [f for f in ns.figures if "=" not in f]:
+                raise ds.SizesError(f"'{odd[0]}': write it as ring.bore=155")
+            return ds.change(ns.job, dict(f.split("=", 1) for f in ns.figures))
+        except (ds.SizesError, RuntimeError, TimeoutError) as exc:
+            raise aj.JobError(str(exc)) from None
     if ns.do == "review":
         out = rl.review(ns.job, ns.anyway)
         if ns.ask:

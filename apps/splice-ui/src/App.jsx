@@ -86,7 +86,7 @@ function SceneManifests({ onOpenScene }) {
   </section>;
 }
 
-function AdvancedHub({ onExamples, onLab, onOpenScene }) {
+function AdvancedHub({ onExamples, onLab, onOpenScene, onShow }) {
   return (
     <section className="card advanced-hub" data-testid="advanced-hub">
       <h1>Developer screens</h1>
@@ -102,6 +102,8 @@ function AdvancedHub({ onExamples, onLab, onOpenScene }) {
           <strong>Interface Lab</strong>
           <span>Integration adapters, netlist fixtures, and design-preview probes.</span>
         </button>
+        {[["nav-sortcell", "Sorting workcell", VIEWS.sortcell], ["nav-complete-assembly", "Full CAD assembly reference", VIEWS.reference], ["nav-product-explorer", "Product explorer", VIEWS.showcase]].map(([id, name, view]) => (
+          <button key={id} type="button" className="fixture-card" onClick={() => onShow(view)} data-testid={id}><strong>{name}</strong><span>Shows something only where its CAD files were added to this build.</span></button>))}
       </div>
       {onOpenScene && <SceneManifests onOpenScene={onOpenScene} />}
     </section>
@@ -382,16 +384,6 @@ export default function App() {
     if (exampleId) setSelectedExampleId(exampleId);
   };
 
-  const handleQuickDemo = () => {
-    const ex =
-      examples.find((r) => r.id.includes("physical_pan_tilt")) ||
-      examples.find((r) => r.id.includes("money_pan_tilt")) ||
-      examples.find((r) => r.id.includes("vibe_enabot_lite")) ||
-      examples.find((r) => r.id.includes("robot_drive_brief")) ||
-      examples[0];
-    if (ex?.intake) startBuild(ex.intake, { exampleId: ex.id, route: "splice" });
-  };
-
   const openStudioProject = async ({ composeResult, drc }) => {
     const buildDir = drc?.outDir || composeResult?.out_dir;
     if (!buildDir) return;
@@ -476,7 +468,7 @@ export default function App() {
       />
       <Toast message={toast} onDismiss={() => setToast("")} />
 
-      <TopBar onProjects={goHome} onExamples={() => navigate({ view: VIEWS.bench, search: "?view=examples" })} onNew={goHome}
+      <TopBar onProjects={goHome} onExamples={() => navigate({ view: VIEWS.bench, search: "?view=examples" })} onNew={() => navigate({ view: VIEWS.bench, search: "?view=new" })}
         note={!health && loadError ? "HS is not running" : session.projectId && persistenceNote(session)} />
 
       <main className="main">
@@ -485,12 +477,6 @@ export default function App() {
             <Suspense fallback={null}>
               <ReferenceDesigns online={health?.ok} busy={creatingDigital} onStart={startDigitalProject} />
             </Suspense>
-            <section className="card"><h2>More to look at</h2><div className="hero-actions">
-              <button className="secondary" data-testid="nav-sortcell" onClick={() => setView(VIEWS.sortcell)}>Sorting workcell</button>
-              <button className="secondary" data-testid="nav-complete-assembly" onClick={() => setView(VIEWS.reference)}>Full CAD assembly reference</button>
-              <button className="secondary" data-testid="nav-product-explorer" onClick={() => setView(VIEWS.showcase)}>Product explorer</button>
-              <button className="secondary" onClick={handleQuickDemo} disabled={!health?.ok}>Quick demo</button>
-            </div></section>
           </div>}
 
           {view === VIEWS.showcase && <Suspense fallback={null}><ProductShowcase /></Suspense>}
@@ -560,6 +546,7 @@ export default function App() {
               onExamples={() => setView(VIEWS.example)}
               onLab={() => setView(VIEWS.lab)}
               onOpenScene={openScene}
+              onShow={setView}
             />
           )}
 

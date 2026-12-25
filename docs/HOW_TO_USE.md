@@ -17,12 +17,18 @@ Open one under **My projects**.
 ## Make a new one
 
 1. Type what you want on the first page. One rough sentence is enough, in any language.
-2. Add what you have, and what is wrong with it.
+2. Add what you have, by the name on it ("Xiaomi 11 Lite 5G", "Epson L3110"), and what is wrong with it. HS says what it takes it for; where the name leaves that open it asks. Put it right there if it is wrong.
 3. Press **Design it**. HS writes down what it understood. Change any line that is wrong; the design then starts again with your words. Sometimes it asks a question first.
 4. You can leave the page. A design takes about an hour, and longer when the free accounts are busy. What is being made, and what waits for you, stands on the first page.
 5. "It passes HS's tests" is a good sign, not a promise. Before you buy anything, read what is **not tested** and what the second reader found.
 
 A design that does not pass yet stands under the drafts. **Go on with this one** lets a designer work on it further.
+
+## Start from an old device
+
+HS has maps of some devices: what is inside, what each part needs to work elsewhere, what it runs without, and what others made of it, each with where that comes from. They are listed on the first page and at the foot of this one. **Start from this**, on a map or on one of the things it can become, fills in the form for you.
+
+A device without a map can be looked up: name it with its model number under what you have, and press **Have it looked up**. Claude reads the maker's papers, teardowns and forums for ten to forty minutes on your own plan, and only when you press it. Such a map says wherever it is used that HS made it and that nobody checked it.
 
 ## Let a strong agent do it
 

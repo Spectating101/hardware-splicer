@@ -8,7 +8,7 @@ or over I2C. A cat fountain passed four times that way on 24 Dec 2026, with two 
 For every sensor and switch in ``function.behaviour.signals`` this compares what the part puts on its wire (a level, a contact, a voltage, a pulse, data) with
 what the design declares, and with whether the firmware pulls the pin up. Where a fact comes from, in this order:
 
-1. HS's own library: ``data/part_signals.json`` (one source and its words for each part), then the pins of the two part libraries (I2C and SPI);
+1. HS's own library: ``data/part_signals.json`` (one source and its words for each part), then ``board_facts``, then the pins of the two part libraries (I2C and SPI);
 2. the shop's own title for the part, as the price clerk recorded it: "NPN", "I2C", "low level trigger", "push button";
 3. else the signal is **not shown**. That is never a pass and never an accusation: it is listed with what was not tested.
 
@@ -95,6 +95,21 @@ def title_of(line: dict[str, Any], job: Path | None) -> str:
     return str(line.get("shop_name") or "")
 
 
+def _from_board(text: str, where: str) -> dict[str, Any] | None:
+    """What a sensor of ``board_facts`` puts on its signal wire. Only what one pin says plainly: a voltage, or a pull to ground."""
+    from . import board_facts as bf
+
+    entry = bf.find(text)
+    if entry is None or "sensor" not in entry["what"] and "switch" not in entry["what"] or entry.get("switch"):
+        return None
+    pins = [p for p in entry["pins"] if p["dir"] in ("analog_out", "open_drain") and not p.get("seldom")]
+    if len(pins) != 1 or any(p["dir"] in ("out", "io") for p in entry["pins"]):
+        return None
+    supply = next((p["needs_v"] for p in entry["pins"] if p["dir"] == "power_in" and p.get("needs_v")), None)
+    return {"id": entry["id"], "what": entry["what"], "gives": [{"kind": "analog" if pins[0]["dir"] == "analog_out" else "open_collector", "pin": pins[0]["name"]}], "takes": None, "senses": [], "reach": None, "supply_v": supply, "caution": None,
+            "from": bf.evidence(entry, pins[0]["by"]), "named_in": where}
+
+
 def facts(line: dict[str, Any], title: str = "") -> dict[str, Any] | None:
     """{gives, takes, says, source, reach, caution}, or None when nothing HS knows tells. The shop's title goes first: it is what will arrive."""
     for text, where in ((title, "the shop's title"), (_line_text(line), "the parts list")):
@@ -107,6 +122,8 @@ def facts(line: dict[str, Any], title: str = "") -> dict[str, Any] | None:
                     continue
                 return {"id": p["id"], "what": p["what"], "gives": p["gives"], "takes": (takes or {}).get("active"), "senses": p["senses"], "reach": p.get("reach"), "supply_v": p.get("supply_v"),
                         "caution": p.get("caution"), "from": f"{p['source']['url']}: \"{p['source']['quote']}\"", "named_in": where}
+        if known := _from_board(text, where):
+            return known
         for word in re.findall(r"[A-Za-z]+\d+\w*", text):
             if hit := next((v for k, v in _pins_library().items() if word.lower().startswith(k)), None):
                 return {"id": word, "what": "sensor", "gives": [{"kind": hit[0]}], "takes": None, "senses": [], "from": hit[1], "named_in": where}

@@ -20,7 +20,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-from . import run_cache
+from . import run_cache, splice_facts
 
 SCHEMA = "hardware_splicer.agent_job.v1"
 META, REQUEST, RULES, SPEC, BRIEF, LOG = ".hs-job.json", "request.txt", "rules.json", "function_spec.json", "brief.md", "job_log.jsonl"
@@ -123,7 +123,7 @@ def new(path: Path | str, goal: str, *, have: Any = None, budget_ntd: float | No
     job.mkdir(parents=True, exist_ok=True)
     made = ptj.scaffold_job(text, job, name=title or builds._title(goal), budget_ntd=budget_ntd, rule_reader=lambda _: said, verify_mutants=self_check)
     (job / REQUEST).write_text(text + "\n", encoding="utf-8")
-    owned = own(job, have_rows)
+    owned = own(job, have_rows, goal)
     if said.get("ran"):
         save(job / RULES, {k: v for k, v in said.items() if k in ("signals", "rules", "main_job", "not_testable", "aside", "read_by")})
     save(job / META, {"schema": SCHEMA, "title": made["title"], "goal": goal, "have": have_rows, "budget_ntd": budget_ntd, "made": time.strftime("%Y-%m-%d %H:%M:%S"),
@@ -137,22 +137,23 @@ def new(path: Path | str, goal: str, *, have: Any = None, budget_ntd: float | No
     mutants = made["mutation_check"] or {}
     return {"job": str(job), "title": made["title"], "ok": bool(made["ok"]), "rules": [{k: r[k] for k in ("id", "says", "quote")} for r in spec.get("rules") or []],
             "not_tested": spec.get("not_checked") or [] if spec else [], "rules_missing": "" if spec.get("rules") else str(said.get("why") or "none of the rules could be used"),
+            "have": [{"name": h["name"], **{k: got[k] for k in ("kind", "say", "sure", "choices", "ask", "note") if k in got}} for h in have_rows for got in [builds.named(h)]],
             "limits": limits(job), "brief_words": len((job / BRIEF).read_text(encoding="utf-8").split()),
             **({"self_check": f"HS's tests caught {mutants.get('caught')} of {mutants.get('total')} planted faults"
                 + ("" if mutants.get("reference_passed") else f", and refused a sound example: {'; '.join(mutants.get('reference_failures') or [])[:300]}")} if mutants else {})}
 
 
-def own(job: Path, rows: list[dict[str, Any]]) -> str:
+def own(job: Path, rows: list[dict[str, Any]], goal: str = "") -> str:
     """What the person has, as the tests and the designer read it; returns the page about it."""
     from . import builds, owned_parts
     from .junk_catalogue import catalogue
 
-    if not rows:
+    if not builds.things_of(rows, goal):
         for name in ("inventory.json", owned_parts.FILE, "owned.md"):
             (job / name).unlink(missing_ok=True)
         return ""
-    save(job / "inventory.json", builds.inventory(rows))
-    things = owned_parts.things(rows, [(builds.match_donor(h["name"]) or {}).get("id") for h in rows])
+    save(job / "inventory.json", builds.inventory(builds.things_of(rows, goal)))
+    things = builds.owned_things(rows, goal)
     save(job / owned_parts.FILE, things)
     return owned_parts.brief(things, catalogue())
 
@@ -198,7 +199,7 @@ def deliverables(job: Path) -> list[tuple[str, str, str]]:
     """(file under design/, what it is, the help topic that says how)."""
     spec = load(job / "job_spec.json") or {}
     domains = set(spec.get("domains") or [])
-    rows = [("machine.json", "parts list, power, size, and how the firmware meets the world; start from machine.example.json", "parts, world"),
+    rows = [("machine.json", "parts list, power, size, and how the firmware meets the world; start from machine.example.json", "parts, world, wiring"),
             ("assembly.md", "first `## What can still go wrong`: the three things most likely to make it fail in reality, each with the cheapest test and what it costs; then how to build it: cutting, wiring pin by pin, first power-up", ""),
             ("test_procedure.md", "what to measure on the first one, with the figures that pass", "")]
     if (load(job / SPEC) or {}).get("rules"):
@@ -206,7 +207,7 @@ def deliverables(job: Path) -> list[tuple[str, str, str]]:
     if "power_battery" in domains:
         rows.append(("electrical/power_path.cir", "the supply as an ngspice deck that measures vout_min and vout_max", "power"))
     if "mcad_enclosure" in domains:
-        rows.append(("cad/assembly.step", "the whole machine as a model, made with hs_machine_model", "model"))
+        rows.append(("cad/assembly.step", "the whole machine as a model: a quick sketch with hs_machine_model while parts still change, the finished one drawn by a script of your own that stays beside it", "model"))
     if spec.get("form"):
         rows.append(("form.md", "the real product it follows, and what it gives up", "form"))
     if any(d in domains for d in ("ecad_pcb", "mcu_rp2040", "cm5_carrier")):
@@ -222,6 +223,8 @@ def write_brief(job: Path, owned: str = "") -> None:
     out = [f"# {spec.get('title') or 'Job'}", "", "## What is asked", "", *("> " + line for line in str(spec.get("prompt") or "").splitlines() if line.strip()), ""]
     if meta.get("have"):
         out += ["What they own is used first, on figures they can measure (`hs-job help owned`).", ""]
+    if facts := splice_facts.section(load(job / "owned.json") or {}):
+        out += [facts.strip(), ""]
     out += ["## What HS will test", "", "Only the program, the fit, the prices and the power. Passing says little about whether the thing works: name what is most likely to make it fail (physics, the inside of an old device, a shop part, the person) and try that first, by your own simulation if need be.", ""]
     if fn.get("rules"):
         out += [f"HS compiles the firmware and runs it in a simulated machine: it presses the buttons (with bounce), moves the quantities, and looks at the outputs. Rules read from the request by {meta.get('rules_by') or 'the designer'}:", ""]
@@ -273,7 +276,8 @@ def example(job: Path) -> dict[str, Any]:
          **({"owned": "own-1", "source": "donor:own-1"} if (job / "owned.json").is_file() else {"donor": "id from hs_junk_lookup", "source": "donor:<id>", "provides": "key from the donor", "requires": {}}),
          "feeds": {"rail": "5V", "a": None, "basis": ""}, "measure": [{"what": "", "unit": "mm", "assumed": None, "works_from": None, "works_to": None, "how": ""}]},
         {"part_number": "MADE-UP-PRICE", "item": "a share of a pack, or made to order", "maker": "", "qty": 1, "unit_price_ntd": None, "price_basis": "estimate", "estimate_why": "what the figure rests on"}],
-        "salvage_rejected_because": "only if nothing is salvaged"}
+        "salvage_rejected_because": "only if nothing is salvaged",
+        "connections": []}
     if "power_battery" in domains or "max_load_w" in c:
         out["power_budget"] = {"sustained_load_w": None, "peak_load_w": None, **({"usable_energy_wh": None, "boost_efficiency": None} if "min_runtime_h" in c else {}), "basis": ""}
     if "thermal" in domains:
@@ -466,10 +470,10 @@ def change(path: Path | str, *, add: str = "", replace: tuple[str, str] | None =
         else:
             (job / SPEC).unlink(missing_ok=True)
     (job / REQUEST).write_text(text + "\n", encoding="utf-8")
-    if reading.get("rules"):
+    if any(reading.get(k) for k in ("rules", "main_job", "not_testable")):  # where nothing can be tested, who set it aside and why is still to be known
         save(job / RULES, reading)
     stood = rulings.apply_again(job)
-    owned = own(job, have_rows)
+    owned = own(job, have_rows, goal)
     save(job / META, {**meta, "goal": goal, "budget_ntd": budget, "have": have_rows, **({"rules_by": rules_by} if rules_by else {}),
                       "changes": [*(meta.get("changes") or []), {"at": time.strftime("%Y-%m-%d %H:%M:%S"), "from": old_text, "to": text}]})
     write_brief(job, owned)
@@ -560,7 +564,7 @@ def renumber(spec: dict[str, Any] | None, old: list[dict[str, Any]]) -> None:
 
 def standing(path: Path | str) -> dict[str, Any]:
     """What has been shown of the design as it is now, in the words of the kept-project contract: reviewed, design or unfinished."""
-    from . import agent_job_rulings as rulings
+    from . import agent_job_rulings as rulings, not_finished, price_evidence
 
     job = folder(path)
     mark, tests = design_mark(job), tests_mark(job)
@@ -579,6 +583,8 @@ def standing(path: Path | str) -> dict[str, Any]:
         why.append("HS's own test files were changed by hand")
     if not (load(job / SPEC) or {}).get("rules") and not (load(job / SPEC) or {}).get("class"):
         why.append("no rule says what the machine must do, so nothing was tested of it")
+    if gone := not_finished.without_product(bom_of(load(job / "design/machine.json") or {}), *price_evidence.recorded(job)):
+        why.append(f"nobody has found {'this part' if len(gone) == 1 else 'these parts'} for sale, and it does not work without: {'; '.join(p['part'] for p in gone)}")
     passed = bool(result.get("ok")) and current and not touched_by_hand(job)
     if passed and not why:
         state = "reviewed" if review["done"] else "design"
@@ -596,5 +602,11 @@ def standing(path: Path | str) -> dict[str, Any]:
     if state != "unfinished" and result.get("risks"):  # before all that passed
         why.insert(0, "not covered by any test of HS: " + "; ".join(r.split(" -> ")[0].rstrip(".") for r in result["risks"][:3]))
     says = {"reviewed": "Reviewed, not built", "design": "Passes HS's tests, not reviewed, not built", "unfinished": "Not finished"}[state]
+    if state == "design":  # it passes, and what is known all the same is said in the same line
+        known, untried = len(review.get("open_blocking") or []), not_finished.main_job(result.get("report") or {})
+        if known:
+            says = f"{known} serious fault{'' if known == 1 else 's'} known, not built"
+        elif untried:
+            says = "Passes HS's tests but its main job was not tested, not reviewed, not built"
     return {"state": state, "says": says, "why": "; ".join(w for w in why if w) or "the whole suite passes and a reader who did not design it has no open objection", "tests_pass": passed, "current": current,
             "last_run": {k: result.get(k) for k in ("at", "ok", "seconds", "kept", "done")} if result else None, "review": review, "set_aside": aside, "nothing_built": NOTHING_BUILT}

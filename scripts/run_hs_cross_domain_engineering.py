@@ -54,7 +54,7 @@ def run_case(case_name:str, root:Path):
     case=CASES[case_name]
     project_id=case['id']
     store=ProjectStore(root/'store')
-    client=TestClient(create_product_app(store))
+    client=TestClient(create_product_app(store), base_url="http://127.0.0.1")
     if (store.root/project_id/'project.json').exists():
         raise ValueError('refusing to overwrite existing trial project; use new root')
     initial={'projectId':project_id,'projectName':project_id,'mission':case['mission'],

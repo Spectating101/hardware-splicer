@@ -1,5 +1,5 @@
 /** What another assistant needs to know about the thing that is open, in plain lines. */
-export function buildContextPrompt({ tab, job, preflight, project, boardName, question }) {
+export function buildContextPrompt({ tab, job, preflight, project, boardName, question, words }) {
   const parts = [`Hardware Splicer context (${tab || "workbench"}):`];
   if (tab === "preflight" && preflight?.report) {
     const r = preflight.report;
@@ -20,6 +20,7 @@ export function buildContextPrompt({ tab, job, preflight, project, boardName, qu
     if (project.wrong?.length) parts.push("What is wrong:", ...project.wrong.slice(0, 8).map((w) => `- ${w}`));
     if (project.not_tested?.length) parts.push("Not tested:", ...project.not_tested.slice(0, 8).map((w) => `- ${w}`));
     if (project.files?.length) parts.push(`Files: ${project.files.slice(0, 30).join(", ")}`);
+    if (words) parts.push("\nWhat the files say:\n", words);
   } else if (boardName) {
     parts.push(`Design-loop board: ${boardName}`);
   }

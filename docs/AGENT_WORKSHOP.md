@@ -14,8 +14,20 @@ alias hs-job='python -m hardware_splicer.agent_job_cli'
 Python 3.11 or later. The outside tools (arduino-cli, the AVR simulator, a CAD Python, ngspice, Blender) come from `hs-tools`;
 `hs-job` finds them by itself. What is missing is said in the answer and never counted as a pass.
 
-Over MCP: `python -m hardware_splicer.mcp_server --workshop` lists eleven tools, `hs_job_new` to `hs_job_keep`, which do what the
+Over MCP: `python -m hardware_splicer.mcp_server --workshop` lists twelve tools, `hs_job_new` to `hs_job_keep`, which do what the
 commands below do. Every other HS tool is found with `hs_job_tools` and run with `hs_job_use`.
+
+## Working in a project together with the person
+
+A project open in the app can be worked on live: the person writes, points at a part, stops and goes on, and sees each file as it is saved. HS owns the desk (a copy of the
+project), the conversation, the events and the memory; the agent is a plug (`work_agents.py`), and another one can take over in the middle.
+
+- **An agent HS starts** runs behind two walls (`work_wall.py`): it writes on the desk and in a scratch folder, reads the system and HS, has the web for reading, and sees nothing else of the
+  person's disk, no login and no key. It has a real shell with every tool of `hs-tools`, and skills under `/hs/skills`. `hs-ask check`, `look-over`, `map "NAME"` and `judged` ask HS outside.
+- **An agent in your own terminal** joins with `python -m hardware_splicer.work_outside BUILD come --who "Name"`, or `hs_work` over MCP: the answer names the desk. Then `say`, `do`, `did`, `go`; every
+  answer has what the person wrote meanwhile. It keeps the rights it has; HS's walls are not round it.
+
+What lies on the desk becomes the project only when the person keeps it. HS then writes standing, tests and reviews itself: what passed on the version before is "not tested" on the changed one.
 
 ## What HS does not test
 
@@ -45,6 +57,11 @@ hs-job new ~/jobs/lamp "A bedside lamp that comes on slowly over 20 s when I tap
 This makes the folder in about ten seconds. Read `brief.md` (two pages): what is asked, what is tested, what cannot be, where things go.
 Every figure HS assumed is marked as HS's own.
 
+Give each thing under `--have` the name that stands on it ("Xiaomi 11 Lite 5G", "Epson L3110"). The answer says what HS took it for; where the name leaves the kind open it says
+"not sure" and never guesses: then say it, `--have "Xiaomi 4C = wifi router: dead"`. Where HS has a map made on that very model, the brief holds its figures with their sources, and HS's tests
+hold the parts list to them. For a device without a map, `hs-job map-device "Casio XJ-A142"` (`hs_job_map_device`) has a fresh Claude look it up on the owner's plan, where he turned that on, in ten to forty
+minutes; the map says of itself that nobody checked it.
+
 **2. Design.** Everything goes under `design/`. Copy `machine.example.json` to `design/machine.json` and fill it in: it has every field and
 every signal name this job needs.
 
@@ -61,6 +78,7 @@ Salvage first: a part from a dead device, then a bought one, then a made one. Ta
 **3. Check as you go.** Seconds, and each answer names the thing, where it is, how far off, and what would pass.
 
 ```bash
+hs-job help wiring                # write which pin goes to which; HS knows the volts of some 80 boards
 hs-job check                      # files, parts, power, wiring, firmware, fit, model, guide
 hs-job check wiring firmware      # just these
 hs-job check r2                   # one rule in the simulator, with its moments: what HS did, what the machine did, when
@@ -83,6 +101,11 @@ true standing (a finished design made without `hs-job` goes in with `hs-project 
 
 **When the request changes midway:** `hs-job change "It should also beep"`, or `--replace "30 minutes" "20 minutes"`, `--budget 800`, `--rules new.json`.
 It says which rules are new, changed or gone, which files speak of them, and which of the new words no rule covers yet.
+
+**When one size changes:** `hs-job set ring.bore=155`. For that the design keeps its pieces and sizes in one file, `sizes.json`: named figures, formulas that follow from them, and the
+pieces. HS makes the 3D model, dimensioned drawings, cutting list and cutting files, the lines of the parts list that hang on a size, the marked figures in the guide and the checks from it,
+and says what changed, what no longer fits and which sentences still name the old figure. It works on any folder, also one that no job made, and piece by piece: what is not in the
+file stays as it is. `hs-job help sizes` has the form, `hs-job sizes` lists the figures. A price seen for another size becomes an estimate, and a design that was read before the change is unfinished again.
 
 ## What the words mean
 

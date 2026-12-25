@@ -34,8 +34,21 @@ def client(tmp_path, monkeypatch):
     return TestClient(app)
 
 
+def with_products(design):
+    """The kept design's links were searches; here every part has a page of its own, so that nothing but what a test says is open."""
+    at = design / "machine.json"
+    machine = json.loads(at.read_text())
+    for line in machine["bom"]:
+        if str(line.get("origin")) != "salvaged":
+            line.update(source="https://www.ruten.com.tw/item/show?22150464310873")
+            line.pop("price_basis", None)
+    machine["buy_instead"] = {"searched": ["curtain motor"], "found": []}  # the question every designer is asked first, answered
+    at.write_text(json.dumps(machine))
+
+
 def designs(ws, prompt):
     shutil.copytree(DESIGN, ws / "design", dirs_exist_ok=True)
+    with_products(ws / "design")
     return {"ok": True, "seconds": 1, "said": "done"}
 
 
@@ -586,12 +599,14 @@ def _until_stage(build_id, stage, most=120):
 
 
 def test_faults_the_second_reader_left_can_be_mended_from_there(client):
-    state = builds.start({"goal": "open my curtains"}, reader=lambda text: {"ran": True, "facts": []}, designer=designs, reviewer=lambda view, q, by: ("Gemini Helium", "Blocking: 0"), wait=True)
-    record = builds.receipts()._path(state["id"])
-    data = json.loads(record.read_text())
-    data["result"]["review"]["blocking"] = 2
-    record.write_text(json.dumps(data))
-    told = build_flow.status(data)
-    assert "still sees 2 faults" in told["says"] and told["do"][0] == "now"
+    found = [2]
+    said = lambda view, q, by: ("Gemini Helium", "Blocking: 2\n\n1. **The cord can catch a child.** It hangs free.\n2. **The motor stalls.** 0.2 Nm is asked.\n" if found[0] else "Blocking: 0")  # noqa: E731
+    state = builds.start({"goal": "open my curtains"}, reader=lambda text: {"ran": True, "facts": []}, designer=designs, reviewer=said, wait=True)
+    got = client.get(f"/v1/builds/{state['id']}").json()
+    told = got["status"]
+    assert told["kind"] == "unfinished" and "2 serious faults are known" in told["says"] and "passes HS's tests" not in told["says"] and told["do"][0] == "now"
+    assert [f["says"] for f in got["reading"]["open"]] == ["The cord can catch a child.", "The motor stalls."] and got["reading"]["readings"] == 4
+    found[0] = 0
     assert client.post(f"/v1/builds/{state['id']}/now").status_code == 200
-    assert _until(state["id"], "done")["result"]["review"]["blocking"] == 0
+    done = _until(state["id"], "done")
+    assert done["result"]["review"]["blocking"] == 0 and build_flow.status(done)["says"].startswith("Finished")

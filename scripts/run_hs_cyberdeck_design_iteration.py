@@ -12,7 +12,7 @@ from hardware_splicer.project_store import ProjectStore
 root=Path('/tmp/hs-cross-domain-20261021')
 store=ProjectStore(root/'store')
 project='hs-flex-cyberdeck'
-client=TestClient(create_product_app(store))
+client=TestClient(create_product_app(store), base_url="http://127.0.0.1")
 revision=store.load_latest_with_recovery(project)['revision']
 mission=('Continue the same actual Linux cyberdeck engineering objective. The registered KiCad board and '
          'front-case mesh have been analyzed. We need a NEW physical-design artifact rather than another '

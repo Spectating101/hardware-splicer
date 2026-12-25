@@ -3,8 +3,9 @@ import { bundleUrl, restoreVersion } from "./buildsApi.js";
 import { BuyCheck } from "./BuyCheck.jsx";
 import { day } from "./buildWords.js";
 import { StartingFrom } from "./DeviceMap.jsx";
-import { Frame, Standing } from "./Frame.jsx";
-import { Gallery } from "./Gallery.jsx";
+import { Desk } from "./Desk.jsx";
+import { About } from "./deskContext.jsx";
+import { Standing } from "./Frame.jsx";
 import { Guide, nextStep, readDone } from "./Guide.jsx";
 import { Icon } from "./icons.jsx";
 import { Files } from "./ProjectPanels.jsx";
@@ -68,7 +69,7 @@ function KeptTests({ project, links, onRead }) {
       {failed > 0 && <section><h3>Does not check out</h3><TestList links={links} rows={by("failed")} /></section>}
       {open > 0 && <section><h3>Not tested</h3><TestList links={links} rows={by("not_tested")} /></section>}
       {worked > 0 && <section><h3>Checks out</h3><TestList links={links} rows={by("passed")} /></section>}
-      <section><h3>Who read it a second time</h3>{project.reviews.length === 0 ? <p>Nobody yet.</p> : <ul className="bd-reviews">{project.reviews.map((r, i) => <li key={i}>
+      <section><h3>Who read it a second time</h3>{project.reviews.length === 0 ? <p>Nobody has read this design a second time.</p> : <ul className="bd-reviews">{project.reviews.map((r, i) => <li key={i}>
         <div><strong>{r.by}</strong><span>{day(r.on)}</span></div><p>{r.verdict}</p>
         {r.found != null && <p className="bd-quiet">{r.found === 0 ? "Found nothing wrong." : `Found ${count(r.found, "problem")}${r.fixed != null ? `, ${r.fixed === r.found ? r.found === 1 ? "now mended" : "all mended" : `${r.fixed} mended, ${r.found - r.fixed} still open`}` : ""}.`}</p>}
         {r.path && READS.test(r.path) && <button type="button" className="bd-link" onClick={() => onRead(r.path)}>Read the review</button>}</li>)}</ul>}</section>
@@ -86,7 +87,7 @@ export function firstSentence(text, long = 150) {
 
 function OpenPoint({ says, blocks, links }) {
   const [first, rest] = firstSentence(says);
-  return <li data-blocks={blocks || undefined}>{rest ? <details><summary><span>{first}</span></summary><p>{named(rest, links)}</p></details> : <span>{named(first, links)}</span>}</li>;
+  return <li data-blocks={blocks || undefined}>{rest ? <details><summary><span>{first}</span></summary><p>{named(rest, links)}</p></details> : <span>{named(first, links)}</span>}<About says={says} /></li>;
 }
 
 /** What nobody knows yet: what has to be settled before anything is built, then what can wait. */
@@ -109,6 +110,7 @@ function KeptOverview({ build, project, files, links, onPanel, onAgain }) {
     <>
       <p className="bd-says">{project.summary}</p>
       {project.standing.why && <p className="bd-quiet">{sentence(project.standing.why)}</p>}
+      <p className="bd-quiet">{build.reading?.says ?? (project.reviews.length ? "" : "Nobody has read this design a second time.")}</p>
       <Open open={project.open} links={links} />
       <ul className="bd-goes">{goes.map(([key, name, line]) => <li key={key}><button type="button" onClick={() => onPanel(key)}><strong>{name}</strong><span>{line}</span><Icon name="chevron" size={14} /></button></li>)}</ul>
       {project.goal && <section><h3>What you asked for</h3><p>{project.goal}</p><StartingFrom have={have} maps={build.maps} /></section>}
@@ -128,9 +130,10 @@ function Older({ build, newest, onOpen }) {
 }
 
 /** A finished design made outside HS's own designers: what it is, what is still open, and how to build it. */
-export function KeptPage({ build, made, action, newest, onOpen, panel, onPanel, onTools, onRead, onAgain }) {
+export function KeptPage({ build, made, action, newest, onOpen, panel, onPanel, onTools, onRead, onAgain, onSaved }) {
   const { project } = made;
-  const [show, setShow] = useState(null);
+  const [show, setShow] = useState(null); // without a model the large view follows the step
+  const [step, setStep] = useState(null); // the step that stands open, so that the model shows what is mounted by then
   const pictures = useMemo(() => {
     const listed = new Set(project.pictures.map((p) => p.path));
     return [...project.pictures, ...project.steps.filter((s) => s.picture && !listed.has(s.picture) && listed.add(s.picture)).map((s) => ({ path: s.picture, caption: s.title, kind: "drawing" }))];
@@ -143,14 +146,16 @@ export function KeptPage({ build, made, action, newest, onOpen, panel, onPanel, 
   const hands = project.tests.filter((t) => t.result === "not_tested");
   const panels = [
     ["overview", "Overview", <KeptOverview build={build} project={project} files={made.files} links={toStep} onPanel={onPanel} onAgain={onAgain} />],
-    ["parts", "Parts and cost", <>{project.parts.length > 0 && <BuyCheck id={build.id} files={made.files} onRead={onRead} />}<KeptParts project={project} /></>],
-    ["steps", "Build steps", project.steps.length ? <Guide name={project.slug ?? build.id} id={build.id} steps={project.steps} links={links} ask={ask} onShow={(path) => setShow({ path })}
+    ["parts", "Parts and cost", <KeptParts project={project} />],
+    ["steps", "Build steps", project.steps.length ? <Guide name={project.slug ?? build.id} id={build.id} steps={project.steps} links={links} ask={ask} onAt={setStep} onShow={project.models.length ? undefined : (path) => setShow({ path })}
       end={hands.length > 0 && <section><h3>Now try what nobody has tested</h3><TestList rows={hands} /></section>} /> : <p className="bd-quiet">Nobody has written the steps down yet.</p>],
     ["tests", "Tests", <KeptTests project={project} links={toStep} onRead={onRead} />],
+    ["buy", "Before I buy", project.parts.length > 0 ? <BuyCheck id={build.id} files={made.files} onRead={onRead} /> : <p className="bd-quiet">There is no parts list to check yet.</p>],
     ["files", "Files", <Files store={ofBuild(build.id)} bundle={bundleUrl(build.id)} files={made.files} names={names} onRead={onRead} />],
   ];
   const older = newest && newest !== build.id;
   if (older) panels[0][2] = <><Older build={build} newest={newest} onOpen={onOpen} />{panels[0][2]}</>;
-  return <Frame key={build.id} title={build.title} action={action} standing={<Standing of={build} made={made} />} panels={panels} panel={panel} onPanel={onPanel} onTools={onTools} foot={made.claim_boundary}
-    look={<Gallery id={build.id} title={build.title} pictures={pictures} models={project.models} show={show} />} />;
+  return <Desk key={build.id} build={build} made={made} title={build.title} action={action} standing={<Standing of={build} made={made} />} panels={panels} panel={panel} onPanel={onPanel} onTools={onTools} onSaved={onSaved} onOpen={onOpen} foot={made.claim_boundary}
+    pictures={pictures} show={show} step={step} onAgain={onAgain} steps={project.steps} guide={project.slug ?? build.id} onStep={(step) => { setAsk({ step }); onPanel("steps"); }}
+    howFar={<div className="bd-drawn"><div className="bd-far"><h2>There is no picture of this one</h2><p>What it does have is under Files.</p></div></div>} />;
 }

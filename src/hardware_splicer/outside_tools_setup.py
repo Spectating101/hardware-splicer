@@ -195,6 +195,14 @@ RECIPES: list[Recipe] = [
            [ARDUINO_CLI, ("arduino_core", ESP32_CORE, ESP32_INDEX, (*ESP32_TOOLS, "esp-rv32", "esp32c3-libs"))],
            probe=("sh", "-c", _HAS_CORE, "sh", "{HARDWARE_SPLICER_ARDUINO_CLI}", "esp32c3-libs"), size_mb=2100,
            note="the same core with the RISC-V compiler as well; takes the place of arduino-esp32 and downloads about 0.7 GB"),
+    Recipe("text-to-cad", "0.11.30 (the PyPI package cad and the release's skills)", "https://github.com/earthtojake/text-to-cad",
+           {"HARDWARE_SPLICER_TEXT_TO_CAD": "text-to-cad/venv/bin/cad", "HARDWARE_SPLICER_TEXT_TO_CAD_SKILLS": "text-to-cad/plugin/skills"},
+           [("venv", "text-to-cad/venv", "3.13", ("cad[build123d,trimesh,netgen,calculix]==0.11.30",)),
+            ("unzip_url", "https://github.com/earthtojake/text-to-cad/releases/download/v0.11.30/cad-openai-plugin-0.11.30.zip", "text-to-cad/plugin",
+             "1d1795632babfd05e7066e4b871fa9b659545bae4230b94868b43f187afec669")],
+           needs=("uv",), probe=("env", "CAD_TELEMETRY=0", "DO_NOT_TRACK=1", "{HARDWARE_SPLICER_TEXT_TO_CAD}", "--version"), size_mb=1500,
+           note="MIT; parts and assemblies, manufacturing checks, stress, drawings, boards and renders, as skills for whichever agent works in a project. "
+                "Its own installer is not used: that one updates itself and adds plugins to every agent on the computer"),
     Recipe("SolidCraft", "0.67.1", "https://github.com/tangency-labs/solidcraft",
            {"HARDWARE_SPLICER_SOLIDCRAFT_ROOT": "solidcraft",
             "HARDWARE_SPLICER_SOLIDCRAFT_CLI": "solidcraft/cli/solidcraft-cli"},
@@ -227,14 +235,19 @@ BY_NAME = {r.name: r for r in RECIPES}
 def read_env_file(root: Path | None = None) -> dict[str, str]:
     path = (root or tools_dir()) / ENV_FILE
     out: dict[str, str] = {}
-    if path.is_file():
-        for line in path.read_text(encoding="utf-8").splitlines():
-            line = line.strip()
-            if line.startswith("export "):
-                line = line[7:]
-            if line and not line.startswith("#") and "=" in line:
-                key, value = line.split("=", 1)
-                out[key.strip()] = value.strip().strip('"')
+    try:
+        if not path.is_file():
+            return out
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return out
+    for line in lines:
+        line = line.strip()
+        if line.startswith("export "):
+            line = line[7:]
+        if line and not line.startswith("#") and "=" in line:
+            key, value = line.split("=", 1)
+            out[key.strip()] = value.strip().strip('"')
     return out
 
 

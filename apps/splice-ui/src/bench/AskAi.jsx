@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { askBenchAi, auditBenchJob, readDesign } from "./benchApi.js";
 import { InTheWay } from "./ProjectPanels.jsx";
+import { getWords } from "./buildsApi.js";
 import { buildContextPrompt } from "./askPrompt.js";
 import { Icon } from "./icons.jsx";
 import { Markdown } from "./markdown.jsx";
@@ -10,13 +11,21 @@ import { Markdown } from "./markdown.jsx";
  * question; nothing on this page can reach an account that bills. Without one it writes a prompt for another assistant.
  * It never starts a design: that has one place, the start page.
  */
-export function AskAi({ engine, aiStatus, tab, activeJob, activePreflight, project, selectedBoardName, seed }) {
+export function AskAi({ engine, aiStatus, tab, activeJob, activePreflight, project, build = null, selectedBoardName, seed }) {
   const [question, setQuestion] = useState("");
   const [action, setAction] = useState("ask");
   const [busy, setBusy] = useState(null); // "ask", "read" or "check"
   const [reply, setReply] = useState(null);
   const [copied, setCopied] = useState(false);
   const [checked, setChecked] = useState(null);
+  const [words, setWords] = useState(null); // what the project's files say; the question goes with it
+  useEffect(() => {
+    setWords(null);
+    if (!build || engine !== "connected") return undefined;
+    const ctrl = new AbortController();
+    getWords(build, ctrl.signal).then((w) => { if (!ctrl.signal.aborted) setWords(w); }).catch(() => { /* then the prompt has the names only, and says so */ });
+    return () => ctrl.abort();
+  }, [build, engine]);
 
   useEffect(() => {
     if (!seed) return;
@@ -56,15 +65,15 @@ export function AskAi({ engine, aiStatus, tab, activeJob, activePreflight, proje
     return { tab, selectedBoardName };
   }, [tab, activePreflight, activeJob, project, selectedBoardName]);
 
-  const handoffPrompt = useMemo(() => buildContextPrompt({ tab, job: activeJob, preflight: activePreflight, project, boardName: selectedBoardName,
-    question: question.trim() || "What is still missing, unproven or risky here?" }), [question, tab, activeJob, activePreflight, project, selectedBoardName]);
+  const handoffPrompt = useMemo(() => buildContextPrompt({ tab, job: activeJob, preflight: activePreflight, project, boardName: selectedBoardName, words: words?.text,
+    question: question.trim() || "What is still missing, unproven or risky here?" }), [question, tab, activeJob, activePreflight, project, selectedBoardName, words]);
 
   const run = async (what, call, put) => {
     setBusy(what);
     if (put === setReply) setReply(null);
     try { put(await call()); } catch (err) { setReply({ ok: false, message: err.message }); } finally { setBusy(null); }
   };
-  const ask = (q = question, act = action) => q.trim() && run("ask", () => askBenchAi({ question: q.trim(), action: act, context: contextObj }), setReply);
+  const ask = (q = question, act = action) => q.trim() && run("ask", () => askBenchAi({ question: q.trim(), action: act, context: contextObj, build }), setReply);
 
   const applyPreset = (act, qText) => { setAction(act); setQuestion(qText); };
 
@@ -96,6 +105,8 @@ export function AskAi({ engine, aiStatus, tab, activeJob, activePreflight, proje
         </div>
         <p className="bd-quiet">{!connected || !aiStatus?.configured ? "No AI page is signed in on this machine, so HS writes the prompt and you paste it where you like."
           : answers ? `${aiStatus.answers ?? "Gemini"} answers, ${aiStatus.cost_model}. It can take a few minutes.` : "Every Gemini account is used up for now. Copy the prompt and ask another assistant."}</p>
+
+        {build && <p className="bd-quiet">{words ? `With your question goes what ${words.given.length} of its files say${words.cut.length ? `, ${words.cut.length} of them shortened` : ""}: ${words.given.slice(0, 6).map((p) => p.split("/").pop()).join(", ")}${words.given.length > 6 ? " and more" : ""}. ${words.left_out.length ? "Models, pictures and long lists stay here. " : ""}Where things lie on this computer is taken out.` : "Only the names of its files are known here so far, not what they say."}</p>}
 
         {reply && (
           <div className={`wb-ai-reply${reply.ok ? "" : " is-error"}`} role={reply.ok ? "status" : "alert"}>

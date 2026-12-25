@@ -47,7 +47,7 @@ export function glance(build, made) {
   const c = counts(made);
   const wrong = made.failures?.length || 0;
   return {
-    parts: parts.rows.length ? `${ntd(parts.total_ntd)} to buy${own ? `, ${own} from your things` : ""}` : "None listed yet",
+    parts: parts.rows.length ? `${parts.bill?.delivery_ntd ? `About ${ntd(parts.bill.total_ntd)} with delivery` : `${ntd(parts.total_ntd)} to buy`}${own ? `, ${own} from your things` : ""}` : "None listed yet",
     steps: made.assembly ? `How to put it together${c.assumed ? `, ${c.assumed} to measure first` : ""}` : "None written yet",
     tests: wrong ? `${wrong} still to correct` : c.worked + c.failed ? `${c.worked} worked${c.failed ? `, ${c.failed} did not` : ""}${c.untested ? `, ${c.untested} not tested` : ""}` : "Nothing was run",
     files: made.files.length ? things(made.files.length, "file") : "None yet",
@@ -113,8 +113,21 @@ export function ruling(rule) {
   return `${rule.result === "passed" ? "Did it" : "Did not"}${runs}`;
 }
 
-/** What a second reader made of the design: "clear", "problems", "unread" (asked, but it never read it) or "none" (nobody asked). */
+/** How many serious faults are known in a design as it is now: from its readings, or from a record that has only the last one. */
+export const knownFaults = (build) => build.reading?.known ?? build.known_faults ?? (build.result?.review ?? build.review)?.blocking ?? 0;
+
+/** The seller, the delivery and the budget in one or two sentences. */
+export function costSays(bill) {
+  if (!bill) return "";
+  const { parts_ntd: parts, delivery_ntd: delivery, total_ntd: total, budget_ntd: budget, over_ntd: over, sellers, delivery_estimated: guessed } = bill;
+  const from = `${sellers.length} ${sellers.length === 1 ? "seller" : "sellers"}`;
+  return `${ntd(parts)} for the parts${sellers.length ? ` and ${guessed ? "about " : ""}${ntd(delivery)} for delivery from ${from}${guessed ? guessed === sellers.length ? ", which is an estimate" : `, of which ${guessed} ${guessed === 1 ? "is" : "are"} an estimate` : ""}` : ""}.`
+    + (budget ? over ? ` That is ${ntd(over)} over your ${ntd(budget)}.` : ` That is within your ${ntd(budget)}.` : "");
+}
+
+/** What a second reader made of the design: "clear", "problems", "changed" (read clean, and changed since), "unread" (asked, but it never read it) or "none" (nobody asked). */
 export function reviewed(build) {
+  if (build.reading) return build.reading.readings ? build.reading.known ? "problems" : build.reading.of_this ? "clear" : "changed" : build.reading.tried ? "unread" : "none";
   const review = build.result?.review ?? build.review;
   if (!review) return "none";
   return review.blocking == null ? "unread" : review.blocking > 0 ? "problems" : "clear";
@@ -123,19 +136,21 @@ export function reviewed(build) {
 /**
  * How far a design has been shown to work, in plain words. ``made`` is the opened project's own count; a card has it from the list.
  * Green is for a design with nothing that was asked for left untested. The last level, "Built and tested", is a person's to give
- * and is not given anywhere yet; when it is, it belongs first in this list.
+ * and is not given anywhere yet; when it is, it belongs first in this list. ``faults`` is the number of serious ones known, in every state;
+ * ``draft`` marks a design that HS's own tests do not let through, as against one that is held back by what is known beside them.
  */
 const KEPT = { reviewed: "reviewed", design: "unknown", unfinished: "problems" };
 
 export function outcome(build, made) {
-  if (build.kept) return { tone: KEPT[build.standing?.state] ?? "unknown", label: build.standing?.says || "Not reviewed" };
-  if (build.state === "running") return { tone: "running", label: "Working on it" };
+  if (build.kept) return { tone: KEPT[build.standing?.state] ?? "unknown", label: build.standing?.says || "Not reviewed", settle: made?.project?.open.filter((o) => o.blocks).length ?? build.counts?.blocks ?? 0 };
+  const faults = knownFaults(build);
+  if (build.state === "running") return { tone: "running", label: "Working on it", faults };
   if (build.stage === "question") return { tone: "problems", label: "HS has a question" };
-  if (build.state === "waiting") return { tone: "unknown", label: build.stage === "own_agent" ? "With your own agent" : "Waiting" };
+  if (build.state === "waiting") return { tone: "unknown", label: build.stage === "own_agent" ? "With your own agent" : build.stage === "session" ? "Your turn" : "Waiting", faults };
   if (build.stage === "refused") return { tone: "unknown", label: "HS does not make this" };
   const ok = build.stage !== "stopped" && build.state === "done" && (build.result?.ok ?? build.ok);
-  if (!ok) return { tone: "problems", label: "Not finished" };
-  if (reviewed(build) === "problems") return { tone: "problems", label: "Reviewed: problems found" };
+  if (!ok) return { tone: "problems", label: "Not finished", faults, draft: true };
+  if (faults || (build.unfinished ?? build.open_points?.some((p) => p.blocks))) return { tone: "problems", label: "Not finished", faults };
   if (!(build.tested ?? Boolean(build.tests?.class))) return { tone: "unknown", label: "Not tested" };
   const open = made?.not_tested?.length ?? build.untested ?? 0;
   // the moments HS could try worked, but not the thing the machine is for: that is no "worked"
@@ -144,7 +159,7 @@ export function outcome(build, made) {
 }
 
 /** Whether a design is something to show: it worked as far as it was tried. The rest are drafts. */
-export const stands = (build) => build.kept || build.state === "done" && !["Not finished", "HS has a question", "HS does not make this"].includes(outcome(build).label);
+export const stands = (build) => build.kept || build.state === "done" && !outcome(build).draft && !["HS has a question", "HS does not make this"].includes(outcome(build).label);
 
 /** Where a draft was left, for the list of drafts. */
 export function draftSays(build) {
@@ -156,7 +171,7 @@ export function draftSays(build) {
 
 /** Why a project is not finished: how it ended, where it ended early, and what its tests hold against it. Empty for one that worked. */
 export function whyNot(build, made) {
-  if (build.kept || build.state === "running" || build.stage === "question" || outcome(build, made).label !== "Not finished") return { ended: [], failures: [] };
+  if (build.kept || build.state === "running" || build.stage === "question" || !outcome(build, made).draft) return { ended: [], failures: [] };
   const result = build.result || {};
   const last = [...(build.turns || [])].reverse().find((t) => t.kind === "designer_failed");
   const ended = [];
@@ -188,8 +203,8 @@ export function meaning(build, made) {
   const left = rows.filter((r) => r.measured == null).length;
   const parts = wrong ? ` ${wrong} of your measurements ${wrong === 1 ? "is" : "are"} outside what it was designed for, so it does not hold as it is.`
     : left ? ` It relies on ${things(left, "figure")} only you can measure.` : rows.length ? " Your measurements are all within what it was designed for." : "";
-  const second = { problems: ` A second reader found ${things(build.result?.review?.blocking, "problem")} in it, so do not build it yet.`, clear: " A second reader found nothing that stops it.",
-    unread: " Nobody has read it a second time.", none: " Nobody has read it a second time." }[reviewed(build)];
+  const second = { problems: ` A second reader knows of ${things(knownFaults(build), "serious fault")} in it, so do not build it yet.`, clear: " A second reader found nothing that stops it.",
+    changed: " It has changed since a second reader read it.", unread: " Nobody has read it a second time.", none: " Nobody has read it a second time." }[reviewed(build)];
   return `In simulation, ${does}.${open ? ` ${things(open)} you asked for ${open === 1 ? "was" : "were"} not tested.` : ""}${parts}${second}`;
 }
 

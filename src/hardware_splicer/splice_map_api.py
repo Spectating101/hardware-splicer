@@ -1,11 +1,11 @@
-"""``/v1/splice-maps``: which devices have a map, what one says, and questions to them. Read-only; answers come from ``splice_ask``."""
+"""``/v1/splice-maps``: which devices have a map, what one says, and questions to them. Answers come from ``splice_ask``; ``/making`` has a device looked up (``map_maker``)."""
 from __future__ import annotations
 
 from typing import Any
 
 from fastapi import APIRouter, Body, HTTPException, Query
 
-from . import splice_ask
+from . import claude_designer, device_names, map_maker, splice_ask
 from .splice_map import maps
 
 
@@ -22,7 +22,7 @@ def create_splice_map_router() -> APIRouter:
 
     @router.get("")
     def list_maps() -> dict[str, Any]:
-        return {"maps": [{"id": m["id"], "name": m["name"], "covers": m["covers"], "gives": sorted({g for x in m["modules"] for g in x["gives"]}), "modules": len(m["modules"]),
+        return {"maps": [{"id": m["id"], **({"made_by": m["made_by"]} if m.get("made_by") else {}), "name": m["name"], "start": device_names.start_from(m), "covers": m["covers"], "gives": sorted({g for x in m["modules"] for g in x["gives"]}), "modules": len(m["modules"]),
                           "splices": len(m["splices"]), "open": len(m["open"])} for m in maps().values()]}
 
     @router.get("/ask")
@@ -34,11 +34,42 @@ def create_splice_map_router() -> APIRouter:
         """The fields of the tool ``hs_splice_map``: ask, device, modules, without, model, from_device, want, need."""
         return _answered(question)
 
+    @router.get("/making")
+    def making(name: str = Query(min_length=2, max_length=120)) -> dict[str, Any]:
+        """How far the map of a device is that HS has looked up: {going, failed, made, claude}."""
+        return map_maker.look(name)
+
+    @router.post("/making")
+    def make(asked: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        """Have a device looked up by a fresh Claude, on the owner's plan and only where he turned that on. ``name`` and, where the name does not say it, ``kind``."""
+        name, kind = str(asked.get("name") or "").strip(), str(asked.get("kind") or "") or None
+        if not 2 <= len(name) <= 120:
+            raise HTTPException(status_code=422, detail="Give the name and number that stand on the device.")
+        if why := claude_designer.why_not():
+            raise HTTPException(status_code=409, detail=why)
+        try:
+            return map_maker.start(name, kind, wait_s=1.0)
+        except device_names.KindError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from None
+
+    @router.post("/joins")
+    def joins_before_a_project(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        """{record, have}: what the parts taken so far still need, before there is a project to ask."""
+        from . import builds, splice_joins, splice_record
+
+        have = payload.get("have")
+        if not isinstance(have, list) or len(have) > 40 or not all(isinstance(h, dict) and isinstance(h.get("name"), str) for h in have):
+            raise HTTPException(status_code=422, detail="have must be a list of up to 40 things, each with its name")
+        try:
+            return splice_joins.look(splice_record.checked(payload.get("record") or {}), have, builds.maps_of({"request": {"have": have}}))
+        except splice_record.BadRecord as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
     @router.get("/{device_id}")
     def one(device_id: str) -> dict[str, Any]:
         """The whole map, as it is written."""
         if device_id not in maps():
             raise HTTPException(status_code=404, detail="HS has no splice map of that device.")
-        return maps()[device_id]
+        return {**maps()[device_id], "start": device_names.start_from(maps()[device_id])}
 
     return router

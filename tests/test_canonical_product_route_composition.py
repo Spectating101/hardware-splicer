@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from hardware_splicer import route_table
 from hardware_splicer.extended_product_api import create_extended_product_app
 from hardware_splicer.product_api import create_product_app
 from hardware_splicer.project_store import ProjectStore
@@ -38,12 +39,12 @@ def _api_operation_counts(app) -> dict[tuple[str, str], int]:
 
     FastAPI's OpenAPI builder is the source of truth for path presence. This helper
     separately verifies that no HTTP method/path pair was registered more than once.
-    APIRouter.include_router() flattens API routes onto app.routes, so recursive
-    traversal can double-prefix or otherwise misread Starlette implementation detail.
+    ``route_table`` finds them on every FastAPI: newer ones keep included routers as nodes,
+    and a walk over ``app.routes`` would see almost nothing and find no duplicates.
     """
 
     counts: dict[tuple[str, str], int] = {}
-    for route in app.routes:
+    for route in route_table.every(app):
         path = getattr(route, "path_format", None) or getattr(route, "path", None)
         methods = getattr(route, "methods", None)
         if not path or not methods:

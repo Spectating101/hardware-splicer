@@ -107,9 +107,9 @@ def _named_donors(text: str) -> list[str]:
 
     A device is named by the first two words of its catalogue id ("car wiper", "flatbed scanner", "washing machine").
     """
-    from . import junk_catalogue
+    from . import device_names, junk_catalogue
 
-    found = []
+    found = [d["donor"] for d in device_names.named_in(text) if d["donor"]]
     for sentence in re.split(r"(?<=[.!?])\s+", text):
         if not _OWNED.search(sentence):
             continue
@@ -216,6 +216,10 @@ _NO_MAINS = re.compile(r"\b(?:no|without|avoid\w*|not?\s+(?:any|use|using|want))
 # "it takes 12 V from an old laptop adapter": what the machine itself runs from; "charged from an adapter" is a battery machine
 _FROM_ADAPTER = re.compile(r"\b(?:takes?|runs?|running|powered|fed|supplied|works?|operates?|gets?|draws?)\b(?:(?!charg|batter)[^.;]){0,40}?\b(?:from|off|by|on|with|via|through)\b"
                            r"(?:(?!charg|batter)[^.;]){0,40}?\b(?:adapt[eo]rs?|power\s+(?:brick|supply)|wall\s+wart)\b", re.I)
+# The battery of the thing it runs or tests, or one it does without: "runs a phone without its battery", "at the battery connector". On 24 Dec 2026 such a box was held to
+# two hours of battery, and its designer passed by writing in 120 Wh that did not exist.
+_NOT_ITS_BATTERY = re.compile(r"\b(?:without|instead\s+of|in\s+place\s+of|replac\w+|no|not)\s+(?:(?:its|the|a|an|any|own)\s+){0,2}batter(?:y|ies)\b"
+                              r"|\bbatter(?:y|ies)[ -]+(?:connectors?|plugs?|sockets?|contacts?|pins?|terminals?|leads?|eliminators?)\b", re.I)
 _OWN_BATTERY = re.compile(r"\b(?:portable|handheld|cordless|rechargeable|ups|back-?up|power\s+(?:cuts?|failures?|outages?)|outages?|(?:its|built-in|internal|own)\s+batter(?:y|ies))\b", re.I)
 
 
@@ -300,7 +304,9 @@ def _extract_constraints(
         if "max_load_w" not in c or cap < c["max_load_w"]["value"]:
             c["max_load_w"] = {"value": cap, "source": "prompt (current limit x rail)"}
 
-    battery = re.search(r"\b(battery|batteries|lipo|18650|portable|handheld|ups|cordless)\b", prompt, re.I)
+    fed = _NOT_ITS_BATTERY.sub(" ", prompt)
+    adapter = bool(_FROM_ADAPTER.search(fed)) and not _OWN_BATTERY.search(fed)
+    battery = re.search(r"\b(battery|batteries|lipo|18650|portable|handheld|ups|cordless)\b", fed, re.I)
     sunless = re.search(_NUM + r"\s*(?:(?:cloudy|overcast|rainy|sunless|grey|gray|dark)\s+days?|days?\s+(?:of\s+)?"
                         r"(?:cloud|rain|overcast)|days?\s+(?:without|with\s+no)\s+(?:sun|sunlight|charging))", prompt, re.I)
     if sunless and "mains_v" not in c:
@@ -310,11 +316,14 @@ def _extract_constraints(
     elif (m := re.search(_NUM + r"\s*(?:hours?|hrs?|h\b)", prompt, re.I)) and "mains_v" in c and not battery:
         # On mains, "for 6 hours" is how long the job runs, not a battery's runtime.
         c["run_h"] = {"value": _num(m.group(1)), "source": "prompt"}
+    elif m and adapter and not battery:
+        c["run_h"] = {"value": _num(m.group(1)), "source": "prompt"}
     elif m:
         c["min_runtime_h"] = {"value": _num(m.group(1)), "source": "prompt"}
-    elif "power_battery" in domains and re.search(r"\b(battery|lipo|18650|portable|handheld|ups)\b", prompt, re.I) and \
-            (not _FROM_ADAPTER.search(prompt) or _OWN_BATTERY.search(prompt)):  # a battery it tests or charges is not the one it runs from
+    elif "power_battery" in domains and battery and not adapter:  # a battery it tests or charges is not the one it runs from
         c["min_runtime_h"] = {"value": 2.0, "source": "default"}
+    if "power_battery" in domains and adapter and "min_runtime_h" not in c:  # what fits such a supply is its watts, and what the machine takes at the moment it starts
+        c["supply"] = {"value": "adapter", "source": "prompt"}
 
     if dims := _outer_size(prompt):
         c["max_dims_mm"] = {"value": dims, "source": "prompt"}
@@ -433,6 +442,8 @@ def scope_prompt(
         checks.append("Strict BOM budget ceiling")
     if "power_battery" in domains:
         checks.append("ngspice power-path regulation (+/-5% rail tolerance) + SPICE fidelity classification")
+        if "supply" in constraints:
+            checks.append("The adapter carries the machine's steady draw and its peak at start-up")
         if "min_runtime_h" in constraints:
             checks.append(f"Battery usable-energy runtime >= {constraints['min_runtime_h']['value']} h")
     if "thermal" in domains:
@@ -488,6 +499,8 @@ def scope_prompt(
 PARTS_HOW = (
     "Follow Hardware Splicer's priority order: (1) salvage/adapt parts from discarded devices where safe and economical, "
     "(2) buy standard off-the-shelf modules when cheaper than custom builds, (3) build custom PCBs/CAD only where needed. "
+    "A part the whole thing hangs on (a plug that fits one phone, the motor, the converter) must be a product somebody sells, with its page: HS calls no design finished while such a part is an estimate. Where the real one breaks the budget, "
+    "take the real one, let the budget test fail, and say so in notes.md: a guessed price that fits is worth nothing to the client. "
     "Every BOM line must cite a real `maker`, `part_number`, price (`unit_price_ntd` or `unit_usd`), and in `source` the product's own page at a shop, or `donor:<device>` for salvaged parts. "
     "Take the link and the price from `hs_price_parts`: `{\"query\": \"...\"}` searches LCSC for electronic parts, and `\"shop\": \"ruten\"` or `\"pchome\"` searches those shops for anything else (Chinese words find more). "
     "HS opens every link: one that leads to no product, to another product, to another price (more than a quarter off), or only to a shop's front page or a search, fails, and the client buys from this list, so "
@@ -583,6 +596,12 @@ def _render_brief(scope: dict[str, Any], title: str) -> str:
                 f"{idx}. **Battery Runtime:** `power_budget` in `machine.json` gives runtime >= "
                 f"{c['min_runtime_h']['value']:g} h (`usable_energy_wh * boost_efficiency / sustained_load_w`)."
             )
+            idx += 1
+            lines.append(f"{idx}. **The battery itself:** the energy in `power_budget` is that of a battery in the parts list, whose line says its capacity (mAh and V, or Wh). A figure that no line of the list backs fails.")
+            idx += 1
+        if "supply" in c:
+            lines.append(f"{idx}. **The adapter carries it:** this runs from an adapter, so nothing is asked of a battery. `power_budget` gives `sustained_load_w` and `peak_load_w`, the most it draws, the moment it is "
+                         "switched on included, with `basis`: how you got both. The adapter's line gives its volts and amps (`measure` where it is the client's own), and they must carry the peak.")
             idx += 1
     if "thermal" in scope["domains"]:
         lines.append(
@@ -836,6 +855,9 @@ def run(design_dir: Path, generic_only: bool = False, only: set[str] | None = No
                 failures.append(failure(f"power: runtime {{rt:.2f}} h is below {{req_h:g}} h requirement", at="design/machine.json power_budget", off=f"{{req_h - rt:.2f}} h short",
                                         passes=f"usable_energy_wh x boost_efficiency / sustained_load_w is {{req_h:g}} or more; at {{lw:g}} W that is {{req_h * lw / eta:.1f}} Wh"))
             report["battery_runtime_h"] = rt
+            failures.extend(loads_and_supplies.stored(mj, bom))
+        if "supply" in c:
+            failures.extend(loads_and_supplies.from_adapter(mj, bom))
 
         cir = design_dir / "electrical/power_path.cir"
         if cir.is_file():
@@ -994,6 +1016,8 @@ def refresh_suite(job_dir: Path | str) -> bool:
     for k in ("mains_v", "min_runtime_h"):
         if k not in now["constraints"] and str((spec["constraints"].get(k) or {}).get("source")).startswith("default"):
             del spec["constraints"][k]
+    if "supply" in now["constraints"] and "min_runtime_h" not in spec["constraints"]:
+        spec["constraints"].setdefault("supply", now["constraints"]["supply"])
     if not spec.get("form"):
         room = spec["constraints"].get("max_dims_mm") or {}
         room = None if str(room.get("source", "default")).startswith(("default", "none")) else room["value"]
@@ -1053,7 +1077,13 @@ def _write_reference_candidate(design_dir: Path, job_spec: dict[str, Any]) -> No
             "usable_energy_wh": round(load_w * req_h * 1.35 / 0.92, 2),
             "boost_efficiency": 0.92,
             "sustained_load_w": load_w,
+            "peak_load_w": load_w,
+            "basis": "a reference figure: the load the brief names, drawn from the first moment",
         }
+        feeds = {"item": f"{v_nom:g} V adapter, {round(load_w / v_nom * 1.3 + 0.1, 1):g} A", "part_number": "REF-PSU-01"} if "supply" in c else \
+            {"item": "Battery pack", "part_number": "REF-BAT-01", "capacity_wh": round(load_w * req_h * 1.5 / 0.92, 1)}
+        mj["bom"].append({**feeds, "maker": "ReferenceMaker", "qty": 1, "unit_usd": 0.0, "unit_price_ntd": 0, "origin": "new", "mass_g": 45.0, "price_basis": "estimate",
+                          "estimate_why": "a reference line, with no price of its own", "why_not_salvaged": "the self-check needs a supply whose figures it knows"})
         (design_dir / "electrical").mkdir(parents=True, exist_ok=True)
         (design_dir / "electrical/power_path.cir").write_text(
             f"* Reference power deck\n"
@@ -1225,6 +1255,14 @@ def verify_suite_catches_faults(job_dir: Path, job_spec: dict[str, Any]) -> dict
                 cir.write_text(cir.read_text().replace(f"DC {v_nom * 1.01:.3f}", f"DC {v_nom * 0.75:.3f}"))
 
             test_mutant("power_rail_brownout", bad_rail)
+
+            def no_source(d: Path) -> None:  # the figures stay, and what they rest on is gone from the list
+                mj = json.loads((d / "machine.json").read_text())
+                mj["bom"] = [line for line in mj["bom"] if line["part_number"] not in ("REF-PSU-01", "REF-BAT-01")]
+                (d / "machine.json").write_text(json.dumps(mj))
+
+            if "supply" in c or "min_runtime_h" in c:
+                test_mutant("power_from_nowhere", no_source)
 
         if "thermal" in domains:
             def thermal_runaway(d: Path) -> None:

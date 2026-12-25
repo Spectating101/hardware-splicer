@@ -1,87 +1,176 @@
-"""Every way in which one of the six mapped devices could feed another, or be joined to it by a signal: 30 pairs, each verdict read by a person or an agent once.
+"""The joins of a project: refused where something would die, with the missing piece; never better known than the maps."""
+from hardware_splicer import splice_joins
+from hardware_splicer.splice_record import checked
 
-``fixtures/splice_joins.json`` holds the verdicts as they were read on 24 December 2026. A change of a map or of the comparison that changes one shows here.
-Read the new verdict against the maps before writing it in: ``PYTHONPATH=src python tests/test_splice_joins.py`` writes the file.
-"""
-from __future__ import annotations
-
-import collections
-import json
-from pathlib import Path
-
-import pytest
-
-from hardware_splicer import splice_ask as sa
-from hardware_splicer.splice_map import GIVES, maps
-
-TABLE = Path(__file__).parent / "fixtures" / "splice_joins.json"
-PAIRS = [(a, b) for a in maps() for b in maps() if a != b]
+PHONE, ADAPTER = "a Xiaomi 11 Lite 5G", "12 V 3 A adapter"
+HAVE = [{"name": PHONE}, {"name": ADAPTER}]
 
 
-def _said(o):
-    return o["verdict"] + (f" | {o['missing']}" if o.get("missing") else "")
+def record(**more):
+    return checked({"devices": [{"name": PHONE, "map": "phone-android-cracked", "modules": [{"module": "main_board", "state": "used"}, {"module": "display", "state": "used"}, {"module": "battery", "state": "out"}]}, {"name": ADAPTER, "map": None}], **more})
 
 
-def table():
-    out = {}
-    for receiver, giver in PAIRS:
-        got = sa.join(receiver, giver, "power supply")
-        rows = {f"{f['for']}{', ' + f['by'] if f.get('by') else ''} < {o['from']}": _said(o) for f in got["feeds"] for o in f["giver_offers"]}
-        # a signal goes the other way: the module that is taken out of the giver asks it of the receiver
-        for want in GIVES:
-            for way in sa.join(receiver, giver, want)["ways"]:
-                for link in way["links"]:
-                    if link["asks"] == "signal" and isinstance(link["receiver_offers"], list):
-                        rows.update({f"signal: {giver}'s {link['for']}, {link.get('by')} < {o['from']}": _said(o) for o in link["receiver_offers"]})
-        out[f"{receiver} fed by {giver}"] = rows or {"nothing compared": "; ".join(n["say"] for n in got.get("no_volts_given") or [])}
-    return out
+def power(found):
+    return next(n for n in found["needs"] if n["what"] == "power" and n["module"] == "main_board")
 
 
-def test_every_verdict_is_the_one_that_was_read():
-    read, now = json.loads(TABLE.read_text(encoding="utf-8")), table()
-    assert len(read) == 30 and list(read) == list(now)
-    changed = {f"{pair}: {row}": (read[pair].get(row), now[pair].get(row)) for pair in read for row in {**read[pair], **now[pair]} if read[pair].get(row) != now[pair].get(row)}
-    assert not changed, "a verdict changed; read it against the maps, then write the table again"
+def test_twelve_volts_on_the_battery_contacts_is_refused_with_the_converter_that_is_missing():
+    found = splice_joins.look(record(), HAVE)
+    source = next(s for s in power(found)["sources"] if s["name"] == ADAPTER)
+    assert source["state"] == "refused" and "can destroy" in source["verdict"]
+    assert source["missing"]["figures"] == {"v": [3.7, 4.4], "a": 3.0}
+    assert any("identity" in (n["by"] or "") for n in found["needs"])
+    assert found["without"][0]["removed"] == ["battery"]
 
 
-def _volts(figures, *names):
-    found = [figures[n] for n in names if n in figures]
-    return [x for f in found for x in (f if isinstance(f, list) else [f])]
+def test_a_join_that_would_destroy_is_named_and_a_written_fits_does_not_stand():
+    need = power(splice_joins.look(record(), HAVE))["key"]
+    bad = splice_joins.refused(record(joins=[{"a": ADAPTER, "b": "Main board", "need": need, "state": "fits"}]), HAVE)
+    assert len(bad) == 1 and bad[0]["state"] == "refused"
 
 
-@pytest.mark.parametrize("receiver, giver", PAIRS)
-def test_nothing_that_can_go_over_what_a_part_stands_is_let_through(receiver, giver):
-    """The same rule, worked out here a second time from the bare figures of the maps."""
-    for f in sa.join(receiver, giver, "power supply")["feeds"]:
-        asked = f["figures"]
-        one_of = _volts(asked, "v_by_model")
-        works = _volts(asked, "v") or [min(one_of)]
-        stands = max(_volts(asked, "limit_v") or [max(works) * (1.05 if min(works) == max(works) else 1)])
-        for o in f["giver_offers"]:
-            given = _volts(o["figures"], "v")
-            assert (o["verdict"] == sa.DESTROYS) == (max(given) > stands), (f["for"], o["from"], o["why"])
-            if "the voltage fits" in o["why"]:
-                assert min(works) * 0.95 <= min(given) and max(given) <= max(works) * 1.05 and not one_of
-            if o["verdict"] == sa.WEAK:
-                assert "no converter helps" in o["why"] and "missing" not in o
+def test_the_piece_between_can_be_joined_and_is_not_known_to_fit_before_one_is_chosen():
+    piece = next(s for s in power(splice_joins.look(record(), HAVE))["sources"] if s["name"] == ADAPTER)["missing"]
+    found = splice_joins.look(record(made=[piece]), HAVE)
+    got = next(s for s in power(found)["sources"] if s["name"] == piece["name"])
+    assert got["between"] and got["state"] == "not_known" and "no product" in got["verdict"]
 
 
-def test_the_examples_that_were_wrong():
-    offer = lambda receiver, giver, module, by, source: next(o for f in sa.join(receiver, giver, "power supply")["feeds"] if f["for"] == module and by in str(f.get("by")) for o in f["giver_offers"] if o["from"] == source)  # noqa: E731
-    pins = offer("laptop", "phone-android-cracked", "screen", "logic", "battery")
-    assert pins["verdict"] == "does not fit: can destroy it" and "4 V" in pins["why"] and "4.45 V" in pins["why"]
-    assert offer("wifi-router", "cordless-drill-dead-battery", "main_board", "socket", "battery_foot")["verdict"] == "does not fit: can destroy it"
-    motor = offer("cordless-drill-dead-battery", "laptop", "motor", "", "main_board")
-    assert motor["verdict"] == "too weak" and "asks 10 A" in motor["why"] and "given 0.5 A" in motor["why"] and "no converter helps" in motor["why"]
-    whole = offer("laptop", "inkjet-printer", "main_board", "charger", "power_supply")
-    assert whole["verdict"] == sa.DESTROYS and "too weak" in whole["why"] and "missing" not in whole
+def test_nothing_is_said_of_a_device_nobody_has_read():
+    found = splice_joins.look(checked({}), HAVE, ["phone-android-cracked", None])
+    assert found["needs"] == [] and found["unsaid"] == [PHONE]
 
 
-def test_a_pack_is_not_offered_another_supply_than_its_own_charger():
-    got = sa.join("tool-battery-pack", "laptop", "power supply")
-    assert got["feeds"] == [] and "charger of its own family" in sa.headline(got) and "nothing was compared" in sa.plain(got)
+def test_take_this_makes_the_needs_of_the_part_open():
+    found = splice_joins.look(checked({"taken": [{"name": "Main board", "device": PHONE, "map": "phone-android-cracked", "module": "main_board"}]}), HAVE, ["phone-android-cracked", None])
+    assert power(found)["device"] == PHONE
 
 
-if __name__ == "__main__":
-    TABLE.write_text(json.dumps(table(), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(collections.Counter(v.split(" | ")[0] for rows in table().values() for v in rows.values()))
+def test_a_design_does_not_begin_with_a_join_that_destroys(monkeypatch, tmp_path):
+    import pytest
+
+    from hardware_splicer import builds
+
+    monkeypatch.setenv("HARDWARE_SPLICER_STATE_DIR", str(tmp_path))
+    monkeypatch.setattr(builds, "_launch", lambda state, *a: state)
+    taken = {"taken": [{"name": "Main board", "device": PHONE, "map": "phone-android-cracked", "module": "main_board"}]}
+    need = power(splice_joins.look(checked(taken), HAVE, ["phone-android-cracked", None]))["key"]
+    ask = {"goal": "run the phone without its battery", "have": HAVE}
+    with pytest.raises(builds.BuildError, match="cannot be joined"):
+        builds.start({**ask, "splice": {**taken, "joins": [{"a": ADAPTER, "b": "Main board", "need": need}]}})
+    assert not (tmp_path / "builds").exists() or not any((tmp_path / "builds").glob("*/splice.json"))
+    state = builds.start({**ask, "splice": taken})
+    from pathlib import Path
+
+    assert (Path(state["job_dir"]) / "splice.json").is_file()
+
+
+def test_the_designer_is_told_what_the_person_chose_and_nothing_when_they_chose_nothing():
+    piece = {"name": "Step-down converter, 3.7 to 4.4 V, 3 A", "buy": True, "figures": {"v": [3.7, 4.4], "a": 3}}
+    said = splice_joins.for_brief(checked({"taken": [{"name": "Main board", "device": PHONE, "map": "phone-android-cracked", "module": "main_board"}], "made": [piece],
+                                           "joins": [{"a": piece["name"], "b": "Main board", "need": "x", "says": "no product is chosen yet"}]}))
+    assert "Main board out of a Xiaomi" in said and piece["name"] in said and "no product is chosen yet" in said
+    assert splice_joins.for_brief(checked({})) == ""
+
+
+def test_what_the_design_says_meets_a_need_is_held_to_its_own_figures():
+    need = power(splice_joins.look(record(), HAVE))
+    owned = {"things": [{"name": PHONE, "inside": {"holds": [{"module": "main_board", "by": need["by"], "need": "power", "v": [3.6, 4.45], "a": 3.0}, {"module": "main_board", "by": "battery connector, identity contact", "need": "signal", "ohm": [2000, 14000]}]}}]}
+
+    def bom(mohm, v=4.1, ohm=7500):
+        return [{"part_number": "PHONE-1", "meets": [{"module": "main_board", "need": "power", "at": need["by"], "by": "BUCK-1", "v": v, "a": 3, "in_the_way": [{"part": "LEAD-1", "mohm": mohm}], "how": "through the lead"},
+                                                     {"module": "main_board", "need": "signal", "at": "battery connector, identity contact", "by": "R-1", "ohm": ohm}]}, {"part_number": "BUCK-1", "item": "XL4015 converter"}]
+
+    def join(b, what="power"):
+        found = splice_joins.look(record(), HAVE, bom=b, owned=owned)
+        key = next(n["key"] for n in found["needs"] if n["what"] == what)
+        return next((j for j in found["joins"] if j["need"] == key), None)
+
+    good = join(bom(117))
+    assert good["state"] == "reckoned" and good["a"] == "XL4015 converter" and good["figures"]["least_v"] == 3.67  # 4.1 V less 2 %, less 3 A through 117 mohm
+    assert join(bom(200))["state"] == "refused"  # the relay of 24 Dec 2026: 3.4 V are left at the plug
+    assert join(bom(50, v=4.5))["state"] == "refused"
+    assert join(bom(117), "signal")["state"] == "reckoned" and join(bom(117, ohm=30000), "signal")["state"] == "refused"
+    assert join([]) is None
+
+
+def test_a_need_the_design_only_names_is_not_known():
+    need = power(splice_joins.look(record(), HAVE))
+    found = splice_joins.look(record(), HAVE, bom=[{"part_number": "PHONE-1", "meets": [{"module": "main_board", "need": "power", "at": need["by"], "by": "BUCK-1"}]}])
+    assert found["joins"][0]["state"] == "not_known"
+
+
+def test_a_fit_that_only_the_design_claims_stays_not_known():
+    found = splice_joins.look(record(joins=[{"a": "WIRE-1", "b": "LEAD-1", "state": "fits", "says": "soldered"}, {"a": "x", "b": "y", "state": "refused"}]), HAVE)
+    assert [(j["state"], j.get("claimed")) for j in found["joins"]] == [("not_known", "fits"), ("refused", None)]
+
+
+def test_a_part_taken_from_a_device_named_by_its_id_is_no_new_device():
+    r = record(taken=[{"name": "phone", "device": "own-1", "map": "phone-android-cracked", "module": "main_board"}])
+    r["devices"][0]["id"] = "own-1"
+    assert {n["device"] for n in splice_joins.look(r, HAVE)["needs"]} == {PHONE}
+
+
+def test_a_part_that_only_stays_in_its_device_asks_for_nothing():
+    r = record()
+    r["devices"][0]["modules"].append({"module": "charging_board", "state": "stays"})
+    assert {n["module"] for n in splice_joins.look(r, HAVE)["needs"]} == {"main_board"}
+    r["joins"] = [{"a": "a charger", "b": "Bottom board", "need": f"{PHONE}/charging_board/0", "says": "from the shop"}]
+    assert "charging_board" in {n["module"] for n in splice_joins.look(r, HAVE)["needs"]}
+
+
+def test_the_sum_at_full_load_names_what_it_assumes_and_the_setting_with_more_room():
+    way = [{"part": "fuse", "mohm": 35.0, "basis": "typical"}, {"part": "boot lead", "mohm": 60.0, "basis": "assumed"}, {"part": "wire", "mohm": 22.0, "basis": "its page", "page": "https://example.org/wire"}]
+    f = splice_joins.load_sum(4.1, 3.0, way, (3.6, 4.45), {"v": 4.0, "a": 3.0})
+    assert (f["least_v"], f["most_v"], f["mohm"], f["holds_up_to_mohm"]) == (3.67, 4.18, 117, 139)
+    assert len(f["assumed"]) == 3 and "boot lead: 60 mohm (assumed)" in f["assumed"] and not any("wire" in a for a in f["assumed"])
+    assert f["better"] == {"set_v": 4.2, "least_v": 3.76, "most_v": 4.28} and f["wanted"]["v"] == 4.0
+    assert "better" not in splice_joins.load_sum(4.2, 3.0, way, (3.6, 4.45))
+
+
+def test_a_request_nobody_set_a_test_for_is_the_first_thing_said(tmp_path, monkeypatch):
+    import json
+
+    from hardware_splicer import not_finished, splice_record
+
+    monkeypatch.setenv("HARDWARE_SPLICER_STATE_DIR", str(tmp_path))
+    (tmp_path / "design").mkdir()
+    need = power(splice_joins.look(record(), HAVE))
+    meets = {"module": "main_board", "need": "power", "at": need["by"], "by": "BUCK-1", "v": 4.1, "a": 3, "in_the_way": [{"part": "LEAD-1", "mohm": 117, "basis": "assumed"}]}
+    machine = {"bom": [{"part_number": "BUCK-1", "item": "converter", "qty": 1, "source": "donor:own-1"}, {"part_number": "PHONE-1", "item": "phone", "source": "donor:own-1", "qty": 1, "meets": [meets]}]}
+    (tmp_path / "design/machine.json").write_text(json.dumps(machine))
+    splice_record.save(tmp_path, record())
+    state = {"id": "x", "stage": "session", "state": "waiting", "job_dir": str(tmp_path), "request": {"goal": "Run the phone without its battery: 4.0 V up to 3 A", "have": HAVE}, "result": None}
+    point = next(p for p in not_finished.open_points(state, {}) if p["kind"] == "main_job")
+    assert point["first"] and point["says"].startswith("the main thing you asked for was not tested") and "3.67 V" in point["says"] and "You asked for 4 V" in point["says"]
+    meets["in_the_way"] = []
+    (tmp_path / "design/machine.json").write_text(json.dumps(machine))
+    assert next(p for p in not_finished.open_points(state, {}) if p["kind"] == "main_job")["blocks"] is True  # no sum, no test: it stops the design
+
+
+def test_a_part_behind_a_converter_asks_what_happens_when_it_breaks():
+    from hardware_splicer import not_finished
+
+    need = power(splice_joins.look(record(), HAVE))
+
+    def fails(said, v=4.2):
+        row = {"module": "main_board", "need": "power", "at": need["by"], "by": "BUCK-1", "v": v, "a": 3, "in_the_way": [{"part": "LEAD-1", "mohm": 100}], **({"if_it_fails": said} if said else {})}
+        bom = [{"part_number": "PHONE-1", "meets": [row]}, {"part_number": "BUCK-1"}, {"part_number": "FUSE-1"}, {"part_number": "CLAMP-1", "item": "overvoltage cut-off"}]
+        return splice_joins.look(record(), HAVE, bom=bom)["joins"][0]["fails"]
+
+    assert fails(None) == {"gives_v": 12.0, "from": ADAPTER, "stands_v": 4.45, "answered": False, "why": "The design does not say."}
+    assert not fails({"by": "a fuse", "stops_at_v": 4.4})["answered"] and not fails({"by": "FUSE-1"})["answered"]  # no part of the list; a fuse has no voltage it stops at
+    assert not fails({"by": "BUCK-1", "stops_at_v": 4.4})["answered"]  # the part that has failed cannot be what stops it
+    assert not fails({"by": "CLAMP-1", "stops_at_v": 5.1})["answered"] and "nothing is wrong" in fails({"by": "CLAMP-1", "stops_at_v": 4.25})["why"]
+    good = fails({"by": "CLAMP-1", "stops_at_v": 4.4, "how": "opens the line"})
+    assert good["answered"] and good["by_name"] == "overvoltage cut-off" and "Nobody has tried it" in good["why"]
+    five = [{"name": PHONE}, {"name": "4 V 3 A supply"}]
+    r = record()
+    r["devices"][1]["name"] = "4 V 3 A supply"
+    assert splice_joins.look(r, five, bom=[{"part_number": "P", "meets": [{"module": "main_board", "need": "power", "at": need["by"], "by": "S"}]}, {"part_number": "S"}])["joins"][0].get("fails") is None
+    r = record()
+    r["devices"][1]["id"] = "own-2"  # an adapter that lies there and is not used in the design asks nothing
+    bom = [{"part_number": "P", "meets": [{"module": "main_board", "need": "power", "at": need["by"], "by": "S"}]}, {"part_number": "S"}]
+    assert splice_joins.look(r, HAVE, bom=bom)["joins"][0].get("fails") is None
+    assert splice_joins.look(r, HAVE, bom=[*bom, {"part_number": "ADAPTER-1", "owned": "own-2"}])["joins"][0]["fails"]["gives_v"] == 12.0
+    assert not_finished._joins({"job_dir": "/nowhere"}) == []

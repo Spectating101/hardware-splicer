@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import threading
 import time
@@ -333,6 +334,18 @@ def _ai_assist_prompt(question: str, action: str, context: dict[str, Any] | None
     return system, prompt
 
 
+def _project_words(build: Any) -> str:
+    """The content of a project's files, for a question about it. "" for no project, or one that is not there."""
+    if not isinstance(build, str) or not re.fullmatch(r"[0-9a-f]{12}", build):
+        return ""
+    from . import builds, project_words
+
+    try:
+        return str(project_words.contents(builds.receipts().get(build))["text"])
+    except (OSError, RuntimeError):
+        return ""
+
+
 def create_bench_router() -> APIRouter:
     router = APIRouter(prefix="/v1/bench", tags=["bench"])
 
@@ -509,6 +522,8 @@ def create_bench_router() -> APIRouter:
         action = str((payload or {}).get("action") or "ask").strip()
         context = payload.get("context") if isinstance(payload.get("context"), dict) else None
         system, prompt = _ai_assist_prompt(question, action, context)
+        if words := _project_words(payload.get("build")):
+            prompt += f"\n\nWhat the project's files say (their content, as they are now; `[cut here` marks a long one, and models and pictures are not given):\n\n{words}"
         lane, until = _web_reader()
         boundary = "An AI's answer is a suggestion. It was not simulated, checked or built."
         if lane is None:

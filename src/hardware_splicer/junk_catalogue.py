@@ -25,9 +25,9 @@ def _usable(device: dict[str, Any]) -> bool:
 
 
 def _mapped(device: dict[str, Any]) -> dict[str, str]:
-    from .splice_map import maps
+    from .device_names import map_id
 
-    return {"splice_map": f"hs_splice_map {{\"device\": \"{device['id']}\"}} says what each of its modules needs and what it runs without"} if device["id"] in maps() else {}
+    return {"splice_map": f"hs_splice_map {{\"device\": \"{found}\"}} says what each of its modules needs and what it runs without"} if (found := map_id(device["id"])) else {}
 
 
 def _price_low(device: dict[str, Any]) -> float:

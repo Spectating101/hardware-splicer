@@ -1,13 +1,14 @@
 """``/v1/builds``: start a build, follow it, and take away what it made. Logic lives in ``builds``."""
 from __future__ import annotations
 
+import threading
 from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Body, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse
 
-from . import allowance, build_draft, build_flow, builds, buy_check, claude_designer, kept_projects
+from . import allowance, build_draft, build_flow, build_time, builds, buy_check, claude_designer, design_sizes, device_names, kept_projects, not_finished, project_words, second_reading, splice_joins, splice_record, work_api, work_session
 from .agent_run_receipts import RunConflict, RunUnavailable
 
 ROW = ("id", "title", "state", "stage", "started_at", "finished_at", "error")
@@ -23,7 +24,12 @@ def _state(build_id: str) -> dict[str, Any]:
 
 
 def _job(build_id: str) -> Path:
-    return Path(_state(build_id)["job_dir"])
+    return Path(_live(build_id)["job_dir"])
+
+
+def _live(build_id: str) -> dict[str, Any]:
+    """The project as an agent and the person have it on the desk now, where that has changes that are not kept yet."""
+    return work_api.live(_state(build_id))
 
 
 def _made(call, *args):
@@ -38,8 +44,9 @@ def _made(call, *args):
 
 
 def _public(state: dict[str, Any]) -> dict[str, Any]:
-    return {k: v for k, v in state.items() if k != "job_dir"} | {"folder": state["job_dir"], "maps": builds.maps_of(state), "picture": builds.pictured(state), "picture_state": builds.picture_state(state), "status": build_flow.status(state),
-        "handed": build_flow.handed(state), "claude_says": claude_designer.spent_says(state.get("claude"))}
+    reading = second_reading.of(state)
+    return {k: v for k, v in state.items() if k != "job_dir"} | {"reading": reading, "request_reading": state.get("reading"), "open_points": not_finished.open_points(work_api.live(state), reading), "folder": state["job_dir"], "maps": builds.maps_of(state), "picture": builds.pictured(state), "picture_state": builds.picture_state(state), "status": build_flow.status(state),
+        "handed": build_flow.handed(state), "took": build_time.so_far(state, build_time.past(builds.every()[0])) if state.get("state") == "running" else None, "move_says": build_time.move_says(state), "claude_says": claude_designer.spent_says(state.get("claude"))}
 
 
 def _designers() -> tuple[list[dict[str, Any]], float | None]:
@@ -48,18 +55,37 @@ def _designers() -> tuple[list[dict[str, Any]], float | None]:
     return rows, allowance.order([d["id"] for d in rows], None, meters)[1]
 
 
+def _with_sizes(build_id: str) -> Path:
+    state = _state(build_id)
+    folder = Path(state["job_dir"]) / kept_projects.FOLDER
+    if not state.get("kept") or not (folder / design_sizes.FILE).is_file():
+        raise HTTPException(status_code=404, detail="This design has no file of its sizes.")
+    return folder
+
+
 def create_builds_router() -> APIRouter:
     router = APIRouter(prefix="/v1/builds", tags=["builds"])
+    changing = threading.Lock()  # drawing takes the whole machine: one at a time
+
+    def sized(call, *args):
+        try:
+            return call(*args)
+        except (design_sizes.SizesError, builds.BuildError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except (RuntimeError, TimeoutError, OSError) as exc:
+            raise HTTPException(status_code=502, detail=f"The change could not be drawn: {str(exc)[:300]}") from exc
+
     build_flow.watch()
 
     @router.get("")
     def list_builds() -> dict[str, Any]:
         """Every build and kept project in the order to show them; ``fold`` marks old drafts that came to nothing."""
         rows, unreadable = builds.every()
+        rows_by_age = rows
         rows = kept_projects.in_order(rows)
         pictures = {r["id"]: builds.pictured(r) for r in rows}
         designers, can_start_at = _designers()
-        return {"designers": designers, "can_start_at": can_start_at, "unreadable": unreadable,
+        return {"designers": designers, "can_start_at": can_start_at, "takes": build_time.past(rows_by_age)["short"], "unreadable": unreadable,
                 "builds": [{k: r.get(k) for k in ROW} | {"ok": (r.get("result") or {}).get("ok"), **builds.coverage(r), "picture": pictures[r["id"]], "picture_state": builds.picture_state(r), "status": build_flow.status(r),
                             "pins": [] if pictures[r["id"]] else builds.glance(r),
                             "have": [h["name"] for h in (r.get("request") or {}).get("have") or []],
@@ -68,7 +94,8 @@ def create_builds_router() -> APIRouter:
     @router.post("")
     def post_build(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
         try:
-            return _public(builds.start(payload))
+            state = builds.start(payload)
+            return _public(state) | (work_api.first_words(state, payload) if payload.get("work") == "session" else {})
         except builds.BuildError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         except (RunUnavailable, RuntimeError, OSError) as exc:
@@ -91,10 +118,27 @@ def create_builds_router() -> APIRouter:
 
     @router.post("/salvage")
     def post_salvage(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        """What each thing is and gives. ``names``: names, or {name, kind} with the kind a person picked; ``kinds`` in the answer is what can be picked."""
         names = payload.get("names")
-        if not isinstance(names, list) or len(names) > 40 or not all(isinstance(n, str) and len(n) <= 160 for n in names):
+        named = [n if isinstance(n, dict) else {"name": n} for n in names] if isinstance(names, list) else []
+        if not isinstance(names, list) or len(names) > 40 or not all(isinstance(n.get("name"), str) and len(n["name"]) <= 160 and isinstance(n.get("kind") or "", str) for n in named):
             raise HTTPException(status_code=422, detail="names must be a list of up to 40 short names")
-        return {"items": builds.salvage(names)}
+        try:
+            return {"items": builds.salvage(named), "kinds": device_names.kinds()}
+        except device_names.KindError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @router.post("/reading")
+    def post_reading(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        """What a request and the things a person has come to before anything is started: which parts of each device are used, stay or are left out, with
+        the words that say so, and what then joins what. By rule, at once; nothing is kept and no model is asked."""
+        goal = payload.get("goal") or ""
+        if not isinstance(goal, str) or len(goal) > 6000:
+            raise HTTPException(status_code=422, detail="goal must be a text of at most 6,000 characters")
+        try:
+            return builds.reading(goal, payload.get("have"))
+        except builds.BuildError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     @router.get("/designers/claude")
     def about_claude() -> dict[str, Any]:
@@ -174,21 +218,56 @@ def create_builds_router() -> APIRouter:
 
     @router.get("/{build_id}/made")
     def get_made(build_id: str) -> dict[str, Any]:
-        state = _state(build_id)
+        state = _live(build_id)
+        if state.get("live"):
+            if not state.get("kept"):
+                return {**builds.deliverables(state), "live": True}
+            try:
+                return {**kept_projects.made(state), "live": True}
+            except kept_projects.NotAProject as exc:  # in the middle of a change: the version last kept, and why
+                return {**_made(kept_projects.made, _state(build_id)), "live": False, "live_problems": exc.problems}
         if state.get("kept"):
             kept_projects.warm(state)
             return _made(kept_projects.made, state)
         return builds.deliverables(build_draft.with_last_tests(state))
 
+    @router.get("/{build_id}/wiring")
+    def get_wiring(build_id: str) -> dict[str, Any]:
+        """Each connection of the design held to what the boards' pins give and stand, and what HS knows of each board. By rule, in a second."""
+        from . import board_wiring
+
+        return board_wiring.for_page(_job(build_id))
+
+    @router.get("/{build_id}/sizes")
+    def get_sizes(build_id: str) -> dict[str, Any]:
+        """The figures of a design that has a sizes file: which can be set, what follows, and what each piece is called in the model."""
+        folder = _with_sizes(build_id)
+        return {k: v for k, v in sized(design_sizes.look, folder).items() if k != "folder"}
+
+    @router.post("/{build_id}/sizes")
+    def post_sizes(build_id: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        """Change figures of a kept project. The version asked about stays as it is; the change is its next version."""
+        _with_sizes(build_id)
+        to = payload.get("set")
+        if not isinstance(to, dict) or not to:
+            raise HTTPException(status_code=422, detail="Say which figure to change: {\"set\": {\"ring.bore\": 155}}")
+        if not changing.acquire(blocking=False):
+            raise HTTPException(status_code=409, detail="Another change is being made. Wait for it, then try again.")
+        try:
+            record, answer = sized(design_sizes.change_kept, _state(build_id), to)
+        finally:
+            changing.release()
+        return {"id": record["id"], "version": record.get("version"), "answer": answer}
+
     @router.get("/{build_id}/before-buying")
     def get_before_buying(build_id: str) -> dict[str, Any]:
         """The last check before buying of this project, whether it has changed since, and whether one is being made."""
-        return buy_check.look_build(_state(build_id), builds.receipts().get)
+        return buy_check.look_build(_live(build_id), builds.receipts().get)
 
     @router.post("/{build_id}/before-buying")
     def post_before_buying(build_id: str) -> dict[str, Any]:
         """Hold every bought part against its shop page and have a fresh Claude read the design; minutes, in the background."""
-        state = _state(build_id)
+        state = _live(build_id)
         if state["state"] == "running":
             raise HTTPException(status_code=409, detail="Wait for the design to finish; its parts can still change.")
         try:
@@ -196,6 +275,36 @@ def create_builds_router() -> APIRouter:
         except OSError as exc:
             raise HTTPException(status_code=503, detail="HS could not start the check.") from exc
         return buy_check.look_build(state, builds.receipts().get)
+
+    @router.get("/{build_id}/splice")
+    def get_splice(build_id: str) -> dict[str, Any]:
+        """What the project says about its own splice: old devices, bodies, parts taken from a map, joins. Empty lists when nobody said."""
+        job = _job(build_id)
+        return {**splice_record.load(job), "drawn": splice_record.drawn(job)}
+
+    @router.put("/{build_id}/splice")
+    def put_splice(build_id: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        state = _state(build_id)
+        try:
+            if bad := splice_joins.refused(splice_record.checked(payload), (state.get("request") or {}).get("have"), builds.maps_of(state)):
+                raise HTTPException(status_code=409, detail=f"{bad[0]['a']} is not joined to {bad[0]['b']}: {bad[0]['says']}")
+            if work_session.begun(state) and (session := work_session.of(state)).meta.get("build") == build_id:
+                return {**session.joined(payload), "drawn": splice_record.drawn(session.desk)}
+            job = Path(state["job_dir"])
+            return {**splice_record.save(job, payload), "drawn": splice_record.drawn(job)}
+        except splice_record.BadRecord as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @router.get("/{build_id}/joins")
+    def get_joins(build_id: str) -> dict[str, Any]:
+        """What the parts out of old devices still need here, who could give it, and whether that fits."""
+        state = _live(build_id)
+        return splice_joins.of_job(state, builds.maps_of(state), builds.root() / build_id)
+
+    @router.get("/{build_id}/words")
+    def get_words(build_id: str) -> dict[str, Any]:
+        """What the project's files say, as one text for an assistant that cannot open them, and which files that is."""
+        return project_words.contents(_state(build_id))
 
     @router.get("/{build_id}/progress")
     def get_progress(build_id: str) -> dict[str, Any]:

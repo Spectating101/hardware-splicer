@@ -20,6 +20,8 @@ Environment=HARDWARE_SPLICER_DRC_FIX_LOOP=1
 # Job database, projects and outputs; the checkout default (.cache/ under /opt) is not for services.
 Environment=HARDWARE_SPLICER_STATE_DIR=/var/lib/hardware-splicer/state
 Environment=HARDWARE_SPLICER_TMP_ROOT=/var/lib/hardware-splicer/builds
+# The name people reach it by through nginx. Without it every request that comes in under that name is refused.
+Environment=HARDWARE_SPLICER_ALLOWED_HOSTS=hs.example.org
 # kicad-cli, matplotlib and fontconfig write their caches under HOME.
 Environment=HOME=/var/lib/hardware-splicer
 # Creates /var/lib/hardware-splicer owned by User= on start.

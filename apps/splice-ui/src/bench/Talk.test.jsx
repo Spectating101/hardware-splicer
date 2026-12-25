@@ -1,0 +1,36 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { gathered, Talk } from "./Talk.jsx";
+
+const session = { state: "working", now: "Looks for a converter that stands 12 V", who: { id: "x", say: "An agent" }, choices: [{ id: "x", say: "An agent", ready: true }, { id: "y", say: "Another", ready: false, why: "Not signed in" }], says: [{ n: 1, by: "person", text: "Make it smaller" }], changed: "a" };
+const serve = (sent) => vi.stubGlobal("fetch", vi.fn(async (url, init) => { sent.push([String(url).replace(/^\/api/, ""), JSON.parse(init.body)]); return { ok: true, status: 200, json: async () => ({}) }; }));
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+describe("the conversation of a project", () => {
+  it("says what is done now, and sends a sentence about what is chosen", async () => {
+    const sent = [];
+    serve(sent);
+    const user = userEvent.setup();
+    render(<Talk id="b1" session={session} look={async () => {}} about={{ kind: "part", key: "p1", name: "Main board" }} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Looks for a converter that stands 12 V");
+    expect(screen.getByRole("option", { name: "Another" })).toBeDisabled();
+    await user.type(screen.getByLabelText("Say something about the work"), "Is this one warm?{Enter}");
+    expect(sent[0]).toEqual(["/v1/builds/b1/session/say", { text: "Is this one warm?", about: { kind: "part", name: "Main board" } }]);
+    await user.click(screen.getByRole("button", { name: "Not about Main board" }));
+    await user.type(screen.getByLabelText("Say something about the work"), "Go on{Enter}");
+    expect(sent[1][1]).toEqual({ text: "Go on" });
+    await user.click(screen.getByRole("button", { name: "Stop" }));
+    expect(sent[2][0]).toBe("/v1/builds/b1/session/stop");
+  });
+
+  it("keeps what was said apart from the many small changes", () => {
+    const rows = gathered([{ n: 1, kind: "say", text: "a" }, { n: 2, kind: "change", text: "b" }, { n: 3, kind: "file", text: "c" }, { n: 4, kind: "check", text: "d" }]);
+    expect(rows.map((r) => r.many?.length ?? r.text)).toEqual(["a", 2, "d"]);
+  });
+
+  it("is not there where the engine has no such work", () => {
+    const { container } = render(<Talk id="b1" session={null} look={async () => {}} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});

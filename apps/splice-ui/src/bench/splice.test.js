@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+import { faultsOf, matcher, pathOf, spliceOf, stepsOf, toMend } from "./splice.js";
+
+const row = (name, from, more = {}) => ({ name, qty: 1, from, ...more });
+const project = { parts: [row("12 V adapter of a scrapped router", "salvage", { donor: "a scrapped router" }), row("Arduino Nano controller board", "buy"), row("LCD display 16 x 2 characters, blue", "buy"),
+  row("Fuse holder for the panel, 5 x 20 mm", "buy"), row("Fuse holder with wires, 5 x 20 mm", "buy"), row("Casio XJ-F20XN projector, laser", "buy", { price: "used", unit_ntd: 5000 }), row("Step drill", "own")],
+steps: [], tests: [{ says: "The supply holds", result: "failed" }], open: [{ says: "Whether the Arduino Nano starts first", blocks: true }, { says: "The colour", blocks: false }] };
+const build = { request: { have: [] }, maps: [] };
+const made = { project, files: [{ path: "a.glb", shows: true }] };
+const units = ["Box/box_lid", "Box/Arduino_Nano", "LCD_display_16x2_stand-in", "Fuse_holder_F1", "Router_adapter_12_V", "lid_screw_1"];
+
+describe("the splice of a project", () => {
+  it("knows which part comes out of which old device, and a used machine as one of them", () => {
+    const m = spliceOf({ build, made, units });
+    expect(m.devices.map((d) => [d.letter, d.name])).toEqual([["A", "a scrapped router"], ["B", "Casio XJ-F20XN projector"]]);
+    expect(m.of("Router_adapter_12_V")).toMatchObject({ device: "d0", how: "name" });
+    expect(m.colourOf("Router_adapter_12_V")).toBe(m.devices[0].colour);
+    expect(m.of("LCD_display_16x2_stand-in").part).toBe("p2");
+  });
+
+  it("does not guess between two rows that are equally near, and shows what no list names", () => {
+    const m = spliceOf({ build, made, units });
+    expect(m.of("Fuse_holder_F1")).toMatchObject({ how: null, device: null });
+    expect(m.groups.at(-1).parts.map((p) => p.name)).toContain("Screws and other fasteners");
+    expect(matcher([{ name: "red wire" }]).named("red")).toBe(-1);
+  });
+
+  it("takes the project's own word before a name", () => {
+    const splice = { devices: [{ name: "Projector, upper", row: "Casio", bodies: ["*_16x2*"] }], links: { "Fuse_holder_F1": "Fuse holder with wires" }, made: [{ name: "Lid", bodies: ["*lid"], of: ["Step drill"] }] };
+    const m = spliceOf({ build, made, splice, units });
+    expect(m.of("Fuse_holder_F1")).toMatchObject({ part: "p4", how: "said" });
+    expect(m.of("LCD_display_16x2_stand-in").device).toBe("d0");
+    expect(m.of("Box/box_lid").part).toBe("m0");
+  });
+
+  it("puts a fault on its part and never calls a design with one done", () => {
+    const model = spliceOf({ build, made, units });
+    const faults = faultsOf({ build, made, model });
+    expect(faults.find((f) => /Nano/.test(f.says)).on).toEqual(["p1"]);
+    const path = Object.fromEntries(pathOf({ made, model, faults }).map((s) => [s.key, s]));
+    expect(path.checks).toMatchObject({ state: "fault", says: "2 to settle" });
+    expect(path.joins.state).toBe("none");
+    expect(pathOf({ made, model, faults: [], check: { wrong: [], read_by: null } })[3].state).toBe("open");
+  });
+
+  it("finds the step that mounts a part", () => {
+    const model = spliceOf({ build, made, units });
+    expect(stepsOf({ model, steps: [{ title: "Read this", text: "" }, { title: "Wire the Arduino Nano controller", text: "" }] }).get("p1")).toBe(1);
+  });
+
+  it("takes a device and a line by the number a design gives them", () => {
+    const own = { files: [], parts: { rows: [{ name: "Phone, kept whole", part_number: "PHONE-1", qty: 1, reused: true, thing: "my phone" }, { name: "Converter", part_number: "BUCK-1", qty: 1 }] } };
+    const m = spliceOf({ build: { request: { have: [{ name: "my phone" }] }, maps: [null] }, made: own, units: ["pcb"], splice: { devices: [{ name: "my phone", id: "own-1", row: "PHONE-1", modules: [{ module: "main_board", state: "used" }] }], taken: [{ name: "phone", device: "own-1", module: "main_board" }], made: [{ name: "box", of: ["BUCK-1"], bodies: [] }], links: { pcb: "BUCK-1" } } });
+    expect(m.devices.map((d) => d.name)).toEqual(["my phone"]);
+    expect(m.of("pcb").part).toBe("p1");
+    expect(m.parts.find((p) => p.key === "m0").of).toEqual(["p1"]);
+  });
+
+  it("puts what the thing is for above everything else, in red though it does not block", () => {
+    const own = { files: [{ shows: true }], parts: { rows: [{ name: "Converter", qty: 1 }] }, failures: ["bom: total NT$907 exceeds budget NT$600"] };
+    const b = { request: { have: [] }, maps: [], open_points: [{ kind: "part", blocks: true, says: "no product is found" }, { kind: "main_job", first: true, blocks: false, says: "the main thing you asked for was not tested", next: "Try it" }] };
+    const model = spliceOf({ build: b, made: own });
+    const faults = faultsOf({ build: b, made: own, model });
+    expect(faults[0]).toMatchObject({ first: true, stops: true, by: "What you asked for" });
+    expect(pathOf({ made: own, model, faults })[2]).toMatchObject({ state: "open", says: "1 part, not settled" }); // drawn is not done while something stops it
+  });
+
+  it("hands on what was found with who found it and what to do, and leaves out what nothing was run on", () => {
+    const said = toMend([{ says: "Lamp holder needs a 6 mm hole", by: "Check before I buy", instead: "Drill 6 mm." }, { says: "x", by: "Not tested" }]);
+    expect(said).toBe("Please settle what was found, or say why it stays:\n1. Lamp holder needs a 6 mm hole Instead: Drill 6 mm. (Check before I buy)");
+    expect(toMend([])).toBe("");
+  });
+});

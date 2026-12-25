@@ -103,6 +103,14 @@ def _status(a: dict[str, Any]) -> Any:
     return {**aj.standing(job), "running": checks.running(job)}
 
 
+def _map_device(a: dict[str, Any]) -> Any:
+    from . import map_maker
+
+    if a.get("look"):
+        return map_maker.look(a["name"])
+    return map_maker.start(a["name"], a.get("kind") or None, wait_s=min(float(a.get("wait_s", 20)), 300.0))
+
+
 def _keep(a: dict[str, Any]) -> Any:
     from . import agent_job_keep as kp
 
@@ -111,10 +119,26 @@ def _keep(a: dict[str, Any]) -> Any:
     return kp.keep(a["job"], a.get("summary") or "", a.get("title") or "", bring_in=not a.get("only_write"))
 
 
+def _set(a: dict[str, Any]) -> Any:
+    from . import design_sizes as ds
+
+    try:
+        return ds.change(a["job"], a["set"]) if a.get("set") or a.get("make") else ds.look(a["job"])
+    except (ds.SizesError, RuntimeError, TimeoutError) as exc:
+        return {"error": str(exc)}
+
+
+def _work(a: dict[str, Any]) -> Any:
+    from . import work_outside
+
+    about = {"kind": "part", "name": a["part"]} if a.get("part") else None
+    return work_outside.tell(str(a["project"]), str(a["kind"]), str(a.get("says") or ""), str(a.get("who") or ""), about, str(a.get("id") or ""), a.get("ok") is not False, int(a.get("after") or 0))
+
+
 RULES = {"type": "object", "description": "{signals, rules, main_job, not_testable}; the form: hs_job_tools {help: 'rules'}"}
 TOOLS: dict[str, tuple[str, dict[str, Any], Callable[[dict[str, Any]], Any]]] = {
     "hs_job_new": ("Start a hardware job: from a sentence (and what the person owns) to a folder with a two-page brief, HS's tests of it and a machine.json to fill in. Give rules too, or nothing the machine does is tested.",
-                   _obj({"job": {"type": "string", "description": "a new folder"}, "goal": {"type": "string"}, "have": {"type": "array", "items": {"type": ["string", "object"]}, "description": "names, or {name, condition}"},
+                   _obj({"job": {"type": "string", "description": "a new folder"}, "goal": {"type": "string"}, "have": {"type": "array", "items": {"type": ["string", "object"]}, "description": "names as they stand on the things, or {name, condition, kind}; the answer says what HS took each for, and asks where it is not sure"},
                          "budget_ntd": {"type": "number"}, "title": {"type": "string"}, "rules": RULES, "rules_by": {"type": "string"}, "self_check": {"type": "boolean", "description": "prove first that the tests catch planted faults (about 10 s to a minute; on)"}}, "job", "goal"), _new),
     "hs_job_tools": ("Look something up: find tools by words, show one tool's inputs, or read a how-to page (rules, world, parts, power, model, review...).",
                      _obj({"find": {"type": "string"}, "show": {"type": "string"}, "help": {"type": "string"}, "job": JOB}), _tools),
@@ -124,18 +148,26 @@ TOOLS: dict[str, tuple[str, dict[str, Any], Callable[[dict[str, Any]], Any]]] = 
     "hs_job_run": ("The whole suite; only this counts. Repeats only what changed files touch. Waits up to wait_s, then goes on in the background: call again.", _obj({"job": JOB, "wait_s": {"type": "number"}}, "job"), _run),
     "hs_job_before_buying": ("The last look at a finished design before money is spent, any folder: each bought part beside its shop page, screws, glue, steps. read: true has a fresh Claude read it all (owner's plan, minutes; call again for the answer).",
                              _obj({"folder": {"type": "string", "description": "the folder with the parts list and the steps"}, "read": {"type": "boolean"}, "again": {"type": "boolean", "description": "read anew although nothing changed"}, "wait_s": {"type": "number"}}, "folder"), _before_buying),
+    "hs_job_map_device": ("A device HS has no splice map of, looked up by a fresh reader on the owner's plan (ten to forty minutes): maker's papers, teardowns, forums; every page opened again, not checked by a person. Call again to see how far it is.",
+                          _obj({"name": {"type": "string", "description": "the name and number on the device"}, "kind": {"type": "string", "description": "what it is, where the name does not say"}, "look": {"type": "boolean", "description": "only say how far it is"}, "wait_s": {"type": "number"}}, "name"), _map_device),
     "hs_job_status": ("Where the design stands now: reviewed, passes, or unfinished, and why.", _obj({"job": JOB}, "job"), _status),
     "hs_job_dispute": ("Say that a test of HS is wrong (what, why): returns a case for a reader who did not design this. Hand in the reader's JSON with case, answer, by. The failure stands until then; a test set aside is 'not tested', never passed.",
                        _obj({"job": JOB, "what": {"type": "string"}, "why": {"type": "string"}, "case": {"type": "string"}, "answer": {"type": ["string", "object"]}, "by": {"type": "string"}}, "job"), _dispute),
     "hs_job_change": ("The request changes midway (add words, or old and new). Shows which rules, limits and files that touches.",
                       _obj({"job": JOB, "add": {"type": "string"}, "old": {"type": "string"}, "new": {"type": "string"}, "budget_ntd": {"type": "number"}, "have": {"type": "array", "items": {"type": ["string", "object"]}}, "rules": RULES, "rules_by": {"type": "string"}}, "job"), _change),
+    "hs_job_set": ("Change a figure of a design with a sizes.json: model, drawings, cutting files, parts, guide and checks are made again, with what changed and what no longer fits. Without set: the sizes, to look at. Form: hs_job_tools {help: 'sizes'}.",
+                   _obj({"job": {"type": "string", "description": "the design's folder"}, "set": {"type": "object", "description": "{\"ring.bore\": 155}"}, "make": {"type": "boolean"}}, "job"), _set),
     "hs_job_review": ("An independent reading. Alone: writes the pack and the prompt for a fresh sub-agent. With reading and by: takes its answer. With answers [{finding, is: mended|no-fault|left-open, why}]: yours to each finding. Then call it again for the second reading.",
                       _obj({"job": JOB, "reading": {"type": "string"}, "by": {"type": "string"}, "answers": {"type": "array", "items": {"type": "object"}}, "anyway": {"type": "boolean"}}, "job"), _review),
-    "hs_job_keep": ("Turn the folder into a project in the app, with its true standing. picture: true makes a picture of the model first.", _obj({"job": JOB, "summary": {"type": "string"}, "title": {"type": "string"}, "picture": {"type": "boolean"}, "only_write": {"type": "boolean"}}, "job"), _keep)}
+    "hs_job_keep": ("Turn the folder into a project in the app, with its true standing. picture: true makes a picture of the model first.", _obj({"job": JOB, "summary": {"type": "string"}, "title": {"type": "string"}, "picture": {"type": "boolean"}, "only_write": {"type": "boolean"}}, "job"), _keep),
+    "hs_work": ("Work in a project open in the app, the person watching and writing. come: gives the folder; say; do, did (a step, same id); go: done. heard: what came since `after`.",
+                _obj({"project": {"type": "string"}, "kind": {"enum": ["come", "say", "do", "did", "go"]}, "says": {"type": "string"}, "who": {"type": "string"}, "part": {"type": "string"}, "id": {"type": "string"}, "ok": {"type": "boolean"}, "after": {"type": "integer"}}, "project", "kind"), _work)}
 
 
 def specs() -> list[dict[str, Any]]:
-    return [{"name": n, "description": says, "inputSchema": schema} for n, (says, schema, _) in TOOLS.items()]
+    from .design_researcher import in_room  # an agent HS let in is in its project already
+
+    return [{"name": n, "description": says, "inputSchema": schema} for n, (says, schema, _) in TOOLS.items() if n != "hs_work" or not in_room()]
 
 
 def call(name: str, args: dict[str, Any] | None) -> Any:

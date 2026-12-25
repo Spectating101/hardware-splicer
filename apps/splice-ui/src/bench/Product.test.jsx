@@ -31,15 +31,18 @@ beforeEach(() => {
   window.localStorage.clear();
   window.history.replaceState({}, "", "/");
 });
+const toStep = async (user, name) => user.click(await screen.findByRole("button", { name: new RegExp(`^\\d ${name}`) }));
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("Start page and project page", () => {
   it("sends what a person has and wants, then follows that build", async () => {
     const user = userEvent.setup();
     answers["POST /v1/builds"] = DONE;
+    window.history.replaceState({}, "", "/?view=new");
     render(<Bench />);
+    await user.click(await screen.findByRole("radio", { name: "HS designs it alone" }));
     const go = await screen.findByRole("button", { name: "Design it" });
-    await screen.findByText(/Takes about an hour/);
+    await screen.findByText(/It can take from half an hour to more than two hours/);
     expect(go).toBeDisabled();
     await user.type(screen.getByLabelText("What it should do"), "Dry my frames at 40 C");
     await user.type(screen.getByLabelText("Thing 1"), "broken printer");
@@ -50,10 +53,48 @@ describe("Start page and project page", () => {
     expect(window.location.search).toContain(`build=${DONE.id}`);
   });
 
-  it("warns plainly before anyone opens something that can kill them", async () => {
+  it("asks what a thing is where its name does not say, and sends what the person picked", async () => {
+    const user = userEvent.setup();
+    const kinds = [{ kind: "phone", say: "a phone" }, { kind: "wifi router", say: "a Wi-Fi router" }];
+    answers["POST /v1/builds"] = DONE;
+    answers["POST /v1/builds/salvage"] = { kinds, items: [{ name: "Xiaomi 4C", is: { kind: null, sure: false, choices: ["phone", "wifi router"], why: "" }, match: null }] };
+    window.history.replaceState({}, "", "/?view=new");
     render(<Bench />);
-    await screen.findByText(/Takes about an hour/);
-    await userEvent.setup().type(screen.getByLabelText("Thing 1"), "microwave");
+    await user.click(await screen.findByRole("radio", { name: "HS designs it alone" }));
+    await screen.findByText(/half an hour to more than two hours/);
+    await user.type(screen.getByLabelText("What it should do"), "Watch my door");
+    await user.type(screen.getByLabelText("Thing 1"), "Xiaomi 4C");
+    const ask = await screen.findByRole("group", { name: "What is it?" }, { timeout: 3000 });
+    expect(screen.queryByText(/Usually gives/)).not.toBeInTheDocument();
+    answers["POST /v1/builds/salvage"] = { kinds, items: [{ name: "Xiaomi 4C", is: { kind: "wifi router", say: "a Wi-Fi router", sure: true, choices: [] }, match: null }] };
+    await user.click(within(ask).getByRole("button", { name: "A Wi-Fi router" }));
+    expect(await screen.findByText(/You said this is a Wi-Fi router/, {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(sent.filter(([k]) => k.endsWith("salvage")).at(-1)[1]).toEqual({ names: [{ name: "Xiaomi 4C", kind: "wifi router" }] });
+    await user.click(screen.getByRole("button", { name: "Design it" }));
+    expect(sent.find(([k]) => k === "POST /v1/builds")[1].have).toEqual([{ name: "Xiaomi 4C", condition: "", kind: "wifi router" }]);
+  });
+
+  it("says what it takes a thing for, and lets the person correct it", async () => {
+    const user = userEvent.setup();
+    answers["POST /v1/builds/salvage"] = { kinds: [{ kind: "phone", say: "a phone" }, { kind: "robot vacuum", say: "a robot vacuum" }], items: [{ name: "Mi 11", is: { kind: "phone", say: "a phone", sure: true, choices: [] }, match: null }] };
+    window.history.replaceState({}, "", "/?view=new");
+    render(<Bench />);
+    await user.click(await screen.findByRole("radio", { name: "HS designs it alone" }));
+    await screen.findByText(/half an hour to more than two hours/);
+    await user.type(screen.getByLabelText("Thing 1"), "Mi 11");
+    expect(await screen.findByText(/HS takes this for a phone/, {}, { timeout: 3000 })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "It is something else" }));
+    await user.selectOptions(screen.getByLabelText("What it is"), "robot vacuum");
+    await waitFor(() => expect(sent.filter(([k]) => k.endsWith("salvage")).at(-1)[1]).toEqual({ names: [{ name: "Mi 11", kind: "robot vacuum" }] }), { timeout: 3000 });
+  });
+
+  it("warns plainly before anyone opens something that can kill them", async () => {
+    const user = userEvent.setup();
+    window.history.replaceState({}, "", "/?view=new");
+    render(<Bench />);
+    await user.click(await screen.findByRole("radio", { name: "HS designs it alone" }));
+    await screen.findByText(/It can take from half an hour to more than two hours/);
+    await user.type(screen.getByLabelText("Thing 1"), "microwave");
     expect(await screen.findByText("Do not take this apart.", {}, { timeout: 3000 })).toBeInTheDocument();
     expect(screen.getByText(/Its capacitor can kill\./)).toBeInTheDocument();
   });
@@ -61,8 +102,10 @@ describe("Start page and project page", () => {
   it("keeps what was typed when a build cannot start, and says why", async () => {
     const user = userEvent.setup();
     answers["POST /v1/builds"] = { fail: 422, detail: "The budget must be an amount in NT$." };
+    window.history.replaceState({}, "", "/?view=new");
     render(<Bench />);
-    await screen.findByText(/Takes about an hour/);
+    await user.click(await screen.findByRole("radio", { name: "HS designs it alone" }));
+    await screen.findByText(/It can take from half an hour to more than two hours/);
     await user.type(screen.getByLabelText("What it should do"), "Dry my frames at 40 C");
     await user.click(screen.getByRole("button", { name: "Design it" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("The budget must be an amount");
@@ -80,14 +123,15 @@ describe("Start page and project page", () => {
     await user.click(screen.getByRole("button", { name: /^Parts and cost NT\$0 to buy, 1 from your things/ }));
     expect(screen.getByRole("tab", { name: "Parts and cost" })).toHaveAttribute("aria-selected", "true");
     expect(window.location.search).toContain("panel=parts");
-    const group = (name) => screen.getByRole("heading", { name }).parentElement;
+    const group = (name) => within(screen.getByRole("tabpanel")).getByRole("heading", { name }).parentElement;
     expect(within(group(/From your own things 1/)).getByRole("row", { name: /Frame Broken 3D printer 1 yours, test it first/ })).toBeInTheDocument();
     expect(within(group(/To find second-hand 1/)).getByRole("row", { name: /Float switch Household dehumidifier 1 find one, test it first/ })).toBeInTheDocument();
     expect(within(group(/To buy 1/)).getByRole("row", { name: /Relay Songle SLA-05 Shop page 2 unknown no price/ })).toBeInTheDocument();
     expect(screen.getByText(/not counting 1 part without a price/)).toBeInTheDocument();
     expect(screen.getByText(/None of these prices was checked at a shop/)).toBeInTheDocument();
-    await user.click(screen.getByRole("tab", { name: "Build steps" }));
+    await toStep(user, "Build and change");
     expect(screen.getByText("Fit the frame")).toBeInTheDocument();
+    await toStep(user, "Checks");
     await user.click(screen.getByRole("tab", { name: "Tests" }));
     const panel = within(screen.getByRole("tabpanel"));
     expect(panel.getAllByRole("definition").map((d) => `${d.textContent} ${d.previousElementSibling.textContent}`)).toEqual(["1 ran and worked", "1 not tested", "0 figures assumed"]);
@@ -96,6 +140,7 @@ describe("Start page and project page", () => {
     expect(panel.getByText(/Nobody has read this design a second time/)).toBeInTheDocument();
     expect(panel.getByText("Everything that ran, one by one").closest("details")).not.toHaveAttribute("open");
     expect(panel.getByText("3 of 3")).toBeInTheDocument();
+    await toStep(user, "Build and change");
     await user.click(screen.getByRole("tab", { name: "Files" }));
     expect(screen.getByRole("link", { name: "Download box.step" })).toHaveAttribute("href", expect.stringContaining("path=design%2Fbox.step"));
     expect(screen.getByText("Nothing here was built.")).toBeInTheDocument();
@@ -109,7 +154,7 @@ describe("Start page and project page", () => {
     window.history.replaceState({}, "", `/?build=${DONE.id}`);
     render(<Bench />);
     expect(await screen.findByText(/It relies on 1 figure only you can measure/)).toBeInTheDocument();
-    await user.click(screen.getByRole("tab", { name: "Build steps" }));
+    await toStep(user, "Build and change");
     await user.type(screen.getByLabelText(/Motor shaft diameter/), "6");
     answers[`GET /v1/builds/${DONE.id}/made`] = { ...MADE, measure_first: [{ ...row, measured: 6, fits: false }] };
     await user.click(screen.getByRole("button", { name: "Check my measurements" }));
@@ -131,15 +176,17 @@ describe("Start page and project page", () => {
 
   it("fills the form from an example, and gives back what was written before it", async () => {
     const user = userEvent.setup();
+    window.history.replaceState({}, "", "/?view=new");
     render(<Bench />);
     await user.type(screen.getByLabelText("What it should do"), "Dry my frames at 40 C");
-    await user.click(screen.getByRole("button", { name: /Two cracked phones/ }));
+    await user.click(screen.getByRole("button", { name: "My projects" }));
+    await user.click(await screen.findByRole("button", { name: /Two cracked phones/ }));
     expect(screen.getByLabelText("What it should do").value).toContain("fold-up handheld");
     expect(screen.getByLabelText("Thing 2")).toHaveValue("Android phone");
     await user.click(screen.getByRole("button", { name: "Put back what I wrote" }));
     expect(screen.getByLabelText("What it should do")).toHaveValue("Dry my frames at 40 C");
     expect(screen.queryByLabelText("Thing 2")).toBeNull();
-    expect(screen.queryByText(/This is an example/)).toBeNull();
+    expect(screen.queryByText(/HS filled this in/)).toBeNull();
   });
 
   it("shows what worked as pictures, drafts as a list under them, and old drafts folded", async () => {
@@ -181,14 +228,16 @@ describe("Start page and project page", () => {
     answers[`GET /v1/builds/${DONE.id}/made`] = { ...MADE, files: [open] };
     window.history.replaceState({}, "", `/?build=${DONE.id}`);
     render(<Bench />);
-    await screen.findByText("Opening the picture…");
+    await screen.findByRole("button", { name: "3D" });
+    expect(screen.queryByRole("button", { name: "Pictures" })).toBeNull(); // not offered before it is there
     act(() => shots[0].onload());
+    await userEvent.setup().click(screen.getByRole("button", { name: "Pictures" }));
     expect(screen.getByAltText(/Frame dryer, drawn from/)).toBeInTheDocument();
     expect(screen.getByText("Computer picture. Nothing has been built.")).toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole("button", { name: "3D" }));
     expect(screen.queryByAltText(/Frame dryer, drawn from/)).toBeNull();
     act(() => shots[0].onerror());
-    expect(screen.queryByRole("button", { name: "Picture" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Pictures" })).toBeNull();
   });
 
   it("draws the wiring from the design's pins, with the part and wire colour where the design names them", async () => {
@@ -201,7 +250,7 @@ describe("Start page and project page", () => {
       wires: [{ from: { id: "a", part: "Uno", terminal: "D5" }, to: { id: "b", part: "motor driver", terminal: "IN1" }, colour: "green" }] } };
     window.history.replaceState({}, "", `/?build=${DONE.id}`);
     render(<Bench />);
-    await user.click(await screen.findByRole("tab", { name: "Build steps" }));
+    await toStep(user, "Build and change");
     const top = screen.getByRole("table", { name: "Top: Arduino Leonardo" });
     expect(within(top).getAllByRole("rowheader").map((c) => c.textContent).filter((c) => c.length < 8)).toEqual(["2", "14MISO", "USB"]);
     const bottom = screen.getByRole("table", { name: "Bottom: Arduino Uno" });
@@ -213,7 +262,7 @@ describe("Start page and project page", () => {
   it("shows no wiring for a build that declares none", async () => {
     window.history.replaceState({}, "", `/?build=${DONE.id}`);
     render(<Bench />);
-    await userEvent.setup().click(await screen.findByRole("tab", { name: "Build steps" }));
+    await toStep(userEvent.setup(), "Build and change");
     expect(screen.queryByRole("heading", { name: "Wiring" })).toBeNull();
   });
 
@@ -238,9 +287,10 @@ describe("Start page and project page", () => {
     await user.click(screen.getByText("Other checks"));
     expect(screen.getByText("The pump runs dry.")).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(/passed|worked in simulation/i);
+    await toStep(user, "Build and change");
     await user.click(screen.getByRole("tab", { name: "Files" }));
     expect(screen.getByRole("link", { name: "Download box.step" })).toBeInTheDocument();
-    await user.click(screen.getByRole("tab", { name: "Overview" }));
+    await toStep(user, "Design");
     await user.click(screen.getByRole("button", { name: "Change it and try again" }));
     expect(screen.getByLabelText("What it should do")).toHaveValue("Dry my frames at 40 C");
   });
@@ -283,26 +333,72 @@ describe("Start page and project page", () => {
     expect(opened).toHaveBeenCalledWith("plotter");
   });
 
+  const FAULT = { says: "The lid sensor is wired to the wrong pin.", more: "machine.json:40 says D4." };
+  const READING = { readings: 2, tried: false, of_this: true, changed_since: false, by: "Gemini Neon", known: 1, open: [FAULT], earlier: [{ says: "The lead is too short.", is: "mended" }, { says: "The box is too small.", is: "not named again" }],
+    says: "A second reader has read this design twice. In this version 1 serious fault is known.", line: "1 serious fault known" };
+  const POINTS = [{ kind: "fault", blocks: true, says: "1 serious fault is known", next: "Let a designer mend it." }, { kind: "part", blocks: true, part: "Battery plug", says: "no product is found for the part \"Battery plug\"", next: "Find this part for sale first." }];
+
   it("shows what a second reader found, and does not dress it as a success", async () => {
     const user = userEvent.setup();
-    answers[`GET /v1/builds/${DONE.id}`] = { ...DONE, result: { ok: true, review: { blocking: 2, by: "Gemini Neon", text: "1. The lid sensor is wired to the wrong pin." } } };
+    answers[`GET /v1/builds/${DONE.id}`] = { ...DONE, reading: READING, open_points: POINTS };
     window.history.replaceState({}, "", `/?build=${DONE.id}`);
     render(<Bench />);
-    expect(await screen.findByText("Reviewed: problems found")).toHaveClass("is-problems");
-    expect(screen.getByText(/A second reader found 2 problems in it, so do not build it yet/)).toBeInTheDocument();
+    await screen.findByText(FAULT.says);
+    expect(screen.getByText(", 1 serious fault known")).toBeInTheDocument();
+    expect(screen.getByText("Not finished")).toHaveClass("is-problems");
+    expect(screen.queryByText(/Worked in simulation/)).toBeNull();
+    expect(screen.getByRole("heading", { name: "What is missing" }).parentElement).toHaveTextContent(/No product is found for the part "Battery plug".*Find this part for sale first/);
+    expect(screen.getByText(FAULT.says)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Read what it found" }));
-    expect(screen.getByRole("heading", { name: "What the second reader found: 2 problems" })).toBeInTheDocument();
-    expect(screen.getByText("The lid sensor is wired to the wrong pin.")).toBeInTheDocument();
-    expect(screen.getByText(/Read by Gemini Neon, not by a person/)).toBeInTheDocument();
-    expect(screen.queryByText(/An earlier reading/)).toBeNull();
+    const tests = within(screen.getByRole("tabpanel"));
+    expect(tests.getByRole("heading", { name: "Known in this version: 1 serious fault" })).toBeInTheDocument();
+    expect(tests.getAllByRole("definition")[0].previousElementSibling).toHaveTextContent("serious fault known");
+    expect(tests.getByText("The lead is too short.")).toHaveTextContent("Mended, says a later reader");
+    expect(tests.getByText("The box is too small.")).toHaveTextContent("not named by the next reader");
+    expect(tests.getByText(/Read by Gemini Neon, not by a person/)).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/Nobody has read/);
   });
 
-  it("says when the reviewed design is one that was corrected after an earlier reading", async () => {
-    answers[`GET /v1/builds/${DONE.id}`] = { ...DONE, result: { ok: true, review: { blocking: 0, by: "Gemini Neon", text: "Fine now.", first: { blocking: 1, text: "Wrong pin." } } } };
+  it.each([["being made", { state: "running", stage: "designing", result: null }, "Working on it"], ["stopped", { stage: "stopped", result: null }, "Not finished"], ["unfinished", { result: { ok: false } }, "Not finished"], ["waiting", { state: "waiting", stage: "allowance", result: null }, "Waiting"]])(
+    "counts the known faults in the state line of a design that is %s", async (_, more, label) => {
+      answers[`GET /v1/builds/${DONE.id}`] = { ...DONE, ...more, reading: READING };
+      window.history.replaceState({}, "", `/?build=${DONE.id}`);
+      render(<Bench />);
+      await screen.findAllByText(FAULT.says);
+      expect(screen.getByText(", 1 serious fault known")).toBeInTheDocument();
+      expect(screen.getAllByText(label)[0]).toBeInTheDocument();
+      expect(document.body).not.toHaveTextContent(/Nobody has read/);
+    });
+
+  it("says what it costs with delivery, which part nobody sells, and where to look twice", async () => {
+    const bill = { sellers: [{ shop: "Ruten", name: "seller 7", parts: 2, parts_ntd: 79, delivery_ntd: 65, estimated: false, at_least: false }, { shop: "PChome", name: "", parts: 1, parts_ntd: 11, delivery_ntd: 60, estimated: true, at_least: false }],
+      no_shop: { parts: 1, parts_ntd: 80 }, parts_ntd: 170, delivery_ntd: 125, delivery_estimated: 1, total_ntd: 295, budget_ntd: 200, over_ntd: 95, basis: "HS reckons NT$60 for a parcel",
+      elsewhere: [{ part: "Cable gland", shop: "Ruten", name: "seller 7", ntd: 15, link: "https://x.example", saves_ntd: 56 }] };
+    const row = (name, more) => ({ name, qty: 1, unit_ntd: 80, reused: false, yours: false, link: null, ...more });
+    answers[`GET /v1/builds/${DONE.id}/made`] = { ...MADE, parts: { ...MADE.parts, total_ntd: 170, unpriced: 0, bill, rows: [row("Battery plug", { needed: true, price: { state: "estimate", why: "a guess" } }), row("Cable", { price: { state: "found", shop: "Ruten", look: "Look at the page before you buy: it has a plug on it." } })] } };
+    window.history.replaceState({}, "", `/?build=${DONE.id}&panel=parts`);
+    render(<Bench />);
+    expect(await screen.findByText("About NT$295 with delivery.")).toBeInTheDocument();
+    expect(screen.getByText(/about NT\$125 for delivery from 2 sellers, of which 1 is an estimate. That is NT\$95 over your NT\$200/)).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /Battery plug No product found, and it does not work without this part/ })).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /Cable Look at the page before you buy: it has a plug on it/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "One parcel less" }).parentElement).toHaveTextContent("Cable gland: NT$15 at seller 7, saves about NT$56");
+  });
+
+  it("says the true time while it works, and who took over and why", async () => {
+    answers[`GET /v1/builds/${DONE.id}`] = { ...DONE, state: "running", stage: "designing", result: null, took: "2 h 1 min so far. The last 8 designs took between 14 min and 2 h 3 min.", move_says: "Gemini Neon has gone on with it in place of Claude since 22:55: its allowance is used up." };
+    window.history.replaceState({}, "", `/?build=${DONE.id}`);
+    render(<Bench />);
+    expect(await screen.findByText(/2 h 1 min so far. The last 8 designs took between/)).toBeInTheDocument();
+    expect(screen.getByText(/in place of Claude since 22:55/)).toBeInTheDocument();
+  });
+
+  it("says when the design was changed after it was read clean", async () => {
+    answers[`GET /v1/builds/${DONE.id}`] = { ...DONE, reading: { ...READING, of_this: false, known: 0, open: [], says: "A second reader has read this design twice, but it has changed since and nobody has read this version." } };
     window.history.replaceState({}, "", `/?build=${DONE.id}&panel=tests`);
     render(<Bench />);
-    expect(await screen.findByText(/An earlier reading found 1 problem. The designer worked on it/)).toBeInTheDocument();
-    expect(screen.getByText("Worked in simulation and reviewed")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Read before it was changed" })).toBeInTheDocument();
+    expect(screen.queryByText(/and reviewed$/)).toBeNull();
   });
 
   it("says when the design is being read by a second model", async () => {
@@ -313,10 +409,10 @@ describe("Start page and project page", () => {
   });
 
   it("never calls a design reviewed when the reader did not read it", async () => {
-    answers[`GET /v1/builds/${DONE.id}`] = { ...DONE, result: { ok: true, review: { blocking: null, by: "Gemini Neon", text: "Not read: too long" } } };
+    answers[`GET /v1/builds/${DONE.id}`] = { ...DONE, result: { ok: true, review: { blocking: null, by: "Gemini Neon", text: "Not read: too long" } }, reading: { readings: 0, tried: true, known: null, open: [], earlier: [], says: "A second reader was asked, but gave no verdict, so nobody has read this design a second time." } };
     window.history.replaceState({}, "", `/?build=${DONE.id}&panel=tests`);
     render(<Bench />);
-    expect(await screen.findByText(/Treat it as not reviewed/)).toBeInTheDocument();
+    expect(await screen.findByText(/gave no verdict, so nobody has read this design/)).toBeInTheDocument();
     expect(screen.getByText("Worked in simulation")).toBeInTheDocument();
     expect(screen.queryByText(/and reviewed$/)).toBeNull();
   });
@@ -333,7 +429,7 @@ describe("Start page and project page", () => {
     render(<Bench />);
     expect(await screen.findByRole("heading", { name: "What HS understood it must do" })).toBeInTheDocument();
     expect(await screen.findByText("Round 2.")).toBeInTheDocument();
-    expect(screen.getByText("1 of 2 things, when it was last tested in round 2.")).toBeInTheDocument();
+    expect(screen.getByText("1 of 2 things HS could try work, when it was last tested in round 2.")).toBeInTheDocument();
     expect(screen.getByText("When dry: heater is off.").closest("li")).toHaveTextContent("Works");
     expect(screen.getByText("Too hot: heater is off.").closest("li")).toHaveTextContent("Not yet");
     expect(screen.getByText("every night")).toBeInTheDocument();
@@ -355,7 +451,7 @@ describe("Start page and project page", () => {
     window.history.replaceState({}, "", `/?build=${DONE.id}`);
     render(<Bench />);
     expect(await screen.findByText("Dry my frames at 40 C")).toHaveClass("bd-goal");
-    expect(screen.queryByText(/Works so far|Round/)).toBeNull();
+    expect(screen.queryByText(/tests so far|Round/)).toBeNull();
   });
 
   it("opens the build steps on the steps, with what to measure folded above them", async () => {
@@ -392,6 +488,7 @@ describe("Start page and project page", () => {
     render(<Bench />);
     await user.click(await screen.findByRole("button", { name: "Start a new version from this request" }));
     expect(screen.getByText(/This becomes a new version of the same project/)).toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "HS designs it alone" }));
     await user.click(screen.getByRole("button", { name: "Design it" }));
     expect(sent.find(([k]) => k === "POST /v1/builds")[1].after).toBe(DONE.id);
   });
@@ -400,8 +497,10 @@ describe("Start page and project page", () => {
     answers["GET /v1/builds"].designers = [{ id: "h:skip", label: "Gemini Helium (skip)" }, { id: "h:b", label: "Gemini Helium (cms)" }, { id: "n:a", label: "Gemini Neon (main)" }];
     answers["POST /v1/builds"] = DONE;
     const user = userEvent.setup();
+    window.history.replaceState({}, "", "/?view=new");
     render(<Bench />);
-    await screen.findByText(/Takes about an hour/);
+    await user.click(await screen.findByRole("radio", { name: "HS designs it alone" }));
+    await screen.findByText(/It can take from half an hour to more than two hours/);
     await user.click(screen.getByRole("button", { name: "Who designs it" }));
     expect(within(screen.getByRole("group", { name: "Who designs it" })).getAllByRole("radio").map((r) => r.parentElement.textContent)).toEqual([expect.stringMatching(/^HS picks/), "Gemini Helium", "Gemini Neon"]);
     expect(document.body).not.toHaveTextContent(/skip|cms/);
@@ -427,7 +526,7 @@ describe("what the page says", () => {
   it("never calls an untested machine working", () => {
     expect(meaning({ result: { ok: true }, tests: { class: null } }, MADE)).toContain("had no test for whether this machine does its job");
     for (const build of [{ state: "done", stage: "finished", result: { ok: false } }, { state: "done", stage: "stopped", result: null }, { state: "interrupted" }, { state: "error", stage: "designing" }]) {
-      expect(outcome(build)).toEqual({ tone: "problems", label: "Not finished" });
+      expect(outcome(build)).toEqual({ tone: "problems", label: "Not finished", faults: 0, draft: true });
     }
     expect(outcome({ state: "done", stage: "finished", ok: true, tested: false })).toEqual({ tone: "unknown", label: "Not tested" });
     expect(outcome({ state: "done", stage: "finished", ok: true, tested: true, untested: 2 })).toEqual({ tone: "partly", label: "Worked in simulation", open: 2 });

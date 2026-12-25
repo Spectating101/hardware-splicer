@@ -548,6 +548,8 @@ def create_app(*, ui_dist: str | Path | None = None) -> FastAPI:
 
     from fastapi.middleware.cors import CORSMiddleware
 
+    from .front_door import FrontDoor
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[
@@ -560,6 +562,7 @@ def create_app(*, ui_dist: str | Path | None = None) -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    app.add_middleware(FrontDoor)  # added last, so it stands before everything else: routes, mounts and streams
 
     @app.get("/health")
     def health() -> Dict[str, Any]:

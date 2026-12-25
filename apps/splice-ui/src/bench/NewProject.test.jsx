@@ -1,0 +1,51 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { NewProject } from "./NewProject.jsx";
+
+const MAP = { id: "phone", name: "Phone", modules: [{ id: "main_board", name: "Main board: all of it", function: "A small computer", needs: [], gives: ["computer"], alone: "yes" }, { id: "battery", name: "Battery", function: "Power", needs: [], gives: [], alone: "no" }], splices: [], hazards: [] };
+const piece = { name: "Step-down converter, 4 V, 3 A", figures: { v: [3.7, 4.4], a: 3 }, says: "Not chosen yet." };
+const need = (sources) => ({ needs: [{ key: "my phone/main_board/0", device: "my phone", module: "main_board", part: "Main board", what: "power", by: "battery contacts", say: "About 4 V.", sources }], without: [], joins: [], unsaid: [] });
+let sent;
+beforeEach(() => {
+  sent = [];
+  window.localStorage.clear();
+  vi.stubGlobal("fetch", vi.fn(async (url, init = {}) => {
+    const at = String(url).replace(/^\/api/, "");
+    const got = init.body ? JSON.parse(init.body) : null;
+    if (got) sent.push([at, got]);
+    const body = at === "/v1/builds/salvage" ? { items: got.names.map((name) => ({ name, is: { kind: "phone", say: "a phone", sure: true, choices: [] }, match: { id: "phone", map: "phone", mapped: true, name: "Phone", gives: { computer: 1 }, first_tests: [], hazards: [] } })), kinds: [] }
+      : at === "/v1/splice-maps/phone" ? MAP
+      : at === "/v1/splice-maps/joins" ? (got.record.devices.some((d) => d.modules.some((m) => m.state === "used")) ? need([{ name: "12 V adapter", state: "refused", verdict: "does not fit: can destroy it", why: "12 V on 4.45 V", missing: piece }, ...(got.record.made.length ? [{ name: piece.name, between: true, state: "not_known", verdict: "would fit; no product is chosen yet", why: "still to be shown", missing: null }] : [])]) : { needs: [], without: [], joins: [], unsaid: ["my phone"] })
+      : at === "/v1/builds/reading" ? { splice: { devices: [{ name: "my phone", map: "phone", modules: [{ module: "battery", state: "out", quote: "without its battery", by: "rule", says: "The request leaves it out." }] }] }, joins: null }
+      : at === "/v1/builds" ? { id: "aaaaaaaaaaaa" } : null;
+    return { ok: Boolean(body), status: body ? 200 : 404, json: async () => body };
+  }));
+});
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+describe("A new project on the project screen", () => {
+  it("shows what is inside, refuses the join that would destroy the part, offers the missing piece and sends all of it", async () => {
+    const user = userEvent.setup();
+    const started = vi.fn();
+    render(<NewProject designers={[]} live onStarted={started} />);
+    await user.type(screen.getByLabelText("Thing 1"), "my phone");
+    await user.click(await screen.findByRole("button", { name: "Take the Main board" }, { timeout: 3000 }));
+    await user.click(screen.getByRole("button", { name: /^2 Joins/ }));
+    await user.click(await screen.findByRole("button", { name: /Main board needs power, battery contacts/ }, { timeout: 3000 }));
+    expect(screen.getByText("Does not fit: can destroy it")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Join them/ })).toBeNull(); // what would destroy it cannot be joined
+    await user.click(screen.getByRole("button", { name: "Add it" }));
+    await user.click(await screen.findByRole("button", { name: /Step-down converter.*Would fit/ }, { timeout: 3000 }));
+    expect(screen.getByRole("button", { name: "Join them, not known yet" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    await user.type(screen.getByLabelText("What it should do"), "Run it without its battery");
+    expect(await screen.findByText("without its battery", { selector: "q" }, { timeout: 3000 })).toBeInTheDocument(); // what HS read, beside the words it read it in
+    await user.click(screen.getByRole("button", { name: "Begin" }));
+    const [, build] = sent.find(([at]) => at === "/v1/builds");
+    expect(build.work).toBe("session");
+    expect(build.splice.devices[0].modules).toEqual([expect.objectContaining({ module: "battery", state: "out", by: "rule" }), { module: "main_board", state: "used", by: "person", says: "You took it.", from: "you" }]);
+    expect(build.splice.made.map((m) => m.name)).toEqual([piece.name]);
+    expect(started).toHaveBeenCalledWith("aaaaaaaaaaaa", null);
+  }, 20000);
+});

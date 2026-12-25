@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { billSays, byQuote, counts, inTheirWords, meaning, modelGroups, outcome, priceSays, reviewed, ruling, sectionsOf, thingNames } from "./buildWords.js";
+import { billSays, byQuote, costSays, counts, inTheirWords, meaning, modelGroups, outcome, priceSays, reviewed, ruling, sectionsOf, stands, thingNames } from "./buildWords.js";
 import { faceOf, families } from "./versions.js";
 import { fieldLabel } from "./SchemaForm.jsx";
 
@@ -19,9 +19,9 @@ describe("how far a design was shown to work", () => {
     ["read, nothing found", done({}, { review: { blocking: 0, text: "" } }), all, "ok", "Worked in simulation and reviewed"],
     ["read, nothing found, something left out", done({}, { review: { blocking: 0 } }), some, "partly", "Worked in simulation and reviewed"],
     ["asked, but it did not read it", done({}, { review: { blocking: null, text: "Not read" } }), all, "ok", "Worked in simulation"],
-    ["the reader disagrees", done({}, { review: { blocking: 2 } }), all, "problems", "Reviewed: problems found"],
+    ["the reader disagrees", done({}, { review: { blocking: 2 } }), all, "problems", "Not finished"],
     ["HS had no test for the machine", done({ tests: { class: null } }), all, "unknown", "Not tested"],
-    ["the reader disagrees and HS had no test", done({ tests: { class: null } }, { review: { blocking: 1 } }), all, "problems", "Reviewed: problems found"],
+    ["the reader disagrees and HS had no test", done({ tests: { class: null } }, { review: { blocking: 1 } }), all, "problems", "Not finished"],
     ["its tests failed, whatever a reader said", done({}, { ok: false, review: { blocking: 0 } }), all, "problems", "Not finished"],
     ["only the exceptions were tried", done(), { not_tested: [{ kind: "main_job" }] }, "unknown", "Main job not tested"],
     ["stopped", done({ stage: "stopped" }), all, "problems", "Not finished"], ["crashed", done({ state: "error" }), all, "problems", "Not finished"],
@@ -42,8 +42,23 @@ describe("how far a design was shown to work", () => {
       expect(said).not.toMatch(/pass/i);
     }
     expect(meaning(done(), { ...all, rules: [{ result: "passed" }] })).toContain("Nobody has read it a second time.");
-    expect(meaning(done({}, { review: { blocking: 1 } }), { ...all, rules: [{ result: "passed" }] })).toContain("A second reader found 1 problem in it, so do not build it yet.");
+    expect(meaning(done({}, { review: { blocking: 1 } }), { ...all, rules: [{ result: "passed" }] })).toContain("A second reader knows of 1 serious fault in it, so do not build it yet.");
     expect(reviewed(done({}, { review: { blocking: null } }))).toBe("unread");
+  });
+
+  it("is not finished, and not a draft either, while something is known that its tests do not see", () => {
+    const part = done({ open_points: [{ kind: "part", blocks: true }], reading: { readings: 1, of_this: true, known: 0 } });
+    expect(outcome(part, all)).toEqual({ tone: "problems", label: "Not finished", faults: 0 });
+    expect(stands(part)).toBe(true);
+    expect(outcome({ state: "done", stage: "finished", ok: true, tested: true, untested: 0, unfinished: true, known_faults: 3 })).toMatchObject({ label: "Not finished", faults: 3 });
+    expect(outcome(done({ open_points: [{ kind: "budget", blocks: false }], reading: { readings: 1, of_this: true, known: 0 } }), all).label).toBe("Worked in simulation and reviewed");
+    expect(outcome(done({ stage: "stopped", reading: { readings: 3, of_this: true, known: 3 } }), all)).toMatchObject({ label: "Not finished", faults: 3, draft: true });
+  });
+
+  it("says what it costs with the delivery, and beside the budget", () => {
+    const bill = { sellers: [{}, {}], parts_ntd: 588, delivery_ntd: 580, delivery_estimated: 1, total_ntd: 1168, budget_ntd: 600, over_ntd: 568 };
+    expect(costSays(bill)).toBe("NT$588 for the parts and about NT$580 for delivery from 2 sellers, of which 1 is an estimate. That is NT$568 over your NT$600.");
+    expect(costSays({ ...bill, delivery_estimated: 0, over_ntd: 0, budget_ntd: 2000 })).toBe("NT$588 for the parts and NT$580 for delivery from 2 sellers. That is within your NT$2,000.");
   });
 
   it("counts what worked, what did not, what was left out and what was assumed", () => {

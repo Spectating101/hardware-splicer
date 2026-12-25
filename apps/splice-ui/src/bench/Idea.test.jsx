@@ -73,22 +73,25 @@ describe("a request on its way to a design", () => {
   });
 });
 
-describe("the question on the start page", () => {
+describe("the question on the project screen", () => {
   it("starts from two letters, and says when no designer has anything left", async () => {
     answers["GET /v1/builds"] = { ...answers["GET /v1/builds"], can_start_at: 9e9 };
-    window.history.replaceState({}, "", "/");
+    window.history.replaceState({}, "", "/?view=new");
     render(<Bench />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("radio", { name: "HS designs it alone" }));
     expect(await screen.findByText(/Every designer is used up\. Your request is kept and starts by itself on/)).toBeInTheDocument();
-    await userEvent.setup().type(screen.getByLabelText("What it should do"), "风扇");
+    await user.type(screen.getByLabelText("What it should do"), "风扇");
     expect(screen.getByRole("button", { name: "Design it" })).toBeEnabled();
   });
 
   it("offers each designer once, with what it has left, and Claude only as the person's own choice", async () => {
     answers["GET /v1/builds/designers/claude"] = { on: false, can: true, why: null, explain: "It uses your plan." };
     answers["POST /v1/builds/designers/claude"] = { on: true, can: true, why: null, explain: "It uses your plan." };
-    window.history.replaceState({}, "", "/");
+    window.history.replaceState({}, "", "/?view=new");
     render(<Bench />);
     const user = userEvent.setup();
+    await user.click(await screen.findByRole("radio", { name: "HS designs it alone" }));
     await user.click(await screen.findByRole("button", { name: "Who designs it" }));
     expect(within(screen.getByRole("group", { name: "Who designs it" })).getAllByRole("radio").map((r) => r.parentElement.textContent)).toEqual(["HS picksThe best one that has something left", expect.stringMatching(/^Gemini HeliumUsed up, back on/), "Gemini Neon97% of the week left"]);
     const claude = await screen.findByRole("checkbox", { name: "Let Claude Code design too, on my own plan" });
@@ -101,9 +104,10 @@ describe("the question on the start page", () => {
 
   it("shows how much of the Claude plan stays the person's own, and lets them change it", async () => {
     answers["GET /v1/builds/designers/claude"] = { on: true, can: true, why: null, explain: "It uses your plan.", floor: 25, left: 62, week: 58, rests: null };
-    window.history.replaceState({}, "", "/");
+    window.history.replaceState({}, "", "/?view=new");
     render(<Bench />);
     const user = userEvent.setup();
+    await user.click(await screen.findByRole("radio", { name: "HS designs it alone" }));
     await user.click(await screen.findByRole("button", { name: "Who designs it" }));
     expect(await screen.findByText("62% is left now, 58% of the week.")).toBeVisible();
     const box = screen.getByRole("spinbutton", { name: "Per cent of my five hours that stay mine" });
@@ -122,7 +126,7 @@ describe("the question on the start page", () => {
 
   it("lets a person's own agent design from the start, so that nobody waits for a designer they will not use", async () => {
     answers["POST /v1/builds"] = { id: "w1" };
-    window.history.replaceState({}, "", "/");
+    window.history.replaceState({}, "", "/?view=new");
     render(<Bench />);
     const user = userEvent.setup();
     await user.type(await screen.findByLabelText("What it should do"), "water for my cat");
@@ -150,5 +154,13 @@ describe("the question on the start page", () => {
     await open({ state: "running", stage: "understanding", idea: { ...IDEA, plain: true }, status: { kind: "working", says: "x", do: ["stop"], line: "Standing in line for a reader: 2 calls ahead, about 3 minutes." } });
     expect(screen.getByText("Standing in line for a reader: 2 calls ahead, about 3 minutes.")).toBeVisible();
     expect(screen.getByText(/only|plain draft/)).toBeVisible();
+  });
+
+  it("shows for a line out of a device map where it comes from, with the page", async () => {
+    await open({ state: "running", stage: "designing", status: { kind: "working", says: "Designing.", next: null, do: ["stop"] },
+      idea: { ...IDEA, lines: [...IDEA.lines, { id: "own-1-d2", says: "A resistor of 2 to 14 kohm sits at the identity contact.", from: "assumed", inside: "own-1", why: "HS's map: from the maker's own firmware", pages: ["https://example.org/fw"] }] } });
+    const line = (await screen.findAllByText(/A resistor of 2 to 14 kohm/))[0].closest("li");
+    expect(line).toHaveTextContent("from the maker's own firmware");
+    expect(within(line).getByRole("link", { name: "Open the page" })).toHaveAttribute("href", "https://example.org/fw");
   });
 });

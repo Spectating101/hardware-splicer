@@ -18,7 +18,7 @@ export const nextStep = (steps, done) => { const n = steps.findIndex((s) => !don
  * Building instructions a person follows at the bench: one step open at a time, with its picture and how to know it is right.
  * It remembers what is done. ``ask`` ({step}) opens one from outside, ``links`` makes a text's own references work. ``onShow`` puts the open step's picture in the large view, where there is one.
  */
-export function Guide({ name, id, steps, links: linksWith, ask, onShow, end }) {
+export function Guide({ name, id, steps, links: linksWith, ask, onShow, onAt, end }) {
   const [done, setDone] = useState(() => readDone(name));
   const [at, setAt] = useState(() => nextStep(steps, readDone(name)));
   const [large, setLarge] = useState(null);
@@ -27,6 +27,7 @@ export function Guide({ name, id, steps, links: linksWith, ask, onShow, end }) {
   const left = steps.filter((s) => !done.includes(s.title)).length;
   useEffect(() => { try { window.localStorage.setItem(KEY + name, JSON.stringify(done)); } catch { /* it then only lasts as long as the page */ } }, [name, done]);
   useEffect(() => {
+    onAt?.(at);
     if (steps[at]?.picture) onShow?.(steps[at].picture);
     if (moved.current) list.current?.children[Math.min(at, steps.length - 1)]?.scrollIntoView?.({ block: "start", behavior: "smooth" });
   }, [at]); // eslint-disable-line react-hooks/exhaustive-deps

@@ -20,7 +20,7 @@ def run(workspace: Path):
     store=ProjectStore(workspace/'store')
     project='cyberdeck-source-project-20261020'
     envelope=store.load_latest_with_recovery(project)
-    client=TestClient(create_product_app(store))
+    client=TestClient(create_product_app(store), base_url="http://127.0.0.1")
     mission=(
       'Engineer an affordable standalone Linux field cyberdeck. Use the real registered source-bundle KiCad '
       'component references, nets and enclosure mesh bounds. Determine what these sources actually contain, '

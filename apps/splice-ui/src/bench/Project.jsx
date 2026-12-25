@@ -1,32 +1,28 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { bundleUrl, getBuild, getMade, getProgress, modelUrl, pictureUrl, stopBuild } from "./buildsApi.js";
-import { ago, didWhat, modelGroups, outcome } from "./buildWords.js";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { bundleUrl, getBuild, getMade, getProgress, pictureUrl, stopBuild } from "./buildsApi.js";
+import { ago, didWhat, outcome, sectionsOf } from "./buildWords.js";
 import { BuyCheck } from "./BuyCheck.jsx";
-import { FittedPicture } from "./FittedPicture.jsx";
-import { Frame, Standing, Ways } from "./Frame.jsx";
+import { Desk } from "./Desk.jsx";
+import { Standing } from "./Frame.jsx";
 import { Between } from "./Idea.jsx";
 import { KeptPage } from "./Kept.jsx";
 import { Making } from "./Making.jsx";
 import { ofBuild } from "./projectLinks.js";
 import { Reader } from "./Reader.jsx";
 import { Files, Overview, Parts, Steps, Tests } from "./ProjectPanels.jsx";
-import { Wiring } from "./Wiring.jsx";
 
-const ModelViewer3D = lazy(() => import("./ModelViewer3D.jsx"));
-
-/** Whether a design's picture has come: it is asked for once, and the 3D view stands in until it is there. */
+/** Whether a design's picture has come: drawing it the first time takes a minute or two, and until then it is not offered. */
 function usePicture(src) {
-  const [state, setState] = useState({ src: null, is: "asking" });
+  const [ready, setReady] = useState(null);
   useEffect(() => {
     if (!src) return undefined;
     const img = new Image();
-    const wait = setTimeout(() => setState((s) => (s.src === src && s.is !== "asking" ? s : { src, is: "waiting" })), 700);
-    img.onload = () => setState({ src, is: "ready" });
-    img.onerror = () => setState({ src, is: "none" });
+    img.onload = () => setReady(src);
+    img.onerror = () => setReady(null);
     img.src = src;
-    return () => { clearTimeout(wait); img.onload = img.onerror = null; };
+    return () => { img.onload = img.onerror = null; };
   }, [src]);
-  return !src ? "none" : state.src === src ? state.is : "asking";
+  return Boolean(src) && ready === src;
 }
 
 /** Where there is nothing to look at: what was done, in order, up to where it ended. */
@@ -42,43 +38,6 @@ function HowFar({ build, files }) {
 }
 
 const WHOLE = /_open\.(step|stp)$|assembl[^/]*\.(step|stp)$|\.kicad_pcb$/i; // what is worth a picture
-
-/** The design, large: its picture, its 3D model, or that model pulled apart. A design without a model shows its wiring. */
-function Look({ build, made }) {
-  const models = made.files.filter((f) => f.shows);
-  const best = models.find((f) => f.path === made.best_model) || models.find((f) => /_open\.step$/i.test(f.path)) || models.find((f) => /assembl/i.test(f.path) && f.edits) || models.find((f) => f.edits) || models[0];
-  const [path, setPath] = useState(best?.path ?? null);
-  const [way, setWay] = useState(null); // null until the person chooses: the picture once it has come
-  const [pieces, setPieces] = useState(null);
-  const shown = models.find((f) => f.path === path) || best;
-  const src = shown && !shown.edited && WHOLE.test(shown.path) ? pictureUrl(build.id, shown.path) : null;
-  const picture = usePicture(src);
-  const touched = useCallback(() => setWay((w) => w ?? "3d"), []); // somebody turning the model keeps it when the picture comes
-  if (!shown) {
-    return made.wiring?.controllers?.length ? <div className="bd-drawn"><Wiring wiring={made.wiring} hasBoard={false} /></div>
-      : <HowFar build={build} files={made.files.length} />;
-  }
-  const at = picture === "ready" && !way ? "picture" : way ?? "3d";
-  const board = shown.path.endsWith(".kicad_pcb");
-  const ways = [...(picture === "ready" || picture === "waiting" ? [["picture", "Picture", picture !== "ready"]] : []), ["3d", "3D"], ["apart", "Pull apart", pieces === 1]];
-  return (
-    <>
-      <div className="bd-view">
-        {at === "picture" ? <FittedPicture src={src} alt={`${build.title}, drawn from the design's own parts`} />
-          : picture === "asking" && !way ? <p className="bd-stage-note">Opening the picture…</p>
-          : <Suspense fallback={<p className="bd-stage-note">Opening the model…</p>}>
-            <ModelViewer3D key={shown.path} url={modelUrl(build.id, shown.path)} zUp={!board} title={shown.path.split("/").pop()} onTouch={touched} apart={at === "apart"} onParts={setPieces} /></Suspense>}
-        {picture === "waiting" && !way && <p className="bd-taking" role="status">Drawing its picture. The first time takes a minute or two.</p>}
-      </div>
-      <div className="bd-view-bar">
-        <Ways ways={ways} at={at} onPick={(k) => setWay(k === "picture" ? null : k)} />
-        <p>{at === "picture" ? `Computer picture. Nothing has been built${board ? ", and a part with no published shape shows as bare pads" : ""}.` : "Computer model. Nothing has been built."}</p>
-        {models.length > 1 && <select aria-label="Show another part of it" value={shown.path} title={shown.path} onChange={(e) => { setPath(e.target.value); setWay(null); setPieces(null); }}>
-          {modelGroups(models).map((g) => <optgroup key={g.group} label={g.group}>{g.models.map((f) => <option key={f.path} value={f.path}>{f.name}</option>)}</optgroup>)}</select>}
-      </div>
-    </>
-  );
-}
 
 /** One project, followed while it is being designed and opened when it is done. */
 export function useBuild(id, live) {
@@ -134,10 +93,14 @@ function Versions({ build, versions, onOpen }) {
 
 export function ProjectPage({ project, versions = [], panel, doc, onPanel, onTools, onAgain, onOpen, onRead }) {
   const { build, made, progress, error, setError, reload, moved } = project;
+  const shown = made?.files.filter((f) => f.shows && !f.edited) ?? [];
+  const whole = !made || made.project || build?.state === "running" ? null : (shown.find((f) => f.path === made.best_model && WHOLE.test(f.path)) ?? shown.find((f) => WHOLE.test(f.path)))?.path;
+  const drawnYet = usePicture(whole ? pictureUrl(build.id, whole) : null);
   const other = build && <Versions build={build} versions={versions} onOpen={onOpen} />;
-  if (build?.state === "running") return <Making key={build.id} build={build} progress={progress} error={error} versions={other} onOpen={onOpen} onStop={() => stopBuild(build.id).catch((err) => { setError(err.message); throw err; })} />;
+  if (build?.state === "running") return <Making key={build.id} panel={panel} onPanel={onPanel} build={build} progress={progress} error={error} versions={other} onOpen={onOpen} onStop={() => stopBuild(build.id).catch((err) => { setError(err.message); throw err; })} />;
   // an engine that says in words where a request stands; without a design there is nothing else to show
-  if (build?.status && !build.kept && (["asking", "refused"].includes(build.status.kind) || made && !made.files.length)) {
+  const together = build?.status?.kind === "working_together"; // the empty desk is where it begins, and what is there grows on it
+  if (build?.status && !build.kept && !together && (["asking", "refused"].includes(build.status.kind) || made && !made.files.length)) {
     return <Between key={build.id} build={build} versions={other} onMoved={moved} onAgain={() => onAgain()} onOpen={onOpen}>
       {build.turns?.length > 0 && <details className="bd-fold"><summary>How far it got</summary><ol className="bd-turns">{build.turns.map((t, i) => <li key={i}>{didWhat(t)}</li>)}</ol></details>}</Between>;
   }
@@ -154,19 +117,26 @@ export function ProjectPage({ project, versions = [], panel, doc, onPanel, onToo
     );
   }
   if (doc) return <Reader title={build.title} store={ofBuild(build.id)} files={made.files} path={doc} name={made.project?.docs.find((d) => d.path === doc)?.name ?? doc.split("/").pop()} onRead={onRead} onBack={() => onRead(null)} />;
-  if (made.project) return <KeptPage build={build} made={made} action={other} newest={versions.filter((v) => v.kept).at(-1)?.id} onOpen={onOpen} panel={panel} onPanel={onPanel} onTools={onTools} onRead={onRead} onAgain={() => onAgain()} />;
+  if (made.project) return <KeptPage build={build} made={made} action={other} newest={versions.filter((v) => v.kept).at(-1)?.id} onOpen={onOpen} panel={panel} onPanel={onPanel} onTools={onTools} onRead={onRead} onAgain={() => onAgain()} onSaved={() => reload().catch((err) => setError(err.message))} />;
   const drawn = !made.files.some((f) => f.shows) && Boolean(made.wiring?.controllers?.length);
   const again = () => reload().catch((err) => setError(err.message));
   const panels = [
     ["overview", "Overview", <Overview build={build} made={made} onPanel={onPanel} onAgain={() => onAgain()} onMoved={moved} onOpen={onOpen} />],
-    ["parts", "Parts and cost", <>{made.parts.rows.length > 0 && <BuyCheck id={build.id} files={made.files} onRead={onRead} />}<Parts parts={made.parts} /></>],
+    ["parts", "Parts and cost", <Parts parts={made.parts} />],
     ["steps", "Build steps", <Steps build={build} made={made} reload={again} onRedo={onAgain} drawn={drawn} />],
     ["tests", "Tests", <Tests build={build} made={made} onPanel={onPanel} />],
+    ["buy", "Before I buy", made.parts.rows.length > 0 ? <BuyCheck id={build.id} files={made.files} onRead={onRead} /> : <p className="bd-quiet">There is no parts list to check yet.</p>],
     ["files", "Files", <Files store={ofBuild(build.id)} bundle={bundleUrl(build.id)} files={made.files} onRead={onRead} />],
   ];
-  return <Frame key={build.id} title={build.title} action={other} standing={<Standing of={build} made={made} />} look={<Look build={build} made={made} />}
-    panels={panels} panel={panel} onPanel={onPanel} onTools={onTools} foot={made.claim_boundary} />;
+  // what whoever worked on it has drawn itself stands first: it shows the thing in use
+  const own = made.files.filter((f) => /^design\/pictures\/[^/]+\.(png|jpe?g)$/i.test(f.path)).map((f) => ({ path: f.path, caption: "A picture from the design's own 3D model", kind: "picture" }));
+  const picture = drawnYet ? [{ path: whole, caption: `${build.title}, drawn from the design's own parts`, kind: "picture" }] : [];
+  return <Desk key={build.id} build={build} made={made} title={build.title} action={other} standing={<Standing of={build} made={made} />} panels={panels} panel={panel} onPanel={onPanel} onTools={onTools} onSaved={again} onOpen={onOpen} foot={made.claim_boundary}
+    pictures={own.length ? own : picture} onAgain={() => onAgain()} steps={stepsIn(made.assembly)} guide={build.id} onStep={() => onPanel("steps")} together={together} howFar={<HowFar build={build} files={made.files.length} />} />;
 }
+
+/** The steps of a design HS wrote as one text: its headings. */
+const stepsIn = (text) => sectionsOf(text ?? "").filter((s) => s.title);
 
 /** The form's values for designing this again, with what the person has measured since. */
 export function requestOf(build, rows = []) {
