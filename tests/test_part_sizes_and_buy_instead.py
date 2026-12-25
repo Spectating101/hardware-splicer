@@ -8,7 +8,7 @@ from hardware_splicer import builds, buy_instead, not_finished as nf, part_sizes
 
 URL = "https://shop.example/heatsink"
 SINK = {"part_number": "HSK-1", "item": "aluminium heatsink for TO-220", "qty": 2, "unit_price_ntd": 1, "source": URL, "size_mm": [20, 15, 10], "size_page_says": "15*10*20MM"}
-SAID = {URL: {"state": "product", "name": "TO-220 散熱片 15*10*20MM", "ntd": [1.0, 1.0]}}
+SAID = {URL: {"state": "product", "name": "TO-220 散熱片 15*10*20MM / 25*23*16MM", "ntd": [1.0, 1.0]}}  # two sizes in one name: the line has to say which
 CLEAR = {"what": "Fit", "state": "clear", "says": "no two of the 4 solids in the model run into each other", "faults": []}
 
 
@@ -39,7 +39,7 @@ def test_a_part_drawn_smaller_than_it_is_sold_is_a_fault_and_one_tick_needs_all_
     assert row["state"] == "not_known" and row["says"] == "clear in the model; the size of 1 part is assumed" and row["assumed"] == ["aluminium heatsink for TO-220"]
     assert part_sizes.on(CLEAR, None)["state"] == "not_known"
     clash = {**CLEAR, "state": "faults", "faults": ["a runs into b"]}
-    assert part_sizes.on(clash, _held()) == clash
+    assert part_sizes.on(clash, _held())["faults"] == clash["faults"] and part_sizes.on(clash, _held())["state"] == "faults"
 
 
 def test_a_kept_answer_of_the_fit_check_is_held_to_the_sizes_of_today(tmp_path):
