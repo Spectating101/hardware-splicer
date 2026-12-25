@@ -80,6 +80,26 @@ describe("the splice of a project", () => {
     expect(model.parts.find((p) => p.key === model.of("Box/Arduino_Nano").part).from).toBe("none");
   });
 
+  it("goes by the numbers of the lines where a record has them, and matches no name any more", () => {
+    const numbered = { ...project, parts: project.parts.map((p, i) => ({ ...p, number: `N-${i}` })) };
+    const own = { ...made, project: { ...numbered, steps: [] } };
+    const splice = { schema: "hs.splice_record.v2", links: { "Fuse_holder_F1": "N-4", lid_screw_1: "-" }, about: [{ says: "Whether the Arduino", on: ["N-1"] }], steps: [{ step: "Wire", parts: ["N-1", "N-4"] }] };
+    const m = spliceOf({ build, made: own, splice, units });
+    expect(m.of("Fuse_holder_F1")).toMatchObject({ part: "p4", how: "said" });
+    expect(units.filter((u) => m.of(u).how === "name")).toEqual([]);
+    expect(m.guessed).toBe(0);
+    expect(spliceOf({ build, made: own, units }).guessed).toBeGreaterThan(0); // the same project before it had numbers
+    const faults = faultsOf({ build, made: own, splice, model: m, wiring: { rows: [{ says: "too high", level: "wrong", at: [{ line: 0, number: "N-2" }] }] } });
+    expect(faults.map((f) => [f.says, f.on])).toEqual([["The supply holds", []], ["Whether the Arduino Nano starts first", ["p1"]], ["The colour", []], ["Too high", ["p2"]]]);
+    const steps = [{ title: "Read about the Arduino Nano controller board" }, { title: "Wire it" }];
+    expect([...stepsOf({ steps, splice, model: m })]).toEqual([["p1", 1], ["p4", 1]]);
+  });
+
+  it("does not guess a body that the list beside the model has, in a line or in none", () => {
+    const m = spliceOf({ build, made, units, splice: { drawn: { "Box/Arduino_Nano": "-" } } });
+    expect(m.of("Box/Arduino_Nano").how).toBe(null);
+  });
+
   it("hands on what was found with who found it and what to do, and leaves out what nothing was run on", () => {
     const said = toMend([{ says: "Lamp holder needs a 6 mm hole", by: "Check before I buy", instead: "Drill 6 mm." }, { says: "x", by: "Not tested" }]);
     expect(said).toBe("Please settle what was found, or say why it stays:\n1. Lamp holder needs a 6 mm hole Instead: Drill 6 mm. (Check before I buy)");

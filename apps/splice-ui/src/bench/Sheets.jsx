@@ -82,7 +82,7 @@ export function PartSheet({ part, model, faults, step, steps, joins, onJoin, onT
   const map = useMap(device?.map);
   const module = moduleOf(map, part);
   const own = faults.filter((f) => f.on.includes(part.key) || part.device && f.on.includes(part.device));
-  const mine = joins.filter((r) => device ? r.on[0] === device.name && r.on.some((n) => n && n !== device.name && part.module && n.toLowerCase().startsWith(part.name.toLowerCase())) : r.on.includes(part.name));
+  const mine = joins.filter((r) => device ? r.on[0] === device.name && r.on.some((n) => n && n !== device.name && part.module && n.toLowerCase().startsWith(part.name.toLowerCase())) : r.on.includes(part.name) || part.number && r.lines?.includes(part.number));
   const source = part.device ? device : null;
   const from = device ? `Out of ${device.name}` : FROM[part.from] ?? "To buy";
   const of = (part.of ?? []).map((k) => model.parts.find((p) => p.key === k)).filter(Boolean);

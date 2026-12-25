@@ -10,12 +10,14 @@ import hashlib
 import json
 import os
 import threading
+from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any
 
 FILE = "splice.json"
 OURS = ".splice_hs.json"  # marks of the rows HS wrote itself, so that a person's own can be told from them
 SCHEMA = "hs.splice_record.v1"
+BY_NUMBER = "hs.splice_record.v2"  # every line of the parts list that it speaks of stands there by its number, so that nobody matches names any more
 LISTS = ("devices", "made", "taken", "joins", "about", "steps")
 MAX_BYTES = 512 * 1024
 _LOCK = threading.Lock()
@@ -29,7 +31,7 @@ def checked(data: Any) -> dict[str, Any]:
     """The record with only what HS knows in it; anything of another form is refused with the reason."""
     if not isinstance(data, dict):
         raise BadRecord("The splice record must be an object.")
-    out: dict[str, Any] = {"schema": SCHEMA}
+    out: dict[str, Any] = {"schema": BY_NUMBER if data.get("schema") == BY_NUMBER else SCHEMA}
     for key in LISTS:
         rows = data.get(key) or []
         if not isinstance(rows, list) or len(rows) > 400 or not all(isinstance(r, dict) for r in rows):
@@ -117,13 +119,68 @@ def fill(job: Path, new: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def drawn(job: Path) -> dict[str, str]:
-    """{body in the 3D model: part number in the list}, where the model was made by HS from the list: that is written down, not matched."""
-    out: dict[str, str] = {}
+def numbered(record: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """The record with the number of a line where its name stood. ``rows``: the parts list, each row with ``name`` and its ``number``. A name counts for the one line
+    that begins with it. Where every name is settled the record says so (``BY_NUMBER``); where one is not, it stays a record that is read by names."""
+    numbers, left = {r["number"] for r in rows if r.get("number")}, []
+    others = {str(x.get(k)) for x in [*record["devices"], *record["made"]] for k in ("name", "id") if x.get(k)}
+
+    def of(said: Any) -> str:
+        said = str(said)
+        if said in numbers or said in others or said == "-":
+            return said
+        meant = [r.get("number") for r in rows if said.strip() and str(r["name"]).strip().lower().startswith(said.strip().lower())]
+        if len(meant) == 1 and meant[0]:
+            return meant[0]
+        left.append(said)
+        return said
+    each = lambda row, key: {**row, key: [of(x) for x in row[key]]} if row.get(key) else row  # noqa: E731
+    out = {**record, "links": {k: of(v) for k, v in record["links"].items()}, "devices": [{**d, "row": of(d["row"])} if d.get("row") else d for d in record["devices"]], "made": [each(m, "of") for m in record["made"]],
+           "about": [each(a, "on") for a in record["about"]], "steps": [each(s, "parts") for s in record["steps"]], "joins": [j if j.get("need") else {**j, "lines": [of(j.get("a")), of(j.get("b"))]} for j in record["joins"]]}
+    return {**out, "schema": BY_NUMBER} if numbers and not left else out
+
+
+def _bodies(job: Path) -> list[dict[str, Any]]:
+    """The bodies of the design's models, from the lists beside the models."""
+    out: dict[str, dict[str, Any]] = {}
     for at in sorted((job / "design").rglob("*.parts.json"))[:4]:
         try:
-            rows = json.loads(at.read_text(encoding="utf-8")).get("parts") or []
-            out.update({str(r["label"]): str(r["bom"]) for r in rows if isinstance(r, dict) and r.get("label") and r.get("bom")})
+            for r in json.loads(at.read_text(encoding="utf-8")).get("parts") or []:
+                if isinstance(r, dict) and r.get("name"):
+                    out.setdefault(str(r["name"]), r)
         except (OSError, ValueError, AttributeError):
             continue
+    return list(out.values())
+
+
+def drawn(job: Path) -> dict[str, str]:
+    """{body in the 3D model: number of its line, or "-" for a body that is in no line}, where a list beside the model says it: that is written down, not matched."""
+    return {str(r["label"]): str(r.get("bom") or "-") for r in _bodies(job) if r.get("label")}
+
+
+def bodies(job: Path) -> list[dict[str, Any]]:
+    """Where each body of the model comes from, for the view that shows it come together: [{label, name, number, from: {kind, key?, part?}, ntd}]. ``ntd`` is the price of the whole line ``number``, which
+    several bodies may share. ``kind`` is device (``key``: its
+    name, ``part``: the module of its map), own, make (sawn, drilled or cast by hand), buy, or unsaid: what no field of the papers says is not worked out from words."""
+    from . import design_papers, drilling
+
+    record, papers = load(job), design_papers.load(job)
+    lines, cut = papers.numbered(), str((drilling.read(papers.folder) or {}).get("of") or "")
+    called = {str(d.get("id") or d["name"]): d["name"] for d in [*((design_papers._json(job / "owned.json")).get("things") or []), *record["devices"]]}
+    out = []
+    for r in _bodies(job):
+        on = lambda patterns: any(fnmatchcase(str(r.get(k) or ""), str(p)) for p in patterns or [] for k in ("name", "label"))  # noqa: B023,E731
+        number = next((v for p, v in record["links"].items() if on([p])), None) or str(r.get("bom") or "")
+        said, line = lines.get(number, ({}, None))
+        inside = next(((d["name"], m) for d in record["devices"] for m in [*(d.get("modules") or []), {"bodies": d.get("bodies")}] if on(m.get("bodies"))), None)
+        donor = str(said.get("owned") or said.get("donor") or "") if line and line.kind != "buy" else ""
+        module = inside[1].get("module") if inside else said["modules"][0] if donor and len(said.get("modules") or []) == 1 else None
+        by_hand = number and number == cut or any(on(m.get("bodies")) or number and number in (m.get("of") or []) for m in record["made"] if not m.get("buy"))
+        where = {"kind": "make"} if by_hand else {"kind": "device", "key": inside[0] if inside else called.get(donor, donor), **({"part": module} if module else {})} if inside or donor else {"kind": "unsaid" if line is None else "buy" if line.kind == "buy" else "own"}
+        out.append({"label": str(r["name"]), "name": line.name.split(",")[0] if line else str(r["name"]).replace("_", " "), "number": number if line else None, "from": where, "ntd": line.price if line and line.kind == "buy" else None})
     return out
+
+
+def shown(job: Path) -> dict[str, Any]:
+    """The record with what the design itself says of its bodies, as the page reads it."""
+    return {**load(job), "drawn": drawn(job), "bodies": bodies(job)}

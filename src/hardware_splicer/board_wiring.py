@@ -732,7 +732,7 @@ def check(bom: Any, connections: list[dict[str, Any]] | None = None, *, words: s
     rows = sorted(out.rows, key=lambda r: order[r["level"]])
     place = {id(b): i for i, b in enumerate(bom or [])}
     for r in rows:
-        r["at"] = [{**a, "line": place.get(id(a["line"]))} for a in r["at"]]
+        r["at"] = [{**a, "line": place.get(id(a["line"])), "number": (a["line"] or {}).get("part_number")} for a in r["at"]]
     return {"schema": "hardware_splicer.board_wiring.v1", "connections": w.links, "unjudged": w.blind(), "parts": [{"part": _title(b), "line": place.get(id(b)), "id": e["id"], "wired": id(b) in met} for b, e in pairs], "rows": [{k: v for k, v in r.items() if k != "keys"} for r in rows],
             "wrong": sum(r["level"] == "wrong" for r in rows), "ask": sum(r["level"] == "ask" for r in rows), "pins_not_known": w.unknown_pins, "not_confirmed": _estimates(w), "claim_boundary": BOUNDARY}
 

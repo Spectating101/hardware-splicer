@@ -128,7 +128,7 @@ def designed(need: dict[str, Any], bom: Any, owned: dict[str, Any] | None = None
     if not rows:
         return None
     r, limit = rows[0], _held(owned, need["device"], need["module"], need["by"])
-    out = {"a": named.get(str(r["by"]), str(r["by"])), "b": need["part"], "need": need["key"], "by": "design", "says": str(r.get("how") or "The design names it and does not say how."), "state": "not_known"}
+    out = {"a": named.get(str(r["by"]), str(r["by"])), "lines": [str(r["by"])], "b": need["part"], "need": need["key"], "by": "design", "says": str(r.get("how") or "The design names it and does not say how."), "state": "not_known"}
     number = lambda v: float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None  # noqa: E731
     volts, amps, ohm = number(r.get("v")), number(r.get("a")), number(r.get("ohm"))
     if need["what"] == "power" and volts and amps:

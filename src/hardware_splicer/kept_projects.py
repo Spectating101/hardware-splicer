@@ -27,7 +27,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from . import builds, design_papers
+from . import builds, design_papers, splice_record
 from .agent_run_receipts import RunUnavailable
 
 FILE = "project.json"
@@ -35,7 +35,7 @@ SCHEMA = "hs.project.v1"
 FOLDER = "design"  # where the copy lies in the job folder, so the build routes find its files
 FIELDS = {"schema", "slug", "title", "summary", "standing", "goal", "budget_ntd", "have", "pictures", "models", "parts", "steps", "tests", "reviews", "open", "docs"}
 BESIDE = ("acceptance.py", "function_spec.json", "job_spec.json", "request.txt", "rules.json", ".hs-job.json", "price_answers.json", "price_checks.json", "owned.json", "inventory.json",
-          "design_research.json", "result.json", "rulings.json", "playback.json", "splice.json", ".splice_hs.json", "reviews", "disputes")  # where a build has them: beside its design
+          "design_research.json", "result.json", "rulings.json", "playback.json", "splice.json", "reviews", "disputes")  # where a build has them: beside its design
 MAX_FILES, MAX_BYTES = 500, 256 * 1024 * 1024
 OLD_S = 24 * 3600
 _KEEP = threading.Lock()
@@ -195,7 +195,7 @@ def read(folder: Path | str) -> dict[str, Any]:
             if (folder / p).stat().st_size > builds.MAX_MODEL_BYTES:
                 r.no(f"{where}: the model is over {builds.MAX_MODEL_BYTES // 1024 // 1024} MB, too large to show.")
         r.text(row, "name", where)
-    for where, row in r.rows(doc, "parts", "name", {"name", "qty", "from", "donor", "unit_ntd", "price", "seen_on", "link", "note", "delivery"}):
+    for where, row in r.rows(doc, "parts", "name", {"number", "name", "qty", "from", "donor", "unit_ntd", "price", "seen_on", "link", "note", "delivery"}):
         _part(r, where, row)
     for where, row in r.rows(doc, "steps", "title", {"title", "text", "picture", "check"}):
         r.text(row, "title", where)
@@ -248,7 +248,7 @@ def _unnamed(folder: Path) -> list[str]:
 
 def _part(r: _Reader, where: str, row: dict) -> None:
     r.text(row, "name", where)
-    for key in ("donor", "note"):
+    for key in ("number", "donor", "note"):
         r.text(row, key, where, need=False)
     if r.number(row, "qty", where) in (None, 0):
         r.no(f"{where}: 'qty' says how many; it must be more than 0.")
@@ -291,6 +291,20 @@ def beside(folder: Path) -> list[str]:
             if p.is_file() and not p.is_symlink() and "pack" not in p.relative_to(folder).parts]
 
 
+def number(home: Path, parts: list[dict[str, Any]]) -> None:
+    """The record of a new version's joins and bodies with the numbers of its lines in place of their names."""
+    record = splice_record.load(home)
+    if any(record.get(k) for k in (*splice_record.LISTS, "links")):
+        splice_record.save(home, splice_record.numbered(record, with_numbers(home, parts)))
+
+
+def with_numbers(job: Path, parts: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The rows of a project's page, each with the number that its line has in machine.json: the line of the very same name."""
+    lines = [(line.name, n) for n, (_, line) in design_papers.load(job).numbered().items()]
+    names = [name for name, _ in lines]
+    return [{**r, "number": n} if (n := r.get("number") or next((n for name, n in lines if name == r["name"].strip() and names.count(name) == 1), None)) else r for r in parts]
+
+
 def carry(folder: Path, to: Path) -> None:
     """A job's own papers, copied."""
     for rel in beside(folder):
@@ -315,8 +329,10 @@ def keep(folder: Path | str, job: Path | None = None) -> dict[str, Any]:
             carry(papers, home)
             project = read(home / FOLDER)  # what was copied is what is kept, whatever happened to the folder meanwhile
             digest = _digest(home / FOLDER, [FILE, *project["files"]])
+            papers_as_found = _digest(home, beside(home))
+            number(home, project["parts"])
             before = max((s for s in kept() if s.get("slug") == project["slug"]), key=lambda s: s.get("version") or 0, default=None)
-            if before and before.get("digest") == digest and all(_digest(at, beside(at)) == _digest(home, beside(home)) for at in [Path(before["job_dir"])]):
+            if before and before.get("digest") == digest and _digest(was := Path(before["job_dir"]), beside(was)) in (papers_as_found, _digest(home, beside(home))):
                 shutil.rmtree(home)
                 return {**before, "unchanged": True}
             now = time.time()
@@ -371,7 +387,7 @@ def _called(donor: Any, have: list[dict[str, Any]]) -> Any:
 def view(state: dict[str, Any]) -> dict[str, Any]:
     """The project as the page shows it: every path is the one the build routes take, and every old thing has its name."""
     p = read(Path(state["job_dir"]) / FOLDER)
-    p["parts"] = [{**r, "donor": _called(r["donor"], p.get("have") or [])} if r.get("donor") else r for r in p["parts"]]
+    p["parts"] = [{**r, "donor": _called(r["donor"], p.get("have") or [])} if r.get("donor") else r for r in with_numbers(Path(state["job_dir"]), p["parts"])]
     here = lambda row, key="path": {**row, key: f"{FOLDER}/{row[key]}"} if row.get(key) else row  # noqa: E731
     return {**{k: v for k, v in p.items() if k != "files"}, **{k: [here(r) for r in p[k]] for k in ("pictures", "models", "reviews", "docs")},
             "steps": [here(s, "picture") for s in p["steps"]], "cost": cost(p["parts"])}

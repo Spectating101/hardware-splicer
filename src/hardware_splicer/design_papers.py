@@ -68,6 +68,11 @@ class Papers:
         """The parts list as its designer wrote it."""
         return self.machine.get("bom") or self.machine.get("bom_lines") or self.project.get("parts") or [{"item": q.name, "note": q.note, "qty": q.qty} for q in self.lines]
 
+    def numbered(self) -> dict[str, tuple[dict[str, Any], Line]]:
+        """{the number of a line of the parts list: (the line as its designer wrote it, the same in one form)}. A line without a number is not among them."""
+        read = _machine if self.machine.get("bom") or self.machine.get("bom_lines") else _project
+        return {str(n): (q, read([q])[0]) for q in self.parts if isinstance(q, dict) and (n := q.get("part_number") or q.get("number"))}
+
     def connections(self) -> tuple[list[dict[str, Any]], str | None]:
         """The connections the design writes down, and where they stand: its own list, wiring.csv, its wire list, then the tables of what a builder follows."""
         for doc in (self.machine, self.project):
