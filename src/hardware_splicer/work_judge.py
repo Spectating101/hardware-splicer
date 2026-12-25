@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import drilling, kept_projects, own_fault, splice_joins, splice_record
+from . import design_papers, drilling, kept_projects, own_fault, splice_joins, splice_record
 from .project_store import _atomic_write_json
 
 _ONE = threading.Lock()
@@ -87,7 +87,7 @@ def _sized(folder: Path, rows: list[dict[str, Any]], own: Path | None = None, jo
     if not rows:
         return rows
     model = _model(folder)
-    machine, beside, seen = read(folder / "design/machine.json"), read(model.with_suffix(".parts.json")) if model else {}, price_evidence.recorded(job or folder)
+    machine, beside, seen = design_papers.machine(folder), read(model.with_suffix(".parts.json")) if model else {}, price_evidence.recorded(job or folder)
     fit = read(own / "fit.json") if own else {}
     bom, bodies, pairs = machine.get("bom"), fit.get("bodies"), fit.get("pairs")
     got = part_sizes.held(bom, beside, *seen, bodies, pairs)
@@ -109,11 +109,13 @@ def _holes(folder: Path, own: Path) -> list[dict[str, Any]]:
     """The drilling sheet against the model, the parts list and the guide."""
     from .outside_tools_setup import read_env_file
 
-    model, sheet = _model(folder), drilling.read(folder / "design")
+    model, home = _model(folder), design_papers.home(folder)
+    sheet = drilling.read(home)
     python = os.environ.get("HARDWARE_SPLICER_CAD_PYTHON") or read_env_file().get("HARDWARE_SPLICER_CAD_PYTHON")
     if model is None:
         return [_unknown("Holes", "There is a drilling sheet and no 3D model to hold it against.")] if sheet is not None else []
-    machine, beside = (json.loads(at.read_text(encoding="utf-8")) if at.is_file() else {} for at in (folder / "design/machine.json", model.with_suffix(".parts.json")))
+    machine, side = design_papers.machine(folder), model.with_suffix(".parts.json")
+    beside = json.loads(side.read_text(encoding="utf-8")) if side.is_file() else {}
     if not python or not Path(python).exists():
         return [_unknown("Holes", "HS's CAD tools are not installed here, so no hole was measured.")] if sheet is not None else []
     mark, kept = hashlib.sha256(model.read_bytes()).hexdigest(), own / "holes.json"
@@ -121,7 +123,7 @@ def _holes(folder: Path, own: Path) -> list[dict[str, Any]]:
     if said.get("of") != mark:
         said = {"of": mark, "bodies": drilling.measure(model, python)}
         _atomic_write_json(kept, said)
-    guide = drilling.guide_of(folder / "design")
+    guide = drilling.guide_of(home)
     got = drilling.compare(sheet, said["bodies"], beside, machine.get("bom"), guide.read_text(encoding="utf-8") if guide.is_file() else "")
     if got["wrong"]:
         return [_row("Holes", got["wrong"], "")]
@@ -134,7 +136,7 @@ def _holes(folder: Path, own: Path) -> list[dict[str, Any]]:
 def _model(folder: Path) -> Path | None:
     papers = work_papers(folder)
     named = [folder / "design" / str(m.get("path")) for m in papers.get("models") or [] if isinstance(m, dict) and str(m.get("path") or "").lower().endswith((".step", ".stp"))]
-    return next((p for p in [*named, folder / "design/cad/assembly.step"] if p.is_file() and folder.resolve() in p.resolve().parents), None)
+    return next((p for p in [*named, design_papers.home(folder) / "cad/assembly.step"] if p.is_file() and folder.resolve() in p.resolve().parents), None)
 
 
 def _fit(folder: Path, own: Path) -> list[dict[str, Any]]:

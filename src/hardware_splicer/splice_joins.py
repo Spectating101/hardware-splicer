@@ -221,7 +221,7 @@ def of_job(state: dict[str, Any], have_maps: list[str | None], home: Any = None)
     import json
     from pathlib import Path
 
-    from . import splice_record
+    from . import design_papers, splice_record
 
     def read(at: Path) -> Any:
         try:
@@ -231,7 +231,7 @@ def of_job(state: dict[str, Any], have_maps: list[str | None], home: Any = None)
 
     job, request = Path(state["job_dir"]), state.get("request") or {}
     owned = next((found for at in (job, Path(home or job)) if (found := read(at / "owned.json"))), None)
-    return look(splice_record.load(job), request.get("have"), have_maps, (read(job / "design/machine.json") or {}).get("bom"), owned, str(request.get("goal") or ""))
+    return look(splice_record.load(job), request.get("have"), have_maps, design_papers.machine(job).get("bom"), owned, str(request.get("goal") or ""))
 
 
 def judged(record: dict[str, Any], needs: list[dict[str, Any]]) -> list[dict[str, Any]]:

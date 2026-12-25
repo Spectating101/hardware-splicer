@@ -1,7 +1,8 @@
-"""One view of a design's papers, however its designer wrote them down.
+"""One view of a design's papers, however its designer wrote them down, and where each fact comes from.
 
 HS's own designs have ``machine.json`` with ``assembly.md``; a person or another agent hands over ``parts.csv`` with ``STEPS.md``, or a project page.
-The check before buying reads this view and nothing else, so they work on any of them, with or without a job.
+The page, the joins, the live look, the wiring check and the check before buying ask here, so that they speak of one design. A table of wires counts only
+in a paper that a builder follows: the wires of a design that was turned down once stood on the page of the one that was made (25 Dec 2026).
 """
 from __future__ import annotations
 
@@ -13,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 STEPS = ("STEPS.md", "GUIDE.md", "BUILD.md", "assembly.md", "test_procedure.md")
+HARNESS = "harness.json"  # a wire list in the form of ``wiring_harness``
 _TEXT = {".md", ".txt"}
 _SKIP = {"reviews", "disputes", "v1", "node_modules", "__pycache__", ".git", "pack", "before_buying"}  # older versions and what others said about it
 _TOTAL = re.compile(r"^\W*(?:grand )?(?:total|sum)\b", re.I)
@@ -44,6 +46,8 @@ class Papers:
     steps_file: str = ""
     parts_of_steps: list[tuple[str, int]] = field(default_factory=list)  # (file, its first line in ``steps``)
     texts: dict[str, str] = field(default_factory=dict)
+    machine: dict[str, Any] = field(default_factory=dict)   # machine.json
+    project: dict[str, Any] = field(default_factory=dict)   # project.json, which may stand one folder further out
     wiring: list[dict[str, str]] = field(default_factory=list)
     models: list[Path] = field(default_factory=list)
     sketches: list[Path] = field(default_factory=list)
@@ -57,6 +61,26 @@ class Papers:
 
     def bought(self) -> list[Line]:
         return [q for q in self.lines if q.kind == "buy" and q.role == "part"]
+
+    @property
+    def parts(self) -> list[Any]:
+        """The parts list as its designer wrote it."""
+        return self.machine.get("bom") or self.machine.get("bom_lines") or self.project.get("parts") or [{"item": q.name, "note": q.note, "qty": q.qty} for q in self.lines]
+
+    def connections(self) -> tuple[list[dict[str, Any]], str | None]:
+        """The connections the design writes down, and where they stand: its own list, wiring.csv, its wire list, then the tables of what a builder follows."""
+        for doc in (self.machine, self.project):
+            if isinstance(doc.get("connections"), list) and doc["connections"]:
+                return [c for c in doc["connections"] if isinstance(c, dict)], "connections"
+        if rows := [r for q in self.wiring if (r := {k.strip().lower(): v for k, v in q.items()}).get("from") and r.get("to")]:
+            return rows, "wiring.csv"
+        wires, at = harness(self.folder)
+        if wires:
+            return _of_harness(wires), at
+        for names in (STEPS, ("DESIGN.md",)):
+            if found := {n: rows for n in names if (rows := tables(self.texts.get(n, "")))}:
+                return [c for rows in found.values() for c in rows], f"the table in {', '.join(found)}"
+        return [], None
 
     @property
     def all_text(self) -> str:
@@ -126,10 +150,69 @@ def _per_line(lines: list[Line]) -> bool:
     return abs(whole - total) <= 1.5 and abs(each - total) > 1.5
 
 
+def home(folder: Path | str) -> Path:
+    """Where the design of a project lies: in its ``design``, one folder further in where a whole job was brought into the app, or in the folder itself."""
+    folder = Path(folder)
+    if not (folder / "parts.csv").is_file():
+        for at in (folder / "design", folder / "design/design", folder):
+            if (at / "machine.json").is_file():
+                return at
+        if (folder / "design").is_dir():
+            return folder / "design"
+    return folder
+
+
+def machine(folder: Path | str) -> dict[str, Any]:
+    """A project's machine.json, empty where it has none."""
+    return _json(home(folder) / "machine.json")
+
+
+def harness(folder: Path | str) -> tuple[dict[str, Any], str | None]:
+    """(a project's wire list, the file it stands in), or nothing."""
+    top = home(folder)
+    for at in sorted(top.rglob(HARNESS)):
+        said, rel = _json(at), at.relative_to(top)
+        said = said["specification"] if isinstance(said.get("specification"), dict) else said
+        if isinstance(said.get("endpoints"), list) and said.get("wires") and not set(rel.parts[:-1]) & _SKIP:
+            return said, rel.as_posix()
+    return {}, None
+
+
+def _of_harness(said: dict[str, Any]) -> list[dict[str, str]]:
+    """The wires of a wire list as connections: each end by the number its part has in the parts list, and by its own name too where several are of one kind."""
+    called = {e.get("endpoint_id"): str(e.get("material_id") or e.get("endpoint_id")) for e in said["endpoints"] if isinstance(e, dict)}
+    kinds = list(called.values())
+
+    def end(at: Any) -> str:
+        who = at.get("endpoint_id") if isinstance(at, dict) else None
+        return " ".join([called[who], *([str(who)] if kinds.count(called[who]) > 1 else []), str(at.get("pin_id") or "")]) if who in called else ""
+    rows = [{"from": end(w.get("start")), "to": end(w.get("end"))} for w in said["wires"] if isinstance(w, dict)]
+    return [r for r in rows if r["from"] and r["to"]]
+
+
+def tables(text: str) -> list[dict[str, str]]:
+    """The connections of every table in a text that has the columns From and To."""
+    out, head = [], None
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        if not line.strip().startswith("|"):
+            head = None
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if head is None:
+            low = [c.lower() for c in cells]
+            head = low if i + 1 < len(lines) and re.fullmatch(r"[\s|:-]+", lines[i + 1]) else []
+            continue
+        if re.fullmatch(r"[\s|:-]+", line) or "from" not in head or "to" not in head or len(cells) < len(head):
+            continue
+        row = dict(zip(head, cells))
+        out.append({"from": row["from"], "to": row["to"], **({"net": row["net"]} if row.get("net") else {})})
+    return out
+
+
 def load(folder: Path | str) -> Papers:
-    folder = Path(folder).expanduser().resolve()
-    design = folder / "design" if (folder / "design").is_dir() and not (folder / "parts.csv").is_file() else folder
-    out = Papers(design)
+    design = home(Path(folder).expanduser().resolve())
+    out = Papers(design, machine=_json(design / "machine.json"))
     for p in sorted(design.rglob("*")):
         rel = p.relative_to(design)
         if not p.is_file() or set(rel.parts[:-1]) & _SKIP or any(s.startswith(".") for s in rel.parts):
@@ -142,20 +225,19 @@ def load(folder: Path | str) -> Papers:
             out.models.append(p)
         elif kind == ".ino":
             out.sketches.append(p)
-    if design.name == "design":
-        folder = design.parent
+    folder = design.parent if design.name == "design" else design
+    out.project = _json(design / "project.json") or _json(folder / "project.json")
     if design != folder and (folder / "GUIDE.md").is_file():  # the guide a person works from may stand beside the design
         out.texts["GUIDE.md"] = (folder / "GUIDE.md").read_text(encoding="utf-8", errors="replace")
         out.files += [f.relative_to(folder).as_posix() for f in folder.glob("*/*") if f.is_file() and f.parent.name not in _SKIP] + ["GUIDE.md"]
     if (design / "parts.csv").is_file():
         out.lines = _csv(design / "parts.csv")
-    elif bom := (mj := _json(design / "machine.json")).get("bom") or mj.get("bom_lines"):
+    elif bom := out.machine.get("bom") or out.machine.get("bom_lines"):
         out.lines = _machine(bom if isinstance(bom, list) else [])
     else:
-        project = _json(design / "project.json") or _json(folder / "project.json")
-        out.lines = _project(project.get("parts") or [])
-        if not any(n in out.texts for n in STEPS) and isinstance(project.get("steps"), list):
-            out.steps = "\n".join(f"{i}. " + (s if isinstance(s, str) else " ".join(str(v) for v in s.values() if isinstance(v, str))) for i, s in enumerate(project["steps"], 1))
+        out.lines = _project(out.project.get("parts") or [])
+        if not any(n in out.texts for n in STEPS) and isinstance(out.project.get("steps"), list):
+            out.steps = "\n".join(f"{i}. " + (s if isinstance(s, str) else " ".join(str(v) for v in s.values() if isinstance(v, str))) for i, s in enumerate(out.project["steps"], 1))
             out.steps_file = "project.json"
     if (design / "wiring.csv").is_file():
         with (design / "wiring.csv").open(encoding="utf-8-sig", errors="replace", newline="") as fh:

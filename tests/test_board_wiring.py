@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from hardware_splicer import agent_job_cli, before_buying, board_facts as bf, board_wiring as bw, buy_check, engineering_toolbelt as tb, loads_and_supplies, part_limits, wiring_harness as wh
+from hardware_splicer import agent_job_cli, before_buying, board_facts as bf, board_wiring as bw, buy_check, design_papers, engineering_toolbelt as tb, loads_and_supplies, part_limits, wiring_harness as wh
 from hardware_splicer.kicad_design_review import review
 from tests.test_kicad_design_review import netlist
 
@@ -196,13 +196,13 @@ GUIDE = """# Build
 
 def test_a_guides_own_table_is_read_as_people_write_it():
     bom = [{"part_number": "PRO-MICRO"}, {"part_number": "ULN2003"}, {"part_number": "MT3608", "item": "step-up board, 5 V to 12 V"}, {"part_number": "TMB12A05"}]
-    w = bw.Wiring(bom, bw.tables(GUIDE))
+    w = bw.Wiring(bom, design_papers.tables(GUIDE))
     assert not w.unknown_pins
     by = {p.who: p for p in w.parts.values()}
     assert {"IN1", "IN2", "IN3", "IN4"} <= set(by["ULN2003"].at) and w.volts(by["MT3608"], "IN+") == 5.0
     a0 = w.net_of(by["PRO-MICRO"], "A0") or w.nets[w.root(by["PRO-MICRO"].at["A0"])]
     assert not a0.ground and round(a0.rests_at(*[a0.pulls[0][k] for k in (0, 2)]), 2) == 3.24
-    assert not [r for r in bw.check(bom, bw.tables(GUIDE), words="28BYJ motor")["rows"] if r["level"] == "wrong"]
+    assert not [r for r in bw.check(bom, design_papers.tables(GUIDE), words="28BYJ motor")["rows"] if r["level"] == "wrong"]
     assert look(bom, [("MT3608 OUT+", "PRO-MICRO A0", "27 k")])["wrong", "pulled_too_high"]["gets"] == 12
 
 

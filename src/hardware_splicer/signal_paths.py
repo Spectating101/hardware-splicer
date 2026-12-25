@@ -21,8 +21,7 @@ class Paths:
     def __init__(self, design: Path, mj: dict[str, Any], bodies: list[dict[str, Any]]):
         self.bom = [b for b in mj.get("bom") or mj.get("bom_lines") or [] if isinstance(b, dict)]
         self.bodies = [(str(b.get("name")), b.get("bom")) for b in bodies]
-        papers = design_papers.load(design)
-        self.rows = [r for r in bw.connections_of(mj, papers.texts, papers.wiring) if r.get("from") and r.get("to")]
+        self.rows = [r for r in design_papers.load(design).connections()[0] if r.get("from") and r.get("to")]
         self.wiring = bw.Wiring(self.bom, self.rows)
         self.several = isinstance(mj.get("controllers"), dict) and len(mj["controllers"]) > 1
 

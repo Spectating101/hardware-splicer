@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .agent_run_receipts import AgentRunReceipts, RunConflict, RunUnavailable
-from . import allowance, build_flow, build_time, buy_instead, claude_designer, device_names, household, idea_reader, not_finished, owned_parts, papers, price_evidence, request_parts, second_reading, splice_ask, splice_facts, splice_joins, splice_lines, splice_record, stoppable, whole_bill
+from . import allowance, build_flow, build_time, buy_instead, claude_designer, design_papers, device_names, household, idea_reader, not_finished, owned_parts, papers, price_evidence, request_parts, second_reading, splice_ask, splice_facts, splice_joins, splice_lines, splice_record, stoppable, whole_bill
 from .build_flow import first_answer as _first
 from .state_paths import state_dir
 
@@ -1019,8 +1019,7 @@ def coverage(state: dict[str, Any]) -> dict[str, Any]:
 
 def deliverables(state: dict[str, Any]) -> dict[str, Any]:
     job = Path(state["job_dir"])
-    machine = _json(job / "design/machine.json")
-    machine = machine if isinstance(machine, dict) else {}
+    design, machine = design_papers.home(job), design_papers.machine(job)  # a kept project's rows and their sum are in its own papers, and stand in the answer once
     last = (state.get("result") or {}).get("result") or {}
     tests = state.get("tests") or {}
     from .prompt_to_job import _named_donors
@@ -1028,10 +1027,10 @@ def deliverables(state: dict[str, Any]) -> dict[str, Any]:
     request = state.get("request") or {}
     names = {f"own-{i}": n for i, n in enumerate(owned_parts.labels(things_of(request.get("have") or [], request.get("goal") or "")), 1)}
     owned = {m["id"] for h in request.get("have") or [] if (m := donor_of(h))} | set(_named_donors(request.get("goal") or ""))
-    return {"id": state["id"], "files": files(job), "parts": _parts(machine, owned, names, job, request.get("budget_ntd")), "measure_first": measure_first(state, machine),
-            "wiring": wiring(job, machine), "assembly": _text(job / "design/assembly.md"), "test_first": _text(job / "design/test_procedure.md"),
-            "decisions": _text(job / "design/decisions.md"), "research": _json(job / "design_research.json"), "form": _text(job / "design/form.md"),
-            "best_model": best_model(job), "buy_instead": buy_instead.look(machine, *price_evidence.recorded_for(state, job)) if machine else None, "tested": _scenarios(last.get("report") or {}), "failures": last.get("failures") or [],
+    return {"id": state["id"], "files": files(job), "parts": _parts({} if state.get("kept") else machine, owned, names, job, request.get("budget_ntd")), "measure_first": measure_first(state, machine),
+            "wiring": wiring(job, machine), "assembly": _text(design / "assembly.md"), "test_first": _text(design / "test_procedure.md"),
+            "decisions": _text(design / "decisions.md"), "research": _json(job / "design_research.json"), "form": _text(design / "form.md"),
+            "best_model": best_model(job), "buy_instead": buy_instead.look(machine, *price_evidence.recorded_for(state, job)) if machine and (machine.get("buy_instead") or not state.get("kept")) else None, "tested": _scenarios(last.get("report") or {}), "failures": last.get("failures") or [],
             "rules": _rules(last.get("report") or {}), "beside": _beside(last.get("report") or {}), "not_tested": _untested(_asked_for(state), last.get("report") or {}), "machine_class": tests.get("class"),
             "gate_problems": (state.get("buildability_gate") or {}).get("problems") or [], "claim_boundary": BOUNDARY}
 
@@ -1099,7 +1098,7 @@ def wiring(job: Path, machine: dict[str, Any]) -> dict[str, Any] | None:
             what = _ROLES.get(name) or re.sub(r"\bbtn\b", "button", re.sub(r"\bled\b", "LED", name.replace("_", " ")))
             add(key, pin, name, what, way,
                 "voltage" if name in _VOLTAGE else ("low" if name in low else "high") if way == "in" else "high" if way else None)
-    wires = _wires(_json(job / "design/wiring/harness.json"), list(out.values()))
+    wires = _wires(design_papers.harness(job)[0], list(out.values()))
     rows = [{k: v for k, v in c.items() if k != "also"} for c in out.values() if c["pins"]]
     return {"controllers": rows, "wires": wires} if rows else None
 
@@ -1107,14 +1106,13 @@ def wiring(job: Path, machine: dict[str, Any]) -> dict[str, Any] | None:
 def glance(state: dict[str, Any]) -> list[dict[str, Any]]:
     """A few pins of the first controller: what a card shows of a finished design that has no picture."""
     job = Path(state["job_dir"])
-    machine = _json(job / "design/machine.json")
-    found = wiring(job, machine) if state.get("stage") == "finished" and isinstance(machine, dict) else None
+    found = wiring(job, design_papers.machine(job)) if state.get("stage") == "finished" else None
     return [{k: p[k] for k in ("pin", "what", "way")} for p in found["controllers"][0]["pins"][:6]] if found else []
 
 
-def _wires(harness: Any, controllers: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _wires(harness: dict[str, Any], controllers: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """The design's wire list in words, and the part at the other end of each controller pin it names."""
-    ends = {e.get("endpoint_id"): e for e in (harness.get("endpoints") if isinstance(harness, dict) else None) or [] if isinstance(e, dict)}
+    ends = {e.get("endpoint_id"): e for e in harness.get("endpoints") or [] if isinstance(e, dict)}
     out = []
     for w in (harness.get("wires") if ends else None) or []:
         a, b = (w.get(k) if isinstance(w, dict) and isinstance(w.get(k), dict) else {} for k in ("start", "end"))
@@ -1144,8 +1142,8 @@ def measure_first(state: dict[str, Any], machine: dict[str, Any] | None = None) 
 
     job = Path(state["job_dir"])
     owned = _json(job / owned_parts.FILE)
-    machine = machine if machine is not None else _json(job / "design/machine.json")
-    if not isinstance(owned, dict) or not isinstance(machine, dict):
+    machine = machine if machine is not None else design_papers.machine(job)
+    if not isinstance(owned, dict):
         return []
     bom = machine.get("bom") or machine.get("bom_lines")
     return owned_parts.check(bom if isinstance(bom, list) else [], owned, catalogue())[1]
