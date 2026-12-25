@@ -116,6 +116,9 @@
       "a_max": 1.1,
       "a_min": 0.5
      },
+     "reads": [
+      {"ohm": [19, 29.5], "when": "across the motor's two wires, with the printer unplugged and the motor's plug pulled", "power": "off", "means": "The winding is as the maker gives it, 19.7 to 28.8 ohm by model.", "is": "whole", "models": ["Epson Stylus CX7300 to TX400 family", "Epson Stylus C110", "Epson Artisan 810 / TX710W"], "evidence": ["e1", "e3", "e4"]}
+     ],
      "evidence": [
       "e1",
       "e3",
@@ -731,6 +734,11 @@
        1.094
       ]
      },
+     "reads": [
+      {"v": [8, 11.5], "when": "on the outputs of the supply by itself, plugged into the wall, nothing on its control pin", "power": "on", "means": "At rest, and as it should be. Such a supply gives its full volts only when its control pin gets 3 V: do not call it dead before that.", "is": "no proof", "models": ["Canon PIXMA MP640", "Canon PIXMA MX340"], "evidence": ["e28", "e29"]},
+      {"v": [24, 32], "when": "on the outputs of the supply by itself, plugged into the wall, with 3 V from two batteries on the control pin", "power": "on", "means": "Awake and whole without load: 24 and 32 V on the MP640, 24.2 V on the MX340.", "is": "whole", "models": ["Canon PIXMA MP640", "Canon PIXMA MX340"], "evidence": ["e28", "e29"]},
+      {"v": [39.9, 44.1], "when": "on the output contacts, the printer plugged into the wall", "power": "on", "means": "Within the 5 per cent the maker allows around 42 V.", "is": "whole", "models": ["Epson Artisan 810 / TX710W"], "evidence": ["e4"]}
+     ],
      "evidence": [
       "e4",
       "e3",
@@ -903,6 +911,11 @@
        2.4
       ]
      },
+     "reads": [
+      {"v": [0, 0.4], "when": "output wire against ground, printer on", "power": "on", "means": "One of the two levels the maker names. It has to change when a sheet is put in or taken out.", "is": "whole", "models": ["Epson Artisan 810 / TX710W"], "evidence": ["e4"]},
+      {"v": [0.4, 2.4], "when": "output wire against ground, printer on", "power": "on", "means": "Neither of the two levels the maker names. Clean the eye and take scraps of paper out, then measure again; if it stays, the sensor is at fault.", "is": "faulty", "models": ["Epson Artisan 810 / TX710W"], "evidence": ["e4"]},
+      {"v": [2.4, 3.6], "when": "output wire against ground, printer on", "power": "on", "means": "One of the two levels the maker names. It has to change when a sheet is put in or taken out.", "is": "whole", "models": ["Epson Artisan 810 / TX710W"], "evidence": ["e4"]}
+     ],
      "evidence": [
       "e4"
      ]
