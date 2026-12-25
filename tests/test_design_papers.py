@@ -96,3 +96,8 @@ def test_each_body_says_where_it_comes_from_and_what_no_field_says_is_unsaid(tmp
         ("plate", "Oven glass plate", "MW-PLATE", {"kind": "device", "key": "a dead oven", "part": "glass_plate"}, None), ("base", "Plywood 300 x 300 mm", "PLY-6", {"kind": "make"}, 40.0), ("box", "Plastic box", "BOX-1", {"kind": "make"}, 63.0),
         ("motor", "Geared motor", "MOT-1", {"kind": "buy"}, 71.0), ("coupler", "coupler", None, {"kind": "device", "key": "a dead oven", "part": "coupler"}, None), ("cat", "cat", None, {"kind": "unsaid"}, None)]
     assert splice_record.drawn(tmp_path)["cat_stand-in"] == "-" and splice_record.shown(tmp_path)["drawn"]["motor_stand-in"] == "MOT-1"
+
+
+def test_a_record_that_says_it_goes_by_numbers_and_does_not_is_read_by_names_again():
+    claimed = record(schema=splice_record.BY_NUMBER, links={"base": "a hinge"})
+    assert splice_record.numbered(claimed, [{"number": "PLY-6", "name": "Plywood"}])["schema"] == splice_record.SCHEMA

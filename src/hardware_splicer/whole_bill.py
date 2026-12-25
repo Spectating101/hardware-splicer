@@ -102,6 +102,6 @@ def bill(bom: Any, answers: dict[str, Any], checks: dict[str, Any], budget: floa
             r.update(delivery_ntd=0.0, said=True)
     delivery = sum(r["delivery_ntd"] for r in by.values()) + sum((pe._price_ntd(q) or 0.0) * float(q.get("qty") or 1) for q in sent)
     total = round(parts + delivery)
-    return {"sellers": sorted(({"shop": r["shop"], "name": r["name"], "parts": r["parts"], "parts_ntd": round(r["parts_ntd"]), "delivery_ntd": round(r["delivery_ntd"]), "estimated": not r["said"], "at_least": r["shop"] in MARKETS and not r["name"] and r["parts"] > 1} for r in by.values()), key=lambda r: (-r["parts"], -r["parts_ntd"])),
+    return {"sellers": sorted(({"shop": r["shop"], "name": r["name"], "parts": r["parts"], "parts_ntd": round(r["parts_ntd"]), "delivery_ntd": round(r["delivery_ntd"]), "estimated": not r["said"], "at_least": r["shop"] in MARKETS and not r["name"] and r["parts"] > 1 and not sent} for r in by.values()), key=lambda r: (-r["parts"], -r["parts_ntd"])),
             "no_shop": {"parts": loose["parts"], "parts_ntd": round(loose["parts_ntd"])}, "parts_ntd": round(parts), "delivery_ntd": round(delivery), "delivery_estimated": sum(1 for r in by.values() if not r["said"]),
             "total_ntd": total, "budget_ntd": budget, "over_ntd": max(0, round(total - budget)) if budget else None, "elsewhere": elsewhere, "basis": BASIS}

@@ -121,7 +121,7 @@ export function spliceOf({ build, made, splice = {}, units = [], maps = {} }) {
     const link = Object.entries(splice.links ?? {}).find(([p]) => glob(p).test(unit));
     if (link?.[1] === "-") continue; // looked at, and in no list: the table it stands on, the phone it is tried with
     const number = splice.drawn?.[unit] ?? splice.drawn?.[Object.keys(splice.drawn ?? {}).find((l) => unit.replace(/[-_.]?\d+$/, "") === l)];
-    const said = link && rowsOf(parts, link[1])[0] || number && parts.find((p) => p.number === number) || made_.find((m) => fitsAny(m.patterns, unit));
+    const said = link && rowsOf(parts, link[1])[0] || made_.find((m) => fitsAny(m.patterns, unit)) || number && parts.find((p) => p.number === number);
     if (said) { said.bodies.push(unit); said.how = "said"; by.set(unit, { part: said.key, device: said.device ?? said.is?.[0] ?? null, how: "said" }); continue; }
     const own = devices.find((d) => fitsAny(d.bodies, unit));
     const piece = own && inner.find((m) => m.device === own.key && fitsAny(m.patterns, unit));

@@ -21,7 +21,7 @@ export function Have({ model, onPick, chip: Chip }) {
 export function joinRows(found, parts = []) {
   if (!found) return [];
   // a design names its lines by their numbers ("LEAD-1 identity contact"); a person reads what the thing is
-  const plain = (text = "") => { const first = text.split(" ")[0]; const p = parts.find((x) => x.number && x.number === first); return p ? `${shortName(p.name)}${text.slice(first.length)}` : text; };
+  const plain = (text = "") => { const first = parts.some((x) => x.number && x.number === text) ? text : text.split(" ")[0]; const p = parts.find((x) => x.number && x.number === first); return p ? `${shortName(p.name)}${text.slice(first.length)}` : text; };
   const joined = new Map((found.joins ?? []).filter((j) => j.need).map((j) => [j.need, j]));
   return [
     ...(found.needs ?? []).map((n) => { const j = joined.get(n.key); return { key: `n:${n.key}`, need: n, join: j ?? null, state: j ? j.state : "open", title: j ? `${shortName(j.a)} → ${n.part}${n.by ? `, ${n.by}` : ""}` : asks(n), on: [n.device, n.part, j?.a] }; }),

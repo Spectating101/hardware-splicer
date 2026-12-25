@@ -137,7 +137,7 @@ def numbered(record: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str, An
     each = lambda row, key: {**row, key: [of(x) for x in row[key]]} if row.get(key) else row  # noqa: E731
     out = {**record, "links": {k: of(v) for k, v in record["links"].items()}, "devices": [{**d, "row": of(d["row"])} if d.get("row") else d for d in record["devices"]], "made": [each(m, "of") for m in record["made"]],
            "about": [each(a, "on") for a in record["about"]], "steps": [each(s, "parts") for s in record["steps"]], "joins": [j if j.get("need") else {**j, "lines": [of(j.get("a")), of(j.get("b"))]} for j in record["joins"]]}
-    return {**out, "schema": BY_NUMBER} if numbers and not left else out
+    return {**out, "schema": BY_NUMBER if numbers and not left else SCHEMA}
 
 
 def _bodies(job: Path) -> list[dict[str, Any]]:
