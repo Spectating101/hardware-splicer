@@ -220,6 +220,14 @@ describe("a repair", () => {
     await waitFor(() => expect(sent("POST /v1/repairs/r-1/look").map((c) => c.body)).toEqual([{ agent: "one", again: true }]));
   });
 
+  it("marks what stands out alone once it does, and calls nothing cleared that is only not ruled out", async () => {
+    const weak = { ...FAULT, id: "weak", on: "main_board", what: "the main board" };
+    answers["GET /v1/repairs/r-1"] = { ...REPAIR, find: { ...REPAIR.find, end: "found", says: "Most likely: the roller.", next: null, fault: FAULT, left: [FAULT, weak], out: [{ ...weak, id: "board" }] } };
+    render(<RepairPage id="r-1" />);
+    const view = await screen.findByTestId("view");
+    expect(JSON.parse(view.dataset.marks)).toEqual({ [FAULT.on]: "fault" });
+  });
+
   it("shows nothing to press while it is worked out for the first time", async () => {
     answers["GET /v1/repairs/r-1"] = { ...PLACES, let: "one", going: true, work: { since: 1, does: "reads what you wrote", failed: null } };
     render(<RepairPage id="r-1" />);

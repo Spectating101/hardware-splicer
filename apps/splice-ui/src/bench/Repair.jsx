@@ -322,8 +322,9 @@ function marksOf(find) {
   if (!find) return {};
   const marks = {};
   for (const f of find.out) if (f.on) marks[f.on] = "cleared";
-  for (const f of find.left) for (const m of f.on ? [f.on] : f.between ?? []) marks[m] = "suspect";
-  if (find.fault && ["found", "workshop"].includes(find.end)) for (const m of find.fault.on ? [find.fault.on] : find.fault.between ?? []) marks[m] = "fault";
+  const found = find.fault && ["found", "workshop"].includes(find.end);
+  for (const f of find.left) for (const m of f.on ? [f.on] : f.between ?? []) marks[m] = found ? undefined : "suspect"; // once one stands out, the others are told as "not ruled out" in the list, and not marked like it
+  if (found) for (const m of find.fault.on ? [find.fault.on] : find.fault.between ?? []) marks[m] = "fault";
   return marks;
 }
 
