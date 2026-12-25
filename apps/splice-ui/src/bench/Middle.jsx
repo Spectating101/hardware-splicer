@@ -11,7 +11,7 @@ const CadEditor = lazy(() => import("./CadEditor.jsx"));
 const EXPLODED = /explode|pulled.?apart/i;
 
 /** The work itself: the model in the colours of where its parts come from, pulled apart, its pictures, its wiring, or SolidCraft on it. */
-export function Middle({ build, made, pictures, show, paint, onPick, onUnits, onSaved, howFar, source, want, look, leads, wide, onWide }) {
+export function Middle({ build, made, pictures, show, paint, onPick, onUnits, onSaved, howFar, source, want, look, leads, joins = false, wide, onWide }) {
   const models = made.project ? made.project.models : made.files.filter((f) => f.shows).map((f) => ({ path: f.path, name: f.path.split("/").pop() }));
   const best = models.find((m) => m.path === made.best_model && !EXPLODED.test(m.path)) ?? models.find((m) => /_open\.|assembl/i.test(m.path)) ?? models[0];
   const wired = made.wiring?.controllers?.length > 0;
@@ -28,8 +28,9 @@ export function Middle({ build, made, pictures, show, paint, onPick, onUnits, on
   const [covers, setCovers] = useState(0); // how many bodies hide what is inside
   const [real, setReal] = useState(false); // a model with true materials is shown as it looks
   const count = useCallback((n, hiding, made_) => { setPieces(n); setCovers(hiding ?? 0); setReal(Boolean(made_)); }, []);
-  const inside = asked === "inside" && covers > 0;
-  const plain = asked ? asked !== "from" : real || !(source?.share > 0.5);
+  const view = asked ?? (!joins ? null : covers > 0 ? "inside" : source?.share > 0 ? "from" : null); // where the joins are told one looks at them: inside it, or at which piece comes from where
+  const inside = view === "inside" && covers > 0;
+  const plain = view ? view !== "from" : real || !(source?.share > 0.5);
   useEffect(() => { const n = pictures.findIndex((p) => p.path === show?.path); if (n >= 0) { setAt(n); setWay("pictures"); } }, [show, pictures]);
   useEffect(() => { if (want) setWay(want.way); }, [want]);
   const step = useCallback((by) => setAt((n) => (n + by + pictures.length) % pictures.length), [pictures.length]);

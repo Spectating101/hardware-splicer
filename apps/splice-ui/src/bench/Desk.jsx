@@ -10,7 +10,7 @@ import { Sizes } from "./Sizes.jsx";
 import { StepList } from "./StepList.jsx";
 import { LastSaid, Talk, useSession } from "./Talk.jsx";
 import { readDone } from "./Guide.jsx";
-import { leadsOf } from "./leads.js";
+import { drawnRows, leadsOf } from "./leads.js";
 import { DeskContext } from "./deskContext.jsx";
 import { DeviceSheet, PartSheet, useMaps } from "./Sheets.jsx";
 import { brief, faultsOf, pathOf, sourceView, spliceOf, stepsOf, toMend } from "./splice.js";
@@ -77,10 +77,12 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
   const began = start ? new Date(start * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }) : null;
   const did = readDone(guide);
   const done = steps.filter((s) => did.includes(s.title)).length;
-  const rows = useMemo(() => joinRows(found, model.listed), [found, model]);
-  const leads = useMemo(() => leadsOf({ model, maps, facts, rows, sizes: skins }), [model, maps, facts, rows, skins]);
+  const written = useMemo(() => joinRows(found, model.listed), [found, model]);
+  const leads = useMemo(() => leadsOf({ model, maps, facts, rows: written, sizes: skins }), [model, maps, facts, written, skins]);
+  const rows = useMemo(() => [...written, ...drawnRows(leads)], [written, leads]);
   const fault = faults.find((f) => f.key === chosen);
   const join = rows.find((r) => r.key === chosen);
+  const lit = useMemo(() => { const own = join && leads.filter((l) => l.key === join.key || join.leads?.includes(l.key)); return own?.length ? own.map((l) => ({ ...l, quiet: false })) : leads; }, [join, leads]); // of a chosen join only its own lead
   const path = pathOf({ made, model, faults, joins: rows, stepCount: steps.length, stepsDone: done, check });
   const part = model.parts.find((p) => p.key === chosen);
   const device = model.devices.find((d) => d.key === chosen);
@@ -96,8 +98,8 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
 
   const paint = useMemo(() => {
     const of = (keys) => new Set(units.filter((u) => { const m = model.of(u); return m && (keys.has(m.part) || keys.has(m.device)); }));
-    const ends = join && new Set(join.on.filter(Boolean).flatMap((name) => { const d = model.devices.find((x) => x.name === join.on[0]); return model.parts.filter((p) => p.name === name || p.device === d?.key && p.module && name.toLowerCase().startsWith(p.name.toLowerCase())).map((p) => p.key); }));
-    const one = fault ? new Set() : ends ? of(ends) : chosen ? of(new Set([chosen])) : new Set();
+    const ends = join && new Set(join.on.filter(Boolean).flatMap((name) => { const d = model.devices.find((x) => x.name === join.on[0]); return model.parts.filter((p) => p.name === name || p.device === d?.key && p.module && name.toLowerCase().startsWith(p.name.toLowerCase()) || join.join && !join.need && p.name.toLowerCase().startsWith(name.toLowerCase())).map((p) => p.key).concat(join.join && !join.need ? model.devices.filter((x) => x.name === name).map((x) => x.key) : []); }));
+    const one = fault ? new Set() : join?.units ? new Set(join.units) : ends ? of(ends) : chosen ? of(new Set([chosen])) : new Set();
     const wrong = fault ? of(new Set(fault.on)) : !chosen && step === "checks" ? of(new Set(faults.filter((f) => f.stops).flatMap((f) => f.on))) : new Set();
     const now = step === "build" && at === "steps" && open >= 0 && mounts.size ? open : null;
     const mounted = (n) => of(new Set([...mounts].filter(([, k]) => n(k)).map(([key]) => key)));
@@ -119,7 +121,7 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
       <div className="dk-dock">
         {step === "build" ? <StepList steps={steps} done={did} at={open} panel={at} files={made.files.length} edits={made.files.filter((f) => f.edits).length} sizes={Boolean(sizes)} onAgain={onAgain} onStep={(n) => { setChosen(null); onStep(n); }} onPanel={(k) => (k === "shape" ? setWant({ way: "edit" }) : goTo(k))} />
           : step === "checks" ? <FaultList faults={faults} chosen={chosen} onPick={pick} /> : step === "joins" ? <JoinList rows={rows} chosen={chosen} onPick={pick} /> : <PartList model={model} faults={faults} chosen={chosen} onPick={pick} />}
-        <section className="dk-middle" aria-label="What it looks like"><Middle build={build} made={made} pictures={pictures} show={show} paint={paint} onPick={pickUnit} onUnits={setUnits} source={source} onSaved={onSaved} drawn={drawn} howFar={together ? <KnownSoFar goal={build.request.goal} rows={rows} bought={made?.buy_instead} onPick={(k) => { onPanel("joins"); setChosen(k); }} /> : howFar} want={want} look={look} leads={leads} wide={wide} onWide={setWide} /></section>
+        <section className="dk-middle" aria-label="What it looks like"><Middle build={build} made={made} pictures={pictures} show={show} paint={paint} onPick={pickUnit} onUnits={setUnits} source={source} onSaved={onSaved} drawn={drawn} howFar={together ? <KnownSoFar goal={build.request.goal} rows={rows} bought={made?.buy_instead} onPick={(k) => { onPanel("joins"); setChosen(k); }} /> : howFar} want={want} look={look} leads={lit} joins={step === "joins"} wide={wide} onWide={setWide} /></section>
         <section ref={side} className="dk-side bd-side" aria-label="About this project">
           {fault ? <FaultSheet fault={fault} model={model} onPick={setChosen} onClose={() => setChosen(null)} onPanel={goTo} /> : join ? <JoinSheet key={join.key} row={join} busy={busy} error={error} onClose={() => setChosen(null)} onPart={() => write({ joins: (splice.joins ?? []).filter((j) => j.need !== join.need.key) })}
             onJoin={(s) => write({ joins: [...(splice.joins ?? []), { a: s.name, b: join.need.part, need: join.need.key, state: s.state, says: s.why }] })}

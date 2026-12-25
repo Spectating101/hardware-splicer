@@ -192,3 +192,5 @@ summary.dk-group-head { list-style: none; } summary.dk-group-head::-webkit-detai
 .bd-tags[data-row] .bd-tag { top: 12px; right: auto; transform: none; max-width: 200px; }
 @media (min-width: 641px) { .dk-middle:has(.bd-stage-tools label) .dk-says { right: 430px; } .dk-middle:has(.bd-stage-tools label + label) .dk-says { right: 640px; } }
 @media (max-width: 640px) { .dk-middle:has(.bd-stage) { height: 64vh; } .dk-middle .bd-stage-tools { left: 12px; justify-content: space-between; } .dk-middle:has(.bd-stage) .dk-says { position: static; padding: 6px 12px; } }
+.dk-join small { display: block; } .dk-join[data-state="drawn"] .dk-mark { border-style: dashed; }
+.hs-bench .dk-group li .dk-join > span { -webkit-line-clamp: 4; } .dk-says { background: color-mix(in srgb, var(--b-scene) 82%, transparent); border-radius: 4px; padding: 1px 4px; margin-left: -4px; width: fit-content; }

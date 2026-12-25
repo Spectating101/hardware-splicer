@@ -108,7 +108,7 @@ export default function Bench({ onNavigate, onOpenSaved, initialAiSeed, onConsum
   }, [live, place.at]);
 
   useEffect(() => { // read-only answers of the engine; without one there is no list
-    if (!live || (place.at !== "home" && place.at !== "help")) return undefined;
+    if (!live || !["home", "help", "new"].includes(place.at)) return undefined;
     const ctrl = new AbortController();
     listDeviceMaps(ctrl.signal).then((m) => { if (!ctrl.signal.aborted) setMaps(m); }).catch(() => { /* an engine from before this has none */ });
     return () => ctrl.abort();
