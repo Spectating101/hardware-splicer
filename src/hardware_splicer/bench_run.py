@@ -18,6 +18,7 @@ DRAWN_MM_S, DRAWN_AT_V = 250.0, 12.0  # nobody measured the carriage's speed on 
 DRAWN_TURNS_S = 1.0  # what turns is drawn slowly enough to be seen turning
 RISE_S = 0.12       # from standstill to that speed, and the current from its first jump to its running value: drawn, not known
 REST_S = 1.4        # how long the end is held in view
+START_S, JUMP_S, TURN_S = 0.02, 0.05, 0.15  # the first current, its rise when an end is met, and the wait at an end before it turns: drawn, not known
 RUNNING = 0.25      # share of the standstill current while it runs free; not measured either
 
 
@@ -51,7 +52,7 @@ def law_of(figures: dict[str, Any], travel: float) -> dict[str, Any] | None:
     if not ohm or not volts:
         return None
     start = _pair(figures.get("start_v"))
-    return {"ohm": ohm, "start_v": start[1] if start else 0.0, "most_v": volts[1], "mm_s": DRAWN_MM_S, "at_v": DRAWN_AT_V, "share_free": RUNNING, "rise_s": RISE_S, "travel_mm": travel}
+    return {"ohm": ohm, "start_v": start[1] if start else 0.0, "most_v": volts[1], "mm_s": DRAWN_MM_S, "at_v": DRAWN_AT_V, "share_free": RUNNING, "rise_s": RISE_S, "start_s": START_S, "jump_s": JUMP_S, "turn_s": TURN_S, "travel_mm": travel}
 
 
 def at(law: dict[str, Any], volts: float, held: bool = False) -> dict[str, Any]:
@@ -68,23 +69,30 @@ def at(law: dict[str, Any], volts: float, held: bool = False) -> dict[str, Any]:
     return {"state": "runs", "mm_s": speed if volts > 0 else -speed, "amps": [a * law["share_free"] for a in amps], "says": ""}
 
 
+def _way_time(travel: float, speed: float) -> float:
+    """Getting up to speed covers half the way that the same time at full speed would."""
+    return travel / speed + RISE_S / 2
+
+
 def _sweep(travel: float, back: bool, speed: float) -> list[list[float]]:
     """Places over time: once along and staying there, or along and back."""
-    run = travel / speed
-    there = [[0.0, 0.0], [RISE_S, travel * RISE_S / run / 2], [run, travel]]
+    run = _way_time(travel, speed)
+    there = [[0.0, 0.0], [RISE_S, speed * RISE_S / 2], [run, travel]]
     if not back:
         return [[round(t, 3), round(x, 1)] for t, x in [*there, [run + REST_S, travel]]]
-    return [[round(t, 3), round(x, 1)] for t, x in [*there, [run + 0.15, travel], *([run + 0.15 + t, travel - x] for t, x in there[1:]), [2 * run + 0.3, 0.0]]]
+    again = run + TURN_S
+    return [[round(t, 3), round(x, 1)] for t, x in [*there, [again, travel], *([again + t, travel - x] for t, x in there[1:]), [again + run + TURN_S, 0.0]]]
 
 
 def _currents(travel: float, amps: float, back: bool, blind: bool, speed: float) -> list[list[float]]:
     """Free while it runs; at an end the whole standstill current, unless somebody knows where the end is and stops before it."""
-    run = travel / speed
-    free = amps * RUNNING
+    run, free = _way_time(travel, speed), amps * RUNNING
+    start = [[0.0, 0.0], [START_S, amps], [RISE_S, free]]
     if not back:
-        return [[round(t, 3), round(a, 3)] for t, a in ([0.0, 0.0], [0.02, amps], [RISE_S, free], [run, free], [run + 0.05, amps], [run + REST_S, amps])]
-    half = [[0.0, 0.0], [0.02, amps], [RISE_S, free], *([[run, free], [run + 0.03, amps], [run + 0.13, amps]] if blind else [[run - 0.03, free], [run, 0.0]])]
-    return [[round(t, 3), round(a, 3)] for t, a in [*half, *([run + 0.15 + t, a] for t, a in half), [2 * run + 0.3, 0.0]]]
+        return [[round(t, 3), round(a, 3)] for t, a in [*start, [run, free], [run + JUMP_S, amps], [run + REST_S, amps]]]
+    half = [*start, *([[run, free], [run + JUMP_S, amps], [run + TURN_S - 0.02, amps]] if blind else [[run - JUMP_S, free], [run, 0.0]])]
+    again = run + TURN_S
+    return [[round(t, 3), round(a, 3)] for t, a in [*half, *([again + t, a] for t, a in half), [again + run + TURN_S, 0.0]]]
 
 
 def _counts(neighbours: list[dict[str, Any]], fate: dict[str, str] | None) -> tuple[dict[str, Any], dict[str, Any], list[float]] | None:
