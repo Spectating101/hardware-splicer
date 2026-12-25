@@ -454,6 +454,9 @@ def _effect(step: dict[str, Any], answer: dict[str, Any], faults: list[dict[str,
         clears = set(chosen.get("clears") or [])
         unseen = {f["id"] for f in faults if f["id"] in clears and f["way"] in UNSEEN or f["id"] in clears and f["by"] == "map"} if step["do"] in ("look", "listen", "feel") else set()
         out, at, less = out | clears - unseen, at | set(chosen.get("points") or []), less | unseen | set(chosen.get("less") or [])
+        if not chosen.get("works_again"):  # the step would have mended these, and it did not: another part in its place clears the old one, cleaning may have been done badly
+            tried = {i for o in step.get("outcomes") or [] if o.get("works_again") for i in o.get("points") or []} - at
+            out, less = (out | tried, less) if step["do"] in ("swap", "leave out") else (out, less | tried)
     # "the part itself" is whatever somebody named there; pointing goes over to that, clearing does not
     place = {f["id"]: f["on"] or tuple(f["between"] or ()) for f in faults}
     whole = {place[i] for i in at if i in place and i.startswith(("part:", "power:", "signal:"))}
@@ -495,7 +498,7 @@ def stand(faults: list[dict[str, Any]], said: dict[str, str], steps: list[dict[s
                 r["weight"] /= 4
     for r in rows.values():
         if r["in"] and r.get("shown"):  # a picture shows it: that points at it as an answer would, and is no proof
-            r["points"] = 1
+            r["points"], r["pictured"] = 1, True
             note(r, "A picture shows it.", True)
     by_id = {s["id"]: s for s in steps}
     for a in answers:
@@ -511,6 +514,8 @@ def stand(faults: list[dict[str, Any]], said: dict[str, str], steps: list[dict[s
             note(r, says, i in at, step["id"])
             if i in less:
                 r["weight"] /= 4
+                if r.pop("pictured", False):  # who looked at the thing itself knows more than a picture
+                    r["points"] -= 1
             if i in at:
                 r["points"] += 1
                 r["sure"] = r["sure"] or alone or len(at) == 1
@@ -524,6 +529,7 @@ def stand(faults: list[dict[str, Any]], said: dict[str, str], steps: list[dict[s
             note(rows[a["fault"]], "You mended this, and it did not help.")
     for r in rows.values():
         r.pop("ruled", None)
+        r.pop("pictured", None)
         if r["doubt"]:
             r["sure"] = False
             note(r, "Your answers disagree about this one, so it stays in.")
@@ -658,6 +664,9 @@ def find(whole: dict[str, Any], said: dict[str, str], *, faults: Iterable[dict[s
     top = _focus(left)
     if one is None and len(top) == 1:
         one = top[0]
+    if one is None and all((r.get("mend") or {}).get("skill") == "workshop" or r["on"] in shut for r in top):
+        wall = "The wall's voltage is inside: do not open it. " if mains_inside(whole, inside) else ""
+        return {**base, "end": "one of", "says": f"It is one of these {len(top)}, and all of them are work for a workshop.", "more": f"{wall}Take this list along, with what you found."}
     if one is None:
         return {**base, "end": "one of", "left": [*cheapest(top, whole), *(r for r in left if r not in top)], "says": f"HS cannot tell these {len(top)} apart from here.", "more": "Begin with the one that is cheapest to try."}
     if one["on"] in stays(whole):

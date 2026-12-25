@@ -3,7 +3,7 @@ import "./repair.css";
 import { HaveItLookedUp, mapAddress } from "./DeviceMap.jsx";
 import { getDeviceMap } from "./buildsApi.js";
 import { Icon } from "./icons.jsx";
-import { addFile, addPicture, answerStep, begin, changeWords, costOf, dropPicture, dropRepair, getRepair, isPicture, listRepairs, lookAt, pictureUrl, sayOf, sayStrange, sayWhen, stopLooking, takeBack } from "./repairApi.js";
+import { addFile, addPicture, answerStep, begin, changeWords, contactsOf, costOf, dropPicture, dropRepair, getRepair, isPicture, listRepairs, lookAt, pictureUrl, sayOf, sayStrange, sayWhen, stopLooking, takeBack } from "./repairApi.js";
 
 const DeviceView = lazy(() => import("../stage/DeviceView.jsx"));
 const TAKES = "image/jpeg,image/png,image/webp,.kicad_sch,.kicad_pcb,.net,.ino,.c,.cpp,.h,.py,.st,.txt,.md,.csv";
@@ -41,6 +41,7 @@ export function RepairStart({ seed, onStarted }) {
   const [words, setWords] = useState(seed?.words ?? "");
   const [name, setName] = useState(seed?.name ?? "");
   const [files, setFiles] = useState([]);
+  const kind = seed?.kind && name === seed.name ? seed.kind : "";
   const [lookers, setLookers] = useState([]);
   const [who, setWho] = useState("");
   const [doing, setDoing] = useState("");
@@ -58,7 +59,7 @@ export function RepairStart({ seed, onStarted }) {
     if (doing) return;
     setError(""); setDoing("Begins");
     try {
-      const got = await begin({ want, words, name, files, agent: who }, setDoing);
+      const got = await begin({ want, words, name, kind, files, agent: who }, setDoing);
       onStarted(got.id, got.failed);
     } catch (err) { setError(err.message); setDoing(""); }
   }
@@ -262,6 +263,27 @@ function without(map, gone) {
   return { ...map, modules: map.modules.filter((m) => !out.includes(m.id)).map((m) => ({ ...m, joined: { ...m.joined, to: m.joined.to.filter((t) => !out.includes(t)) } })) };
 }
 
+/** The contacts of a part and what a meter shows there, with who says so and on which model. */
+function Contacts({ map, module }) {
+  const [rows, setRows] = useState([]);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    setRows([]);
+    if (map && module) contactsOf(map, module, ctrl.signal).then((got) => { if (!ctrl.signal.aborted) setRows(got); }).catch(() => { /* the part's own words stand above */ });
+    return () => ctrl.abort();
+  }, [map, module]);
+  if (!rows.length) return null;
+  return <><h4>Its contacts</h4><ul className="rp-contacts">{rows.map((r, i) => <li key={i}><strong>{cap(r.by)}</strong><span>{r.is === "takes" ? "Takes" : "Gives"} {r.what}{r.mains ? ". The wall's voltage: nobody puts a probe there" : r.known ? `: ${r.shows.join(", ")}` : ". No figure is published"}</span>{r.known && !r.mains && r.from[0] && <small>{cap(r.from[0].who)}{r.from[0].model ? `, on ${r.from[0].model}` : ""}. {r.from[0].url && <a href={r.from[0].url} target="_blank" rel="noreferrer noopener">Open the page</a>}</small>}</li>)}</ul></>;
+}
+
+const RESTS = { map: "From HS's map of this kind of device", usual: "How such things are mostly built. Nobody saw it in yours" };
+
+/** What the person wanted to know, sentence by sentence, each with what it rests on. */
+function Answer({ rows, onPart }) {
+  if (!rows?.length) return null;
+  return <section className="rp-answer"><h2>How it works</h2><ol>{rows.map((a, i) => <li key={i} data-rests={a.rests_on}><p>{a.says}</p><small>{a.rests_on === "picture" ? `Seen in photograph ${a.picture}` : RESTS[a.rests_on]}{a.rests_on === "map" && <>. <button type="button" className="bd-link" onClick={() => onPart(a.module)}>Show the part</button></>}</small></li>)}</ol></section>;
+}
+
 /** The thing from the inside, by HS's map of its kind, with what is suspected and what is cleared. */
 function Inside({ repair, marks, chosen, onPick }) {
   const [map, setMap] = useState(null);
@@ -283,8 +305,9 @@ function Inside({ repair, marks, chosen, onPick }) {
         : <p>HS has no map of such a thing. This is what the photographs show.</p>}
       {(!repair.map || repair.known.near) && /\d/.test(repair.known.name) && <HaveItLookedUp name={repair.known.name} kind={repair.known.kind} />}
       {repair.map && !map?.drawn?.glb && <ul className="rp-list" aria-label="Its parts">{repair.inside.filter((m) => !m.gone).map((m) => <li key={m.id}><button type="button" aria-pressed={m.id === chosen} data-mark={marks[m.id]} onClick={() => onPick(m.id === chosen ? null : m.id)}><strong>{m.name}</strong><span>{MARK[marks[m.id]] ?? ""}</span></button></li>)}</ul>}
-      {part && <div className="rp-part"><h3>{part.name}</h3><p>{part.function}</p>{part.stays && <p className="rp-shut">{part.stays}</p>}<button type="button" className="bd-link" onClick={() => onPick(null)}>Show everything again</button></div>}
-      {flows.length > 0 && <details className="rp-flows" open={Boolean(chosen) || !repair.map || undefined}><summary>What feeds what</summary><ul>{flows.map((f, i) => <li key={i} data-what={f.what.split(" ")[0]}><span>{name(f.from)}</span><i aria-hidden="true" /><span>{name(f.to)}</span><em>{f.what}</em></li>)}</ul></details>}
+      {part && <div className="rp-part"><h3>{part.name}</h3><p>{part.function}</p>{part.stays ? <p className="rp-shut">{part.stays}</p> : <Contacts map={repair.map} module={part.id} />}<button type="button" className="bd-link" onClick={() => onPick(null)}>Show everything again</button></div>}
+      {repair.seen_joins?.length > 0 && !chosen && <details className="rp-flows" open={repair.want === "understand" || undefined}><summary>What is joined to what, seen in your photographs</summary><ul>{repair.seen_joins.map((f, i) => <li key={i} data-what={f.what}><span>{cap(f.from)}</span><i aria-hidden="true" /><span>{cap(f.to)}</span><em>{f.what === "holds it" ? "holds it" : f.what}{f.sure === "sure" ? "" : f.sure === "guess" ? ", a guess" : ", probably"}</em></li>)}</ul></details>}
+      {flows.length > 0 && <details className="rp-flows" open={Boolean(chosen) || !repair.map || repair.want === "understand" || undefined}><summary>What feeds what{repair.map ? ", by the map" : ""}</summary><ul>{flows.map((f, i) => <li key={i} data-what={f.what.split(" ")[0]}><span>{name(f.from)}</span><i aria-hidden="true" /><span>{name(f.to)}</span><em>{f.what}</em></li>)}</ul></details>}
     </section>
   );
 }
@@ -318,7 +341,15 @@ function Search({ repair, busy, lookers, who, act }) {
     {repair.asked && find.left.length > 1 && ask({ more: true }, "Look for a step that makes it sure")}</section>;
 }
 
-export function RepairPage({ id, told, onGone, onNew }) {
+/** The way on from every end: what is dead is left out, the rest is still full of good parts. Only fields go along, no photograph and none of the person's words. */
+function Onward({ thing, onBuild }) {
+  if (!thing || !onBuild) return null;
+  const { out: _out, ...have } = thing;
+  return <section className="rp-onward"><h2>Build something out of it</h2><p>{thing.condition ? `${thing.condition} The rest can become a part of something else.` : "Its parts can become a part of something else."}</p>
+    <button type="button" className="wb-btn" onClick={() => onBuild({ goal: "", have: [have] })}>Build something out of it</button></section>;
+}
+
+export function RepairPage({ id, told, onGone, onNew, onBuild }) {
   const [repair, setRepair] = useState(null);
   const [lookers, setLookers] = useState([]);
   const [error, setError] = useState("");
@@ -362,9 +393,12 @@ export function RepairPage({ id, told, onGone, onNew }) {
       <div className="rp-cols">
         <div className="rp-main">
           {find && <><Done answered={repair.answered} busy={busy || going} onBack={(n) => act(() => takeBack(id, n))} /><Search repair={repair} busy={busy || going} lookers={lookers} who={who} act={act} />
+            <Onward thing={going ? null : repair.onward} onBuild={onBuild} />
             {find.end !== "stop" && <Faults find={find} chosen={chosen} />}
             <Said repair={repair} busy={busy || going} onSay={(m, is) => act(() => sayOf(id, m, is))} onWhen={(w) => act(() => sayWhen(id, w))} onStrange={(s, on) => act(() => sayStrange(id, s, on))} />
             {look && !repair.asked && find.end !== "stop" && (find.end !== "nothing" || repair.strange?.some((s) => s.on)) && agent && !going && <button type="button" className="wb-btn" disabled={busy} onClick={() => act(() => lookAt(id, agent.id, { again: true }))}>Work out what usually goes wrong here</button>}</>}
+          {!find && <Answer rows={look?.answer} onPart={setChosen} />}
+          {!find && <Onward thing={going ? null : repair.onward} onBuild={onBuild} />}
           {!find && <Pictures repair={repair} busy={busy || going} onAdd={add} onDrop={(n) => act(() => dropPicture(id, n))} />}
           {repair.never.length > 0 && <details className="rp-never"><summary>What is never done with such a thing</summary><ul>{repair.never.map((h, i) => <li key={i}><strong>{h.rule}</strong> {h.say}</li>)}</ul></details>}
         </div>

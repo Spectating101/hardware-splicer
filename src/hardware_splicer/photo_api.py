@@ -14,7 +14,7 @@ from fastapi import APIRouter, Body, Depends, Header, HTTPException, Query, Requ
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 
-from . import find_fault as ff, find_fault_ask as asks, find_fault_cost as cost, photo_circuit, photo_look as pl, photo_store as store, splice_map
+from . import device_names, find_fault as ff, find_fault_ask as asks, find_fault_cost as cost, photo_circuit, photo_look as pl, photo_store as store, splice_facts, splice_map
 from .work_api import _from_here
 
 
@@ -63,9 +63,41 @@ def view(record: dict[str, Any]) -> dict[str, Any]:
     answered = [{**a, "say": (ways.get(a.get("step")) or {}).get("say"), "do": (ways.get(a.get("step")) or {}).get("do"), "at": (ways.get(a.get("step")) or {}).get("at"),
                  "means": ff.means(ways.get(a.get("step")), a)} for a in record.get("answers") or []]
     return {**{k: record.get(k) for k in ("id", "at", "changed_at", "want", "words", "name", "kind", "pictures", "files", "look", "work", "when")}, "known": known, "going": store.going(record["id"]),
-            "inside": [{"id": m["id"], "name": ff.short(m["name"]), "function": m.get("function") or "", "gone": m["id"] in absent, "stays": (m.get("stays") or {}).get("say")} for m in whole.get("modules") or []], "feeds": feeds(whole, absent),
+            "inside": [{"id": m["id"], "name": ff.short(m["name"]), "function": m.get("function") or "", "gone": m["id"] in absent, "stays": (m.get("stays") or {}).get("say")} for m in whole.get("modules") or []], "feeds": feeds(whole, absent), "seen_joins": seen_joins(record.get("look") or {}),
             "map": whole.get("id") if not whole.get("seen") else None, "said": said_of(record, whole), "strange": [{"what": k, "say": say, "on": k in strange_of(record), "words": strange_of(record).get(k) or None} for k, say in ff.STRANGE.items()], "find": found, "answered": answered, "asked": bool((record.get("causes") or {}).get("for") == whole.get("id") and record.get("causes")), "left_out": (record.get("causes") or {}).get("left_out") or [],
-            "never": [{"rule": h["rule"], "say": h["say"]} for h in whole.get("hazards") or []], "cost": record.get("cost"), "circuits": record.get("circuits") or []}
+            "never": [{"rule": h["rule"], "say": h["say"]} for h in whole.get("hazards") or []], "onward": onward(record, whole, known, found), "cost": record.get("cost"), "circuits": record.get("circuits") or []}
+
+
+def onward(record: dict[str, Any], whole: dict[str, Any], known: dict[str, Any], found: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The thing as something to build out of: {name, kind, condition}. The condition is made of HS's own words for its parts: what is at fault is left out, what was seen working is said.
+    None of the person's words and no photograph goes along. None while the search is under way, or a danger stands first."""
+    if record["want"] == "repair" and (not found or found["end"] in (None, "nothing", "stop")) or record["want"] == "understand" and not record.get("look"):
+        return None
+    ids, said = {m["id"] for m in whole.get("modules") or []}, {k: v["is"] for k, v in said_of(record, whole).items()}
+    fault = (found or {}).get("fault") or {}
+    if (found or {}).get("end") == "mended":
+        bad = []
+    elif fault:
+        bad = [fault["on"]] if fault.get("on") else [fault["between"][1]]
+    else:
+        bad = [k for k, v in said.items() if v == ff.DEAD]
+    bad += ["battery"] if any(str(a.get("settled") or "").endswith("battery") for a in record.get("answers") or []) else []
+    kind = known["kind"] if known["kind"] in device_names.names()["kinds"] else None
+    out, words = [], []
+    for m in dict.fromkeys(next((x["id"] for x in whole.get("modules") or [] if "battery" in (x.get("gives") or [])), None) if b == "battery" else b for b in bad):
+        if m in ids:
+            # said in the words by which a new project knows this part again, and held to it: a dead part must not be offered there
+            say = next((w for w in (ff.name_of(whole, m).lower(), m.replace("_", " ")) if known["map"] and splice_facts.left_out(splice_map.maps()[known["map"]], kind, "", f"Without its {w}.") == [m]), None)
+            out, words = [*out, m], [*words, say or ff.name_of(whole, m).lower()]
+    good = [ff.name_of(whole, k).lower() for k, v in said.items() if v == ff.WORKS and k not in out]
+    parts = [f"Without its {' and its '.join(words)}, which {'is' if len(words) == 1 else 'are'} at fault." if words else "It was mended." if (found or {}).get("end") == "mended" else "", f"Seen working: {', '.join(good)}." if good else ""]
+    return {"name": known["name"] or known["printed"] or known["say"], **({"kind": kind} if kind else {}), "condition": " ".join(p for p in parts if p), "out": out}
+
+
+def seen_joins(look: dict[str, Any]) -> list[dict[str, Any]]:
+    """The leads, belts and traces somebody could follow in the photographs."""
+    names = {p["id"]: p["name"] for p in look.get("parts") or []}
+    return [{"from": names[j["from"]], "to": names[j["to"]], "what": j["carries"], "picture": j.get("picture"), "sure": j.get("sure")} for j in look.get("joins") or [] if j["from"] in names and j["to"] in names]
 
 
 def feeds(whole: dict[str, Any], absent: set[str]) -> list[dict[str, Any]]:

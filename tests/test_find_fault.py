@@ -382,3 +382,28 @@ def test_pointing_at_the_part_itself_points_at_what_was_named_there_and_clearing
     assert {r["id"] for r in named["left"] if r["points"]} == {"f", "g"}
     cleared = ff.find(m, said, faults=_two(), steps=steps, answers=[{"step": "s", "outcome": "b"}])
     assert {"f", "g"} <= {r["id"] for r in cleared["left"]}
+
+
+def test_where_all_that_is_left_is_a_workshops_nobody_is_told_to_try():
+    shop = {"skill": "workshop", "minutes": 60}
+    faults = [_fault(on="paper_feed", stops=["paper_feed"], may=[], mend=shop), _fault("g", on="paper_feed", stops=["paper_feed"], may=[], mend=shop)]
+    steps = [_step(do="try", outcomes=[{"id": "a", "say": "x", "clears": [], "points": ["f", "g"]}, {"id": "b", "say": "y", "clears": ["f"], "points": []}])]
+    got = ff.find(_map("inkjet-printer"), {"paper_feed": "dead"}, faults=faults, steps=steps, answers=[{"step": "s", "outcome": "a"}], inside="yes")
+    assert got["end"] == "one of" and "work for a workshop" in got["says"] and "do not open it" in got["more"] and "cheapest to try" not in got["more"]
+
+
+def test_what_would_have_mended_it_and_did_not_counts_against_the_fault():
+    m, said = _map("inkjet-printer"), {"paper_feed": "dead", "carriage_axis": "works"}
+
+    def after(do):
+        steps = [_step(do=do, outcomes=[{"id": "a", "say": "works again", "clears": [], "points": ["f"], "works_again": True}, {"id": "b", "say": "the same", "clears": [], "points": []}])]
+        return ff.find(m, said, faults=_two(), steps=steps, answers=[{"step": "s", "outcome": "b"}])
+    assert "f" in {r["id"] for r in after("swap")["out"]}
+    cleaned = next(r for r in after("clean")["left"] if r["id"] == "f")
+    assert cleaned["weight"] == 1.0
+
+
+def test_who_looked_at_the_thing_itself_knows_more_than_a_picture():
+    steps = [_step(outcomes=[{"id": "a", "say": "clean from end to end", "clears": [], "less": ["f"], "points": []}, {"id": "b", "say": "dirty", "clears": [], "points": ["f"]}])]
+    got = ff.find(_map("inkjet-printer"), {"paper_feed": "dead", "carriage_axis": "works"}, faults=[_fault(shown=[1]), _fault("g", shown=[2])], steps=steps, answers=[{"step": "s", "outcome": "a"}])
+    assert got["left"][0]["id"] == "g" and next(r for r in got["left"] if r["id"] == "f")["points"] == 0
