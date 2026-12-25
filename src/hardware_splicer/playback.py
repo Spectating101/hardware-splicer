@@ -14,7 +14,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from . import behaviour_checks as bc, rule_timeline
+from . import behaviour_checks as bc, rule_timeline, signal_paths
 
 SCHEMA = "hs.playback.v1"
 FILE = "playback.json"
@@ -231,6 +231,9 @@ def make(spec: dict[str, Any], design: Path, mj: dict[str, Any]) -> dict[str, An
     for run in runs:
         run["faults"] = [f for f in run["faults"] if f["rule"] in failed]
     signals, odd = _signals(resolved, hw, mj, bodies)
+    bound = ((mj.get("function") or {}).get("behaviour") or {}).get("signals") or {}
+    for name, way in signal_paths.Paths(design, mj, bodies).of_signals(bound, {n: s["kind"] for n, s in signals.items()}).items():
+        signals[name].update(way)
     for run in runs:
         for f in run["faults"]:
             f["bodies"] = list(dict.fromkeys(b for n in f["signals"] for b in (signals.get(n) or {}).get("bodies") or []))

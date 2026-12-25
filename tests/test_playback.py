@@ -6,7 +6,7 @@ import shutil
 
 import pytest
 
-from hardware_splicer import behaviour_checks as bc, firmware_compile, firmware_sim, playback
+from hardware_splicer import behaviour_checks as bc, firmware_compile, firmware_sim, playback, signal_paths
 from tests.behaviour_cases import BOM, CASES
 
 needs_sim = pytest.mark.skipif(firmware_sim.harness_path() is None or firmware_compile.cli_path() is None, reason="simavr harness or arduino-cli missing")
@@ -151,6 +151,51 @@ def test_a_body_the_model_does_not_have_is_not_made_up():
     mj = {"function": {"behaviour": {"signals": {"pump": {"part_number": "PART-1", "bodies": ["pump_body", "ghost"]}}}}}
     signals, odd = playback._signals(spec, hw, mj, PARTS["parts"])
     assert signals["pump"]["bodies"] == ["pump_body"] and odd == ["pump: the model has no body called ghost"]
+
+
+BOARD = {"part_number": "NANO-V3", "item": "Arduino Nano V3.0 ATmega328P"}
+RELAYS = {"part_number": "4-RELAY-5V", "item": "relay board, 4 channels, 5 V"}
+MODEL = [{"name": "nano", "bom": "NANO-V3"}, {"name": "relays", "bom": "4-RELAY-5V"}, {"name": "optocoupler_1", "bom": "PC817"}, {"name": "optocoupler_2", "bom": "PC817"}, {"name": "red_lamp", "bom": "LAMP-1"}]
+
+
+def ways(tmp_path, bound, rows=(), guide="", kinds=None):
+    (tmp_path / "design").mkdir(exist_ok=True)
+    (tmp_path / "design/assembly.md").write_text(guide)
+    mj = {"bom": [BOARD, RELAYS, {"part_number": "PC817", "item": "optocoupler", "qty": 2}, {"part_number": "LAMP-1", "item": "red light"}], "connections": list(rows)}
+    (tmp_path / "design/machine.json").write_text(json.dumps(mj))
+    return signal_paths.Paths(tmp_path / "design", mj, MODEL).of_signals(bound, kinds or dict.fromkeys(bound, "output"))
+
+
+def test_a_signal_has_its_contact_where_the_wiring_names_it(tmp_path):
+    got = ways(tmp_path, {"output": {"pin": 7, "active_low": True, "part_number": "4-RELAY-5V"}, "load": {"pin": 8, "part_number": "4-RELAY-5V"}},
+               [{"from": "Relay board IN1", "to": "Nano D7"}, {"from": "Nano D8", "to": "Relay board IN2"}, {"from": "Nano GND", "to": "Relay board GND"}])
+    (one,), (two,) = got["output"]["paths"], got["load"]["paths"]
+    assert (one["from"]["pin"], one["to"]["pin"], two["to"]["pin"]) == ("D7", "IN1", "IN2") and one["wire"] == "named" and one["low_is_on"] and not two["low_is_on"]
+    assert one["from"]["bodies"] == ["nano"] and one["to"]["bodies"] == ["relays"]
+
+
+def test_a_guides_table_tells_two_of_a_kind_apart_and_an_input_runs_the_other_way(tmp_path):
+    table = "| From | To |\n|---|---|\n| Nano D6 | optocoupler 1, pin 1 |\n| Nano D7 | optocoupler 2, pin 1 |\n"
+    got = ways(tmp_path, {"on": {"pin": 6, "part_number": "PC817"}, "off": {"pin": 7, "part_number": "PC817"}}, guide=table, kinds={"on": "output", "off": "event"})
+    assert got["on"]["paths"][0]["to"]["bodies"] == ["optocoupler_1"] and got["off"]["paths"][0]["from"]["bodies"] == ["optocoupler_2"]
+    assert got["off"]["paths"][0]["to"]["pin"] == "D7"
+
+
+def test_what_is_not_written_is_not_made_up(tmp_path):
+    bound = {"lamp": {"pin": 5, "part_number": "LAMP-1"}}
+    (bare,) = ways(tmp_path, bound)["lamp"]["paths"]
+    assert bare["wire"] is None and bare["from"]["pin"] == "D5" and bare["to"]["pin"] is None and bare["to"]["bodies"] == ["red_lamp"]
+    (only,) = ways(tmp_path, bound, [{"from": "Nano D5", "to": "R1 470 ohm"}])["lamp"]["paths"]
+    assert only["wire"] == "the only thing on the wire" and only["to"]["says"] == "R1 470 ohm"
+    (other,) = ways(tmp_path, bound, [{"from": "Nano D5", "to": "Relay board IN1"}])["lamp"]["paths"]
+    assert other["wire"] is None and [t["pin"] for t in other["touches"]] == ["IN1"]  # a contact of another part is no contact of the lamp
+    assert ways(tmp_path, {"pump": {"serial_on": "ON", "part_number": "PC817"}})["pump"] == {"paths": [], "no_path": "it is bound to no pin of its own"}
+
+
+def test_a_sensor_of_another_part_is_no_path_of_the_signal(tmp_path):
+    bound = {"current": {"state": "a", "part_number": "PC817", "sensors": [{"pin": "A0", "part_number": "PC817"}, {"pin": "A1", "part_number": "LAMP-1"}]}}
+    got = ways(tmp_path, bound, kinds={"current": "quantity"})
+    assert [p["to"]["pin"] for p in got["current"]["paths"]] == ["A0"]
 
 
 def test_a_thinned_curve_stays_near_what_was_computed():
