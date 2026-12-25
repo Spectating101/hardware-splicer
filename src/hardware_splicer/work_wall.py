@@ -15,6 +15,7 @@ from __future__ import annotations
 import os
 import shlex
 import shutil
+import subprocess
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -41,7 +42,23 @@ def ready() -> str:
     for name, what in (("bwrap", "bubblewrap"), ("socat", "socat")):
         if shutil.which(name) is None:
             return f"The program that walls an agent in ({what}) is not installed, so HS lets none work in a project."
+    if not _stand(shutil.which("bwrap")):
+        return "This machine does not let a program make walls for an agent (no user namespaces), so HS lets none work in a project."
     return ""
+
+
+_STOOD: set[str] = set()
+
+
+def _stand(bwrap: str) -> bool:
+    """Whether walls really go up here: many containers have the program and forbid what it does. Once they stood it is not tried again."""
+    if bwrap not in _STOOD:
+        try:
+            if subprocess.run([bwrap, "--unshare-all", "--ro-bind", "/", "/", "--proc", "/proc", "--dev", "/dev", "true"], capture_output=True, timeout=20).returncode == 0:
+                _STOOD.add(bwrap)
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+    return bwrap in _STOOD
 
 
 @dataclass

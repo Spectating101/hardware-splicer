@@ -295,6 +295,17 @@ def test_a_thread_left_over_puts_no_real_agent_among_the_ones_known_now(monkeypa
     assert [p.id for p in work_agents.every()] == ["slow"] and now == {} and work_agents.first() is None
 
 
+def test_nobody_is_let_in_where_the_program_is_there_but_walls_are_forbidden(tmp_path, monkeypatch):
+    from hardware_splicer import work_wall
+
+    for name, code in (("bwrap", 1), ("socat", 0)):
+        (tmp_path / name).write_text(f"#!/bin/sh\nexit {code}\n")
+        (tmp_path / name).chmod(0o755)
+    assert work_wall.ready() == ""
+    monkeypatch.setenv("PATH", str(tmp_path))
+    assert "does not let a program make walls" in work_wall.ready()
+
+
 def test_no_agent_is_named_in_the_core():
     src = Path(work_session.__file__).parent
     for name in ("work_session", "work_brief", "work_words", "work_wall", "work_web", "work_judge", "work_door", "work_api"):
