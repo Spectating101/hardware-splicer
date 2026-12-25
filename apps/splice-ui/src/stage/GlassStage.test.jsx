@@ -29,13 +29,13 @@ describe("devices of clear glass on the stage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Join them" })); expect(p.onJoin).toHaveBeenCalledWith(rows[0], need.sources[0]);
   });
   it("plays HS's answer and no other: its words, its figures, what it had to assume, and the piece that is missing", async () => {
-    const run = { device: "old printer", module: "axis", state: "one_way", says: "It runs one way, meets the end and stands there.", tracks: { position_mm: [[0, 0], [1, 323]], current_a: [[0, 0.1], [1, 0.5]] }, assumed: ["how fast it runs"], next: { need: "its own board", piece: "Driver board", says: "To turn round it needs a driver." } };
-    const p = { ...made(), onTry: vi.fn(async () => [{ ...run, module: "other" }, run]), onAdd: vi.fn() }; await open(p); await takeOut("a", "axis");
+    const run = { device: "old printer", module: "axis", state: "one_way", says: "It runs one way, meets the end and stands there.", tracks: { position_mm: [[0, 0], [1, 323]], current_a: [[0, 0.1], [1, 0.5]] }, assumed: ["how fast it runs"], next: { need: "old printer/axis/0", piece: { name: "Driver board" }, says: "To turn round it needs a driver. It costs little." } };
+    const p = { ...made(), onTry: vi.fn(async () => [{ ...run, module: "other" }, run]), onNext: vi.fn() }; await open(p); await takeOut("a", "axis");
     await waitFor(() => expect(stage.api.join).toHaveBeenLastCalledWith(expect.objectContaining({ piece: { there: false } }), run), { timeout: 3000 });
-    expect(p.onTry).toHaveBeenCalledWith(rows[0], need.sources[0]); const says = screen.getByRole("status"); for (const t of [run.says, run.next.says, "not measured. 1 assumed", "how fast it runs"]) expect(says).toHaveTextContent(t);
+    expect(p.onTry).toHaveBeenCalledWith(rows[0], need.sources[0]); const says = screen.getByRole("status"); for (const t of [run.says, "To turn round it needs a driver.", "not measured. 1 assumed", "how fast it runs"]) expect(says).toHaveTextContent(t);
     await act(async () => { stage.args.tell({ over: null, held: { key: "a", part: "axis", at: [1, 1], needs: [] }, does: { current: 0.5, position: 323 }, piece: [5, 5] }); });
-    expect(says).toHaveTextContent("0.50 A"); expect(says).not.toHaveTextContent("323 mm"); // nobody counts it, so no place is said
-    fireEvent.click(screen.getByRole("button", { name: "Add Driver board" })); expect(p.onAdd).toHaveBeenCalledWith("Driver board");
+    expect(says).toHaveTextContent("0.50 A"); expect(says).not.toHaveTextContent("count"); // nobody counts it, so no place is said
+    fireEvent.click(screen.getByRole("button", { name: "Add: driver board" })); expect(p.onNext).toHaveBeenCalledWith(run.next, { row: rows[0], source: need.sources[0] });
   });
   it("lets it stand still, and says so, where HS has worked out nothing", async () => {
     await open({ ...made(), onTry: async () => [] }); await takeOut("a", "axis");

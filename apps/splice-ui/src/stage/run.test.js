@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { at, lengthOf, momentAt, moves, now, sweepOf, wayOf } from "./run.js";
+import { at, countAt, lengthOf, momentAt, moves, now, sweepOf, wayOf } from "./run.js";
 
 // by hand, in the form HS gives: a motor on a bare adapter runs one way, meets the end and stands there with the current of a held motor
 const bare = { device: "old printer", module: "slide", state: "one_way", says: "It runs one way, meets the end and stands there.", figures: { travel_mm: [323, 380] }, tracks: { position_mm: [[0, 0], [0.1, 20], [0.8, 323], [3, 323]], current_a: [[0, 0.5], [0.2, 0.15], [0.8, 0.15], [0.82, 0.5], [3, 0.5]] }, loops: false, assumed: ["its speed"], next: { need: "its own board", piece: "Driver board", says: "To turn round it needs a driver." } };
@@ -19,8 +19,10 @@ describe("what HS worked out, played as it stands", () => {
   it("moves nothing HS does not say moves", () => {
     expect([bare, driven, { ...bare, state: "still" }, { ...bare, state: "refused" }, { ...bare, tracks: {} }, null].map(moves)).toEqual([true, true, false, false, false, false]);
   });
-  it("puts a place on the way HS gives it on, not on the longest place that was reached", () => {
-    expect(wayOf(bare)).toBe(380); expect(wayOf({ tracks: { position_mm: [[0, 0], [1, 40]] } })).toBe(40);
+  it("lets the end HS gives be the end of the way in the model, though such a device may be longer", () => { expect(wayOf(bare)).toBe(323); });
+  it("counts along only where HS says that it is counted", () => {
+    const counted = { ...bare, state: "counted", figures: { counts: [7630, 9156] } };
+    expect([countAt(counted, 0), countAt(counted, 161.5), countAt(counted, 323), countAt(bare, 100), countAt({ ...counted, state: "blind" }, 100), countAt(counted, null)]).toEqual([0, 3815, 7630, null, null, null]);
   });
 });
 

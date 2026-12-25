@@ -1,6 +1,6 @@
 /**
  * What HS worked out for a part that is fed outside its device, played as it stands: ``runs`` of the joins (/v1/splice-maps/joins).
- * {device, module, state: still | refused | one_way | blind | counted, says, figures, tracks: {position_mm: [[t, x]], current_a: [[t, a]]}, loops, assumed, next}.
+ * {device, module, state: still | refused | one_way | blind | counted | turns | not_known, says, figures, tracks: {position_mm: [[t, x]], current_a: [[t, a]]}, loops, assumed, next}.
  * Nothing is decided here. Without such an answer, or without its tracks, nothing moves.
  */
 
@@ -21,10 +21,12 @@ export function now(run, since) {
   const long = lengthOf(run); const t = run?.loops && long > 0 ? since % long : Math.min(since, long);
   return { t, position: at(run?.tracks?.position_mm, t), current: at(run?.tracks?.current_a, t), done: !run?.loops && since >= long };
 }
-/** How long the way is that the places are given on. */
-export function wayOf(run) {
-  const said = run?.figures?.travel_mm; const seen = (run?.tracks?.position_mm ?? []).map(([, x]) => x);
-  return Math.max(1e-6, Array.isArray(said) ? said.at(-1) : said ?? 0, ...seen);
+/** How long the way is that the places are given on: the end HS lets it meet is the end of the way in the model. */
+export const wayOf = (run) => Math.max(1e-6, ...(run?.tracks?.position_mm ?? []).map(([, x]) => x));
+/** The count at a place, where HS says that it is counted: its own count for the whole way, shared out. null where nobody counts. */
+export function countAt(run, position) {
+  const all = run?.state === "counted" ? run.figures?.counts : null; const most = Array.isArray(all) ? all[0] : all;
+  return most && position != null ? Math.round((most * position) / wayOf(run)) : null;
 }
 
 /**
