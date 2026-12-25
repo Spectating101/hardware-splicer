@@ -143,7 +143,7 @@ def test_pictures_go_to_the_agent_that_was_named_and_only_when_asked(web, monkey
 
             def think(self, text, files, model, stopped, web=False):
                 shown[id__].append([f.name for f in files])
-                return _reply(_look() if len(shown[id__]) == 1 else {"print1": {"text": "LM358DR", "reads": "whole"}} if len(shown[id__]) == 2 else _causes())
+                return _reply(_look() if len(shown[id__]) == 1 else {"print1": {"text": "LM358DR", "reads": "whole"}} if len(shown[id__]) == 2 else _causes() if len(shown[id__]) == 3 else {"1": "cannot", "2": "cannot"})
         return P()
     monkeypatch.setattr(work_agents, "KNOWN", ())
     monkeypatch.setattr(work_agents, "_MADE", {k: plug(k) for k in shown})
@@ -158,7 +158,7 @@ def test_pictures_go_to_the_agent_that_was_named_and_only_when_asked(web, monkey
             break
         time.sleep(0.05)
     assert got["work"]["failed"] is None and got["asked"]
-    assert shown["one"] == [] and shown["two"] == [["picture1.jpg"], ["print1.jpg"], ["picture1.jpg"]]
+    assert shown["one"] == [] and shown["two"] == [["picture1.jpg"], ["print1.jpg"], ["picture1.jpg"], []]
     assert {k: v["is"] for k, v in got["said"].items()} == {"paper_feed": "dead", "carriage_axis": "works"}
     assert got["find"]["next"]["id"] == "ask:s1"
     done = web.post(f"/v1/repairs/{id_}/answer", json={"step": "ask:s1", "outcome": "a"}).json()
@@ -330,6 +330,33 @@ def test_a_figure_stays_only_if_its_line_stands_on_the_page():
         bad = {"steps": [copy.deepcopy(step)], "faults": []}
         bad["steps"][0]["should"].update(change)
         assert asks.prove(bad, "Epson Stylus C110", lambda u, t=text: ("opens", t) if t else ("gone", "")) and bad["steps"][0]["should"] is None
+
+
+def test_what_an_answer_rules_out_is_asked_a_second_time_without_the_first_opinion():
+    got, _ = asks.usable(_causes(), splice_map.maps()[PRINTER], {"paper_feed"}, set())
+    told = []
+
+    def ask(text, files, web):
+        told.append(text)
+        return _reply({"1": "cannot", "2": "perhaps"})
+    assert asks.doubt(got, "x", {"f1": "smooth roller", "f2": "something stuck"}, ask) == 1
+    first, second = got["steps"][0]["outcomes"]
+    assert first["clears"] == ["f2"] and second["clears"] == [] and second["less"] == ["f1"]
+    assert "smooth roller" in told[0] and "clears" not in told[0]
+
+
+def test_when_nobody_looks_twice_nothing_is_ruled_out_by_a_word():
+    def silent(*_):
+        raise RuntimeError("no answer")
+    got, _ = asks.usable(_causes(), splice_map.maps()[PRINTER], {"paper_feed"}, set())
+    asks.doubt(got, "x", {}, silent)
+    assert all(not o["clears"] and o["less"] for s in got["steps"] for o in s["outcomes"])
+
+
+def test_a_step_that_mends_must_say_what_it_mended():
+    got = _causes()
+    got["steps"][0]["outcomes"][0].update(works_again=True, points=[], clears=["f2"])
+    assert any("must name what this step mended" in w for w in _checked(got))
 
 
 def test_without_the_web_no_figure_is_believed():

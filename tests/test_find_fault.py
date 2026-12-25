@@ -163,7 +163,7 @@ def test_trouble_that_comes_and_goes_clears_nothing_by_what_works():
 
 def test_one_fault_that_explains_everything_comes_before_two():
     dead = {k: "dead" for k in ("main_board", "wifi_radios", "ethernet", "gpio_lines")}
-    assert {r["id"] for r in ff.find(_map("wifi-router"), dead)["left"]} == {"part:power_brick", "power:power_brick>main_board", "part:main_board"}
+    assert {r["id"] for r in ff.find(_map("wifi-router"), dead)["left"]} == {"part:power_brick", "weak:power_brick", "power:power_brick>main_board", "part:main_board"}
 
 
 # ---------------------------------------------------------------------------------------------------------------- readings
@@ -193,13 +193,45 @@ def test_an_alternating_label_is_no_figure_for_direct_volts():
     assert steps[0]["should"] is None
 
 
-def test_a_reading_in_between_is_a_doubt_and_decides_nothing():
-    assert ff.judge({"v": [12, 12], "own": True}, 7.0)["is"] == "off"
-    got = ff.find(_map("wifi-router"), ROUTER, model="WG630223", answers=[{"step": "map:volts:power_brick", "value": 7.0}])
-    assert {r["id"] for r in got["left"]} == {"part:power_brick", "power:power_brick>main_board", "part:main_board"}
+def test_a_reading_in_between_clears_nothing():
+    assert ff.judge({"v": [12, 12], "own": True}, 14.5)["is"] == "off"
+    for value in (7.0, 14.5):
+        got = ff.find(_map("wifi-router"), ROUTER, model="WG630223", answers=[{"step": "map:volts:power_brick", "value": value}])
+        assert len(got["left"]) == 4 and not any(r["sure"] for r in got["left"]), value
 
 
-@pytest.mark.parametrize("value, is_", [(12.0, "good"), (10.9, "good"), (13.1, "good"), (0.0, "none"), (0.4, "none"), (-12.0, "good"), (19.0, "much"), (9.0, "off"), (14.5, "off")])
+def test_a_supply_that_gives_its_volts_alone_can_still_be_too_weak():
+    alone = ff.find(_map("wifi-router"), ROUTER, model="Arcadyan WG630223-TC", answers=[{"step": "map:volts:power_brick", "value": 12.1}])
+    assert "weak:power_brick" in {r["id"] for r in alone["left"]} and "part:power_brick" in {r["id"] for r in alone["out"]}
+    under_load = ff.find(_map("wifi-router"), ROUTER, model="Arcadyan WG630223-TC", answers=[{"step": "map:volts:main_board", "value": 12.0}])
+    assert "weak:power_brick" in {r["id"] for r in under_load["out"]}
+    sags = ff.find(_map("wifi-router"), ROUTER, model="Arcadyan WG630223-TC", answers=[{"step": "map:volts:power_brick", "value": 12.1}, {"step": "map:volts:main_board", "value": 8.0}])
+    assert sags["left"][0]["points"] and "weak:power_brick" in {r["id"] for r in sags["left"] if r["points"]} and "part:main_board" not in {r["id"] for r in sags["left"] if r["points"]}
+
+
+def test_a_lamp_that_lights_does_not_clear_a_weak_supply():
+    """The documented end of a router whose power light turned yellow: its adapter had aged."""
+    got = ff.find(_map("wifi-router"), {"gpio_lines": "works", "wifi_radios": "dead"})
+    assert "weak:power_brick" in {r["id"] for r in got["left"]} and "part:power_brick" in {r["id"] for r in got["out"]}
+
+
+@pytest.mark.parametrize("way", ff.UNSEEN)
+def test_what_looks_whole_is_less_likely_and_not_ruled_out(way):
+    steps = [_step(do="look", outcomes=[{"id": "a", "say": "looks whole", "clears": ["f"], "points": []}, {"id": "b", "say": "burnt", "clears": [], "points": ["f"]}])]
+    got = ff.find(_map("inkjet-printer"), {"paper_feed": "dead"}, faults=[_fault(way=way)], steps=steps, answers=[{"step": "s", "outcome": "a"}])
+    row = next(r for r in got["left"] if r["id"] == "f")
+    assert row["weight"] < 4
+    worn = ff.find(_map("inkjet-printer"), {"paper_feed": "dead"}, faults=[_fault(way="dirty or worn")], steps=steps, answers=[{"step": "s", "outcome": "a"}])
+    assert "f" in {r["id"] for r in worn["out"]}
+
+
+def test_a_step_that_makes_it_work_again_ends_the_search():
+    steps = [_step(do="reseat", outcomes=[{"id": "a", "say": "it works", "clears": [], "points": ["f"], "works_again": True}, {"id": "b", "say": "no change", "clears": ["f"], "points": []}])]
+    got = ff.find(_map("inkjet-printer"), {"paper_feed": "dead"}, faults=[_fault()], steps=steps, answers=[{"step": "s", "outcome": "a"}])
+    assert got["end"] == "mended" and got["fault"]["id"] == "f"
+
+
+@pytest.mark.parametrize("value, is_", [(12.0, "good"), (10.9, "good"), (13.1, "good"), (0.0, "none"), (0.4, "none"), (-12.0, "good"), (19.0, "much"), (9.0, "off"), (1.0, "none"), (14.5, "off")])
 def test_what_a_reading_is(value, is_):
     assert ff.judge({"v": [12, 12], "own": True}, value)["is"] == is_
 
@@ -280,7 +312,7 @@ def test_mending_that_did_not_help_goes_on_and_mending_that_did_ends_it():
 
 def test_when_everything_is_ruled_out_hs_says_that_it_cannot_tell():
     m = {"modules": [{"id": "a", "name": "A", "gives": [], "joined": {"how": "screws", "to": []}, "needs": [], "offers": []}]}
-    got = ff.find(m, {"a": "dead"}, faults=[_fault(on="a", may=["a"])], steps=[_step(outcomes=[{"id": "a", "say": "x", "clears": ["f", "part:a"], "points": []}, {"id": "b", "say": "y", "clears": [], "points": ["f"]}])], answers=[{"step": "s", "outcome": "a"}])
+    got = ff.find(m, {"a": "dead"}, faults=[_fault(on="a", may=["a"])], steps=[_step(do="try", outcomes=[{"id": "a", "say": "x", "clears": ["f", "part:a"], "points": []}, {"id": "b", "say": "y", "clears": [], "points": ["f"]}])], answers=[{"step": "s", "outcome": "a"}])
     assert got["end"] == "cannot tell" and "cannot tell" in got["says"]
 
 

@@ -30,7 +30,7 @@ FORM = """{
    "mend": {"do": MEND, "steps": ["short sentences, in order"], "opens": [modules whose case has to be opened], "power": "off", "danger": DANGER, "most_v": number, "minutes": 20, "skill": SKILL, "buy": {"what": "the part as a shop calls it", "words": ["search words in the shop's language, Taiwan: Chinese, with the model"]} or null}}],
  "steps": [{"id": "s1", "do": DO, "at": {"module": module id or null, "contact": "where exactly"}, "say": "what to do, in at most three short sentences", "power": "on" | "off", "opens": [modules whose case or cover has to be opened], "danger": DANGER, "most_v": number, "minutes": 5, "needs": ["torch"],
    "should": {"v": [low, high] or "ohm": [low, high], "url": "...", "quote": "the line with the figure, word for word", "model": "the model that page is about, or general"} or null,
-   "outcomes": [{"id": "a", "say": "what the person sees, hears or feels", "when": READING or null, "clears": [fault ids], "points": [fault ids]}]}],
+   "outcomes": [{"id": "a", "say": "what the person sees, hears or feels", "when": READING or null, "works_again": true if the whole thing works as it should after this, else false, "clears": [fault ids], "points": [fault ids]}]}],
  "whole": {"what": "the same thing, used and working", "words": ["search words in the shop's language"]}
 }"""
 
@@ -62,8 +62,9 @@ WAYS: {ways}. DO: {do}. MEND: {mend}. DANGER: {dangers}. SKILL: {skill}. READING
 
 Rules:
 - 4 to 10 faults: what really goes wrong with this kind of thing and fits EVERYTHING that is said, the cheap and frequent ones first, dirt, a loose plug, something stuck and a wrong setting included. Name the exact place: not "paper feed broken" but "the rubber of the pick-up roller is smooth".
+- "way" "weak": it gives its volts, and too little when much is asked of it, as an aged cell or adapter does. A supply that lights a lamp is not cleared by that.
 - "stops" is a promise: if one of these modules is seen working, the fault is ruled out. Put there only what surely fails with it, everything else under "may". What does not work must stand in one of the two.
-- 4 to 12 steps, the cheap and safe ones first: look, listen, feel, try something with nothing opened; then a swap; then open with every plug pulled. At least two outcomes each, in words the person can tell apart. An outcome clears a fault only if the fault cannot be there when this is seen. Every fault needs an outcome that points at it, best at it alone.
+- 4 to 12 steps, the cheap and safe ones first: look, listen, feel, try something with nothing opened; then a swap; then open with every plug pulled. At least two outcomes each, in words the person can tell apart. An outcome clears a fault only if the fault CANNOT be there when this is seen: that an adapter looks whole says nothing about what it gives. Where a step makes the thing work again, "works_again" is true and "points" names what it mended. Every fault needs an outcome that points at it, best at it alone.
 - Nobody is led to: the inside of anything fed from the wall, a machine open while its built-in mains supply is plugged in, battery cells, charged high-voltage capacitors, lasers, more than 60 V. "most_v" is the most volts that can stand where hands or probes go, charged parts included. A fault that lies there may be named; its mend is then "workshop", and no step leads to it.
 - NO FIGURE WITHOUT A SOURCE. Volts and ohms that should be there stand in "should" with the page and its line, or nowhere, also not in "say" or in an outcome. {web} The figures on the thing's own labels are known to the program.
 - "mend": what somebody does who has the skill, step by step, for this very thing. "buy" only where a part has to be bought. No price: the program looks that up.
@@ -151,6 +152,8 @@ def step_wrong(s: dict[str, Any], whole: dict[str, Any], faults: set[str], insid
             wrong.append(f"{where}, outcome {o.get('id')}: {', '.join(sorted(strange))} is no fault")
         if clears & points:
             wrong.append(f"{where}, outcome {o.get('id')}: clears and points at {', '.join(sorted(clears & points))}")
+        if o.get("works_again") is True and not points:
+            wrong.append(f"{where}, outcome {o.get('id')}: the thing works again, so points must name what this step mended")
         if measured and o.get("when") not in WHEN:
             wrong.append(f"{where}, outcome {o.get('id')}: when is {o.get('when')!r}; for a reading it is one of {', '.join(WHEN)}")
     if not any((o.get("clears") or o.get("points")) for o in outcomes if isinstance(o, dict)):
@@ -242,7 +245,7 @@ def usable(got: dict[str, Any], whole: dict[str, Any], dead: set[str], known: se
             left.append(f"{str(s.get('say'))[:120]}: {wrong[0]}")
             continue
         steps.append({**{k: s.get(k) for k in ("do", "say", "power", "opens", "danger", "most_v", "minutes", "needs", "should")}, "id": f"ask:{s['id']}", "at": {"module": s["at"].get("module") if isinstance(s.get("at"), dict) else None, "contact": str((s.get("at") or {}).get("contact") or "")},
-                      "side": None, "loaded": True, "outcomes": [{k: o.get(k) for k in ("id", "say", "when", "clears", "points")} for o in s["outcomes"]], "by": "agent"})
+                      "side": None, "loaded": True, "outcomes": [{**{k: o.get(k) for k in ("id", "say", "when", "clears", "points")}, "works_again": o.get("works_again") is True} for o in s["outcomes"]], "by": "agent"})
     whole_ = got.get("whole") if isinstance(got.get("whole"), dict) else {}
     return {"schema": SCHEMA, "faults": faults, "steps": steps, "whole": {"what": str(whole_.get("what") or ""), "words": [str(w)[:80] for w in whole_.get("words") or []][:3]}}, left
 
@@ -311,6 +314,9 @@ def causes(record: dict[str, Any], whole: dict[str, Any], state: dict[str, Any],
     out, left = usable(got, whole, dead, known, inside, damage)
     if not out["steps"] or not out["faults"] and not so_far:
         raise RuntimeError(f"What came back breaks HS's rules, so it is not used: {(left or wrong)[0]}")
+    doing("asks once more what each answer really rules out")
+    names = {f["id"]: f["what"] for f in [*state["faults"], *(so_far or {}).get("left", []), *(so_far or {}).get("out", []), *out["faults"]]}
+    doubted = doubt(out, state["name"], names, ask)
     if web:
         doing("opens the pages again")
         left += prove(out, state["name"] or "", opener)
@@ -319,7 +325,34 @@ def causes(record: dict[str, Any], whole: dict[str, Any], state: dict[str, Any],
             row["should"] = None
         for row in out["faults"]:
             row["page"] = None
-    return {**out, "left_out": left}
+    return {**out, "left_out": left, "doubted": doubted}
+
+
+DOUBT = """Somebody looks for the fault in this: {name}. Each line below names one possible fault, then something the person did, then what they saw. Say for each whether that fault can STILL be there after this was seen. Be strict: a fault that is hard to see from there, that comes and goes, or that shows only under load, can still be there.
+
+{rows}
+
+Answer with one JSON object in a ```json block: {{"1": "can" | "cannot" | "perhaps", ...}} with an entry for every line."""
+MOST_DOUBTS = 60
+
+
+def doubt(got: dict[str, Any], name: str, faults: dict[str, str], ask: Ask) -> int:
+    """Hold every "that rules it out" of an answer against a second reading that does not know it was said. What can still be there is only less likely. How many those were."""
+    rows = [(s, o, i) for s in got["steps"] for o in s["outcomes"] for i in o["clears"] if not o["works_again"]][:MOST_DOUBTS]
+    if not rows:
+        return 0
+    lines = "\n".join(f"{n}. Fault: {faults.get(i, i)}. Did: {s['say']} Saw: {o['say']}" for n, (s, o, i) in enumerate(rows, 1))
+    try:
+        said = answer_in(ask(DOUBT.format(name=name or "a broken thing", rows=lines), [], False))
+    except (RuntimeError, ValueError):
+        said = {}  # then nobody looked twice, and nothing is ruled out by a word alone
+    n = 0
+    for k, (_, o, i) in enumerate(rows, 1):
+        if said.get(str(k)) != "cannot":
+            o["clears"].remove(i)
+            o.setdefault("less", []).append(i)
+            n += 1
+    return n
 
 
 def reads_of(whole: dict[str, Any], module: str) -> list[dict[str, Any]]:

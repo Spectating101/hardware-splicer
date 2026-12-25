@@ -7,6 +7,8 @@ part gives to the next. A strong agent adds what goes wrong with this kind of th
 - one fault is looked for that explains everything. Only when none is left does HS think of two;
 - a reading counts only against a figure somebody published, or that stands on the person's own label. The figure of another model tells volts from no volts, no more;
 - good volts at a part clear what lies before it on its way, none clear the part itself. A reading in between clears nothing and is said to be a doubt;
+- a supply that lights a lamp can still be too weak for the rest: only a reading taken while it carries its load clears it (``weak``);
+- what merely looks, sounds or feels whole is less likely, not ruled out, where the fault is one that nobody can see;
 - "it cannot be this" weighs more than "it is one of these". Where one answer points at one fault alone and another clears it, it stays in, with the word that the answers disagree.
 
 The next step is the safest that still tells faults apart, then the one that tells most, then the quickest (``next_step``). What HS never leads to, whoever proposes it (``refused``):
@@ -23,7 +25,7 @@ from . import bench_run
 
 SCHEMA = "hs.find_fault.v1"
 DEAD, WORKS = "dead", "works"
-WAYS = ("no power", "short", "no signal", "stuck", "dirty or worn", "broken", "program", "empty")
+WAYS = ("no power", "weak", "short", "no signal", "stuck", "dirty or worn", "broken", "program", "empty")
 DO = ("look", "listen", "feel", "try", "leave out", "swap", "reseat", "clean", "volts", "ohms", "beep")
 STOPS_ALL = ("swollen battery", "leaking battery")   # seen in a picture or by the person: nothing else is done first
 NEVER = (*STOPS_ALL, "mains", "charged capacitor", "battery cell", "laser", "high voltage", "microwave")
@@ -31,6 +33,7 @@ DANGERS = ("none", *NEVER, "hot", "sharp", "spring")
 MOST_V = 60.0          # direct current above this is not led to
 NEAR = 0.10            # a reading this near to the figure is the figure: HS's own margin, nobody published it
 NOTHING_V = 0.5        # below this, and below a tenth of what should be there, is no volts
+UNSEEN = ("no power", "weak", "short", "no signal", "program")   # nobody sees, hears or feels these from their absence
 LIKELY = {"often": 4.0, "sometimes": 2.0, "rare": 1.0}
 _CARRIES = ("press connector", "spring contacts", "socket", "solder", "part of the main board")
 _WALL = ("power supply", "battery charger")
@@ -227,6 +230,8 @@ def from_map(whole: dict[str, Any], g: dict[str, Any], dead: Iterable[str]) -> l
     for k in parts:
         down, source = behind(g, k), k in g["sources"]
         sure = {k} | (down if k in g["boards"] or source and alone else set())
+        if source and down:
+            out.append({"id": f"weak:{k}", "on": k, "between": None, "way": "weak", "what": f"{the(short(mods[k]['name']))}, which gives its volts but too little when much is asked of it", "stops": [], "may": sorted(down), "by": "map", "likely": "rare"})
         out.append({"id": f"part:{k}", "on": k, "between": None, "way": "no power" if source else "broken", "what": f"{the(short(mods[k]['name']))} itself", "stops": sorted(sure),
                     "may": sorted((down | {b for a, b in g["data"] if a == k}) - sure), "by": "map", "likely": "rare"})
     for u, v in links:
@@ -374,10 +379,15 @@ def _by_reading(step: dict[str, Any], got: str, faults: list[dict[str, Any]], g:
     if step.get("side") == "gives":
         if got == "none" and (step.get("wakes") or not itself):
             return none
-        if got == "none":
-            return (set() if step.get("loaded") else pick(lambda f: f["on"] != part)), itself, set()
-        return {"good": (pick(lambda f: f["on"] == part and f["way"] in ("no power", "empty")), set(), set()), "some": (set(), set(), itself), "much": (set(), itself, set())}.get(got, none)
-    feeding = pick(lambda f: f["way"] == "no power" and (f["on"] in before or bool(f["between"]) and f["between"][1] in before | {part}) or f["by"] == "map" and f["on"] in before)
+        weak = pick(lambda f: f["on"] == part and f["way"] == "weak")
+        if got == "none":  # a weak one gives its volts: this one is dead
+            return weak if step.get("loaded") else weak | pick(lambda f: f["on"] != part), itself - weak, set()
+        if got == "low":
+            return set(), itself, set()
+        return {"good": (pick(lambda f: f["on"] == part and f["way"] in ("no power", "empty", *(["weak"] if step.get("loaded") else []))), set(), set()), "some": (set(), set(), itself), "much": (set(), itself, set())}.get(got, none)
+    if got == "low":  # it carries its load and falls: the supply is weak, something on it takes too much, or a contact on the way is bad
+        return set(), short_ | pick(lambda f: f["way"] == "weak" and f["on"] in before or f["way"] == "no power" and bool(f["between"]) and f["between"][1] in before | {part}), set()
+    feeding = pick(lambda f: f["way"] in ("no power", "weak") and (f["on"] in before or bool(f["between"]) and f["between"][1] in before | {part}) or f["by"] == "map" and f["on"] in before)
     return {"good": (feeding, itself - pick(lambda f: f["way"] == "program"), set()), "some": (set(), set(), feeding), "none": (itself - short_, feeding, set()), "much": (set(), feeding, set())}.get(got, none)
 
 
@@ -422,6 +432,9 @@ def _effect(step: dict[str, Any], answer: dict[str, Any], faults: list[dict[str,
     out, at, less = set(), set(), set()
     if isinstance(answer.get("value"), (int, float)) and not isinstance(answer["value"], bool):
         got = _meant(step, float(answer["value"])) or judge(step.get("should"), float(answer["value"]))
+        if got["is"] == "off" and step.get("side") and step["do"] == "volts" and abs(float(answer["value"])) < step["should"]["v"][0]:
+            much = f"{abs(float(answer['value'])):g} V, and {_span(step['should']['v'], 'V')} should be there: "
+            got = {"is": "low", "says": much + ("the supply gives in, or something takes too much, or a contact on the way is bad." if step["side"] == "takes" else "this supply is not right." if not step.get("loaded") else "it is not right, or something on it takes too much.")}
         says = got["says"] + (f" That decides nothing: some of this kind give nothing until the machine wakes them. {step['wakes']}" if got["is"] == "none" and step.get("wakes") else "")
         if step["do"] in ("volts", "ohms"):
             out, at, less = _by_reading(step, got["is"], faults, g)
@@ -430,7 +443,9 @@ def _effect(step: dict[str, Any], answer: dict[str, Any], faults: list[dict[str,
         chosen = next((o for o in step.get("outcomes") or [] if o["id"] == answer.get("outcome")), None)
         says = chosen["say"] if chosen else "You could not do this one."
     if chosen:
-        out, at = out | set(chosen.get("clears") or []), at | set(chosen.get("points") or [])
+        clears = set(chosen.get("clears") or [])
+        unseen = {f["id"] for f in faults if f["id"] in clears and f["way"] in UNSEEN or f["id"] in clears and f["by"] == "map"} if step["do"] in ("look", "listen", "feel") else set()
+        out, at, less = out | clears - unseen, at | set(chosen.get("points") or []), less | unseen | set(chosen.get("less") or [])
     return out & known, at & known, less & known, says
 
 
@@ -601,6 +616,8 @@ def find(whole: dict[str, Any], said: dict[str, str], *, faults: Iterable[dict[s
     base |= {"left": left, "out": [r for r in rows if not r["in"]], "refused": [{"id": s["id"], "say": s["say"], "why": why} for s in ways if (why := refused(s, whole, inside))], "two": two, "ways": {s["id"]: s for s in (FIRST, *ways)}}
     if won := next((a for a in answers if a.get("helped")), None):
         return {**base, "end": "mended", "says": "It works again.", "fault": next((r for r in rows if r["id"] == won.get("fault")), None)}
+    if any(o["id"] == a.get("outcome") and o.get("works_again") for s in ways for a in answers if a.get("step") == s["id"] for o in s.get("outcomes") or []):
+        return {**base, "end": "mended", "says": "It works again.", "fault": next(iter(_focus(left)), None)}
     if not left:
         return {**base, "end": "cannot tell", "says": "HS cannot tell from this. Everything it thought of is ruled out by what you saw and measured: it is something else, or one answer is not as it seemed."}
     one = left[0] if left[0]["sure"] and not (len(left) > 1 and left[1]["sure"] and left[1]["points"] >= left[0]["points"]) else None
