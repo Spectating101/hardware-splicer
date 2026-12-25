@@ -39,17 +39,6 @@ OSS_CATALOG: List[Dict[str, Any]] = [
         "claim": "One governed workflow from external circuit source to reviewable evidence package",
     },
     {
-        "id": "kicanvas",
-        "layer": "viewer",
-        "name": "KiCanvas",
-        "url": "https://github.com/theacodes/kicanvas",
-        "license": "MIT",
-        "status": "wired",
-        "priority": "P0",
-        "hook": "splice-ui Design tab + POST /v1/build-files/content",
-        "claim": "In-browser KiCad schematic/PCB preview without KiCad install",
-    },
-    {
         "id": "circuit-json",
         "layer": "interchange",
         "name": "circuit-json / tscircuit",
@@ -68,7 +57,7 @@ OSS_CATALOG: List[Dict[str, Any]] = [
         "license": "MIT",
         "status": "opt_in",
         "priority": "P0",
-        "hook": "Engineering Review panel + /v1/build-files/engineering-review/*",
+        "hook": "/v1/build-files/engineering-review/*",
         "claim": "Optional read-only schematic, PCB, and Gerber findings with observed-only authority",
     },
     {

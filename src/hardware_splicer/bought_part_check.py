@@ -1,9 +1,10 @@
 """Is what the shop sends the part the design draws, wires and drills for?
 
 A real link at the right price passed designs with a rigid coupler for a soft one, a 2.5 mm plug for 2.1 and a socket for round pins (24 Dec 2026). So each
-bought line's page (``shop_card``) is held against the list, the steps and the drawing. Three answers, never a pass: *wrong* (the page says another figure,
-kind or price for the variant named, or the link shows no product), *look* (the design counts on something the page does not say in words), and nothing found.
-The rest needs eyes: ``rows`` puts each page's own words and pictures beside what the design does with the part.
+bought line's page (``shop_card``) is held against the list by its figures: price, variant, size, plug, thread, volts, link. Three answers, never a pass: *wrong*
+(the page says another figure, or the link shows no product), *look* (the page does not give the figure), and nothing found. Whether it is the right kind of thing
+(a soft coupler, a socket for a panel, a strip for square pins) needs eyes: ``rows`` puts each page's own words and pictures beside what the design does with the
+part, for the fresh reader (``buy_reader``).
 """
 from __future__ import annotations
 
@@ -15,14 +16,6 @@ from . import price_evidence as pe, shop_card
 from .design_papers import Line, Papers, sentences
 from .suite_failure import Failure, failure
 
-# What a design may count on in a part: (which part, the words that ask for it, words on the page that say so, words that say the opposite, in short)
-CLAIMS = [(re.compile(part, re.I), re.compile(asks, re.I), re.compile(yes, re.I), re.compile(no, re.I), short) for part, asks, yes, no, short in (
-    (r"\bcoupl(?:er|ing)\b(?!.*\b(?:cable|lead))", r"\b(?:soft|flexible|spring|jaw|helical|spiral)\b", r"彈性|撓性|柔性|梅花|膜片|繞線|彈簧|螺旋|flexible|spider", r"剛性|rigid", "soft, taking up what is out of line"),
-    (r"\b(?:socket|jack)\b(?!.*\b(?:strip|pins?|holes)\b)", r"\bpanel\b|\b(?:in|through) (?:the|its) (?:hole|wall|lid|side)\b|\bnut\b|\bholes?\b[^.;]{0,30}\bfor the\b", r"面板|帶螺母|帶螺帽|螺紋|DC-?0?22|DC-?0?25|DC-?099|panel", r"免焊|接線端子|轉接|對接|公母", "one that is fixed in a panel's hole"),
-    (r"\b(?:pin|header|socket)s? strip\b|\bheader\b|\bpin sockets?\b", r".", r"方孔|方針|杜邦", r"圓孔|圓針|圓P|machined|round.?hole", "made for the square pins of modules"),
-    (r"\bboost|step-?up|buck|step-?down|converter\b", r"\bwithout (?:a |the )?USB|bare\b", r"無USB|不帶USB", r"USB", "without a USB socket on it"),
-)]
-_BY_USE = ("coupler", "coupling", "socket", "jack")  # what these must be stands in the steps, not in the list
 # Parts whose shape decides whether the machine goes together: their pictures are worth a look. The rest (resistors, wire) are not.
 _SHAPE = re.compile(r"\b(box|case|enclosure|coupl\w+|plug|socket|jack|gland|hose|pipe|elbow|brackets?|filter|fan|bearing|block|switch|supply|adapter|converter|step-(?:up|down)|boost|pump|clamp|clip|holder|hinges?|header|strip|belt|pulley|idler|cast[eo]rs?|"
                     r"wheel|mesh|motor|magnet|relay|knob|rod|rail|cup|connector|module|driver|basket|tray|cable|cord)\b", re.I)
@@ -145,26 +138,6 @@ def _figures(q: Line, card: dict[str, Any], p: Papers) -> tuple[list[Failure], l
     return fails, look
 
 
-def _claims(q: Line, card: dict[str, Any], p: Papers) -> tuple[list[Failure], list[str]]:
-    named, _ = variant(q, card)
-    page = f"{named['name'] if named else ' '.join(v['name'] for v in card['variants'])} {card['name']} {card['says']}"
-    fails, look = [], []
-    head = re.split(r"[,(;]", q.name)[0]  # what it is; the rest says what is on it
-    for part, asks, yes, no, short in CLAIMS:
-        if not part.search(head) or re.match(r"\W*(?:lead|cable|cord)\b", head, re.I):
-            continue
-        key = part.search(head)[0].lower()
-        about = [q.text] + ([s for _, s in sentences(p.all_text) if re.search(rf"\b{re.escape(key)}", s, re.I)] if key in _BY_USE else [])
-        said = next((s for s in about if asks.search(_NOT.sub(" ", s))), None)
-        if said is None or yes.search(page):
-            continue
-        if hit := no.search(page):
-            fails.append(failure(f"bought part: {_short(q.name)}: the design counts on it being {short}, and the page says \"{_short(page[max(0, hit.start() - 14):hit.end() + 14], 40)}\"", at=f"parts list, {_short(q.name, 50)}", passes="a product of the kind the design uses, or a design that uses this one"))
-        else:
-            look.append(f"{_short(q.name)}: the design counts on it being {short}; the page does not say so in words")
-    return fails, look
-
-
 def uses(q: Line, p: Papers, solids: list[dict[str, Any]], most: int = 6) -> list[str]:
     """What the papers and the drawing do with this part."""
     words = [w for w in re.findall(r"[A-Za-z][\w-]{2,}", re.split(r"[(,;]", q.name)[0]) if w.lower() not in ("with", "the", "and", "for", "from", "type", "new", "small", "black", "white", "red", "version", "module", "board", "mm")]
@@ -202,7 +175,7 @@ def check(p: Papers, solids: list[dict[str, Any]], ask: bool = True) -> dict[str
             continue
         else:
             fails = []
-            for got in (_price(q, card, p.whole_lines), _figures(q, card, p), _claims(q, card, p)):
+            for got in (_price(q, card, p.whole_lines), _figures(q, card, p)):
                 fails += got[0]
                 row["look"] += got[1]
             named = variant(q, card)[0]

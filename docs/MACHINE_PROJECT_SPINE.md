@@ -164,11 +164,11 @@ Retained KiCad revision artifacts and redlines: [`ARTIFACT_RETENTION.md`](refere
 
 ## Frontend
 
-`apps/splice-ui/src/projectSession/` holds the durable workspace:
-`projectPersistence.ts` (revision save/load), `projectReviewApi.ts` (browser
-client), and `projectSession.js`. `ProjectWorkspace.jsx` mounts
-`ProjectReviewPanel` (revision review console) and `MachineArchitecturePanel`
-(cross-discipline structure).
+`apps/splice-ui/src/projectSession/` shows a saved machine project and never writes
+one: `projectPersistence.ts` (opens a revision), `projectReviewApi.ts` (browser
+client), and `ProjectBench.jsx`, which mounts `ProjectReviewPanel` (revision review
+console) and `ChangeHistoryPanel`. New revisions come through the API and from the
+digital studies.
 
 Review traffic is suppressed until a durable revision actually exists, so a fresh
 project does not emit review calls against nothing.

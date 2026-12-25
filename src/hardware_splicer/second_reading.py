@@ -106,12 +106,12 @@ def record(job: Path, holder: Path, by: str, text: str) -> None:
     asked = outstanding(job)
     said = {int(n): word.lower() for n, word in _AGAIN.findall(text)}
     again = {asked[n - 1]: "mended" if word in ("mended", "fixed", "gone") else "still there" for n, word in said.items() if 0 < n <= len(asked)}
-    rows.append({"at": time.time(), "by": by, "blocking": blocking_count(text), "of": mark(holder), "text": text[:40_000], "earlier": again})
+    from . import not_finished, papers
+
+    rows.append({"at": time.time(), "by": by, "blocking": blocking_count(text), "of": mark(holder), "text": text[:40_000], "earlier": again, "parts": not_finished.told(job, holder / "design/machine.json", text)})
     tmp = job / f".{FILE}.part"
     tmp.write_text(json.dumps(rows, indent=1, ensure_ascii=False), encoding="utf-8")
     tmp.replace(job / FILE)
-    from . import papers
-
     papers.looked_anew(job, "readings")  # a fresh reading of the whole design stands for those that are gone
 
 
@@ -177,7 +177,7 @@ def _own_agent(folder: Path) -> list[dict[str, Any]]:
             rows.append({"says": says, "more": " ".join(filter(None, [more, f"The designer answered: {why}" if why else ""])), "is": how})
         fresh = [f for f, g in zip(rows, found) if "(still open from" not in str(g.get("claim"))]
         rows = [f for f, g in zip(rows, found) if "(still open from" not in str(g.get("claim")) or not any(_same(f["says"], x["says"]) for x in fresh)]  # carried on beside the reader's own words for it
-        out.append({"at": _when(r.get("read")), "by": str(r.get("by") or ""), "blocking": len(rows), "of": r.get("design"), "text": "", "earlier": {}, "faults": rows})
+        out.append({"at": _when(r.get("read")), "by": str(r.get("by") or ""), "blocking": len(rows), "of": r.get("design"), "text": "", "earlier": {}, "faults": rows, "parts": r.get("parts") or {}})
     return out
 
 
@@ -199,6 +199,11 @@ def readings(state: dict[str, Any]) -> list[dict[str, Any]]:
         rows[-1]["by"] = review["by"]
     own = _own_agent(job) or (_own_agent(handoff(state)) if state.get("id") else [])
     return sorted([*rows, *own], key=lambda r: float(r.get("at") or 0))
+
+
+def parts_told(state: dict[str, Any]) -> dict[str, str]:
+    """What readers called each line that nobody had found for sale (``not_finished.told``); a later word stands for an earlier one."""
+    return {line: word for r in readings(state) for line, word in (r.get("parts") or {}).items()}
 
 
 def _touched(design: Path) -> float:

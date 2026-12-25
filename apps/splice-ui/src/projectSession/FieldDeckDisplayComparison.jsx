@@ -2,8 +2,6 @@ import { useEffect, useState } from "react";
 import reference from "../../../../docs/status/generated/fielddeck-display-swap-20261118.json";
 import { digitalArtifactUrl } from "./digitalStudyApi";
 
-const referenceUrl = `data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(reference, null, 2))}`;
-
 const scenarios = {
   work_published_panel_power: "Ordinary work",
   stress_design_allocation: "Stress load",
@@ -14,7 +12,7 @@ function range(values, unit) {
   return `${values.map((value) => value.toFixed(2)).join("–")} ${unit}`;
 }
 
-function Comparison({ evidence, source, reportUrl, reportLabel, choices }) {
+function Comparison({ evidence, source, reportUrl, reportLabel }) {
   const [scenarioId, setScenarioId] = useState("work_published_panel_power");
   const { power, geometry, connections } = evidence;
   const scenario = power.scenarios.find((row) => row.scenario === scenarioId) ?? power.scenarios[0];
@@ -39,9 +37,7 @@ function Comparison({ evidence, source, reportUrl, reportLabel, choices }) {
       <caption>Calculated with {range(power.usable_energy_wh, "Wh")} of usable battery energy</caption>
       <thead><tr><th scope="col">Measure</th>
         {displays.map(({ id, label, part }) => <th key={id} scope="col">
-          {choices ? <button type="button" aria-pressed={choices.selection === id}
-            disabled={choices.busy || !choices.cases.some((item) => item.case_id === id && item.source_inputs_available)}
-            onClick={() => choices.onSelect(id)}>{label}</button> : label}
+          {label}
           <small>{part}</small>
         </th>)}
       </tr></thead>
@@ -61,13 +57,8 @@ function Comparison({ evidence, source, reportUrl, reportLabel, choices }) {
       <h3>Open checks</h3>
       <ul>{connections.display.map((item) => <li key={item.from}>{item.open_item}</li>)}</ul>
     </details>
-    <a href={reportUrl} download={choices ? "fielddeck-display-comparison.json" : "power.json"}>{reportLabel}</a>
+    <a href={reportUrl} download="power.json">{reportLabel}</a>
   </section>;
-}
-
-export function ReferenceDisplayComparison(choices) {
-  return <Comparison evidence={reference} choices={choices} reportUrl={referenceUrl} reportLabel="Download reference calculations"
-    source={`Reference designs · ${reference.date} · simulated`} />;
 }
 
 export function SavedDisplayComparison({ study }) {

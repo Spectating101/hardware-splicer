@@ -1,100 +1,99 @@
 """From the words of a request to the parts of the old devices: used, stays, out, open, or not said; never more than the words give."""
 import json
+from pathlib import Path
 
 import pytest
 
 from hardware_splicer import builds, idea_reader, request_parts, splice_joins, splice_record
 
 PHONE, LAPTOP = "Xiaomi 11 Lite 5G", "ThinkPad T440"
-CAMERAS = "rear_cameras front_camera"
 
 
-def said(goal, *have):
-    """{state: modules} of the first device, "not said" being what no row speaks of."""
-    rows = [h if isinstance(h, tuple) else (h, "") for h in have]
-    got = request_parts.read(builds.owned_things([{"name": n, "condition": c} for n, c in rows], goal), goal)
-    for d in got:
+READ = json.loads((Path(__file__).parent / "fixtures/request_parts_readings.json").read_text(encoding="utf-8"))["rows"]
+
+
+def owned_of(goal, *have):
+    return builds.owned_things([h if isinstance(h, dict) else {"name": h, "condition": ""} for h in have], goal)
+
+
+@pytest.mark.parametrize("row", READ, ids=[r["goal"][:40] for r in READ])
+def test_what_a_real_reading_says_of_the_parts(row):
+    owned = owned_of(row["goal"], *row["have"])
+    got = [d for d in request_parts.read(owned, row["goal"], request_parts.held(row["answer"], owned, row["goal"])) if d["map"]]
+    for d, right in zip(got, row["right"]):
         assert all(m["says"] and m["by"] and (m.get("quote") or m["state"] == "stays") for m in d["modules"])
-    return [{s: {m["module"] for m in d["modules"] if m["state"] == s} for s in request_parts.STATES} for d in got]
+        said = {m["module"]: m["state"] for m in d["modules"]}
+        assert not {m: said.get(m, "not said") for m, ok in right.items() if said.get(m, "not said") not in ok}
+        assert not {m: s for m, s in said.items() if m not in right and s != "stays"}
 
 
-@pytest.mark.parametrize("goal, have, want", [
-    ("run the phone without its battery, 4.0 V up to 3 A, the right resistors on the small pins, a fuse, a switch, a light, NT$600", ("dead " + PHONE, "12 V 3 A adapter"), {"used": "main_board display", "out": "battery"}),
-    ("Turn my old phone into a security camera that watches the front door.", (("Samsung Galaxy S8", "cracked screen"),), {"used": "rear_cameras", "stays": "main_board", "open": "display"}),
-    ("Take the motor and gearbox out of my drill and turn a small rotisserie with them.", (("Bosch cordless drill", "battery is dead"),), {"used": "motor gearbox"}),
-    ("Make a home server from my laptop, with the lid closed and no battery.", ("Dell Latitude E7440",), {"used": "main_board", "out": "battery_pack"}),
-    ("I want a camera slider. Use the carriage rail and its motor from the printer.", (("Epson inkjet printer", "ink heads clogged"),), {"used": "carriage_axis"}),
-    ("A lamp for my desk that shows the time on a small screen. I have an old phone too but it can stay in the drawer.", ("old Android phone",), {}),
-    ("An outdoor light that runs from my Makita battery and stops before the battery is empty.", ("Makita 18V tool battery",), {"used": "pack"}),
-    ("Give my 3D printer Wi-Fi with the old router, without its case.", ("TP-Link Archer C7",), {"out": "case"}),
-    ("Take the battery out of the phone and power it from a plug.", (PHONE,), {"used": "main_board display", "out": "battery"}),
-    ("Replace the phone's battery with a plug-in supply so it can run all year as a weather display.", (PHONE,), {"used": "main_board display", "replaced": "battery"}),
-    ("Build a small Bluetooth speaker from the laptop speakers and the laptop battery.", (("Dell Latitude E7440", "screen smashed"),), {"used": "speakers battery_pack", "open": "screen"}),
-    ("I need a tester for phone batteries: it charges a battery to 80 % and shows the voltage.", ("Android phone",), {}),
-    ("Use my old laptop as a digital photo frame. The keyboard is broken anyway, and I don't want the fan noise.", (LAPTOP,), {"used": "screen", "open": "keyboard"}),
-    ("用舊手機的螢幕做一個時鐘，不要電池，相機也拆掉", ("小米 11 Lite 5G",), {"used": "display", "stays": "main_board", "out": f"battery {CAMERAS}"}),
-    ("把電鑽的馬達拆下來做一台小風扇", (("牧田充電電鑽", "電池壞了"),), {"used": "motor"}),
-    ("讓這支手機不用電池也能開機，用 12 V 變壓器供電", ("小米 11 Lite 5G", "12 V 變壓器"), {"used": "main_board display", "out": "battery"}),
-    ("我想把舊筆電改成家裡的伺服器，螢幕拿掉，電池留著防停電", ("ThinkPad T480",), {"used": "main_board battery_pack", "out": "screen"}),
-    ("用印表機的滑軌和馬達做窗簾開關", ("Epson 噴墨印表機",), {"open": "carriage_axis scanner_axis paper_feed"}),
-    ("我有一台壞掉的筆電，想用它的電池和充電器做一個不斷電系統", (("ThinkPad T480", "主機板壞了"),), {"used": "battery_pack charger", "open": "main_board"}),
-    ("用舊路由器控制陽台的燈，不要用原本的外殼", ("路由器",), {"out": "case"}),
-    ("做一個手機支架，充電時有風扇散熱", ("小米手機",), {})])
-def test_the_parts_a_request_speaks_of(goal, have, want):
-    got = said(goal, *have)[0]
-    assert {k: v for k, v in got.items() if v} == {k: set(v.split()) for k, v in want.items()}
-
-
-def test_two_phones_spoken_of_together_are_both_meant_and_two_of_three_are_not():
-    goal = "Two phones become one folding computer: keep both screens and both batteries, throw away the cameras."
-    for got in said(goal, ("Android phone", "works"), ("Android phone", "cracked back")):
-        assert got["used"] == {"display", "main_board", "battery"} and got["out"] == set(CAMERAS.split())
-    assert not any(got["used"] for got in said("Two phones become the two screens.", ("Android phone", "a"), ("Android phone", "b"), ("Android phone", "c")))
-
-
-def test_the_rest_can_go_leaves_out_what_is_not_named():
-    got = said("Use the laptop's screen as a second monitor for my PC. The rest can go.", LAPTOP)[0]
-    assert got["used"] == {"screen"} and "keyboard" in got["out"] and "main_board" in got["out"]
+@pytest.mark.parametrize("goal, thing", [("Use my old laptop as a digital photo frame. The keyboard is broken.", LAPTOP), ("把電鑽的馬達拆下來做一台小風扇", "牧田充電電鑽"), ("Turn it into a security camera", "dead " + PHONE)])
+def test_before_anybody_has_read_the_request_nothing_is_said(goal, thing):
+    assert request_parts.read(owned_of(goal, thing), goal)[0]["modules"] == []
+    got = builds.reading(goal, [thing])["splice"]
+    assert got["devices"][0]["map"] and not got["devices"][0]["modules"] and "not read" in got["by"]
 
 
 def test_what_a_model_answers_counts_only_with_a_module_of_the_map_and_the_persons_words():
     goal = "Make something to watch the birds with the old phone."
-    owned = builds.owned_things([{"name": PHONE, "condition": ""}], goal)
-    rows = [{"id": "own-1", "module": "rear_cameras", "state": "used", "quote": "to watch the birds"}, {"id": "own-1", "module": "battery", "state": "out", "quote": "it must be light"},
-            {"id": "own-1", "module": "telescope", "state": "used", "quote": "to watch the birds"}, {"id": "own-2", "module": "display", "state": "used", "quote": "old phone"}, "nonsense"]
+    owned = owned_of(goal, {"name": PHONE, "condition": "cracked screen"})
+    rows = [{"device": "own-1", "used": [{"part": "rear_cameras", "quote": "to watch the birds"}, {"part": "telescope", "quote": "to watch the birds"}, "display"], "out": [{"part": "battery", "quote": "it must be light"}],
+             "broken": [{"part": "display", "quote": "cracked screen"}]}, {"device": "own-2", "used": [{"part": "display", "quote": "old phone"}]}, {"device": ["own-1"]}, "nonsense"]
     kept = request_parts.held(rows, owned, goal)
-    assert [r["module"] for r in kept] == ["rear_cameras"]
-    got = {m["module"]: m for m in request_parts.read(owned, goal, None, kept)[0]["modules"]}
-    assert got["rear_cameras"]["by"] == "reading" and got["main_board"]["state"] == "stays" and "battery" not in got
+    assert [(r["module"], r["is"]) for r in kept] == [("rear_cameras", "used"), ("display", "broken")]
+    got = {m["module"]: m for m in request_parts.read(owned, goal, kept)[0]["modules"]}
+    assert got["rear_cameras"]["by"] == "reading" and got["main_board"]["state"] == "stays" and got["display"]["state"] == "open" and got["display"]["broken"] and "battery" not in got
 
 
-def test_a_rule_is_not_overruled_by_a_model():
+def test_two_words_that_do_not_agree_leave_the_part_open():
+    goal = "Use the rail. Throw the rail away."
+    owned = owned_of(goal, "Epson inkjet printer")
+    row = lambda **k: request_parts.read(owned, goal, request_parts.held([{"device": "own-1", **{n: [{"part": "carriage_axis", "quote": q}] for n, q in k.items()}}], owned, goal))[0]["modules"][0]  # noqa: E731
+    assert row(used="Use the rail", out="Throw the rail away")["state"] == "open" and row(used="the rail", either="rail")["state"] == "open"
+    kept_before = [{"id": "own-1", "module": "carriage_axis", "state": "used", "quote": "the rail"}]
+    assert request_parts.read(owned, goal, kept_before)[0]["modules"][0]["state"] == "used"
+    assert row(used="the rail", broken="rail")["state"] == "used" and row(out="Throw the rail away", broken="rail")["state"] == "out"
+
+
+def test_what_the_tests_hold_the_design_to_is_not_read_away():
+    """The limits of the battery contacts are held because the battery goes; a reading that calls it used makes it open, not used."""
     goal = "Run the phone without its battery."
-    owned = builds.owned_things([{"name": PHONE, "condition": ""}], goal)
-    got = request_parts.read(owned, goal, None, [{"id": "own-1", "module": "battery", "state": "used", "quote": "its battery"}])[0]["modules"]
-    assert next(m for m in got if m["module"] == "battery")["state"] == "out"
+    owned = owned_of(goal, PHONE)
+    before = request_parts.read(owned, goal)[0]["modules"]
+    assert [(m["module"], m["state"], m["by"], m["quote"]) for m in before] == [("battery", "out", "rule", "without its battery")]
+    got = request_parts.read(owned, goal, request_parts.held([{"device": "own-1", "used": [{"part": "battery", "quote": "its battery"}]}], owned, goal))[0]["modules"]
+    assert next(m for m in got if m["module"] == "battery")["state"] == "open"
 
 
-def test_the_reading_of_the_request_is_asked_in_the_same_call_only_where_parts_are_open():
+def test_the_reading_of_the_request_is_asked_in_the_same_call_only_where_hs_has_a_map():
     seen = []
-    reply = json.dumps({"title": "t", "understood": "u", "verdict": "as_asked", "lines": [{"en": "It runs.", "says": "It runs."}], "inside": [{"id": "own-1"}]})
+    reply = json.dumps({"title": "t", "understood": "u", "verdict": "as_asked", "lines": [{"en": "It runs.", "says": "It runs."}], "inside": [{"device": "own-1"}]})
     goal = "Make something nice out of it"
-    asks = request_parts.question(builds.owned_things([{"name": PHONE, "condition": ""}], goal), goal)
-    assert idea_reader.read(goal, PHONE, inside=asks, ask=lambda p: seen.append(p) or reply)["inside"] == [{"id": "own-1"}]
-    assert '"inside": [{"id"' in seen[0] and "rear_cameras (Rear cameras)" in seen[0]
+    asks = request_parts.question(owned_of(goal, PHONE))
+    assert idea_reader.read(goal, PHONE, inside=asks, ask=lambda p: seen.append(p) or reply)["inside"] == [{"device": "own-1"}]
+    assert '"inside": [{"device"' in seen[0] and "rear_cameras (Rear cameras)" in seen[0]
     assert "inside" not in idea_reader.read(goal, "", ask=lambda p: seen.append(p) or reply) and '"inside"' not in seen[1]
+    assert request_parts.question(owned_of(goal, "a wooden chair")) == ""
 
 
-def test_the_request_reaches_the_joins_at_once():
-    got = builds.reading("run the phone without its battery, 4.0 V up to 3 A", ["dead " + PHONE, "12 V 3 A adapter"])
-    power = next(n for n in got["joins"]["needs"] if n["what"] == "power" and n["module"] == "main_board")
+def test_the_reading_reaches_the_joins():
+    row = READ[0]
+    owned = owned_of(row["goal"], *row["have"])
+    record = splice_record.checked({"devices": request_parts.read(owned, row["goal"], request_parts.held(row["answer"], owned, row["goal"]))})
+    power = next(n for n in splice_joins.look(record, row["have"])["needs"] if n["what"] == "power" and n["module"] == "main_board")
     adapter = next(s for s in power["sources"] if s["name"] == "12 V 3 A adapter")
     assert adapter["state"] == "refused" and "Step-down" in adapter["missing"]["name"]
 
 
-def test_a_dead_battery_is_no_supply():
-    got = builds.reading("Use my old laptop as a digital photo frame.", [{"name": LAPTOP, "condition": "dead battery"}, {"name": PHONE, "condition": "dead battery"}])
-    assert not any("attery" in s["name"] for n in got["joins"]["needs"] for s in n["sources"])
+def test_a_dead_battery_is_no_supply_and_one_nobody_spoke_of_does_not_fit_yet():
+    goal, have = "Use my old laptop as a digital photo frame.", [{"name": LAPTOP, "condition": ""}, {"name": PHONE, "condition": "dead battery"}]
+    owned = owned_of(goal, *have)
+    def batteries(phone):  # noqa: E306
+        rows = request_parts.held([{"device": "own-1", "used": [{"part": "main_board", "quote": "laptop"}]}, {"device": "own-2", **phone}], owned, goal)
+        got = splice_joins.look(splice_record.checked({"devices": request_parts.read(owned, goal, rows)}), have)
+        return [s for n in got["needs"] for s in n["sources"] if "attery" in s["name"] and s["device"] == PHONE]
+    assert batteries({}) and all(s["state"] != "fits" for s in batteries({}))
+    assert not batteries({"broken": [{"part": "battery", "quote": "dead battery"}]})
 
 
 def test_what_a_person_changed_stays_and_what_hs_said_before_goes(tmp_path):
@@ -120,7 +119,7 @@ def test_a_build_says_its_parts_before_and_after_the_request_is_read(tmp_path, m
         seen["before"] = {m["module"]: m["state"] for m in splice_record.load(job)["devices"][0]["modules"]}
         seen["asked"] = request_parts.ASKED.get()
         return {"ran": True, "lines": [{"id": "a1", "en": "x", "says": "x", "from": "assumed"}], "questions": [{"id": "q1", "ask": "?", "suggest": "y", "en": "y", "options": []}],
-                "inside": [{"id": "own-1", "module": "rear_cameras", "state": "used", "quote": "watch the birds"}]}
+                "inside": [{"device": "own-1", "used": [{"part": "rear_cameras", "quote": "watch the birds"}]}]}
     state = builds.start({"goal": goal, "have": [PHONE]}, idea_of=idea_of, reader=lambda t: {"ran": False}, wait=True)
     assert seen["before"] == {"battery": "out"} and "rear_cameras" in seen["asked"] and "inside" not in state["idea"]
     got = {m["module"]: m["state"] for m in splice_record.load(builds.Path(state["job_dir"]))["devices"][0]["modules"]}

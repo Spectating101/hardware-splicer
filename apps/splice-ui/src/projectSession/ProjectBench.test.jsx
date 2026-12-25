@@ -83,18 +83,14 @@ describe("Project bench truth", () => {
     expect(api.assessPartSubstitution).not.toHaveBeenCalled();
   });
 
-  it.each(["saving", "historical revision"])("consumes a prepare request across a %s remount", async (transition) => {
+  it("consumes a prepare request across a remount at a historical revision", async () => {
     const linked={...session,partAssembly:{parts:[{part_id:"other",name:"Other"},{part_id:"motor",name:"Motor"}],connections:[]}};
     const ask=vi.fn();
     const {rerender}=render(<ProjectBench session={linked} onAskProjectAi={ask}/>);
     fireEvent.click(within(screen.getByText("Motor").closest("li")).getByRole("button",{name:"Select for review"}));
     fireEvent.click(screen.getByRole("button",{name:"Prepare selected substitution"}));
     expect(screen.getByLabelText("Replace assembly part")).toHaveValue("motor");
-    if (transition === "saving") {
-      rerender(<ProjectBench session={{...linked,persistenceStatus:"saving"}} onAskProjectAi={ask}/>);
-    } else {
-      rerender(<ProjectBench session={linked} study={{revision:3}} readOnlyRevision onAskProjectAi={ask}/>);
-    }
+    rerender(<ProjectBench session={linked} study={{revision:3}} readOnlyRevision onAskProjectAi={ask}/>);
     expect(screen.queryByRole("region",{name:"Substitution study"})).toBeNull();
     rerender(<ProjectBench session={linked} onAskProjectAi={ask}/>);
     expect(screen.getByRole("button",{name:"Prepare substitution"})).toBeEnabled();

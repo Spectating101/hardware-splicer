@@ -155,7 +155,7 @@ def verify(said: str, data: dict[str, Any]) -> dict[str, Any]:
 
 
 def read(goal: str, have: str = "", *, known: list[str] | None = None, inside: str = "", ask: Callable[[str], Any] | None = None, model: str = "helium", account: str = "") -> dict[str, Any]:
-    """``inside``: which parts of their devices the rules left open (``request_parts.question``); the answers come back unread under ``inside``."""
+    """``inside``: the question which parts of their devices the request uses (``request_parts.question``); the answer comes back unread under ``inside``."""
     from .request_parts import FORM
 
     if not goal.strip():

@@ -30,8 +30,8 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `fabrication_inspection` | 357 | 1 | product | TMRC | (no description) |
 | `codex_astra_runtime` | 355 | 4 | research | - | Fail-closed runtime planning for one Codex/Astra Hardware-Splicer case. |
 | `request_reader` | 348 | 6 | product | TMRC | A model reads a client's request into facts. HS keeps only the facts whose words and numbers are in the request. `prompt_to_job.scope_prompt` reads a request with patterns. It is exact where a pattern... |
+| `second_reading` | 346 | 3 | product | TMRC | What second readers found in a design, and which of it still stands in the version a person is looking at. A design was read three times and its page said "Nobody has read this design a second time" (... |
 | `product_ecosystem_bridge` | 343 | 1 | research | - | Adapter layer from a verified HS product specimen to external engineering tools. Uses the existing product spec and SHA-256 receipt. Builds external-tool INPUTS only; verification levels are assigned ... |
-| `second_reading` | 341 | 3 | product | TMRC | What second readers found in a design, and which of it still stands in the version a person is looking at. A design was read three times and its page said "Nobody has read this design a second time" (... |
 | `derivative_economics` | 324 | 2 | product | MRC | Fail-closed economics evaluator for HS platform-to-derivative experiments. |
 | `clamshell_hinge` | 302 | 4 | product | TMRC | Clamshell hinge check: the two halves through the whole swing, and a flat cable that crosses the hinge. A clamshell (a 3DS, a flip phone, a laptop) is judged here in its cross-section, the plane at ri... |
 | `engineering_action` | 275 | 6 | product | MRC | Prepare one ranked engineering action without performing physical operations. |
@@ -40,9 +40,8 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `codex_astra_proof_bundle` | 270 | 1 | research | - | Publish a sanitized, hash-accounted Codex/Astra observer proof bundle. |
 | `splice_facts` | 262 | 2 | product | TMRC | What a splice map says about the very device a person has, for the very thing they want of it. On 24 December 2026 HS's own map held that a Xiaomi 11 Lite 5G starts on a 2 to 14 kohm resistor and 3.6 ... |
 | `codex_astra_case` | 257 | 3 | research | - | Build model-visible Codex/Astra case input without leaking outer evaluator labels. |
+| `not_finished` | 240 | 4 | product | TMRC | What keeps a design from being called finished, though HS's own tests pass. HS's tests find what they look for. On 24 Dec 2026 a box passed them all while a second reader knew of three serious faults,... |
 | `codex_astra_context_profile` | 232 | 1 | research | - | Offline context-material profiling for durable Codex/Astra JSONL traces. The Codex usage report is authoritative for billed/reported tokens. This module only attributes serialized prompt material by b... |
-| `not_finished` | 225 | 4 | product | TMRC | What keeps a design from being called finished, though HS's own tests pass. HS's tests find what they look for. On 24 Dec 2026 a box passed them all while a second reader knew of three serious faults,... |
-| `build_steps_check` | 218 | 1 | product | TMRC | Can the thing be built from these papers: are the screws in the list and long enough, does the glue hold on what it joins, is all a step uses there? Reads the steps as a person at the bench does, by t... |
 | `design_quality` | 213 | 12 | product | TMRC | (no description) |
 | `integrations.qwen_intake_normalize` | 209 | 1 | product | TMRC | Model-first intake normalization with explicit legacy/offline provenance. Natural-language archetype interpretation is semantic reasoning. On model-first paths a failed or unresolved model proposal mu... |
 | `schemas` | 205 | 5 | product | TMRC | (no description) |
@@ -55,11 +54,12 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `functional_delivery` | 163 | 3 | product | TMRC | (no description) |
 | `validation` | 153 | 1 | product | TMRC | (no description) |
 | `integrations.oss_export_bundle` | 150 | 1 | product | TMRC | Best-effort OSS export bundle for a compiled build directory. |
+| `build_steps_check` | 146 | 1 | product | TMRC | Can the thing be built from these papers: are the screws in the list and long enough, and is every file there that they name? Only sizes and file names are read here. Whether a glue holds, and whether... |
 | `integrations.kibot_reference` | 146 | 0 | product | MRC | KiBot-style fab artifact reference — compare build_compilation/ outputs. |
 | `rule_timeline` | 141 | 0 | product | TMRC | One run of a rule's test, laid out to be argued about: what HS did to the machine, what the machine did, what was asked by when. ``behaviour_checks`` says a rule failed. A designer who wants to mend i... |
 | `engineering_execution_capability` | 126 | 2 | product | MRC | Runtime capability truth for bounded engineering execution adapters. |
 | `backends.base` | 120 | 0 | product | TMRC | (no description) |
-| `before_buying` | 115 | 3 | product | TMRC | The last look at a finished design before anybody spends money. hs-job before-buying [DESIGN FOLDER] [--offline] It needs only the papers (``design_papers``), so it works on any design folder, with or... |
+| `before_buying` | 116 | 3 | product | TMRC | The last look at a finished design before anybody spends money. hs-job before-buying [DESIGN FOLDER] [--offline] It needs only the papers (``design_papers``), so it works on any design folder, with or... |
 | `engineering_execution_plan_update` | 106 | 0 | product | MRC | Apply one bounded execution manifest to a guided engineering plan. |
 | `build_time` | 105 | 1 | product | TMRC | How long a design has been worked on, what past ones took, and who works on it now. The start page said "about an hour" and the design took two (24 Dec 2026). A guess here comes only from designs this... |
 | `integration_stack` | 97 | 1 | product | TMRC | (no description) |

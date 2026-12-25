@@ -4,13 +4,7 @@ import { VIEWS } from "./nav.js";
 export type StaticView =
   | "bench"
   | "library"
-  | "sortcell"
-  | "reference"
-  | "showcase"
-  | "advanced"
-  | "example"
-  | "lab"
-  | "preview";
+  | "advanced";
 
 export type View = StaticView | "workspace" | "fielddeck" | "device" | "not-found";
 
@@ -61,21 +55,15 @@ export type NavigateFn = (next: Route, options?: NavigateOptions) => void;
  *   /                          the product: start page, projects, examples, expert tools (bench/address.js)
  *   /projects, /projects/new   lead to the start page: it lists every project and is the one place to describe a new one
  *   /projects/<id>[?rev=N]     a project of the older workspace (optionally a saved revision)
- *   /library[/<reference>]     reference designs to change and run again
- *   /advanced[/<tool>]         developer screens
+ *   /library                   reference designs to change and run again
+ *   /advanced                  every scene manifest, for working on HS itself
  *   /scenes/<id>               a scene manifest opened full screen
  *   /devices/<id>              the device workspace for a scene: questions compose the model
  */
 const STATIC: ReadonlyArray<readonly [string, StaticView]> = [
   ["/", VIEWS.bench],
   ["/library", VIEWS.library],
-  ["/library/sorting-workcell", VIEWS.sortcell],
-  ["/library/cad-assembly", VIEWS.reference],
-  ["/library/product-explorer", VIEWS.showcase],
   ["/advanced", VIEWS.advanced],
-  ["/advanced/examples", VIEWS.example],
-  ["/advanced/interface-lab", VIEWS.lab],
-  ["/advanced/design-preview", VIEWS.preview],
 ];
 const PATH_OF = new Map<StaticView, string>(STATIC.map(([path, view]): [StaticView, string] => [view, path]));
 const VIEW_OF = new Map<string, StaticView>(STATIC);

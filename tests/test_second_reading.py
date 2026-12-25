@@ -128,20 +128,36 @@ PLUG = {"item": "Female board-to-board battery plug on a short flex tail that ma
         "price_basis": "estimate", "estimate_why": "sells for about NT$50 to 100 in repair shops"}
 
 
-def test_a_part_everything_hangs_on_without_a_product_is_named():
-    small = [{"item": name, "price_basis": "estimate", "estimate_why": "a usual price for such a thing", "unit_price_ntd": 5} for name in (
-        "Quarter-watt 1 % metal film resistors", "Green panel indicator light, 8 mm hole", "Self-adhesive rubber feet", "Inline fuse holder for 5 x 20 mm fuse", "M3 nylon screws")]
-    got = nf.without_product([*small, PLUG], {}, {})
-    assert [g["part"][:29] for g in got] == ["Female board-to-board battery"]
+SMALL = {"item": "M3 nylon screws", "part_number": "SCREWS", "qty": 1, "unit_price_ntd": 5, "price_basis": "estimate", "estimate_why": "a usual price for such a thing"}
+
+
+def test_a_part_without_a_product_is_named_until_a_reader_calls_it_a_thing_any_shop_has(tmp_path):
+    _design(tmp_path, "one")
+    (tmp_path / "design/machine.json").write_text(json.dumps({"bom": [SMALL, PLUG, {"item": "Phone", "origin": "salvaged"}]}))
+    named = lambda: [p["part"][:29] for p in nf.open_points(_state(tmp_path, stage="finished", result={"ok": True, "result": {"report": {}}})) if p["kind"] == "part"]  # noqa: E731
+    assert named() == ["M3 nylon screws", "Female board-to-board battery"]
+    ask = nf.for_the_reader(tmp_path, tmp_path / "design/machine.json")
+    assert "1. M3 nylon screws\n2. Female board-to-board" in ask and "Part 1: any shop" in ask and "Phone" not in ask
+    sr.record(tmp_path, tmp_path, "a fresh Claude", "Blocking: 0\n\n`Part 1: any shop`\n**Part 2: needed**\nPart 9: any shop\n")
+    assert named() == ["Female board-to-board battery"]
+    assert nf.surely_needed(PLUG, sr.parts_told(_state(tmp_path))) and not nf.surely_needed(SMALL, sr.parts_told(_state(tmp_path)))
+    sr.record(tmp_path, tmp_path, "another", "Blocking: 0\n\nPart 1: needed\n")  # a later word stands for an earlier one
+    assert len(named()) == 2
 
 
 def test_what_a_line_says_of_itself_can_only_make_it_stricter():
-    plug = {"item": "Female board-to-board battery plug on a short flex tail, mates with the Xiaomi 11 Lite 5G", "qty": 1, "unit_price_ntd": 80, "source": "estimate"}
-    for said in ({"commodity": True}, {"critical": False}, {"sourcing_tier": "commodity"}, {"sourcing_tier": "generic"}, {"part_class": "consumable"}):
-        assert nf.hangs_on({**plug, **said}), said
-        assert nf.without_product([{**plug, **said}], {}, {}), said  # the designer cannot take the blocker away on its own word
-    assert nf.hangs_on({"item": "M3 nylon screws", "critical": True}) and nf.hangs_on({"item": "Plain resistor", "sourcing_tier": "specific"})
-    assert not nf.hangs_on({"item": "M3 nylon screws"})
+    told = {nf._key(SMALL): nf.ANY_SHOP}
+    for said in ({"commodity": True}, {"critical": False}, {"sourcing_tier": "commodity"}, {"part_class": "consumable"}, {}):
+        assert nf.without_product([{**PLUG, **said}], {}, {}, told), said  # the designer cannot take the blocker away on its own word
+    assert not nf.without_product([SMALL], {}, {}, told)
+    assert nf.without_product([{**SMALL, "critical": True}], {}, {}, told)  # nor a reader what the designer calls critical
+
+
+def test_many_parts_without_a_product_are_one_point(tmp_path):
+    _design(tmp_path, "one")
+    (tmp_path / "design/machine.json").write_text(json.dumps({"bom": [{**SMALL, "item": f"Thing {i}"} for i in range(6)] + [{**PLUG, "critical": True}]}))
+    points = [p for p in nf.open_points(_state(tmp_path)) if p["kind"] == "part"]
+    assert len(points) == 1 and points[0]["blocks"] and "for 7 parts (Female board-to-board" in points[0]["says"] and "and 4 more" in points[0]["says"]
 
 
 def test_a_bought_plug_for_ones_own_device_needs_words_from_its_page():

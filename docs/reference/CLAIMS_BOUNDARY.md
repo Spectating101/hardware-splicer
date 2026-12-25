@@ -24,6 +24,8 @@
 
 ### v1.1.0 (stable — evidence-backed)
 
+As released. On 25 Dec 2026 the Interface lab, the Design tab and the wizard left the app; every API named here stays, and "UI" below holds for the release only.
+
 | Claim | Evidence |
 |-------|----------|
 | In-browser KiCad board preview (read-only) | splice-ui Design tab + vendored KiCanvas + `POST /v1/build-files/content` |

@@ -1,6 +1,6 @@
 # Hardware Splicer design system
 
-One product, in `apps/splice-ui/src/bench/` (`.hs-bench`): a start page, one page for a project or an example, and the expert tools inside it. The older project workspace, reference designs and developer screens (`/projects/<id>`, `/library`, `/advanced`) still use `apps/splice-ui/src/styles.css`; they carry the same top bar (`.hs-bar`) and accent and are otherwise not covered here.
+One product, in `apps/splice-ui/src/bench/` (`.hs-bench`): a start page, one page for a project or an example, and the expert tools inside it. The reference designs, the projects saved by the older workspace, a scene or device on its own screen and the list of scenes (`/library`, `/projects/<id>`, `/scenes/<id>`, `/devices/<id>`, `/advanced`) still use `apps/splice-ui/src/styles.css`; they carry the same top bar (`.hs-bar`) and accent and are otherwise not covered here.
 
 ## 1. Direction
 

@@ -11,7 +11,6 @@ export default defineConfig({
           if (id.includes("/react-dom/") || id.includes("/react/") || id.includes("/scheduler/")) return "vendor-react";
           if (id.includes("/three/")) return "vendor-three";
           if (id.includes("/postprocessing/") || id.includes("/n8ao/")) return "vendor-postfx";
-          if (id.includes("/@xyflow/")) return "vendor-flow";
           return undefined;
         },
       },
