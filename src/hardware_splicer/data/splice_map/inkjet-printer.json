@@ -154,7 +154,7 @@
    "offers": [
     {
      "what": "motion",
-     "by": "carriage on the belt",
+     "by": "carriage on the belt", "moves": "brushed",
      "say": "Travel measured: 323 mm (MX340), about 380 mm (D2560). Pushing force and load: nobody we found measured them. It was made to carry a light head sideways (we guess 50 to 300 g), not to press or lift.",
      "figures": {
       "travel_mm": [
@@ -337,7 +337,7 @@
    "offers": [
     {
      "what": "motion",
-     "by": "roller shaft",
+     "by": "roller shaft", "moves": "either",
      "say": "MX340: roller 9.75 mm thick, 30.6 mm a turn. A D2560 feed motor took about 0.6 to 1 W free and 1.2 to 2 W when braked by hand. Torque at the roller was not measured by anybody we found.",
      "figures": {
       "roller_mm": 9.75,
@@ -507,7 +507,7 @@
    "offers": [
     {
      "what": "motion",
-     "by": "bar holder",
+     "by": "bar holder", "moves": "either",
      "say": "Travel of an A4 length, about 300 mm. Force not known, small.",
      "figures": {
       "travel_mm": 300

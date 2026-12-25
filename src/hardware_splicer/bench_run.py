@@ -1,0 +1,148 @@
+"""What a motor taken out of an old device really does on the supply it is joined to: whether it moves, which way, where it stops, and the current in it.
+
+Worked out from the figures of the device's map, each with its source, and from nothing else. A brushed motor on a bare supply runs one way, meets the end of its
+travel and stands there with volts divided by its coil in it. To and fro takes a driver board, knowing where it is takes its position sensor. A stepper or a
+brushless motor on a bare supply does not run at all. Where the map does not say which kind of motor it is, HS does not say what it does.
+
+``runs(devices, needs, joins, sources)`` gives a row for every moving part in use. A 3D view plays its ``tracks`` and adds nothing. A speed that nobody measured is
+drawn at ``DRAWN_MM_S`` and stands under ``assumed``. Nothing here was measured on the person's own parts, and nothing here says that a join is safe: that stays
+with the join's own verdict, and a refused one never moves.
+"""
+from __future__ import annotations
+
+from typing import Any
+
+SCHEMA = "hs.bench_run.v1"
+KEPT = frozenset({"used", "stays"})
+DRAWN_MM_S = 250.0  # nobody measured the carriage's speed on a bench supply
+RISE_S = 0.12       # from standstill to that speed, and the current from its first jump to its running value: drawn, not known
+REST_S = 1.4        # how long the end is held in view
+RUNNING = 0.25      # share of the standstill current while it runs free; not measured either
+
+
+def _pair(value: Any) -> list[float] | None:
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, (int, float)):
+        return [float(value)] * 2
+    return [float(min(value)), float(max(value))] if isinstance(value, list) and value and all(isinstance(x, (int, float)) for x in value) else None
+
+
+def _said(pair: list[float], unit: str) -> str:
+    a, b = (f"{x:.2f}".rstrip("0").rstrip(".") for x in pair)
+    return f"{a} {unit}" if a == b else f"{a} to {b} {unit}"
+
+
+def standstill(volts: list[float], figures: dict[str, Any]) -> list[float] | None:
+    """The current while the motor is held or has not begun to turn: volts over the coil's ohms, or the maker's stall current at its own volts, scaled."""
+    if ohm := _pair(figures.get("coil_ohm")):
+        return [volts[0] / ohm[1], volts[1] / ohm[0]]
+    stall, at = _pair(figures.get("a_stall")), _pair(figures.get("v_by_model") or figures.get("v"))
+    if stall and at:
+        ohms = sorted((at[0] / stall[0], at[1] / stall[1]))
+        return [volts[0] / ohms[1], volts[1] / ohms[0]]
+    return None
+
+
+def _sweep(travel: float, back: bool) -> list[list[float]]:
+    """Places over time: once along and staying there, or along and back."""
+    run = travel / DRAWN_MM_S
+    there = [[0.0, 0.0], [RISE_S, travel * RISE_S / run / 2], [run, travel]]
+    if not back:
+        return [[round(t, 3), round(x, 1)] for t, x in [*there, [run + REST_S, travel]]]
+    return [[round(t, 3), round(x, 1)] for t, x in [*there, [run + 0.15, travel], *([run + 0.15 + t, travel - x] for t, x in there[1:]), [2 * run + 0.3, 0.0]]]
+
+
+def _currents(travel: float, amps: float, back: bool, blind: bool = False) -> list[list[float]]:
+    """Free while it runs; at an end the whole standstill current, unless somebody knows where the end is and stops before it."""
+    run = travel / DRAWN_MM_S
+    free = amps * RUNNING
+    if not back:
+        return [[round(t, 3), round(a, 3)] for t, a in ([0.0, 0.0], [0.02, amps], [RISE_S, free], [run, free], [run + 0.05, amps], [run + REST_S, amps])]
+    half = [[0.0, 0.0], [0.02, amps], [RISE_S, free], *([[run, free], [run + 0.03, amps], [run + 0.13, amps]] if blind else [[run - 0.03, free], [run, 0.0]])]
+    return [[round(t, 3), round(a, 3)] for t, a in [*half, *([run + 0.15 + t, a] for t, a in half), [2 * run + 0.3, 0.0]]]
+
+
+def _counts(neighbours: list[dict[str, Any]], fate: dict[str, str]) -> tuple[dict[str, Any], dict[str, Any], list[float]] | None:
+    """The position sensor that stays with the motor: the part, what it sends, and its counts to the inch."""
+    for m in neighbours:
+        for o in m.get("offers") or []:
+            if o["what"] == "data" and fate.get(m["id"]) in KEPT and (cpi := _pair((o.get("figures") or {}).get("cpi"))):
+                return m, o, cpi
+    return None
+
+
+def runs(devices: list[dict[str, Any]], needs: list[dict[str, Any]], joins: list[dict[str, Any]], sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """``devices``: [{name, map: the whole map, modules: [{module, state}]}]; ``needs``, ``joins`` and ``sources`` as ``splice_joins`` has them."""
+    by_need = {j.get("need"): j for j in joins if j.get("need")}
+    out = []
+    for d in devices:
+        whole = d.get("map") or {}
+        fate = {x.get("module"): x.get("state") for x in d.get("modules") or []}
+        for m in whole.get("modules") or []:
+            motion = next((o for o in m.get("offers") or [] if o["what"] == "motion" and o.get("moves")), None)
+            if not motion or fate.get(m["id"]) != "used":
+                continue
+            asks = {i: n for i, n in enumerate(m["needs"])}
+            power = next(((i, n) for i, n in asks.items() if n["what"] == "power"), None)
+            board = next(((i, n) for i, n in asks.items() if n["what"] == "its own board"), None)
+            key = lambda i: f"{d['name']}/{m['id']}/{i}"  # noqa: E731 - as splice_joins names a need
+            part = m["name"].split(":")[0]
+            figures = {**((board[1].get("figures") or {}) if board and motion["moves"] == "brushed" else {}), **((power[1].get("figures") or {}) if power else {})}
+            row: dict[str, Any] = {"device": d["name"], "module": m["id"], "part": part, "state": "still", "says": "", "figures": {}, "tracks": {}, "loops": False, "assumed": [], "next": None,
+                                   "evidence": sorted({e for n in (*(x[1] for x in (power, board) if x), motion) for e in n.get("evidence") or []})}
+            out.append(row)
+            join = by_need.get(key(power[0])) if power else None
+            if not join:
+                row["says"] = f"{part} is fed by nothing: it stands still."
+                continue
+            row["by"] = join.get("a")
+            if join.get("state") == "refused":
+                row.update(state="refused", says=f"HS does not let {join.get('a')} feed it: {join.get('says') or 'it does not fit'}.")
+                continue
+            driven = bool(board and by_need.get(key(board[0]), {}).get("state") not in (None, "refused", "missing"))
+            driver = None if driven or not board else {"need": key(board[0]), "piece": {"name": "Motor driver board and a small controller", "says": board[1]["say"], "figures": {k: v for k, v in (board[1].get("figures") or {}).items() if k != "price_ntd"}}, "says": board[1]["say"]}
+            row["next"] = driver
+            if motion["moves"] != "brushed":
+                row["state"] = "not_known" if motion["moves"] == "either" or driven else "still"
+                row["says"] = {"either": f"{part}: some models have a brushed motor here and some a stepper. Count its wires first; until then HS cannot say what it does.",
+                               "stepper": f"{part} is a stepper: on a bare supply it only holds still and gets warm. It turns when a stepper driver switches its coils.",
+                               "brushless": f"{part} is a brushless motor: on a bare supply it does not turn. It needs its own control board."}[motion["moves"]] if not driven else f"{part} has a driver. HS has no figures yet to say how fast it runs."
+                continue
+            source = next((s for s in sources if s["name"] == join.get("a")), None)
+            volts, most = (_pair((source or {}).get("figures", {}).get(k)) for k in ("v", "a"))
+            most = most or _pair(((source or {}).get("figures") or {}).get("a_max"))
+            held = standstill(volts, figures) if volts else None
+            if not held:
+                row.update(state="not_known", says=f"HS has no figures to work out what {part} does on {join.get('a')}.")
+                continue
+            row["figures"] = {"v": volts, "standstill_a": [round(x, 2) for x in held], **({"gives_a": most} if most else {})}
+            if most and most[1] < held[0]:
+                row["says"] = f"{part} asks {_said(held, 'A')} to begin to turn at {_said(volts, 'V')}, and {join.get('a')} gives {_said(most, 'A')} at most: it does not start."
+                continue
+            tight = f" That is more than {join.get('a')} surely gives ({_said(most, 'A')}): with some motors its voltage will sag or it switches off." if most and held[1] > most[0] else ""
+            travel = _pair((motion.get("figures") or {}).get("travel_mm"))
+            if not travel:
+                row.update(state="turns", says=f"{part} turns one way for as long as it is fed. Held fast it takes {_said(held, 'A')} at {_said(volts, 'V')}.{tight}", figures={**row["figures"], **({"rpm": rpm} if (rpm := _pair((motion.get("figures") or {}).get("rpm"))) else {})})
+                continue
+            way, amps = travel[0], sum(held) / 2
+            near = [x for x in whole["modules"] if x["id"] in (m["joined"]["to"]) or m["id"] in x["joined"]["to"]]
+            sensor = _counts(near, fate)
+            eye = next(((i, n) for i, n in enumerate(sensor[0]["needs"]) if n["what"] == "power"), None) if sensor else None
+            lit = not eye or by_need.get(f"{d['name']}/{sensor[0]['id']}/{eye[0]}", {}).get("state") not in (None, "refused", "missing")
+            row["figures"]["travel_mm"] = travel
+            row["tracks"] = {"position_mm": _sweep(way, driven), "current_a": _currents(way, amps, driven, not (sensor and lit))}
+            row["loops"] = driven
+            row["assumed"] = [f"its speed, drawn at {DRAWN_MM_S:.0f} mm a second: nobody measured it", "the current while it runs free, drawn at a quarter of the standstill current"]
+            if not driven:
+                row.update(state="one_way", says=f"{part} runs one way, meets the end after {way:.0f} mm and stands there with {_said(held, 'A')} in it. Swap the two wires and it runs back. To and fro takes a driver board.{tight}")
+            elif sensor and not lit:
+                row.update(state="blind", next={"need": f"{d['name']}/{sensor[0]['id']}/{eye[0]}", "piece": None, "says": eye[1]["say"]}, says=f"{part} runs to and fro, but nobody counts it yet: its position reader is not fed.{tight}")
+            elif not sensor:
+                row.update(state="blind", says=f"{part} runs to and fro, by time only: without its position strip nobody knows where it stands, and it meets both ends.{tight}")
+            else:
+                counts = [round(way / 25.4 * c) for c in sensor[2]]
+                row["figures"]["counts"] = counts
+                row["evidence"] = sorted({*row["evidence"], *(sensor[1].get("evidence") or [])})
+                row.update(state="counted", says=f"{part} runs to and fro and is counted all the way: {_said([float(c) for c in counts], 'counts')} over {way:.0f} mm.{tight}")
+    return out

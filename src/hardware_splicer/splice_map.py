@@ -47,6 +47,7 @@ NOT_TRIED = re.compile(r"\b(?:inferred|not (?:been )?(?:tried|tested|shown)|nobo
 _QUOTE = re.compile(r"[\"“”]([^\"“”]{20,}?)[\"“”]")
 _ID = re.compile(r"^[a-z0-9]+(?:[_-][a-z0-9]+)*$")
 
+MOVES = ("brushed", "stepper", "brushless", "either")  # the motor behind a motion; "either" where models differ
 # field: must it be there. A field that may be left out is left out when it is not known, never filled with a placeholder.
 _FIELDS = {
     "the file": {"schema": True, "id": True, "name": True, "covers": True, "examined": True, "modules": True, "without": True, "splices": True, "hazards": True, "open": True, "evidence": True,
@@ -57,7 +58,7 @@ _FIELDS = {
     "need": {"what": True, "say": True, "by": False, "instead_of": False, "figures": False, "holds": False, "evidence": True},
     "holds": {"without": True, "models": True, "v": False, "a": False, "ohm": False, "say": True},
     "buy": {"what": True, "ntd": True, "say": True, "evidence": True},
-    "offer": {"what": True, "say": True, "by": True, "figures": False, "evidence": True},
+    "offer": {"what": True, "say": True, "by": True, "figures": False, "moves": False, "evidence": True},
     "without": {"remove": True, "then": True, "say": True, "models": True, "evidence": True},
     "splice": {"function": True, "keep": True, "leave_out": True, "supply": True, "control": True, "limits": True, "done_before": False, "effort": True, "buy": False, "evidence": True},
     "hazard": {"say": True, "rule": True, "evidence": True},
@@ -303,6 +304,8 @@ def _module(r: _Read, m: dict[str, Any], at: str, known: set[str]) -> dict[str, 
             _one_of(r, row.get("what"), allowed, here, "what")
             if "by" in row and not (isinstance(row["by"], str) and row["by"].strip()):
                 r.bad(here, "by names the socket, contacts or radio it goes through, such as USB-C")
+            if "moves" in row and (row.get("what") != "motion" or row["moves"] not in MOVES):
+                r.bad(here, f"moves says of a motion which motor makes it: {', '.join(MOVES)}")
             if "instead_of" in row and row["instead_of"] not in [n.get("by") for n in m[key] if isinstance(n, dict) and n is not row]:
                 r.bad(here, "instead_of names the `by` of another need of this module, the one it can stand in for")
             r.figures(row, here)
