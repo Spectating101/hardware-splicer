@@ -101,7 +101,7 @@ def _quoted(numbers: list[str]) -> list[dict[str, Any]]:
     kept = [_quotes(str(at), at.stat().st_mtime)["parts"] for at in (quotes_file(), OWN_QUOTES) if at.is_file()]
     for n in numbers:
         if hit := next((parts[pc.key(n)] for parts in kept if pc.key(n) in parts), None):
-            return [{"what": f["param"], "value": float(f["value"]), "least": None, "unit": f["unit"], "sure": "quoted", "of": n, "conditions": f.get("section") or "", "span": True,
+            return [{"what": f["param"], "value": float(f["value"]), "least": None, "unit": f["unit"], "sure": "quoted", "of": n, "conditions": f.get("section") or "",  # a quoted "supply" may be of one side only: between a plus and a minus rail ``both`` is asked for
                      "source": {"url": f["source_url"], "quote": f["quote"], "seen": f.get("as_of")}} for f in hit["facts"] if isinstance(f["value"], (int, float))]
     return []
 

@@ -133,6 +133,12 @@ def read(monkeypatch):
     assert len(got["kept"]) == 5 and [r["why"].split(" ")[0] for r in got["refused"]] == ["the", "this"]
 
 
+def test_a_quoted_supply_is_not_held_against_the_span_of_two_rails(read):
+    """An ADG1206 for 16.5 V, or for 16.5 V on either side, was accused sixteen times on 12 V and -12 V (25 Dec 2026)."""
+    got = review(netlist([chip()], [("+3V3", [("U1", "8", "VDD", "power_in"), ("C1", "1", "", "passive")]), ("-3V3", [("U1", "4", "VSS", "power_in"), ("C2", "1", "", "passive")])]))
+    assert [f["rule"] for f in got["findings"] if f["rule"].startswith("supply")] == []
+
+
 def test_a_dry_run_keeps_nothing():
     row = {"part": "QX9101", "sheet": "https://maker.example/a.pdf", "facts": [{"what": "supply", "value": 3.45, "quote": "VDD Supply voltage 1.8 3.3 3.45 V"}]}
     assert len(pf.confirm_all([row], keep=False)["kept"]) == 1 and not pf.quotes_file().exists() and pf.answer("QX9101")["may"] == "ask"
