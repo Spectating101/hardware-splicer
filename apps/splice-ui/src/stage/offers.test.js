@@ -8,7 +8,7 @@ const row = { key: "n:1", need: { what: "power", device: "old printer", module: 
 
 describe("what stands beside a part", () => {
   it("is the map's figures, and nothing where the map has none", () => {
-    expect([figures({ v: [12, 24], a_max: 1.1 }), figures({ v: 5 }), figures({ v: [5, 5], a: [1, 2] }), figures()]).toEqual(["12 to 24 V, up to 1.1 A", "5 V", "5 V, up to 2 A", ""]);
+    expect([figures({ v: [12, 24], a_max: 1.1 }), figures({ v: 5 }), figures({ v: [5, 5], a: [1, 2] }), figures()]).toEqual(["12 to 24 V, up to 1.1 A", "5 V", "5 V, up to 2 A", ""]); expect([figures({ v: [22, 42], a_max: [0.455, 1.094] }), figures({ a_max: [1, 1] }), figures({ a: [0.0021, 0.0035] })]).toEqual(["22 to 42 V, 0.46 to 1.09 A by model", "up to 1 A", "up to 0.0035 A"]);
   });
   it("offers what is on the stage, what HS does not refuse first, with the contact it is given at", () => {
     expect(offersFor(row, [printer, router]).map((o) => [o.key, o.part, o.by, o.state, o.own])).toEqual([["b", "brick", "round plug", "not_known", false], ["a", "supply", "output plug", "refused", true]]);

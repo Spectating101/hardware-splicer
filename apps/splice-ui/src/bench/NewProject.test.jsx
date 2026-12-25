@@ -55,4 +55,9 @@ describe("A new project on the project screen", () => {
     again.rerender(<NewProject designers={[]} live={false} seed={seed} focus={2} onStarted={() => {}} />); expect(screen.getByLabelText("Thing 1")).toHaveValue(""); expect(screen.queryByLabelText("Thing 2")).toBeNull(); // New was pressed on the page itself
     await user.click(screen.getByRole("button", { name: "Bring back what was here" })); expect(screen.getByLabelText("Thing 2")).toHaveValue("a router"); await user.click(screen.getByRole("button", { name: "Start over" })); expect(screen.getByLabelText("Thing 1")).toHaveValue("");
   });
+  it("offers to mend a thing first, with what was written of it, and only where there is a page for that", async () => {
+    const onMend = vi.fn(); const seed = { have: [{ name: "a kettle", kind: "kettle", condition: "does not heat" }], nonce: 7 }; const { rerender } = render(<NewProject designers={[]} live={false} seed={seed} focus={1} onStarted={() => {}} onMend={onMend} />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Try to mend it first" })); expect(onMend).toHaveBeenCalledWith({ name: "a kettle", kind: "kettle", condition: "does not heat" });
+    rerender(<NewProject designers={[]} live={false} seed={seed} focus={1} onStarted={() => {}} />); expect(screen.queryByRole("button", { name: "Try to mend it first" })).toBeNull();
+  });
 });

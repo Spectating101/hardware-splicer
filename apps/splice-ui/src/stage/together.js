@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 const smooth = (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
-const ROW = 0.42; // metres: how wide the table is on which the rest lies
+const ROW = 0.42; // metres: how wide one column is of the table on which the rest lies
 const HAND = 0.42; // how much of the whole time one part is on its way
 
 /** The bodies of a model in HS's own form: nodes "whole/label/material", upright in z, in millimetres. Gives Map of label to its meshes, in metres and upright in y. */
@@ -29,11 +29,11 @@ export function piecesOf(thing) {
 }
 
 /**
- * The parts by where they come from, in the order in which they set out: ``bodies`` is [{label, name, from: {kind: "device", key, part?} | {kind: "own"|"buy"|"make"|"unsaid"}, ntd}].
- * Old things first, then what one has, what is made, what is bought; what nobody has said anything of comes last and is called so.
+ * The parts by where they come from, in the order in which they set out: ``bodies`` is [{label, name, from: {kind: "device", key, part?} | {kind: "own"|"buy"|"make"|"none"|"unsaid"}, ntd}].
+ * Old things first, then what one has, what is made, what is bought; then what is in no line of the parts list; what nobody has said anything of comes last and is called so.
  */
 export function groupsOf(bodies) {
-  const order = ["device", "own", "make", "buy", "unsaid"]; const by = new Map();
+  const order = ["device", "own", "make", "buy", "none", "unsaid"]; const by = new Map();
   for (const b of bodies) { const from = b.from ?? { kind: "unsaid" }; const id = from.kind === "device" ? `device ${from.key}` : from.kind; if (!by.has(id)) by.set(id, { id, kind: from.kind, key: from.key ?? null, bodies: [] }); by.get(id).bodies.push(b); }
   return [...by.values()].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
 }
@@ -45,8 +45,22 @@ export function times(count) { return Array.from({ length: count }, (_, i) => { 
 export const wayAt = ([from, to], k) => smooth((k - from) / (to - from));
 
 /**
- * Puts a whole together in ``room``. ``made``: Map of bodiesOf or piecesOf, ``bodies``: as for groupsOf, ``starts(group)``: where in the room a group comes from, ``at``: where the whole stands, ``scale``: units of the room in a metre.
- * Gives {set(k), stand, size, box, places(): where each group lies, groups, dispose()}.
+ * What comes from no old thing lies beside, as on a table: each group in rows of its own, the groups in two columns, so that nothing lies on what belongs to another.
+ * ``groups``: [[{key, w, d}]], how wide and deep each thing is; gives Map of key to the middle of its place, [x, z], all in metres from one corner.
+ */
+export function table(groups) {
+  const columns = [0, 1].map(() => ({ end: 0, wide: 0, at: [] }));
+  for (const list of groups) {
+    const c = columns[1].end < columns[0].end ? columns[1] : columns[0]; let [x, z, deep] = [0, c.end, 0];
+    for (const { key, w, d } of list) { if (x && x + w > ROW) { z += deep + 0.03; x = 0; deep = 0; } c.at.push([key, x + w / 2, z + d / 2]); x += w + 0.03; deep = Math.max(deep, d); c.wide = Math.max(c.wide, x); }
+    c.end = z + deep + 0.07;
+  }
+  return new Map(columns.flatMap((c, i) => c.at.map(([key, x, z]) => [key, [x + (i ? columns[0].wide + 0.05 : 0), z]])));
+}
+
+/**
+ * Puts a whole together in ``room``. ``made``: Map of bodiesOf or piecesOf, ``bodies``: as for groupsOf, ``starts(group)``: where in the room a group comes from, for all that comes from no old thing the one corner of the table where it begins, ``at``: where the whole stands, ``scale``: units of the room in a metre.
+ * Gives {set(k), stand, size, box, places(): where each group lies as long as something of it still does, groups, dispose()}.
  */
 export function assembly(world, { made, bodies, starts, at, scale }) {
   const stand = new THREE.Group(); stand.scale.setScalar(scale); world.add(stand); const whole = new THREE.Box3(); const known = bodies.filter((b) => made.has(b.label)); const groups = groupsOf(known);
@@ -55,25 +69,24 @@ export function assembly(world, { made, bodies, starts, at, scale }) {
   const boxOf = (b) => made.get(b.label).reduce((box, m) => box.expandByObject(m), new THREE.Box3());
   // what stands lowest sets out first, so that nothing waits in the air for what carries it
   const all = groups.flatMap((g) => g.bodies.map((b) => ({ g, b, box: boxOf(b) }))); const when = new Map([...all].sort((p, q) => p.box.min.y + p.box.max.y - q.box.min.y - q.box.max.y).map((p, i, l) => [p, times(l.length)[i]]));
-  const lies = new Map(groups.map((g) => [g, { x: 0, z: 0, deep: 0 }]));
+  const lies = table(groups.filter((g) => g.kind !== "device").map((g) => all.filter((o) => o.g === g).map((o) => { const s = o.box.getSize(new THREE.Vector3()); return { key: o, w: Math.max(s.x, 0.02), d: Math.max(s.z, 0.02) }; })));
   const parts = all.map((one) => {
     const { g, b, box } = one;
     const hold = new THREE.Group(); hold.name = b.label; made.get(b.label).forEach((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; hold.add(m); }); stand.add(hold);
     const mid = box.getCenter(new THREE.Vector3()); const size = box.getSize(new THREE.Vector3());
     const start = starts(g, b); const own = start.isVector3 ? start : start.at; const from = stand.worldToLocal(own.clone()).sub(mid);
-    if (g.kind !== "device") { // what comes from no old thing lies beside, in rows as on a table
-      const l = lies.get(g); const [w, d] = [Math.max(size.x, 0.02), Math.max(size.z, 0.02)]; if (l.x && l.x + w > ROW) { l.z += l.deep + 0.03; l.x = 0; l.deep = 0; }
-      from.x += l.x + w / 2; from.y += size.y / 2; from.z += l.z + d / 2; l.x += w + 0.03; l.deep = Math.max(l.deep, d);
-    }
+    if (lies.has(one)) { const [x, z] = lies.get(one); from.x += x; from.y += size.y / 2; from.z += z; }
     const top = Math.max(from.y, 0) + whole.max.y - low + size.y; const way = new THREE.CatmullRomCurve3([from, new THREE.Vector3(from.x * 0.75, top, from.z * 0.75), new THREE.Vector3(0, top * 0.6, 0), new THREE.Vector3()], false, "centripetal");
     return { g, b, hold, way, when: when.get(one), mid, size };
   });
-  const missing = bodies.filter((b) => !made.has(b.label));
+  const missing = bodies.filter((b) => !made.has(b.label)); let far = 0;
+  parts.forEach((p) => p.hold.position.copy(p.way.getPoint(0))); stand.updateMatrixWorld(true); // where each group lies before it sets out: over its far edge its name covers none of it
+  const homes = groups.map((g) => { const box = new THREE.Box3(); parts.filter((p) => p.g === g).forEach((p) => box.expandByObject(p.hold)); const at = box.getCenter(new THREE.Vector3()); return { g, at: at.set(at.x, box.max.y, box.min.z) }; });
   return {
     stand, groups, parts, missing, size: whole.getSize(new THREE.Vector3()).multiplyScalar(scale), box: new THREE.Box3().setFromObject(stand),
     /** ``k``: 0 all where it comes from, 1 all together; gives which parts are on their way. */
-    set(k) { const going = []; for (const p of parts) { const w = wayAt(p.when, k); p.hold.position.copy(p.way.getPoint(w)); if (w > 0 && w < 1) going.push(p.b); } stand.updateMatrixWorld(true); return going; },
-    places() { return groups.map((g) => { const box = new THREE.Box3(); parts.filter((p) => p.g === g).forEach((p) => box.expandByObject(p.hold)); const at = box.getCenter(new THREE.Vector3()); at.y = box.max.y; return { id: g.id, at }; }); },
+    set(k) { far = k; const going = []; for (const p of parts) { const w = wayAt(p.when, k); p.hold.position.copy(p.way.getPoint(w)); if (w > 0 && w < 1) going.push(p.b); } stand.updateMatrixWorld(true); return going; },
+    places() { return homes.map(({ g, at }) => ({ id: g.id, at: parts.some((p) => p.g === g && wayAt(p.when, far) < 0.2) ? at : null })); },
     dispose() { stand.traverse((o) => { o.geometry?.dispose(); }); stand.removeFromParent(); },
   };
 }

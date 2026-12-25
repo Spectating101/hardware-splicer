@@ -223,7 +223,7 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, shy
     const tag = (part, key) => { const b = centre(part); const c = b.getCenter(new THREE.Vector3()); c.y = b.max.y; return { key, part: part.id, at: room.where(c) }; };
     tell({ over: over ? tag(over.part, over.key) : null, held: held && !held.leaving && held.k > 0.75 ? { ...tag(held.part, held.key), box: boxOf(held.part), needs: [...held.part.contacts.filter((c) => c.needs), ...(held.end ? [held.end] : [])].map((c) => ({ by: c.by, at: room.where(place(c).at) })) } : null, kept: fronts.filter((f) => f.h !== held && !f.h.leaving && f.h.k > 0.75).map((f) => ({ ...tag(f.h.part, f.h.key), amps: f.live ? f.does?.current ?? null : null, refused: Boolean(f.h.lead?.line.refused) })), live: Boolean(live), refused: Boolean(lead?.line.refused), does, probes: touched && (!held || held.k > 0.95) ? meter.names().map((p, i) => ({ name: touched.pins[i].name, at: room.where(p) })) : [],
       pulled: pulled.key ? [...pulled.parts].flatMap((id) => { const x = of(pulled.key)?.thing.parts.get(id); return x?.meshes.length ? [{ part: id, at: tag(x, pulled.key).at }] : []; }) : [],
-      made: made ? { k: made.k, t: made.program?.t ?? null, going: made.going?.map((b) => b.name) ?? [], places: made.a.places().map((p) => ({ id: p.id, at: room.where(p.at) })) } : null,
+      made: made ? { k: made.k, t: made.program?.t ?? null, going: made.going?.map((b) => b.alone ?? b.name) ?? [], places: made.a.places().map((p) => ({ id: p.id, at: p.at && room.where(p.at) })) } : null,
       piece: lead?.line.piece ? room.where(lead.line.piece) : null, marks: held && !held.leaving && held.k > 0.75 ? marks.map((m) => { const c = contactOf(of(m.key)?.thing.parts.get(m.part), m.by, false); return { id: m.id, at: c ? room.where(place(c).at) : null }; }) : [] });
   }
   /** Where the part is that was taken out: on its way, or hanging in front, large, turning a little. ``row``: 0 for the one in front, 1 and up for those kept at the side. */
@@ -260,23 +260,25 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, shy
     const deep = whole.max.z + 3.2; const at = new THREE.Vector3(0, 0, deep); const strange = [...new Set(bodies.filter((b) => b.from?.kind === "device" && !of(b.from.key)).map((b) => b.from.key))];
     const starts = (group, b) => {
       if (group.kind === "device") { const t = of(group.key); const p = t?.thing.parts.get(b.from.part); if (p?.meshes.length) return centre(p).getCenter(new THREE.Vector3()); if (t) return new THREE.Box3().setFromObject(t.stand).getCenter(new THREE.Vector3()); return new THREE.Vector3(-3.4, 0.5, deep + 0.4 - strange.indexOf(group.key) * 1.6); }
-      return new THREE.Vector3(1.9, 0, deep + { make: -2.6, buy: -1.9, own: 3.2, unsaid: 4.3 }[group.kind]);
+      return new THREE.Vector3(1.9, 0, deep - 2.6);
     };
     const a = assembly(room.world, { made: shown, bodies, starts, at, scale: SCALE }); a.set(1); a.box.setFromObject(a.stand); a.set(0); for (const list of shown.values()) for (const m of list) if (m.userData.clear) m.castShadow = false;
     const left = bodies.flatMap((b) => (b.from?.kind === "device" ? of(b.from.key)?.thing.parts.get(b.from.part)?.meshes ?? [] : [])).filter((m) => m.visible); left.forEach((m) => { m.visible = false; }); // it has left the old thing
-    const wide_ = a.box.clone().expandByObject(a.stand); const corners = (b) => Array.from({ length: 8 }, (_, i) => new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z)); const points = [...corners(a.box), ...a.parts.flatMap((x) => corners(new THREE.Box3().setFromObject(x.hold)))]; made = { a, k: still ? 1 : 0, to: 1, pace: 1 / 8, all: wide_, seen: false, own, left, program: null, lit: new Map() }; room.shade(0.12); room.spare(70); room.fly(room.seeing(wide_, [-0.16, 0.85, 1], 0.94, points), false, 1500); room.wake(); return { groups: a.groups.map((x) => ({ id: x.id, kind: x.kind, key: x.key, bodies: x.bodies })), missing: a.missing };
+    const wide_ = a.box.clone().expandByObject(a.stand); const corners = (b) => Array.from({ length: 8 }, (_, i) => new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z)); const points = [...corners(a.box), ...a.parts.flatMap((x) => corners(new THREE.Box3().setFromObject(x.hold)))]; made = { a, k: still ? 1 : 0, to: 1, pace: 1 / 8, all: wide_, points, words: 120, seen: false, own, left, program: null, lit: new Map() }; room.shade(0.12); look(1500); room.wake(); return { groups: a.groups.map((x) => ({ id: x.id, kind: x.kind, key: x.key, bodies: x.bodies })), missing: a.missing };
   }
-  const apart = () => { if (!made) return; made.left.forEach((m) => { m.visible = true; }); made.a.dispose(); made = null; room.hold(new THREE.Vector3(), 0); room.fly(eye()); room.wake(); };
-  /** The whole does what HS's simulation of its program says, at this moment of the run: what turns, turns by the counted way; what acts is seen to act; a lead shines while its part is fed. */
+  /** The camera sees the whole, or all that lies about before it is one, in what the words below leave free of the window. */
+  const look = (ms) => { const free = 1 - Math.min(0.5, made.words / room.el.clientHeight); room.spare(made.words / 2); room.fly(made.seen ? room.seeing(made.a.box, [-0.5, 0.62, 1], [0.8, 0.86 * free]) : room.seeing(made.all, [-0.16, 0.85, 1], [0.94, 0.94 * free], made.points), false, ms); };
+  const apart = () => { if (!made) return; room.spare(26); made.left.forEach((m) => { m.visible = true; }); made.a.dispose(); made = null; room.hold(new THREE.Vector3(), 0); room.fly(eye()); room.wake(); };
+  /** The whole does what HS's simulation of its program says, at this moment of the run: what turns, turns by the counted way; what acts is seen to act; a lead shines while its part is fed. Apart, nothing of it acts. */
   function work(m, dt) {
-    const p = m.program; if (p.going && running) { p.t = Math.min(p.seconds, p.t + dt * p.pace); if (p.t >= p.seconds) p.going = false; }
-    const now = p.at(p.t); if (m.own) { if (now.turns != null) turnTo(m.own.thing.turns, now.turns); for (const w of m.own.leads) w.want = w.is === "supply" ? 0.45 : now.on.has(w.to ?? w.part) || now.on.has(w.from) ? 1 : 0; flow(m.own.leads, p.going ? dt * Math.min(3, p.pace) : dt); }
+    const p = m.program; const done = m.k === 1; if (done && p.going && running) { p.t = Math.min(p.seconds, p.t + dt * p.pace); if (p.t >= p.seconds) p.going = false; }
+    const now = done ? p.at(p.t) : { turns: null, on: new Set() }; if (m.own) { if (now.turns != null) turnTo(m.own.thing.turns, now.turns); for (const w of m.own.leads) w.want = !done ? 0 : w.is === "supply" ? 0.45 : now.on.has(w.to ?? w.part) || now.on.has(w.from) ? 1 : 0; flow(m.own.leads, p.going ? dt * Math.min(3, p.pace) : dt); }
     for (const x of m.a.parts) { const on = now.on.has(x.b.label); let lamps = m.lit.get(x.b.label); if (on && !lamps) { const shine = halo(); shine.uniforms.colour.value.set(1.2, 0.62, 0.16); lamps = []; x.hold.traverse((o) => { if (o.isMesh && !o.material.isShaderMaterial) lamps.push(o); }); lamps = { shine, list: lamps.map((o) => { const c = new THREE.Mesh(o.geometry, shine); c.raycast = () => {}; c.renderOrder = 15; o.add(c); return c; }) }; m.lit.set(x.b.label, lamps); } if (lamps) { const u = lamps.shine.uniforms.on; u.value += ((on ? 1.6 : 0) - u.value) * (1 - Math.exp(-dt * 12)); lamps.list.forEach((c) => { c.visible = u.value > 0.02; }); } }
   }
   function gather(dt) {
     const m = made; const was = m.k; if (running && m.to != null) { const d = m.to - m.k; m.k += Math.sign(d) * Math.min(Math.abs(d), dt * m.pace); } m.going = m.a.set(m.k); const mid = m.a.box.getCenter(new THREE.Vector3()); if (m.k < 0.9) mid.lerp(m.all.getCenter(new THREE.Vector3()), 1 - m.k / 0.9); room.hold(mid, (0.8 + 0.2 * m.k) * (room.camera.position.distanceTo(mid) / 9) ** 1.3);
-    if (m.program && m.k === 1) work(m, dt);
-    if (m.k > 0.93 && !m.seen) { m.seen = true; room.fly(room.seeing(m.a.box, [-0.5, 0.62, 1], 0.72), false, 1900); } return was !== m.k || Boolean(m.program?.going);
+    if (m.program) work(m, dt);
+    if (m.k > 0.93 && !m.seen) { m.seen = true; look(1900); } return was !== m.k || Boolean(m.program?.going);
   }
 
   await room.warm?.().catch(() => {}); if (gone) { room.dispose(); return null; }
@@ -295,7 +297,9 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, shy
     /** ``t``: to this moment, ``pace``: how fast, ``going``: on or held. */
     clock(how) { if (made?.program) Object.assign(made.program, how); room.wake(); },
     /** How far the whole is together, 0 to 1, by hand. */
-    together(k) { if (!made) return; made.to = null; made.k = Math.min(1, Math.max(0, k)); room.wake(); },
+    together(k) { if (!made) return; made.to = null; made.k = Math.min(1, Math.max(0, k)); if (made.seen && made.k < 0.8) { made.seen = false; look(900); } room.wake(); },
+    /** The words below the whole take this many points of the window: it stands clear of them, unless a hand has moved the camera. */
+    clear(px) { if (!made || Math.abs(px - made.words) < 6) return; made.words = px; if (!room.touched) look(900); room.wake(); },
     view: (name) => room.fly(see(VIEWS[name])),
     /** ``does``: what HS says a part without a motion does at the volts turned to (runs, holds, beyond, off, may die), null where nobody turns.
      * ``volts``: turned to, null for what the supply gives; ``slow``: how fast the clock runs, 1 as it is. */

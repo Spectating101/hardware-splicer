@@ -3,11 +3,18 @@
 export const partName = (m) => m.name.split(/:| \(|, /)[0];
 export const partKey = (device, id) => `${device}/${id}`;
 
+/** An amount of current as a person says it: 1.09, 0.46, 0.0035. */
+export const short = (a) => Number(a >= 0.1 ? a.toFixed(2) : a.toPrecision(2));
+/** "up to 1.1 A", or "0.46 to 1.09 A by model" where the most it gives or takes is another one on each model seen; "" where nobody has said it. */
+export function amps({ a_peak: peak, a_max: most, a } = {}) {
+  const top = peak ?? most; if (Array.isArray(top) && top[0] !== top.at(-1)) return `${short(top[0])} to ${short(top.at(-1))} A by model`;
+  const one = [top ?? a].flat().at(-1); return one != null ? `up to ${short(one)} A` : "";
+}
+
 /** "12 to 24 V, up to 1.1 A": the figures of a map, or "" where it has none. */
-export function figures({ v, a_peak: peak, a_max: most, a } = {}) {
+export function figures({ v, ...rest } = {}) {
   const volts = Array.isArray(v) ? (v[0] === v.at(-1) ? `${v[0]} V` : `${v[0]} to ${v.at(-1)} V`) : v != null ? `${v} V` : "";
-  const amps = peak ?? most ?? (Array.isArray(a) ? a.at(-1) : a);
-  return [volts, amps != null ? `up to ${amps} A` : ""].filter(Boolean).join(", ");
+  return [volts, amps(rest)].filter(Boolean).join(", ");
 }
 
 /** The first sentence of what HS says, whole: what makes it uncertain often stands behind a semicolon. What is missing and how it was reckoned stands under Joins. */
