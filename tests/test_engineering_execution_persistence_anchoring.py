@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 
+from hardware_splicer import route_table
 from hardware_splicer.engineering_execution_anchored_api import _anchored_base_plan
 from hardware_splicer.engineering_plan_store import save_engineering_plan
 from hardware_splicer.product_api import create_product_app
@@ -37,7 +38,7 @@ def test_canonical_product_uses_anchored_execution_save_endpoint(tmp_path) -> No
     app = create_product_app(ProjectStore(tmp_path / "projects"))
     routes = [
         route
-        for route in app.routes
+        for route in route_table.every(app)
         if getattr(route, "path", None)
         == "/v1/engineering/execution/evidence/save"
     ]

@@ -19,6 +19,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 
+from . import route_table
 from .ai_project_conversation_api import create_ai_project_conversation_router
 from .ai_project_orchestrator_api import create_ai_project_orchestrator_router
 from .ai_project_repair_api import create_ai_project_repair_router
@@ -99,7 +100,7 @@ def _include_anchored_execution_surface(app: FastAPI, store: ProjectStore) -> No
     app.include_router(router)
     existing = [
         route
-        for route in app.routes
+        for route in route_table.every(app)
         if getattr(route, "path", None) == ENGINEERING_EXECUTION_SAVE_PATH
     ]
     if existing:

@@ -11,7 +11,7 @@ from fastapi.responses import HTMLResponse, Response
 from fastapi.testclient import TestClient
 from starlette.routing import Mount
 
-from hardware_splicer import front_door
+from hardware_splicer import front_door, route_table
 from hardware_splicer.product_api import create_product_app
 from hardware_splicer.project_store import ProjectStore
 
@@ -32,9 +32,9 @@ def no_names(monkeypatch):
 
 def routes(app):
     """(method, path) of everything the app answers to, with something in the place of each {name}."""
-    for r in app.routes:
+    for r in route_table.every(app):
         path = re.sub(r"\{[^}]*\}", "a", r.path)
-        if isinstance(r, Mount):
+        if isinstance(getattr(r, "original_route", r), Mount):
             yield "GET", f"{path}/index.html"
         for method in getattr(r, "methods", None) or ():
             yield method, path
@@ -64,8 +64,14 @@ def ask(app, method, path, *, server=("127.0.0.1", PORT), scheme="http", **heade
 
 def test_the_door_stands_before_everything_the_app_has(app):
     assert app.user_middleware[0].cls is front_door.FrontDoor
-    walked = list(routes(app))
-    assert len(walked) > 300 and ("POST", "/v1/builds/a/session/say") in walked and ("GET", "/v1/builds/a/session/stream") in walked
+    walked = set(routes(app))
+    assert ("POST", "/v1/builds/a/session/say") in walked and ("GET", "/v1/builds/a/session/stream") in walked
+
+
+def test_the_walk_misses_no_route_the_app_tells_of(app):
+    told = {(method.upper(), re.sub(r"\{[^}]*\}", "a", path)) for path, ways in app.openapi()["paths"].items() for method in ways if method in ("get", "put", "post", "delete", "patch", "head", "options", "trace")}
+    walked = set(routes(app))
+    assert len(told) > 300 and not told - walked, sorted(told - walked)[:10]
 
 
 def test_a_foreign_name_or_page_is_refused_by_the_real_app_on_every_route(app):
