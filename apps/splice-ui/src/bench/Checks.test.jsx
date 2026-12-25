@@ -48,7 +48,15 @@ describe("buying it finished", () => {
   it("shows the product with its page, its price and what it lacks", () => {
     render(<BuyInstead answer={{ state: "answered", found: [{ item: "Bench supply 30 V 5 A", link: "https://shop.example/1", ntd: 1290, does: "part", lacks: "no plug for the phone.", seen: true }] }} />);
     expect(screen.getByRole("link", { name: "Bench supply 30 V 5 A" })).toHaveAttribute("href", "https://shop.example/1");
-    expect(screen.getByTestId("buy-instead")).toHaveTextContent("NT$1,290. Does a part of it. It lacks: no plug for the phone.");
+    expect(screen.getByTestId("buy-instead")).toHaveTextContent("NT$1,290. Does a part of the job. It lacks: no plug for the phone.");
+  });
+  it("sets the finished product, with delivery, beside a rough sum of building", () => {
+    render(<BuyInstead answer={{ answer: "buy", need: "Water the plants while away", says: "It costs less.", build_ntd: 860, build_counts: "9 parts, 3 sellers.", found: [{ item: "Watering timer", link: "https://shop.example/2", ntd: 580, delivery_ntd: 50, does: "all", lacks: "one outlet, not two", seen: true }] }} />);
+    const said = screen.getByTestId("buy-instead");
+    expect(said).toHaveTextContent("Best bought finished");
+    expect(said).toHaveTextContent("What it is for: Water the plants while away");
+    expect(said).toHaveTextContent("NT$630 with delivery. Does the job. It lacks: one outlet, not two.");
+    expect(said).toHaveTextContent("Building it: about NT$860, a rough count (9 parts, 3 sellers).");
   });
 });
 

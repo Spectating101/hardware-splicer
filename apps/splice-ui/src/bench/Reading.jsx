@@ -36,14 +36,16 @@ export function SecondReader({ build }) {
 }
 
 const ANSWER = { salvage: "Best made from what you have", buy: "Best bought finished", build: "Has to be built" };
-const DOES = { all: "Does all of it", part: "Does a part of it", none: "Does not do it" };
+const DOES = { all: "Does the job", part: "Does a part of the job", none: "Does not do it" };
+const ntd = (n) => `NT$${Math.round(n).toLocaleString("en-US")}`;
 
 /** The finished products somebody looked at instead of building this. HS saw page and price; what it does is the word of whoever designed this. */
 export function BuyInstead({ answer }) {
   if (!answer?.found?.length && !answer?.answer) return null;
-  return <section data-testid="buy-instead"><h3>{ANSWER[answer.answer] ?? "Or buy it finished"}</h3>{answer.says && <p>{answer.says}</p>}<ul className="bd-missing">{answer.found.map((f) => <li key={f.link ?? f.item}>
-    <strong>{f.link ? <a href={f.link} target="_blank" rel="noreferrer">{f.item}</a> : f.item}{f.ntd ? `, NT$${Math.round(f.ntd).toLocaleString("en-US")}` : ""}.</strong>{" "}
+  return <section data-testid="buy-instead"><h3>{ANSWER[answer.answer] ?? "Or buy it finished"}</h3>{answer.need && <p>What it is for: {answer.need}</p>}{answer.says && <p>{answer.says}</p>}<ul className="bd-missing">{answer.found.map((f) => <li key={f.link ?? f.item}>
+    <strong>{f.link ? <a href={f.link} target="_blank" rel="noreferrer">{f.item}</a> : f.item}{f.ntd ? `, ${ntd(f.ntd + (f.delivery_ntd ?? 0))}${f.delivery_ntd ? " with delivery" : ""}` : ""}.</strong>{" "}
     <span>{DOES[f.does] ?? "What it does is not said"}{f.lacks ? `. It lacks: ${f.lacks.replace(/\.$/, "")}` : ""}.{f.seen ? "" : ` HS has not seen it: ${f.why}.`}</span></li>)}</ul>
+    {answer.build_ntd && <p>Building it: about {ntd(answer.build_ntd)}, a rough count{answer.build_counts ? ` (${answer.build_counts.replace(/\.$/, "")})` : ""}.</p>}
     <p className="bd-quiet">What it does is the word of whoever designed this. You decide.</p></section>;
 }
 

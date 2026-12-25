@@ -189,11 +189,14 @@ def outline(value: Any, depth: int = 0) -> list[str]:
 
 
 def offer(r: Any) -> str | None:
-    """A shop's product on one line: price, name, page."""
+    """A shop's product on one line: price, delivery, name, page; where the price goes by variant, the cheapest of them on a second line."""
     if not isinstance(r, dict) or not isinstance(r.get("ntd"), list) or not r.get("page"):
         return None
     low, high = min(r["ntd"]), max(r["ntd"])
-    return f"NT${low:g}{f' to {high:g}' if high > low else ''}  {r.get('name')}  {r['page']}" + ("  SOLD OUT" if r.get("stock") == 0 else "")
+    brings = f" + {float(r['delivery_ntd']):g} delivery" if r.get("delivery_ntd") else ""
+    kinds = sorted((v for v in r.get("variants") or [] if v.get("ntd")), key=lambda v: v["ntd"])[:6] if high > low else []
+    return (f"NT${low:g}{f' to {high:g}' if high > low else ''}{brings}  {r.get('name')}  {r['page']}" + ("  SOLD OUT" if r.get("stock") == 0 else "")
+            + ("\n    by variant: " + "; ".join(f"{v['name']} NT${v['ntd']:g}" for v in kinds) if kinds else ""))
 
 
 def say_price(o: dict[str, Any]) -> list[str]:

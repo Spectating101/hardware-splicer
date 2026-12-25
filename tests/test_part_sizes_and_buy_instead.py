@@ -71,6 +71,12 @@ def test_a_finished_product_counts_once_hs_saw_its_page_and_price():
     assert _look({**SUPPLY, "unit_price_ntd": 200}, checks=SEEN)["state"] == "unseen"  # another price than the page asks
     assert _look({**SUPPLY, "does": "surely"}, checks=SEEN)["state"] == "unseen"
     assert buy_instead.point(_look({**SUPPLY, "does": "part", "lacks": "no plug for the phone"}, checks=SEEN), None) is None
+    assert "no more than building" not in point["next"]
+    tie = buy_instead.point(_look(SUPPLY, checks={SUPPLY["source"]: {**SEEN[SUPPLY["source"]], "delivery_ntd": 60.0}}), 960)
+    assert "NT$960 with delivery" in tie["says"] and "no more than building" in tie["next"]  # a tie goes to buying
+    rough = buy_instead.look({"buy_instead": {"need": "feed it", "answer": "build", "build_ntd": 1000, "found": [SUPPLY]}}, {}, SEEN)
+    assert rough["need"] == "feed it" and "about NT$1,000" in buy_instead.point(rough, None)["says"]
+    assert buy_instead.look({"buy_instead": {"build_ntd": "cheap", "found": [SUPPLY]}}, {}, SEEN)["build_ntd"] is None
     none = buy_instead.point(_look(), None)
     assert not none["blocks"] and "bench supply" in none["says"]
     for odd in ("yes", [], {"found": "none"}, {"found": ["a"], "searched": 3}):
