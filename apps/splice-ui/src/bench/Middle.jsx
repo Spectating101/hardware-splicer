@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { cardUrl, getPlayback, modelUrl, pictureUrl } from "./buildsApi.js";
+import { cardUrl, getPlayback, modelUrl, pictureUrl, readWords } from "./buildsApi.js";
 import { FittedPicture } from "./FittedPicture.jsx";
 import { Ways } from "./Frame.jsx";
 import { Enlarged } from "./Gallery.jsx";
@@ -12,7 +12,8 @@ const ModelViewer3D = lazy(() => import("./ModelViewer3D.jsx"));
 const CadEditor = lazy(() => import("./CadEditor.jsx"));
 const Running = lazy(() => import("../running/Running.jsx"));
 const EXPLODED = /explode|pulled.?apart/i;
-const RUNS = /_running\.glb$/i; // the model with what moves in bodies of its own; it is for the running view and in no list
+const RUNS = /_(running|live)\.glb$/i; // the model with what moves in bodies of its own; it is for the running view and in no list
+const LIVE = /_live\.glb$/i; // its scene acts by itself and asks HS, so it needs no kept run
 
 /** The work itself: the model in the colours of where its parts come from, pulled apart, its pictures, its wiring, or SolidCraft on it. */
 export function Middle({ build, made, pictures, show, paint, onPick, onUnits, onSaved, howFar, source, want, look, leads, wide, onWide }) {
@@ -31,6 +32,7 @@ export function Middle({ build, made, pictures, show, paint, onPick, onUnits, on
   const [running, setRunning] = useState(false);
   useEffect(() => { const stop = new AbortController(); setPlay(null); if (models.length) getPlayback(build.id, stop.signal).then((p) => setPlay(p?.ran && p.runs?.length && !p.broke ? p : null)).catch(() => {}); return () => stop.abort(); }, [build.id, models.length]); // an engine from before this has none
   const stop = useCallback(() => setRunning(false), []);
+  const lives = every.some((m) => LIVE.test(m.path));
   const [at, setAt] = useState(0);
   const [large, setLarge] = useState(false);
   const [pieces, setPieces] = useState(null);
@@ -54,7 +56,7 @@ export function Middle({ build, made, pictures, show, paint, onPick, onUnits, on
     <>
       <div className="dk-bar">
         <Ways ways={ways} at={way} onPick={setWay} />
-        {play && <button type="button" className="wb-btn dk-run" onClick={() => setRunning(true)}><Icon name="play" size={13} />Running</button>}
+        {(play || lives) && <button type="button" className="wb-btn dk-run" onClick={() => setRunning(true)}><Icon name="play" size={13} />Running</button>}
         {(way === "3d" || way === "apart") && <Ways ways={[["looks", "As it looks"], ...(covers > 0 ? [["inside", "Inside"]] : []), ["from", "By source"]]} at={inside ? "inside" : plain ? "looks" : "from"} onPick={setAsked} />}
         {way !== "pictures" && way !== "wiring" && way !== "edit" && models.length > 1 && <select aria-label="Show another part of it" value={model.path} onChange={(e) => { setPath(e.target.value); setPieces(null); }}>
           {made.project ? models.map((m) => <option key={m.path} value={m.path}>{m.name}</option>) : modelGroups(made.files.filter((f) => f.shows)).map((g) => <optgroup key={g.group} label={g.group}>{g.models.map((f) => <option key={f.path} value={f.path}>{f.name}</option>)}</optgroup>)}</select>}
@@ -69,7 +71,7 @@ export function Middle({ build, made, pictures, show, paint, onPick, onUnits, on
       {way === "pictures" && <div className="bd-caption"><p aria-live="polite">{now.caption}</p>{pictures.length > 1 && <span>{at + 1} of {pictures.length}</span>}</div>}
       {way === "pictures" && pictures.length > 1 && <ul className="bd-strip" aria-label="Pictures">{pictures.map((p, i) => <li key={p.path}><button type="button" aria-label={p.caption || `Picture ${i + 1}`} aria-current={i === at ? "true" : undefined} onClick={() => setAt(i)}><img src={cardUrl(build.id, p.path)} alt="" loading="lazy" /></button></li>)}</ul>}
       {way !== "edit" && <p className="dk-says">{(way === "3d" || way === "apart") && !plain && !(source?.share > 0) && <strong>{source?.knows ? "Nothing in it is known to come out of an old device. " : "HS does not know yet which part comes from where. "}</strong>}{says}{inside ? " Covers are drawn as clear glass." : ""} Nothing has been built.{look ? ` The draft after round ${look.round}; it can still change.` : ""}</p>}
-      {running && play && createPortal(<Suspense fallback={null}><Running url={modelUrl(build.id, (every.find((m) => RUNS.test(m.path)) ?? best).path)} play={play} title={build.title} onClose={stop} /></Suspense>, document.body)}
+      {running && (play || lives) && createPortal(<Suspense fallback={null}><Running url={modelUrl(build.id, (every.find((m) => RUNS.test(m.path)) ?? best).path)} play={play} ask={readWords} title={build.title} onClose={stop} /></Suspense>, document.body)}
       {large && <Enlarged src={pictureUrl(build.id, now.path)} caption={now.caption} onClose={() => setLarge(false)} onStep={pictures.length > 1 ? step : undefined} count={`${at + 1} of ${pictures.length}`} />}
     </>
   );

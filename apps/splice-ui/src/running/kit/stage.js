@@ -4,8 +4,9 @@
  */
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { BloomEffect, EffectComposer, EffectPass, RenderPass, SMAAEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect } from "postprocessing";
+import { gatherer, shiftOf } from "../../bench/gather.js";
 import { drawnBySoftware } from "../../bench/studio.js";
+import { Picture } from "./picture.js";
 
 let spotted = null;
 /** A soft round light. */
@@ -16,8 +17,8 @@ export function spot() { if (spotted) return spotted; const c = document.createE
 export function stageOf(el) {
   const soft = drawnBySoftware(); const small = el.clientWidth < 760; const clock = { value: 0 }; const lamp = { value: new THREE.Color(0.55, 0.85, 1.15) };
   const renderer = new THREE.WebGLRenderer({ antialias: soft, powerPreference: "high-performance" });
-  const gl = renderer.getContext(); const told = gl.getExtension("WEBGL_debug_renderer_info"); const weak = /intel|mali|adreno/i.test(String(told ? gl.getParameter(told.UNMASKED_RENDERER_WEBGL) : ""));
-  let fine = soft ? 0.5 : Math.min(window.devicePixelRatio || 1, weak ? 0.85 : 1.75); renderer.setPixelRatio(fine);
+  const own = window.devicePixelRatio || 1; const fine = Math.max(1, Math.min(own, 2)); let ratio = soft ? 0.5 : fine; // never coarser than the screen; only a processor that draws every point itself takes fewer, and only while something moves
+  renderer.setPixelRatio(ratio);
   renderer.shadowMap.enabled = !soft; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
   el.append(renderer.domElement);
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x040506); scene.fog = new THREE.Fog(0x040506, 11, 24);
@@ -34,18 +35,21 @@ const inside = new THREE.PointLight(0xffe2bd, 1.5, 2.6, 1.6); inside.position.se
 scene.add(key, key.target, rim);
 const alarm = new THREE.PointLight(0xff2a1c, 0, 9, 1.7); alarm.position.set(0.3, 3.2, 1.6); scene.add(alarm);
 
-let composer = null; let bloom = null;
-if (!soft) {
-  composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: 0 });
-  composer.addPass(new RenderPass(scene, camera));
-  bloom = new BloomEffect({ luminanceThreshold: 1.0, luminanceSmoothing: 0.3, intensity: 0.95, radius: 0.72, mipmapBlur: true });
-  composer.addPass(new EffectPass(camera, bloom, new SMAAEffect(), new VignetteEffect({ darkness: 0.62, offset: 0.2 }), new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC })));
-} else renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  const picture = soft ? null : new Picture(renderer, scene, camera, null, { film: 1, corner: 0.62, glow: [0.62, 0.72, 1.0] }); const average = soft ? gatherer(renderer) : null;
+  renderer.toneMapping = soft ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
 renderer.toneMappingExposure = 1.15;
 
   if (soft) { scene.environment = null; rim.visible = inside.visible = false; key.castShadow = false; scene.add(new THREE.HemisphereLight(0xaec4e0, 0x1a1c20, 0.9)); }
-  let red = 0; let held = false; let shade = 0; let late = 0; let going = null;
-  const size = () => { const [w, h] = [el.clientWidth || 1, el.clientHeight || 1]; renderer.setSize(w, h); composer?.setSize(w, h); camera.aspect = w / h; camera.setViewOffset(w, h, 0, small ? 60 : 26, w, h); camera.updateProjectionMatrix(); };
+  let red = 0; let held = false; let shade = 0; let late = 0; let every = 0.16; let going = null; let quiet = 0; const seen = { p: new THREE.Vector3(), was: new THREE.Vector3(9, 9, 9), eye: new THREE.Vector3() };
+  const low = small ? 60 : 26; const size = () => { const [w, h] = [el.clientWidth || 1, el.clientHeight || 1]; quiet = 0; renderer.setPixelRatio(ratio); renderer.setSize(w, h); picture?.size(w, h, ratio, low); camera.aspect = w / h; camera.setViewOffset(w, h, 0, low, w, h); camera.updateProjectionMatrix(); };
+  /** How many points of the screen the picture has shifted since the last one. */
+  const shift = () => { const p = seen.p.copy(controls.target).project(camera); const d = Math.hypot(p.x - seen.was.x, p.y - seen.was.y) * el.clientWidth * ratio * 0.5 + camera.position.distanceTo(seen.eye) * 160; seen.was.copy(p); seen.eye.copy(camera.position); return d; };
+  /** Without a graphics card: coarse while it moves; at rest at full size, and gathered. */
+  const plainly = () => {
+    if (quiet < 2) { if (ratio !== 0.5) { ratio = 0.5; const q = quiet; size(); quiet = q; } renderer.render(scene, camera); return; }
+    const n = quiet - 2; if (n >= 8) return; if (!n) { ratio = 1; size(); quiet = 2; }
+    const [w, h] = [el.clientWidth, el.clientHeight]; const [x, y] = shiftOf(n); camera.setViewOffset(w, h, x, low + y, w, h); renderer.render(scene, camera); average.add(n); average.show(); camera.setViewOffset(w, h, 0, low, w, h);
+  };
   const watch = new ResizeObserver(size); watch.observe(el); size();
   controls.addEventListener("start", () => { going = null; });
   return {
@@ -55,21 +59,24 @@ renderer.toneMappingExposure = 1.15;
     shadows() { renderer.shadowMap.needsUpdate = true; },
     /** To a place ([[camera], [target]]), at once or flown. A narrow window stands further back. */
     fly(to, now = false, at = performance.now()) { const [p, q] = to.map((v) => new THREE.Vector3(...v)); p.sub(q).multiplyScalar(Math.max(1, 1.62 / camera.aspect)).add(q); if (now) { going = null; camera.position.copy(p); controls.target.copy(q); } else going = { from: [camera.position.clone(), controls.target.clone()], to: [p, q], at }; },
-    /** One picture. ``drift``: nobody has touched it, so it turns a little by itself. */
-    step(dt, now, drift) {
+    /** Something else than time or the eye has changed: a picture at rest is begun anew. */
+    wake() { quiet = 0; renderer.shadowMap.needsUpdate = true; },
+    /** One picture. ``drift``: nobody has touched it, so it turns a little by itself. ``held``: the clock stands, so the picture comes to rest and is gathered. */
+    step(dt, now, drift, held_ = false) {
       clock.value += dt; red *= Math.exp(-dt * 0.75); alarm.intensity = 14 * red + (held ? 0.8 : 0);
       { const q = Math.min(1, red * 1.3); lamp.value.setRGB(0.55 + 0.85 * q, 0.85 - 0.72 * q, 1.15 - 1.05 * q); key.color.setRGB(1 - 0.35 * q, 0.925 - 0.66 * q, 0.823 - 0.64 * q); rim.color.setRGB(0.56 + 0.44 * q, 0.72 - 0.6 * q, 1 - 0.85 * q); }
       if (going) { const k = Math.min(1, (now - going.at) / 1100); const e = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2; camera.position.lerpVectors(going.from[0], going.to[0], e); controls.target.lerpVectors(going.from[1], going.to[1], e); if (k === 1) going = null; }
       else if (drift) camera.position.sub(controls.target).applyAxisAngle(new THREE.Vector3(0, 1, 0), Math.cos(clock.value * 0.16) * 0.0011).add(controls.target);
-      controls.update(); if ((shade += dt) > 0.16) { shade = 0; renderer.shadowMap.needsUpdate = true; }
-      if (composer) composer.render(dt); else renderer.render(scene, camera);
+      controls.update(); if ((shade += dt) > every) { shade = 0; renderer.shadowMap.needsUpdate = true; }
+      const moved = shift(); quiet = held_ && moved < 0.01 ? quiet + 1 : 0;
+      if (picture) picture.paint(moved, quiet > 1); else plainly();
     },
-    /** The machine draws too slowly: fewer points, until it keeps up. */
-    ease(ms) { late = late * 0.95 + ms * 0.05; if (!soft && late > 24 && fine > 0.62 && clock.value > 2) { fine = Math.max(0.6, fine * 0.88); renderer.setPixelRatio(fine); size(); late = 16; } },
+    /** The machine draws too slowly: the shadows follow less often. The sharpness is never touched. */
+    ease(ms) { late = late * 0.95 + ms * 0.05; if (late > 30 && clock.value > 2) every = 0.5; },
     mat: () => mat(scene), dust: () => { if (!soft) dust(scene, clock, lamp); }, plain: (root, keep) => { if (soft) plain(root, keep); }, size,
     /** Where a place of the scene is in the window. */
     where(v) { const p = v.clone().project(camera); return [((p.x + 1) / 2) * el.clientWidth, ((1 - p.y) / 2) * el.clientHeight, p.z < 1]; },
-    dispose() { watch.disconnect(); controls.dispose(); scene.traverse((o) => { o.geometry?.dispose?.(); for (const x of [o.material].flat()) { if (!x) continue; for (const v of Object.values(x)) if (v?.isTexture && v !== spotted) v.dispose(); x.dispose?.(); } }); composer?.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); },
+    dispose() { watch.disconnect(); controls.dispose(); scene.traverse((o) => { o.geometry?.dispose?.(); for (const x of [o.material].flat()) { if (!x) continue; for (const v of Object.values(x)) if (v?.isTexture && v !== spotted) v.dispose(); x.dispose?.(); } }); picture?.dispose(); average?.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); },
   };
 }
 

@@ -18,3 +18,4 @@
 .rn-key { list-style: none; margin: 0; padding: 0; display: flex; gap: 13px; flex-wrap: wrap; color: #a3afbc; font-size: 12px; } .rn-key i { display: inline-block; width: 14px; height: 4px; margin: 0 6px 3px 0; border-radius: 2px; }
 .rn-true { position: absolute; left: 0; right: 0; bottom: 8px; margin: 0; padding: 0 20px; color: #8a96a3; font-size: 12px; line-height: 1.35; text-align: center; pointer-events: none; }
 @media (max-width: 760px) { .rn-read { left: 16px; top: 14px; max-width: 250px; } .rn-read p { font-size: 13px; } .rn-close { right: 10px; top: 10px; } .rn-bar { bottom: 62px; width: calc(100vw - 16px); padding: 9px 10px; } .rn-slow, .rn-clock, .rn-key { display: none; } .rn-views { margin: 0; padding: 0; } .rn button { padding: 6px 8px; } }
+.rn-read[hidden] { display: none; }

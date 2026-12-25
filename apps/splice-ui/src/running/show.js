@@ -8,16 +8,18 @@ import { stageOf } from "./kit/stage.js";
 import { opening, over, pace } from "./kit/story.js";
 import * as plain from "./stages/plain.js";
 
-/** Free-hand stagings, by the name the model gives itself (``extras.stage``). */
-export const STAGES = { "test-box": () => import("./stages/testBox.js") };
+/** Free-hand stagings, by the name the model gives itself (``extras.stage``). One with ``mount`` acts by itself on a stage of its own; every other is built on the common stage and follows HS's simulation. */
+export const STAGES = { "test-box": () => import("./stages/testBox.js"), "slim-deck": () => import("./stages/slimDeck/scene.js") };
 
-/** {about, runs, choose, play, speed, view, casing, sound, dispose, time}. ``tell`` hears once a picture: {t, seconds, run, pace, big, small, over, places}. */
-export async function show(el, { url, play, tell = () => {}, still = false, zUp = true }) {
+/** {about, runs, choose, play, speed, view, casing, sound, dispose, time}. ``play``: HS's simulation, ``ask``: how HS is asked (buildsApi.readWords). ``tell`` hears once a picture: {t, seconds, run, pace, big, small, over, places}. */
+export async function show(el, { url, play, ask, tell = () => {}, still = false, zUp = true }) {
+  const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+  const gltf = await loader.loadAsync(url); const json = gltf.parser.json; const extras = json.asset?.extras ?? {};
+  const staging = await (STAGES[extras.stage]?.() ?? plain);
+  if (staging.mount) return staging.mount(el, { model: gltf, extras, ask, zUp }); // it brings its own words and keys: {alone: true, dispose}
+  if (!play?.runs?.length) throw new Error("HS has kept no run of this design, so there is nothing to show.");
   const stage = stageOf(el); let gone = false;
   try {
-    const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
-    const gltf = await loader.loadAsync(url); const json = gltf.parser.json;
-    const staging = await (STAGES[json.asset?.extras?.stage]?.() ?? plain);
     const own = (o) => { for (let x = o; x; x = x.parent) { const i = gltf.parser.associations.get(x)?.nodes; if (i != null && json.nodes[i].mesh != null) return json.nodes[i]; } return { name: o.name }; };
     const bodies = new Map(); const world = new THREE.Group(); stage.scene.add(world); world.add(gltf.scene); if (zUp) gltf.scene.rotation.x = -Math.PI / 2; // the app hands models out standing on their z
     world.updateMatrixWorld(true);
@@ -32,7 +34,7 @@ export async function show(el, { url, play, tell = () => {}, still = false, zUp 
     const click = (k = 0) => { if (!audio) return; const n = audio.createBufferSource(); const b = audio.createBuffer(1, 2200, audio.sampleRate); const d = b.getChannelData(0); for (let i = 0; i < d.length; i += 1) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / 130) + 0.5 * Math.sin(i * 0.19) * Math.exp(-i / 420); n.buffer = b; const g = audio.createGain(); g.gain.value = 0.55; const p = audio.createStereoPanner(); p.pan.value = -0.1 + 0.15 * k; n.connect(g).connect(p).connect(audio.destination); n.start(); };
     const ctx = { stage, world, scale, bodies, play, clock: stage.clock, click, mm: (x, y, z) => new THREE.Vector3(x / 1000, z / 1000, -y / 1000), each: (n, f) => bodies.get(n)?.meshes.forEach(f), show: (n, on) => { const b = bodies.get(n); if (b) b.root.visible = on; }, run: () => play.runs[time.run], index: () => time.run };
     const set = staging.build(ctx); const runs = staging.about.runs(play);
-    const choose = (i) => { time.run = i; time.t = opening(play.runs[i]); time.wait = 0; set.begin(); stage.shadows(); };
+    const choose = (i) => { time.run = i; time.t = opening(play.runs[i]); time.wait = 0; set.begin(); stage.wake(); };
     const view = (name, hand = true) => { time.seen = name; if (hand) time.touched = name !== "whole"; stage.fly(set.view(name), false, clockNow()); };
     let virtual = null; const clockNow = () => virtual ?? performance.now(); const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     stage.controls.addEventListener("start", () => { time.touched = true; });
@@ -42,7 +44,7 @@ export async function show(el, { url, play, tell = () => {}, still = false, zUp 
       if (time.t > run.seconds) { time.t = run.seconds; time.wait += dt; if (time.playing && time.wait > (story ? 0.45 : 1.1)) choose((time.run + 1) % play.runs.length); }
       const said = set.apply(time.t, dt); set.frame(time.playing ? dt : 0, p);
       if (story && !calm) { const to = set.eye(time.t); if (to !== time.seen) view(to, false); }
-      stage.step(dt, now, story && !calm); tell({ t: time.t, seconds: run.seconds, run: time.run, pace: p * time.speed, playing: time.playing, seen: time.seen, places: set.names.map(([text, v]) => [text, ...stage.where(v)]), ...said });
+      stage.step(time.playing ? dt : 0, now, time.playing && story && !calm, !time.playing); tell({ t: time.t, seconds: run.seconds, run: time.run, pace: p * time.speed, playing: time.playing, seen: time.seen, places: set.names.map(([text, v]) => [text, ...stage.where(v)]), ...said });
     };
     let before = performance.now(); let raf = 0;
     const tick = (now) => { if (gone) return; raf = requestAnimationFrame(tick); if (virtual != null || document.hidden) { before = now; return; } const dt = Math.min(0.05, (now - before) / 1000); stage.ease(now - before); before = now; frame(dt, now); };
@@ -50,7 +52,7 @@ export async function show(el, { url, play, tell = () => {}, still = false, zUp 
     if (still) frame(0.016, before); else raf = requestAnimationFrame(tick);
     return {
       about: staging.about, runs, time, choose, view, names: set.names.map(([text]) => text),
-      play: (on) => { time.playing = on; }, speed: (x) => { time.speed = x; }, casing: set.casing, sound: (on) => { audio?.close(); audio = on ? new AudioContext() : null; },
+      play: (on) => { time.playing = on; }, speed: (x) => { time.speed = x; }, casing: (on) => { set.casing(on); stage.wake(); }, sound: (on) => { audio?.close(); audio = on ? new AudioContext() : null; },
       /** For a clip: one picture on a clock of its own. */
       step: (dt) => { virtual ??= performance.now(); virtual += dt * 1000; frame(dt, virtual); },
       dispose() { gone = true; cancelAnimationFrame(raf); audio?.close(); stage.dispose(); },
