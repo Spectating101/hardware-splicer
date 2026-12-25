@@ -52,7 +52,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `donor.interface_contract` | 285 | 2 | product | TMRC | (no description) |
 | `keyboard_splice_handoff` | 280 | 2 | research | - | Canonical HS MachineProject handoff for subtractive PCB reuse. All model-generated content remains proposed/declared. A geometry or copper island result can NEVER be used alone to grant physical autho... |
 | `integrations.qwen_salvage_resolver` | 274 | 1 | product | TMRC | Qwen salvage mapping — LLM reads parts like a human; catalog is the validated menu. |
-| `splice_joins` | 270 | 9 | product | TMRC | What the parts taken out of old devices still need in this project, who there could give it, and whether that fits. Reads the project's own splice record and the maps; every verdict is ``splice_ask``'... |
+| `splice_joins` | 270 | 10 | product | TMRC | What the parts taken out of old devices still need in this project, who there could give it, and whether that fits. Reads the project's own splice record and the maps; every verdict is ``splice_ask``'... |
 | `spi_model_execution_contract` | 267 | 5 | research | - | Audit contract for vendor-model-backed SPI simulation executions. The contract deliberately does not run IBIS or Verilog itself. It defines what an engine must prove to earn *modeled* verification cre... |
 | `spi_bound_engine_runner` | 260 | 2 | research | - | Fail-closed execution boundary for captured SPI vendor models. This runner closes the gap between immutable capture manifests and the model-result audit contract. It materializes only hash-bound model... |
 | `spi_virtual_model_campaign` | 255 | 8 | research | - | Plan the vendor-model-backed SPI verification campaign without fabricating results. |
