@@ -83,6 +83,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `golden_intakes` | 35 | 2 | research | - | Golden intake compile manifest for engine CI. |
 | `text_safety` | 26 | 0 | product | TMRC | Small checks on text a person types, shared by the planners that accept it. |
 | `suite_failure` | 25 | 0 | product | TMRC | A failure of a job's suite that also says where to look, how far off it is and what would pass. It is a plain string everywhere a failure was one before (a verdict, a log, a comparison); ``hs-job chec... |
+| `route_table` | 19 | 3 | product | MRC | Every route an app answers to, with its whole path. Older FastAPI copied the routes of an included router into ``app.routes``; newer FastAPI keeps the router there as one node without a path. Whoever ... |
 | `file_integrity` | 9 | 0 | product | TMRC | File digests for on-disk engineering artifacts. |
 | `builds_api` (plumbing) | 361 | 10 | product | MRC | ``/v1/builds``: start a build, follow it, and take away what it made. Logic lives in ``builds``. |
 | `engineering_plan_store` (plumbing) | 358 | 5 | product | TMRC | Persistence helpers for enriched guided engineering plans. |
