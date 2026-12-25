@@ -384,7 +384,7 @@ def _bodies(job: Path, most: int = 160) -> list[str]:
 def review(path: Path | str, anyway: bool = False) -> dict[str, Any]:
     """Write the next pack and its question. Refused while a finding of the last reading has no answer, and while the design as it is
     now fails HS's own suite: that reading would be void as soon as the failure is mended (``anyway`` writes it all the same)."""
-    from . import agent_job_checks as checks, machine_agent_loop as al
+    from . import agent_job_checks as checks, machine_agent_loop as al, not_finished
 
     checks.use_cache()
     job = aj.folder(path)
@@ -423,7 +423,7 @@ def review(path: Path | str, anyway: bool = False) -> dict[str, Any]:
             said += [f"## {f['id']}{' (blocking)' if f['blocking'] else ''}: {f['where']}", "", f["claim"], "", f"The designer: **{f['answer']['is'].replace('_', ' ')}**. {f['answer']['why']}", ""]
         (pack / "claims.md").write_text("\n".join(said), encoding="utf-8")
     earlier = "\n \"earlier\": [{\"id\": \"" + claims[0]["id"] + "\", \"closed\": true | false, \"why\": \"<what you saw in the files>\"}, ... one for every claim]," if claims else ""
-    prompt = HOW_TO_READ % {"claims_line": "- `claims.md`: what an earlier reader found and the designer's answers\n" if claims else ""} + (SECOND_LOOK if claims else "") + al.REVIEW_QUESTION + HOW_TO_ANSWER % {"key": key, "earlier": earlier}
+    prompt = HOW_TO_READ % {"claims_line": "- `claims.md`: what an earlier reader found and the designer's answers\n" if claims else ""} + (SECOND_LOOK if claims else "") + al.REVIEW_QUESTION + not_finished.for_the_reader(job, job / "design/machine.json") + HOW_TO_ANSWER % {"key": key, "earlier": earlier}
     (home / "prompt.md").write_text(prompt, encoding="utf-8")
     r = {"id": f"R{n}", "key": key, "design": aj.design_mark(job), "made": _now(), "read": None, "looks_at": [f["id"] for f in claims]}
     _save_round(job, r)
@@ -458,6 +458,8 @@ def _numbered(text: str) -> list[dict[str, Any]]:
 
 def reading(path: Path | str, answer: str, by: str, asked_by_hs: bool = False) -> dict[str, Any]:
     """Take a reader's answer to the open pack: its findings become a list the designer answers one by one."""
+    from . import not_finished
+
     job = aj.folder(path)
     past = rounds(job)
     if not past or past[-1].get("read"):
@@ -497,7 +499,7 @@ def reading(path: Path | str, answer: str, by: str, asked_by_hs: bool = False) -
                     rows.append({"id": f"{r['id']}-{len(rows) + 1}", "blocking": f["blocking"], "where": f["where"], "claim": f"{f['claim']} (still open from {f['id']}: {c.get('why') or ''})", "would_mend": f.get("would_mend", "")})
                     f["closed"], f["carried_to"] = True, rows[-1]["id"]
         _save_round(job, old)
-    r |= {"read": _now(), "by": by, "asked_by_hs": asked_by_hs, "summary": summary, "findings": rows}
+    r |= {"read": _now(), "by": by, "asked_by_hs": asked_by_hs, "summary": summary, "findings": rows, "parts": not_finished.told(job, job / "design/machine.json", answer if isinstance(answer, str) else "")}
     (job / "reviews" / r["id"] / "reading.md").write_text(answer if isinstance(answer, str) else json.dumps(answer, indent=1), encoding="utf-8")
     _save_round(job, r)
     aj.note(job, f"reading {r['id']}", 0.0, by=by, blocking=sum(f["blocking"] for f in rows), findings=len(rows))

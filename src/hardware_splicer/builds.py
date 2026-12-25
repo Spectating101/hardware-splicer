@@ -900,6 +900,7 @@ def _parts(machine: dict[str, Any], owned: set[str], names: dict[str, str], job:
     rows, bought = [], 0.0
     bills = {s: {"lines": 0, "ntd": 0.0} for s in PRICE_WORDS}
     answers, checks = price_evidence.recorded(job)
+    told = second_reading.parts_told({"job_dir": str(job)}) if job else {}
     for line in machine.get("bom") or []:
         if not isinstance(line, dict):
             continue
@@ -926,7 +927,7 @@ def _parts(machine: dict[str, Any], owned: set[str], names: dict[str, str], job:
                      proof["link"] if proof["state"] in ("found", "not_checked") else None,
                      "price": None if proof is None else {"state": proof["state"], "says": PRICE_WORDS[proof["state"]],
                                                           **{k: proof.get(k) for k in ("why", "shop", "shop_name", "seen", "look")}},
-                     "needed": proof is not None and proof["state"] in ("estimate", "wrong") and not_finished.hangs_on(line),
+                     "needed": proof is not None and proof["state"] in ("estimate", "wrong") and not_finished.surely_needed(line, told),
                      "why_new": None if reused else line.get("why_not_salvaged")})
     return {"rows": rows, "total_ntd": round(bought), "bill": whole_bill.bill(machine.get("bom"), answers, checks, budget), "prices": {s: {"lines": b["lines"], "ntd": round(b["ntd"])} for s, b in bills.items()}, "unpriced": sum(1 for r in rows if r["unit_ntd"] is None),
             "reused": sum(1 for r in rows if r["reused"]), "to_find": sum(1 for r in rows if r["reused"] and not r["yours"])}

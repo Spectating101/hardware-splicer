@@ -13,13 +13,6 @@ from typing import Any
 
 from . import buy_instead, own_fault, price_evidence as pe, second_reading
 
-# Small things that any parts shop has in the right size, by what the line calls them. A guess at their price is only a guess at a price.
-_ANY_SHOP = re.compile(r"\b(?:resistors?|capacitors?|diodes?|transistors?|leds?|indicators?|(?:indicator|pilot|signal|panel|status) (?:lights?|lamps?)|fuses?|fuse ?holders?|poly-?fuses?|ptc|buzzers?|beepers?|optocouplers?|micro-?switch(?:es)?|passives|timing belts?|pulleys?|idlers?|heat ?sinks?|screws?|bolts?|nuts?|washers?|standoffs?|spacers?|inserts?|rivets?|nails?|feet|foot|"
-                       r"bumpers?|wires?|cables?|jumpers?|dupont|heat-?shrink|shrink tubing|sleeving|tapes?|glues?|adhesives?|epoxy|silicone|solder|flux|perf(?:orated)? ?boards?|strip ?boards?|terminals?|headers?|crimps?|ferrules?|lugs?|cable ties|ties|zip ties|glands?|"
-                       r"switch(?:es)?|push ?buttons?|buttons?|knobs?|labels?|paint|filament|3d[- ]print\w*|print(?:ed|s|ing)?\b.*|plywood|acrylic|sheets?|boxe?s?|enclosures?|cases?|housings?|lids?|covers?|foam|felt|mesh|magnets?|hinges?|brackets?|clips?|clamps?|hooks?|"
-                       r"postage|delivery|shipping|velcro|string|cords?|springs?|sand ?paper|grease|cardboard|(?:dc|usb|jst|barrel|audio)\b.*\b(?:jacks?|sockets?|plugs?|connectors?))\b", re.I)
-# What fits one device only is not such a thing, whatever it is called.
-_ONE_DEVICE = re.compile(r"\b(?:mates? with|made for|fits? (?:only|the)|matching the|original|genuine|replacement|spare part|OEM|board-to-board|proprietary|model[- ]specific|flex(?: tail| cable)?)\b", re.I)
 _FIGURE = re.compile(r"\bhold\b.* at -?\d|^Never: .*\b(?:above|below)\b -?\d", re.I)
 
 
@@ -30,28 +23,36 @@ def _named(line: dict[str, Any], most: int = 90) -> str:
     return text if len(text) <= most else text[:most - 3].rsplit(" ", 1)[0] + "..."
 
 
-def hangs_on(line: dict[str, Any]) -> bool:
-    """Whether the thing does not work without this very part: everything but what any parts shop has.
-
-    Whoever designs writes the list, so what a line says of itself may only make HS stricter: ``critical: true``, or a tier that names a particular
-    part. ``critical: false``, ``commodity`` or a generic tier take nothing away. Only a product page HS opened does that, or a person."""
-    if line.get("critical") is True or str(line.get("sourcing_tier") or "").strip().lower() in ("specific", "critical", "proprietary", "custom"):
-        return True
-    item = str(line.get("item") or line.get("description") or line.get("part") or "")
-    head = re.split(r"\s*[(,;]|\s+(?:for|with|from|in|on|of|that|which)\s+", item, maxsplit=1)[0]
-    return bool(_ONE_DEVICE.search(item)) or not _ANY_SHOP.search(head)
+ANY_SHOP = "any shop"  # what a reader calls a thing that every hardware or parts shop has in the right size: only its price is then a guess
+_PART = re.compile(r"^\W*part\s+(\d{1,3})\W+(any shop|needed)\b", re.I | re.M)
 
 
-def without_product(bom: Any, answers: dict[str, Any], checks: dict[str, Any]) -> list[dict[str, Any]]:
-    """Parts the thing hangs on that nobody has found for sale: [{part, ntd, why}]."""
-    out = []
-    for q in bom if isinstance(bom, list) else []:
-        if not isinstance(q, dict) or not pe.bought(q) or not hangs_on(q):
-            continue
-        got = pe.judge(q, answers, checks)
-        if got["state"] in (pe.ESTIMATE, pe.WRONG):
-            out.append({"part": _named(q), "ntd": got["ntd"], "why": got["why"]})
-    return out
+def _key(line: dict[str, Any]) -> str:
+    return " | ".join(str(line.get(k) or "").strip() for k in ("part_number", "item", "description"))
+
+
+def hangs_on(line: dict[str, Any], told: dict[str, str]) -> bool:
+    """Whether the thing may be of no use without this very part. ``told`` is what second readers called each line (``second_reading.parts_told``).
+
+    Whoever designs writes the list, so its own word only makes HS stricter: ``critical: true`` holds whatever a reader says, ``critical: false`` or no word at
+    all takes nothing away. Only a reader who did not design it calls a line a thing any shop has; the other way out is a product page that HS opened."""
+    return line.get("critical") is True or told.get(_key(line)) != ANY_SHOP
+
+
+def surely_needed(line: dict[str, Any], told: dict[str, str]) -> bool:
+    """Whether somebody says so: the designer, or a reader."""
+    return line.get("critical") is True or told.get(_key(line)) == "needed"
+
+
+def unfound(bom: Any, answers: dict[str, Any], checks: dict[str, Any]) -> list[tuple[dict[str, Any], dict[str, Any]]]:
+    """(line, what HS knows of its price) of every bought line with no product page behind it."""
+    lines = [q for q in bom if isinstance(q, dict) and pe.bought(q)] if isinstance(bom, list) else []
+    return [(q, got) for q in lines if (got := pe.judge(q, answers, checks))["state"] in (pe.ESTIMATE, pe.WRONG)]
+
+
+def without_product(bom: Any, answers: dict[str, Any], checks: dict[str, Any], told: dict[str, str]) -> list[dict[str, Any]]:
+    """Parts nobody has found for sale and no reader has called a thing any shop has: [{part, ntd, why, sure}]; ``sure``: somebody says that the thing hangs on it."""
+    return [{"part": _named(q), "ntd": got["ntd"], "why": got["why"], "sure": surely_needed(q, told)} for q, got in unfound(bom, answers, checks) if hangs_on(q, told)]
 
 
 def unshown_mates(machine: dict[str, Any], answers: dict[str, Any], checks: dict[str, Any]) -> list[dict[str, str]]:
@@ -170,10 +171,14 @@ def _points(state: dict[str, Any], reading: dict[str, Any] | None = None) -> lis
 
     answers, checks = pe.recorded_for(state, holder)
     bom = machine.get("bom") or machine.get("bom_lines")
-    for part in got("whether every part can be bought", lambda: without_product(bom, answers, checks), [])[:4]:
+    parts = got("whether every part can be bought", lambda: without_product(bom, answers, checks, second_reading.parts_told(state)), [])
+    for part in parts if len(parts) < 5 else []:
         guess = f" (its {ntd(part['ntd'])} is a guess)" if part["ntd"] else ""
         out.append({"kind": "part", "blocks": True, "part": part["part"], "says": f"no product is found for the part \"{part['part']}\"{guess}",
-                    "next": f"Find this part for sale first; the rest is of no use without it: {part['part']}."})
+                    "next": f"Find this part for sale first; the rest is of no use without it: {part['part']}." if part["sure"] else f"Find it for sale, or have the design read a second time: nobody has said yet whether any shop has it: {part['part']}."})
+    if len(parts) > 4:
+        names = "; ".join(p["part"] for p in sorted(parts, key=lambda p: not p["sure"])[:3]) + f" and {len(parts) - 3} more"
+        out.append({"kind": "part", "blocks": True, "part": names, "says": f"no product is found for {len(parts)} parts ({names})", "next": "Find them for sale, or have the design read a second time: a reader says which of them any shop has."})
     joins = got("the joins", lambda: _joins(state), [])
     for f in (j | j["fails"] for j in joins if j.get("fails") and not j["fails"]["answered"]):
         out.append({"kind": "failure", "blocks": True, "says": f"what happens to {f['b']} when \"{_named({'item': f['a']}, 60)}\" fails? {f['from']} gives {f['gives_v']:g} V, and it stands {f['stands_v']:g} V. {f['why']}",
@@ -214,12 +219,22 @@ def line(points: list[dict[str, Any]]) -> str:
     return text[:1].upper() + text[1:] + "."
 
 
-def for_the_reader(job: Path, machine: Path) -> str:
-    """What a second reader is told of parts that nobody has found for sale, so that it is found while a designer can still act on it."""
-    answers, checks = pe.recorded(job)
+def _unfound_in(job: Path, machine: Path) -> list[dict[str, Any]]:
     data = _json(machine)
-    missing = without_product(data.get("bom") or data.get("bom_lines"), answers, checks)
-    if not missing:
+    return [q for q, _ in unfound(data.get("bom") or data.get("bom_lines"), *pe.recorded(job))]
+
+
+def for_the_reader(job: Path, machine: Path) -> str:
+    """What a second reader is asked of the parts that nobody has found for sale, while a designer can still act on it. The answer is read by ``told``."""
+    if not (lines := _unfound_in(job, machine)):
         return ""
-    return ("\n\nNobody has found these parts for sale; their price is the designer's guess: " + "; ".join(m["part"] for m in missing) + ". Where the thing is of no use without one of them, that is a blocking finding: "
-            "say what can be bought instead and for how much, even when it goes over the budget. The person has to know that before anything is bought.")
+    return ("\n\nNobody has found these lines of the parts list for sale; their price is the designer's guess:\n" + "\n".join(f"{i}. {_named(q, 160)}" + (" (the designer calls it critical)" if q.get("critical") is True else "") for i, q in enumerate(lines, 1))
+            + f"\nFor each write one line on its own: `Part 1: {ANY_SHOP}` where every hardware or parts shop has such a thing in the right size, so that only its price is a guess; `Part 1: needed` where the thing is of no use "
+            "without this very part and somebody has to find it for sale first, as with a plug for one model of phone. A needed one is a blocking finding too: say what can be bought instead and for how much, even when it goes over the budget. "
+            "The person has to know that before anything is bought.")
+
+
+def told(job: Path, machine: Path, text: str) -> dict[str, str]:
+    """What a reader's answer to ``for_the_reader`` calls each line: {line: "any shop" or "needed"}."""
+    lines = _unfound_in(job, machine)
+    return {_key(lines[int(n) - 1]): word.lower() for n, word in _PART.findall(text) if 0 < int(n) <= len(lines)}

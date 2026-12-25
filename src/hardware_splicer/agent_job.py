@@ -564,7 +564,7 @@ def renumber(spec: dict[str, Any] | None, old: list[dict[str, Any]]) -> None:
 
 def standing(path: Path | str) -> dict[str, Any]:
     """What has been shown of the design as it is now, in the words of the kept-project contract: reviewed, design or unfinished."""
-    from . import agent_job_rulings as rulings, not_finished, price_evidence
+    from . import agent_job_rulings as rulings, not_finished, price_evidence, second_reading
 
     job = folder(path)
     mark, tests = design_mark(job), tests_mark(job)
@@ -583,8 +583,8 @@ def standing(path: Path | str) -> dict[str, Any]:
         why.append("HS's own test files were changed by hand")
     if not (load(job / SPEC) or {}).get("rules") and not (load(job / SPEC) or {}).get("class"):
         why.append("no rule says what the machine must do, so nothing was tested of it")
-    if gone := not_finished.without_product(bom_of(load(job / "design/machine.json") or {}), *price_evidence.recorded(job)):
-        why.append(f"nobody has found {'this part' if len(gone) == 1 else 'these parts'} for sale, and it does not work without: {'; '.join(p['part'] for p in gone)}")
+    if gone := not_finished.without_product(bom_of(load(job / "design/machine.json") or {}), *price_evidence.recorded(job), second_reading.parts_told({"job_dir": str(job)})):
+        why.append(f"nobody has found {'this part' if len(gone) == 1 else 'these parts'} for sale, and no reader has said that any shop has {'it' if len(gone) == 1 else 'them'}: {'; '.join(p['part'] for p in gone)}")
     passed = bool(result.get("ok")) and current and not touched_by_hand(job)
     if passed and not why:
         state = "reviewed" if review["done"] else "design"
