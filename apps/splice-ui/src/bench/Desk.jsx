@@ -12,7 +12,7 @@ import { LastSaid, Talk, useSession } from "./Talk.jsx";
 import { readDone } from "./Guide.jsx";
 import { DeskContext } from "./deskContext.jsx";
 import { DeviceSheet, PartSheet, useMaps } from "./Sheets.jsx";
-import { brief, faultsOf, pathOf, spliceOf, stepsOf, toMend } from "./splice.js";
+import { brief, faultsOf, pathOf, sourceView, spliceOf, stepsOf, toMend } from "./splice.js";
 
 /** Which step of the way each page belongs to; the addresses of the old tabs still open what they showed. */
 export const STEP_OF = { have: "have", joins: "joins", overview: "design", parts: "design", checks: "checks", tests: "checks", buy: "checks", steps: "build", sizes: "build", files: "build" };
@@ -35,7 +35,8 @@ function OpenStrip({ faults, onFault, needs = 0, onNeeds }) {
  * middle lights up; what is chosen is told on the right; what is open stands at the foot. ``panels`` is [[key, name, content]].
  */
 export function Desk({ build, made, title, standing, action, panels: given, panel, onPanel, onTools, onSaved, pictures = [], show, steps = [], guide, step: open = null, onStep, onAgain, foot, drawn, howFar, live = null, look = null, together = false, onOpen }) {
-  const [units, setUnits] = useState([]);
+  const [{ units, skins }, setDrawn] = useState({ units: [], skins: {} });
+  const setUnits = useCallback((keys, sizes) => setDrawn({ units: keys, skins: sizes ?? {} }), []);
   const [splice, setSplice] = useState(null);
   const [turn, setTurn] = useState(0); // goes up when whoever works on it has changed something
   const [session, look_] = useSession(build.id, () => { setTurn((n) => n + 1); onSaved?.(); });
@@ -50,7 +51,7 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
     const stop = new AbortController();
     getSplice(build.id, stop.signal).then(setSplice).catch(() => { if (!stop.signal.aborted) setSplice({}); }); // an engine from before this has none
     getBuyCheck(build.id, stop.signal).then((s) => setCheck(s?.check && !s.changed ? s.check : null)).catch(() => {});
-    if (made.project) getSizes(build.id, stop.signal).then(setSizesOf).catch(() => {}); // most designs have no file of their sizes
+    if (made.project) getSizes(build.id, stop.signal).then((s) => setSizesOf(s?.sizes?.length ? s : null)).catch(() => {}); // most designs have no file of their sizes
     getWiring(build.id, stop.signal).then(setWiring).catch(() => {}); // an engine from before this has none
     return () => stop.abort();
   }, [build.id, live, turn]);
@@ -69,6 +70,7 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
   const maps = useMaps([...(splice?.devices ?? []).map((d) => d.map), ...(build.maps ?? [])]);
   const model = useMemo(() => spliceOf({ build, made, splice: splice ?? {}, units, maps }), [build, made, splice, units, maps]);
   const faults = useMemo(() => faultsOf({ build, made, splice: splice ?? {}, model, check, wiring, judged: session?.judged }), [build, made, splice, model, check, wiring, session?.judged?.at]); // eslint-disable-line react-hooks/exhaustive-deps
+  const source = useMemo(() => sourceView({ model, units, skins, splice: splice ?? {} }), [model, units, skins, splice]);
   const mounts = useMemo(() => stepsOf({ steps, splice: splice ?? {}, model }), [steps, splice, model]);
   const start = session?.since ?? (session?.says ?? []).filter((x) => x.kind === "state").at(-1)?.at;
   const began = start ? new Date(start * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }) : null;
@@ -109,7 +111,7 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
       <div className="dk-dock">
         {step === "build" ? <StepList steps={steps} done={did} at={open} panel={at} files={made.files.length} edits={made.files.filter((f) => f.edits).length} sizes={Boolean(sizes)} onAgain={onAgain} onStep={(n) => { setChosen(null); onStep(n); }} onPanel={(k) => (k === "shape" ? setWant({ way: "edit" }) : goTo(k))} />
           : step === "checks" ? <FaultList faults={faults} chosen={chosen} onPick={pick} /> : step === "joins" ? <JoinList rows={rows} chosen={chosen} onPick={pick} /> : <PartList model={model} faults={faults} chosen={chosen} onPick={pick} />}
-        <section className="dk-middle" aria-label="What it looks like"><Middle build={build} made={made} pictures={pictures} show={show} paint={paint} onPick={pickUnit} onUnits={setUnits} onSaved={onSaved} drawn={drawn} howFar={together ? <KnownSoFar goal={build.request.goal} rows={rows} onPick={(k) => { onPanel("joins"); setChosen(k); }} /> : howFar} devices={model.devices} want={want} look={look} /></section>
+        <section className="dk-middle" aria-label="What it looks like"><Middle build={build} made={made} pictures={pictures} show={show} paint={paint} onPick={pickUnit} onUnits={setUnits} source={source} onSaved={onSaved} drawn={drawn} howFar={together ? <KnownSoFar goal={build.request.goal} rows={rows} onPick={(k) => { onPanel("joins"); setChosen(k); }} /> : howFar} want={want} look={look} /></section>
         <section ref={side} className="dk-side bd-side" aria-label="About this project">
           {fault ? <FaultSheet fault={fault} model={model} onPick={setChosen} onClose={() => setChosen(null)} onPanel={goTo} /> : join ? <JoinSheet key={join.key} row={join} busy={busy} error={error} onClose={() => setChosen(null)} onPart={() => write({ joins: (splice.joins ?? []).filter((j) => j.need !== join.need.key) })}
             onJoin={(s) => write({ joins: [...(splice.joins ?? []), { a: s.name, b: join.need.part, need: join.need.key, state: s.state, says: s.why }] })}

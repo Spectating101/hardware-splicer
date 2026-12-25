@@ -116,6 +116,7 @@ export function spliceOf({ build, made, splice = {}, units = [], maps = {} }) {
   const inside = new Map(); // bodies of a device that no list names, by their plain name
   for (const unit of units) {
     const link = Object.entries(splice.links ?? {}).find(([p]) => glob(p).test(unit));
+    if (link?.[1] === "-") continue; // looked at, and in no list: the table it stands on, the phone it is tried with
     const number = splice.drawn?.[unit] ?? splice.drawn?.[Object.keys(splice.drawn ?? {}).find((l) => unit.replace(/[-_.]?\d+$/, "") === l)];
     const said = link && parts.find((p) => isRow(p, link[1])) || number && parts.find((p) => p.number === number) || made_.find((m) => fitsAny(m.patterns, unit));
     if (said) { said.bodies.push(unit); said.how = "said"; by.set(unit, { part: said.key, device: said.device ?? said.is?.[0] ?? null, how: "said" }); continue; }
@@ -151,6 +152,17 @@ export function spliceOf({ build, made, splice = {}, units = [], maps = {} }) {
     { key: "none", title: "Drawn, and in no list", parts: all.filter((p) => p.from === "none") },
   ].filter((g) => g.device || g.parts.length);
   return { devices, parts: all, groups, of: (unit) => by.get(unit) ?? null, colourOf, find, listed: parts };
+}
+
+/**
+ * Whether the colours of where things come from tell more than the thing's own look. ``share`` is how much of what is drawn is known to come out of an old
+ * device, by the skin of each body's box; ``knows`` is whether anything at all is known about a body: a reading of the project, or a device it belongs to.
+ */
+export function sourceView({ model, units, skins = {}, splice = {} }) {
+  const of = (u) => skins[u] ?? 1;
+  const all = units.reduce((n, u) => n + of(u), 0);
+  const donor = units.filter((u) => model.of(u)?.device).reduce((n, u) => n + of(u), 0);
+  return { share: all ? donor / all : 0, knows: donor > 0 || Boolean(splice.devices?.length || splice.made?.length || Object.keys(splice.links ?? {}).length) };
 }
 
 /** What a line of the list is, short enough to stand in a list: up to the first comma, cut at a word. */

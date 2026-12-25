@@ -182,10 +182,10 @@ export function AskSettings({ draft, setDraft, designers, who, setWho, busy, liv
 }
 
 /** The way in: the same project screen, still empty. There is one place where a project is described, and it is the place it is worked on. */
-function Begin({ live, onNew }) {
+function Begin({ live, waits, onNew }) {
   return <section className="bd-begin"><h1>What do you want to build?</h1>
     <button type="button" className="bd-begin-field" disabled={!live} onClick={() => onNew()}>Say what it should do and what you have, broken or not</button>
-    {!live && <p className="bd-quiet">Start hs-serve to design something.</p>}
+    {!live && !waits && <p className="bd-quiet">Start hs-serve to design something.</p>}
     <div className="bd-try" role="group" aria-label="Start from something people throw away"><span>Or start from</span>
       {EXAMPLES.map((x) => <button key={x.from} type="button" disabled={!live} title={`${x.from} ${x.makes}`} onClick={() => onNew({ goal: x.goal, have: x.have, example: true })}>{x.from}</button>)}</div></section>;
 }
@@ -252,7 +252,7 @@ export function Home({ engine, maps, list, saved, error, jobs, boards, onNew, on
   const cards = exampleCards({ jobs, boards });
   return (
     <div className="bd-page bd-home" data-testid="home">
-      <Begin live={live} onNew={onNew} />
+      <Begin live={live} waits={engine === "connecting"} onNew={onNew} />
       {error && <p className="bd-error" role="alert">{error}</p>}
       {live && <Now builds={list.builds} onOpen={onOpen} />}
       {live && <MyProjects builds={list.builds} saved={saved} onOpen={onOpen} onOpenSaved={onOpenSaved} />}

@@ -27,7 +27,7 @@
 .dk-middle .bd-cad { flex: 1; min-height: 0; }
 .dk-bar { display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: var(--b-panel); border-bottom: 1px solid var(--b-line); }
 .dk-bar select { margin-left: auto; max-width: 220px; }
-.dk-says { position: absolute; left: 12px; bottom: 8px; font-size: var(--b-fs-1); color: var(--b-text-3); pointer-events: none; }
+.dk-says { position: absolute; left: 12px; right: 130px; bottom: 8px; font-size: var(--b-fs-1); color: var(--b-text-3); pointer-events: none; }
 
 .dk-find { display: flex; align-items: center; gap: 8px; padding: 0 14px; height: 45px; border-bottom: 1px solid var(--b-line); color: var(--b-text-3); flex: none; }
 .hs-bench .dk .dk-find input[aria-label] { flex: 1; min-width: 0; border: 0; background: none; outline: 0; padding: 0; height: 44px; box-shadow: none; font: inherit; color: var(--b-text); }
@@ -112,7 +112,7 @@ summary.dk-group-head { list-style: none; } summary.dk-group-head::-webkit-detai
   .dk-path button { flex-direction: column; gap: 3px; width: 100%; padding: 8px 2px 6px; text-align: center; min-height: 52px; }
   .dk-step strong { font-size: var(--b-fs-1); white-space: normal; line-height: 1.2; } .dk-step small { display: none; }
   .dk-dock { display: flex; flex-direction: column; } .dk-list, .dk-side { border: 0; }
-  .dk-middle { order: -1; height: 46vh; min-height: 260px; flex: none; border-bottom: 1px solid var(--b-line-strong); } .dk-bar { overflow-x: auto; padding: 6px 12px; } .dk-bar .bd-ways button { white-space: nowrap; }
+  .dk-middle { order: -1; height: 50vh; min-height: 300px; flex: none; border-bottom: 1px solid var(--b-line-strong); } .dk-bar { flex-wrap: wrap; gap: 6px; padding: 6px 12px; } .dk-bar .bd-ways { flex: 1 1 58%; } .dk-bar .bd-ways button { white-space: nowrap; padding: 7px 8px; } .dk-bar select { flex: 0 1 38%; min-width: 0; }
   .dk[data-chosen] .dk-list { display: none; } .dk-list-body, .dk-side .bd-side-body, .dk-sheet-body { overflow: visible; }
   .dk-side { border-top: 1px solid var(--b-line-strong); order: 0; } .dk[data-chosen] .dk-side { border-top: 0; }
   .dk-group li button, .dk-group-head { min-height: 44px; align-items: center; } .dk-fates li, .dk-feeds li > button { min-height: 44px; }

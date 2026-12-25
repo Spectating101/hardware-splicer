@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { faultsOf, matcher, pathOf, spliceOf, stepsOf, toMend } from "./splice.js";
+import { faultsOf, matcher, pathOf, sourceView, spliceOf, stepsOf, toMend } from "./splice.js";
 
 const row = (name, from, more = {}) => ({ name, qty: 1, from, ...more });
 const project = { parts: [row("12 V adapter of a scrapped router", "salvage", { donor: "a scrapped router" }), row("Arduino Nano controller board", "buy"), row("LCD display 16 x 2 characters, blue", "buy"),
@@ -63,6 +63,21 @@ describe("the splice of a project", () => {
     const faults = faultsOf({ build: b, made: own, model });
     expect(faults[0]).toMatchObject({ first: true, stops: true, by: "What you asked for" });
     expect(pathOf({ made: own, model, faults })[2]).toMatchObject({ state: "open", says: "1 part, not settled" }); // drawn is not done while something stops it
+  });
+
+  it("weighs by what is seen, not by the number of bodies, and knows when it knows nothing", () => {
+    const skins = { "Router_adapter_12_V": 10, "Box/box_lid": 80, "lid_screw_1": 10 };
+    const seen = Object.keys(skins);
+    const splice = { devices: [{ name: "a scrapped router", bodies: ["Router*"] }] };
+    expect(sourceView({ model: spliceOf({ build, made, units: seen, splice }), units: seen, skins, splice })).toEqual({ share: 0.1, knows: true });
+    const none = { files: [], project: { parts: [row("Something else", "buy")] } };
+    expect(sourceView({ model: spliceOf({ build, made: none, units: seen }), units: seen, skins })).toEqual({ share: 0, knows: false });
+    expect(sourceView({ model: spliceOf({ build, made, units: [] }), units: [] }).share).toBe(0);
+  });
+
+  it("does not guess a line for a body that was looked at and is in no list", () => {
+    const model = spliceOf({ build, made, units, splice: { links: { "Box/Arduino_Nano": "-" } } });
+    expect(model.parts.find((p) => p.key === model.of("Box/Arduino_Nano").part).from).toBe("none");
   });
 
   it("hands on what was found with who found it and what to do, and leaves out what nothing was run on", () => {

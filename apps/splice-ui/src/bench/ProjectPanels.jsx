@@ -221,7 +221,7 @@ export function Overview({ build, made, onPanel, onAgain, onMoved, onOpen }) {
   return (
     <>
       {!together && <p className="bd-says">{passes && points.length ? "Not finished. HS's own tests found nothing wrong, but they do not see everything." : acts ? build.status.says : meaning(build, made)}</p>}
-      <StillOpen points={points.filter((p) => p.kind !== "fault" || !build.reading)} />
+      <StillOpen points={points.filter((p) => p.kind !== "fault" || !build.reading).map((p) => ({ ...p, says: inTheirWords(p.says, build.request.have), next: inTheirWords(p.next, build.request.have) }))} />
       <BuyInstead answer={made.buy_instead} />
       {knownFaults(build) > 0 && <section className="bd-wrong"><h3>{count(knownFaults(build), "serious fault")} known</h3><p>{build.reading?.says ?? "A second reader found them; HS's own tests did not."}</p>
         {build.reading && <Faults reading={{ ...build.reading, earlier: [] }} />}

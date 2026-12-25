@@ -21,7 +21,7 @@ from urllib.parse import parse_qs, urlsplit
 FORM = {"schema": "hs.splice_record.v1", "devices": [{"name": "Xiaomi 11 Lite 5G", "map": "id of HS's map or null", "row": "start of its line in the parts list", "bodies": ["names in the 3D model, * for anything"],
         "modules": [{"module": "id in the map", "state": "used | stays | out | replaced | open", "says": "one sentence", "from": "Step 1", "bodies": []}]}], "made": [{"name": "", "says": "", "of": [], "bodies": []}],
         "taken": [{"name": "", "map": "", "module": "", "device": ""}], "joins": [{"a": "", "b": "", "state": "fits | refused | missing | not_known", "says": "", "missing": "", "from": ""}],
-        "links": {"body in the model": "start of a line in the parts list"}, "steps": [{"step": "start of its title", "parts": []}]}
+        "links": {"body in the model": "start of a line in the parts list, or - for what is drawn and in no list"}, "steps": [{"step": "start of its title", "parts": []}]}
 
 
 def answer(session: Any, method: str, path: str, body: bytes) -> tuple[int, Any]:

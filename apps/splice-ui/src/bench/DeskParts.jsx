@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Icon } from "./icons.jsx";
-import { FATES } from "./splice.js";
+import { brief, FATES } from "./splice.js";
 
 const STATE = { done: "done", open: "open", fault: "fault known", none: "not begun" };
 
@@ -33,7 +33,7 @@ export function PartList({ model, faults, chosen, onPick }) {
           const outside = list.filter((p) => p.inside);
           return <div key={g.key} className="dk-group">
             <button type="button" className="dk-group-head" aria-pressed={chosen === g.key} onClick={() => onPick(g.key)}><Chip device={g.device} /><strong>{g.title}</strong>{bad.has(g.key) && <b data-stops={bad.get(g.key) || undefined}>!</b>}</button>
-            {main.length > 0 ? <ul>{main.map(line)}</ul> : <p className="dk-none">{g.device.row ? "Used whole, as it is" : g.device.map ? "No part taken out of it yet" : "No map of it: what is inside is not known"}</p>}
+            {main.length > 0 ? <ul>{main.map(line)}</ul> : <p className="dk-none">{g.device.says && g.device.row ? brief(g.device.says, 90) : g.device.row ? "Used whole, as it is" : g.device.map ? "No part taken out of it yet" : "No map of it: what is inside is not known"}</p>}
             {outside.length > 0 && <details open={Boolean(said) || outside.some((p) => p.key === chosen) || undefined}><summary className="dk-more">In the 3D model <small>{outside.length}</small></summary><ul>{outside.map(line)}</ul></details>}</div>;
         }
         const head = <><Chip from={g.key} /><strong>{g.title}</strong><small>{g.parts.length}</small></>;
