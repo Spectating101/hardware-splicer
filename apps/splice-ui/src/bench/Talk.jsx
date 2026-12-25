@@ -52,7 +52,7 @@ export function LastSaid({ session }) {
 }
 
 /** The strip at the foot: what is being done now, and a sentence to whoever works on it, about the thing that is chosen. */
-export function Talk({ id, session, look, about, onAbout, onKept, onStopped }) {
+export function Talk({ id, session, look, answer, about, onAbout, onKept, onStopped }) {
   const [text, setText] = useState("");
   const [chosen, setChosen] = useState(null); // open while somebody is at work or has asked something, until the person closes it
   const [busy, setBusy] = useState(false);
@@ -79,7 +79,7 @@ export function Talk({ id, session, look, about, onAbout, onKept, onStopped }) {
       <div className="dk-now"><div className="dk-now-line"><i data-is={session.state} aria-hidden="true" /><p role="status">{working ? session.now || "At work." : asked ? "Salvage, buy or build? Read the answer, then say whether it goes on." : session.state === "waiting" ? session.waiting?.says ?? session.now ?? "It is your turn." : session.unkept ? "Changed, and not kept yet." : nobody}</p></div><div className="dk-now-do">
         {session.choices?.length > 0 && <label><span>Who works on it</span><select value={session.who?.id ?? ""} disabled={busy} onChange={(e) => act(() => whoWorks(id, e.target.value))}>{!session.who && <option value="">Choose</option>}{session.choices.map((c) => <option key={c.id} value={c.id} disabled={c.ready === false} title={c.why ?? undefined}>{c.say}</option>)}</select></label>}
         {says.length > 0 && <button type="button" className="wb-btn" aria-expanded={open} onClick={() => setChosen(!open)}>{open ? "Hide what was said" : "What was said"}</button>}
-        {asked && <><button type="button" className="wb-btn is-primary" disabled={busy} onClick={() => act(() => sayTo(id, "Go on with what you propose."))}>Go on with it</button><button type="button" className="wb-btn" disabled={busy} onClick={() => act(async () => { await stopBuild(id); onStopped?.(); })}>Stop here</button></>}
+        {asked && <><button type="button" className={`wb-btn${answer === "buy" ? "" : " is-primary"}`} disabled={busy} onClick={() => act(() => sayTo(id, answer === "buy" ? "Build it anyway: go on and design it." : "Go on with what you propose."))}>{answer === "buy" ? "Build it anyway" : "Go on with it"}</button><button type="button" className={`wb-btn${answer === "buy" ? " is-primary" : ""}`} disabled={busy} onClick={() => act(async () => { await stopBuild(id); onStopped?.(); })}>Stop here</button></>}
         {session.unkept && !working && !asked && <><button type="button" className="wb-btn" disabled={busy} onClick={() => act(() => sessionDo(id, "check"))}>Have HS look at it</button><button type="button" className="wb-btn" disabled={busy} onClick={() => act(() => sessionDo(id, "drop"))}>Back to the kept version</button>
           <button type="button" className="wb-btn is-primary" disabled={busy} onClick={() => act(async () => { const { build } = await sessionDo(id, "keep"); if (build) onKept?.(build); })}>Keep as a new version</button></>}
         {working && <button type="button" className="wb-btn" disabled={busy} onClick={() => act(() => sessionDo(id, "stop"))}>Stop</button>}</div></div>

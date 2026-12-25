@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { meaning, outcome } from "./buildWords.js";
 import { Checks } from "./Checks.jsx";
+import { KnownSoFar } from "./Joins.jsx";
 import { BuyInstead } from "./Reading.jsx";
 import { faultsOf, spliceOf } from "./splice.js";
 
@@ -57,6 +58,12 @@ describe("buying it finished", () => {
     expect(said).toHaveTextContent("What it is for: Water the plants while away");
     expect(said).toHaveTextContent("NT$630 with delivery. Does the job. It lacks: one outlet, not two.");
     expect(said).toHaveTextContent("Building it: about NT$860, a rough count (9 parts, 3 sellers).");
+  });
+  it("stands in the middle of the screen while nothing is drawn", () => {
+    const { rerender } = render(<KnownSoFar goal="Water my plants" rows={[]} bought={{ answer: "buy", says: "It costs less.", found: [] }} />);
+    expect(screen.getByTestId("buy-instead")).toHaveTextContent("It costs less.");
+    rerender(<KnownSoFar goal="Water my plants" rows={[]} bought={{ state: "not_asked", found: [] }} />);
+    expect(screen.getByText("Water my plants")).toBeInTheDocument();
   });
 });
 

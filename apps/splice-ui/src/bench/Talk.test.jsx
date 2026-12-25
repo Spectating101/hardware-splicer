@@ -49,6 +49,9 @@ describe("the conversation of a project", () => {
     await user.click(screen.getByRole("button", { name: "Stop here" }));
     expect(sent[1][0]).toBe("/v1/builds/b1/stop");
     expect(stopped).toHaveBeenCalled();
+    rerender(<Talk id="b1" session={{ ...session, state: "waiting", first: "asked" }} answer="buy" look={async () => {}} />);
+    await user.click(screen.getByRole("button", { name: "Build it anyway" })); // to "buy it" one does not say go on
+    expect(sent[2]).toEqual(["/v1/builds/b1/session/say", { text: "Build it anyway: go on and design it." }]);
     rerender(<Talk id="b1" session={{ ...session, state: "waiting", first: "done" }} look={async () => {}} />);
     expect(screen.queryByRole("button", { name: "Go on with it" })).toBeNull();
   });
