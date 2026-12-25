@@ -508,3 +508,40 @@ def test_a_supply_seen_beside_the_thing_does_not_put_the_mains_into_it():
     look["parts"].append({"id": "p9", "name": "adapter", "does": "", "gives": ["power supply"], "wall": "yes", "module": None, "marking": "", "reads": "not", "picture": 1, "at": [0, 0, 0.1, 0.1], "sure": "sure"})
     whole = pl.with_own_parts(splice_map.maps()["wifi-router"], look)
     assert "p9" in ff.closed(whole) and not ff.mains_inside(whole, "no") and ff.mains_inside(whole, "not known") and ff.mains_inside(splice_map.maps()[PRINTER], "no")
+
+
+def test_nobody_is_asked_to_open_a_thing_with_the_mains_in_it_for_a_picture():
+    """On 26 December 2026 the agent asked for a photograph of the mains board of a mesh router that plugs straight into the wall."""
+    ask = {"picture": 1, "at": [0, 0, 1, 1], "ask": "Unplug it, open the case and photograph the supply board.", "opens": True}
+    assert any("mains in it" in w for w in pl.check(_look(closer=[ask]), WORDS, [1]))
+    assert any("opens is false" in w for w in pl.check(_look(closer=[{**ask, "opens": False}]), WORDS, [1]))
+    assert pl.check(_look(closer=[ask], mains_inside="no"), WORDS, [1]) == []
+    assert pl.finish(pl.tidy(_look(closer=[ask])))["closer"] == []
+
+
+def test_what_it_does_that_it_should_not_is_read_and_can_be_changed(web):
+    words = "The unit whines loudly. It switches on and the head moves."
+    look = _look(symptom={"dead": [], "works": [], "strange": [{"what": "noise", "words": "whines loudly"}], "when": "not said", "since": ""})
+    assert pl.check(look, words, [1]) == [] and any("not the person's words" in w for w in pl.check(look, WORDS, [1]))
+    id_ = _new(words=words)
+    got = web.put(f"/v1/repairs/{id_}/look", json=look).json()
+    assert [s["what"] for s in got["strange"] if s["on"]] == ["noise"]
+    got = web.post(f"/v1/repairs/{id_}/said", json={"strange": "smoke or sparks", "on": True}).json()
+    assert got["find"]["end"] == "stop"
+    got = web.post(f"/v1/repairs/{id_}/said", json={"strange": "smoke or sparks", "on": False}).json()
+    assert got["find"]["end"] == "nothing"
+
+
+def test_damage_that_is_said_to_show_everything_shows_nothing():
+    got = _causes()
+    got["faults"].append({**got["faults"][0], "id": "f3"})
+    for f in got["faults"]:
+        f["shown"] = [1]
+    out, _ = asks.usable(got, splice_map.maps()[PRINTER], {"paper_feed"}, set(), damage=1)
+    assert all(f["shown"] == [] for f in out["faults"])
+
+
+def test_an_agent_that_points_only_at_the_part_itself_is_asked_to_name_its_own_fault():
+    got = _causes()
+    got["steps"][0]["outcomes"][0]["points"] = ["part:paper_feed"]
+    assert any("name which of your own faults f1, f2" in w for w in _checked(got))

@@ -150,6 +150,13 @@ describe("a repair", () => {
     expect(screen.getByText("One place a closer photograph would settle")).toBeTruthy();
   });
 
+  it("lets a person say what it does that it should not", async () => {
+    answers["GET /v1/repairs/r-1"] = { ...REPAIR, strange: [{ what: "noise", say: "makes a noise", on: false, words: null }] };
+    render(<RepairPage id="r-1" />);
+    fireEvent.click(await screen.findByText("makes a noise"));
+    await waitFor(() => expect(sent("POST /v1/repairs/r-1/said")[0].body).toEqual({ strange: "noise", on: true }));
+  });
+
   it("deletes it with its photographs only when asked twice", async () => {
     const onGone = vi.fn();
     answers["DELETE /v1/repairs/r-1"] = { gone: "r-1" };

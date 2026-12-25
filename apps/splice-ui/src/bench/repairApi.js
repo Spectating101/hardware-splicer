@@ -34,6 +34,7 @@ export const addFile = (id, file) => ask(`${of(id)}/files`, { method: "POST", he
 export const lookAt = (id, agent, how = {}) => post(`${of(id)}/look`, { agent, ...how });
 export const stopLooking = (id) => post(`${of(id)}/stop`, {});
 export const sayOf = (id, module, is) => post(`${of(id)}/said`, { module, is });
+export const sayStrange = (id, strange, on) => post(`${of(id)}/said`, { strange, on });
 export const sayWhen = (id, when) => post(`${of(id)}/said`, { when });
 export const answerStep = (id, answer) => post(`${of(id)}/answer`, answer);
 export const takeBack = (id, n) => post(`${of(id)}/back`, { n });

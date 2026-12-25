@@ -354,3 +354,25 @@ def test_every_shipped_map_can_be_searched_from_every_part():
             got = ff.find(m, {part["id"]: "dead"}, answers=[FLAT])
             assert got["end"] in (None, "one of", "left", "found", "workshop"), (name, part["id"], got["end"])
             assert got["next"] is None or not ff.refused(got["next"], m), (name, part["id"])
+
+
+def test_smoke_ends_the_way_before_anything_else():
+    got = ff.find(_map("inkjet-printer"), {"paper_feed": "dead"}, strange=["smoke or sparks"])
+    assert got["end"] == "stop" and "Pull the plug" in got["says"] and got["next"] is None
+    assert ff.find(_map("inkjet-printer"), {"paper_feed": "dead"}, strange=["smoke or sparks"], answers=[{"settled": "smoke or sparks"}])["end"] != "stop"
+
+
+def test_a_thing_that_works_and_whines_can_be_searched_too():
+    fault = _fault(on="main_board", may=["wifi_radios"], way="broken")
+    assert ff.find(_map("wifi-router"), {"wifi_radios": "works"}, strange=["noise"])["end"] == "nothing"
+    got = ff.find(_map("wifi-router"), {"wifi_radios": "works"}, faults=[fault], steps=[_step()], strange=["noise"])
+    assert got["next"]["id"] == "s" and [r["id"] for r in got["left"]] == ["f"]
+
+
+def test_pointing_at_the_part_itself_points_at_what_was_named_there_and_clearing_it_does_not():
+    m, said = _map("inkjet-printer"), {"paper_feed": "dead", "carriage_axis": "works"}
+    steps = [_step(do="try", outcomes=[{"id": "a", "say": "x", "clears": [], "points": ["part:paper_feed"]}, {"id": "b", "say": "y", "clears": ["part:paper_feed"], "points": []}])]
+    named = ff.find(m, said, faults=_two(), steps=steps, answers=[{"step": "s", "outcome": "a"}])
+    assert {r["id"] for r in named["left"] if r["points"]} == {"f", "g"}
+    cleared = ff.find(m, said, faults=_two(), steps=steps, answers=[{"step": "s", "outcome": "b"}])
+    assert {"f", "g"} <= {r["id"] for r in cleared["left"]}

@@ -24,6 +24,7 @@ SURE, READS = ("sure", "likely", "guess"), ("whole", "partly", "not")
 DAMAGE = ("burnt", "broken", "swollen", "leaking", "corroded", "loose", "missing", "worn", "dirty", "wet", "other")
 CARRIES = ("power", "signal", "data", "motion", "air or liquid", "holds it")
 WHEN = ("always", "sometimes", "not said")
+_OPENS = re.compile(r"\b(?:open|unscrew|take off|remove|lift off) (?:up )?(?:the |its |this )?(?:\w+ )?(?:case|housing|unit|cover|lid|shell|adapter|charger|supply|back)\b", re.I)
 ROUNDS, SIDE, MOST_CROPS = 2, 1800, 16
 Ask = Callable[[str, list[Path], bool], str]
 
@@ -37,8 +38,8 @@ FORM = """{{
  "labels": [{{"on": "what the label is stuck on", "part": part id or null, "module": map module or null, "says": "the line with the figures, as printed", "v": 12, "a": 1.5, "dc": true, "picture": 1, "at": [...], "sure": ...}}],
  "joins": [{{"from": part id, "to": part id, "carries": "power" | "signal" | "data" | "motion" | "air or liquid" | "holds it", "picture": 1, "sure": ...}}],
  "damage": [{{"what": "burnt" | "broken" | "swollen" | "leaking" | "corroded" | "loose" | "missing" | "worn" | "dirty" | "wet" | "other", "on": "what it is on", "module": map module or null, "danger": "none" | "swollen battery" | "leaking battery" | "mains" | "charged capacitor", "say": "one sentence", "picture": 1, "at": [...], "sure": ...}}],
- "closer": [{{"picture": 1, "at": [...], "ask": "what to photograph, from where, so that what can be read or seen"}}],
- "symptom": {{"dead": [{{"module": map module, "words": "the person's own words that say so"}}], "works": [the same], "when": "always" | "sometimes" | "not said", "since": "what happened before it, in the person's words, else empty"}}
+ "closer": [{{"picture": 1, "at": [...], "opens": true if a case or cover has to come off for it, else false, "ask": "what to photograph, from where, so that what can be read or seen"}}],
+ "symptom": {{"dead": [{{"module": map module, "words": "the person's own words that say so"}}], "works": [the same], "strange": [{{"what": STRANGE, "words": "the person's own words"}}], "when": "always" | "sometimes" | "not said", "since": "what happened before it, in the person's words, else empty"}}
 }}"""
 
 PROMPT = """Somebody took these photographs of a thing they own and {want}. Look at every picture yourself, whole and then part by part, and write down in fields what you see. A program reads your answer; nobody can answer questions.
@@ -63,11 +64,13 @@ How to look:
 - "at" is where it lies in the picture, as shares of its width and height, from 0 to 1, tight round the thing.
 - Copy print letter by letter. What you cannot make out is a "?" in "marking" and "reads": "partly"; where nothing can be read, "marking" is empty and "reads" is "not". NEVER complete a number from what such a chip is usually called: somebody buys by it.
 - For everything whose print matters and cannot be read, and for every place that decides what is wrong and cannot be seen, one entry under "closer".
+- Never ask that anything be opened which has the wall's voltage in it, or may have: photograph it from outside.
 - "sure" is about your eyes: "sure" only for what is plainly there. A photograph taken from another device, a drawing, or a picture that shows nothing of use is said to be so in "thing.say".
 - "parts": what matters, up to 20, big things first. "joins": only leads, belts and traces that you can follow in a picture.
 - A label counts under "labels" only with figures that are printed on it. The supply label of the thing itself and the one of its adapter are two different ones.
 - A battery that bulges, a case that gapes over one, an open mains supply: "damage" with its "danger", also when you only think so.
 - "symptom": what does not work and what does, by the map's modules, ONLY where the person's words or a picture say so, with those words. "It does not feed paper" says that the paper feed is dead; it says nothing of the carriage. "Nothing happens at all" says that every part a person would notice is dead. Where the words say something works ("the lights come on, the head moves"), put it under "works": it helps as much. No map, or no words: leave both empty.
+- "strange": what it does that it should not, one of {strange}. A thing that whines or gets hot and otherwise works has nothing under "dead".
 - Do not say what is at fault and do not say what to do. That comes later, from others."""
 
 AGAIN = """Your answer cannot be used as it is. Look again where needed and give the WHOLE JSON object once more, in a ```json block, with this put right. Do not make something up to satisfy a rule: what you cannot show is left out.
@@ -221,8 +224,15 @@ def check(look: Any, words: str, pictures: list[int]) -> list[str]:
             one_of(d.get("sure"), SURE, f"damage {i}: sure")
             one_of(d.get("danger"), ("none", "swollen battery", "leaking battery", "mains", "charged capacitor"), f"damage {i}: danger")
     for i, c in enumerate(rows("closer"), 1):
-        if row_ok(c, f"closer {i}", module=False) and not str(c.get("ask") or "").strip():
-            wrong.append(f"closer {i}: ask is missing")
+        if row_ok(c, f"closer {i}", module=False):
+            if not str(c.get("ask") or "").strip():
+                wrong.append(f"closer {i}: ask is missing")
+            if c.get("opens") not in (True, False):
+                wrong.append(f"closer {i}: opens must be true or false")
+            elif c["opens"] is False and _OPENS.search(str(c.get("ask"))):
+                wrong.append(f"closer {i}: its words open something and opens is false")
+            elif c["opens"] and look.get("mains_inside") != "no":
+                wrong.append(f"closer {i} asks to open a thing that has the mains in it, or may have. Take it out, or ask for a picture from outside")
     symptom = look.get("symptom") or {}
     if not isinstance(symptom, dict):
         wrong.append("symptom must be an object")
@@ -235,6 +245,11 @@ def check(look: Any, words: str, pictures: list[int]) -> list[str]:
                 wrong.append(f"symptom.{side} {i}: module {r.get('module')!r} is not in the map" if modules else f"symptom.{side} must be empty where map is null")
             if not _said(words, r.get("words")):
                 wrong.append(f"symptom.{side} {i}: {str(r.get('words'))!r} are not the person's words")
+    for i, r in enumerate(symptom.get("strange") or [], 1):
+        if not isinstance(r, dict) or r.get("what") not in find_fault.STRANGE:
+            wrong.append(f"symptom.strange {i}: what is one of {', '.join(find_fault.STRANGE)}")
+        elif not _said(words, r.get("words")):
+            wrong.append(f"symptom.strange {i}: {str(r.get('words'))!r} are not the person's words")
     if twice := {r.get("module") for r in both["dead"]} & {r.get("module") for r in both["works"]}:
         wrong.append(f"symptom says of {', '.join(map(str, twice))} that it works and that it does not")
     return wrong
@@ -250,7 +265,7 @@ def _maps_said() -> str:
 
 def question(record: dict[str, Any], pictures: list[str], texts: list[str]) -> str:
     want = "it does not work as it should" if record["want"] == "repair" else "want to understand what is inside and how it works"
-    return PROMPT.format(want=want, words=record["words"] or "(nothing)", name=record["name"] or "(none)", pictures=", ".join(pictures), files=f"Files of the thing, as text: {', '.join(texts)}\n" if texts else "", kinds=", ".join(device_names.names()["kinds"]), gives=", ".join(splice_map.GIVES), maps=_maps_said(), form=FORM.format())
+    return PROMPT.format(want=want, words=record["words"] or "(nothing)", name=record["name"] or "(none)", pictures=", ".join(pictures), files=f"Files of the thing, as text: {', '.join(texts)}\n" if texts else "", kinds=", ".join(device_names.names()["kinds"]), gives=", ".join(splice_map.GIVES), maps=_maps_said(), strange=", ".join(find_fault.STRANGE), form=FORM.format())
 
 
 # ------------------------------------------------------------------------------------------------------- the second reading
@@ -396,7 +411,7 @@ def small(repair: str, pictures: list[int], to: Path) -> list[Path]:
 def tidy(look: dict[str, Any]) -> dict[str, Any]:
     """The fields HS uses and no others, places inside their picture."""
     keep = {"thing": ("kind", "maker", "model", "from", "picture", "sure", "say"), "parts": ("id", "name", "does", "gives", "wall", "module", "marking", "reads", "picture", "at", "sure"), "labels": ("on", "part", "module", "says", "v", "a", "dc", "picture", "at", "sure"),
-            "joins": ("from", "to", "carries", "picture", "sure"), "damage": ("what", "on", "module", "danger", "say", "picture", "at", "sure"), "closer": ("picture", "at", "ask")}
+            "joins": ("from", "to", "carries", "picture", "sure"), "damage": ("what", "on", "module", "danger", "say", "picture", "at", "sure"), "closer": ("picture", "at", "ask", "opens")}
 
     def row(r: dict[str, Any], keys: tuple[str, ...]) -> dict[str, Any]:
         got = {k: r[k][:400] if isinstance(r.get(k), str) else r.get(k) for k in keys if k in r}
@@ -404,7 +419,7 @@ def tidy(look: dict[str, Any]) -> dict[str, Any]:
     symptom = look.get("symptom") or {}
     return {"schema": SCHEMA, "thing": row(look["thing"], keep["thing"]), "map": look.get("map"), "not_in_it": list(look.get("not_in_it") or []), "mains_inside": look["mains_inside"], "battery": look["battery"],
             **{k: [row(r, keep[k]) for r in look.get(k) or []] for k in ("parts", "labels", "joins", "damage", "closer")},
-            "symptom": {**{s: [{"module": r["module"], "words": str(r["words"])[:300]} for r in symptom.get(s) or []] for s in ("dead", "works")}, "when": symptom.get("when", "not said"), "since": str(symptom.get("since") or "")[:300]}}
+            "symptom": {**{s: [{"module": r["module"], "words": str(r["words"])[:300]} for r in symptom.get(s) or []] for s in ("dead", "works")}, "strange": [{"what": r["what"], "words": str(r["words"])[:300]} for r in symptom.get("strange") or []], "when": symptom.get("when", "not said"), "since": str(symptom.get("since") or "")[:300]}}
 
 
 def look(repair: str, ask: Ask, doing: Callable[[str], None] = lambda _: None) -> dict[str, Any]:
@@ -449,5 +464,5 @@ def finish(seen: dict[str, Any]) -> dict[str, Any]:
         if p.get("marking") and p.get("read_twice") != "differ":
             if known := held(p["marking"]):
                 p["held"] = known
-    seen["closer"] = closer(seen)
+    seen["closer"] = [c for c in closer(seen) if not (c.get("opens") and seen["mains_inside"] != "no")]
     return seen

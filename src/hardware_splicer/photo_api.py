@@ -35,7 +35,14 @@ def search(record: dict[str, Any], whole: dict[str, Any], known: dict[str, Any])
     look, causes, said = record.get("look") or {}, record.get("causes") or {}, said_of(record, whole)
     fits = causes.get("for") == whole.get("id")
     return ff.find(whole, {k: v["is"] for k, v in said.items()}, faults=causes.get("faults") or [] if fits else [], steps=causes.get("steps") or [] if fits else [], answers=record.get("answers") or [], absent=look.get("not_in_it") or [], model=f"{known['name']} {known['printed']}",
-                   labels=look.get("labels") or [], sometimes=record.get("when") == "sometimes" or not record.get("when") and (look.get("symptom") or {}).get("when") == "sometimes", inside=look.get("mains_inside") or "", battery=look.get("battery") == "yes", seen=_seen(record))
+                   labels=look.get("labels") or [], sometimes=record.get("when") == "sometimes" or not record.get("when") and (look.get("symptom") or {}).get("when") == "sometimes", inside=look.get("mains_inside") or "", battery=look.get("battery") == "yes", seen=_seen(record), strange=strange_of(record))
+
+
+def strange_of(record: dict[str, Any]) -> dict[str, str]:
+    """What it does that it should not: {what: the words that say so}, as read in the person's words and changed by them."""
+    read = {r["what"]: r["words"] for r in ((record.get("look") or {}).get("symptom") or {}).get("strange") or []}
+    own = record.get("strange") or {}
+    return {k: read.get(k, "") for k in ff.STRANGE if own.get(k, k in read)}
 
 
 def said_of(record: dict[str, Any], whole: dict[str, Any]) -> dict[str, dict[str, Any]]:
@@ -57,7 +64,7 @@ def view(record: dict[str, Any]) -> dict[str, Any]:
                  "means": ff.means(ways.get(a.get("step")), a)} for a in record.get("answers") or []]
     return {**{k: record.get(k) for k in ("id", "at", "changed_at", "want", "words", "name", "kind", "pictures", "files", "look", "work", "when")}, "known": known, "going": store.going(record["id"]),
             "inside": [{"id": m["id"], "name": ff.short(m["name"]), "function": m.get("function") or "", "gone": m["id"] in absent, "stays": (m.get("stays") or {}).get("say")} for m in whole.get("modules") or []], "feeds": feeds(whole, absent),
-            "map": whole.get("id") if not whole.get("seen") else None, "said": said_of(record, whole), "find": found, "answered": answered, "asked": bool((record.get("causes") or {}).get("for") == whole.get("id") and record.get("causes")), "left_out": (record.get("causes") or {}).get("left_out") or [],
+            "map": whole.get("id") if not whole.get("seen") else None, "said": said_of(record, whole), "strange": [{"what": k, "say": say, "on": k in strange_of(record), "words": strange_of(record).get(k) or None} for k, say in ff.STRANGE.items()], "find": found, "answered": answered, "asked": bool((record.get("causes") or {}).get("for") == whole.get("id") and record.get("causes")), "left_out": (record.get("causes") or {}).get("left_out") or [],
             "never": [{"rule": h["rule"], "say": h["say"]} for h in whole.get("hazards") or []], "cost": record.get("cost"), "circuits": record.get("circuits") or []}
 
 
@@ -72,7 +79,7 @@ def causes_state(record: dict[str, Any], whole: dict[str, Any], known: dict[str,
     g = ff.graph(whole, look.get("not_in_it") or [])
     faults = ff.from_map(whole, g, [k for k, v in said.items() if v == ff.DEAD])
     model = f"{known['name']} {known['printed']}"
-    return {"name": known["name"] if known["name"] == known["printed"] or not known["printed"] else f"{known['name']} (printed on it: {known['printed']})", "said": said, "sometimes": (record.get("when") or (look.get("symptom") or {}).get("when")) == "sometimes", "since": (look.get("symptom") or {}).get("since"), "absent": look.get("not_in_it") or [], "look": look,
+    return {"name": known["name"] if known["name"] == known["printed"] or not known["printed"] else f"{known['name']} (printed on it: {known['printed']})", "said": said, "sometimes": (record.get("when") or (look.get("symptom") or {}).get("when")) == "sometimes", "since": (look.get("symptom") or {}).get("since"), "absent": look.get("not_in_it") or [], "look": look, "strange": strange_of(record),
             "faults": faults, "steps": [s for s in ff.steps_of_map(whole, g, faults, model, look.get("labels") or [], look.get("mains_inside") or "") if not ff.refused(s, whole, look.get("mains_inside") or "")], "inside": look.get("mains_inside") or ""}
 
 
@@ -82,7 +89,7 @@ def work_out(repair: str, ask: pl.Ask, web: bool, doing: Callable[[str], None], 
     record = store.load(repair)
     whole, known = whole_of(record)
     state = causes_state(record, whole, known)
-    if record["want"] != "repair" or ff.DEAD not in state["said"].values() or _seen(record) or not whole["modules"]:
+    if record["want"] != "repair" or ff.DEAD not in state["said"].values() and not state["strange"] or _seen(record) or "smoke or sparks" in state["strange"] or not whole["modules"]:
         return
     so_far = None
     if more and record.get("causes"):
@@ -164,7 +171,7 @@ def create_repair_router() -> APIRouter:
                 for key, most in (("words", 6000), ("name", 120)):
                     if isinstance(asked.get(key), str):
                         if key == "words" and asked[key].strip() != r["words"] and r.get("look"):
-                            r["look"]["symptom"] = {"dead": [], "works": [], "when": "not said", "since": ""}
+                            r["look"]["symptom"] = {"dead": [], "works": [], "strange": [], "when": "not said", "since": ""}
                         r[key] = asked[key].strip()[:most]
                 if "kind" in asked:
                     r["kind"] = str(asked["kind"] or "") or None
@@ -261,9 +268,10 @@ def create_repair_router() -> APIRouter:
         whole, known = whole_of(record)
         state = causes_state(record, whole, known)
         dead, ids, damage = {k for k, v in state["said"].items() if v == ff.DEAD}, {f["id"] for f in state["faults"]}, len((record.get("look") or {}).get("damage") or [])
-        if wrong := asks.check(got, whole, dead, ids, state["inside"], damage):
+        odd = bool(state["strange"])
+        if wrong := asks.check(got, whole, dead, ids, state["inside"], damage, strange=odd):
             raise HTTPException(status_code=422, detail=wrong[:30])
-        out, left = asks.usable(got, whole, dead, ids, state["inside"], damage)
+        out, left = asks.usable(got, whole, dead, ids, state["inside"], damage, odd)
         left += asks.prove(out, state["name"] or "")
         with store.change(repair) as r:
             r["causes"] = {**out, "left_out": left, "for": whole["id"]}
@@ -271,11 +279,13 @@ def create_repair_router() -> APIRouter:
 
     @router.post("/{repair}/said")
     def said(repair: str, asked: dict[str, Any] = Body(...)) -> dict[str, Any]:
-        """``module`` and ``is``: works, dead or "" (not tried); or ``when``: always or sometimes."""
+        """``module`` and ``is``: works, dead or "" (not tried); ``when``: always or sometimes; ``strange`` and ``on``: what it does that it should not."""
         def put() -> None:
             with store.change(repair) as r:
                 if asked.get("when") in ("always", "sometimes"):
                     r["when"] = asked["when"]
+                if asked.get("strange") in ff.STRANGE:
+                    r["strange"] = {**(r.get("strange") or {}), asked["strange"]: asked.get("on") is True}
                 if module := str(asked.get("module") or ""):
                     if asked.get("is") not in (ff.DEAD, ff.WORKS, ""):
                         raise store.Refused("is must be works, dead or empty")

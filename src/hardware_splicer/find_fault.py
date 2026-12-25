@@ -27,7 +27,8 @@ SCHEMA = "hs.find_fault.v1"
 DEAD, WORKS = "dead", "works"
 WAYS = ("no power", "weak", "short", "no signal", "stuck", "dirty or worn", "broken", "program", "empty")
 DO = ("look", "listen", "feel", "try", "leave out", "swap", "reseat", "clean", "volts", "ohms", "beep")
-STOPS_ALL = ("swollen battery", "leaking battery")   # seen in a picture or by the person: nothing else is done first
+STOPS_ALL = ("swollen battery", "leaking battery", "smoke or sparks")   # seen in a picture or by the person: nothing else is done first
+STRANGE = {"noise": "makes a noise", "hot": "gets hot", "burnt smell": "smells burnt", "smoke or sparks": "smokes or sparks", "leaks": "leaks", "shakes": "shakes", "wrong result": "works, but not as it should"}
 NEVER = (*STOPS_ALL, "mains", "charged capacitor", "battery cell", "laser", "high voltage", "microwave")
 DANGERS = ("none", *NEVER, "hot", "sharp", "spring")
 MOST_V = 60.0          # direct current above this is not led to
@@ -45,6 +46,7 @@ WHY_CLOSED = {
 }
 STOP_WORDS = {
     "swollen battery": "The battery is swollen. Do not charge it, press it, bend it or stick anything into it. Switch the thing off, pull its charger, lay it on something that does not burn, away from people, and take it to a battery collection or a repair shop today.",
+    "smoke or sparks": "Pull the plug now and do not switch it on again. Do not touch the thing where it was hot, and leave it where nothing burns until it is cold.",
     "leaking battery": "The battery leaks. Do not touch what came out, do not charge it, open a window. Take it to a battery collection or a repair shop.",
 }
 GATE = "gate:battery"
@@ -452,6 +454,10 @@ def _effect(step: dict[str, Any], answer: dict[str, Any], faults: list[dict[str,
         clears = set(chosen.get("clears") or [])
         unseen = {f["id"] for f in faults if f["id"] in clears and f["way"] in UNSEEN or f["id"] in clears and f["by"] == "map"} if step["do"] in ("look", "listen", "feel") else set()
         out, at, less = out | clears - unseen, at | set(chosen.get("points") or []), less | unseen | set(chosen.get("less") or [])
+    # "the part itself" is whatever somebody named there; pointing goes over to that, clearing does not
+    place = {f["id"]: f["on"] or tuple(f["between"] or ()) for f in faults}
+    whole = {place[i] for i in at if i in place and i.startswith(("part:", "power:", "signal:"))}
+    at |= {f["id"] for f in faults if f["by"] != "map" and place[f["id"]] in whole and f["id"] not in out}
     return out & known, at & known, less & known, says
 
 
@@ -603,22 +609,23 @@ def cheapest(rows: list[dict[str, Any]], whole: dict[str, Any]) -> list[dict[str
 
 
 def find(whole: dict[str, Any], said: dict[str, str], *, faults: Iterable[dict[str, Any]] = (), steps: Iterable[dict[str, Any]] = (), answers: Iterable[dict[str, Any]] = (), absent: Iterable[str] = (), model: str = "", labels: Iterable[dict[str, Any]] = (),
-         sometimes: bool = False, inside: str = "", battery: bool = False, seen: Iterable[dict[str, Any]] = ()) -> dict[str, Any]:
+         sometimes: bool = False, inside: str = "", battery: bool = False, seen: Iterable[dict[str, Any]] = (), strange: Iterable[str] = ()) -> dict[str, Any]:
     """The state of the search: {"end", "says", "next", "fault", "left", "out", "refused", "stop"}.
 
     ``answers``: [{step, outcome | value}] in their order, {settled: danger} when a dangerous part is out, {fault, helped: true | false} after mending. ``seen``: damage somebody saw,
-    [{danger, say}]. ``battery``: there is one, whatever the map says. ``end`` is None while there is a next step, else one of: nothing (nobody said what does not work), stop (a danger comes
+    [{danger, say}]. ``strange``: what the thing does that it should not (``STRANGE``), where nothing has stopped working. ``battery``: there is one, whatever the map says. ``end`` is None while there is a next step, else one of: nothing (nobody said what does not work), stop (a danger comes
     first), found (an answer points at this one), left (one is left, by elimination only), workshop (it lies where HS leads nobody), one of (several HS cannot tell apart), cannot tell, mended."""
     answers, faults, steps = list(answers), list(faults), list(steps)
     base: dict[str, Any] = {"schema": SCHEMA, "end": None, "says": "", "next": None, "fault": None, "stop": None, "left": [], "out": [], "refused": [], "two": False}
     settled = {a["settled"] for a in answers if a.get("settled")}
     gate = next((a for a in answers if a.get("step") == GATE), None)
-    risks = [*seen, *([{"danger": gate["outcome"], "say": "You said so."}] if gate and gate.get("outcome") in STOPS_ALL else [])]
+    strange = list(strange)
+    risks = [*seen, *([{"danger": "smoke or sparks", "say": "You said that it smokes or sparks."}] if "smoke or sparks" in strange else []), *([{"danger": gate["outcome"], "say": "You said so."}] if gate and gate.get("outcome") in STOPS_ALL else [])]
     if stop := next((s for s in risks if s.get("danger") in STOPS_ALL and s["danger"] not in settled), None):
         return {**base, "end": "stop", "says": STOP_WORDS[stop["danger"]], "stop": {k: stop.get(k) for k in ("danger", "say", "picture", "at", "sure")}}
     dead = [k for k, v in said.items() if v == DEAD]
-    if not dead:
-        return {**base, "end": "nothing", "says": "Say first what does not work."}
+    if not dead and not (strange and faults):
+        return {**base, "end": "nothing", "says": "Say first what does not work." if not strange else "Nobody has worked out yet what can be behind it."}
     if gate is None and not settled and (battery or any(_gives(m, "battery") for m in whole.get("modules") or [])):
         return {**base, "says": "One thing comes before everything else.", "next": FIRST}
     g = graph(whole, absent)

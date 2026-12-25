@@ -3,7 +3,7 @@ import "./repair.css";
 import { HaveItLookedUp, mapAddress } from "./DeviceMap.jsx";
 import { getDeviceMap } from "./buildsApi.js";
 import { Icon } from "./icons.jsx";
-import { addFile, addPicture, answerStep, begin, changeWords, costOf, dropPicture, dropRepair, getRepair, isPicture, listRepairs, lookAt, pictureUrl, sayOf, sayWhen, stopLooking, takeBack } from "./repairApi.js";
+import { addFile, addPicture, answerStep, begin, changeWords, costOf, dropPicture, dropRepair, getRepair, isPicture, listRepairs, lookAt, pictureUrl, sayOf, sayStrange, sayWhen, stopLooking, takeBack } from "./repairApi.js";
 
 const DeviceView = lazy(() => import("../stage/DeviceView.jsx"));
 const TAKES = "image/jpeg,image/png,image/webp,.kicad_sch,.kicad_pcb,.net,.ino,.c,.cpp,.h,.py,.st,.txt,.md,.csv";
@@ -178,7 +178,7 @@ const NEXT = { dead: "works", works: "", "": "dead" };
 const STATE = { dead: "Does not work", works: "Works", "": "Not tried" };
 
 /** What works and what does not, part by part: read out of the person's words, with those words, and theirs to change. */
-function Said({ repair, busy, onSay, onWhen }) {
+function Said({ repair, busy, onSay, onWhen, onStrange }) {
   const [every, setEvery] = useState(false);
   const { said, inside } = repair;
   const parts = inside.filter((m) => !m.gone);
@@ -191,6 +191,7 @@ function Said({ repair, busy, onSay, onWhen }) {
       {!told.length && <p>Press what you have tried. HS begins with what does not work.</p>}
       <ul>{shown.map((m) => { const is = said[m.id]?.is ?? ""; return <li key={m.id}><button type="button" data-is={is || undefined} disabled={busy} aria-label={`${m.name}: ${STATE[is]}. Change`} onClick={() => onSay(m.id, NEXT[is])}><strong>{m.name}</strong><span>{STATE[is]}</span></button>{said[m.id]?.words && <q>{said[m.id].words}</q>}</li>; })}</ul>
       {told.length > 0 && told.length < parts.length && <button type="button" className="bd-link" onClick={() => setEvery((v) => !v)}>{every ? "Only what was said" : `Say more: ${parts.length - told.length} other parts`}</button>}
+      {repair.strange?.length > 0 && <div className="rp-strange" role="group" aria-label="What it does that it should not"><span>It also</span>{repair.strange.map((s) => <button key={s.what} type="button" aria-pressed={s.on} disabled={busy} title={s.words ?? undefined} onClick={() => onStrange(s.what, !s.on)}>{s.say}</button>)}</div>}
       <label className="rp-when"><input type="checkbox" checked={when === "sometimes"} disabled={busy} onChange={(e) => onWhen(e.target.checked ? "sometimes" : "always")} />It comes and goes</label>
     </section>
   );
@@ -304,8 +305,8 @@ function Search({ repair, busy, lookers, who, act }) {
   const ask = (how, say) => agent && <button type="button" className="wb-btn" disabled={busy} onClick={() => act(() => lookAt(id, agent.id, how))}>{say}</button>;
   const mend = (f) => <Mend fault={f} id={id} cost={repair.cost?.[f.id]} busy={busy} onHelped={(fault, helped) => answer({ fault, helped })} onCost={(fault) => act(() => costOf(id, fault))} />;
   if (find.end === "stop") return <section className="rp-stop" role="alert" data-testid="danger"><h2>Stop here first</h2><p>{find.says}</p>{find.stop.say && <p className="bd-quiet">{find.stop.picture ? "Seen in a photograph: " : ""}{find.stop.say}{find.stop.sure === "guess" ? " That is a guess from a picture, and HS takes it seriously." : ""}</p>}
-    <div><button type="button" className="wb-btn" disabled={busy} onClick={() => answer({ settled: find.stop.danger })}>{find.stop.picture ? "I looked: it is flat and dry, or it is out" : "It is out and safe"}</button></div></section>;
-  if (find.end === "nothing") return null;
+    <div><button type="button" className="wb-btn" disabled={busy} onClick={() => answer({ settled: find.stop.danger })}>{find.stop.danger === "smoke or sparks" ? "It is unplugged and cold" : find.stop.picture ? "I looked: it is flat and dry, or it is out" : "It is out and safe"}</button></div></section>;
+  if (find.end === "nothing") return repair.look && !repair.asked ? <section className="rp-end"><h2>What is wrong with it?</h2><p>{repair.strange?.some((s) => s.on) ? find.says : "HS did not find in your words what does not work. Press it below, or what it does that it should not."}</p></section> : null;
   if (find.next) return <><p className="rp-state">{find.says}{find.two ? " One fault alone does not explain it, so HS thinks of two." : ""}</p><Step step={find.next} id={id} inside={repair.inside} busy={busy} onAnswer={answer} /></>;
   if (find.end === "mended") return <section className="rp-end is-good"><h2>It works again</h2>{find.fault && <p>It was {find.fault.what}.</p>}</section>;
   if (find.end === "one of") return <section className="rp-end"><h2>{find.says.split(". ")[0]}.</h2><p>{find.says.split(". ").slice(1).join(". ")}</p>
@@ -361,8 +362,8 @@ export function RepairPage({ id, told, onGone, onNew }) {
         <div className="rp-main">
           {find && <><Done answered={repair.answered} busy={busy || going} onBack={(n) => act(() => takeBack(id, n))} /><Search repair={repair} busy={busy || going} lookers={lookers} who={who} act={act} />
             {find.end !== "stop" && <Faults find={find} chosen={chosen} />}
-            <Said repair={repair} busy={busy || going} onSay={(m, is) => act(() => sayOf(id, m, is))} onWhen={(w) => act(() => sayWhen(id, w))} />
-            {look && !repair.asked && find.end !== "nothing" && find.end !== "stop" && agent && !going && <button type="button" className="wb-btn" disabled={busy} onClick={() => act(() => lookAt(id, agent.id, { again: true }))}>Work out what usually goes wrong here</button>}</>}
+            <Said repair={repair} busy={busy || going} onSay={(m, is) => act(() => sayOf(id, m, is))} onWhen={(w) => act(() => sayWhen(id, w))} onStrange={(s, on) => act(() => sayStrange(id, s, on))} />
+            {look && !repair.asked && find.end !== "stop" && (find.end !== "nothing" || repair.strange?.some((s) => s.on)) && agent && !going && <button type="button" className="wb-btn" disabled={busy} onClick={() => act(() => lookAt(id, agent.id, { again: true }))}>Work out what usually goes wrong here</button>}</>}
           {!find && <Pictures repair={repair} busy={busy || going} onAdd={add} onDrop={(n) => act(() => dropPicture(id, n))} />}
           {repair.never.length > 0 && <details className="rp-never"><summary>What is never done with such a thing</summary><ul>{repair.never.map((h, i) => <li key={i}><strong>{h.rule}</strong> {h.say}</li>)}</ul></details>}
         </div>

@@ -108,6 +108,8 @@
 .rp-said li button { display: flex; gap: 12px; justify-content: space-between; align-items: center; border: 1px solid var(--b-line); background: #fff; border-radius: var(--b-radius); padding: 8px 12px; cursor: pointer; text-align: left; min-height: 40px; }
 .rp-said li button:hover:not(:disabled) { border-color: var(--b-accent); } .rp-said li button strong { font-weight: 500; }
 .rp-said li button span { flex: none; color: var(--b-text-3); } .rp-said [data-is="dead"] span { color: var(--b-failed); font-weight: 600; } .rp-said [data-is="works"] span { color: var(--b-clean); font-weight: 600; }
+.rp-strange { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; color: var(--b-text-2); } .rp-strange button { border: 1px solid var(--b-line-strong); background: #fff; border-radius: 999px; padding: 5px 12px; min-height: 32px; cursor: pointer; }
+.rp-strange button[aria-pressed="true"] { background: #fdf3df; border-color: #c27c00; color: var(--b-text); font-weight: 600; }
 .rp-when { display: flex; gap: 8px; align-items: center; min-height: 32px; }
 .rp-done ul { display: grid; gap: 10px; } .rp-done li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; } .rp-done li p { color: var(--b-text-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .rp-done li strong { font-weight: 500; grid-column: 1; } .rp-done li button { grid-column: 2; grid-row: 1; align-self: start; }
 .rp-done details { margin-top: 8px; } .rp-done details ul { padding-top: 8px; }
