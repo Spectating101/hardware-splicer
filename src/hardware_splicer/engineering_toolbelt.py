@@ -2398,11 +2398,26 @@ def _part_signal(args, _project):
     if not query:
         return got | _envelope(got["found"], f"{len(got['parts'])} parts fit" if got["found"] else "Not known: no part HS knows fits. Ask with fewer words", got)
     pins = bf.look_up(query)
+    from . import part_facts
+
+    stands = [a["says"] + ("" if a["judge"] else ". HS may only ask by this: read the line in the maker's sheet and hand it in with hs_part_confirm") for a in part_facts.answers({"value": query}).values()]
+    if stands and not got["found"] and not pins["found"]:
+        return got | {"found": True} | _envelope(True, stands[0], {"stands": stands}, boundary=bf.BOUNDARY)
     if not got["found"] and not pins["found"]:
         return got | _envelope(False, pins["says"], {"found": False, "near": pins["near"]})
     says = "; ".join(g["means"] for g in got.get("gives", [])) if got["found"] else ""
-    return got | {"found": True} | _envelope(True, f"{pins['what'] if pins['found'] else got.get('what')}" + (f": {says}" if says else ""), {**({"signal": got} if got["found"] else {}), **({"pins": pins["card"].splitlines()} if pins["found"] else {"pins": [f"not known: {pins['says']}"]})},
+    return got | {"found": True} | _envelope(True, f"{pins['what'] if pins['found'] else got.get('what')}" + (f": {says}" if says else ""), {**({"signal": got} if got["found"] else {}), **({"stands": stands} if stands else {}), **({"pins": pins["card"].splitlines()} if pins["found"] else {"pins": [f"not known: {pins['says']}"]})},
                      boundary=bf.BOUNDARY)
+
+
+def _part_confirm(args, _project):
+    from . import part_facts
+
+    try:
+        kept = part_facts.confirm(str(args["part"]), str(args.get("limit") or "supply"), float(args["value"]), str(args["quote"]), str(args["sheet"]), pin=args.get("pin") or None, also=tuple(args.get("also") or ()))
+    except (ValueError, OSError) as exc:
+        return _envelope(False, f"not kept: {exc}", {}, problems=[str(exc)])
+    return _envelope(True, f"kept: {args['part']} {kept['param']} {kept['value']:g} V, by the maker's own line", kept)
 
 
 def _bom_check(args, _project):
@@ -2960,6 +2975,10 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
     ToolSpec("hs_part_signal", "What a part's pins do, with the source: for some 80 boards every pin (volts it needs, gives and stands, what stands beside it, what has to be set, how copies differ), for a sensor or switch what it puts on its signal wire. Ask before choosing or wiring one. "
              "query: a part or a shop's title. Or senses (distance, motion, level, current, temperature, ...) with reads (on_off, analog, pulses): the parts that fit.",
              _obj({"query": {"type": "string"}, "senses": {"type": "string"}, "reads": {"type": "string", "enum": ["on_off", "analog", "pulses"]}}), _part_signal),
+    ToolSpec("hs_part_confirm", "Hand in a voltage limit you read in a maker's data sheet, so that HS may judge by it. HS fetches the sheet itself and keeps the figure only if your quoted line stands in it, with the figure. "
+             "limit: supply (default), input, motor, supply_a, supply_b, both (plus and minus rail together). pin: for a chip with several supply pins, the one the line is about. also: other numbers of the same part.",
+             _obj({"part": {"type": "string"}, "limit": {"type": "string"}, "value": {"type": "number"}, "quote": {"type": "string"}, "sheet": {"type": "string"}, "pin": {"type": "string"},
+                   "also": {"type": "array", "items": {"type": "string"}}}, ["part", "value", "quote", "sheet"]), _part_confirm),
     ToolSpec("hs_bom_check", "Total a parts list against a budget and report what was salvaged: every bought line needs a price "
              "and the URL it came from, every salvaged line (origin 'salvaged') the donor it comes out of; a list with no "
              "salvaged part needs salvage_rejected_because.",

@@ -304,7 +304,7 @@ def check(path: Path | str, *, outside: tuple[str, ...] = tuple(OUTSIDE), ask: C
             not_run.append({"check": TITLES[name], "why": str(res.get("why") or "it did not run")[:240]})
     report = {"schema_version": SCHEMA, "claim_boundary": BOUNDARY, "parts": len(model["components"]), "nets": len(model["nets"]),
               "lines": merged["lines"], "ran": ran, "not_run": not_run, "approved": False,
-              "voltage_limits": {**{k: limits[k] for k in ("powered", "unknown", "no_voltage")}, "says": in_words(limits)}}
+              "voltage_limits": {**{k: limits[k] for k in ("powered", "unknown", "no_voltage", "only_asked")}, "says": in_words(limits)}}
     if ask is None:
         not_run.append({"check": READER, "why": not_asked or "not asked for"})
     else:

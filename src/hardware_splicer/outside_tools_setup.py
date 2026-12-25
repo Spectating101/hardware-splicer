@@ -31,7 +31,6 @@ LEAVE_FREE_MB = 5000  # a big tool is not installed onto a disk that would be le
 BUNDLED = {
     "Black Wire pinouts", "OOMWOO parts", "WireStudio components", "esp-labs lessons",
     "T-Motor, SunnySky, goBILDA, Bitcraze tables", "NanoBench",
-    "jlcparts",  # downloads LCSC's tables on first use into HS's scratch folder
 }
 MANUAL = {
     "Backplane": "a desktop agent workspace on a second machine; see docs/INTEGRATION_STACK.md",
@@ -228,6 +227,13 @@ RECIPES: list[Recipe] = [
            size_mb=40,
            note="GPL-3.0, run as a separate subprocess; built via third_party/simavr_step_harness/build.sh "
                 "(-O3 -flto=auto, optional SIMAVR_PGO_ELF); needs libelf-dev and arduino-cli's avr-gcc core"),
+    Recipe("jlcparts", "the list of the day", "https://github.com/yaqwsx/jlcparts",
+           {"HARDWARE_SPLICER_PART_CATALOGUE": "part-facts/jlcparts.sqlite"},
+           [("part_catalogue", "part-facts/jlcparts.sqlite")],
+           probe=("test", "-s", "{HARDWARE_SPLICER_PART_CATALOGUE}"),
+           size_mb=20,
+           note="MIT; the supply and logic fields of JLCPCB's parts list as one small file (about 60 MB are read for it). Install again for a newer list. "
+                "Prices are looked up as before, without it"),
 ]
 BY_NAME = {r.name: r for r in RECIPES}
 
@@ -524,6 +530,10 @@ def _step(step: tuple, root: Path) -> None:
         path.chmod(step[3])
     elif kind == "mkdir":
         (root / step[1]).mkdir(parents=True, exist_ok=True)
+    elif kind == "part_catalogue":
+        from . import part_catalogue
+
+        part_catalogue.build(root / step[1])
     else:
         raise ValueError(f"unknown step {kind}")
 

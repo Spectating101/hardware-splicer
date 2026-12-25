@@ -1,0 +1,226 @@
+{
+ "what": "Makers' sheets of 117 parts read by two agents on 25 Dec 2026, 800 figures kept; 20 of the 805 handed in were drawn at random (seed 20261226) and read again in the sheet by a third",
+ "result": "20 right, 0 wrong. One of the 20 came from the sheet's description and not from a rating table; it and four others were left out",
+ "schematics": {
+  "the_same_615": {
+   "before": {
+    "powered_parts": 5289,
+    "limit_known": 3355,
+    "held_by_a_figure_that_may_judge": 592,
+    "held_by_the_shops_list_only": 1452
+   },
+   "after": {
+    "powered_parts": 5289,
+    "limit_known": 4570,
+    "held_by_a_figure_that_may_judge": 2568,
+    "held_by_the_shops_list_only": 718
+   }
+  },
+  "without_two_led_types_of_one_board": {
+   "before": {
+    "powered_parts": 4192,
+    "limit_known": 3354,
+    "held_by_a_figure_that_may_judge": 591,
+    "held_by_the_shops_list_only": 1452
+   },
+   "after": {
+    "powered_parts": 4192,
+    "limit_known": 3473,
+    "held_by_a_figure_that_may_judge": 1471,
+    "held_by_the_shops_list_only": 718
+   }
+  }
+ },
+ "accusations": [
+  {
+   "part": "RP2350B",
+   "pins": "DVDD, three pins",
+   "on": "3.3 V",
+   "never_more_than_v": 1.21,
+   "board": "haum2002/EWP-Control",
+   "read": "right: the version before had them on a 1.1 V net of their own, the change joined the two nets"
+  },
+  {
+   "part": "AP2112K-3.3",
+   "pins": "VIN",
+   "on": "12 V",
+   "never_more_than_v": 6.5,
+   "board": "akreager/TDA74295S_Breakout",
+   "read": "right"
+  },
+  {
+   "part": "TLV9062",
+   "pins": "V+",
+   "on": "12 V",
+   "never_more_than_v": 6,
+   "board": "7961/MR71_ESR_METER",
+   "read": "right as drawn: the symbol and its data sheet are the TLV9062; the part has no value, so another may have been meant"
+  }
+ ],
+ "found_and_mended_on_the_way": [
+  "16 false warnings: an ADG1206 for 16.5 V on 12 V and -12 V, a single-supply figure held against the span of two rails",
+  "1 false accusation in one of the owner's designs: IN- of a converter taken for its supply pin"
+ ],
+ "sample": [
+  {
+   "part": "SN74LVC8T245DWR",
+   "figure": "pin_abs",
+   "value": 6.5,
+   "quote": "VI Input voltage range(2) I/O ports (A port) –0.5 6.5 VI/O ports (B port) –0.5 6.5 Control inputs –0.5 6.5",
+   "sheet": "https://www.ti.com/lit/gpn/sn74lvc8t245",
+   "verdict": "right"
+  },
+  {
+   "part": "INA237",
+   "figure": "pin_over_supply@ALERT",
+   "value": 0.3,
+   "quote": "VALERT ALERT –0.3 VS + 0.3 V",
+   "sheet": "https://www.ti.com/lit/ds/symlink/ina237.pdf",
+   "verdict": "right"
+  },
+  {
+   "part": "RTL8156BG-CG",
+   "figure": "supply@U3VDD09",
+   "value": 0.98,
+   "quote": "AVDD09, DVDD09, \nU2VDD09, \nU3VDD09 \n0.95V Supply V oltage - 0.92 0.95 0.98 V",
+   "sheet": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8604440940639764480",
+   "verdict": "right"
+  },
+  {
+   "part": "CH341A",
+   "figure": "pin_over_supply",
+   "value": 0.5,
+   "quote": "VIO 输入或者输出引脚上的电压 -0.5 VCC+0.5 V",
+   "sheet": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8757222054020300800",
+   "verdict": "right"
+  },
+  {
+   "part": "LM358",
+   "figure": "supply",
+   "value": 30,
+   "quote": "VLM158, LM258, LM358, LM158A, LM258A, LM358A, LM2904V 3 30",
+   "sheet": "https://www.ti.com/lit/ds/symlink/lm358.pdf",
+   "verdict": "right"
+  },
+  {
+   "part": "TPS2553DBVR",
+   "figure": "pin_abs",
+   "value": 7,
+   "quote": "Voltage range on IN, OUT, EN or EN, ILIM, FAULT –0.3 7 V",
+   "sheet": "https://www.ti.com/lit/gpn/tps2553",
+   "verdict": "right"
+  },
+  {
+   "part": "STM32L431KCU6TR",
+   "figure": "supply@VDDA",
+   "value": 3.6,
+   "quote": "VDDA Analog supply voltage ADC or COMP used 1.62 3.6 V",
+   "sheet": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8588893407582294016",
+   "verdict": "right"
+  },
+  {
+   "part": "ADS1115IDGS",
+   "figure": "pin_abs",
+   "value": 5.5,
+   "quote": "Digital input voltage SDA, SCL, ADDR, ALERT/RDY GND – 0.3 5.5 V",
+   "sheet": "https://www.ti.com/lit/gpn/ads1115",
+   "verdict": "right"
+  },
+  {
+   "part": "INA237",
+   "figure": "supply",
+   "value": 5.5,
+   "quote": "VS Operating supply range 2.7 5.5 V",
+   "sheet": "https://www.ti.com/lit/ds/symlink/ina237.pdf",
+   "verdict": "right"
+  },
+  {
+   "part": "HD44780U",
+   "figure": "supply_abs",
+   "value": 7.0,
+   "quote": "Power supply voltage (1) V CC–GND –0.3 to +7.0 V",
+   "sheet": "https://www.sparkfun.com/datasheets/LCD/HD44780.pdf",
+   "verdict": "right"
+  },
+  {
+   "part": "74AHCT1G125",
+   "figure": "pin_abs",
+   "value": 7.0,
+   "quote": "VI input voltage -0.5 +7.0 V",
+   "sheet": "https://assets.nexperia.com/documents/data-sheet/74AHC_AHCT1G125.pdf",
+   "verdict": "right"
+  },
+  {
+   "part": "TPS22965DSGR",
+   "figure": "supply@VIN",
+   "value": 5.7,
+   "quote": "operate over an input voltage range of 0.8 V to 5.7 V",
+   "sheet": "https://www.ti.com/lit/gpn/tps22965",
+   "verdict": "right, from the description"
+  },
+  {
+   "part": "SN74LVC1G66",
+   "figure": "pin_ma",
+   "value": 50,
+   "quote": "IT ON-state switch current VI/O < 0 to VCC ±50 mA",
+   "sheet": "https://www.ti.com/lit/gpn/sn74lvc1g66",
+   "verdict": "right"
+  },
+  {
+   "part": "ULN2003A",
+   "figure": "pin_abs@5C",
+   "value": 50,
+   "quote": "MIN MAX UNIT VCC Collector-emitter voltage 50 V",
+   "sheet": "https://www.ti.com/lit/ds/symlink/uln2003a.pdf",
+   "verdict": "right"
+  },
+  {
+   "part": "TPS2116DRL",
+   "figure": "supply@VIN2",
+   "value": 5.5,
+   "quote": "VIN1, VIN2 Input Voltage 1.6 5.5 V",
+   "sheet": "https://www.ti.com/lit/gpn/tps2116",
+   "verdict": "right"
+  },
+  {
+   "part": "PAM8403",
+   "figure": "supply_abs@VDD",
+   "value": 6,
+   "quote": "Parameter Rating Unit \nSupply Voltage 6.0 \nV Input Voltage -0.3 to VDD +0.3V",
+   "sheet": "https://www.diodes.com/assets/Datasheets/PAM8403.pdf",
+   "verdict": "right"
+  },
+  {
+   "part": "SN74AHCT1G125DBVR",
+   "figure": "out_low",
+   "value": 0.44,
+   "quote": "VOL Low level output voltage IOL = 50 µA 4.5 V 0.1 0.1 0.1 V IOL = 8 mA 0.36 0.44 0.44",
+   "sheet": "https://www.ti.com/lit/gpn/sn74ahct1g125",
+   "verdict": "right"
+  },
+  {
+   "part": "OPA1678",
+   "figure": "pin_over_supply",
+   "value": 0.5,
+   "quote": "Input voltage (V–) – 0.5 (V+) + 0.5 V",
+   "sheet": "https://www.ti.com/lit/gpn/opa1679",
+   "verdict": "right"
+  },
+  {
+   "part": "TCA9535PWR",
+   "figure": "supply_least",
+   "value": 1.65,
+   "quote": "VCC Supply voltage 1.65 5.5 V",
+   "sheet": "https://www.ti.com/lit/gpn/tca9535",
+   "verdict": "right"
+  },
+  {
+   "part": "XL-1010RGBC-WS2812B",
+   "figure": "supply_least",
+   "value": 3.5,
+   "quote": "Chippowersupplyvoltage VDD 3.5 - 5.5 V",
+   "sheet": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8757827906703761408",
+   "verdict": "right"
+  }
+ ]
+}

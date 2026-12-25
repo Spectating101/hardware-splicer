@@ -775,7 +775,7 @@ def review(model: dict[str, Any], mates: dict[str, Any] | None = None, library_c
                                     f"{len(skipped)} check(s) touching those parts were not reported.", "basis": "KiCad annotation; the netlist keys parts by designator"})
     counts = {s: sum(f["severity"] == s for f in findings) for s in ("error", "warning", "info")}
     return {"schema_version": SCHEMA, "claim_boundary": BOUNDARY, "components": len(comps), "nets": len(nets), "findings": findings, "counts": counts,
-            "voltage_limits": {**{k: limits[k] for k in ("powered", "unknown", "no_voltage")}, "says": part_limits.in_words(limits)}}
+            "voltage_limits": {**{k: limits[k] for k in ("powered", "unknown", "no_voltage", "only_asked")}, "says": part_limits.in_words(limits)}}
 
 
 # On 35 held-out bugs (examples/schematic_bug_benchmark/heldout_benchmark_20261127.json) KiCad ERC caught 9, kicad-happy 9 and HS 5;

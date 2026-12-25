@@ -102,6 +102,21 @@ def on_failure(need: dict[str, Any], row: dict[str, Any], numbers: set[str], use
     return {**out, "answered": True, "by": by, "stops_at_v": at, "how": str(said.get("how") or ""), "why": "By the design's own figures. Nobody has tried it: break it on purpose with a load in place of the real part."}
 
 
+def _stands_its_input(out: dict[str, Any], need: dict[str, Any], row: dict[str, Any], lines: list[dict[str, Any]]) -> None:
+    """Whether the bought piece that feeds a part stands what it gets itself: a 12 V adapter before a converter for 5.5 V is no join, whatever the converter gives.
+    Its limit is asked where every check asks (``part_facts``, by way of the parts list's own rules)."""
+    from . import loads_and_supplies as ls
+
+    line = next((x for x in lines if str(x.get("part_number")) == str(row["by"])), None)
+    fed = max((s["gives_v"] for s in need["sources"] if s.get("gives_v") and not s.get("between") and s.get("device") != need["device"] and any(x.get("owned") and x["owned"] == s.get("id") for x in lines)), default=None)
+    if line is None or fed is None:
+        return
+    limit = ls._limit_in(line)
+    out["input"] = {"gets_v": fed, **({"stands_v": limit[0], "from": limit[1]} if limit else {"stands_v": None})}
+    if limit and fed > limit[0] * 1.02:
+        out.update(state="refused", says=f"{out['a'].split(',')[0]} gets {fed:g} V and takes {limit[0]:g} V at the most ({limit[1]})")
+
+
 def designed(need: dict[str, Any], bom: Any, owned: dict[str, Any] | None = None, asked: dict[str, float] | None = None) -> dict[str, Any] | None:
     """What the design itself says meets this need (``meets`` in a line of its parts list), held to the figures it gives there. ``reckoned`` means that they add
     up: nothing was measured, and the resistances and settings are the designer's word."""
@@ -126,6 +141,8 @@ def designed(need: dict[str, Any], bom: Any, owned: dict[str, Any] | None = None
             out["state"] = "reckoned" if out["figures"]["margin_v"] >= 0 and amps >= draws else "refused"
         elif (found := splice_ask.compare(need, {"figures": {"v": volts, "a": amps}}))["verdict"] in splice_ask.REFUSED:
             out.update(state="refused", says=found["why"])
+    if need["what"] == "power":
+        _stands_its_input(out, need, r, lines)
     if need["what"] == "power" and (fails := on_failure(need, r, set(named), {str(x["owned"]) for x in lines if x.get("owned")})):
         out["fails"] = fails | ({"by_name": named.get(fails["by"], fails["by"])} if fails.get("by") else {})
     if ohm is not None and limit.get("ohm"):

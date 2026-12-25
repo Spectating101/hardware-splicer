@@ -5,7 +5,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
-| `engineering_toolbelt` | 3443 | 56 | product | TMRC | HS's engineering tools for any agent, over MCP or REST, each working on one objective project. Every tool returns the same envelope: {"tool", "ok", "summary", "problems": [...], "result": {...}, "sour... |
+| `engineering_toolbelt` | 3462 | 57 | product | TMRC | HS's engineering tools for any agent, over MCP or REST, each working on one objective project. Every tool returns the same envelope: {"tool", "ok", "summary", "problems": [...], "result": {...}, "sour... |
 | `builds` | 1443 | 24 | product | TMRC | One build from start to finish: what a person has and wants, HS's reading and tests, the design, and what came out. ``start`` turns a goal and a list of owned (often broken) things into a job folder, ... |
 | `part_substitution` | 773 | 7 | product | TMRC | Bounded, declaration-based part substitution across an explicit assembly. The evaluator checks supplied facts; it does not identify parts, infer missing ratings, insert adapters, generate wiring, or g... |
 | `engineering_assurance` | 724 | 2 | product | MRC | Read-only engineering assurance projections over canonical project state. The assurance layer does not own evidence and cannot promote authority. It projects the existing source graph, project plan, b... |
@@ -31,6 +31,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `codex_final_report` | 317 | 1 | research | - | Strict final-report contract for Codex/Astra clean-room experiments. The experiment should never need to infer whether free-form model prose overclaims fabrication readiness or physical authority. Cod... |
 | `document_evidence` | 293 | 1 | product | MRC | Hash-bound, read-only document evidence extraction for registered PDF sources. The document surface deliberately separates deterministic text extraction from engineering interpretation. It re-verifies... |
 | `buy_reader` | 289 | 2 | product | TMRC | A fresh Claude reads a finished design beside its shop pages, and HS looks up every place it names. The rules (``before_buying``) know figures and words. Most real mistakes need the page's pictures an... |
+| `part_facts` | 271 | 1 | product | TMRC | One question, one answer: what does this part stand, by whose word, and may HS judge by it? python -m hardware_splicer.part_facts ask "TL072" [--order-code C6961] [--pin VCC] python -m hardware_splice... |
 | `function_technology_selection` | 267 | 3 | research | - | Requirement-grounded screening of technology candidates for a function-first HS project. This is a transparent candidate-study selector, NOT validated process modeling. It compares proposed ways to sa... |
 | `integrations.oss_catalog` | 262 | 1 | product | MRC | Canonical OSS integration catalog for API + docs. |
 | `scene_evidence` | 245 | 1 | product | MRC | Evidence records a scene manifest lists, read into one shape the device workspace can show. A scene manifest may carry ``"evidence": [{"kind": ..., "path": ..., "label": ...}]`` with repo-relative JSO... |

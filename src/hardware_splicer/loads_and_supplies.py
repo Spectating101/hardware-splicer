@@ -249,12 +249,24 @@ def volts_of(line: dict[str, Any]) -> tuple[float, float, float] | None:
     return (v := said.pop(), v, v) if len(said) == 1 else None
 
 
+def _by_facts(line: dict[str, Any]) -> dict[str, Any] | None:
+    """What ``part_facts`` answers of a bought part that HS's own library does not name: its input's limit, else its supply's."""
+    from . import part_facts
+
+    if not line.get("part_number") or part_limits.named(_words(line)):
+        return None
+    got = part_facts.answers({"value": str(line["part_number"]), "fields": {"LCSC": str(line["lcsc"])} if line.get("lcsc") else {}})
+    return got.get("input") or got.get("supply")
+
+
 def _limit_in(line: dict[str, Any]) -> tuple[float, str] | None:
     """(the highest volts its input takes, where that is from): its maker's figure, or the list's own words where they say less."""
     text, found = _words(line), []
     known = part_limits.named(text)
     if known and known["kind"] in ("converter", "driver"):
         found.append((known["supply"]["work_v"], f"{known['id']}, {part_limits._source(known)}"))
+    if (fact := _by_facts(line)) and fact["judge"]:
+        found.append((fact["judge"]["value"], f"{fact['judge']['of']}, {part_limits._source(fact['judge'])}"))
     found += [(float(b or d), "the list's own words") for _, b, _, d in _RANGE_IN.findall(text)]
     if not found:
         found = [(v, f"the line's own `rated`, {r.get('basis') or 'no basis'}") for r in _rows(line, "rated") if (v := _number(r.get("v_max"))) is not None]
@@ -291,14 +303,21 @@ def inputs(bom: Any) -> tuple[list[str], list[dict[str, str]]]:
                 continue
             limit = _limit_in(line)
             if limit is None:
-                ask(f"how many volts does the input of {name} stand?", f"It gets up to {volts[2]:g} V from {_name(by)}. Write the range from its data sheet or shop page in its item, as in \"4 to 40 V in\"")
+                fact = _by_facts(line)
+                ask(f"how many volts does the input of {name} stand?", f"It gets up to {volts[2]:g} V from {_name(by)}. " + (f"{fact['says']}. " if fact else "") + "Write the range from its data sheet or shop page in its item, as in \"4 to 40 V in\"")
             elif volts[2] > limit[0] * 1.02:
                 more = f", which you accept up to {volts[2]:g} V" if volts[2] > volts[1] else ""
                 fails.append(failure(f"power: {_name(by)} gives {name} {volts[1]:g} V{more}, and its input takes {limit[0]:g} V at the most ({limit[1]})", at=f"{AT} {name} and {_name(by)}", off=f"{volts[2] - limit[0]:g} V too much",
                                      passes=f"the supply is refused above {limit[0]:g} V (works_to), or the converter takes more"))
             continue
+        fact = _by_facts(line)
         for r in _rows(line, "draws"):
             v = _rail_volts(str(r.get("rail")))
+            if v is not None and fact and not _BOARD.search(text) and v > fact["value"] * 1.02:
+                if (judge := fact["judge"]) and v > judge["value"] * 1.02:
+                    fails.append(failure(f"power: {name} is on {r.get('rail')}, {v:g} V, and takes {judge['value']:g} V at the most ({part_limits._source(judge)})", at=f"{AT} {name}", off=f"{v - judge['value']:g} V too much", passes=f"it is fed with {judge['value']:g} V or less"))
+                elif not judge or judge["sure"] != "quoted":
+                    ask(f"does {name} stand {v:g} V?", f"{fact['says']}. That is no maker's word: read the limit in its sheet")
             if v is None or known is None or known["kind"] == "converter":
                 continue
             top = known["supply"]["work_v"]
