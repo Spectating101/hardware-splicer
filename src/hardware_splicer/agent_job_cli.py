@@ -10,7 +10,8 @@
   hs-job dispute r3 "why the test is wrong"      hs-job ruling D1 answer.json --by "who read it" | --ask
   hs-job change "new words" | --replace OLD NEW | --budget N | --rules FILE
   hs-job set ring.bore=155                 one figure of the design: model, drawings, cutting files, list, guide and checks follow; hs-job sizes
-  hs-job review      hs-job reading answer.md --by "who read it"      hs-job answer R1-2 mended|no-fault|left-open "why"
+  hs-job playback                          what HS's simulation did, moment by moment, with the bodies of the model it concerns; any folder with rules and a design
+  hs-job review      hs-job reading answer.md --by "who read it"    hs-job answer R1-2 mended|no-fault|left-open "why"
   hs-job picture     hs-job status     hs-job keep --summary "what it is and does"
 
 Run it in the job folder, or give --job FOLDER. --json prints the whole answer. Start: docs/AGENT_WORKSHOP.md
@@ -306,6 +307,7 @@ def parser() -> argparse.ArgumentParser:
     p = add("set", "change a figure of the design (sizes.json) and make all that hangs on it again; any folder, no job needed")
     p.add_argument("figures", nargs="*", metavar="NAME=FIGURE", help="none: make everything again as the file has it")
     add("holes", "write the guide's table of holes from design/drilling.json, so that the two cannot differ")
+    add("playback", "write playback.json: each rule's run in HS's simulation as times, values and faults, for the 3D view")
     add("sizes", "the figures of the design, what follows from them, and which pieces are not in the file yet")
     p = add("review", "write the pack for a reader who did not design this")
     p.add_argument("--ask", metavar="WHO", nargs="?", const=rl.BEST, help="have HS ask instead: the best it can reach, or claude, opus, neon, helium")
@@ -392,6 +394,13 @@ def do(ns: argparse.Namespace) -> Any:
         try:
             return drilling.write_table(aj.folder(ns.job) / "design")
         except drilling.BadSheet as exc:
+            raise aj.JobError(str(exc)) from None
+    if ns.do == "playback":
+        from . import playback
+
+        try:
+            return playback.say(playback.write(Path(ns.job or ".")))
+        except ValueError as exc:
             raise aj.JobError(str(exc)) from None
     if ns.do in ("set", "sizes"):
         from . import design_sizes as ds
