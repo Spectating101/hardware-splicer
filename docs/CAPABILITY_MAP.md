@@ -6,11 +6,11 @@ their reach and tests; `... show <module>` gives one module's importers, imports
 tables are in `docs/capability_map/`; the job-level map (which module is canonical for which job) is
 `docs/CAPABILITY_CONSOLIDATION.md`.
 
-**808 modules, 247,800 lines; 708 referenced by a test; 101 called by an engine tool.**
+**808 modules, 247,816 lines; 708 referenced by a test; 101 called by an engine tool.**
 
 | Status | Modules | Lines | Meaning |
 |---|---|---|---|
-| product | 655 | 208,886 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
+| product | 655 | 208,902 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
 | research | 144 | 36,599 | not shipped on purpose: part of a declared research line (RESEARCH_LINES) |
 | script | 5 | 1,475 | reached only from scripts/, projects/, eval/, experiments/, the Makefile or CI |
 | runnable | 1 | 566 | has its own `python -m` main, and nothing shipped imports it |
@@ -39,7 +39,7 @@ Reach codes in the area pages: **T** toolbelt, **M** MCP server, **R** REST prod
 | salvage, donors, repair | 135 | 122 | 36,446 | 129 | 72 | 13 | [salvage-donors-repair](capability_map/salvage-donors-repair.md) |
 | AI, agents and models | 85 | 65 | 28,357 | 76 | 76 | 1 | [ai-agents-and-models](capability_map/ai-agents-and-models.md) |
 | mechanical, CAD and FEM | 72 | 68 | 26,154 | 58 | 57 | 17 | [mechanical-cad-and-fem](capability_map/mechanical-cad-and-fem.md) |
-| parts, BOM and sourcing | 80 | 66 | 25,555 | 73 | 70 | 10 | [parts-bom-and-sourcing](capability_map/parts-bom-and-sourcing.md) |
+| parts, BOM and sourcing | 80 | 66 | 25,571 | 73 | 70 | 10 | [parts-bom-and-sourcing](capability_map/parts-bom-and-sourcing.md) |
 | other | 94 | 81 | 25,006 | 76 | 78 | 10 | [other](capability_map/other.md) |
 | projects, reviews and evidence | 71 | 43 | 17,837 | 60 | 63 | 4 | [projects-reviews-and-evidence](capability_map/projects-reviews-and-evidence.md) |
 | robots, arms and motion | 36 | 34 | 13,878 | 35 | 28 | 6 | [robots-arms-and-motion](capability_map/robots-arms-and-motion.md) |
