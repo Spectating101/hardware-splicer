@@ -14,7 +14,7 @@ from typing import Any
 
 SCHEMA = "hs.bench_run.v1"
 KEPT = frozenset({"used", "stays"})
-DRAWN_MM_S = 250.0  # nobody measured the carriage's speed on a bench supply
+DRAWN_MM_S, DRAWN_AT_V = 250.0, 12.0  # nobody measured the carriage's speed on a bench supply; with other volts it goes faster or slower in proportion
 DRAWN_TURNS_S = 1.0  # what turns is drawn slowly enough to be seen turning
 RISE_S = 0.12       # from standstill to that speed, and the current from its first jump to its running value: drawn, not known
 REST_S = 1.4        # how long the end is held in view
@@ -45,18 +45,41 @@ def standstill(volts: list[float], figures: dict[str, Any]) -> list[float] | Non
     return None
 
 
-def _sweep(travel: float, back: bool) -> list[list[float]]:
+def law_of(figures: dict[str, Any], travel: float) -> dict[str, Any] | None:
+    """By what the axis moves at any volts: its coil, the volts it begins to move at, those the map allows, and the one speed that is drawn."""
+    ohm, volts = _pair(figures.get("coil_ohm")), _pair(figures.get("v"))
+    if not ohm or not volts:
+        return None
+    start = _pair(figures.get("start_v"))
+    return {"ohm": ohm, "start_v": start[1] if start else 0.0, "most_v": volts[1], "mm_s": DRAWN_MM_S, "at_v": DRAWN_AT_V, "share_free": RUNNING, "rise_s": RISE_S, "travel_mm": travel}
+
+
+def at(law: dict[str, Any], volts: float, held: bool = False) -> dict[str, Any]:
+    """What the axis does at these volts. Below zero: the two wires swapped. ``held``: by a hand, or by the end of its way."""
+    size = abs(volts)
+    if size > law["most_v"] * 1.0001:
+        return {"state": "refused", "mm_s": 0.0, "amps": [0.0, 0.0], "says": f"{size:g} V is more than the {law['most_v']:g} V the map allows."}
+    amps = [size / law["ohm"][1], size / law["ohm"][0]]
+    if size <= law["start_v"] or not size:
+        return {"state": "still", "mm_s": 0.0, "amps": amps, "says": f"Below about {law['start_v']:g} V it does not begin to move." if size else "No volts, no motion."}
+    if held:
+        return {"state": "held", "mm_s": 0.0, "amps": amps, "says": f"Held fast it takes {_said(amps, 'A')}."}
+    speed = law["mm_s"] * (size - law["start_v"]) / (law["at_v"] - law["start_v"])
+    return {"state": "runs", "mm_s": speed if volts > 0 else -speed, "amps": [a * law["share_free"] for a in amps], "says": ""}
+
+
+def _sweep(travel: float, back: bool, speed: float) -> list[list[float]]:
     """Places over time: once along and staying there, or along and back."""
-    run = travel / DRAWN_MM_S
+    run = travel / speed
     there = [[0.0, 0.0], [RISE_S, travel * RISE_S / run / 2], [run, travel]]
     if not back:
         return [[round(t, 3), round(x, 1)] for t, x in [*there, [run + REST_S, travel]]]
     return [[round(t, 3), round(x, 1)] for t, x in [*there, [run + 0.15, travel], *([run + 0.15 + t, travel - x] for t, x in there[1:]), [2 * run + 0.3, 0.0]]]
 
 
-def _currents(travel: float, amps: float, back: bool, blind: bool = False) -> list[list[float]]:
+def _currents(travel: float, amps: float, back: bool, blind: bool, speed: float) -> list[list[float]]:
     """Free while it runs; at an end the whole standstill current, unless somebody knows where the end is and stops before it."""
-    run = travel / DRAWN_MM_S
+    run = travel / speed
     free = amps * RUNNING
     if not back:
         return [[round(t, 3), round(a, 3)] for t, a in ([0.0, 0.0], [0.02, amps], [RISE_S, free], [run, free], [run + 0.05, amps], [run + REST_S, amps])]
@@ -136,9 +159,14 @@ def runs(devices: list[dict[str, Any]], needs: list[dict[str, Any]], joins: list
             eye = next(((i, n) for i, n in enumerate(sensor[0]["needs"]) if n["what"] == "power"), None) if sensor else None
             lit = not eye or by_need.get(f"{d['name']}/{sensor[0]['id']}/{eye[0]}", {}).get("state") not in (None, "refused", "missing")
             row["figures"]["travel_mm"] = travel
-            row["tracks"] = {"position_mm": _sweep(way, driven), "current_a": _currents(way, amps, driven, not (sensor and lit))}
+            row["law"] = law = law_of(figures, way)
+            moves = at(law, sum(volts) / 2) if law else {"state": "runs", "mm_s": DRAWN_MM_S}
+            if moves["state"] != "runs":
+                row.update(state="still" if moves["state"] == "still" else "refused", says=f"{part}: {moves['says']}")
+                continue
+            row["tracks"] = {"position_mm": _sweep(way, driven, moves["mm_s"]), "current_a": _currents(way, amps, driven, not (sensor and lit), moves["mm_s"])}
             row["loops"] = driven
-            row["assumed"] = [f"its speed, drawn at {DRAWN_MM_S:.0f} mm a second: nobody measured it", "the current while it runs free, drawn at a quarter of the standstill current"]
+            row["assumed"] = [f"its speed, drawn at {DRAWN_MM_S:.0f} mm a second at {DRAWN_AT_V:g} V and in proportion at others: nobody measured it", "the current while it runs free, drawn at a quarter of the standstill current"]
             if not driven:
                 row.update(state="one_way", says=f"{part} runs one way, meets the end after {way:.0f} mm and stands there with {_said(held, 'A')} in it. Swap the two wires and it runs back. To and fro takes a driver board.{tight}")
             elif sensor and not lit:
@@ -154,4 +182,31 @@ def runs(devices: list[dict[str, Any]], needs: list[dict[str, Any]], joins: list
                 row["figures"]["counts"] = counts
                 row["evidence"] = sorted({*row["evidence"], *(sensor[1].get("evidence") or [])})
                 row.update(state="counted", says=f"{part} runs to and fro and is counted all the way: {_said([float(c) for c in counts], 'counts')} over {way:.0f} mm.{tight}")
+    return out
+
+
+PROOF = {"maker": "the maker's own papers", "measured": "somebody measured it", "inferred": "HS worked it out", "reported": "somebody reported it", "teardown": "seen in a teardown"}
+
+
+def meter(whole: dict[str, Any], module: str) -> list[dict[str, Any]] | None:
+    """What two probes should show at every contact of a part: what it is given there and what it gives, with who says so. No figure, no reading: HS does not know.
+    ``mains``: nobody puts a probe there."""
+    m = next((x for x in whole.get("modules") or [] if x["id"] == module), None)
+    if m is None:
+        return None
+    papers, out = whole.get("evidence") or {}, []
+    for side in ("needs", "offers"):
+        for n in m.get(side) or []:
+            if n["what"] not in ("power", "signal", "data") or not n.get("by"):
+                continue
+            f = n.get("figures") or {}
+            # ``v`` of a signal can be what the part gives elsewhere, two thresholds, or a pack's volts: read as "put this here" it would destroy. Only a level named as one counts.
+            level = _pair(f.get("control_v")) or _pair(f.get("logic_v"))
+            volts = _pair(f.get("v")) if n["what"] == "power" else level
+            makes = _pair(f.get("v_by_model")) if n["what"] == "power" else None
+            ohm = _pair(f.get("coil_ohm"))
+            shows = [x for x in (_said(volts, "V") if volts else f"{makes[0]:g} or {makes[1]:g} V, by model" if makes else "", f"{_said(ohm, 'ohm')} with everything off" if ohm else "") if x]
+            limit = _pair(f.get("limit_v"))
+            out.append({"by": n["by"], "is": "takes" if side == "needs" else "gives", "what": n["what"], "mains": "v_ac" in f or "v_mains" in f, "shows": shows, "never_above_v": limit[0] if limit else None, "says": n["say"],
+                        "known": bool(shows), "from": [{"who": PROOF.get(e.get("kind"), str(e.get("kind"))), "model": e.get("model"), "url": e.get("url")} for i in n.get("evidence") or [] if (e := papers.get(i))]})
     return out
