@@ -19,7 +19,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .state_paths import repo_root
+from .state_paths import import_root, repo_root
 
 SYSTEM = ("/usr", "/opt/quarto")
 LINKS = ("/bin", "/sbin", "/lib", "/lib64", "/lib32")
@@ -104,7 +104,7 @@ def base(place: Place) -> list[str]:
     for name in ETC:
         if os.path.exists(f"/etc/{name}"):
             args += ["--ro-bind", os.path.realpath(f"/etc/{name}") if os.path.islink(f"/etc/{name}") else f"/etc/{name}", f"/etc/{name}"]
-    root, package = repo_root(), Path(__file__).resolve().parents[1]
+    root, package = repo_root(), import_root()
     read = [root / n for n in HS_PARTS] + [package, *_python_places(), *([t] if (t := _tools()) else []), *place.ro]
     for p in dict.fromkeys(read):
         if p.exists():
@@ -125,7 +125,7 @@ def base(place: Place) -> list[str]:
 def bench_env(place: Place) -> dict[str, str]:
     from .outside_tools_setup import read_env_file
 
-    package = Path(__file__).resolve().parents[1]
+    package = import_root()
     proxy = f"http://127.0.0.1:{WEB_PORT}"
     ca = "/etc/ssl/certs/ca-certificates.crt"
     return {**{k: v for k, v in read_env_file().items() if k.startswith("HARDWARE_SPLICER_")}, "PATH": f"{HS_BIN}:/usr/local/bin:/usr/bin:/bin", "HOME": BENCH_HOME, "TMPDIR": "/tmp", "USER": "agent", "LOGNAME": "agent",

@@ -42,6 +42,7 @@ def with_products(design):
         if str(line.get("origin")) != "salvaged":
             line.update(source="https://www.ruten.com.tw/item/show?22150464310873")
             line.pop("price_basis", None)
+    machine["buy_instead"] = {"searched": ["curtain motor"], "found": []}  # the question every designer is asked first, answered
     at.write_text(json.dumps(machine))
 
 

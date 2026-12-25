@@ -608,6 +608,7 @@ def test_a_box_that_stands_in_for_a_battery_is_asked_what_fits_its_adapter():
     assert "supply" not in ptj.scope_prompt("A battery lamp for the shed.")["constraints"]
 
 
+@needs_suite_tools
 @pytest.mark.parametrize("text", [XIAOMI, "A battery lamp for the shed, 5 V."])
 def test_the_suite_refuses_power_that_nothing_in_the_list_gives(tmp_path, text):
     out = ptj.scaffold_job(text, tmp_path / "job")
