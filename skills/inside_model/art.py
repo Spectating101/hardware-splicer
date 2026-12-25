@@ -24,21 +24,21 @@ def qr(d, x, y, s, n=21, on=(230, 230, 226), seed=3):
             else: k = r.random() < .48
             if k: d.rectangle((x+i*c, y+j*c, x+(i+1)*c-.4, y+(j+1)*c-.4), fill=on)
 
-def board(w, h, S, outline, keep, bosses, pads, texts, seed=5, base=(15, 19, 29)):
-    """solder mask with tracks under it, vias, gold where metal lies bare, white print. outline in mm from the corner; keep: rectangles where nothing is drawn"""
+def board(w, h, S, outline, keep, bosses, pads, texts, seed=5, base=(15, 19, 29), density=1.0, track=.07, stitch=True):
+    """solder mask with tracks under it, vias, gold where metal lies bare, white print. outline in mm from the corner; keep: rectangles where nothing is drawn. density, track, stitch: a phone's board as it stands; a hobby module has about .06, .4 mm and no vias round its edge"""
     r = random.Random(seed); size = (int(w*S), int(h*S)); im = grain(size, base, 1.6, seed, .6); d = ImageDraw.Draw(im); metal = Image.new("L", size, 25); rough = Image.new("L", size, 92); hgt = Image.new("L", size, 120); M, R, H = ImageDraw.Draw(metal), ImageDraw.Draw(rough), ImageDraw.Draw(hgt)
     lt = tuple(min(255, int(c*1.9+12)) for c in base)
-    for _ in range(int(w*h*.16)):      # bundles of tracks: straight, then 45 degrees, as a router lays them
-        x, y = r.uniform(0, w), r.uniform(0, h); n = r.choice((1, 2, 3, 4, 6)); gap = .16; a = r.choice((0, 90)); L1, L2, L3 = r.uniform(1, 7), r.uniform(.5, 2.5), r.uniform(1, 7); t = r.choice((-45, 45))
+    for _ in range(int(w*h*.16*density)):      # bundles of tracks: straight, then 45 degrees, as a router lays them
+        x, y = r.uniform(0, w), r.uniform(0, h); n = r.choice((1, 2, 3, 4, 6)); gap = .16*track/.07; a = r.choice((0, 90)); L1, L2, L3 = r.uniform(1, 7), r.uniform(.5, 2.5), r.uniform(1, 7); t = r.choice((-45, 45))
         for k in range(n):
             nx, ny = -math.sin(math.radians(a))*k*gap, math.cos(math.radians(a))*k*gap; p = [(x+nx, y+ny)]
             for ang, l in ((a, L1), (a+t, L2), (a, L3)): q = p[-1]; p.append((q[0]+l*math.cos(math.radians(ang)), q[1]+l*math.sin(math.radians(ang))))
-            pts = [(u*S, v*S) for u, v in p]; d.line(pts, fill=lt, width=max(1, int(.07*S))); H.line(pts, fill=150, width=max(1, int(.07*S)))
+            pts = [(u*S, v*S) for u, v in p]; d.line(pts, fill=lt, width=max(1, int(track*S))); H.line(pts, fill=150, width=max(1, int(track*S)))
     def gold(shape, box):
         getattr(d, shape)(box, fill=(214, 170, 82)); getattr(M, shape)(box, fill=255); getattr(R, shape)(box, fill=70); getattr(H, shape)(box, fill=100)
-    for _ in range(int(w*h*.7)):
+    for _ in range(int(w*h*.7*density)):
         x, y = r.uniform(0, w)*S, r.uniform(0, h)*S; q = .07*S; d.ellipse((x-q, y-q, x+q, y+q), fill=tuple(int(c*1.9+10) for c in base)); H.ellipse((x-q, y-q, x+q, y+q), fill=70)
-    n = len(outline)
+    n = len(outline) if stitch else 0
     for i in range(n):                 # stitching vias and a bare copper rim along the edge
         (x0, y0), (x1, y1) = outline[i], outline[(i+1) % n]; L = math.hypot(x1-x0, y1-y0); k = int(L/.7)
         for j in range(k):
@@ -142,10 +142,33 @@ def foil(w, h, S, seed=61):
     """copper foil, pressed on: creases, finger marks, a little tarnish"""
     r = np.random.default_rng(seed); s = (int(w*S), int(h*S)); a = np.asarray(Image.fromarray(r.integers(0, 255, (18, 19)).astype("uint8")).resize(s, Image.BICUBIC), float); b = np.asarray(Image.fromarray(r.integers(0, 255, (90, 95)).astype("uint8")).resize(s, Image.BICUBIC), float)
     c = np.array((206, 132, 92), float)[None, None]*(.88+.2*a[..., None]/255); return Image.fromarray(np.clip(c, 0, 255).astype("uint8")), dict(normal=normal(Image.fromarray((a*.55+b*.45).astype("uint8")), 1.1), mr=Image.merge("RGB", (Image.new("L", s, 255), Image.fromarray(np.clip(62+a*.22, 0, 255).astype("uint8")), Image.new("L", s, 255))))
+def perfboard(w, h, S, pitch=2.54, base=(24, 92, 52), first=None):
+    """a prototype board: a plated ring round every hole, rows and columns printed at the edge"""
+    size = (int(w*S), int(h*S)); im = grain(size, base, 2, 71, .6); d = ImageDraw.Draw(im); metal = Image.new("L", size, 20); M = ImageDraw.Draw(metal); hgt = Image.new("L", size, 120); H = ImageDraw.Draw(hgt)
+    nx, ny = int((w-4)/pitch), int((h-4)/pitch); x0, y0 = first or ((w-(nx-1)*pitch)/2, (h-(ny-1)*pitch)/2)
+    for i in range(nx):
+        for j in range(ny):
+            x, y = (x0+i*pitch)*S, (y0+j*pitch)*S; q, k = .95*S, .5*S
+            for D, f in ((d, (206, 196, 170)), (M, 235), (H, 150)): D.ellipse((x-q, y-q, x+q, y+q), fill=f)
+            for D, f in ((d, (20, 24, 20)), (M, 10), (H, 10)): D.ellipse((x-k, y-k, x+k, y+k), fill=f)
+    return im, dict(mr=Image.merge("RGB", (Image.new("L", size, 255), Image.new("L", size, 105), metal)), normal=normal(hgt, 1.6))
+def screen_text(w, h, S, lines, base=(28, 66, 214), ink=(236, 244, 255), cols=16):
+    """a character display as it stands lit: every character on its own 5 x 8 field"""
+    size = (int(w*S), int(h*S)); im = Image.new("RGB", size, base); d = ImageDraw.Draw(im); mx, my = w*.045, h*.12; cw, ch = (w-2*mx)/cols, (h-2*my)/len(lines)
+    for j, t in enumerate(lines):
+        for i in range(cols):
+            x, y = (mx+i*cw)*S, (my+j*ch)*S; d.rectangle((x+.12*cw*S, y+.06*ch*S, x+.88*cw*S, y+.94*ch*S), fill=tuple(min(255, int(c*1.12+6)) for c in base))
+            if i < len(t) and t[i] != " ": d.text((x+cw*S/2, y+ch*S/2), t[i], font=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf", int(ch*S*.74)), fill=ink, anchor="mm")
+    return im, dict(glow=.9)
+def printed(w, h, S, base, lines, rough=.5, amp=2.0, seed=81):
+    """a plain face with print on it: (text, x, y, height in mm, colour, "" or "-Bold")"""
+    size = (int(w*S), int(h*S)); im = grain(size, base, amp, seed, .5); d = ImageDraw.Draw(im)
+    for t, x, y, mm, col, kind in lines: d.text((x*S, y*S), t, font=font(mm*S*1.35, kind), fill=col)
+    return im, dict(mr=mr(size, rough, 0))
 def fine(fn, S_at):
     """drawn at twice the size and brought down, so that slanting lines are smooth"""
     def made(*a, **k):
         a = list(a); a[S_at] = a[S_at]*2; im, o = fn(*a, **k); half = (im.size[0]//2, im.size[1]//2); small = lambda q: q.resize(half, Image.LANCZOS)
         return small(im), {n: small(v) if isinstance(v, Image.Image) else v for n, v in o.items()}
     return made
-board, flex, battery, cover, label, strips, chip = (fine(f, 2) for f in (board, flex, battery, cover, label, strips, chip))
+board, flex, battery, cover, label, strips, chip, perfboard, printed = (fine(f, 2) for f in (board, flex, battery, cover, label, strips, chip, perfboard, printed))

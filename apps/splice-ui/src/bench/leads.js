@@ -42,6 +42,8 @@ export function leadsOf({ model, maps = {}, facts = {}, rows = [], sizes = {} })
   const units = Object.keys(sizes);
   const big = (list) => [...list].sort((a, b) => (sizes[b] ?? 0) - (sizes[a] ?? 0))[0];
   const out = model.devices.flatMap((d) => (maps[d.map]?.modules ? within(d, units.filter((u) => model.of(u)?.device === d.key), facts, maps[d.map]) : []));
+  // The design's own wires, as its model draws them: each says from which body to which it runs, what it carries, and which line of the design's wiring it is.
+  for (const via of units) for (const run of facts[via]?.runs ?? []) if (run.wire) out.push({ key: `${via}:${run.is}`, units: [run.a, run.b].filter((u) => u in sizes), via, run: run.is, kind: run.wire, state: "fits", flows: Boolean(run.flows), quiet: Boolean(run.quiet), label: volts(run.figures) || run.is, name: volts(run.figures) ? run.is : "" });
   const end = (name) => { if (!name) return null; const low = name.toLowerCase(); const p = model.parts.find((x) => x.bodies?.length && (x.name.toLowerCase() === low || x.name.toLowerCase().startsWith(low))); return p ? big(p.bodies) : null; };
   /** Two whole devices are joined by what they send, where the project says so: from the one's radio to the other's. */
   const radio = (name) => { const d = model.devices.find((x) => x.name === name); return d ? units.find((u) => facts[u]?.radio && model.of(u)?.device === d.key) : null; };

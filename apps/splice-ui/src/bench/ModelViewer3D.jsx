@@ -23,7 +23,7 @@ function hull(geometry) {
   return [...new Set(best.map((x) => x[1]))].map((i) => new THREE.Vector3(xs[i], ys[i], zs[i]));
 }
 /** Plain colours for what runs in a lead; red is kept for what is refused. */
-export const LEAD = { power: "#ff9a1f", charge: "#22c36f", data: "#2f8bff", signal: "#9a6cf0", radio: "#28b7d8", refused: "#ff3b30", unknown: "#b9c2cc" };
+export const LEAD = { power: "#ff9a1f", charge: "#22c36f", data: "#2f8bff", signal: "#9a6cf0", radio: "#28b7d8", low: "#ffd02e", ground: "#7b8794", refused: "#ff3b30", unknown: "#b9c2cc" };
 const MOST_TAGS = 4;
 const WIDE = 1250; // from here on the figures of the leads stand at both sides of the picture
 
@@ -135,9 +135,10 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
       for (const [side, list] of [["left", shown.slice(0, half)], ["right", shown.slice(half)]]) {
         for (const x of list) x.near = x.ends.reduce((m, e) => ((side === "left" ? e[0] < m[0] : e[0] > m[0]) ? e : m));
         list.sort((p, q) => p.near[1] - q.near[1]);
-        const gap = 58;
-        list.forEach((x, i) => { x.y = Math.max(34, Math.min(h - 90, x.near[1])); if (i) x.y = Math.max(x.y, list[i - 1].y + gap); });
-        for (let i = list.length - 1; i >= 0; i -= 1) list[i].y = Math.min(list[i].y, h - 90 - (list.length - 1 - i) * gap);
+        for (const x of list) x.high = x.t.offsetHeight;
+        const apart = (i) => (list[i].high + list[i - 1].high) / 2 + 10;
+        list.forEach((x, i) => { x.y = Math.max(34, Math.min(h - 90, x.near[1])); if (i) x.y = Math.max(x.y, list[i - 1].y + apart(i)); });
+        for (let i = list.length - 1, low = h - 90; i >= 0; i -= 1) { list[i].y = Math.min(list[i].y, low); if (i) low = list[i].y - apart(i); }
         for (const { t, near, y } of list) {
           t.dataset.side = side; t.style.left = ""; t.style.top = `${y.toFixed(1)}px`;
           const x = side === "left" ? 14 + t.offsetWidth : w - 14 - t.offsetWidth;
@@ -264,7 +265,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
       // a thing with a hinge may say how it lies so that one can look into it: {turn: {units: ending of their names, at, dir, deg}, over: turned onto its face}
       const lies = gltf.parser.json.asset?.extras?.inside ?? null;
       let laid = 0;
-      const reach = () => { holder.updateMatrixWorld(true); return pieces.flatMap((p) => p.hull.map((v) => v.clone().applyMatrix4(p.mesh.matrixWorld))); };
+      const reach = () => { holder.updateMatrixWorld(true); return pieces.filter((p) => p.mesh.visible && !(laid > 0.5 && facts.get(p.unit)?.around)).flatMap((p) => p.hull.map((v) => v.clone().applyMatrix4(p.mesh.matrixWorld))); };
       const whole = () => new THREE.Box3().setFromPoints(reach());
       /** The whole of it fills most of the picture, whatever its shape and the shape of the window, seen from ``from``. */
       const fit = (from) => {
@@ -300,9 +301,18 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
       controls.minDistance = 0.25;
       controls.maxDistance = 80;
       let open = false;
-      const wear = () => { for (const p of pieces) { const clear = open && covers.has(p.unit); if (clear && !p.glass) { p.glass = facts.get(p.unit)?.layer > 0 ? glassOf(0.001, 0.2) : glassOf(0.012, 0.4); p.glass.clippingPlanes = [knife]; p.thin = p.glass.userData.body.value; } p.mesh.material = clear ? p.glass : p.look; p.mesh.castShadow = p.mesh.receiveShadow = !clear; /* with soft shadows whatever receives one also casts one */ p.mesh.renderOrder = clear ? 3 : 0; } moved = true; draw(); };
+      let looked = new Set(); // the bodies of the part a person has chosen
+      let hung = null; // the leads as they were given
+      const outmost = Math.min(...[...covers].map((u) => facts.get(u)?.layer ?? 0)); // the covers over the covers are glass to be seen, those under them only edges
+      const inner = (unit) => (facts.get(unit)?.layer ?? 0) > outmost;
+      const wear = () => { for (const p of pieces) { const clear = open && covers.has(p.unit); if (clear && !p.glass) { p.glass = inner(p.unit) ? glassOf(0.001, 0.2) : glassOf(0.02, 0.4); p.glass.clippingPlanes = [knife]; p.thin = p.glass.userData.body.value;
+        if (!inner(p.unit)) { p.rim = new THREE.LineSegments(new THREE.EdgesGeometry(p.mesh.geometry, 40), new THREE.LineBasicMaterial({ color: 0x74808e, transparent: true, opacity: 0.4, depthWrite: false, clippingPlanes: [knife] })); p.rim.raycast = () => {}; p.rim.renderOrder = 4; p.mesh.add(p.rim); } }
+        if (p.rim) p.rim.visible = clear; p.mesh.material = clear ? p.glass : p.look; p.mesh.castShadow = p.mesh.receiveShadow = !clear; /* with soft shadows whatever receives one also casts one */ p.mesh.renderOrder = clear ? 3 : 0; } moved = true; draw(); };
       const about = (point, dir, deg) => new THREE.Matrix4().makeTranslation(...point).multiply(new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(...dir).normalize(), THREE.MathUtils.degToRad(deg))).multiply(new THREE.Matrix4().makeTranslation(...point.map((v) => -v)));
-      const bends = new Set(lies?.turn ? pieces.filter((p) => p.unit.endsWith(lies.turn.units) || lies.turn.also?.includes(p.unit)) : []);
+      const turns = (unit) => Boolean(lies?.turn && unit && (unit.endsWith(lies.turn.units) || lies.turn.also?.includes(unit)));
+      const bends = new Set(pieces.filter((p) => turns(p.unit)));
+      const only = new Set(pieces.filter((p) => facts.get(p.unit)?.when === "open")); // what lies otherwise as soon as the thing is shut: wires over the edge of an opened lid
+      const around = new Set(pieces.filter((p) => facts.get(p.unit)?.around)); // what stands beside it
       const put = (k) => {
         const bend = laid && lies?.turn ? about(lies.turn.at, lies.turn.dir, laid > 0 ? lies.turn.deg * laid : -laid * (lies.turn.shut ?? 0)) : null;
         for (const p of pieces) {
@@ -310,6 +320,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
           if (bend && bends.has(p)) { p.mesh.updateMatrix(); p.mesh.matrix.premultiply(p.under).premultiply(bend).premultiply(p.under.clone().invert()).decompose(p.mesh.position, p.mesh.quaternion, p.mesh.scale); }
         }
         holder.rotation.x = lies?.over ? Math.PI * Math.max(0, laid) : 0;
+        for (const p of only) p.mesh.visible = laid > 0.97;
         wires.userData.bend = bend;
         ground(whole().min.y - 0.01); // the floor goes down with the lowest part
         moved = true;
@@ -321,7 +332,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
         const up = new THREE.Vector3(...(u.axis ?? [0, 1, 0]));
         return mid.addScaledVector(up, Math.max(...points.map((v) => v.dot(up))) - mid.dot(up)).toArray();
       };
-      api.current = { apart: (k) => { put(k); for (const p of pieces) if (p.glass) p.glass.userData.body.value = p.thin + (facts.get(p.unit)?.layer > 0 ? 0 : 0.045 * Math.min(1, k / PULLED)); refit(); }, reset: () => (laid > 0.5 ? fit(new THREE.Vector3(...(lies.from ?? looking.toArray())).normalize()) : home()), covers: covers.size,
+      api.current = { apart: (k) => { put(k); for (const p of pieces) if (p.glass) p.glass.userData.body.value = p.thin + (inner(p.unit) ? 0 : 0.045 * Math.min(1, k / PULLED)); refit(); }, reset: () => (laid > 0.5 ? fit(new THREE.Vector3(...(lies.from ?? looking.toArray())).normalize()) : home()), covers: covers.size,
         lies: Boolean(lies), shuts: Boolean(lies?.turn?.shut), lay: (k, apart_) => { laid = k; put(apart_); const t = Math.max(0, k); fit(looking.clone().lerp(lies?.from ? new THREE.Vector3(...lies.from).normalize() : looking, t).normalize()); },
         inside: (on) => { open = on; const k = lit; wear(); lit = undefined; light(k ?? null); },
         cut: (k) => { // from the far end of its longest side
@@ -335,20 +346,22 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
         leads: (list) => {
           wires.traverse((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); }); wires.clear(); tags.replaceChildren(); lines.innerHTML = ""; pulses.length = 0;
           stage.dim(list?.length > 0);
-          const thick = span * 0.0072;
+          const usual = span * 0.0072;
           const said = new Map(); // two phones say the same thing once
           const overTop = (a, b, l) => { // in the place where it lies now, not where the file has it
             const [p, q] = [a, b].map((u) => bentBy(new THREE.Vector3(...contactOf(u)), u.key).toArray());
             const up = bentBy(new THREE.Vector3(...(a.axis ?? [0, 1, 0])), a.key, true).toArray();
             return arch(p, q, up, span * (l.kind === "radio" ? 0.13 : 0.035)).map((v) => new THREE.Vector3(...v));
           };
-          const bentBy = (p, u, way) => { const m = wires.userData.bend; if (!m || !u?.endsWith(lies.turn.units)) return p; return way ? p.transformDirection(m) : p.applyMatrix4(m); };
+          const bentBy = (p, u, way) => { const m = wires.userData.bend; if (!m || !turns(u)) return p; return way ? p.transformDirection(m) : p.applyMatrix4(m); };
           const first = (l) => (l.state === "refused" ? 0 : l.kind === "radio" ? 1 : l.kind === "power" ? 2 : l.kind === "charge" ? 3 : l.state === "not_known" ? 4 : 5);
-          for (const l of [...(list ?? [])].sort((p, q) => first(p) - first(q))) {
-            if (!l.label && !l.units.some((u) => kept.has(u))) continue; // one that says nothing is drawn when its part is chosen
+          hung = list;
+          const touches = (l) => [...l.units, l.via].some((u) => looked.has(u));
+          const asked = (list ?? []).filter(touches); // of a chosen part its own leads are shown, else those that carry the thing
+          for (const l of (asked.length ? asked : (list ?? []).filter((x) => x.label && !x.quiet)).sort((p, q) => first(p) - first(q))) {
             const run = (l.via && facts.get(l.via)?.runs?.find((r) => !l.run || r.is === l.run)) || null;
             const [a, b] = l.units.map((u) => units.find((x) => x.key === u));
-            const bent = (p, u) => (wires.userData.bend && u?.endsWith(lies.turn.units) ? p.applyMatrix4(wires.userData.bend) : p);
+            const bent = (p, u) => (wires.userData.bend && turns(u) ? p.applyMatrix4(wires.userData.bend) : p);
             const line = run ? run.at.map((p) => bent(new THREE.Vector3(...p), l.via)) : a && b ? overTop(a, b, l) : null;
             if (!line) continue;
             const curve = new THREE.CatmullRomCurve3(line, false, "centripetal");
@@ -361,6 +374,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
             const body = make(1, true);
             const ghost = make(0.62, false);
             const add = (shape) => { const m = new THREE.Mesh(shape, body); const s = new THREE.Mesh(shape, ghost); s.renderOrder = 8; m.renderOrder = 7; m.raycast = s.raycast = () => {}; wires.add(m, s); };
+            const thick = run?.d ? Math.min(usual, (run.d / 1000) * 1.7) : usual; // a drawn wire glows a little thicker than it is
             const dashed = l.state === "not_known";
             const dashes = dashed ? Math.max(6, Math.round(curve.getLength() / (thick * 5.5))) : 1;
             const wide = dashed ? thick * 0.62 : thick;
@@ -416,6 +430,10 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
           if (p.outline) { p.outline.visible = Boolean(edge); if (edge) p.outline.material.color.set(edge); }
         }
         kept = new Set(); lit = undefined; light(null);
+        const now = how?.chosen ?? new Set();
+        const same = now.size === looked.size && [...now].every((u) => looked.has(u));
+        looked = now;
+        if (!same && hung?.length) api.current?.leads(hung);
       }, light: (keys) => { kept = new Set(keys); lit = undefined; light(null); }, room: (px) => {
         const { clientWidth: w, clientHeight: h } = el;
         if (px) camera.setViewOffset(w, h, -px / 2, 0, w, h); else camera.clearViewOffset();

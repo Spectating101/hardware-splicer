@@ -19,7 +19,8 @@ MAT = {
  "solder_mask": ("#121722", .1, .34, {"clearcoat": .5}), "mask_edge": ("#8a7a4a", 0, .7, {}), "flex": ("#c0651c", .1, .34, {"clearcoat": .45}), "flex_black": ("#1c1d20", 0, .38, {"clearcoat": .3}), "graphite": ("#1a1b1e", .35, .46, {}),
  "cell": ("#23252a", .35, .40, {}), "ceramic_tan": ("#a5865f", 0, .5, {}), "ceramic_grey": ("#6d6a66", 0, .5, {}), "resistor": ("#0d0d0f", 0, .3, {}), "wire_white": ("#e9e9e4", 0, .38, {}), "wire_black": ("#16171a", 0, .42, {}), "rubber": ("#1a1b1d", 0, .85, {}),
  "epoxy": ("#17181b", 0, .30, {}), "fr4": ("#c9b26a", 0, .55, {}), "glue": ("#2a2b2e", 0, .8, {}), "led": ("#f2e27a", 0, .4, {}), "opal": ("#f4f3ee", 0, .35, {}),
- "terminal_blue": ("#1f5fae", 0, .42, {}), "terminal_green": ("#1f8a4c", 0, .42, {}), "relay_blue": ("#1c56b8", 0, .34, {"clearcoat": .3}), "can_black": ("#1b1c20", 0, .36, {"clearcoat": .3}), "wire_red": ("#c3201f", 0, .4, {}), "heat_shrink": ("#121315", 0, .6, {}), "aluminium": ("#b9bcc0", 1, .38, {}),
+ "terminal_blue": ("#1f5fae", 0, .42, {}), "terminal_green": ("#1f8a4c", 0, .42, {}), "relay_blue": ("#1c56b8", 0, .34, {"clearcoat": .3}), "can_black": ("#1b1c20", 0, .36, {"clearcoat": .3}), "wire_red": ("#c3201f", 0, .4, {}), "heat_shrink": ("#121315", 0, .6, {}), "aluminium": ("#b9bcc0", 1, .38, {}), "anodised_gold": ("#c08a22", 1, .36, {}), "abs_cream": ("#dedcd2", 0, .52, {}), "bakelite": ("#17181a", 0, .3, {"clearcoat": .4}), "button_red": ("#b81414", 0, .3, {"clearcoat": .6}), "button_green": ("#1c8a3c", 0, .3, {"clearcoat": .6}), "yellow": ("#e2b316", 0, .4, {}),
+ "wire_orange": ("#dd6f14", 0, .42, {}), "wire_brown": ("#6a3f1f", 0, .45, {}), "wire_blue": ("#1f55b8", 0, .42, {}), "wire_green": ("#1f8a45", 0, .42, {}), "switch_blue": ("#1d6fc4", 0, .4, {}), "copper_bare": ("#c77a4a", 1, .35, {}), "resistor_blue": ("#5fa3c4", 0, .4, {"clearcoat": .3}), "glass_diode": ("#b5562a", 0, .12, {"clearcoat": 1}), "tan_disc": ("#c48a3a", 0, .45, {}),
 }
 UNITS = {}      # name -> {"says", "source", "layer", "module", "cover", "parts": [(shape, mat, tex)]}
 
@@ -64,12 +65,27 @@ def band(pts, w, z0, z1, r=.8):
     line = np.array(line+[q[-1]]); d = np.diff(line, axis=0); d /= np.linalg.norm(d, axis=1)[:, None]; n = np.stack([-d[:, 1], d[:, 0]], 1)
     m = np.vstack([n[:1], n[:-1]+n[1:], n[-1:]]); m[1:-1] /= (m[1:-1]*n[1:]).sum(1)[:, None]          # the corner of two lengths is cut on its half
     return W("XY", origin=(0, 0, z0)).polyline([tuple(p) for p in np.vstack([line+m*w/2, (line-m*w/2)[::-1]])]).close().extrude(z1-z0)
-def cable(pts, d):
-    """a round cable: a smooth line, else short straight pieces with a ball at each joint"""
+class cable:
+    """a round cable along a smooth line through the points: a light tube on the screen, a solid in the STEP"""
+    def __init__(s, pts, d): s.pts, s.d = [tuple(map(float, p)) for p in pts], d
+    def mesh(s):
+        from scipy.interpolate import CubicSpline
+        q = np.array(s.pts); at = np.concatenate([[0], np.cumsum(np.maximum(np.linalg.norm(np.diff(q, axis=0), axis=1), 1e-6)**.5)]); f = CubicSpline(at, q); fine = f(np.linspace(0, at[-1], 400)); u = np.diff(fine, axis=0); u /= np.maximum(np.linalg.norm(u, axis=1), 1e-9)[:, None]
+        keep, was = [0], u[0]                       # a new ring where it has turned by 9 degrees
+        for i in range(1, 399):
+            if u[i] @ was < .9877: keep.append(i); was = u[i]
+        c = fine[keep+[399]]; t = u[keep+[398]]; k = 8 if s.d < 1.5 else 12; a = np.linspace(0, 2*math.pi, k, endpoint=False); n = np.cross(t[0], (0, 0, 1) if abs(t[0][2]) < .9 else (1, 0, 0)); P, N = [], []
+        for o, w in zip(c, t): n = n-w*(n @ w); n /= np.linalg.norm(n); b = np.cross(w, n); ring = np.cos(a)[:, None]*n+np.sin(a)[:, None]*b; N.append(ring); P.append(o+ring*s.d/2)
+        P, N = np.concatenate(P), np.concatenate(N); i = np.arange(len(c)-1)[:, None]*k+np.arange(k); j = np.arange(len(c)-1)[:, None]*k+(np.arange(k)+1) % k; out = [(P, N, np.concatenate([np.stack([i, j, i+k], -1).reshape(-1, 3), np.stack([j, j+k, i+k], -1).reshape(-1, 3)]), 0)]
+        for o, w, ring, g in ((c[0], -t[0], P[:k], -1), (c[-1], t[-1], P[-k:], 1)): fan = np.array([(k, m, (m+1) % k)[::g] for m in range(k)]); out.append((np.vstack([ring, o]), np.tile(w, (k+1, 1)), fan, 0))
+        return out
+    def solid(s): return [q.val() for q in sweep(s.pts, s.d)]
+def sweep(pts, d):
+    """the cable as a solid: a sweep, else short straight pieces with a ball at each joint"""
     e = cq.Edge.makeSpline([V(*p) for p in pts])
     try:
         q = Solid.sweep(cq.Wire.makeCircle(d/2, e.startPoint(), e.tangentAt(0)), [], cq.Wire.assembleEdges([e]), makeSolid=True, isFrenet=False)
-        if q.isValid() and q.Volume() > 0: return W(obj=q)
+        if q.isValid() and q.Volume() > 0: return [W(obj=q)]
     except Exception: pass
     n = max(8, int(e.Length()/(2.5*d))); ps = e.positions([i/n for i in range(n+1)]); out = []
     for p, q in zip(ps, ps[1:]): out.append(Solid.makeCylinder(d/2, (q-p).Length, p, q-p))
@@ -97,6 +113,7 @@ def lin(h):
     return [round(x/12.92 if x <= .04045 else ((x+.055)/1.055)**2.4, 5) for x in c]
 def mesh(sh, tol, ang):
     """[(positions, normals, indices, whether it looks up)] for each face, with the surface's own normals"""
+    if isinstance(sh, cable): return sh.mesh()
     BRepMesh_IncrementalMesh(sh.wrapped, tol, False, ang, True); out = []
     for f in sh.Faces():
         loc = TopLoc_Location(); t = BRep_Tool.Triangulation_s(f.wrapped, loc)
@@ -195,7 +212,7 @@ def step(path, groups, title="model"):
         M = np.asarray(place, float); L = cq.Location(cq.Plane((M[0, 3], M[1, 3], M[2, 3]), tuple(M[:3, 0]), tuple(M[:3, 2])))
         for name, u in units.items():
             by = {}
-            for shapes, m, _ in u["parts"]: by.setdefault(m, []).extend(shapes)
+            for shapes, m, _ in u["parts"]: by.setdefault(m, []).extend(q for x in shapes for q in (x.solid() if isinstance(x, cable) else [x]))
             g = cq.Assembly(name=(name+suffix).replace("/", " "))
             for m, ss in by.items(): g.add(Compound.makeCompound(ss) if len(ss) > 1 else ss[0], name=m, color=cq.Color(MAT[m][0]))
             a.add(g, name=(name+suffix).replace("/", " "), loc=L)

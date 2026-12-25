@@ -180,6 +180,8 @@ summary.dk-group-head { list-style: none; } summary.dk-group-head::-webkit-detai
 .bd-stage [data-kind="data"] { --at: #1f6fd6; }
 .bd-stage [data-kind="signal"] { --at: #7446cf; }
 .bd-stage [data-kind="radio"] { --at: #0f8aa6; }
+.bd-stage [data-kind="low"] { --at: #b98900; }
+.bd-stage [data-kind="ground"] { --at: #5b6672; }
 .bd-stage [data-kind="refused"] { --at: #d0271d; }
 .bd-stage [data-kind="unknown"] { --at: #6f7883; }
 .bd-tag-line[data-kind="unknown"], .bd-tag-line[data-kind="radio"] { stroke-dasharray: 5 4; }

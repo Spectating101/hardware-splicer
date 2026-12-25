@@ -30,6 +30,14 @@ describe("the leads in the 3D view", () => {
   it("shows a direction only where the current's way is known", () => {
     expect(leadsOf({ model, maps: { phone: map }, facts, sizes }).map((l) => [l.kind, Boolean(l.flows)])).toEqual([["power", true], ["charge", true], ["data", false], ["data", false]]);
   });
+  it("draws the design's own wires with what they carry, and holds back the small ones", () => {
+    const wires = { w1: { runs: [{ is: "12 V in", wire: "power", a: "plug", b: "fuse", figures: { v: 12, a_max: 2 }, flows: true, at: [] }] }, w2: { runs: [{ is: "IN1", wire: "signal", a: "chip", b: "gone", quiet: true, at: [] }] } };
+    const got = leadsOf({ model: { devices: [], parts: [], of: () => null }, facts: wires, sizes: { w1: 1, w2: 1, plug: 1, fuse: 1, chip: 1 } });
+    expect(got).toEqual([
+      { key: "w1:12 V in", units: ["plug", "fuse"], via: "w1", run: "12 V in", kind: "power", state: "fits", flows: true, quiet: false, label: "12 V, up to 2 A", name: "12 V in" },
+      { key: "w2:IN1", units: ["chip"], via: "w2", run: "IN1", kind: "signal", state: "fits", flows: false, quiet: true, label: "IN1", name: "" },
+    ]);
+  });
   it("joins two whole devices by radio only where the project says so", () => {
     const two = { devices: [{ key: "d0", name: "A" }, { key: "d1", name: "B" }], parts: [], of: (u) => ({ device: u === "x" ? "d0" : "d1" }) };
     const said = { key: "j:0", state: "not_known", join: { a: "A", b: "B", kind: "radio", short: "Wi-Fi", says: "No wire crosses the hinge" } };
