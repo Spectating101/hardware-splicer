@@ -33,8 +33,7 @@ function room(renderer) {
 }
 
 /** What touches the table darkens it: the model seen from below, blurred. */
-function contact(renderer, size) {
-  const N = 1024;
+function contact(renderer, size, N) {
   const make = () => { const t = new THREE.WebGLRenderTarget(N, N, { type: THREE.HalfFloatType }); t.texture.generateMipmaps = false; return t; };
   const a = make(), b = make();
   const group = new THREE.Group();
@@ -74,14 +73,27 @@ function contact(renderer, size) {
   };
 }
 
+/** No graphics card: the processor draws every point itself, and must be spared all that is only finish. */
+export function drawnBySoftware(name) {
+  if (name === undefined) {
+    const gl = document.createElement("canvas").getContext("webgl2");
+    const told = gl?.getExtension("WEBGL_debug_renderer_info");
+    name = gl ? String(gl.getParameter(told ? told.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) : "";
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  }
+  return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+}
+
 /** {renderer, scene, camera, render, resize, shadows, floorAt, dispose}. ``plain``: a small or slow screen gets the light without the finer shade. */
 export function studio(el, theme, { plain = false } = {}) {
-  const renderer = new THREE.WebGLRenderer({ antialias: plain, stencil: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio || 1, 1.25), 2));
+  const slow = drawnBySoftware();
+  plain ||= slow;
+  const renderer = new THREE.WebGLRenderer({ antialias: plain && !slow, stencil: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(slow ? 1 : Math.min(Math.max(window.devicePixelRatio || 1, 1.25), 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.localClippingEnabled = true;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.VSMShadowMap;
+  renderer.shadowMap.type = slow ? THREE.PCFShadowMap : THREE.VSMShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.setClearColor(theme.bg, 1);
   const scene = new THREE.Scene();
@@ -92,7 +104,7 @@ export function studio(el, theme, { plain = false } = {}) {
   const key = new THREE.DirectionalLight(0xfff3e2, 3.0); // low from the left: whatever stands up throws a shadow and catches light on its edge
   key.position.set(-9, 6.2, 3.6);
   key.castShadow = true;
-  key.shadow.mapSize.set(...(plain ? [2048, 2048] : [4096, 4096]));
+  key.shadow.mapSize.setScalar(slow ? 1024 : plain ? 2048 : 4096);
   key.shadow.radius = 5;
   key.shadow.blurSamples = 16;
   key.shadow.normalBias = 0.006;
@@ -106,7 +118,7 @@ export function studio(el, theme, { plain = false } = {}) {
   floor.receiveShadow = true;
   floor.renderOrder = -2;
   scene.add(floor);
-  const touch = contact(renderer, 16);
+  const touch = contact(renderer, 16, slow ? 256 : 1024);
   scene.add(touch.group);
   const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 200);
 
@@ -123,12 +135,23 @@ export function studio(el, theme, { plain = false } = {}) {
   } else renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1;
 
+  renderer.domElement.dataset.way = slow ? "light" : plain ? "plain" : "full";
   return {
-    renderer, scene, camera, floor, key, composer,
+    renderer, scene, camera, floor, key, slow, plain,
+    /** The card turned out too slow for the fine shade: drawn without it from here on. */
+    lighten() {
+      if (!composer) return;
+      composer.dispose(); composer = null;
+      renderer.toneMapping = THREE.NeutralToneMapping;
+      renderer.setPixelRatio(1);
+      renderer.domElement.dataset.way = "light";
+    },
     render() { if (composer) composer.render(0); else renderer.render(scene, camera); },
     resize(w, h) { renderer.setSize(w, h); composer?.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); },
     /** While leads are shown the room is darker, so that they are what is seen. */
     dim(on) { scene.environmentIntensity = on ? 0.56 : 0.72; key.intensity = on ? 2.4 : 3.0; rim.intensity = on ? 0.5 : 0.7; },
+    /** A tall thing is lit from higher up, or its shadow would leave the picture. ``tall``: its height against its width. */
+    lamp(tall) { key.position.y = 6.2 + 10 * Math.min(1, Math.max(0, tall - 0.6)); },
     cutBy(plane) { touch.cutBy(plane); },
     /** After anything has moved: where the lamp's shadow falls, and where the thing touches the table. */
     shadows(hide = []) { renderer.shadowMap.needsUpdate = true; touch.update(scene, [floor, ...hide]); },
@@ -140,8 +163,9 @@ export function studio(el, theme, { plain = false } = {}) {
 /** The look of clear glass on a cover, without a second drawing of everything behind it: seen edge-on it mirrors, seen straight it is hardly there. ``much``: how much of it is left, ``rim``: how strongly its edges show. */
 export function glassOf(much = 0.02, rim = 0.42, colour = 0xe8f1f8) {
   const m = new THREE.MeshPhysicalMaterial({ color: colour, roughness: 0.04, metalness: 0, transparent: true, opacity: 1, depthWrite: false, side: THREE.FrontSide });
-  m.defines = { ...m.defines, HS_CLEAR: much.toFixed(4), HS_EDGE: rim.toFixed(4) };
-  m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", "float edge = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 5.0); diffuseColor.a = HS_CLEAR + HS_EDGE * edge;\n#include <opaque_fragment>"); };
-  m.customProgramCacheKey = () => `hs-glass${much}-${rim}`;
+  const body = m.userData.body = { value: much }; // a cover lifted off is seen as the pane it is
+  m.defines = { ...m.defines, HS_EDGE: rim.toFixed(4) };
+  m.onBeforeCompile = (s) => { s.uniforms.hsBody = body; s.fragmentShader = "uniform float hsBody;\n" + s.fragmentShader.replace("#include <opaque_fragment>", "float edge = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 5.0); diffuseColor.a = hsBody + HS_EDGE * edge;\n#include <opaque_fragment>"); };
+  m.customProgramCacheKey = () => `hs-glass-${rim}`;
   return m;
 }

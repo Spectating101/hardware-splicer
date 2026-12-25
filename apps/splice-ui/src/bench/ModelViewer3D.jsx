@@ -147,7 +147,8 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
       lines.innerHTML = paths;
     };
     const pulses = [];
-    const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const calm = stage.slow || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    let late = 0; let before = 0; // pictures in a row that came too slowly
     let last = 0;
     const tick = (now = 0) => {
       frame = requestAnimationFrame(tick);
@@ -155,10 +156,13 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
       if (pulses.length && !calm && now - last > 33 && !document.hidden) { last = now; for (const p of pulses) p.uniforms.now.value = now / 1000; dirty = Math.max(dirty, 1); }
       if (dirty > 0) {
         dirty -= 1;
+        late = before && now - before > 110 && now - before < 2000 ? late + 1 : 0;
+        before = now;
+        if (late > 10) { stage.lighten(); late = 0; resize(); }
         if (moved) { moved = false; stage.shadows([grid, wires]); }
         stage.render();
         if (tags.childElementCount) place();
-      }
+      } else before = 0;
     };
     let seenAt = 0;
     const resize = () => {
@@ -243,7 +247,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
       for (const p of pieces) boxes.set(p.unit, (boxes.get(p.unit) ?? new THREE.Box3()).union(p.box));
       const units = [...boxes].map(([key, b]) => ({ key, name: key, box: { min: b.min.toArray(), max: b.max.toArray() }, ...(({ layer = null, axis = null, cover = null } = {}) => ({ layer, axis, cover }))(facts.get(key)) }));
       const moves = pullApart(units, span);
-      const covers = coversOf(units, span);
+      const covers = zUp || facts.size ? coversOf(units, span) : new Set(); // a bare circuit board has nothing over it
       for (const p of pieces) {
         const world = p.mesh.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
         p.away = new THREE.Vector3(...moves.get(p.unit)).applyQuaternion(world).divide(p.mesh.parent.getWorldScale(new THREE.Vector3()));
@@ -267,7 +271,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
         const points = reach();
         const [w, h] = [el.clientWidth, el.clientHeight];
         const beside = laid > 0 && w >= WIDE ? 1 - 400 / w : 0.88; // the figures of the leads stand beside it,
-        const [over, under] = laid > 0 && w < WIDE ? w < 640 ? [76, 72] : [84, 58] : [h * 0.08, h * 0.08]; // or over it
+        const [over, under] = laid > 0 && w < WIDE ? w < 640 ? [76, 72] : [84, 58] : [h * 0.07, Math.min(66, h * 0.16)]; // or over it; the controls stand under it
         const right = new THREE.Vector3(0, 1, 0).cross(from).normalize();
         const up = from.clone().cross(right);
         const room = camera.aspect * (camera.view?.enabled ? 1 - (2 * Math.abs(camera.view.offsetX)) / camera.view.fullWidth : 1);
@@ -291,11 +295,12 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
       };
       const home = () => fit(looking);
       refit = () => fit(camera.position.clone().sub(controls.target).normalize());
+      { const { x, y, z } = whole().getSize(new THREE.Vector3()); stage.lamp(y / Math.max(x, z)); }
       home();
       controls.minDistance = 0.25;
       controls.maxDistance = 80;
       let open = false;
-      const wear = () => { for (const p of pieces) { const clear = open && covers.has(p.unit); if (clear && !p.glass) { p.glass = facts.get(p.unit)?.layer > 0 ? glassOf(0.001, 0.2) : glassOf(0.012, 0.4); p.glass.clippingPlanes = [knife]; } p.mesh.material = clear ? p.glass : p.look; p.mesh.castShadow = p.mesh.receiveShadow = !clear; /* with soft shadows whatever receives one also casts one */ p.mesh.renderOrder = clear ? 3 : 0; } moved = true; draw(); };
+      const wear = () => { for (const p of pieces) { const clear = open && covers.has(p.unit); if (clear && !p.glass) { p.glass = facts.get(p.unit)?.layer > 0 ? glassOf(0.001, 0.2) : glassOf(0.012, 0.4); p.glass.clippingPlanes = [knife]; p.thin = p.glass.userData.body.value; } p.mesh.material = clear ? p.glass : p.look; p.mesh.castShadow = p.mesh.receiveShadow = !clear; /* with soft shadows whatever receives one also casts one */ p.mesh.renderOrder = clear ? 3 : 0; } moved = true; draw(); };
       const about = (point, dir, deg) => new THREE.Matrix4().makeTranslation(...point).multiply(new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(...dir).normalize(), THREE.MathUtils.degToRad(deg))).multiply(new THREE.Matrix4().makeTranslation(...point.map((v) => -v)));
       const bends = new Set(lies?.turn ? pieces.filter((p) => p.unit.endsWith(lies.turn.units) || lies.turn.also?.includes(p.unit)) : []);
       const put = (k) => {
@@ -316,7 +321,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
         const up = new THREE.Vector3(...(u.axis ?? [0, 1, 0]));
         return mid.addScaledVector(up, Math.max(...points.map((v) => v.dot(up))) - mid.dot(up)).toArray();
       };
-      api.current = { apart: (k) => { put(k); refit(); }, reset: () => (laid > 0.5 ? fit(new THREE.Vector3(...(lies.from ?? looking.toArray())).normalize()) : home()), covers: covers.size,
+      api.current = { apart: (k) => { put(k); for (const p of pieces) if (p.glass) p.glass.userData.body.value = p.thin + (facts.get(p.unit)?.layer > 0 ? 0 : 0.045 * Math.min(1, k / PULLED)); refit(); }, reset: () => (laid > 0.5 ? fit(new THREE.Vector3(...(lies.from ?? looking.toArray())).normalize()) : home()), covers: covers.size,
         lies: Boolean(lies), shuts: Boolean(lies?.turn?.shut), lay: (k, apart_) => { laid = k; put(apart_); const t = Math.max(0, k); fit(looking.clone().lerp(lies?.from ? new THREE.Vector3(...lies.from).normalize() : looking, t).normalize()); },
         inside: (on) => { open = on; const k = lit; wear(); lit = undefined; light(k ?? null); },
         cut: (k) => { // from the far end of its longest side

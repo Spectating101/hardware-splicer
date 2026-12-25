@@ -31,7 +31,18 @@ export function coversOf(units, span) {
   const slack = span * 0.004;
   const holds = (a, b) => a.box.min.every((v, i) => b.box.min[i] >= v - slack && b.box.max[i] <= a.box.max[i] + slack);
   const size = (u) => Math.hypot(...u.box.min.map((v, i) => u.box.max[i] - v));
-  return new Set(units.filter((u) => size(u) > span * 0.12 && units.filter((o) => o !== u && size(o) < size(u) * 0.95 && holds(u, o)).length >= 3).map((u) => u.key));
+  const sides = (u) => u.box.min.map((v, i) => u.box.max[i] - v);
+  const around = units.filter((u) => size(u) > span * 0.12 && units.filter((o) => o !== u && size(o) < size(u) * 0.95 && holds(u, o)).length >= 3);
+  // the lid of a box holds nothing, but lies on it and is as wide and as long as it
+  const lids = units.filter((u) => !around.includes(u) && around.some((c) => {
+    const [mine, its] = [sides(u), sides(c)];
+    return [0, 1, 2].filter((i) => mine[i] > its[i] * 0.85 && mine[i] < its[i] * 1.2).length === 2 && [0, 1, 2].every((i) => u.box.min[i] <= c.box.max[i] + slack && u.box.max[i] >= c.box.min[i] - slack);
+  }));
+  if (around.length) return new Set([...around, ...lids].map((u) => u.key));
+  // nothing holds the rest by itself: the wide panels that stand round it do so together
+  const panels = units.filter((u) => sides(u).filter((v) => v > span * 0.3).length >= 2);
+  const all = { box: { min: [0, 1, 2].map((i) => Math.min(...panels.map((u) => u.box.min[i]))), max: [0, 1, 2].map((i) => Math.max(...panels.map((u) => u.box.max[i]))) } };
+  return new Set(panels.length > 1 && units.filter((u) => !panels.includes(u) && holds(all, u)).length >= 3 ? panels.map((u) => u.key) : []);
 }
 
 /** A model that says in which layer each body lies comes apart as a repairer takes it apart: layer by layer, along the way the back comes off. */

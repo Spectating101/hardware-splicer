@@ -188,4 +188,5 @@ summary.dk-group-head { list-style: none; } summary.dk-group-head::-webkit-detai
 .bd-stage[data-narrow] .bd-tag { position: static; transform: none; padding: 3px 8px; }
 .bd-stage[data-narrow] .bd-tag small { display: none; }
 .bd-tags[data-row] .bd-tag { top: 12px; right: auto; transform: none; max-width: 200px; }
+@media (min-width: 641px) { .dk-middle:has(.bd-stage-tools label) .dk-says { right: 430px; } .dk-middle:has(.bd-stage-tools label + label) .dk-says { right: 640px; } }
 @media (max-width: 640px) { .dk-middle:has(.bd-stage) { height: 64vh; } .dk-middle .bd-stage-tools { left: 12px; justify-content: space-between; } .dk-middle:has(.bd-stage) .dk-says { position: static; padding: 6px 12px; } }

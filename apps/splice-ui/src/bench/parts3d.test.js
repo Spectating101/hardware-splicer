@@ -38,6 +38,18 @@ describe("covers", () => {
   });
 });
 
+describe("covers that hold nothing by themselves", () => {
+  const small = [1, 2, 3].map((i) => unit(`p${i}`, box(i * 20, 10, 5, 10, 10, 5)));
+  it("takes the lid with its box", () => {
+    expect([...coversOf([unit("box", box(0, 0, 0, 100, 60, 20)), unit("lid", box(0, 0, 20, 100, 60, 3)), unit("plug", box(100, 20, 5, 10, 10, 10)), ...small], 118)]).toEqual(["box", "lid"]);
+  });
+  it("takes the panels a thing is built from, but not a lone plate", () => {
+    const [top, floor] = [unit("top", box(0, 0, 20, 100, 60, 3)), unit("floor", box(0, 0, 0, 100, 60, 3))];
+    expect([...coversOf([top, floor, ...small], 118)]).toEqual(["top", "floor"]);
+    expect([...coversOf([floor, ...small], 118)]).toEqual([]);
+  });
+});
+
 describe("arch", () => {
   it("runs from the one contact to the other over what lies between", () => {
     const line = arch([0, 0, 0], [10, 0, 0], [0, 1, 0], 2);
