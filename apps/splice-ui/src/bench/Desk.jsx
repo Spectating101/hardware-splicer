@@ -36,7 +36,7 @@ function OpenStrip({ faults, onFault, joins, onNeeds }) {
  * The one screen of a project. The 3D work stands in the middle; the five steps along the top change what the list holds and what the
  * middle lights up; what is chosen is told on the right; what is open stands at the foot. ``panels`` is [[key, name, content]].
  */
-export function Desk({ build, made, title, standing, action, panels: given, panel, onPanel, onTools, onSaved, pictures = [], show, steps = [], guide, step: open = null, onStep, onAgain, foot, drawn, howFar, live = null, look = null, together = false, onOpen }) {
+export function Desk({ build, made, title, standing, action, panels: given, panel, onPanel, onTools, onSaved, pictures = [], show, steps = [], guide, step: open = null, onStep, onAgain, foot, drawn, howFar, live = null, look = null, together = false, testing = false, onOpen }) {
   const [{ units, skins, facts }, setDrawn] = useState({ units: [], skins: {}, facts: {} });
   const setUnits = useCallback((keys, sizes, said) => setDrawn({ units: keys, skins: sizes ?? {}, facts: said ?? {} }), []);
   const [splice, setSplice] = useState(null);
@@ -56,7 +56,7 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
     if (made.project) getSizes(build.id, stop.signal).then((s) => setSizesOf(s?.sizes?.length ? s : null)).catch(() => {}); // most designs have no file of their sizes
     getWiring(build.id, stop.signal).then(setWiring).catch(() => {}); // an engine from before this has none
     return () => stop.abort();
-  }, [build.id, live, turn]);
+  }, [build.id, live, turn, testing]);
   const [found, setFound] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -135,7 +135,7 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
                 <h2 className="sr-only">{now[1]}</h2>{now[0] === "overview" && <LastSaid session={session} />}{now[2]}{now[0] === "overview" && <LastSaid old session={session} now={made.parts?.bill?.total_ntd} />}{foot && <p className="bd-boundary">{foot}</p>}</div></>}
         </section>
       </div>
-      <Talk id={build.id} session={session} look={look_} answer={made?.buy_instead?.answer} about={part ? { kind: "part", key: part.key, name: part.name } : device ? { kind: "device", key: device.key, name: device.name } : join ? { kind: "join", key: join.key, name: join.title } : fault ? { kind: "fault", key: fault.key, name: fault.says } : null}
+      <Talk id={build.id} testing={testing} session={session} look={look_} answer={made?.buy_instead?.answer} about={part ? { kind: "part", key: part.key, name: part.name } : device ? { kind: "device", key: device.key, name: device.name } : join ? { kind: "join", key: join.key, name: join.title } : fault ? { kind: "fault", key: fault.key, name: fault.says } : null}
         onKept={onOpen} onAbout={(name) => { const x = model.parts.find((p) => p.name === name) ?? model.devices.find((d) => d.name === name); if (x) setChosen(x.key); }} onStopped={onSaved} />
       <OpenStrip joins={rows} onNeeds={() => goTo("joins")} faults={faults} onFault={(f) => { onPanel("checks"); setChosen(f.key); }} />
     </div></DeskContext.Provider>

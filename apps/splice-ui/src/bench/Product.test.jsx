@@ -446,6 +446,16 @@ describe("Start page and project page", () => {
     expect(screen.getByText(/Stopping. This can take a few minutes/)).toBeInTheDocument();
   });
 
+  it("keeps a design on the screen while HS tests what was kept", async () => {
+    answers[`GET /v1/builds/${DONE.id}`] = { ...DONE, state: "running", stage: "checking", result: null };
+    window.history.replaceState({}, "", `/?build=${DONE.id}`);
+    render(<Bench />);
+    expect(await screen.findByText("HS is testing it")).toBeInTheDocument();
+    expect(screen.queryByText("nothing yet")).toBeNull();
+    expect(screen.queryByText("no steps yet")).toBeNull();
+    expect(screen.getByRole("tab", { name: "Parts and cost" })).toBeInTheDocument();
+  });
+
   it("follows a design on an engine that cannot say how far it is", async () => {
     answers[`GET /v1/builds/${DONE.id}`] = { ...DONE, state: "running", stage: "reading", result: null, turns: [], tests: null };
     window.history.replaceState({}, "", `/?build=${DONE.id}`);
