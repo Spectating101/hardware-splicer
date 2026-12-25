@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "./icons.jsx";
 import { acrossOf, boardsOf, pathOf, signOf } from "./insideMap.js";
 import { FATES } from "./splice.js";
+import { figures } from "../stage/offers.js";
 
 const SIGNS = {
   chip: "M5 5h10v10H5zM8 5V2.5M12 5V2.5M8 17.5v-2.5M12 17.5v-2.5M5 8H2.5M5 12H2.5M17.5 8H15M17.5 12H15M8 8h4v4H8z",
@@ -22,7 +23,7 @@ const SIGNS = {
   gear: "M10 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM10 2.5V5M10 15v2.5M2.5 10H5M15 10h2.5M4.700 4.700l1.800 1.800M13.5 13.5l1.800 1.800M4.700 15.300l1.800-1.800M13.5 6.5l1.800-1.800",
   case: "M3 6.5L10 3l7 3.5v7L10 17l-7-3.5zM3 6.5l7 3.5 7-3.5M10 10v7",
 };
-const volts = ({ v, a_peak: peak, a_max: most, a } = {}) => { const amps = peak ?? most ?? (Array.isArray(a) ? a.at(-1) : a); return [Array.isArray(v) ? `${v[0]} to ${v.at(-1)} V` : v != null ? `${v} V` : "", amps != null ? `${amps} A` : ""].filter(Boolean).join(", "); };
+const volts = figures;
 const WANTS = { power: "power", signal: "a signal", cooling: "cooling", "its own board": "a board that drives it" };
 /** What a part asks for, in a few words, and what feeds it once something does. */
 const asking = (r, giver) => (r.join ? `from ${giver ? `${giver.module.name.split(/:| \(/)[0]} (${giver.device.letter})` : r.join.a}` : `${volts(r.need.figures) || WANTS[r.need.what] || r.need.what}${volts(r.need.figures) ? "" : r.need.by ? `: ${r.need.by}` : ""}`);
