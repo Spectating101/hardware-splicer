@@ -182,3 +182,5 @@ def test_a_stalled_motor_is_a_warning_and_not_a_rest():
     seen = ran(["carriage_axis", "carriage_encoder"], [ADAPTER, DRIVER, READER])["carriage_axis"]
     assert seen["care"] and not any("stalled" in c for c in seen["care"])  # who knows the end stops before it
     assert ran(["carriage_axis"])["carriage_axis"]["care"] == []
+    law, volts = r["law"], r["care_at_v"]  # a view once showed the 12 V warning at 24 V, where it is four times the heat
+    assert volts == r["figures"]["v"] and r["figures"]["standstill_w"] == [round(volts[0] ** 2 / law["ohm"][1], 1), round(volts[1] ** 2 / law["ohm"][0], 1)]
