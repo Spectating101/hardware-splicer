@@ -96,6 +96,19 @@ def _before_buying(a: dict[str, Any]) -> Any:
     return buy_check.start(folder, home, wait_s=min(float(a.get("wait_s", 45)), 300.0))
 
 
+def _worth(a: dict[str, Any]) -> Any:
+    from . import worth_case as wc
+
+    try:
+        if a.get("fields") and not a.get("folder"):
+            return wc.of_fields(a["fields"], None, a.get("open") is not False)
+        if a.get("fields"):
+            wc.hand_in(a["folder"], a["fields"])
+        return wc.of_folder(a.get("folder") or ".") if a.get("open") is False else wc.look_up_folder(a.get("folder") or ".")
+    except wc.BadWorth as exc:
+        return {"error": str(exc)}
+
+
 def _status(a: dict[str, Any]) -> Any:
     from . import agent_job_checks as checks
 
@@ -150,6 +163,8 @@ TOOLS: dict[str, tuple[str, dict[str, Any], Callable[[dict[str, Any]], Any]]] = 
                              _obj({"folder": {"type": "string", "description": "the folder with the parts list and the steps"}, "read": {"type": "boolean"}, "again": {"type": "boolean", "description": "read anew although nothing changed"}, "wait_s": {"type": "number"}}, "folder"), _before_buying),
     "hs_job_map_device": ("A device HS has no splice map of, looked up by a fresh reader on the owner's plan (ten to forty minutes): maker's papers, teardowns, forums; every page opened again, not checked by a person. Call again to see how far it is.",
                           _obj({"name": {"type": "string", "description": "the name and number on the device"}, "kind": {"type": "string", "description": "what it is, where the name does not say"}, "look": {"type": "boolean", "description": "only say how far it is"}, "wait_s": {"type": "number"}}, "name"), _map_device),
+    "hs_job_worth": ("What it costs, fetches and who wants it, with a verdict by rule. fields: your finds (hs_job_tools {help: 'worth'}). No folder: a wish.",
+                     _obj({"folder": {"type": "string", "description": "a design's folder; no job needed"}, "fields": {"type": "object"}, "open": {"type": "boolean", "description": "false: open no page"}}), _worth),
     "hs_job_status": ("Where the design stands now: reviewed, passes, or unfinished, and why.", _obj({"job": JOB}, "job"), _status),
     "hs_job_dispute": ("Say that a test of HS is wrong (what, why): returns a case for a reader who did not design this. Hand in the reader's JSON with case, answer, by. The failure stands until then; a test set aside is 'not tested', never passed.",
                        _obj({"job": JOB, "what": {"type": "string"}, "why": {"type": "string"}, "case": {"type": "string"}, "answer": {"type": ["string", "object"]}, "by": {"type": "string"}}, "job"), _dispute),

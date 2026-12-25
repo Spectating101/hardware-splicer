@@ -60,6 +60,7 @@ ALLOWED_HS_TOOLS = frozenset({
     "hs_measurements_needed",
     "hs_bom_check",
     "hs_price_parts",
+    "hs_worth",
     "hs_identify_part",
     "hs_energy_budget",
     "hs_battery_runtime",

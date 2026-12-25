@@ -5,11 +5,11 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
-| `engineering_toolbelt` | 3462 | 57 | product | TMRC | HS's engineering tools for any agent, over MCP or REST, each working on one objective project. Every tool returns the same envelope: {"tool", "ok", "summary", "problems": [...], "result": {...}, "sour... |
+| `engineering_toolbelt` | 3475 | 57 | product | TMRC | HS's engineering tools for any agent, over MCP or REST, each working on one objective project. Every tool returns the same envelope: {"tool", "ok", "summary", "problems": [...], "result": {...}, "sour... |
 | `builds` | 1443 | 24 | product | TMRC | One build from start to finish: what a person has and wants, HS's reading and tests, the design, and what came out. ``start`` turns a goal and a list of owned (often broken) things into a job folder, ... |
 | `part_substitution` | 773 | 7 | product | TMRC | Bounded, declaration-based part substitution across an explicit assembly. The evaluator checks supplied facts; it does not identify parts, infer missing ratings, insert adapters, generate wiring, or g... |
 | `engineering_assurance` | 724 | 2 | product | MRC | Read-only engineering assurance projections over canonical project state. The assurance layer does not own evidence and cannot promote authority. It projects the existing source graph, project plan, b... |
-| `price_evidence` | 646 | 7 | product | TMRC | Does every price in a parts list rest on something real: a product a shop has, or an estimate that says it is one? python -m hardware_splicer.price_evidence design/machine.json [--job JOB] [--offline]... |
+| `price_evidence` | 646 | 8 | product | TMRC | Does every price in a parts list rest on something real: a product a shop has, or an estimate that says it is one? python -m hardware_splicer.price_evidence design/machine.json [--job JOB] [--offline]... |
 | `capability_runtime` | 609 | 2 | product | MRC | Canonical runtime and project-use capability truth. A catalog entry, an installed executable, a configured adapter, a compatible version, a successful machine run, and use on the current project are d... |
 | `part_parameters` | 536 | 2 | product | TMRC | How well each number about a part is known, and what to measure to know it better. A catalog part and a part pulled from a dead device are described the same way: a map of parameters, each a record {"... |
 | `source_upload_session` | 527 | 2 | product | MRC | Project-scoped resumable upload sessions for bounded engineering sources. |
@@ -23,6 +23,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `engineering_artifact_projection` | 429 | 1 | product | TMRC | Project structured engineering sources into canonical MachineProject artifacts. |
 | `github_signal_vetting` | 384 | 1 | research | - | Report-only candidate evidence. Nothing here admits or executes an adapter. PCM archives are metadata only: they are never downloaded, installed or run. Missing source pins stay missing; an archive SH... |
 | `project_part_substitutions` | 355 | 2 | product | TMRC | Revision-bound substitution studies and reviewable declared assembly changes. |
+| `worth_case` | 347 | 1 | product | TMRC | Where the figures for ``worth`` come from: a build of the app, a kept project, a job folder, or a wish with nothing made yet. A design gives its parts list, its steps and the finished products that we... |
 | `complete_engineering_planner` | 338 | 3 | product | TMRC | Complete engineering-plan composition including structured-source import. |
 | `codex_budgeted_mcp_proxy` | 336 | 3 | research | - | Fail-closed stdio MCP governor for the one-shot Codex/Astra experiment. This proxy does not implement Hardware-Splicer operations. It relays JSON-RPC traffic to the canonical ``hs-backend-mcp`` child ... |
 | `integrations.build_id_hints` | 333 | 2 | product | TMRC | Catalog build descriptions plus explicitly legacy keyword compatibility hints. The catalog descriptions are safe model context: they describe bounded build recipes. ``keyword_build_id`` is different. ... |

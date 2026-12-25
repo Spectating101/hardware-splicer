@@ -8,7 +8,7 @@ from typing import Any
 from fastapi import APIRouter, Body, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse
 
-from . import allowance, build_draft, build_flow, build_time, builds, buy_check, claude_designer, design_sizes, device_names, kept_projects, not_finished, own_fault, papers, project_words, second_reading, splice_joins, splice_record, work_api, work_session
+from . import allowance, build_draft, build_flow, build_time, builds, buy_check, claude_designer, design_sizes, device_names, kept_projects, not_finished, own_fault, papers, project_words, second_reading, splice_joins, splice_record, work_api, work_session, worth_api
 from .agent_run_receipts import RunConflict, RunUnavailable
 
 ROW = ("id", "title", "state", "stage", "started_at", "finished_at", "error")
@@ -86,6 +86,7 @@ def create_builds_router() -> APIRouter:
             raise HTTPException(status_code=502, detail=f"The change could not be drawn: {str(exc)[:300]}") from exc
 
     build_flow.watch()
+    router.include_router(worth_api.create_worth_router(_live))
 
     @router.get("")
     def list_builds() -> dict[str, Any]:
