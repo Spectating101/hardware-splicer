@@ -11,7 +11,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `part_lookup` | 979 | 7 | product | TMRC | Look a marking up in KiCad's own libraries, offline. KiCad ships about twenty thousand symbols with a description, a datasheet link, a default footprint and every pin's name and type, and thousands of... |
 | `kicad_edit` | 949 | 2 | product | TMRC | Pure, span-preserving KiCad schematic/PCB edit operations. This engine only transforms text into a candidate. It never writes files, never touches a project, and never promotes an engineering claim. A... |
 | `circuit_synthesis.operator_lowering` | 901 | 1 | product | TMRC | Lower bounded topology operators into graph terminal semantics. This is intentionally narrow. It does not replace the existing auto-wire or netlist compiler. It adds the first bridge from `TopologyOpe... |
-| `kicad_design_review` | 889 | 11 | product | TMRC | Review any KiCad schematic from KiCad's own netlist, not only boards HS laid out itself. KiCad's netlist export (``kicad-cli sch export netlist --format kicadsexpr``) gives every node its pin function... |
+| `kicad_design_review` | 889 | 12 | product | TMRC | Review any KiCad schematic from KiCad's own netlist, not only boards HS laid out itself. KiCad's netlist export (``kicad-cli sch export netlist --format kicadsexpr``) gives every node its pin function... |
 | `fold_deck` | 885 | 1 | product | TMRC | Two phones joined into one folding machine, Nintendo DS style: two rigid screens on an ordinary friction hinge, nothing printed. python -m hardware_splicer.fold_deck --spec spec.json --out DIR ``opene... |
 | `board_wiring` | 883 | 2 | product | TMRC | Is a design wired so that no pin gets what it does not stand? From its parts list and its connections, with the figures from ``board_facts``. PYTHONPATH=src python -m hardware_splicer.board_wiring DES... |
 | `routing_engine` | 845 | 5 | product | TMRC | Capability-gated autoroute engine. Routing produces candidate PCB text for review. It never writes into a project, never touches a revision, and never treats a routed board as verified. DRC results, i... |
@@ -31,7 +31,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `circuit_synthesis.battery_power_planner` | 610 | 0 | product | TMRC | Bounded single-cell battery/charger power-path planner. |
 | `device_engineering` | 607 | 3 | product | TMRC | A quantified engineering review of a device plan: electrical, power, thermal, RF, mechanical and printing. The plan says what goes where. This asks what that layout implies and puts numbers on it, wit... |
 | `buildability_gate` | 566 | 8 | product | TMRC | Deterministic hardware buildability gate for ECAD PCBs, BOM-to-schematic coverage, MCAD assemblies, and SPICE fidelity. Prevents simulation-passing or ERC-only placeholders from being reported as buil... |
-| `finding_evidence` | 552 | 2 | product | TMRC | Settle a schematic finding on evidence HS has checked itself, so the agent and HS can call it done. A finding from the model read rests on three things: what the schematic connects, what is on the bui... |
+| `finding_evidence` | 552 | 3 | product | TMRC | Settle a schematic finding on evidence HS has checked itself, so the agent and HS can call it done. A finding from the model read rests on three things: what the schematic connects, what is on the bui... |
 | `circuit_synthesis.topology_library` | 523 | 1 | product | TMRC | Trusted bounded topology primitive library. This is the ceiling contract for Hardware-Splicer's backend synthesis layer. It deliberately describes low-voltage mechatronics primitives, not universal el... |
 | `pcb.module_registry` | 521 | 9 | product | TMRC | Module registry: loads engine_pcb_data.json and exposes lookup helpers that mirror the TypeScript module-library + module-footprints functions. |
 | `kicad_component_board` | 520 | 5 | product | TMRC | Component-level KiCad boards: real library symbols and footprints, and the checks that close the loop. A design is a list of parts (each a KiCad library symbol and footprint) and named nets of ``REF.P... |
@@ -68,6 +68,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `circuit_synthesis.sensor_interface_planner` | 333 | 0 | product | TMRC | Bounded sensor/interface hookup planner. |
 | `step_fit` | 332 | 3 | product | TMRC | Fit check of any STEP assembly, from any CAD program: interference, clearance, loose parts, size and volumes. SolidWorks, Fusion 360, Onshape, FreeCAD and KiCad all export STEP. HS's own fit engine (`... |
 | `electrical_interchange` | 327 | 1 | product | MRC | Deterministic identity projection from interchange netlists to electrical truth. Circuit JSON import produces source-graph/netlist truth. This module projects that truth into the canonical :mod:`elect... |
+| `part_limits` | 311 | 2 | product | TMRC | What voltage a part stands, and whether a schematic gives one of them more. PYTHONPATH=src python -m hardware_splicer.part_limits board.net A 3.3 V sensor drawn on +5 V passed the schematic review wit... |
 | `source_project_editing` | 301 | 1 | product | TMRC | Promote retained upload bytes into an editable native KiCad workspace. |
 | `circuit_synthesis.relay_switch_planner` | 294 | 0 | product | TMRC | Bounded relay/load-switch topology planner. |
 | `electrical_contract_truth` | 291 | 2 | product | TMRC | Structured electrical truth accessors for catalog modules. Only explicit machine-readable catalog/component-contract fields count as electrical authority here. Human summaries, warnings, labels and mo... |
@@ -87,7 +88,6 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `electrical_design_edit` | 241 | 1 | product | MRC | Deterministic authoring operations for canonical electrical designs. |
 | `wirestudio_bridge` | 233 | 2 | product | MRC | Review WireStudio designs with HS's electrical checks, using WireStudio's own part data (MIT, pinned snapshot). WireStudio (github.com/moellere/WireStudio) turns a design.json into firmware, wiring, K... |
 | `electronics_foundation_benchmark` | 232 | 2 | research | - | Catalog-backed electronics benchmark for HS electrical truth boundaries. The benchmark separates component/pin identity, signal-domain safety, translator topology, and later KiCad geometry. PCB DRC mu... |
-| `part_limits` | 232 | 2 | product | TMRC | What voltage a part stands, and whether a schematic gives one of them more. PYTHONPATH=src python -m hardware_splicer.part_limits board.net A 3.3 V sensor drawn on +5 V passed the schematic review wit... |
 | `circuit_synthesis.level_shift_planner` | 230 | 0 | product | TMRC | Bounded logic-level translation planner. |
 | `netlist.erc` | 230 | 1 | product | TMRC | Electrical rule check on circuit netlist IR. |
 | `compose_agent_loop` | 222 | 3 | product | TMRC | Agent-facing compose orchestration — manual DRC retry rounds on top of engine fix loop. |
@@ -102,6 +102,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `board_facts` | 181 | 1 | product | TMRC | What a bought board or bare part needs, gives and stands, pin by pin, each figure with the paper it was read from. PYTHONPATH=src python -m hardware_splicer.board_facts "MAX3232 DB9 module" The three ... |
 | `trust_report` | 177 | 2 | product | TMRC | Plain-language electrical trust report for CLI/chat consumers. |
 | `eagle_board_import` | 170 | 1 | product | TMRC | Draft a device-planner module entry from a maker's Eagle board file. Adafruit and others publish the Eagle board (.brd) for their breakouts. That file is the maker's own geometry: the board outline, w... |
+| `part_catalogue` | 169 | 1 | product | TMRC | The open parts catalogue as an index HS can ask offline: which supply and logic figures the shop's list gives for a part number. hs-tools install jlcparts about 60 MB are read from jlcparts, one file ... |
 | `pcb.kicad_cli_drc` | 169 | 3 | product | TMRC | Run KiCad CLI DRC on emitted .kicad_pcb files (Flux-class fab gate). |
 | `integrations.freerouting_bridge` | 163 | 3 | product | TMRC | FreeRouting autorouter bridge via KiCad Specctra DSN/SES (pcbnew subprocess). |
 | `pcb.kicad_serializer` | 161 | 1 | product | TMRC | BuildGraph + PcbGeometry → .kicad_pcb serializer (Python engine port). |
