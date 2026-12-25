@@ -285,3 +285,18 @@ def test_the_tool_the_api_and_the_command_line_give_the_same_answer(capsys):
     assert web.get("/v1/splice-maps/ask", params={"q": "I need a teleporter"}).status_code == 422 and web.get("/v1/splice-maps/nothing").status_code == 404
     assert [m["id"] for m in web.get("/v1/splice-maps").json()["maps"]] == ["inkjet-printer", PHONE] and web.get(f"/v1/splice-maps/{PHONE}").json()["schema"] == sm.SCHEMA
     assert not tb.call("hs_splice_map", {"device": PHONE, "want": "screen"})["ok"]
+
+
+def test_a_device_that_was_drawn_says_so_and_only_a_known_one_can_be_asked_for(tmp_path, monkeypatch):
+    monkeypatch.setenv("HARDWARE_SPLICER_STATE_DIR", str(tmp_path))
+    app = FastAPI()
+    app.include_router(create_splice_map_router())
+    web = TestClient(app)
+    assert "drawn" not in web.get(f"/v1/splice-maps/{PHONE}").json() and web.get(f"/v1/splice-maps/{PHONE}/drawn.glb").status_code == 404
+    (tmp_path / "device-models").mkdir()
+    (tmp_path / "device-models" / f"{PHONE}.glb").write_bytes(b"glTF")
+    (tmp_path / "device-models" / "stranger.glb").write_bytes(b"glTF")
+    assert list(web.get(f"/v1/splice-maps/{PHONE}").json()["drawn"]) == ["glb"]
+    got = web.get(f"/v1/splice-maps/{PHONE}/drawn.glb")
+    assert got.content == b"glTF" and got.headers["content-type"] == "model/gltf-binary"
+    assert [web.get(f"/v1/splice-maps/{x}").status_code for x in ("stranger/drawn.glb", f"{PHONE}/drawn.webp", f"{PHONE}/drawn.json", "..%2F..%2Fetc/drawn.glb")] == [404] * 4

@@ -1,0 +1,50 @@
+/** Light that runs in a lead the way the current goes, and the lead one draws oneself from one device to another. No device is known here. */
+import * as THREE from "three";
+
+/** Four colours and no more: what feeds, what charges, what is said, what is refused. */
+export const COLOUR = { supply: 0xff8a1c, motor: 0xff8a1c, power: 0xff8a1c, charge: 0x2ee67f, data: 0x3f9bff, signal: 0x3f9bff, refused: 0xff2a1c };
+
+const vertex = "varying vec2 vAt; varying vec3 vN, vP; void main() { vAt = uv; vN = normalize(normalMatrix * normal); vec4 p = modelViewMatrix * vec4(position, 1.0); vP = -p.xyz; gl_Position = projectionMatrix * p; }";
+/** ``skin``: a cable of its own with the light in it; without it, only the light, laid on a cable that is there. */
+const inside = (skin) => `uniform vec3 colour; uniform float on, along, len, reach, dim; varying vec2 vAt; varying vec3 vN, vP; void main() { if (vAt.x > reach) discard; float f = pow(1.0 - abs(dot(normalize(vN), normalize(vP))), 1.4); float q = fract(vAt.x * len - along);
+  float bead = smoothstep(0.80, 0.93, q) * (1.0 - smoothstep(0.985, 1.0, q)); float tail = pow(q, 5.0); vec3 light = colour * on * (0.26 + 0.45 * f + 0.6 * tail + 2.4 * bead);
+  ${skin ? "vec3 n = normalize(vN); float up = max(0.0, dot(n, normalize(vec3(-0.4, 0.8, 0.5)))); vec3 body = colour * (0.05 + 0.22 * up) + vec3(0.5) * pow(up, 24.0); gl_FragColor = vec4(body + light, 1.0);" : "gl_FragColor = vec4(light * dim, 1.0);"} }`;
+const lightOf = (colour, len, dim, skin) => new THREE.ShaderMaterial({ uniforms: { colour: { value: new THREE.Color(colour) }, on: { value: 0 }, along: { value: 0 }, len: { value: len }, reach: { value: 1 }, dim }, vertexShader: vertex, fragmentShader: inside(skin), ...(skin ? {} : { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }) });
+
+/** The leads a file names, each with its light: it lies on the cable that is drawn and moves with it. */
+export function ways(runs, dim) {
+  return runs.map((r) => {
+    const curve = new THREE.CatmullRomCurve3(r.at, false, "centripetal"); const mm = curve.getLength() * 1000;
+    const m = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.min(420, Math.max(40, Math.round(mm * 1.2))), (r.d / 2) * 1.06, 16), lightOf(COLOUR[r.is] ?? COLOUR[r.wire] ?? COLOUR.supply, Math.max(1, Math.round(mm / 34)), dim, false));
+    m.renderOrder = 6; m.raycast = () => {}; m.matrixAutoUpdate = false; m.matrix.copy(r.frame); r.node.add(m);
+    return { ...r, mesh: m, u: m.material.uniforms, want: 0, speed: r.is === "data" ? 1.6 : 0.8 };
+  });
+}
+export function flow(list, dt) {
+  for (const w of list) { const { u } = w; u.on.value += (w.want - u.on.value) * (1 - Math.exp(-dt * (w.want > u.on.value ? 9 : 6))); u.along.value += dt * w.speed * Math.min(1, u.on.value * 1.5); w.mesh.visible = u.on.value > 0.01; }
+}
+
+/** A lead across: from what gives to what needs, hanging as a cable hangs. ``refused``: it turns red and stops before it touches. */
+export function across(scene, dim, refused, flare) { // ``flare``: a light that is there from the start, for a new one would make the card learn everything again
+  const m = new THREE.Mesh(new THREE.BufferGeometry(), lightOf(refused ? COLOUR.refused : COLOUR.supply, 8, dim, true)); m.castShadow = true; m.raycast = () => {}; scene.add(m); const u = m.material.uniforms; u.reach.value = 0;
+  const stub = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.09, 6, 20), new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.5 })); stub.castShadow = true; stub.raycast = () => {}; scene.add(stub);
+  flare.color.set(refused ? COLOUR.refused : COLOUR.supply);
+  const last = { a: new THREE.Vector3(1e9, 0, 0), b: new THREE.Vector3(1e9, 0, 0) }; let age = 0; const up = new THREE.Vector3(0, 1, 0);
+  return {
+    refused, get there() { return !refused && age > 1.15; },
+    /** ``a``, ``b``: {at, dir} in the room. */
+    step(dt, a, b) {
+      age += dt; const most = refused ? 0.9 : 1; const k = Math.min(1, age / 1.1); u.reach.value = most * (1 - (1 - k) ** 3);
+      if (last.a.distanceTo(a.at) > 0.002 || last.b.distanceTo(b.at) > 0.002) {
+        last.a.copy(a.at); last.b.copy(b.at); const far = a.at.distanceTo(b.at); const out = (e, n) => e.at.clone().addScaledVector(e.dir, far * n);
+        const [p, q] = [out(a, 0.16), out(b, 0.12)]; const mid = p.clone().lerp(q, 0.5); mid.y = Math.max(0.05, mid.y - far * 0.16);
+        this.curve = new THREE.CatmullRomCurve3(new THREE.CatmullRomCurve3([a.at, p, mid, q, b.at], false, "centripetal").getPoints(28).map((v) => v.setY(Math.max(0.03, v.y))), false, "centripetal"); // what would hang below the floor lies on it
+         m.geometry.dispose(); m.geometry = new THREE.TubeGeometry(this.curve, 160, 0.024, 16); u.len.value = Math.max(2, Math.round(far * 2.6));
+      }
+      const tip = this.curve.getPointAt(Math.min(1, u.reach.value)); const way = this.curve.getTangentAt(Math.min(1, u.reach.value)); stub.position.copy(tip); stub.quaternion.setFromUnitVectors(up, way); flare.position.copy(tip);
+      u.on.value += ((refused ? 0.9 + 0.5 * Math.sin(age * 9) * Math.exp(-Math.max(0, age - 1.1)) : this.there ? 1.1 : 0.35) - u.on.value) * Math.min(1, dt * 7); u.along.value += dt * (this.there ? 1.3 : refused ? 0 : 0.6);
+      flare.intensity = refused ? 0.9 * u.on.value * (k === 1 ? 1 : 0.3) : 0.12 * u.on.value;
+    },
+    dispose() { for (const o of [m, stub]) { o.removeFromParent(); o.geometry.dispose(); o.material.dispose(); } flare.intensity = 0; },
+  };
+}

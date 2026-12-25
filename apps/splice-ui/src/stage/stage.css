@@ -1,0 +1,20 @@
+/* The stage is dark, the rest of the app is not. Four colours shine here: orange feeds, green charges, blue tells, red is refused. */
+.gs { position: relative; flex: 1; min-height: 420px; background: #050608; color: #c9d3dd; font-size: 13px; line-height: 1.4; overflow: hidden; container: gs / inline-size; }
+.gs[data-wide] { position: fixed; inset: 0; z-index: 60; }
+.gs-room, .gs-room > canvas { position: absolute; inset: 0; display: block; outline: none; touch-action: none; } .gs-room > canvas { animation: gs-up 0.6s ease-out both; }
+@keyframes gs-up { from { opacity: 0; } }
+.gs-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.gs-wait { position: absolute; left: 24px; top: 20px; margin: 0; }
+.gs p { margin: 0; }
+.gs-tag, .gs-need { position: absolute; left: 0; top: 0; max-width: 260px; pointer-events: none; will-change: transform; text-shadow: 0 0 8px #000, 0 0 3px #000; text-align: center; }
+.gs-tag strong { display: block; font-size: 15px; font-weight: 600; color: #f2f6fa; } .gs-tag span { display: block; color: #aab6c2; } .gs-tag.is-held strong { font-size: 19px; }
+.gs-tag[hidden] { display: none; }
+.gs-need { padding: 4px 10px; border-radius: 6px; background: rgb(12 14 17 / 0.82); color: #ffb163; font-size: 15px; font-weight: 600; white-space: nowrap; text-shadow: none; } .gs-need[data-state="refused"] { color: #ff6a5c; }
+.gs-says { position: absolute; left: 12px; bottom: 60px; max-width: min(460px, calc(100% - 48px)); display: grid; gap: 10px; padding: 12px 14px; border-radius: 8px; background: rgb(5 6 8 / 0.78); } .gs-says strong { color: #f2f6fa; font-weight: 600; } .gs-says p[data-state="refused"] strong { color: #ff6a5c; }
+.gs-says > div { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .gs-says em { font-style: normal; color: #ffb163; }
+.hs-bench .gs button { border: 0; border-radius: 6px; padding: 6px 11px; background: rgb(255 255 255 / 0.09); color: #dfe6ee; font: inherit; cursor: pointer; white-space: nowrap; }
+.hs-bench .gs button:hover { background: rgb(255 255 255 / 0.17); } .hs-bench .gs button:focus-visible { outline: 2px solid #6fb0ff; outline-offset: 1px; } .hs-bench .gs button.is-first { background: #eef2f6; color: #0c0f13; }
+.gs-bar { position: absolute; left: 24px; bottom: 20px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; } .hs-bench .gs-bar button { background: transparent; color: #a9b5c1; } .hs-bench .gs-bar button:hover { background: rgb(255 255 255 / 0.1); color: #fff; } .hs-bench .gs-bar button[aria-pressed="true"] { color: #fff; } .gs-views { display: contents; }
+.gs-true { position: absolute; right: 20px; bottom: 24px; max-width: 320px; text-align: right; color: #76828e; font-size: 12px; } .gs-true summary { cursor: pointer; list-style: none; } .gs-true ul { margin: 0 0 6px; padding: 8px 12px; list-style: none; text-align: left; background: rgb(12 14 17 / 0.9); border-radius: 6px; max-height: 40vh; overflow: auto; } .gs-true[open] { display: flex; flex-direction: column-reverse; }
+@container gs (max-width: 620px) { .gs-views { display: none; } .gs-tag span { display: none; } .gs-true { display: none; } .gs-says { left: 14px; right: 14px; bottom: 60px; } .gs-bar { left: 8px; bottom: 10px; } }
+@media (prefers-reduced-motion: reduce) { .gs-room > canvas { animation: none; } }

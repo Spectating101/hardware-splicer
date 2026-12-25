@@ -1,0 +1,59 @@
+/**
+ * A device as its file describes it: which bodies are one part, what covers them, what moves, what shines, where it is joined and what runs in its leads.
+ * It knows no device: every word comes out of the file (``extras``), and is held to the device's map by the caller.
+ */
+import * as THREE from "three";
+
+const said = (o) => o.userData ?? {};
+/** What a body belongs to: its own word, else that of what it hangs on; "" is the case. */
+export function partOf(o, root) { for (let n = o; n && n !== root.parent; n = n.parent) if (said(n).module) return said(n).module; return ""; }
+const flagged = (o, root, key) => { for (let n = o; n && n !== root.parent; n = n.parent) if (said(n)[key] != null) return said(n)[key]; return undefined; };
+const v3 = (a) => new THREE.Vector3(...a);
+const named = (mesh, word) => [mesh.material].flat().some((m) => (m?.name ?? "").replace(/^hs-part[ -]/, "").toLowerCase().startsWith(word));
+
+/**
+ * ``gltf`` as the loader gives it. Gives {root, parts, covers, clear, lit, slides, runs, clips, feeds, says, assumed}.
+ * ``parts``: Map of id to {id, meshes, tops, out, contacts, clips, lit}; ``tops`` are the nodes to take hold of when it leaves.
+ */
+export function readThing(gltf) {
+  const root = gltf.scene; const whole = gltf.parser?.json?.asset?.extras ?? gltf.asset?.extras ?? {};
+  const parts = new Map(); const covers = []; const clear = []; const lit = []; const slides = []; const runs = [];
+  const part = (id) => { if (!parts.has(id)) parts.set(id, { id, meshes: [], tops: [], out: null, contacts: [], clips: [], lit: [] }); return parts.get(id); };
+  root.updateMatrixWorld(true); const up = root.matrixWorld.clone().invert(); const own = (o) => up.clone().multiply(o.matrixWorld).invert(); // from the device's metres into the frame of a body, which may carry a scale
+  root.traverse((o) => {
+    const id = partOf(o, root); const x = said(o);
+    if (x.out?.length && id) part(id).out = x.out.map(v3);
+    for (const c of x.contacts ?? []) if (id) part(id).contacts.push({ ...c, needs: (c.is ?? (c.gives ? "offers" : "needs")) === "needs", node: o, at: v3(c.at).applyMatrix4(own(o)), dir: v3(c.dir ?? [0, 0, 1]).transformDirection(own(o)), d: c.d ?? 0.004 });
+    for (const r of x.runs ?? []) if (r.at?.length > 1) runs.push({ ...r, node: o, frame: own(o), part: id, at: r.at.map(v3), d: r.d > 0.05 ? r.d / 1000 : r.d ?? 0.0012 }); // the first files had the width in millimetres
+    if (x.slides?.node) slides.push({ ...x.slides, mesh: o });
+    if (!o.isMesh) return;
+    if (flagged(o, root, "cover")) { covers.push({ mesh: o, part: id }); return; }
+    if (named(o, "glass") || named(o, "clear")) clear.push(o);
+    const glow = flagged(o, root, "glow");
+    if (named(o, "lit") || glow?.colour) { const l = { mesh: o, part: id, colour: new THREE.Color(glow?.colour ?? 0xffffff), power: glow?.power ?? 1, clip: glow?.with ?? null, own: !glow?.colour }; lit.push(l); if (id) part(id).lit.push(l); }
+    if (id) part(id).meshes.push(o);
+  });
+  // the nodes to take hold of: the highest one of a part on each branch
+  root.traverse((o) => { const id = said(o).module; if (id && parts.has(id) && (!o.parent || partOf(o.parent, root.parent ?? root) !== id)) parts.get(id).tops.push(o); });
+  const clips = (gltf.animations ?? []).map((clip) => {
+    const belongs = said(clip).module ?? [...parts.keys()].filter((id) => id && clip.name.startsWith(id)).sort((a, b) => b.length - a.length)[0] ?? "";
+    if (belongs) part(belongs).clips.push(clip.name);
+    return { clip, part: belongs };
+  });
+  return { root, parts, covers, clear, lit, slides, runs, clips, feeds: whole.feeds ?? null, says: whole.says ?? "", assumed: whole.assumed ?? [], open: whole.inside ?? null };
+}
+
+/** Whether a part runs where it is: in its device while what feeds it is there, outside only when something feeds it. ``out``: the parts taken out, ``fed``: those fed outside. */
+export function runsNow(thing, id, { out = new Set(), fed = new Set(), still = false } = {}) {
+  if (out.has(id)) return fed.has(id);
+  return !still && !(thing.feeds && out.has(thing.feeds));
+}
+
+/** The way of a hand: from where the part sits, through the points of the file, or up and forward where it says nothing. */
+export const wayOut = (part, size) => [new THREE.Vector3(), ...(part.out?.length ? part.out : [new THREE.Vector3(0, size.y * 0.9, 0), new THREE.Vector3(0, size.y * 1.05, size.z * 0.9)])];
+
+/** The contact at which a need or an offer of the map stands: by its own words, else the only one there is. */
+export function contactOf(part, by, needs) {
+  const mine = (part?.contacts ?? []).filter((c) => c.needs === needs);
+  return mine.find((c) => c.by && by && c.by.toLowerCase() === by.toLowerCase()) ?? (mine.length === 1 ? mine[0] : null);
+}

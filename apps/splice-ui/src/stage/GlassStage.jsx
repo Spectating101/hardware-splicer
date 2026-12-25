@@ -1,0 +1,77 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { first, partKey, partName, powerOf } from "./offers.js";
+import "./stage.css";
+
+const SAYS = { fits: "It fits by its figures.", reckoned: "It holds by the figures.", not_known: "Not certain.", refused: "Refused.", missing: "Something is missing." };
+const VIEWS = [["whole", "Whole"], ["front", "Front"], ["side", "Side"], ["back", "Back"], ["top", "Top"]];
+const software = () => { try { const gl = document.createElement("canvas").getContext("webgl2"); if (!gl) return true; const x = gl.getExtension("WEBGL_debug_renderer_info"); const name = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); gl.getExtension("WEBGL_lose_context")?.loseContext(); return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name); } catch { return true; } };
+
+/**
+ * Old devices whole, of clear glass, running. ``devices``: [{key, name, letter, colour, modules, model, still}], those that have been drawn. ``parts``, ``rows``: the parts and joins of the splice.
+ * A click takes a part out (``onTake``) and opens it at the side (``onPick``); what could feed it draws its lead by itself, and is joined only when the person says so (``onJoin(row, source)``).
+ */
+export default function GlassStage({ devices, parts, rows, onPick, onTake, onJoin, wide, onWide }) {
+  const host = useRef(null); const api = useRef(null); const names = useRef({}); const [ready, setReady] = useState(false); const [error, setError] = useState("");
+  const [held, setHeld] = useState(null); // {key, part}
+  const [over, setOver] = useState(null); const [tried, setTried] = useState(null); // the offer whose lead is drawn
+  const [on, setOn] = useState({ casing: true, running: true }); const [near, setNear] = useState(false); // it hangs in front
+  const slow = useMemo(software, []); const [asked, setAsked] = useState(false); // without a graphics card a picture stands there until somebody wants to go in
+  const things = JSON.stringify(devices.map((d) => [d.key, d.model])); const now = useRef(null);
+  now.current = { devices, parts, onPick, onTake, held };
+  const picture = slow && !asked ? devices.find((d) => d.still)?.still ?? null : null;
+  useEffect(() => {
+    if (picture) return undefined;
+    let gone = false; let was = ""; setReady(false); setError("");
+    const put = (n, at, side) => { const e = names.current[n]; if (e) { e.style.transform = `translate(${Math.round(at[0])}px, ${Math.round(at[1])}px) ${side}`; } };
+    const tell = (s) => {
+      const o = s.over; const h = s.held; const word = `${o?.key}/${o?.part} ${h?.key}/${h?.part}`;
+      if (o) put("over", o.at, "translate(-50%, calc(-100% - 10px))"); if (h) { put("held", h.at, "translate(-50%, calc(-100% - 14px))"); h.needs.forEach((n) => put(`need ${n.by}`, n.at, "translate(16px, -50%)")); }
+      if (word !== was) { was = word; setOver(o ? { key: o.key, part: o.part } : null); setNear(Boolean(h)); }
+    };
+    const pick = (key, part) => {
+      const { devices: list, parts: all, onPick: open, onTake: take, held: has } = now.current; const p = all.find((x) => x.device === key && x.module === part);
+      if (!part || !p) { api.current?.back(); setHeld(null); setTried(null); open(null); return; }
+      if (has && (has.key !== key || has.part !== part) && api.current) setTried(null);
+      api.current?.take(key, part); setHeld({ key, part }); open(p.key); if (p.fate !== "used" && list.some((d) => d.key === key)) take(p, true);
+    };
+    import("./show.js").then(({ show }) => (gone ? null : show(host.current, { things: JSON.parse(things).map(([key, url]) => ({ key, url })), tell, onPick: pick })))
+      .then((x) => { if (!x) return; if (gone) { x.dispose(); return; } api.current = x; if (import.meta.env?.DEV || window.__film) window.__stage = x; setReady(true); }).catch((e) => { if (!gone) setError(e?.message || "This browser cannot draw it."); });
+    return () => { gone = true; api.current?.dispose(); api.current = null; setHeld(null); };
+  }, [things, picture]);
+
+  const device = devices.find((d) => d.key === held?.key); const module = device?.modules.find((m) => m.id === held?.part);
+  const wants = useMemo(() => (device && module ? powerOf(rows, device, module.id, devices) : []), [rows, device, module, devices]);
+  const offers = wants.flatMap((w) => w.offers.map((o) => ({ ...o, need: w }))); const id = (o) => `${o.need.row.key}/${partKey(o.key, o.part)}`;
+  const shown = offers.find((o) => id(o) === tried) ?? null;
+  const own = offers.find((o) => o.state !== "refused" && !o.own); // another device could do it: its lead draws itself, to be seen; joined it is not
+  useEffect(() => { if (!near || tried || !own) return undefined; const t = setTimeout(() => setTried(id(own)), 700); return () => clearTimeout(t); }, [near, tried, own && id(own)]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { api.current?.join(shown ? { key: shown.key, part: shown.part, by: shown.by, need: shown.need.by, state: shown.state } : null); }, [shown && id(shown), shown?.state]); // eslint-disable-line react-hooks/exhaustive-deps
+  const back = (put) => { const p = parts.find((x) => x.device === held?.key && x.module === held?.part); if (put && p) onTake(p, false); api.current?.back(); setHeld(null); setTried(null); onPick(null); };
+  useEffect(() => { if (!held && !wide) return undefined; const key = (e) => { if (e.key !== "Escape" || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return; e.preventDefault(); if (held) back(false); else onWide?.(false); }; window.addEventListener("keydown", key); return () => window.removeEventListener("keydown", key); }); // eslint-disable-line react-hooks/exhaustive-deps
+  const is = (n) => (e) => { if (e) names.current[n] = e; else delete names.current[n]; };
+  const pointed = over && !(near && over.key === held?.key && over.part === held?.part) ? devices.find((d) => d.key === over.key)?.modules.find((m) => m.id === over.part) : null;
+  const assumed = api.current && ready ? api.current.things.flatMap((t) => t.assumed) : [];
+  const flip = (k) => setOn((o) => { const v = !o[k]; if (k === "casing") api.current?.casing(v); else api.current?.run(v); return { ...o, [k]: v }; });
+
+  if (picture) return <div className="gs" data-testid="glass-stage"><img className="gs-still" src={picture} alt={`Inside ${devices.map((d) => d.name).join(" and ")}`} /><div className="gs-bar"><span>This computer draws without a graphics card, so this is a picture.</span><button type="button" onClick={() => setAsked(true)}>Go in anyway, slowly</button></div></div>;
+  return (
+    <div className="gs" data-testid="glass-stage" data-ready={ready ? "" : undefined} data-wide={wide || undefined}>
+      <div className="gs-room" ref={host} />
+      {!ready && <p className="gs-wait" role="status">{error ? `It cannot be drawn here: ${error}` : ""}</p>}
+      <p className="gs-tag" ref={is("over")} hidden={!pointed}>{pointed && <><strong>{partName(pointed)}</strong><span>{pointed.function}</span></>}</p>
+      <div className="gs-tag is-held" ref={is("held")} hidden={!near || !module}>{module && <><strong>{partName(module)}</strong><span>{module.function}</span></>}</div>
+      {near && wants.map((w) => w.asks && <p key={w.row.key} className="gs-need" data-state={shown?.need === w || shown?.need.by === w.by ? shown.state : w.joined ? "fits" : undefined} ref={is(`need ${w.by}`)}>{w.asks}</p>)}
+      {near && module && <div className="gs-says" role="status">
+        {shown ? <><p data-state={shown.state}><strong>{shown.name}{shown.device !== device.name ? `, ${shown.device}` : ""}: {shown.volts != null ? `${shown.volts} V. ` : ""}{SAYS[shown.state]}</strong> <span>{shown.why ? `${first(shown.why)}.` : ""}</span></p></>
+          : <p>{wants.length ? "Nothing here feeds it yet." : "It asks for no power of its own."}</p>}
+        <div>{offers.filter((o) => o !== shown).map((o) => <button key={id(o)} type="button" data-state={o.state} onClick={() => setTried(id(o))}>{o.own ? `Its own ${o.name[0].toLowerCase()}${o.name.slice(1)}` : o.name}{o.volts != null ? `, ${o.volts} V` : ""}</button>)}
+          {shown && shown.state !== "refused" && !shown.need.joined && <button type="button" className="is-first" onClick={() => onJoin(shown.need.row, shown.source)}>Join them</button>}
+          {shown?.need.joined && <em>Joined</em>}
+          <button type="button" onClick={() => back(true)}>Put it back</button></div></div>}
+      {ready && <div className="gs-bar"><button type="button" onClick={() => flip("running")}>{on.running ? "Stop" : "Run"}</button><button type="button" aria-pressed={on.casing} onClick={() => flip("casing")}>Shell</button>
+        <span className="gs-views">{VIEWS.map(([k, n]) => <button key={k} type="button" onClick={() => api.current?.view(k)}>{n}</button>)}</span>
+        {onWide && <button type="button" onClick={() => onWide(!wide)}>{wide ? "Back to the lists" : "Whole window"}</button>}</div>}
+      {ready && assumed.length > 0 && <details className="gs-true"><summary>Drawn by HS, {assumed.length} things assumed</summary><ul>{assumed.map((a) => <li key={a}>{a}</li>)}</ul></details>}
+    </div>
+  );
+}

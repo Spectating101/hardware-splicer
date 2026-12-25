@@ -1,0 +1,43 @@
+import * as THREE from "three";
+import { describe, expect, it } from "vitest";
+import { roughBox, roughMachine } from "./rough.fixture.js";
+import { contactOf, readThing, runsNow, wayOut } from "./thing.js";
+
+describe("a device read from its file", () => {
+  const thing = readThing(roughMachine());
+  it("puts bodies together by the word of the map, not by what they hang on", () => {
+    expect([...thing.parts.keys()].sort()).toEqual(["head", "lamp", "slide", "supply"]);
+    expect(thing.parts.get("slide").meshes.map((m) => m.name)).toEqual(["Rod", "Slide", "Motor"]);
+    expect(thing.parts.get("head").tops.map((o) => o.name)).toEqual(["Head"]);
+    expect(thing.covers.map((c) => c.mesh.name)).toEqual(["Shell"]);
+  });
+  it("finds the contact a need stands at by the map's own words", () => {
+    expect(contactOf(thing.parts.get("slide"), "Two motor wires", true)?.by).toBe("two motor wires");
+    expect(contactOf(thing.parts.get("slide"), "two motor wires", false)).toBeNull();
+    expect(contactOf(readThing(roughBox()).parts.get("adapter"), "said otherwise", false)?.by).toBe("round plug"); // the only one there is
+    expect(contactOf(undefined, "x", true)).toBeNull();
+  });
+  it("runs a part in its device while what feeds it is there, and outside only when something feeds it", () => {
+    expect(runsNow(thing, "slide")).toBe(true);
+    expect(runsNow(thing, "slide", { out: new Set(["supply"]) })).toBe(false);
+    expect(runsNow(thing, "slide", { out: new Set(["slide"]) })).toBe(false);
+    expect(runsNow(thing, "slide", { out: new Set(["slide"]), fed: new Set(["slide"]) })).toBe(true);
+    expect(runsNow(thing, "lamp", { still: true })).toBe(false);
+  });
+  it("knows which clip and which light belong to which part", () => {
+    expect(thing.clips.map((c) => c.part)).toEqual(["slide"]);
+    expect(thing.lit).toHaveLength(1);
+    expect(thing.lit[0].clip).toBe("slide");
+  });
+  it("takes a part along the way the file gives, else up and out to the front", () => {
+    const size = new THREE.Vector3(0.4, 0.2, 0.3);
+    expect(wayOut(thing.parts.get("slide"), size)).toHaveLength(3);
+    const own = wayOut(thing.parts.get("head"), size); expect(own.at(-1).y).toBeGreaterThan(size.y); expect(own.at(-1).z).toBeGreaterThan(0);
+  });
+  it("turns places given in the device's metres into the frame of a body that carries a scale", () => {
+    const f = roughBox(); const o = f.scene.children[2]; o.scale.setScalar(0.001); o.geometry.scale(1000, 1000, 1000);
+    const c = readThing(f).parts.get("adapter").contacts[0]; const back = c.at.clone().applyMatrix4(c.node.matrixWorld);
+    expect(back.distanceTo(new THREE.Vector3(0.17, 0.02, 0.06))).toBeLessThan(1e-6);
+    expect(c.dir.clone().transformDirection(c.node.matrixWorld).z).toBeCloseTo(1);
+  });
+});

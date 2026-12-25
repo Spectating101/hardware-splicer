@@ -86,6 +86,8 @@ export const getSizes = (id, signal) => ask(`/${encodeURIComponent(id)}/sizes`, 
 export const setSizes = (id, set) => post(`/${encodeURIComponent(id)}/sizes`, { set });
 /** What HS reads out of the words while they are typed: {splice: the parts of each device, joins}. By rule, nothing kept. */
 export const readWords = (goal, have, signal) => post("/reading", { goal, have }, signal);
+/** A device drawn whole, to be looked into (``glb``), or a still picture of it (``webp``); ``mark`` is what its map says under ``drawn``. */
+export const drawnUrl = (id, kind, mark) => `${API_BASE}/v1/splice-maps/${encodeURIComponent(id)}/drawn.${kind}?${mark}`;
 /** The splice map of a kind of device (/v1/splice-maps). */
 export async function getDeviceMap(id, signal) {
   const res = await fetch(`${API_BASE}/v1/splice-maps/${encodeURIComponent(id)}`, { signal });
