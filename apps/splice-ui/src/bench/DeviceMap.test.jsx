@@ -27,6 +27,12 @@ describe("a device from the inside", () => {
     expect(addressOf({ at: "map", id: "laptop" })).toBe("/?map=laptop");
   });
 
+  it("stands in the list of a new project also when that page is opened by its address", async () => {
+    window.history.replaceState({}, "", "/?view=new");
+    render(<Bench />);
+    expect(await screen.findByRole("link", { name: /Used Android phone/ })).toHaveAttribute("href", "/?map=phone-android-cracked");
+  });
+
   it("shows for a module what it needs, what happens without it, on which model, and what to find out", async () => {
     open("phone-android-cracked");
     const battery = await screen.findByTestId("module-battery");
