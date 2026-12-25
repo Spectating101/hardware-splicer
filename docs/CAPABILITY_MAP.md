@@ -37,9 +37,9 @@ Reach codes in the area pages: **T** toolbelt, **M** MCP server, **R** REST prod
 |---|---|---|---|---|---|---|---|
 | circuit boards and electronics | 177 | 157 | 54,714 | 145 | 164 | 29 | [circuit-boards-and-electronics](capability_map/circuit-boards-and-electronics.md) |
 | salvage, donors, repair | 135 | 122 | 36,402 | 129 | 72 | 13 | [salvage-donors-repair](capability_map/salvage-donors-repair.md) |
-| AI, agents and models | 85 | 65 | 28,339 | 76 | 76 | 1 | [ai-agents-and-models](capability_map/ai-agents-and-models.md) |
+| AI, agents and models | 85 | 65 | 28,338 | 76 | 76 | 1 | [ai-agents-and-models](capability_map/ai-agents-and-models.md) |
 | mechanical, CAD and FEM | 72 | 68 | 26,154 | 58 | 57 | 17 | [mechanical-cad-and-fem](capability_map/mechanical-cad-and-fem.md) |
-| parts, BOM and sourcing | 78 | 64 | 25,083 | 71 | 68 | 9 | [parts-bom-and-sourcing](capability_map/parts-bom-and-sourcing.md) |
+| parts, BOM and sourcing | 78 | 64 | 25,084 | 71 | 68 | 9 | [parts-bom-and-sourcing](capability_map/parts-bom-and-sourcing.md) |
 | other | 94 | 81 | 25,039 | 76 | 78 | 10 | [other](capability_map/other.md) |
 | projects, reviews and evidence | 71 | 43 | 17,837 | 60 | 63 | 4 | [projects-reviews-and-evidence](capability_map/projects-reviews-and-evidence.md) |
 | robots, arms and motion | 36 | 34 | 13,878 | 35 | 28 | 6 | [robots-arms-and-motion](capability_map/robots-arms-and-motion.md) |
