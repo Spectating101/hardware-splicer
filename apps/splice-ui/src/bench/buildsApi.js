@@ -88,6 +88,10 @@ export const setSizes = (id, set) => post(`/${encodeURIComponent(id)}/sizes`, { 
 export const readWords = (goal, have, signal) => post("/reading", { goal, have }, signal);
 /** A device drawn whole, to be looked into (``glb``), or a still picture of it (``webp``); ``mark`` is what its map says under ``drawn``. */
 export const drawnUrl = (id, kind, mark) => `${API_BASE}/v1/splice-maps/${encodeURIComponent(id)}/drawn.${kind}?${mark}`;
+/** A finished design drawn for the stage (``stage.glb`` in its own folder); 404 where nobody has. */
+export const stageUrl = (id, mark = "") => `${API_BASE}/v1/builds/${encodeURIComponent(id)}/stage.glb${mark ? `?${encodeURIComponent(mark)}` : ""}`;
+/** What HS's own simulation of a design's program did (playback.py): {ran, signals, rules, runs}, or {ran: false, why}. */
+export const getPlayback = (id, signal) => ask(`/${encodeURIComponent(id)}/playback`, { signal });
 /** A bought piece that belongs between two devices, drawn; 404 where nobody has. */
 export const pieceUrl = (kind) => `${API_BASE}/v1/splice-maps/piece/${encodeURIComponent(kind)}.glb`;
 /** The splice map of a kind of device (/v1/splice-maps). */

@@ -29,9 +29,9 @@ const asking = (r, giver) => (r.join ? `from ${giver ? `${giver.module.name.spli
 
 /**
  * Old devices drawn from the inside. A part that is taken lights up in the colour of its device; what it still needs glows until something feeds it, and what feeds it
- * out of another device is joined to it by a lead. ``devices``: [{key, name, letter, colour, modules}], ``parts``: the parts of the splice, ``rows``: its joins.
+ * out of another device is joined to it by a lead. ``devices``: [{key, name, letter, colour, modules}], ``parts``: the parts of the splice, ``rows``: its joins. ``marks``: {module: a word for its state}, for looking for a fault. Without ``onTake`` nothing is taken out here; what must never be opened (``stays`` in the map) never is.
  */
-export function InsideMap({ devices, parts, rows, chosen, onPick, onTake, onJoin }) {
+export function InsideMap({ devices, parts, rows, marks = null, chosen, onPick, onTake = null, onJoin }) {
   const box = useRef(null);
   const [width, setWidth] = useState(720);
   useEffect(() => {
@@ -64,10 +64,10 @@ export function InsideMap({ devices, parts, rows, chosen, onPick, onTake, onJoin
       {boards.map((b, n) => { const d = devices[n]; return <section key={b.key} aria-label={`Inside ${d.name}`} style={{ "--im": d.colour }}>
         <h3 className="im-name" style={{ top: b.top }}><i className="dk-chip" style={{ background: d.colour }} aria-hidden="true">{d.letter}</i>{d.name}</h3>
         {d.modules.map((m) => { const p = of.get(`${b.key}/${m.id}`); const r = b.at[m.id]; if (!p || !r) return null; const used = p.fate === "used"; const wants = asks.get(`${b.key}/${m.id}`) ?? [];
-          return <div key={m.id} className="im-part" data-hub={m.id !== b.hub ? undefined : signOf(m.gives) === "chip" ? "board" : "middle"} data-fate={p.fate} data-gives={giving.has(`${b.key}/${m.id}`) || undefined} data-chosen={chosen === p.key || undefined} style={{ left: r.x, top: r.y, width: r.w, height: r.h }}>
+          return <div key={m.id} className="im-part" data-hub={m.id !== b.hub ? undefined : signOf(m.gives) === "chip" ? "board" : "middle"} data-fate={p.fate} data-gives={giving.has(`${b.key}/${m.id}`) || undefined} data-chosen={chosen === p.key || undefined} data-mark={marks?.[m.id]} data-shut={m.stays ? "" : undefined} style={{ left: r.x, top: r.y, width: r.w, height: r.h }}>
             <button type="button" className="im-pick" aria-pressed={chosen === p.key} title={m.function} onClick={() => onPick(p.key)}>
-              <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d={SIGNS[signOf(m.gives)]} /></svg><span>{p.name}{p.fate !== "unsaid" && !used && <small>{FATES[p.fate]}</small>}</span></button>
-            <button type="button" className="im-take" aria-label={used ? `Put the ${p.name} back` : `Take the ${p.name}`} title={used ? "Put it back" : "Take this"} onClick={() => onTake(p, !used)}><Icon name={used ? "tick" : "plus"} size={14} /></button>
+              <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d={SIGNS[signOf(m.gives)]} /></svg><span>{p.name}{p.fate !== "unsaid" && !used && <small>{FATES[p.fate]}</small>}{marks?.[m.id] && <small>{marks[m.id] === "fault" ? "at fault" : marks[m.id]}</small>}{m.stays && <small>stays shut</small>}</span></button>
+            {onTake && !m.stays && <button type="button" className="im-take" aria-label={used ? `Put the ${p.name} back` : `Take the ${p.name}`} title={used ? "Put it back" : "Take this"} onClick={() => onTake(p, !used)}><Icon name={used ? "tick" : "plus"} size={14} /></button>}
             {m.id === b.hub && r.h - wants.length * 19 > 120 && <p>{m.function}</p>}
             {wants.length > 0 && <ul>{wants.map((w) => <li key={w.key}><button type="button" data-state={w.state} onClick={() => onJoin(w.key)} title={w.title}><i aria-hidden="true" /><span>{asking(w, giverOf(w))}</span></button></li>)}</ul>}</div>; })}
       </section>; })}

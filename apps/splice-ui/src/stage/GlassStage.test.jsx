@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const stage = vi.hoisted(() => ({ api: null, args: null }));
 vi.mock("./show.js", () => ({ show: vi.fn(async (el, args) => { stage.args = args; stage.api = { things: [{ key: "a", assumed: ["its colour"] }], take: vi.fn(), back: vi.fn(), join: vi.fn(), handle: vi.fn(), casing: vi.fn(), run: vi.fn(), view: vi.fn(), probe: vi.fn(() => true), pull: vi.fn(), hear: vi.fn(), others: vi.fn(), apart: vi.fn(), together: vi.fn(), program: vi.fn(), clock: vi.fn(), become: vi.fn(async ({ bodies }) => ({ groups: [{ id: "device own-1", kind: "device", key: "own-1", bodies: [bodies[0]] }, { id: "unsaid", kind: "unsaid", key: null, bodies: [bodies[1]] }], missing: [bodies[2]] })), mark: vi.fn(), dispose: vi.fn() }; return stage.api; }) }));
-const { default: GlassStage, beside } = await import("./GlassStage.jsx");
+const { default: GlassStage, beside, staysShut } = await import("./GlassStage.jsx");
 
 const devices = [{ key: "a", name: "old printer", model: "/a.glb", modules: [{ id: "axis", name: "Slide: rod, belt", function: "Moves something light" }, { id: "supply", name: "Power supply", function: "Feeds it", offers: [{ what: "power", by: "output plug" }] }] },
   { key: "b", name: "old router", model: "/b.glb", modules: [{ id: "brick", name: "Mains adapter", function: "Gives 12 V", offers: [{ what: "power", by: "round plug" }] }] }];
@@ -101,7 +101,7 @@ describe("devices of clear glass on the stage", () => {
     expect(await screen.findByText("Out of a dead oven")).toBeInTheDocument(); expect(screen.getByText("No paper says where it comes from")).toBeInTheDocument(); const says = screen.getByRole("status"); for (const t of ["A small turntable", whole.cost, "not the order of building", "2 things are not drawn", "Charger: stands in the wall socket", "Cable: not in the model"]) expect(says).toHaveTextContent(t);
     await act(async () => { stage.args.onPick("a", "axis"); }); expect(stage.api.take).not.toHaveBeenCalled(); // the old things rest meanwhile
     fireEvent.change(screen.getByRole("slider", { name: "How far it is together" }), { target: { value: "0.4" } }); expect(stage.api.together).toHaveBeenCalledWith(0.4); expect(screen.getByText("Held by hand.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Back to the old things" })); expect(stage.api.apart).toHaveBeenCalled(); expect(screen.queryByRole("status")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Back to the parts" })); expect(stage.api.apart).toHaveBeenCalled(); expect(screen.queryByRole("status")).toBeNull();
   });
   it("offers nothing to put together where there is no whole", async () => { await open(made()); expect(screen.queryByRole("button", { name: "Put it together" })).toBeNull(); });
   it("lets the finished thing do what HS's simulation says, counts it, holds it, and shows every run", async () => {
@@ -118,5 +118,11 @@ describe("devices of clear glass on the stage", () => {
   it("says that a program was not run, and lets the thing stand", async () => {
     await open({ ...made(), made: { name: "A turntable", url: "/t.glb", bodies: [{ label: "a", name: "A" }, { label: "b", name: "B" }, { label: "c", name: "C" }], playback: { ran: false, why: "it has no rules" } } }); fireEvent.click(screen.getByRole("button", { name: "Put it together" }));
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("HS has not run its program: it has no rules. So it stands still.")); expect(stage.api.program).not.toHaveBeenCalled();
+  });
+  it("tells why a part stays shut, and takes nothing out of it, plugs nothing in and offers nothing", async () => {
+    const p = made(); const why = "High voltage inside. The capacitor can hold up to 5,000 V after the plug is out."; const shut = devices.map((d) => (d.key === "a" ? { ...d, modules: d.modules.map((m) => (m.id === "supply" ? { ...m, stays: why } : m)) } : d));
+    await open({ ...p, devices: shut }); await act(async () => { stage.args.onPick("a", "supply"); }); expect(screen.getByRole("status")).toHaveTextContent(`Power supply stays shut. ${why}`); expect(stage.api.take).not.toHaveBeenCalled(); expect(p.onTake).not.toHaveBeenCalled(); expect(p.onPick).toHaveBeenCalledWith("a:supply");
+    fireEvent.click(screen.getByRole("button", { name: "Understood" })); expect(screen.queryByRole("status")).toBeNull();
+    expect(staysShut(devices, [{ key: "a", danger: { modules: ["supply"], says: "It can kill." } }], "a", "supply")).toBe("It can kill."); expect(staysShut(devices, [], "a", "supply")).toBe("");
   });
 });

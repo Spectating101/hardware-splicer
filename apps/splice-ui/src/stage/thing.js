@@ -19,12 +19,12 @@ export function outside(geometry) {
 }
 
 /**
- * ``gltf`` as the loader gives it. Gives {root, parts, covers, clear, liquids, lit, slides, runs, turns, danger, clips, rails, feeds, says, assumed}.
+ * ``gltf`` as the loader gives it. Gives {root, parts, covers, clear, liquids, lit, slides, runs, turns, danger, lids, clips, rails, feeds, says, assumed}.
  * ``parts``: Map of id to {id, meshes, tops, out, contacts, clips, lit, warm}; ``tops`` are the nodes to take hold of when it leaves.
  */
 export function readThing(gltf) {
   const root = gltf.scene; const whole = gltf.parser?.json?.asset?.extras ?? gltf.asset?.extras ?? {};
-  const parts = new Map(); const covers = []; const clear = []; const liquids = []; const lit = []; const slides = []; const runs = []; const turns = []; const danger = whole.danger ?? null; const never = new Set(danger?.modules ?? []);
+  const parts = new Map(); const covers = []; const lids = []; const clear = []; const liquids = []; const lit = []; const slides = []; const runs = []; const turns = []; const danger = whole.danger ?? null; const never = new Set(danger?.modules ?? []);
   const part = (id) => { if (!parts.has(id)) parts.set(id, { id, meshes: [], tops: [], out: null, contacts: [], clips: [], lit: [], warm: [] }); return parts.get(id); };
   root.updateMatrixWorld(true); const up = root.matrixWorld.clone().invert(); const own = (o) => up.clone().multiply(o.matrixWorld).invert(); // from the device's metres into the frame of a body, which may carry a scale
   root.traverse((o) => {
@@ -41,7 +41,7 @@ export function readThing(gltf) {
     const glow = flagged(o, root, "glow");
     if (named(o, "lit") || glow?.colour) { const l = { mesh: o, part: id, colour: new THREE.Color(glow?.colour ?? 0xffffff), power: glow?.power ?? 1, clip: glow?.with ?? null, own: !glow?.colour }; lit.push(l); if (id) part(id).lit.push(l); }
     if (id && flagged(o, root, "heats")) part(id).warm.push(o); // gets warm when its motor is held fast
-    if (id) part(id).meshes.push(o);
+    if (id) part(id).meshes.push(o); if (flagged(o, root, "cover") && !danger) lids.push(o); // an opaque cover comes off with the shell; one that has to stay shut never does
   });
   // the nodes to take hold of: the highest one of a part on each branch
   root.traverse((o) => { const id = said(o).module; if (id && parts.has(id) && (!o.parent || partOf(o.parent, root.parent ?? root) !== id)) parts.get(id).tops.push(o); });
@@ -52,7 +52,7 @@ export function readThing(gltf) {
     if (belongs) part(belongs).clips.push(clip.name);
     return { clip, part: belongs };
   });
-  return { root, parts, covers, clear, liquids, lit, slides, runs, turns, danger, clips, rails, feeds: whole.feeds ?? null, says: whole.says ?? "", assumed: whole.assumed ?? [], open: whole.inside ?? null };
+  return { root, parts, covers, clear, liquids, lit, slides, runs, turns, danger, lids, clips, rails, feeds: whole.feeds ?? null, says: whole.says ?? "", assumed: whole.assumed ?? [], open: whole.inside ?? null };
 }
 
 /**

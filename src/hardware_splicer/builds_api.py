@@ -257,6 +257,16 @@ def create_builds_router() -> APIRouter:
         job = _job(build_id)
         return _looked("the playback", lambda: playback.kept(job) or {"ran": False, "why": "HS has kept no run of this design"}, {"ran": False}, build_id)
 
+    @router.get("/{build_id}/stage.glb")
+    def get_stage(build_id: str) -> FileResponse:
+        """The finished design drawn for the stage, its bodies named as in its assembly: ``stage.glb`` in the design's own folder, so that it is kept, copied and restored with it."""
+        from .playback import _design
+
+        path = _design(_job(build_id)) / "stage.glb"
+        if not path.is_file():
+            raise HTTPException(status_code=404, detail="Nobody has drawn this design for the stage yet.")
+        return FileResponse(path, media_type="model/gltf-binary", headers={"Cache-Control": "no-cache"})
+
     @router.get("/{build_id}/sizes")
     def get_sizes(build_id: str) -> dict[str, Any]:
         """The figures of a design that has a sizes file: which can be set, what follows, and what each piece is called in the model."""

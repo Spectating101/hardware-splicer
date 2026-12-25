@@ -300,3 +300,16 @@ def test_a_device_that_was_drawn_says_so_and_only_a_known_one_can_be_asked_for(t
     got = web.get(f"/v1/splice-maps/{PHONE}/drawn.glb")
     assert got.content == b"glTF" and got.headers["content-type"] == "model/gltf-binary"
     assert [web.get(f"/v1/splice-maps/{x}").status_code for x in ("stranger/drawn.glb", f"{PHONE}/drawn.webp", f"{PHONE}/drawn.json", "..%2F..%2Fetc/drawn.glb")] == [404] * 4
+
+
+def test_a_drawn_piece_comes_out_of_the_state_folder_and_nothing_else_does(tmp_path, monkeypatch):
+    monkeypatch.setenv("HARDWARE_SPLICER_STATE_DIR", str(tmp_path))
+    app = FastAPI()
+    app.include_router(create_splice_map_router())
+    web = TestClient(app)
+    assert web.get("/v1/splice-maps/piece/driver.glb").status_code == 404
+    (tmp_path / "device-models" / "pieces").mkdir(parents=True)
+    for name in ("pieces/driver", "pieces/stranger", "secret"):
+        (tmp_path / "device-models" / f"{name}.glb").write_bytes(b"glTF")
+    assert web.get("/v1/splice-maps/piece/driver.glb").content == b"glTF"
+    assert [web.get(f"/v1/splice-maps/piece/{x}.glb").status_code for x in ("stranger", "..%2Fsecret")] == [404] * 2

@@ -26,6 +26,12 @@ export function beside(kind, at, box, [w, h], [mine, high]) {
   return fit(at[0] - mine * 0.85, Math.max(at[1] + 26, box[3] + 12));
 }
 
+/** Why a part must never be opened or taken out, in HS's words, or "" where nothing speaks against it: ``stays`` in the map of the device, else what its drawing says. */
+export function staysShut(devices, things, key, part) {
+  const m = devices.find((d) => d.key === key)?.modules.find((x) => x.id === part); if (m?.stays) return typeof m.stays === "string" ? m.stays : m.stays.say ?? ""; const danger = things?.find((t) => t.key === key)?.danger;
+  return danger?.modules?.includes(part) ? danger.says ?? "It must never be opened." : "";
+}
+
 /** All that hangs on one supply, at the supply: each load a piece in its device's colour, full for the least it takes and pale up to the most; the lines are where the supply ends. */
 function Load({ s, colours }) {
   const ends = [s.gives_a ?? []].flat(); const long = Math.max(ends.at(-1) ?? 0, s.most_a ?? 0) * 1.08 || 1; const at = (a) => `${(100 * a) / long}%`; const span = (a) => (a[0] === a.at(-1) ? `${a[0]}` : `${a[0]} to ${a.at(-1)}`);
@@ -41,13 +47,15 @@ function Load({ s, colours }) {
  * ``onNext(next, tried)``: the one step HS names next, a piece put in between or a part taken along; ``tried`` is the offer it was worked out for, if that is not joined yet.
  * ``pieceUrl(kind)``: where such a piece is drawn, if it is.
  * ``made``: a whole out of these and other parts, if there is one: {name, url, bodies: as in together.js, things: {key: name} of old things nobody has drawn, cost, away: [{name, why}], playback}; ``playback`` is HS's own simulation of its program (playback.py): once all is together, the whole does what stands in it and nothing else. ``cost`` and ``away`` (what is not in the model) are said in the design's own words.
+ * ``begin``: the whole comes together by itself as soon as the stage stands.
  * ``onMeter(map, module)``: what a meter should show at its contacts; ``onWithout(map, modules)``: whether the rest runs with their plugs out.
  */
-export default function GlassStage({ devices, parts, rows, runs = [], supplies = [], made = null, onPick, onTake, onJoin, onTry, onNext, pieceUrl, onMeter, onWithout, wide, onWide }) {
+export default function GlassStage({ devices, parts, rows, runs = [], supplies = [], made = null, begin = false, onPick, onTake, onJoin, onTry, onNext, pieceUrl, onMeter, onWithout, wide, onWide }) {
   const host = useRef(null); const api = useRef(null); const words = useRef({}); const lines = useRef({}); const does = useRef(null); const now = useRef(null);
   const [ready, setReady] = useState(false); const [error, setError] = useState("");
   const [held, setHeld] = useState(null); const [near, setNear] = useState(false); const [over, setOver] = useState(null); // {key, part}; near: it hangs in front
   const [kept, setKept] = useState([]); // [{key, part}]: joined, and still out while another one is fetched
+  const [shut, setShut] = useState(null); // {key, part, why}: what must never be opened, and HS's reason
   const [tried, setTried] = useState(null); const [trials, setTrials] = useState({}); const [added, setAdded] = useState([]); // the offer whose lead is drawn, HS's answers for such, the pieces put in
   const [act, setAct] = useState(null); const [hand, setHand] = useState({ volts: null, swapped: false, slow: false }); // what it does at this moment, and what the person does with it
   const [on, setOn] = useState({ casing: true, running: true, sound: false });
@@ -89,6 +97,8 @@ export default function GlassStage({ devices, parts, rows, runs = [], supplies =
       const { parts: all, onPick: open, onTake: take, held: has } = now.current; const p = all.find((x) => x.device === key && x.module === part);
       if (now.current.whole) return;
       if (now.current.plugs) { if (p) setPlugs(({ key: k, parts: off }) => (k !== key ? { key, parts: [part] } : { key, parts: off.includes(part) ? off.filter((x) => x !== part) : [...off, part] })); return; }
+      const why = p && staysShut(now.current.devices, api.current?.things, key, part); setShut(why ? { key, part, why } : null);
+      if (why) { api.current?.back(); setKept([]); setHeld(null); setTried(null); open(p.key); return; } // it is told, and nothing comes out
       if (!p) { api.current?.back(); setKept([]); setHeld(null); setTried(null); open(null); return; }
       if (has && (has.key !== key || has.part !== part)) setTried(null);
       const stays = Boolean(has && now.current.joined && (has.key !== key || has.part !== part)); setKept((l) => [...l, ...(stays ? [has] : [])].filter((x) => x.key !== key || x.part !== part));
@@ -151,6 +161,7 @@ export default function GlassStage({ devices, parts, rows, runs = [], supplies =
   useEffect(() => { if (!whole || !shownRun) return; const { run: r } = shownRun; api.current?.program?.({ seconds: r.seconds, pace, going, at: (t) => { const s = signalsAt(r, t); return { turns: turnsAt(made.playback, r, t), on: new Set(program.acts.filter((a) => s[a.name]?.on).flatMap((a) => a.bodies)) }; } }); }, [whole, shownRun]); // eslint-disable-line react-hooks/exhaustive-deps
   const tick = (how) => { api.current?.clock?.(how); if (how.pace != null) setPace(how.pace); if (how.going != null) setGoing(how.going); };
   const build = () => { setRan(0); setPace(1); setGoing(true); back(false); setPlugs(null); setFar(null); Promise.resolve(api.current?.become?.({ url: made.url, bodies: made.bodies })).then((got) => setWhole(got ?? null)).catch((e) => setError(e?.message || "The whole cannot be drawn.")); };
+  const begun = useRef(""); useEffect(() => { if (begin && ready && made && begun.current !== made.url) { begun.current = made.url; build(); } }, [begin, ready, made?.url]); // eslint-disable-line react-hooks/exhaustive-deps
   const leave = () => { api.current?.apart?.(); setWhole(null); setFar(null); };
   useEffect(() => { setWhole(null); }, [things, made?.url]);
   now.current.whole = Boolean(whole);
@@ -184,7 +195,8 @@ export default function GlassStage({ devices, parts, rows, runs = [], supplies =
     <div className="gs" data-testid="glass-stage" data-ready={ready ? "" : undefined} data-wide={wide || undefined} data-held={near || undefined} data-meter={meter ? "" : undefined}>
       <div className="gs-room" ref={host} />
       {!ready && error && <p className="gs-wait" role="alert">It cannot be drawn here: {error}</p>}
-      <p className="gs-tag" ref={is("over")} hidden={!pointed}>{pointed && <><strong>{partName(pointed)}</strong><span>{pointed.function}</span></>}</p>
+      <p className="gs-tag" ref={is("over")} hidden={!pointed}>{pointed && <><strong>{partName(pointed)}</strong><span>{pointed.function}</span>{staysShut(devices, api.current?.things, over.key, over.part) && <em>{staysShut(devices, api.current?.things, over.key, over.part)}</em>}</>}</p>
+      {shut && !held && !whole && <section className="gs-says" aria-label="It stays shut" data-alarm="" ref={is("panel")}><div role="status"><p>{partName(devices.find((d) => d.key === shut.key)?.modules.find((m) => m.id === shut.part) ?? { name: "This" })} stays shut. {shut.why}</p></div><div className="gs-do"><button type="button" onClick={() => { setShut(null); onPick(null); }}>Understood</button></div></section>}
       {near && module && <>
         <svg className="gs-lines" aria-hidden="true">{named.map((w) => <line key={w.row.key} ref={line(`need ${w.by}`)} />)}{(piece || added.length > 0) && <line ref={line("piece")} />}</svg>
         <h3 className="gs-name" ref={is("name")}>{partName(module)}</h3>
@@ -219,12 +231,12 @@ export default function GlassStage({ devices, parts, rows, runs = [], supplies =
             <div className="gs-hands"><button type="button" onClick={() => tick({ going: !going })}>{going ? "Hold" : "Go on"}</button><input type="range" min="0" max={shownRun.run.seconds} step="0.05" defaultValue="0" aria-label="Moment of the run" ref={is("time")} onChange={(e) => tick({ t: Number(e.target.value) })} /><span ref={is("clock")} /><button type="button" aria-pressed={pace > 1} onClick={() => tick({ pace: pace > 1 ? 1 : 10 })}>Ten times faster</button>
               {program.runs.length > 1 && program.runs.map((r, i) => <button key={i} type="button" aria-pressed={i === ran} onClick={() => { setRan(i); setGoing(true); }}>{(r.run.hs_did ?? []).filter((d) => !/let go/.test(d.what)).map((d) => d.what).join(", ") || r.run.says}</button>)}<em ref={is("did")} /></div></div>}
           <div className="gs-hands"><label>Apart <input type="range" min="0" max="1" step="0.005" defaultValue="0" aria-label="How far it is together" ref={is("knob")} onChange={(e) => { setFar(Number(e.target.value)); api.current?.together?.(Number(e.target.value)); }} /> Together</label>{far != null && <span>Held by hand.</span>}</div>
-          <div className="gs-do"><button type="button" onClick={leave}>Back to the old things</button></div></section></>}
+          <div className="gs-do"><button type="button" aria-pressed={on.casing} onClick={() => flip("casing")}>Shell</button>{devices.length > 0 && <button type="button" onClick={leave}>Back to the parts</button>}</div></section></>}
       {plugs && !held && <section className="gs-says" aria-label="Plugs" ref={is("panel")} data-alarm={rest?.then === "stops" || undefined}><div role="status"><p>{!pulled ? "Click on a part to pull its plug." : !rest ? "" : `Without ${gap.length > 1 ? `${gap.slice(0, -1).join(", ")} and ${gap.at(-1)}` : gap[0]} it ${REST[rest.then] ?? "stands still here: HS does not know whether it runs"}.`}</p>
         {rest?.why && <details><summary>{first(plain(rest.why))}.{seen?.models?.length ? ` ${seen.models.join(", ")}.` : ""}</summary><ul>{(rest.parts ?? []).map((r, i) => <li key={i}>{r.say} {(r.models ?? []).join(", ")}, {r.rests_on}.</li>)}</ul></details>}</div>
         <div className="gs-do"><button type="button" className="is-first" onClick={() => setPlugs(null)}>Put all plugs back</button></div></section>}
       {!held && pulled?.parts.map((m, i) => <p key={m} className="gs-need is-out" ref={is(`pulled ${m}`)}>{gap[i][4]?.toUpperCase()}{gap[i].slice(5)}: plug out</p>)}
-      {ready && <div className="gs-bar" hidden={(Boolean(plugs) || Boolean(whole)) && !held}>{made && !held && <button type="button" className="is-first" onClick={build}>Put it together</button>}<button type="button" onClick={() => flip("running")}>{on.running ? "Stop" : "Run"}</button><button type="button" aria-pressed={on.casing} onClick={() => flip("casing")}>Shell</button>{held ? law && <button type="button" aria-pressed={on.sound} onClick={() => flip("sound")}>Sound</button> : onWithout && <button type="button" onClick={() => setPlugs({ key: null, parts: [] })}>Pull a plug</button>}
+      {ready && <div className="gs-bar" hidden={(Boolean(plugs) || Boolean(whole) || Boolean(shut)) && !held}>{made && !held && <button type="button" className="is-first" onClick={build}>Put it together</button>}<button type="button" onClick={() => flip("running")}>{on.running ? "Stop" : "Run"}</button><button type="button" aria-pressed={on.casing} onClick={() => flip("casing")}>Shell</button>{held ? law && <button type="button" aria-pressed={on.sound} onClick={() => flip("sound")}>Sound</button> : onWithout && <button type="button" onClick={() => setPlugs({ key: null, parts: [] })}>Pull a plug</button>}
         <span className="gs-views">{VIEWS.map(([k, n]) => <button key={k} type="button" onClick={() => api.current?.view(k)}>{n}</button>)}</span>
         {onWide && <button type="button" onClick={() => onWide(!wide)}>{wide ? "Back to the lists" : "Whole window"}</button>}</div>}
       {ready && !whole && assumed.length > 0 && <details className="gs-true"><summary>How such a device works, not worked out for yours. {assumed.length} things assumed</summary><ul>{assumed.map((a) => <li key={a}>{a}</li>)}</ul></details>}

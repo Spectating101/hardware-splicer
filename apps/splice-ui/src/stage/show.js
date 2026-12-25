@@ -53,13 +53,14 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
   // side by side, each at its own size, the widest first
   const boxes = all.map((t) => new THREE.Box3().setFromObject(t.stand)); let x = 0; const whole = new THREE.Box3();
   all.forEach((t, i) => { const b = boxes[i]; b.getSize(t.size); t.stand.position.set(x - b.min.x, -b.min.y, -(b.min.z + b.max.z) / 2); x += t.size.x + 0.5; t.stand.updateMatrixWorld(true); whole.union(b.setFromObject(t.stand)); });
+  if (!all.length) whole.set(new THREE.Vector3(-1.5, 0, -1.5), new THREE.Vector3(1.5, 1, 1.5)); // nothing old on the stage: only what is put together
   const middle = whole.getCenter(new THREE.Vector3()).x; all.forEach((t) => { t.stand.position.x -= middle; t.stand.updateMatrixWorld(true); }); whole.min.x -= middle; whole.max.x -= middle;
-  { const big = [...all].sort((a, b) => b.size.length() - a.size.length())[0]; room.light(whole, new THREE.Box3().setFromObject(big.stand)); }
+  { const big = [...all].sort((a, b) => b.size.length() - a.size.length())[0]; room.light(whole, big ? new THREE.Box3().setFromObject(big.stand) : whole); }
 
   // what goes the longest way in the largest thing: the lamp goes with it
   const works = (() => {
     let best = null; const t = [...all].sort((a, b) => b.size.length() - a.size.length())[0];
-    for (const { clip } of t.thing.clips) for (const k of clip.tracks) if (k.name.endsWith(".position")) { const node = t.thing.root.getObjectByName(k.name.slice(0, -9)); if (!node) continue; const b = new THREE.Box3(); for (let i = 0; i < k.values.length; i += 3) b.expandByPoint(new THREE.Vector3(k.values[i], k.values[i + 1], k.values[i + 2])); const long = b.getSize(new THREE.Vector3()).length(); const body = new THREE.Box3().setFromObject(node); if (!body.isEmpty() && (!best || long > best.long)) best = { long, node, t, off: body.getCenter(new THREE.Vector3()).setY(body.min.y + 0.28).setZ(body.max.z + 0.55).sub(node.getWorldPosition(new THREE.Vector3())) }; }
+    for (const { clip } of t?.thing.clips ?? []) for (const k of clip.tracks) if (k.name.endsWith(".position")) { const node = t.thing.root.getObjectByName(k.name.slice(0, -9)); if (!node) continue; const b = new THREE.Box3(); for (let i = 0; i < k.values.length; i += 3) b.expandByPoint(new THREE.Vector3(k.values[i], k.values[i + 1], k.values[i + 2])); const long = b.getSize(new THREE.Vector3()).length(); const body = new THREE.Box3().setFromObject(node); if (!body.isEmpty() && (!best || long > best.long)) best = { long, node, t, off: body.getCenter(new THREE.Vector3()).setY(body.min.y + 0.28).setZ(body.max.z + 0.55).sub(node.getWorldPosition(new THREE.Vector3())) }; }
     return best;
   })();
   let playing = null; // what HS worked out for the part that hangs in front: {run, since}
@@ -274,11 +275,11 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
   const tick = (now) => { if (gone) return; raf = requestAnimationFrame(tick); if (document.hidden) { before = now; return; } const dt = Math.min(0.05, (now - before) / 1000); before = now; frame(dt, now); };
   room.spare(26); room.fly(eye(), true); const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false; if (calm) running = false;
   raf = requestAnimationFrame(tick);
-  let marks = [];
+  let marks = []; const painted = [];
   all.forEach((t) => { t.home = t.stand.position.clone(); t.near = 0; });
   const VIEWS = { whole: HOME, front: [0, 0.2, 1], back: [0.5, 0.45, -1], side: [-1, 0.25, 0.12], top: [0, 1, 0.12] };
   return {
-    things: all.map((t) => ({ key: t.key, feeds: t.thing.runs.filter((r) => r.is === "supply" && r.from && r.to).map((r) => [r.from, r.to]), parts: [...t.thing.parts.keys()].filter(Boolean), says: t.thing.says, assumed: t.thing.assumed })), soft: room.soft,
+    things: all.map((t) => ({ key: t.key, feeds: t.thing.runs.filter((r) => r.is === "supply" && r.from && r.to).map((r) => [r.from, r.to]), parts: [...t.thing.parts.keys()].filter(Boolean), says: t.thing.says, danger: t.thing.danger, assumed: t.thing.assumed })), soft: room.soft,
     take, along, back, join, others, become, apart,
     /** Lets the whole run its program: {seconds, at(t): {turns, on: Set of its parts that act}}, null stops it. */
     program(p) { if (made) made.program = p ? { t: 0, pace: 1, going: true, ...p } : null; room.wake(); },
@@ -296,7 +297,11 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
     /** The parts of one device whose plug is out, and what HS says of the rest then: {key, parts, rest}. */
     pull(to) { pulled = to ? { ...to, parts: new Set(to.parts) } : { key: null, parts: new Set(), rest: "" }; room.wake(); },
     hear(on) { ear.on(on); },
-    casing(on) { cased = on; all.forEach((t) => t.thing.covers.forEach(({ mesh }) => { mesh.visible = cased; })); room.wake(); },
+    casing(on) { cased = on; for (const t of [...all, ...(made?.own ? [made.own] : [])]) for (const mesh of [...t.thing.covers.map((c) => c.mesh), ...t.thing.lids]) mesh.visible = cased; room.wake(); },
+    /** Marks parts of one device with a colour that stays: {part: 0x...}, by key. */
+    paint(key, colours) { for (const p of painted.splice(0)) { p.shells.forEach((x) => x.removeFromParent()); p.shine.dispose(); } const t = of(key); for (const [id, colour] of Object.entries(colours ?? {})) { const part = t?.thing.parts.get(id); if (!part?.meshes.length) continue; const shine = halo(); shine.uniforms.colour.value.set(colour).multiplyScalar(1.7); shine.uniforms.on.value = 1.5; painted.push({ shine, shells: part.meshes.map((m) => { const s = new THREE.Mesh(m.geometry, shine); s.raycast = () => {}; s.renderOrder = 14; if (m.morphTargetInfluences) { s.morphTargetInfluences = m.morphTargetInfluences; s.morphTargetDictionary = m.morphTargetDictionary; } m.add(s); return s; }) }); } room.wake(); },
+    /** Where parts are in the window: [{part, at}]. */
+    places(key, ids) { const t = of(key); return ids.flatMap((id) => { const p = t?.thing.parts.get(id); if (!p?.meshes.length) return []; const b = centre(p); const c = b.getCenter(new THREE.Vector3()); c.y = b.max.y; return [{ part: id, at: room.where(c) }]; }); },
     get inner() { return { all, room }; }, // for tests on the page
     run(on) { running = on; room.wake(); },
     /** Where a part is in the window, for whoever wants to point at it. */
