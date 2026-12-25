@@ -120,7 +120,8 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
       const row = w < WIDE; // too narrow for figures at both sides: they stand in one row over the thing, which then keeps the width
       tags.toggleAttribute("data-row", row);
       if (row) {
-        for (const x of shown) { x.t.style.top = ""; x.near = x.ends.reduce((m, e) => (e[1] < m[1] ? e : m)); x.wide = x.t.offsetWidth; }
+        const share = Math.min(200, (w - 24 - 10 * (shown.length - 1)) / Math.max(1, shown.length)); // they share the width, so none covers another
+        for (const x of shown) { x.t.style.maxWidth = `${share.toFixed(0)}px`; x.t.style.top = ""; x.near = x.ends.reduce((m, e) => (e[1] < m[1] ? e : m)); x.wide = x.t.offsetWidth; }
         shown.sort((p, q) => p.near[0] - q.near[0]);
         const gap = 10;
         shown.forEach((x, i) => { x.x = Math.max(i ? shown[i - 1].x + shown[i - 1].wide + gap : 12, x.near[0] - x.wide / 2); });
@@ -140,7 +141,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
         list.forEach((x, i) => { x.y = Math.max(34, Math.min(h - 90, x.near[1])); if (i) x.y = Math.max(x.y, list[i - 1].y + apart(i)); });
         for (let i = list.length - 1, low = h - 90; i >= 0; i -= 1) { list[i].y = Math.min(list[i].y, low); if (i) low = list[i].y - apart(i); }
         for (const { t, near, y } of list) {
-          t.dataset.side = side; t.style.left = ""; t.style.top = `${y.toFixed(1)}px`;
+          t.dataset.side = side; t.style.left = ""; t.style.maxWidth = ""; t.style.top = `${y.toFixed(1)}px`;
           const x = side === "left" ? 14 + t.offsetWidth : w - 14 - t.offsetWidth;
           lineTo(t, x, y, near);
         }
@@ -265,14 +266,14 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
       // a thing with a hinge may say how it lies so that one can look into it: {turn: {units: ending of their names, at, dir, deg}, over: turned onto its face}
       const lies = gltf.parser.json.asset?.extras?.inside ?? null;
       let laid = 0;
-      const reach = () => { holder.updateMatrixWorld(true); return pieces.filter((p) => p.mesh.visible && !(laid > 0.5 && facts.get(p.unit)?.around)).flatMap((p) => p.hull.map((v) => v.clone().applyMatrix4(p.mesh.matrixWorld))); };
+      const reach = () => { holder.updateMatrixWorld(true); return pieces.filter((p) => p.mesh.visible).flatMap((p) => p.hull.map((v) => v.clone().applyMatrix4(p.mesh.matrixWorld))); };
       const whole = () => new THREE.Box3().setFromPoints(reach());
       /** The whole of it fills most of the picture, whatever its shape and the shape of the window, seen from ``from``. */
       const fit = (from) => {
         const points = reach();
         const [w, h] = [el.clientWidth, el.clientHeight];
         const beside = laid > 0 && w >= WIDE ? 1 - 400 / w : 0.88; // the figures of the leads stand beside it,
-        const [over, under] = laid > 0 && w < WIDE ? w < 640 ? [76, 72] : [84, 58] : [h * 0.07, Math.min(66, h * 0.16)]; // or over it; the controls stand under it
+        const [over, under] = laid > 0 && w < WIDE ? w < 640 ? [76, 72] : [84, 70] : [h * 0.07, Math.min(66, h * 0.16)]; // or over it; the controls stand under it
         const right = new THREE.Vector3(0, 1, 0).cross(from).normalize();
         const up = from.clone().cross(right);
         const room = camera.aspect * (camera.view?.enabled ? 1 - (2 * Math.abs(camera.view.offsetX)) / camera.view.fullWidth : 1);
@@ -312,7 +313,6 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
       const turns = (unit) => Boolean(lies?.turn && unit && (unit.endsWith(lies.turn.units) || lies.turn.also?.includes(unit)));
       const bends = new Set(pieces.filter((p) => turns(p.unit)));
       const only = new Set(pieces.filter((p) => facts.get(p.unit)?.when === "open")); // what lies otherwise as soon as the thing is shut: wires over the edge of an opened lid
-      const around = new Set(pieces.filter((p) => facts.get(p.unit)?.around)); // what stands beside it
       const put = (k) => {
         const bend = laid && lies?.turn ? about(lies.turn.at, lies.turn.dir, laid > 0 ? lies.turn.deg * laid : -laid * (lies.turn.shut ?? 0)) : null;
         for (const p of pieces) {
