@@ -66,7 +66,7 @@ export function JoinSheet({ row, onClose, onJoin, onPart, onAdd, busy, error }) 
     <div className="dk-sheet" data-testid="join-sheet">
       <header className="dk-sheet-head"><div><h2>{n ? asks(n) : row.title}</h2><p>{n ? `${n.device}${row.join ? `. ${SAYS[row.state]}` : ""}` : SAYS[row.state]}</p></div><button type="button" className="wb-btn" aria-label="Close" onClick={onClose}><Icon name="close" size={14} /></button></header>
       <div className="dk-sheet-body">
-        {w && <><p><strong>{row.own || w.then !== "works" ? `It ${THEN[w.then] ?? w.then}.` : "It works on others; nobody has shown it on yours."}</strong> {w.why}</p>{w.models.length > 0 && <p className="bd-quiet">Seen on {w.models.join(", ")}.</p>}</>}
+        {w && <><p><strong>{row.own || w.then !== "works" ? w.then === "not known" ? "What it does without that nobody knows." : `It ${THEN[w.then] ?? w.then}.` : "It works on others; nobody has shown it on yours."}</strong> {w.why}</p>{w.models.length > 0 && <p className="bd-quiet">Seen on {w.models.join(", ")}.</p>}</>}
         {row.drawn && <><Ends from={row.on[0]} to={row.on[1]} state="drawn" names={row.flows ? undefined : ["One end", "Other end"]} /><dl className="dk-facts"><div><dt>Passes on</dt><dd>{row.carries}</dd></div>{row.way.length > 0 && <div><dt>By way of</dt><dd>{row.way.join(", ")}</dd></div>}</dl></>}
         {n && !row.join && <p>{n.say}</p>}
         {row.join && <Ends from={shortName(row.join.a, 60)} to={n ? `${n.part}${n.by ? `, ${n.by}` : ""}` : row.join.b} state={row.state} missing={row.join.missing?.name ?? (typeof row.join.missing === "string" ? row.join.missing : null)} />}

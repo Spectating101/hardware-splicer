@@ -279,6 +279,8 @@ def without(name: str, remove: list[str] | tuple[str, ...], model: str = "") -> 
     built_in = [f"{word} (part of {i})" for word, i in inside.items()] + [x["id"] for x in m["modules"] if x["id"] in gone and "part of the main board" in (x["joined"]["how"] if isinstance(x["joined"]["how"], list) else [x["joined"]["how"]])]
     unsure = sorted({i for w in here if w["then"] == "not known" for i in w["remove"]} - alone)
     unsaid = [i for i in gone if i not in alone and i not in unsure]
+    called = {x["id"]: "the " + x["name"].split(":")[0].split(" (")[0][:1].lower() + x["name"].split(":")[0].split(" (")[0][1:] for x in m["modules"]}
+    named = lambda ids: ", ".join(called.get(i, i) for i in ids)  # noqa: E731
     if not gone:
         then, why = "cannot come out", f"{' and '.join(built_in)}: it stays, and can at most be switched off"
     elif len(said) == 1:
@@ -288,13 +290,13 @@ def without(name: str, remove: list[str] | tuple[str, ...], model: str = "") -> 
     elif stops and any(set(w["remove"]) == set(stops[0]["remove"]) and w["then"] != "stops" for w in here):
         then, why = "depends on the model", "; ".join(f"without {' and '.join(w['remove'])}, {', '.join(w['models'])}: {w['then']}" for w in here if set(w["remove"]) == set(stops[0]["remove"]))
     elif stops:
-        then, why = "stops", f"already without {' and '.join(stops[0]['remove'])}: {stops[0]['say']}"
+        then, why = "stops", f"already without {' and '.join(called.get(i, i) for i in stops[0]['remove'])}: {stops[0]['say']}"
     elif rows and not here:
         then, why = "not known", f"nothing in the map was seen on {model}; what other models did is under `parts`"
     elif set(gone) <= alone:
-        then, why = "not known", f"each of {', '.join(gone)} has been left out on its own; nobody has shown all of them gone at once"
+        then, why = "not known", f"each of these has been left out by itself: {named(gone)}. Nobody has shown all of them gone at once"
     else:
-        then, why = "not known", "; ".join(filter(None, [f"nobody has shown it without {', '.join(unsure)} (see parts)" if unsure else "", f"the map says nothing about running without {', '.join(unsaid)}" if unsaid else ""]))
+        then, why = "not known", ". ".join(filter(None, [f"Nobody has shown it without {named(unsure)}" if unsure else "", f"The map does not say what happens without {named(unsaid)}" if unsaid else ""]))
     tests = open_tests(m, set(gone))
     must = [w for w in m["without"] if len(w["remove"]) == 1 and w["then"] == "stops" and _seen_on(w, model)]
     told = {i for w in m["without"] for i in w["remove"]}
@@ -352,6 +354,8 @@ def compare(asked: dict[str, Any], given: dict[str, Any]) -> dict[str, Any]:
     low, high = (v[0] * 0.95, v[0] * 1.05) if by_model or v[0] == v[1] else v
     limit = max(high, *_range({"v": wants.get("limit_v", wants.get("full_v", 0))}, "v"))
     least, most = _draw(wants)
+    if most is None and (coil := wants.get("coil_ohm")):  # a bare winding takes what its ohms let through at these volts
+        most = w[1] / min(coil if isinstance(coil, list) else [coil])
     watts = _range(wants, "w")
     word = "or" if by_model else "to"
     stands = f" (and stands {limit:g} V at most)" if "limit_v" in wants else f" (its own pack gives up to {limit:g} V)" if "full_v" in wants else ""
