@@ -27,13 +27,13 @@ function floorOf(mirror) {
   m.onBeforeCompile = (s) => {
     if (mirror) Object.assign(s.uniforms, mirror);
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vOn;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvOn = (modelMatrix * vec4(position, 1.0)).xz;");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec2 vOn;${mirror ? "uniform sampler2D uMirror; uniform vec2 uSize;" : ""}`).replace("#include <opaque_fragment>", `${mirror ? "vec2 on = gl_FragCoord.xy / uSize; vec3 seen = vec3(0.0); for (int i = 0; i < 12; i++) { float a = float(i) * 2.4; float w = sqrt((float(i) + 0.5) / 12.0) * 0.011; seen += min(texture2D(uMirror, on + vec2(cos(a) * uSize.y / uSize.x, sin(a)) * w).rgb, vec3(1.2)); } seen /= 12.0; float up = 1.0 - abs(normalize(vViewPosition).y);" : ""} float far = dot(vOn, vOn); outgoingLight = min(outgoingLight, vec3(0.020) + outgoingLight * 0.22); outgoingLight *= 1.0 / (1.0 + far * 0.03); outgoingLight += vec3(0.0018, 0.0021, 0.0027);${mirror ? " outgoingLight += seen * 0.085;" : ""}\n#include <opaque_fragment>`);
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec2 vOn;${mirror ? "uniform sampler2D uMirror; uniform vec2 uSize;" : ""}`).replace("#include <opaque_fragment>", `${mirror ? "vec2 on = gl_FragCoord.xy / uSize; vec3 seen = vec3(0.0); for (int i = 0; i < 12; i++) { float a = float(i) * 2.4; float w = sqrt((float(i) + 0.5) / 12.0) * 0.011; seen += min(texture2D(uMirror, on + vec2(cos(a) * uSize.y / uSize.x, sin(a)) * w).rgb, vec3(1.2)); } seen /= 12.0; float up = 1.0 - abs(normalize(vViewPosition).y);" : ""} float far = dot(vOn, vOn); outgoingLight = min(outgoingLight, vec3(0.018) + outgoingLight * 0.07); outgoingLight *= 1.0 / (1.0 + far * 0.03); outgoingLight += vec3(0.0018, 0.0021, 0.0027);${mirror ? " outgoingLight += seen * 0.085;" : ""}\n#include <opaque_fragment>`);
   };
   const floor = new THREE.Mesh(new THREE.CircleGeometry(60, 96).rotateX(-Math.PI / 2), m); floor.receiveShadow = true; return floor;
 }
 
 export function roomOf(el) {
-  const soft = drawnBySoftware(); const lamp = { value: new THREE.Color(0.66, 0.78, 0.92) }; const dim = { value: 1 };
+  const soft = drawnBySoftware(); const lamp = { value: new THREE.Color(0.66, 0.78, 0.92) }; const dim = { value: 1 }; const works = { value: new THREE.Vector3(0, -99, 0) };
   const renderer = new THREE.WebGLRenderer({ antialias: soft, powerPreference: "high-performance" });
   const ratio = Math.max(1, Math.min(window.devicePixelRatio || 1, 2)); renderer.setPixelRatio(ratio);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
@@ -60,18 +60,18 @@ export function roomOf(el) {
   controls.addEventListener("start", () => { going = null; touched = true; });
   const shift = () => { const p = seen.p.copy(controls.target).project(camera); const d = Math.hypot(p.x - seen.was.x, p.y - seen.was.y) * el.clientWidth * ratio * 0.5 + camera.position.distanceTo(seen.eye) * 160; seen.was.copy(p); seen.eye.copy(camera.position); return d; };
   return {
-    renderer, scene, camera, controls, lamp, dim, soft, picture, el, behind, world,
+    renderer, scene, camera, controls, lamp, dim, works, soft, picture, el, behind, world,
     /** The lamps and the shadow are set for what stands there: ``box`` in units of the room, ``inside``: the largest thing, which has the warm lamp in it. */
     light(box, inside = box) {
       const c = box.getCenter(home); const r = box.getSize(new THREE.Vector3()).length() / 2; wide = r; const k = r * r;
       key.position.set(c.x - r * 2.3, r * 2.7, c.z + r * 0.7); key.target.position.copy(c); key.shadow.camera.near = r; key.shadow.camera.far = r * 7; key.angle = 0.44; key.shadow.camera.updateProjectionMatrix();
       rim.position.set(c.x + r * 1.5, r * 1.9, c.z - r * 2.2); rim.target.position.copy(c);
-      { const m = inside.getCenter(new THREE.Vector3()); const s = inside.getSize(new THREE.Vector3()); const big = s.length() / 5.6; warm.position.set(m.x, inside.min.y + s.y * 0.58, m.z + s.z * 0.06); warm.distance = 2.3 * big; lamps = [9 * k ** 0.8, 17 * k ** 0.8, 11 * big ** 1.6]; } this.shade(1);
+      { const m = inside.getCenter(new THREE.Vector3()); const s = inside.getSize(new THREE.Vector3()); const big = s.length() / 5.6; warm.position.set(m.x, inside.min.y + s.y * 0.58, m.z + s.z * 0.06); warm.distance = 2.3 * big; lamps = [9 * k ** 0.8, 21 * k ** 0.8, 24 * big ** 1.6]; } this.shade(1);
     },
     /** How bright everything is that has not been taken out: 1 as it stands, less while a part hangs in front. */
     shade(k) { shade = k; dim.value = 0.2 + 0.8 * k; key.intensity = lamps[0] * (0.05 + 0.95 * k); rim.intensity = lamps[1] * (0.35 + 0.65 * k); warm.intensity = lamps[2] * k; scene.environmentIntensity = 0.34 + 0.42 * k; fill.intensity = 0.03 + 0.09 * k; },
     /** The warm lamp goes with what works: ``at`` in the room. */
-    follow(at) { warm.position.copy(at); },
+    follow(at) { warm.position.copy(at); works.value.copy(at); },
     /** What lies further away than ``far`` goes out of focus; ``much`` 0 to 1. */
     focus(far, much) { picture?.focus(far, much); },
     /** The light on what hangs in front. */

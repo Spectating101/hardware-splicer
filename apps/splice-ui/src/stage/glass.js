@@ -15,7 +15,7 @@ export const STRIPS = `float strip(vec3 r, vec3 d, vec3 u, vec2 s){ float f=dot(
 /** Wide soft panes of light, for walls one looks through: one for each way a wall can face, so that light lies across a whole face and wanders over it as one goes round. */
 const PANES = `float pane(vec3 r, vec3 d, vec3 u, vec2 s, vec2 e){ float f=dot(r,d); if(f<=0.) return 0.; vec3 p=r/f-d; vec3 v=normalize(cross(d,u)); vec3 w=cross(v,d); vec2 q=abs(vec2(dot(p,v),dot(p,w))); vec2 g=smoothstep(s+e,s-e,q); float up=clamp(dot(p,w)/s.y*.5+.5,0.,1.); return g.x*g.y*(.22+.78*up*up); }
   vec3 panes(vec3 r){ return vec3(1.,.96,.91)*(pane(r,normalize(vec3(.42,-.28,.86)),vec3(.25,1.,0.),vec2(.09,1.1),vec2(.012,.6))*.3+pane(r,normalize(vec3(.58,-.26,.77)),vec3(.25,1.,0.),vec2(.022,1.1),vec2(.01,.6))*.6)
-    + vec3(.80,.89,1.)*(pane(r,normalize(vec3(-.62,-.16,-.76)),vec3(.2,1.,0.),vec2(.20,1.1),vec2(.02,.6))*.7+pane(r,normalize(vec3(.34,.40,-.85)),vec3(1.,0.,.35),vec2(.13,1.3),vec2(.012,.6))*.8+pane(r,normalize(vec3(.30,.57,-.76)),vec3(1.,0.,.35),vec2(.03,1.3),vec2(.012,.5))*.9); }`;
+    + vec3(.80,.89,1.)*(pane(r,normalize(vec3(-.62,-.16,-.76)),vec3(.2,1.,0.),vec2(.20,1.1),vec2(.02,.6))*.7+pane(r,normalize(vec3(.34,.40,-.85)),vec3(1.,0.,.35),vec2(.13,1.3),vec2(.012,.6))*.5+pane(r,normalize(vec3(.30,.57,-.76)),vec3(1.,0.,.35),vec2(.03,1.3),vec2(.012,.5))*.9); }`;
 /** The surface of a clear body. ``lamp``: what its cut edges glow with, ``dim``: how bright the room is. ``tint``: another clear thing, thinner, with no cut edges. */
 export function clear({ lamp, dim }, tint = null) {
   return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, uniforms: { lamp, dim, tint: { value: new THREE.Color(tint ?? 0) } },
@@ -32,7 +32,7 @@ export function clear({ lamp, dim }, tint = null) {
       void main() { vec3 V = normalize(vW - cameraPosition); vec3 n = normalize(vN); if (dot(n, V) > 0.0) n = -n; float c = clamp(1.0 + dot(n, V), 0.0, 1.0); float f = pow(c, 3.0); vec3 L = strips(reflect(V, n)) * dim; float s = max(L.r, L.b); float much = 0.05 + 0.95 * pow(c, 4.0);
         ${tint == null ? `vec3 pane = (vec3(0.012, 0.016, 0.021) + vec3(0.26, 0.33, 0.41) * f) * dim + L * (0.34 + much); vec3 edge = lamp * dim * (0.26 + 0.5 * f) + L * (0.5 + much);
         gl_FragColor = vec4(mix(pane, edge, vCut), clamp(mix(0.02 + 0.26 * f + s * (0.09 + 0.7 * much), 0.20 + 0.42 * f + 0.4 * s, vCut), 0.0, 0.95)); }`
-    : "vec3 P = panes(reflect(V, n)) * dim * 0.17; float a = clamp(0.09 + 0.34 * f + s * (0.08 + 0.6 * much), 0.0, 0.9); float all = clamp(a + P.r, 0.0, 0.95); gl_FragColor = vec4(((tint * (0.5 + 0.8 * f) * dim + L * (0.3 + much)) * a + P) / all, all); }"}` });
+    : "vec3 P = panes(reflect(V, n)) * dim * 0.20 * smoothstep(0.6, 0.95, abs(n.y)); float a = clamp(0.045 + 0.34 * f + s * (0.08 + 0.6 * much), 0.0, 0.9); float all = clamp(a + P.r, 0.0, 0.95); gl_FragColor = vec4(((tint * (0.5 + 0.8 * f) * dim + L * (0.3 + much)) * a + P) / all, all); }"}` });
 }
 /** The near wall of the shell: what lies behind it is looked up a little to the side, blue further than red, and soft panes of light lie on it. The picture behind is taken once (``picture.js``, layer 1); of two walls the nearer one is seen. */
 function thick({ lamp, dim, behind }) {
@@ -56,12 +56,12 @@ function thick({ lamp, dim, behind }) {
         gl_FragColor = vec4(body + edge + (L * (0.10 + f + 0.25 * vCut * side) + panes(r) * (0.16 + f)) * dim, 1.0); }` });
 }
 /** Coloured liquid behind clear walls: lit through, darker where one looks along it, a bright line at its surface. */
-export function liquid({ dim }, colour) {
-  return new THREE.ShaderMaterial({ transparent: true, depthWrite: true, side: THREE.FrontSide, uniforms: { dim, ink: { value: new THREE.Color(colour) } },
+export function liquid({ dim, works = { value: new THREE.Vector3(0, -99, 0) } }, colour) { // ``works``: where the travelling lamp is; near it the colour is lit through
+  return new THREE.ShaderMaterial({ transparent: true, depthWrite: true, side: THREE.FrontSide, uniforms: { dim, works, ink: { value: new THREE.Color(colour) } },
     vertexShader: "#include <common>\n#include <morphtarget_pars_vertex>\nvarying vec3 vN, vW; void main() {\n#include <beginnormal_vertex>\n#include <morphinstance_vertex>\n#include <morphnormal_vertex>\n#include <begin_vertex>\n#include <morphtarget_vertex>\nvec4 w = modelMatrix * vec4(transformed, 1.0); vW = w.xyz; vN = mat3(modelMatrix) * objectNormal; gl_Position = projectionMatrix * viewMatrix * w; }",
-    fragmentShader: `uniform vec3 ink; uniform float dim; varying vec3 vN, vW; ${STRIPS}
+    fragmentShader: `uniform vec3 ink, works; uniform float dim; varying vec3 vN, vW; ${STRIPS}
       void main() { vec3 V = normalize(vW - cameraPosition); vec3 n = normalize(vN); float c = clamp(1.0 + dot(n, V), 0.0, 1.0); vec3 deep = pow(ink, vec3(1.35 + 1.6 * c)); float top = smoothstep(0.75, 0.95, n.y); float lit = 0.55 + 0.45 * max(0.0, dot(-n, normalize(vec3(0.5, -0.3, -0.8)))); vec3 L = strips(reflect(V, n));
-        gl_FragColor = vec4((deep * lit * 1.05 + ink * top * 0.5 + L * (0.02 + 0.3 * pow(c, 4.0))) * dim, 0.97); }` });
+        float near = 1.0 / (1.0 + 1.1 * dot(vW - works, vW - works)); gl_FragColor = vec4((deep * lit * (0.40 + 1.5 * near) + ink * top * 0.34 + L * (0.02 + 0.3 * pow(c, 4.0))) * dim, 0.97); }` });
 }
 /** Turns a body of the shell to glass: a near wall that bends what is behind it, and a far wall seen through it. ``behind`` is missing without a graphics card: then it is a thin pane with its edges drawn. */
 export function glass(m, room) {
