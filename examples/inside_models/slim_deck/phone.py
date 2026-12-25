@@ -2,7 +2,7 @@
 the middle, 2 mm at the rims. Thickness: screen 1.2, battery 4.0, back glass 0.7 measured by eWiseTech; everything else in height is assumed so that it fits 6.81 mm.
 x to the right and y down as seen from the back, camera end up; z from the front glass (0) to the back (6.81)."""
 from kit import *
-import art, parts
+import art, parts, board
 WW, HH = 75.73, 160.53
 SEEN = "seen on iFixit's photographs of the 4G sister"; ASSUMED = "assumed"; EW = "measured in eWiseTech's teardown"
 p = Plan(down=True); B, C, P, F, T, K, S = p.box, p.cyl, p.poly, p.band, p.lay, p.cable, p.screw
@@ -13,17 +13,16 @@ SHIELD_B = [(49.6, 21.6), (52, 19.2), (61.2, 19.6), (61.6, 22.6), (62.6, 36.6), 
 BOARD = [(3.4, 9), (9, 3.4), (66.5, 3.4), (72.2, 9), (72.2, 44.6), (66, 46), (4.6, 46), (4.6, 30.6), (3.4, 30.6)]
 CAMS = [(15.0, 13.1, 12.2, "Main camera, 64 megapixel"), (16.2, 25.9, 9.2, "Close-up camera, 5 megapixel"), (31.6, 14.2, 10.2, "Wide camera, 8 megapixel")]
 
+HOLES = [(x-s/2-.4, y-s/2-.4, x+s/2+.4, y+s/2+.4) for x, y, s, _ in CAMS]; WAYS = []; BOARD_PPM = [16]
 def surfaces():
     A = {}
-    pads = [(16.6, 40.1, 23.4, 43.2)]+[(x, y, x+.5, y+.9) for y in (12.2, 14.4) for x in (4.4, 5.6)]
-    A["board"] = art.board(69, 43, 30, [(x-3.4, y-3.4) for x, y in BOARD], [], [(x-3.4, y-3.4, 4.7) for x, y in BOSS], [(a-3.4, b-3.4, c-3.4, d-3.4) for a, b, c, d in pads],
-        [("MAIN 5G", 47, 6.2, .8, 0), ("J4001", 13.8, 38.2, .6, 0), ("J1701", 24.6, 38.4, .6, 0), ("J3102", 41, 38.4, .6, 0), ("TP12", 32, 41.2, .5, 0), ("U7100", 56.8, 24, .6, 90), ("B+", 11.4, 36.4, .7, 0)])
+    A["board"], WAYS[:] = (lambda f: (f[0], list(f[1].items())))(board.face(BOARD_PPM[0], BOARD, BOSS, HOLES)); A["smd"] = board.atlas(); A["tiny"] = art.chip(1.4, 1.5, 90, (("SB", .5), ("?", .3)), seed=4); A["xtal"] = art.printed(1.4, 2.1, 90, (204, 196, 176), [("n", .5, 1.1, .5, (120, 112, 98), "-Bold")], .45); A["mesh"] = art.mesh(11, 12, 40)
     A["sub"] = art.board(20.4, 19, 26, [(0, 0), (20.4, 0), (20.4, 13), (15, 19), (0, 19)], [], [(2.4, 2.4, 4), (18, 2.4, 4), (2.4, 16.4, 4)], [], [("SUB", 8, 1, .8, 0)], seed=8)
     A["battery"] = art.battery(64, 86, 20)
     def tracks(x0, x1, y0, y1, n): return [[(x0+(x1-x0)*(k+.5)/n, y0), (x0+(x1-x0)*(k+.5)/n, y1)] for k in range(n)]
     A["flex_main"] = art.flex(9, 91, 18, (190, 98, 28), (222, 136, 58), tracks(.6, 8.4, 0, 91, 14), texts=[("MAIN", 2.1, 9, 1.7, 0, (244, 238, 226)), ("SUB", 2.8, 78, 1.7, 0, (244, 238, 226))])
     A["flex_coax"] = art.flex(8, 91, 18, (27, 28, 31), (47, 48, 52), tracks(.8, 7.2, 0, 91, 6), texts=[("MAIN", 1.9, 9, 1.6, 0, (200, 200, 200))])
-    A["flex_flash"] = art.flex(26, 11, 22, (207, 110, 24), (236, 152, 66), [[(1, 2.4+k*.62), (19+k*.5, 2.4+k*.62), (21.6-k*.55, 0)] for k in range(6)])
+    A["flex_flash"] = art.flex(26, 11, 22, (207, 110, 24), (236, 152, 66), [[(1, 2.4+k*.62), (19+k*.5, 2.4+k*.62), (21.6-k*.55, 0)] for k in range(6)], texts=[("FLASH 11L", 5, 6.6, 1.3, 0, (244, 238, 226))])
     path = lambda o: [(56.2+o, 45), (56.2+o, 57), (60.8+o, 66), (60.8+o, 85), (54.8+o, 97), (54.8+o, 110), (60+o, 121), (60+o, 140)]
     A["flex_sim"] = art.flex(16, 100, 18, (196, 100, 26), (226, 142, 62), [[(x-50, y-42) for x, y in art.bent(path(o))] for o in (-1.7, -1.25, -.8, -.35, .1, .55, 1.0, 1.45)], weave=True)
     coil = []
@@ -32,8 +31,8 @@ def surfaces():
     A["nfc"] = art.flex(23, 29, 22, (28, 29, 32), (62, 58, 50), coil, texts=[("NFC", 9.2, 11, 1.7, 0, (196, 196, 194))])
     A["cover"] = art.cover(70, 45, 20, [[(38, 2), (46, 2), (46, 12), (44, 12), (44, 5), (38, 5)], [(56.5, 2.2), (68, 2.2), (68, 10), (62, 10), (62, 6), (56.5, 6)], [(1.5, 6), (4, 6), (4, 20), (1.5, 20)], [(66, 22), (68.5, 22), (68.5, 40), (62, 40), (62, 37), (66, 37)]], [("COVER 11L", 15.4, 40.2, 1.0, 0), ("ANT 3", 47.4, 3.2, .9, 0), ("ANT 1", 60.4, 16.5, .8, 0)])
     A["spk_box"] = art.cover(43, 20, 20, [[(7.8, 14.4), (23.4, 14.4), (23.4, 16.6), (7.8, 16.6)], [(5.8, 4.5), (7.8, 4.5), (7.8, 16.6), (5.8, 16.6)], [(29.4, 14.4), (39.6, 14.4), (39.6, 16.2), (29.4, 16.2)]], [("SPK 11L", 2.6, 2.6, 1.1, 0), ("ANT 0", 24, 15, .8, 0)])
-    A["shield_a"] = art.etched(41, 21, 22, (196, 187, 164), [("A", 38, 18, 1, (120, 114, 98), "")], dimples=(1, 14.4, 40, 20.4, .62, .15)); A["shield_b"] = art.etched(14, 21, 22, (196, 187, 164), [], seed=5, dimples=(1, 17.4, 13, 20.4, .62, .15))
-    A["strips"] = art.strips(16, 86, 20); A["plate"] = art.brushed(34, 40, 16); A["plate2"] = art.brushed(43, 20, 16, seed=33); A["sheet"] = art.sheet(42, 48, 10); A["lidtin"] = art.brushed(70, 46, 14, (172, 172, 168), 51, .36); A["foil"] = art.foil(36, 34, 14)
+    A["shield_a"] = art.etched(41, 21, 22, (176, 168, 150), [("A", 38, 18, 1, (120, 114, 98), "")], dimples=(1, 1, 40, 20.4, .74, .075)); A["shield_b"] = art.etched(14, 21, 22, (176, 168, 150), [], seed=5, dimples=(1, 1, 13, 20.4, .74, .075))
+    A["strips"] = art.strips(16, 86, 20); A["plate"] = art.brushed(34, 40, 16); A["plate2"] = art.brushed(43, 20, 16, seed=33); A["sheet"] = art.sheet(42, 48, 10); A["lidtin"] = art.brushed(70, 46, 14, (172, 172, 168), 51, .36); A["foil"] = art.copper_sheet(36, 34, 14); A["plug"] = art.plate_grey(70, 46, 16)
     A["sim_lid"] = art.etched(21, 21, 22, (164, 162, 154), [], seed=6, rough=.36); A["label"] = art.label(11.8, 6.2, 34)
     A["motor"] = art.etched(8.6, 8.6, 34, (196, 197, 196), [("11L", 2.6, 2.3, 1.2, (96, 97, 98), ""), ("X-AXIS", 1.9, 4.4, .8, (96, 97, 98), "")], seed=7, rough=.33)
     for n, w, h, l in (("soc", 11.5, 11.5, (("Snapdragon", 1.0), ("780G 5G", 1.0), ("SM7350", 1.1), ("place assumed", .6))), ("ufs", 11.5, 13, (("FLASH", 1.1), ("128 GB", 1.1), ("place assumed", .6))), ("pmic", 5.6, 5.6, (("PMIC", .9), ("assumed", .5))), ("charger", 4.2, 4.2, (("CHG", .8), ("assumed", .45))), ("rf", 7, 6, (("RF", 1.0), ("assumed", .5))), ("wifi", 6, 6, (("Wi-Fi", .9), ("assumed", .5)))): A[n] = art.chip(w, h, 40, l, seed=len(n)+int(w))
@@ -84,7 +83,7 @@ def phone(cameras=False, lids=True, screen=None, frame="anodised", film=True):
     unit("Pull strips under the battery", "Orange strips: pulled, they let the battery go", SEEN, 2, "battery")
     put("Pull strips under the battery", P([(6.9, 49.5), (9, 49.5), (20.8, 70), (16.6, 80), (20.6, 84), (21.6, 129), (18, 130), (11, 131), (6.9, 134)], 5.87, 5.92), "flex", T("strips", 6.5, 49, 22.5, 135))
     unit("Battery plug and its flat cable", "Plus, minus, identity and temperature: the one place the phone takes its power from", SEEN, 3, "battery", runs=[{"is": "battery", "from": "battery", "to": "main_board", "at": L((15, 49.6, 4.6), (16.4, 48.2, 4.4), (20, 45.4, 4.35), (20, 41.7, 4.8)), "tag": .1}])
-    put("Battery plug and its flat cable", [F([(20, 41.7), (20, 46.6), (16, 48.4)], 5.4, 4.02, 4.18)], "flex_black"); put("Battery plug and its flat cable", B(16.4, 40, 4.18, 23.6, 43.4, 4.62, .4, .12), "tin", T("lidtin", 3, 2, 73, 48))
+    put("Battery plug and its flat cable", [F([(20, 41.7), (20, 46.6), (16, 48.4)], 5.4, 4.02, 4.18)], "flex_black"); put("Battery plug and its flat cable", B(15.6, 39.8, 4.18, 21.9, 44.1, 4.62, .5, .12), "tin", T("plug", 3, 2, 73, 48))
     # ---- main board
     unit("Main board", "Processor, memory, radios, charger and motion sensors sit on it", SEEN+"; the 5G board differs in detail", 4, "main_board", contact=True)
     pcb = P(BOARD, 2.75, 3.45).intersect(B(3.2, 3.2, 0, WW-3.2, HH, 9, 6.6))
@@ -96,20 +95,31 @@ def phone(cameras=False, lids=True, screen=None, frame="anodised", film=True):
     for x, y in BOSS: pcb = pcb.cut(C(1.9, 9, x, y, 0))
     pcb = pcb.cut(C(8.9, 9, 67.8, 23.7, 0))
     put("Main board", pcb, "solder_mask", T("board", 3.4, 3.4, 72.4, 46.4))
-    unit("Small parts on the board", "Capacitors, resistors and coils; which is which is not known", "kinds and sizes as on such boards; places assumed", 4, "main_board")
-    parts.small_parts(p, "Small parts on the board", BOARD, [SHIELD_A, SHIELD_B, (15.6, 39.4, 24.2, 43.9), (24.4, 40, 34.4, 44.2), (41, 40.2, 60.2, 44.4), (5, 39.8, 11.2, 43.2), (26.2, 5, 35.4, 9), (37, 3.4, 48.4, 16.4), (62, 5, 70, 19.4), (4.6, 21.6, 8.6, 29.6), (20.4, 9.6, 26.6, 18.4), (63, 30, 70, 40), (4.6, 30, 9, 36)]
-        +[(x-s/2-.7, y-s/2-.7, x+s/2+.7, y+s/2+.7) for x, y, s, _ in CAMS], 3.46, holes=[(x, y, 2.7) for x, y in BOSS]+[(67.8, 23.7, 4.8)])
+    unit("Small parts on the board", "Capacitors, coils and resistors; which is which is not known", SEEN+", each at its place", 4, "main_board"); keep = lambda x, y: not any(abs(x-a) < c/2+.5 and abs(y-b) < c/2+.5 for a, b, c, _ in CAMS)
+    put("Small parts on the board", board.seen(3.46, keep), "tin", ("smd",))
+    unit("Parts under the lids, for the look", "Nobody has looked under the lids of this board", "assumed, for the look", 4, None, look=True); put("Parts under the lids, for the look", board.strewn(3.46, [(21, 20, 48, 39), (50, 21, 61.5, 39), (10, 32, 21, 38)], [(34.6, 21.2, 47.3, 33.9), (49.8, 22, 61.6, 36.2), (23.6, 24, 30.4, 30.8), (12.8, 32.4, 18.2, 37.8), (19, 31.4, 27.2, 38.6), (37.4, 33.6, 44.6, 39.4), (47.6, 19, 50.6, 40)])[0], "tin", ("smd",))
+    unit("Test sockets and springs", "A workshop measures the radio at the sockets; the springs press on contacts in the cover", SEEN, 4, "main_board"); TS = "Test sockets and springs"
+    for x, y, a_ in ((50.0, 13.1, 2.3), (61.5, 39.3, 2.2), (69.5, 29.3, 1.4)): parts.rf_socket(p, TS, x, y, 3.46, a_)
+    for x, y in ((40.2, 17.6), (43.2, 17.8)): parts.spring(p, TS, x, y, 3.46)
+    unit("Small chips and crystals", "What each one does is not known", SEEN, 4, "main_board"); SC = "Small chips and crystals"
+    parts.chip(p, SC, 61.4, 22.8, 1.2, 1.6, 3.46, .5, "tiny"); parts.chip(p, SC, 63.5, 27.5, 1.4, 1.5, 3.46, .5, "tiny")
+    for x, y in ((66.7, 29.2), (63.6, 35.3)): put(SC, B(x-.7, y-1.05, 3.46, x+.7, y+1.05, 4.1, .12, .05), "ivory", T("xtal", x-.7, y-1.05, x+.7, y+1.05))
+    put(SC, B(61.4, 25.7, 3.46, 63.6, 27.1, 4.2, .1, .05), "led"); put(SC, B(61.9, 26.1, 4.2, 62.6, 26.6, 4.24), "silicon")
+    unit("Glue and gasket", "Blue glue at the feet of the earpiece, red foam between the cameras", SEEN, 4, "main_board"); put("Glue and gasket", [C(.9, .5, x, y, 3.5, .2) for x, y in ((36.4, 13.4), (36.9, 13.9), (46.2, 14.3), (45.8, 14.0), (6.8, 21.8))]+[C(1.3, .14, 2.9+1.2, 15.8, 3.42)], "glue_blue"); put("Glue and gasket", P([(10.9, 19), (11.8, 19), (12.0, 18.2), (14.6, 18.2), (14.8, 19), (15.7, 19), (15.7, 21.4), (10.9, 21.4)], 3.46, 4.3, .3, .15), "foam_red")
     def ic(name, says, src, x, y, w, h, t, tex): unit(name, says, src, 4, "main_board"); parts.chip(p, name, x, y, w, h, 3.46, t, tex)
+    for name, sets in WAYS:            # what can glow: from contact to contact, on the way drawn for it
+        n = f"Way on the board: {name}"; unit(n, "; ".join(t for _, _, t in sets), "route assumed", 4, None, look=True, glow=name)
+        for lines, w, _ in sets: put(n, path([[(x+3.4, y+3.4) for x, y in q] for q in lines], max(w*2.6, .5), 3.475), "path")
     where = "that it is there: published; its place under the lid: assumed"
     ic("Processor, with the memory on top", "Snapdragon 780G; the RAM is stacked on it", where, 35.2, 21.8, 11.5, 11.5, 1.05, "soc"); ic("Flash memory", "Where Android and all files live", where, 50.4, 22.6, 10.6, 13, .95, "ufs")
     ic("Power manager", "Makes the many small voltages the board needs", where, 24.2, 24.6, 5.6, 5.6, .8, "pmic"); ic("Charger", "Takes the 5 V from the USB-C socket and fills the battery up to 4.45 V", where, 13.4, 33, 4.2, 4.2, .7, "charger"); ic("Radio chips", "Mobile network", where, 19.6, 32, 7, 6, .75, "rf"); ic("Wi-Fi and Bluetooth", "Both phones talk to each other through it", where, 38, 34.2, 6, 4.6, .7, "wifi"); UNITS["Wi-Fi and Bluetooth"]["more"]["radio"] = True
     for name, pts, tex in (("Metal lid over the processor", SHIELD_A, ("shield_a", 8, 19, 49, 40)), ("Metal lid over the flash memory", SHIELD_B, ("shield_b", 49, 19, 63, 40))):
-        unit(name, "Nickel silver; keeps radio noise in, and carries heat away", SEEN, 3, "main_board", lids); parts.shield(p, name, pts, 3.46, 5.0, T(*tex))
+        unit(name, "Nickel silver; keeps radio noise in, and carries heat away", SEEN, 3, "main_board", lids); parts.lid(p, name, pts, 3.46, 5.0, T(*tex), raised=[[(43.4, 32.6), (47.2, 32.6), (47.2, 38.2), (43.4, 38.2)]] if name.endswith("processor") else [])
     unit("Heat-spreading sheets", "Graphite and copper on the lids", SEEN, 2, "main_board", lids)
     put("Heat-spreading sheets", [P([(27.6, 20.3), (39.6, 20.4), (47.8, 21.6), (47.8, 30.6), (21.8, 30.6), (21.8, 24.6), (26, 24.6)], 5.01, 5.06, .3), P([(50.6, 22.8), (61, 22.8), (61.8, 36), (51, 36.8)], 5.01, 5.06, .3)], "graphite"); put("Heat-spreading sheets", [B(35.4, 31.6, 5.01, 44.4, 38.6, 5.06, .3), P([(62.8, 6), (65, 5.4), (69.4, 6), (69.6, 13), (68.2, 13.4), (68.2, 18.4), (66.4, 18.4), (66.4, 13.4), (63.4, 13)], 4.4, 4.46)], "copper_foil", T("foil", 34, 5, 70, 39))
     # ---- plugs along the board
     unit("Plugs of the flat cables", "Board-to-board plugs: screen, lower board, SIM board", SEEN, 3, "main_board")
-    plug = lambda x0, y0, x1, y1, lid=True: parts.plug(p, "Plugs of the flat cables", x0, y0, x1, y1, 3.46, T("lidtin", 3, 2, 73, 48), lid)
+    plug = lambda x0, y0, x1, y1, lid=True: parts.plug(p, "Plugs of the flat cables", x0, y0, x1, y1, 3.46, T("plug", 3, 2, 73, 48), lid)
     plug(25, 40.4, 34, 43.8); plug(41.6, 40.6, 52.6, 44); plug(5.4, 40.2, 10.8, 43)
     if not cameras: plug(26.8, 5.4, 34.8, 8.6, False); plug(22.2, 10.2, 25.8, 18, False); plug(5, 22, 8.2, 29, False)
     unit("Socket of the main battery plug", "Where the battery's plug sits", SEEN, 4, "main_board"); put("Socket of the main battery plug", B(16.8, 40.2, 3.46, 23.2, 43.2, 3.98, .3), "black"); put("Socket of the main battery plug", [B(17.4+.8*k, y, 3.98, 17.8+.8*k, y+.8, 4.05) for k in range(7) for y in (40.5, 42.1)], "gold")
@@ -118,14 +128,15 @@ def phone(cameras=False, lids=True, screen=None, frame="anodised", film=True):
     unit("Second flat cable to the lower end", "Black; which signals run in it is not known", SEEN, 3, "charging_board")
     put("Second flat cable to the lower end", F([(47, 43), (47, 46.4)], 9.6, 3.75, 3.9), "flex_black"); put("Second flat cable to the lower end", P([(36.8, 46.2), (46.8, 46.2), (46.8, 56), (55, 90), (61, 126), (61.6, 138.6), (49.4, 138.6), (49.4, 128), (47, 92), (38, 57)], 1.77, 1.84), "flex_black", T("flex_coax", 37, 47, 61, 138))
     unit("Long flat cable of the SIM board", "Crosses over the battery to the main board", SEEN, 2, "sim_board", runs=[{"is": "sim", "from": "sim_board", "to": "main_board", "says": "SIM and memory card", "at": L((60, 143, 5.6), (60, 138, 6.1), (60, 121, 6.1), (54.8, 110, 6.1), (54.8, 97, 6.1), (60.8, 85, 6.1), (60.8, 66, 6.1), (56.2, 57, 6.1), (56.2, 46, 6.1), (56.2, 42.2, 5.0)), "tag": .5}])
-    path = [(56.2, 41), (56.2, 57), (60.8, 66), (60.8, 85), (54.8, 97), (54.8, 110), (60, 121), (60, 140.6)]
-    put("Long flat cable of the SIM board", F(art.bent(path), 4.0, 5.94, 6.03), "flex", T("flex_sim", 50, 42, 66, 142)); put("Long flat cable of the SIM board", B(53.2, 40.6, 4.42, 59.6, 44, 4.9, .3, .1), "tin")
+    over_cell = [(56.2, 41), (56.2, 57), (60.8, 66), (60.8, 85), (54.8, 97), (54.8, 110), (60, 121), (60, 140.6)]
+    put("Long flat cable of the SIM board", F(art.bent(over_cell), 4.0, 5.94, 6.03), "flex", T("flex_sim", 50, 42, 66, 142)); put("Long flat cable of the SIM board", B(53.5, 39.9, 4.42, 62, 43.5, 4.9, .7, .1), "tin", T("plug", 3, 2, 73, 48))
     # ---- things on the board
     unit("Flash board", "Lamp, light sensor and colour sensor behind the back glass", SEEN, 3, "main_board"); put("Flash board", B(26.6, 22.2, 5.08, 35.8, 30.8, 5.5, 1).cut(C(1.2, 3, 28, 23.4, 4)).cut(C(1.2, 3, 34.6, 29.8, 4)), "opal"); put("Flash board", [B(32.2, 26, 5.5, 33.8, 27.6, 5.62)], "led"); put("Flash board", [B(29, 25.6, 5.5, 31.4, 27.8, 5.75)], "silicon")
-    put("Flash board", P([(8.8, 31.8), (28.6, 31.8), (29.2, 30.8), (33, 30.8), (33, 33.6), (30.8, 36), (8.8, 35.6)], 5.08, 5.14, .4), "flex", T("flex_flash", 8, 26.4, 34, 37.4)); put("Flash board", B(5.2, 31, 4.0, 8.8, 35.6, 4.5, .3), "tin")
-    unit("Vibration motor", "A linear one: it wants a short alternating drive, not plain DC", SEEN, 3, "earpiece_motor"); put("Vibration motor", C(8.6, 3.4, 67.8, 23.7, 1.8, .35), "steel", T("motor", 63.5, 19.4, 72.1, 28))
-    unit("Upper loudspeaker and earpiece", "An aerial is printed on its box, so it stays", SEEN, 3, "earpiece_motor"); put("Upper loudspeaker and earpiece", B(37.6, 3.8, 3.5, 48, 14.8, 5.0, .8, .2), "tin", T("lidtin", 3, 2, 73, 48)); put("Upper loudspeaker and earpiece", [B(x, y, 5.0, x+3.6, y+3.2, 5.06, .8) for x in (38.6, 43.4) for y in (4.6, 10.8)], "graphite"); put("Upper loudspeaker and earpiece", F([(40, 15.6), (46, 15.6)], .9, 3.5, 3.7), "flex")
-    unit("Aerial cable", "White thin coaxial cable down the side, with its two gold plugs", SEEN, 3, "antennas"); put("Aerial cable", K([(66.6, 38, 4.2), (69.6, 40.6, 4.6), (72.0, 46, 4.9), (72.2, 60, 4.9), (72.2, 95, 4.9), (72.2, 130, 4.9), (71, 137.6, 5.2), (65, 137.9, 5.2)], .8), "wire_white"); put("Aerial cable", [B(64, 36.8, 3.5, 67.4, 39, 4.6, .5), B(65, 31.8, 3.5, 67.8, 34.4, 4.5, .5)], "gold")
+    put("Flash board", P([(8.8, 31.8), (28.6, 31.8), (29.2, 30.8), (33, 30.8), (33, 33.6), (30.8, 36), (8.8, 35.6)], 5.08, 5.14, .4), "flex", T("flex_flash", 8, 26.4, 34, 37.4)); put("Flash board", B(5.2, 31, 4.0, 8.8, 35.6, 4.5, .3), "tin", T("plug", 3, 2, 73, 48))
+    unit("Vibration motor", "A linear one: it wants a short alternating drive, not plain DC", SEEN, 3, "earpiece_motor"); put("Vibration motor", C(8.6, 3.4, 67.8, 23.7, 1.8, .35), "steel", T("motor", 63.5, 19.4, 72.1, 28)); put("Vibration motor", C(9.0, .5, 67.8, 23.7, 3.3).cut(C(8.6, 2, 67.8, 23.7, 3)), "steel")
+    unit("Upper loudspeaker and earpiece", "An aerial is printed on its box, so it stays", SEEN, 3, "earpiece_motor"); put("Upper loudspeaker and earpiece", P([(35.6, 5.6), (36.6, 2.9), (45.2, 3.2), (46.6, 5.6), (46.8, 12.6), (45.2, 14.4), (36.9, 13.9), (35.4, 12.4)], 3.5, 5.0, .4, .22), "steel", T("lidtin", 3, 2, 73, 48))
+    put("Upper loudspeaker and earpiece", [P([(x, y), (x+3.5, y), (x+3.5, y+3.4), (x, y+3.4)], 5.0, 5.05, .9) for x in (36.6, 41.9) for y in (3.4, 10.2)], "mesh_black", T("mesh", 36, 3, 47, 15)); put("Upper loudspeaker and earpiece", F([(36.4, 13.7), (37.2, 14.8), (45.2, 15.1), (46.2, 14.4)], .8, 3.6, 3.75), "flex"); put("Upper loudspeaker and earpiece", F([(43, 14.6), (43, 16.3)], 1.1, 3.6, 3.75), "flex"); put("Upper loudspeaker and earpiece", B(32.6, 8, 3.5, 35.2, 15.2, 4.3, .2), "foil_silver")
+    unit("Aerial cable", "White thin coaxial cable down the side, with its two gold plugs", SEEN, 3, "antennas"); put("Aerial cable", K([(69.0, 40.4, 4.1), (70.6, 42.4, 4.6), (72.0, 47, 4.9), (72.2, 60, 4.9), (72.2, 95, 4.9), (72.2, 130, 4.9), (71, 137.6, 5.2), (65, 137.9, 5.2)], .8), "wire_white"); [parts.coax_plug(p, "Aerial cable", x, y, 3.5, a) for x, y, a in ((66.0, 31.6, 60), (66.0, 37.4, 45))]; put("Aerial cable", K([(68.3, 35.4, 4.1), (69.6, 38.2, 4.4), (71.6, 42.4, 4.6)], .7), "wire_black")
     unit("Cable of the side keys", "Flat cable along the edge to the volume and power keys", SEEN, 4, "fingerprint_key"); put("Cable of the side keys", B(3.05, 33, 1.8, 4.6, 86, 4.6, .3), "black_soft"); put("Cable of the side keys", [B(3.0, y, 4.6, 4.9, y+1.8, 4.68) for y in (41, 59.6)]+[B(5, 42.6, 3.7, 9, 46.4, 3.8)], "flex")
     # ---- cover over the board
     unit("Main board cover", "Black plastic over the board with aerials printed on it; eleven screws hold it", SEEN, 1, "antennas", True)

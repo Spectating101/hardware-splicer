@@ -2,7 +2,7 @@
 Each takes the plan it is drawn in (kit.Plan), the name of the body it belongs to (made before with kit.unit) and places in millimetres; heights are z. Heights of 1 to 1.5 mm are what makes a board read as a thing and not as print."""
 import math, random
 import numpy as np
-from kit import UNITS, box, cyl, put
+from kit import UNITS, W, box, cyl, put, soft
 
 def inside(q, pts):
     """whether the point lies in the outline"""
@@ -68,3 +68,19 @@ def module(p, name, x0, y0, x1, y1, z, tex, t=1.6, holes=(), mat="solder_mask", 
     b = p.box(x0, y0, z, x1, y1, z+t, .6)
     for x, y in holes: b = b.cut(p.cyl(d, 9, x, y, z-2))
     put(name, b, mat, p.lay(tex, x0, y0, x1, y1)); return z+t
+
+def lid(p, name, pts, z0, z1, tex=None, mat="nickel", r=.7, step=.34, raised=()):
+    """a metal lid as on phones: the fence soldered to the board, the lid pressed over it a step further in, every fold round. ``raised``: outlines pressed up a little"""
+    zm = z0+(z1-z0)*.55; low = p.poly(pts, z0, zm, r); low = low.cut(p.poly(shrunk(pts, step*1.6), z0-1, zm+1, r)); put(name, soft(low, ">Z", .16), mat); top = p.poly(shrunk(pts, step), z0+.15, z1, r, .2); put(name, top.cut(p.poly(shrunk(pts, step+.16), z0-1, z1-.14, r)), mat, tex)
+    for q in raised: put(name, p.poly(q, z1-.02, z1+.12, .5, .1), mat, tex)
+def rf_socket(p, name, x, y, z, a=2.2):
+    """the tiny socket a workshop measures the radio at: a square steel frame, a ring in it, a pin in that"""
+    k = a/2.2; put(name, p.box(x-a/2, y-a/2, z, x+a/2, y+a/2, z+.5*k, .25*k, .08), "steel"); put(name, p.cyl(1.7*k, .5*k, x, y, z+.5*k).cut(p.cyl(1.15*k, 3, x, y, z+.4)).faces(">Z").edges().fillet(.07*k), "steel"); put(name, p.cyl(1.15*k, .06, x, y, z+.52*k), "black"); put(name, p.cyl(.42*k, .3*k, x, y, z+.5*k, .08*k), "gold"); put(name, [p.box(x+i*a/2-.22*k, y+j*a/2-.22*k, z, x+i*a/2+.22*k, y+j*a/2+.22*k, z+.16) for i, j in ((-1.1, 0), (1.1, 0), (0, -1.1), (0, 1.1))], "tin")
+def spring(p, name, x, y, z, w=1.2, long=2.0, high=1.25, gold=True):
+    """a bent spring that presses on a contact in the frame"""
+    put(name, p.box(x-w/2, y-long/2, z, x+w/2, y+long/2, z+.14, .1), "steel"); k = p.k; pts = [(-long/2, .12), (-long/2-.12, .5), (-long*.3, high), (long*.02, high+.06), (long*.3, high-.28), (long*.36, high-.22), (long*.02, high+.18), (-long*.36, high+.1), (-long/2-.26, .5), (-long/2-.12, .02)]
+    put(name, W("YZ", origin=(x-w*.36, k*y, z)).polyline([(k*a, b) for a, b in pts]).close().extrude(w*.72), "gold" if gold else "steel")
+def coax_plug(p, name, x, y, z, turn, wire="wire_white"):
+    """the plug at the end of an aerial cable: a round cap pressed on its socket, a neck, two pairs of lugs round the cable"""
+    def at(s): return s.rotate((0, 0, 0), (0, 0, 1), p.k*turn).translate((x, p.k*y, z))
+    put(name, [at(q) for q in (cyl(2.0, .75, 0, 0, .25, .12), box(.7, -.55, .3, 2.5, .55, .85, .1, .1), box(2.3, -.62, .25, 3.0, .62, 1.05, .1, .15), box(3.3, -.7, .2, 4.3, .7, 1.15, .1, .2), box(.2, -.18, .98, 2.4, .18, 1.08))], "gold"); put(name, at(cyl(1.2, .1, 0, 0, .98)), "gold"); put(name, at(box(-1.5, -.75, .1, -.8, .75, .8, .15, .08)), "white")

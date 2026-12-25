@@ -10,6 +10,7 @@ SEEN_PARTS = (_h("s", (49.2, 8.4), (49.2, 9.2), (51.6, 8.5), (51.6, 9.2), (52.7,
     + _v("s", (48.5, 7.7), (49.3, 7.7), (50.0, 8.1), (50.0, 8.9), (50.0, 9.6), (50.45, 8.1), (50.45, 8.9), (50.45, 9.6), (50.9, 8.1), (50.9, 8.9), (50.9, 9.6), (52.5, 12.1), (52.6, 14.4), (53.6, 15.3), (60.9, 22.3), (60.9, 23.2), (60.9, 23.9), (62.7, 23.0), (62.6, 28.1), (63.2, 27.7), (65.6, 29.1), (65.2, 29.6), (64.7, 27.2), (67.7, 29.1), (67.7, 29.7), (67.9, 30.4), (67.9, 31.0), (69.3, 30.6), (64.3, 33.9), (64.9, 33.9), (65.3, 34.1), (64.5, 34.8), (63.2, 36.4), (63.2, 37.0), (71.6, 37.3), (71.8, 29.0), (52.6, 40.8), (53.2, 40.8), (52.6, 41.6), (53.2, 41.6), (52.6, 42.4), (53.2, 42.4), (52.6, 43.2), (53.2, 43.9), (5.3, 9.5), (5.75, 9.5), (6.4, 9.3), (6.4, 10.0), (3.0, 12.0), (2.2, 22.1), (2.7, 22.1), (2.1, 24.0), (22.2, 40.5), (22.2, 41.1), (22.2, 42.0), (22.2, 42.7), (22.2, 43.3), (6.1, 30.3), (6.6, 30.3), (7.1, 30.3))
     + _v("m", (51.7, 15.1), (61.2, 24.9), (61.7, 24.9), (62.2, 24.9), (62.7, 24.9), (62.2, 22.3), (60.7, 16.2), (62.0, 15.4)) + _h("m", (60.9, 15.3), (36.8, 17.3), (37.9, 17.4), (36.8, 18.1), (37.9, 18.2), (3.7, 12.6)) + [("s", 48.5, 12.0, 45), ("s", 68.7, 31.5, 45)]
     + _h("b", (49.2, 6.9), (70.8, 29.5), (69.9, 19.7), (71.0, 20.0)) + _v("b", (4.2, 11.7)) + _v("i", (4.1, 14.4), (5.9, 14.5), (7.0, 20.4), (8.7, 20.4), (71.0, 36.3), (72.0, 36.3)) + _h("i", (53.8, 11.3), (53.8, 12.2)))
+BARE = {(36.6, 42.6): 0, (71.2, 33.4): 0, (12.2, 41.8): 0, (63, 43.8): 0}        # seats without a gold ring round their hole
 GOLD_DOTS = ((36.0, 40.6, 1.1), (38.6, 40.9, 1.0), (34.6, 41.4, 1.15), (34.6, 43.2, 1.1), (5.5, 8.4, .95), (5.5, 10.9, .95), (10.4, 43.0, 1.1), (7.0, 37.5, .8), (8.3, 5.1, 1.7), (68.9, 34.9, 1.4))
 PIC = {n: ((k % 4)/4+.01, (k//4)/3+.015, (k % 4+1)/4-.01, (k//4+1)/3-.015) for k, n in enumerate("tan grey resistor blue tin peach ivory chip brown white green black".split())}
 KIND = {"s": (.62, .32, .3, .17), "m": (1.0, .52, .5, .25), "b": (1.0, .56, .5, .24), "i": (1.05, .72, .5, .36), "r": (1.0, .5, .32, .22)}
@@ -51,7 +52,10 @@ ENDS = [("battery", (20.0, 41.7), (15.5, 35.1), 1.0, 1, "from the battery's plug
     ("charging", (29.5, 41.6), (16.8, 36.0), 1.0, 1, "from the lower board's plug to the charger"), ("sim", (56.4, 41.0), (45.4, 32.0), .12, 4, "from the SIM board's plug to the processor"), ("memory", (46.4, 25.0), (50.6, 25.0), .1, 8, "processor to flash memory"),
     ("radio", (44.0, 36.0), (65.4, 37.2), .22, 1, "Wi-Fi chip to an aerial plug; which of the two plugs is not known"), ("cable", (47.0, 41.2), (43.0, 33.0), .11, 6, "from the black cable's plug; what runs in it is not known")]
 def routes(outline, bosses, holes, off=3.4):
-    """{name: [(lines, width of one, says)]}, and thin tracks that fill the board, none of them crossing another"""
+    """{name: [(lines, width of one, says)]}, and thin tracks that fill the board, none of them crossing another. Found once and kept beside this script: finding them takes two minutes"""
+    import hashlib, json; from pathlib import Path
+    kept = Path(__file__).with_name("routes.json"); key = hashlib.sha1(repr((outline, bosses, holes, off, SEEN_PARTS, ENDS)).encode()).hexdigest()
+    if kept.is_file() and (d := json.loads(kept.read_text()))["key"] == key: return {n: [([[tuple(p) for p in q] for q in l], w, t) for l, w, t in v] for n, v in d["named"].items()}, [([tuple(p) for p in q], w) for q, w in d["thin"]], [tuple(v) for v in d["vias"]]
     sh = lambda p: (p[0]-off, p[1]-off); R = copper.Router(69, 43); R.outside([sh(p) for p in outline]); named = {}
     for x, y in bosses: R.disc(x-off, y-off, 2.6)
     for x0, y0, x1, y1 in holes: R.rect(x0-off-.5, y0-off-.5, x1-off+.5, y1-off+.5)
@@ -67,7 +71,8 @@ def routes(outline, bosses, holes, off=3.4):
         b = r.choice(near); n = r.choice((1, 1, 1, 2, 3, 4)); w = r.choice((.09, .1, .12, .2)); line = R.way(a, b, n*w*2, .45)
         if line is None or len(line) > 9: continue
         R.take(line, n*w*2+.15); thin += [(q, w) for q in copper.bundle(line, n, w*2)]; vias += [(*q[j], .11) for q in copper.bundle(line, n, w*2) for j in (0, -1)]
-    return named, thin, vias
+    near = lambda v: [near(x) for x in v] if isinstance(v, (list, tuple)) else round(v, 3) if isinstance(v, float) else v
+    kept.write_text(json.dumps({"key": key, "says": "drawn by board.py: route assumed", "named": {n: near(v) for n, v in named.items()}, "thin": near(thin), "vias": near(vias)}, separators=(",", ":"))); return named, thin, vias
 def face(S, outline, bosses, holes, off=3.4):
     named, thin, vias = routes(outline, bosses, holes, off); sh = lambda x, y: (x-off, y-off); r = random.Random(9); n = len(outline)
     tracks = [(q, w) for sets in named.values() for lines, w, _ in sets for q in lines]+thin; rim = []
@@ -75,6 +80,6 @@ def face(S, outline, bosses, holes, off=3.4):
         k = int(math.dist((x0, y0), (x1, y1))/.8); cx, cy = 37.8, 24.7
         for j in range(k): t = (j+.5)/k; x, y = x0+(x1-x0)*t, y0+(y1-y0)*t; u = .5/math.hypot(cx-x, cy-y); rim.append((*sh(x+(cx-x)*u, y+(cy-y)*u), .09))
     vias = vias+rim+[(r.uniform(1, 68), r.uniform(1, 42), .08) for _ in range(900)]
-    text = [("HS 11L", 48.0, 13.6, .85, 0), ("route assumed", 48.0, 14.9, .5, 0), ("J1", 12.2, 37.0, .55, 0), ("J2", 20.0, 37.0, .55, 0), ("J3", 36.0, 37.0, .55, 0), ("J4", 50.2, 40.8, .55, 0), ("TP", 33.6, 38.8, .5, 0), ("B+", 11.0, 36.6, .6, 0)]
-    pic = copper.face(69, 43, S, tracks, [(*sh(x, y), a, b, t) for x, y, a, b, t in pads()], [(*sh(x, y), 4.7, 1.9) for x, y in bosses]+[(*sh(x, y), d, 0) for x, y, d in GOLD_DOTS], vias, text, codes=[(*sh(57.0, 14.8), 2.3, 18)], residue=[[sh(*q) for q in ((x0-1.2, y0-1.1), (x1+1.4, y0-.9), (x1+1.1, y1+1.3), (x0-.9, y1+1.0))] for x0, y0, x1, y1 in holes])
+    text = [("HS 11L", 48.0, 13.6, .85, 0), ("route assumed", 48.0, 14.9, .5, 0), ("J2", 18.9, 38.2, .55, 0), ("J3", 36.0, 36.0, .55, 0), ("J4", 47.4, 40.6, .55, 0), ("TP", 30.0, 36.2, .5, 0), ("B+", 10.2, 36.2, .6, 0)]
+    pic = copper.face(69, 43, S, tracks, [(*sh(x, y), a, b, t) for x, y, a, b, t in pads()], [(*sh(x, y), 4.7, 1.9) for x, y in bosses if (x, y) not in BARE]+[(*sh(x, y), d, 0) for x, y, d in GOLD_DOTS], vias, text, codes=[(*sh(57.0, 14.8), 2.3, 18)], residue=[[sh(*q) for q in ((x0-1.2, y0-1.1), (x1+1.4, y0-.9), (x1+1.1, y1+1.3), (x0-.9, y1+1.0))] for x0, y0, x1, y1 in holes])
     return pic, named

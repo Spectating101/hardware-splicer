@@ -161,11 +161,11 @@ export function studio(el, theme, { plain = false } = {}) {
 }
 
 /** The look of clear glass on a cover, without a second drawing of everything behind it: seen edge-on it mirrors, seen straight it is hardly there. ``much``: how much of it is left, ``rim``: how strongly its edges show. */
-export function glassOf(much = 0.02, rim = 0.42, colour = 0xe8f1f8) {
+export function glassOf(much = 0.02, rim = 0.42, colour = 0x0c0f12) { // a dark body: what is left of it is its mirror, and no haze lies over what is behind
   const m = new THREE.MeshPhysicalMaterial({ color: colour, roughness: 0.04, metalness: 0, transparent: true, opacity: 1, depthWrite: false, side: THREE.FrontSide });
-  const body = m.userData.body = { value: much }; // a cover lifted off is seen as the pane it is
+  const body = m.userData.body = { value: much }; const lifted = m.userData.lifted = { value: 0 }; // a cover lifted off is seen as the pane it is
   m.defines = { ...m.defines, HS_EDGE: rim.toFixed(4) };
-  m.onBeforeCompile = (s) => { s.uniforms.hsBody = body; s.fragmentShader = "uniform float hsBody;\n" + s.fragmentShader.replace("#include <opaque_fragment>", "float edge = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 5.0); diffuseColor.a = hsBody + HS_EDGE * edge;\n#include <opaque_fragment>"); };
+  m.onBeforeCompile = (s) => { s.uniforms.hsBody = body; s.uniforms.hsLifted = lifted; s.fragmentShader = "uniform float hsBody, hsLifted;\n" + s.fragmentShader.replace("#include <opaque_fragment>", "float edge = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 5.0); diffuseColor.a = hsBody + HS_EDGE * edge; outgoingLight = mix(outgoingLight, vec3(0.86, 0.9, 0.93), hsLifted);\n#include <opaque_fragment>"); };
   m.customProgramCacheKey = () => `hs-glass-${rim}`;
   return m;
 }

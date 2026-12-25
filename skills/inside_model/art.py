@@ -60,7 +60,7 @@ def etched(w, h, S, base, lines, seed=1, dimples=None, brushed=True, rough=.3):
         x0, y0, x1, y1, p, q = dimples; y = y0
         while y < y1:
             x = x0
-            while x < x1: hd.ellipse(((x-q)*S, (y-q)*S, (x+q)*S, (y+q)*S), fill=60); x += p
+            while x < x1: hd.ellipse(((x-q)*S, (y-q)*S, (x+q)*S, (y+q)*S), fill=92); x += p
             y += p
     for t, x, y, mm, col, kind in lines: d.text((x*S, y*S), t, font=font(mm*S*1.35, kind), fill=col)
     return im, dict(normal=normal(H, 2.0), mr=Image.merge("RGB", (Image.new("L", size, 255), Image.fromarray(np.clip((rough-.07+.16*spots)*255, 0, 255).astype("uint8")), Image.new("L", size, 255))))
@@ -165,6 +165,17 @@ def printed(w, h, S, base, lines, rough=.5, amp=2.0, seed=81):
     size = (int(w*S), int(h*S)); im = grain(size, base, amp, seed, .5); d = ImageDraw.Draw(im)
     for t, x, y, mm, col, kind in lines: d.text((x*S, y*S), t, font=font(mm*S*1.35, kind), fill=col)
     return im, dict(mr=mr(size, rough, 0))
+def mesh(w, h, S, pitch=.22, seed=91):
+    """woven cloth over a sound hole"""
+    size = (int(w*S), int(h*S)); y, x = np.mgrid[0:size[1], 0:size[0]]/S; a = (np.sin(x/pitch*2*np.pi)*np.sin(y/pitch*2*np.pi)*.5+.5); c = np.array((30, 30, 32), float)[None, None]*(.7+.6*a[..., None]); return Image.fromarray(np.clip(c, 0, 255).astype("uint8")), dict(normal=normal(Image.fromarray((a*255).astype("uint8")), .8), mr=mr(size, .75, .1))
+def plate_grey(w, h, S, base=(128, 125, 122), seed=95):
+    """the grainy grey plate on the back of a plug"""
+    size = (int(w*S), int(h*S)); q = np.random.default_rng(seed); a = np.asarray(Image.fromarray(q.integers(0, 255, (int(h*9), int(w*9))).astype("uint8")).resize(size, Image.BICUBIC), float)/127.5-1; b = np.asarray(Image.fromarray(q.integers(0, 255, (int(h*3), int(w*3))).astype("uint8")).resize(size, Image.BICUBIC), float)/127.5-1
+    c = np.array(base, float)[None, None]*(1+.06*a[..., None]+.05*b[..., None]); return Image.fromarray(np.clip(c, 0, 255).astype("uint8")), dict(normal=normal(Image.fromarray(np.clip(128+a*30+b*16, 0, 255).astype("uint8")), 1.1), mr=mr(size, .56, .55))
+def copper_sheet(w, h, S, seed=61):
+    """thin copper tape laid flat: pale, matt, a few soft waves and finger marks"""
+    r = np.random.default_rng(seed); s = (int(w*S), int(h*S)); f = lambda n: np.asarray(Image.fromarray(r.integers(0, 255, (int(h/n)+2, int(w/n)+2)).astype("uint8")).resize(s, Image.BICUBIC), float)/127.5-1; a, b = f(4), f(1.2)
+    c = np.array((214, 154, 126), float)[None, None]*(1+.05*a[..., None]+.02*b[..., None]); return Image.fromarray(np.clip(c, 0, 255).astype("uint8")), dict(normal=normal(Image.fromarray(np.clip(128+a*40+b*10, 0, 255).astype("uint8")), 1.0), mr=Image.merge("RGB", (Image.new("L", s, 255), Image.fromarray(np.clip(104+a*18+b*8, 0, 255).astype("uint8")), Image.new("L", s, 215))))
 def fine(fn, S_at):
     """drawn at twice the size and brought down, so that slanting lines are smooth"""
     def made(*a, **k):

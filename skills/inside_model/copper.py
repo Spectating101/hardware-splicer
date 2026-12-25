@@ -59,11 +59,11 @@ def face(w, h, S, tracks, pads, rings, vias, print_, codes=(), pour=True, bare=(
         nonlocal col, hgt, rough, metal
         a = np.asarray(mask.filter(ImageFilter.GaussianBlur(S*soft)) if soft else mask, "f4")/255; col = col*(1-a[..., None])+np.asarray(colour, "f4")*a[..., None]; metal = metal*(1-a)+m*255*a; rough = rough*(1-a)+ro*a; hgt = hgt*(1-a)+up*a
     for shapes in residue:             # where a pad of glue sat: a duller skin with an edge, torn
-        m = L(); d = ImageDraw.Draw(m); d.polygon(at(shapes), fill=150); a = np.asarray(m.filter(ImageFilter.GaussianBlur(S*.12)), "f4")*np.clip(.55+noise(1.6, .8), 0, 1)/255; col = col*(1-.5*a[..., None])+np.array((112, 108, 100), "f4")*.5*a[..., None]; rough += a*46; hgt += a*14
+        m = L(); d = ImageDraw.Draw(m); d.polygon(at(shapes), fill=150); a = np.asarray(m.filter(ImageFilter.GaussianBlur(S*.12)), "f4")*np.clip(.6+noise(.7, .5)+noise(4, .25), 0, 1)/255; col = col*(1-.5*a[..., None])+np.array((112, 108, 100), "f4")*.5*a[..., None]; rough += a*46; hgt += a*14
     g = L(); d = ImageDraw.Draw(g)
     for x, y, o, i in rings: d.ellipse([(x-o/2)*S, (y-o/2)*S, (x+o/2)*S, (y+o/2)*S], fill=255)
     for pts in bare: d.polygon(at(pts), fill=255)
-    turn = noise(26, 1)*.5+noise(5, 1); tan = np.array((206, 172, 108), "f4")[None, None]*(1+.055*turn[..., None]); lay(g, tan, .92, 96+turn*16, 108+turn*3)
+    turn = noise(26, 1)*.45+noise(9, 1)*.3+noise(1.5, 1)*.3; tan = np.array((206, 172, 108), "f4")[None, None]*(1+.055*turn[..., None]); lay(g, tan, .92, 96+turn*16, 108+turn*3)
     d = ImageDraw.Draw(s1 := L())
     for x, y, o, i in rings:
         if i: d.ellipse([(x-i/2-.22)*S, (y-i/2-.22)*S, (x+i/2+.22)*S, (y+i/2+.22)*S], fill=200)

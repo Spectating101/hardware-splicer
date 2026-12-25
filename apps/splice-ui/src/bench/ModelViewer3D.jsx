@@ -307,7 +307,8 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
       const outmost = Math.min(...[...covers].map((u) => facts.get(u)?.layer ?? 0)); // the covers over the covers are glass to be seen, those under them only edges
       const inner = (unit) => (facts.get(unit)?.layer ?? 0) > outmost;
       const wear = () => { for (const p of pieces) { const clear = open && covers.has(p.unit); if (clear && !p.glass) { p.glass = inner(p.unit) ? glassOf(0.001, 0.2) : glassOf(0.02, 0.4); p.glass.clippingPlanes = [knife]; p.thin = p.glass.userData.body.value;
-        if (!inner(p.unit)) { p.rim = new THREE.LineSegments(new THREE.EdgesGeometry(p.mesh.geometry, 40), new THREE.LineBasicMaterial({ color: 0x74808e, transparent: true, opacity: 0.4, depthWrite: false, clippingPlanes: [knife] })); p.rim.raycast = () => {}; p.rim.renderOrder = 4; p.mesh.add(p.rim); } }
+        const flat = p.box.getSize(new THREE.Vector3()); // a box shows its edges; a pane or a film has its mirror
+        if (!inner(p.unit) && Math.min(flat.x, flat.y, flat.z) > 0.08 * Math.max(flat.x, flat.y, flat.z)) { p.rim = new THREE.LineSegments(new THREE.EdgesGeometry(p.mesh.geometry, 40), new THREE.LineBasicMaterial({ color: 0x74808e, transparent: true, opacity: 0.4, depthWrite: false, clippingPlanes: [knife] })); p.rim.raycast = () => {}; p.rim.renderOrder = 4; p.mesh.add(p.rim); } }
         if (p.rim) p.rim.visible = clear; p.mesh.material = clear ? p.glass : p.look; p.mesh.castShadow = p.mesh.receiveShadow = !clear; /* with soft shadows whatever receives one also casts one */ p.mesh.renderOrder = clear ? 3 : 0; } moved = true; draw(); };
       const about = (point, dir, deg) => new THREE.Matrix4().makeTranslation(...point).multiply(new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(...dir).normalize(), THREE.MathUtils.degToRad(deg))).multiply(new THREE.Matrix4().makeTranslation(...point.map((v) => -v)));
       const turns = (unit) => Boolean(lies?.turn && unit && (unit.endsWith(lies.turn.units) || lies.turn.also?.includes(unit)));
@@ -332,7 +333,8 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
         const up = new THREE.Vector3(...(u.axis ?? [0, 1, 0]));
         return mid.addScaledVector(up, Math.max(...points.map((v) => v.dot(up))) - mid.dot(up)).toArray();
       };
-      api.current = { apart: (k) => { put(k); for (const p of pieces) if (p.glass) p.glass.userData.body.value = p.thin + (inner(p.unit) ? 0 : 0.045 * Math.min(1, k / PULLED)); refit(); }, reset: () => (laid > 0.5 ? fit(new THREE.Vector3(...(lies.from ?? looking.toArray())).normalize()) : home()), covers: covers.size,
+      api.current = { apart: (k) => { put(k); for (const p of pieces) if (p.glass) p.glass.userData.lifted.value = Math.min(1, k / PULLED);
+        for (const p of pieces) if (p.glass) p.glass.userData.body.value = p.thin + (inner(p.unit) ? 0 : 0.045 * Math.min(1, k / PULLED)); refit(); }, reset: () => (laid > 0.5 ? fit(new THREE.Vector3(...(lies.from ?? looking.toArray())).normalize()) : home()), covers: covers.size,
         lies: Boolean(lies), shuts: Boolean(lies?.turn?.shut), lay: (k, apart_) => { laid = k; put(apart_); const t = Math.max(0, k); fit(looking.clone().lerp(lies?.from ? new THREE.Vector3(...lies.from).normalize() : looking, t).normalize()); },
         inside: (on) => { open = on; const k = lit; wear(); lit = undefined; light(k ?? null); },
         cut: (k) => { // from the far end of its longest side
