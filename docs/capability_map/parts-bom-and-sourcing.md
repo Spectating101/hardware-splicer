@@ -32,6 +32,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `document_evidence` | 293 | 1 | product | MRC | Hash-bound, read-only document evidence extraction for registered PDF sources. The document surface deliberately separates deterministic text extraction from engineering interpretation. It re-verifies... |
 | `buy_reader` | 289 | 1 | product | TMRC | A fresh Claude reads a finished design beside its shop pages, and HS looks up every place it names. The rules (``before_buying``) know figures and words. Most real mistakes need the page's pictures an... |
 | `integrations.oss_catalog` | 273 | 1 | product | MRC | Canonical OSS integration catalog for API + docs. |
+| `part_facts` | 271 | 1 | product | TMRC | One question, one answer: what does this part stand, by whose word, and may HS judge by it? python -m hardware_splicer.part_facts ask "TL072" [--order-code C6961] [--pin VCC] python -m hardware_splice... |
 | `function_technology_selection` | 267 | 3 | research | - | Requirement-grounded screening of technology candidates for a function-first HS project. This is a transparent candidate-study selector, NOT validated process modeling. It compares proposed ways to sa... |
 | `scene_evidence` | 245 | 1 | product | MRC | Evidence records a scene manifest lists, read into one shape the device workspace can show. A scene manifest may carry ``"evidence": [{"kind": ..., "path": ..., "label": ...}]`` with repo-relative JSO... |
 | `bom_generator` | 236 | 3 | product | TMRC | (no description) |
@@ -39,7 +40,6 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `vision_inventory` | 226 | 2 | product | TMRC | Merge vision-identified parts into intake inventory. |
 | `semantic_module_intent` | 225 | 2 | product | TMRC | Typed semantic intent between natural-language goals and module catalog selection. This layer intentionally cannot choose concrete module IDs. A model may state required capabilities, constraints, ass... |
 | `bought_part_check` | 222 | 0 | product | TMRC | Is what the shop sends the part the design draws, wires and drills for? A real link at the right price passed designs with a rigid coupler for a soft one, a 2.5 mm plug for 2.1 and a socket for round ... |
-| `part_facts` | 220 | 1 | product | TMRC | One question, one answer: what does this part stand, by whose word, and may HS judge by it? python -m hardware_splicer.part_facts ask "TL072" [--order-code C6961] [--pin VCC] python -m hardware_splice... |
 | `codex_budgeted_entrypoint` | 218 | 1 | research | - | Canonical resource-bounded entrypoint helpers for one live Codex/Astra case. |
 | `model_settle` | 211 | 1 | product | TMRC | Put the parts of a 3D model where they fit: on the floor of their box, through its lid, clear of each other. ``hs_machine_model`` says to a tenth of a millimetre how far a part must move, and a design... |
 | `codex_astra_primary_source_adjudication` | 207 | 1 | research | - | Structural adjudication for the preregistered primary-source SPI Astra case. |
