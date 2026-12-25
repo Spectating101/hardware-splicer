@@ -241,6 +241,9 @@ def create_builds_router() -> APIRouter:
     @router.get("/{build_id}/sizes")
     def get_sizes(build_id: str) -> dict[str, Any]:
         """The figures of a design that has a sizes file: which can be set, what follows, and what each piece is called in the model."""
+        state = _state(build_id)
+        if state.get("kept") and not (Path(state["job_dir"]) / kept_projects.FOLDER / design_sizes.FILE).is_file():
+            return {"sizes": [], "says": "This design has no file of its sizes."}  # most have none: that is an answer, not an error
         folder = _with_sizes(build_id)
         return {k: v for k, v in sized(design_sizes.look, folder).items() if k != "folder"}
 

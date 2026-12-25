@@ -135,6 +135,39 @@ def test_a_fetched_reference_is_reused_only_while_its_hash_holds(tmp_path, monke
     assert sf._geometry_for(record, tmp_path / "c.step").read_bytes() == body and len(fetches) == 2
 
 
+def test_a_busy_server_is_asked_again_and_a_refusal_is_not(tmp_path, monkeypatch):
+    import hashlib
+    import io
+    from urllib.error import HTTPError
+
+    body = b"ISO-10303-21; pinned donor"
+    record = dict(units="mm", frame_notes="native frame", licence="GPL-3.0", sha256=hashlib.sha256(body).hexdigest(), source_url="https://example.com/part.step")
+    monkeypatch.setenv("HARDWARE_SPLICER_GEOMETRY_CACHE", str(tmp_path / "cache"))
+    monkeypatch.setattr(sf, "RETRY_AFTER_S", (0, 0))
+    asked = []
+
+    def server(*codes):
+        left = list(codes)
+        asked.clear()
+
+        def urlopen(url, timeout):
+            asked.append(url)
+            if left:
+                raise HTTPError(url, left.pop(0), "no", {}, None)
+            return io.BytesIO(body)
+        monkeypatch.setattr(sf, "urlopen", urlopen)
+    server(404)
+    with pytest.raises(OSError):
+        sf._geometry_for(record, tmp_path / "a.step")
+    assert len(asked) == 1
+    server(503, 503, 503)
+    with pytest.raises(OSError):
+        sf._geometry_for(record, tmp_path / "a.step")
+    assert len(asked) == 3
+    server(503, 429)
+    assert sf._geometry_for(record, tmp_path / "a.step").read_bytes() == body and len(asked) == 3
+
+
 def test_mesh2cad_native_frame_roundtrip(geometry):
     if sf.mesh2cad.mesh2cad_bin() is None:
         pytest.skip("mesh2cad not configured")
@@ -183,9 +216,15 @@ def _catalogue_cases():
 
 @pytest.mark.parametrize("donor,key,declaration,record", _catalogue_cases(),
                          ids=[case[2]["interface"] for case in _catalogue_cases()])
-def test_registered_standard_interfaces(donor, key, declaration, record):
+def test_registered_standard_interfaces(donor, key, declaration, record, tmp_path):
     if sf.mesh2cad.cad_python() is None:
         pytest.skip("native CAD interpreter not configured")
+    if record.get("source_type") != "generated":
+        # The maker's file is GPL-3.0 and is not copied into this repository. Without it there is nothing to measure; a file with another hash is still a failure.
+        try:
+            sf._geometry_for(record, tmp_path / "donor.step")
+        except OSError as exc:
+            pytest.skip(f"the maker's server does not give the file now ({exc})")
     records = json.loads(sf.DATA.read_text())["donors"]
     result = sf.check_catalogue_fit(records, donor, declaration)
     assert result["status"] == "pass", result

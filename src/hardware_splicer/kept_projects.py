@@ -326,9 +326,23 @@ def cost(parts: list[dict[str, Any]]) -> dict[str, Any]:
             "unpriced": sum(1 for p in parts if p["from"] == "buy" and p.get("unit_ntd") is None)}
 
 
+_OWN = re.compile(r"own-(\d+)")
+
+
+def _called(donor: Any, have: list[dict[str, Any]]) -> Any:
+    """An old thing by the name the person gave it: a design's papers number them "own-1", "own-2", in the order of ``have``."""
+    m = _OWN.fullmatch(str(donor or "").strip())
+    if not m or not 0 < int(m[1]) <= len(have):
+        return donor
+    names = [str(h.get("name") or "") for h in have]
+    name = names[int(m[1]) - 1]
+    return f"{name}, number {names[:int(m[1])].count(name)}" if names.count(name) > 1 else name or donor
+
+
 def view(state: dict[str, Any]) -> dict[str, Any]:
-    """The project as the page shows it: every path is the one the build routes take."""
+    """The project as the page shows it: every path is the one the build routes take, and every old thing has its name."""
     p = read(Path(state["job_dir"]) / FOLDER)
+    p["parts"] = [{**r, "donor": _called(r["donor"], p.get("have") or [])} if r.get("donor") else r for r in p["parts"]]
     here = lambda row, key="path": {**row, key: f"{FOLDER}/{row[key]}"} if row.get(key) else row  # noqa: E731
     return {**{k: v for k, v in p.items() if k != "files"}, **{k: [here(r) for r in p[k]] for k in ("pictures", "models", "reviews", "docs")},
             "steps": [here(s, "picture") for s in p["steps"]], "cost": cost(p["parts"])}

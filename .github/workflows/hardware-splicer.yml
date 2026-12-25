@@ -259,6 +259,11 @@ jobs:
           kicad-cli sch erc --help | grep -q -- "--format"
       - name: Bootstrap (venv, npm, 3D-Splicer)
         run: make setup
+      - name: Keep the makers' models that the fit tests fetch
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/hardware-splicer/donor-geometry
+          key: donor-geometry-${{ hashFiles('src/hardware_splicer/data/donor_geometry.json') }}
       - name: Install the simulation and CAD tools the suite uses
         run: bash scripts/ci_install_test_tools.sh .venv
       - name: Engine verify (KiCad DRC bar, no FreeRouting)

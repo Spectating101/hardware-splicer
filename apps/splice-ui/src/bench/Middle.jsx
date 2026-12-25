@@ -11,7 +11,7 @@ const CadEditor = lazy(() => import("./CadEditor.jsx"));
 const EXPLODED = /explode|pulled.?apart/i;
 
 /** The work itself: the model in the colours of where its parts come from, pulled apart, its pictures, its wiring, or SolidCraft on it. */
-export function Middle({ build, made, pictures, show, paint, onPick, onUnits, onSaved, howFar, devices, want, look }) {
+export function Middle({ build, made, pictures, show, paint, onPick, onUnits, onSaved, howFar, source, want, look }) {
   const models = made.project ? made.project.models : made.files.filter((f) => f.shows).map((f) => ({ path: f.path, name: f.path.split("/").pop() }));
   const best = models.find((m) => m.path === made.best_model && !EXPLODED.test(m.path)) ?? models.find((m) => /_open\.|assembl/i.test(m.path)) ?? models[0];
   const wired = made.wiring?.controllers?.length > 0;
@@ -20,7 +20,8 @@ export function Middle({ build, made, pictures, show, paint, onPick, onUnits, on
   const first = models.length ? "3d" : wired ? "wiring" : pictures.length ? "pictures" : "none";
   useEffect(() => { setWay((w) => (w === "none" || look && w === "wiring" ? first : w)); }, [first]); // eslint-disable-line react-hooks/exhaustive-deps
   const [small] = useState(() => window.matchMedia?.("(max-width: 900px)").matches ?? false); // the editor needs a wide screen and a mouse
-  const [plain, setPlain] = useState(false);
+  const [asked, setAsked] = useState(null); // the person's choice; until then the thing looks as it will, unless most of it is known to come out of old devices
+  const plain = asked ? asked === "looks" : !(source?.share > 0.5);
   const [at, setAt] = useState(0);
   const [large, setLarge] = useState(false);
   const [pieces, setPieces] = useState(null);
@@ -39,7 +40,7 @@ export function Middle({ build, made, pictures, show, paint, onPick, onUnits, on
     <>
       <div className="dk-bar">
         <Ways ways={ways} at={way} onPick={setWay} />
-        {(way === "3d" || way === "apart") && devices.length > 0 && <Ways ways={[["from", "By source"], ["looks", "As it looks"]]} at={plain ? "looks" : "from"} onPick={(k) => setPlain(k === "looks")} />}
+        {(way === "3d" || way === "apart") && <Ways ways={[["looks", "As it looks"], ["from", "By source"]]} at={plain ? "looks" : "from"} onPick={setAsked} />}
         {way !== "pictures" && way !== "wiring" && way !== "edit" && models.length > 1 && <select aria-label="Show another part of it" value={model.path} onChange={(e) => { setPath(e.target.value); setPieces(null); }}>
           {made.project ? models.map((m) => <option key={m.path} value={m.path}>{m.name}</option>) : modelGroups(made.files.filter((f) => f.shows)).map((g) => <optgroup key={g.group} label={g.group}>{g.models.map((f) => <option key={f.path} value={f.path}>{f.name}</option>)}</optgroup>)}</select>}
       </div>
@@ -52,7 +53,7 @@ export function Middle({ build, made, pictures, show, paint, onPick, onUnits, on
         </div>}
       {way === "pictures" && <div className="bd-caption"><p aria-live="polite">{now.caption}</p>{pictures.length > 1 && <span>{at + 1} of {pictures.length}</span>}</div>}
       {way === "pictures" && pictures.length > 1 && <ul className="bd-strip" aria-label="Pictures">{pictures.map((p, i) => <li key={p.path}><button type="button" aria-label={p.caption || `Picture ${i + 1}`} aria-current={i === at ? "true" : undefined} onClick={() => setAt(i)}><img src={cardUrl(build.id, p.path)} alt="" loading="lazy" /></button></li>)}</ul>}
-      {way !== "edit" && <p className="dk-says">{says} Nothing has been built.{look ? ` The draft after round ${look.round}; it can still change.` : ""}</p>}
+      {way !== "edit" && <p className="dk-says">{(way === "3d" || way === "apart") && !plain && !(source?.share > 0) && <strong>{source?.knows ? "Nothing in it is known to come out of an old device. " : "HS does not know yet which part comes from where. "}</strong>}{says} Nothing has been built.{look ? ` The draft after round ${look.round}; it can still change.` : ""}</p>}
       {large && <Enlarged src={pictureUrl(build.id, now.path)} caption={now.caption} onClose={() => setLarge(false)} onStep={pictures.length > 1 ? step : undefined} count={`${at + 1} of ${pictures.length}`} />}
     </>
   );

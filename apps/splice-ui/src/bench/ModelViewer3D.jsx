@@ -267,7 +267,8 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
       const count = units.length;
       setParts(count);
       told.current?.(count);
-      tells.current?.(units.map((u) => u.key));
+      const skin = ({ min, max }) => { const [x, y, z] = [0, 1, 2].map((i) => max[i] - min[i]); return 2 * (x * y + y * z + z * x); };
+      tells.current?.(units.map((u) => u.key), Object.fromEntries(units.map((u) => [u.key, skin(u.box)]))); // how much of the picture each is, roughly
       setState("shown");
       draw();
     }).catch((err) => { if (!ctrl.signal.aborted) { setError(err.message); setState("error"); } });

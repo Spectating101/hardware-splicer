@@ -294,6 +294,10 @@ def test_a_kept_project_gets_a_new_version_and_the_old_one_stays(tmp_path, drawn
     assert got.status_code == 200, got.text
     assert got.json()["version"] == 2 and got.json()["answer"]["set"][0]["now"] == 155
     assert ds.figures(ds.read(Path(first["job_dir"]) / "design")["sizes"])["ring.bore"] == 145
+    (Path(first["job_dir"]) / "design" / ds.FILE).unlink()
+    none = web.get(f"/v1/builds/{first['id']}/sizes")
+    assert none.status_code == 200 and none.json()["sizes"] == []  # most designs have no such file: an answer, not an error
+    first = got.json()
     refused = web.post(f"/v1/builds/{first['id']}/sizes", json={"set": {"spacer.d": 155}})
     assert refused.status_code == 422 and "follows from" in refused.json()["detail"]
 

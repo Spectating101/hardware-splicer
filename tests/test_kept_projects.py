@@ -113,6 +113,14 @@ def test_a_kept_project_is_listed_opened_and_taken_away(client, folder):
     assert set(zf.namelist()) == listed | {"BUILD.json"} and json.loads(zf.read("BUILD.json"))["standing"]["says"] == "Reviewed, not built"
 
 
+def test_an_old_thing_has_the_name_the_person_gave_it(client, folder):
+    parts = [{"name": "Glass plate", "qty": 1, "from": "own", "donor": "own-1"}, {"name": "Motor", "qty": 1, "from": "own", "donor": "own-3"}, {"name": "Lead", "qty": 1, "from": "salvage", "donor": "old scanner"}, {"name": "Knob", "qty": 1, "from": "own", "donor": "own-9"}]
+    _write(folder, have=[{"name": "a dead microwave oven"}, {"name": "phone"}, {"name": "phone"}], parts=parts)
+    kept = client.post("/v1/builds/keep", json={"folder": str(folder)}).json()
+    p = client.get(f"/v1/builds/{kept['id']}/made").json()["project"]
+    assert [x["donor"] for x in p["parts"]] == ["a dead microwave oven", "phone, number 2", "old scanner", "own-9"]
+
+
 def test_what_is_taken_away_can_be_kept_again(client, folder, tmp_path):
     first = kept_projects.keep(folder)
     zipfile.ZipFile(builds.bundle(first)).extractall(tmp_path / "out")
