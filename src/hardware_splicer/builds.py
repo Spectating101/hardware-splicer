@@ -857,6 +857,18 @@ def _kind(path: Path) -> str:
     return next((kind for ends, kind in KINDS if path.suffix.lower() in ends.split()), "data")
 
 
+def drawn_by(model: Path, job: Path) -> str | None:
+    """"sketch" for a model that HS's own model maker put together, "own" for one that a script of the design drew, "no_script" where that script is gone.
+    None where the list of parts beside the model does not say. A sketch serves while parts still change; it is never shown as the finished model."""
+    said = _json(model.with_suffix(".parts.json"))
+    if not isinstance(said, dict) or not said.get("parts"):
+        return None
+    if not (script := said.get("made_by")):
+        return "sketch"
+    at = (job / str(script)).resolve()
+    return "own" if at.is_file() and (job / "design").resolve() in at.parents else "no_script"
+
+
 def files(job: Path) -> list[dict[str, Any]]:
     out = []
     for folder in ("design", "edits"):
@@ -865,7 +877,7 @@ def files(job: Path) -> list[dict[str, Any]]:
             if p.is_file() and not p.is_symlink() and base.resolve() in p.resolve().parents:
                 out.append({"path": p.relative_to(job).as_posix(), "bytes": p.stat().st_size, "kind": _kind(p),
                             "shows": p.suffix.lower() in MODEL_SUFFIXES, "edits": p.suffix.lower() in CAD_SUFFIXES,
-                            "edited": folder == "edits"})
+                            "edited": folder == "edits", **({"drawn": d} if p.suffix.lower() in (".step", ".stp", ".glb") and (d := drawn_by(p, job)) else {})})
     return out[:600]
 
 
@@ -1331,7 +1343,7 @@ def picture_state(state: dict[str, Any]) -> dict[str, Any]:
 def best_model(job: Path) -> str | None:
     """The model that shows a design best: opened up or assembled, if its parts have colours of their own; else its
     circuit board; else the plain assembly, which is often no more than blocks."""
-    rows = [f["path"] for f in files(job) if f["shows"] and not f["edited"]]
+    rows = [f["path"] for f in sorted(files(job), key=lambda f: f.get("drawn") != "own") if f["shows"] and not f["edited"]]  # the finished model before a sketch
     whole = [p for pattern in (r"_open\.(step|stp)$", r"assembl[^/]*\.(step|stp)$") for p in rows if re.search(pattern, p, re.I)]
     boards = [p for p in rows if p.endswith(".kicad_pcb")]
     return next((p for p in whole if b"COLOUR_RGB" in (job / p).read_bytes()), (boards or whole or [None])[0])

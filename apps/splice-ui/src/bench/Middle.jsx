@@ -33,7 +33,8 @@ export function Middle({ build, made, pictures, show, paint, onPick, onUnits, on
   const ways = [...(models.length ? [["3d", "3D"], ["apart", "Pull apart", pieces === 1]] : []), ...(pictures.length ? [["pictures", "Pictures"]] : []), ...(wired ? [["wiring", "Wiring"]] : []), ...(edit && !small ? [["edit", "Edit"]] : [])];
   if (way === "none") return <>{howFar}</>;
   const now = pictures[at];
-  const says = way === "pictures" ? (now.kind === "drawing" ? "Drawing." : "Computer picture.") : way === "wiring" ? "" : "Computer model.";
+  const drawnBy = { sketch: "HS's quick sketch, not the finished model.", no_script: "Computer model; the script that drew it is missing." }[made.files.find((f) => f.path === model?.path)?.drawn];
+  const says = way === "pictures" ? (now.kind === "drawing" ? "Drawing." : "Computer picture.") : way === "wiring" ? "" : drawnBy ?? "Computer model.";
   return (
     <>
       <div className="dk-bar">

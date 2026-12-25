@@ -85,6 +85,23 @@ def test_the_question_stands_open_where_it_was_asked_and_not_on_older_designs(tm
     assert [p["blocks"] for p in nf.open_points({**state, "asked_instead": True}) if p["kind"] == "instead"] == [True]
 
 
+def test_a_sketch_is_called_one_and_the_designs_own_model_goes_first(tmp_path):
+    cad = tmp_path / "design/cad"
+    cad.mkdir(parents=True)
+    for name, more in (("assembly", {}), ("assembly_final", {"made_by": "design/cad/build_model.py"})):
+        (cad / f"{name}.step").write_text("COLOUR_RGB")
+        (cad / f"{name}.parts.json").write_text(json.dumps({"parts": [{"name": "box"}], **more}))
+    said = lambda: {f["path"].split("/")[-1]: f.get("drawn") for f in builds.files(tmp_path) if f["shows"]}  # noqa: E731
+    assert said() == {"assembly.step": "sketch", "assembly_final.step": "no_script"} and builds.best_model(tmp_path) == "design/cad/assembly.step"
+    (cad / "build_model.py").write_text("print()")
+    assert said()["assembly_final.step"] == "own" and builds.best_model(tmp_path) == "design/cad/assembly_final.step"
+    (cad / "assembly_final.parts.json").write_text(json.dumps({"parts": [{"name": "box"}], "made_by": "../outside.py"}))
+    (tmp_path / "outside.py").write_text("")
+    assert said()["assembly_final.step"] == "no_script"
+    (cad / "assembly.parts.json").unlink()
+    assert said()["assembly.step"] is None
+
+
 def test_a_new_project_is_told_to_look_for_a_finished_product_first(tmp_path, monkeypatch):
     monkeypatch.setenv("HARDWARE_SPLICER_STATE_DIR", str(tmp_path))
     state = builds.start({"goal": "A box that runs an old phone without its battery", "have": [], "work": "session"})

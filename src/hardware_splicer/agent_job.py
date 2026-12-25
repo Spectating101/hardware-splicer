@@ -207,7 +207,7 @@ def deliverables(job: Path) -> list[tuple[str, str, str]]:
     if "power_battery" in domains:
         rows.append(("electrical/power_path.cir", "the supply as an ngspice deck that measures vout_min and vout_max", "power"))
     if "mcad_enclosure" in domains:
-        rows.append(("cad/assembly.step", "the whole machine as a model, made with hs_machine_model", "model"))
+        rows.append(("cad/assembly.step", "the whole machine as a model: a quick sketch with hs_machine_model while parts still change, the finished one drawn by a script of your own that stays beside it", "model"))
     if spec.get("form"):
         rows.append(("form.md", "the real product it follows, and what it gives up", "form"))
     if any(d in domains for d in ("ecad_pcb", "mcu_rp2040", "cm5_carrier")):

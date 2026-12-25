@@ -40,7 +40,9 @@ WIRING = """Which pin goes to which (`connections` in machine.json), held to wha
 """
 MODEL = """The 3D model, `design/cad/assembly.step`: the whole machine in use, with what it acts on.
 
-- Made with `hs_machine_model` from a written list, never by typing STEP. `hs-job tools show hs_machine_model` has the form.
+- While parts still change: a sketch with `hs_machine_model` from a written list (`hs-job tools show hs_machine_model` has the form). The page calls it a sketch.
+- The finished model is yours: a CadQuery or build123d script, `design/cad/build_model.py`, that writes `assembly.step` and beside it `assembly.parts.json`:
+  `{"model": "assembly.step", "made_by": "design/cad/build_model.py", "parts": [{"name": "box", "bom": "BOX-1", "from": "made", "count": 1, "box_mm": [x0, y0, z0, x1, y1, z1]}]}`; body names are the part names. Never type STEP by hand.
 - Bought and salvaged parts come from `hs_part_model` ({"find": ["a line of your parts list", ...]} names the kind for each). A part that is missing, or only a plain box or
   cylinder, fails, unless `plain` gives the reason it really is one.
 - `moves` names what moves; `poses` says where it is at the other end of its travel and wherever parts come closest. HS looks for clashes and loose parts in every one.
