@@ -131,7 +131,7 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, shy
     if (!held || !to) { unjoin(); room.wake(); return; }
     const url = to.piece?.model; if (url && !pieces.has(url)) { pieces.set(url, null); loader.loadAsync(url).then((g) => { pieces.set(url, g.scene); if (lead?.to === to) { const at = playing; join({ ...to }, run); if (at) playing = at; } }).catch(() => {}); }
     const giver = of(to.key)?.thing.parts.get(to.part); const a = contactOf(giver, to.by, false); const b = contactOf(held.part, to.need, true) ?? (to.need ? null : held.end ??= leadEnd(held.part, held.t.thing.runs)); if (b && !b.by) held.end = b;
-    const id = `${to.key}/${to.part}/${to.state}/${to.piece ? `${to.piece.there}${Boolean(pieces.get(url))}` : ""}`; if (lead?.id === id) { if (playing?.run !== run) begin(run, playing?.axis?.x); room.wake(); return; } const from = playing?.axis?.x; unjoin(); if (!a || !b) return; begin(run, from);
+    const id = `${to.key}/${to.part}/${to.state}/${to.piece ? `${to.piece.there}${Boolean(pieces.get(url))}` : ""}`; if (lead?.id === id) { lead.to = to; if (playing?.run !== run) begin(run, playing?.axis?.x); room.wake(); return; } const from = playing?.axis?.x; unjoin(); if (!a || !b) return; begin(run, from);
     lead = { id, to, key: to.key, state: to.state, a, b, line: across(room.world, room.dim, to.state === "refused", flare, to.piece ? { ...to.piece, drawn: pieces.get(url) } : null) }; room.wake();
   }
   /** What HS says of the kept parts by now: [{key, part, refused, run}]. What is refused turns red and stands, however well it went before. */
@@ -188,8 +188,8 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, shy
     const act = () => { const live = lead && !lead.line.refused && lead.line.there; const does = drive(dt, live); return { h: held, live, does, carries: Boolean(live && (does?.current != null ? does.current > 0.01 : playing && moves(playing.run))) }; }; // whether there is current in it, by HS's answer
     const fronts = [...(held ? [act()] : []), ...[...kept].map((h) => as(h, act))]; const { live = null, does = null } = held ? fronts[0] : {}; const idsOf = (h) => (h.leaving ? [] : [h.part.id, ...h.also.map((x) => x.part.id)]);
     let moving = Boolean(held?.k > 0 && held.k < 1) || Boolean(held && !room.soft) || Boolean(lead) || kept.length > 0;
-    for (const t of all) {
-      const here = fronts.filter((f) => f.h.t === t); const mine = here.length > 0; const out = new Set(here.flatMap((f) => idsOf(f.h))); const frontOf = (id) => here.find((f) => idsOf(f.h).includes(id)); const how = { out, fed: new Set(here.filter((f) => f.carries).flatMap((f) => idsOf(f.h))), still: !running, ...(pulled.key === t.key ? { pulled: pulled.parts, rest: pulled.rest } : {}) };
+    for (const t of all) { // a device whose supply feeds something else is dark at home, unless its own board is said to run too
+      const here = fronts.filter((f) => f.h.t === t); const mine = here.length > 0; const out = new Set(here.flatMap((f) => idsOf(f.h))); const frontOf = (id) => here.find((f) => idsOf(f.h).includes(id)); const how = { out, fed: new Set(here.filter((f) => f.carries).flatMap((f) => idsOf(f.h))), still: !running || Boolean(lead && t !== held?.t && t.key === lead.key && !lead.to.home), ...(pulled.key === t.key ? { pulled: pulled.parts, rest: pulled.rest } : {}) };
       let any = false; const runs = new Map(); const is = (id) => { if (!runs.has(id)) runs.set(id, mine && out.size && !out.has(id) ? false : runsNow(t.thing, id, how)); return runs.get(id); }; // with a part missing the whole device stands
       for (const c of t.acts) { c.pace += ((is(c.part) && !here.some((f) => f.h.part.id === c.part) ? 1 : 0) - c.pace) * (1 - Math.exp(-dt * 4)); if (c.pace < 0.004) c.pace = 0; c.a.timeScale = room.soft || still ? 0 : c.pace; any ||= c.pace > 0; }
       if (any) t.mixer.update(dt); else if (mine) t.mixer.update(0);

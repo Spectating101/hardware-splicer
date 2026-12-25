@@ -43,7 +43,7 @@ export function flow(list, dt) {
  */
 function pieceOf(there, drawn) {
   const on = { value: 1 };
-  const ghost = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { on, colour: { value: new THREE.Color(COLOUR.supply) } }, vertexShader: vertex, fragmentShader: "uniform vec3 colour; uniform float on; varying vec2 vAt; varying vec3 vN, vP; void main() { float f = pow(1.0 - abs(dot(normalize(vN), normalize(vP))), 1.6); gl_FragColor = vec4(colour * on * (0.12 + 1.7 * f), 1.0); }" });
+  const ghost = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { on, colour: { value: new THREE.Color(COLOUR.supply) } }, vertexShader: vertex, fragmentShader: "uniform vec3 colour; uniform float on; varying vec2 vAt; varying vec3 vN, vP; void main() { float f = pow(1.0 - abs(dot(normalize(vN), normalize(vP))), 1.6); gl_FragColor = vec4(colour * on * (0.03 + 0.55 * f), 1.0); }" });
   if (drawn) { // somebody drew it: its long side lies along the lead
     const board = new THREE.Group(); const body = drawn.clone(); body.scale.multiplyScalar(15); board.add(body); board.userData = { on, half: new THREE.Box3().setFromObject(body).getSize(new THREE.Vector3()).x / 2 };
     body.traverse((o) => { if (!o.isMesh) return; o.raycast = () => {}; o.castShadow = there; o.material = there ? o.material : ghost(); o.renderOrder = there ? 0 : 8; o.userData.shared = true; }); return board;
