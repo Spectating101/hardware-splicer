@@ -8,7 +8,9 @@ It needs only the papers (``design_papers``), so it works on any design folder, 
    "What can still go wrong"; what nobody has tried comes first, before anything HS has passed;
 2. every bought line beside its shop page (``bought_part_check``);
 3. what each board's pins get and stand (``board_wiring``), from the wiring table, or where there is none from the parts and the drawings' words;
-4. screws and glue, 5. the steps (``build_steps_check``).
+4. screws, 5. the files the steps send the builder to (``build_steps_check``).
+
+What a part is for, whether a glue holds and whether every tool is there are no rules here: the reading matter asks them, and the fresh reader (``buy_reader``) answers.
 
 ``wrong`` is a contradiction found by rule. Most real errors are not: of fourteen found in two designs on 24 Dec 2026 the rules saw few, and reading each page's
 words and pictures beside the use saw the others. So it also writes that reading matter, and two short questions, for whoever checks the design.
@@ -66,14 +68,14 @@ def bodies(solids: list[dict[str, Any]]) -> str:
 
 def _reading(p: Papers, solids: list[dict[str, Any]], rows: list[dict[str, Any]]) -> dict[str, str]:
     """Three pages for whoever checks the design: each bought part beside its page, the joints, the order."""
-    parts = ["# Is this the part?\n\nFor each line: is what the page says and shows the thing the design uses? Its size, plug, thread, count and variant; the current, voltage and heat it is rated for against what it gets here; what is already soldered or moulded on; its colour. Look at every sheet of pictures."]
+    parts = ["# Is this the part?\n\nFor each line: is what the page says and shows the thing the design uses? Its size, plug, thread, count and variant; the current, voltage and heat it is rated for against what it gets here; whether it is the kind that is needed (soft or stiff, fixed in a wall or loose on a cable, for square pins or round ones, bare or with a socket on it); what is already soldered or moulded on; its colour. Look at every sheet of pictures."]
     for i, r in enumerate(rows, 1):
         parts.append("\n".join(filter(None, [f"## {i}. {r['part']}", r["note"] and f"The list says: {r['note']}", r["link"], r.get("page") and f"The shop calls it: {r['page']}", r.get("variants") and f"Variant: {'; '.join(r['variants'])}" + ("" if len(r["variants"]) == 1 else "   (the list does not say which)"),
                                              r.get("says") and f"The page says: {r['says'][:900]}", r.get("unread") and f"NOT READ: {r['unread']}", r.get("sheet") and f"Pictures: {r['sheet']}", *(f"The design: {u}" for u in r["uses"]), *(f"WRONG {w}" for w in r["wrong"]), *(f"LOOK {s}" for s in r["look"])])))
     have = "\n".join(f"- {q.name}; {q.qty:g}; {q.kind}" + (f"; {q.note}" if q.note else "") for q in p.lines)
     steps = _numbered(p.steps)
-    joints = f"# Does it hold together?\n\nTake each screwed, glued or clamped joint. How thick is what the screw goes through, how much is left in the last part, does its tip or head hit anything, is that size in the list and are there enough? Does the glue hold on both materials?\n\n## Steps\n{steps}\n\n## Parts\n{have}\n\n## Bodies in the 3D model\n{bodies(solids)}\n"
-    order = f"# Can it be done in this order?\n\nDo the steps in your head with only what is there. Stop where a part, tool, lead or load is used that is in no list, or that a later step makes. Add up every length and count that the steps cut or use, spares and tests included, against the list.\n\n## Steps\n{steps}\n\n## Parts\n{have}\n"
+    joints = f"# Does it hold together?\n\nTake each screwed, glued or clamped joint. How thick is what the screw goes through, how much is left in the last part, does its tip or head hit anything, is that size in the list and are there enough? Which glue goes on each glued face, is it in the list, and does it hold on both materials?\n\n## Steps\n{steps}\n\n## Parts\n{have}\n\n## Bodies in the 3D model\n{bodies(solids)}\n"
+    order = f"# Can it be done in this order?\n\nDo the steps in your head with only what is there. Stop where a part, tool, lead or load is used that is in no list, or that a later step makes; the same for what the papers fall back on when something fails. Add up every length and count that the steps cut or use, spares and tests included, against the list.\n\n## Steps\n{steps}\n\n## Parts\n{have}\n"
     return {"parts": "\n\n".join(parts) + "\n", "joints": joints, "order": order}
 
 
