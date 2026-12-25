@@ -15,6 +15,9 @@ export function atVolts(law, volts, held = false) {
   return { state: "runs", mm_s: volts > 0 ? speed : -speed, amps: amps.map((a) => a * law.share_free), says: "" };
 }
 
+/** Watts of heat in a coil that is held fast at these volts, [least, most]: volts times current, all of it heat. */
+export const heatAt = (law, volts) => [volts ** 2 / law.ohm[1], volts ** 2 / law.ohm[0]];
+
 const middle = ([a, b]) => (a + b) / 2;
 
 /**

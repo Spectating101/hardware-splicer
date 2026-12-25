@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { atVolts } from "./law.js";
+import { atVolts, heatAt } from "./law.js";
 import { first, partKey, partName, powerOf } from "./offers.js";
 import { countsAt } from "./run.js";
 import "./stage.css";
@@ -135,6 +135,7 @@ export default function GlassStage({ devices, parts, rows, runs = [], onPick, on
   const pointed = over && !(near && over.key === held?.key && over.part === held?.part) ? devices.find((d) => d.key === over.key)?.modules.find((m) => m.id === over.part) : null;
   const assumed = ready ? api.current?.things.flatMap((t) => t.assumed) ?? [] : [];
   const stalled = act?.state === "end" || act?.state === "held"; const alarm = refused || act?.state === "refused"; const named = wants.filter((w) => w.asks); const hands = near && law && !refused; const firm = hands ? atVolts(law, volts, true) : null; const fast = firm && firm.state !== "refused" && volts > 0 ? firm.amps : null;
+  const turned = hand.volts != null && gives != null && Math.abs(volts - gives) > 0.05; const warm = law && turned ? heatAt(law, volts) : [0, 0]; // HS's warning holds for the supply's volts only
   const gap = (pulled?.parts ?? []).map((m) => `the ${small(partName(devices.find((d) => d.key === pulled.key)?.modules.find((x) => x.id === m) ?? { name: m }))}`);
   const plain = (t) => (devices.find((d) => d.key === pulled?.key)?.modules ?? []).reduce((s, m) => s.replaceAll(m.id, `the ${small(partName(m))}`), t); // HS names parts by their ids there
   const seen = rest?.parts?.find((r) => r.say && rest.why?.endsWith(r.say)); // whose sentence it is: only its own models stand behind it
@@ -154,7 +155,7 @@ export default function GlassStage({ devices, parts, rows, runs = [], onPick, on
         {offers.map((o) => <button key={id(o)} type="button" className="gs-give" ref={is(`give ${id(o)}`)} data-state={o.state} aria-pressed={o === shown} title={o.why} onClick={() => setTried(id(o))}><b>{o.volts != null ? `${o.volts} V` : o.name}</b> {o.state === "refused" ? "refused" : small(o.name)}</button>)}
         <section className="gs-says" aria-label="What it does" ref={is("panel")} data-alarm={alarm || undefined}>
           {run && !refused && <div className="gs-live" aria-hidden="true" data-stalled={stalled || undefined}><b ref={is("live")} />{fast && <small>stalled at {volts.toFixed(1).replace(/\.0$/, "")} V: {fast[0].toFixed(2)} to {fast[1].toFixed(2)} A</small>}{run.state === "counted" && <small ref={is("count")} />}</div>}
-          <div role="status"><p>{says}</p>{stalled && (run?.state === "one_way" || act.state === "held") && run?.care?.[0] && <p className="gs-care">{run.care[0]}</p>}
+          <div role="status"><p>{says}</p>{stalled && (run?.state === "one_way" || act.state === "held") && (turned ? warm[1] >= 0.5 && <p className="gs-care">Held fast at {volts.toFixed(1)} V it makes {warm[0].toFixed(1)} to {warm[1].toFixed(1)} W of heat.</p> : run?.care?.[0] && <p className="gs-care">{run.care[0]}</p>)}
             {shown && <details><summary>{shown.volts != null ? `${shown.volts} V from ` : "From "}{shown.own ? "its own " : "the "}{small(shown.name)}{shown.own ? "" : ` of ${shown.device}`}. {!refused && DOUBT[shown.state]}{run ? ` Reckoned, not measured; ${run.assumed?.length ?? 0} assumed.` : ""}</summary>
               <ul>{!refused && shown.why && <li>{first(shown.why)}.</li>}{run && <li>{run.says}</li>}{next?.says && <li>{next.says}</li>}{(run?.care ?? []).map((c) => <li key={c} className="gs-care">{c}</li>)}{(run?.assumed ?? []).map((a) => <li key={a}>Assumed: {a}.</li>)}{stalled && <li>The red glow is a sign for the heat, not a temperature.</li>}</ul></details>}</div>
           {meter && <div className="gs-meter" role="group" aria-label="Meter">
@@ -163,7 +164,7 @@ export default function GlassStage({ devices, parts, rows, runs = [], onPick, on
             {spot && <details><summary>{spot.from.length ? `From ${spot.from.length} ${spot.from.length === 1 ? "source" : "sources"}. ` : ""}{first(spot.says)}.{!drawn && !spot.mains ? " The places for the probes are not drawn." : ""}</summary><ul><li>{spot.says}</li>{spot.from.map((f, i) => <li key={i}>{f.url ? <a href={f.url} target="_blank" rel="noreferrer">{f.model ?? f.who}</a> : f.model ?? ""} {f.who}</li>)}</ul></details>}</div>}
           {hands && !meter && <div className="gs-hands"><label>Volts <input type="range" min="0" max={Math.ceil(law.most_v * 1.25)} step="0.1" value={volts} data-over={volts > law.most_v || undefined} onChange={(e) => setHand((h) => ({ ...h, volts: Number(e.target.value) }))} /><b>{volts.toFixed(1)} V</b></label>
             <button type="button" aria-pressed={hand.swapped} onClick={() => setHand((h) => ({ ...h, swapped: !h.swapped }))}>Swap the two wires</button><button type="button" aria-pressed={hand.slow} onClick={() => setHand((h) => ({ ...h, slow: !h.slow }))}>Ten times slower</button>
-            <span>{hand.volts != null && Math.abs(volts - gives) > 0.05 ? `The supply gives ${gives} V: this takes a bench supply.` : "Press on it to hold it."}</span></div>}
+            <span>{turned ? `The supply gives ${gives} V: this takes a bench supply.` : "Press on it to hold it."}</span></div>}
           <div className="gs-do">{next && onNext && (piece || along) && <button type="button" className="is-first" onClick={step}>{piece ? `Add the ${small(piece)}` : `Take along: ${small(partName(along))}`}</button>}
             {shown && !refused && !shown.need.joined && <button type="button" className={next ? undefined : "is-first"} onClick={() => onJoin(shown.need.row, shown.source)}>Join them</button>}
             {onMeter && <button type="button" aria-pressed={Boolean(meter)} onClick={() => setMeter(meter ? null : "first")}>Meter</button>}

@@ -12,20 +12,22 @@ export function spark(scene, colour) {
 export const COLOUR = { supply: 0xff8a1c, motor: 0xff8a1c, power: 0xff8a1c, charge: 0x2ee67f, data: 0x3f9bff, signal: 0x3f9bff, refused: 0xff2a1c };
 
 const vertex = "varying vec2 vAt; varying vec3 vN, vP; void main() { vAt = uv; vN = normalize(normalMatrix * normal); vec4 p = modelViewMatrix * vec4(position, 1.0); vP = -p.xyz; gl_Position = projectionMatrix * p; }";
+/** The same, a little nearer to the eye: light laid on a cable that is drawn must not dip under its skin where the two do not bend alike. */
+const above = vertex.replace("vP = -p.xyz;", "vP = -p.xyz; p.xyz *= 1.0 - 0.02 / length(p.xyz);");
 /** ``skin``: a cable of its own with the light in it; without it, only the light, laid on a cable that is there. */
 const inside = (skin) => `uniform vec3 colour; uniform float on, along, len, reach, dim; varying vec2 vAt; varying vec3 vN, vP; void main() { if (vAt.x > reach) discard; float f = pow(1.0 - abs(dot(normalize(vN), normalize(vP))), 1.4); float q = fract(vAt.x * len - along);
-  float bead = smoothstep(0.80, 0.93, q) * (1.0 - smoothstep(0.985, 1.0, q)); float tail = pow(q, 5.0); vec3 light = colour * on * (0.5 + 0.7 * f + 1.1 * tail + 4.5 * bead);
+  float bead = smoothstep(0.80, 0.93, q) * (1.0 - smoothstep(0.985, 1.0, q)); float tail = pow(q, 5.0) * (1.0 - smoothstep(0.96, 1.0, q)); vec3 light = colour * on * ${skin ? "1.0" : "1.7"} * (0.5 + 0.7 * f + 1.1 * tail + 4.5 * bead);
   ${skin ? "vec3 n = normalize(vN); float up = max(0.0, dot(n, normalize(vec3(-0.4, 0.8, 0.5)))); vec3 body = colour * (0.03 + 0.10 * up) + vec3(0.35) * pow(up, 30.0); gl_FragColor = vec4(body + light, 1.0);" : "gl_FragColor = vec4(light * dim, 1.0);"} }`;
-const lightOf = (colour, len, dim, skin) => new THREE.ShaderMaterial({ uniforms: { colour: { value: new THREE.Color(colour) }, on: { value: 0 }, along: { value: 0 }, len: { value: len }, reach: { value: 1 }, dim }, vertexShader: vertex, fragmentShader: inside(skin), ...(skin ? {} : { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }) });
+const lightOf = (colour, len, dim, skin) => new THREE.ShaderMaterial({ uniforms: { colour: { value: new THREE.Color(colour) }, on: { value: 0 }, along: { value: 0 }, len: { value: len }, reach: { value: 1 }, dim }, vertexShader: skin ? vertex : above, fragmentShader: inside(skin), ...(skin ? {} : { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }) });
 
 /** The leads a file names, each with its light: it lies on the cable that is drawn and moves with it. */
 export function ways(runs, dim) {
   return runs.map((r) => {
     const wide = r.is === "data" ? Math.min(r.d / 2, 0.0011) : r.d / 2 + 0.0005; // in a flat cable the light is one wire of it, not the whole band
     const curve = new THREE.CatmullRomCurve3(r.at, false, "centripetal"); const mm = curve.getLength() * 1000;
-    const m = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.min(420, Math.max(40, Math.round(mm * 1.2))), wide, 12), lightOf(COLOUR[r.is] ?? COLOUR[r.wire] ?? COLOUR.supply, Math.max(1, Math.round(mm / 34)), dim, false));
-    const glow = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.min(200, Math.max(30, Math.round(mm * 0.5))), wide + 0.0037, 10), new THREE.ShaderMaterial({ uniforms: m.material.uniforms, vertexShader: vertex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
-      fragmentShader: "uniform vec3 colour; uniform float on, along, len, dim; varying vec2 vAt; varying vec3 vN, vP; void main() { float mid = pow(abs(dot(normalize(vN), normalize(vP))), 3.0); float q = fract(vAt.x * len - along); gl_FragColor = vec4(colour * on * dim * mid * (0.10 + 0.30 * pow(q, 4.0)), 1.0); }" })); // the air round a lead that carries something
+    const m = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.min(1000, Math.max(40, Math.round(mm * 1.2))), wide, 10), lightOf(COLOUR[r.is] ?? COLOUR[r.wire] ?? COLOUR.supply, Math.max(1, Math.round(mm / 34)), dim, false));
+    const glow = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.min(1000, Math.max(30, Math.round(mm * 1.2))), wide + 0.0037, 8), new THREE.ShaderMaterial({ uniforms: m.material.uniforms, vertexShader: above, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+      fragmentShader: "uniform vec3 colour; uniform float on, along, len, dim; varying vec2 vAt; varying vec3 vN, vP; void main() { float mid = pow(abs(dot(normalize(vN), normalize(vP))), 3.0); float q = fract(vAt.x * len - along); gl_FragColor = vec4(colour * on * dim * mid * (0.22 + 0.7 * pow(q, 4.0) * (1.0 - smoothstep(0.93, 1.0, q))), 1.0); }" })); // the air round a lead that carries something
     glow.renderOrder = 6; glow.raycast = () => {}; m.add(glow);
     m.renderOrder = 6; m.raycast = () => {}; m.matrixAutoUpdate = false; m.matrix.copy(r.frame); r.node.add(m);
     return { ...r, mesh: m, u: m.material.uniforms, want: 0, speed: r.is === "data" ? 1.6 : 0.8 };

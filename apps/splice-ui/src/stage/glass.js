@@ -48,12 +48,12 @@ function thick({ lamp, dim, behind }) {
       vec4 w = modelMatrix * vec4(transformed, 1.0); vW = w.xyz; vN = mat3(modelMatrix) * objectNormal; vE = mat3(viewMatrix) * vN; vec4 e = viewMatrix * w; vZ = -e.z; gl_Position = projectionMatrix * e; }`,
     fragmentShader: `uniform sampler2D uBack; uniform vec2 uPx; uniform vec3 lamp; uniform float dim; varying float vCut, vZ; varying vec3 vN, vW, vE; ${STRIPS} ${PANES}
       void main() { vec3 V = normalize(vW - cameraPosition); vec3 n = normalize(vN); float c = clamp(1.0 + dot(n, V), 0.0, 1.0); vec3 r = reflect(V, n); float f = 0.045 + 0.955 * pow(c, 4.5);
-        vec2 at = gl_FragCoord.xy * uPx; vec2 o = normalize(vE).xy * vec2(uPx.x / uPx.y, 1.0) * -(0.30 + c + 1.2 * vCut) * 0.105 / vZ;
-        vec3 b = vec3(texture2D(uBack, at + o * 0.9).r, texture2D(uBack, at + o).g, texture2D(uBack, at + o * 1.12).b); b = mix(b, texture2D(uBack, at - o * 2.4).rgb, pow(c, 3.0) * 0.55);
+        vec2 at = gl_FragCoord.xy * uPx; vec2 o = normalize(vE).xy * vec2(uPx.x / uPx.y, 1.0) * -(0.07 + 0.45 * c + 1.4 * vCut) * 0.105 / vZ; // a thin wall hardly shifts what is behind it, its rounded edge does
+        vec3 b = vec3(texture2D(uBack, at + o * 0.9).r, texture2D(uBack, at + o).g, texture2D(uBack, at + o * 1.12).b); b = mix(b, texture2D(uBack, at - o * 2.4).rgb, pow(c, 3.0) * 0.55 * vCut);
         float sky = smoothstep(-0.1, 0.9, r.y); vec3 L = strips(r) + vec3(0.42, 0.50, 0.58) * sky * sky * 0.35; float side = 0.35 + 0.65 * max(0.0, dot(n, normalize(vec3(-0.55, 0.7, 0.45))));
         vec3 body = b * mix(vec3(0.985, 0.992, 1.0), vec3(0.80, 0.88, 0.93), min(1.0, 0.25 * vCut + c * c)) * (1.0 - 0.45 * pow(c, 3.0));
         vec3 edge = lamp * dim * vCut * side * (0.05 + 0.30 * pow(c, 1.5));
-        gl_FragColor = vec4(body + edge + (L * (0.10 + f + 0.25 * vCut * side) + panes(r) * (0.13 + f)) * dim, 1.0); }` });
+        gl_FragColor = vec4(body + edge + (L * (0.10 + f + 0.25 * vCut * side) + panes(r) * (0.045 + f)) * dim, 1.0); }` });
 }
 /** Coloured liquid behind clear walls: lit through, darker where one looks along it, a bright line at its surface. */
 export function liquid({ dim }, colour) {

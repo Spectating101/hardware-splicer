@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import engine from "./law.engine.json";
-import { atVolts, axisOf } from "./law.js";
+import { atVolts, axisOf, heatAt } from "./law.js";
 import { at } from "./run.js";
 
 describe("the stage's law is the engine's", () => {
@@ -28,4 +28,7 @@ describe("what a person does with it", () => {
   });
   it("runs back when the wires are swapped, and stands at the other end", () => { const axis = run(axisOf(law), 3, { volts: 12 }); expect([axis.x, axis.state]).toEqual([323, "end"]); run(axis, 3, { volts: -12 }); expect([axis.x, axis.state]).toEqual([0, "end"]); });
   it("does nothing below its first volt and nothing above the last one the map allows", () => { const axis = run(axisOf(law), 1, { volts: 0.4 }); expect([axis.x, axis.state]).toEqual([0, "still"]); run(axis, 1, { volts: 30 }); expect([axis.x, axis.state, axis.amps]).toEqual([0, "refused", 0]); });
+  it("turns volts into the heat HS warns of: 5 to 7 W at 12 V, four times that at 24 V", () => {
+    const law = { ohm: [19.7, 28.8] }; expect(heatAt(law, 12).map(Math.round)).toEqual([5, 7]); expect(heatAt(law, 24).map(Math.round)).toEqual([20, 29]);
+  });
 });

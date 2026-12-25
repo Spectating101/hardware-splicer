@@ -45,14 +45,15 @@ export function roomOf(el) {
   const rim = new THREE.SpotLight(0x9cc0ff, 1, 60, 0.5, 0.9, 1.6);
   const hand = new THREE.SpotLight(0xffffff, 0, 14, 0.8, 0.9, 1.3); // only for what has been taken out
   const fill = new THREE.HemisphereLight(0xdce8f6, 0x3a3f46, 1); // so that the inside is seen, not only its edges
-  scene.add(key, key.target, rim, rim.target, hand, hand.target, fill);
+  const warm = new THREE.PointLight(0xffc48a, 1, 9, 1.4); // in the works, and with what moves there: the eye goes where something is done
+  scene.add(warm, key, key.target, rim, rim.target, hand, hand.target, fill);
   const world = new THREE.Group(); scene.add(world); // all that stands there; upside down for a moment, it is its own picture in the floor
   const glossy = soft ? null : { uMirror: { value: null }, uSize: { value: new THREE.Vector2(1, 1) } }; const floor = floorOf(glossy); scene.add(floor); const below = soft ? null : new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }); if (glossy) glossy.uMirror.value = below.texture;
   const behind = soft ? null : { uBack: { value: null }, uPx: { value: new THREE.Vector2(1, 1) } }; // what lies behind the near walls of glass
-  renderer.toneMapping = soft ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping; renderer.toneMappingExposure = 0.86;
+  renderer.toneMapping = soft ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping; renderer.toneMappingExposure = 1.12;
   const picture = soft ? null : new Picture(renderer, scene, camera, behind, { film: 1, corner: 0.5, samples: 4, glow: [0.5, 0.6, 1.25] }); const average = soft ? gatherer(renderer) : null;
 
-  let going = null; let quiet = 0; let wide = 4; let shade = 1; let lamps = [1, 1]; const home = new THREE.Vector3(); const seen = { p: new THREE.Vector3(), was: new THREE.Vector3(9, 9, 9), eye: new THREE.Vector3() }; const spare = { x: 0, y: 0 }; let touched = false; let jitter = 0; let late = 16;
+  let going = null; let quiet = 0; let wide = 4; let shade = 1; let lamps = [1, 1, 1]; const home = new THREE.Vector3(); const seen = { p: new THREE.Vector3(), was: new THREE.Vector3(9, 9, 9), eye: new THREE.Vector3() }; const spare = { x: 0, y: 0 }; let touched = false; let jitter = 0; let late = 16;
   const low = () => spare.y; const size = () => { const [w, h] = [el.clientWidth || 1, el.clientHeight || 1]; quiet = 0; renderer.setSize(w, h); picture?.fine(w * h * ratio * ratio < 1.05e6 ? 4 : 0); picture?.size(w, h, ratio, low()); below?.setSize(Math.ceil((w * ratio) / 3), Math.ceil((h * ratio) / 3)); glossy?.uSize.value.set(w * ratio, h * ratio); camera.aspect = w / h; camera.setViewOffset(w, h, 0, low(), w, h); camera.updateProjectionMatrix(); };
   const mirror = () => { world.scale.y = -1; floor.visible = false; const at = scene.background; scene.background = null; renderer.setRenderTarget(below); renderer.setClearColor(0, 1); renderer.clear(); renderer.render(scene, camera); renderer.setRenderTarget(null); scene.background = at; floor.visible = true; world.scale.y = 1; world.updateMatrixWorld(true); };
   const watch = new ResizeObserver(size); watch.observe(el); size();
@@ -60,15 +61,17 @@ export function roomOf(el) {
   const shift = () => { const p = seen.p.copy(controls.target).project(camera); const d = Math.hypot(p.x - seen.was.x, p.y - seen.was.y) * el.clientWidth * ratio * 0.5 + camera.position.distanceTo(seen.eye) * 160; seen.was.copy(p); seen.eye.copy(camera.position); return d; };
   return {
     renderer, scene, camera, controls, lamp, dim, soft, picture, el, behind, world,
-    /** The lamps and the shadow are set for what stands there: ``box`` in units of the room. */
-    light(box) {
+    /** The lamps and the shadow are set for what stands there: ``box`` in units of the room, ``inside``: the largest thing, which has the warm lamp in it. */
+    light(box, inside = box) {
       const c = box.getCenter(home); const r = box.getSize(new THREE.Vector3()).length() / 2; wide = r; const k = r * r;
-      key.position.set(c.x - r * 1.5, r * 3.1, c.z + r * 1.7); key.target.position.copy(c); key.shadow.camera.near = r; key.shadow.camera.far = r * 7; key.angle = 0.44; key.shadow.camera.updateProjectionMatrix();
+      key.position.set(c.x - r * 2.3, r * 2.7, c.z + r * 0.7); key.target.position.copy(c); key.shadow.camera.near = r; key.shadow.camera.far = r * 7; key.angle = 0.44; key.shadow.camera.updateProjectionMatrix();
       rim.position.set(c.x + r * 1.5, r * 1.9, c.z - r * 2.2); rim.target.position.copy(c);
-      lamps = [25 * k ** 0.8, 12 * k ** 0.8]; this.shade(1);
+      { const m = inside.getCenter(new THREE.Vector3()); const s = inside.getSize(new THREE.Vector3()); const big = s.length() / 5.6; warm.position.set(m.x, inside.min.y + s.y * 0.58, m.z + s.z * 0.06); warm.distance = 3.2 * big; lamps = [19 * k ** 0.8, 44 * k ** 0.8, 9 * big ** 1.6]; } this.shade(1);
     },
     /** How bright everything is that has not been taken out: 1 as it stands, less while a part hangs in front. */
-    shade(k) { shade = k; dim.value = 0.2 + 0.8 * k; key.intensity = lamps[0] * (0.05 + 0.95 * k); rim.intensity = lamps[1] * (0.35 + 0.65 * k); scene.environmentIntensity = 0.34 + 0.96 * k; fill.intensity = 0.04 + 0.56 * k; },
+    shade(k) { shade = k; dim.value = 0.2 + 0.8 * k; key.intensity = lamps[0] * (0.05 + 0.95 * k); rim.intensity = lamps[1] * (0.35 + 0.65 * k); warm.intensity = lamps[2] * k; scene.environmentIntensity = 0.34 + 0.42 * k; fill.intensity = 0.03 + 0.09 * k; },
+    /** The warm lamp goes with what works: ``at`` in the room. */
+    follow(at) { warm.position.copy(at); },
     /** What lies further away than ``far`` goes out of focus; ``much`` 0 to 1. */
     focus(far, much) { picture?.focus(far, much); },
     /** The light on what hangs in front. */

@@ -32,6 +32,7 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
   const files = await Promise.all(things.map((t) => t.file ?? loader.loadAsync(t.url)));
   const room = roomOf(el); const { scene } = room; let gone = false;
   const flare = new THREE.PointLight(0xffffff, 0, 3, 1.8); scene.add(flare); const glowing = halo(); const wanting = [0, 1].map(() => spark(scene, COLOUR.supply)); // where a part that hangs in front asks for power
+  const hot = spark(scene, COLOUR.refused); const cinder = new THREE.PointLight(0xff3014, 0, 2.4, 1.4); scene.add(cinder); // the heat of a coil that is held fast, also where a plate stands before it
   const all = files.map((gltf, i) => {
     const thing = readThing(gltf); const { root } = thing; const stand = new THREE.Group(); stand.scale.setScalar(SCALE); stand.add(root); room.world.add(stand); stand.updateMatrixWorld(true);
     thing.covers.forEach(({ mesh }) => glass(mesh, room)); thing.clear.forEach((m) => { m.material = clear(room, m.material.color?.getHex?.() ?? 0x9fb8cc); m.castShadow = false; m.renderOrder = 12; }); thing.liquids.forEach((m) => { m.material = liquid(room, m.material.color); m.castShadow = false; m.renderOrder = 10; });
@@ -50,8 +51,14 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
   const boxes = all.map((t) => new THREE.Box3().setFromObject(t.stand)); let x = 0; const whole = new THREE.Box3();
   all.forEach((t, i) => { const b = boxes[i]; b.getSize(t.size); t.stand.position.set(x - b.min.x, -b.min.y, -(b.min.z + b.max.z) / 2); x += t.size.x + 0.5; t.stand.updateMatrixWorld(true); whole.union(b.setFromObject(t.stand)); });
   const middle = whole.getCenter(new THREE.Vector3()).x; all.forEach((t) => { t.stand.position.x -= middle; t.stand.updateMatrixWorld(true); }); whole.min.x -= middle; whole.max.x -= middle;
-  room.light(whole);
+  { const big = [...all].sort((a, b) => b.size.length() - a.size.length())[0]; room.light(whole, new THREE.Box3().setFromObject(big.stand)); }
 
+  // what goes the longest way in the largest thing: the lamp goes with it
+  const works = (() => {
+    let best = null; const t = [...all].sort((a, b) => b.size.length() - a.size.length())[0];
+    for (const { clip } of t.thing.clips) for (const k of clip.tracks) if (k.name.endsWith(".position")) { const node = t.thing.root.getObjectByName(k.name.slice(0, -9)); if (!node) continue; const b = new THREE.Box3(); for (let i = 0; i < k.values.length; i += 3) b.expandByPoint(new THREE.Vector3(k.values[i], k.values[i + 1], k.values[i + 2])); const long = b.getSize(new THREE.Vector3()).length(); const body = new THREE.Box3().setFromObject(node); if (!body.isEmpty() && (!best || long > best.long)) best = { long, node, t, off: body.getCenter(new THREE.Vector3()).setY(body.max.y + 0.25).setZ(body.max.z + 0.35).sub(node.getWorldPosition(new THREE.Vector3())) }; }
+    return best;
+  })();
   let playing = null; // what HS worked out for the part that hangs in front: {run, since}
   let held = null; let lead = null; let over = null; let running = true; let cased = true; let wasStill = false; const solid = all.flatMap((t) => { const got = []; t.stand.traverse((o) => { if (!o.isMesh || o.renderOrder === 6) return; o.geometry.boundingBox ?? o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; for (let i = 0; i < 8; i += 1) got.push(new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(o.matrixWorld)); }); return got; });
   const see = (dir, fill) => room.seeing(whole, dir, fill, solid); const eye = () => see(HOME);
@@ -172,8 +179,10 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
       for (const w of t.leads) w.want = (w.is === "supply" ? lit(w.from ?? w.part) && lit(w.to ?? w.part) : is(w.from ?? w.part) && is(w.to ?? w.part) && is(w.part)) && !(out.size && mine && !out.has(w.part)) ? drawnLoad(t, w) : mine && out.has(w.part) && carries && w.is !== "data" ? Math.min(2, 0.3 + (does?.current ?? 0) * 2.6) : 0; flow(t.leads, dt); moving ||= t.leads.some((w) => w.u.on.value > 0.01);
     }
     if (shining) { shining.mesh.geometry.boundingBox ?? shining.mesh.geometry.computeBoundingBox(); shining.mesh.geometry.boundingBox.getCenter(ember.position).applyMatrix4(shining.mesh.matrixWorld); ember.position.y -= 0.12; ember.distance = whole.max.y * 1.7; ember.intensity = 0.6 * shining.at * room.shaded; }
+    if (works && held?.t !== works.t) room.follow(works.node.getWorldPosition(ember.up.clone()).add(works.off));
     if (held) hang(dt, now); else if (room.shaded < 1) room.shade(Math.min(1, room.shaded + dt * 1.6));
     { const open = held && !held.leaving ? held.part.contacts.filter((c) => c.needs) : []; wanting.forEach((s, i) => { const c = open[i]; const seen = Boolean(c) && held.k > 0.8 && !(lead?.line.there); s.visible = seen; if (seen) { s.position.copy(place(c).at); s.scale.setScalar((0.17 + 0.03 * Math.sin(now / 260)) * smooth((held.k - 0.8) * 5)); } }); }
+    { const heat = held?.warm.length ? held.heat ?? 0 : 0; hot.visible = heat > 0.02; cinder.intensity = 5 * heat * heat; if (hot.visible) { const b = new THREE.Box3(); held.part.warm.forEach((m) => b.expandByObject(m)); b.getCenter(hot.position); cinder.position.copy(hot.position); const s = b.getSize(new THREE.Vector3()).length(); hot.scale.setScalar(s * 1.5); hot.material.opacity = 0.6 * heat * heat; } }
     if (lead) { const [a, b] = [place(lead.a), place(lead.b)]; lead.line.step(dt, a, b, does?.current ?? null); }
     { const p = touched && (!held || held.k > 0.95) ? touched : null; if (p) p.node.updateWorldMatrix(true, false); meter.step(dt, p?.pins.map((x) => x.at.clone().applyMatrix4(p.node.matrixWorld)) ?? null, right, front.clone().negate()); if (p) moving = true; }
     ear.hear({ share: does?.state === "runs" && playing?.axis ? Math.abs(playing.axis.v) / playing.run.law.mm_s : 0, amps: running ? does?.current ?? 0 : 0 });
