@@ -31,7 +31,7 @@
 .gs-says strong[data-state="held"], .gs-says strong[data-state="still"] { color: #ffb163; } .gs-do i { font-style: normal; color: #ff8a7d; }
 .gs-says details.gs-before { grid-column: 1 / -1; margin-top: 5px; color: #dfe6ee; font-size: 12px; } .gs-before b { color: #ffb163; } .gs-before ol { max-height: 30vh; overflow: auto; margin: 6px 0 0; padding-left: 20px; } .gs-before li { margin-bottom: 4px; } .gs-before li span { color: #94a1ae; } .gs-before a { margin-left: 6px; color: #a9c8ea; }
 .gs-do { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .gs[data-held] .gs-do { padding-right: 390px; } /* the bar stands there */
-.gs[data-held] .gs-true { display: none; }
+:is(.gs[data-held], .gs:has(.is-chosen)) .gs-true { display: none; }
 /* the finished whole has the window, its words a few lines of it */
 .gs-says.is-whole { padding: 20px 24px 12px; } .is-whole > [role="status"] { display: flex; flex-wrap: wrap; gap: 0 22px; max-width: none; } .gs-says.is-whole p { flex: 0 0 100%; font-size: 15px; } .gs-says.is-whole .gs-care { font-size: 13px; } .gs-says.is-whole p em { margin-left: 14px; color: #ffb163; font-size: 13px; font-style: normal; } .is-whole details[open] { flex-basis: 100%; } .is-whole .gs-run ul { margin: 0; padding: 0; } .is-whole :is(.gs-run, .gs-hands) { margin-top: 5px; } .hs-bench .is-whole .gs-hands input { width: 150px; }
 .hs-bench .gs button { border: 0; border-radius: 6px; padding: 6px 11px; background: rgb(255 255 255 / 0.09); color: #dfe6ee; font: inherit; cursor: pointer; white-space: nowrap; }
