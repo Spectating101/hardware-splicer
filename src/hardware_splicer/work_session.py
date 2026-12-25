@@ -563,14 +563,13 @@ class Session:
             stopped, why, ok = self.state == "stopping", self.why_ended or why, ok and not self.why_ended  # what HS ended it for counts, whatever its last line said
             for step in list(self.doing):
                 self.tell("agent", "did", "Cut off" if stopped else "", id=step, ok=not stopped, seconds=round(time.time() - self.doing.pop(step)[0], 1))
+            first = self.meta.get("first") == "open" and ok and not stopped
+            if first:
+                self.meta["first"] = "asked"  # before it rests: whoever sees that it is over sees the question too
             self.state, self.why_ended, self.quiet_since = "resting", "", time.time()
             self.tell("hs", "state", why if stopped or why else f"{plug.label} has finished; it is your turn.", state="stopped" if stopped or not ok else "resting")
             self.meta["sessions"][plug.id]["seen"] = min(self.between) - 1 if stopped and self.between else self.events[-1]["n"]
             self.save()
-            first = self.meta.get("first") == "open" and ok and not stopped
-            if first:
-                self.meta["first"] = "asked"
-                self.save()
             touched, items, self.waiting = self.touched and not first, self.waiting, []
             if items and not stopped:
                 self._begin(plug, self.model, items)
