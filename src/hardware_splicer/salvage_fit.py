@@ -15,6 +15,8 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
+from urllib.error import HTTPError
 from urllib.request import urlopen
 
 from .integrations import mesh2cad
@@ -432,8 +434,7 @@ def _geometry_for(record, dest):
             dest.write_bytes(data)
             return dest
     # The URL is from the shipped catalogue, never an arbitrary agent declaration.
-    with urlopen(url, timeout=20) as response:
-        data = response.read(50_000_001)
+    data = _fetched(url)
     if len(data) > 50_000_000 or hashlib.sha256(data).hexdigest() != expected:
         raise ValueError("geometry hash mismatch or size limit exceeded")
     try:
@@ -445,6 +446,22 @@ def _geometry_for(record, dest):
         pass  # a cache that cannot be written only costs the next check a download
     dest.write_bytes(data)
     return dest
+
+
+RETRY_AFTER_S = (1.0, 4.0)
+
+
+def _fetched(url: str) -> bytes:
+    """The file from its maker's page. A server that is busy for a moment is asked again; one that says no is not."""
+    for wait in (*RETRY_AFTER_S, None):
+        try:
+            with urlopen(url, timeout=20) as response:
+                return response.read(50_000_001)
+        except OSError as exc:
+            if wait is None or isinstance(exc, HTTPError) and exc.code < 500 and exc.code != 429:
+                raise
+            time.sleep(wait)
+    raise AssertionError("unreachable")
 
 
 def _geometry_cache() -> Path:
