@@ -269,3 +269,33 @@ def test_a_sum_without_delivery_says_so():
     assert kept_projects.cost([row("Motor", 71), row("Delivery from nine sellers", 540)])["delivery_ntd"] == 540
     assert kept_projects.cost([row("Motor", 71), row("Two parcels from two sellers", 140)])["delivery_ntd"] == 140
     assert kept_projects.cost([row("Motor", 71), row("What the post takes", 60, delivery=True)])["delivery_ntd"] == 60
+
+
+def _job(folder, tests="raise SystemExit('never run from here')\n"):
+    """The lamp as a job of HS: its design one folder further in, and beside it what HS asked, tested and read."""
+    for rel, said in {"design/machine.json": '{"bom": []}', "design/cad/lamp.parts.json": '{"parts": []}', "design/stage.glb": "glb", "design/.view/seen.glb": "no", "acceptance.py": tests, "function_spec.json": '{"rules": []}', "rules.json": "{}",
+                      "price_answers.json": "{}", "owned.json": '{"things": []}', "playback.json": "{}", "reviews/R1/review.json": "{}", "reviews/R1/pack/big.txt": "no", "job_log.jsonl": "{}"}.items():
+        (folder / rel).parent.mkdir(parents=True, exist_ok=True)
+        (folder / rel).write_text(said)
+    return folder
+
+
+def test_keeping_a_job_takes_its_tests_rules_answers_readings_and_run(client, folder):
+    first = kept_projects.keep(_job(folder))
+    home = Path(first["job_dir"])
+    assert kept_projects.beside(home) == ["acceptance.py", "function_spec.json", "rules.json", "price_answers.json", "owned.json", "playback.json", "reviews/R1/review.json"]
+    assert {"design/machine.json", "design/cad/lamp.parts.json", "design/stage.glb"} <= {p.relative_to(home / "design").as_posix() for p in (home / "design").rglob("*") if p.is_file()}
+    assert not list(home.rglob("seen.glb")) and not list(home.rglob("big.txt")) and not list(home.rglob("scratch.txt"))
+    assert kept_projects.keep(folder)["unchanged"] and len(kept_projects.kept()) == 1
+    (folder / "rules.json").write_text('{"main_job": "light"}')
+    assert kept_projects.keep(folder)["version"] == 2  # the same design with other rules is not the same project
+
+
+def test_a_version_kept_before_its_tests_were_kept_is_still_the_same_to_the_last_byte(client, folder):
+    old = kept_projects.keep(folder)
+    (Path(old["job_dir"]) / "playback.json").write_text("{}")  # laid beside it later
+    assert kept_projects.restore(old["id"]) == {**old, "unchanged": True}
+    second = kept_projects.keep(_job(folder))
+    assert second["version"] == 2 and builds.receipts().get(old["id"])["digest"] == old["digest"]
+    back = kept_projects.restore(old["id"])
+    assert back["version"] == 3 and kept_projects.beside(Path(back["job_dir"])) == ["playback.json"]

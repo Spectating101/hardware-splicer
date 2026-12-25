@@ -15,7 +15,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from . import behaviour_checks as bc, coil_steps, rule_timeline, signal_paths
+from . import behaviour_checks as bc, coil_steps, design_papers, rule_timeline, signal_paths
 
 SCHEMA = "hs.playback.v1"
 FILE = "playback.json"
@@ -267,16 +267,10 @@ def make(spec: dict[str, Any], design: Path, mj: dict[str, Any]) -> dict[str, An
                               "other": [{"what": str(n.get("quote") or ""), "why": str(n.get("why") or "")} for n in report.get("not_checked") or [] if n.get("kind") != "rule"] + [{"what": "bodies", "why": o} for o in odd]}}
 
 
-def _design(folder: Path) -> Path:
-    """Where the design lies: a project brought into the app has it one folder further in."""
-    inner = Path(folder) / "design/design"
-    return inner if (inner / "machine.json").is_file() else Path(folder) / "design"
-
-
 def home_of(folder: Path) -> tuple[dict[str, Any], Path, dict[str, Any]]:
     """(rules, design folder, machine.json) of a job folder."""
     folder = Path(folder)
-    design = _design(folder)
+    design = design_papers.home(folder)
     try:
         spec, mj = json.loads((folder / "function_spec.json").read_text(encoding="utf-8")), json.loads((design / "machine.json").read_text(encoding="utf-8"))
     except OSError as exc:
@@ -302,7 +296,7 @@ def kept(folder: Path) -> dict[str, Any] | None:
     if not isinstance(got, dict) or got.get("schema") != SCHEMA:
         raise ValueError(f"{FILE} is not of the form {SCHEMA}")
     spec_at = Path(folder) / "function_spec.json"
-    now = made_from(_design(Path(folder)), json.loads(spec_at.read_text(encoding="utf-8")) if spec_at.is_file() else {})
+    now = made_from(design_papers.home(folder), json.loads(spec_at.read_text(encoding="utf-8")) if spec_at.is_file() else {})
     then = got.get("made_from") or {}
     if not spec_at.is_file():  # a project kept without its rules: the design and its firmware are what can be compared
         now["rules"] = then.get("rules")
