@@ -79,11 +79,12 @@ function Open({ open, links }) {
 function KeptOverview({ build, project, files, links, onPanel, onAgain }) {
   const { worked, failed, open } = tally(project.tests);
   const at = nextStep(project.steps, readDone(project.slug ?? build.id));
+  const papers = files.filter((f) => f.kind === "document").length; // as Files lists them
   const goes = [
     project.parts.length > 0 && ["parts", "Parts and cost", `${count(project.parts.length, "part")}, ${project.cost.at_least ? "at least " : ""}${ntd(project.cost.total_ntd)}${noDelivery(project) ? " without delivery" : ""}`],
     project.steps.length > 0 && ["steps", "Build steps", at === 0 ? count(project.steps.length, "step") : at >= project.steps.length ? `All ${project.steps.length} done` : `${project.steps.length} steps, next: ${project.steps[at].title}`],
     ["tests", "Tests", project.tests.length ? [worked && `${worked} ${worked === 1 ? "checks" : "check"} out`, failed && `${failed} ${failed === 1 ? "does" : "do"} not`, open && `${open} not tested`].filter(Boolean).join(", ") : "Nothing tested"],
-    ["files", "Files", `${count(files.length, "file")}${project.docs.length ? `, ${project.docs.length === 1 ? "1 document" : `${project.docs.length} documents`} to read` : ""}`],
+    ["files", "Files", `${count(files.length, "file")}${papers ? `, ${count(papers, "document")} to read` : ""}`],
   ].filter(Boolean);
   const have = build.request?.have ?? [];
   return (

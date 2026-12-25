@@ -190,7 +190,7 @@ def _points(state: dict[str, Any], reading: dict[str, Any] | None = None) -> lis
 
     last = ((with_last_tests(state) if holder is job else {"result": {"result": _json(holder / "suite.json").get("verdict")}}).get("result") or {}).get("result") or {}
     report = last.get("report") or {}
-    if not report.get("function") and state.get("stage") == "session" and (goal := " ".join(str((state.get("request") or {}).get("goal") or "").split())):
+    if not report.get("function") and state.get("stage") == "session" and bom and (goal := " ".join(str((state.get("request") or {}).get("goal") or "").split())):
         out.append(_set_aside(goal, joins))
     elif quote := main_job(report):
         out.append({"kind": "main_job", "blocks": False, "quote": quote, "says": f"its main job, \"{quote}\", was not tested", "next": "Try its main job on the bench before you rely on it."})

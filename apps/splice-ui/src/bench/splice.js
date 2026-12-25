@@ -193,6 +193,9 @@ export function faultsOf({ build, made, splice = {}, model, check, wiring, judge
   if (made.project) {
     for (const t of made.project.tests) if (t.result === "failed") put(t.says, "A test of the design", true, { step: "tests" });
     for (const o of build.open_points ?? []) if (o.kind === "papers") put(o.says.replace(/^./, (c) => c.toUpperCase()), "Papers that are gone", true, { step: "open", instead: o.next });
+    const over = made.project.budget_ntd ? made.project.cost.total_ntd - made.project.budget_ntd : 0;
+    // over the budget is something to settle, here as under Checks; a page with its own list names it itself among what is open
+    if (over > 0 && (made.parts?.bill || !made.project.open.some((o) => o.blocks))) put(`It costs NT$${made.project.cost.total_ntd.toLocaleString("en-US")}${made.project.cost.delivery_ntd ? " with delivery" : ""}, NT$${over.toLocaleString("en-US")} over your budget`, "Settle before you buy", true, { step: "parts", instead: "Decide whether it is worth that, or have it made cheaper." });
     for (const o of made.project.open) put(o.says, o.blocks ? "Settle before you build" : "Can wait", Boolean(o.blocks), { waits: !o.blocks, step: "open" });
   } else {
     for (const g of obstacles([...(made.failures ?? []), ...(made.gate_problems ?? []).map((f) => (typeof f === "string" ? f : JSON.stringify(f)))])) for (const x of g.items) put(x.name ? `${x.name}: ${x.says}` : x.says, "HS's tests", true, { step: "tests" });
@@ -202,7 +205,7 @@ export function faultsOf({ build, made, splice = {}, model, check, wiring, judge
     if (read.length) for (const o of read) put(o.says, "Second reader", true, { step: "tests", more: o.more, lines: o.parts });
     else if (build.reading?.known > 0) put(build.reading.says, "Second reader", true, { step: "tests" });
     else if (review?.blocking > 0) put(`The second reader found ${review.blocking} ${review.blocking === 1 ? "problem" : "problems"} that ${review.blocking === 1 ? "stops" : "stop"} it.`, "Second reader", true, { step: "tests" });
-    for (const o of build.open_points ?? []) if (o.kind !== "fault") put(o.says.replace(/^./, (c) => c.toUpperCase()), o.first ? "What you asked for" : "Settle before you buy", Boolean(o.blocks || o.first), { lines: o.parts, first: Boolean(o.first), step: "tests", instead: o.next, name: o.part, lost: o.kind === "papers" && Boolean(build.reading?.lost) });
+    for (const o of build.open_points ?? []) if (o.kind !== "fault") put(o.says.replace(/^./, (c) => c.toUpperCase()), o.first ? "What you asked for" : "Settle before you buy", Boolean(o.blocks || o.first || o.kind === "budget"), { lines: o.parts, first: Boolean(o.first), step: "tests", instead: o.next, name: o.part, lost: o.kind === "papers" && Boolean(build.reading?.lost) });
     for (const n of made.not_tested ?? []) put(inWords(`${n.quote}: ${n.why}`, model.listed), "Not tested", false, { waits: true, step: "tests" });
   }
   for (const w of wiring?.rows ?? []) put(w.says.replace(/^./, (c) => c.toUpperCase()), "Wiring, by the makers' figures", w.level === "wrong", { step: "checks", more: w.why, instead: w.do, gets: w.gets, stands: w.stands, unit: w.unit, source: w.from, lines: w.at.filter((x) => x.line != null).map((x) => ({ index: x.line, part_number: x.number })) });
@@ -231,19 +234,30 @@ export function stepsOf({ steps = [], splice = {}, model }) {
 
 const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
 
+const SETTLED = ["fits", "refused", "reckoned", "drawn"];
+/** How many joins somebody still has to look at: a need that nothing meets yet, or a join nobody can vouch for. */
+export const joinsOpen = (joins) => joins.filter((j) => !SETTLED.includes(j.state)).length;
+
+/** Where the joins stand, in the one form that every place on the page uses. */
+export function joinsSay(joins) {
+  const n = (...states) => joins.filter((j) => states.includes(j.state)).length;
+  const needs = n("open", "missing"), unsure = joinsOpen(joins) - needs;
+  if (!joins.length) return "not looked at";
+  if (n("refused")) return `${n("refused")} refused, ${joins.length} in all`;
+  if (needs || unsure) return [needs && `${many(needs, "need")} still open`, unsure && `${many(unsure, "join")} to be checked`].filter(Boolean).join(", ");
+  return n("drawn") ? `${joins.length}, none measured` : n("reckoned") ? `${joins.length} hold by figures` : `${joins.length}, all fit`;
+}
+
 /** The five steps with their true state. "done" is only said of what somebody did; nothing here makes a design more ready than it is. */
 export function pathOf({ made, model, faults, joins = [], stepCount = 0, stepsDone = 0, check }) {
   const unknown = model.devices.filter((d) => !d.map).length;
   const stops = faults.filter((f) => f.stops);
   const parts = model.listed.length;
   const bad = joins.filter((j) => j.state === "refused").length;
-  const reckoned = joins.filter((j) => j.state === "reckoned").length; // the sums hold; nobody has measured
-  const unsure = joins.filter((j) => !["fits", "refused", "reckoned", "drawn"].includes(j.state)).length;
-  const drawnJoins = joins.filter((j) => j.state === "drawn").length; // the model shows them; nobody has measured
   const drawn = made.files?.some((f) => f.shows);
   return [
     { key: "have", name: "What I have", state: !model.devices.length ? "none" : unknown ? "open" : "done", says: !model.devices.length ? "nothing named" : `${many(model.devices.length, "thing")}${unknown ? `, ${unknown} without a map` : ""}` },
-    { key: "joins", name: "Joins", state: !joins.length ? "none" : bad ? "fault" : unsure || reckoned || drawnJoins ? "open" : "done", says: !joins.length ? "not looked at" : bad ? `${bad} refused, ${joins.length} in all` : unsure ? `${many(unsure, "join")} to be checked` : drawnJoins ? `${joins.length}, none measured` : reckoned ? `${joins.length} hold by figures` : `${joins.length}, all fit` },
+    { key: "joins", name: "Joins", state: !joins.length ? "none" : bad ? "fault" : joins.some((j) => j.state !== "fits") ? "open" : "done", says: joinsSay(joins) },
     { key: "design", name: "Design", state: !parts ? "none" : drawn && !stops.length ? "done" : "open", says: parts ? `${many(parts, "part")}${drawn ? stops.length ? ", not settled" : "" : ", not drawn"}` : "nothing yet" },
     { key: "checks", name: "Checks", state: stops.length ? "fault" : check && !check.wrong?.length && check.read_by ? "done" : parts ? "open" : "none", says: stops.length ? `${stops.length} to settle` : check ? "nothing found" : parts ? "nothing to settle" : "not looked at" },
     { key: "build", name: "Build and change", state: stepCount && stepsDone >= stepCount ? "done" : stepsDone ? "open" : "none", says: stepCount ? (stepsDone ? `${stepsDone} of ${stepCount} done` : `${many(stepCount, "step")}, none done`) : "no steps yet" },

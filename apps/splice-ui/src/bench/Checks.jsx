@@ -16,7 +16,7 @@ export function FaultList({ faults, chosen, onPick }) {
 /** One finding in full, with the parts it is about and what to do. */
 export function FaultSheet({ fault, model, onPick, onClose, onPanel }) {
   const on = fault.on.map((k) => model.devices.find((d) => d.key === k) ?? model.parts.find((p) => p.key === k)).filter(Boolean);
-  const place = { open: ["overview", "All open points"], buy: ["buy", "The check before I buy"], tests: ["tests", "All tests and reviews"] }[fault.step];
+  const place = { open: ["overview", "All open points"], buy: ["buy", "The check before I buy"], tests: ["tests", "All tests and reviews"], parts: ["parts", "Parts and cost"] }[fault.step];
   return (
     <div className="dk-sheet" data-testid="fault-sheet">
       <header className="dk-sheet-head"><i className={`dk-flag${fault.stops ? " is-stop" : ""}`} aria-hidden="true">{fault.stops ? "!" : "?"}</i><div><h2>{fault.stops ? "To settle before you buy or build" : "Open, and can wait"}</h2><p>{fault.by}</p></div><button type="button" className="wb-btn" aria-label="Close" onClick={onClose}><Icon name="close" size={14} /></button></header>
@@ -26,7 +26,7 @@ export function FaultSheet({ fault, model, onPick, onClose, onPanel }) {
         {fault.more && <Markdown text={fault.more} />}{fault.what && <p>{fault.what}</p>}
         {fault.instead && <section><h3>What to do</h3><p>{fault.instead}</p></section>}
         {fault.first && <button type="button" className="bd-link" onClick={() => onPanel("joins")}>See the joins and HS&apos;s sum</button>}
-        {!(fault.first && !on.length) && <section><h3>It is about</h3>{on.length ? <ul className="dk-plain">{on.map((x) => <li key={x.key}><button type="button" className="bd-link" onClick={() => onPick(x.key)}>{x.name}</button></li>)}</ul> : <p>It does not say which part.</p>}</section>}
+        {(on.length > 0 || !fault.first && fault.step !== "parts") && <section><h3>It is about</h3>{on.length ? <ul className="dk-plain">{on.map((x) => <li key={x.key}><button type="button" className="bd-link" onClick={() => onPick(x.key)}>{x.name}</button></li>)}</ul> : <p>It does not say which part.</p>}</section>}
         {fault.source && <p className="bd-quiet">{fault.source}</p>}
         {place && <button type="button" className="bd-link" onClick={() => onPanel(place[0])}>{place[1]}</button>}
       </div>
