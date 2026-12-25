@@ -1,6 +1,7 @@
 """The drawing kit a worker uses for a device inside and out (skills/inside_model): what it writes is what the 3D view reads."""
 import json
 import os
+import re
 import struct
 import subprocess
 from pathlib import Path
@@ -70,3 +71,35 @@ def test_the_skill_and_the_pieces_lie_where_a_worker_finds_them():
     for name in ("shield", "plug", "chip", "small_parts"):
         assert f"`parts.{name}`" in says and f"def {name}(" in kit
     assert "device-inside-model.md" in (ROOT / "skills/cad-and-pcb-workflow.md").read_text(encoding="utf-8")
+
+
+@needs_cad
+def test_a_body_may_say_what_glows_and_a_finished_model_can_be_told_more(tmp_path):
+    script = tmp_path / "glow.py"
+    script.write_text("""import sys; sys.path.insert(0, sys.argv[1])
+from kit import *; import kit
+unit("Chip", "Thinks", "assumed", 1, glow={"touches": ["Board"], "kind": "power"}); put("Chip", box(0, 0, 0, 4, 4, 1, 0), "black")
+export("a.glb", [(", a", np.eye(4), dict(UNITS))], {}, "One", extras={"says": "one"}); kit.told("a.glb", "b.glb", {"stage": "somewhere", "figures": {"v": {"is": 5, "from": "a test"}}})
+""", encoding="utf-8")
+    env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+    done = subprocess.run([str(CAD), "-B", str(script), str(ROOT / "skills/inside_model")], cwd=tmp_path, capture_output=True, text=True, timeout=240, env=env)
+    assert done.returncode == 0, done.stderr[-2000:]
+
+    def read(name):
+        raw = (tmp_path / name).read_bytes()
+        size = struct.unpack_from("<I", raw, 12)[0]
+        assert struct.unpack_from("<I", raw, 8)[0] == len(raw)
+        return json.loads(raw[20:20 + size]), raw[20 + size:]
+    (first, data), (told, same) = read("a.glb"), read("b.glb")
+    assert first["nodes"][0]["extras"]["glow"]["touches"] == ["Board, a"]
+    assert told["asset"]["extras"] == {"says": "one", "stage": "somewhere", "figures": {"v": {"is": 5, "from": "a test"}}}
+    assert data == same
+
+
+def test_the_skill_for_the_running_view_names_what_is_there():
+    says = (ROOT / "skills/running-view.md").read_text(encoding="utf-8")
+    kit = ROOT / "apps/splice-ui/src/running/kit"
+    assert all((kit / name).is_file() for name in re.findall(r"^- `(\w+\.js)`", says, re.M))
+    scenes = (kit.parent / "show.js").read_text(encoding="utf-8")
+    assert all(f'"{name}"' in scenes for name in ("test-box", "slim-deck", "flying-light"))
+    assert "running-view.md" in (ROOT / "skills/device-inside-model.md").read_text(encoding="utf-8")

@@ -23,9 +23,18 @@ Copy `inside_model/` into `design/cad/` so that the design can be drawn again wi
 7. **Write it out.** `export(path, groups, pictures, title, extras=...)`; the same body in two places is stored once. `step(path, groups)` for the STEP. If it lies open to be looked into, say how in `extras["inside"]` (`deck.py` shows a hinge: `turn`, `over`, `from`).
 8. **Look, beside the photograph.** Same size, same side, then once very near. Write down what gives yours away and mend the first three. What it was for the deck: corners of cables too sharp, colours too pure, print too large and too sparse, parts flat, holes cut through screw seats. Then look at it in HS: Inside, a click on a chip, a cable and the battery, Pull apart, the cut, and a phone's width.
 
+## Follow the photograph, do not strew
+
+What made the first board look false was not the drawing of its parts but where they lay: scattered evenly, by chance. On a real board they stand in rows and clusters round the chip they serve, with bare board between.
+- Count on the photograph how many parts lie on a square centimetre, at three places, and draw as many there.
+- Read the places of everything above 1 mm off the straightened photograph (`lot(..., down=...)`), and strew only what is smaller, inside the outlines where it is seen.
+- Tracks run from a contact to a contact. A surface that mirrors (graphite, foil) gets fine lines, not wide waves: waves mirror as clouds.
+
 ## Limits
 
 - At most 6 MB and 300,000 triangles; `export` says when it is more. First fewer small parts, then a larger `tol`, then smaller pictures (10 to 30 points for a millimetre is enough).
 - An hour is enough for a device: half of it looking and measuring. The outside, the board, the battery, the plugs and cables first; the rest only if they are good.
 - Do not invent the inside of a thing nobody has opened. Draw its outside, and say that the inside is not known.
 - The model is a picture of what is known. It is no proof that a thing fits: that is measured on the STEP by HS.
+
+To show the finished thing working, go on with `running-view.md`.

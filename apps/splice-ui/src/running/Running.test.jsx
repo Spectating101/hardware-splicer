@@ -37,6 +37,21 @@ describe("a design that runs", () => {
   });
 });
 
+describe("a scene that acts by itself", () => {
+  it("brings its own words and keys, and needs no kept run", async () => {
+    const dispose = vi.fn(); show.mockImplementationOnce(async () => ({ alone: true, dispose })); const ask = vi.fn();
+    await act(async () => { root.render(<Running url="/m_live.glb" ask={ask} title="Slim deck" onClose={close} />); });
+    await vi.waitFor(() => { if (!host.querySelector(".rn[data-alone]")) throw new Error("not yet"); });
+    expect(show.mock.calls[0][1].ask).toBe(ask);
+    expect([".rn-bar", ".rn-true"].map((c) => host.querySelector(c))).toEqual([null, null]);
+    expect(host.querySelector(".rn-read").hidden).toBe(true);
+    await act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key: " " })); window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); });
+    expect(close).toHaveBeenCalledOnce();
+    await act(async () => root.render(null));
+    expect(dispose).toHaveBeenCalled();
+  });
+});
+
 describe("the names of runs nobody has worded", () => {
   it("are what is tried, not what is asked each time", () => {
     expect(["When cat near: pump is on", "When depth is below 2 cm: pump is off"].map(titleOf)).toEqual(["Cat near", "Depth is below 2 cm"]);
