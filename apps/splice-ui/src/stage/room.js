@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { gatherer, shiftOf } from "../bench/gather.js";
 import { drawnBySoftware } from "../bench/studio.js";
+import { paceOf } from "./pace.js";
 import { Picture } from "./picture.js";
 
 export const SCALE = 10;
@@ -53,8 +54,8 @@ export function roomOf(el) {
   renderer.toneMapping = soft ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping; renderer.toneMappingExposure = 1.3;
   const picture = soft ? null : new Picture(renderer, scene, camera, behind, { film: 1, corner: 0.5, samples: 4, glow: [0.5, 0.6, 1.25] }); const average = soft ? gatherer(renderer) : null;
 
-  let going = null; let quiet = 0; let wide = 4; let shade = 1; let lamps = [1, 1, 1]; const home = new THREE.Vector3(); const seen = { p: new THREE.Vector3(), was: new THREE.Vector3(9, 9, 9), eye: new THREE.Vector3() }; const spare = { x: 0, y: 0 }; let touched = false; let jitter = 0; let late = 16;
-  const low = () => spare.y; const size = () => { const [w, h] = [el.clientWidth || 1, el.clientHeight || 1]; quiet = 0; renderer.setSize(w, h); picture?.fine(w * h * ratio * ratio < 1.05e6 ? 4 : 0); picture?.size(w, h, ratio, low()); below?.setSize(Math.ceil((w * ratio) / 3), Math.ceil((h * ratio) / 3)); glossy?.uSize.value.set(w * ratio, h * ratio); camera.aspect = w / h; camera.setViewOffset(w, h, 0, low(), w, h); camera.updateProjectionMatrix(); };
+  let going = null; let quiet = 0; let wide = 4; let shade = 1; let lamps = [1, 1, 1]; const home = new THREE.Vector3(); const seen = { p: new THREE.Vector3(), was: new THREE.Vector3(9, 9, 9), eye: new THREE.Vector3() }; const spare = { x: 0, y: 0 }; let touched = false; let jitter = 0; let late = 16; const pace = paceOf();
+  const low = () => spare.y; const size = () => { const [w, h] = [el.clientWidth || 1, el.clientHeight || 1]; quiet = 0; renderer.setSize(w, h); picture?.fine(!pace.tier && w * h * ratio * ratio < 1.05e6 ? 4 : 0); picture?.spill(pace.tier ? 0.25 : 0.5); picture?.size(w, h, ratio, low()); below?.setSize(Math.ceil((w * ratio) / 3), Math.ceil((h * ratio) / 3)); glossy?.uSize.value.set(w * ratio, h * ratio); camera.aspect = w / h; camera.setViewOffset(w, h, 0, low(), w, h); camera.updateProjectionMatrix(); };
   const mirror = () => { world.scale.y = -1; floor.visible = false; const at = scene.background; scene.background = null; renderer.setRenderTarget(below); renderer.setClearColor(0, 1); renderer.clear(); renderer.render(scene, camera); renderer.setRenderTarget(null); scene.background = at; floor.visible = true; world.scale.y = 1; world.updateMatrixWorld(true); };
   const watch = new ResizeObserver(size); watch.observe(el); size();
   controls.addEventListener("start", () => { going = null; touched = true; });
@@ -101,13 +102,17 @@ export function roomOf(el) {
       controls.update(); const moved = shift(); quiet = still && !going && moved < 0.01 ? quiet + 1 : 0;
       // the lamp stands a little elsewhere each time: together the pictures make a wide soft lamp; shadow and mirror take turns, neither is missed for one picture
       if (picture) {
-        if (quiet < 50) { jitter = (jitter + 1) % 16; const [x, y] = shiftOf(jitter, 1); const p = key.position; const [px, pz] = [p.x, p.z]; p.x += x * wide * 0.16; p.z += y * wide * 0.16; late = late * 0.95 + dt * 50; if (quiet > 1 || (late > 34 ? jitter % 6 === 1 : jitter % 2 === 1)) mirror(); if (!(jitter % 2) || quiet > 1) renderer.shadowMap.needsUpdate = true; picture.paint(moved, quiet > 1, quick); p.x = px; p.z = pz; }
+        if (quiet < 2 && pace.took(dt)) size(); const [often, seldom] = [[2, 6], [4, 8], [8, 16]][pace.tier]; // how many pictures go by between two shadows, and two mirrorings
+        if (quiet < 50) { jitter = (jitter + 1) % 16; const [x, y] = shiftOf(jitter, 1); const p = key.position; const [px, pz] = [p.x, p.z]; p.x += x * wide * 0.16; p.z += y * wide * 0.16; late = late * 0.95 + dt * 50; if (quiet > 1 || jitter % (late > 34 ? seldom : often) === 1) mirror(); if (!(jitter % often) || quiet > 1) renderer.shadowMap.needsUpdate = true; picture.paint(moved, quiet > 1, quick); p.x = px; p.z = pz; }
         return;
       }
       if (quiet > 10) return; const n = Math.max(0, quiet - 1); const [w, h] = [el.clientWidth, el.clientHeight]; const [x, y] = shiftOf(n); renderer.shadowMap.needsUpdate = n === 0;
       camera.setViewOffset(w, h, x, low() + y, w, h); renderer.render(scene, camera); average.add(n); average.show(); camera.setViewOffset(w, h, 0, low(), w, h);
     },
     where(v) { const p = v.clone().project(camera); return [((p.x + 1) / 2) * el.clientWidth, ((1 - p.y) / 2) * el.clientHeight, p.z < 1]; },
+    get tier() { return pace.tier; },
+    /** Prepares every shader at once before the first picture, so that nothing stands still when something is seen for the first time (the way of Teardown's kit/warm.js; its licence lies in third_party/teardown). */
+    async warm() { if (!picture || !renderer.compileAsync) return; const was = renderer.getRenderTarget(); renderer.setRenderTarget(picture.raw); const done = renderer.compileAsync(scene, camera); renderer.setRenderTarget(was); await done; },
     get shaded() { return shade; },
     dispose() { watch.disconnect(); controls.dispose(); scene.traverse((o) => { o.geometry?.dispose?.(); for (const m of [o.material].flat()) if (m) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose?.(); } }); scene.environment.dispose(); below?.dispose(); picture?.dispose(); average?.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); },
   };

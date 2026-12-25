@@ -271,6 +271,7 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
     if (m.k > 0.93 && !m.seen) { m.seen = true; room.fly(room.seeing(m.a.box, [-0.5, 0.62, 1], 0.72), false, 1900); } return was !== m.k || Boolean(m.program?.going);
   }
 
+  await room.warm?.().catch(() => {}); if (gone) { room.dispose(); return null; }
   let before = performance.now(); let raf = 0;
   const tick = (now) => { if (gone) return; raf = requestAnimationFrame(tick); if (document.hidden) { before = now; return; } const dt = Math.min(0.05, (now - before) / 1000); before = now; frame(dt, now); };
   room.spare(26); room.fly(eye(), true); const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false; if (calm) running = false;
