@@ -87,6 +87,9 @@ def _source(m: dict[str, Any]) -> bool:
 
 
 def _mains(m: dict[str, Any]) -> bool:
+    """Whether it is fed from the wall. Of a part only seen in a picture somebody has said so, or said no; where nobody knows, a supply counts as fed from it."""
+    if "wall" in m:
+        return m["wall"] == "yes" or m["wall"] != "no" and _gives(m, *_WALL)
     if any({"v_ac", "v_mains"} & set(n.get("figures") or {}) for n in m.get("needs") or []):
         return True
     return _source(m) and _gives(m, *_WALL) and not _gives(m, "battery")
@@ -186,6 +189,7 @@ def behind(g: dict[str, Any], part: str) -> set[str]:
 # --------------------------------------------------------------------------------------------------- what can be wrong anywhere
 
 def short(name: str) -> str:
+    """The name of a part without what is told of it."""
     return re.split(r"[:(,]| with ", name)[0].strip()
 
 

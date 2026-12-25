@@ -97,8 +97,8 @@
 .rp-because li { padding-left: 16px; position: relative; } .rp-because li::before { content: ""; position: absolute; left: 2px; top: 0.6em; width: 7px; height: 1.5px; background: var(--b-text-3); }
 .rp-because li[data-for]::before { width: 7px; height: 7px; border-radius: 50%; top: 0.45em; background: #c27c00; }
 .rp-faults { display: grid; gap: 8px; } .rp-faults h2 span { color: var(--b-text-2); font-weight: 400; }
-.rp-faults > ul > li { border-top: 1px solid var(--b-line); padding: 9px 0; } .rp-faults > ul > li:last-child { border-bottom: 1px solid var(--b-line); }
-.rp-faults > ul > li[data-on] { background: var(--b-accent-soft); }
+.rp-faults > ul > li, .hs-bench .rp-rest > li { border-top: 1px solid var(--b-line); padding: 9px 0; } .rp-faults > ul > li:last-child { border-bottom: 1px solid var(--b-line); } .hs-bench .rp-out .rp-rest { gap: 0; }
+.rp-faults li[data-on] { background: var(--b-accent-soft); }
 .rp-faults summary { width: auto; } .rp-faults summary strong { font-weight: 500; }
 .rp-faults summary em { font-style: normal; color: var(--b-unknown); margin-left: 8px; font-size: var(--b-fs-2); }
 .rp-faults details > :not(summary) { margin: 8px 0 0 16px; }
@@ -114,7 +114,7 @@
 .rp-never ul { display: grid; gap: 8px; padding-top: 8px; max-width: 70ch; }
 
 .rp-inside { display: grid; gap: 10px; } .rp-inside > p { color: var(--b-text-2); max-width: 76ch; }
-.rp-stage { position: relative; border-radius: 8px; min-height: 240px; } .rp-stage[data-drawn] { height: 520px; overflow: hidden; background: var(--b-raised); } .rp-stage > .bd-quiet { padding: 20px; }
+.rp-stage { position: relative; border-radius: 8px; } .rp-stage:not([data-drawn]) .dv { min-height: 0; } .rp-stage[data-drawn] { height: 520px; overflow: hidden; background: var(--b-raised); } .rp-stage > .bd-quiet { padding: 20px; }
 .rp-list { display: none; }
 .rp-list button { display: flex; justify-content: space-between; gap: 12px; width: 100%; border: 0; border-top: 1px solid var(--b-line); background: none; padding: 9px 2px; min-height: 42px; text-align: left; cursor: pointer; } .rp-list button strong { font-weight: 500; } .rp-list button[aria-pressed="true"] { background: var(--b-accent-soft); }
 .rp-list [data-mark="suspect"] span { color: var(--b-unknown); } .rp-list [data-mark="fault"] span { color: var(--b-failed); font-weight: 600; } .rp-list [data-mark="cleared"] span { color: var(--b-clean); }

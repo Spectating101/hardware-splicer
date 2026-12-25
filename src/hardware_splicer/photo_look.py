@@ -33,7 +33,7 @@ FORM = """{{
  "not_in_it": [ids of the map's modules this one surely does not have],
  "mains_inside": "yes" | "no" | "not known"   (does the wall voltage come into its own case?),
  "battery": "yes" | "no" | "not known",
- "parts": [{{"id": "p1", "name": "plain words", "does": "what it does here, in a few words", "gives": [words of the list below that fit, else empty], "module": id of the map's module it is or belongs to, or null, "marking": "the print on it, letter by letter, else empty", "reads": "whole" | "partly" | "not", "picture": 1, "at": [left, top, width, height], "sure": ...}}],
+ "parts": [{{"id": "p1", "name": "plain words", "does": "what it does here, in a few words", "gives": [words of the list below that fit, else empty], "wall": "yes" | "no" | "not known"   (does the wall's voltage come into this part?), "module": id of the map's module it is or belongs to, or null, "marking": "the print on it, letter by letter, else empty", "reads": "whole" | "partly" | "not", "picture": 1, "at": [left, top, width, height], "sure": ...}}],
  "labels": [{{"on": "what the label is stuck on", "part": part id or null, "module": map module or null, "says": "the line with the figures, as printed", "v": 12, "a": 1.5, "dc": true, "picture": 1, "at": [...], "sure": ...}}],
  "joins": [{{"from": part id, "to": part id, "carries": "power" | "signal" | "data" | "motion" | "air or liquid" | "holds it", "picture": 1, "sure": ...}}],
  "damage": [{{"what": "burnt" | "broken" | "swollen" | "leaking" | "corroded" | "loose" | "missing" | "worn" | "dirty" | "wet" | "other", "on": "what it is on", "module": map module or null, "danger": "none" | "swollen battery" | "leaking battery" | "mains" | "charged capacitor", "say": "one sentence", "picture": 1, "at": [...], "sure": ...}}],
@@ -192,6 +192,7 @@ def check(look: Any, words: str, pictures: list[int]) -> list[str]:
         one_of(p.get("reads"), READS, f"{where}: reads")
         if not str(p.get("name") or "").strip():
             wrong.append(f"{where}: name is missing")
+        one_of(p.get("wall", "not known"), ("yes", "no", "not known"), f"{where}: wall")
         for g in p.get("gives") or []:
             one_of(g, splice_map.GIVES, f"{where}: gives")
         if ids.count(str(p.get("id"))) > 1:
@@ -359,7 +360,7 @@ def with_own_parts(whole: dict[str, Any], look: dict[str, Any]) -> dict[str, Any
     """The map of the kind, and beside it the parts of this very thing that the map does not have and that do something: a cell built into the grip, a second motor."""
     seen = as_map(look)
     module = {p["id"]: p.get("module") or p["id"] for p in look.get("parts") or []}
-    mine = [m for m in seen["modules"] if module[m["id"]] == m["id"] and m["gives"]]
+    mine = [m for m in seen["modules"] if module[m["id"]] == m["id"] and set(m["gives"]) - {"wires and connectors", "case", "hinge"}]
     have = {m["id"] for m in whole["modules"]} | {m["id"] for m in mine}
     own = [{**m, "own": True, "joined": {**m["joined"], "to": sorted({module[t] for t in m["joined"]["to"]} & have - {m["id"]})}} for m in mine]
     return {**whole, "modules": [*whole["modules"], *own]} if own else whole
@@ -374,7 +375,7 @@ def as_map(look: dict[str, Any]) -> dict[str, Any]:
         takes = [j for j in joins if j["to"] == p["id"]]
         gives = [j for j in joins if j["from"] == p["id"]]
         volts = next((x for x in look.get("labels") or [] if x.get("part") == p["id"]), None)
-        out.append({"id": p["id"], "name": p["name"], "function": p.get("does") or "", "gives": list(p.get("gives") or []), "joined": {"how": "press connector" if takes or gives else "screws", "to": sorted({j["from"] for j in takes} | {j["to"] for j in gives})},
+        out.append({"id": p["id"], "name": p["name"][0].upper() + p["name"][1:], "function": p.get("does") or "", "gives": list(p.get("gives") or []), "wall": p.get("wall") or "not known", "joined": {"how": "press connector" if takes or gives else "screws", "to": sorted({j["from"] for j in takes} | {j["to"] for j in gives})},
                     "needs": [{"what": "power" if j["carries"] == "power" else "signal", "say": "seen in the picture", "evidence": []} for j in takes if j["carries"] != "motion"], "offers": [{"what": "motion" if j["carries"] == "motion" else "power" if j["carries"] == "power" else "data", "by": "", "say": "seen in the picture",
                     "evidence": [], **({"figures": {"v": volts["v"]}} if volts and volts.get("v") else {})} for j in gives], "alone": "no", "say": "", "models": ["yours"], "evidence": []})
     return {"id": "seen", "name": (look.get("thing") or {}).get("say") or "Your thing", "modules": out, "without": [], "hazards": [], "open": [], "evidence": {}, "seen": True}
@@ -394,7 +395,7 @@ def small(repair: str, pictures: list[int], to: Path) -> list[Path]:
 
 def tidy(look: dict[str, Any]) -> dict[str, Any]:
     """The fields HS uses and no others, places inside their picture."""
-    keep = {"thing": ("kind", "maker", "model", "from", "picture", "sure", "say"), "parts": ("id", "name", "does", "gives", "module", "marking", "reads", "picture", "at", "sure"), "labels": ("on", "part", "module", "says", "v", "a", "dc", "picture", "at", "sure"),
+    keep = {"thing": ("kind", "maker", "model", "from", "picture", "sure", "say"), "parts": ("id", "name", "does", "gives", "wall", "module", "marking", "reads", "picture", "at", "sure"), "labels": ("on", "part", "module", "says", "v", "a", "dc", "picture", "at", "sure"),
             "joins": ("from", "to", "carries", "picture", "sure"), "damage": ("what", "on", "module", "danger", "say", "picture", "at", "sure"), "closer": ("picture", "at", "ask")}
 
     def row(r: dict[str, Any], keys: tuple[str, ...]) -> dict[str, Any]:

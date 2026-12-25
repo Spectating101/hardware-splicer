@@ -430,3 +430,19 @@ def test_a_file_comes_with_its_name_in_a_header_and_not_in_the_address(web):
     id_ = _new(0)
     got = web.post(f"/v1/repairs/{id_}/files", content=b"(kicad_sch)", headers={"x-file-name": "my%20lamp.kicad_sch"})
     assert got.status_code == 200 and got.json()["files"][0]["name"] == "my_lamp.kicad_sch"
+
+
+@pytest.mark.parametrize("wall, shut", [("yes", True), ("not known", True), ("no", False)])
+def test_a_supply_seen_in_a_picture_stays_shut_unless_somebody_says_the_wall_does_not_reach_it(wall, shut):
+    look = _look()
+    look["parts"].append({"id": "p9", "name": "small board", "does": "", "gives": ["power supply"], "wall": wall, "module": None, "marking": "", "reads": "not", "picture": 1, "at": [0, 0, 0.1, 0.1], "sure": "sure"})
+    assert pl.check(look, WORDS, [1]) == []
+    assert ("p9" in ff.closed(pl.with_own_parts(splice_map.maps()["wifi-router"], pl.tidy(look)))) is shut
+    del look["parts"][-1]["wall"]
+    assert "p9" in ff.closed(pl.with_own_parts(splice_map.maps()["wifi-router"], pl.tidy(look)))
+
+
+def test_wires_and_shells_seen_in_a_picture_are_no_parts_to_search():
+    look = _look()
+    look["parts"].append({"id": "p9", "name": "wires", "does": "", "gives": ["wires and connectors"], "wall": "no", "module": None, "marking": "", "reads": "not", "picture": 1, "at": [0, 0, 0.1, 0.1], "sure": "sure"})
+    assert pl.with_own_parts(splice_map.maps()[PRINTER], look) == splice_map.maps()[PRINTER]

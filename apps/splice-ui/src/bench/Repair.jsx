@@ -159,10 +159,16 @@ function Because({ rows }) {
 function Faults({ find, chosen }) {
   if (!find.left.length && !find.out.length) return null;
   const most = Math.max(...find.left.map((f) => f.points), 0);
+  const sure = find.left.some((f) => f.sure);
+  const first = (f) => (sure ? f.sure : f.points === most);
+  const top = find.left.filter(first);
+  const rest = find.left.filter((f) => !first(f));
+  const row = (f) => <li key={f.id} data-on={(chosen && (f.on === chosen || f.between?.includes(chosen))) || undefined}><details><summary><strong>{cap(f.what)}</strong>{f.points > 0 && first(f) && <em>{f.sure ? "seen" : "your answers point at it"}</em>}</summary>
+    {f.why && <p>{f.why}</p>}<Because rows={f.because} />{f.by === "map" && <p className="bd-quiet">HS thinks of this from the way such a device is built.</p>}{f.mend && <p className="bd-quiet">{SKILL[f.mend.skill]}{f.mend.minutes ? `, about ${f.mend.minutes} minutes` : ""}.</p>}</details></li>;
   return (
     <section className="rp-faults" aria-labelledby="rp-faults-title"><h2 id="rp-faults-title">What can still be at fault <span>{find.left.length}</span></h2>
-      <ul>{find.left.map((f) => <li key={f.id} data-points={f.points || undefined} data-on={chosen && (f.on === chosen || f.between?.includes(chosen)) || undefined}><details><summary><strong>{cap(f.what)}</strong>{f.points > 0 && f.points === most && <em>{f.sure ? "seen" : "your answers point at it"}</em>}</summary>
-        {f.why && <p>{f.why}</p>}<Because rows={f.because} />{f.by === "map" && <p className="bd-quiet">HS thinks of this from the way such a device is built.</p>}{f.mend && <p className="bd-quiet">{SKILL[f.mend.skill]}{f.mend.minutes ? `, about ${f.mend.minutes} minutes` : ""}.</p>}</details></li>)}</ul>
+      <ul>{top.map(row)}</ul>
+      {rest.length > 0 && <details className="rp-out"><summary>Not ruled out either ({rest.length})</summary><ul className="rp-rest">{rest.map(row)}</ul></details>}
       {find.out.length > 0 && <details className="rp-out"><summary>Ruled out ({find.out.length})</summary><ul>{find.out.map((f) => <li key={f.id}><strong>{cap(f.what)}</strong><Because rows={f.because.slice(-1)} /></li>)}</ul></details>}
     </section>
   );
