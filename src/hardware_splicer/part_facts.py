@@ -194,6 +194,8 @@ def confirm_all(readings: list[dict[str, Any]], *, keep: bool = True, texts: dic
     at, out = quotes_file(), {"kept": [], "refused": []}
     index = pfi.load_index(at) if keep else pfi.empty_index()
     for r in readings:
+        if not r.get("facts"):  # a part whose sheet could not be read, listed with the reason
+            continue
         part, also, sheet = str(r["part"]), tuple(r.get("also") or ()), str(r["sheet"])
         if sheet not in texts and sheet not in notes:
             text, note = fe.fetch_text(sheet)
