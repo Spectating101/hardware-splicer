@@ -409,6 +409,7 @@ export function RepairPage({ id, told, onGone, onNew, onBuild }) {
   if (!repair) return <div className="bd-page bd-one">{error ? <p className="bd-error" role="alert">{error} <button type="button" className="bd-link" onClick={onNew}>Begin a new one</button></p> : <p className="bd-quiet" role="status">Opening…</p>}</div>;
   const { known, find, look, work } = repair;
   const agent = lookers?.find((l) => l.id === repair.let);
+  const first = going && !repair.asked; // it is being worked out for the first time: nothing to press or to say until then
   const let_ = (say, how, big) => <LetLook repair={repair} lookers={lookers} busy={busy || going} say={say} how={how} big={big} act={act} />;
   return (
     <div className="bd-page rp rp-page" data-testid="repair" data-want={repair.want}>
@@ -422,10 +423,10 @@ export function RepairPage({ id, told, onGone, onNew, onBuild }) {
       {!going && !look && !find && <section className="rp-end" data-testid="have-it-looked-at"><h2>Have it looked at</h2><p>HS then says what is in it, what feeds what, and answers what you want to know.</p>{let_(repair.pictures.length ? "Look at it" : "Read what I wrote", {}, true)}</section>}
       <div className="rp-cols">
         <div className="rp-main">
-          {find && <><Done answered={repair.answered} busy={busy || going} onBack={(n) => act(() => takeBack(id, n))} /><Search repair={repair} busy={busy || going} doing={doing} lookers={lookers} act={act} />
+          {find && <><Done answered={repair.answered} busy={busy || going} onBack={(n) => act(() => takeBack(id, n))} />{!first && <Search repair={repair} busy={busy || going} doing={doing} lookers={lookers} act={act} />}
             <Onward thing={going ? null : repair.onward} onBuild={onBuild} />
             {find.end !== "stop" && repair.asked && <Faults find={find} chosen={chosen} />}
-            <Said repair={repair} busy={busy || going} onSay={(m, is) => act(() => sayOf(id, m, is))} onWhen={(w) => act(() => sayWhen(id, w))} onStrange={(s, on) => act(() => sayStrange(id, s, on))} /></>}
+            {!first && <Said repair={repair} busy={busy || going} onSay={(m, is) => act(() => sayOf(id, m, is))} onWhen={(w) => act(() => sayWhen(id, w))} onStrange={(s, on) => act(() => sayStrange(id, s, on))} />}</>}
           {!find && <Answer rows={look?.answer} onPart={setChosen} />}
           {!find && <Onward thing={going ? null : repair.onward} onBuild={onBuild} />}
           {!find && <Pictures repair={repair} busy={busy || going} onAdd={add} onDrop={(n) => act(() => dropPicture(id, n))} />}

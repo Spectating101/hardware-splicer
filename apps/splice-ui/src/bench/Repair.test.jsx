@@ -220,6 +220,14 @@ describe("a repair", () => {
     await waitFor(() => expect(sent("POST /v1/repairs/r-1/look").map((c) => c.body)).toEqual([{ agent: "one", again: true }]));
   });
 
+  it("shows nothing to press while it is worked out for the first time", async () => {
+    answers["GET /v1/repairs/r-1"] = { ...PLACES, let: "one", going: true, work: { since: 1, does: "reads what you wrote", failed: null } };
+    render(<RepairPage id="r-1" />);
+    expect(await screen.findByText(/reads what you wrote/)).toBeTruthy();
+    expect(screen.queryByTestId("work-it-out")).toBeNull();
+    expect(screen.queryByRole("group", { name: "Paper feed" })).toBeNull();
+  });
+
   it("marks a part only by one of two clear answers, and takes it back by the same", async () => {
     render(<RepairPage id="r-1" />);
     const feed = await screen.findByRole("group", { name: "Paper feed" });
