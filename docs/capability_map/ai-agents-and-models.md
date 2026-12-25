@@ -5,7 +5,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
-| `prompt_to_job` | 1786 | 25 | product | TMRC | Prompt-to-Job Agent Orchestrator: turn a plain-English hardware prompt into a verified HS job, self-tested acceptance suite, and live tool-using agent build run. Workflow (authority is never implicitl... |
+| `prompt_to_job` | 1790 | 25 | product | TMRC | Prompt-to-Job Agent Orchestrator: turn a plain-English hardware prompt into a verified HS job, self-tested acceptance suite, and live tool-using agent build run. Workflow (authority is never implicitl... |
 | `machine_agent_loop` | 1186 | 18 | product | TMRC | Drive a design to working with a designer that explores: it calls tools between turns, HS alone judges the result. ``machine_loop`` is a fixed cycle: the designer writes, HS runs the whole acceptance ... |
 | `vision_evidence_assistant` | 743 | 5 | product | TMRC | (no description) |
 | `work_session` | 715 | 2 | product | TMRC | One project that a person and an agent work on together, live. Whichever agent it is: HS owns the folder, the conversation, the events and the memory. ``<state>/work/<project>/desk`` is the project as... |
@@ -20,8 +20,8 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `photo_look` | 490 | 1 | product | MRC | What a strong agent sees in a person's photographs, written down in fields, and what HS makes sure of before anybody relies on it. The agent is whichever the person chose (``work_agents``); the form i... |
 | `cleanroom_dut_experiment` | 448 | 2 | research | - | First real dual-agent cleanroom experiment: semiconductor DUT interface fixture. The scenario deliberately has one hard engineering fact without prescribing a golden architecture: a 3.3 V controller-s... |
 | `policy_layer` | 437 | 2 | product | MRC | Revision-bound exchange between saved HS studies and Policy Lab. The exporter observes the existing digital engine. It never executes a native build or upgrades modeled results into measurements. Feed... |
+| `work_judge` | 433 | 4 | product | TMRC | HS's own look at what an agent left on the desk. It runs outside the agent's walls, on HS's copy (``Session.own/seen``), with HS's copy of the tests; the agent can read the answer and change none of i... |
 | `engineering_revision_diff` | 382 | 7 | product | MRC | Canonical diff between two guided engineering plan revisions. |
-| `work_judge` | 381 | 4 | product | TMRC | HS's own look at what an agent left on the desk. It runs outside the agent's walls, on HS's copy (``Session.own/seen``), with HS's copy of the tests; the agent can read the answer and change none of i... |
 | `compose_dispatch` | 376 | 4 | product | TMRC | Unified compose dispatch — single spine for API, CLI, and SDK. |
 | `integrations.llm_workshop` | 375 | 1 | product | TMRC | Step-by-step LLM workshop trace — compare heuristic vs Qwen at each stage. |
 | `bench_capture_vision` | 373 | 1 | product | TMRC | Camera-assisted bench capture template drafting. Vision suggests test points and attaches photos to BENCH_CAPTURE_TEMPLATE rows. It does **not** close splice bench gates — operators must submit instru... |
