@@ -481,6 +481,8 @@ class Session:
 
     def _act(self, plug: work_agents.Plug, act: dict[str, Any], proc: subprocess.Popen) -> None:
         what = act.get("do")
+        if self.renewing is proc:  # another run of the program has taken over: what this one still says is the past
+            return
         if self.state == "resting" and what in ("text", "step") and self.proc is proc:  # it goes on by itself, with a sentence it had in line
             with self.lock:
                 self.state, self.touched, self.turn, self.between = "working", False, self.turn + 1, []
