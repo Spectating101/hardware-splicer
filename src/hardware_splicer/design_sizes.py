@@ -926,7 +926,7 @@ def change_kept(state: dict[str, Any], to: dict[str, Any]) -> tuple[dict[str, An
         if not to or all(n in now and not isinstance(v, str) and abs(now[n] - float(v)) < 1e-9 for n, v in to.items()):
             raise SizesError("that is the figure it has already" if to else "say which figure to change")
         answer = change(copy, to)
-        record = kept_projects.keep(copy)
+        record = kept_projects.keep(copy, Path(state["job_dir"]))
         return record, {**{k: v for k, v in answer.items() if k != "folder"}}
 
 

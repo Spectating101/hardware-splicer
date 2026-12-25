@@ -2,8 +2,10 @@
 
 The folder has ``project.json`` at its top (schema ``hs.project.v1``): what the thing is, its pictures, models, parts with prices,
 steps, tests, reviews and what is still open. ``read`` checks it and gives every problem at once in plain words; ``keep`` copies the
-files it names into HS's state, where the build routes serve them. Keeping reports what the folder says: it tests nothing and
-makes no design more ready than it was. The same ``slug`` again is a new version of the same project.
+files it names into HS's state, where the build routes serve them, and with them what belongs to a design and no paper names: the whole
+``design`` of a job, and beside it the job's tests, rules, shop answers, readings and simulated run, so that a kept project can be tested
+again. Keeping reports what the folder says: it tests nothing and makes no design more ready than it was. The same ``slug`` again is a
+new version of the same project.
 
     hs-project check FOLDER      say what is wrong with it, keep nothing
     hs-project keep FOLDER       keep it (HARDWARE_SPLICER_STATE_DIR says where)
@@ -32,6 +34,8 @@ FILE = "project.json"
 SCHEMA = "hs.project.v1"
 FOLDER = "design"  # where the copy lies in the job folder, so the build routes find its files
 FIELDS = {"schema", "slug", "title", "summary", "standing", "goal", "budget_ntd", "have", "pictures", "models", "parts", "steps", "tests", "reviews", "open", "docs"}
+BESIDE = ("acceptance.py", "function_spec.json", "job_spec.json", "request.txt", "rules.json", ".hs-job.json", "price_answers.json", "price_checks.json", "owned.json", "inventory.json",
+          "design_research.json", "result.json", "rulings.json", "playback.json", "splice.json", ".splice_hs.json", "reviews", "disputes")  # where a build has them: beside its design
 MAX_FILES, MAX_BYTES = 500, 256 * 1024 * 1024
 OLD_S = 24 * 3600
 _KEEP = threading.Lock()
@@ -225,14 +229,21 @@ def read(folder: Path | str) -> dict[str, Any]:
         r.text(row, "name", where)
         found = r.path(row.get("path"), where, folder_ok=True)
         docs += [{"path": p, "name": row.get("name") if p == row.get("path") else f"{row.get('name')}: {p[len(str(row['path'])) + 1:]}"} for p in found]
-    files = sorted(set(r.files))
+    files = sorted({*r.files, *_unnamed(folder)})
     if len(files) > MAX_FILES or sum((folder / p).stat().st_size for p in files) > MAX_BYTES:
-        r.no(f"the project names {len(files)} files; at most {MAX_FILES} and {MAX_BYTES // 1024 // 1024} MB are kept.")
+        r.no(f"the project has {len(files)} files; at most {MAX_FILES} and {MAX_BYTES // 1024 // 1024} MB are kept.")
     if r.problems:
         raise NotAProject(r.problems)
     return {**{k: doc.get(k) or [] for k in ("have", "pictures", "models", "parts", "steps", "tests", "reviews", "open")},
             **{k: doc[k] for k in ("schema", "title", "summary", "standing", "goal")}, "budget_ntd": doc.get("budget_ntd"),
             "docs": docs, "slug": slug_of(doc), "files": files}
+
+
+def _unnamed(folder: Path) -> list[str]:
+    """Files of a design that its papers need not name: all of a job's ``design``, the list of the bodies beside a model, the model that is shown coming together."""
+    top = design_papers.home(folder)
+    whole = top != folder and (top / "machine.json").is_file()
+    return [p.relative_to(folder).as_posix() for p in design_papers.files(top) if not p.is_symlink() and (whole or p.name.endswith(".parts.json") or p in (top / "machine.json", top / design_papers.STAGE))]
 
 
 def _part(r: _Reader, where: str, row: dict) -> None:
@@ -274,28 +285,44 @@ def kept() -> list[dict[str, Any]]:
     return out
 
 
-def keep(folder: Path | str) -> dict[str, Any]:
-    """Copy a checked project into HS's state. One that is kept already, to the last byte, comes back as it is, ``unchanged``."""
+def beside(folder: Path) -> list[str]:
+    """Which of a job's own papers (``BESIDE``) lie in a folder."""
+    return [p.relative_to(folder).as_posix() for name in BESIDE for p in ([folder / name] if (folder / name).is_file() else sorted((folder / name).rglob("*")))
+            if p.is_file() and not p.is_symlink() and "pack" not in p.relative_to(folder).parts]
+
+
+def carry(folder: Path, to: Path) -> None:
+    """A job's own papers, copied."""
+    for rel in beside(folder):
+        (to / rel).parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        shutil.copyfile(folder / rel, to / rel)
+
+
+def keep(folder: Path | str, job: Path | None = None) -> dict[str, Any]:
+    """Copy a checked project into HS's state. One that is kept already, to the last byte, comes back as it is, ``unchanged``. ``job``: where its tests, rules and
+    answers lie, where that is not the folder: those of an earlier version, never the ones that an agent could write."""
     folder = Path(folder).expanduser()
+    papers = Path(job or folder)
     with _KEEP:
         project = read(folder)
         build_id = uuid.uuid4().hex[:12]
-        job = builds.root() / build_id
+        home = builds.root() / build_id
         try:
             for rel in [FILE, *project["files"]]:
-                to = job / FOLDER / rel
+                to = home / FOLDER / rel
                 to.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
                 shutil.copyfile(folder / rel, to)
-            project = read(job / FOLDER)  # what was copied is what is kept, whatever happened to the folder meanwhile
-            digest = _digest(job / FOLDER, [FILE, *project["files"]])
+            carry(papers, home)
+            project = read(home / FOLDER)  # what was copied is what is kept, whatever happened to the folder meanwhile
+            digest = _digest(home / FOLDER, [FILE, *project["files"]])
             before = max((s for s in kept() if s.get("slug") == project["slug"]), key=lambda s: s.get("version") or 0, default=None)
-            if before and before.get("digest") == digest:
-                shutil.rmtree(job)
+            if before and before.get("digest") == digest and all(_digest(at, beside(at)) == _digest(home, beside(home)) for at in [Path(before["job_dir"])]):
+                shutil.rmtree(home)
                 return {**before, "unchanged": True}
             now = time.time()
             state: dict[str, Any] = {
                 "id": build_id, "kind": "build", "kept": True, "slug": project["slug"], "version": (before.get("version") or 0) + 1 if before else 1,
-                "state": "done", "stage": "finished", "title": project["title"], "job_dir": str(job), "standing": project["standing"], "digest": digest,
+                "state": "done", "stage": "finished", "title": project["title"], "job_dir": str(home), "standing": project["standing"], "digest": digest,
                 "request": {"goal": project["goal"], "budget_ntd": project["budget_ntd"],
                             "have": [{"name": h["name"], "condition": h.get("note") or ""} for h in project["have"]]},
                 "model": None, "started_at": now, "finished_at": now, "turns": [], "result": None, "buildability_gate": None, "error": None,
@@ -303,7 +330,7 @@ def keep(folder: Path | str) -> dict[str, Any]:
                 **({"after": before["id"]} if before else {})}
             os.close(builds.receipts().begin(state))
         except BaseException:
-            shutil.rmtree(job, ignore_errors=True)
+            shutil.rmtree(home, ignore_errors=True)
             raise
         return state
 
@@ -392,7 +419,7 @@ def restore(build_id: str) -> dict[str, Any]:
     state = builds.receipts().get(build_id)
     if not state.get("kept"):
         raise builds.BuildError("Only a kept project has versions to go back to.")
-    return keep(Path(state["job_dir"]) / FOLDER)
+    return keep(Path(state["job_dir"]) / FOLDER, Path(state["job_dir"]))
 
 
 def made(state: dict[str, Any]) -> dict[str, Any]:

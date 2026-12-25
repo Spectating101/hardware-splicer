@@ -5,7 +5,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
-from . import agent_job, splice_record
+from . import agent_job, design_papers, splice_record
 
 NOTES = "notes.md"
 MEMORY_CHARS = 14_000
@@ -35,7 +35,7 @@ FIRST = """[HS: THIS TURN IS ONLY ONE QUESTION, and it takes about a minute. Can
 Write the answer into `buy_instead` of design/machine.json: `{"buy_instead": {"need": "one sentence", "answer": "salvage", "why": "one sentence", "searched": ["..."], "found": [{"item": "...", "source": "https://... its own page", "unit_price_ntd": 0, "does": "all", "lacks": "..."}], "build_ntd": 0, "build_counts": "..."}}`; `answer` is salvage, buy or build. Then say in two or three plain sentences what you found, with the price and the page, and what you would do. A search page or a price comparison is no product's page: HS opens each link and counts only the product itself.
 Draw nothing, design nothing, and END YOUR TURN there. The person reads it and says go on or stop.]"""
 GO_ON = "[HS: The person has read your first answer. What they say now decides whether you design it.]"
-KEPT = "`design/project.json` holds the project's papers (parts, prices, steps, models, pictures); its form is checked with `hs-project check design`. "
+KEPT = "`design/project.json` holds the project's papers (parts, prices, steps, models, pictures); its form is checked with `hs-project check design`. Where `design/acceptance.py` is there, `design/` is a whole job: its parts list and connections are in `design/design/machine.json`, and `cd design && python3 acceptance.py design` runs HS's tests (HS runs its own copy afterwards). "
 BUILD = "`brief.md` says what was asked, `inventory.json` what the person has, `design/machine.json` holds the parts list and the connections; `python3 acceptance.py design` runs HS's tests (HS runs its own copy afterwards). "
 
 
@@ -50,9 +50,10 @@ def lay(state: dict[str, Any], desk: Path) -> None:
         shutil.copytree(source, staged / "design", symlinks=False, ignore=lambda at, names: [n for n in names if (Path(at) / n).is_symlink()])
     else:
         (staged / "design").mkdir()
-    for name in (splice_record.FILE, *(() if state.get("kept") else ("brief.md", "acceptance.py", "inventory.json", "owned.json", "design_research.json", "function_spec.json", "job_spec.json", "request.txt", agent_job.META, agent_job.RULES, "machine.example.json"))):  # without its own record a job forgets what the person has as soon as its rules change
+    beside = design_papers.home(staged).parent if state.get("kept") else staged  # a job that was brought into the app is whole again there, so its tests run
+    for name in (splice_record.FILE, "brief.md", "acceptance.py", "inventory.json", "owned.json", "design_research.json", "function_spec.json", "job_spec.json", "request.txt", agent_job.META, agent_job.RULES, "machine.example.json"):  # without its own record a job forgets what the person has as soon as its rules change
         if (job / name).is_file():
-            shutil.copy2(job / name, staged / name)
+            shutil.copy2(job / name, (staged if name == splice_record.FILE else beside) / name)
     if (job / "design_notes.md").is_file():
         shutil.copy2(job / "design_notes.md", staged / NOTES)
     else:

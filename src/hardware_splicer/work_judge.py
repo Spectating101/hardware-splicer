@@ -37,6 +37,24 @@ def _unknown(what: str, why: str) -> dict[str, Any]:
     return {"what": what, "state": "not_known", "says": why, "faults": []}
 
 
+def _job(session: Any, state: dict[str, Any]) -> Path:
+    """Where HS's tests, rules and shop answers of a project lie, out of the agent's reach: the build itself; for a kept one a copy, for no kept version is ever
+    written to. The tests in it are written anew from what the job asks, so that no program an agent handed in is run here."""
+    from . import prompt_to_job as ptj
+
+    home = Path(state["job_dir"])
+    if not state.get("kept"):
+        return home
+    job = session.own / "job" / state["id"]
+    if not job.is_dir():
+        shutil.rmtree(job.parent, ignore_errors=True)
+        job.mkdir(parents=True)
+        kept_projects.carry(home, job)
+        if not ptj.refresh_suite(job):
+            (job / "acceptance.py").unlink(missing_ok=True)
+    return job
+
+
 def _papers(folder: Path) -> dict[str, Any]:
     try:
         kept_projects.read(folder / "design")
@@ -223,7 +241,7 @@ def _rules(folder: Path, job: Path) -> str:
     else's rules are ever replaced by them, and the answer says who wrote them. Returns what was wrong with them."""
     from . import agent_job as aj
 
-    new, meta = aj.load(folder / aj.RULES), aj.load(job / aj.META) or {}
+    new, meta = aj.load(design_papers.home(folder).parent / aj.RULES), aj.load(job / aj.META) or {}
     if not isinstance(new, dict) or not any(new.get(k) for k in ("rules", "main_job", "not_testable")) or not meta or new == aj.load(job / aj.RULES) or meta.get("rules_by") not in (None, "", BY_THE_DESIGNER):
         return ""
     try:
@@ -250,11 +268,11 @@ def _suite(folder: Path, job: Path) -> tuple[dict[str, Any], dict[str, Any] | No
     """HS's own copy of the job's tests on the design; the one on the desk is not run."""
     from . import agent_job, build_flow, machine_agent_loop as al
 
-    unusable = _rules(folder, job)
-    if not (folder / "design/machine.json").is_file():
+    unusable, design = _rules(folder, job), design_papers.home(folder)
+    if not (design / "machine.json").is_file():
         return _unknown("Tests", "There is no parts list to test yet."), None
-    al.ask_shops(job, folder / "design")  # HS opens the pages itself: what the desk says of them was within the agent's reach
-    verdict = al.run_suite(job, folder / "design")
+    al.ask_shops(job, design)  # HS opens the pages itself: what the desk says of them was within the agent's reach
+    verdict = al.run_suite(job, design)
     failed = [str(f) for f in verdict.get("failures") or []]
     if gone := next((f for f in failed if build_flow.NO_TOOL.search(f)), None):
         return _unknown("Tests", f"HS's own tools were not found: {gone[:160]}"), None
@@ -271,22 +289,21 @@ def look(session: Any) -> dict[str, Any]:
         try:
             with session.lock:
                 shutil.copytree(session.own / "seen", folder, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".*"))
-            verdict, about = None, str(state.get("title") or state["id"])
-            if state.get("kept"):
-                rows = own_fault.rows("Papers", "the project's papers", lambda: _papers(folder), about)
-            else:
+            verdict, about, job = None, str(state.get("title") or state["id"]), _job(session, state)
+            rows = own_fault.rows("Papers", "the project's papers", lambda: _papers(folder), about) if state.get("kept") else []
+            if (job / "acceptance.py").is_file() or not rows:  # what was kept before 26 Dec 2026 lost its tests on the way
                 try:
-                    tests, verdict = _suite(folder, Path(state["job_dir"])) if (Path(state["job_dir"]) / "acceptance.py").is_file() else (_unknown("Tests", "HS has no tests for this one."), None)
+                    tests, verdict = _suite(folder, job) if (job / "acceptance.py").is_file() else (_unknown("Tests", "HS has no tests for this one."), None)
                 except Exception as exc:  # noqa: BLE001 - told as a fault of HS
                     tests = own_fault.row("Tests", "what the design must do", exc, about)
-                rows = [tests]
+                rows.append(tests)
             rows += own_fault.rows("Wiring", "the wiring", lambda: _wiring(folder), about) + own_fault.rows("Joins", "the joins", lambda: _joins(folder, state), about)
-            rows += own_fault.rows("KiCad", "the circuits and boards", lambda: _kicad(folder), about) + own_fault.rows("Fit", "whether the parts fit", lambda: _sized(folder, _fit(folder, session.own), session.own, None if state.get("kept") else Path(state["job_dir"])), about)
+            rows += own_fault.rows("KiCad", "the circuits and boards", lambda: _kicad(folder), about) + own_fault.rows("Fit", "whether the parts fit", lambda: _sized(folder, _fit(folder, session.own), session.own, job), about)
             rows += own_fault.rows("Holes", "the drilled holes", lambda: _holes(folder, session.own), about)
         finally:
             shutil.rmtree(folder, ignore_errors=True)
         before = {f for r in (session.about()["judged"] or {}).get("checks", []) for f in r["faults"]}
-        out = {"at": time.time(), "seconds": round(time.time() - began, 1), "after": session.events[-1]["n"] if session.events else 0, "checks": rows, "result": verdict, "set_aside": None if state.get("kept") else set_aside(Path(state["job_dir"])),
+        out = {"at": time.time(), "seconds": round(time.time() - began, 1), "after": session.events[-1]["n"] if session.events else 0, "checks": rows, "result": verdict, "set_aside": set_aside(job),
                "says": "; ".join(f"{r['what']}: {r['says']}" for r in rows), "faults": sum(len(r["faults"]) for r in rows)}
         _atomic_write_json(session.own / "judged.json", out)
         from . import work_words
@@ -310,16 +327,23 @@ def look_over(session: Any, wait_s: float = 0.0) -> dict[str, Any]:
     return buy_check.start(copy, session.own / "bought/before_buying", request=_state(session).get("request") or {}, wait_s=wait_s)
 
 
-def honest(before: dict[str, Any], now: dict[str, Any], version: int) -> dict[str, Any]:
-    """The project's papers as the agent left them, with everything that says how good it is taken from the version before. What passed then has not passed now."""
+def honest(before: dict[str, Any], now: dict[str, Any], version: int, verdict: dict[str, Any] | None = None) -> dict[str, Any]:
+    """The project's papers as the agent left them, with everything that says how good it is taken from the version before. What passed then has not passed now, but
+    where HS's own tests ran on just this design (``verdict``)."""
+    from . import builds
+
+    ran = {r["says"]: r for r in builds._rules((verdict or {}).get("report") or {}) if r["result"] in ("passed", "failed")}
+    faults = [str(f) for f in (verdict or {}).get("failures") or []]
     said = lambda rows: {str(r.get("says")) for r in rows if isinstance(r, dict)}  # noqa: E731
     old_tests = [r for r in before.get("tests") or [] if isinstance(r, dict)]
-    tests = [{**r, "result": "not_tested", "note": " ".join(filter(None, [f"Passed on version {version}; the design has {SINCE}.", r.get("note")]))} if r.get("result") == "passed" else r for r in old_tests]
+    tests = [{"says": r["says"], "result": ran[r["says"]]["result"], "how": "simulated", "note": f"in {ran[r['says']]['runs']} simulated runs of this version"} if r.get("says") in ran else {**r, "result": "not_tested", "note": " ".join(filter(None, [f"Passed on version {version}; the design has {SINCE}.", r.get("note")]))} if r.get("result") == "passed" else r for r in old_tests]
     tests += [{"says": str(r["says"]), "result": "not_tested", "note": "Asked for by the agent that changed the design; HS has not tested it."} for r in now.get("tests") or [] if isinstance(r, dict) and r.get("says") and str(r["says"]) not in said(old_tests)]
+    if verdict:
+        tests.append({"says": "HS's own tests, all of them, on this version", "result": "failed" if faults else "passed", "how": "simulated", **({"note": "; ".join(faults)[:600]} if faults else {})})
     left = [r for r in now.get("open") or [] if isinstance(r, dict)]
     left += [{**r, "says": f"{r['says']} (Open in version {version}; the agent took it off the list. Look whether it is settled.)"} for r in before.get("open") or [] if isinstance(r, dict) and r.get("blocks") and str(r.get("says")) not in said(left)]
     was = before.get("standing") or {}
-    standing = {"state": "unfinished" if was.get("state") == "unfinished" else "design", "says": f"Changed since version {version}, not tested again", "why": f"Version {version} was: {str(was.get('says') or 'not said').rstrip('.')}. What it passed does not count for what was changed after it."}
+    standing = {"state": "unfinished" if faults or was.get("state") == "unfinished" else "design", "says": f"Changed since version {version}, " + ("and HS's tests find faults in it" if faults else "tested again, and nobody has read it again" if verdict else "not tested again"), "why": f"Version {version} was: {str(was.get('says') or 'not said').rstrip('.')}. What it passed does not count for what was changed after it."}
     return {**now, "schema": before.get("schema"), "slug": kept_projects.slug_of(before), "goal": before.get("goal"), "tests": tests, "reviews": before.get("reviews") or [], "open": left, "standing": standing}
 
 
@@ -340,11 +364,13 @@ def keep(session: Any) -> dict[str, Any]:
             except (OSError, ValueError) as exc:
                 raise builds.BuildError(f"The project's papers cannot be read: {exc}") from None
             before = json.loads((Path(state["job_dir"]) / kept_projects.FOLDER / kept_projects.FILE).read_text(encoding="utf-8"))
-            (folder / kept_projects.FILE).write_text(json.dumps(honest(before, now, state.get("version") or 1), ensure_ascii=False, indent=1), encoding="utf-8")
-            new = kept_projects.keep(folder)
-        record = splice_record.load(session.own / "seen")
-        if any(record.get(k) for k in splice_record.LISTS):
-            splice_record.save(Path(new["job_dir"]), record)
+            (folder / kept_projects.FILE).write_text(json.dumps(honest(before, now, state.get("version") or 1, session.verdict()), ensure_ascii=False, indent=1), encoding="utf-8")
+            job, record = _job(session, state), splice_record.load(session.own / "seen")
+            if any(record.get(k) for k in (*splice_record.LISTS, "links")):
+                splice_record.save(job, record)
+            else:
+                (job / splice_record.FILE).unlink(missing_ok=True)
+            new = kept_projects.keep(folder, job)
         kept_projects.warm(new)
     else:
         new = build_flow.hand_back(state["id"], wait=False, folder=session.own / "seen", by=str(session.about()["agent"]["label"] if session.about()["agent"] else "an agent"))

@@ -15,6 +15,7 @@ from typing import Any
 
 STEPS = ("STEPS.md", "GUIDE.md", "BUILD.md", "assembly.md", "test_procedure.md")
 HARNESS = "harness.json"  # a wire list in the form of ``wiring_harness``
+STAGE = "stage.glb"      # the model that the page shows coming together; the design's own models stand in its papers
 _TEXT = {".md", ".txt"}
 _SKIP = {"reviews", "disputes", "v1", "node_modules", "__pycache__", ".git", "pack", "before_buying"}  # older versions and what others said about it
 _TOTAL = re.compile(r"^\W*(?:grand )?(?:total|sum)\b", re.I)
@@ -162,6 +163,11 @@ def home(folder: Path | str) -> Path:
     return folder
 
 
+def files(design: Path) -> list[Path]:
+    """The files of a design: no hidden ones, and none of the folders with older versions and what others said about it."""
+    return [p for p in sorted(design.rglob("*")) if p.is_file() and not set((rel := p.relative_to(design)).parts[:-1]) & _SKIP and not any(s.startswith(".") for s in rel.parts)]
+
+
 def machine(folder: Path | str) -> dict[str, Any]:
     """A project's machine.json, empty where it has none."""
     return _json(home(folder) / "machine.json")
@@ -170,11 +176,11 @@ def machine(folder: Path | str) -> dict[str, Any]:
 def harness(folder: Path | str) -> tuple[dict[str, Any], str | None]:
     """(a project's wire list, the file it stands in), or nothing."""
     top = home(folder)
-    for at in sorted(top.rglob(HARNESS)):
-        said, rel = _json(at), at.relative_to(top)
+    for at in (p for p in files(top) if p.name == HARNESS):
+        said = _json(at)
         said = said["specification"] if isinstance(said.get("specification"), dict) else said
-        if isinstance(said.get("endpoints"), list) and said.get("wires") and not set(rel.parts[:-1]) & _SKIP:
-            return said, rel.as_posix()
+        if isinstance(said.get("endpoints"), list) and said.get("wires"):
+            return said, at.relative_to(top).as_posix()
     return {}, None
 
 
@@ -213,10 +219,8 @@ def tables(text: str) -> list[dict[str, str]]:
 def load(folder: Path | str) -> Papers:
     design = home(Path(folder).expanduser().resolve())
     out = Papers(design, machine=_json(design / "machine.json"))
-    for p in sorted(design.rglob("*")):
+    for p in files(design):
         rel = p.relative_to(design)
-        if not p.is_file() or set(rel.parts[:-1]) & _SKIP or any(s.startswith(".") for s in rel.parts):
-            continue
         out.files.append(rel.as_posix())
         kind = p.suffix.lower()
         if kind in _TEXT and p.stat().st_size < 400_000 and "firmware" not in rel.parts[:-1] and not re.search(r"_v\d+\.", p.name):

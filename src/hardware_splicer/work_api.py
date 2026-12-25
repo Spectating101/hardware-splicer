@@ -32,13 +32,8 @@ def live(state: dict[str, Any]) -> dict[str, Any]:
     s = work_session.of(state)
     if s.meta.get("build") != state["id"] or not s.meta.get("changed") and state.get("stage") != "session":
         return state
-    judged = s.about()["judged"] or {}
-    last = {"ok": bool(judged["result"].get("ok")), "result": judged["result"]} if judged.get("result") and judged["at"] >= _changed_at(s) else None
+    last = {"ok": bool(got.get("ok")), "result": got} if (got := s.verdict()) else None
     return {**state, "job_dir": str(s.own / "seen"), "live": True, **({} if state.get("kept") else {"result": last, "buildability_gate": None})}
-
-
-def _changed_at(s: work_session.Session) -> float:
-    return next((e["at"] for e in reversed(s.events) if e["kind"] in ("file", "change")), 0.0)
 
 
 def _step(s: work_session.Session) -> dict[str, Any] | None:

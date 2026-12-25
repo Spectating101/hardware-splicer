@@ -881,7 +881,7 @@ def files(job: Path) -> list[dict[str, Any]]:
         for p in sorted(base.rglob("*")) if base.is_dir() and not base.is_symlink() else []:
             if p.is_file() and not p.is_symlink() and base.resolve() in p.resolve().parents:
                 out.append({"path": p.relative_to(job).as_posix(), "bytes": p.stat().st_size, "kind": _kind(p),
-                            "shows": p.suffix.lower() in MODEL_SUFFIXES, "edits": p.suffix.lower() in CAD_SUFFIXES,
+                            "shows": p.suffix.lower() in MODEL_SUFFIXES and p.name != design_papers.STAGE, "edits": p.suffix.lower() in CAD_SUFFIXES,
                             "edited": folder == "edits", **({"drawn": d} if p.suffix.lower() in (".step", ".stp", ".glb") and (d := drawn_by(p, job)) else {})})
     return out[:600]
 
