@@ -68,7 +68,13 @@ export function Talk({ id, session, look, answer, about, onAbout, onKept, onStop
   if (!session) return null;
   const meant = about && without !== about.name ? about : null;
   const act = async (call) => { setBusy(true); setError(""); try { await call(); await look(); return true; } catch (err) { setError(err.message); return false; } finally { setBusy(false); } };
-  const say = async (e) => { e.preventDefault(); if (text.trim() && await act(() => sayTo(id, text.trim(), meant))) setText(""); };
+  // nobody has to choose before they can speak: the first that is ready stands there, and is told to begin with the first word
+  const offered = session.who?.id ?? session.choices?.find((c) => c.ready !== false)?.id ?? "";
+  const say = async (e) => {
+    e.preventDefault();
+    const words = text.trim();
+    if (words && await act(async () => { if (!session.who && offered) await whoWorks(id, offered); await sayTo(id, words, meant); })) setText("");
+  };
   const working = session.state === "working";
   const none = session.choices?.length > 0 && !session.choices.some((c) => c.ready);
   const nobody = `Nobody is at work on it.${none ? ` ${session.choices[0].why ?? ""}` : ""}`;
@@ -77,7 +83,7 @@ export function Talk({ id, session, look, answer, about, onAbout, onKept, onStop
       {open && <ol ref={list} className="dk-said">{gathered(says).map((s) => (s.many ? <li key={s.n} data-by="changes"><time>{time(s.many.at(-1).at)}</time><details><summary>{s.many.length === 1 ? s.many[0].text : `${s.many.length} changes`}</summary><ul>{s.many.map((x) => <li key={x.n}>{x.text}</li>)}</ul></details></li>
         : <li key={s.n} data-by={s.by}><time>{time(s.at)}</time><div><strong>{BY[s.by] ?? session.who?.say ?? "Who works on it"}</strong>{s.by === "agent" ? <Markdown text={s.text} /> : <p>{s.text}</p>}{s.about?.name && <button type="button" className="bd-link" onClick={() => onAbout?.(s.about.name)}>{s.about.name}</button>}</div></li>))}</ol>}
       <div className="dk-now"><div className="dk-now-line"><i data-is={session.state} aria-hidden="true" /><p role="status">{working ? session.now || "At work." : asked ? "Salvage, buy or build? Read the answer, then say whether it goes on." : session.state === "waiting" ? session.waiting?.says ?? session.now ?? "It is your turn." : session.unkept ? "Changed, and not kept yet." : nobody}</p></div><div className="dk-now-do">
-        {session.choices?.length > 0 && <label><span>Who works on it</span><select value={session.who?.id ?? ""} disabled={busy} onChange={(e) => act(() => whoWorks(id, e.target.value))}>{!session.who && <option value="">Choose</option>}{session.choices.map((c) => <option key={c.id} value={c.id} disabled={c.ready === false} title={c.why ?? undefined}>{c.say}</option>)}</select></label>}
+        {session.choices?.length > 0 && <label><span>Who works on it</span><select value={offered} disabled={busy} onChange={(e) => act(() => whoWorks(id, e.target.value))}>{!offered && <option value="">Nobody is ready</option>}{session.choices.map((c) => <option key={c.id} value={c.id} disabled={c.ready === false} title={c.why ?? undefined}>{c.say}</option>)}</select></label>}
         {says.length > 0 && <button type="button" className="wb-btn" aria-expanded={open} onClick={() => setChosen(!open)}>{open ? "Hide what was said" : "What was said"}</button>}
         {asked && <><button type="button" className={`wb-btn${answer === "buy" ? "" : " is-primary"}`} disabled={busy} onClick={() => act(() => sayTo(id, answer === "buy" ? "Build it anyway: go on and design it." : "Go on with what you propose."))}>{answer === "buy" ? "Build it anyway" : "Go on with it"}</button><button type="button" className={`wb-btn${answer === "buy" ? " is-primary" : ""}`} disabled={busy} onClick={() => act(async () => { await stopBuild(id); onStopped?.(); })}>Stop here</button></>}
         {session.unkept && !working && !asked && <><button type="button" className="wb-btn" disabled={busy} onClick={() => act(() => sessionDo(id, "check"))}>Have HS look at it</button><button type="button" className="wb-btn" disabled={busy} onClick={() => act(() => sessionDo(id, "drop"))}>Back to the kept version</button>
