@@ -6,17 +6,18 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { clear, glass } from "./glass.js";
-import { across, flow, ways } from "./leads.js";
+import { across, COLOUR, flow, spark, ways } from "./leads.js";
 import { roomOf, SCALE } from "./room.js";
 import { contactOf, readThing, runsNow, wayOut } from "./thing.js";
 
 const smooth = (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
+const HOME = [-0.66, 0.46, 1]; // where one stands at first
 const COMES = 1500; // milliseconds from its place to where it hangs
 
 /** A soft halo over a part: what one points at. */
 const halo = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { on: { value: 0 }, colour: { value: new THREE.Color(0.55, 0.78, 1.1) } },
   vertexShader: "#include <common>\n#include <morphtarget_pars_vertex>\nvarying vec3 vN, vP; void main() {\n#include <beginnormal_vertex>\n#include <morphnormal_vertex>\n#include <begin_vertex>\n#include <morphtarget_vertex>\nvN = normalize(normalMatrix * objectNormal); vec4 p = modelViewMatrix * vec4(transformed, 1.0); vP = -p.xyz; gl_Position = projectionMatrix * p; gl_Position.z -= 0.0004 * gl_Position.w; }",
-  fragmentShader: "uniform float on; uniform vec3 colour; varying vec3 vN, vP; void main() { float f = pow(1.0 - abs(dot(normalize(vN), normalize(vP))), 2.0); gl_FragColor = vec4(colour * on * (0.10 + 0.9 * f), 1.0); }" });
+  fragmentShader: "uniform float on; uniform vec3 colour; varying vec3 vN, vP; void main() { float f = pow(1.0 - abs(dot(normalize(vN), normalize(vP))), 2.0); gl_FragColor = vec4(colour * on * (0.03 + 0.42 * f), 1.0); }" });
 
 /**
  * ``things``: [{key, url}], or a file that is read already. ``tell(s)`` hears every picture: {over, held, places}. ``onPick(key, part)``: a part was clicked, or null for nothing.
@@ -26,7 +27,7 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
   const files = await Promise.all(things.map((t) => t.file ?? loader.loadAsync(t.url)));
   const room = roomOf(el); const { scene } = room; let gone = false;
-  const flare = new THREE.PointLight(0xffffff, 0, 3, 1.8); scene.add(flare); const glowing = halo();
+  const flare = new THREE.PointLight(0xffffff, 0, 3, 1.8); scene.add(flare); const glowing = halo(); const wanting = [0, 1].map(() => spark(scene, COLOUR.supply)); // where a part that hangs in front asks for power
   const all = files.map((gltf, i) => {
     const thing = readThing(gltf); const { root } = thing; const stand = new THREE.Group(); stand.scale.setScalar(SCALE); stand.add(root); scene.add(stand); stand.updateMatrixWorld(true);
     thing.covers.forEach(({ mesh }) => glass(mesh, room)); thing.clear.forEach((m) => { m.material = clear(room, m.material.color?.getHex?.() ?? 0x9fb8cc); m.castShadow = false; m.renderOrder = 12; });
@@ -44,7 +45,8 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
   const middle = whole.getCenter(new THREE.Vector3()).x; all.forEach((t) => { t.stand.position.x -= middle; t.stand.updateMatrixWorld(true); }); whole.min.x -= middle; whole.max.x -= middle;
   room.light(whole);
 
-  let held = null; let lead = null; let over = null; let running = true; let cased = true; let wasStill = false; const eye = () => room.seeing(whole);
+  let held = null; let lead = null; let over = null; let running = true; let cased = true; let wasStill = false; const solid = all.flatMap((t) => { const got = []; t.stand.traverse((o) => { if (!o.isMesh || o.renderOrder === 6) return; o.geometry.boundingBox ?? o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; for (let i = 0; i < 8; i += 1) got.push(new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(o.matrixWorld)); }); return got; });
+  const see = (dir, fill) => room.seeing(whole, dir, fill, solid); const eye = () => see(HOME);
   const of = (key) => all.find((t) => t.key === key);
   const centre = (part) => { const b = new THREE.Box3(); part.meshes.forEach((m) => b.expandByObject(m)); return b; };
   /** Takes the bodies of a part out of the tree without moving them, and leaves behind what belongs to others. */
@@ -62,12 +64,13 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
 
   const unjoin = () => { lead?.line.dispose(); lead = null; };
   function take(key, id) {
+    point(null);
     if (held) { if (held.key === key && held.part.id === id && !held.leaving) return; unjoin(); put(held); held = null; }
     const t = of(key); const part = t?.thing.parts.get(id); if (!part?.tops.length) return;
     const box = centre(part); const mid = box.getCenter(new THREE.Vector3()); const size = box.getSize(new THREE.Vector3()); const got = lift(t, part);
     const way = wayOut(part, t.size.clone().divideScalar(SCALE)).map((p) => p.clone().multiplyScalar(SCALE));
-    held = { key, t, part, ...got, mid, size, way: new THREE.CatmullRomCurve3(way, false, "centripetal"), at: performance.now(), k: still || room.soft ? 1 : 0, leaving: false, centre: new THREE.Vector3(), spin: 0 };
-    t.leads.filter((l) => l.part === id).forEach((l) => { l.u.dim = { value: 1 }; }); room.wake(); room.spare(74); room.fly(room.seeing(whole, [-0.5, 0.42, 1], 0.8), false, 1300);
+    held = { key, t, part, ...got, mid, size, way: new THREE.CatmullRomCurve3(way, false, "centripetal"), at: performance.now(), k: still || room.soft ? 1 : 0, leaving: false, centre: new THREE.Vector3() };
+    t.leads.filter((l) => l.part === id).forEach((l) => { l.u.dim = { value: 1 }; }); room.wake(); room.spare(74); room.fly(see([-0.5, 0.42, 1], 0.84), false, 1300);
   }
   const back = () => { if (!held) return; unjoin(); held.leaving = true; held.at = performance.now(); room.wake(); room.spare(26); room.fly(eye(), false, 1400); };
   /** Joins what hangs in front to what another part gives. ``state``: HS's word. */
@@ -88,7 +91,7 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
   }
   function point(to) {
     if (to?.part === over?.part) return; over = to; for (const s of shells.splice(0)) s.removeFromParent(); room.renderer.domElement.style.cursor = to ? "pointer" : "grab"; glowing.uniforms.on.value = 0;
-    for (const m of to?.part.meshes ?? []) { const s = new THREE.Mesh(m.geometry, glowing); s.raycast = () => {}; s.renderOrder = 15; if (m.morphTargetInfluences) { s.morphTargetInfluences = m.morphTargetInfluences; s.morphTargetDictionary = m.morphTargetDictionary; } m.add(s); shells.push(s); }
+    for (const m of (to?.part === held?.part ? [] : to?.part.meshes) ?? []) { const s = new THREE.Mesh(m.geometry, glowing); s.raycast = () => {}; s.renderOrder = 15; if (m.morphTargetInfluences) { s.morphTargetInfluences = m.morphTargetInfluences; s.morphTargetDictionary = m.morphTargetDictionary; } m.add(s); shells.push(s); }
     room.wake();
   }
   const dom = room.renderer.domElement; let next = 0;
@@ -110,6 +113,7 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
       for (const w of t.leads) w.want = is(w.from ?? w.part) && is(w.part) && !(out.size && mine && !out.has(w.part)) ? 1 : 0; flow(t.leads, dt); moving ||= t.leads.some((w) => w.u.on.value > 0.01);
     }
     if (held) hang(dt, now); else if (room.shaded < 1) room.shade(Math.min(1, room.shaded + dt * 1.6));
+    { const open = held && !held.leaving ? held.part.contacts.filter((c) => c.needs) : []; wanting.forEach((s, i) => { const c = open[i]; const seen = Boolean(c) && held.k > 0.8 && !(lead?.line.there); s.visible = seen; if (seen) { s.position.copy(place(c).at); s.scale.setScalar((0.34 + 0.07 * Math.sin(now / 260)) * smooth((held.k - 0.8) * 5)); } }); }
     if (lead) { const [a, b] = [place(lead.a), place(lead.b)]; lead.line.step(dt, a, b); }
     if (asked && now > next && !room.flying) { next = now + 70; const e = asked; asked = null; point(under(e)); }
     if (over && glowing.uniforms.on.value < 0.99) { glowing.uniforms.on.value += (1 - glowing.uniforms.on.value) * (1 - Math.exp(-dt * 14)); moving = true; }
@@ -123,10 +127,10 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
     const h = held; const k = room.soft || still ? (h.leaving ? 0 : 1) : Math.min(1, (now - h.at) / COMES); h.k = h.leaving ? 1 - k : k;
     if (h.leaving && k >= 1) { put(h); h.t.leads.filter((l) => l.part === h.part.id).forEach((l) => { l.u.dim = room.dim; }); held = null; room.shade(1); return; }
     const cam = room.camera; cam.getWorldDirection(front); right.crossVectors(front, cam.up).normalize(); const far = cam.position.distanceTo(room.controls.target) * 0.52; const tall = 2 * far * Math.tan((cam.fov * Math.PI) / 360); const wide = tall * cam.aspect;
-    const round = h.size.length() / 2; const big = Math.min(3, (tall * 0.33) / round, (wide * 0.25) / round); // as large as it goes
+    const long = h.size.x >= h.size.z; const across_ = Math.max(h.size.x, h.size.z); const big = Math.min(3, (tall * 0.42) / Math.hypot(h.size.y, Math.min(h.size.x, h.size.z)), (wide * 0.50) / across_); // as large as it goes, its long side across the window
     const flat = 1 - Math.min(1, h.size.y / (0.45 * Math.max(h.size.x, h.size.z))); // a flat thing is held up to the eye
-    const there = cam.position.clone().addScaledVector(front, far).addScaledVector(right, -wide * 0.17).addScaledVector(cam.up, tall * 0.09);
-    const [a, b] = [smooth(h.k / 0.62), smooth((h.k - 0.42) / 0.58)]; const path = h.way.getPoint(a).add(h.mid); const at = path.lerp(there, b); const s = 1 + (big - 1) * b; h.spin += dt; const turn = b * (0.22 * Math.sin(h.spin * 0.5));
+    const there = cam.position.clone().addScaledVector(front, far).addScaledVector(right, -wide * 0.15).addScaledVector(cam.up, tall * 0.07);
+    const [a, b] = [smooth(h.k / 0.62), smooth((h.k - 0.42) / 0.58)]; const path = h.way.getPoint(a).add(h.mid); const at = path.lerp(there, b); const s = 1 + (big - 1) * b; const face = Math.atan2(long ? -right.z : right.x, long ? right.x : right.z); const turn = b * (Math.atan2(Math.sin(face), Math.cos(face)) - 0.2); // it turns to whoever looks, a little aslant, and then stands still: what sways has no sharp edges
     h.hand.quaternion.setFromAxisAngle(cam.up, turn).premultiply(tilt.setFromAxisAngle(right, b * flat * 0.62)); h.hand.scale.setScalar(s); h.hand.position.copy(at).sub(h.mid.clone().multiplyScalar(s).applyQuaternion(h.hand.quaternion)); h.hand.updateMatrixWorld(true); h.centre.copy(at);
     room.shade(1 - 0.72 * smooth(h.k)); room.hold(at, 1.0 * b);
   }
@@ -135,11 +139,12 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
   const tick = (now) => { if (gone) return; raf = requestAnimationFrame(tick); if (document.hidden) { before = now; return; } const dt = Math.min(0.05, (now - before) / 1000); before = now; frame(dt, now); };
   room.spare(26); room.fly(eye(), true); const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false; if (calm) running = false;
   raf = requestAnimationFrame(tick);
-  const VIEWS = { whole: [-0.62, 0.52, 1], front: [0, 0.2, 1], back: [0.5, 0.45, -1], side: [-1, 0.25, 0.12], top: [0, 1, 0.12] };
+  const VIEWS = { whole: HOME, front: [0, 0.2, 1], back: [0.5, 0.45, -1], side: [-1, 0.25, 0.12], top: [0, 1, 0.12] };
   return {
     things: all.map((t) => ({ key: t.key, parts: [...t.thing.parts.keys()].filter(Boolean), says: t.thing.says, assumed: t.thing.assumed })), soft: room.soft,
-    take, back, join, view: (name) => room.fly(room.seeing(whole, VIEWS[name])),
+    take, back, join, view: (name) => room.fly(see(VIEWS[name])),
     casing(on) { cased = on; all.forEach((t) => t.thing.covers.forEach(({ mesh }) => { mesh.visible = cased; })); room.wake(); },
+    get inner() { return { all, room }; }, // for tests on the page
     run(on) { running = on; room.wake(); },
     /** Where a part is in the window, for whoever wants to point at it. */
     find(id) {

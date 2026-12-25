@@ -26,14 +26,14 @@ export function clear({ lamp, dim }, tint = null) {
       vec4 w = modelMatrix * vec4(transformed, 1.0); vW = w.xyz; vN = mat3(modelMatrix) * objectNormal; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: `uniform vec3 lamp, tint; uniform float dim; varying float vCut; varying vec3 vN, vW; ${STRIPS}
       void main() { vec3 V = normalize(vW - cameraPosition); vec3 n = normalize(vN); if (dot(n, V) > 0.0) n = -n; float c = clamp(1.0 + dot(n, V), 0.0, 1.0); float f = pow(c, 3.0); vec3 L = strips(reflect(V, n)) * dim; float s = max(L.r, L.b); float much = 0.05 + 0.95 * pow(c, 4.0);
-        ${tint == null ? `vec3 pane = (vec3(0.10, 0.19, 0.28) * 0.3 + vec3(0.25, 0.4, 0.55) * f) * dim + L * (0.30 + much); vec3 edge = lamp * dim * (0.34 + 0.34 * f) + L * (0.5 + much);
-        gl_FragColor = vec4(mix(pane, edge, vCut), clamp(mix(0.045 + 0.30 * f + s * (0.10 + 0.7 * much), 0.40 + 0.3 * f + 0.3 * s, vCut), 0.0, 0.95)); }`
+        ${tint == null ? `vec3 pane = (vec3(0.012, 0.016, 0.021) + vec3(0.26, 0.33, 0.41) * f) * dim + L * (0.34 + much); vec3 edge = lamp * dim * (0.26 + 0.5 * f) + L * (0.5 + much);
+        gl_FragColor = vec4(mix(pane, edge, vCut), clamp(mix(0.02 + 0.26 * f + s * (0.09 + 0.7 * much), 0.20 + 0.42 * f + 0.4 * s, vCut), 0.0, 0.95)); }`
     : "gl_FragColor = vec4(tint * (0.5 + 0.8 * f) * dim + L * (0.3 + much), clamp(0.09 + 0.34 * f + s * (0.08 + 0.6 * much), 0.0, 0.9)); }"}` });
 }
 /** Turns a body of the shell to glass. */
 export function glass(m, room) {
   const box = (m.geometry.computeBoundingBox(), m.geometry.boundingBox).getSize(new THREE.Vector3()); const wide = Math.max(box.x, box.y, box.z); m.geometry = cutFaces(m.geometry, wide * wide * 0.012);
   m.material = clear(room); m.castShadow = m.receiveShadow = false; m.renderOrder = 20; m.raycast = () => {};
-  const l = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 38), new THREE.LineBasicMaterial({ color: new THREE.Color(0.6, 0.85, 1.2), transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false })); l.renderOrder = 21; l.raycast = () => {}; m.add(l);
+  const l = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 38), new THREE.LineBasicMaterial({ color: new THREE.Color(0.6, 0.85, 1.2), transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false })); l.renderOrder = 21; l.raycast = () => {}; m.add(l);
   return m;
 }

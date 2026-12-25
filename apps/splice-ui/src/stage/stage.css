@@ -6,7 +6,7 @@
 .gs-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .gs-wait { position: absolute; left: 24px; top: 20px; margin: 0; }
 .gs p { margin: 0; }
-.gs-tag, .gs-need { position: absolute; left: 0; top: 0; max-width: 260px; pointer-events: none; will-change: transform; text-shadow: 0 0 8px #000, 0 0 3px #000; text-align: center; }
+.gs-tag, .gs-need { position: absolute; left: 0; top: 0; max-width: 260px; pointer-events: none; will-change: transform; padding: 5px 11px 6px; border-radius: 7px; background: rgb(5 6 8 / 0.76); text-align: center; }
 .gs-tag strong { display: block; font-size: 15px; font-weight: 600; color: #f2f6fa; } .gs-tag span { display: block; color: #aab6c2; } .gs-tag.is-held strong { font-size: 19px; }
 .gs-tag[hidden] { display: none; }
 .gs-need { padding: 4px 10px; border-radius: 6px; background: rgb(12 14 17 / 0.82); color: #ffb163; font-size: 15px; font-weight: 600; white-space: nowrap; text-shadow: none; } .gs-need[data-state="refused"] { color: #ff6a5c; }

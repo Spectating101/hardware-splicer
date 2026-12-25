@@ -1,21 +1,30 @@
 /** Light that runs in a lead the way the current goes, and the lead one draws oneself from one device to another. No device is known here. */
 import * as THREE from "three";
 
+/** A soft point of light: where something is asked for. */
+export function spark(scene, colour) {
+  const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"); if (g) { const d = g.createRadialGradient(32, 32, 0, 32, 32, 32); d.addColorStop(0, "#fff"); d.addColorStop(0.16, "rgba(255,255,255,.75)"); d.addColorStop(0.4, "rgba(255,255,255,.16)"); d.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = d; g.fillRect(0, 0, 64, 64); }
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), color: new THREE.Color(colour).multiplyScalar(2.6), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, depthTest: false })); s.renderOrder = 30; s.visible = false; s.raycast = () => {}; scene.add(s); return s;
+}
+
 /** Four colours and no more: what feeds, what charges, what is said, what is refused. */
 export const COLOUR = { supply: 0xff8a1c, motor: 0xff8a1c, power: 0xff8a1c, charge: 0x2ee67f, data: 0x3f9bff, signal: 0x3f9bff, refused: 0xff2a1c };
 
 const vertex = "varying vec2 vAt; varying vec3 vN, vP; void main() { vAt = uv; vN = normalize(normalMatrix * normal); vec4 p = modelViewMatrix * vec4(position, 1.0); vP = -p.xyz; gl_Position = projectionMatrix * p; }";
 /** ``skin``: a cable of its own with the light in it; without it, only the light, laid on a cable that is there. */
 const inside = (skin) => `uniform vec3 colour; uniform float on, along, len, reach, dim; varying vec2 vAt; varying vec3 vN, vP; void main() { if (vAt.x > reach) discard; float f = pow(1.0 - abs(dot(normalize(vN), normalize(vP))), 1.4); float q = fract(vAt.x * len - along);
-  float bead = smoothstep(0.80, 0.93, q) * (1.0 - smoothstep(0.985, 1.0, q)); float tail = pow(q, 5.0); vec3 light = colour * on * (0.26 + 0.45 * f + 0.6 * tail + 2.4 * bead);
-  ${skin ? "vec3 n = normalize(vN); float up = max(0.0, dot(n, normalize(vec3(-0.4, 0.8, 0.5)))); vec3 body = colour * (0.05 + 0.22 * up) + vec3(0.5) * pow(up, 24.0); gl_FragColor = vec4(body + light, 1.0);" : "gl_FragColor = vec4(light * dim, 1.0);"} }`;
+  float bead = smoothstep(0.80, 0.93, q) * (1.0 - smoothstep(0.985, 1.0, q)); float tail = pow(q, 5.0); vec3 light = colour * on * (0.5 + 0.7 * f + 1.1 * tail + 4.5 * bead);
+  ${skin ? "vec3 n = normalize(vN); float up = max(0.0, dot(n, normalize(vec3(-0.4, 0.8, 0.5)))); vec3 body = colour * (0.03 + 0.10 * up) + vec3(0.35) * pow(up, 30.0); gl_FragColor = vec4(body + light, 1.0);" : "gl_FragColor = vec4(light * dim, 1.0);"} }`;
 const lightOf = (colour, len, dim, skin) => new THREE.ShaderMaterial({ uniforms: { colour: { value: new THREE.Color(colour) }, on: { value: 0 }, along: { value: 0 }, len: { value: len }, reach: { value: 1 }, dim }, vertexShader: vertex, fragmentShader: inside(skin), ...(skin ? {} : { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }) });
 
 /** The leads a file names, each with its light: it lies on the cable that is drawn and moves with it. */
 export function ways(runs, dim) {
   return runs.map((r) => {
     const curve = new THREE.CatmullRomCurve3(r.at, false, "centripetal"); const mm = curve.getLength() * 1000;
-    const m = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.min(420, Math.max(40, Math.round(mm * 1.2))), (r.d / 2) * 1.06, 16), lightOf(COLOUR[r.is] ?? COLOUR[r.wire] ?? COLOUR.supply, Math.max(1, Math.round(mm / 34)), dim, false));
+    const m = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.min(420, Math.max(40, Math.round(mm * 1.2))), r.d / 2 + 0.0005, 12), lightOf(COLOUR[r.is] ?? COLOUR[r.wire] ?? COLOUR.supply, Math.max(1, Math.round(mm / 34)), dim, false));
+    const glow = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.min(200, Math.max(30, Math.round(mm * 0.5))), r.d / 2 + 0.0042, 10), new THREE.ShaderMaterial({ uniforms: m.material.uniforms, vertexShader: vertex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+      fragmentShader: "uniform vec3 colour; uniform float on, along, len, dim; varying vec2 vAt; varying vec3 vN, vP; void main() { float mid = pow(abs(dot(normalize(vN), normalize(vP))), 3.0); float q = fract(vAt.x * len - along); gl_FragColor = vec4(colour * on * dim * mid * (0.10 + 0.30 * pow(q, 4.0)), 1.0); }" })); // the air round a lead that carries something
+    glow.renderOrder = 6; glow.raycast = () => {}; m.add(glow);
     m.renderOrder = 6; m.raycast = () => {}; m.matrixAutoUpdate = false; m.matrix.copy(r.frame); r.node.add(m);
     return { ...r, mesh: m, u: m.material.uniforms, want: 0, speed: r.is === "data" ? 1.6 : 0.8 };
   });
@@ -36,7 +45,7 @@ export function across(scene, dim, refused, flare) { // ``flare``: a light that 
     step(dt, a, b) {
       age += dt; const most = refused ? 0.9 : 1; const k = Math.min(1, age / 1.1); u.reach.value = most * (1 - (1 - k) ** 3);
       if (last.a.distanceTo(a.at) > 0.002 || last.b.distanceTo(b.at) > 0.002) {
-        last.a.copy(a.at); last.b.copy(b.at); const far = a.at.distanceTo(b.at); const out = (e, n) => e.at.clone().addScaledVector(e.dir, far * n);
+        last.a.copy(a.at); last.b.copy(b.at); const far = a.at.distanceTo(b.at); const out = (e, n) => e.at.clone().addScaledVector(e.dir, Math.min(0.9, far * n));
         const [p, q] = [out(a, 0.16), out(b, 0.12)]; const mid = p.clone().lerp(q, 0.5); mid.y = Math.max(0.05, mid.y - far * 0.16);
         this.curve = new THREE.CatmullRomCurve3(new THREE.CatmullRomCurve3([a.at, p, mid, q, b.at], false, "centripetal").getPoints(28).map((v) => v.setY(Math.max(0.03, v.y))), false, "centripetal"); // what would hang below the floor lies on it
          m.geometry.dispose(); m.geometry = new THREE.TubeGeometry(this.curve, 160, 0.024, 16); u.len.value = Math.max(2, Math.round(far * 2.6));

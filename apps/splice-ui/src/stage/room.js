@@ -23,7 +23,7 @@ function studioLight(renderer) {
 
 /** The floor: a pool of lamp light that falls off into the dark, and the shadow of what stands on it. */
 function floorOf() {
-  const m = new THREE.MeshLambertMaterial({ color: 0x30343a }); // it mirrors nothing: a bright floor takes the depth out of the glass
+  const m = new THREE.MeshLambertMaterial({ color: 0x15171a }); // it mirrors nothing: a bright floor takes the depth out of the glass
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vOn;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvOn = (modelMatrix * vec4(position, 1.0)).xz;");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vOn;").replace("#include <opaque_fragment>", "float far = dot(vOn, vOn); outgoingLight *= 1.0 / (1.0 + far * 0.03); outgoingLight += vec3(0.0018, 0.0021, 0.0027);\n#include <opaque_fragment>");
@@ -32,7 +32,7 @@ function floorOf() {
 }
 
 export function roomOf(el) {
-  const soft = drawnBySoftware(); const lamp = { value: new THREE.Color(0.62, 0.84, 1.12) }; const dim = { value: 1 };
+  const soft = drawnBySoftware(); const lamp = { value: new THREE.Color(0.66, 0.78, 0.92) }; const dim = { value: 1 };
   const renderer = new THREE.WebGLRenderer({ antialias: soft, powerPreference: "high-performance" });
   const ratio = Math.max(1, Math.min(window.devicePixelRatio || 1, 2)); renderer.setPixelRatio(ratio);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
@@ -43,7 +43,8 @@ export function roomOf(el) {
   const key = new THREE.SpotLight(0xfff0de, 1, 60, 0.42, 0.9, 1.6); key.castShadow = true; key.shadow.mapSize.setScalar(soft ? 1024 : 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; key.shadow.radius = 4;
   const rim = new THREE.SpotLight(0x9cc0ff, 1, 60, 0.5, 0.9, 1.6);
   const hand = new THREE.SpotLight(0xffffff, 0, 14, 0.5, 0.9, 1.3); // only for what has been taken out
-  scene.add(key, key.target, rim, rim.target, hand, hand.target, floorOf());
+  const fill = new THREE.HemisphereLight(0xdce8f6, 0x3a3f46, 1); // so that the inside is seen, not only its edges
+  scene.add(key, key.target, rim, rim.target, hand, hand.target, fill, floorOf());
   renderer.toneMapping = soft ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping; renderer.toneMappingExposure = 1.12;
   const picture = soft ? null : new Picture(renderer, scene, camera, null, { film: 1, corner: 0.5, glow: [0.5, 0.6, 1.25] }); const average = soft ? gatherer(renderer) : null;
 
@@ -62,14 +63,14 @@ export function roomOf(el) {
       lamps = [24 * k ** 0.8, 8 * k ** 0.8]; this.shade(1);
     },
     /** How bright everything is that has not been taken out: 1 as it stands, less while a part hangs in front. */
-    shade(k) { shade = k; dim.value = 0.35 + 0.65 * k; key.intensity = lamps[0] * (0.12 + 0.88 * k); rim.intensity = lamps[1] * (0.3 + 0.7 * k); scene.environmentIntensity = 0.3 + 0.75 * k; },
+    shade(k) { shade = k; dim.value = 0.35 + 0.65 * k; key.intensity = lamps[0] * (0.12 + 0.88 * k); rim.intensity = lamps[1] * (0.3 + 0.7 * k); scene.environmentIntensity = 0.3 + 1.0 * k; fill.intensity = 0.12 + 0.75 * k; },
     /** The light on what hangs in front. */
     hold(at, power) { hand.intensity = power * wide ** 1.3 * 9; hand.target.position.copy(at); hand.position.copy(camera.position).sub(at).multiplyScalar(0.8).applyAxisAngle(new THREE.Vector3(0, 1, 0), -0.55).add(at).add(new THREE.Vector3(0, wide * 0.8, 0)); hand.distance = hand.position.distanceTo(at) * 1.6; },
-    /** Where the camera stands to see ``box`` whole from ``dir``; ``fill``: how much of the window it takes. */
-    seeing(box, dir = [-0.62, 0.52, 1], fill = 0.86) {
+    /** Where the camera stands to see ``box`` whole from ``dir``; ``fill``: how much of the window it takes, ``points``: what there really is of it, for the corners of a box are mostly empty. */
+    seeing(box, dir = [-0.62, 0.52, 1], fill = 0.9, points = null) {
       const c = box.getCenter(new THREE.Vector3()); const d = new THREE.Vector3(...dir).normalize(); const right = new THREE.Vector3(0, 1, 0).cross(d).normalize(); const up = d.clone().cross(right);
       const t = Math.tan((camera.fov * Math.PI) / 360) * fill; let far = 0; const p = new THREE.Vector3(); const mid = [[1e9, -1e9], [1e9, -1e9]];
-      const each = (f) => { for (let i = 0; i < 8; i += 1) f(p.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).sub(c)); };
+      const each = (f) => { if (points) { for (const q of points) f(p.copy(q).sub(c)); return; } for (let i = 0; i < 8; i += 1) f(p.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).sub(c)); };
       for (let turn = 0; turn < 3; turn += 1) { // twice more, for near corners take more room than far ones
         far = 0; each((q) => { far = Math.max(far, Math.abs(q.dot(right)) / (t * camera.aspect) + q.dot(d), Math.abs(q.dot(up)) / t + q.dot(d)); });
         mid[0] = [1e9, -1e9]; mid[1] = [1e9, -1e9]; each((q) => { const z = far - q.dot(d); [q.dot(right) / z, q.dot(up) / z].forEach((v, i) => { mid[i][0] = Math.min(mid[i][0], v); mid[i][1] = Math.max(mid[i][1], v); }); });

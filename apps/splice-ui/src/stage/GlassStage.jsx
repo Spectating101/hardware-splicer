@@ -22,10 +22,12 @@ export default function GlassStage({ devices, parts, rows, onPick, onTake, onJoi
   useEffect(() => {
     if (picture) return undefined;
     let gone = false; let was = ""; setReady(false); setError("");
-    const put = (n, at, side) => { const e = names.current[n]; if (e) { e.style.transform = `translate(${Math.round(at[0])}px, ${Math.round(at[1])}px) ${side}`; } };
+    const put = (n, at, side) => { const e = names.current[n]; const box = host.current; if (!e || !box) return; // never out of the picture
+      const [w, h] = [e.offsetWidth / 2 + 8, e.offsetHeight + 24]; const x = side.startsWith("translate(-50%") ? Math.min(Math.max(at[0], w), box.clientWidth - w) : Math.min(at[0], box.clientWidth - 2 * w - 16); const y = side.startsWith("translate(-50%") ? Math.max(at[1], h) : Math.max(at[1], 24);
+      e.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) ${side}`; };
     const tell = (s) => {
       const o = s.over; const h = s.held; const word = `${o?.key}/${o?.part} ${h?.key}/${h?.part}`;
-      if (o) put("over", o.at, "translate(-50%, calc(-100% - 10px))"); if (h) { put("held", h.at, "translate(-50%, calc(-100% - 14px))"); h.needs.forEach((n) => put(`need ${n.by}`, n.at, "translate(16px, -50%)")); }
+      if (o) put("over", o.at, "translate(-50%, calc(-100% - 10px))"); if (h) { put("held", h.at, "translate(-50%, calc(-100% - 14px))"); h.needs.forEach((n) => put(`need ${n.by}`, n.at, "translate(16px, 14px)")); }
       if (word !== was) { was = word; setOver(o ? { key: o.key, part: o.part } : null); setNear(Boolean(h)); }
     };
     const pick = (key, part) => {
