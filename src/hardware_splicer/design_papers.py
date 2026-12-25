@@ -261,6 +261,15 @@ def load(folder: Path | str) -> Papers:
     return out
 
 
+def so_far(folder: Path | str) -> tuple[list[str], list[str]]:
+    """What there is of a design, and what every design comes to and this one has not got yet, in a few words each. By its papers, whatever they say."""
+    p = load(folder)
+    n, program, steps = len(p.parts), any("firmware" in Path(f).parts[:-1] for f in p.files), any(s in p.texts for s in STEPS if s != "test_procedure.md") or bool(p.project.get("steps"))
+    has = [w for w, there in ((f"{n} part{'' if n == 1 else 's'}", n), ("the wiring", p.connections()[0]), ("a program", program), ("a 3D model", p.models), ("the building steps", steps)) if there]
+    lacks = [w for w, there in (("a parts list", n), ("a program", program or not p.machine.get("controller")), ("a 3D model", p.models), ("the building steps", steps), ("what to measure first", "test_procedure.md" in p.texts)) if not there]
+    return has, lacks
+
+
 def sentences(text: str) -> list[tuple[int, str]]:
     """(line number, sentence): a table row and a list item are one each."""
     out = []

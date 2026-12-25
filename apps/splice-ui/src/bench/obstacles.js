@@ -34,7 +34,9 @@ const PART = [
   [/^say which body shows it/, "HS cannot tell which shape in the model is this part."],
 ];
 
+const PAPERS = { "assembly.md": "the building steps", "test_procedure.md": "what to measure first", "electrical/power_path.cir": "the circuit of its supply", "machine.json": "the parts list" };
 const WHOLE = [
+  [/^kit: missing required deliverables: (.+)$/, (m) => `Not made yet: ${m[1].split(/,\s*/).map((f) => PAPERS[f] ?? f).join(", ")}.`],
   [/form\.md is missing/, "It is not written down which real product this follows, and why this form was chosen."],
   [/^form\.benchmark: name the one product/, "It does not name the real product it follows."],
   [/^model: say what the machine acts on/, "The 3D model does not show what the machine works on."],
@@ -68,7 +70,7 @@ function read(line) {
   // a link that leads nowhere is no use to a person; one with another price on it is
   if (price) return { name: cut(price[1]), says: whyPrice(price[2]), link: price[2].startsWith("the price") ? link : null };
   const whole = WHOLE.find(([re]) => re.test(text));
-  if (whole) return { name: null, says: whole[1], link };
+  if (whole) return { name: null, says: typeof whole[1] === "function" ? whole[1](whole[0].exec(text)) : whole[1], link };
   const part = /^model:\s+(.+?):\s+((?:it is in|only a plain|say which).*)$/.exec(text);
   const says = part && PART.find(([re]) => re.test(part[2]));
   if (says) return { name: cut(part[1]), says: says[1], link };

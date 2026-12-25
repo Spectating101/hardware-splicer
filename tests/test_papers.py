@@ -210,3 +210,51 @@ def test_a_folder_that_is_only_looked_at_gets_no_record(tmp_path, web):
     (tmp_path / "x/design").mkdir(parents=True)
     assert papers.missing({"id": "aaaaaaaaaa08", "state": "done", "job_dir": str(tmp_path / "x"), "result": {"ok": True}}) == []
     assert not (builds.root() / "receipts").exists()
+
+
+STAGES = {  # how far whoever works on it has got when the person stops it and keeps what is there
+    "parts only": ({"bom": [{"part_number": "NANO-V3", "item": "Arduino Nano V3.0 ATmega328P", "qty": 1}, {"part_number": "4-RELAY-5V", "item": "relay board, 4 channels, 5 V", "qty": 1}]}, {}, "It has 2 parts.", "a 3D model, the building steps and what to measure first"),
+    "parts, wiring and a program": ({"controller": {"catalog_id": "nano"}, "connections": [{"from": "NANO-V3 D4", "to": "4-RELAY-5V IN1"}]}, {"firmware/box/box.ino": "void setup() {}"}, "It has 2 parts, the wiring and a program.", "a 3D model, the building steps and what to measure first"),
+    "all": ({}, {"cad/assembly.step": "ISO-10303-21;", "assembly.md": "## Screw it\n\nOne screw.\n", "test_procedure.md": "Measure it."}, "", ""),
+}
+
+
+def test_a_design_kept_at_any_stage_is_found_and_says_what_it_has_and_what_is_missing(web, monkeypatch):
+    from hardware_splicer import buildability_gate, machine_agent_loop as al, work_judge
+
+    monkeypatch.setattr(al, "ask_shops", lambda job, design: None)
+    monkeypatch.setattr(buildability_gate, "audit_design", lambda design: {"ok": False, "problems": []})
+    monkeypatch.setattr(al, "run_suite", lambda job, design, **_: {"ok": False, "failures": ["kit: missing required deliverables: assembly.md"], "report": {}})
+    monkeypatch.setattr(builds, "_take_picture", lambda state, journal: None)
+    build_id = builds.start({"goal": "A box that switches four lamps", "have": [{"name": "old Wi-Fi router"}], "work": "session"})["id"]
+    state = builds.receipts().get(build_id)
+    s = work_session.of(state)
+    s.set_up(state)
+    ask = lambda: web.get(f"/v1/builds/{build_id}").json()  # noqa: E731
+    with pytest.raises(builds.BuildError, match="nothing to keep yet"):
+        work_judge.keep(s)
+    assert not [p for p in ask()["open_points"] if p["kind"] == "papers"]
+    machine = {}
+    for stage, (more, files, has, lacks) in STAGES.items():
+        machine |= more
+        (s.desk / "design").mkdir(exist_ok=True)
+        (s.desk / "design/machine.json").write_text(json.dumps(machine))
+        for rel, text in files.items():
+            (s.desk / "design" / rel).parent.mkdir(parents=True, exist_ok=True)
+            (s.desk / "design" / rel).write_text(text)
+        (s.desk / "splice.json").write_text(json.dumps({"made": [{"name": f"What is joined by hand, {stage}"}]}))
+        (s.desk / "price_checks.json").write_text("{}")
+        s.look(whole=True)
+        (s.own / "judged.json").write_text(json.dumps({"at": time.time(), "says": "", "faults": 0, "checks": [], "result": None}))
+        ask(), web.get("/v1/builds")  # the page is open while it is worked on: HS writes down what it sees
+        work_judge.keep(s)
+        end = time.time() + 20
+        while ask()["state"] == "running" and time.time() < end:
+            time.sleep(0.05)
+        got, row = ask(), next(r for r in web.get("/v1/builds").json()["builds"] if r["id"] == build_id)
+        assert got["state"] == "done" and not [p for p in got["open_points"] if p["kind"] == "papers"] and not row["lost"], stage
+        assert has in got["status"]["says"] and (f"Not made yet: {lacks}." in got["status"]["says"] if lacks else "Not made yet" not in got["status"]["says"]), (stage, got["status"]["says"])
+        made = web.get(f"/v1/builds/{build_id}/made").json()
+        assert len(made["parts"]["rows"]) == 2 and web.get(f"/v1/builds/{build_id}/splice").json()["made"][0]["name"].endswith(stage)  # what was joined on the desk came along
+    (builds.root() / build_id / "design/machine.json").unlink()
+    assert [p["says"] for p in ask()["open_points"]] == ["the design itself cannot be found"]  # and what is really gone is still said to be gone
