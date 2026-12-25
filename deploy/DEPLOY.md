@@ -91,6 +91,10 @@ hs-serve --no-ui --host 127.0.0.1 --port 8787
 **Do not** bind `0.0.0.0` on the public internet without nginx + TLS + API key.
 `hs-serve` refuses a non-loopback host unless `--allow-remote` is given.
 
+HS has no login of its own, so it answers only to `127.0.0.1`, `localhost` or `[::1]` at the port it serves, and takes
+changes only from its own page. Behind nginx, name the address people use, or every request gets a 403:
+`HARDWARE_SPLICER_ALLOWED_HOSTS=hs.example.org` (several with commas; `name:port` for one port only).
+
 ---
 
 ## systemd

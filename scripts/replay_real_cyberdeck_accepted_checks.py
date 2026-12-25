@@ -12,7 +12,7 @@ from hardware_splicer.project_store import ProjectStore
 def run(workspace: Path):
     initial=json.loads((workspace/'operator_session_summary.json').read_text())
     sid=initial['session_id'];project=initial['project_id']
-    store=ProjectStore(workspace/'store');client=TestClient(create_product_app(store))
+    store=ProjectStore(workspace/'store');client=TestClient(create_product_app(store), base_url="http://127.0.0.1")
     outcomes=[]
     accepted_action_types={'run_erc','run_drc','run_guided_plan'}  # no compose without an exact component selection
     for row in initial['proposed_actions']:

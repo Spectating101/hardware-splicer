@@ -20,7 +20,7 @@ SOFTWARE_READ_ONLY={'inspect_registered_sources','run_erc','run_drc'}
 def run(name:str,root:Path):
     case=CASES[name]
     store=ProjectStore(root/'store')
-    client=TestClient(create_product_app(store))
+    client=TestClient(create_product_app(store), base_url="http://127.0.0.1")
     pid=case['id']
     current=store.load_latest_with_recovery(pid)
     rev=current['revision']

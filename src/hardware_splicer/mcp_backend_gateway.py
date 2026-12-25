@@ -523,7 +523,7 @@ async def dispatch_operation(
             request_headers["content-type"] = body_content_type
 
     transport = httpx.ASGITransport(app=resolved_app)
-    async with httpx.AsyncClient(transport=transport, base_url="http://hardware-splicer.local") as client:
+    async with httpx.AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
         response = await client.request(
             method,
             path,

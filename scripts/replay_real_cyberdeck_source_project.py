@@ -28,7 +28,7 @@ def run(source: Path, destination: Path):
                                'mission':'Engineer a field cyberdeck with display, keyboard, USB, reliable external power, accessible components and an enclosure; determine whether this reference PCB is sufficient.',
                                'fabrication_authorized':False,'power_on_authorized':False,
                                'release_authorized':False},metadata={'source':'real_cyberdeck_replay'})
-    client=TestClient(create_product_app(store))
+    client=TestClient(create_product_app(store), base_url="http://127.0.0.1")
     records=[]
     for name in ['RPI_Dev_1.kicad_sch','RPI_Dev_1.kicad_pcb','RPI_Dev_1.kicad_pro','Front Case.stl']:
         blob=(source/name).read_bytes()

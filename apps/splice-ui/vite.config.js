@@ -32,6 +32,10 @@ export default defineConfig({
         target: "http://127.0.0.1:8787",
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api/, ""),
+        // the engine takes requests from its own page only: this dev page speaks for it, any other page is passed on as what it is
+        configure: (proxy) => proxy.on("proxyReq", (ask, from) => {
+          if (/^http:\/\/(127\.0\.0\.1|localhost):5178$/.test(from.headers.origin ?? "")) ask.setHeader("origin", "http://127.0.0.1:8787");
+        }),
       },
     },
   },
