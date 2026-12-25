@@ -15,10 +15,10 @@ const vertex = "varying vec2 vAt; varying vec3 vN, vP; void main() { vAt = uv; v
 /** The same, a little nearer to the eye: light laid on a cable that is drawn must not dip under its skin where the two do not bend alike. */
 const above = vertex.replace("vP = -p.xyz;", "vP = -p.xyz; p.xyz *= 1.0 - 0.02 / length(p.xyz);");
 /** ``skin``: a cable of its own with the light in it; without it, only the light, laid on a cable that is there. */
-const inside = (skin) => `uniform vec3 colour; uniform float on, along, len, reach, dim; varying vec2 vAt; varying vec3 vN, vP; void main() { if (vAt.x > reach) discard; float f = pow(1.0 - abs(dot(normalize(vN), normalize(vP))), 1.4); float q = fract(vAt.x * len - along);
+const inside = (skin) => `uniform vec3 colour; uniform float on, along, len, reach, dim, gap; varying vec2 vAt; varying vec3 vN, vP; void main() { if (vAt.x > reach || abs(vAt.x - 0.52) < gap) discard; float f = pow(1.0 - abs(dot(normalize(vN), normalize(vP))), 1.4); float q = fract(vAt.x * len - along);
   float bead = smoothstep(0.80, 0.93, q) * (1.0 - smoothstep(0.985, 1.0, q)); float tail = pow(q, 5.0) * (1.0 - smoothstep(0.96, 1.0, q)); vec3 light = colour * on * ${skin ? "1.0" : "1.7"} * (0.5 + 0.7 * f + 1.1 * tail + 4.5 * bead);
   ${skin ? "vec3 n = normalize(vN); float up = max(0.0, dot(n, normalize(vec3(-0.4, 0.8, 0.5)))); vec3 body = colour * (0.03 + 0.10 * up) + vec3(0.35) * pow(up, 30.0); gl_FragColor = vec4(body + light, 1.0);" : "gl_FragColor = vec4(light * dim, 1.0);"} }`;
-const lightOf = (colour, len, dim, skin) => new THREE.ShaderMaterial({ uniforms: { colour: { value: new THREE.Color(colour) }, on: { value: 0 }, along: { value: 0 }, len: { value: len }, reach: { value: 1 }, dim }, vertexShader: skin ? vertex : above, fragmentShader: inside(skin), ...(skin ? {} : { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }) });
+const lightOf = (colour, len, dim, skin) => new THREE.ShaderMaterial({ uniforms: { colour: { value: new THREE.Color(colour) }, on: { value: 0 }, along: { value: 0 }, len: { value: len }, reach: { value: 1 }, gap: { value: 0 }, dim }, vertexShader: skin ? vertex : above, fragmentShader: inside(skin), ...(skin ? {} : { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }) });
 
 /** The leads a file names, each with its light: it lies on the cable that is drawn and moves with it. */
 export function ways(runs, dim) {
@@ -41,14 +41,18 @@ export function flow(list, dt) {
  * A piece that belongs between two devices, as a board with screw terminals at both ends and a chip: that much every driver board has; HS knows its figures, not its look.
  * Missing, the same board stands there as an amber ghost.
  */
-function pieceOf(there) {
+function pieceOf(there, drawn) {
   const on = { value: 1 };
   const ghost = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { on, colour: { value: new THREE.Color(COLOUR.supply) } }, vertexShader: vertex, fragmentShader: "uniform vec3 colour; uniform float on; varying vec2 vAt; varying vec3 vN, vP; void main() { float f = pow(1.0 - abs(dot(normalize(vN), normalize(vP))), 1.6); gl_FragColor = vec4(colour * on * (0.12 + 1.7 * f), 1.0); }" });
+  if (drawn) { // somebody drew it: its long side lies along the lead
+    const board = new THREE.Group(); const body = drawn.clone(); body.scale.multiplyScalar(15); board.add(body); board.userData = { on, half: new THREE.Box3().setFromObject(body).getSize(new THREE.Vector3()).x / 2 };
+    body.traverse((o) => { if (!o.isMesh) return; o.raycast = () => {}; o.castShadow = there; o.material = there ? o.material : ghost(); o.renderOrder = there ? 0 : 8; o.userData.shared = true; }); return board;
+  }
   const part = (w, h, d, x, y, z, colour, metalness = 0.1) => {
     const p = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, Math.min(w, h, d) * 0.18), there ? new THREE.MeshStandardMaterial({ color: colour, roughness: 0.42, metalness }) : ghost());
     p.position.set(x, y, z); p.castShadow = there; p.raycast = () => {}; p.renderOrder = there ? 0 : 8; return p;
   };
-  const board = part(0.4, 0.018, 0.28, 0, 0, 0, 0x16402c); board.userData.on = on;
+  const board = part(0.4, 0.018, 0.28, 0, 0, 0, 0x16402c); board.userData = { on, half: 0.2 };
   board.add(part(0.06, 0.09, 0.16, -0.16, 0.054, 0, 0x2a5fa8), part(0.06, 0.09, 0.16, 0.16, 0.054, 0, 0x2a5fa8), part(0.1, 0.03, 0.1, 0.01, 0.024, 0.01, 0x111316), part(0.05, 0.06, 0.05, -0.07, 0.04, -0.09, 0x23262b, 0.5));
   for (const z of [-0.04, 0.04]) for (const x of [-0.16, 0.16]) board.add(part(0.03, 0.01, 0.03, x, 0.1, z, 0xb9c0c8, 0.9));
   return board;
@@ -59,7 +63,7 @@ export function across(scene, dim, refused, flare, between = null) { // ``flare`
   const m = new THREE.Mesh(new THREE.BufferGeometry(), lightOf(refused ? COLOUR.refused : COLOUR.supply, 8, dim, true)); m.castShadow = true; m.raycast = () => {}; scene.add(m); const u = m.material.uniforms; u.reach.value = 0;
   const stub = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.09, 6, 20), new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.5 })); stub.castShadow = true; stub.raycast = () => {}; scene.add(stub);
   flare.color.set(refused ? COLOUR.refused : COLOUR.supply);
-  const piece = between && !refused ? pieceOf(between.there) : null; if (piece) scene.add(piece);
+  const piece = between && !refused ? pieceOf(between.there, between.drawn) : null; if (piece) scene.add(piece);
   // the way back: a second wire beside the first, for one wire carries nothing
   const back = refused ? null : new THREE.Mesh(new THREE.BufferGeometry(), lightOf(0x9aa7b4, 8, dim, true)); if (back) { back.castShadow = true; back.raycast = () => {}; scene.add(back); }
   const last = { a: new THREE.Vector3(1e9, 0, 0), b: new THREE.Vector3(1e9, 0, 0) }; let age = 0; const up = new THREE.Vector3(0, 1, 0);
@@ -78,10 +82,11 @@ export function across(scene, dim, refused, flare, between = null) { // ``flare`
       const tip = this.curve.getPointAt(Math.min(1, u.reach.value)); const way = this.curve.getTangentAt(Math.min(1, u.reach.value)); stub.position.copy(tip); stub.quaternion.setFromUnitVectors(up, way); flare.position.copy(tip);
       u.on.value += ((refused ? 0.9 + 0.5 * Math.sin(age * 9) * Math.exp(-Math.max(0, age - 1.1)) : this.there ? (amps == null ? 0.35 : 0.25 + Math.min(1.6, amps * 2.2)) : 0.35) - u.on.value) * Math.min(1, dt * 7); u.along.value += dt * (this.there ? Math.min(2.4, (amps ?? 0) * 4) : refused ? 0 : 0.6);
       if (piece) { const at = this.curve.getPointAt(0.52); piece.visible = age > 0.9; piece.position.copy(at); piece.rotation.y = Math.atan2(-this.curve.getTangentAt(0.52).z, this.curve.getTangentAt(0.52).x); if (!between.there) piece.userData.on.value = 0.7 + 0.3 * Math.sin(age * 4.2); }
-      if (back) { const v = back.material.uniforms; v.reach.value = u.reach.value; v.on.value = u.on.value * 0.5; v.along.value = -u.along.value; }
+      u.gap.value = piece?.visible && between.there ? (piece.userData.half * 0.86) / Math.max(1, last.a.distanceTo(last.b)) : 0; // the wires end in its terminals
+      if (back) { const v = back.material.uniforms; v.gap.value = u.gap.value; v.reach.value = u.reach.value; v.on.value = u.on.value * 0.5; v.along.value = -u.along.value; }
       flare.intensity = refused ? 0.9 * u.on.value * (k === 1 ? 1 : 0.3) : 0.12 * u.on.value;
     },
-    dispose() { for (const o of [m, stub, ...(back ? [back] : []), ...(piece ? [piece] : [])]) { o.traverse?.((x) => { if (x !== o) { x.geometry?.dispose(); x.material?.dispose(); } }); o.removeFromParent(); o.geometry.dispose(); o.material.dispose(); } flare.intensity = 0; },
+    dispose() { for (const o of [m, stub, ...(back ? [back] : []), ...(piece ? [piece] : [])]) { o.traverse((x) => { if (x.userData.shared) return; x.geometry?.dispose(); x.material?.dispose(); }); o.removeFromParent(); } flare.intensity = 0; },
   };
 }
 

@@ -1,5 +1,5 @@
 import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { askWithout, drawnUrl, getMeter, readWords, tryJoins } from "./buildsApi.js";
+import { askWithout, drawnUrl, getMeter, pieceUrl, readWords, tryJoins } from "./buildsApi.js";
 import { MapList } from "./DeviceMap.jsx";
 import { Path } from "./DeskParts.jsx";
 import { AskSettings, clock, OWN, Salvaged, TOGETHER, useAsk } from "./Home.jsx";
@@ -27,7 +27,7 @@ function Inside({ devices, maps, parts, rows, onTake, onPick, onJoin, onFeed, on
   const of = (d, m) => parts.find((x) => x.device === d.key && x.module === m.id);
   const row = (d, m) => { const p = of(d, m); const used = p.fate === "used"; return <li key={m.id} data-on={used || undefined}><button type="button" className="dk-inside-name" aria-pressed={chosen === p.key} onClick={() => onPick(p.key)}><strong>{p.name}</strong><span>{m.function}</span></button>
     {p.fate !== "unsaid" && <em>{FATES[p.fate]}</em>}{used ? <button type="button" className="wb-btn" aria-label={`Put the ${p.name} back`} onClick={() => onTake(p, false)}>Put it back</button> : <button type="button" className="wb-btn" aria-label={`Take the ${p.name}`} onClick={() => onTake(p, true)}>Take this</button>}</li>; };
-  const stage = drawn.length > 0 && !listed && <Suspense fallback={<div className="dk-glass" />}><div className="dk-glass"><GlassStage devices={drawn} parts={parts} rows={rows} onPick={onPick} onTake={onTake} onJoin={onFeed} onTry={onTry} onNext={onNext} onMeter={getMeter} onWithout={askWithout} runs={runs} wide={wide} onWide={setWide} /></div></Suspense>;
+  const stage = drawn.length > 0 && !listed && <Suspense fallback={<div className="dk-glass" />}><div className="dk-glass"><GlassStage devices={drawn} parts={parts} rows={rows} onPick={onPick} onTake={onTake} onJoin={onFeed} onTry={onTry} onNext={onNext} pieceUrl={pieceUrl} onMeter={getMeter} onWithout={askWithout} runs={runs} wide={wide} onWide={setWide} /></div></Suspense>;
   return <>{stage}<section className="dk-inside" data-under={stage ? "" : undefined} aria-label="Inside your things">{(!stage || plain.length > 0) && <header className="im-head"><div><h2>Inside {devices.length > 1 ? "your things" : `your ${devices[0].name}`}</h2><p>Take what you need. What a part asks for shows up on it.</p></div>
     {!narrow && <button type="button" className="bd-link" onClick={() => setListed(!listed)}>{listed ? "Draw it" : "As a list"}</button>}</header>}
     {listed ? all.map((d) => <Fragment key={d.key}>{all.length > 1 && <h3>{d.name}</h3>}<ul>{d.modules.filter((m) => of(d, m)).map((m) => row(d, m))}</ul></Fragment>) : plain.length > 0 && <InsideMap devices={plain} parts={parts} rows={rows} chosen={chosen} onPick={onPick} onTake={onTake} onJoin={onJoin} />}

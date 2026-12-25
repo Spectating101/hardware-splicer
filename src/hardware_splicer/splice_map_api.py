@@ -7,7 +7,7 @@ from fastapi import APIRouter, Body, HTTPException, Query
 from fastapi.responses import FileResponse
 
 from . import claude_designer, device_names, map_maker, splice_ask
-from .splice_map import drawn, maps
+from .splice_map import drawn, drawn_piece, maps
 
 
 def _answered(args: dict[str, Any]) -> dict[str, Any]:
@@ -83,6 +83,13 @@ def create_splice_map_router() -> APIRouter:
             raise HTTPException(status_code=404, detail="HS has no splice map of that device.")
         found = {kind: f"{path.stat().st_mtime_ns:x}" for kind in ("glb", "webp") if (path := drawn(device_id, kind))}
         return {**maps()[device_id], "start": device_names.start_from(maps()[device_id]), **({"drawn": found} if found else {})}
+
+    @router.get("/piece/{kind}.glb")
+    def piece_model(kind: str) -> Any:
+        """A bought piece that belongs between two devices, drawn. 404 where nobody has: then it is shown as a plain board."""
+        if not (path := drawn_piece(kind)):
+            raise HTTPException(status_code=404, detail="Nobody has drawn that piece yet.")
+        return FileResponse(path, media_type="model/gltf-binary", headers={"Cache-Control": "no-cache"})
 
     @router.get("/{device_id}/drawn.{kind}")
     def model(device_id: str, kind: str) -> FileResponse:

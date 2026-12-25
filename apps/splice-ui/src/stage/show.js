@@ -15,7 +15,7 @@ import { sound } from "./sound.js";
 import { contactOf, pinsOf, readThing, runsNow, wayOut } from "./thing.js";
 
 const smooth = (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
-const HOME = [-0.66, 0.46, 1]; // where one stands at first
+const HOME = [-0.42, 0.44, 1]; // where one stands at first
 const COMES = 1500; // milliseconds from its place to where it hangs
 
 /** A soft halo over a part: what one points at. */
@@ -106,12 +106,14 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
     t.leads.filter((l) => l.part === id).forEach((l) => { l.u.dim = { value: 1 }; }); room.wake(); room.spare(70); room.fly(see([-0.5, 0.42, 1], 0.84), false, 1300);
   }
   const back = () => { if (!held) return; unjoin(); held.leaving = true; held.at = performance.now(); room.wake(); room.spare(26); room.fly(eye(), false, 1400); };
-  /** Joins what hangs in front to what another part gives. ``state``: HS's word on the voltage; ``run``: what HS worked out that it does then; ``piece``: {there}, a piece that belongs between them, there or still missing. */
+  const pieces = new Map(); // drawn pieces by their address: the body, or null where there is none
+  /** Joins what hangs in front to what another part gives. ``state``: HS's word on the voltage; ``run``: what HS worked out that it does then; ``piece``: {there, model}, a piece that belongs between them, there or still missing. */
   function join(to, run = null) {
     if (!held || !to) { unjoin(); room.wake(); return; }
+    const url = to.piece?.model; if (url && !pieces.has(url)) { pieces.set(url, null); loader.loadAsync(url).then((g) => { pieces.set(url, g.scene); if (lead?.to === to) { const at = playing; join({ ...to }, run); if (at) playing = at; } }).catch(() => {}); }
     const giver = of(to.key)?.thing.parts.get(to.part); const a = contactOf(giver, to.by, false); const b = contactOf(held.part, to.need, true);
-    const id = `${to.key}/${to.part}/${to.state}/${to.piece ? to.piece.there : ""}`; if (lead?.id === id) { if (playing?.run !== run) begin(run, playing?.axis?.x); room.wake(); return; } const from = playing?.axis?.x; unjoin(); if (!a || !b) return; begin(run, from);
-    lead = { id, key: to.key, state: to.state, a, b, line: across(room.world, room.dim, to.state === "refused", flare, to.piece ?? null) }; room.wake();
+    const id = `${to.key}/${to.part}/${to.state}/${to.piece ? `${to.piece.there}${Boolean(pieces.get(url))}` : ""}`; if (lead?.id === id) { if (playing?.run !== run) begin(run, playing?.axis?.x); room.wake(); return; } const from = playing?.axis?.x; unjoin(); if (!a || !b) return; begin(run, from);
+    lead = { id, to, key: to.key, state: to.state, a, b, line: across(room.world, room.dim, to.state === "refused", flare, to.piece ? { ...to.piece, drawn: pieces.get(url) } : null) }; room.wake();
   }
   const place = (c) => { c.node.updateWorldMatrix(true, false); const at = c.at.clone().applyMatrix4(c.node.matrixWorld); return { at, dir: c.dir.clone().transformDirection(c.node.matrixWorld) }; };
 
