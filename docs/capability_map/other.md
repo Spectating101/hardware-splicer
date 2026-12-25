@@ -5,7 +5,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
-| `api` | 2024 | 31 | product | MRC | (no description) |
+| `api` | 2027 | 31 | product | MRC | (no description) |
 | `design_sizes` | 983 | 1 | product | TMRC | One file of pieces and sizes for a design, so that one changed figure travels: ``hs-job set ring.bore=155``. ``sizes.json`` stands at the top of a design's folder. It holds named figures, formulas tha... |
 | `machine_story` | 826 | 2 | product | MRC | Build the 7-stage machine story for HS-ARM-A (revs A and B) and HS-BUS-A from tracked JSON records. |
 | `module_resolver` | 823 | 5 | product | TMRC | (no description) |
