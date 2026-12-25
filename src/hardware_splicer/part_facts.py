@@ -36,6 +36,16 @@ MAY_JUDGE = ("quoted", "symbol")
 APART = 0.02          # two figures nearer than this are one
 LEAST_SUPPLY = 0.7    # no chip in the list runs on less: a field that says so was filled in wrongly
 LIMITS = ("supply", "both", "supply_a", "supply_b", "input", "motor")
+# What else a sheet says of a part, with its unit. Only a quoted line gives these; the parts list is not asked for them.
+MORE = {
+    "supply_least": ("V", "the lowest supply the maker recommends"),
+    "supply_abs": ("V", "the absolute maximum of the supply"),
+    "pin_abs": ("V", "the absolute maximum of a signal pin, whatever the supply"),
+    "pin_over_supply": ("V", "how far a signal pin may be above the part's own supply, absolute maximum"),
+    "out_high": ("V", "the least a HIGH output gives, under the conditions named"),
+    "out_low": ("V", "the most a LOW output leaves, under the conditions named"),
+    "pin_ma": ("mA", "the most current one output pin may give or take"),
+}
 _CODE = re.compile(r"C\d{3,}")
 _MADE_BY = re.compile(r"^(?:mpn|mp|mft_pn|mfr_pn|mfr part|part ?number|manufacturer[_ ]part[_ ]number|manufacturer_pn|part)$", re.I)
 _ORDERED = re.compile(r"^(?:lcsc|jlc)", re.I)
@@ -157,33 +167,64 @@ def answer(comp: dict[str, Any] | str, what: str = "supply", pin: str | None = N
     return {"known": False, "what": what, "may": None, "judge": None, "others": [], "odd": [], "conflict": False, "says": says}
 
 
-def confirm(part: str, what: str, value: float, quote: str, sheet: str, *, pin: str | None = None, also: tuple[str, ...] = (), section: str = "", text: str | None = None) -> dict[str, Any]:
-    """Keep a figure somebody read in a maker's sheet. HS fetches the sheet itself; the line has to stand in it, and the figure in the line. ``also``: other numbers of
-    the same part, such as the order number. Raises ValueError with what is missing."""
-    from . import finding_evidence as fe, part_facts_index as pfi
+def _held_to(part: str, what: str, value: float, quote: str, pin: str | None, also: tuple[str, ...], text: str) -> None:
+    """Raises ValueError with what speaks against keeping a figure."""
+    from . import finding_evidence as fe
 
-    if what not in LIMITS or pin and what != "supply":
-        raise ValueError(f"the limit is one of {', '.join(LIMITS)}; a pin goes with supply")
-    if not any(abs(float(n) - value) < 1e-9 for n in re.findall(r"\d+(?:\.\d+)?", quote)):
+    if what not in LIMITS and what not in MORE:
+        raise ValueError(f"the figure is one of {', '.join([*LIMITS, *MORE])}")
+    if not any(abs(float(n) - value) < 1e-9 for n in re.findall(r"\d+(?:\.\d+)?|\.\d+", quote)):
         raise ValueError(f"{value:g} does not stand in the quoted line")
     if odd := [a for a in also if not _alike(part, a)]:
         raise ValueError(f"{odd[0]} is not a number of {part}")
-    if text is None:
-        text, note = fe.fetch_text(sheet)
-        if text is None:
-            raise ValueError(f"the sheet could not be read: {note}")
     if not fe.quote_found(quote, text):
         raise ValueError("this line does not stand in the sheet")
     named = pc.key(text)
     if strange := [n for n in (part, *also) if pc.key(n)[:5] not in named]:
         raise ValueError(f"the sheet does not name {strange[0]}")
-    at = quotes_file()
-    index = pfi.load_index(at)
-    fact = {}
-    for n in dict.fromkeys((part, *also)):
-        fact = pfi.add_fact(index, part_number=n, param=f"supply@{pin}" if pin else what, value=float(value), unit="V", quote=quote, source_url=sheet, section=section, as_of=time.strftime("%Y-%m-%d"))
-    pfi.save_index(index, at)
-    return fact
+
+
+def confirm_all(readings: list[dict[str, Any]], *, keep: bool = True, texts: dict[str, str] | None = None) -> dict[str, list[dict[str, Any]]]:
+    """Figures somebody read in makers' sheets: [{part, also, sheet, facts: [{what, value, quote, pin?, at?, section?}]}]. HS fetches each sheet itself, once; a line has to
+    stand in it, with the figure, and the sheet has to name the part. ``also``: other numbers of the same part. ``at``: the conditions of the figure.
+    Returns {kept, refused}; with ``keep`` False nothing is written."""
+    from . import finding_evidence as fe, part_facts_index as pfi
+
+    texts, notes = dict(texts or {}), {}
+    at, out = quotes_file(), {"kept": [], "refused": []}
+    index = pfi.load_index(at) if keep else pfi.empty_index()
+    for r in readings:
+        part, also, sheet = str(r["part"]), tuple(r.get("also") or ()), str(r["sheet"])
+        if sheet not in texts and sheet not in notes:
+            text, note = fe.fetch_text(sheet)
+            texts.update({sheet: text} if text is not None else {})
+            notes.update({sheet: note} if text is None else {})
+        for f in r.get("facts") or []:
+            row = {"part": part, **{k: f[k] for k in ("what", "value", "quote", "pin", "at", "section") if f.get(k) not in (None, "")}, "sheet": sheet}
+            try:
+                if sheet in notes:
+                    raise ValueError(f"the sheet could not be read: {notes[sheet]}")
+                value = float(f["value"])
+                _held_to(part, str(f["what"]), value, str(f.get("quote") or ""), f.get("pin"), also, texts[sheet])
+            except (KeyError, TypeError, ValueError) as exc:
+                out["refused"].append({**row, "why": str(exc)})
+                continue
+            param = f"{f['what']}@{f['pin']}" if f.get("pin") else str(f["what"])
+            for n in dict.fromkeys((part, *also)):
+                pfi.add_fact(index, part_number=n, param=param, value=value, unit=MORE.get(f["what"], ("V",))[0], quote=str(f["quote"]), source_url=sheet, section="; ".join(filter(None, (str(f.get("section") or ""), str(f.get("at") or "")))),
+                             as_of=time.strftime("%Y-%m-%d"))
+            out["kept"].append(row)
+    if keep and out["kept"]:
+        pfi.save_index(index, at)
+    return out
+
+
+def confirm(part: str, what: str, value: float, quote: str, sheet: str, *, pin: str | None = None, also: tuple[str, ...] = (), section: str = "", at: str = "", text: str | None = None) -> dict[str, Any]:
+    """``confirm_all`` for one figure. Raises ValueError with what is missing."""
+    got = confirm_all([{"part": part, "also": list(also), "sheet": sheet, "facts": [{"what": what, "value": value, "quote": quote, "pin": pin, "section": section, "at": at}]}], texts={sheet: text} if text is not None else None)
+    if got["refused"]:
+        raise ValueError(got["refused"][0]["why"])
+    return {**got["kept"][0], "param": f"{what}@{pin}" if pin else what, "value": float(value)}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -194,16 +235,24 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--order-code", default="")
     a.add_argument("--pin")
     c = sub.add_parser("confirm", help="keep a figure read in a maker's sheet, once HS has found the line there")
-    c.add_argument("part")
-    c.add_argument("what", choices=LIMITS)
-    c.add_argument("value", type=float)
-    c.add_argument("--sheet", required=True)
-    c.add_argument("--quote", required=True)
+    c.add_argument("part", nargs="?")
+    c.add_argument("what", nargs="?", choices=[*LIMITS, *MORE])
+    c.add_argument("value", nargs="?", type=float)
+    c.add_argument("--sheet")
+    c.add_argument("--quote")
+    c.add_argument("--file", type=Path, help="many at once: [{part, also, sheet, facts: [{what, value, quote, pin, at, section}]}]")
+    c.add_argument("--dry", action="store_true", help="with --file: say what would be refused and keep nothing")
     c.add_argument("--pin")
     c.add_argument("--also", action="append", default=[])
     c.add_argument("--section", default="")
     ns = ap.parse_args(argv)
+    if ns.do == "confirm" and ns.file:
+        got = confirm_all(json.loads(ns.file.read_text(encoding="utf-8")), keep=not ns.dry)
+        print(json.dumps({"kept": len(got["kept"]), "refused": got["refused"]}, indent=1, ensure_ascii=False))
+        return 1 if got["refused"] else 0
     if ns.do == "confirm":
+        if ns.value is None or not ns.sheet or not ns.quote:
+            ap.error("confirm needs PART WHAT VALUE --sheet --quote, or --file")
         try:
             print(json.dumps(confirm(ns.part, ns.what, ns.value, ns.quote, ns.sheet, pin=ns.pin, also=tuple(ns.also), section=ns.section), indent=1, ensure_ascii=False))
         except ValueError as exc:
