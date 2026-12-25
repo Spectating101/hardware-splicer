@@ -30,7 +30,7 @@ export default function Running({ url, play = null, ask, title, onClose, still =
       <div className="rn-names" ref={is("names")} hidden={!on.names}>{ready?.names?.map((n, i) => <span key={n + i}>{n}</span>)}</div>
       <div className="rn-read" hidden={Boolean(ready?.alone)}><h1>{title}</h1><strong ref={is("big")} /><span ref={is("small")} />{run && <p><b>{run.name}.</b> {run.says}</p>}</div>
       {!ready && <p className="rn-wait" role="status">{error || "Setting it up…"}</p>}
-      <button type="button" className="rn-close" onClick={onClose}>Back to the design</button>
+      <button type="button" className="rn-close" onClick={onClose} aria-label="Back to the design">Back<span> to the design</span></button>
       {staged && <div className="rn-bar"><i ref={is("at")} />
         <div><button type="button" className="rn-play" onClick={() => flip("playing")}>{on.playing ? "Pause" : "Play"}</button>
           <input type="range" min="-2" max="1" step="0.25" value={on.speed} aria-label="Speed" onChange={(e) => { const s = Number(e.target.value); api.current?.speed(2 ** s); setOn((o) => ({ ...o, speed: s })); }} /><output>{(2 ** on.speed).toFixed(on.speed < 0 ? 2 : 1)}x</output>
