@@ -35,6 +35,16 @@ def create_worth_router(live: Callable[[str], dict[str, Any]]) -> APIRouter:
         """Reckoned from what is written down. Asks nobody."""
         return wc.of_state(live(build_id))
 
+    @router.put("/{build_id}/worth")
+    def put_worth(build_id: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        """Hand in what was found, in the fields of ``worth.json`` (``hs-job help worth``). It lies beside the version: no new version, no other fingerprint. A field given again replaces what stood there."""
+        state = live(build_id)
+        try:
+            wc.hand_in_state(state, payload)
+        except wc.BadWorth as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return wc.of_state(state)
+
     @router.post("/{build_id}/worth/look")
     def post_look(build_id: str) -> dict[str, Any]:
         """Open the pages that the design names, one a second, and reckon again."""

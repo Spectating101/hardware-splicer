@@ -221,8 +221,9 @@ def wanted(rows: Any, finds: list[dict[str, Any]], looked: Any, pages: dict[str,
 
 # -------------------------------------------------------------------------------------------------------- what one costs
 
-def costs(lines: list[dict[str, Any]], delivery: dict[str, Any], said: dict[str, Any], tools: list[dict[str, Any]], own: list[dict[str, Any]]) -> dict[str, Any]:
-    """Money out of the hand for one, and for each of ten. ``lines``: {name, qty, ntd, basis, own, thing, link, on}; ``delivery``: {ntd, estimated, open: why more parcels may come}."""
+def costs(lines: list[dict[str, Any]], delivery: dict[str, Any], said: dict[str, Any], tools: list[dict[str, Any]], own: list[dict[str, Any]], listed: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Money out of the hand for one, and for each of ten. ``lines``: {name, qty, ntd, now, basis, own, thing, link, on}, ``now`` where the page asks another price today; ``delivery``: {ntd, more, estimated, open: why
+    more parcels may come}. ``listed``: {ntd, delivery} the sum that the other pages show of the same list; it is the figure shown here too (``point``), and the range lies round it."""
     lasts = {flat(k): v for k, v in (said.get("lasts") or {}).items() if number(v, 1)} if isinstance(said.get("lasts"), dict) else {}
     once = {flat(t.get("line")) for t in _rows(said.get("tools")) if t.get("line")}
     is_tool = lambda q: any(o and o in flat(q["name"]) for o in once)  # noqa: E731
@@ -232,15 +233,18 @@ def costs(lines: list[dict[str, Any]], delivery: dict[str, Any], said: dict[str,
     parts, ten, tool = [0.0, 0.0], [0.0, 0.0], [0.0, 0.0]
     for q in priced:
         one = wide(q["ntd"] * q["qty"], q["basis"])
+        if q.get("now") is not None:
+            one = [min(one[0], q["now"] * q["qty"]), max(one[1], q["now"] * q["qty"])]
         if is_tool(q):
             tool = _plus(tool, one)
             continue
         parts = _plus(parts, one)
         serves = next((v for k, v in lasts.items() if k and k in flat(q["name"])), 1)  # a pack that lasts for more than one is the word of the design: only the low end takes it
         ten = _plus(ten, [one[0] * math.ceil(BATCH / serves), one[1] * BATCH])
-    for t in tools:
-        tool = _plus(tool, [t["ntd"], t["ntd"]] if t["counts"] else [0.0, 0.0])
+    besides = sum(t["ntd"] for t in tools if t["counts"])  # tools that are on no list
+    tool = _plus(tool, [besides, besides])
     sent = wide(delivery["ntd"], ESTIMATE if delivery.get("estimated") else SEEN)
+    sent[1] = max(sent[1], delivery.get("more") or 0.0)
     again = [0.0, 0.0]
     for o in own:
         again = _plus(again, [v * (BATCH - 1) for v in o["brings"]] if o["brings"] else [0.0, 0.0])
@@ -248,7 +252,11 @@ def costs(lines: list[dict[str, Any]], delivery: dict[str, Any], said: dict[str,
     missing = [o["thing"] for o in own if not o["brings"]]
     known = bool(lines)
     more = _text(delivery.get("open"))
-    return {"parts": parts, "delivery": sent, "delivery_estimated": bool(delivery.get("estimated")), "delivery_open": more, "tools": tool, "one": _plus(_plus(parts, sent), tool) if known else None, "each_of_ten": [v / BATCH for v in _plus(_plus(_plus(ten, sent), tool), again)] if known else None,
+    one = _plus(_plus(parts, sent), tool) if known else None
+    point = None if one is None else _mid(one) if not listed else listed["ntd"] + besides + (0.0 if listed["delivery"] else delivery["ntd"])
+    if point is not None:
+        one = [min(one[0], point), max(one[1], point)]
+    return {"point": point, "listed": listed, "besides": besides, "parts": parts, "delivery": sent, "delivery_estimated": bool(delivery.get("estimated")), "delivery_open": more, "tools": tool, "one": one, "each_of_ten": [v / BATCH for v in _plus(_plus(_plus(ten, sent), tool), again)] if known else None,
             "own": own, "unpriced": unpriced, "again_unknown": missing, "at_least": bool(unpriced or more), "ten_at_least": bool(unpriced or missing or more), "estimated_ntd": round(sum(q["ntd"] * q["qty"] for q in priced if q["basis"] == ESTIMATE)),
             "once": [q["name"] for q in priced if is_tool(q)] + [t["item"] for t in tools], "from": lines}
 
@@ -334,6 +342,11 @@ def _why(what: str, says: str, figure: Range | None, basis: str, rows: list[dict
     return {"what": what, "adds": adds, "says": says, "ntd": _ints(figure), "basis": basis, "from": [{"item": r["item"], "ntd": r["ntd"], "link": r["link"], "on": r["on"], "basis": r["basis"], **({"doubt": True} if r.get("doubt") else {})} for r in rows]}
 
 
+def _sent(c: dict[str, Any]) -> str:
+    """Whether the sum has the parcels in it. A list that names no shop has none, and says so."""
+    return "without delivery" if c["delivery_open"] and c["delivery"][1] <= 0 else "with delivery"
+
+
 def _cost_basis(c: dict[str, Any]) -> str:
     kinds = {q["basis"] for q in c["from"] if not q["own"] and q["ntd"]}
     return ESTIMATE if ESTIMATE in kinds and c["estimated_ntd"] > 0.2 * max(1, _mid(c["parts"])) else TOLD if TOLD in kinds else SEEN
@@ -397,7 +410,7 @@ def _made(said: dict[str, Any], c: dict[str, Any], price: dict[str, Any], want: 
     sell = _to_sell(c, price, want, one, ten)
     at_least = "at least " if c["at_least"] else ""
     takes = f"{hours_say(hrs['first'])} of work" + (f", {ntd([h * rate for h in hrs['first']])} at your rate" if rate else "") if hrs["first"] else ""
-    makes = [_why(f"Making one with delivery{', at least' if at_least else ''}", f"Making one costs {at_least}{ntd(c['one'])} with delivery{f' and {takes}' if takes else ''}", c["one"], _cost_basis(c), adds=takes or "hours not said")] if c["one"] else []
+    makes = [_why(f"Making one {_sent(c)}{', at least' if at_least else ''}", f"Making one costs {at_least}{ntd(c['point'])} {_sent(c)}{f' and {takes}' if takes else ''}", [c["point"]] * 2, _cost_basis(c), adds=takes or "hours not said")] if c["one"] else []
     next_ = _next(c, price, want, hrs, fee, searched, for_ != "own")
     also = "" if for_ == "own" else {"yes": "", "no": "Do not make it to sell: ", "open": "Whether it can be sold is not known: "}[sell[0]] + sell[1][:1].lower() + sell[1][1:]
     buy = price["buy"]
@@ -415,9 +428,8 @@ def _made(said: dict[str, Any], c: dict[str, Any], price: dict[str, Any], want: 
             return _verdict("do_not", "Do not build it before somebody orders it. " + sell[1] if order else "Do not build it to sell. " + sell[1], [*fetch, *makes], "Somebody who asks for one now." if order else None, sell)
         return _verdict("not_known", sell[1], [*fetch, *makes], next_, sell)
     if buy and c["one"]:
-        kept = _plus(c["one"], [sum(o["brings"][0] for o in c["own"] if o["brings"]), sum(o["brings"][1] for o in c["own"] if o["brings"])])  # what is used up could have been sold
-        paid = [h * rate for h in hrs["first"]] if rate and hrs["first"] else [0.0, 0.0]
-        full = _mid(_plus(kept, paid))
+        kept = c["point"] + sum(_mid(o["brings"]) for o in c["own"] if o["brings"])  # what is used up could have been sold
+        full = kept + (_mid(hrs["first"]) * rate if rate and hrs["first"] else 0.0)
         ready = _why("A finished one, at the door", f"A finished one costs {ntd(buy['door_ntd'])} at the door", [buy["door_ntd"]] * 2, buy["basis"], [buy, *buy["with"]])
         if buy["door_ntd"] <= TIE * full:
             return _verdict("buy", ("It costs less than making one." if buy["door_ntd"] <= full else "It costs hardly more than making one, and making takes hours and can fail.") + (" Making it to sell does not pay either." if sell[0] == "no" and for_ == "both" else ""), [ready, *makes], "Look at its page yourself before you order." if buy["basis"] != SEEN else None, sell)
@@ -438,7 +450,7 @@ def _mended(said: dict[str, Any], mend: dict[str, Any], c: dict[str, Any], hrs: 
     again = works["buy"]
     ready = [_why("One that works, at the door", f"One that works costs {ntd(again['door_ntd'])} at the door", [again["door_ntd"]] * 2, again["basis"], [again])] if again else []
     takes, least_ = f"{hours_say(hrs['first'])} of work" if hrs["first"] else "", "at least " if c["at_least"] else ""
-    makes = [_why(f"Mending it with delivery{', at least' if least_ else ''}", f"Mending it costs {least_}{ntd(c['one'])} with delivery" + (f" and {takes}" if takes else ""), c["one"], _cost_basis(c), adds=takes or "hours not said")] if c["one"] else []
+    makes = [_why(f"Mending it {_sent(c)}{', at least' if least_ else ''}", f"Mending it costs {least_}{ntd(c['point'])} {_sent(c)}" + (f" and {takes}" if takes else ""), [c["point"]] * 2, _cost_basis(c), adds=takes or "hours not said")] if c["one"] else []
     gives = [_why("As it is, or in parts", f"As it is, or in parts, it brings {ntd(brings['ntd'])}", brings["ntd"], worst(r["basis"] for r in brings["from"]), brings["from"])] if brings["ntd"] else []
     away = "sell_parts" if brings["ntd"] and brings["ntd"][1] > 0 else "do_not"
     gone = " Somebody will still pay for it as it is." if away == "sell_parts" else " Nobody was found who pays for it as it is."
@@ -456,7 +468,7 @@ def _mended(said: dict[str, Any], mend: dict[str, Any], c: dict[str, Any], hrs: 
         if full[0] >= least:
             return _verdict(away, "Do not mend it: one that works costs no more." + gone, ready + makes + gives, None)
         if known and not c["at_least"] and full[1] < least:
-            return _verdict("mend", f"It costs {ntd(least - _mid(full))} less than one that works.", ready + makes + gives, None)
+            return _verdict("mend", f"It costs {ntd(least - c['point'] - _mid(paid))} less than one that works.", ready + makes + gives, None)
     return _verdict("not_known", "What is known does not settle it.", ready + makes + gives, "Which part is at fault: what it costs hangs on that." if not known else _next(c, works, {"offers": [], "customer": None, "level": "market"}, hrs, fee, True, for_ == "sell"))
 
 
@@ -484,7 +496,7 @@ def reckon(said: dict[str, Any], design: dict[str, Any], answers: dict[str, Any]
         listed = thing.get("listed") or {}
         own.append({"thing": thing["name"], "brings": [min(f["ntd"] for f in mine), max(f["ntd"] for f in mine)] if mine else span(listed.get("ntd")), "basis": worst(f["basis"] for f in mine) if mine else ESTIMATE if listed else None, "from": mine,
                     "listed": listed if listed and not mine else None})
-    c = costs(design.get("lines") or [], design.get("delivery") or {"ntd": 0.0}, said, tools, own if not mending else [])
+    c = costs(design.get("lines") or [], design.get("delivery") or {"ntd": 0.0}, said, tools, own if not mending else [], design.get("listed"))
     hrs, fee, yard = work(said.get("hours"), design.get("steps") or []), share_of(said.get("fee"), today), yardstick(rate, today)
     share = fee["share"] or 0.0
     offered = want["customer"] or max(want["offers"], key=lambda s: s["pays_ntd"], default=None)
@@ -510,7 +522,7 @@ def reckon(said: dict[str, Any], design: dict[str, Any], answers: dict[str, Any]
     left_out = [{"item": r["item"], "why": r["why"], "link": r["link"]} for r in [*rows, *tools] if not r["counts"]] + want["left_out"]
     show = lambda s: {"ntd": _ints(s["ntd"]), "an_hour": _ints(s["an_hour"]), "pays": s["pays"]}  # noqa: E731
     return {"schema": SCHEMA, "kind": "mend" if mending else "make", "for": said.get("for") if said.get("for") in ("own", "sell") else "both", "thing": _text(said.get("thing")) or _text(design.get("title"), 120), "by": _text(said.get("by"), 80), "said": bool(said), "verdict": verdict,
-            "cost": {**{k: _ints(c[k]) for k in ("parts", "delivery", "tools", "one", "each_of_ten")}, **{k: c[k] for k in ("delivery_estimated", "delivery_open", "unpriced", "again_unknown", "at_least", "ten_at_least", "estimated_ntd", "once", "own", "from")}, "basis": _cost_basis(c), "budget_ntd": design.get("budget_ntd")},
+            "cost": {**{k: _ints(c[k]) for k in ("parts", "delivery", "tools", "one", "each_of_ten")}, "point": None if c["point"] is None else round(c["point"]), "listed": c["listed"], "besides": round(c["besides"]), **{k: c[k] for k in ("delivery_estimated", "delivery_open", "unpriced", "again_unknown", "at_least", "ten_at_least", "estimated_ntd", "once", "own", "from")}, "basis": _cost_basis(c), "budget_ntd": design.get("budget_ntd")},
             "hours": hrs, "price": {**{k: v for k, v in price.items() if k != "ntd"}, "ntd": _ints(price["ntd"]), "rows": rows, "searched": [_text(w, 80) for w in [*(design.get("searched") or []), *(said.get("searched") or [])]][:12] if isinstance(said.get("searched") or [], list) else []},
             "demand": {k: v for k, v in want.items() if k != "left_out"}, "left": {"one": show(sums["one"]), "ten": show(sums["ten"]), "one_is_for": "request" if offered else "sale", "at_most": price["at_most"], "needs_ntd": round(need) if need else None}, "yardstick": yard, "fee": fee,
             "moves": None if mending else (lambda m: m and {**m, "from": [round(v, 1) for v in m["from"]], "left": _ints(m["left"]), "swing": round(m["swing"])})(moves(price["ntd"], c, hrs["each_of_ten"], share, yard["ntd"])),

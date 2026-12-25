@@ -318,10 +318,11 @@ def test_a_job_folder_with_the_finds_that_were_made_before_it_was_drawn(job, tmp
     assert "BUILD IT FOR YOURSELF" in wc.say(got)[0]
 
 
-def test_a_part_that_costs_something_else_today_counts_at_todays_price(job, tmp_path):
+def test_a_part_that_costs_something_else_today_is_counted_as_listed_and_the_range_takes_in_today(job, tmp_path):
     dearer = lambda url: (200, url, shop(url)[2].replace('"price": 100', '"price": 160'))  # noqa: E731
-    got = wc.look_up_folder(job, dearer, TODAY, tmp_path / "cache.json")["cost"]["from"]
-    assert [(q["ntd"], q["basis"]) for q in got if q["name"] == "a motor"] == [(160.0, "seen")]
+    got = wc.look_up_folder(job, dearer, TODAY, tmp_path / "cache.json")["cost"]
+    assert [(q["ntd"], q["now"], q["basis"]) for q in got["from"] if q["name"] == "a motor"] == [(100.0, 160.0, "seen")]
+    assert got["point"] == 300 and got["one"] == [275, 445]
 
 
 def test_a_kept_projects_papers_are_read_too(job):

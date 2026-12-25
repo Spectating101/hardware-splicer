@@ -36,7 +36,7 @@ function Left({ answer }) {
   if (!left.one.ntd && !left.ten.ntd) return null;
   const most = left.at_most ? "at most " : "";
   const one = left.one_is_for === "request";
-  const cols = [["one", one ? "One, for the one who asks" : "One", cost.one, h.first, one ? "" : most], ["ten", "Each of ten", cost.each_of_ten, h.each_of_ten, most]].filter(([k]) => left[k].ntd);
+  const cols = [["one", one ? "One, for the one who asks" : "One", [cost.point, cost.point], h.first, one ? "" : most], ["ten", "Each of ten", cost.each_of_ten, h.each_of_ten, most]].filter(([k]) => left[k].ntd);
   const end = (range, only) => (range == null ? "–" : only ? `${only}${money(range[1])}` : money(range));
   return <section><h3>If you make it to sell</h3>
     <table className="wo-table"><thead><tr><td />{cols.map(([k, name]) => <th key={k} scope="col">{name}</th>)}</tr></thead>
@@ -59,8 +59,10 @@ function Costs({ answer, onParts }) {
   const { cost, hours: h } = answer;
   return <Fold name={answer.kind === "make" ? "What one costs" : "What mending costs"}><dl className="wo-sum">
     <dt><button type="button" className="bd-link" onClick={onParts}>Parts</button></dt><dd><Money is={cost.parts} basis={cost.basis} />{cost.estimated_ntd > 0 && <small>NT${full(cost.estimated_ntd)} of it guessed</small>}</dd>
-    <dt>Delivery</dt><dd><Money is={cost.delivery} basis={cost.delivery_estimated ? "estimate" : "seen"} /></dd>
+    <dt>Delivery</dt><dd><Money is={cost.delivery} basis={cost.delivery_estimated ? "estimate" : "seen"} />{cost.listed && !cost.listed.delivery && <small>not in the sum under Parts and cost, NT${full(cost.listed.ntd)}</small>}</dd>
     {cost.tools[1] > 0 && <><dt>Tools, once</dt><dd><Money is={cost.tools} />{cost.once.length > 0 && <small>{cost.once.join(", ")}</small>}</dd></>}
+    {cost.one && <><dt>In all</dt><dd><Money is={[cost.point, cost.point]} basis={cost.basis} />{Math.round(cost.one[0]) !== Math.round(cost.one[1]) && <small>HS reckons with {money(cost.one)}: {[cost.estimated_ntd > 0 && "a guess can be a quarter off", cost.from.some((q) => q.now != null) && "a page asks another price today", cost.delivery[1] > cost.delivery[0] && "more parcels may come"].filter(Boolean).join(", ")}</small>}</dd></>}
+    {cost.from.filter((q) => q.now != null).map((q) => <div key={q.name} className="wo-own"><dt>Price changed</dt><dd>{q.name}: {money(q.ntd)} on the list, {money(q.now)} on its page<small><From row={q} /></small></dd></div>)}
     <dt>Work</dt><dd>{h.first ? <>{hours(h.first)}, then {hours(h.again)} for a later one<small>says {h.by}</small></> : "Nobody has said how long it takes"}{h.first && h.untimed.length > 0 && <small>no time given for: {h.untimed.join(", ")}</small>}</dd>
     {cost.own.map((o) => <div key={o.thing} className="wo-own"><dt>Your {o.thing.replace(/^(an?|the|my|your) /i, "")}</dt><dd>costs you nothing{o.brings ? <>; others ask <Money is={o.brings} basis={o.basis} /> for one like it</> : "; what it would bring is not known"}
       {o.from.map((f) => <small key={f.link}><From row={f} /></small>)}{o.listed && <small>{o.listed.says}, {o.listed.where}, {day(o.listed.on)}</small>}</dd></div>)}
