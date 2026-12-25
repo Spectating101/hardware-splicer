@@ -103,7 +103,7 @@
     {
      "what": "power",
      "by": "two motor wires",
-     "say": "Epson: driver fed with 42 V, which chops the current; coil 19.7 to 28.8 ohm. Canon MX340: 24 V. HP 2050: runs well and cool from 12 V, creeps at 0.5 V. Start at 12 V with a 1 A limit; an Epson motor held still at 12 V takes about 0.5 A, at 24 V about 1 A.",
+     "say": "Epson feeds its driver with 42 V, but the driver switches it on and off so fast that the motor's current stays small; 42 V straight on the motor would push 1.5 to 2.1 A through it. Coil 19.7 to 28.8 ohm. Canon MX340: 24 V. HP 2050: runs well and cool from 12 V, creeps at 0.5 V. Start at 12 V with a 1 A limit; an Epson motor held still at 12 V takes about 0.5 A, at 24 V about 1 A.",
      "figures": {
       "v": [
        12,
