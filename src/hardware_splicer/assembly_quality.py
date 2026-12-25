@@ -28,7 +28,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from . import asked_for, machine_model, part_models, run_cache
+from . import asked_for, design_papers, machine_model, part_models, run_cache
 
 SCHEMA = "hardware_splicer.assembly_quality.v1"
 BOUNDARY = ("Compares the model with the parts list and the request, by name and by the kind of faces. It does not judge beauty, nor whether a shape is that of the real part, "
@@ -205,6 +205,8 @@ def _words(text: str) -> set[str]:
 def asks(line: dict[str, Any], has_board: bool = True) -> tuple[bool, str]:
     """(must the model show this line, why not)."""
     text, head = _text(line), _head(_text(line))
+    if design_papers.is_delivery(text):
+        return False, "what the sending costs has no body"
     if _mover(text) and (not _FIXINGS.search(head) or re.search(r"screw", head, re.I)):
         return True, ""
     if _SUPPLIES.search(head):
