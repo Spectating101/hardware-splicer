@@ -384,6 +384,9 @@ def _physics_findings(comps, nets, pin_net, finding) -> None:
                     continue
                 na, nk = pins[a], pins[k]
                 va, vk = rail_voltage(na), rail_voltage(nk)
+                # A net that a resistor alone feeds is no rail, whatever it is called: LED_3V3 is the wire between the resistor and its LED.
+                if va and all(n["ref"] == ref or re.match(r"R[A-Z]?\d", n["ref"]) for n in nets[na]):
+                    va = None
                 # Between two positive rails a diode is often deliberate (a drop to "4.6V", OR-ing), so only a path to ground or below counts.
                 if va is not None and vk is not None and va > 0 >= vk:
                     finding("error" if not led else "warning", "diode_forward_across_rails",
@@ -745,6 +748,8 @@ def review(model: dict[str, Any], mates: dict[str, Any] | None = None, library_c
                             "one way round only. Join both copies.", "USB Type-C receptacle pinout (D+ on A6/B6, D- on A7/B7)", [ref], pin_net.get((ref, wired[0])))
             # Every CC pin the symbol has, wired or not: an unwired CC pin does not appear in any net.
             cc_pins = [(p["num"], p["name"]) for p in comp.get("pins", []) if re.fullmatch(r"CC\d", p["name"], re.I)]
+            if re.match(r"(U|IC)\d", ref) and not _is_connector(comp):
+                cc_pins = []  # the chip that watches the CC pins is no socket; what it terminates is in its data sheet
             for p, fn in cc_pins:
                 net = pin_net.get((ref, p))
                 if net is not None and resistor_to(net, SUPPLY) and not resistor_to(net, GROUND):
