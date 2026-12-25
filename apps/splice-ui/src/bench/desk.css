@@ -183,3 +183,9 @@ summary.dk-group-head { list-style: none; } summary.dk-group-head::-webkit-detai
 .bd-stage [data-kind="refused"] { --at: #d0271d; }
 .bd-stage [data-kind="unknown"] { --at: #6f7883; }
 .bd-tag-line[data-kind="unknown"], .bd-tag-line[data-kind="radio"] { stroke-dasharray: 5 4; }
+.bd-tag[hidden] { display: none; }
+.bd-stage[data-narrow] .bd-tags { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; padding: 8px; }
+.bd-stage[data-narrow] .bd-tag { position: static; transform: none; padding: 3px 8px; }
+.bd-stage[data-narrow] .bd-tag small { display: none; }
+.bd-tags[data-row] .bd-tag { top: 12px; right: auto; transform: none; max-width: 200px; }
+@media (max-width: 640px) { .dk-middle:has(.bd-stage) { height: 64vh; } .dk-middle .bd-stage-tools { left: 12px; justify-content: space-between; } .dk-middle:has(.bd-stage) .dk-says { position: static; padding: 6px 12px; } }

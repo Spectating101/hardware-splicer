@@ -25,6 +25,7 @@ function hull(geometry) {
 /** Plain colours for what runs in a lead; red is kept for what is refused. */
 export const LEAD = { power: "#ff9a1f", charge: "#22c36f", data: "#2f8bff", signal: "#9a6cf0", radio: "#28b7d8", refused: "#ff3b30", unknown: "#b9c2cc" };
 const MOST_TAGS = 4;
+const WIDE = 1250; // from here on the figures of the leads stand at both sides of the picture
 
 const seconds = (from) => Math.round((Date.now() - from) / 1000);
 
@@ -98,17 +99,39 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
     const draw = () => { dirty = 2; };
     controls.addEventListener("change", draw);
     const wires = new THREE.Group();
+    const knife = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 1e6);
     const lines = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     lines.setAttribute("class", "bd-tag-lines");
     el.insertBefore(lines, tags);
     const place = () => { // the figures stand at the edge of the picture, each with a thin line to its lead; never on the thing itself
       const { clientWidth: w, clientHeight: h } = el;
-      const spot = (v) => { const p = v.clone().applyMatrix4(wires.matrixWorld).project(camera); return [((p.x + 1) / 2) * w, ((1 - p.y) / 2) * h]; };
-      const shown = [...tags.children].map((t) => ({ t, ends: t.where.map(spot) }));
+      const small = w < 640; // a phone: the figures stand in a row over the picture, told apart by the colour of their lead
+      el.parentElement.toggleAttribute("data-narrow", small);
+      if (small) { lines.innerHTML = ""; for (const t of tags.children) { t.style.top = ""; t.hidden = false; } return; }
+      const spot = (v) => { const p = v.clone().project(camera); return [((p.x + 1) / 2) * w, ((1 - p.y) / 2) * h]; };
+      const shown = [];
+      for (const t of tags.children) { // what the knife has taken away is no longer spoken of
+        const ends = t.where.map((v) => v.clone().applyMatrix4(wires.matrixWorld)).filter((v) => knife.distanceToPoint(v) >= 0).map(spot);
+        t.hidden = !ends.length;
+        if (ends.length) shown.push({ t, ends });
+      }
+      let paths = "";
+      const lineTo = (t, x, y, [ex, ey]) => { paths += `<path class="bd-tag-line" data-kind="${t.dataset.kind}" d="M${x.toFixed(1)} ${y.toFixed(1)} L${ex.toFixed(1)} ${ey.toFixed(1)}"/><circle data-kind="${t.dataset.kind}" cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="3.2"/>`; };
+      const row = w < WIDE; // too narrow for figures at both sides: they stand in one row over the thing, which then keeps the width
+      tags.toggleAttribute("data-row", row);
+      if (row) {
+        for (const x of shown) { x.t.style.top = ""; x.near = x.ends.reduce((m, e) => (e[1] < m[1] ? e : m)); x.wide = x.t.offsetWidth; }
+        shown.sort((p, q) => p.near[0] - q.near[0]);
+        const gap = 10;
+        shown.forEach((x, i) => { x.x = Math.max(i ? shown[i - 1].x + shown[i - 1].wide + gap : 12, x.near[0] - x.wide / 2); });
+        for (let i = shown.length - 1; i >= 0; i -= 1) shown[i].x = Math.max(12, Math.min(shown[i].x, (i < shown.length - 1 ? shown[i + 1].x - gap : w - 12) - shown[i].wide));
+        for (const { t, x, wide, near } of shown) { t.style.left = `${x.toFixed(1)}px`; lineTo(t, Math.max(x + 8, Math.min(x + wide - 8, near[0])), 12 + t.offsetHeight, near); }
+        lines.innerHTML = paths;
+        return;
+      }
       for (const x of shown) x.mid = x.ends.reduce((m, e) => m + e[0], 0) / x.ends.length;
       shown.sort((p, q) => p.mid - q.mid);
       const half = Math.ceil(shown.length / 2);
-      let paths = "";
       for (const [side, list] of [["left", shown.slice(0, half)], ["right", shown.slice(half)]]) {
         for (const x of list) x.near = x.ends.reduce((m, e) => ((side === "left" ? e[0] < m[0] : e[0] > m[0]) ? e : m));
         list.sort((p, q) => p.near[1] - q.near[1]);
@@ -116,10 +139,9 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
         list.forEach((x, i) => { x.y = Math.max(34, Math.min(h - 90, x.near[1])); if (i) x.y = Math.max(x.y, list[i - 1].y + gap); });
         for (let i = list.length - 1; i >= 0; i -= 1) list[i].y = Math.min(list[i].y, h - 90 - (list.length - 1 - i) * gap);
         for (const { t, near, y } of list) {
-          t.dataset.side = side; t.style.top = `${y.toFixed(1)}px`;
+          t.dataset.side = side; t.style.left = ""; t.style.top = `${y.toFixed(1)}px`;
           const x = side === "left" ? 14 + t.offsetWidth : w - 14 - t.offsetWidth;
-          const [ex, ey] = near;
-          paths += `<path class="bd-tag-line" data-kind="${t.dataset.kind}" d="M${x.toFixed(1)} ${y.toFixed(1)} L${ex.toFixed(1)} ${ey.toFixed(1)}"/><circle data-kind="${t.dataset.kind}" cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="3.2"/>`;
+          lineTo(t, x, y, near);
         }
       }
       lines.innerHTML = paths;
@@ -156,7 +178,6 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
     const pieces = [];
     const holder = new THREE.Group();
     scene.add(holder);
-    const knife = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 1e6);
     stage.cutBy(knife);
     let lit = null;
     let kept = new Set(); // what the list has chosen stays lit
@@ -244,7 +265,9 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
       /** The whole of it fills most of the picture, whatever its shape and the shape of the window, seen from ``from``. */
       const fit = (from) => {
         const points = reach();
-        const beside = laid > 0 && !el.closest("[data-narrow]") && el.clientWidth > 900 ? 1 - 400 / el.clientWidth : 0.86; // the figures of the leads stand beside it
+        const [w, h] = [el.clientWidth, el.clientHeight];
+        const beside = laid > 0 && w >= WIDE ? 1 - 400 / w : 0.88; // the figures of the leads stand beside it,
+        const [over, under] = laid > 0 && w < WIDE ? w < 640 ? [76, 72] : [84, 58] : [h * 0.08, h * 0.08]; // or over it
         const right = new THREE.Vector3(0, 1, 0).cross(from).normalize();
         const up = from.clone().cross(right);
         const room = camera.aspect * (camera.view?.enabled ? 1 - (2 * Math.abs(camera.view.offsetX)) / camera.view.fullWidth : 1);
@@ -258,9 +281,10 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
             l = Math.min(l, x / d); r = Math.max(r, x / d); b = Math.min(b, y / d); t = Math.max(t, y / d);
           }
           target.addScaledVector(right, ((l + r) / 2) * far).addScaledVector(up, ((b + t) / 2) * far);
-          for (const q of points) { const p = q.clone().sub(target); need = Math.max(need, p.dot(from) + Math.max(Math.abs(p.dot(up)) / (tall * 0.84), Math.abs(p.dot(right)) / (tall * room * beside))); }
+          for (const q of points) { const p = q.clone().sub(target); need = Math.max(need, p.dot(from) + Math.max(Math.abs(p.dot(up)) / (tall * (1 - (over + under) / h)), Math.abs(p.dot(right)) / (tall * room * beside))); }
           far = need;
         }
+        target.addScaledVector(up, ((over - under) / h) * tall * far);
         controls.target.copy(target);
         camera.position.copy(from).multiplyScalar(far).add(target);
         draw();
@@ -271,7 +295,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
       controls.minDistance = 0.25;
       controls.maxDistance = 80;
       let open = false;
-      const wear = () => { for (const p of pieces) { const clear = open && covers.has(p.unit); if (clear && !p.glass) { p.glass = facts.get(p.unit)?.layer > 0 ? glassOf(0.001, 0.2) : glassOf(0.012, 0.4); p.glass.clippingPlanes = [knife]; } p.mesh.material = clear ? p.glass : p.look; p.mesh.castShadow = !clear; p.mesh.renderOrder = clear ? 3 : 0; } moved = true; draw(); };
+      const wear = () => { for (const p of pieces) { const clear = open && covers.has(p.unit); if (clear && !p.glass) { p.glass = facts.get(p.unit)?.layer > 0 ? glassOf(0.001, 0.2) : glassOf(0.012, 0.4); p.glass.clippingPlanes = [knife]; } p.mesh.material = clear ? p.glass : p.look; p.mesh.castShadow = p.mesh.receiveShadow = !clear; /* with soft shadows whatever receives one also casts one */ p.mesh.renderOrder = clear ? 3 : 0; } moved = true; draw(); };
       const about = (point, dir, deg) => new THREE.Matrix4().makeTranslation(...point).multiply(new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(...dir).normalize(), THREE.MathUtils.degToRad(deg))).multiply(new THREE.Matrix4().makeTranslation(...point.map((v) => -v)));
       const bends = new Set(lies?.turn ? pieces.filter((p) => p.unit.endsWith(lies.turn.units) || lies.turn.also?.includes(p.unit)) : []);
       const put = (k) => {
@@ -330,7 +354,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
               vertexShader: "varying vec2 vAt; varying vec3 vN; varying vec3 vP;\n#include <clipping_planes_pars_vertex>\nvoid main() { vAt = uv; vN = normalize(normalMatrix * normal);\n#include <begin_vertex>\n#include <project_vertex>\nvP = -mvPosition.xyz;\n#include <clipping_planes_vertex>\n}",
               fragmentShader: "uniform vec3 colour; uniform float now, alpha, beats, flows; varying vec2 vAt; varying vec3 vN; varying vec3 vP;\n#include <clipping_planes_pars_fragment>\nvoid main() {\n#include <clipping_planes_fragment>\nfloat lit = 0.62 + 0.38 * abs(dot(normalize(vN), normalize(vP))); float beat = flows * smoothstep(0.72, 1.0, 1.0 - abs(fract(vAt.x * beats - now * 0.9) - 0.5) * 2.0); vec3 c = colour * lit * (1.05 + 0.35 * flows * beat); c = mix(c, vec3(1.35), beat * 0.6); gl_FragColor = vec4(c, alpha); }" });
             const body = make(1, true);
-            const ghost = make(0.34, false);
+            const ghost = make(0.62, false);
             const add = (shape) => { const m = new THREE.Mesh(shape, body); const s = new THREE.Mesh(shape, ghost); s.renderOrder = 8; m.renderOrder = 7; m.raycast = s.raycast = () => {}; wires.add(m, s); };
             const dashed = l.state === "not_known";
             const dashes = dashed ? Math.max(6, Math.round(curve.getLength() / (thick * 5.5))) : 1;
@@ -399,6 +423,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
       told.current?.(count, covers.size, facts.size > 0);
       const skin = ({ min, max }) => { const [x, y, z] = [0, 1, 2].map((i) => max[i] - min[i]); return 2 * (x * y + y * z + z * x); };
       tells.current?.(units.map((u) => u.key), Object.fromEntries(units.map((u) => [u.key, skin(u.box)])), Object.fromEntries(facts)); // how much of the picture each is, roughly, and what the model says of it
+      if (lies?.turn?.shut && !calm) api.current.lay(-1, 0); // it is first seen shut, then opens
       setState("shown");
       draw();
     }).catch((err) => { if (!ctrl.signal.aborted) { setError(err.message); setState("error"); } });
