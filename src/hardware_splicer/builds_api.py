@@ -261,7 +261,7 @@ def create_builds_router() -> APIRouter:
     @router.get("/{build_id}/stage.glb")
     def get_stage(build_id: str) -> FileResponse:
         """The finished design drawn for the stage, its bodies named as in its assembly: ``stage.glb`` in the design's own folder, so that it is kept, copied and restored with it."""
-        from .playback import _design
+        from .design_papers import home as _design
 
         path = _design(_job(build_id)) / "stage.glb"
         if not path.is_file():
