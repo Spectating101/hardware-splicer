@@ -10,9 +10,9 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `machine_story` | 826 | 2 | product | MRC | Build the 7-stage machine story for HS-ARM-A (revs A and B) and HS-BUS-A from tracked JSON records. |
 | `module_resolver` | 823 | 5 | product | TMRC | (no description) |
 | `casefile` | 709 | 2 | product | TMRC | (no description) |
+| `build_flow` | 697 | 7 | product | TMRC | What happens to a request around the design itself: who designs it, what it waits for, how it goes on, and what a person is told. ``Relay`` hands the design from one designer to the next when an accou... |
 | `form_check` | 696 | 3 | product | TMRC | Is it the size, weight and shape people would put up with? A design set beside real products and published guidance. python -m hardware_splicer.form_check DESIGN_DIR [--request "..."] HS tested that a... |
 | `scenario_runner` | 696 | 2 | product | TMRC | (no description) |
-| `build_flow` | 685 | 7 | product | TMRC | What happens to a request around the design itself: who designs it, what it waits for, how it goes on, and what a person is told. ``Relay`` hands the design from one designer to the next when an accou... |
 | `jobs` | 664 | 9 | product | TMRC | (no description) |
 | `outside_tools_setup` | 632 | 5 | product | TMRC | Install and check the outside programs HS drives (routers, checkers, solvers, slicers), pinned and in one place. Each integrated tool in ``data/external_tools.json`` is either bundled with HS (data sn... |
 | `module_picker` | 584 | 8 | product | TMRC | Concrete module selection with an explicitly isolated legacy regex picker. ``MODULE_HINTS`` remains for offline/regression compatibility, but model-enabled product paths must not compute or prefer the... |
