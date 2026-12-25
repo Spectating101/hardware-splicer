@@ -98,14 +98,16 @@ def add(plug: Plug) -> None:
 
 
 def every() -> list[Plug]:
-    for module, cls in KNOWN:
-        if any(type(p).__name__ == cls for p in _MADE.values()):
+    known, made = KNOWN, _MADE  # the two that belong together: a thread left over from before must not put its agents among another's
+    for module, cls in known:
+        if any(type(p).__name__ == cls for p in list(made.values())):
             continue
         try:
-            add(getattr(importlib.import_module(module), cls)())
+            plug = getattr(importlib.import_module(module), cls)()
         except ImportError:
             continue
-    return list(_MADE.values())
+        made[plug.id] = plug
+    return list(made.values())
 
 
 def get(plug_id: str) -> Plug | None:

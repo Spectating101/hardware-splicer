@@ -281,6 +281,20 @@ def test_a_new_project_begins_on_the_desk_with_the_persons_own_words(project, mo
     assert web.get(f"{at}/made").json()["live"] and "Fuse, 5 A" in web.get(f"{at}/made").text
 
 
+def test_a_thread_left_over_puts_no_real_agent_among_the_ones_known_now(monkeypatch):
+    now: dict = {}
+
+    class Slow(Fake):
+        def __init__(self):
+            super().__init__("slow")
+            monkeypatch.setattr(work_agents, "KNOWN", ())  # what the next test does while this one is still being made
+            monkeypatch.setattr(work_agents, "_MADE", now)
+    monkeypatch.setitem(sys.modules, "slow_agent", type("M", (), {"Slow": Slow}))
+    monkeypatch.setattr(work_agents, "KNOWN", (("slow_agent", "Slow"),))
+    monkeypatch.setattr(work_agents, "_MADE", {})
+    assert [p.id for p in work_agents.every()] == ["slow"] and now == {} and work_agents.first() is None
+
+
 def test_no_agent_is_named_in_the_core():
     src = Path(work_session.__file__).parent
     for name in ("work_session", "work_brief", "work_words", "work_wall", "work_web", "work_judge", "work_door", "work_api"):
@@ -580,7 +594,8 @@ def test_a_pass_that_ends_in_the_middle_is_renewed_and_the_same_turn_goes_on(pro
     ann.read = lambda line: [{"do": "renew"}] if (act := work_agents.parsed(line)).get("do") == "text" and not ran.append(1) else [act]
     s.say(project, "Again")
     end = rests(s)
-    assert end["state"] == "stopped" and "still signed in" in end["says"] and len(ran) == 3 and s.proc is None
+    assert end["state"] == "stopped" and "still signed in" in end["says"] and len(ran) == 3
+    until(s, lambda: s.proc is None)  # the program is ended before the word, and put away right after it
     assert ClaudeCode().read(json.dumps({"type": "assistant", "error": "authentication_failed", "message": {"model": "<synthetic>", "content": [{"type": "text", "text": "Failed"}]}})) == [{"do": "renew"}]
 
 
