@@ -51,6 +51,11 @@ def strewn(z, areas, keep, seed=7, tries=900):
 ENDS = [("battery", (20.0, 41.7), (15.5, 35.1), 1.0, 1, "from the battery's plug to the charger"), ("battery", (15.5, 35.1), (27.0, 27.4), .9, 1, "on to the power manager"), ("battery", (27.0, 27.4), (36.4, 27.5), .8, 1, "on to the processor"),
     ("charging", (29.5, 41.6), (16.8, 36.0), 1.0, 1, "from the lower board's plug to the charger"), ("sim", (56.4, 41.0), (45.4, 32.0), .12, 4, "from the SIM board's plug to the processor"), ("memory", (46.4, 25.0), (50.6, 25.0), .1, 8, "processor to flash memory"),
     ("radio", (44.0, 36.0), (65.4, 37.2), .22, 1, "Wi-Fi chip to an aerial plug; which of the two plugs is not known"), ("cable", (47.0, 41.2), (43.0, 33.0), .11, 6, "from the black cable's plug; what runs in it is not known")]
+# what a way says when it glows: which need of the phone's map its first contact is, what it touches, and whether the direction is known
+GLOWS = {"battery": dict(kind="power", flows=True, need=["main_board", "battery connector"], touches=["Socket of the main battery plug", "Battery plug and its flat cable", "Battery", "Charger", "Power manager", "Processor, with the memory on top"]),
+    "charging": dict(kind="charge", flows=True, need=["charging_board", "USB-C"], touches=["Plugs of the flat cables", "Flat cable to the lower board", "USB-C socket", "Lower board", "Charger"]),
+    "sim": dict(kind="data", touches=["Long flat cable of the SIM board", "SIM board and its lid", "Processor, with the memory on top"]), "memory": dict(kind="data", touches=["Flash memory", "Processor, with the memory on top"]),
+    "radio": dict(kind="radio", touches=["Wi-Fi and Bluetooth", "Aerial cable"]), "cable": dict(kind="unknown", touches=["Second flat cable to the lower end", "Processor, with the memory on top"])}
 def routes(outline, bosses, holes, off=3.4):
     """{name: [(lines, width of one, says)]}, and thin tracks that fill the board, none of them crossing another. Found once and kept beside this script: finding them takes two minutes"""
     import hashlib, json; from pathlib import Path

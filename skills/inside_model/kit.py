@@ -223,7 +223,7 @@ def export(path, groups, art, title="", tol=.03, ang=.32, extras=None, most=6.0)
             turn = R @ M[:3, :3]; at = R @ (M[:3, :3] @ mid + M[:3, 3])/1000
             J["meshes"].append(dict(name=name+suffix, primitives=prims))
             far = lambda p: [round(float(c), 6) for c in (R @ (M[:3, :3] @ np.array(p, float)+M[:3, 3]))/1000]
-            J["nodes"].append(dict(name=name+suffix, mesh=len(J["meshes"])-1, translation=at.tolist(), rotation=quat(turn), scale=[half/1000]*3, extras=dict(says=u["says"], source=u["source"], cover=u["cover"], **u["more"], **({"module": u["module"]} if u["module"] else {}),
+            J["nodes"].append(dict(name=name+suffix, mesh=len(J["meshes"])-1, translation=at.tolist(), rotation=quat(turn), scale=[half/1000]*3, extras=dict(says=u["says"], source=u["source"], cover=u["cover"], **u["more"], **({"glow": dict(u["more"]["glow"], touches=[t+suffix for t in u["more"]["glow"]["touches"]])} if u["more"].get("glow") else {}), **({"module": u["module"]} if u["module"] else {}),
                 **({"layer": u["layer"], "axis": [round(float(c), 5) for c in R @ M[:3, 2]]} if u["layer"] is not None else {}), **({"runs": [dict(r, at=[far(p) for p in r["at"]]) for r in u["runs"]]} if u["runs"] else {}))))
             J["scenes"][0]["nodes"].append(len(J["nodes"])-1)
     J["extensionsUsed"] = sorted(J["extensionsUsed"]); J["extensionsRequired"] = [x for x in J["extensionsUsed"] if not x.startswith("KHR_materials")]; J["buffers"] = [dict(byteLength=len(B))]

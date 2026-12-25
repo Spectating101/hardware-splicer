@@ -108,7 +108,7 @@ def phone(cameras=False, lids=True, screen=None, frame="anodised", film=True):
     unit("Glue and gasket", "Blue glue at the feet of the earpiece, red foam between the cameras", SEEN, 4, "main_board"); put("Glue and gasket", [C(.9, .5, x, y, 3.5, .2) for x, y in ((36.4, 13.4), (36.9, 13.9), (46.2, 14.3), (45.8, 14.0), (6.8, 21.8))]+[C(1.3, .14, 2.9+1.2, 15.8, 3.42)], "glue_blue"); put("Glue and gasket", P([(10.9, 19), (11.8, 19), (12.0, 18.2), (14.6, 18.2), (14.8, 19), (15.7, 19), (15.7, 21.4), (10.9, 21.4)], 3.46, 4.3, .3, .15), "foam_red")
     def ic(name, says, src, x, y, w, h, t, tex): unit(name, says, src, 4, "main_board"); parts.chip(p, name, x, y, w, h, 3.46, t, tex)
     for name, sets in WAYS:            # what can glow: from contact to contact, on the way drawn for it
-        n = f"Way on the board: {name}"; unit(n, "; ".join(t for _, _, t in sets), "route assumed", 4, None, look=True, glow=name)
+        n = f"Way on the board: {name}"; unit(n, "; ".join(t for _, _, t in sets), "route assumed", 4, None, look=True, glow=dict(name=name, **board.GLOWS[name]))
         for lines, w, _ in sets: put(n, path([[(x+3.4, y+3.4) for x, y in q] for q in lines], max(w*2.6, .5), 3.475), "path")
     where = "that it is there: published; its place under the lid: assumed"
     ic("Processor, with the memory on top", "Snapdragon 780G; the RAM is stacked on it", where, 35.2, 21.8, 11.5, 11.5, 1.05, "soc"); ic("Flash memory", "Where Android and all files live", where, 50.4, 22.6, 10.6, 13, .95, "ufs")

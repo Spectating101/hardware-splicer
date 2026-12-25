@@ -3,7 +3,7 @@
  * shadow, a contact shadow where the thing touches the table, and shade in the corners. Drawn only when something moves.
  */
 import * as THREE from "three";
-import { EffectComposer, EffectPass, RenderPass, SMAAEffect, ToneMappingEffect, ToneMappingMode } from "postprocessing";
+import { EffectComposer, EffectPass, RenderPass, SMAAEffect, BloomEffect, ToneMappingEffect, ToneMappingMode } from "postprocessing";
 import { N8AOPostPass } from "n8ao";
 import { HorizontalBlurShader } from "three/examples/jsm/shaders/HorizontalBlurShader.js";
 import { VerticalBlurShader } from "three/examples/jsm/shaders/VerticalBlurShader.js";
@@ -122,7 +122,7 @@ export function studio(el, theme, { plain = false } = {}) {
   scene.add(touch.group);
   const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 200);
 
-  let composer = null, ao = null;
+  let composer = null, ao = null, shine = null;
   if (!plain) {
     composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: Math.min(4, renderer.capabilities.maxSamples), stencilBuffer: true });
     composer.addPass(new RenderPass(scene, camera));
@@ -130,6 +130,9 @@ export function studio(el, theme, { plain = false } = {}) {
     Object.assign(ao.configuration, { aoRadius: 0.17, distanceFalloff: 0.5, intensity: 3.4, gammaCorrection: false, accumulate: false });
     ao.setQualityMode("Medium");
     composer.addPass(ao);
+    shine = new EffectPass(camera, new BloomEffect({ luminanceThreshold: 1.05, luminanceSmoothing: 0.2, intensity: 0.9, radius: 0.62, mipmapBlur: true })); // only while something glows
+    shine.enabled = false;
+    composer.addPass(shine);
     composer.addPass(new EffectPass(camera, new SMAAEffect(), new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL })));
     renderer.toneMapping = THREE.NoToneMapping;
   } else renderer.toneMapping = THREE.NeutralToneMapping;
@@ -150,6 +153,8 @@ export function studio(el, theme, { plain = false } = {}) {
     resize(w, h) { renderer.setSize(w, h); composer?.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); },
     /** While leads are shown the room is darker, so that they are what is seen. */
     dim(on) { scene.environmentIntensity = on ? 0.56 : 0.72; key.intensity = on ? 2.4 : 3.0; rim.intensity = on ? 0.5 : 0.7; },
+    /** Something glows: the room steps further back, and bright things get a little bloom. */
+    glow(on) { if (shine) shine.enabled = on; },
     /** A tall thing is lit from higher up, or its shadow would leave the picture. ``tall``: its height against its width. */
     lamp(tall) { key.position.y = 6.2 + 10 * Math.min(1, Math.max(0, tall - 0.6)); },
     cutBy(plane) { touch.cutBy(plane); },
