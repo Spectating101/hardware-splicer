@@ -1,5 +1,5 @@
 """The slim deck: two whole Xiaomi 11 Lite 5G on a spine of 5 mm tubes with two friction shafts. Sizes from DESIGN.md and spec/sums.py (24 December 2026): 14.3 mm shut, spine 5 mm.
-cad-python deck.py OUT_DIR SCREENS_DIR [angle] [--step]   writes slimdeck_inside.glb; SCREENS_DIR holds what the two screens show, top.png and low.png"""
+cad-python deck.py OUT_DIR SCREENS_DIR [angle] [--step]   writes slimdeck_inside.glb, and slimdeck_live.glb for the running view; SCREENS_DIR holds what the two screens show, top.png and low.png"""
 import sys, math, time
 from pathlib import Path
 HERE = Path(__file__).resolve().parent; sys.path[:0] = [str(HERE), str(HERE.parents[2]/"skills/inside_model")]
@@ -50,5 +50,11 @@ says = {"says": f"Two Xiaomi 11 Lite 5G, opened to {DEG:g} degrees", "drawn": "H
 # how it lies to be looked into: opened flat and turned onto its faces (GLB places: x along the fold, y up, z towards the user)
 says["inside"] = {"turn": {"units": ", upper", "also": list(up), "at": [0, 0, 0], "dir": [1, 0, 0], "deg": -(180-DEG), "shut": DEG}, "over": True, "from": [-.32, .78, 1]}
 kit.export(f"{OUT}/slimdeck_inside.glb", groups, A, "Slim deck", extras=says)
+# the same model for the running view: which scene it is, which contact HS is asked about, and the figures the scene shows, each with where it is from
+MAP = "HS's map of cracked Android phones"
+live = {"stage": "slim-deck", "contact": {"goal": "run the phone without its battery, up to 3 A at the battery connector", "device": "Xiaomi 11 Lite 5G", "by": "battery connector", "amps": 3},
+        "figures": {"shut_mm": {"is": 14.3, "from": "DESIGN.md, the table of sizes"}, "shaft_nm": {"is": .1, "from": "DESIGN.md: as sold"}, "pack_v": {"is": 3.87, "from": MAP+": printed on the pack"},
+                    "charge_v": {"is": 5.0, "from": MAP+": plain USB-C"}, "converter_v": {"is": 4.0, "from": MAP+": what a converter is set to"}}}
+kit.told(f"{OUT}/slimdeck_inside.glb", f"{OUT}/slimdeck_live.glb", live)
 if "--step" in sys.argv: kit.step(f"{OUT}/slimdeck_inside.step", groups)
 print(round(time.time()-t), "s")

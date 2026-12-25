@@ -1,6 +1,7 @@
 """Drawing kit for a device inside and out: named bodies in CadQuery, each with its source, real materials, drawn surfaces; one GLB small enough for the browser, one STEP.
 Millimetres, z up; the GLB is in metres, y up. Needs only what cad-python has. How to use it: ../device-inside-model.md. The pieces made of it: parts.py, the surfaces: art.py."""
 import hashlib, io, json, math, struct
+from pathlib import Path
 import numpy as np
 import cadquery as cq
 from cadquery import Workplane as W, Vector as V, Solid, Plane, Compound
@@ -160,6 +161,12 @@ def mesh(sh, tol, ang):
         if rev: I = I[:, ::-1]; N = -N
         out.append((P, N, I, 1 if (N[:, 2] > .98).all() else -1 if (N[:, 2] < -.98).all() else 0))
     return out
+def told(source, out, more):
+    """The same GLB with more said about the whole of it (asset.extras)."""
+    raw = Path(source).read_bytes(); n = int.from_bytes(raw[12:16], "little"); doc = json.loads(raw[20:20+n]); doc["asset"].setdefault("extras", {}).update(more)
+    text = json.dumps(doc, separators=(",", ":"), ensure_ascii=False).encode(); text += b" "*(-len(text) % 4)
+    Path(out).write_bytes(raw[:8]+(20+len(text)+len(raw)-20-n).to_bytes(4, "little")+len(text).to_bytes(4, "little")+b"JSON"+text+raw[20+n:])
+
 def export(path, groups, art, title="", tol=.03, ang=.32, extras=None, most=6.0):
     """groups: [(suffix, 4x4 place, units)]; art: {picture name: (PIL image, material it lies on, {"normal": PIL or None})}. A body that stands twice is stored once. ``most``: MB, over which it says so."""
     J = dict(asset=dict(version="2.0", generator="Hardware Splicer inside_model", extras=extras or {}), scene=0, scenes=[dict(nodes=[], name=title)], nodes=[], meshes=[], materials=[], accessors=[], bufferViews=[], textures=[], images=[], samplers=[dict(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)], extensionsUsed={"KHR_mesh_quantization"})
@@ -226,7 +233,7 @@ def export(path, groups, art, title="", tol=.03, ang=.32, extras=None, most=6.0)
             turn = R @ M[:3, :3]; at = R @ (M[:3, :3] @ mid + M[:3, 3])/1000
             J["meshes"].append(dict(name=name+suffix, primitives=prims))
             far = lambda p: [round(float(c), 6) for c in (R @ (M[:3, :3] @ np.array(p, float)+M[:3, 3]))/1000]
-            J["nodes"].append(dict(name=name+suffix, mesh=len(J["meshes"])-1, translation=at.tolist(), rotation=quat(turn), scale=[half/1000]*3, extras=dict(says=u["says"], source=u["source"], cover=u["cover"], **u["more"], **({"glow": dict(u["more"]["glow"], touches=[t+suffix for t in u["more"]["glow"]["touches"]])} if u["more"].get("glow") else {}), **({"module": u["module"]} if u["module"] else {}),
+            J["nodes"].append(dict(name=name+suffix, mesh=len(J["meshes"])-1, translation=at.tolist(), rotation=quat(turn), scale=[half/1000]*3, extras=dict(says=u["says"], source=u["source"], cover=u["cover"], **{**u["more"], **({"glow": dict(u["more"]["glow"], touches=[t+suffix for t in u["more"]["glow"]["touches"]])} if u["more"].get("glow") else {})}, **({"module": u["module"]} if u["module"] else {}),
                 **({"layer": u["layer"], "axis": [round(float(c), 5) for c in R @ M[:3, 2]]} if u["layer"] is not None else {}), **({"runs": [dict(r, at=[far(p) for p in r["at"]]) for r in u["runs"]]} if u["runs"] else {}))))
             J["scenes"][0]["nodes"].append(len(J["nodes"])-1)
     J["extensionsUsed"] = sorted(J["extensionsUsed"]); J["extensionsRequired"] = [x for x in J["extensionsUsed"] if not x.startswith("KHR_materials")]; J["buffers"] = [dict(byteLength=len(B))]
