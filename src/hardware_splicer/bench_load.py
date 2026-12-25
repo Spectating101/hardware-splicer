@@ -56,6 +56,10 @@ def _a(x: float) -> str:
     return f"{x:.2f}".rstrip("0").rstrip(".") + " A"
 
 
+def _draw_words(rows: list[dict[str, Any]]) -> str:
+    return f"{_names(rows)} draws" if len(rows) == 1 else f"{_names(rows)} together draw"
+
+
 def _names(rows: list[dict[str, Any]]) -> str:
     names = [r["part"] for r in rows]
     return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
@@ -76,11 +80,11 @@ def together(devices: list[dict[str, Any]], joins: list[dict[str, Any]], sources
         if not gives:
             row.update(state=UNKNOWN, says=f"How much current {s['name']} gives is not known, so whether it is enough for {_names(loads)} is not either.")
         elif least > gives[1] * 1.0001:
-            row.update(state=TOO_MUCH, says=f"{_names(loads)} together draw at least {_a(least)}, and {s['name']} gives {_a(gives[1])} at best. Its voltage falls or it switches off: give one of them a supply of its own.{more}")
+            row.update(state=TOO_MUCH, says=f"{_draw_words(loads)} at least {_a(least)}, and {s['name']} gives {_a(gives[1])} at best. Its voltage falls or it switches off: give one of them a supply of its own.{more}")
         elif most > gives[0] * 1.0001 or dumb:
-            row.update(state=TIGHT, says=f"{_names(loads)} together draw {_a(least)} to {_a(most)}, and {s['name']} gives {_a(gives[0])}{f' to {_a(gives[1])}, by model' if gives[1] != gives[0] else ''}. {'All at once it is too much' if most > gives[1] else 'It is enough only with the stronger model' if most > gives[0] else 'What has a figure gets by'}.{more}")
+            row.update(state=TIGHT, says=f"{_draw_words(loads)} {_a(least)} to {_a(most)}, and {s['name']} gives {_a(gives[0])}{f' to {_a(gives[1])}, by model' if gives[1] != gives[0] else ''}. {'All at once it is too much' if most > gives[1] else 'It is enough only with the stronger model' if most > gives[0] else 'What has a figure gets by'}.{more}")
         else:
-            row.update(state=ENOUGH, says=f"{_names(loads)} together draw at most {_a(most)}, and {s['name']} gives {_a(gives[0])}: enough, with {_a(round(gives[0] - most, 2))} to spare.")
+            row.update(state=ENOUGH, says=f"{_draw_words(loads)} at most {_a(most)}, and {s['name']} gives {_a(gives[0])}: enough, with {_a(round(gives[0] - most, 2))} to spare.")
         out.append(row)
     return out
 
