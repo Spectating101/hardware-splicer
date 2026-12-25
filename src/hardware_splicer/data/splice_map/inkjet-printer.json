@@ -980,7 +980,7 @@
   {
    "id": "main_board",
    "name": "Main board",
-   "function": "Runs the printer; no use elsewhere",
+   "function": "Runs the printer",
    "gives": [
     "motor driver"
    ],

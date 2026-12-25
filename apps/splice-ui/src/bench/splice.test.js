@@ -95,6 +95,15 @@ describe("the splice of a project", () => {
     expect([...stepsOf({ steps, splice, model: m })]).toEqual([["p1", 1], ["p4", 1]]);
   });
 
+  it("shows a line that is a module of an old device once, as that module", () => {
+    const own = { ...made, project: { ...project, parts: [row("Oven glass plate, 270 mm", "own", { donor: "an oven", number: "MW-PLATE" })] } };
+    const splice = { devices: [{ name: "an oven", map: "oven", modules: [{ module: "glass_plate", state: "used", line: "MW-PLATE", says: "The phone lies on it" }] }], drawn: { plate: "MW-PLATE" } };
+    const m = spliceOf({ build, made: own, splice, units: ["plate"], maps: { oven: { modules: [{ id: "glass_plate", name: "Glass plate" }, { id: "fan", name: "Fan" }] } } });
+    expect(m.parts.map((p) => [p.name, p.module, p.fate])).toEqual([["Oven glass plate, 270 mm", "glass_plate", "used"], ["Fan", "fan", "unsaid"]]);
+    expect(m.devices).toHaveLength(1);
+    expect(m.of("plate")).toMatchObject({ part: "p0", device: "d0" });
+  });
+
   it("does not guess a body that the list beside the model has, in a line or in none", () => {
     const m = spliceOf({ build, made, units, splice: { drawn: { "Box/Arduino_Nano": "-" } } });
     expect(m.of("Box/Arduino_Nano").how).toBe(null);

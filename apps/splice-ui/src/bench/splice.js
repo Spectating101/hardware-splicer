@@ -95,21 +95,22 @@ export function spliceOf({ build, made, splice = {}, units = [], maps = {} }) {
     const d = device(s.name, { id: s.id ?? null, map: s.map ?? null, says: s.says ?? "", takes: s.takes ?? [], bodies: s.bodies ?? [], row: row?.key ?? null, modules: s.modules ?? [] });
     if (row) { row.is = [...(row.is ?? []), d.key]; row.from = "device"; }
   }
+  // a line of the list that is a module of a device is that one thing, and stands there once
+  for (const d of devices) for (const m of d.modules ?? []) for (const p of m.line ? rowsOf(parts, m.line).slice(0, 1) : []) Object.assign(p, { device: d.key, module: m.module, map: d.map, fate: m.state, says: m.says ?? "", said: m.from ?? "" });
   const have = build.request?.have ?? [];
   have.forEach((h, i) => { if (made.project ? build.maps?.[i] && !splice.devices?.length : true) device(h.name, { map: build.maps?.[i] ?? null, says: h.condition || "" }); });
   for (const p of parts) {
     if (p.is) continue;
     if (p.whole) { const d = device(p.name.split(",")[0], { row: p.key }); p.is = [d.key]; p.from = "device"; }
-    else if (p.donor) { p.device = device(p.donor).key; }
+    else if (p.donor && !p.device) { p.device = device(p.donor).key; }
   }
   const made_ = (splice.made ?? []).map((m, i) => ({ key: `m${i}`, name: m.name, qty: 1, from: m.buy ? "buy" : "made", of: (m.of ?? []).map((o) => rowsOf(parts, o)[0]?.key).filter(Boolean), says: m.says ?? "", patterns: m.bodies ?? [] }));
   // modules taken from a device's map: parts of the design that no list has yet
   const taken = (splice.taken ?? []).filter((t) => !(splice.devices ?? []).some((d) => [d.name, d.id].includes(t.device) && d.modules?.some((m) => m.module === t.module && m.state))).map((t, i) => ({ key: `t${i}`, name: t.name, qty: 1, from: "device", device: (devices.find((d) => t.device && [d.name, d.id].includes(t.device)) ?? devices.find((d) => !t.device && d.map === t.map) ?? device(t.device || t.map, { map: t.map })).key, module: t.module, map: t.map, taken: true, fate: "used", says: "You took it. The design itself does not have it yet: have HS change it, or put it in by hand.", patterns: [] }));
   // what stands inside a device, from its map, with what this design does with it
-  const inner = devices.flatMap((d) => (maps[d.map]?.modules ?? []).filter((m) => !taken.some((t) => t.device === d.key && t.module === m.id)).map((m) => {
+  const inner = devices.flatMap((d) => (maps[d.map]?.modules ?? []).filter((m) => ![...taken, ...parts].some((t) => t.device === d.key && t.module === m.id)).map((m) => {
     const said = (d.modules ?? []).find((x) => x.module === m.id);
-    const listed = !said && parts.some((p) => p.device === d.key && p.module === m.id);
-    return { key: `${d.key}/${m.id}`, name: m.name.split(/:| \(| with /)[0], qty: 1, from: "device", device: d.key, module: m.id, map: d.map, fate: said?.state ?? (listed ? "used" : "unsaid"), says: said?.says ?? "", said: said?.from ?? "", quote: said?.by === "person" ? null : said?.quote ?? null, broken: said?.broken ?? false, patterns: said?.bodies ?? [], function: m.function, bodies: [] };
+    return { key: `${d.key}/${m.id}`, name: m.name.split(/:| \(| with /)[0], qty: 1, from: "device", device: d.key, module: m.id, map: d.map, fate: said?.state ?? "unsaid", says: said?.says ?? "", said: said?.from ?? "", quote: said?.by === "person" ? null : said?.quote ?? null, broken: said?.broken ?? false, patterns: said?.bodies ?? [], function: m.function, bodies: [] };
   }));
   const all = [...parts, ...made_, ...taken, ...inner];
   for (const p of all) p.bodies = [];
@@ -121,7 +122,7 @@ export function spliceOf({ build, made, splice = {}, units = [], maps = {} }) {
     const link = Object.entries(splice.links ?? {}).find(([p]) => glob(p).test(unit));
     if (link?.[1] === "-") continue; // looked at, and in no list: the table it stands on, the phone it is tried with
     const number = splice.drawn?.[unit] ?? splice.drawn?.[Object.keys(splice.drawn ?? {}).find((l) => unit.replace(/[-_.]?\d+$/, "") === l)];
-    const said = link && rowsOf(parts, link[1])[0] || made_.find((m) => fitsAny(m.patterns, unit)) || number && parts.find((p) => p.number === number);
+    const said = made_.find((m) => fitsAny(m.patterns, unit)) || link && rowsOf(parts, link[1])[0] || number && parts.find((p) => p.number === number);
     if (said) { said.bodies.push(unit); said.how = "said"; by.set(unit, { part: said.key, device: said.device ?? said.is?.[0] ?? null, how: "said" }); continue; }
     const own = devices.find((d) => fitsAny(d.bodies, unit));
     const piece = own && inner.find((m) => m.device === own.key && fitsAny(m.patterns, unit));
@@ -241,8 +242,8 @@ export function pathOf({ made, model, faults, joins = [], stepCount = 0, stepsDo
   const drawnJoins = joins.filter((j) => j.state === "drawn").length; // the model shows them; nobody has measured
   const drawn = made.files?.some((f) => f.shows);
   return [
-    { key: "have", name: "What I have", state: !model.devices.length ? "none" : unknown ? "open" : "done", says: !model.devices.length ? "nothing named" : `${many(model.devices.length, "old device")}${unknown ? `, ${unknown} without a map` : ""}` },
-    { key: "joins", name: "Joins", state: !joins.length ? "none" : bad ? "fault" : unsure || reckoned || drawnJoins ? "open" : "done", says: !joins.length ? "not looked at" : bad ? `${bad} refused, ${joins.length} in all` : unsure ? `${unsure} of ${joins.length} not sure` : drawnJoins ? `${joins.length}, none measured` : reckoned ? `${joins.length} hold by figures` : `${joins.length}, all fit` },
+    { key: "have", name: "What I have", state: !model.devices.length ? "none" : unknown ? "open" : "done", says: !model.devices.length ? "nothing named" : `${many(model.devices.length, "thing")}${unknown ? `, ${unknown} without a map` : ""}` },
+    { key: "joins", name: "Joins", state: !joins.length ? "none" : bad ? "fault" : unsure || reckoned || drawnJoins ? "open" : "done", says: !joins.length ? "not looked at" : bad ? `${bad} refused, ${joins.length} in all` : unsure ? `${many(unsure, "join")} to be checked` : drawnJoins ? `${joins.length}, none measured` : reckoned ? `${joins.length} hold by figures` : `${joins.length}, all fit` },
     { key: "design", name: "Design", state: !parts ? "none" : drawn && !stops.length ? "done" : "open", says: parts ? `${many(parts, "part")}${drawn ? stops.length ? ", not settled" : "" : ", not drawn"}` : "nothing yet" },
     { key: "checks", name: "Checks", state: stops.length ? "fault" : check && !check.wrong?.length && check.read_by ? "done" : parts ? "open" : "none", says: stops.length ? `${stops.length} to settle` : check ? "nothing found" : parts ? "nothing to settle" : "not looked at" },
     { key: "build", name: "Build and change", state: stepCount && stepsDone >= stepCount ? "done" : stepsDone ? "open" : "none", says: stepCount ? (stepsDone ? `${stepsDone} of ${stepCount} done` : `${many(stepCount, "step")}, none done`) : "no steps yet" },

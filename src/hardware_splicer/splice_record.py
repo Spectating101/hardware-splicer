@@ -135,7 +135,7 @@ def numbered(record: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str, An
         left.append(said)
         return said
     each = lambda row, key: {**row, key: [of(x) for x in row[key]]} if row.get(key) else row  # noqa: E731
-    out = {**record, "links": {k: of(v) for k, v in record["links"].items()}, "devices": [{**d, "row": of(d["row"])} if d.get("row") else d for d in record["devices"]], "made": [each(m, "of") for m in record["made"]],
+    out = {**record, "links": {k: of(v) for k, v in record["links"].items()}, "devices": [{**d, **({"row": of(d["row"])} if d.get("row") else {}), "modules": [{**m, "line": of(m["line"])} if m.get("line") else m for m in d.get("modules") or []]} for d in record["devices"]], "made": [each(m, "of") for m in record["made"]],
            "about": [each(a, "on") for a in record["about"]], "steps": [each(s, "parts") for s in record["steps"]], "joins": [j if j.get("need") else {**j, "lines": [of(j.get("a")), of(j.get("b"))]} for j in record["joins"]]}
     return {**out, "schema": BY_NUMBER if numbers and not left else SCHEMA}
 
@@ -172,7 +172,7 @@ def bodies(job: Path) -> list[dict[str, Any]]:
         on = lambda patterns: any(fnmatchcase(str(r.get(k) or ""), str(p)) for p in patterns or [] for k in ("name", "label"))  # noqa: B023,E731
         number = next((v for p, v in record["links"].items() if on([p])), None) or str(r.get("bom") or "")
         said, line = lines.get(number, ({}, None))
-        inside = next(((d["name"], m) for d in record["devices"] for m in [*(d.get("modules") or []), {"bodies": d.get("bodies")}] if on(m.get("bodies"))), None)
+        inside = next(((d["name"], m) for d in record["devices"] for m in [*(d.get("modules") or []), {"bodies": d.get("bodies")}] if on(m.get("bodies")) or line and m.get("line") == number), None)
         donor = str(said.get("owned") or said.get("donor") or "") if line and line.kind != "buy" else ""
         module = inside[1].get("module") if inside else said["modules"][0] if donor and len(said.get("modules") or []) == 1 else None
         by_hand = number and number == cut or any(on(m.get("bodies")) or number and number in (m.get("of") or []) for m in record["made"] if not m.get("buy"))

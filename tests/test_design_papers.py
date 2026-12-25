@@ -73,17 +73,18 @@ BOM = [{"part_number": "MW-PLATE", "item": "Oven glass plate, 270 mm", "origin":
 
 
 def record(**more):
-    return splice_record.checked({"devices": [{"id": "own-1", "name": "a dead oven", "modules": [{"module": "coupler", "state": "used", "bodies": ["coupler*"]}]}], **more})
+    return splice_record.checked({"devices": [{"id": "own-1", "name": "a dead oven", "modules": [{"module": "coupler", "state": "used", "bodies": ["coupler*"]}, {"module": "ring", "state": "used", "line": "Roller ring"}]}], **more})
 
 
 def test_a_record_is_put_on_numbers_where_every_name_means_one_line():
-    rows = [{"number": b["part_number"], "name": b["item"]} for b in BOM] + [{"name": "Step drill"}]
+    rows = [{"number": b["part_number"], "name": b["item"]} for b in BOM] + [{"number": "MW-RING", "name": "Roller ring of the oven"}, {"name": "Step drill"}]
     old = record(links={"base": "Plywood", "table": "-"}, made=[{"name": "Base", "of": ["Plywood 300"]}], about=[{"says": "It tips", "on": ["a dead oven", "Geared motor"]}], steps=[{"step": "Saw", "parts": ["Plywood"]}],
                  joins=[{"a": "Geared motor", "b": "a dead oven", "state": "fits"}])
     new = splice_record.numbered(old, rows)
     assert new["schema"] == splice_record.BY_NUMBER == splice_record.checked(new)["schema"] and splice_record.numbered(new, rows) == new
     assert new["links"] == {"base": "PLY-6", "table": "-"} and new["made"][0]["of"] == new["steps"][0]["parts"] == ["PLY-6"] and new["about"][0]["on"] == ["a dead oven", "MOT-1"]
     assert new["joins"][0] | {"a": 0} == {"a": 0, "b": "a dead oven", "state": "fits", "lines": ["MOT-1", "a dead oven"]}
+    assert new["devices"][0]["modules"][1]["line"] == "MW-RING"
     for unclear in ("P", "Step drill", "a hinge"):  # two lines begin so; that line has no number; there is no such line
         kept = splice_record.numbered(record(links={"base": unclear}), rows)
         assert kept["schema"] == splice_record.SCHEMA and kept["links"] == {"base": unclear}
