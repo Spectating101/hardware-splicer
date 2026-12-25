@@ -30,6 +30,7 @@ class Plug:
     label = ""
     models: tuple[str, ...] = ()           # the first is taken when nobody chooses
     pays = ""                              # what it draws on, in a sentence
+    goes_to = ""                           # whose computers read what it is given: said before a photograph is handed to it
     can: dict[str, bool] = {}              # shell, web, pictures, resume, hears (takes a sentence in while it works)
     stays = False                          # its program stays open between sentences; else it is started for each one
     orders_by_itself = False               # it is given the standing orders when it starts; else HS puts them before the first sentence
@@ -68,9 +69,10 @@ class Plug:
         """A sentence of the person as the program takes it on its input."""
         return text.encode()
 
-    def think(self, text: str, files: list[Path], model: str, stopped: Any) -> str:
-        """For a model that only chats: its reply to ``text``. HS asks it outside the walls when the program inside says {"do": "ask"}."""
-        raise RuntimeError("this agent thinks for itself")
+    def think(self, text: str, files: list[Path], model: str, stopped: Any, web: bool = False) -> str:
+        """Its reply to one question about some files, outside any project: it changes nothing and has no shell. For a model that only chats this is also how it works in a project,
+        where HS asks it when the program inside says {"do": "ask"}. ``web``: it may read the open web for this one."""
+        raise RuntimeError("this agent cannot be asked about files where there is no project")
 
     def interrupt(self) -> bytes | None:
         """What ends a turn and leaves the program open; None where only ending the program does it."""
@@ -118,6 +120,11 @@ def about(plug: Plug) -> dict[str, Any]:
     """What the page says under "Who works on it"."""
     can, why = plug.ready()
     return {"id": plug.id, "label": plug.label, "models": list(plug.models), "can": plug.can, "pays": plug.pays, "ready": can, "why": why or None, "left": plug.left() if can else {}}
+
+
+def can_look(plug: Plug) -> bool:
+    """Whether it can be shown pictures where there is no project yet."""
+    return bool(plug.can.get("pictures")) and type(plug).think is not Plug.think
 
 
 def first() -> Plug | None:

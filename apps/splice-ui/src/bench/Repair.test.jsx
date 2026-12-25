@@ -1,0 +1,177 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { addressOf, readAddress } from "./address.js";
+import { Home } from "./Home.jsx";
+import { RepairPage, RepairStart } from "./Repair.jsx";
+
+vi.mock("../stage/DeviceView.jsx", () => ({ default: ({ marks, onPick }) => <button type="button" data-testid="view" data-marks={JSON.stringify(marks)} onClick={() => onPick("paper_feed")}>view</button> }));
+
+const LOOKERS = [{ id: "one", label: "Seer", goes_to: "Somewhere", ready: true, left: "80% left" }, { id: "two", label: "Other", goes_to: "Elsewhere", ready: false, why: "Switched off here." }];
+const FAULT = { id: "f1", on: "paper_feed", between: null, by: "agent", what: "the pick-up roller is smooth", why: "It turns and slips.", points: 1, sure: true, because: [{ says: "It slides over the sheet", for: true }], mend: { skill: "anyone", minutes: 10, steps: ["Wipe the roller."], buy: null } };
+const STEP = { id: "s1", do: "volts", say: "Measure at the plug.", power: "on", opens: [], minutes: 3, needs: ["multimeter"], should: { v: [12, 12], own: false, from: [{ who: "the maker's own papers", model: "ABC-1", url: "https://a.example/x" }] }, outcomes: [] };
+const REPAIR = {
+  id: "r-1", want: "repair", words: "It takes no paper.", name: "Canon iP3600", pictures: [{ n: 1, w: 800, h: 600 }], files: [], going: false, work: null, asked: true, map: "inkjet-printer", answered: [], left_out: [], never: [], cost: {},
+  known: { name: "Canon iP3600", say: "an inkjet printer", map_name: "Inkjet printer", doubt: "", near: false }, inside: [{ id: "paper_feed", name: "Paper feed", function: "moves the sheet", gone: false }, { id: "main_board", name: "Main board", function: "runs it", gone: false }],
+  feeds: [{ from: "main_board", to: "paper_feed", what: "power and signals" }], said: { paper_feed: { is: "dead", words: "It takes no paper", by: "words" } },
+  look: { thing: { say: "An inkjet printer.", kind: "inkjet printer" }, parts: [{ id: "p1", name: "chip", does: "drives it", marking: "LM3?8", reads: "partly", read_twice: "differ", second_reading: "LM368", picture: 1, at: [0.1, 0.1, 0.2, 0.2], sure: "guess" }], closer: [{ picture: 1, at: [0.1, 0.1, 0.2, 0.2], ask: "The print on the chip, from above." }], symptom: { when: "not said" } },
+  find: { end: null, says: "3 things can still be at fault.", next: STEP, left: [{ ...FAULT, points: 0, sure: false, because: [] }], out: [{ id: "part:main_board", on: "main_board", what: "the main board itself", because: [{ says: "Then the carriage could not work.", for: false }] }], fault: null },
+};
+
+let calls;
+const answers = {};
+beforeEach(() => {
+  calls = [];
+  Object.keys(answers).forEach((k) => delete answers[k]);
+  answers["GET /v1/repairs"] = { repairs: [], lookers: LOOKERS };
+  answers["GET /v1/repairs/r-1"] = REPAIR;
+  answers["GET /v1/splice-maps/inkjet-printer"] = { id: "inkjet-printer", modules: [] };
+  vi.stubGlobal("fetch", vi.fn(async (url, init = {}) => {
+    const path = String(url).replace(/\?.*$/, "").replace(/^\/api/, "");
+    const key = `${init.method ?? "GET"} ${path}`;
+    calls.push({ key, body: typeof init.body === "string" ? JSON.parse(init.body) : init.body });
+    const body = answers[key] ?? REPAIR;
+    return { ok: true, status: 200, json: async () => body };
+  }));
+  URL.createObjectURL = () => "blob:x";
+  URL.revokeObjectURL = () => {};
+});
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+const picture = () => new File(["x"], "a.jpg", { type: "image/jpeg" });
+const sent = (key) => calls.filter((c) => c.key === key);
+
+describe("the way in", () => {
+  it("stands beside the question what to build", () => {
+    const onRepair = vi.fn();
+    render(<Home engine="connected" maps={[]} list={{ builds: [], designers: [] }} saved={[]} repairs={[{ id: "r-1", name: "Canon iP3600", want: "repair", first: 1, changed_at: Date.now() / 1000 }]} jobs={[]} boards={[]} onRepair={onRepair} onOpenRepair={onRepair} onNew={() => {}} />);
+    expect(screen.getByText("What do you want to build?")).toBeTruthy();
+    fireEvent.click(screen.getByText("Add photographs from any side, and say what it does not do"));
+    fireEvent.click(screen.getByText("A router that stays dark"));
+    fireEvent.click(screen.getByText("Canon iP3600"));
+    expect(onRepair.mock.calls[0]).toEqual([]);
+    expect(onRepair.mock.calls[1][0]).toMatchObject({ want: "repair" });
+    expect(onRepair.mock.calls[2]).toEqual(["r-1"]);
+  });
+
+  it("has an address that brings a person back", () => {
+    for (const place of [{ at: "repair" }, { at: "repair", id: "r-1" }]) expect(readAddress(addressOf(place).slice(1))).toEqual(place);
+  });
+});
+
+describe("the start", () => {
+  it("says whose computers the photographs go to, and that nobody else gets them", async () => {
+    render(<RepairStart onStarted={() => {}} />);
+    await screen.findByText("Seer");
+    expect(screen.getByText(/to Seer on Somewhere's computers, and to nobody else/)).toBeTruthy();
+    fireEvent.click(screen.getByLabelText(/Nobody/));
+    expect(screen.getByText("Your photographs stay on this machine. Nobody sees them but you.")).toBeTruthy();
+    expect(screen.getByLabelText(/Other/).disabled).toBe(true);
+  });
+
+  it("takes the photographs in first and hands them over only to the one that was chosen", async () => {
+    const onStarted = vi.fn();
+    answers["POST /v1/repairs"] = REPAIR;
+    const { container } = render(<RepairStart seed={{ words: "It takes no paper." }} onStarted={onStarted} />);
+    await screen.findByText("Seer");
+    expect(screen.getByText("Look at it").disabled).toBe(true);
+    fireEvent.change(container.querySelector('input[type="file"]'), { target: { files: [picture(), picture()] } });
+    expect(sent("POST /v1/repairs/r-1/pictures")).toHaveLength(0);
+    fireEvent.click(screen.getByText("Look at it"));
+    await waitFor(() => expect(onStarted).toHaveBeenCalledWith("r-1", []));
+    expect(sent("POST /v1/repairs/r-1/pictures")).toHaveLength(2);
+    expect(sent("POST /v1/repairs/r-1/look").map((c) => c.body)).toEqual([{ agent: "one" }]);
+  });
+
+  it("asks nobody when nobody is to look", async () => {
+    const onStarted = vi.fn();
+    answers["POST /v1/repairs"] = REPAIR;
+    render(<RepairStart onStarted={onStarted} />);
+    await screen.findByText("Seer");
+    fireEvent.click(screen.getByLabelText(/Nobody/));
+    fireEvent.change(screen.getByLabelText(/Name and number/), { target: { value: "Epson L3110" } });
+    fireEvent.click(screen.getByText("Begin"));
+    await waitFor(() => expect(onStarted).toHaveBeenCalled());
+    expect(sent("POST /v1/repairs/r-1/look")).toHaveLength(0);
+  });
+});
+
+describe("a repair", () => {
+  it("shows the next step, never another model's figure as the person's own, and sends what was read", async () => {
+    render(<RepairPage id="r-1" />);
+    const step = await screen.findByTestId("next-step");
+    expect(within(step).getByText("On other models it shows 12 V.")).toBeTruthy();
+    expect(within(step).getByText(/Nobody published the figure for yours/)).toBeTruthy();
+    fireEvent.change(within(step).getByLabelText("What the meter shows"), { target: { value: "11,9" } });
+    fireEvent.click(within(step).getByText("Enter"));
+    await waitFor(() => expect(sent("POST /v1/repairs/r-1/answer")[0].body).toEqual({ step: "s1", value: 11.9 }));
+  });
+
+  it("marks what is in doubt and what is cleared on the device", async () => {
+    render(<RepairPage id="r-1" />);
+    const view = await screen.findByTestId("view");
+    expect(JSON.parse(view.dataset.marks)).toEqual({ main_board: "cleared", paper_feed: "suspect" });
+    fireEvent.click(view);
+    expect(await screen.findByText("Show everything again")).toBeTruthy();
+  });
+
+  it("stops at a swollen battery and shows no step beside it", async () => {
+    answers["GET /v1/repairs/r-1"] = { ...REPAIR, find: { end: "stop", says: "The battery is swollen. Do not charge it.", stop: { danger: "swollen battery", say: "The back bulges.", picture: 1, sure: "guess" }, next: null, left: [], out: [], fault: null } };
+    render(<RepairPage id="r-1" />);
+    const stop = await screen.findByTestId("danger");
+    expect(stop.textContent).toMatch(/Do not charge it/);
+    expect(screen.queryByTestId("next-step")).toBeNull();
+    expect(screen.queryByText("What can still be at fault")).toBeNull();
+  });
+
+  it("says how it is mended, what it costs, and takes the answer whether it helped", async () => {
+    const found = { ...REPAIR, find: { ...REPAIR.find, end: "found", says: "It is the pick-up roller is smooth.", next: null, left: [FAULT], fault: FAULT } };
+    answers["GET /v1/repairs/r-1"] = found;
+    answers["POST /v1/repairs/r-1/cost"] = { ...found, cost: { f1: { worth: "no", says: "It is not worth it.", part: [{ name: "Roller", ntd: [300, 300], url: "https://x/1" }], whole: [], seen_on: "2026-12-26", note: "Look at each page." } } };
+    render(<RepairPage id="r-1" />);
+    expect(await screen.findByText("Wipe the roller.")).toBeTruthy();
+    fireEvent.click(screen.getByText("What does it cost, and is it worth it?"));
+    expect(await screen.findByText("It is not worth it.")).toBeTruthy();
+    fireEvent.click(screen.getByText("That did not help"));
+    await waitFor(() => expect(sent("POST /v1/repairs/r-1/answer")[0].body).toEqual({ fault: "f1", helped: false }));
+  });
+
+  it("gives no steps where HS leads nobody", async () => {
+    const shut = { ...FAULT, shut: "It is fed from the wall.", mend: { ...FAULT.mend, skill: "workshop", steps: [] } };
+    answers["GET /v1/repairs/r-1"] = { ...REPAIR, find: { ...REPAIR.find, end: "found", says: "It is the supply.", next: null, left: [shut], fault: shut } };
+    render(<RepairPage id="r-1" />);
+    expect(await screen.findByText("HS does not lead you there yourself.")).toBeTruthy();
+    expect(screen.getByText("It is fed from the wall.")).toBeTruthy();
+    expect(screen.queryByText("Wipe the roller.")).toBeNull();
+  });
+
+  it("says that two readings of a print differ and asks for a closer photograph", async () => {
+    render(<RepairPage id="r-1" />);
+    expect(await screen.findByText(/two readings differ/)).toBeTruthy();
+    expect(screen.getByText("One place a closer photograph would settle")).toBeTruthy();
+  });
+
+  it("lets a person say what it does that it should not", async () => {
+    answers["GET /v1/repairs/r-1"] = { ...REPAIR, strange: [{ what: "noise", say: "makes a noise", on: false, words: null }] };
+    render(<RepairPage id="r-1" />);
+    fireEvent.click(await screen.findByText("makes a noise"));
+    await waitFor(() => expect(sent("POST /v1/repairs/r-1/said")[0].body).toEqual({ strange: "noise", on: true }));
+  });
+
+  it("deletes it with its photographs only when asked twice", async () => {
+    const onGone = vi.fn();
+    answers["DELETE /v1/repairs/r-1"] = { gone: "r-1" };
+    render(<RepairPage id="r-1" onGone={onGone} />);
+    fireEvent.click(await screen.findByText("Delete this and its photographs"));
+    expect(sent("DELETE /v1/repairs/r-1")).toHaveLength(0);
+    fireEvent.click(screen.getByText("Delete it"));
+    await waitFor(() => expect(onGone).toHaveBeenCalled());
+  });
+
+  it("shows what a thing is from the inside, without a search, to somebody who wants to understand it", async () => {
+    answers["GET /v1/repairs/r-1"] = { ...REPAIR, want: "understand", find: null };
+    render(<RepairPage id="r-1" />);
+    expect(await screen.findByText("From the inside")).toBeTruthy();
+    expect(screen.queryByText("What works, what does not")).toBeNull();
+    expect(screen.getByText("What feeds what")).toBeTruthy();
+  });
+});

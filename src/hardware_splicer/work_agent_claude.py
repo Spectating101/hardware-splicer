@@ -3,16 +3,19 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shutil
+import tempfile
 import time
 from pathlib import Path
 from typing import Any
 
-from . import allowance, claude_designer as plan
+from . import allowance, claude_designer as plan, stoppable
 from .work_agents import Plug, Turn, parsed
 from .work_wall import AGENT_HOME
 
 TOOLS = "Bash,Read,Write,Edit,Glob,Grep,WebSearch,WebFetch,Task,TodoWrite"
 PASS_LEFT_S = 900.0
+THINK_S = 900           # one question about some files
 _WHAT = {"Read": "read", "Write": "write", "Edit": "write", "NotebookEdit": "write", "Bash": "run", "Glob": "find", "Grep": "find", "WebFetch": "open", "WebSearch": "search", "Task": "help", "Agent": "help"}
 _QUIET = {"TodoWrite", "TaskCreate", "TaskUpdate", "TaskList", "BashOutput", "TaskOutput"}
 
@@ -20,6 +23,7 @@ _QUIET = {"TodoWrite", "TaskCreate", "TaskUpdate", "TaskList", "BashOutput", "Ta
 class ClaudeCode(Plug):
     id, label, models = "claude-code", "Claude Code", ("opus", "sonnet", "fable", "haiku")
     pays = "your Claude plan, never more than it"
+    goes_to = "Anthropic"
     can = {"shell": True, "web": True, "pictures": True, "resume": True, "hears": True}
     stays = orders_by_itself = True
 
@@ -81,6 +85,21 @@ class ClaudeCode(Plug):
 
     def say(self, text: str, pictures: list[Path]) -> bytes:
         return (json.dumps({"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": text}]}}, ensure_ascii=False) + "\n").encode()
+
+    def think(self, text: str, files: list[Path], model: str, stopped: Any, web: bool = False) -> str:
+        """A fresh Claude on the plan, with reading tools only, in a folder that holds these files and nothing else."""
+        with tempfile.TemporaryDirectory(prefix="hs-look-") as folder:
+            for f in files:
+                shutil.copy2(f, Path(folder) / f.name)
+            token = stoppable.STOP.set(stopped)
+            try:
+                more = "WebSearch,WebFetch" if web else ""
+                got = plan.claude_designer(model or self.models[0], THINK_S, max_turns=60 if web else 30, tools=f"Read{',' + more if more else ''}", most_chars=120_000, what="a look at pictures", allow=more)(Path(folder), text)
+            finally:
+                stoppable.STOP.reset(token)
+        if not got["ok"]:
+            raise RuntimeError(f"Claude did not answer: {str(got['error'])[:300]}")
+        return got["said"]
 
     def interrupt(self) -> bytes | None:
         return (json.dumps({"type": "control_request", "request_id": f"hs-{time.time_ns()}", "request": {"subtype": "interrupt"}}) + "\n").encode()
