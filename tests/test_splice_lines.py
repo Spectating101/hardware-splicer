@@ -167,3 +167,23 @@ def test_a_part_that_differs_by_make_is_open_at_a_voltage_that_suits_one_of_them
     fails, open_ = sensor(5.5)
     assert not any("does not feed" in f for f in fails) and any("the make that takes 5.5 V" in o["what"] and "the 3.3 V one dies" in o["why"] for o in open_)
     assert any("does not feed paper_sensors" in f for f in sensor(12)[0])
+
+
+def test_a_line_a_designer_counted_is_the_line_that_stands_there_and_no_name_that_begins_with_the_same_figure(tmp_path):
+    from hardware_splicer import splice_record as sr
+
+    (tmp_path / "design").mkdir()
+    bom = [{"part_number": "SALV-1", "item": "Carriage of the printer", "origin": "salvaged"}, {"part_number": "PSU-1", "item": "Router's adapter", "origin": "salvaged"}, {"part_number": "SCR-1", "item": "10 x M3 screws", "origin": "new"}]
+    said = {"schema": sr.BY_NUMBER, "devices": [{"name": "Printer", "row": "1", "bodies": ["case"], "modules": [{"module": "carriage", "state": "used", "line": "1"}, {"module": "feed", "state": "out"}]}],
+            "made": [{"name": "Plate", "of": ["3"]}], "joins": [{"a": "2", "b": "1", "state": "not_known"}, {"a": "Printer", "b": "PSU-1", "state": "fits"}], "links": {"case": "1", "table": "-", "screw_*": "3"}, "steps": [{"step": "1. Measure", "parts": ["1", "2"]}], "about": [{"says": "Slow", "on": ["9"]}]}
+
+    def read(rows):
+        (tmp_path / "design/machine.json").write_text(json.dumps({"bom": rows}))
+        sr.save(tmp_path, said)
+        return sr.load(tmp_path)
+    got = read(bom)
+    assert got["devices"][0]["row"] == "SALV-1" and [m.get("line") for m in got["devices"][0]["modules"]] == ["SALV-1", None]
+    assert [(j["a"], j["b"]) for j in got["joins"]] == [("PSU-1", "SALV-1"), ("Printer", "PSU-1")] and got["made"][0]["of"] == ["SCR-1"]
+    assert got["links"] == {"case": "SALV-1", "table": "-", "screw_*": "SCR-1"} and got["steps"][0]["parts"] == ["SALV-1", "PSU-1"]
+    assert got["about"][0]["on"] == ["9"]  # there is no ninth line: it stays as it was said
+    assert read([{**r, "part_number": str(i)} for i, r in enumerate(bom, 5)])["devices"][0]["row"] == "1"  # a list whose own numbers are figures is not counted

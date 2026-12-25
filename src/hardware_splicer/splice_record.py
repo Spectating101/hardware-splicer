@@ -58,9 +58,32 @@ def checked(data: Any) -> dict[str, Any]:
 def load(job: Path) -> dict[str, Any]:
     at = job / FILE
     try:
-        return checked(json.loads(at.read_text(encoding="utf-8")))
+        return _placed(job, checked(json.loads(at.read_text(encoding="utf-8"))))
     except (OSError, ValueError):
         return checked({})
+
+
+def _every(record: dict[str, Any], of: Any) -> dict[str, Any]:
+    """The record with ``of`` applied to each mention of a line of the parts list."""
+    each = lambda row, *keys: {**row, **{k: [of(x) for x in row[k]] if isinstance(row[k], list) else of(row[k]) for k in keys if row.get(k)}}  # noqa: E731
+    return {**record, "links": {k: of(v) for k, v in record["links"].items()}, "made": [each(m, "of") for m in record["made"]], "about": [each(a, "on") for a in record["about"]], "steps": [each(s, "parts") for s in record["steps"]],
+            "devices": [{**each(d, "row"), **({"modules": [each(m, "line") if isinstance(m, dict) else m for m in d["modules"]]} if d.get("modules") else {})} for d in record["devices"]], "joins": [each(j, "a", "b", "lines") for j in record["joins"]]}
+
+
+def _placed(job: Path, record: dict[str, Any]) -> dict[str, Any]:
+    """Where a designer counted the lines ("3") of a list whose lines have numbers of their own ("SALV-PSU"), the number that stands in that place. On 26 Dec 2026 a page looked for "1", found none,
+    and showed bought screws ("10 x M3 ...") as a part of the person's printer."""
+    counted = set()
+    _every(record, lambda said: counted.add(str(said)) or said)
+    if not any(x.isascii() and x.isdigit() for x in counted):
+        return record
+    from . import design_papers
+
+    lines = [r for r in design_papers.load(job).parts if isinstance(r, dict)]
+    numbers = [str(r.get("part_number") or r.get("number") or "") for r in lines]
+    if not all(numbers) or any(n.isdigit() for n in numbers):  # its own numbers are figures, or a line has none: then "3" is not known to be a place
+        return record
+    return _every(record, lambda said: numbers[int(said) - 1] if str(said).isascii() and str(said).isdigit() and 0 < int(said) <= len(numbers) else said)
 
 
 def save(job: Path, data: Any) -> dict[str, Any]:
