@@ -15,6 +15,7 @@ from typing import Any
 SCHEMA = "hs.bench_run.v1"
 KEPT = frozenset({"used", "stays"})
 DRAWN_MM_S = 250.0  # nobody measured the carriage's speed on a bench supply
+DRAWN_TURNS_S = 1.0  # what turns is drawn slowly enough to be seen turning
 RISE_S = 0.12       # from standstill to that speed, and the current from its first jump to its running value: drawn, not known
 REST_S = 1.4        # how long the end is held in view
 RUNNING = 0.25      # share of the standstill current while it runs free; not measured either
@@ -63,11 +64,11 @@ def _currents(travel: float, amps: float, back: bool, blind: bool = False) -> li
     return [[round(t, 3), round(a, 3)] for t, a in [*half, *([run + 0.15 + t, a] for t, a in half), [2 * run + 0.3, 0.0]]]
 
 
-def _counts(neighbours: list[dict[str, Any]], fate: dict[str, str]) -> tuple[dict[str, Any], dict[str, Any], list[float]] | None:
-    """The position sensor that stays with the motor: the part, what it sends, and its counts to the inch."""
+def _counts(neighbours: list[dict[str, Any]], fate: dict[str, str] | None) -> tuple[dict[str, Any], dict[str, Any], list[float]] | None:
+    """The position sensor that stays with the motor: the part, what it sends, and its counts to the inch. Without ``fate``: the one that could."""
     for m in neighbours:
         for o in m.get("offers") or []:
-            if o["what"] == "data" and fate.get(m["id"]) in KEPT and (cpi := _pair((o.get("figures") or {}).get("cpi"))):
+            if o["what"] == "data" and (fate is None or fate.get(m["id"]) in KEPT) and (cpi := _pair((o.get("figures") or {}).get("cpi"))):
                 return m, o, cpi
     return None
 
@@ -123,7 +124,11 @@ def runs(devices: list[dict[str, Any]], needs: list[dict[str, Any]], joins: list
             tight = f" That is more than {join.get('a')} surely gives ({_said(most, 'A')}): with some motors its voltage will sag or it switches off." if most and held[1] > most[0] else ""
             travel = _pair((motion.get("figures") or {}).get("travel_mm"))
             if not travel:
-                row.update(state="turns", says=f"{part} turns one way for as long as it is fed. Held fast it takes {_said(held, 'A')} at {_said(volts, 'V')}.{tight}", figures={**row["figures"], **({"rpm": rpm} if (rpm := _pair((motion.get("figures") or {}).get("rpm"))) else {})})
+                rpm = _pair((motion.get("figures") or {}).get("rpm"))
+                row["tracks"] = {"turns": [[0.0, 0.0], [1.0, DRAWN_TURNS_S]]}
+                row["loops"] = True
+                row["assumed"] = [f"its speed is drawn at {DRAWN_TURNS_S:g} turn a second; " + (f"without load it makes {_said(rpm, 'turns a minute')} at its own voltage" if rpm else "nobody measured it")]
+                row.update(state="turns", says=f"{part} turns one way for as long as it is fed. Held fast it takes {_said(held, 'A')} at {_said(volts, 'V')}.{tight}", figures={**row["figures"], **({"rpm": rpm} if rpm else {})})
                 continue
             way, amps = travel[0], sum(held) / 2
             near = [x for x in whole["modules"] if x["id"] in (m["joined"]["to"]) or m["id"] in x["joined"]["to"]]
@@ -137,8 +142,12 @@ def runs(devices: list[dict[str, Any]], needs: list[dict[str, Any]], joins: list
             if not driven:
                 row.update(state="one_way", says=f"{part} runs one way, meets the end after {way:.0f} mm and stands there with {_said(held, 'A')} in it. Swap the two wires and it runs back. To and fro takes a driver board.{tight}")
             elif sensor and not lit:
-                row.update(state="blind", next={"need": f"{d['name']}/{sensor[0]['id']}/{eye[0]}", "piece": None, "says": eye[1]["say"]}, says=f"{part} runs to and fro, but nobody counts it yet: its position reader is not fed.{tight}")
+                row.update(state="blind", next={"need": f"{d['name']}/{sensor[0]['id']}/{eye[0]}", "module": sensor[0]["id"], "piece": None, "says": eye[1]["say"]}, says=f"{part} runs to and fro, but nobody counts it yet: its position reader is not fed.{tight}")
             elif not sensor:
+                could = _counts(near, None)
+                asks_it = next((i for i, n in enumerate(could[0]["needs"]) if n["what"] == "power"), None) if could else None
+                if could:
+                    row["next"] = {"need": f"{d['name']}/{could[0]['id']}/{asks_it}" if asks_it is not None else None, "module": could[0]["id"], "piece": None, "says": could[0]["say"]}
                 row.update(state="blind", says=f"{part} runs to and fro, by time only: without its position strip nobody knows where it stands, and it meets both ends.{tight}")
             else:
                 counts = [round(way / 25.4 * c) for c in sensor[2]]
