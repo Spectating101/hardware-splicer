@@ -1,0 +1,38 @@
+import * as THREE from "three";
+import { describe, expect, it } from "vitest";
+import { at, lengthOf, momentAt, moves, now, sweepOf, wayOf } from "./run.js";
+
+// by hand, in the form HS gives: a motor on a bare adapter runs one way, meets the end and stands there with the current of a held motor
+const bare = { device: "old printer", module: "slide", state: "one_way", says: "It runs one way, meets the end and stands there.", figures: { travel_mm: [323, 380] }, tracks: { position_mm: [[0, 0], [0.1, 20], [0.8, 323], [3, 323]], current_a: [[0, 0.5], [0.2, 0.15], [0.8, 0.15], [0.82, 0.5], [3, 0.5]] }, loops: false, assumed: ["its speed"], next: { need: "its own board", piece: "Driver board", says: "To turn round it needs a driver." } };
+const driven = { ...bare, state: "blind", tracks: { position_mm: [[0, 0], [1, 380], [2, 0]] }, loops: true };
+
+describe("what HS worked out, played as it stands", () => {
+  it("goes straight from point to point, and the last value stays", () => {
+    expect([at(bare.tracks.position_mm, -1), at(bare.tracks.position_mm, 0.05), at(bare.tracks.position_mm, 99), at([], 1), at(undefined, 1)]).toEqual([0, 10, 323, null, null]);
+  });
+  it("runs once and then stands at the end with its current, unless HS says that it repeats", () => {
+    expect(lengthOf(bare)).toBe(3);
+    expect(now(bare, 60)).toEqual({ t: 3, position: 323, current: 0.5, done: true });
+    expect(now(driven, 2.5)).toMatchObject({ position: 190, done: false });
+    expect(now(driven, 2.5).current).toBeNull();
+  });
+  it("moves nothing HS does not say moves", () => {
+    expect([bare, driven, { ...bare, state: "still" }, { ...bare, state: "refused" }, { ...bare, tracks: {} }, null].map(moves)).toEqual([true, true, false, false, false, false]);
+  });
+  it("puts a place on the way HS gives it on, not on the longest place that was reached", () => {
+    expect(wayOf(bare)).toBe(380); expect(wayOf({ tracks: { position_mm: [[0, 0], [1, 40]] } })).toBe(40);
+  });
+});
+
+describe("the clip as the guide of all that moves along", () => {
+  const clip = (values, times) => new THREE.AnimationClip("c", -1, [new THREE.VectorKeyframeTrack("Belt.position", [0, 4], [0, 0, 0, 0.01, 0, 0]), new THREE.VectorKeyframeTrack("Slide.position", times, values.flatMap((x) => [x, 5, 0]))]);
+  it("finds the moment at which the furthest going body stands at a place", () => {
+    const sweep = sweepOf(clip([0.1, 0.3, 0.2, 0, 0.1, 0.4, 0.1], [0, 1, 2, 3, 4, 5, 6])); // the way from one end to the other begins at 3 s
+    expect([momentAt(sweep, 0), momentAt(sweep, 0.25), momentAt(sweep, 1), momentAt(sweep, 7)].map((t) => Number(t.toFixed(3)))).toEqual([3, 4, 5, 5]);
+  });
+  it("takes the way back where the clip only has that one whole", () => {
+    const sweep = sweepOf(clip([0.4, 0.2, 0, 0.2], [0, 1, 2, 3]));
+    expect([momentAt(sweep, 0), momentAt(sweep, 0.5), momentAt(sweep, 1)]).toEqual([2, 1, 0]);
+  });
+  it("has no guide where nothing goes anywhere", () => { expect(sweepOf(clip([0.2, 0.2], [0, 1]).clone().tracks.length ? new THREE.AnimationClip("r", 1, [new THREE.QuaternionKeyframeTrack("W.quaternion", [0, 1], [0, 0, 0, 1, 0, 1, 0, 0])]) : null)).toBeNull(); });
+});

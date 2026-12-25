@@ -1,0 +1,55 @@
+/**
+ * What HS worked out for a part that is fed outside its device, played as it stands: ``runs`` of the joins (/v1/splice-maps/joins).
+ * {device, module, state: still | refused | one_way | blind | counted, says, figures, tracks: {position_mm: [[t, x]], current_a: [[t, a]]}, loops, assumed, next}.
+ * Nothing is decided here. Without such an answer, or without its tracks, nothing moves.
+ */
+
+/** A track at a moment: straight from point to point, and the last value stays. null where there is none. */
+export function at(track, t) {
+  if (!track?.length) return null;
+  if (t <= track[0][0]) return track[0][1];
+  for (let i = 1; i < track.length; i += 1) if (t < track[i][0]) { const [a, b] = [track[i - 1], track[i]]; return a[1] + ((b[1] - a[1]) * (t - a[0])) / Math.max(1e-9, b[0] - a[0]); }
+  return track.at(-1)[1];
+}
+export const lengthOf = (run) => Math.max(0, ...Object.values(run?.tracks ?? {}).map((t) => t?.at(-1)?.[0] ?? 0));
+const GOES = new Set(["one_way", "blind", "counted"]);
+/** Whether HS says that it moves, and how. */
+export const moves = (run) => Boolean(run && GOES.has(run.state) && run.tracks?.position_mm?.length > 1);
+
+/** The state at a moment since it was joined: {t, position, current, done}. A run that does not repeat stays as it ended. */
+export function now(run, since) {
+  const long = lengthOf(run); const t = run?.loops && long > 0 ? since % long : Math.min(since, long);
+  return { t, position: at(run?.tracks?.position_mm, t), current: at(run?.tracks?.current_a, t), done: !run?.loops && since >= long };
+}
+/** How long the way is that the places are given on. */
+export function wayOf(run) {
+  const said = run?.figures?.travel_mm; const seen = (run?.tracks?.position_mm ?? []).map(([, x]) => x);
+  return Math.max(1e-6, Array.isArray(said) ? said.at(-1) : said ?? 0, ...seen);
+}
+
+/**
+ * The way of a clip: the body in it that goes furthest, and one sweep of it from one end to the other, so that every place has its moment, with all that belongs to it (belt, pulleys, cables).
+ * null for a clip in which nothing goes anywhere.
+ */
+export function sweepOf(clip) {
+  let best = null;
+  for (const k of clip.tracks) {
+    if (!k.name.endsWith(".position")) continue;
+    for (let axis = 0; axis < 3; axis += 1) { const v = []; for (let i = axis; i < k.values.length; i += 3) v.push(k.values[i]); const [min, max] = [Math.min(...v), Math.max(...v)]; if (!best || max - min > best.max - best.min) best = { times: k.times, v, min, max }; }
+  }
+  if (!best || best.max - best.min < 1e-6) return null;
+  const { times, v, min, max } = best; const near = (max - min) * 0.002;
+  let got = null; let from = null; // the first way from the low end to the high one without turning back
+  for (let i = 0; i < v.length && !got; i += 1) { if (v[i] <= min + near) from = i; else if (from != null && v[i] < v[i - 1] - near) from = null; if (from != null && v[i] >= max - near) got = [from, i]; }
+  if (!got) { from = null; for (let i = v.length - 1; i >= 0 && !got; i -= 1) { if (v[i] <= min + near) from = i; else if (from != null && v[i] < v[i + 1] - near) from = null; if (from != null && v[i] >= max - near) got = [from, i]; } }
+  if (!got) return null;
+  const step = Math.sign(got[1] - got[0]); const points = []; for (let i = got[0]; ; i += step) { points.push([(v[i] - min) / (max - min), times[i]]); if (i === got[1]) break; }
+  points.shareAt = (time) => { let i = 0; while (i < times.length - 1 && times[i + 1] <= time) i += 1; return (v[i] - min) / (max - min); };
+  return points;
+}
+/** The moment of the clip at which it stands at ``share`` (0 to 1) of its way. */
+export function momentAt(sweep, share) {
+  const s = Math.min(1, Math.max(0, share)); let [lo, hi] = [0, sweep.length - 1];
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (sweep[mid][0] <= s) lo = mid; else hi = mid; }
+  const [a, b] = [sweep[lo], sweep[hi]]; return a[1] + (b[1] - a[1]) * (b[0] > a[0] ? Math.min(1, Math.max(0, (s - a[0]) / (b[0] - a[0]))) : 0);
+}

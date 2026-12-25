@@ -1,5 +1,6 @@
 /** Light that runs in a lead the way the current goes, and the lead one draws oneself from one device to another. No device is known here. */
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
 /** A soft point of light: where something is asked for. */
 export function spark(scene, colour) {
@@ -33,16 +34,25 @@ export function flow(list, dt) {
   for (const w of list) { const { u } = w; u.on.value += (w.want - u.on.value) * (1 - Math.exp(-dt * (w.want > u.on.value ? 9 : 6))); u.along.value += dt * w.speed * Math.min(1, u.on.value * 1.5); w.mesh.visible = u.on.value > 0.01; }
 }
 
+/** A piece that belongs between two devices: a small plain body, for HS knows its figures and not its look. Missing, it is only an outline that glows. */
+function pieceOf(there) {
+  const shape = new RoundedBoxGeometry(0.2, 0.045, 0.15, 4, 0.012);
+  if (there) { const m = new THREE.Mesh(shape, new THREE.MeshStandardMaterial({ color: 0x20262e, roughness: 0.45, metalness: 0.2 })); m.castShadow = true; m.raycast = () => {}; return m; }
+  const on = { value: 1 }; const m = new THREE.Mesh(shape, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { on, colour: { value: new THREE.Color(COLOUR.supply) } }, vertexShader: vertex, fragmentShader: "uniform vec3 colour; uniform float on; varying vec2 vAt; varying vec3 vN, vP; void main() { float f = pow(1.0 - abs(dot(normalize(vN), normalize(vP))), 1.6); gl_FragColor = vec4(colour * on * (0.22 + 2.4 * f), 1.0); }" }));
+  m.userData.on = on; m.renderOrder = 8; m.raycast = () => {}; return m;
+}
+
 /** A lead across: from what gives to what needs, hanging as a cable hangs. ``refused``: it turns red and stops before it touches. */
-export function across(scene, dim, refused, flare) { // ``flare``: a light that is there from the start, for a new one would make the card learn everything again
+export function across(scene, dim, refused, flare, between = null) { // ``flare``: a light that is there from the start, for a new one would make the card learn everything again
   const m = new THREE.Mesh(new THREE.BufferGeometry(), lightOf(refused ? COLOUR.refused : COLOUR.supply, 8, dim, true)); m.castShadow = true; m.raycast = () => {}; scene.add(m); const u = m.material.uniforms; u.reach.value = 0;
   const stub = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.09, 6, 20), new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.5 })); stub.castShadow = true; stub.raycast = () => {}; scene.add(stub);
   flare.color.set(refused ? COLOUR.refused : COLOUR.supply);
+  const piece = between && !refused ? pieceOf(between.there) : null; if (piece) scene.add(piece);
   const last = { a: new THREE.Vector3(1e9, 0, 0), b: new THREE.Vector3(1e9, 0, 0) }; let age = 0; const up = new THREE.Vector3(0, 1, 0);
   return {
-    refused, get there() { return !refused && age > 1.15; },
-    /** ``a``, ``b``: {at, dir} in the room. */
-    step(dt, a, b) {
+    refused, get piece() { return piece && age > 0.9 ? piece.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.1, 0)) : null; }, get there() { return !refused && age > 1.15; },
+    /** ``a``, ``b``: {at, dir} in the room. ``amps``: the current HS gives for this moment; the light follows it. */
+    step(dt, a, b, amps = null) {
       age += dt; const most = refused ? 0.9 : 1; const k = Math.min(1, age / 1.1); u.reach.value = most * (1 - (1 - k) ** 3);
       if (last.a.distanceTo(a.at) > 0.002 || last.b.distanceTo(b.at) > 0.002) {
         last.a.copy(a.at); last.b.copy(b.at); const far = a.at.distanceTo(b.at); const out = (e, n) => e.at.clone().addScaledVector(e.dir, Math.min(0.9, far * n));
@@ -51,9 +61,10 @@ export function across(scene, dim, refused, flare) { // ``flare``: a light that 
          m.geometry.dispose(); m.geometry = new THREE.TubeGeometry(this.curve, 160, 0.024, 16); u.len.value = Math.max(2, Math.round(far * 2.6));
       }
       const tip = this.curve.getPointAt(Math.min(1, u.reach.value)); const way = this.curve.getTangentAt(Math.min(1, u.reach.value)); stub.position.copy(tip); stub.quaternion.setFromUnitVectors(up, way); flare.position.copy(tip);
-      u.on.value += ((refused ? 0.9 + 0.5 * Math.sin(age * 9) * Math.exp(-Math.max(0, age - 1.1)) : this.there ? 1.1 : 0.35) - u.on.value) * Math.min(1, dt * 7); u.along.value += dt * (this.there ? 1.3 : refused ? 0 : 0.6);
+      u.on.value += ((refused ? 0.9 + 0.5 * Math.sin(age * 9) * Math.exp(-Math.max(0, age - 1.1)) : this.there ? (amps == null ? 0.35 : 0.25 + Math.min(1.6, amps * 2.2)) : 0.35) - u.on.value) * Math.min(1, dt * 7); u.along.value += dt * (this.there ? Math.min(2.4, (amps ?? 0) * 4) : refused ? 0 : 0.6);
+      if (piece) { const at = this.curve.getPointAt(0.84); piece.visible = age > 0.9; piece.position.copy(at); if (!between.there) { piece.position.y += 0.16; piece.userData.on.value = 0.6 + 0.4 * Math.sin(age * 4.2); } }
       flare.intensity = refused ? 0.9 * u.on.value * (k === 1 ? 1 : 0.3) : 0.12 * u.on.value;
     },
-    dispose() { for (const o of [m, stub]) { o.removeFromParent(); o.geometry.dispose(); o.material.dispose(); } flare.intensity = 0; },
+    dispose() { for (const o of [m, stub, ...(piece ? [piece] : [])]) { o.removeFromParent(); o.geometry.dispose(); o.material.dispose(); } flare.intensity = 0; },
   };
 }

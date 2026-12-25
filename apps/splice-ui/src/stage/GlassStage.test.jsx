@@ -24,13 +24,26 @@ describe("devices of clear glass on the stage", () => {
   });
   it("draws the lead of what HS does not refuse by itself, with HS's doubt, and joins only when told", async () => {
     const p = made(); await open(p); await takeOut("a", "axis");
-    await waitFor(() => expect(stage.api.join).toHaveBeenLastCalledWith({ key: "b", part: "brick", by: "round plug", need: "two wires", state: "not_known" }), { timeout: 3000 });
+    await waitFor(() => expect(stage.api.join).toHaveBeenLastCalledWith({ key: "b", part: "brick", by: "round plug", need: "two wires", state: "not_known", piece: null }, null), { timeout: 3000 });
     expect(screen.getByRole("status")).toHaveTextContent("Not certain. The voltage fits; the current only at the right end."); expect(p.onJoin).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Join them" })); expect(p.onJoin).toHaveBeenCalledWith(rows[0], need.sources[0]);
   });
+  it("plays HS's answer and no other: its words, its figures, what it had to assume, and the piece that is missing", async () => {
+    const run = { device: "old printer", module: "axis", state: "one_way", says: "It runs one way, meets the end and stands there.", tracks: { position_mm: [[0, 0], [1, 323]], current_a: [[0, 0.1], [1, 0.5]] }, assumed: ["how fast it runs"], next: { need: "its own board", piece: "Driver board", says: "To turn round it needs a driver." } };
+    const p = { ...made(), onTry: vi.fn(async () => [{ ...run, module: "other" }, run]), onAdd: vi.fn() }; await open(p); await takeOut("a", "axis");
+    await waitFor(() => expect(stage.api.join).toHaveBeenLastCalledWith(expect.objectContaining({ piece: { there: false } }), run), { timeout: 3000 });
+    expect(p.onTry).toHaveBeenCalledWith(rows[0], need.sources[0]); const says = screen.getByRole("status"); for (const t of [run.says, run.next.says, "not measured. 1 assumed", "how fast it runs"]) expect(says).toHaveTextContent(t);
+    await act(async () => { stage.args.tell({ over: null, held: { key: "a", part: "axis", at: [1, 1], needs: [] }, does: { current: 0.5, position: 323 }, piece: [5, 5] }); });
+    expect(says).toHaveTextContent("0.50 A"); expect(says).not.toHaveTextContent("323 mm"); // nobody counts it, so no place is said
+    fireEvent.click(screen.getByRole("button", { name: "Add Driver board" })); expect(p.onAdd).toHaveBeenCalledWith("Driver board");
+  });
+  it("lets it stand still, and says so, where HS has worked out nothing", async () => {
+    await open({ ...made(), onTry: async () => [] }); await takeOut("a", "axis");
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("HS has not worked out what it would do, so it stands still."), { timeout: 3000 }); expect(stage.api.join.mock.lastCall[1]).toBeNull();
+  });
   it("lets one see why something is refused, and never offers to join it", async () => {
     await open(made()); await takeOut("a", "axis"); fireEvent.click(await screen.findByRole("button", { name: "Its own power supply, 42 V" }));
-    expect(stage.api.join).toHaveBeenLastCalledWith(expect.objectContaining({ part: "supply", state: "refused" })); expect(screen.getByRole("status")).toHaveTextContent("Refused. It is given 42 V."); expect(screen.queryByRole("button", { name: "Join them" })).toBeNull();
+    expect(stage.api.join).toHaveBeenLastCalledWith(expect.objectContaining({ part: "supply", state: "refused" }), null); expect(screen.getByRole("status")).toHaveTextContent("Refused. It is given 42 V."); expect(screen.queryByRole("button", { name: "Join them" })).toBeNull();
   });
   it("puts a part back where it was, and clears the stage behind it", async () => {
     const p = made(); const { unmount } = await open(p); await takeOut("a", "axis"); fireEvent.click(screen.getByRole("button", { name: "Put it back" }));
