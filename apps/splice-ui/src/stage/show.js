@@ -12,6 +12,7 @@ import { across, COLOUR, flow, probes, spark, ways } from "./leads.js";
 import { momentAt, moves, now as nowOf, sweepOf, turnOf, wayOf } from "./run.js";
 import { roomOf, SCALE } from "./room.js";
 import { sound } from "./sound.js";
+import { assembly, bodiesOf } from "./together.js";
 import { contactOf, leadEnd, pinsOf, readThing, runsNow, wayOut } from "./thing.js";
 
 const smooth = (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
@@ -196,7 +197,7 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
     }
     if (shining) { shining.mesh.geometry.boundingBox ?? shining.mesh.geometry.computeBoundingBox(); shining.mesh.geometry.boundingBox.getCenter(ember.position).applyMatrix4(shining.mesh.matrixWorld); ember.position.y -= 0.12; ember.distance = whole.max.y * 1.7; ember.intensity = 0.6 * shining.at * room.shaded; }
     if (works && held?.t !== works.t) room.follow(works.node.getWorldPosition(ember.up.clone()).add(works.off));
-    for (const h of [...kept]) as(h, () => hang(dt, now, kept.indexOf(h) + 1)); if (held) hang(dt, now, 0); else if (room.shaded < 1) room.shade(Math.min(1, room.shaded + dt * 1.6));
+    for (const h of [...kept]) as(h, () => hang(dt, now, kept.indexOf(h) + 1)); if (made && gather(dt)) moving = true; if (held) hang(dt, now, 0); else if (!made && room.shaded < 1) room.shade(Math.min(1, room.shaded + dt * 1.6));
     { const open = held && !held.leaving ? held.part.contacts.filter((c) => c.needs) : []; wanting.forEach((s, i) => { const c = open[i]; const seen = Boolean(c) && held.k > 0.8 && !(lead?.line.there); s.visible = seen; if (seen) { s.position.copy(place(c).at); s.scale.setScalar((0.17 + 0.03 * Math.sin(now / 260)) * smooth((held.k - 0.8) * 5)); } }); }
     { const heat = held?.warm.length ? held.heat ?? 0 : 0; hot.visible = heat > 0.02; cinder.intensity = 5 * heat * heat; if (hot.visible) { const b = new THREE.Box3(); held.part.warm.forEach((m) => b.expandByObject(m)); b.getCenter(hot.position); cinder.position.copy(hot.position); const s = b.getSize(new THREE.Vector3()).length(); hot.scale.setScalar(s * 1.5); hot.material.opacity = 0.6 * heat * heat; } }
     const draw = (d) => { if (lead) { const [a, b] = [place(lead.a), place(lead.b)]; lead.line.step(dt, a, b, d?.current ?? null); } }; for (const f of fronts) if (f.h !== held && kept.includes(f.h)) as(f.h, () => draw(f.does)); draw(does);
@@ -212,6 +213,7 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
     const tag = (part, key) => { const b = centre(part); const c = b.getCenter(new THREE.Vector3()); c.y = b.max.y; return { key, part: part.id, at: room.where(c) }; };
     tell({ over: over ? tag(over.part, over.key) : null, held: held && !held.leaving && held.k > 0.75 ? { ...tag(held.part, held.key), box: boxOf(held.part), needs: [...held.part.contacts.filter((c) => c.needs), ...(held.end ? [held.end] : [])].map((c) => ({ by: c.by, at: room.where(place(c).at) })) } : null, kept: fronts.filter((f) => f.h !== held && !f.h.leaving && f.h.k > 0.75).map((f) => ({ ...tag(f.h.part, f.h.key), amps: f.live ? f.does?.current ?? null : null, refused: Boolean(f.h.lead?.line.refused) })), live: Boolean(live), refused: Boolean(lead?.line.refused), does, probes: touched && (!held || held.k > 0.95) ? meter.names().map((p, i) => ({ name: touched.pins[i].name, at: room.where(p) })) : [],
       pulled: pulled.key ? [...pulled.parts].flatMap((id) => { const x = of(pulled.key)?.thing.parts.get(id); return x?.meshes.length ? [{ part: id, at: tag(x, pulled.key).at }] : []; }) : [],
+      made: made ? { k: made.k, going: made.going?.map((b) => b.name) ?? [], places: made.a.places().map((p) => ({ id: p.id, at: room.where(p.at) })) } : null,
       piece: lead?.line.piece ? room.where(lead.line.piece) : null, marks: held && !held.leaving && held.k > 0.75 ? marks.map((m) => { const c = contactOf(of(m.key)?.thing.parts.get(m.part), m.by, false); return { id: m.id, at: c ? room.where(place(c).at) : null }; }) : [] });
   }
   /** Where the part is that was taken out: on its way, or hanging in front, large, turning a little. ``row``: 0 for the one in front, 1 and up for those kept at the side. */
@@ -238,6 +240,26 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
     if (row) return; room.shade(1 - 0.9 * smooth(h.k)); room.hold(at, b); room.focus(far * (giver ? 1.5 : 1.12) + (giver ? giver.size.length() * 0.45 : h.size.length() * s * 0.5), b);
   }
 
+  // a whole made of parts out of these things and others: ``k`` how far it is together, ``to`` where that goes, ``pace`` a second
+  let made = null;
+  /** ``url`` or ``file``: the model of the whole; ``bodies``: [{label, name, from, ntd}] as in together.js. The old things step back into the dark; each part sets out from where it sits in them, the rest from beside. Comes together by itself. */
+  async function become({ url, file, bodies }) {
+    apart(); const g = file ?? await loader.loadAsync(url); if (gone) return null; const shown = bodiesOf(g); const bright = { ...room, dim: { value: 1 } };
+    for (const list of shown.values()) for (const m of list) if (/clear|glass/.test(m.material.name ?? "")) { m.material = clear(bright, m.material.color?.getHex?.() ?? 0x9fb8cc); m.renderOrder = 12; m.userData.clear = true; }
+    const deep = whole.max.z + 3.2; const at = new THREE.Vector3(0, 0, deep); const strange = [...new Set(bodies.filter((b) => b.from?.kind === "device" && !of(b.from.key)).map((b) => b.from.key))];
+    const starts = (group, b) => {
+      if (group.kind === "device") { const t = of(group.key); const p = t?.thing.parts.get(b.from.part); if (p?.meshes.length) return centre(p).getCenter(new THREE.Vector3()); if (t) return new THREE.Box3().setFromObject(t.stand).getCenter(new THREE.Vector3()); return new THREE.Vector3(-3.4, 0.5, deep + 0.4 - strange.indexOf(group.key) * 1.6); }
+      return new THREE.Vector3(1.9, 0, deep + { make: -2.6, buy: -1.9, own: 3.2, unsaid: 4.3 }[group.kind]);
+    };
+    const a = assembly(room.world, { made: shown, bodies, starts, at, scale: SCALE }); a.set(1); a.box.setFromObject(a.stand); a.set(0); for (const list of shown.values()) for (const m of list) if (m.userData.clear) m.castShadow = false;
+    const wide_ = a.box.clone().expandByObject(a.stand); const corners = (b) => Array.from({ length: 8 }, (_, i) => new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z)); const points = [...corners(a.box), ...a.parts.flatMap((x) => corners(new THREE.Box3().setFromObject(x.hold)))]; made = { a, k: still ? 1 : 0, to: 1, pace: 1 / 8, all: wide_, seen: false }; room.shade(0.12); room.spare(70); room.fly(room.seeing(wide_, [-0.16, 0.85, 1], 0.94, points), false, 1500); room.wake(); return { groups: a.groups.map((x) => ({ id: x.id, kind: x.kind, key: x.key, bodies: x.bodies })), missing: a.missing };
+  }
+  const apart = () => { if (!made) return; made.a.dispose(); made = null; room.hold(new THREE.Vector3(), 0); room.fly(eye()); room.wake(); };
+  function gather(dt) {
+    const m = made; const was = m.k; if (running && m.to != null) { const d = m.to - m.k; m.k += Math.sign(d) * Math.min(Math.abs(d), dt * m.pace); } m.going = m.a.set(m.k); const mid = m.a.box.getCenter(new THREE.Vector3()); if (m.k < 0.9) mid.lerp(m.all.getCenter(new THREE.Vector3()), 1 - m.k / 0.9); room.hold(mid, (0.8 + 0.2 * m.k) * (room.camera.position.distanceTo(mid) / 9) ** 1.3);
+    if (m.k > 0.93 && !m.seen) { m.seen = true; room.fly(room.seeing(m.a.box, [-0.5, 0.62, 1], 0.72), false, 1900); } return was !== m.k;
+  }
+
   let before = performance.now(); let raf = 0;
   const tick = (now) => { if (gone) return; raf = requestAnimationFrame(tick); if (document.hidden) { before = now; return; } const dt = Math.min(0.05, (now - before) / 1000); before = now; frame(dt, now); };
   room.spare(26); room.fly(eye(), true); const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false; if (calm) running = false;
@@ -247,7 +269,10 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
   const VIEWS = { whole: HOME, front: [0, 0.2, 1], back: [0.5, 0.45, -1], side: [-1, 0.25, 0.12], top: [0, 1, 0.12] };
   return {
     things: all.map((t) => ({ key: t.key, feeds: t.thing.runs.filter((r) => r.is === "supply" && r.from && r.to).map((r) => [r.from, r.to]), parts: [...t.thing.parts.keys()].filter(Boolean), says: t.thing.says, assumed: t.thing.assumed })), soft: room.soft,
-    take, along, back, join, others, view: (name) => room.fly(see(VIEWS[name])),
+    take, along, back, join, others, become, apart,
+    /** How far the whole is together, 0 to 1, by hand. */
+    together(k) { if (!made) return; made.to = null; made.k = Math.min(1, Math.max(0, k)); room.wake(); },
+    view: (name) => room.fly(see(VIEWS[name])),
     /** ``volts``: turned to, null for what the supply gives; ``slow``: how fast the clock runs, 1 as it is. */
     handle(how) { Object.assign(hands, how); room.wake(); },
     /** ``list``: [{id, key, part, by}], contacts whose places are told with every picture. */
