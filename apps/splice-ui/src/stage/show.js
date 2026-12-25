@@ -15,7 +15,7 @@ import { sound } from "./sound.js";
 import { contactOf, leadEnd, pinsOf, readThing, runsNow, wayOut } from "./thing.js";
 
 const smooth = (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
-const HOME = [-0.42, 0.44, 1]; // where one stands at first
+const HOME = [-0.62, 0.47, 1]; // where one stands at first
 const COMES = 1500; // milliseconds from its place to where it hangs
 
 /** A soft halo over a part: what one points at. */

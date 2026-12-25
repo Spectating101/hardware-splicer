@@ -66,7 +66,7 @@ export function roomOf(el) {
       const c = box.getCenter(home); const r = box.getSize(new THREE.Vector3()).length() / 2; wide = r; const k = r * r;
       key.position.set(c.x - r * 2.3, r * 2.7, c.z + r * 0.7); key.target.position.copy(c); key.shadow.camera.near = r; key.shadow.camera.far = r * 7; key.angle = 0.44; key.shadow.camera.updateProjectionMatrix();
       rim.position.set(c.x + r * 1.5, r * 1.9, c.z - r * 2.2); rim.target.position.copy(c);
-      { const m = inside.getCenter(new THREE.Vector3()); const s = inside.getSize(new THREE.Vector3()); const big = s.length() / 5.6; warm.position.set(m.x, inside.min.y + s.y * 0.58, m.z + s.z * 0.06); warm.distance = 2.3 * big; lamps = [12 * k ** 0.8, 30 * k ** 0.8, 10 * big ** 1.6]; } this.shade(1);
+      { const m = inside.getCenter(new THREE.Vector3()); const s = inside.getSize(new THREE.Vector3()); const big = s.length() / 5.6; warm.position.set(m.x, inside.min.y + s.y * 0.58, m.z + s.z * 0.06); warm.distance = 2.3 * big; lamps = [9 * k ** 0.8, 17 * k ** 0.8, 11 * big ** 1.6]; } this.shade(1);
     },
     /** How bright everything is that has not been taken out: 1 as it stands, less while a part hangs in front. */
     shade(k) { shade = k; dim.value = 0.2 + 0.8 * k; key.intensity = lamps[0] * (0.05 + 0.95 * k); rim.intensity = lamps[1] * (0.35 + 0.65 * k); warm.intensity = lamps[2] * k; scene.environmentIntensity = 0.34 + 0.42 * k; fill.intensity = 0.03 + 0.09 * k; },
