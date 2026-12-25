@@ -19,7 +19,7 @@ The email announcement asks for:
 Send to:
 
 ```text
-carrielee@saturn.yzu.edu.tw
+[contest office email]
 ```
 
 ## Package Contents

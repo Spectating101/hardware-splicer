@@ -8,7 +8,7 @@
 **Version:** 2026.09.1  
 **Resource type:** Software / open hardware engineering artifact  
 **Publication date:** use the actual deposit publication date  
-**Creator:** Christopher Ongko — ORCID `0009-0007-9339-9098` from the canonical applicant profile  
+**Creator:** [author name withheld] — ORCID `[ORCID withheld]` from the canonical applicant profile  
 **Repository:** https://github.com/Spectating101/hardware-splicer  
 **Frozen source:** `f892facd67c5124e2362860ebc999625afedc5d5`  
 **Release tag:** `gauntlet-spi-flash-adapter-v1-20260916`

@@ -1,6 +1,6 @@
 # 元智大學欣銓半導體書院【AI Agent 實作競賽】提案書
 
-**（請將本文件轉為 PDF 後，與授權同意書一併 Email 至企業書院：carrielee@saturn.yzu.edu.tw）**
+**（請將本文件轉為 PDF 後，與授權同意書一併 Email 至企業書院：[contest office email]）**
 
 ---
 
