@@ -77,13 +77,13 @@ export function roomOf(el) {
     focus(far, much) { picture?.focus(far, much); },
     /** The light on what hangs in front. */
     hold(at, power) { hand.intensity = power * wide ** 1.3 * 19; hand.target.position.copy(at); hand.position.copy(camera.position).sub(at).multiplyScalar(0.8).applyAxisAngle(new THREE.Vector3(0, 1, 0), -0.55).add(at).add(new THREE.Vector3(0, wide * 0.8, 0)); hand.distance = hand.position.distanceTo(at) * 1.6; },
-    /** Where the camera stands to see ``box`` whole from ``dir``; ``fill``: how much of the window it takes, ``points``: what there really is of it, for the corners of a box are mostly empty. */
+    /** Where the camera stands to see ``box`` whole from ``dir``; ``fill``: how much of the window it takes, or [across, up], ``points``: what there really is of it, for the corners of a box are mostly empty. */
     seeing(box, dir = [-0.62, 0.52, 1], fill = 0.9, points = null) {
       const c = box.getCenter(new THREE.Vector3()); const d = new THREE.Vector3(...dir).normalize(); const right = new THREE.Vector3(0, 1, 0).cross(d).normalize(); const up = d.clone().cross(right);
-      const t = Math.tan((camera.fov * Math.PI) / 360) * fill; let far = 0; const p = new THREE.Vector3(); const mid = [[1e9, -1e9], [1e9, -1e9]];
+      const [across, tall] = [fill, fill].map((f, i) => (Array.isArray(f) ? f[i] : f) * Math.tan((camera.fov * Math.PI) / 360)); let far = 0; const p = new THREE.Vector3(); const mid = [[1e9, -1e9], [1e9, -1e9]];
       const each = (f) => { if (points) { for (const q of points) f(p.copy(q).sub(c)); return; } for (let i = 0; i < 8; i += 1) f(p.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).sub(c)); };
       for (let turn = 0; turn < 3; turn += 1) { // twice more, for near corners take more room than far ones
-        far = 0; each((q) => { far = Math.max(far, Math.abs(q.dot(right)) / (t * camera.aspect) + q.dot(d), Math.abs(q.dot(up)) / t + q.dot(d)); });
+        far = 0; each((q) => { far = Math.max(far, Math.abs(q.dot(right)) / (across * camera.aspect) + q.dot(d), Math.abs(q.dot(up)) / tall + q.dot(d)); });
         mid[0] = [1e9, -1e9]; mid[1] = [1e9, -1e9]; each((q) => { const z = far - q.dot(d); [q.dot(right) / z, q.dot(up) / z].forEach((v, i) => { mid[i][0] = Math.min(mid[i][0], v); mid[i][1] = Math.max(mid[i][1], v); }); });
         c.addScaledVector(right, ((mid[0][0] + mid[0][1]) / 2) * far).addScaledVector(up, ((mid[1][0] + mid[1][1]) / 2) * far);
       }
