@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { bundleUrl, restoreVersion } from "./buildsApi.js";
 import { BuyCheck } from "./BuyCheck.jsx";
-import { day } from "./buildWords.js";
+import { day, noDelivery } from "./buildWords.js";
 import { StartingFrom } from "./DeviceMap.jsx";
 import { Desk } from "./Desk.jsx";
 import { About } from "./deskContext.jsx";
@@ -47,6 +47,7 @@ function KeptParts({ project }) {
   return (
     <>
       <p className="bd-says"><strong>{ntd(project.cost.total_ntd)} in all.</strong> {costSays(project.cost)}{costSays(project.cost) && "."}</p>
+      {noDelivery(project) && <p className="bd-error">{noDelivery(project)}</p>}
       {groups.map(([from, title, rows]) => <section key={from}><h3>{title} <span className="bd-n">{rows.length}</span></h3><PartTable rows={rows} free={from === "own"} /></section>)}
     </>
   );
@@ -100,7 +101,7 @@ function KeptOverview({ build, project, files, links, onPanel, onAgain }) {
   const { worked, failed, open } = tally(project.tests);
   const at = nextStep(project.steps, readDone(project.slug ?? build.id));
   const goes = [
-    project.parts.length > 0 && ["parts", "Parts and cost", `${count(project.parts.length, "part")}, ${ntd(project.cost.total_ntd)}`],
+    project.parts.length > 0 && ["parts", "Parts and cost", `${count(project.parts.length, "part")}, ${ntd(project.cost.total_ntd)}${noDelivery(project) ? " without delivery" : ""}`],
     project.steps.length > 0 && ["steps", "Build steps", at === 0 ? count(project.steps.length, "step") : at >= project.steps.length ? `All ${project.steps.length} done` : `${project.steps.length} steps, next: ${project.steps[at].title}`],
     ["tests", "Tests", project.tests.length ? [worked && `${worked} ${worked === 1 ? "checks" : "check"} out`, failed && `${failed} ${failed === 1 ? "does" : "do"} not`, open && `${open} not tested`].filter(Boolean).join(", ") : "Nothing tested"],
     ["files", "Files", `${count(files.length, "file")}${project.docs.length ? `, ${project.docs.length === 1 ? "1 document" : `${project.docs.length} documents`} to read` : ""}`],

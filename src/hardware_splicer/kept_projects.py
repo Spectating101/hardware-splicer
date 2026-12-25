@@ -25,7 +25,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from . import builds
+from . import builds, design_papers
 from .agent_run_receipts import RunUnavailable
 
 FILE = "project.json"
@@ -191,7 +191,7 @@ def read(folder: Path | str) -> dict[str, Any]:
             if (folder / p).stat().st_size > builds.MAX_MODEL_BYTES:
                 r.no(f"{where}: the model is over {builds.MAX_MODEL_BYTES // 1024 // 1024} MB, too large to show.")
         r.text(row, "name", where)
-    for where, row in r.rows(doc, "parts", "name", {"name", "qty", "from", "donor", "unit_ntd", "price", "seen_on", "link", "note"}):
+    for where, row in r.rows(doc, "parts", "name", {"name", "qty", "from", "donor", "unit_ntd", "price", "seen_on", "link", "note", "delivery"}):
         _part(r, where, row)
     for where, row in r.rows(doc, "steps", "title", {"title", "text", "picture", "check"}):
         r.text(row, "title", where)
@@ -322,7 +322,9 @@ def cost(parts: list[dict[str, Any]]) -> dict[str, Any]:
     for p in parts:
         if p.get("unit_ntd") is not None:
             sums[p["price"]] += p["qty"] * p["unit_ntd"]
-    return {"total_ntd": round(sum(sums.values())), **{k: round(v) for k, v in sums.items()},
+    sent = [p for p in parts if p.get("delivery") is True or design_papers.is_delivery(p["name"])]
+    # a list without a line for it is a sum without delivery, and says so: a turntable once stood at NT$699 under a budget of 700 and cost 1,240 at the door
+    return {"total_ntd": round(sum(sums.values())), **{k: round(v) for k, v in sums.items()}, "delivery_ntd": round(sum(p["qty"] * (p.get("unit_ntd") or 0) for p in sent)) if sent else None,
             "unpriced": sum(1 for p in parts if p["from"] == "buy" and p.get("unit_ntd") is None)}
 
 

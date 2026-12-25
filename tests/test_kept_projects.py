@@ -87,7 +87,7 @@ def test_a_kept_project_is_listed_opened_and_taken_away(client, folder):
 
     made = client.get(f"{at}/made").json()
     p = made["project"]
-    assert p["cost"] == {"total_ntd": 270, "shop": 240, "used": 0, "estimate": 30, "unpriced": 1}
+    assert p["cost"] == {"total_ntd": 270, "shop": 240, "used": 0, "estimate": 30, "unpriced": 1, "delivery_ntd": None}
     assert [d["name"] for d in p["docs"]] == ["The design", "Drawings: arm.dxf", "Drawings: base.dxf"]
     paths = [x["path"] for k in ("pictures", "models", "reviews", "docs") for x in p[k]] + [p["steps"][0]["picture"]]
     assert all(client.get(f"{at}/file", params={"path": x}).status_code == 200 for x in paths)
@@ -260,3 +260,12 @@ def test_the_command_says_what_is_wrong_and_keeps_what_is_right(client, folder, 
     assert kept_projects.main(["keep", str(folder)]) == 0 and "nothing changed since version 1" in capsys.readouterr().out
     _write(folder, goal=None)
     assert kept_projects.main(["keep", str(folder)]) == 1 and "- the project: 'goal' is missing" in capsys.readouterr().out
+
+
+def test_a_sum_without_delivery_says_so():
+    """A turntable stood at NT$699 under a budget of 700. With nine parcels it costs about 1,240, and only its guide said it."""
+    row = lambda name, ntd, **more: {"name": name, "qty": 1, "from": "buy", "unit_ntd": ntd, "price": "shop", **more}  # noqa: E731
+    assert kept_projects.cost([row("Motor", 71)])["delivery_ntd"] is None
+    assert kept_projects.cost([row("Motor", 71), row("Delivery from nine sellers", 540)])["delivery_ntd"] == 540
+    assert kept_projects.cost([row("Motor", 71), row("Two parcels from two sellers", 140)])["delivery_ntd"] == 140
+    assert kept_projects.cost([row("Motor", 71), row("What the post takes", 60, delivery=True)])["delivery_ntd"] == 60

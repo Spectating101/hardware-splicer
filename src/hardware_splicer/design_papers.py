@@ -16,7 +16,7 @@ STEPS = ("STEPS.md", "GUIDE.md", "BUILD.md", "assembly.md", "test_procedure.md")
 _TEXT = {".md", ".txt"}
 _SKIP = {"reviews", "disputes", "v1", "node_modules", "__pycache__", ".git", "pack", "before_buying"}  # older versions and what others said about it
 _TOTAL = re.compile(r"^\W*(?:grand )?(?:total|sum)\b", re.I)
-_DELIVERY = re.compile(r"^\W*(?:postage|shipping|delivery|freight)\b", re.I)
+_DELIVERY = re.compile(r"^\W*(?:(?:\w+\s+)?parcels?|postage|shipping|delivery|freight)\b", re.I)
 _SPARE = re.compile(r"\bonly if\b|\bnot in the total\b|^\W*(?:spare|optional)\b", re.I)
 
 
@@ -75,6 +75,11 @@ def _line(name: str, qty: Any, kind: str, price: Any, link: Any, note: Any, esti
     kind = kind.lower().strip()
     kind = "buy" if kind in ("buy", "new", "used", "bought", "") else "salvage" if kind.startswith("salv") else "own"
     return Line(name, 1.0 if count is None else count, kind, _num(price), link if link.startswith("http") else "", note, estimate or bool(re.search(r"\bestimate", f"{note} {link}", re.I)), role)
+
+
+def is_delivery(name: str) -> bool:
+    """Whether a line of a parts list is what the sending costs."""
+    return bool(_DELIVERY.search(str(name or "").strip()))
 
 
 def _csv(path: Path) -> list[Line]:

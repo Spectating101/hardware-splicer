@@ -257,3 +257,9 @@ export function modelGroups(models) {
   return ["The whole thing", "Circuit boards", "Single parts", "Your edits"]
     .map((group) => ({ group, models: named.filter((f) => f.group === group).map((f) => ({ path: f.path, name: f.label || f.name })) })).filter((g) => g.models.length);
 }
+
+/** A sum without the sending is no sum one can hold against a budget: said wherever the sum stands. */
+export function noDelivery({ cost, budget_ntd: budget, parts = [] }) {
+  if (!cost || cost.delivery_ntd !== null || !parts.some((p) => p.from === "buy")) return "";
+  return `Delivery is not in this sum${budget && cost.total_ntd <= budget ? `, so nobody knows yet whether it stays within your NT$${Math.round(budget).toLocaleString("en-US")}` : ""}.`;
+}
