@@ -89,10 +89,10 @@ export function drawnBySoftware(name) {
 export function studio(el, theme, { plain = false } = {}) {
   const slow = drawnBySoftware();
   plain ||= slow;
-  const renderer = new THREE.WebGLRenderer({ antialias: plain, stencil: true, powerPreference: "high-performance" });
+  const renderer = new THREE.WebGLRenderer({ antialias: plain && !slow, stencil: true, powerPreference: "high-performance" });
   const own = window.devicePixelRatio || 1;
   const moving = Math.max(1, Math.min(own, 2)); // never coarser than the screen itself
-  const fineFor = (w, h) => Math.min(Math.max(own, 2), Math.max(own, Math.sqrt((slow ? 2.2e6 : 9e6) / Math.max(1, w * h)))); // at rest twice as fine, as far as the card has room for it
+  const fineFor = (w, h) => slow ? moving : Math.min(Math.max(own, 2), Math.max(own, Math.sqrt(9e6 / Math.max(1, w * h)))); // at rest twice as fine, as far as the card has room for it; without a card the shifted pictures alone make it smooth
   renderer.setPixelRatio(moving);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.localClippingEnabled = true;
@@ -152,7 +152,7 @@ export function studio(el, theme, { plain = false } = {}) {
     const r = renderer.getPixelRatio(); camera.setViewOffset(wide, high, (v?.offsetX ?? 0) + by[0] / r, (v?.offsetY ?? 0) + by[1] / r, wide, high);
   };
   let whole = true; const shade = (on) => { if (ao && on !== whole) { whole = on; ao.setQualityMode(on ? "Medium" : "Performance"); } };
-  const settle = () => { aim(null); key.position.copy(lamp); key.shadow.radius = 5; key.shadow.blurSamples = 16; renderer.shadowMap.needsUpdate = true; };
+  const settle = () => { aim(null); key.position.copy(lamp); key.shadow.radius = 5; key.shadow.blurSamples = 16; if (!slow) renderer.shadowMap.needsUpdate = true; };
   renderer.domElement.dataset.way = slow ? "light" : plain ? "plain" : "full";
   return {
     renderer, scene, camera, floor, key, slow, plain,
@@ -163,8 +163,9 @@ export function studio(el, theme, { plain = false } = {}) {
     /** At rest: one more picture into the average, true when it is complete. The lamp moves a little each time, and so the edges of its shadows become soft. */
     gather() {
       if (gathered >= MOST) return true;
-      if (!gathered) { size(fineFor(wide, high)); shade(true); key.shadow.radius = 1.5; key.shadow.blurSamples = 5; } // the many lamps make them soft, not the blur
-      aim(shiftOf(gathered)); const [x, y] = shiftOf(gathered * 7 + 3, 1); key.position.copy(lamp).add(nudge.set(x * 0.9, y * 0.5, -x * 0.6)); renderer.shadowMap.needsUpdate = true;
+      if (!gathered) { size(fineFor(wide, high)); shade(true); if (!slow) { key.shadow.radius = 1.5; key.shadow.blurSamples = 5; } } // the many lamps make them soft, not the blur
+      aim(shiftOf(gathered));
+      if (!slow) { const [x, y] = shiftOf(gathered * 7 + 3, 1); key.position.copy(lamp).add(nudge.set(x * 0.9, y * 0.5, -x * 0.6)); renderer.shadowMap.needsUpdate = true; }
       paint(); average.add(gathered); average.show(); gathered += 1;
       if (gathered === MOST) settle();
       renderer.domElement.dataset.gathered = `${gathered}/${MOST}`; return gathered >= MOST;

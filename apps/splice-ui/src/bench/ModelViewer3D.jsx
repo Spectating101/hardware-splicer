@@ -88,7 +88,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
     scene.add(grid);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.addEventListener("start", () => onTouch?.());
-    controls.enableDamping = true;
+    controls.enableDamping = !stage.slow;
     controls.dampingFactor = 0.1;
     controls.zoomToCursor = true; // one goes to what one points at
 
@@ -149,7 +149,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
     };
     const pulses = [];
     const calm = stage.slow || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    let gathered = false; let rested = 0; let flowUntil = 0; // at rest the picture is gathered
+    let gathered = false; let rested = 0; let flowUntil = 0; let again = 0; // at rest the picture is gathered
     let late = 0; let before = 0; // pictures in a row that came too slowly
     let last = 0;
     const tick = (now = 0) => {
@@ -167,7 +167,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
         if (moved) { moved = false; stage.shadows([grid, wires]); }
         stage.render();
         if (tags.childElementCount) place();
-      } else { before = 0; if (!flows && !document.hidden && !gathered && now - rested > 150) { gathered = stage.gather(); } }
+      } else { before = 0; if (!flows && !document.hidden && !gathered && now - rested > 150 && now > again) { const from = performance.now(); gathered = stage.gather(); if (stage.slow) again = performance.now() + Math.max(60, performance.now() - from); } }
     };
     let seenAt = 0;
     const resize = () => {
