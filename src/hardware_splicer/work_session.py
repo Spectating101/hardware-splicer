@@ -553,7 +553,7 @@ class Session:
         with self.lock:
             if self.state == "resting":
                 return
-            stopped, why = self.state == "stopping", self.why_ended or why
+            stopped, why, ok = self.state == "stopping", self.why_ended or why, ok and not self.why_ended  # what HS ended it for counts, whatever its last line said
             for step in list(self.doing):
                 self.tell("agent", "did", "Cut off" if stopped else "", id=step, ok=not stopped, seconds=round(time.time() - self.doing.pop(step)[0], 1))
             self.state, self.why_ended, self.quiet_since = "resting", "", time.time()
