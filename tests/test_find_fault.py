@@ -167,7 +167,7 @@ def test_one_fault_that_explains_everything_comes_before_two():
 
 
 def test_every_swap_of_a_supply_carries_the_word_about_its_volts():
-    """In the router case the map's 12 V came from other models; the adapter of this one gives 5."""
+    """In a documented router case the map's 12 V came from other models; the adapter of that one had a 10 V capacitor on its output."""
     steps = [_step(do="swap", at={"module": "power_brick"}, outcomes=[{"id": "a", "say": "works", "clears": [], "points": ["f"]}, {"id": "b", "say": "does not", "clears": ["f"], "points": []}])]
     fault = _fault(on="power_brick", way="weak", may=["wifi_radios"], mend={"do": "swap", "skill": "anyone", "minutes": 5})
     said = {"wifi_radios": "dead", "gpio_lines": "works"}
@@ -210,6 +210,16 @@ def test_a_reading_in_between_clears_nothing():
     for value in (7.0, 14.5):
         got = ff.find(_map("wifi-router"), ROUTER, model="WG630223", answers=[{"step": "map:volts:power_brick", "value": value}])
         assert len(got["left"]) == 4 and not any(r["sure"] for r in got["left"]), value
+
+
+def test_an_agents_step_at_a_supply_counts_as_measured_at_its_output():
+    dead = {k: "dead" for k in ("main_board", "screen", "keyboard")}
+    step = _step(do="volts", power="on", at={"module": "charger"}, outcomes=[{"id": "a", "say": "about the label's figure", "when": "good", "clears": [], "points": []}, {"id": "b", "say": "nothing", "when": "none", "clears": [], "points": ["f"]}])
+    fault = _fault(on="charger", way="no power", may=list(dead))
+    alive = ff.find(_map("laptop"), dead, faults=[fault], steps=[step], answers=[FLAT, {"step": "s", "outcome": "a"}])
+    assert {"f", "part:charger"} <= {r["id"] for r in alive["out"]} and not any(r["points"] for r in alive["left"])
+    gone = ff.find(_map("laptop"), dead, faults=[fault], steps=[step], answers=[FLAT, {"step": "s", "outcome": "b"}])
+    assert gone["left"][0]["id"] == "f" and gone["left"][0]["sure"]
 
 
 def test_a_supply_that_gives_its_volts_alone_can_still_be_too_weak():

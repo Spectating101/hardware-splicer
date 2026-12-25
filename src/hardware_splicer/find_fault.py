@@ -116,7 +116,7 @@ def mains_inside(whole: dict[str, Any], said: str = "") -> bool:
     """Whether the thing has its mains supply in its own case. ``said``: what somebody saw, "yes" or "no". Where nobody knows it counts as inside."""
     modules = whole.get("modules") or []
     supplies = [m for m in modules if _mains(m)]
-    if said == "yes" or stays(whole) or any(not _how(m) <= {"socket", "spring contacts"} for m in supplies):
+    if said == "yes" or stays(whole) or any(not _how(m) <= {"socket", "spring contacts"} for m in supplies if said != "no" or "wall" not in m):  # a supply seen in a picture may be the one beside the thing
         return True
     return said != "no" and not any(_source(m) for m in modules)
 
@@ -446,6 +446,8 @@ def _effect(step: dict[str, Any], answer: dict[str, Any], faults: list[dict[str,
     else:
         chosen = next((o for o in step.get("outcomes") or [] if o["id"] == answer.get("outcome")), None)
         says = chosen["say"] if chosen else "You could not do this one."
+        if chosen and chosen.get("when") and step["do"] in ("volts", "ohms"):  # the person held it against the label themselves
+            out, at, less = _by_reading(step, "low" if chosen["when"] == "off" else chosen["when"], faults, g)
     if chosen:
         clears = set(chosen.get("clears") or [])
         unseen = {f["id"] for f in faults if f["id"] in clears and f["way"] in UNSEEN or f["id"] in clears and f["by"] == "map"} if step["do"] in ("look", "listen", "feel") else set()
@@ -589,6 +591,11 @@ def supply_care(part: str | None, g: dict[str, Any], labels: Iterable[dict[str, 
     return f"{same} On yours it says: {own['says']}." if own else f"{same} HS has not seen the label of yours: read it first."
 
 
+def placed(steps: Iterable[dict[str, Any]], g: dict[str, Any]) -> list[dict[str, Any]]:
+    """Steps that measure volts, with the side they are taken on: at the output of a source by itself, or where a part takes its power while everything is on."""
+    return [{**s, "side": "gives" if s["at"]["module"] in g["sources"] else "takes", "loaded": s["at"]["module"] not in g["sources"]} if s["do"] == "volts" and not s.get("side") and (s.get("at") or {}).get("module") else s for s in steps]
+
+
 def cheapest(rows: list[dict[str, Any]], whole: dict[str, Any]) -> list[dict[str, Any]]:
     """What is left, in the order to try it: what needs no part and the least skill first."""
     skill = {"anyone": 0, "screwdriver": 1, "soldering iron": 2}
@@ -617,7 +624,7 @@ def find(whole: dict[str, Any], said: dict[str, str], *, faults: Iterable[dict[s
     g = graph(whole, absent)
     every = [*from_map(whole, g, dead), *faults]
     labels = list(labels)
-    ways = [*steps_of_map(whole, g, every, model, labels, inside), *with_labels(steps, labels)]
+    ways = [*steps_of_map(whole, g, every, model, labels, inside), *placed(with_labels(steps, labels), g)]
     two = False
     rows = stand(every, said, ways, answers, g, whole, sometimes)
     if not any(r["in"] for r in rows) and any(r.get("part") for r in rows):
@@ -647,10 +654,10 @@ def find(whole: dict[str, Any], said: dict[str, str], *, faults: Iterable[dict[s
     if one is None:
         return {**base, "end": "one of", "left": [*cheapest(top, whole), *(r for r in left if r not in top)], "says": f"HS cannot tell these {len(top)} apart from here. Begin with the one that is cheapest to try." if len(top) > 1 else ""}
     if one["on"] in stays(whole):
-        return {**base, "end": "workshop", "fault": one, "says": f"It is {one['what']}, as far as HS can tell from outside. {shut[one['on']]} A workshop takes over here, or the collection for old appliances."}
+        return {**base, "end": "workshop", "fault": one, "says": f"At fault, as far as HS can tell from outside: {one['what']}. {shut[one['on']]} A workshop takes over here, or the collection for old appliances."}
     others = len(left) - 1
     if one["points"]:
-        says = f"It is {one['what']}." if not others else f"It is most likely {one['what']}. {others} other thing{' is' if others == 1 else 's are'} not ruled out."
+        says = f"At fault: {one['what']}." if not others else f"Most likely: {one['what']}. {others} other thing{' is' if others == 1 else 's are'} not ruled out."
     else:
-        says = f"Only {one['what']} is left. Nothing you saw or measured points at it: it is what remains." if not others else f"{one['what'][0].upper()}{one['what'][1:]} comes first, and nothing you saw points at it."
+        says = f"Only this is left: {one['what']}. Nothing you saw or measured points at it: it is what remains." if not others else f"First in line: {one['what']}. Nothing you saw points at it."
     return {**base, "end": "found" if one["points"] else "left", "says": says, "fault": one}

@@ -471,3 +471,10 @@ def test_wires_and_shells_seen_in_a_picture_are_no_parts_to_search():
     look = _look()
     look["parts"].append({"id": "p9", "name": "wires", "does": "", "gives": ["wires and connectors"], "wall": "no", "module": None, "marking": "", "reads": "not", "picture": 1, "at": [0, 0, 0.1, 0.1], "sure": "sure"})
     assert pl.with_own_parts(splice_map.maps()[PRINTER], look) == splice_map.maps()[PRINTER]
+
+
+def test_a_supply_seen_beside_the_thing_does_not_put_the_mains_into_it():
+    look = _look(mains_inside="no")
+    look["parts"].append({"id": "p9", "name": "adapter", "does": "", "gives": ["power supply"], "wall": "yes", "module": None, "marking": "", "reads": "not", "picture": 1, "at": [0, 0, 0.1, 0.1], "sure": "sure"})
+    whole = pl.with_own_parts(splice_map.maps()["wifi-router"], look)
+    assert "p9" in ff.closed(whole) and not ff.mains_inside(whole, "no") and ff.mains_inside(whole, "not known") and ff.mains_inside(splice_map.maps()[PRINTER], "no")
