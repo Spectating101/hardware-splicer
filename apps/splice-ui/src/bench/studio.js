@@ -1,0 +1,143 @@
+/**
+ * The stage a model stands on, the same for every project: a photographer's room of soft light panels that metal and glass can mirror, one key light with a soft
+ * shadow, a contact shadow where the thing touches the table, and shade in the corners. Drawn only when something moves.
+ */
+import * as THREE from "three";
+import { EffectComposer, EffectPass, RenderPass, SMAAEffect, ToneMappingEffect, ToneMappingMode } from "postprocessing";
+import { N8AOPostPass } from "n8ao";
+import { HorizontalBlurShader } from "three/examples/jsm/shaders/HorizontalBlurShader.js";
+import { VerticalBlurShader } from "three/examples/jsm/shaders/VerticalBlurShader.js";
+
+/** Light panels in a grey room, as a mirror ball would see them. */
+function room(renderer) {
+  const scene = new THREE.Scene();
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(20, 12, 20), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.62, 0.64, 0.67), side: THREE.BackSide }));
+  scene.add(wall);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 0.5, 0.5) }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -5.9;
+  scene.add(floor);
+  const panel = (w, h, power, x, y, z, warm = 0) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(power * (1 + warm), power, power * (1 - warm)), side: THREE.DoubleSide }));
+    m.position.set(x, y, z); m.lookAt(0, 0, 0); scene.add(m);
+  };
+  panel(7, 3.6, 8.5, -6, 5.2, 1.5, 0.03);
+  panel(3, 8, 5, 8.5, 2, 1.5, -0.05);
+  panel(8, 0.9, 6.5, 2, 5.6, -5.5, 0);
+  panel(2, 5, 3, -8.5, 1, -4, 0.04);
+  panel(5, 1.6, 2.4, 3, 4.6, 7.5, 0);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const map = pmrem.fromScene(scene, 0.012, 0.1, 60).texture;
+  scene.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+  pmrem.dispose();
+  return map;
+}
+
+/** What touches the table darkens it: the model seen from below, blurred. */
+function contact(renderer, size) {
+  const N = 1024;
+  const make = () => { const t = new THREE.WebGLRenderTarget(N, N, { type: THREE.HalfFloatType }); t.texture.generateMipmaps = false; return t; };
+  const a = make(), b = make();
+  const group = new THREE.Group();
+  const plate = new THREE.PlaneGeometry(size, size).rotateX(Math.PI / 2);
+  const shade = new THREE.Mesh(plate, new THREE.MeshBasicMaterial({ map: a.texture, transparent: true, opacity: 0.62, depthWrite: false, toneMapped: false }));
+  shade.renderOrder = -1; shade.scale.y = -1;
+  const blurred = new THREE.Mesh(plate, null); blurred.visible = false;
+  const eye = new THREE.OrthographicCamera(-size / 2, size / 2, size / 2, -size / 2, 0, 1.6);
+  eye.rotation.x = Math.PI / 2;
+  group.add(shade, blurred, eye);
+  const deep = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide, depthTest: false, depthWrite: false, blending: THREE.MaxEquation ? THREE.CustomBlending : THREE.NormalBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
+  deep.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace("gl_FragColor = vec4( vec3( 1.0 - fragCoordZ ), opacity );", "float near = pow(1.0 - fragCoordZ, 2.2); gl_FragColor = vec4( vec3( 0.0 ), near );"); };
+  const h = new THREE.ShaderMaterial(HorizontalBlurShader), v = new THREE.ShaderMaterial(VerticalBlurShader);
+  h.depthTest = v.depthTest = false;
+  const blur = (by) => {
+    blurred.visible = true;
+    blurred.material = h; h.uniforms.tDiffuse.value = a.texture; h.uniforms.h.value = by / 256; renderer.setRenderTarget(b); renderer.render(blurred, eye);
+    blurred.material = v; v.uniforms.tDiffuse.value = b.texture; v.uniforms.v.value = by / 256; renderer.setRenderTarget(a); renderer.render(blurred, eye);
+    blurred.visible = false;
+  };
+  return {
+    group,
+    /** ``only``: draws it from the model alone; everything else steps out of the way for a moment. */
+    update(scene, hide) {
+      const seen = hide.map((o) => [o, o.visible]); hide.forEach((o) => { o.visible = false; });
+      shade.visible = false;
+      const was = [scene.background, scene.overrideMaterial, renderer.getClearAlpha(), renderer.shadowMap.enabled];
+      scene.background = null; scene.overrideMaterial = deep; renderer.setClearAlpha(0); renderer.shadowMap.enabled = false;
+      renderer.setRenderTarget(a); renderer.clear(); renderer.render(scene, eye);
+      [scene.background, scene.overrideMaterial] = was;
+      blur(2.4); blur(1.0);
+      renderer.setRenderTarget(null); renderer.setClearAlpha(was[2]); renderer.shadowMap.enabled = was[3];
+      shade.visible = true; seen.forEach(([o, on]) => { o.visible = on; });
+    },
+    dispose() { a.dispose(); b.dispose(); plate.dispose(); shade.material.dispose(); deep.dispose(); h.dispose(); v.dispose(); },
+  };
+}
+
+/** {renderer, scene, camera, render, resize, shadows, floorAt, dispose}. ``plain``: a small or slow screen gets the light without the finer shade. */
+export function studio(el, theme, { plain = false } = {}) {
+  const renderer = new THREE.WebGLRenderer({ antialias: plain, stencil: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio || 1, 1.25), 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.localClippingEnabled = true;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.VSMShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.setClearColor(theme.bg, 1);
+  const scene = new THREE.Scene();
+  scene.background = theme.bg.clone();
+  const env = room(renderer);
+  scene.environment = env;
+  scene.environmentIntensity = 0.78;
+  const key = new THREE.DirectionalLight(0xfff7ec, 2.1);
+  key.position.set(-5, 10, 5);
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.radius = 11;
+  key.shadow.blurSamples = 25;
+  key.shadow.normalBias = 0.02;
+  key.shadow.bias = -0.0004;
+  Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 30 });
+  const rim = new THREE.DirectionalLight(0xdfe9ff, 0.7);
+  rim.position.set(7, 5, -7);
+  scene.add(key, rim);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.ShadowMaterial({ opacity: 0.16 }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  floor.renderOrder = -2;
+  scene.add(floor);
+  const touch = contact(renderer, 16);
+  scene.add(touch.group);
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 200);
+
+  let composer = null, ao = null;
+  if (!plain) {
+    composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: Math.min(4, renderer.capabilities.maxSamples), stencilBuffer: true });
+    composer.addPass(new RenderPass(scene, camera));
+    ao = new N8AOPostPass(scene, camera, 1, 1);
+    Object.assign(ao.configuration, { aoRadius: 0.32, distanceFalloff: 0.6, intensity: 2.6, gammaCorrection: false, accumulate: false });
+    ao.setQualityMode("Medium");
+    composer.addPass(ao);
+    composer.addPass(new EffectPass(camera, new SMAAEffect(), new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL })));
+    renderer.toneMapping = THREE.NoToneMapping;
+  } else renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 1;
+
+  return {
+    renderer, scene, camera, floor, key, composer,
+    render() { if (composer) composer.render(0); else renderer.render(scene, camera); },
+    resize(w, h) { renderer.setSize(w, h); composer?.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); },
+    /** After anything has moved: where the lamp's shadow falls, and where the thing touches the table. */
+    shadows(hide = []) { renderer.shadowMap.needsUpdate = true; touch.update(scene, [floor, ...hide]); },
+    floorAt(y) { floor.position.y = y; touch.group.position.y = y + 0.002; },
+    dispose() { composer?.dispose(); touch.dispose(); env.dispose(); floor.geometry.dispose(); floor.material.dispose(); renderer.dispose(); renderer.domElement.remove(); },
+  };
+}
+
+/** The look of clear glass on a cover, without a second drawing of everything behind it: seen edge-on it mirrors, seen straight it is hardly there. ``much``: how much of it is left, ``rim``: how strongly its edges show. */
+export function glassOf(much = 0.02, rim = 0.42, colour = 0xe8f1f8) {
+  const m = new THREE.MeshPhysicalMaterial({ color: colour, roughness: 0.04, metalness: 0, transparent: true, opacity: 1, depthWrite: false, side: THREE.FrontSide });
+  m.defines = { ...m.defines, HS_CLEAR: much.toFixed(4), HS_EDGE: rim.toFixed(4) };
+  m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", "float edge = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.6); diffuseColor.a = HS_CLEAR + HS_EDGE * edge;\n#include <opaque_fragment>"); };
+  m.customProgramCacheKey = () => `hs-glass${much}-${rim}`;
+  return m;
+}

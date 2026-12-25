@@ -22,11 +22,40 @@ export function plainPart(unit) {
 export const isFastener = (name) => FASTENER.test(words(name));
 
 /**
+ * Which bodies hide what is inside: those the model itself calls covers, else every large body whose box holds three or more others. Nothing else is guessed: a model of
+ * one solid has no inside to show.
+ */
+export function coversOf(units, span) {
+  const said = units.filter((u) => u.cover != null);
+  if (said.some((u) => u.cover)) return new Set(said.filter((u) => u.cover).map((u) => u.key));
+  const slack = span * 0.004;
+  const holds = (a, b) => a.box.min.every((v, i) => b.box.min[i] >= v - slack && b.box.max[i] <= a.box.max[i] + slack);
+  const size = (u) => Math.hypot(...u.box.min.map((v, i) => u.box.max[i] - v));
+  return new Set(units.filter((u) => size(u) > span * 0.12 && units.filter((o) => o !== u && size(o) < size(u) * 0.95 && holds(u, o)).length >= 3).map((u) => u.key));
+}
+
+/** A model that says in which layer each body lies comes apart as a repairer takes it apart: layer by layer, along the way the back comes off. */
+function byLayers(units, span) {
+  const all = [...new Set(units.filter((u) => u.layer != null).map((u) => u.layer))].sort((a, b) => a - b);
+  const base = all.at(-1);
+  return new Map(units.map((u) => [u.key, u.layer == null || !u.axis ? [0, 0, 0] : u.axis.map((v) => v * (base - u.layer) * span * 0.085)]));
+}
+
+/** Where a lead runs that no cable of the model shows: from the top of the one to the top of the other, over what lies between. */
+export function arch(a, b, up, lift) {
+  const top = (x) => x.box.min.map((v, i) => (up[i] ? (up[i] > 0 ? x.box.max[i] : v) : (v + x.box.max[i]) / 2));
+  const [p, q] = [top(a), top(b)];
+  const at = (t, h) => p.map((v, i) => v + (q[i] - v) * t + up[i] * h);
+  return [p, at(0.08, lift * 0.8), at(0.3, lift), at(0.7, lift), at(0.92, lift * 0.8), q];
+}
+
+/**
  * units: [{key, name, box: {min: [x,y,z], max}}]. Gives each the way it moves when the model is pulled apart, as a vector for "all the
  * way". The large parts move out from the middle; a small one goes with the part it sits on and stands off a little, so that it can be
  * seen where it belongs; what is only drawn on a part stays on it.
  */
 export function pullApart(units, span) {
+  if (units.some((u) => u.layer != null && u.axis)) return byLayers(units, span);
   const mid = (b) => b.min.map((v, i) => (v + b.max[i]) / 2);
   const size = (b) => Math.hypot(...b.min.map((v, i) => b.max[i] - v));
   const gap = (b, p) => Math.hypot(...p.map((v, i) => Math.max(b.min[i] - v, 0, v - b.max[i])));

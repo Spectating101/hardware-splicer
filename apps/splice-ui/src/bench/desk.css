@@ -162,3 +162,13 @@ summary.dk-group-head { list-style: none; } summary.dk-group-head::-webkit-detai
 @media (max-width: 900px) { .dk-talk { grid-template-columns: minmax(0, 1fr); padding: 8px 16px 10px; } .dk-this { max-width: 104px; } }
 
 .dk-mend { display: grid; gap: 6px; justify-items: start; }
+
+/* The figures on the leads in the 3D view */
+.bd-tags { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.bd-tag { position: absolute; left: 0; top: 0; white-space: nowrap; padding: 1px 5px; border-radius: 4px; background: rgb(255 255 255 / 0.94); border: 1px solid currentColor; font: 600 11px/1.35 var(--b-sans, inherit); color: #4a525c; }
+.bd-tag[data-kind="power"] { color: #96540a; }
+.bd-tag[data-kind="charge"] { color: #1d6e43; }
+.bd-tag[data-kind="data"] { color: #1f56a0; }
+.bd-tag[data-kind="signal"] { color: #5a3da3; }
+.bd-tag[data-kind="refused"] { color: #b3261e; }
+.bd-tag[data-kind="unknown"] { border-style: dashed; }
