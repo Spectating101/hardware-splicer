@@ -372,7 +372,7 @@ def _meant(step: dict[str, Any], value: float) -> dict[str, str] | None:
 def _by_reading(step: dict[str, Any], got: str, faults: list[dict[str, Any]], g: dict[str, Any]) -> tuple[set[str], set[str], set[str]]:
     """(out, pointed at, less likely): what a reading at one place says about every fault, by the way the electricity takes."""
     part, none = step["at"].get("module"), (set(), set(), set())
-    if not part:
+    if not part or step["do"] == "volts" and not step.get("side"):
         return none
     pick = lambda want: {f["id"] for f in faults if f.get("in", True) and want(f)}  # noqa: E731
     before = set(way_to(g, part)[:-1])
@@ -591,7 +591,8 @@ def next_step(rows: list[dict[str, Any]], steps: list[dict[str, Any]], answers: 
 def with_labels(steps: Iterable[dict[str, Any]], labels: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
     """Steps that measure a supply whose figure stands on the person's own label, with that figure."""
     by = {x["module"]: x for x in labels if x.get("module") and isinstance(x.get("v"), (int, float)) and x.get("dc") is not False}
-    return [{**s, "should": _should(None, by[s["at"]["module"]], "", [])} if s["do"] == "volts" and not s.get("should") and (s.get("at") or {}).get("module") in by else s for s in steps]
+    here = lambda s: s["do"] == "volts" and s.get("side") and not s.get("should") and (s.get("at") or {}).get("module") in by  # noqa: E731
+    return [{**s, "should": _should(None, by[s["at"]["module"]], "", [])} if here(s) else s for s in steps]
 
 
 def supply_care(part: str | None, supplies: Iterable[str], labels: Iterable[dict[str, Any]]) -> str:
@@ -604,8 +605,10 @@ def supply_care(part: str | None, supplies: Iterable[str], labels: Iterable[dict
 
 
 def placed(steps: Iterable[dict[str, Any]], g: dict[str, Any]) -> list[dict[str, Any]]:
-    """Steps that measure volts, with the side they are taken on: at the output of a source by itself, or where a part takes its power while everything is on."""
-    return [{**s, "side": "gives" if s["at"]["module"] in g["sources"] else "takes", "loaded": s["at"]["module"] not in g["sources"]} if s["do"] == "volts" and not s.get("side") and (s.get("at") or {}).get("module") else s for s in steps]
+    """Steps that measure volts, with the side they are taken on: at the output of a source by itself, or where a part takes in its power (``entry``) while everything is on. Anywhere else
+    on a part, behind a converter on a board for one, HS does not know what volts or none of them mean, and only the step's own outcomes count."""
+    side = lambda at: "gives" if at.get("module") in g["sources"] else "takes" if at.get("module") and at.get("entry") is True else None  # noqa: E731
+    return [{**s, "side": side(s["at"]), "loaded": side(s["at"]) != "gives"} if s["do"] == "volts" and not s.get("side") and s.get("at") else s for s in steps]
 
 
 def cheapest(rows: list[dict[str, Any]], whole: dict[str, Any]) -> list[dict[str, Any]]:
@@ -637,7 +640,9 @@ def find(whole: dict[str, Any], said: dict[str, str], *, faults: Iterable[dict[s
     g = graph(whole, absent)
     every = [*from_map(whole, g, dead), *faults]
     labels = list(labels)
-    ways = [*steps_of_map(whole, g, every, model, labels, inside), *placed(with_labels(steps, labels), g)]
+    ways = [*steps_of_map(whole, g, every, model, labels, inside), *(mine := with_labels(placed(steps, g), labels))]
+    same = {(s["do"], s["at"].get("module"), s.get("side")) for s in mine if s["do"] in ("volts", "ohms")}
+    ways = [s for s in ways if s.get("by") != "map" or (s["do"], s["at"].get("module"), s.get("side")) not in same]  # one place is measured once: the step that says it in more words stays
     two = False
     rows = stand(every, said, ways, answers, g, whole, sometimes)
     if not any(r["in"] for r in rows) and any(r.get("part") for r in rows):

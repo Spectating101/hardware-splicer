@@ -442,3 +442,23 @@ def test_a_photograph_does_not_lead_past_the_safe_steps():
     outside = _step(id="out", do="swap", outcomes=[{"id": "a", "say": "goes", "clears": [], "points": ["g"], "works_again": True}, {"id": "b", "say": "the same", "clears": [], "points": []}])
     got = ff.find(_map("inkjet-printer"), {"paper_feed": "dead", "carriage_axis": "works"}, faults=faults, steps=[inside, outside])
     assert got["next"]["id"] == "out" and got["left"][0]["id"] == "f"
+
+
+def test_no_volts_somewhere_on_a_board_do_not_clear_the_board():
+    """Behind the converter of a documented router nothing arrived because the converter was burnt. Read as "nothing arrives at the board" that would have cleared it."""
+    fault = _fault(on="main_board", way="broken", stops=list(ROUTER), may=[])
+    outcomes = [{"id": "a", "say": "a steady reading", "when": "some", "clears": ["f"], "points": []}, {"id": "b", "say": "zero", "when": "none", "clears": [], "points": ["f"]}]
+    behind = _step(do="volts", power="on", at={"module": "main_board", "contact": "second capacitor", "entry": False}, outcomes=outcomes)
+    label = [{"module": "main_board", "v": 9}]
+    got = ff.find(_map("wifi-router"), ROUTER, faults=[fault], steps=[behind], labels=label, answers=[{"step": "s", "value": 0.0}])
+    assert got["end"] == "found" and got["fault"]["id"] == "f"
+    assert next(s for s in got["ways"].values() if s["id"] == "s")["should"] is None  # the label tells the input, not this place
+    entry = _step(do="volts", power="on", at={"module": "main_board", "contact": "power socket", "entry": True}, outcomes=[{**o, "clears": [], "points": []} for o in outcomes])
+    at_the_door = ff.find(_map("wifi-router"), ROUTER, faults=[fault], steps=[entry], labels=label, answers=[{"step": "s", "value": 0.0}])
+    assert "f" in {r["id"] for r in at_the_door["out"]}
+
+
+def test_one_place_is_measured_once():
+    mine = _step(do="volts", power="on", at={"module": "power_brick"}, outcomes=[{"id": "a", "say": "the label's figure", "when": "good", "clears": [], "points": []}, {"id": "b", "say": "nothing", "when": "none", "clears": [], "points": ["f"]}])
+    got = ff.find(_map("wifi-router"), ROUTER, faults=[_fault(on="power_brick", way="no power", stops=list(ROUTER), may=[])], steps=[mine], answers=[{"step": "s", "outcome": "a"}])
+    assert "map:volts:power_brick" not in got["ways"] and got["next"]["id"] != "map:volts:power_brick"
