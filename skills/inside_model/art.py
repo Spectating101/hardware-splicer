@@ -134,9 +134,12 @@ def brushed(w, h, S, base=(188, 190, 193), seed=31, rough=.34, along=True):
     a = np.apply_along_axis(lambda v: np.convolve(v, np.ones(k)/k, "same"), 1 if along else 0, a); a = a/a.std(); im = np.clip(np.array(base)[None, None]+a[..., None]*5, 0, 255).astype("uint8")
     return Image.fromarray(im), dict(normal=normal(Image.fromarray(np.clip(128+a*20, 0, 255).astype("uint8")), 1.1), mr=Image.merge("RGB", (Image.new("L", (n[1], n[0]), 255), Image.fromarray(np.clip(rough*255+a*14, 0, 255).astype("uint8")), Image.new("L", (n[1], n[0]), 255))))
 def sheet(w, h, S, seed=41):
-    """graphite foil: soft waves where it was pressed on by hand"""
-    r = np.random.default_rng(seed); s = (int(w*S), int(h*S)); a = np.asarray(Image.fromarray(r.integers(0, 255, (14, 11)).astype("uint8")).resize(s, Image.BICUBIC), float); b = np.asarray(Image.fromarray(r.integers(0, 255, (60, 48)).astype("uint8")).resize(s, Image.BICUBIC), float); hgt = Image.fromarray((a*.8+b*.2).astype("uint8")).filter(ImageFilter.GaussianBlur(3))
-    return grain(s, (30, 31, 34), 1.6, seed), dict(normal=normal(hgt, 1.6), mr=mr(s, .36, .45))
+    """graphite film: matt and even, rolled in one direction, with a few creases where it was pressed on by hand. No wide waves: they mirror as clouds"""
+    r = np.random.default_rng(seed); s = (int(w*S), int(h*S)); rolled = np.asarray(Image.fromarray(r.normal(128, 26, (s[1]//5+1, s[0])).clip(0, 255).astype("uint8")).resize(s, Image.BICUBIC), float); fine = r.normal(0, 5, (s[1], s[0]))
+    fold = Image.new("L", s, 0); d = ImageDraw.Draw(fold)
+    for _ in range(9): x, y, a, l = r.uniform(0, s[0]), r.uniform(0, s[1]), r.uniform(0, math.pi), r.uniform(3, 14)*S; d.line([(x+math.cos(a+.05*k)*l*k/6, y+math.sin(a+.05*k)*l*k/6) for k in range(7)], fill=int(r.uniform(50, 120)), width=max(1, int(.09*S)))
+    crease = np.asarray(fold.filter(ImageFilter.GaussianBlur(.05*S)), float); hgt = Image.fromarray((128+(rolled-128)*.22+fine+crease*.5).clip(0, 255).astype("uint8"))
+    return grain(s, (35, 36, 38), 1.8, seed, .4), dict(normal=normal(hgt, .5), mr=Image.merge("RGB", (Image.new("L", s, 255), Image.fromarray((142+(rolled-128)*.25+crease*.15).clip(0, 255).astype("uint8")), Image.new("L", s, 70))))
 
 def foil(w, h, S, seed=61):
     """copper foil, pressed on: creases, finger marks, a little tarnish"""
