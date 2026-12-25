@@ -25,12 +25,13 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from . import builds
+from . import builds, playback
 from .agent_run_receipts import RunUnavailable
 
 FILE = "project.json"
 SCHEMA = "hs.project.v1"
 FOLDER = "design"  # where the copy lies in the job folder, so the build routes find its files
+MOVING = "pictures/running.webp"
 FIELDS = {"schema", "slug", "title", "summary", "standing", "goal", "budget_ntd", "have", "pictures", "models", "parts", "steps", "tests", "reviews", "open", "docs"}
 MAX_FILES, MAX_BYTES = 500, 256 * 1024 * 1024
 OLD_S = 24 * 3600
@@ -225,6 +226,8 @@ def read(folder: Path | str) -> dict[str, Any]:
         r.text(row, "name", where)
         found = r.path(row.get("path"), where, folder_ok=True)
         docs += [{"path": p, "name": row.get("name") if p == row.get("path") else f"{row.get('name')}: {p[len(str(row['path'])) + 1:]}"} for p in found]
+    if (r.folder / MOVING).is_file():  # a few seconds of it running, for its card; it claims nothing
+        r.path(MOVING, "the moving picture", (".webp",))
     files = sorted(set(r.files))
     if len(files) > MAX_FILES or sum((folder / p).stat().st_size for p in files) > MAX_BYTES:
         r.no(f"the project names {len(files)} files; at most {MAX_FILES} and {MAX_BYTES // 1024 // 1024} MB are kept.")
@@ -301,6 +304,9 @@ def keep(folder: Path | str) -> dict[str, Any]:
                 "model": None, "started_at": now, "finished_at": now, "turns": [], "result": None, "buildability_gate": None, "error": None,
                 "picture": f"{FOLDER}/{project['pictures'][0]['path']}" if project["pictures"] else None,
                 **({"after": before["id"]} if before else {})}
+            # What HS simulated stays with the project, and says itself that it is older once the design has changed. A folder cannot bring its own: that would be somebody's word as HS's.
+            if before and (ran := Path(before["job_dir"]) / playback.FILE).is_file():
+                shutil.copyfile(ran, job / playback.FILE)
             os.close(builds.receipts().begin(state))
         except BaseException:
             shutil.rmtree(job, ignore_errors=True)

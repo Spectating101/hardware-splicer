@@ -260,3 +260,22 @@ def test_the_command_says_what_is_wrong_and_keeps_what_is_right(client, folder, 
     assert kept_projects.main(["keep", str(folder)]) == 0 and "nothing changed since version 1" in capsys.readouterr().out
     _write(folder, goal=None)
     assert kept_projects.main(["keep", str(folder)]) == 1 and "- the project: 'goal' is missing" in capsys.readouterr().out
+
+
+def test_a_kept_project_moves_on_its_card_and_keeps_what_hs_simulated(client, folder):
+    from hardware_splicer import playback
+
+    (folder / "pictures").mkdir(exist_ok=True)
+    first = kept_projects.keep(folder)
+    row = next(b for b in client.get("/v1/builds").json()["builds"] if b["id"] == first["id"])
+    assert row["moves"] is False and client.get(f"/v1/builds/{first['id']}/moving").status_code == 404
+    # HS wrote down a run of it; the folder brings a run of its own, which is nobody's but its maker's word
+    (Path(first["job_dir"]) / playback.FILE).write_text(json.dumps({"schema": playback.SCHEMA, "ran": True, "of": "HS", "made_from": {"design": "then"}}), encoding="utf-8")
+    (folder / playback.FILE).write_text(json.dumps({"schema": playback.SCHEMA, "ran": True, "of": "forged"}), encoding="utf-8")
+    Image.new("RGB", (8, 8)).save(folder / "pictures/running.webp")
+    second = kept_projects.keep(folder)
+    assert second["version"] == 2
+    assert next(b for b in client.get("/v1/builds").json()["builds"] if b["id"] == second["id"])["moves"] is True
+    assert client.get(f"/v1/builds/{second['id']}/moving").headers["content-type"] == "image/webp"
+    ran = client.get(f"/v1/builds/{second['id']}/playback").json()
+    assert (ran["of"], ran["older"]) == ("HS", True)

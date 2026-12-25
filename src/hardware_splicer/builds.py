@@ -1334,6 +1334,11 @@ def pictured(state: dict[str, Any]) -> str | None:
     return rel if rel and (job / rel).is_file() else None
 
 
+def moving(state: dict[str, Any]) -> Path | None:
+    """A few seconds of the design running, as a picture that moves (``pictures/running.webp``), where the project has one: a card shows it when one points at it."""
+    return next((p for at in ("design/pictures", "design/design/pictures") if (p := Path(state["job_dir"]) / at / "running.webp").is_file() and not p.is_symlink() and p.stat().st_size < 6_000_000), None)
+
+
 def picture_state(state: dict[str, Any]) -> dict[str, Any]:
     """{state: ready, being_taken or none, why}. A build is finished before its picture is: that takes one to three minutes more, so a page
     that looks once at the end sees none and should look again while this says ``being_taken``."""

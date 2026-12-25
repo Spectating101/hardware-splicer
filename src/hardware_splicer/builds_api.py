@@ -96,7 +96,7 @@ def create_builds_router() -> APIRouter:
         pictures = {r["id"]: builds.pictured(r) for r in rows}
         designers, can_start_at = _designers()
         return {"designers": designers, "can_start_at": can_start_at, "takes": build_time.past(rows_by_age)["short"], "unreadable": unreadable,
-                "builds": [{k: r.get(k) for k in ROW} | {"ok": (r.get("result") or {}).get("ok"), **builds.coverage(r), "picture": pictures[r["id"]], "picture_state": builds.picture_state(r), "status": build_flow.status(r),
+                "builds": [{k: r.get(k) for k in ROW} | {"ok": (r.get("result") or {}).get("ok"), **builds.coverage(r), "moves": builds.moving(r) is not None, "picture": pictures[r["id"]], "picture_state": builds.picture_state(r), "status": build_flow.status(r),
                             "pins": [] if pictures[r["id"]] else builds.glance(r),
                             "have": [h["name"] for h in (r.get("request") or {}).get("have") or []],
                             "fold": kept_projects.folded(r), **(kept_projects.row(r) if r.get("kept") else {})} for r in rows]}
@@ -248,6 +248,13 @@ def create_builds_router() -> APIRouter:
 
         job = _job(build_id)
         return _looked("the wiring", lambda: board_wiring.for_page(job), {"connections": 0, "rows": [], "parts": [], "facts": {}, "wrong": 0, "ask": 0}, build_id)
+
+    @router.get("/{build_id}/moving")
+    def get_moving(build_id: str) -> FileResponse:
+        """A few seconds of the design running, for its card; 404 where the project has none."""
+        if not (found := builds.moving(_state(build_id))):
+            raise HTTPException(404, "This project has no moving picture")
+        return FileResponse(found, media_type="image/webp")
 
     @router.get("/{build_id}/playback")
     def get_playback(build_id: str) -> dict[str, Any]:
