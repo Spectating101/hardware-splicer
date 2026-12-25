@@ -1,6 +1,6 @@
 /* A design that runs: a dark room of its own over the whole window. The working page keeps its light. */
 .rn { position: fixed; inset: 0; z-index: 90; background: #040506; color: #e9eef4; font: 400 13px/1.35 var(--b-sans, "Inter", system-ui, sans-serif); overflow: hidden; outline: none; }
-.rn-stage, .rn-stage canvas { position: absolute; inset: 0; display: block; outline: none; touch-action: none; }
+.rn-stage, .rn-stage > canvas { position: absolute; inset: 0; display: block; outline: none; touch-action: none; }
 .rn-stage::after { content: ""; position: absolute; left: 0; top: 0; width: 460px; height: 340px; background: radial-gradient(ellipse at 0 0, rgb(3 5 8 / 0.82), rgb(3 5 8 / 0.5) 45%, transparent 72%); pointer-events: none; }
 .rn-wait { position: absolute; inset: 0; display: grid; place-items: center; color: #93a0ae; font-size: 15px; pointer-events: none; }
 .rn-names { position: absolute; inset: 0; pointer-events: none; } .rn-names[hidden] { display: none; } .rn-names span { position: absolute; padding: 3px 8px; border-radius: 4px; background: rgb(8 11 15 / 0.82); white-space: nowrap; font-size: 12px; } .rn-names span[hidden] { display: none; }

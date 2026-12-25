@@ -9,14 +9,15 @@ import { opening, over, pace } from "./kit/story.js";
 import * as plain from "./stages/plain.js";
 
 /** Free-hand stagings, by the name the model gives itself (``extras.stage``). One with ``mount`` acts by itself on a stage of its own; every other is built on the common stage and follows HS's simulation. */
-export const STAGES = { "test-box": () => import("./stages/testBox.js"), "slim-deck": () => import("./stages/slimDeck/scene.js") };
+export const STAGES = { "test-box": () => import("./stages/testBox.js"), "slim-deck": () => import("./stages/slimDeck/scene.js"), "flying-light": () => import("./stages/flyingLight/scene.js") };
 
 /** {about, runs, choose, play, speed, view, casing, sound, dispose, time}. ``play``: HS's simulation, ``ask``: how HS is asked (buildsApi.readWords). ``tell`` hears once a picture: {t, seconds, run, pace, big, small, over, places}. */
 export async function show(el, { url, play, ask, tell = () => {}, still = false, zUp = true }) {
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
   const gltf = await loader.loadAsync(url); const json = gltf.parser.json; const extras = json.asset?.extras ?? {};
+  gltf.scene.traverse((o) => { for (const m of [o.material].flat()) if (m) for (const t of [m.map, m.normalMap, m.roughnessMap, m.metalnessMap, m.emissiveMap]) if (t) t.anisotropy = 16; }); // print stays sharp on a surface seen aslant
   const staging = await (STAGES[extras.stage]?.() ?? plain);
-  if (staging.mount) return staging.mount(el, { model: gltf, extras, ask, zUp }); // it brings its own words and keys: {alone: true, dispose}
+  if (staging.mount) { if (zUp) gltf.scene.rotation.x = -Math.PI / 2; return staging.mount(el, { model: gltf, extras, ask }); } // it brings its own words and keys: {alone: true, dispose}
   if (!play?.runs?.length) throw new Error("HS has kept no run of this design, so there is nothing to show.");
   const stage = stageOf(el); let gone = false;
   try {

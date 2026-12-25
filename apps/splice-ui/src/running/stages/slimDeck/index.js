@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Picture } from '../../kit/picture.js';
-import { section, around, pane, bar } from './forms.js';
+import { section, around, pane, bar } from '../../kit/forms.js';
 import { pack, keyboard, keyAt, KEYS, Terminal, PW, PD } from './screens.js';
 import { Sound } from './sound.js';
 import { CSS, html } from './face.js';
@@ -14,7 +14,7 @@ import { CSS, html } from './face.js';
  * `light`: the mode without a graphics card. `keys`: 'page' listens on the whole page, 'box' only while the deck has the focus.
  * Gives back the calls; `dispose()` takes everything away again.
  */
-export async function mount(root, { model, zUp = true, figures: F, light = false, keys: listen = 'page' }) {
+export async function mount(root, { model, figures: F, light = false, keys: listen = 'page' }) {
 const off = new AbortController(), on_ = { signal: off.signal };
 if (!document.getElementById('deck-css')) { const e = document.createElement('style'); e.id = 'deck-css'; e.textContent = CSS; document.head.append(e); }
 root.classList.add('deck'); root.innerHTML = html(F); const box = { w: root.clientWidth || 800, h: root.clientHeight || 450 };
@@ -117,7 +117,7 @@ const facing = [{ value: 0 }, { value: 0 }]; // 1 when we look at a half through
 const boardMats = [[], []];
 const WHITE = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); WHITE.colorSpace = T.SRGBColorSpace; WHITE.needsUpdate = true;
 async function phones() {
-  const all = model.scene; if (zUp) all.rotation.x = -Math.PI / 2; all.updateMatrixWorld(true); const root = all.children.length === 1 && !all.children[0].isMesh ? all.children[0] : all; // the app hands models out standing on their z, in one node round them
+  const all = model.scene; all.updateMatrixWorld(true); const root = all.children.length === 1 && !all.children[0].isMesh ? all.children[0] : all; // the app puts one node round them
   const S100 = new T.Matrix4().makeScale(100, 100, 100), flat = new T.Matrix4().makeRotationX(-55 * Math.PI / 180);
   const made = {}, sets = new Map();
   for (const node of [...root.children]) {
