@@ -61,6 +61,12 @@ describe("A new project on the project screen", () => {
     await userEvent.setup().click(screen.getByRole("button", { name: "Try to mend it first" })); expect(onMend).toHaveBeenCalledWith({ name: "a kettle", kind: "kettle", condition: "does not heat" });
     rerender(<NewProject designers={[]} live={false} seed={seed} focus={1} onStarted={() => {}} />); expect(screen.queryByRole("button", { name: "Try to mend it first" })).toBeNull();
   });
+  it("shows at the thing what a repair found out about mending it, and sends it along", async () => {
+    const user = userEvent.setup(); const mending = { worth: "yes", shop: false, mend_ntd: 242, used_ntd: 1500, seen_on: "2026-12-26", used: [], says: "Mending it costs about NT$242; a used one that works sells for about NT$1,500, so mending it is worth it." };
+    render(<NewProject designers={[]} live seed={{ goal: "Move a camera", have: [{ name: "my printer", condition: "takes no paper", mending }], nonce: 11 }} onStarted={vi.fn()} />);
+    expect(screen.getByText(mending.says)).toHaveAttribute("data-worth", "yes"); await user.type(screen.getByLabelText("Condition of thing 1"), " at all"); expect(screen.getByText(mending.says)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Begin" })); expect(sent.find(([at]) => at === "/v1/builds")[1].have[0]).toEqual({ name: "my printer", condition: "takes no paper at all", mending });
+  });
   it("names who will work on it before anything begins, lets one take another, and sends the one it named", async () => {
     const user = userEvent.setup(); render(<NewProject designers={[]} live seed={{ goal: "Run it without its battery", nonce: 9 }} onStarted={vi.fn()} />);
     expect(await screen.findByText("Ann")).toBeInTheDocument(); expect(screen.getByText("Ann").closest("p")).toHaveTextContent("Ann works on it. Change"); await user.click(screen.getByRole("button", { name: "Change" }));

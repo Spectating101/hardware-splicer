@@ -126,6 +126,7 @@ export function NewProject({ designers, takes, startAt, seed, focus, live, maps:
                 {(draft.have.length > 1 || h.name) && <button type="button" aria-label={`Remove ${h.name || `thing ${i + 1}`}`} onClick={() => dropItem(i)}><Icon name="close" size={12} /></button>}</div>
               {h.name.trim() && <input aria-label={`Condition of thing ${i + 1}`} value={h.condition} maxLength={240} disabled={busy} placeholder="What works, what does not" onChange={(e) => setItem(i, "condition", e.target.value)} />}
               {h.measured && Object.keys(h.measured).length > 0 && <p className="dk-thing-says">You measured: {Object.entries(h.measured).map(([k, v]) => `${k} ${v}`).join(", ")}.</p>}
+              {h.name.trim() && h.mending?.says && <p className="dk-thing-says dk-mending" data-worth={h.mending.worth}>{h.mending.says}</p>}
               {h.name.trim() && onMend && <button type="button" className="bd-link" onClick={() => onMend({ name: h.name.trim(), kind: h.kind, condition: h.condition })}>Try to mend it first</button>}
               <Salvaged found={h.name.trim() ? foundOf(h) : null} kinds={kinds} picked={h.kind} onKind={(kind) => setItem(i, "kind", kind)} />
               {d && <p className="dk-thing-says">{taken.filter((p) => p.device === d.key).map((p) => p.name).join(", ") || (d.map ? "Nothing taken out of it yet" : "")}</p>}</div>; })}
