@@ -38,6 +38,11 @@ of an old device, a shop part, the person), and try the cheapest test of each: y
 
 ## Before anybody buys
 
+`hs-job worth path/to/design` says what the thing is worth: what one costs with delivery, tools and hours, what a finished one fetches, who asked for it, what is left on one and on each of ten,
+and one verdict by rule (build it to sell, build it for yourself, buy it, mend it, sell the parts, do not, not enough known) with the one thing to find out next. It reads the parts list, `buy_instead` and the
+fields in `design/worth.json` (`hs-job help worth`), and opens the named pages itself. `hs-job worth --fields wish.json` answers for a wish with no design yet. A find without page and day counts for nothing,
+an asking price is no sale, and it takes no verdict from you.
+
 `hs-job before-buying path/to/design` works on any folder with a parts list and steps, no job needed. It opens each bought line's page and writes three things to read: each part beside
 what its page says and shows, the joints, and the order of work. What rules can see it says itself (`WRONG`, `look`); **most real errors are found by reading**, so do that, or give each page to a fresh sub-agent.
 

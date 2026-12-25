@@ -69,7 +69,8 @@ def _yahoo(url: str, get: pe.Get) -> dict[str, Any]:
     variants = [{"name": " / ".join(str(options.get(c) or "") for c in str(m.get("specCombination") or "").split(",")), "ntd": float(m["price"])} for m in _after(text, '"models":') or [] if isinstance(m, dict) and m.get("price")]
     price = pe._money(_after(text, '"price":'))
     prices = [v["ntd"] for v in variants] or ([price] if price else [])
-    return {"name": name.split(" | Yahoo")[0], "ntd": [min(prices), max(prices)] if prices else None, "variants": [v for v in variants if v["name"]],
+    sold = _after(text, '"soldQuantity":')
+    return {"name": name.split(" | Yahoo")[0], "sold": sold if isinstance(sold, int) and sold > 0 else None, "ntd": [min(prices), max(prices)] if prices else None, "variants": [v for v in variants if v["name"]],
             "says": _text(_after(text, '"description":')), "pictures": [html.unescape(m) for m in re.findall(r"<meta property=\"og:image\" content=\"([^\"]+)", text)]}
 
 

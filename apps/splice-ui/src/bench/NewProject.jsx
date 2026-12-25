@@ -8,6 +8,7 @@ import { InsideMap } from "./InsideMap.jsx";
 import { JoinList, joinRows, JoinSheet } from "./Joins.jsx";
 import { DeviceSheet, PartSheet, useMaps } from "./Sheets.jsx";
 import { FATES, pathOf, spliceOf } from "./splice.js";
+import { WorthLine } from "./Worth.jsx";
 
 const GlassStage = lazy(() => import("../stage/GlassStage.jsx"));
 
@@ -143,6 +144,7 @@ export function NewProject({ designers, takes, startAt, seed, focus, live, maps:
               {taken.length + mine.made.length + out.length > 0 ? <ul className="dk-fates">{taken.map((p) => <li key={p.key}><button type="button" className="bd-link" onClick={() => setChosen(p.key)}>{p.name}</button><span>used</span></li>)}{out.map((p) => <li key={p.key}><button type="button" className="bd-link" onClick={() => setChosen(p.key)}>{p.name}</button><span>left out</span></li>)}{mine.made.map((m) => <li key={m.name}><span>{m.name}</span><button type="button" className="bd-link" onClick={() => setRecord((r) => ({ ...r, made: r.made.filter((x) => x.name !== m.name) }))}>Leave it out</button></li>)}</ul>
                 : <p>Your words and the things on the left. You may also take parts out of a device yourself, and see what they need.</p>}
               {rows.length > 0 && <p>{rows.filter((r) => r.state === "open").length} needs are still open. <button type="button" className="bd-link" onClick={() => setStep("joins")}>See the joins</button></p>}
+              <WorthLine goal={draft.goal} have={have} live={live} />
               <AskSettings {...{ draft, setDraft, designers, who, setWho, busy, live }} />
               <p className="bd-quiet">{!live ? "Start hs-serve to design something." : who === TOGETHER ? "The project opens at once. You see each change, and can say something at any time." : who === OWN ? "You get one line to paste. HS tests what comes back." : startAt ? `Every designer is used up. Your request is kept and starts by itself ${clock(startAt)}.` : `${takes ?? "It can take from half an hour to more than two hours."} You can watch it here, or leave.`}</p>
               {(error || wrong) && <p className="bd-error" role="alert">{error || wrong}</p>}

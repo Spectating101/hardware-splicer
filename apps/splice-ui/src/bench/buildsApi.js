@@ -83,6 +83,11 @@ export const sessionDo = (id, what) => post(`/${encodeURIComponent(id)}/session/
 export const whoWorks = (id, who) => post(`/${encodeURIComponent(id)}/session/who`, { id: who });
 /** The figures a design is made from: {sizes, pieces, stays, wrong, guesses}. 404 where it has no file of them. */
 export const getSizes = (id, signal) => ask(`/${encodeURIComponent(id)}/sizes`, { signal });
+/** What a project is worth, reckoned from what is written down; "look" opens the named pages first; an hour's worth holds for every project; a wish gets one line. */
+export const getWorth = (id, signal) => ask(`/${encodeURIComponent(id)}/worth`, { signal });
+export const lookWorth = (id) => post(`/${encodeURIComponent(id)}/worth/look`, {});
+export const setHour = (ntd) => ask("/worth/hour", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ rate_ntd_h: ntd }) });
+export const wishWorth = (goal, have, signal) => post("/worth", { goal, have }, signal);
 export const setSizes = (id, set) => post(`/${encodeURIComponent(id)}/sizes`, { set });
 /** What HS reads out of the words while they are typed: {splice: the parts of each device, joins}. By rule, nothing kept. */
 export const readWords = (goal, have, signal) => post("/reading", { goal, have }, signal);

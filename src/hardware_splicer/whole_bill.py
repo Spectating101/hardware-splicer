@@ -19,7 +19,7 @@ BASIS = f"HS reckons NT${PARCEL_NTD:.0f} for a parcel inside Taiwan and NT${FROM
 
 
 def _abroad(shop: str) -> bool:
-    return shop not in HERE and (not shop.endswith(".tw") or "mouser" in shop or "digikey" in shop)
+    return shop not in HERE and not shop.startswith("tw.") and (not shop.endswith(".tw") or "mouser" in shop or "digikey" in shop)
 
 
 def _seller(record: dict[str, Any] | None, shop: str) -> str:

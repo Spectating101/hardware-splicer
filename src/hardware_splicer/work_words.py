@@ -17,7 +17,7 @@ from urllib.parse import urlsplit
 from . import design_papers
 
 PICTURES, MODELS = (".png", ".jpg", ".jpeg"), (".glb", ".step", ".stp", ".stl")
-_PAPERS = {"project.json": "the project's papers: parts, steps, prices", "machine.json": "the parts list and the connections", "splice.json": "the old devices and their joins", "notes.md": "its notes", "brief.md": "what was asked",
+_PAPERS = {"project.json": "the project's papers: parts, steps, prices", "machine.json": "the parts list and the connections", "splice.json": "the old devices and their joins", "worth.json": "what it is worth: hours, finds, who wants it", "notes.md": "its notes", "brief.md": "what was asked",
            "wiring.csv": "the wire list", "assembly.md": "the building guide", "request.txt": "what was asked"}
 # A command line is known by the programs it starts. In this order: the first that fits says it. (program, what it is doing in one word, the line)
 _COMMANDS = (

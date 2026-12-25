@@ -2420,6 +2420,15 @@ def _part_confirm(args, _project):
     return _envelope(True, f"kept: {args['part']} {kept['param']} {kept['value']:g} V, by the maker's own line", kept)
 
 
+def _worth(args, _project):
+    from . import worth_case
+    try:
+        got = worth_case.of_fields(args["fields"], args.get("design_dir"), args.get("open_pages") is not False)
+    except worth_case.BadWorth as exc:
+        return _envelope(False, "not in the form HS reads", {}, problems=[str(exc)])
+    return _envelope(True, f"{got['verdict']['title']}: {got['verdict']['says']}", got, sources=[r["link"] for r in got["price"]["rows"] if r["counts"] and r["link"]], boundary=got["claim_boundary"])
+
+
 def _bom_check(args, _project):
     """A parts list against a budget: every line must name where its price came from, and the list must show what was
     salvaged. HS exists to turn junk into working hardware, so a list with no reused part needs a recorded reason."""
@@ -2972,6 +2981,10 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              _obj({"query": {"type": "string"}, "shop": {"type": "string", "enum": ["lcsc", "ruten", "pchome"], "description": "where to look for query; lcsc when left out. Chinese words find more on Ruten and PChome."}, "lines": {"type": "array", "description":
                    "[{part: 'part number or words', qty: how many per board} or {lcsc: 'C8690', qty}]"}, "boards": {"type": "integer"},
                    "qty": {"type": "integer"}, "limit": {"type": "integer"}}), _price),
+    ToolSpec("hs_worth", "What a thing or a wish is worth, by rule: what one costs with delivery and hours, what a finished one fetches, who wants it, what is left on one and on each of ten, "
+             "and a verdict (build it to sell, for yourself, buy it, mend it, sell the parts, do not, not enough known) with the one thing to find out next. HS opens the named pages itself.",
+             _obj({"fields": {"type": "object", "description": "the form of worth.json: {for, sells: [{item, source, unit_price_ntd, on, condition, does}], demand, hours, own, fee, way, rough, mend}; hs-job help worth has all of it"},
+                   "design_dir": {"type": "string", "description": "a design's folder, for its parts list and steps; left out for a wish"}, "open_pages": {"type": "boolean", "description": "true when left out"}}, ["fields"]), _worth, category="research"),
     ToolSpec("hs_part_signal", "What a part's pins do, with the source: for some 80 boards every pin (volts it needs, gives and stands, what stands beside it, what has to be set, how copies differ), for a sensor or switch what it puts on its signal wire. Ask before choosing or wiring one. "
              "query: a part or a shop's title. Or senses (distance, motion, level, current, temperature, ...) with reads (on_off, analog, pulses): the parts that fit.",
              _obj({"query": {"type": "string"}, "senses": {"type": "string"}, "reads": {"type": "string", "enum": ["on_off", "analog", "pulses"]}}), _part_signal),

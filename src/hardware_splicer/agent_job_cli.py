@@ -4,6 +4,7 @@
   hs-job tools find WORDS | show TOOL      hs-job help [TOPIC]      hs-job use TOOL '{"json": "arguments"}'
   hs-job map-device "Casio XJ-A142" [--look]   have a device HS has no map of looked up (Claude on the owner's plan, ten to forty minutes)
   hs-job price "MOSFET 模組" "蜂鳴器 5V" [--shop ruten|pchome|lcsc]     products with price and page
+  hs-job worth [DESIGN FOLDER] [--fields worth.json]      what one costs, what a finished one fetches, who wants it, and a verdict; a wish too
   hs-job before-buying [DESIGN FOLDER] [--read]                             the last look before money is spent; any folder
   hs-job check [files parts power wiring firmware fit model rules r1 ...]     seconds; where, how far off, what would pass
   hs-job run                               the whole suite; repeats only what the changed files touch
@@ -219,6 +220,12 @@ def say_use(o: dict[str, Any]) -> list[str]:
     return [*out, *([f"({o['claim_boundary']})"] if o.get("claim_boundary") else [])]
 
 
+def say_worth(o: dict[str, Any]) -> list[str]:
+    from . import worth_case
+
+    return worth_case.say(o)
+
+
 def say_map(o: dict[str, Any]) -> list[str]:
     from . import map_maker
 
@@ -238,7 +245,7 @@ def say_sizes(o: dict[str, Any]) -> list[str]:
     return ds.say_look(o)
 
 
-SAY = {"set": say_set, "sizes": say_sizes, "price": say_price, "use": say_use, "new": say_new, "check": say_check, "before-buying": say_before, "map-device": say_map, "run": say_run, "status": say_status, "change": say_change, "reading": say_reading}
+SAY = {"worth": say_worth, "set": say_set, "sizes": say_sizes, "price": say_price, "use": say_use, "new": say_new, "check": say_check, "before-buying": say_before, "map-device": say_map, "run": say_run, "status": say_status, "change": say_change, "reading": say_reading}
 
 
 # -------------------------------------------------------------------------------------------------------- the command
@@ -279,6 +286,10 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("words", nargs="+", help="each in quotes; Chinese words find more")
     p.add_argument("--shop", default="ruten", choices=("ruten", "pchome", "lcsc"))
     p.add_argument("--limit", type=int, default=4)
+    p = add("worth", "what it is worth: costs, what a finished one fetches, who wants it, what is left, and a verdict by rule; any folder, or a wish; hs-job help worth has the form")
+    p.add_argument("folder", nargs="?", default="", help="a design's folder (default: where you are)")
+    p.add_argument("--fields", metavar="FILE", help="what you found, in fields ('-' reads the pipe): put into the folder's worth.json; without a folder it is answered as a wish")
+    p.add_argument("--offline", action="store_true", help="read only what is written down, open no page")
     p = add("check", "quick answers about the design; never a verdict")
     p.add_argument("what", nargs="*", help="files parts power heat wiring firmware fit model guide form board buying, rules, or r1 r2 ...")
     p = add("before-buying", "the last look at a finished design, any folder, no job needed: what nobody has tried, each bought part beside its shop page, screws, glue, steps")
@@ -351,6 +362,18 @@ def do(ns: argparse.Namespace) -> Any:
         return hlp.use(ns.job, ns.tool, _json_arg(ns.args))
     if ns.do == "price":
         return {"asked": {w: hlp.use(ns.job, "hs_price_parts", {"query": w, "limit": ns.limit, **({"shop": ns.shop} if ns.shop != "lcsc" else {})}) for w in ns.words}}
+    if ns.do == "worth":
+        from . import worth_case as wc
+
+        try:
+            fields = _json_arg(_file(ns.fields)) if ns.fields else None
+            if fields is not None and not ns.folder:
+                return wc.of_fields(fields, None, not ns.offline)
+            if fields is not None:
+                wc.hand_in(ns.folder, fields)
+            return wc.of_folder(ns.folder or ns.job) if ns.offline else wc.look_up_folder(ns.folder or ns.job)
+        except wc.BadWorth as exc:
+            raise aj.JobError(str(exc)) from None
     if ns.do == "map-device":
         from . import map_maker
 
