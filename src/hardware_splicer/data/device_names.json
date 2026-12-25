@@ -33,6 +33,7 @@
  "air conditioner": {"say": "an air conditioner", "plain": "air conditioner"},
  "washing machine": {"say": "a washing machine", "plain": "washing machine", "donor": "washing-machine-top-load"},
  "refrigerator": {"say": "a refrigerator", "plain": "refrigerator"},
+ "usb charger": {"say": "a 5 V USB charger", "plain": "usb charger", "donor": "usb-charger-5v"},
  "microwave": {"say": "a microwave oven", "plain": "microwave oven", "donor": "microwave-oven"},
  "oven": {"say": "an oven or toaster", "plain": "toaster oven", "donor": "toaster-oven-used"},
  "rice cooker": {"say": "a rice cooker", "plain": "rice cooker", "donor": "rice-cooker-used"},
@@ -111,6 +112,7 @@
  ["\\bsaws?\\b", ["other power tool"]]
 ],
 "words": {
+ "usb charger": "(?:(?:old|small|5 ?v|usb|wall|plug.?in|travel|apple|samsung|(?:smart|cell|mobile)? ?phone|tablet|ipad|iphone) )*(?:usb (?:wall |phone )?(?:chargers?|adapt(?:e|o)rs?|power adapt(?:e|o)rs?)|(?:phone|tablet|ipad|iphone|wall|travel) (?:usb )?chargers?)|(?:手機|usb ?|5v ?)(?:充電器|充電頭|旅充)|豆腐頭",
  "phone": "(?:smart|cell|mobile|android|hand|cracked) ?phones?|(?<!cordless )(?<!desk )(?<!office )phones?|手機|手机|智慧型手機",
  "laptop": "laptops?|notebooks?(?: computers?| pcs?)?|chrome ?books?|ultrabooks?|筆電|筆記型電腦|笔记本|笔电",
  "tablet": "tablets?(?: pcs?)?|android tablets?|平板(?:電腦)?",

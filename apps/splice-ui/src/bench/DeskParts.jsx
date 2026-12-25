@@ -38,7 +38,8 @@ export function PartList({ model, faults, chosen, onPick }) {
         }
         const head = <><Chip from={g.key} /><strong>{g.title}</strong><small>{g.parts.length}</small></>;
         const fold = (g.key === "own" || g.key === "none") && !said;
-        return <div key={g.key} className="dk-group">{fold ? <details><summary className="dk-group-head">{head}</summary><ul>{list.map(line)}</ul></details> : <><h3 className="dk-group-head">{head}</h3><ul>{list.map(line)}</ul></>}</div>; })}</div>
+        return <div key={g.key} className="dk-group">{fold ? <details><summary className="dk-group-head">{head}</summary><ul>{list.map(line)}</ul></details> : <><h3 className="dk-group-head">{head}</h3><ul>{list.map(line)}</ul></>}</div>; })}
+        {model.guessed > 0 && !said && <p className="dk-none">HS found {model.guessed === 1 ? "one body" : `${model.guessed} bodies`} of the 3D model by name only. This version was kept before its parts had numbers.</p>}</div>
     </section>
   );
 }

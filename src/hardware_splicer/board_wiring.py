@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from . import board_facts as bf
+from . import board_facts as bf, design_papers
 from .suite_failure import Failure, failure
 
 BOUNDARY = "Holds the written connections to makers' figures for parts of these names. It does not see how the thing is really wired, and a seller's copy can differ."
@@ -293,6 +293,12 @@ class Wiring:
             self.up[self.root(k)] = self.root(i)
 
     # -- nets
+    def between(self, ones: set[int], others: set[int]) -> dict[str, Any] | None:
+        """The one line of the parts list with an end on either of two wires."""
+        def on(number: str, wires: set[int]) -> bool:
+            return any(number in word.lower() for i in wires for word in self.nets[i].words)
+        return next((b for b in self.bom if (number := str(b.get("part_number") or "").lower()) and on(number, ones) and on(number, others)), None)
+
     def _nets(self) -> dict[int, Net]:
         grounds = [i for i, n in enumerate(self.name) if self.pin[i] is None and _GROUND.match(n)]
         for g in grounds[1:]:
@@ -604,6 +610,8 @@ def _grounds(w: Wiring, out: _Found) -> None:
                 asked.append(f"{a.who} and {b.who}")
                 continue
             loose = [p for p, g in ((a, ga), (b, gb)) if not g]
+            if not loose and (by := w.between(ga, gb)) and (ohm := _ohms(_text(by))) is not None and ohm < 1:
+                continue  # the return of a motor driver through the small resistor that its current is measured with
             if any(re.search(rf"(?:{'|'.join([re.escape(p.who), p.entry.get('names') or '(?!)', *map(re.escape, p.entry.get('called', []))])}).*\\b(?:GND|ground|0 ?V)\\b", cell, re.I) for p in loose for cell in w.cells):
                 continue  # named together with ground in words HS could not take apart
             out.say("wrong", "no_common_ground", f"{a.who} and {b.who} share a signal wire and no ground" + (f": GND of {' and of '.join(p.who for p in loose)} is in no connection" if loose else ""), parts=[a, b], passes="their GND pins are joined")
@@ -724,42 +732,12 @@ def check(bom: Any, connections: list[dict[str, Any]] | None = None, *, words: s
     rows = sorted(out.rows, key=lambda r: order[r["level"]])
     place = {id(b): i for i, b in enumerate(bom or [])}
     for r in rows:
-        r["at"] = [{**a, "line": place.get(id(a["line"]))} for a in r["at"]]
+        r["at"] = [{**a, "line": place.get(id(a["line"])), "number": (a["line"] or {}).get("part_number")} for a in r["at"]]
     return {"schema": "hardware_splicer.board_wiring.v1", "connections": w.links, "unjudged": w.blind(), "parts": [{"part": _title(b), "line": place.get(id(b)), "id": e["id"], "wired": id(b) in met} for b, e in pairs], "rows": [{k: v for k, v in r.items() if k != "keys"} for r in rows],
             "wrong": sum(r["level"] == "wrong" for r in rows), "ask": sum(r["level"] == "ask" for r in rows), "pins_not_known": w.unknown_pins, "not_confirmed": _estimates(w), "claim_boundary": BOUNDARY}
 
 
 # --------------------------------------------------------------------------------------------------------- where a design writes it down
-
-def tables(text: str) -> list[dict[str, str]]:
-    """The connections of every table in a text that has the columns From and To."""
-    out, head = [], None
-    lines = text.splitlines()
-    for i, line in enumerate(lines):
-        if not line.strip().startswith("|"):
-            head = None
-            continue
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if head is None:
-            low = [c.lower() for c in cells]
-            head = low if i + 1 < len(lines) and re.fullmatch(r"[\s|:-]+", lines[i + 1]) else []
-            continue
-        if re.fullmatch(r"[\s|:-]+", line) or "from" not in head or "to" not in head or len(cells) < len(head):
-            continue
-        row = dict(zip(head, cells))
-        out.append({"from": row["from"], "to": row["to"], **({"net": row["net"]} if row.get("net") else {})})
-    return out
-
-
-def connections_of(mj: dict[str, Any], texts: dict[str, str] | None = None, wiring: list[dict[str, str]] | None = None) -> list[dict[str, Any]]:
-    """The connections a design writes down: its own list first, then wiring.csv, then the tables of its guide."""
-    if isinstance(mj.get("connections"), list) and mj["connections"]:
-        return [c for c in mj["connections"] if isinstance(c, dict)]
-    low = [{k.strip().lower(): v for k, v in r.items()} for r in wiring or []]
-    if rows := [r for r in low if r.get("from") and r.get("to")]:
-        return rows
-    return [c for t in (texts or {}).values() for c in tables(t)]
-
 
 def _drawn(folder: Path, files: list[str]) -> str:
     """The words of a design's drawings, each box's together: from an SVG, or from the program that draws it."""
@@ -780,14 +758,11 @@ def _drawn(folder: Path, files: list[str]) -> str:
 
 
 def of_papers(p: Any) -> dict[str, Any]:
-    """``check`` for any design folder, from its papers (``design_papers``), with ``read_from``: where the connections stood. Only without written ``connections`` are
-    the guide's table and the words of the drawings taken apart, and then that is said."""
-    mj, bom = _bom_of(p)
-    written = isinstance(mj.get("connections"), list) and bool(mj["connections"])
-    tabled = [n for n, t in p.texts.items() if tables(t)] if not written and not p.wiring else []
+    """``check`` for any design folder, from its papers (``design_papers``), with ``read_from``: where the connections stood."""
+    rows, at = p.connections()
     program = "\n".join(s.read_text(encoding="utf-8", errors="replace") for s in p.sketches if s.is_file())
-    got = check(bom, connections_of(mj, p.texts, p.wiring), words=f"{p.all_text}\n{program}", steps=bool(p.steps.strip()), drawn="" if written else _drawn(p.folder, p.files), pulled=bool(re.search(r"INPUT_PULLUP", program)) or None)
-    return {**got, "read_from": "connections" if written else "wiring.csv" if got["connections"] and not tabled else f"the table in {', '.join(tabled)}" if tabled else None}
+    got = check(p.parts, rows, words=f"{p.all_text}\n{program}", steps=bool(p.steps.strip()), drawn="" if at == "connections" else _drawn(p.folder, p.files), pulled=bool(re.search(r"INPUT_PULLUP", program)) or None)
+    return {**got, "read_from": at}
 
 
 _BARE = re.compile(r"WROOM|WROVER|-MINI-|-PICO-|-SOLO", re.I)
@@ -869,24 +844,11 @@ def as_failures(got: dict[str, Any], at: str = "the wiring") -> tuple[list[Failu
             [{"kind": "wiring", "quote": r["says"], "why": r["why"] + "."} for r in got["rows"] if r["level"] == "ask"])
 
 
-def _bom_of(p: Any) -> tuple[dict[str, Any], list[Any]]:
-    """(the design's machine.json or project.json, its parts list)."""
-    from .design_papers import _json
-
-    mj = _json(p.folder / "machine.json")
-    if bom := mj.get("bom") or mj.get("bom_lines"):
-        return mj, bom
-    project = _json(p.folder / "project.json") or _json(p.folder.parent / "project.json")
-    return project, project.get("parts") or [{"item": q.name, "note": q.note, "qty": q.qty} for q in p.lines]
-
-
 def for_page(folder: Path | str) -> dict[str, Any]:
     """``check`` of a design folder with what HS knows of each board in it, for the app: ``facts`` by the entry's id."""
-    from . import design_papers
-
     p = design_papers.load(folder)
     facts = {}
-    for _, e in known(_bom_of(p)[1]):
+    for _, e in known(p.parts):
         facts[e["id"]] = {"id": e["id"], "what": e["what"], "pins": [{"pin": q["name"], "says": bf.pin_in_words(q).split(": ", 1)[1], "from": bf.evidence(e, q["by"]), "estimated": q.get("guess", [])} for q in e["pins"]],
                           "needs": [{"what": n["what"], "why": n["why"]} for n in e.get("needs", [])], "copies": [{k: c[k] for k in ("differs", "test")} for c in e.get("copies", [])],
                           "setting": {k: e["setting"][k] for k in ("what", "how", "formula")} if e.get("setting") else None}
@@ -895,13 +857,10 @@ def for_page(folder: Path | str) -> dict[str, Any]:
 
 def cards_of(p: Any) -> str:
     """What HS knows of every board in a design's list, to hold a drawing against."""
-    bom = _bom_of(p)[1]
-    return "\n\n".join(dict.fromkeys(bf.card(e) for _, e in known(bom) if e["form"] != "own"))
+    return "\n\n".join(dict.fromkeys(bf.card(e) for _, e in known(p.parts) if e["form"] != "own"))
 
 
 def main(argv: list[str] | None = None) -> int:
-    from . import design_papers
-
     args = sys.argv[1:] if argv is None else argv
     if len(args) != 1:
         print(__doc__, file=sys.stderr)

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from . import splice_ask
+from . import bench_run, splice_ask
 
 KEPT = frozenset({"used", "stays"})
 ENOUGH, TIGHT, TOO_MUCH, UNKNOWN = "enough", "not certain", "too much", "not known"
@@ -15,6 +15,8 @@ ENOUGH, TIGHT, TOO_MUCH, UNKNOWN = "enough", "not certain", "too much", "not kno
 
 def _amps(figures: dict[str, Any], volts: list[float] | None) -> tuple[float, float] | None:
     """What a part draws, at the least and at the most, at the volts it gets."""
+    if volts and "coil_ohm" in figures and (held := bench_run.standstill(volts, figures)):  # a motor that begins to turn takes what it takes held fast, at these volts
+        return held[0], held[1]
     least, most = splice_ask._draw(figures)
     if not most and volts and (watts := splice_ask._range(figures, "w")):
         must = splice_ask._range(figures, "w", ("max",))  # "w_max" alone says what it takes at most, not what it cannot do without
@@ -57,11 +59,12 @@ def _a(x: float) -> str:
 
 
 def _draw_words(rows: list[dict[str, Any]]) -> str:
-    return f"{_names(rows)} draws" if len(rows) == 1 else f"{_names(rows)} together draw"
+    return f"{_names(rows)} may ask for" if len(rows) == 1 else f"{_names(rows)} together may ask for"
 
 
 def _names(rows: list[dict[str, Any]]) -> str:
-    names = [r["part"] for r in rows]
+    whose = len({r["device"] for r in rows}) > 1
+    names = [f"{r['part']} of {r['device']}" if whose else r["part"] for r in rows]
     return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
 
 

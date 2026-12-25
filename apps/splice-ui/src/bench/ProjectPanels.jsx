@@ -21,14 +21,14 @@ function PartRows({ rows, own }) {
       <tbody>{rows.map((r, i) => (
         <tr key={i}>
           <th scope="row">{r.name}
-            <small>{r.says ?? (r.reused ? r.thing ? `Out of your ${r.thing}` : r.donor_name || r.donor || "a donor HS does not name" : [r.maker, r.part_number].filter(Boolean).join(" "))}
+            <small>{r.says ?? (r.reused ? r.thing ? `Out of ${/^(?:an?|the|my) /i.test(r.thing) ? "" : "your "}${r.thing}` : r.donor_name || r.donor || "a donor HS does not name" : [r.maker, r.part_number].filter(Boolean).join(" "))}
               {r.link && <> <a href={r.link} target="_blank" rel="noreferrer noopener">Shop page</a></>}</small>
             {r.needed && <small className="bd-needed">No product found, and it does not work without this part. Find it for sale before you buy the rest.</small>}
             {r.price?.look && <small className="bd-needed">{r.price.look}</small>}
             {r.price?.why && r.price.state !== "found" && <small>{whyPrice(r.price.why)}</small>}</th>
           <td className="num">{r.qty}</td>
-          {own ? <td className="bd-own">{r.yours ? "yours, test it first" : "find one, test it first"}</td>
-            : <td className="num">{r.unit_ntd == null ? "unknown" : r.unit_ntd.toLocaleString()}<small className={`bd-price is-${r.price?.state ?? "not_checked"}`}>{priceSays(r)}</small></td>}
+          {own ? <td className="bd-own">{!r.yours ? "find one, test it first" : r.yours === true ? "yours, test it first" : r.yours}</td>
+            : r.old && r.unit_ntd == null ? <td className="num"><small className="bd-price">comes with the device</small></td> : <td className="num">{r.unit_ntd == null ? "unknown" : r.unit_ntd.toLocaleString()}<small className={`bd-price is-${r.price?.state ?? "not_checked"}`}>{priceSays(r)}</small></td>}
         </tr>))}</tbody></table></div>
   );
 }
@@ -71,12 +71,14 @@ export function Parts({ parts }) {
   const buy = parts.rows.filter((r) => !r.reused && !r.old);
   return (
     <>
-      {mine.length > 0 && <section><h3>From your own things <span className="bd-n">{mine.length}</span></h3><PartRows rows={mine.map((r) => ({ ...r, yours: true }))} own /></section>}
+      {parts.other && <p className={parts.other.total_ntd === parts.total_ntd ? "bd-quiet" : "bd-error"}>This version has two parts lists. The one below has {count(parts.rows.length, "line")} and comes to NT${parts.total_ntd.toLocaleString("en-US")}; the one that HS's tests read has {parts.other.lines} and comes to NT${parts.other.total_ntd.toLocaleString("en-US")}.{parts.other.total_ntd !== parts.total_ntd && " HS does not know which is right."}</p>}
+      {(buy.length > 0 || parts.total_ntd > 0) && <>
+        {parts.bill?.sellers.length > 0 && <p className={parts.bill.over_ntd ? "bd-wrong" : undefined}><strong>{parts.bill.sellers.some((s) => s.at_least) ? "At least " : parts.bill.delivery_estimated ? "About " : ""}NT${parts.bill.total_ntd.toLocaleString()} with delivery.</strong> {costSays(parts.bill)}</p>}
+        <p><strong>NT${parts.total_ntd.toLocaleString()} {parts.bill?.sellers.length ? "for the parts" : "in all"}{old.length > 0 && ", old devices included"}{parts.unpriced ? `, not counting ${count(parts.unpriced, "part")} without a price` : ""}.</strong> {parts.says ?? billSays(parts)}</p>{parts.warns && <p className="bd-error">{parts.warns}</p>}</>}
+      {mine.length > 0 && <section><h3>From your own things <span className="bd-n">{mine.length}</span></h3><PartRows rows={mine.map((r) => ({ ...r, yours: r.yours ?? true }))} own /></section>}
       {find.length > 0 && <section><h3>To find second-hand <span className="bd-n">{find.length}</span></h3><p className="bd-quiet">These come out of things you did not say you have.</p><PartRows rows={find} own /></section>}
-      {old.length > 0 && <section><h3>Out of old devices <span className="bd-n">{old.length}</span></h3><p className="bd-quiet">The price is what such a device was reckoned to cost.</p><PartRows rows={old} /></section>}
-      {buy.length > 0 && <section><h3>To buy <span className="bd-n">{buy.length}</span></h3>
-        {parts.bill?.sellers.length > 0 && <p className={parts.bill.over_ntd ? "bd-wrong" : undefined}><strong>{parts.bill.delivery_estimated ? "About " : ""}NT${parts.bill.total_ntd.toLocaleString()} with delivery.</strong> {costSays(parts.bill)}</p>}
-        <p><strong>NT${parts.total_ntd.toLocaleString()} {parts.bill?.sellers.length ? "for the parts" : "in all"}{old.length > 0 && ", old devices included"}{parts.unpriced ? `, not counting ${count(parts.unpriced, "part")} without a price` : ""}.</strong> {billSays(parts)}</p><PartRows rows={buy} /></section>}
+      {old.length > 0 && <section><h3>Out of old devices <span className="bd-n">{old.length}</span></h3>{old.some((r) => r.unit_ntd != null) && <p className="bd-quiet">The price is what such a device was reckoned to cost.</p>}<PartRows rows={old} /></section>}
+      {buy.length > 0 && <section><h3>To buy <span className="bd-n">{buy.length}</span></h3><PartRows rows={buy} /></section>}
       <Bill bill={parts.bill} />
     </>
   );

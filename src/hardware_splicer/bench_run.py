@@ -128,7 +128,7 @@ def runs(devices: list[dict[str, Any]], needs: list[dict[str, Any]], joins: list
             key = lambda i: f"{d['name']}/{m['id']}/{i}"  # noqa: E731 - as splice_joins names a need
             part = m["name"].split(":")[0]
             figures = {**((board[1].get("figures") or {}) if board and motion["moves"] == "brushed" else {}), **((power[1].get("figures") or {}) if power else {})}
-            row: dict[str, Any] = {"device": d["name"], "module": m["id"], "part": part, "state": "still", "says": "", "figures": {}, "tracks": {}, "loops": False, "assumed": [], "care": [], "next": None,
+            row: dict[str, Any] = {"device": d["name"], "module": m["id"], "part": part, "moves": motion["moves"], "state": "still", "says": "", "figures": {}, "tracks": {}, "loops": False, "assumed": [], "care": [], "next": None,
                                    "evidence": sorted({e for n in (*(x[1] for x in (power, board) if x), motion) for e in n.get("evidence") or []})}
             out.append(row)
             join = by_need.get(key(power[0])) if power else None
@@ -213,12 +213,18 @@ def runs(devices: list[dict[str, Any]], needs: list[dict[str, Any]], joins: list
 PROOF = {"maker": "the maker's own papers", "measured": "somebody measured it", "inferred": "HS worked it out", "reported": "somebody reported it", "teardown": "seen in a teardown"}
 
 
+def _who(papers: dict[str, Any], row: dict[str, Any]) -> list[dict[str, Any]]:
+    return [{"who": PROOF.get(e.get("kind"), str(e.get("kind"))), "model": e.get("model"), "url": e.get("url")} for i in row.get("evidence") or [] if (e := papers.get(i))]
+
+
 def meter(whole: dict[str, Any], module: str) -> list[dict[str, Any]] | None:
     """What two probes should show at every contact of a part: what it is given there and what it gives, with who says so. No figure, no reading: HS does not know.
-    ``mains``: nobody puts a probe there."""
+    ``mains``: nobody puts a probe there. ``reads``: what a reading there means, where the map says it."""
     m = next((x for x in whole.get("modules") or [] if x["id"] == module), None)
     if m is None:
         return None
+    if m.get("stays"):  # nobody puts a probe there
+        return []
     papers, out = whole.get("evidence") or {}, []
     for side in ("needs", "offers"):
         for n in m.get(side) or []:
@@ -233,5 +239,5 @@ def meter(whole: dict[str, Any], module: str) -> list[dict[str, Any]] | None:
             shows = [x for x in (_said(volts, "V") if volts else f"{makes[0]:g} or {makes[1]:g} V, by model" if makes else "", f"{_said(ohm, 'ohm')} with everything off" if ohm else "") if x]
             limit = _pair(f.get("limit_v"))
             out.append({"by": n["by"], "is": "takes" if side == "needs" else "gives", "what": n["what"], "mains": "v_ac" in f or "v_mains" in f, "shows": shows, "never_above_v": limit[0] if limit else None, "says": n["say"],
-                        "known": bool(shows), "from": [{"who": PROOF.get(e.get("kind"), str(e.get("kind"))), "model": e.get("model"), "url": e.get("url")} for i in n.get("evidence") or [] if (e := papers.get(i))]})
+                        "known": bool(shows), "from": _who(papers, n), "reads": [{**{k: x[k] for k in ("v", "ohm", "when", "power", "means", "is", "models") if k in x}, "from": _who(papers, x)} for x in n.get("reads") or []]})
     return out

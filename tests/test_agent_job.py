@@ -4,7 +4,7 @@ import re
 import pytest
 
 from hardware_splicer import agent_job as aj, agent_job_checks as checks, agent_job_cli as cli, agent_job_help as hlp, agent_job_keep as kp, agent_job_mcp as mcp, agent_job_rulings as rl
-from hardware_splicer import firmware_compile, firmware_sim, run_cache
+from hardware_splicer import firmware_compile, firmware_sim, kept_projects, run_cache
 from tests.behaviour_cases import CASES
 
 needs_sim = pytest.mark.skipif(firmware_sim.harness_path() is None or firmware_compile.cli_path() is None, reason="simavr harness or arduino-cli missing")
@@ -399,15 +399,14 @@ def test_the_project_says_what_was_shown_and_what_was_not(job, monkeypatch):
     assert doc["schema"] == "hs.project.v1" and doc["standing"]["state"] == "design"
     assert {t["result"] for t in doc["tests"]} == {"passed", "failed", "not_tested"} and all(t.get("how") for t in doc["tests"] if t["result"] != "not_tested")
     assert [s["title"] for s in doc["steps"]] == ["Cut the box", "Wire it"] and doc["steps"][0]["check"] == "it is cut"
-    assert doc["parts"][0]["price"] == "estimate" and doc["parts"][0]["unit_ntd"] == 60 and any("Nothing has been built" in o["says"] for o in doc["open"])
+    rows = kept_projects.rows_of(job)  # its one parts list is in machine.json: the page's rows are made from it
+    assert "parts" not in doc and rows[0]["price"] == "estimate" and rows[0]["unit_ntd"] == 60 and rows[0]["number"] and any("Nothing has been built" in o["says"] for o in doc["open"])
     with pytest.raises(aj.JobError, match="say what it is"):
         aj.save(job / aj.META, {**aj.load(job / aj.META), "summary": ""})
         kp.document(job)
 
 
 def test_a_kept_job_is_in_the_app_with_the_standing_hs_gave_it(job, tmp_path, monkeypatch):
-    from hardware_splicer import kept_projects
-
     monkeypatch.setenv("HARDWARE_SPLICER_STATE_DIR", str(tmp_path / "state"))
     design(job)
     _fake_run(monkeypatch, rules=[("r1", "passed")])

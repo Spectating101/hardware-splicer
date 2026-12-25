@@ -83,6 +83,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `stoppable` | 44 | 3 | product | TMRC | A call that is given up when the person presses Stop. A question to a model behind a web page can stand in line for twenty minutes. ``STOP`` holds, for the work going on now, the way to ask whether it... |
 | `compile_casefile` | 43 | 1 | product | TMRC | Write compile failure casefiles for engine debugging. |
 | `golden_intakes` | 35 | 2 | research | - | Golden intake compile manifest for engine CI. |
+| `bench_before` | 32 | 0 | product | TMRC | What has to be said before the first join is made: from the maps the dangers marked ``first``, from the run what it has to take care of, and what the reckoning rests on. ``before(devices, joins, runs)... |
 | `text_safety` | 26 | 0 | product | TMRC | Small checks on text a person types, shared by the planners that accept it. |
 | `suite_failure` | 25 | 0 | product | TMRC | A failure of a job's suite that also says where to look, how far off it is and what would pass. It is a plain string everywhere a failure was one before (a verdict, a log, a comparison); ``hs-job chec... |
 | `route_table` | 19 | 3 | product | MRC | Every route an app answers to, with its whole path. Older FastAPI copied the routes of an included router into ``app.routes``; newer FastAPI keeps the router there as one node without a path. Whoever ... |
