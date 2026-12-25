@@ -28,7 +28,7 @@ def _sources(devices: list[dict[str, Any]], record: dict[str, Any]) -> list[dict
         m = maps().get(d.get("map") or "")
         if m:
             fate = {x.get("module"): "out" if x.get("broken") and x.get("state") == "open" else x.get("state") for x in d.get("modules") or []}  # a dead battery feeds nothing
-            out += [{"name": f"{x['name'].split(':')[0]} of {d['name']}", "device": d["name"], "id": d.get("id"), "module": x["id"], "what": o["what"], "by": o.get("by"), "figures": o.get("figures") or {}}
+            out += [{"name": f"{x['name'].split(':')[0]} of {d['name']}", "device": d["name"], "id": d.get("id"), "module": x["id"], "what": o["what"], "by": o.get("by"), "figures": o.get("figures") or {}, "unsaid": fate.get(x["id"]) not in KEPT}
                     for x in m["modules"] if fate.get(x["id"]) not in ("out", "replaced") for o in x.get("offers") or [] if o["what"] == "power"]
         elif _AT.search(d["name"]):
             out.append({"name": d["name"], "device": d["name"], "id": d.get("id"), "what": "power", "by": None, **splice_ask._supply(d["name"])})
@@ -178,6 +178,8 @@ def look(record: dict[str, Any], have: list[dict[str, Any]] | None = None, have_
                     found = splice_ask.compare(n, s)
                     if s.get("between") and found["verdict"] == splice_ask.FITS:  # a piece nobody has chosen has figures to meet, not figures it was seen to give
                         found = {"verdict": "would fit; no product is chosen yet", "why": "these are the figures it has to give. Which one does, and that it is set to them, is still to be shown"}
+                    elif s.get("unsaid") and found["verdict"] == splice_ask.FITS:
+                        found = {"verdict": "would fit, if it still works", "why": f"{found['why']}. Nobody has said yet whether it is used, left out or dead"}
                     row["sources"].append({"name": s["name"], "device": s.get("device"), "id": s.get("id"), "between": bool(s.get("between")), "verdict": found["verdict"], "state": state_of(found["verdict"]), "why": found["why"], "gives_v": (splice_ask._range(s["figures"], "v") or [None])[-1],
                                            "missing": _between(n, found["missing"]) if found.get("missing") else None})
                 row["sources"].sort(key=lambda s: splice_ask._ORDER.index(s["verdict"]) if s["verdict"] in splice_ask._ORDER else 1)

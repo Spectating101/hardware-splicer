@@ -140,8 +140,8 @@ def create_builds_router() -> APIRouter:
 
     @router.post("/reading")
     def post_reading(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
-        """What a request and the things a person has come to before anything is started: which parts of each device are used, stay or are left out, with
-        the words that say so, and what then joins what. By rule, at once; nothing is kept and no model is asked."""
+        """What a request and the things a person has come to before anything is started: which parts of each device the tests will hold it to
+        be without, and what then joins what. The rest is "not said yet" until the request is read. At once; nothing is kept and no model is asked."""
         goal = payload.get("goal") or ""
         if not isinstance(goal, str) or len(goal) > 6000:
             raise HTTPException(status_code=422, detail="goal must be a text of at most 6,000 characters")
