@@ -310,6 +310,8 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, shy
     places(key, ids) { const t = of(key); return ids.flatMap((id) => { const p = t?.thing.parts.get(id); if (!p?.meshes.length) return []; const b = centre(p); const c = b.getCenter(new THREE.Vector3()); c.y = b.max.y; return [{ part: id, at: room.where(c) }]; }); },
     get inner() { return { all, room }; }, // for tests on the page
     run(on) { running = on; room.wake(); },
+    /** What lies at a place of the window: the id of a part, or null. */
+    under: (x, y) => under({ clientX: x, clientY: y })?.part.id ?? null,
     /** Where a part is in the window, for whoever wants to point at it. */
     find(id) {
       const p = all.map((t) => t.thing.parts.get(id)).find(Boolean); if (!p) return null; const r = room.renderer.domElement.getBoundingClientRect(); const places = p.meshes.map((m) => room.where(new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3())));

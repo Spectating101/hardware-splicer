@@ -64,7 +64,7 @@ export function Middle({ build, made, pictures, show, paint, onPick, onUnits, on
         </div>}
       {way === "pictures" && <div className="bd-caption"><p aria-live="polite">{now.caption}</p>{pictures.length > 1 && <span>{at + 1} of {pictures.length}</span>}</div>}
       {way === "pictures" && pictures.length > 1 && <ul className="bd-strip" aria-label="Pictures">{pictures.map((p, i) => <li key={p.path}><button type="button" aria-label={p.caption || `Picture ${i + 1}`} aria-current={i === at ? "true" : undefined} onClick={() => setAt(i)}><img src={cardUrl(build.id, p.path)} alt="" loading="lazy" /></button></li>)}</ul>}
-      {way !== "edit" && way !== "whole" && <p className="dk-says">{(way === "3d" || way === "apart") && !plain && !(source?.share > 0) && <strong>{source?.knows ? "Nothing in it is known to come out of an old device. " : "HS does not know yet which part comes from where. "}</strong>}{says}{inside ? " Covers are drawn as clear glass." : ""} Nothing has been built.{look ? ` The draft after round ${look.round}; it can still change.` : ""}</p>}
+      {way !== "edit" && way !== "whole" && <p className="dk-says">{(way === "3d" || way === "apart") && !plain && !(source?.share > 0) && <strong>{source?.knows ? "Nothing in it is known to come out of what you have. " : "HS does not know yet which part comes from where. "}</strong>}{says}{inside ? " Covers are drawn as clear glass." : ""} Nothing has been built.{look ? ` The draft after round ${look.round}; it can still change.` : ""}</p>}
       {large && <Enlarged src={pictureUrl(build.id, now.path)} caption={now.caption} onClose={() => setLarge(false)} onStep={pictures.length > 1 ? step : undefined} count={`${at + 1} of ${pictures.length}`} />}
     </>
   );

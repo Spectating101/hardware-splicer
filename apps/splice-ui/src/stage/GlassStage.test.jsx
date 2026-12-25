@@ -27,7 +27,7 @@ describe("devices of clear glass on the stage", () => {
   it("takes a part out by a click, and shows the map's figures beside it", async () => {
     const p = made(); await open(p); await takeOut("a", "axis");
     expect(stage.api.take).toHaveBeenCalledWith("a", "axis", false); expect(p.onTake).toHaveBeenCalledWith(parts[0], true); expect(p.onPick).toHaveBeenCalledWith("a:axis");
-    expect(screen.getByText("12 to 24 V, up to 1.1 A")).toBeInTheDocument(); expect(screen.getByText("Slide")).toBeInTheDocument();
+    expect(screen.getByText("12 to 24 V, up to 1.1 A")).toBeInTheDocument(); expect(screen.getByRole("heading", { name: "Slide" })).toBeInTheDocument();
   });
   it("draws the lead of what HS does not refuse by itself, with HS's doubt, and joins only when told", async () => {
     const p = made(); await open(p); await takeOut("a", "axis");
