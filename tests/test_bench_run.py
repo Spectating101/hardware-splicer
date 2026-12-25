@@ -36,6 +36,7 @@ def test_nothing_moves_without_a_supply_or_on_a_refused_one():
 def test_to_and_fro_takes_a_driver_and_counting_takes_a_fed_reader():
     blind = ran(["carriage_axis"], [ADAPTER, DRIVER])["carriage_axis"]
     assert blind["state"] == "blind" and blind["loops"] and blind["tracks"]["position_mm"][-1][1] == 0
+    assert blind["next"]["module"] == "carriage_encoder" and blind["next"]["need"] == STRIP  # the way on is offered, not only said
     dark = ran(["carriage_axis", "carriage_encoder"], [ADAPTER, DRIVER])["carriage_axis"]
     assert dark["state"] == "blind" and dark["next"]["need"] == STRIP
     seen = ran(["carriage_axis", "carriage_encoder"], [ADAPTER, DRIVER, READER])["carriage_axis"]
@@ -56,6 +57,15 @@ def test_a_supply_that_cannot_give_the_first_current_starts_nothing():
     tiny = {"name": "tiny", "figures": {"v": 12, "a_max": 0.2}}
     [r] = bench_run.runs([{"name": "printer", "map": whole, "modules": [{"module": "carriage_axis", "state": "used"}]}], [], [{**ADAPTER, "a": "tiny"}], [tiny])
     assert r["state"] == "still" and "does not start" in r["says"] and r["tracks"] == {}
+
+
+def test_what_turns_is_drawn_slowly_and_says_so():
+    whole = splice_map.maps()["cordless-drill-dead-battery"]
+    pack = {"name": "pack", "figures": {"v": 18, "a_max": 400}}
+    [r] = bench_run.runs([{"name": "drill", "map": whole, "modules": [{"module": "motor", "state": "used"}]}], [], [{"a": "pack", "b": "motor", "need": "drill/motor/0", "state": "fits"}], [pack])
+    assert r["state"] == "turns" and r["loops"] and r["tracks"]["turns"] == [[0.0, 0.0], [1.0, 1.0]]
+    assert "15730 to 17600 turns a minute" in r["assumed"][0] and r["figures"]["standstill_a"][0] > 80
+    assert ran(["paper_feed"])["paper_feed"]["tracks"] == {}  # brushed in some printers, a stepper in others: it stands
 
 
 def test_a_design_cannot_talk_a_motor_into_moving():
