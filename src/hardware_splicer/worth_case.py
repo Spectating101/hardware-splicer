@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import buy_instead, design_papers, junk_catalogue, kept_projects, price_evidence as pe, worth
+from . import buy_instead, design_papers, find_fault_cost, junk_catalogue, kept_projects, price_evidence as pe, worth
 from .state_paths import state_dir
 from .whole_bill import MARKETS, bill
 
@@ -113,10 +113,11 @@ def _things(lines: list[dict[str, Any]], have: list[dict[str, Any]]) -> list[dic
 
     listed = {d["id"]: str(d.get("name") or "").split(" (")[0] for d in junk_catalogue.catalogue().get("devices") or []}
     names = [str(h.get("name") or h.get("item") or "") for h in have if isinstance(h, dict)]
+    mended = {str(h.get("name") or ""): got for h in have if isinstance(h, dict) and (got := find_fault_cost.brings(h.get("mending")))}  # looked up for this very thing when somebody wanted to mend it
     out = []
     for name in dict.fromkeys(names[int(t[4:]) - 1] if t.startswith("own-") and t[4:].isdigit() and 0 < int(t[4:]) <= len(names) else listed.get(t, t) for q in lines if q["own"] and (t := str(q["thing"] or "").strip())):
         seen = (builds.donor_of({"name": name}) or {}).get("price_seen") if builds.named({"name": name}).get("sure") else None
-        out.append({"name": name, "listed": {"ntd": seen["ntd"], "where": seen.get("where"), "on": seen.get("date"), "says": "broken ones of its kind were asked at this"} if seen else None})
+        out.append({"name": name, "listed": mended[name] if name in mended else {"ntd": seen["ntd"], "where": seen.get("where"), "on": seen.get("date"), "says": "broken ones of its kind were asked at this"} if seen else None})
     return out
 
 
@@ -397,13 +398,16 @@ def of_wish(goal: str, have: list[Any], today: dt.date | None = None) -> dict[st
     things = [h if isinstance(h, dict) else {"name": str(h)} for h in have if h]
     rows = []
     for h in things[:12]:
+        if mend := find_fault_cost.brings(h.get("mending")):
+            rows.append({"thing": str(h.get("name") or ""), "ntd": mend["ntd"], "where": mend["where"], "on": mend["on"], "mended": mend["says"]})
+            continue
         seen = (builds.donor_of(h) or {}).get("price_seen") if builds.named(h).get("sure") else None
         rows.append({"thing": str(h.get("name") or ""), "ntd": seen["ntd"] if seen else None, "where": (seen or {}).get("where"), "on": (seen or {}).get("date")})
     told = [r for r in rows if r["ntd"]]
     says = "What the new thing is worth is not known yet; what a finished one costs is looked up before anything is drawn." if goal.strip() else ""
     if told:
         first, day = told[0], worth._day(told[0]["on"])
-        says = " ".join(filter(None, [f"Broken ones of the same kind{'' if len(rows) == 1 else ' as ' + first['thing']} were offered at {worth.ntd(worth.span(first['ntd']))} ({first['where']}{f', {day.day} {day:%b %Y}' if day else ''}).", says]))
+        says = " ".join(filter(None, [f"{first['thing']}: {first['mended']}." if first.get("mended") else f"Broken ones of the same kind{'' if len(rows) == 1 else ' as ' + first['thing']} were offered at {worth.ntd(worth.span(first['ntd']))} ({first['where']}{f', {day.day} {day:%b %Y}' if day else ''}).", says]))
     return {"says": says, "own": rows, "estimate": bool(told)}
 
 

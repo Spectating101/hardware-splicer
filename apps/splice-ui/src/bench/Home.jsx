@@ -24,7 +24,7 @@ function loadDraft() {
   try {
     const d = JSON.parse(window.localStorage.getItem(DRAFT) || "null");
     if (!d || typeof d.goal !== "string" || !Array.isArray(d.have)) return EMPTY;
-    const have = d.have.filter((h) => typeof h?.name === "string").map((h) => ({ name: h.name, condition: String(h.condition || ""), ...(typeof h.kind === "string" ? { kind: h.kind } : {}), ...(h.measured && typeof h.measured === "object" ? { measured: h.measured } : {}) }));
+    const have = d.have.filter((h) => typeof h?.name === "string").map((h) => ({ name: h.name, condition: String(h.condition || ""), ...(typeof h.kind === "string" ? { kind: h.kind } : {}), ...(h.measured && typeof h.measured === "object" ? { measured: h.measured } : {}), ...(h.mending && typeof h.mending === "object" ? { mending: h.mending } : {}) }));
     return { goal: d.goal, have: have.length ? have : EMPTY.have, budget: String(d.budget ?? ""), ...(typeof d.after === "string" ? { after: d.after } : {}) };
   } catch { return EMPTY; }
 }
@@ -147,8 +147,8 @@ export function useAsk({ seed, live, onStarted }) {
   }, [names, live]);
   const setItem = (i, key, value) => setDraft((d) => ({ ...d, have: d.have.map((h, n) => {
     if (n !== i) return h;
-    const { kind, ...rest } = h; // what somebody said it is belongs to the name they said it of
-    return { ...(key === "condition" && kind ? h : rest), ...(value == null ? {} : { [key]: value }) };
+    const { kind, mending, ...rest } = h; // what somebody said it is, and what mending it costs, belong to the name they said it of
+    return { ...(key === "condition" ? h : key === "kind" && mending ? { ...rest, mending } : rest), ...(value == null ? {} : { [key]: value }) };
   }) }));
   const dropItem = (i) => setDraft((d) => ({ ...d, have: d.have.length > 1 ? d.have.filter((_, n) => n !== i) : EMPTY.have }));
 

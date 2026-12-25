@@ -89,5 +89,32 @@ def of(fault: dict[str, Any], whole: dict[str, Any], model: str = "", search: Se
         share = part_ntd / max(whole_ntd, 1)
         worth = "yes" if share <= 0.5 else "hardly" if share < 1 else "no"
         says = f"The part is about NT${part_ntd:,} with delivery{took}; {one}. " + {"yes": "Mending it is worth it.", "hardly": "That is hardly worth it, unless you keep it for its own sake.", "no": "It is not worth it: a used one costs no more than the part."}[worth]
-    return {"part": part, "whole": used, "buy": buy["what"] if buy else None, "part_ntd": part_ntd, "whole_ntd": whole_ntd, "minutes": minutes, "worth": worth, "says": says, "seen_on": time.strftime("%Y-%m-%d"),
+    return {"part": part, "whole": used, "buy": buy["what"] if buy else None, "part_ntd": part_ntd, "whole_ntd": whole_ntd, "minutes": minutes, "shop": shop, "worth": worth, "says": says, "seen_on": time.strftime("%Y-%m-%d"),
             "note": "The middle price of the offers that name your model or the numbers asked for. Look at each page before you buy."}
+
+
+def carried(value: Any) -> dict[str, Any] | None:
+    """What goes along with a thing into a new project: {worth, shop, mend_ntd, used_ntd, seen_on, used: [{name, ntd, url}], says}. Fields only, each held to its form, and the sentence is made here
+    out of them, so that nothing but figures can come in from outside. None where there is no figure for mending."""
+    if not isinstance(value, dict):
+        return None
+    number = lambda x: float(x) if isinstance(x, (int, float)) and not isinstance(x, bool) and 0 <= x < 1e7 else None  # noqa: E731
+    mend, used = number(value.get("mend_ntd", value.get("part_ntd"))), number(value.get("used_ntd", value.get("whole_ntd")))
+    day = str(value.get("seen_on") or "")
+    if mend is None or value.get("worth") not in ("yes", "hardly", "no", "not known") or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day):
+        return None
+    offers = [{"name": str(o.get("name") or "")[:140], "ntd": n, "url": str(o["url"])} for o in (value.get("used") or value.get("whole") or [])[:3] if isinstance(o, dict) and re.match(r"https?://[^\s\"'<>]{4,300}\Z", str(o.get("url") or ""))
+              and (n := number(o["ntd"][0] if isinstance(o.get("ntd"), list) and o["ntd"] else o.get("ntd"))) is not None]
+    shop = value.get("shop") is True
+    cost = f"The part to mend it costs about NT${mend:,.0f}, a workshop's work not counted" if shop else "Mending it needs no part" if mend == 0 else f"Mending it costs about NT${mend:,.0f}"
+    says = f"{cost}; a used one that works sells for about NT${used:,.0f}" + {"yes": ", so mending it is worth it.", "hardly": ", so mending it is hardly worth it.", "no": ", so mending it is not worth it."}.get(value["worth"], ".") if used is not None else f"{cost}; what a used one sells for is not known."
+    return {"worth": value["worth"], "shop": shop, "mend_ntd": mend, "used_ntd": used, "seen_on": day, "used": offers, "says": says}
+
+
+def brings(mending: dict[str, Any] | None) -> dict[str, Any] | None:
+    """What a thing would bring instead of being taken apart, as ``worth_case`` lists it: {ntd, where, on, says}. Mended and sold it brings what a used one does, less the part; None where that is
+    not known or nothing is left."""
+    got = carried(mending)
+    if not got or got["shop"] or got["used_ntd"] is None or got["used_ntd"] <= got["mend_ntd"]:
+        return None
+    return {"ntd": round(got["used_ntd"] - got["mend_ntd"]), "where": "a shop's own search", "on": got["seen_on"], "says": f"mended it would sell for about NT${got['used_ntd']:,.0f}" + (f", less NT${got['mend_ntd']:,.0f} for the part" if got["mend_ntd"] else "")}

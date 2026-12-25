@@ -93,8 +93,10 @@ def onward(record: dict[str, Any], whole: dict[str, Any], known: dict[str, Any],
             say = next((w for w in (ff.name_of(whole, m).lower(), m.replace("_", " ")) if known["map"] and splice_facts.left_out(splice_map.maps()[known["map"]], kind, "", f"Without its {w}.") == [m]), None)
             out, words = [*out, m], [*words, say or ff.name_of(whole, m).lower()]
     good = [ff.name_of(whole, k).lower() for k, v in said.items() if v == ff.WORKS and k not in out]
-    parts = [f"Without its {' and its '.join(words)}, which {'is' if len(words) == 1 else 'are'} at fault." if words else "It was mended." if (found or {}).get("end") == "mended" else "", f"Seen working: {', '.join(good)}." if good else ""]
-    return {"name": known["name"] or known["printed"] or known["say"], **({"kind": kind} if kind else {}), "condition": " ".join(p for p in parts if p), "out": out}
+    one, sure = len(words) == 1, (found or {}).get("end") == "found"  # "at fault" only where the search came to it; before that it is what does not work
+    parts = [f"Without its {' and its '.join(words)}, which {('is' if one else 'are') + ' at fault' if sure else ('does' if one else 'do') + ' not work'}." if words else "It was mended." if (found or {}).get("end") == "mended" else "", f"Seen working: {', '.join(good)}." if good else ""]
+    mending = cost.carried((record.get("cost") or {}).get(str(fault.get("id")))) if fault else None
+    return {"name": known["name"] or known["printed"] or known["say"], **({"kind": kind} if kind else {}), "condition": " ".join(p for p in parts if p), **({"mending": mending} if mending else {}), "out": out}
 
 
 def seen_joins(look: dict[str, Any]) -> list[dict[str, Any]]:
@@ -376,7 +378,7 @@ def create_repair_router() -> APIRouter:
         if fault is None:
             raise HTTPException(status_code=422, detail="HS has no words to look for this in a shop.")
         known = pl.known_as(record, record.get("look"))
-        found = cost.of(fault, (record.get("causes") or {}).get("whole") or {}, f"{known['name']} {known['printed']}")
+        found = cost.of(ff.still_to_do(fault, record.get("answers") or []), (record.get("causes") or {}).get("whole") or {}, f"{known['name']} {known['printed']}")
 
         def put() -> None:
             with store.change(repair) as r:
