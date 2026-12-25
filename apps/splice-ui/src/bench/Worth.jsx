@@ -57,7 +57,7 @@ const Fold = ({ name, n, children }) => <details className="bd-fold"><summary>{n
 
 function Costs({ answer, onParts }) {
   const { cost, hours: h } = answer;
-  return <Fold name="What one costs"><dl className="wo-sum">
+  return <Fold name={answer.kind === "make" ? "What one costs" : "What mending costs"}><dl className="wo-sum">
     <dt><button type="button" className="bd-link" onClick={onParts}>Parts</button></dt><dd><Money is={cost.parts} basis={cost.basis} />{cost.estimated_ntd > 0 && <small>NT${full(cost.estimated_ntd)} of it guessed</small>}</dd>
     <dt>Delivery</dt><dd><Money is={cost.delivery} basis={cost.delivery_estimated ? "estimate" : "seen"} /></dd>
     {cost.tools[1] > 0 && <><dt>Tools, once</dt><dd><Money is={cost.tools} />{cost.once.length > 0 && <small>{cost.once.join(", ")}</small>}</dd></>}
@@ -71,7 +71,7 @@ const DOES = { all: "", part: "does part of it", none: "does not do it" };
 function Finds({ price }) {
   const rows = price.rows.filter((r) => r.counts);
   if (!rows.length) return null;
-  return <Fold name="What finished ones cost" n={rows.length}><ul className="wo-list">{rows.map((r) => <li key={r.link ?? r.item}><strong>{r.item}</strong>
+  return <Fold name="What others cost" n={rows.length}><ul className="wo-list">{rows.map((r) => <li key={r.link ?? r.item}><strong>{r.item}</strong>
     <span><Money is={r.ntd} />{r.delivery_ntd ? <> and {r.delivery_said ? "" : "about "}{money(r.delivery_ntd)} delivery</> : ", delivery free"}. {[upper(r.condition ?? "") , r.price_is === "sold" ? `${r.sold} sold` : "asked", r.variant && `"${r.variant}"`, DOES[r.does], r.old && "an old price"].filter(Boolean).join(", ")}. <From row={r} /></span>
     {r.lacks && <small>It lacks: {r.lacks.replace(/\.$/, "")}.</small>}{r.more && <small>It does more: {r.more.replace(/\.$/, "")}.</small>}{r.note && <small>{upper(r.note)}.</small>}{r.with?.map((w) => <small key={w.link}>With it: {w.item}, {money(w.ntd)}. <From row={w} /></small>)}{r.doubt && <small>Its page calls it: {r.page_name}</small>}{r.quote && <small>The page says: {r.quote}</small>}</li>)}</ul></Fold>;
 }
@@ -103,7 +103,7 @@ export function Worth({ id, turn, onParts, onAsk }) {
   const run = (name, call) => { setBusy(name); setError(""); return call().catch((err) => setError(err.message)).finally(() => setBusy("")); };
   if (!answer) return error ? <p className="bd-error" role="alert">{error}</p> : <p className="bd-quiet">Adding it up…</p>;
   const { verdict: v, demand, hours: h, price, left_out: out, way } = answer;
-  const missing = !price.rows.some((r) => r.counts) || !h.first || demand.level === "not_looked";
+  const missing = !price.rows.some((r) => r.counts) || !h.first || answer.kind === "make" && demand.level === "not_looked";
   return <div className="wo" data-testid="worth" data-verdict={v.is}>
     <section className="wo-head"><h3>{v.title}</h3><p>{v.says}</p>
       {v.because.length > 0 && <dl className="wo-two">{v.because.map((b) => <Rests key={b.what} row={b} onParts={onParts} />)}</dl>}
