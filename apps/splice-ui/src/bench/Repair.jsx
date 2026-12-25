@@ -164,7 +164,7 @@ function Faults({ find, chosen }) {
   const first = (f) => (sure ? f.sure : f.points === most);
   const top = find.left.filter(first);
   const rest = find.left.filter((f) => !first(f));
-  const row = (f) => <li key={f.id} data-on={(chosen && (f.on === chosen || f.between?.includes(chosen))) || undefined}><details><summary><strong>{cap(f.what)}</strong>{f.points > 0 && first(f) && <em>{f.sure ? "seen" : "your answers point at it"}</em>}</summary>
+  const row = (f) => <li key={f.id} data-on={(chosen && (f.on === chosen || f.between?.includes(chosen))) || undefined}><details><summary><strong>{cap(f.what)}</strong>{f.points > 0 && first(f) && <em>{f.sure ? "seen" : f.because.some((b) => b.for && b.step) ? "your answers point at it, among others" : "a photograph points at it"}</em>}</summary>
     {f.why && <p>{f.why}</p>}<Because rows={f.because} />{f.by === "map" && <p className="bd-quiet">HS thinks of this from the way such a device is built.</p>}{f.mend && <p className="bd-quiet">{SKILL[f.mend.skill]}{f.mend.minutes ? `, about ${f.mend.minutes} minutes` : ""}.</p>}</details></li>;
   return (
     <section className="rp-faults" aria-labelledby="rp-faults-title"><h2 id="rp-faults-title">What can still be at fault <span>{find.left.length}</span></h2>
@@ -337,7 +337,7 @@ function Search({ repair, busy, lookers, who, act }) {
     <ul className="rp-each">{find.left.filter((f) => f.points === Math.max(...find.left.map((x) => x.points))).map((f, i) => <li key={f.id}><details open={i === 0 || undefined}><summary>{cap(f.what)}</summary>{f.why && <p>{f.why}</p>}{mend(f)}</details></li>)}</ul>
     {repair.asked ? ask({ more: true }, "Look for a step that settles it") : ask({ again: true }, "Work out how to tell them apart")}</section>;
   if (find.end === "cannot tell") return <section className="rp-end"><h2>{find.says}</h2><p>{find.more}</p>{ask({ more: true }, "Think again, with everything you found")}</section>;
-  return <section className="rp-end" data-end={find.end}><h2>{find.says}</h2>{find.fault.why && <p>{find.fault.why}</p>}{find.more && <p className="rp-state">{find.more}</p>}<Because rows={find.fault.because.filter((b) => b.for)} />{find.end !== "workshop" && mend(find.fault)}
+  return <section className="rp-end" data-end={find.end}><h2>{find.says}</h2>{find.fault.why && <p>{find.fault.why}</p>}{find.more && <p className="rp-state">{find.more}</p>}{find.undone?.length > 0 && <ul className="rp-undone">{find.undone.map((u) => <li key={u}>{u}</li>)}</ul>}<Because rows={find.fault.because.filter((b) => b.for)} />{find.end !== "workshop" && mend(find.fault)}
     {repair.asked && find.left.length > 1 && ask({ more: true }, "Look for a step that makes it sure")}</section>;
 }
 

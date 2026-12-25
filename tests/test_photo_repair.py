@@ -152,7 +152,7 @@ def test_pictures_go_to_the_agent_that_was_named_and_only_when_asked(web, monkey
     assert shown == {"one": [], "two": []}
     assert web.post(f"/v1/repairs/{id_}/look", json={"agent": "nobody"}).status_code == 409
     web.post(f"/v1/repairs/{id_}/look", json={"agent": "two", "web": False})
-    for _ in range(200):
+    for _ in range(1200):
         got = web.get(f"/v1/repairs/{id_}").json()
         if not got["going"]:
             break

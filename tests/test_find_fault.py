@@ -407,3 +407,29 @@ def test_who_looked_at_the_thing_itself_knows_more_than_a_picture():
     steps = [_step(outcomes=[{"id": "a", "say": "clean from end to end", "clears": [], "less": ["f"], "points": []}, {"id": "b", "say": "dirty", "clears": [], "points": ["f"]}])]
     got = ff.find(_map("inkjet-printer"), {"paper_feed": "dead", "carriage_axis": "works"}, faults=[_fault(shown=[1]), _fault("g", shown=[2])], steps=steps, answers=[{"step": "s", "outcome": "a"}])
     assert got["left"][0]["id"] == "g" and next(r for r in got["left"] if r["id"] == "f")["points"] == 0
+
+
+def test_pointed_at_among_others_is_no_finding():
+    """The paper feed of a documented Epson: the roller had left its seat, and HS called a spring "most likely" because one answer pointed at the roller's rubber and at the spring, the rubber
+    was cleared, and the step that shows the spring had not been done. "I cannot tell from this" was the right end."""
+    m, said = _map("inkjet-printer"), {"paper_feed": "dead", "carriage_axis": "works"}
+    faults = [_fault("rubber"), _fault("spring", way="broken", likely="sometimes"), _fault("gear", way="broken", likely="rare")]
+    steps = [_step(id="turns", do="listen", outcomes=[{"id": "a", "say": "turns and slips", "clears": [], "points": ["rubber", "spring"]}, {"id": "b", "say": "stands", "clears": [], "points": ["gear"]}]),
+             _step(id="spring?", outcomes=[{"id": "a", "say": "hangs loose", "clears": [], "points": ["spring"]}, {"id": "b", "say": "sits", "clears": ["spring"], "points": []}]),
+             _step(id="wipe", do="clean", outcomes=[{"id": "a", "say": "goes", "clears": [], "points": ["rubber"]}, {"id": "b", "say": "grippy, no change", "clears": ["rubber"], "points": []}])]
+    done = [{"step": "turns", "outcome": "a"}, {"step": "spring?"}, {"step": "wipe", "outcome": "b"}]
+    got = ff.find(m, said, faults=faults, steps=steps, answers=done)
+    assert got["end"] == "left" and got["says"].startswith("HS cannot tell from this.") and got["fault"]["id"] == "spring" and got["undone"] == ["Look."]
+    seen = ff.find(m, said, faults=faults, steps=steps, answers=[done[0], {"step": "spring?", "outcome": "a"}, done[2]])
+    assert seen["end"] == "found" and seen["fault"]["id"] == "spring"
+
+
+def test_a_photograph_alone_is_no_finding():
+    got = ff.find(_map("inkjet-printer"), {"paper_feed": "dead", "carriage_axis": "works"}, faults=[_fault(shown=[1]), _fault("g")])
+    assert got["end"] == "left" and "Only a photograph points at it" in got["more"]
+
+
+def test_a_meter_says_in_which_part_it_lies_before_anybody_knows_what_in_it():
+    faults = [_fault("a", on="main_board", way="broken", stops=["wifi_radios"], may=[]), _fault("b", on="main_board", way="stuck", stops=["wifi_radios"], may=[], likely="rare")]
+    got = ff.find(_map("wifi-router"), ROUTER, faults=[{**f, "stops": list(ROUTER)} for f in faults], model="Arcadyan WG630223-TC", answers=[{"step": "map:volts:power_brick", "value": 12.1}, {"step": "map:volts:main_board", "value": 12.0}])
+    assert got["end"] == "found" and got["says"].startswith("It lies in the main board.")

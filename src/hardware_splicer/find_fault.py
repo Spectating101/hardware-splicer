@@ -518,6 +518,7 @@ def stand(faults: list[dict[str, Any]], said: dict[str, str], steps: list[dict[s
                     r["points"] -= 1
             if i in at:
                 r["points"] += 1
+                r["read"] = r.get("read") or step["do"] in ("volts", "ohms") and r["on"] is not None and r["on"] == step["at"].get("module")
                 r["sure"] = r["sure"] or alone or len(at) == 1
                 if i in out or r.get("ruled"):  # seen by itself now, and ruled out before
                     r.update({"doubt": True, "in": True})
@@ -620,7 +621,7 @@ def find(whole: dict[str, Any], said: dict[str, str], *, faults: Iterable[dict[s
 
     ``answers``: [{step, outcome | value}] in their order, {settled: danger} when a dangerous part is out, {fault, helped: true | false} after mending. ``seen``: damage somebody saw,
     [{danger, say}]. ``strange``: what the thing does that it should not (``STRANGE``), where nothing has stopped working. ``battery``: there is one, whatever the map says. ``end`` is None while there is a next step, else one of: nothing (nobody said what does not work), stop (a danger comes
-    first), found (an answer points at this one), left (one is left, by elimination only), workshop (it lies where HS leads nobody), one of (several HS cannot tell apart), cannot tell, mended."""
+    first), found (an answer points at this one alone, or nothing else is left beside it), left (one comes first, and nothing has shown it: HS cannot tell), workshop (it lies where HS leads nobody), one of (several HS cannot tell apart), cannot tell, mended."""
     answers, faults, steps = list(answers), list(faults), list(steps)
     base: dict[str, Any] = {"schema": SCHEMA, "end": None, "says": "", "more": "", "next": None, "fault": None, "stop": None, "left": [], "out": [], "refused": [], "two": False}
     settled = {a["settled"] for a in answers if a.get("settled")}
@@ -662,7 +663,7 @@ def find(whole: dict[str, Any], said: dict[str, str], *, faults: Iterable[dict[s
     if step:
         return {**base, "says": f"{len(left)} things can still be at fault." if len(left) > 1 else "One thing is left. One more step shows whether it is that.", "next": step}
     top = _focus(left)
-    if one is None and len(top) == 1:
+    if one is None and (len(top) == 1 or top and all(r.get("read") and r["on"] == top[0]["on"] for r in top)):
         one = top[0]
     if one is None and all((r.get("mend") or {}).get("skill") == "workshop" or r["on"] in shut for r in top):
         wall = "The wall's voltage is inside: do not open it. " if mains_inside(whole, inside) else ""
@@ -673,7 +674,12 @@ def find(whole: dict[str, Any], said: dict[str, str], *, faults: Iterable[dict[s
         return {**base, "end": "workshop", "fault": one, "says": f"At fault, as far as HS can tell from outside: {one['what']}.", "more": f"{shut[one['on']]} A workshop takes over here, or the collection for old appliances."}
     others = len(left) - 1
     rest = f"{others} other thing{' is' if others == 1 else 's are'} not ruled out." if others else ""
-    if one["points"]:
+    if one["sure"] or one["points"] and not others:
         return {**base, "end": "found", "says": f"{'Most likely' if others else 'At fault'}: {one['what']}.", "more": rest, "fault": one}
-    nothing = "Nothing you saw or measured points at it."
-    return {**base, "end": "left", "says": f"{'First in line' if others else 'Only this is left'}: {one['what']}.", "more": f"{nothing} {rest}" if others else f"{nothing} It is what remains.", "fault": one}
+    told = [r for r in left if any(b.get("for") and b.get("step") for b in r["because"])]
+    if one.get("read") and all(r["on"] == one["on"] for r in told):  # a meter says that it is this part, and not yet what in it
+        return {**base, "end": "found", "says": f"It lies in {the(name_of(whole, one['on']))}. First in line there: {one['what']}.", "more": rest, "fault": one}
+    # pointed at together with others, or by a photograph alone, is no finding: on 26 December 2026 HS called a spring "most likely" that way, and it was the roller
+    why = "Your answers point at it among others, and none at it alone." if any(b.get("for") and b.get("step") for b in one["because"]) else "Only a photograph points at it." if one["points"] else "Nothing you saw or measured points at it."
+    skipped = [s_["say"] for s_ in ways if any(a.get("step") == s_["id"] and a.get("value") is None and not a.get("outcome") for a in answers) and any(one["id"] in [*(o.get("points") or []), *(o.get("clears") or []), *(o.get("less") or [])] for o in s_.get("outcomes") or [])]
+    return {**base, "end": "left", "says": f"{'HS cannot tell from this. First in line' if others else 'Only this is left'}: {one['what']}.", "more": " ".join(x for x in (why, rest or "It is what remains.", "A step you could not do would show it." if skipped else "") if x), "undone": skipped, "fault": one}
