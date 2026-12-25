@@ -12,7 +12,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `casefile` | 709 | 2 | product | TMRC | (no description) |
 | `form_check` | 696 | 3 | product | TMRC | Is it the size, weight and shape people would put up with? A design set beside real products and published guidance. python -m hardware_splicer.form_check DESIGN_DIR [--request "..."] HS tested that a... |
 | `scenario_runner` | 696 | 2 | product | TMRC | (no description) |
-| `build_flow` | 674 | 6 | product | TMRC | What happens to a request around the design itself: who designs it, what it waits for, how it goes on, and what a person is told. ``Relay`` hands the design from one designer to the next when an accou... |
+| `build_flow` | 682 | 7 | product | TMRC | What happens to a request around the design itself: who designs it, what it waits for, how it goes on, and what a person is told. ``Relay`` hands the design from one designer to the next when an accou... |
 | `jobs` | 664 | 9 | product | TMRC | (no description) |
 | `outside_tools_setup` | 622 | 4 | product | TMRC | Install and check the outside programs HS drives (routers, checkers, solvers, slicers), pinned and in one place. Each integrated tool in ``data/external_tools.json`` is either bundled with HS (data sn... |
 | `module_picker` | 584 | 8 | product | TMRC | Concrete module selection with an explicitly isolated legacy regex picker. ``MODULE_HINTS`` remains for offline/regression compatibility, but model-enabled product paths must not compute or prefer the... |
@@ -31,8 +31,8 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `codex_astra_runtime` | 355 | 4 | research | - | Fail-closed runtime planning for one Codex/Astra Hardware-Splicer case. |
 | `request_reader` | 348 | 6 | product | TMRC | A model reads a client's request into facts. HS keeps only the facts whose words and numbers are in the request. `prompt_to_job.scope_prompt` reads a request with patterns. It is exact where a pattern... |
 | `product_ecosystem_bridge` | 343 | 1 | research | - | Adapter layer from a verified HS product specimen to external engineering tools. Uses the existing product spec and SHA-256 receipt. Builds external-tool INPUTS only; verification levels are assigned ... |
+| `second_reading` | 330 | 2 | product | TMRC | What second readers found in a design, and which of it still stands in the version a person is looking at. A design was read three times and its page said "Nobody has read this design a second time" (... |
 | `derivative_economics` | 324 | 2 | product | MRC | Fail-closed economics evaluator for HS platform-to-derivative experiments. |
-| `second_reading` | 307 | 1 | product | TMRC | What second readers found in a design, and which of it still stands in the version a person is looking at. A design was read three times and its page said "Nobody has read this design a second time" (... |
 | `clamshell_hinge` | 302 | 4 | product | TMRC | Clamshell hinge check: the two halves through the whole swing, and a flat cable that crosses the hinge. A clamshell (a 3DS, a flip phone, a laptop) is judged here in its cross-section, the plane at ri... |
 | `engineering_action` | 275 | 6 | product | MRC | Prepare one ranked engineering action without performing physical operations. |
 | `runtime` | 273 | 6 | product | TMRC | (no description) |
@@ -45,8 +45,8 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `design_quality` | 213 | 12 | product | TMRC | (no description) |
 | `integrations.qwen_intake_normalize` | 209 | 1 | product | TMRC | Model-first intake normalization with explicit legacy/offline provenance. Natural-language archetype interpretation is semantic reasoning. On model-first paths a failed or unresolved model proposal mu... |
 | `schemas` | 205 | 5 | product | TMRC | (no description) |
+| `not_finished` | 203 | 3 | product | TMRC | What keeps a design from being called finished, though HS's own tests pass. HS's tests find what they look for. On 24 Dec 2026 a box passed them all while a second reader knew of three serious faults,... |
 | `engine_summaries` | 202 | 1 | product | TMRC | One-line summaries for the engine tools, in each tool's own terms. The engine tools (``sdk_tools``) return their SDK payloads unchanged, and the toolbelt used to label them all alike ("18 found"). Eac... |
-| `not_finished` | 200 | 3 | product | TMRC | What keeps a design from being called finished, though HS's own tests pass. HS's tests find what they look for. On 24 Dec 2026 a box passed them all while a second reader knew of three serious faults,... |
 | `bounded_process` | 196 | 5 | product | TMRC | Bounded subprocess runner: cap captured output and always reap the group. A flooding child must not fill RAM. stdout/stderr are drained on background threads that keep only a small tail. Timeouts and ... |
 | `codex_astra_identity_conflict_adjudication` | 196 | 1 | research | - | Observer-only structural adjudication for the blinded DUT identity conflict case. |
 | `splice_manifest` | 182 | 2 | research | - | Splice demo manifest loading, execution metrics, and pass/fail evaluation. |
@@ -85,7 +85,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `suite_failure` | 25 | 0 | product | TMRC | A failure of a job's suite that also says where to look, how far off it is and what would pass. It is a plain string everywhere a failure was one before (a verdict, a log, a comparison); ``hs-job chec... |
 | `route_table` | 19 | 3 | product | MRC | Every route an app answers to, with its whole path. Older FastAPI copied the routes of an included router into ``app.routes``; newer FastAPI keeps the router there as one node without a path. Whoever ... |
 | `file_integrity` | 9 | 0 | product | TMRC | File digests for on-disk engineering artifacts. |
-| `builds_api` (plumbing) | 364 | 10 | product | MRC | ``/v1/builds``: start a build, follow it, and take away what it made. Logic lives in ``builds``. |
+| `builds_api` (plumbing) | 366 | 11 | product | MRC | ``/v1/builds``: start a build, follow it, and take away what it made. Logic lives in ``builds``. |
 | `engineering_plan_store` (plumbing) | 358 | 5 | product | TMRC | Persistence helpers for enriched guided engineering plans. |
 | `cli_entry` (plumbing) | 289 | 6 | product | C | Console entrypoints for pip-installed Hardware-Splicer. |
 | `manufacturing_closure_compat` (plumbing) | 208 | 0 | product | TMRC | Compatibility corrections for manufacturing collection and identity collisions. Guided planning supplies both the raw intake and its normalized copy, so exact rows are deduplicated before evaluation. ... |
