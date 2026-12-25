@@ -241,7 +241,7 @@ def _rules(folder: Path, job: Path) -> str:
     else's rules are ever replaced by them, and the answer says who wrote them. Returns what was wrong with them."""
     from . import agent_job as aj
 
-    new, meta = aj.load(design_papers.home(folder).parent / aj.RULES), aj.load(job / aj.META) or {}
+    new, meta = aj.load(folder / aj.RULES) or aj.load(design_papers.home(folder).parent / aj.RULES), aj.load(job / aj.META) or {}
     if not isinstance(new, dict) or not any(new.get(k) for k in ("rules", "main_job", "not_testable")) or not meta or new == aj.load(job / aj.RULES) or meta.get("rules_by") not in (None, "", BY_THE_DESIGNER):
         return ""
     try:
