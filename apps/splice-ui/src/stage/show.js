@@ -16,6 +16,7 @@ import { contactOf, leadEnd, pinsOf, readThing, runsNow, turnTo, wayOut } from "
 import { assembly, bodiesOf, piecesOf } from "./together.js";
 
 const smooth = (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
+const FED = { runs: 1, holds: 0.28, beyond: 1 }; // how much shines of a part that is fed, by HS's word; everything else is dark
 const HOME = [-0.62, 0.47, 1]; // where one stands at first
 const COMES = 1500; // milliseconds from its place to where it hangs
 
@@ -195,8 +196,8 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
       // with a plug out and HS saying that it works, only less well, it is on but nothing goes: what exactly still goes nobody has said
       const lit = (id) => is(id) || (running && pulled.key === t.key && !(mine && out.size) && !pulled.parts.has(id) && pulled.rest.startsWith("works"));
       for (const s of t.slides) { const v = s.by.position[s.axis]; s.maps.forEach((m) => m.offset.set(v * s.per_m[0], v * s.per_m[1])); }
-      for (const l of t.thing.lit) { const clip = l.clip && t.acts.find((c) => c.name === l.clip); const to = clip ? is(l.part) ? clip.pace : 0 : lit(l.part) ? 1 : 0; l.at += (to - l.at) * (1 - Math.exp(-dt * 6)); l.mesh.material.emissiveIntensity = l.most * (0.03 + 0.97 * l.at); }
-      for (const w of t.leads) w.want = (w.is === "supply" ? lit(w.from ?? w.part) && lit(w.to ?? w.part) : is(w.from ?? w.part) && is(w.to ?? w.part) && is(w.part)) && !(out.size && mine && !out.has(w.part)) ? drawnLoad(t, w) : frontOf(w.part)?.carries && w.is !== "data" ? Math.min(2, 0.3 + (frontOf(w.part).does?.current ?? 0) * 2.6) : 0; flow(t.leads, dt); moving ||= t.leads.some((w) => w.u.on.value > 0.01);
+      for (const l of t.thing.lit) { const clip = l.clip && t.acts.find((c) => c.name === l.clip); const to = here[0]?.h === held && held?.part.id === l.part && hands.does ? FED[hands.does] ?? 0 : clip ? is(l.part) ? clip.pace : 0 : lit(l.part) ? 1 : 0; l.at += (to - l.at) * (1 - Math.exp(-dt * 6)); l.mesh.material.emissiveIntensity = l.most * (0.03 + 0.97 * l.at); }
+      for (const w of t.leads) w.want = (w.is === "supply" ? lit(w.from ?? w.part) && lit(w.to ?? w.part) : is(w.from ?? w.part) && is(w.to ?? w.part) && is(w.part)) && !(out.size && mine && !out.has(w.part)) ? drawnLoad(t, w) : here[0]?.h === held && held?.part.id === w.part && hands.does ? FED[hands.does] ?? 0 : frontOf(w.part)?.carries && w.is !== "data" ? Math.min(2, 0.3 + (frontOf(w.part).does?.current ?? 0) * 2.6) : 0; flow(t.leads, dt); moving ||= t.leads.some((w) => w.u.on.value > 0.01);
     }
     if (shining) { shining.mesh.geometry.boundingBox ?? shining.mesh.geometry.computeBoundingBox(); shining.mesh.geometry.boundingBox.getCenter(ember.position).applyMatrix4(shining.mesh.matrixWorld); ember.position.y -= 0.12; ember.distance = whole.max.y * 1.7; ember.intensity = 0.6 * shining.at * room.shaded; }
     if (works && held?.t !== works.t) room.follow(works.node.getWorldPosition(ember.up.clone()).add(works.off));
@@ -289,7 +290,8 @@ export async function show(el, { things, tell = () => {}, onPick = () => {}, sti
     /** How far the whole is together, 0 to 1, by hand. */
     together(k) { if (!made) return; made.to = null; made.k = Math.min(1, Math.max(0, k)); room.wake(); },
     view: (name) => room.fly(see(VIEWS[name])),
-    /** ``volts``: turned to, null for what the supply gives; ``slow``: how fast the clock runs, 1 as it is. */
+    /** ``does``: what HS says a part without a motion does at the volts turned to (runs, holds, beyond, off, may die), null where nobody turns.
+     * ``volts``: turned to, null for what the supply gives; ``slow``: how fast the clock runs, 1 as it is. */
     handle(how) { Object.assign(hands, how); room.wake(); },
     /** ``list``: [{id, key, part, by}], contacts whose places are told with every picture. */
     mark(list) { marks = list; },
