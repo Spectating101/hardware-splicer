@@ -63,12 +63,12 @@ const glowTex = (() => { const n = 128, h = T.DataUtils.toHalfFloat, a = new Uin
 const LAMPS = `float lamp(vec3 r, vec3 d, vec3 u, vec2 s){ float f=dot(r,d); if(f<=0.) return 0.; vec3 p=r/f-d; vec3 v=cross(d,u); vec2 q=abs(vec2(dot(p,v),dot(p,u))); vec2 e=smoothstep(s+.05,s-.05,q); return e.x*e.y; }
   vec3 lamps(vec3 r){ return vec3(1.)*lamp(r,normalize(vec3(-.36,.86,.36)),normalize(vec3(.3,.1,-.9)),vec2(.62,.12))*1.5 + vec3(.72,.85,1.)*lamp(r,normalize(vec3(-.9,.2,-.4)),vec3(0.,1.,0.),vec2(.1,.55))*1.3 + vec3(1.,.86,.7)*lamp(r,normalize(vec3(.95,.22,.2)),vec3(0.,1.,0.),vec2(.07,.5))*1.2 + vec3(.7,.82,1.)*lamp(r,normalize(vec3(0.,.32,-.95)),vec3(0.,1.,0.),vec2(.8,.05))*1.4; }`;
 const lampsOf = soft ? 'vec3 lamps(vec3 r){ return vec3(smoothstep(.9,.97,dot(r,vec3(-.36,.86,.36)))*1.1); }' : LAMPS;
-function glass({ tint = 0x9fc4ff, base = .03, rim = .55, power = 2.6 } = {}) {
+function glass({ tint = 0x9fc4ff, base = .03, rim = .55, power = 2.6, shine = 1 } = {}) {
   return new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { uBase: { value: base }, uRim: { value: rim }, uTint: { value: new T.Color(tint) }, uDim: dim },
     vertexShader: 'varying vec3 vN,vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=mat3(modelMatrix)*normal; gl_Position=projectionMatrix*viewMatrix*w; }',
     fragmentShader: `varying vec3 vN,vW; uniform float uBase,uRim,uDim; uniform vec3 uTint; ${lampsOf}
       void main(){ vec3 V=normalize(vW-cameraPosition), n=normalize(vN); if(dot(n,V)>0.) n=-n; vec3 r=reflect(V,n); float c=1.+dot(n,V), fr=pow(c,${power.toFixed(1)}), f=.05+.95*pow(c,4.);
-        vec3 L=lamps(r);
+        vec3 L=lamps(r)*${shine.toFixed(2)};
         float a=clamp(uBase+fr*uRim+max(L.r,L.b)*(f*.9+.05),0.,.9); vec3 col=uTint*(.10+fr*.6)*(.25+.75*uDim)+L*(.35+f)*uDim; gl_FragColor=vec4(col,a*(.35+.65*uDim)); }` });
 }
 /** Thick clear plastic that bends what lies behind it: the picture behind is taken once a frame and looked up a little to the side, blue further than red. */
@@ -99,19 +99,20 @@ const tube = (pts, r, mat, seg = 80) => { const m = new T.Mesh(new T.TubeGeometr
 const sprite = (color, size, k = 1) => { const s = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: color.clone().multiplyScalar(k), blending: T.AdditiveBlending, depthWrite: false, transparent: true })); s.scale.setScalar(size); s.renderOrder = 7; s.userData.c = color.clone(); return s; };
 
 // ---------------------------------------------------------------- what the show is doing now
-const S = { fold: 0, spread: 1, probe: 0, conv: 0, pack: 1, flare: 0, cam: 0, camOn: 0, solid: 0, calm: 0, hush: 0 };
+const S = { wake0: 0, wake1: 0, plug: 1, fold: 1, spread: 0, probe: 0, conv: 0, pack: 1, flare: 0, cam: 0, camOn: 0, solid: 0, calm: 0, hush: 0 };
 const tweens = [];
 const to = (k, v, d = 1, delay = 0) => { for (let i = tweens.length; i--;) if (tweens[i].k === k && !delay) tweens.splice(i, 1); tweens.push({ k, v, d, t: -delay }); };
 const deck = new T.Group(); scene.add(deck);
 const low = new T.Group(), top = new T.Group(); deck.add(low, top);
 const half = [low, top], at = (i, x, y, z) => i ? V(-x, y, -z) : V(x, y, z);
-const pulls = []; // parts that move apart: {g, y}
+const pulls = []; /* {g, y, off} */ // parts that move apart: {g, y}
 const layer = (i, y, ...ms) => { const g = new T.Group(); g.add(...ms); half[i].add(g); pulls.push({ g, y }); return g; };
 
 // ---------------------------------------------------------------- the two phones, out of HS's model
 const parts = {}; // name without its half -> [lower, upper]
 const OWN = /^(Phone frame|Front glass|Back glass|Brass tube|Plastic ends|Friction shaft|Brass pin)/, HIDE = /Film on|Back-glass glue|Steel plate of the cover|Graphite sheet|Screen,|Heat-spreading|Main board cover|Middle plate|Brass foil/;
-const Y = [[/Front glass|Front camera/, 2.4], [/Back glass|Plug in the camera/, -1.9], [/NFC|Screws of the cover|Flash board|Lower loudspeaker|SIM board|Long flat|Screws of the lower/, -1.0], [/Metal lid/, -.55], [/Battery|Pull strips/, 0], [/frame|Volume|Power key|Aerial contacts/, 0]];
+const LIFT = .8; // how far the pack floats up when the deck is pulled apart
+const Y = [[/Front glass|Front camera/, 2.4], [/Back glass|Plug in the camera/, -1.9], [/NFC|Screws of the cover|Flash board|Lower loudspeaker|SIM board|Long flat|Screws of the lower/, -1.0], [/Metal lid/, -.55], [/^Battery|Pull strips/, LIFT], [/frame|Volume|Power key|Aerial contacts/, 0]];
 const facing = [{ value: 0 }, { value: 0 }]; // 1 when we look at a half through its screen
 const boardMats = [[], []];
 const WHITE = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); WHITE.colorSpace = T.SRGBColorSpace; WHITE.needsUpdate = true;
@@ -123,9 +124,9 @@ async function phones() {
     const name = node.name.replace(/_/g, ' '), i = /upper|spine, outer|Plastic ends/.test(name) ? 1 : 0, base = name.replace(/, (upper|lower)$/, '');
     node.matrix.copy(node.matrixWorld).premultiply(i ? S100.clone().multiply(flat) : S100); node.matrixAutoUpdate = false;
     if (/Aerial cable/.test(name)) { const q = [[4.85, -.45, 1.42], [4.3, -.5, .85], [3.2, -.4, .62], [0, -.38, .62], [-4.6, -.38, .62], [-5.4, -.42, .85], [-5.85, -.45, 1.4]].map((a) => at(i, ...a)), m = new T.Mesh(new T.TubeGeometry(curve(q), 70, .045, 8), new T.MeshStandardMaterial({ color: 0xe8e6de, roughness: .5 })); layer(i, 0, m); continue; }
-    const y = (Y.find(([r]) => r.test(name)) ?? [0, 0])[1]; layer(i, y, node); (parts[base] ??= [])[i] = node;
+    const y = (Y.find(([r]) => r.test(name)) ?? [0, 0])[1]; layer(i, y, node); (parts[base] ??= [])[i] = node; if (/^Vibration motor|^Plug in the camera/.test(name)) pulls.at(-1).what = [base, i];
     node.traverse((m) => { if (!m.isMesh) return; m.castShadow = !HIDE.test(name); m.receiveShadow = false;
-      m.userData.solid = m.material; const mn = m.material.name;
+      m.userData.solid = m.material; m.userData.of = name; const mn = m.material.name;
       if (/^Screen,/.test(name)) m.userData.solid = new T.MeshStandardMaterial({ color: 0x050608, roughness: .1 });
       if (/^(Brass tube|Plastic ends|Friction|Brass pin)/.test(name)) m.userData.never = true;
       if (HIDE.test(name) || OWN.test(name)) m.userData.hide = true;
@@ -134,14 +135,14 @@ async function phones() {
       else if (/Back glass|Plug in/.test(name)) m.userData.clear = G.back;
             else { const o = m.material, id = [o.uuid, i, /Main board|Lower board/.test(name), /^Battery,/.test(name), /SIM board/.test(name)].join(); if (made[id]) { m.userData.clear = made[id]; return; } const c = m.userData.clear = made[id] = new T.MeshStandardMaterial({ color: o.color, map: o.map ?? WHITE, roughness: o.roughness, metalness: o.metalness, side: T.DoubleSide, envMapIntensity: 1.3 }); /* one kind of surface for all parts: the card has to learn it once */
         if (/Main board|Lower board/.test(name)) { c.transparent = true; c.side = T.DoubleSide; c.emissive = new T.Color(.02, .07, .16); boardMats[i].push(c); }
-        if (/^Battery,/.test(name)) { c.transparent = true; c.emissive = COL.bat.clone(); c.emissiveIntensity = .05; c.roughness = .85; c.metalness = 0; c.envMapIntensity = .4; c.color.multiplyScalar(1.6); boardMats[i].bat = c; }
+        if (/^Battery,/.test(name)) { c.transparent = true; c.emissive = COL.bat.clone(); c.emissiveIntensity = .05; c.depthWrite = false; c.roughness = .85; c.metalness = 0; c.envMapIntensity = .4; c.color.multiplyScalar(1.6); (boardMats[i].bats ??= []).push(c); }
         if (/chip/.test(mn)) { c.color.multiplyScalar(2.2); c.emissive = new T.Color(.05, .1, .2); }
         if (/tin|steel|nickel|gold|brass/.test(mn)) { c.metalness = 1; c.roughness = .24; c.envMapIntensity = 1.5; if (!i && /SIM board/.test(name)) { c.color.multiplyScalar(.3); c.roughness = .5; } } }
     });
   }
   // for the clear view: parts of one layer with one surface are drawn as one body (262 pieces become a few dozen)
   for (const i of [0, 1]) half[i].updateMatrixWorld(true);
-  for (const p of pulls) p.g.traverse((m) => { const c = m.userData.clear; if (!c?.isMeshStandardMaterial || c === anod || m.userData.hide || m.userData.never) return; const key = p.y + c.uuid + (half[0] === p.g.parent); if (!sets.has(key)) sets.set(key, { i: half[0] === p.g.parent ? 0 : 1, y: p.y, c, list: [] }); sets.get(key).list.push(m); });
+  for (const p of pulls) p.g.traverse((m) => { const c = m.userData.clear; if (!c?.isMeshStandardMaterial || c === anod || m.userData.hide || m.userData.never) return; if (/^Vibration motor/.test(m.userData.of)) return; const key = p.y + c.uuid + (half[0] === p.g.parent); if (!sets.has(key)) sets.set(key, { i: half[0] === p.g.parent ? 0 : 1, y: p.y, c, list: [] }); sets.get(key).list.push(m); });
   for (const { i, y, c, list } of sets.values()) { const gs = list.map((m) => { const g = new T.BufferGeometry(), q = m.geometry, M = new T.Matrix4(); for (let o = m; o !== half[i]; o = o.parent) { o.updateMatrix && o.matrixAutoUpdate && o.updateMatrix(); M.premultiply(o.matrix); }
       const n = q.attributes.position.count, P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2), v = V(0, 0, 0), nm = new T.Matrix3().getNormalMatrix(M); for (let k = 0; k < n; k++) { v.fromBufferAttribute(q.attributes.position, k).applyMatrix4(M).toArray(P, k * 3); v.fromBufferAttribute(q.attributes.normal, k).applyMatrix3(nm).normalize().toArray(N, k * 3); if (q.attributes.uv) { U[k * 2] = q.attributes.uv.getX(k); U[k * 2 + 1] = q.attributes.uv.getY(k); } }
       g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('uv', new T.BufferAttribute(U, 2)); g.setIndex(q.index ? Array.from(q.index.array) : [...Array(n).keys()]); m.userData.joined = true; return g; });
@@ -150,17 +151,17 @@ async function phones() {
 const joined = [];
 function casing(solid) { for (const h of half) h.traverse((m) => { if (m.userData.solid) { m.material = solid || !m.userData.clear ? m.userData.solid : m.userData.clear; m.visible = !m.userData.never && (solid || (!m.userData.hide && !m.userData.joined)); } }); edges.forEach((e) => { e.visible = !solid; }); joined.forEach((e) => { e.visible = !solid; }); insides.forEach((e) => { e.visible = !solid; }); }
 const edges = [], insides = [];
-const anod = new T.MeshStandardMaterial({ color: 0xd3d9e4, metalness: 1, roughness: .17, envMapIntensity: 2.1 });
+const anod = new T.MeshStandardMaterial({ color: 0x8f96a3, metalness: 1, roughness: .22, envMapIntensity: 1.0 });
 /** One half's clear body: a thick rounded wall, a polished anodised rail above and below, and two panes. */
 function body(i, a, b) {
-  const G2 = (g, m, o) => { const q = new T.Mesh(g, m); q.renderOrder = o; edges.push(q); return q; }, wall = thick({ rim: .34, bend: .8 }), face = glass({ base: .012, rim: .3, power: 3 }), lip = glass({ base: .1, rim: .9, power: 1.3 });
+  const front = (g, m, o) => { const q = G2(g, m, o); fronts.push(q); return q; }, G2 = (g, m, o) => { const q = new T.Mesh(g, m); q.renderOrder = o; edges.push(q); return q; }, wall = thick({ rim: .34, bend: .8 }), face = glass({ base: .012, rim: .3, power: 3, shine: .28 }), lip = glass({ base: .1, rim: .9, power: 1.3 });
   layer(i, 0, G2(around(8.02, a + .01, b - .01, .96, -.3625, section(.24, .42, .1, 9)), wall, 5), G2(around(8.045, a - .015, b + .015, .985, -.085, section(.15, .15, .05, 8)), anod, 0), G2(around(8.045, a - .015, b + .015, .985, -.64, section(.15, .15, .05, 8)), anod, 0));
-  layer(i, 2.4, G2(pane(7.9, a + .12, b - .12, .86, -.02), face, 5), G2(around(7.92, a + .1, b - .1, .88, -.04, section(.07, .07, .033, 6)), lip, 5));
+  layer(i, 2.4, front(pane(7.9, a + .12, b - .12, .86, -.02), face, 5), G2(around(7.92, a + .1, b - .1, .88, -.04, section(.07, .07, .033, 6)), lip, 5));
   layer(i, -1.9, G2(pane(7.9, a + .12, b - .12, .86, -.705), face, 4), G2(around(7.92, a + .1, b - .1, .88, -.69, section(.07, .07, .033, 6)), lip, 4));
 }
 /** The spine: two brass tubes and plastic ends in black, with the shafts showing in the gaps. */
 function spine() {
-  const blk = new T.MeshStandardMaterial({ color: 0xaab2bf, metalness: 1, roughness: .26, envMapIntensity: 1.9 }), br = metal(0xe0a848, .2), st = metal(0xcfd5de, .18);
+  const blk = new T.MeshStandardMaterial({ color: 0x8b919c, metalness: 1, roughness: .27, envMapIntensity: 1.25 }), br = metal(0xe0a848, .2), st = metal(0xcfd5de, .18);
   low.add(new T.Mesh(bar(-2.085, 2.085, .25), blk), new T.Mesh(bar(-2.85, 2.85, .19), st)); for (const s of [-1, 1]) { const o = [s * 2.115, s * 3.2].sort((p, q) => p - q), e = [s * 3.22, s * 7.1].sort((p, q) => p - q); top.add(new T.Mesh(bar(...o, .25), blk), new T.Mesh(bar(...e, .25), blk)); for (const [h, x] of [[low, s * 1.7], [top, s * 2.6]]) { const p = new T.Mesh(bar(-.258, .258, .095, .03, 32), br); p.rotation.z = Math.PI / 2; p.position.x = x; h.add(p); } }
 }
 
@@ -181,7 +182,7 @@ function cell(i) {
   // the uv is laid so that x runs towards the plug in either half
   const g = new T.PlaneGeometry(8.67, 6.36), a = new T.Mesh(g, m), b = new T.Mesh(g, m); a.rotation.x = -Math.PI / 2; a.position.copy(at(i, -1.09, -.185, 4.07)); if (i) a.rotation.z = Math.PI;
   b.rotation.x = Math.PI / 2; b.position.copy(at(i, -1.09, -.625, 4.07)); b.scale.y = -1; if (i) { b.rotation.z = Math.PI; } b.material = m; a.renderOrder = b.renderOrder = 3; m.side = T.DoubleSide; b.visible = false;
-  const light = new T.PointLight(0xff8a30, 6, 14, 1.6); light.position.copy(at(i, -1, -2.6, 4.1)); cellMats[i] = { m, light, b }; { const pk = new T.Mesh(g, new T.MeshBasicMaterial({ map: pack(i, F), transparent: true, depthWrite: false })); pk.rotation.copy(a.rotation); pk.position.copy(a.position); pk.position.y += .004; pk.renderOrder = 4; insides.push(layer(i, 0, a, pk)); cellMats[i].pack = pk; } layer(i, 0, light);
+  const light = new T.PointLight(0xff8a30, 6, 14, 1.6); light.position.copy(at(i, -1, -2.6, 4.1)); cellMats[i] = { m, light, b }; { const pk = new T.Mesh(g, new T.MeshBasicMaterial({ map: pack(i, F), transparent: true, depthWrite: false })); pk.rotation.copy(a.rotation); pk.position.copy(a.position); pk.position.y += .004; pk.renderOrder = 4; insides.push(layer(i, LIFT, a, pk)); cellMats[i].pack = pk; } layer(i, 0, light);
 }
 
 // ---------------------------------------------------------------- the ways inside a phone (which way they lie on the board is assumed)
@@ -193,9 +194,10 @@ function inner(i) {
   for (const [a, b] of [[[5.32, y, 4.6], [5.27, y, 3.8]], [[6.2, y, 4.2], [5.12, y, 2.32]], [[4.8, y, 4.7], [4.38, y, 3.8]], [[4.9, y, 5.5], [4.53, y, 5.6]]]) add('power', [p(5.29, y, 5.19), p(...a), p(...b)], .045, power());
   add('charge', [p(-7.5, -.33, 4.1), p(-6.4, -.3, 4.4), p(-5.6, -.15, 4.9), p(-2, -.14, 5.05), p(1.6, -.14, 5.05), p(3.3, -.16, 5.2), p(4.1, -.24, 6.0), p(4.52, -.27, 6.34)], .075, flowMat(COL.chg, { n: 5, speed: .9, base: .34, tail: 5 }));
   add('charge', [p(4.52, -.27, 6.34), p(3.9, -.5, 6.35), p(3.2, -.52, 6.25), p(2.3, -.46, 6.2)], .06, flowMat(COL.chg, { n: 1.4, speed: .9, base: .4, tail: 4 }));
+  w.span = [[w.main[0], [p(2.75, -.46, 5.95), p(3.2, -.5, 5.95), p(3.86, -.44, 5.9), p(4.6, y, 5.6), p(5.29, y, 5.19)], [1, 1, 0, 0, 0], .085], [w.charge[1], [p(4.52, -.27, 6.34), p(3.9, -.5, 6.35), p(3.2, -.52, 6.25), p(2.3, -.46, 6.2)], [0, 0, 1, 1], .06]];
   w.dataPts = [p(-5.4, -.2, 2.1), p(-4.6, -.13, 2.4), p(-2, -.12, 2.95), p(1, -.12, 2.95), p(3.4, -.14, 3.1), p(4.4, -.24, 3.6), p(5.27, -.26, 3.8), p(5.0, -.26, 3.5), p(4.4, -.27, 3.79)];
   add('data', w.dataPts, .05, flowMat(COL.data, { n: 1, speed: 0, base: .22, tail: 60 }));
-  w.hot = {}; for (const [k, x, z, c, s] of [['cpu', 5.27, 3.8, COL.data, 2.6], ['wifi', 4.38, 3.79, COL.data, 1.7], ['pmic', 5.29, 5.19, COL.bat, 1.5], ['chg', 4.52, 6.34, COL.chg, 1.3], ['plug', 3.86, 5.9, COL.bat, 1.3], ['usb', -7.5, 4.1, COL.chg, 1.3]]) { const q = sprite(c, s); q.position.copy(p(x, -.3, z)); w.hot[k] = q; insides.push(layer(i, 0, q)); }
+  w.hot = {}; for (const [k, x, z, c, s] of [['cpu', 5.27, 3.8, COL.data, 2.6], ['wifi', 4.38, 3.79, COL.data, 1.7], ['pmic', 5.29, 5.19, COL.bat, 1.5], ['chg', 4.52, 6.34, COL.chg, 1.3], ['plug', 3.86, 5.9, COL.bat, 1.3], ['usb', -7.5, 4.1, COL.chg, 1.3], ['motor', 5.66, 1.1, COL.calm, 1.6]]) { const q = sprite(c, s); q.position.copy(p(x, -.3, z)); w.hot[k] = q; insides.push(layer(i, 0, q)); }
 }
 
 // ---------------------------------------------------------------- screens
@@ -233,7 +235,7 @@ const DUR = [.22, .5, .3, .36, .24], SUM = DUR.reduce((a, b) => a + b);
 const phase = (t) => { for (let k = 0; k < 5; k++) { if (t < DUR[k]) return k + t / DUR[k]; t -= DUR[k]; } return 5; };
 function press(ch, own) {
   const [x, z, w, h] = keyAt(ch), l = lit.reduce((a, b) => a.t < b.t ? a : b); l.t = 1; l.position.set(x, .004, z + 4.1); l.scale.set(w * 1.28, h * 1.2, 1);
-  sound.key(ch); if (packets.length >= N || S.fold > .3) return; const c = term.cursor(), ahead = packets.filter((p) => p.ch !== '\n').length;
+  hum = 1; sound.key(ch); if (packets.length >= N || S.fold > .3) return; const c = term.cursor(), ahead = packets.filter((p) => p.ch !== '\n').length;
   packets.push({ ch, t: 0, key: V(x, 0, z + 4.1), end: V(c[0] + ahead * .245, 0, c[1] - 4.1), own });
 }
 function land(p) { if (p.ch === '\n') { const l = term.enter(); run(l, p.own); } else term.type(p.ch); }
@@ -241,7 +243,7 @@ function land(p) { if (p.ch === '\n') { const l = term.enter(); run(l, p.own); }
 // ---------------------------------------------------------------- 12 V: adapter, HS's converter, two leads
 const rig = new T.Group(); scene.add(rig); const R = {};
 const CONTACT = V(3.86, -.47, 5.9), CONV = V(6.4, -2.5, 10.4), ADA = V(12.4, FLOOR + 1.05, 7.6);
-function words(lines, w, h, px, color = '#e9edf4', align = 'center') { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = color; lines.forEach((l, k) => { g.font = `600 ${l[1] ?? px}px "Inter","DejaVu Sans",sans-serif`; g.fillText(l[0], align === 'center' ? w / 2 : 12, h * (k + .5) / lines.length); }); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; }
+function words(lines, w, h, px, color = '#e9edf4', align = 'center') { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = color; lines.forEach((l, k) => { g.font = `600 ${l[1] ?? px}px "Inter","DejaVu Sans",sans-serif`; g.lineJoin = 'round'; g.lineWidth = px * .16; g.strokeStyle = 'rgba(40,8,4,.75)'; g.strokeText(l[0], align === 'center' ? w / 2 : 12, h * (k + .5) / lines.length); g.fillText(l[0], align === 'center' ? w / 2 : 12, h * (k + .5) / lines.length); }); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; }
 function leads() {
   const a = R.ada = new T.Group(); R.v = 12; a.position.copy(ADA); a.rotation.y = -.25;
   const box = new T.Mesh(new RoundedBoxGeometry(4.4, 2.1, 3, 12, .38), thick({ tint: 0xffb3a6, rim: .4, bend: .7, own: .015 })); box.renderOrder = 5; a.add(box); R.adaGlass = box.material;
@@ -282,7 +284,7 @@ function cameras() {
   const lensG = new T.MeshPhysicalMaterial({ color: 0x0a1030, roughness: .04, metalness: .3, clearcoat: 1, iridescence: 1, iridescenceIOR: 1.8, envMapIntensity: 2.5 });
   for (const i of [0, 1]) for (const [x, z, r, n] of [[5.25, 6.25, .56, 0], [5.25, 4.85, .5, 1], [6.75, 5.6, .32, 2]]) {
     const g = new T.Group(), b = new T.Mesh(new RoundedBoxGeometry(r * 2.1, .34, r * 2.1, 6, .08), metal(0x22252b, .45, .6)), c = new T.Mesh(new T.CylinderGeometry(r * .92, r * .98, .28, 72), metal(0x7d8591, .25)), l = new T.Mesh(new T.CylinderGeometry(r * .62, r * .7, .06, 72), lensG), o = new T.Mesh(new T.TorusGeometry(r * .8, .025, 14, 96), metal(0xe9eef7, .15));
-    c.position.y = -.3; l.position.y = -.45; o.position.y = -.44; o.rotation.x = Math.PI / 2; const fx = new T.Mesh(new T.BoxGeometry(.35, .02, 1.1), metal(0xb0602a, .5, .3)); fx.position.set(-r * .6, .1, -.7); g.add(b, c, l, o, fx); const home = at(i, x, -.36, z); g.position.copy(home); g.traverse((m) => { m.castShadow = true; }); half[i].add(g); lenses.push({ g, home, n, i });
+    c.position.y = -.3; l.position.y = -.45; o.position.y = -.44; o.rotation.x = Math.PI / 2; const fx = new T.Mesh(new T.BoxGeometry(.35, .02, 1.1), metal(0xb0602a, .5, .3)); fx.position.set(-r * .6, .1, -.7); g.add(b, c, l, o, fx); const home = at(i, x, -.36, z); g.position.copy(home); const seat = new T.Mesh(new T.TorusGeometry(r * 1.12, .045, 12, 72, Math.PI * 1.82), metal(0xe2b04e, .25)); seat.rotation.x = Math.PI / 2; const sg = new T.Group(); sg.add(seat); sg.position.copy(home).add(V(0, -.2, 0)); half[i].add(sg); g.userData.seat = sg; g.traverse((m) => { m.castShadow = true; }); half[i].add(g); lenses.push({ g, home, n, i });
   }
 }
 
@@ -294,8 +296,8 @@ function cables() {
 }
 let cabFold = -9;
 function cableUpdate() {
-  if (Math.abs(cabFold - S.fold) < 1e-4) return; cabFold = S.fold; const f = FLOOR - deck.position.y + .13;
-  for (const i of [0, 1]) { const a = place(i, at(i, -9.9, -.36, 4.1)), b = place(i, at(i, -11.6, -.36, 4.1)), s = i ? 1 : -1; const far = i ? [V(14.2, f + 1.6, b.z + 1.2), V(17.4, f, b.z + 2.6), V(23, f, b.z + 2.6), V(44, f, b.z - 6)] : [V(-14.6, f + .6, 4.6), V(-18, f, 5.4), V(-25, f, 5), V(-42, f, -4)]; const pts = [a, b, ...far];  setTube(cab[i].flow, pts, .085, 150); setTube(cab[i].skin, pts, .17, 150); }
+  if (Math.abs(cabFold - S.fold - 9 * S.spread) < 1e-4) return; cabFold = S.fold + 9 * S.spread; const f = FLOOR - deck.position.y + .13;
+  for (const i of [0, 1]) { const a = place(i, at(i, -9.9, -.36, 4.1)), b = place(i, at(i, -11.6, -.36, 4.1)), s = i ? 1 : -1; const far = i ? [V(14.2, f + 1.6 + .8 * S.spread, b.z + 1.2), V(17.4, f, b.z + 2.6), V(23, f, b.z + 2.6), V(44, f, b.z - 6)] : [V(-14.6, f + .6 + 1.3 * S.spread, 4.6), V(-18, f, 5.4), V(-25, f, 5), V(-42, f, -4)]; const pts = [a, b, ...far];  setTube(cab[i].flow, pts, .085, 150); setTube(cab[i].skin, pts, .17, 150); }
 }
 
 // ---------------------------------------------------------------- what the terminal answers, and what it sets going
@@ -304,12 +306,12 @@ const REST = F.pack_v; // V, printed on the pack; how full a real pack is nobody
 let auto = true, held = false, script = null;
 const Co = F.contact;
 const CMD = {
-  help: () => term.say(w('ls  ping  power  shut  open'), w('cameras  12v, or any volts')),
+  help: () => term.say(w('ls  ping  power  shut  open'), w('cameras  apart  12v, any volts')),
   ls: () => term.say(w('DESIGN.md  GUIDE.md  pictures'), w('spec  src')),
   ping: () => { wave(true); after(.5, () => { wave(); term.say([['b', 'upper half answers by Wi-Fi']], d('no wire. time: not measured')); }); },
   power: () => term.say([['o', 'battery  '], ['w', `${REST} V  `], ['g', 'fits']], d(`boards take ${Co.from_v} to ${Co.limit_v} V`), [['g', `${F.charge_v} V`], ['w', ' into each half to charge']]),
   shut: () => { term.say(w(`${F.shut_mm} mm shut`)); scenes.shut(auto); },
-  open: () => { term.say(w('open, 125 degrees')); scenes.open(); }, cameras: () => scenes.cams(),
+  open: () => { term.say(w('open, 125 degrees')); scenes.open(); }, apart: () => { term.say(w('glass, screen, battery, board,'), w('back')); scenes.apart(auto); }, cameras: () => scenes.cams(),
 };
 /** Any voltage: HS is asked about just this one, now. */
 function volts(k) { const m = k.match(/^(\d+(?:\.\d+)?)\s*v(olts?)?$/); if (!m) return null; const v = +m[1]; return () => F.offers[v] ? scenes.volts(v) : F.ask(v).then((x) => { if (gone) return; F.offers[v] = x; const was = fly.force; release(); fly.force = true; scenes.volts(v); fly.force = was; }, () => gone || term.say(d(`HS gave no answer for ${v} V`))); }
@@ -319,7 +321,7 @@ function run(l, own) { const k = l.toLowerCase(); if (!k) return; const f = CMD[
 const later = []; const after = (t, f) => later.push({ t, f });
 const scenes = {
   now: null,
-  clear() { later.length = 0; scenes.now = null; for (const [k, v, dd] of [['probe', 0, .9], ['conv', 0, .5], ['flare', 0, .3], ['calm', 0, .4], ['pack', 1, .9], ['cam', 0, .5], ['camOn', 0, .3], ['hush', 0, .5], ['fold', 0, 1.6]]) { for (let i = tweens.length; i--;) if (tweens[i].k === k) tweens.splice(i, 1); if (Math.abs(S[k] - v) > .001) to(k, v, dd); } sound.buzz(false); },
+  clear() { later.length = 0; scenes.now = null; for (const [k, v, dd] of [['probe', 0, .9], ['conv', 0, .5], ['flare', 0, .3], ['calm', 0, .4], ['pack', 1, .9], ['cam', 0, .5], ['camOn', 0, .3], ['plug', 1, .6], ['hush', 0, .5], ['fold', 0, 1.6], ['spread', 0, 1]]) { for (let i = tweens.length; i--;) if (tweens[i].k === k) tweens.splice(i, 1); if (Math.abs(S[k] - v) > .001) to(k, v, dd); } sound.buzz(false); },
   v12() { scenes.volts(12); },
   /** A supply of v volts is brought to the battery contacts; what happens there is what HS answered for just these volts. */
   volts(v) {
@@ -335,25 +337,28 @@ const scenes = {
       after(4.5, () => { to('conv', 1, .75); }); after(5.2, () => { to('flare', 0, .35); to('calm', 1, .5); to('hush', 0, 1.1); sound.buzz(false); sound.click(); term.say([['w', 'converter between: '], ['o', `${F.converter_v.toFixed(1)} V`]], [['g', 'FITS'], ['w', ' by voltage, not tried yet']]); });
     }
     after(W, () => { scenes.clear(); fly('whole', 2.2); }); },
-  cams() { scenes.clear(); scenes.now = 'cams'; fly('back', 1.9); S.cam = 0; to('camOn', 1, .5, .3); to('cam', 1, 1.8, 1.7); after(1.8, () => sound.click()); after(.5, () => term.say(w('three rear cameras come out'), d('does it start without them?'), d('not known yet: step 1')));
+  cams() { scenes.clear(); scenes.now = 'cams'; fly('back', 1.9); S.cam = 0; to('plug', 0, .7, .1); to('camOn', 1, .5, .6); to('cam', 1, 1.8, 1.7); to('plug', 1, .9, 3.3); after(4.1, () => sound.click()); after(1.8, () => sound.click()); after(.5, () => term.say(w('three rear cameras come out'), d('does it start without them?'), d('not known yet: step 1')));
     after(auto ? 5.2 : 10, () => { scenes.clear(); fly('whole', 2.2); }); },
+  /** Glass, screen, pack, board and back float apart; their ways stay alight. */
+  apart(back) { scenes.clear(); scenes.now = 'apart'; fly('apart', 1.8); to('spread', 1.15, 1.9); sound.click(); if (back) after(5.2, () => { to('spread', 0, 1.5); after(1.5, () => sound.click()); fly('whole', 1.8); scenes.now = null; }); },
   shut(reopen) { scenes.clear(); scenes.now = 'shut'; fly('shut', 1.8); to('fold', 1, 2.0); sound.hinge(2.0); if (reopen) after(4.0, () => { scenes.open(); }); },
   open() { scenes.clear(); to('fold', 0, 1.9); sound.hinge(1.9); fly('whole', 2.2); },
 };
 /** The show by itself: every scene is started by a word typed on the lower half. */
-function* show() { yield* say('ls', .25); yield .7; yield* say('ping', .2); yield 1.5; for (;;) { yield* say('12v', .2); yield 9.6; yield* say('cameras', .1); yield 6.4; yield* say('shut', .1); yield 6.6; yield* say('power', .3); yield 2.4; yield* say('ping', .2); yield 1.8; } }
+function* show(first) { yield* say('ls', first ? 2.5 : .25); yield .7; yield* say('ping', .2); yield 1.5; for (;;) { yield* say('12v', .2); yield 9.6; yield* say('apart', .1); yield 7.6; yield* say('cameras', .1); yield 6.4; yield* say('shut', .1); yield 6.6; yield* say('power', .3); yield 2.4; yield* say('ping', .2); yield 1.8; } }
 function* say(word, pre) { yield pre; for (const ch of word) { press(ch); yield .11 + .07 * ((ch.charCodeAt(0) * 7) % 5) / 5; } yield .18; press('\n'); yield SUM; }
-let director = show(), wait = .15;
+let director = show(true), wait = 0;
 
 // ---------------------------------------------------------------- camera
 const VIEW = { // target, distance, azimuth (0 = from the typist), height angle
-  whole: [[0, .75, .7], 33, -.42, .47], front: [[0, .9, .8], 33, 0, .62], back: [[0, 1.1, -1.6], 30, Math.PI + .42, .2], side: [[0, 1.0, 2], 30, 1.3, .13], shut: [[1.2, -.9, 4], 25, .36, .16], top: [[0, 0, 1.4], 36, 0, 1.45], rig: [[3.4, -.55, 4.4], 27, .15, .25], near: [[4, 1, 2], 17, .3, .55] };
-const ctl = new OrbitControls(cam, canvas); ctl.enableDamping = true; ctl.dampingFactor = .08; ctl.enablePan = false; ctl.minDistance = 8; ctl.maxDistance = 130; ctl.maxPolarAngle = 1.62;
-let flight = null, view = 'whole', grabbed = false; const pose = { t: V(0, .75, .7), r: 33, a: -.42, e: .47 };
+  whole: [[0, .75, .7], 33, -.42, .47], front: [[0, .9, .8], 33, 0, .62], back: [[0, 1.1, -1.6], 30, Math.PI + .42, .2], side: [[0, 1.0, 2], 30, 1.3, .13], shut: [[1.2, -.9, 4], 25, .36, .16], top: [[0, 0, 1.4], 36, 0, 1.45], apart: [[0, 2.7, .4], 33, -.5, .3], rig: [[3.4, -.55, 4.4], 27, .15, .25], near: [[4, 1, 2], 17, .3, .55] };
+const ctl = new OrbitControls(cam, canvas); ctl.enableDamping = true; ctl.dampingFactor = .08; ctl.enablePan = false; ctl.enableZoom = matchMedia('(pointer: coarse)').matches;
+canvas.addEventListener('wheel', (e) => { e.preventDefault(); const u = e.deltaY * (e.deltaMode ? 24 : 1); if (e.ctrlKey || e.metaKey) { const k = Math.exp(u * .004); if (grabbed) cam.position.sub(ctl.target).multiplyScalar(clamp(cam.position.distanceTo(ctl.target) * k, 9, 120) / cam.position.distanceTo(ctl.target)).add(ctl.target); else { flight = null; pose.r = clamp(pose.r * k, 9, 80); } return; } if (S.fold > .3 || (scenes.now && scenes.now !== 'apart')) return; hands(); scenes.now = 'apart'; to('spread', clamp((pulling ?? S.spread) - u * .0016, 0, 1.25), .28); pulling = clamp((pulling ?? S.spread) - u * .0016, 0, 1.25); if (pulling === 0) scenes.now = null; }, { passive: false }); let pulling = null; ctl.minDistance = 8; ctl.maxDistance = 130; ctl.maxPolarAngle = 1.62;
+let flight = null, view = 'whole', grabbed = false; const pose = { t: V(1.2, -.6, 4), r: 25, a: .5, e: .2 };
 function fly(v, dur = 1.6) { const q = VIEW[v]; if (grabbed && auto === false && v !== 'user' && !fly.force) return; view = v; let a = q[2]; while (a - pose.a > Math.PI) a -= Math.PI * 2; while (a - pose.a < -Math.PI) a += Math.PI * 2; flight = { t: 0, d: dur, from: { t: pose.t.clone(), r: pose.r, a: pose.a, e: pose.e }, to: { t: V(...q[0]), r: q[1], a, e: q[3] } }; }
 const FIT = () => cam.aspect > 1.25 ? Math.max(1, 1.62 / cam.aspect) : 1.42 / cam.aspect;
 function camera(dt, real) {
-  wide += ((namesOn ? 1.24 : 1) - wide) * Math.min(1, real * 4); const fit = FIT() * wide;
+  wide += ((namesOn ? 1.24 : 1) + (view === 'apart' ? .06 : .3) * S.spread - wide) * Math.min(1, real * 4); const fit = FIT() * wide;
   if (flight) { flight.t += real; const k = smooth(flight.t / flight.d), f = flight.from, g = flight.to; pose.t.copy(f.t).lerp(g.t, k); pose.r = lerp(f.r, g.r, k); pose.a = lerp(f.a, g.a, k); pose.e = lerp(f.e, g.e, k); if (k >= 1) flight = null; }
   if (!grabbed && !held) { drift += dt; const a = pose.a + .13 * Math.sin(drift * .23), e = pose.e + .025 * Math.sin(drift * .31); ctl.target.copy(pose.t); cam.position.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)).multiplyScalar(pose.r * fit).add(pose.t); cam.lookAt(pose.t); }
   if (grabbed || held) ctl.update();
@@ -387,38 +392,40 @@ function overlay() {
 }
 
 // ---------------------------------------------------------------- one step of everything
-let sound, dust;
+const fronts = []; let over = false, sound, dust, spanAt = 0, hum = 0;
 function step(dt, real = dt) {
   dim.value = 1 - .93 * S.hush;
   time.value += dt;
   for (let k = later.length; k--;) if ((later[k].t -= dt) <= 0) { const [l] = later.splice(k, 1); l.f(); }
-  for (let k = 0; k < tweens.length; k++) { const q = tweens[k]; if ((q.t += dt) < 0) continue; q.f ??= S[q.k]; S[q.k] = lerp(q.f, q.v, smooth(q.t / q.d)); if (q.t >= q.d) { S[q.k] = q.v; tweens.splice(k--, 1); } }
+  for (let k = 0; k < tweens.length; k++) { const q = tweens[k]; if ((q.t += dt) < 0) continue; q.f ??= S[q.k]; S[q.k] = lerp(q.f, q.v, smooth(q.t / q.d)); if (q.t >= q.d) { S[q.k] = q.v; tweens.splice(k--, 1); if (q.k === 'spread') tweensDone?.(); } }
   if (!auto && !grabbed && !paused && (idle += real) > 40 && !scenes.now && S.fold < .01) { auto = true; director = show(); wait = 0; }
   if (auto && director && (wait -= dt) <= 0) { const n = director.next(); wait += n.value ?? 1e9; }
   top.rotation.x = (55 + 125 * S.fold) * Math.PI / 180; top.updateMatrix();
-  deck.updateMatrixWorld();
-  for (const p of pulls) p.g.position.y = p.y * S.spread;
+  deck.position.y = 1.9 * S.spread; deck.updateMatrixWorld(); if (!soft && over !== S.spread > .02) { over = S.spread > .02; for (const m of [keys, keys.pane, keys.tt, ...lit, ...fronts]) m.layers.set(over ? 1 : 0); } // floating screens stand before the frame
+  if (Math.abs(S.spread - spanAt) > 1e-4) { spanAt = S.spread; for (const w_ of ways) for (const [m, pts, k, rad] of w_.span) { m.geometry.dispose(); m.geometry = new T.TubeGeometry(curve(pts.map((q, n) => q.clone().add(V(0, k[n] * LIFT * S.spread, 0)))), 60, rad, 18); } }
+  for (const p of pulls) p.g.position.y = p.y * S.spread + (p.off ?? 0);
   // which side of each half do we see
-  for (const i of [0, 1]) { const n = V(0, 1, 0).applyQuaternion(half[i].getWorldQuaternion(new T.Quaternion())), c = half[i].localToWorld(V(0, 0, i ? -4 : 4)); const f = smooth(n.dot(cam.position.clone().sub(c).normalize()) * 5 + .5); facing[i].value = f; for (const m of boardMats[i]) m.opacity = lerp(.96, .34, f); if (boardMats[i].bat) boardMats[i].bat.opacity = lerp(.96, .5, f) * (i ? 1 : lerp(.06, 1, S.pack)); }
+  for (const i of [0, 1]) { const n = V(0, 1, 0).applyQuaternion(half[i].getWorldQuaternion(new T.Quaternion())), c = half[i].localToWorld(V(0, 0, i ? -4 : 4)); const f = smooth(n.dot(cam.position.clone().sub(c).normalize()) * 5 + .5); facing[i].value = f; for (const m of boardMats[i]) m.opacity = lerp(.96, .34, f); for (const m of boardMats[i].bats ?? []) { m.depthWrite = f < .5; m.opacity = lerp(1, .24, f) * (i ? 1 : lerp(.06, 1, S.pack)); } }
   // batteries, chargers and what the boards get
   for (const i of [0, 1]) {
     const on = i ? 1 : S.pack, c = cellMats[i], chg = 1; c.m.uniforms.uLevel.value = 1.1; c.m.uniforms.uOn.value = on; c.light.intensity = 16 * on * dim.value; c.pack.material.color.setScalar((.25 + .75 * on) * (.25 + .75 * dim.value)); c.pack.material.opacity = .25 + .75 * on;
     const dead = i ? 0 : 1 - S.pack, alive = 1 - dead * (1 - S.calm); ways[i].main[0].material.uniforms.uOn.value = i ? 1 : Math.max(S.pack, S.calm); ways[i].power.forEach((m) => { m.material.uniforms.uOn.value = alive; m.material.uniforms.uC.value.copy(COL.bat); });
     ways[i].charge.forEach((m) => { m.material.uniforms.uOn.value = chg * on; }); cab[i].flow.material.uniforms.uOn.value = Math.max(.12, chg * on); const h = ways[i].hot; h.k ??= { cpu: 0, wifi: 0 }; for (const k of ['cpu', 'wifi']) h.k[k] *= Math.exp(-dt * 5);
-    const set = (s, v) => s.material.color.copy(s.userData.c).multiplyScalar(v); set(h.cpu, .25 * alive + h.k.cpu); set(h.wifi, .2 * alive + h.k.wifi); set(h.pmic, .55 * alive); set(h.plug, .6 * Math.max(on, S.calm)); set(h.chg, .7 * chg * on); set(h.usb, .7 * chg * on); if (i === 0) keys.material.opacity = lerp(.25, 1, alive) * (1 - smooth(S.fold * 3 - 2)) * lerp(.25, 1, dim.value); else { const o = 1 - smooth(S.fold * 3 - 2); term.material.uniforms.uO.value = o; { const u = keys.pane.material.uniforms; u.uA.value = o * term.pane; u.uHead.value += (term.head - u.uHead.value) * Math.min(1, dt * 5); u.uAt.value.x += (term.wide - u.uAt.value.x) * Math.min(1, dt * 5); u.uAt.value.y += (term.tall - u.uAt.value.y) * Math.min(1, dt * 5); } } }
+    const set = (s, v) => s.material.color.copy(s.userData.c).multiplyScalar(v); set(h.cpu, .25 * alive + h.k.cpu); set(h.wifi, .2 * alive + h.k.wifi); set(h.pmic, .55 * alive); set(h.plug, .6 * Math.max(on, S.calm)); set(h.chg, .7 * chg * on); set(h.usb, .7 * chg * on); const wk = (x) => smooth(x * 1.5 - .5) * (.75 + .25 * Math.sin(x * 40) * (1 - x)); if (i === 0) keys.material.opacity = wk(S.wake0) * lerp(.25, 1, alive) * (1 - smooth(S.fold * 3 - 2)) * lerp(.25, 1, dim.value); else { const o = (1 - smooth(S.fold * 3 - 2)) * wk(S.wake1); term.material.uniforms.uO.value = o; { const u = keys.pane.material.uniforms; u.uA.value = o * term.pane; u.uHead.value += (term.head - u.uHead.value) * Math.min(1, dt * 5); u.uAt.value.x += (term.wide - u.uAt.value.x) * Math.min(1, dt * 5); u.uAt.value.y += (term.tall - u.uAt.value.y) * Math.min(1, dt * 5); } } }
   // letters on their way
   const pa = dots.geometry.attributes.position, aa = dots.geometry.attributes.a; aa.array.fill(0);
-  for (let k = packets.length; k--;) { const p = packets[k], u0 = phase(p.t); p.t += dt; const u = phase(p.t); if (u0 < 1.85 && u >= 1.85) ways[0].hot.k.cpu = .8; if (u0 < 2 && u >= 2) { ways[0].hot.k.wifi = .9; wave(); } if (u0 < 3 && u >= 3) { ways[1].hot.k.wifi = .9; ways[1].hot.k.cpu = .8; } if (p.t >= SUM) { packets.splice(k, 1); land(p); } }
+  for (let k = 0; k < packets.length; k++) { const p = packets[k], u0 = phase(p.t); p.t += dt; const u = phase(p.t); if (u0 < 1.85 && u >= 1.85) ways[0].hot.k.cpu = .8; if (u0 < 2 && u >= 2) { ways[0].hot.k.wifi = .9; wave(); } if (u0 < 3 && u >= 3) { ways[1].hot.k.wifi = .9; ways[1].hot.k.cpu = .8; } if (p.t >= SUM) { packets.splice(k--, 1); land(p); } }
   packets.forEach((p, k) => { for (let j = 0; j < TR; j++) { const t = p.t - j * .0085; if (t < 0) break; const q = where(p, phase(t)); pa.setXYZ(k * TR + j, q.x, q.y, q.z); aa.array[k * TR + j] = 1 - j / TR; } }); pa.needsUpdate = aa.needsUpdate = true;
   for (const m of shells) if (m.t < 1) { m.t += dt / .85; const v = dir.copy(m.to).sub(m.from), L = v.length(); m.position.copy(m.from); m.quaternion.setFromUnitVectors(up, v.normalize()); m.scale.setScalar(.4 + L * 1.02 * m.t); m.material.uniforms.uA.value = Math.min(1, m.t * 8) * (1 - m.t) ** 1.2 * 1.1; if (m.t >= 1) m.visible = false; }
   for (const l of lit) { l.t = Math.max(0, l.t - dt * 2.6); l.material.color.setRGB(.35, .75, 1.5).multiplyScalar(l.t * l.t * 1.5); l.visible = l.t > 0; }
-  for (const l of lenses) { const k = clamp(S.cam * 1.35 - l.n * .13, 0, 1), e = smooth(k); l.g.visible = S.camOn > .01; l.g.scale.setScalar(Math.max(.001, smooth(S.camOn))); l.g.position.copy(l.home).add(V(0, -e * (3.4 - l.n * .5), 0)); l.g.rotation.y = e * .5; }
-  for (const n of parts['Plug in the camera hole'] ?? []) if (n) n.visible = S.camOn < .5 || S.cam > .92;
+  for (const l of lenses) { const sg = l.g.userData.seat, u = clamp(S.cam * 3.2 - l.n * .25, 0, 1); sg.visible = S.camOn > .01 && S.cam < .995; sg.scale.setScalar(Math.max(.001, smooth(S.camOn) * (1 + .12 * smooth(u)))); sg.rotation.y = -smooth(u) * 2.6; sg.position.copy(l.home).add(V(0, -.2 - smooth(u) * .35 - smooth(S.cam * 1.6 - .5) * 1.2, 0)); const k = clamp(S.cam * 1.35 - l.n * .13, 0, 1), e = smooth(k); l.g.visible = S.camOn > .01; l.g.scale.setScalar(Math.max(.001, smooth(S.camOn))); l.g.position.copy(l.home).add(V(0, -e * (3.4 - l.n * .5), 0)); l.g.rotation.y = e * .5; }
+  hum *= Math.exp(-dt * 9); for (const p of pulls) if (p.what) { if (/^Vib/.test(p.what[0])) { if (!p.what[1]) { p.g.position.x = hum * .075 * Math.sin(time.value * 95); p.g.position.z = hum * .03 * Math.cos(time.value * 95); } } else { p.off = -2.6 * (1 - smooth(S.plug)); p.g.visible = S.plug > .02; } }
+  if (hum > .02) { const h = ways[0].hot.motor; h.material.color.copy(COL.calm).multiplyScalar(hum * .55); h.scale.setScalar(1.6 + (1 - hum) * 2.2); }
   fu.uG0.value.copy(COL.bat).multiplyScalar(.1 * Math.max(S.pack, S.calm * 1.7) * dim.value); fu.uG1.value.copy(COL.bat).multiplyScalar(.06 * dim.value); fu.uRed.value = R.light.intensity * .004; fu.uKey.value = dim.value * (1 - .3 * S.calm); fu.uAda.value.set(R.ada.position.x, R.ada.position.z, 0, +rig.visible); fu.uCon.value.set(R.con.position.x, R.con.position.z, 0, rig.visible ? smooth(S.conv * 2 - 1) : 0);
-  for (const [l, v] of LIGHTS) l.intensity = v * dim.value * (l === keyL ? 1 + .25 * S.calm : 1 - .6 * S.calm) * (l === backL ? 1 - .92 * S.fold : 1); keyL.color.setRGB(1, .9 - .12 * S.calm, .79 - .3 * S.calm); scene.environmentIntensity = lerp(.12, 1, dim.value); dust.rotation.y += dt * .012; term.update(dt); rigUpdate(dt); cableUpdate(); camera(dt, real);
+  for (const [l, v] of LIGHTS) l.intensity = v * dim.value * (l === keyL ? (1 + .25 * S.calm) * (1 - .55 * S.fold) : 1 - .6 * S.calm) * (l === backL ? 1 - .92 * S.fold : 1); keyL.color.setRGB(1, .9 - .12 * S.calm, .79 - .3 * S.calm); scene.environmentIntensity = lerp(.12, 1, dim.value); dust.rotation.y += dt * .012; term.update(dt); rigUpdate(dt); cableUpdate(); camera(dt, real);
   cam.updateMatrixWorld(); overlay();
   const bad = S.flare > .4, v0 = bad ? `${R.v} V` : S.calm > .5 ? `${R.fits ? R.v : F.converter_v.toFixed(1)} V` : S.pack < .5 ? 'off' : REST + ' V', e0 = $('v0'); if (e0.textContent !== v0) { e0.textContent = v0; e0.parentNode.className = bad ? 'cell bad' : S.pack < .5 && S.calm < .5 ? 'cell off' : 'cell'; }
-  if ($('shut').textContent !== (S.fold > .5 ? 'Open' : 'Shut')) $('shut').textContent = S.fold > .5 ? 'Open' : 'Shut';
+  $('hint').style.opacity = scenes.now === 'v12' ? 0 : 1; if ($('shut').textContent !== (S.fold > .5 ? 'Open' : 'Shut')) $('shut').textContent = S.fold > .5 ? 'Open' : 'Shut';
 }
 
 // ---------------------------------------------------------------- picture
@@ -430,10 +437,10 @@ function lighter() {
   scene.traverse((m) => { if (!m.isMesh) return; const std = m.material.isMeshStandardMaterial || m.userData.clear?.isMeshStandardMaterial, g = m.geometry, q = g.attributes.normal;
     if (std && q && !g.attributes.color) { const c = new Float32Array(q.count * 3), k = m.material.metalness > .6 ? 1.5 : 1.15; for (let i = 0; i < q.count; i++) { n.fromBufferAttribute(q, i).transformDirection(m.matrixWorld); if (n.lengthSq() < .1) n.copy(e.set(0, 1, 0)); const l = k * (.22 + .6 * Math.max(0, Math.abs(n.dot(A))) + .25 * Math.max(0, n.dot(B))); c[i * 3] = l; c[i * 3 + 1] = l; c[i * 3 + 2] = l * 1.05; } g.setAttribute('color', new T.BufferAttribute(c, 3)); }
     m.material = swap(m.material); if (m.userData.clear) { m.userData.clear = swap(m.userData.clear); m.userData.solid = swap(m.userData.solid); } });
-  for (const b of boardMats) { b.forEach((m, k) => { b[k] = swap(m); }); if (b.bat) b.bat = swap(b.bat); }
+  for (const b of boardMats) { b.forEach((m, k) => { b[k] = swap(m); }); if (b.bats) b.bats = b.bats.map(swap); }
   for (const l of [rimL, backL, keyL]) l.removeFromParent(); for (const c of cellMats) c.light.removeFromParent(); R.light.removeFromParent(); scene.environment = null; dust.visible = false;
 }
-let shown = 0, seen, frame = 0, gone = false, paused = false, speed = 1, pic, ratio = 1, barTop = 700, stillFor = 0; const was = Array.from({ length: 4 }, () => [0, 0]);
+let tweensDone = null, shown = 0, seen, frame = 0, gone = false, paused = false, speed = 1, pic, ratio = 1, barTop = 700, stillFor = 0; const was = Array.from({ length: 4 }, () => [0, 0]);
 /** By how many dots the picture has shifted since the last frame: four corners of the deck tell. */
 function shifted() { let m = 0; [[0, [-8, 0, 7.8]], [0, [8, 0, .4]], [1, [-8, 0, 7.8]], [1, [8, 0, 7.8]]].forEach(([i, a], k) => { const [x, y] = px(world(i, a, 2.4)); m = Math.max(m, Math.hypot(x - was[k][0], y - was[k][1])); was[k] = [x, y]; }); return m * ratio; }
 function size() { const W = box.w, H = box.h; cam.aspect = W / H; barTop = $('bar').offsetTop; const oy = (H - barTop) * (cam.aspect < 1 ? .46 : .2); cam.setViewOffset(W, H, 0, oy, W, H); cam.updateProjectionMatrix(); gl.setPixelRatio(ratio); gl.setSize(W, H, false); pic?.size(W, H, ratio, oy); dots.material.uniforms.uPx.value = H * ratio / (2 * Math.tan(cam.fov * Math.PI / 360)) * 1; nameEls.forEach((e) => { e.w = 0; }); }
@@ -451,7 +458,7 @@ async function main() {
   if (!soft) pic = new Picture(gl, scene, cam, behind);
   scene.traverse((o) => { if (o.material?.userData?.thick) o.layers.set(1); }); tick('drawn'); if (soft) lighter();
   ratio = soft ? .5 : Math.min(2, devicePixelRatio * (/nvidia|geforce|radeon rx|apple m/i.test(card) ? 1.5 : 1)); seen = new ResizeObserver(() => { box.w = root.clientWidth || box.w; box.h = root.clientHeight || box.h; size(); if (paused || api.manual) { step(0); paint(); } }); seen.observe(root); size();
-  to('spread', 0, 3.2, .5); step(0); { const hid = []; scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } }); if (pic) gl.setRenderTarget(pic.raw); await gl.compileAsync(scene, cam); gl.setRenderTarget(null); tick('compiled'); paint(); hid.forEach((o) => { o.visible = false; }); paint(); }
+  to('fold', 0, 1.9, .35); to('wake0', 1, .7, 1.45); to('wake1', 1, .7, 1.95); fly('whole', 2.7); step(0); { const hid = []; scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } }); if (pic) gl.setRenderTarget(pic.raw); await gl.compileAsync(scene, cam); gl.setRenderTarget(null); tick('compiled'); paint(); hid.forEach((o) => { o.visible = false; }); paint(); }
   buttons(); let last = performance.now();
   const loop = (t) => { if (gone) return; frame = requestAnimationFrame(loop); const raw = Math.max(0, t - last), real = Math.min(soft ? .12 : .05, raw / 1000); last = t; if (api.manual) return; step(paused ? 0 : real * speed, real); paint();
   };
@@ -461,7 +468,7 @@ let idle = 0; function hands() { auto = false; if (director) { term.line = ''; t
 function buttons() {
   const on = (id, f) => $(id).addEventListener('click', f), force = (f) => { release(); fly.force = true; f(); fly.force = false; };
   on('pause', () => { paused = !paused; $('pause').textContent = paused ? 'Play' : 'Pause'; if (soft) { ratio = paused ? 1.5 : .5; size(); paint(); } }); $('speed').oninput = (e) => { speed = +e.target.value; $('sp').textContent = speed.toFixed(1) + 'x'; };
-  on('shut', () => { hands(); force(() => S.fold > .5 ? scenes.open() : scenes.shut(false)); }); on('v12', () => { hands(); force(() => scenes.now === 'v12' ? (scenes.clear(), fly('whole')) : scenes.v12()); }); on('cams', () => { hands(); force(() => scenes.now === 'cams' ? (scenes.clear(), fly('whole')) : scenes.cams()); });
+  on('shut', () => { hands(); force(() => S.fold > .5 ? scenes.open() : scenes.shut(false)); }); on('v12', () => { hands(); force(() => scenes.now === 'v12' ? (scenes.clear(), fly('whole')) : scenes.v12()); }); on('apart', () => { hands(); force(() => S.spread > .3 ? (scenes.clear(), fly('whole')) : scenes.apart(false)); }); on('cams', () => { hands(); force(() => scenes.now === 'cams' ? (scenes.clear(), fly('whole')) : scenes.cams()); });
   $('views').addEventListener('click', (e) => { const v = e.target.dataset.v; if (v) { force(() => fly(v, 1.3)); } });
   on('names', () => { namesOn = !namesOn; $('names').setAttribute('aria-pressed', namesOn); if (!namesOn) nameEls.forEach((e) => { e.hidden = true; }); }); on('casing', () => { S.solid = 1 - S.solid; $('casing').setAttribute('aria-pressed', !S.solid); casing(!!S.solid); }); on('sound', () => $('sound').setAttribute('aria-pressed', sound.toggle()));
   const ray = new T.Raycaster(), hit = (e) => { ray.setFromCamera(new T.Vector2((e.clientX - canvas.getBoundingClientRect().left) / box.w * 2 - 1, 1 - (e.clientY - canvas.getBoundingClientRect().top) / box.h * 2), cam); const h = S.fold < .1 && ray.intersectObject(keys, false)[0]; if (!h) return null; const x = h.uv.x * 2000, y = (1 - h.uv.y) * 900; return Object.keys(KEYS).find((k) => { const q = KEYS[k]; return x > q.x && x < q.x + q.w && y > q.y && y < q.y + q.h; }) ?? null; };
@@ -469,6 +476,7 @@ function buttons() {
   canvas.addEventListener('pointerup', (e) => { if (!dn || Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > 6) return; const k = hit(e); if (!k) return; hands(); if (k === 'Enter') press('\n', true); else if (k === 'Del') term.type('\b'); else if (k.length === 1 && k.charCodeAt(0) < 127) press(k, true); });
   (listen === 'page' ? window : canvas).addEventListener('keydown', (e) => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable || e.ctrlKey || e.metaKey || e.altKey || e.target.id === 'speed' || (e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter'))) return; const k = e.key.toLowerCase(); if (k === 'enter') { hands(); press('\n', true); e.preventDefault(); } else if (k === 'backspace') { hands(); term.type('\b'); } else if (k.length === 1) { if (auto) hands(); press(k, true); e.preventDefault(); } }, on_);
 }
+tweensDone = () => { pulling = null; };
 const api = { S, get pic() { return pic; }, pause(v) { paused = v; }, step, paint, scenes, fly, to, term, press, cam, gl, pose, hands, time, casing, get slow() { return ratio; }, play(f) { director = f(say); wait = 0; }, names(v) { namesOn = v; if (!v) nameEls.forEach((e) => { e.hidden = true; }); }, T0, scene, dispose() {
   if (gone) return; gone = true; cancelAnimationFrame(frame); off.abort(); seen?.disconnect(); ctl.dispose(); sound?.close();
   scene.traverse((o) => { o.geometry?.dispose(); for (const m of [o.material, o.userData.solid, o.userData.clear].flat()) if (m) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); for (const u of Object.values(m.uniforms ?? {})) if (u.value?.isTexture) u.value.dispose(); m.dispose(); } });

@@ -51,7 +51,7 @@ export async function show(el, { url, play, ask, tell = () => {}, still = false,
     choose(staging.about.start ?? 0); stage.fly(set.view("whole"), true); stage.shadows();
     if (still) frame(0.016, before); else raf = requestAnimationFrame(tick);
     return {
-      about: staging.about, runs, time, choose, view, names: set.names.map(([text]) => text),
+      about: staging.about, stage, runs, time, choose, view, names: set.names.map(([text]) => text),
       play: (on) => { time.playing = on; }, speed: (x) => { time.speed = x; }, casing: (on) => { set.casing(on); stage.wake(); }, sound: (on) => { audio?.close(); audio = on ? new AudioContext() : null; },
       /** For a clip: one picture on a clock of its own. */
       step: (dt) => { virtual ??= performance.now(); virtual += dt * 1000; frame(dt, virtual); },

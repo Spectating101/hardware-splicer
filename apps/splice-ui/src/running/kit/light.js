@@ -10,7 +10,7 @@ export function ways(bodies, root, colours, soft = false) {
     if (!r.at?.length || !r.wire) return;
     const curve = new THREE.CatmullRomCurve3(r.at.map((p) => new THREE.Vector3(...p)), false, "centripetal"); const long = curve.getLength() * 1000;
     const u = { colour: { value: new THREE.Color(colours[r.wire] ?? 0xffffff) }, on: { value: 0 }, along: { value: 0 }, len: { value: Math.max(1, Math.round(long / 26)) }, way: { value: 1 } };
-    const m = new THREE.Mesh(new THREE.TubeGeometry(curve, soft ? 24 : Math.min(160, Math.max(30, Math.round(long / 1.6))), (r.d / 2000) * 1.22, soft ? 5 : 12), new THREE.ShaderMaterial({ uniforms: u, vertexShader: vertex, fragmentShader: fragment, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const m = new THREE.Mesh(new THREE.TubeGeometry(curve, soft ? 24 : Math.min(420, Math.max(60, Math.round(long * 1.6))), (r.d / 2000) * (soft ? 1.22 : 1.05), soft ? 5 : 24), new THREE.ShaderMaterial({ uniforms: u, vertexShader: vertex, fragmentShader: fragment, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
     m.renderOrder = 6; root.add(m); out.push({ body: b.name, home: b.root, stood: b.root.position.clone(), kind: r.wire, says: r.is, u, mesh: m, curve, want: 0, speed: 0, base: new THREE.Color(colours[r.wire] ?? 0xffffff) });
   }));
   return out;

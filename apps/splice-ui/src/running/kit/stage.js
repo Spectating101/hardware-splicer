@@ -53,7 +53,7 @@ renderer.toneMappingExposure = 1.15;
   const watch = new ResizeObserver(size); watch.observe(el); size();
   controls.addEventListener("start", () => { going = null; });
   return {
-    THREE, renderer, scene, camera, controls, lamp, clock, soft, small,
+    THREE, renderer, scene, camera, controls, lamp, clock, soft, small, picture,
     /** The light of the whole stage turns red for a moment; ``stays``: a little of it is left while the thing says that it has cut. */
     redden(flash, stays) { if (flash) red = 1; held = Boolean(stays); },
     shadows() { renderer.shadowMap.needsUpdate = true; },

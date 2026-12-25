@@ -23,17 +23,17 @@ export const CSS = `
 .deck .cell.bad{background:#d92d22}.deck .cell.off{background:rgba(255,255,255,.1)}.deck .cell b{font-weight:600;text-align:right}
 .deck #key{display:flex;gap:12px;color:#aab3c2;font-size:11.5px}.deck #key span::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:var(--k)}
 .deck #edge{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:11.5px;color:#7f8898;padding:0 12px}
-.deck #hint{position:absolute;left:18px;top:14px;color:#8d96a6;font-size:12.5px;pointer-events:none}.deck #hint b{color:#e9edf4;font-weight:600;font-size:14px;display:block}
+.deck #hint{transition:opacity .4s;position:absolute;left:18px;top:14px;color:#8d96a6;font-size:12.5px;pointer-events:none}.deck #hint b{color:#e9edf4;font-weight:600;font-size:14px;display:block}
 @container deck (max-width:1020px){.deck #bar{flex-wrap:wrap;justify-content:center;gap:4px 12px;bottom:44px}.deck #key,.deck #speed,.deck #sp{display:none}.deck #bar .col:last-child{flex-direction:row}}
 @container deck (max-width:620px){.deck #bar{gap:4px 8px;padding:7px 8px;width:calc(100% - 16px);bottom:64px}.deck #bar .g,.deck #bar .col{display:contents}.deck #bar #views{display:none}.deck #pause{min-width:0}.deck .cell{min-width:0;padding:3px 7px}.deck button{padding:8px 9px}.deck #edge{font-size:10.5px}.deck .lab{font-size:11px}.deck .lab small{display:none}.deck .call{font-size:13px}}
 `;
 export const html = (f) => `<canvas id="c" tabindex="0" aria-label="The slim deck, running. Type to send letters from the lower half to the upper one."></canvas>
 <div id="over"><svg id="lines"></svg></div>
-<div id="hint"><b>Slim deck</b><span>Two old phones, one hinge. Type, or touch its keys. Try 12v, or any volts.</span></div>
+<div id="hint"><b>Slim deck</b><span>Two old phones, one hinge. Type on it: try 12v, or any volts. The wheel pulls it apart.</span></div>
 <div id="bar">
  <div class="g"><button id="pause">Pause</button><input id="speed" type="range" min="0.2" max="2.5" step="0.1" value="1" aria-label="Speed"><span id="sp">1.0x</span></div>
  <div class="col"><div class="g" style="gap:6px"><div class="cell" title="Example charge: the voltage printed on the pack"><span>Upper</span><b id="v1">${f.pack_v} V</b></div><div class="cell" title="Example charge: the voltage printed on the pack"><span>Lower</span><b id="v0">${f.pack_v} V</b></div>
- <button id="shut">Shut</button><button id="v12">12 V</button><button id="cams">Cameras</button></div>
+ <button id="shut">Shut</button><button id="v12">12 V</button><button id="apart">Apart</button><button id="cams">Cameras</button></div>
  <div id="key"><span style="--k:#ff8a24">Battery</span><span style="--k:#35e08a">Charging, ${f.charge_v} V</span><span style="--k:#4aa8ff">Your letters</span><span style="--k:#ff3b30">Would destroy it</span></div></div>
  <div class="col"><div class="g" id="views"><button data-v="whole">Whole</button><button data-v="front">Front</button><button data-v="back">Back</button><button data-v="side">Side</button><button data-v="top">Top</button></div>
  <div class="g"><button id="names" aria-pressed="false">Names</button><button id="casing" aria-pressed="true">Casing</button><button id="sound" aria-pressed="false">Sound</button></div></div>

@@ -4,10 +4,13 @@
  */
 import * as THREE from "three";
 import { flow, want, ways } from "../kit/light.js";
-import { acrylic } from "../kit/acrylic.js";
+import { acrylic, clear } from "../kit/acrylic.js";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { spot } from "../kit/stage.js";
 import { edges as edgesOf, line as lineOf, step as stepOf } from "../kit/story.js";
 
+/** A round part with its rim broken, as every turned part has it. */
+const rod = (r, h) => { const b = Math.min(0.00018, r * 0.25, h * 0.3); const pts = [new THREE.Vector2(0, -h / 2)]; for (const s of [-1, 1]) for (let i = 0; i <= 4; i += 1) { const a = ((s < 0 ? i : 4 - i) / 4) * (Math.PI / 2); pts.push(new THREE.Vector2(r - b + b * Math.sin(a), s * (h / 2 - b + b * Math.cos(a)))); } pts.push(new THREE.Vector2(0, h / 2)); return new THREE.LatheGeometry(pts, 96); };
 const COLOUR = { power: 0xff8a1c, charge: 0x2ee67f, low: 0xffd23a, data: 0x3f9bff, signal: 0xb07bff, ground: 0x5f86ad, cut: 0xff2a1c };
 const RUNS = [ // the six runs HS holds the program to, in a person's words
   { name: "Switch on", kind: "power", says: "START is pressed. The program gives relay K1 its order, and the board under test draws its current." },
@@ -37,33 +40,33 @@ export function build(ctx) {
   bodies.forEach((b) => b.meshes.forEach((m) => { const c = m.material; if (/solder_mask/.test(c.name)) c.envMapIntensity = 1.3; if (/wire_/.test(c.name)) c.color.multiplyScalar(0.55); if (/abs_cream/.test(c.name)) c.color.set(0xb9b6ac); }));
   each("Lid screws", (m) => { m.material.envMapIntensity = 1.6; });
   const wires = ways(bodies, world, COLOUR, soft); const W = (...parts) => wires.filter((w) => parts.some((p) => w.body.startsWith(p))); const put = want;
+  const spark = new THREE.PointLight(0x9fd0ff, 0, 0.5, 2); scene.add(spark); // one light for all four: it stands where a contact opens
   stage.mat(); buildRelays(); display(); knobRing(); rise(); stage.dust();
-  if (soft) { stage.plain(world, new Set(glass)); lcd.light.visible = false; for (const r of relays) r.copper = r.coil.material; }
+  if (soft) { stage.plain(world, new Set(glass)); for (const r of relays) r.copper = r.coil.material; }
 
   function buildRelays() {
-    const caseOf = new THREE.MeshPhysicalMaterial({ color: 0x3f86ff, roughness: 0.1, transparent: true, opacity: 0.07, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.2 });
+    const caseOf = soft ? new THREE.MeshBasicMaterial({ color: 0x3f86ff, transparent: true, opacity: 0.07, depthWrite: false }) : clear(stage.lamp, 0x3f86ff);
     const iron = new THREE.MeshStandardMaterial({ color: 0xb9c0c8, metalness: 0.55, roughness: 0.38, envMapIntensity: 2.2 }); const silver = new THREE.MeshStandardMaterial({ color: 0xf4f6f8, metalness: 0.5, roughness: 0.22, envMapIntensity: 2.4 }); const plastic = new THREE.MeshStandardMaterial({ color: 0x12151a, roughness: 0.6 });
     const turns = (() => { const c = document.createElement("canvas"); c.width = 8; c.height = 256; const g = c.getContext("2d"); for (let y = 0; y < 256; y += 1) { const v = 130 + 110 * Math.abs(Math.sin((y / 256) * Math.PI * 26)); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(0, y, 8, 1); } return new THREE.CanvasTexture(c); })();
     for (let k = 0; k < 4; k += 1) {
       const x = 16.25 + 18.5 * k; const g = new THREE.Group(); g.position.copy(mm(x, -22.5, 15.6)); g.rotation.y = Math.PI; world.add(g); // its contacts towards us
       const add = (geo, mat, a, b, c, to = g) => { const m = new THREE.Mesh(geo, mat); m.position.set(a / 1000, b / 1000, c / 1000); m.castShadow = true; to.add(m); return m; };
-      const bx = (w, h, d) => new THREE.BoxGeometry(w / 1000, h / 1000, d / 1000);
-      const shell = add(bx(15.4, 15.2, 19), caseOf, 0, 7.6, 0); shell.castShadow = false; shell.renderOrder = 12; const e = new THREE.LineSegments(new THREE.EdgesGeometry(shell.geometry), new THREE.LineBasicMaterial({ color: new THREE.Color(0.35, 0.62, 1.5), transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending })); e.renderOrder = 13; shell.add(e);
+      const bx = (w, h, d) => new RoundedBoxGeometry(w / 1000, h / 1000, d / 1000, 4, Math.min(0.25, w * 0.3, h * 0.3, d * 0.3) / 1000); // no edge of a real part is sharp
+      const shell = add(bx(15.4, 15.2, 19), caseOf, 0, 7.6, 0); shell.castShadow = false; shell.renderOrder = 12; const e = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(0.0154, 0.0152, 0.019)), new THREE.LineBasicMaterial({ color: new THREE.Color(0.35, 0.62, 1.5), transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending })); e.renderOrder = 13; shell.add(e);
       add(bx(14.4, 1.2, 18), plastic, 0, 0.8, 0);
       const copper = new THREE.MeshStandardMaterial({ color: 0xc96a2a, metalness: 0.9, roughness: 0.32, bumpMap: turns, bumpScale: 2.2, map: turns, emissive: 0x9a55ff, emissiveIntensity: 0 });
-      const coil = add(new THREE.CylinderGeometry(0.0043, 0.0043, 0.0074, 40), copper, 0, 5.6, 2.6); add(new THREE.CylinderGeometry(0.0054, 0.0054, 0.0006, 40), plastic, 0, 9.6, 2.6); add(new THREE.CylinderGeometry(0.0054, 0.0054, 0.0006, 40), plastic, 0, 1.7, 2.6); add(new THREE.CylinderGeometry(0.0018, 0.0018, 0.0095, 24), iron, 0, 5.8, 2.6);
+      const coil = add(new THREE.CylinderGeometry(0.0043, 0.0043, 0.0074, 96), copper, 0, 5.6, 2.6); add(rod(0.0054, 0.0006), plastic, 0, 9.6, 2.6); add(rod(0.0054, 0.0006), plastic, 0, 1.7, 2.6); add(rod(0.0018, 0.0095), iron, 0, 5.8, 2.6);
       add(bx(7, 9.8, 0.9), iron, 0, 6, 8.2); add(bx(7, 0.9, 6.5), iron, 0, 1.6, 5.2);
-      const arm = new THREE.Group(); arm.position.set(0, 0.0112, 0.0082); g.add(arm); add(bx(6.6, 0.8, 11), iron, 0, 0, -5.2, arm); add(bx(2.4, 0.35, 8), new THREE.MeshStandardMaterial({ color: 0xc98b3a, metalness: 1, roughness: 0.3 }), 0, 0.2, -12.4, arm); add(new THREE.CylinderGeometry(0.0011, 0.0011, 0.0016, 20), silver, 0, 0, -15.6, arm);
-      add(new THREE.CylinderGeometry(0.0013, 0.0013, 0.0012, 20), silver, 0, 9.0, -7.4); add(bx(2.4, 0.5, 4), silver, 0, 8.2, -7.8); add(new THREE.CylinderGeometry(0.0013, 0.0013, 0.0012, 20), silver, 0, 14.2, -7.4); add(bx(2.4, 0.4, 4), silver, 0, 14.8, -7.8); add(bx(2.4, 7, 0.4), silver, 0, 4.6, -9.6);
-      const spark = new THREE.PointLight(0x9fd0ff, 0, 0.5, 2); spark.position.set(0, 0.0098, -0.0074); g.add(spark);
-      const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: spot(), color: new THREE.Color(2.2, 3.2, 5), blending: THREE.AdditiveBlending, transparent: true, opacity: 0, depthWrite: false })); flash.position.copy(spark.position); flash.scale.setScalar(0.009); g.add(flash);
-      relays.push({ arm, copper, coil, spark, flash, at: 0, v: 0, order: false, hot: 0 });
+      const arm = new THREE.Group(); arm.position.set(0, 0.0112, 0.0082); g.add(arm); add(bx(6.6, 0.8, 11), iron, 0, 0, -5.2, arm); add(bx(2.4, 0.35, 8), new THREE.MeshStandardMaterial({ color: 0xc98b3a, metalness: 1, roughness: 0.3 }), 0, 0.2, -12.4, arm); add(rod(0.0011, 0.0016), silver, 0, 0, -15.6, arm);
+      add(rod(0.0013, 0.0012), silver, 0, 9.0, -7.4); add(bx(2.4, 0.5, 4), silver, 0, 8.2, -7.8); add(rod(0.0013, 0.0012), silver, 0, 14.2, -7.4); add(bx(2.4, 0.4, 4), silver, 0, 14.8, -7.8); add(bx(2.4, 7, 0.4), silver, 0, 4.6, -9.6);
+      const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: spot(), color: new THREE.Color(2.2, 3.2, 5), blending: THREE.AdditiveBlending, transparent: true, opacity: 0, depthWrite: false })); flash.position.set(0, 0.0098, -0.0074); flash.scale.setScalar(0.009); g.add(flash);
+      relays.push({ arm, copper, coil, flash, at: 0, v: 0, order: false, hot: 0 });
     }
   }
   function display() {
     const c = document.createElement("canvas"); c.width = 1024; c.height = 232; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.flipY = false;
     each("Display", (m) => { if (/lcd$/.test(m.material.name)) m.material = new THREE.MeshBasicMaterial({ map: t, toneMapped: true, color: new THREE.Color(1.5, 1.5, 1.5) }); });
-    lcd = { c, t, was: "", light: new THREE.PointLight(0x3d7bff, 0.35, 1.3, 2) }; lcd.light.position.copy(mm(-38, 27, 92)).multiplyScalar(1); world.add(lcd.light); lcd.light.position.copy(mm(-38, 27, 92));
+    lcd = { c, t, was: "" };
   }
   function write(a, b, alarmed) {
     const s = `${a}|${b}|${alarmed}`; if (s === lcd.was) return; lcd.was = s; const g = lcd.c.getContext("2d"); g.fillStyle = alarmed ? "#5a1420" : "#123cc4"; g.fillRect(0, 0, 1024, 232); g.font = "600 88px 'DejaVu Sans Mono', monospace"; g.textAlign = "center"; g.textBaseline = "middle";
@@ -103,11 +106,11 @@ export function build(ctx) {
     const chat = lcd && performance.now() - (lcd.at ?? 0) < 260 ? 1.4 : 0.3; put(W("Blue wire, SDA", "Blue-white wire, SCL"), chat, 2.4); put(W("Green wire, knob"), 0.25, 0.2);
     put(W("Test lead TEST red", "Red wire, TEST to F2", "Red wire, F2 to the thermal", "Red wire, thermal fuse", "Red wire, K2 to K3"), s.source ? (s.k2 ? 1.5 : 0.5) : 0, s.k2 ? 1.6 : 0); put(W("Red wire, K2 to RL1", "Black wire, RL1", "Test lead TEST black", "Black wire, TEST black"), s.k2 ? 1.4 : 0, 1.6, new THREE.Color(COLOUR.charge));
     // the relays follow the orders
-    [s.k1, s.k2, s.k3, 0].forEach((o, k) => { const r = relays[k]; if (Boolean(o) !== r.order) { r.order = Boolean(o); click(k); if (!o && k === 0 && s.amps > 0.03) { r.flash.material.opacity = 1; r.spark.intensity = 0.06; } } });
+    [s.k1, s.k2, s.k3, 0].forEach((o, k) => { const r = relays[k]; if (Boolean(o) !== r.order) { r.order = Boolean(o); click(k); if (!o && k === 0 && s.amps > 0.03) { r.flash.material.opacity = 1; spark.position.setFromMatrixPosition(r.flash.matrixWorld); spark.intensity = 0.07; } } });
     // things a hand moves
     each("START cap", (m) => { m.position.y = m.userData.y0 ??= m.position.y; m.position.y -= s.start ? 0.0024 : 0; }); each("RESET cap", (m) => { m.position.y = m.userData.y0 ??= m.position.y; m.position.y -= s.reset ? 0.0024 : 0; }); each("Stop button head", (m) => { m.position.y = m.userData.y0 ??= m.position.y; m.position.y -= s.stop ? 0.006 : 0; });
     each("Lever", (m) => { m.userData.q0 ??= m.quaternion.clone(); m.userData.p0 ??= m.position.clone(); const a = s.test ? 0.42 : 0; m.quaternion.copy(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), a)).multiply(m.userData.q0); const pivot = mm(-78, -28, 83); m.position.copy(m.userData.p0).sub(pivot).applyAxisAngle(new THREE.Vector3(1, 0, 0), a).add(pivot); });
-    const [a, b, bad] = words(t, s); if (`${a}|${b}|${bad}` !== lcd.was) lcd.at = performance.now(); write(a, b, bad); lcd.light.color.set(bad ? 0xff3040 : 0x3d7bff);
+    const [a, b, bad] = words(t, s); if (`${a}|${b}|${bad}` !== lcd.was) lcd.at = performance.now(); write(a, b, bad);
     ring.part.value = Math.min(1, s.amps / LIMIT); ring.over.value = over ? 1 : 0;
     heat += ((s.k2 || s.k3 ? 1 : 0) - heat) * (1 - Math.exp(-dt / 2.4)); each("Load resistor RL1", (m) => { if (m.material.emissive) { m.material.emissive.set(0xff3a08); m.material.emissiveIntensity = 0.75 * heat; } }); each("Heat sink", (m) => { m.material.emissive?.set(0xff2a04); m.material.emissiveIntensity = 0.07 * heat; });
     haze.material.uniforms.on.value = heat; haze.material.uniforms.px.value = stage.renderer.domElement.height / 90;
@@ -130,7 +133,7 @@ export function build(ctx) {
   }
   const { frame } = { frame(dt, pace) {
     flow(wires, dt, pace);
-    for (const r of relays) { const to = r.order ? 1 : 0; const d = Math.min(dt, 0.02) * Math.max(0.25, pace); r.v += ((to - r.at) * 900 - r.v * 26) * d; r.at = Math.min(1.02, Math.max(-0.04, r.at + r.v * d)); r.arm.rotation.x = 0.17 * (1 - r.at) - 0.045; r.hot += (to - r.hot) * (1 - Math.exp(-dt * 6)); r.copper.emissiveIntensity = r.hot * 3.4; const fade = Math.exp(-dt * 7); r.flash.material.opacity *= fade; r.spark.intensity *= fade; }
+    for (const r of relays) { const to = r.order ? 1 : 0; const d = Math.min(dt, 0.02) * Math.max(0.25, pace); r.v += ((to - r.at) * 900 - r.v * 26) * d; r.at = Math.min(1.02, Math.max(-0.04, r.at + r.v * d)); r.arm.rotation.x = 0.17 * (1 - r.at) - 0.045; r.hot += (to - r.hot) * (1 - Math.exp(-dt * 6)); r.copper.emissiveIntensity = r.hot * 3.4; const fade = Math.exp(-dt * 7); r.flash.material.opacity *= fade; } spark.intensity *= Math.exp(-dt * 7);
   } };
   return {
     apply, frame, eye,
