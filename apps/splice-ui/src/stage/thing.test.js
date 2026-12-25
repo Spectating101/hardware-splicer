@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { roughBox, roughMachine } from "./rough.fixture.js";
-import { contactOf, leadEnd, outside, pinsOf, readThing, runsNow, wayOut } from "./thing.js";
+import { contactOf, leadEnd, outside, pinsOf, readThing, runsNow, turnTo, wayOut } from "./thing.js";
 
 describe("a device read from its file", () => {
   const thing = readThing(roughMachine());
@@ -39,6 +39,15 @@ describe("a device read from its file", () => {
   it("draws only the outer faces of a clear wall, and keeps the whole body for a cut", () => {
     const g = new THREE.BoxGeometry(); const green = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < 4; i += 1) green[i * 3 + 1] = 1; g.setAttribute("color", new THREE.BufferAttribute(green, 3)); // one side of the box
     const seen = outside(g); expect(seen.index.count).toBe(30); expect(seen.userData.whole).toBe(g); expect(g.index.count).toBe(36); const plain = new THREE.BoxGeometry(); expect(outside(plain)).toBe(plain);
+  });
+  it("never draws what must not be opened, and offers it to nobody", () => {
+    const file = roughMachine(); file.parser.json.asset.extras.danger = { modules: ["supply"], says: "High voltage inside" }; const t = readThing(file);
+    expect(t.danger.says).toBe("High voltage inside"); expect(t.parts.get("supply")?.meshes ?? []).toEqual([]); expect(t.runs.some((r) => r.part === "supply")).toBe(false); const seen = []; t.root.traverse((o) => { if (o.name === "Supply") seen.push(o.visible); }); expect(seen).toEqual([false]);
+  });
+  it("turns each body about its own axle, as often as its own size asks", () => {
+    const node = () => new THREE.Object3D(); const y = new THREE.Vector3(0, 1, 0);
+    const plate = { node: node(), axis: y, ratio: 1, rest: new THREE.Quaternion() }; const ring = { node: node(), axis: y, ratio: 0.5, rest: new THREE.Quaternion() }; turnTo([plate, ring], 0.25);
+    expect(plate.node.quaternion.angleTo(new THREE.Quaternion())).toBeCloseTo(Math.PI / 2); expect(ring.node.quaternion.angleTo(new THREE.Quaternion())).toBeCloseTo(Math.PI / 4); turnTo([plate, ring], 1); expect(plate.node.quaternion.angleTo(new THREE.Quaternion())).toBeCloseTo(0); expect(ring.node.quaternion.angleTo(new THREE.Quaternion())).toBeCloseTo(Math.PI);
   });
   it("knows which clip and which light belong to which part", () => {
     expect(thing.clips.map((c) => c.part)).toEqual(["slide"]);

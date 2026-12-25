@@ -20,6 +20,14 @@ export function bodiesOf(gltf) {
   return got;
 }
 
+/** The same out of a file in the stage's own form (thing.js): Map of module to its bodies, each keeping its place in the whole, its leads and what turns on it. */
+export function piecesOf(thing) {
+  thing.root.updateMatrixWorld(true); const back = thing.root.matrixWorld.clone().invert(); const depth = (o) => { let n = 0; for (let p = o; p; p = p.parent) n += 1; return n; };
+  const tops = [...thing.parts.values()].filter((p) => p.id).flatMap((p) => p.tops.map((top) => ({ id: p.id, top }))).sort((a, b) => depth(b.top) - depth(a.top)); const got = new Map();
+  for (const { id, top } of tops) { const frame = new THREE.Group(); back.clone().multiply(top.parent.matrixWorld).decompose(frame.position, frame.quaternion, frame.scale); frame.add(top); if (!got.has(id)) got.set(id, []); got.get(id).push(frame); }
+  return got;
+}
+
 /**
  * The parts by where they come from, in the order in which they set out: ``bodies`` is [{label, name, from: {kind: "device", key, part?} | {kind: "own"|"buy"|"make"|"unsaid"}, ntd}].
  * Old things first, then what one has, what is made, what is bought; what nobody has said anything of comes last and is called so.
@@ -37,20 +45,20 @@ export function times(count) { return Array.from({ length: count }, (_, i) => { 
 export const wayAt = ([from, to], k) => smooth((k - from) / (to - from));
 
 /**
- * Puts a whole together in ``room``. ``made``: Map of bodiesOf, ``bodies``: as for groupsOf, ``starts(group)``: where in the room a group comes from, ``at``: where the whole stands, ``scale``: units of the room in a metre.
+ * Puts a whole together in ``room``. ``made``: Map of bodiesOf or piecesOf, ``bodies``: as for groupsOf, ``starts(group)``: where in the room a group comes from, ``at``: where the whole stands, ``scale``: units of the room in a metre.
  * Gives {set(k), stand, size, box, places(): where each group lies, groups, dispose()}.
  */
 export function assembly(world, { made, bodies, starts, at, scale }) {
   const stand = new THREE.Group(); stand.scale.setScalar(scale); world.add(stand); const whole = new THREE.Box3(); const known = bodies.filter((b) => made.has(b.label)); const groups = groupsOf(known);
-  for (const list of made.values()) for (const m of list) { m.geometry.computeBoundingBox(); whole.union(m.geometry.boundingBox); }
+  for (const list of made.values()) for (const m of list) { m.updateMatrixWorld(true); whole.expandByObject(m); }
   const low = whole.min.y; const middle = whole.getCenter(new THREE.Vector3()); stand.position.set(at.x - middle.x * scale, at.y - low * scale, at.z - middle.z * scale); stand.updateMatrixWorld(true);
-  const boxOf = (b) => made.get(b.label).reduce((box, m) => box.union(m.geometry.boundingBox), new THREE.Box3());
+  const boxOf = (b) => made.get(b.label).reduce((box, m) => box.expandByObject(m), new THREE.Box3());
   // what stands lowest sets out first, so that nothing waits in the air for what carries it
   const all = groups.flatMap((g) => g.bodies.map((b) => ({ g, b, box: boxOf(b) }))); const when = new Map([...all].sort((p, q) => p.box.min.y + p.box.max.y - q.box.min.y - q.box.max.y).map((p, i, l) => [p, times(l.length)[i]]));
   const lies = new Map(groups.map((g) => [g, { x: 0, z: 0, deep: 0 }]));
   const parts = all.map((one) => {
     const { g, b, box } = one;
-    const hold = new THREE.Group(); hold.name = b.label; made.get(b.label).forEach((m) => { m.castShadow = m.receiveShadow = true; hold.add(m); }); stand.add(hold);
+    const hold = new THREE.Group(); hold.name = b.label; made.get(b.label).forEach((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; hold.add(m); }); stand.add(hold);
     const mid = box.getCenter(new THREE.Vector3()); const size = box.getSize(new THREE.Vector3());
     const start = starts(g, b); const own = start.isVector3 ? start : start.at; const from = stand.worldToLocal(own.clone()).sub(mid);
     if (g.kind !== "device") { // what comes from no old thing lies beside, in rows as on a table

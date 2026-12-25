@@ -19,23 +19,24 @@ export function outside(geometry) {
 }
 
 /**
- * ``gltf`` as the loader gives it. Gives {root, parts, covers, clear, liquids, lit, slides, runs, clips, rails, feeds, says, assumed}.
+ * ``gltf`` as the loader gives it. Gives {root, parts, covers, clear, liquids, lit, slides, runs, turns, danger, clips, rails, feeds, says, assumed}.
  * ``parts``: Map of id to {id, meshes, tops, out, contacts, clips, lit, warm}; ``tops`` are the nodes to take hold of when it leaves.
  */
 export function readThing(gltf) {
   const root = gltf.scene; const whole = gltf.parser?.json?.asset?.extras ?? gltf.asset?.extras ?? {};
-  const parts = new Map(); const covers = []; const clear = []; const liquids = []; const lit = []; const slides = []; const runs = [];
+  const parts = new Map(); const covers = []; const clear = []; const liquids = []; const lit = []; const slides = []; const runs = []; const turns = []; const danger = whole.danger ?? null; const never = new Set(danger?.modules ?? []);
   const part = (id) => { if (!parts.has(id)) parts.set(id, { id, meshes: [], tops: [], out: null, contacts: [], clips: [], lit: [], warm: [] }); return parts.get(id); };
   root.updateMatrixWorld(true); const up = root.matrixWorld.clone().invert(); const own = (o) => up.clone().multiply(o.matrixWorld).invert(); // from the device's metres into the frame of a body, which may carry a scale
   root.traverse((o) => {
-    const id = partOf(o, root); const x = said(o);
+    const id = partOf(o, root); const x = said(o); if (never.has(id)) { o.visible = false; return; } // what is never opened is not drawn, whatever the file holds
+    if (x.turns?.axis) turns.push({ node: o, axis: v3(x.turns.axis).normalize(), ratio: x.turns.ratio ?? 1, by: x.turns.by ?? "", rest: o.quaternion.clone() });
     if (x.out?.length && id) part(id).out = x.out.map(v3);
     for (const c of x.contacts ?? []) if (id) part(id).contacts.push({ ...c, needs: (c.is ?? (c.gives ? "offers" : "needs")) === "needs", node: o, at: v3(c.at).applyMatrix4(own(o)), dir: v3(c.dir ?? [0, 0, 1]).transformDirection(own(o)), d: c.d ?? 0.004, pins: (c.pins ?? []).map(([name, p]) => ({ name, at: v3(p).applyMatrix4(own(o)) })) });
     for (const r of x.runs ?? []) if (r.at?.length > 1) runs.push({ ...r, node: o, frame: own(o), part: id, at: r.at.map(v3), d: r.d > 0.05 ? r.d / 1000 : r.d ?? 0.0012 }); // the first files had the width in millimetres
     if (x.slides?.node) slides.push({ ...x.slides, mesh: o });
     if (!o.isMesh) return;
     if (named(o, "glass") || named(o, "clear")) o.geometry = outside(o.geometry);
-    if (flagged(o, root, "cover")) { covers.push({ mesh: o, part: id }); return; }
+    if (flagged(o, root, "cover") && named(o, "glass")) { covers.push({ mesh: o, part: id }); return; }
     if (named(o, "glass") || named(o, "clear")) clear.push(o); else if (named(o, "liquid")) liquids.push(o);
     const glow = flagged(o, root, "glow");
     if (named(o, "lit") || glow?.colour) { const l = { mesh: o, part: id, colour: new THREE.Color(glow?.colour ?? 0xffffff), power: glow?.power ?? 1, clip: glow?.with ?? null, own: !glow?.colour }; lit.push(l); if (id) part(id).lit.push(l); }
@@ -51,7 +52,7 @@ export function readThing(gltf) {
     if (belongs) part(belongs).clips.push(clip.name);
     return { clip, part: belongs };
   });
-  return { root, parts, covers, clear, liquids, lit, slides, runs, clips, rails, feeds: whole.feeds ?? null, says: whole.says ?? "", assumed: whole.assumed ?? [], open: whole.inside ?? null };
+  return { root, parts, covers, clear, liquids, lit, slides, runs, turns, danger, clips, rails, feeds: whole.feeds ?? null, says: whole.says ?? "", assumed: whole.assumed ?? [], open: whole.inside ?? null };
 }
 
 /**
@@ -70,6 +71,10 @@ export function leadEnd(part, runs) {
   const body = new THREE.Box3(); part.meshes.forEach((m) => body.expandByObject(m)); const ends = [[r.at[0], r.at[1]], [r.at.at(-1), r.at.at(-2)]].map(([p, q]) => ({ p, q, far: body.distanceToPoint(p.clone().applyMatrix4(r.frame).applyMatrix4(r.node.matrixWorld)) }));
   const [end] = ends.sort((a, b) => b.far - a.far); return { by: "", needs: true, node: r.node, at: end.p.clone().applyMatrix4(r.frame), dir: end.p.clone().sub(end.q).normalize().transformDirection(r.frame), d: r.d, pins: [] };
 }
+
+/** Turns what is meant to turn, each about its own axle: ``turns`` of the file, ``by`` how many turns of its first one. */
+const turned = new THREE.Quaternion();
+export function turnTo(turns, by) { for (const t of turns) t.node.quaternion.copy(t.rest).multiply(turned.setFromAxisAngle(t.axis, (by % (1 / (t.ratio || 1))) * t.ratio * 2 * Math.PI)); }
 
 /** The two places of a contact at which a meter's probes stand: what is asked about and its ground, or the first two. By the contact's own words only; null where the file draws no such places. */
 export function pinsOf(part, by, needs) {

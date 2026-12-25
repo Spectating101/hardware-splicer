@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const stage = vi.hoisted(() => ({ api: null, args: null }));
-vi.mock("./show.js", () => ({ show: vi.fn(async (el, args) => { stage.args = args; stage.api = { things: [{ key: "a", assumed: ["its colour"] }], take: vi.fn(), back: vi.fn(), join: vi.fn(), handle: vi.fn(), casing: vi.fn(), run: vi.fn(), view: vi.fn(), probe: vi.fn(() => true), pull: vi.fn(), hear: vi.fn(), others: vi.fn(), apart: vi.fn(), together: vi.fn(), become: vi.fn(async ({ bodies }) => ({ groups: [{ id: "device own-1", kind: "device", key: "own-1", bodies: [bodies[0]] }, { id: "unsaid", kind: "unsaid", key: null, bodies: [bodies[1]] }], missing: [bodies[2]] })), mark: vi.fn(), dispose: vi.fn() }; return stage.api; }) }));
+vi.mock("./show.js", () => ({ show: vi.fn(async (el, args) => { stage.args = args; stage.api = { things: [{ key: "a", assumed: ["its colour"] }], take: vi.fn(), back: vi.fn(), join: vi.fn(), handle: vi.fn(), casing: vi.fn(), run: vi.fn(), view: vi.fn(), probe: vi.fn(() => true), pull: vi.fn(), hear: vi.fn(), others: vi.fn(), apart: vi.fn(), together: vi.fn(), program: vi.fn(), clock: vi.fn(), become: vi.fn(async ({ bodies }) => ({ groups: [{ id: "device own-1", kind: "device", key: "own-1", bodies: [bodies[0]] }, { id: "unsaid", kind: "unsaid", key: null, bodies: [bodies[1]] }], missing: [bodies[2]] })), mark: vi.fn(), dispose: vi.fn() }; return stage.api; }) }));
 const { default: GlassStage, beside } = await import("./GlassStage.jsx");
 
 const devices = [{ key: "a", name: "old printer", model: "/a.glb", modules: [{ id: "axis", name: "Slide: rod, belt", function: "Moves something light" }, { id: "supply", name: "Power supply", function: "Feeds it", offers: [{ what: "power", by: "output plug" }] }] },
@@ -104,4 +104,19 @@ describe("devices of clear glass on the stage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Back to the old things" })); expect(stage.api.apart).toHaveBeenCalled(); expect(screen.queryByRole("status")).toBeNull();
   });
   it("offers nothing to put together where there is no whole", async () => { await open(made()); expect(screen.queryByRole("button", { name: "Put it together" })).toBeNull(); });
+  it("lets the finished thing do what HS's simulation says, counts it, holds it, and shows every run", async () => {
+    const run = (did, tracks) => ({ says: "x", seconds: 9, hs_did: did, tracks }); const turn = { steps: [[0, 0], [2, 1], [4, 0]], half_steps: [[0, 0], [2, 0], [4, 1000]] };
+    const playback = { ran: true, boundary: "Nothing was built or run for real.", signals: { motor: { body: "acts", says: "the motor", bodies: ["plate"], half_steps_a_turn: { value: 4000, basis: "The seller's gear." } }, key: { body: "acts", says: "the camera's key", bodies: [] } },
+      runs: [run([{ t: 2, what: "start pressed" }, { t: 2.3, what: "start let go" }], { motor: turn, key: { steps: [[0, 0], [5, 1], [5.1, 0], [8, 1]] } }), run([{ t: 3, what: "stop pressed" }], { motor: turn, key: { steps: [[0, 0]] } })], rules: [{ id: "r1", says: "It turns twice", result: "passed", played: [0] }, { id: "r2", says: "Stop ends it", result: "failed", why: "it went on", played: [1] }] };
+    await open({ ...made(), made: { name: "A turntable", url: "/t.glb", bodies: [{ label: "plate", name: "Plate" }, { label: "tape", name: "Tape" }, { label: "c", name: "C" }], playback } }); fireEvent.click(screen.getByRole("button", { name: "Put it together" })); await waitFor(() => expect(stage.api.program).toHaveBeenCalled());
+    const p = stage.api.program.mock.lastCall[0]; expect(p.seconds).toBe(9); expect(p.at(4).turns).toBeCloseTo(0.25); expect([...p.at(3).on]).toEqual(["plate"]); expect([...p.at(5).on]).toEqual([]);
+    await act(async () => { stage.args.tell({ over: null, held: null, made: { k: 1, t: 5.05, places: [], going: [] } }); }); const box = screen.getByRole("group", { name: "What its program does" }); expect(box).toHaveTextContent("the camera's key 1 of 2"); expect(box).toHaveTextContent("5.0 s of 9");
+    expect(screen.getByRole("status")).toHaveTextContent("1 of 2 rules kept"); expect(screen.getByRole("status")).toHaveTextContent("Stop ends it: failed, it went on"); expect(screen.getByRole("status")).toHaveTextContent("The seller's gear.");
+    fireEvent.click(screen.getByRole("button", { name: "Hold" })); expect(stage.api.clock).toHaveBeenLastCalledWith({ going: false }); fireEvent.click(screen.getByRole("button", { name: "Ten times faster" })); expect(stage.api.clock).toHaveBeenLastCalledWith({ pace: 10 });
+    fireEvent.click(screen.getByRole("button", { name: "stop pressed" })); await waitFor(() => expect([...stage.api.program.mock.lastCall[0].at(3).on]).toEqual(["plate"])); expect(stage.api.program).toHaveBeenCalledTimes(2);
+  });
+  it("says that a program was not run, and lets the thing stand", async () => {
+    await open({ ...made(), made: { name: "A turntable", url: "/t.glb", bodies: [{ label: "a", name: "A" }, { label: "b", name: "B" }, { label: "c", name: "C" }], playback: { ran: false, why: "it has no rules" } } }); fireEvent.click(screen.getByRole("button", { name: "Put it together" }));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("HS has not run its program: it has no rules. So it stands still.")); expect(stage.api.program).not.toHaveBeenCalled();
+  });
 });
