@@ -189,7 +189,8 @@ PROOF = {"maker": "the maker's own papers", "measured": "somebody measured it", 
 
 
 def meter(whole: dict[str, Any], module: str) -> list[dict[str, Any]] | None:
-    """What two probes should show at every contact of a part: what it is given there and what it gives, with who says so. No figure, no reading: HS does not know."""
+    """What two probes should show at every contact of a part: what it is given there and what it gives, with who says so. No figure, no reading: HS does not know.
+    ``mains``: nobody puts a probe there."""
     m = next((x for x in whole.get("modules") or [] if x["id"] == module), None)
     if m is None:
         return None
@@ -199,11 +200,13 @@ def meter(whole: dict[str, Any], module: str) -> list[dict[str, Any]] | None:
             if n["what"] not in ("power", "signal", "data") or not n.get("by"):
                 continue
             f = n.get("figures") or {}
-            volts = _pair(f.get("v")) or _pair(f.get("logic_v")) or _pair(f.get("control_v"))
-            makes = _pair(f.get("v_by_model"))
+            # ``v`` of a signal can be what the part gives elsewhere, two thresholds, or a pack's volts: read as "put this here" it would destroy. Only a level named as one counts.
+            level = _pair(f.get("control_v")) or _pair(f.get("logic_v"))
+            volts = _pair(f.get("v")) if n["what"] == "power" else level
+            makes = _pair(f.get("v_by_model")) if n["what"] == "power" else None
             ohm = _pair(f.get("coil_ohm"))
             shows = [x for x in (_said(volts, "V") if volts else f"{makes[0]:g} or {makes[1]:g} V, by model" if makes else "", f"{_said(ohm, 'ohm')} with everything off" if ohm else "") if x]
             limit = _pair(f.get("limit_v"))
-            out.append({"by": n["by"], "is": "takes" if side == "needs" else "gives", "what": n["what"], "shows": shows, "never_above_v": limit[0] if limit else None, "says": n["say"],
+            out.append({"by": n["by"], "is": "takes" if side == "needs" else "gives", "what": n["what"], "mains": "v_ac" in f or "v_mains" in f, "shows": shows, "never_above_v": limit[0] if limit else None, "says": n["say"],
                         "known": bool(shows), "from": [{"who": PROOF.get(e.get("kind"), str(e.get("kind"))), "model": e.get("model"), "url": e.get("url")} for i in n.get("evidence") or [] if (e := papers.get(i))]})
     return out

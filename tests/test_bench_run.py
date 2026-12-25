@@ -135,3 +135,17 @@ def test_the_meter_is_served(tmp_path):
     web = TestClient(app)
     assert web.get("/v1/splice-maps/inkjet-printer/meter/carriage_encoder").json()["contacts"][0]["shows"] == ["3.3 V"]
     assert web.get("/v1/splice-maps/inkjet-printer/meter/nothing").status_code == 404
+
+
+def test_a_control_pin_never_shows_what_the_supply_gives():
+    """The map of a printer's supply names 3.0 to 3.24 V for its control pin, and beside it the 24 to 32 V that then come out. The second put on the first destroys it."""
+    pins = {c["by"]: c for c in bench_run.meter(splice_map.maps()["inkjet-printer"], "power_supply")}
+    assert pins["control pin"]["shows"] == ["3 to 3.24 V"]
+    for m in splice_map.maps().values():
+        for part in m["modules"]:
+            asked = {(n["what"], n.get("by")): n.get("figures") or {} for side in ("needs", "offers") for n in part.get(side) or []}
+            for c in bench_run.meter(m, part["id"]):
+                f = asked[(c["what"], c["by"])]
+                if c["what"] != "power" and any(" V" in x for x in c["shows"]):
+                    assert "control_v" in f or "logic_v" in f, (m["id"], part["id"], c["by"])  # a bare v of a signal is no reading
+    assert next(c for c in bench_run.meter(splice_map.maps()["laptop"], "charger") if c["by"] == "mains cord")["mains"] is True
