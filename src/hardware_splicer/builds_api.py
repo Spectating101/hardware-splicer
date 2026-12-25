@@ -249,6 +249,14 @@ def create_builds_router() -> APIRouter:
         job = _job(build_id)
         return _looked("the wiring", lambda: board_wiring.for_page(job), {"connections": 0, "rows": [], "parts": [], "facts": {}, "wrong": 0, "ask": 0}, build_id)
 
+    @router.get("/{build_id}/playback")
+    def get_playback(build_id: str) -> dict[str, Any]:
+        """What HS's own simulation of this design did, as it was written down (``playback``); ``ran`` is false, with why, where there is none. Nothing is simulated here."""
+        from . import playback
+
+        job = _job(build_id)
+        return _looked("the playback", lambda: playback.kept(job) or {"ran": False, "why": "HS has kept no run of this design"}, {"ran": False}, build_id)
+
     @router.get("/{build_id}/sizes")
     def get_sizes(build_id: str) -> dict[str, Any]:
         """The figures of a design that has a sizes file: which can be set, what follows, and what each piece is called in the model."""

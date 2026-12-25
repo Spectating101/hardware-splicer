@@ -2576,7 +2576,13 @@ def _grace(rule: dict[str, Any], kinds: dict[str, str]) -> float:
 
 
 def broke_never(spec: dict[str, Any], hw: dict[str, Any], sc: dict[str, Any], seen: Seen, rule: dict[str, Any]) -> str | None:
-    """Whether a run broke a "never". Where HS itself put the machine past the limit, that one stretch is not held against it."""
+    """Whether a run broke a "never", in words."""
+    since = never_broken_at(spec, hw, sc, seen, rule)
+    return None if since is None else f"{_say(rule['cond'], spec['signals'])}, from {_span(round(since, 1))}"
+
+
+def never_broken_at(spec: dict[str, Any], hw: dict[str, Any], sc: dict[str, Any], seen: Seen, rule: dict[str, Any]) -> float | None:
+    """The moment from which a run broke a "never". Where HS itself put the machine past the limit, that one stretch is not held against it."""
     cs = atoms(rule["cond"])
     put: list[float] = []
     for a in cs:
@@ -2596,7 +2602,7 @@ def broke_never(spec: dict[str, Any], hw: dict[str, Any], sc: dict[str, Any], se
             if outs and any(t <= seen.t[i] and seen.t[i] - t <= 1.0 for t in put):
                 continue  # the firmware gets a second to notice what HS just did to the machine
             if count >= 2 and seen.t[i] - since >= grace:
-                return f"{_say(rule['cond'], spec['signals'])}, from {_span(round(since, 1))}"
+                return since
         else:
             since, count = None, 0
     return None

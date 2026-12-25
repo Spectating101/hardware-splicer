@@ -118,7 +118,7 @@ describe("App URL routing", () => {
     await user.click(screen.getAllByRole("button",{name:"Select for review"})[0]);
     await user.click(screen.getByRole("button",{name:"Review with AI Co-Engineer"}));
     expect(await screen.findByRole("heading",{name:"Ask an AI"},{timeout:4000})).toBeInTheDocument();
-    expect(window.location.pathname + window.location.search).toBe("/?tool=ask");
+    await waitFor(()=>expect(window.location.pathname + window.location.search).toBe("/?tool=ask")); // the heading can stand a moment before the address
     await waitFor(()=>expect(screen.getAllByRole("textbox").some(el=>el.value.includes("Printer stepper") && el.value.includes("project_revision"))).toBe(true));
     expect(fetch.mock.calls.some(([url,opts])=>String(url).includes("/v1/bench/ai") && opts?.method==="POST")).toBe(false);
   }, 15000); // the first test of the file also loads the workspace's code
