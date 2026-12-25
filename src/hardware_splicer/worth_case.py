@@ -88,6 +88,8 @@ def said_in(folder: Path) -> tuple[dict[str, Any], str]:
 def _line(q: dict[str, Any], answers: dict[str, Any], checks: dict[str, Any], paper: dict[str, Any] | None = None) -> dict[str, Any]:
     """One line of a parts list with what its price rests on. ``paper``: the same row in a kept project's papers."""
     got = pe.judge(q, answers, checks) if pe.bought(q) else None
+    if got and (now := worth.page_price(got)):  # what it costs today, not what the list says
+        got = {**pe.judge({**q, "unit_price_ntd": now}, answers, checks), "ntd": now}
     basis = None if got is None or got["ntd"] is None else {pe.FOUND: worth.SEEN, pe.NOT_CHECKED: worth.TOLD}.get(got["state"], worth.ESTIMATE)
     on = (got or {}).get("seen") or (paper or {}).get("seen_on")
     if basis == worth.TOLD and not on:
@@ -350,8 +352,9 @@ def say(o: dict[str, Any]) -> list[str]:
     h = o["hours"]
     out.append(f"hours: {worth.hours_say(h['first'])} for the first, {worth.hours_say(h['again'])} for a later one, says {h['by']}" + (f"; no time for: {', '.join(h['untimed'][:4])}" if h["untimed"] else "") if h["first"] else f"hours: nobody has said{f' ({len(h['untimed'])} steps)' if h['untimed'] else ''}")
     p = o["price"]
-    out.append(f"a finished one fetches: {'at most ' if p['at_most'] else ''}{money(p['ntd'][1] if p['at_most'] else p['ntd'])}" + (", from asking prices only" if p["at_most"] else f", {p['sold']} seen sold") if p["ntd"] else "a finished one fetches: not known")
-    out.append(f"who wants it: {o['demand']['says']}")
+    if o["kind"] == "make":
+        out.append(f"a finished one fetches: {'at most ' if p['at_most'] else ''}{money(p['ntd'][1] if p['at_most'] else p['ntd'])}" + (", from asking prices only" if p["at_most"] else f", {p['sold']} seen sold") if p["ntd"] else "a finished one fetches: not known")
+        out.append(f"who wants it: {o['demand']['says']}")
     for n, name in (("one", "one"), ("ten", "each of ten")):
         if (row := left_[n])["ntd"] and o["kind"] == "make":
             out.append(f"left on {name}{' if the one who asked takes it' if n == 'one' and left_['one_is_for'] == 'request' else ''}: {money(row['ntd'])}" + (f", {money(row['an_hour'])} an hour" if row["an_hour"] else ""))

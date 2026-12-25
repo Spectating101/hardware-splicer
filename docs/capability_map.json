@@ -1,13 +1,13 @@
 {
  "schema": "hardware_splicer.capability_map.v2",
  "modules": 813,
- "lines": 248995,
+ "lines": 249017,
  "tested": 712,
  "in_toolbelt": 102,
  "status": {
   "product": {
    "modules": 660,
-   "lines": 210081
+   "lines": 210103
   },
   "research": {
    "modules": 144,
@@ -213,7 +213,7 @@
   "parts, BOM and sourcing": {
    "modules": 82,
    "capability_modules": 68,
-   "lines": 26060,
+   "lines": 26063,
    "tested": 74,
    "product": 72,
    "in_toolbelt": 11
@@ -221,7 +221,7 @@
   "other": {
    "modules": 96,
    "capability_modules": 83,
-   "lines": 25570,
+   "lines": 25589,
    "tested": 78,
    "product": 80,
    "in_toolbelt": 10
@@ -1841,8 +1841,8 @@
 {"module":"work_web","area":"AI, agents and models","lines":313,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_work_wall.py"],"importers":["work_session"],"imports":[],"scripts":[],"about":"The two ways out of the walls of ``work_wall``, each a unix socket served by HS outside. ``Line`` is for the agent's own program: it passes encrypted connections through to public addresses, so that the program can reach its model and read the web, and to nothing on this machine or in the house (HS's own app on 127.0.0.1 is such a thing). ``Reader`` is for the commands the agent runs: the web for "},
 {"module":"work_words","area":"parts, BOM and sourcing","lines":171,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_work_session.py"],"importers":["work_judge","work_session"],"imports":[],"scripts":[],"about":"What an agent does in a project, said so that a person can follow it, and to which part or join it belongs. An agent's plug (``work_agents``) hands over acts in one neutral form; which agent it was does not matter here: {\"do\": \"text\", \"text\"} it says something {\"do\": \"step\", \"id\", \"what\", \"path\"|\"command\"|\"url\"|\"query\"|\"name\", \"says\"} it begins something. what: read write run open search tool help"},
 {"module":"workshop_operator","area":"simulation","lines":630,"plumbing":false,"status":"research","research_line":"SPI-flash virtual lab and vendor models","direct":false,"tool":false,"runnable":false,"toolbelt":false,"mcp":false,"rest":false,"console":false,"tests":3,"test_files":["test_drone_digital.py","test_drone_revision.py","test_workshop_operator.py"],"importers":["spi_checkpoint"],"imports":["machine_project","project_intake","splice_manifest","state_paths"],"scripts":[".github/workflows/hs-workshop-operator.yml","scripts/hs_workshop_operator.py"],"about":"Small real HS operator, composing existing *vetted* engineering capabilities. This is NOT a replacement for the canonical project/AI engines. It closes a specific workflow gap: tool selection -> a bounded software engineering action -> independent acceptance -> an evidence-bound human handoff. No LLM result, design-rule success or simulated bench automatically authorizes physical work. The deliber"},
-{"module":"worth","area":"other","lines":498,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_worth.py"],"importers":["worth_case"],"imports":["price_evidence","whole_bill"],"scripts":[],"about":"What a thing is worth: what one costs, what a finished one fetches, who asked for it, what is left, and one verdict by rule. HS said what a design costs and never whether it is worth making. ``reckon`` answers from fields and asks no model. Every figure rests on a page and a day, and is ``seen`` (HS opened the page), ``told`` (whoever wrote it gives page and day, HS could not look) or an ``estimat"},
+{"module":"worth","area":"other","lines":517,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_worth.py"],"importers":["worth_case"],"imports":["price_evidence","whole_bill"],"scripts":[],"about":"What a thing is worth: what one costs, what a finished one fetches, who asked for it, what is left, and one verdict by rule. HS said what a design costs and never whether it is worth making. ``reckon`` answers from fields and asks no model. Every figure rests on a page and a day, and is ``seen`` (HS opened the page), ``told`` (whoever wrote it gives page and day, HS could not look) or an ``estimat"},
 {"module":"worth_api","area":"projects, reviews and evidence","lines":49,"plumbing":true,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":false,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_worth.py"],"importers":["builds_api"],"imports":["worth_case"],"scripts":[],"about":"``/v1/builds/{id}/worth``: what a project is worth, its named pages opened again, and what the person counts for an hour. Logic lives in ``worth`` and ``worth_case``."},
-{"module":"worth_case","area":"parts, BOM and sourcing","lines":364,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":true,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_worth.py"],"importers":["agent_job_cli","agent_job_help","agent_job_mcp","engineering_toolbelt","worth_api"],"imports":["builds","buy_instead","design_papers","junk_catalogue","kept_projects","price_evidence","shop_card","state_paths","whole_bill","work_session","worth"],"scripts":[],"about":"Where the figures for ``worth`` come from: a build of the app, a kept project, a job folder, or a wish with nothing made yet. A design gives its parts list, its steps and the finished products that were looked at before it was drawn (``buy_instead``): the same finds that say \"buy it instead\" are the price it can fetch, so nobody searches twice. What only a strong agent or a person can find out (wh"}
+{"module":"worth_case","area":"parts, BOM and sourcing","lines":367,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":true,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_worth.py"],"importers":["agent_job_cli","agent_job_help","agent_job_mcp","engineering_toolbelt","worth_api"],"imports":["builds","buy_instead","design_papers","junk_catalogue","kept_projects","price_evidence","shop_card","state_paths","whole_bill","work_session","worth"],"scripts":[],"about":"Where the figures for ``worth`` come from: a build of the app, a kept project, a job folder, or a wish with nothing made yet. A design gives its parts list, its steps and the finished products that were looked at before it was drawn (``buy_instead``): the same finds that say \"buy it instead\" are the price it can fetch, so nobody searches twice. What only a strong agent or a person can find out (wh"}
  ]
 }

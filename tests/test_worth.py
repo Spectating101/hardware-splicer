@@ -63,6 +63,11 @@ def test_a_third_dearer_is_a_tie_and_beyond_it_one_builds_for_oneself():
     assert got["verdict"]["is"] == "build_for_yourself" and "NT$1,500" in got["verdict"]["says"]
 
 
+def test_somebody_who_wants_it_for_himself_reads_nothing_about_selling():
+    got = reckon({"for": "own", "sells": [find(price=2000)]}, [page("turner", 2000)])
+    assert got["verdict"]["is"] == "build_for_yourself" and got["verdict"]["says"].endswith("whose hours nobody has said.")
+
+
 def test_the_persons_own_rate_counts_and_turns_the_answer():
     said = {"sells": [find(price=2000)], "hours": {"by": "x", "steps": [{"step": "1", "first": [9, 11]}]}}
     design = {"lines": [line()], "delivery": {"ntd": 60.0}, "steps": ["Make it"]}
@@ -206,7 +211,8 @@ def test_no_figure_without_page_and_day(change, why):
 
 
 def test_what_hs_read_on_the_page_goes_before_what_is_told():
-    assert "asks NT$2,000" in reckon({"sells": [find(price=200)]}, [page("turner", 2000)])["left_out"][0]["why"]
+    other = reckon({"sells": [find(price=200)]}, [page("turner", 2000)])["price"]["buy"]
+    assert other["ntd"] == 2000 and other["basis"] == "seen" and other["note"] == "NT$200 was written down, the page says NT$2,000"
     told = reckon({"sells": [find(price=700)]})
     assert told["price"]["buy"]["basis"] == "told" and "Look at its page yourself" in reckon({"sells": [find(price=500)]})["verdict"]["next"]
 
@@ -310,6 +316,12 @@ def test_a_job_folder_with_the_finds_that_were_made_before_it_was_drawn(job, tmp
     assert len(got["price"]["rows"]) == 1 and got["price"]["buy"]["basis"] == "seen" and got["price"]["sold"] == 7  # one find, though it stands in both places
     assert got["cost"]["one"] == [275, 325]  # the motor's page was opened, the wood and the parcel stay a guess
     assert "BUILD IT FOR YOURSELF" in wc.say(got)[0]
+
+
+def test_a_part_that_costs_something_else_today_counts_at_todays_price(job, tmp_path):
+    dearer = lambda url: (200, url, shop(url)[2].replace('"price": 100', '"price": 160'))  # noqa: E731
+    got = wc.look_up_folder(job, dearer, TODAY, tmp_path / "cache.json")["cost"]["from"]
+    assert [(q["ntd"], q["basis"]) for q in got if q["name"] == "a motor"] == [(160.0, "seen")]
 
 
 def test_a_kept_projects_papers_are_read_too(job):

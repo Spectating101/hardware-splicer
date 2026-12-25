@@ -113,7 +113,7 @@ export function Worth({ id, turn, onParts, onAsk }) {
         {missing && onAsk && <button type="button" className="wb-btn" disabled={Boolean(busy)} onClick={() => run("ask", () => onAsk(ASK))} title="Whoever works on this project looks it up. It takes some minutes of their allowance.">Have it looked up</button>}</p>}
       {error && <p className="bd-error" role="alert">{error}</p>}{answer.broken && <p className="bd-error">{upper(answer.broken)}</p>}</section>
     {answer.kind === "make" && answer.for !== "own" && <Left answer={answer} />}
-    <Wanted demand={demand} />
+    {(answer.kind === "make" || demand.signs.length > 0) && <Wanted demand={demand} />}
     <Costs answer={answer} onParts={onParts} />
     <Finds price={price} />
     {answer.for !== "own" && <Fold name="Before you sell one, ask" n={way.ask.length}><ul className="wo-list">{way.ask.map((a) => <li key={a.ask}><strong>{a.ask}</strong><span>{a.whom}{a.link && <> <a href={a.link} target="_blank" rel="noreferrer noopener">The law</a></>}</span></li>)}</ul>

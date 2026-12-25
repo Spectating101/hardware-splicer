@@ -128,6 +128,12 @@ def _variant(x: dict[str, Any], record: dict[str, Any], price: float) -> str:
     return ""
 
 
+def page_price(got: dict[str, Any]) -> float | None:
+    """The one price on a page that ``price_evidence`` found to be another than the one written down. None where the page has several, or the thing itself is in doubt."""
+    asked = got.get("shop_ntd")
+    return float(asked[0]) if got["state"] == pe.WRONG and got.get("there") == "product" and got["why"].startswith("the price is") and asked and asked[0] == asked[1] else None
+
+
 def finding(x: dict[str, Any], answers: dict[str, Any], checks: dict[str, Any], pages: dict[str, Any], today: dt.date) -> dict[str, Any]:
     """One product or thing somebody found at a price. ``counts`` is False, with ``why``, where it may not carry a figure."""
     price, link = number(x.get("unit_price_ntd"), 0.01), pe.link_of(x)
@@ -135,6 +141,9 @@ def finding(x: dict[str, Any], answers: dict[str, Any], checks: dict[str, Any], 
     doubt = ""
     if got["state"] == pe.WRONG and got.get("there") == "product" and got["why"].startswith("the link is for"):  # those words were made for parts; a finished thing has its page's own name shown instead, and HS vouches for nothing
         doubt, got = got["why"], pe.judge({**x, "item": record.get("name")}, answers, checks)
+    was, price = price, page_price(got) or price  # the page's own figure, where the one written down is another
+    if price != was:
+        got = pe.judge({**x, "item": record.get("name") if doubt else x.get("item"), "unit_price_ntd": price}, answers, checks)
     seen = got["state"] != pe.WRONG and got.get("there") == "product" and bool(got.get("shop_ntd"))
     on = str(got.get("seen") or "")[:10] if seen else str(x.get("on") or "")[:10]
     lacks, does = _text(x.get("lacks")), x.get("does")
@@ -162,6 +171,8 @@ def finding(x: dict[str, Any], answers: dict[str, Any], checks: dict[str, Any], 
         out["price_is"], out["note"] = "asked", "said to have sold, " + ("but its page does not say so" if stands is False else "but HS has not seen the words for it on its page")
     if doubt:
         out["doubt"] = True
+    if was and price != was:
+        out["note"] = "; ".join(filter(None, [out.get("note"), f"{ntd(was)} was written down, the page says {ntd(price)}"]))
     out["sold"], out["quote"] = there or (many(x.get("sold"), x, stands) if out["price_is"] == "sold" else 0), _text(x.get("quote"), 120) if stands else ""
     if (today - day).days > OLD_DAYS:
         out["old"] = True
@@ -388,6 +399,7 @@ def _made(said: dict[str, Any], c: dict[str, Any], price: dict[str, Any], want: 
     takes = f"{hours_say(hrs['first'])} of work" + (f", {ntd([h * rate for h in hrs['first']])} at your rate" if rate else "") if hrs["first"] else ""
     makes = [_why(f"Making one with delivery{', at least' if at_least else ''}", f"Making one costs {at_least}{ntd(c['one'])} with delivery{f' and {takes}' if takes else ''}", c["one"], _cost_basis(c), adds=takes or "hours not said")] if c["one"] else []
     next_ = _next(c, price, want, hrs, fee, searched, for_ != "own")
+    also = "" if for_ == "own" else {"yes": "", "no": "Do not make it to sell: ", "open": "Whether it can be sold is not known: "}[sell[0]] + sell[1][:1].lower() + sell[1][1:]
     buy = price["buy"]
     if for_ != "own" and sell[0] == "yes":
         s = want["customer"]
@@ -411,10 +423,10 @@ def _made(said: dict[str, Any], c: dict[str, Any], price: dict[str, Any], want: 
             return _verdict("buy", ("It costs less than making one." if buy["door_ntd"] <= full else "It costs hardly more than making one, and making takes hours and can fail.") + (" Making it to sell does not pay either." if sell[0] == "no" and for_ == "both" else ""), [ready, *makes], "Look at its page yourself before you order." if buy["basis"] != SEEN else None, sell)
         if not c["at_least"]:
             saves = buy["door_ntd"] - full
-            for_each = f", {ntd([saves / h for h in reversed(hrs['first'])])} for each hour of work" if hrs["first"] and hrs["first"][0] > 0 else ""
-            return _verdict("build_for_yourself", f"It saves {ntd(saves)} against a finished one{for_each}. " + {"no": "Do not make it to sell: ", "open": "Whether it can be sold is not known: "}[sell[0]] + sell[1][:1].lower() + sell[1][1:], [ready, *makes], next_, sell)
+            for_each = f", {ntd([saves / h for h in reversed(hrs['first'])])} for each hour of work" if hrs["first"] and hrs["first"][0] > 0 else ", for work whose hours nobody has said"
+            return _verdict("build_for_yourself", f"It saves {ntd(saves)} against a finished one{for_each}. {also}".strip(), [ready, *makes], next_, sell)
     if not buy and searched and c["one"] and not c["at_least"]:
-        return _verdict("build_for_yourself", "If you need it: no finished one that does all of it was found. " + {"no": "Do not make it to sell: ", "open": "Whether it can be sold is not known: "}[sell[0]] + sell[1][:1].lower() + sell[1][1:], makes + ([_why("What does part of it, from", f"What does part of it costs from {ntd(min(r['door_ntd'] for r in price['part']))} at the door", [min(r['door_ntd'] for r in price['part'])] * 2, worst(r["basis"] for r in price["part"]), price["part"])] if price["part"] else []), next_, sell)
+        return _verdict("build_for_yourself", f"If you need it: no finished one that does all of it was found. {also}".strip(), makes + ([_why("What does part of it, from", f"What does part of it costs from {ntd(min(r['door_ntd'] for r in price['part']))} at the door", [min(r['door_ntd'] for r in price['part'])] * 2, worst(r["basis"] for r in price["part"]), price["part"])] if price["part"] else []), next_, sell)
     says = ("The cost can still grow past what a finished one costs." if buy and c["one"] else "What a finished one costs is known, what making one costs is not." if buy else "What making one costs is known, what a finished one costs is not." if c["one"]
             else "Neither what making one costs nor what a finished one costs is known.")
     return _verdict("not_known", says, ([_why("A finished one, at the door", f"A finished one costs {ntd(buy['door_ntd'])} at the door", [buy["door_ntd"]] * 2, buy["basis"], [buy])] if buy else []) + makes, next_, sell)
