@@ -42,7 +42,8 @@ export const costOf = (id, fault) => post(`${of(id)}/cost`, { fault });
 /** A picture, or one place of it: ``at`` is [left, top, width, height] in shares. */
 export const pictureUrl = (id, n, { at, side } = {}) => {
   const q = new URLSearchParams({ ...(at ? { at: at.join(",") } : {}), ...(side ? { side: String(side) } : {}) }).toString();
-  return `${API_BASE}/v1/repairs${of(id)}/pictures/${n}${q ? `?${q}` : ""}`;
+  const part = q ? `?${q}` : "";
+  return `${API_BASE}/v1/repairs/${encodeURIComponent(id)}/pictures/${n}${part}`;
 };
 
 /** What a meter shows at the contacts of a part, by HS's map of its kind, and who says so. */

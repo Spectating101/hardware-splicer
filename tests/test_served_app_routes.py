@@ -28,6 +28,9 @@ BASE_URLS = {
     "/v1/scenes/sample-id/sample-id": (
         "components/fielddeckStage.js", ("`${url}/parts`", "`${url}/model`"), ("/parts", "/model"),
     ),
+    "/v1/splice-maps/sample-id/drawn.": (
+        "bench/NewProject.jsx", ('drawnUrl(d.map, "glb"', 'drawnUrl(d.map, "webp"'), ("glb", "webp"),
+    ),
 }
 
 
