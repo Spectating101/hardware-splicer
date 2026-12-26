@@ -673,6 +673,19 @@ class Circuit:
         if q:
             return f"Joined to ground by {q} when it is on"
         pins = self.chip_pins(n)
+        own = next((q for q in self.on(n, "nmos", "pmos", "npn", "pnp") if self.legs(q)[0] == n), None)
+        ends = [(None, n)] + [(r, t) for r in self.on(n, "resistor") if (t := self.across(r, n)) and t not in self.supply and not self.ground(t)]
+        for _, there in ends if len(pins) == 1 else []:  # what a pin of a chip is wired to work
+            q = next((q for q in self.on(there, "nmos", "pmos", "npn", "pnp") if self.legs(q)[0] == there), None)
+            if q and str(self.does.get(q, "")).startswith("Switches"):
+                return f"Carries the command of {pins[0][0]} ({pins[0][1]}) to {q}, which {self.does[q].split(',')[0].split(' on:')[0].replace('Switches', 'switches', 1)}"
+            if (led := next(iter(self.on(there, "led")), None)) and str(self.does.get(led, "")).startswith(f"A light that {pins[0][0]} works"):
+                return f"Carries the command of {pins[0][0]} ({pins[0][1]}) to the light {led}"
+        if own and str(self.does.get(own, "")).startswith("Switches"):
+            return f"The {self.works(own)} of {own}: what stands here switches it"
+        told = next((x for x in self.on(n, "plug", "button", "switch") if {m for _, _, m in self.at[x]} - {n} and all(self.ground(m) for _, _, m in self.at[x] if m != n)), None)
+        if told and pins and any((t := self.across(r, n)) and t in self.supply for r in self.on(n, "resistor")):
+            return f"Tells {pins[0][0]} ({pins[0][1]}) about {self.call(told)}: high while it is open, low while it is closed to ground"
         others = [self.call(r) for r in self.on(n) if self.kind[r] not in ("chip", "controller", "capacitor")]
         return f"A signal between {_and([f'{r} ({f})' for r, f in pins] + others, 5)}" if len(pins) + len(others) > 1 else "A signal"
 

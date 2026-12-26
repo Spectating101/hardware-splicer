@@ -78,6 +78,28 @@ def _arc_points(start: tuple[float, float], mid: tuple[float, float], end: tuple
     return [(ux + r * math.cos(a1 + sweep * i / steps), uy + r * math.sin(a1 + sweep * i / steps)) for i in range(steps + 1)]
 
 
+def _room(fp: list[Any], at: tuple[float, float], turned: float) -> list[float] | None:
+    """The rectangle a part takes on the board, [x0, y0, x1, y1]: from the outline of its body, else from the room it asks for."""
+    for ends in (".Fab", ".CrtYd"):
+        spots: list[tuple[float, float]] = []
+        for g in [x for kind in ("fp_line", "fp_rect", "fp_arc") for x in _kids(fp, kind)]:
+            if str(_layer(g) or "").endswith(ends):
+                spots += [p for p in (_xy(_one(g, "start")), _xy(_one(g, "mid")), _xy(_one(g, "end"))) if p]
+        for g in _kids(fp, "fp_circle"):
+            c, e = _xy(_one(g, "center")), _xy(_one(g, "end"))
+            if str(_layer(g) or "").endswith(ends) and c and e:
+                r = math.dist(c, e)
+                spots += [(c[0] - r, c[1] - r), (c[0] + r, c[1] + r)]
+        for g in _kids(fp, "fp_poly"):
+            if str(_layer(g) or "").endswith(ends) and (pts := _one(g, "pts")):
+                spots += [p for x in _kids(pts, "xy") if (p := _xy(x))]
+        if len(spots) > 1:
+            c, s = math.cos(math.radians(turned)), math.sin(math.radians(turned))
+            turned_ = [(at[0] + x * c + y * s, at[1] - x * s + y * c) for x, y in spots]
+            return [round(v, 3) for v in (min(p[0] for p in turned_), min(p[1] for p in turned_), max(p[0] for p in turned_), max(p[1] for p in turned_))]
+    return None
+
+
 def read_board(pcb_path: Path) -> dict[str, Any]:
     root = parse_sexp(Path(pcb_path).read_text(encoding="utf-8", errors="replace"))
     names = {n[1]: n[2] for n in _kids(root, "net") if len(n) >= 3}
@@ -131,7 +153,8 @@ def read_board(pcb_path: Path) -> dict[str, Any]:
         if ref is None:  # KiCad 6/7 files keep the reference in fp_text
             ref = next((t[2] for t in _kids(fp, "fp_text") if len(t) >= 3 and t[1] == "reference"), None)
         if at and ref:
-            parts.append({"ref": ref, "at": [float(at[1]), float(at[2])], "rotation": float(at[3]) if len(at) > 3 else 0.0,
+            turned = float(at[3]) if len(at) > 3 else 0.0
+            parts.append({"ref": ref, "at": [float(at[1]), float(at[2])], "rotation": turned, "box": _room(fp, (float(at[1]), float(at[2])), turned),
                           "layer": _layer(fp), "footprint": fp[1] if len(fp) > 1 and isinstance(fp[1], str) else None})
 
     return {"schema": "hardware_splicer.board_geometry.v1", "units": "mm", "frame": "KiCad (y down)",

@@ -6,11 +6,11 @@ their reach and tests; `... show <module>` gives one module's importers, imports
 tables are in `docs/capability_map/`; the job-level map (which module is canonical for which job) is
 `docs/CAPABILITY_CONSOLIDATION.md`.
 
-**825 modules, 253,997 lines; 722 referenced by a test; 103 called by an engine tool.**
+**825 modules, 254,073 lines; 722 referenced by a test; 103 called by an engine tool.**
 
 | Status | Modules | Lines | Meaning |
 |---|---|---|---|
-| product | 672 | 215,083 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
+| product | 672 | 215,159 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
 | research | 144 | 36,599 | not shipped on purpose: part of a declared research line (RESEARCH_LINES) |
 | script | 5 | 1,475 | reached only from scripts/, projects/, eval/, experiments/, the Makefile or CI |
 | runnable | 1 | 566 | has its own `python -m` main, and nothing shipped imports it |
@@ -35,10 +35,10 @@ Reach codes in the area pages: **T** toolbelt, **M** MCP server, **R** REST prod
 
 | Area | Modules | Engineering | Lines | Tested | Shipped | Called by a tool | Page |
 |---|---|---|---|---|---|---|---|
-| circuit boards and electronics | 181 | 161 | 56,100 | 148 | 168 | 30 | [circuit-boards-and-electronics](capability_map/circuit-boards-and-electronics.md) |
+| circuit boards and electronics | 181 | 161 | 56,171 | 148 | 168 | 30 | [circuit-boards-and-electronics](capability_map/circuit-boards-and-electronics.md) |
 | salvage, donors, repair | 138 | 123 | 37,283 | 132 | 75 | 13 | [salvage-donors-repair](capability_map/salvage-donors-repair.md) |
 | AI, agents and models | 86 | 66 | 29,009 | 77 | 77 | 1 | [ai-agents-and-models](capability_map/ai-agents-and-models.md) |
-| parts, BOM and sourcing | 86 | 72 | 28,273 | 78 | 76 | 11 | [parts-bom-and-sourcing](capability_map/parts-bom-and-sourcing.md) |
+| parts, BOM and sourcing | 86 | 72 | 28,278 | 78 | 76 | 11 | [parts-bom-and-sourcing](capability_map/parts-bom-and-sourcing.md) |
 | mechanical, CAD and FEM | 72 | 68 | 26,203 | 58 | 57 | 17 | [mechanical-cad-and-fem](capability_map/mechanical-cad-and-fem.md) |
 | other | 98 | 85 | 25,889 | 79 | 82 | 10 | [other](capability_map/other.md) |
 | projects, reviews and evidence | 72 | 43 | 17,896 | 61 | 64 | 4 | [projects-reviews-and-evidence](capability_map/projects-reviews-and-evidence.md) |

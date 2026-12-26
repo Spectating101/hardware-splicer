@@ -1226,7 +1226,7 @@ def _cached(job: Path, source: Path, suffix: str, make: Callable[[Path], None], 
         return out
     with lock:
         if not out.is_file():
-            out.parent.mkdir(exist_ok=True)
+            out.parent.mkdir(parents=True, exist_ok=True)
             with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
                 part = Path(tmp) / f"out{suffix}"
                 make(part)
@@ -1236,18 +1236,23 @@ def _cached(job: Path, source: Path, suffix: str, make: Callable[[Path], None], 
     return out
 
 
+def board_glb(source: Path, keep: Path) -> Path:
+    """A circuit board with the published shapes of its parts, kept under ``keep``."""
+    from . import model3d, part_shapes
+
+    text = source.read_text(encoding="utf-8")
+    shapes = part_shapes.for_board(text)
+    # the count is in the name, so a board drawn while some shapes could not be had is drawn again once they can
+    return _cached(keep, source, f".{shapes['have']}of{shapes['wanted']}.glb", lambda out: out.write_bytes(model3d.generate_glb(
+        text, timeout_s=180, max_bytes=MAX_MODEL_BYTES, variables={v: shapes["dir"] for v in shapes["variables"]})) and None)
+
+
 def model_glb(job: Path, rel: str) -> Path:
     source = file_path(job, rel)
     if source.suffix.lower() not in MODEL_SUFFIXES:
         raise BuildError("That file is not a 3D model.")
     if source.suffix.lower() == ".kicad_pcb":
-        from . import model3d, part_shapes
-
-        text = source.read_text(encoding="utf-8")
-        shapes = part_shapes.for_board(text)
-        # the count is in the name, so a board drawn while some shapes could not be had is drawn again once they can
-        return _cached(job, source, f".{shapes['have']}of{shapes['wanted']}.glb", lambda out: out.write_bytes(model3d.generate_glb(
-            text, timeout_s=180, max_bytes=MAX_MODEL_BYTES, variables={v: shapes["dir"] for v in shapes["variables"]})) and None)
+        return board_glb(source, job)
 
     if source.suffix.lower() == ".glb":
         return _cached(job, source, ".own.glb", lambda out: _stand_up(source, out))

@@ -6,7 +6,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
 | `engineering_toolbelt` | 3502 | 58 | product | TMRC | HS's engineering tools for any agent, over MCP or REST, each working on one objective project. Every tool returns the same envelope: {"tool", "ok", "summary", "problems": [...], "result": {...}, "sour... |
-| `builds` | 1510 | 30 | product | TMRC | One build from start to finish: what a person has and wants, HS's reading and tests, the design, and what came out. ``start`` turns a goal and a list of owned (often broken) things into a job folder, ... |
+| `builds` | 1515 | 30 | product | TMRC | One build from start to finish: what a person has and wants, HS's reading and tests, the design, and what came out. ``start`` turns a goal and a list of owned (often broken) things into a job folder, ... |
 | `part_substitution` | 773 | 7 | product | TMRC | Bounded, declaration-based part substitution across an explicit assembly. The evaluator checks supplied facts; it does not identify parts, infer missing ratings, insert adapters, generate wiring, or g... |
 | `engineering_assurance` | 724 | 2 | product | MRC | Read-only engineering assurance projections over canonical project state. The assurance layer does not own evidence and cannot promote authority. It projects the existing source graph, project plan, b... |
 | `find_fault` | 721 | 2 | product | MRC | Which part of a broken thing is at fault: cut down by rule, one cheap and safe step after the other, until one part is left or HS says that it cannot tell. What works and what does not is given by mod... |

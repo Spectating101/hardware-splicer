@@ -16,7 +16,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Body, HTTPException
+from fastapi import APIRouter, Body, HTTPException, Query
 from fastapi.responses import FileResponse, Response
 
 from . import allowance, bench_jobs, salvage_judge
@@ -482,20 +482,55 @@ def create_bench_router() -> APIRouter:
 
     told: dict[tuple[str, str], list[dict[str, Any]]] = {}  # the examples do not change while HS runs
 
+    def _example(kind: str, name: str) -> Path | None:
+        """The folder an example's boards lie in."""
+        if "/" in name or "\\" in name or name in ("", ".", ".."):
+            raise HTTPException(status_code=404, detail=f"no example {name}")
+        root = repo_root() / "projects"
+        at = {"board": root / "design-loop" / name, "job": root / "make-it-work" / name / "design", "example": root / "hs-bus-a" / "kicad" if name == "servo-board" else None}.get(kind)
+        return at if at is not None and at.is_dir() else None
+
+    def _example_board(kind: str, name: str, path: str) -> Path:
+        folder = _example(kind, name)
+        board = (folder / path).resolve() if folder else None
+        if board is None or folder.resolve() not in board.parents or board.suffix != ".kicad_pcb" or not board.is_file():
+            raise HTTPException(status_code=404, detail=f"no board {path} in {name}")
+        return board
+
     @router.get("/circuits/{kind}/{name}")
     def get_example_circuits(kind: str, name: str) -> dict[str, Any]:
         """The circuits of an example, told as a project's are: a ``board`` of the design loop, a recorded ``job``, or the servo board."""
         from . import circuit_explain
 
-        if "/" in name or "\\" in name or name in ("", ".", ".."):
-            raise HTTPException(status_code=404, detail=f"no example {name}")
-        root = repo_root()
-        at = {"board": root / "projects" / "design-loop" / name / "design.json", "job": root / "projects" / "make-it-work" / name / "design", "example": root / "projects" / "hs-bus-a" / "kicad" if name == "servo-board" else None}.get(kind)
-        if at is None or not at.exists():
+        folder = _example(kind, name)
+        if folder is None:
             return {"circuits": []}
         if (kind, name) not in told:
-            told[kind, name] = [circuit_explain.of_spec(json.loads(at.read_text(encoding="utf-8")), root)] if kind == "board" else [{**c, "board": None} for c in circuit_explain.of_design(at)]
+            spec = folder / "design.json"
+            if kind == "board" and spec.is_file():
+                board = folder / f"{name}.kicad_pcb"
+                told[kind, name] = [{**circuit_explain.of_spec(json.loads(spec.read_text(encoding="utf-8")), repo_root()), "board": board.name if board.is_file() else None}]
+            else:
+                told[kind, name] = circuit_explain.of_design(folder)
         return {"circuits": told[kind, name]}
+
+    @router.get("/circuits/{kind}/{name}/geometry")
+    def get_example_geometry(kind: str, name: str, path: str = Query(...)) -> dict[str, Any]:
+        from .board_geometry import read_board
+
+        return read_board(_example_board(kind, name, path))
+
+    @router.get("/circuits/{kind}/{name}/model")
+    def get_example_model(kind: str, name: str, path: str = Query(...)) -> FileResponse:
+        """An example's board in 3D, with the published shapes of its parts."""
+        from . import builds
+        from .state_paths import state_dir
+
+        board = _example_board(kind, name, path)
+        try:
+            return FileResponse(builds.board_glb(board, state_dir() / "examples"), media_type="model/gltf-binary")
+        except Exception as exc:  # noqa: BLE001 - without KiCad, or with a file it does not read, the picture stays
+            raise HTTPException(status_code=502, detail=f"The board could not be drawn: {str(exc)[:200]}") from exc
 
     @router.get("/design-boards/{name}/pricing")
     def get_design_board_pricing(name: str) -> dict[str, Any]:

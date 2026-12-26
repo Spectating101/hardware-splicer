@@ -2327,8 +2327,8 @@ def _circuit_explain(args, project):
     said = {p["ref"]: p["does"] or p["says"] for p in res["parts"]}
     way = "; ".join(f"{s['by']} {ce.short(s['net'])}" for s in res["way"]) or "not settled by the connections"
     short = [{"group": b["name"], "parts": {r: said[r] for r in b["parts"]}} for b in res["blocks"]]
-    return _envelope(bool(res["parts"]), f"{len(res['parts'])} parts, {len(res['parts']) - len(res['not_told'])} told; power: {way}", {**res, "read_first": short},
-                     problems=[f"the connections do not settle what {', '.join(res['not_told'])} is for"] if res["not_told"] else [], boundary=res["claim_boundary"])
+    return _envelope(bool(res["parts"]), f"{len(res['parts'])} parts, {len(res['parts']) - len(res['not_told'])} told{'; not settled by the connections: ' + ', '.join(res['not_told'][:12]) if res['not_told'] else ''}; power: {way}",
+                     {**res, "read_first": short}, boundary=res["claim_boundary"])
 
 
 def _boards_check(args):

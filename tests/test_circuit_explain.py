@@ -38,6 +38,10 @@ def test_a_whole_board_is_told_with_nothing_left_out():
     assert said["D2"].startswith("Gives the current of J2 (PUMP) a way round when Q2 switches off")
     assert "reads it on PD6" in said["SW1"]  # the button is marked RESET, and does not go to the reset pin
     assert said["U2"] == "Runs the program: reads J5 (HIGH_SW), J6 (DRY_SW), J7 (OVF_SW), SW1 and J4 (LOW_SW) and works J2 (PUMP), J3 (BUZZER) and LED1"
+    wire = {n["name"]: n["says"] for n in got["nets"]}
+    assert wire["FILL_DRV"] == "Carries the command of U2 (PB0) to Q2, which switches J2 (PUMP) on"
+    assert wire["HIGH_SW"] == "Tells U2 (PD3) about J5 (HIGH_SW): high while it is open, low while it is closed to ground"
+    assert wire["SCK"] == "Carries the command of U2 (PB5) to the light LED1" and wire["Q2_G"] == "The gate of Q2: what stands here switches it"
     assert [(s["by"], ce.short(s["net"])) for s in got["way"]] == [("J1", "VIN_RAW"), ("F1", "VIN_FUSED"), ("Q1", "+12V"), ("U1", "+5V")]
     assert [b["name"] for b in got["blocks"]][:3] == ["Power in", "Makes +5V", "Controller"]
 
@@ -138,3 +142,22 @@ def test_an_agent_can_ask_for_it():
     got = tb.call("hs_circuit_explain", {"parts": ["P-channel MOSFET AOD409"], "connections": [{"from": "J1 centre pin", "to": "Q1 drain"}, {"from": "Q1 source", "to": "OUT red post"}, {"from": "Q1 gate", "to": "R1 10k top"}, {"from": "R1 10k bottom", "to": "GND"}, {"from": "J1 sleeve", "to": "GND"}, {"from": "OUT black post", "to": "GND"}]})
     assert got["ok"] and got["summary"].startswith("4 parts") and any("Q1" in g["parts"] for g in got["result"]["read_first"])
     assert not tb.call("hs_circuit_explain", {})["ok"]
+
+
+def test_an_example_shows_its_own_board_and_no_other_file():
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from hardware_splicer.bench_api import create_bench_router
+
+    app = FastAPI()
+    app.include_router(create_bench_router())
+    client = TestClient(app)
+    got = client.get("/v1/bench/circuits/board/catsink-usbc-pd").json()["circuits"][0]
+    assert got["board"] == "catsink-usbc-pd.kicad_pcb" and len(got["parts"]) == 40
+    plate = client.get("/v1/bench/circuits/board/catsink-usbc-pd/geometry", params={"path": got["board"]}).json()
+    wires = {str(t["net"]).lstrip("/") for t in plate["tracks"]}
+    assert {n["net"].lstrip("/") for n in got["nets"] if n["kind"] == "power"} & wires  # the drawn copper is that of the told circuit
+    assert client.get("/v1/bench/circuits/board/nothing-here").json() == {"circuits": []}
+    for path in ("../retrowifimodem/retrowifimodem.kicad_pcb", "design.json", "/etc/passwd"):
+        assert client.get("/v1/bench/circuits/board/catsink-usbc-pd/geometry", params={"path": path}).status_code == 404
