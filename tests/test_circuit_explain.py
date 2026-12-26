@@ -377,3 +377,17 @@ def test_an_example_shows_its_own_board_and_no_other_file():
     assert client.get("/v1/bench/circuits/board/nothing-here").json() == {"circuits": []}
     for path in ("../retrowifimodem/retrowifimodem.kicad_pcb", "design.json", "/etc/passwd"):
         assert client.get("/v1/bench/circuits/board/catsink-usbc-pd/geometry", params={"path": path}).status_code == 404
+
+
+def _two_of_a_name(more: str = "") -> str:
+    part = '(footprint "R:R" (layer "F.Cu") (at 5 5) (property "Reference" "{0}") (property "Value" "{1}") (pad "1" smd rect (at 0 0) (net 1 "{2}")) (pad "2" smd rect (at 1 0) (net 2 "{3}")))'
+    dot = '(footprint "V:Stitch" (layer "F.Cu") (at 5 5) (property "Reference" "V1") (property "Value" "via") (pad "1" thru_hole circle (at 0 0) (net 3 "GND")))'
+    return f'(kicad_pcb {part.format("R1", "1k", "VIN", "OUT")} {part.format("R1", "2k", "OUT", "GND")} {dot} {dot} {more})'
+
+
+def test_two_parts_of_one_name_are_both_listed_each_with_its_own_wires(tmp_path):
+    board = tmp_path / "b.kicad_pcb"
+    board.write_text(_two_of_a_name(), encoding="utf-8")
+    model = ce.model_of_board(board)
+    assert {r: c["value"] for r, c in model["components"].items()} == {"R1": "1k", "R1 (2)": "2k", "V1": "via"}  # a hole of the same name on the same wire is no other part
+    assert sorted((n["ref"], n["pin"]) for n in model["nets"]["OUT"]) == [("R1", "2"), ("R1 (2)", "1")]
