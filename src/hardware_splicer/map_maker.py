@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import urljoin
 
-from . import claude_designer, device_names, splice_map
+from . import claude_designer, device_names, source_terms, splice_map
 from .design_researcher import _public, visible
 
 SCHEMA = "hs.map_making.v1"
@@ -96,6 +96,8 @@ def open_page(url: str, timeout_s: float = 25.0) -> tuple[str, str]:
     try:
         with httpx.Client(timeout=timeout_s, follow_redirects=False, headers={"User-Agent": "Mozilla/5.0 (compatible; hs-map-check/1.0)", "Accept-Language": "en"}) as client:
             for _ in range(6):
+                if source_terms.barred(url):
+                    return "refuses HS", ""
                 if not _public(url):
                     return "not the open web", ""
                 with client.stream("GET", url) as r:

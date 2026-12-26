@@ -26,7 +26,7 @@ import tempfile
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any, Iterable, Iterator, Mapping, Sequence
 
 GRID = 1.27
 STUB = 2.54
@@ -91,7 +91,7 @@ def _children(node: list, key: str) -> list[list]:
 # ---------------------------------------------------------------- symbol libraries
 
 
-_LIB_CACHE: dict[str, dict[str, list]] = {}
+_LIB_CACHE: dict[str, Mapping[str, list]] = {}
 _EXTRA_LIBS: dict[str, Path] = {}
 _EXTRA_FP_LIBS: dict[str, Path] = {}
 
@@ -121,11 +121,49 @@ def footprint_library_dir(lib: str) -> Path:
     return _EXTRA_FP_LIBS.get(lib) or footprint_dir() / f"{lib}.pretty"
 
 
-def _library(lib: str) -> dict[str, list]:
+class _Symbols(Mapping):
+    """The symbols of a library file, each read when it is asked for: a board needs a handful, and a library of KiCad's has megabytes of them.
+    KiCad writes each at the first step of indentation; a file that is laid out otherwise is read whole."""
+
+    _STARTS = re.compile(r'^(\t|  )\(symbol "((?:[^"\\]|\\.)*)"', re.M)
+
+    def __init__(self, text: str) -> None:
+        starts = [m for m in self._STARTS.finditer(text) if m[1] == "\t" or text[m.end(1)] == "("]
+        end = text.rstrip().rfind(")") if starts else 0
+        stops = [m.start() for m in starts[1:]] + [end]
+        self._read: dict[str, list] = {}
+        self._text = {re.sub(r"\\(.)", r"\1", m[2]): text[m.start():stop] for m, stop in zip(starts, stops)}
+        if len(self._text) != len(starts) or not starts:
+            self._whole(text)
+        else:
+            self._all = text
+
+    def _whole(self, text: str) -> None:
+        self._read = {str(s[1]): s for s in _children(parse_sexpr(text), "symbol")}
+        self._text = dict.fromkeys(self._read, "")
+
+    def __getitem__(self, name: str) -> list:
+        if name not in self._read:
+            piece = self._text[name]
+            try:
+                got = parse_sexpr(piece)
+                if not (len(got) > 1 and got[0] == "symbol" and str(got[1]) == name):
+                    raise ValueError("not one symbol")
+                self._read[name] = got
+            except (ValueError, IndexError):
+                self._whole(self._all)
+        return self._read[name]
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._text)
+
+    def __len__(self) -> int:
+        return len(self._text)
+
+
+def _library(lib: str) -> Mapping[str, list]:
     if lib not in _LIB_CACHE:
-        path = library_path(lib)
-        tree = parse_sexpr(path.read_text(encoding="utf-8"))
-        _LIB_CACHE[lib] = {str(s[1]): s for s in _children(tree, "symbol")}
+        _LIB_CACHE[lib] = _Symbols(library_path(lib).read_text(encoding="utf-8"))
     return _LIB_CACHE[lib]
 
 

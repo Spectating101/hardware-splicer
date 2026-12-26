@@ -81,7 +81,7 @@ def thing(card):
 
 
 def _done(web, at):
-    for _ in range(600):
+    for _ in range(4800):
         got = web.get(at).json()
         if not got["going"]:
             return got

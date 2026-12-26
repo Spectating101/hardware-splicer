@@ -23,6 +23,8 @@ from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import urlsplit
 
+from . import source_terms
+
 PORTS = (80, 443)
 DOOR = "hs.door"
 READS = ("GET", "HEAD")
@@ -39,6 +41,8 @@ def public(host: str, port: int) -> tuple[int, Any]:
     """(family, address) of a host on the open internet. Everything on this machine and in the house is refused, whatever name it goes by."""
     if port not in PORTS:
         raise Refused(f"port {port} is closed here; only web pages can be read")
+    if why := source_terms.barred(host):
+        raise Refused(why)
     try:
         found = socket.getaddrinfo(host.strip("[]"), port, type=socket.SOCK_STREAM)
     except (OSError, UnicodeError):

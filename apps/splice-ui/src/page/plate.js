@@ -1,26 +1,8 @@
 import * as THREE from "three";
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
+import { loopsOf } from "./edge.js";
 
 const THICK = 0.0016; // metres: what nearly every board is
-const near = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.02;
-
-/** The lines of a board's edge put end to end: every closed line, the longest way round first. */
-export function loopsOf(edges) {
-  const left = edges.map((e) => [...e]); const loops = [];
-  while (left.length) {
-    const line = left.shift();
-    while (!near(line[0], line.at(-1))) {
-      const i = left.findIndex((e) => near(e[0], line.at(-1)) || near(e.at(-1), line.at(-1)));
-      if (i < 0) break; // it stays open: drawn closed by a straight line
-      const [next] = left.splice(i, 1);
-      line.push(...(near(next[0], line.at(-1)) ? next : next.reverse()).slice(1));
-    }
-    if (line.length > 2) loops.push(near(line[0], line.at(-1)) ? line.slice(0, -1) : line);
-  }
-  const area = (l) => Math.abs(l.reduce((s, [x, y], i) => { const [u, v] = l[(i + 1) % l.length]; return s + x * v - u * y; }, 0)) / 2;
-  return loops.map((l) => [area(l), l]).filter(([a]) => a > 0.05).sort((a, b) => b[0] - a[0]).map(([, l]) => l);
-}
-
 /** Puts a published shape where its part stands, as KiCad does: moved and turned on its footprint, then with the footprint; under the board it is turned over. Millimetres and degrees in, metres out. */
 export function stand(shape, how, part) {
   const [ox, oy, oz] = how.offset; const [rx, ry, rz] = how.rotate.map((v) => -THREE.MathUtils.degToRad(v)); const [sx, sy, sz] = how.scale;
@@ -44,7 +26,23 @@ export async function partsOf(geometry, shapeOf) {
   return all.filter(Boolean);
 }
 
-/** The bare board as a model, where no KiCad is at hand to draw it: its edge, its cut-outs and its holes, and the ``parts`` that stand on it. The address of a GLB. */
+const FACE = { bare: "#64735f", copper: "#788872", ring: "#9aa58f", hole: "#39423a" }; // under the lacquer copper is the lighter green
+
+/** One face of the board with its copper, as a picture over the board's rectangle; null where nothing can be painted. */
+function faceOf({ bbox, tracks, vias, pours }, layer) {
+  const canvas = document.createElement("canvas"); const long = Math.max(bbox.w, bbox.h); const fine = Math.min(3072, Math.max(2048, long * 16)) / long; // dots for a millimetre
+  canvas.width = Math.max(1, Math.round(bbox.w * fine)); canvas.height = Math.max(1, Math.round(bbox.h * fine));
+  const pen = canvas.getContext?.("2d", { willReadFrequently: true }); if (!pen) return null; // painted once and packed: the graphics card would only be in the way
+  pen.fillStyle = FACE.bare; pen.fillRect(0, 0, canvas.width, canvas.height);
+  pen.scale(canvas.width / bbox.w, canvas.height / bbox.h); pen.translate(-bbox.x, -bbox.y); pen.lineCap = pen.lineJoin = "round"; pen.fillStyle = pen.strokeStyle = FACE.copper;
+  const line = (points) => { pen.beginPath(); points.forEach(([x, y], i) => (i ? pen.lineTo(x, y) : pen.moveTo(x, y))); };
+  for (const p of pours ?? []) if (p.layer === layer) { line(p.points); pen.fill(); }
+  for (const t of tracks ?? []) if (t.layer === layer) { line(t.points); pen.lineWidth = t.width; pen.stroke(); }
+  for (const [colour, wide] of [[FACE.ring, (v) => v.size], [FACE.hole, (v) => v.drill ?? v.size / 2]]) { pen.fillStyle = colour; for (const v of vias ?? []) { pen.beginPath(); pen.arc(v.at[0], v.at[1], wide(v) / 2, 0, 7); pen.fill(); } }
+  return canvas;
+}
+
+/** The bare board as a model, where no KiCad is at hand to draw it: its edge, its cut-outs, its copper, and the ``parts`` that stand on it. The address of a GLB. */
 export async function plateOf(geometry, parts = []) {
   const [edge, ...holes] = loopsOf(geometry.edges ?? []);
   const { x, y, w, h } = geometry.bbox;
@@ -56,6 +54,15 @@ export async function plateOf(geometry, parts = []) {
   const mesh = new THREE.Mesh(body, new THREE.MeshStandardMaterial({ color: 0x2f5d46, roughness: 0.7, metalness: 0 }));
   mesh.name = "board_PCB";
   const scene = new THREE.Scene(); scene.add(mesh, ...parts);
+  for (const [layer, up] of [["F.Cu", true], ["B.Cu", false]]) {
+    const picture = faceOf(geometry, layer); if (!picture) continue;
+    const face = new THREE.ShapeGeometry(shape); const at = face.attributes.position; const uv = face.attributes.uv;
+    for (let i = 0; i < at.count; i += 1) uv.setXY(i, (at.getX(i) * 1000 - x) / w, (at.getY(i) * 1000 - y) / h); // the picture counts down, as a GLB does
+    if (up) { const n = face.index.array; for (let i = 0; i < n.length; i += 3) [n[i], n[i + 1]] = [n[i + 1], n[i]]; }
+    face.rotateX(Math.PI / 2); face.translate(0, up ? 0.00002 : -THICK - 0.00002, 0); face.computeVertexNormals();
+    const map = new THREE.CanvasTexture(picture); map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.userData.mimeType = "image/jpeg";
+    const on = new THREE.Mesh(face, new THREE.MeshStandardMaterial({ map, roughness: 0.6, metalness: 0 })); on.name = `board_copper_${layer[0]}`; scene.add(on);
+  }
   const data = await new GLTFExporter().parseAsync(scene, { binary: true });
   return URL.createObjectURL(new Blob([data], { type: "model/gltf-binary" }));
 }

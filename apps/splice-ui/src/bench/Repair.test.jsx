@@ -59,67 +59,70 @@ describe("the way in", () => {
 });
 
 describe("the start", () => {
-  it("says whose computers the photographs go to, and that nobody else gets them", async () => {
-    render(<RepairStart onStarted={() => {}} />);
-    await screen.findByText("Seer");
-    expect(screen.getByText(/your words go to Seer on Somewhere's computers, and to nobody else/)).toBeTruthy();
-    fireEvent.click(screen.getByLabelText(/Nobody/));
-    expect(screen.getByText("Everything stays on this machine. Nobody sees it but you. You are asked again before that changes.")).toBeTruthy();
-    expect(screen.getByLabelText(/Other/).disabled).toBe(true);
+  const go = async (more) => { const onStarted = vi.fn(); answers["POST /v1/repairs"] = REPAIR; const got = render(<RepairStart onStarted={onStarted} {...more} />); return { ...got, onStarted }; };
+
+  it("asks what it is and what it does not do, wants only one of them, and says why it cannot begin", async () => {
+    const { onStarted } = await go();
+    expect(screen.getByRole("button", { name: "Begin" }).disabled).toBe(true);
+    expect(screen.getByText("One of these is enough to begin.")).toBeTruthy();
+    expect(screen.getByText(/Do not open anything that plugs into the wall/)).toBeTruthy();
+    expect(screen.queryByRole("radio")).toBeNull(); // who may see it is asked where one sees what HS knows already
+    fireEvent.change(screen.getByLabelText(/What is it/), { target: { value: "Epson L3110" } });
+    expect(screen.getByText("Everything stays on this computer.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Begin" }));
+    await waitFor(() => expect(onStarted).toHaveBeenCalledWith("r-1", []));
+    expect(sent("POST /v1/repairs")[0].body).toEqual({ want: "repair", words: "", name: "Epson L3110", kind: "" });
   });
 
-  it("takes the photographs in first and hands them over only to the one that was chosen", async () => {
-    const onStarted = vi.fn();
-    answers["POST /v1/repairs"] = REPAIR;
-    const { container } = render(<RepairStart seed={{ words: "It takes no paper." }} onStarted={onStarted} />);
-    await screen.findByText("Seer");
-    expect(screen.getByText("Work it out").disabled).toBe(false); // words alone are enough
+  it("takes the photographs in and gives them to nobody", async () => {
+    const { container, onStarted } = await go({ seed: { words: "It takes no paper." } });
     fireEvent.change(container.querySelector('input[type="file"]'), { target: { files: [picture(), picture()] } });
     expect(sent("POST /v1/repairs/r-1/pictures")).toHaveLength(0);
-    fireEvent.click(screen.getByText("Look at it"));
+    fireEvent.click(screen.getByRole("button", { name: "Begin" }));
     await waitFor(() => expect(onStarted).toHaveBeenCalledWith("r-1", []));
     expect(sent("POST /v1/repairs/r-1/pictures")).toHaveLength(2);
-    expect(sent("POST /v1/repairs/r-1/look").map((c) => c.body)).toEqual([{ agent: "one" }]);
-  });
-
-  it("asks nobody when nobody is to look", async () => {
-    const onStarted = vi.fn();
-    answers["POST /v1/repairs"] = REPAIR;
-    render(<RepairStart onStarted={onStarted} />);
-    await screen.findByText("Seer");
-    fireEvent.click(screen.getByLabelText(/Nobody/));
-    fireEvent.change(screen.getByLabelText(/Name and number/), { target: { value: "Epson L3110" } });
-    fireEvent.click(screen.getByText("Begin"));
-    await waitFor(() => expect(onStarted).toHaveBeenCalled());
     expect(sent("POST /v1/repairs/r-1/look")).toHaveLength(0);
-    expect(sent("POST /v1/repairs")[0].body.agent).toBe("");
+    expect("agent" in sent("POST /v1/repairs")[0].body).toBe(false); // the person was not asked, so nothing is written down as their answer
   });
+});
 
-  it("chooses nobody for the person while it does not know yet who is ready", async () => {
-    let answer;
-    const before = globalThis.fetch;
-    vi.stubGlobal("fetch", vi.fn((url, init) => (String(url).endsWith("/v1/repairs") && !init?.method ? new Promise((done) => { answer = () => done({ ok: true, status: 200, json: async () => answers["GET /v1/repairs"] }); }) : before(url, init))));
-    const onStarted = vi.fn();
-    answers["POST /v1/repairs"] = REPAIR;
-    render(<RepairStart seed={{ words: "It takes no paper." }} onStarted={onStarted} />);
-    expect(screen.queryByLabelText(/Nobody/)).toBeNull();
-    expect(screen.getByText("HS asks who is ready to look at it.")).toBeTruthy();
-    fireEvent.click(screen.getByText("Begin"));
-    await waitFor(() => expect(onStarted).toHaveBeenCalled());
-    expect("agent" in sent("POST /v1/repairs")[0].body).toBe(false);
+describe("what HS was not told yet", () => {
+  const NEW = { ...REPAIR, let: null, name: "", words: "", look: null, asked: false, map: null, inside: [], feeds: [], said: {}, known: { name: "", say: "", map_name: null, doubt: "", near: false }, which: [], strange: [], find: { end: "nothing", says: "", next: null, left: [], out: [], fault: null } };
+
+  it("says whose computers the photographs go to before the one press that sends them, and that nobody else gets them", async () => {
+    answers["GET /v1/repairs/r-1"] = NEW;
+    render(<RepairPage id="r-1" />);
+    const press = await screen.findByRole("button", { name: "Let Seer look at it" });
+    expect(screen.getByText(/Your photograph goes to Seer on Somewhere's computers, and to nobody else. Place and time are taken out of the photograph first. It takes two to five minutes./)).toBeTruthy();
     expect(sent("POST /v1/repairs/r-1/look")).toHaveLength(0);
-    answer();
+    fireEvent.click(screen.getByRole("button", { name: "Somebody else" }));
+    expect(screen.getByLabelText(/Other/).disabled).toBe(true); // and why stands beside it
+    expect(screen.getByText("Switched off here.")).toBeTruthy();
+    fireEvent.click(press);
+    await waitFor(() => expect(sent("POST /v1/repairs/r-1/look").map((c) => c.body)).toEqual([{ agent: "one", may: true }]));
   });
 
-  it("works from words alone, and says so", async () => {
-    const onStarted = vi.fn();
-    answers["POST /v1/repairs"] = REPAIR;
-    render(<RepairStart seed={{ words: "It takes no paper." }} onStarted={onStarted} />);
-    await screen.findByText("Seer");
-    expect(screen.getByText(/It works without photographs too/)).toBeTruthy();
-    fireEvent.click(screen.getByText("Work it out"));
-    await waitFor(() => expect(onStarted).toHaveBeenCalled());
-    expect(sent("POST /v1/repairs/r-1/look").map((c) => c.body)).toEqual([{ agent: "one" }]);
+  it("keeps what is typed before it is sent on, and says then that the words go too", async () => {
+    answers["GET /v1/repairs/r-1"] = { ...NEW, pictures: [] };
+    render(<RepairPage id="r-1" />);
+    const words = await screen.findByLabelText("What does it not do any more?");
+    expect(screen.queryByRole("button", { name: /^Let / })).toBeNull(); // nothing is there yet that anybody could look at
+    fireEvent.change(words, { target: { value: "It stays dark." } });
+    expect(screen.getByText(/Your words go to Seer on Somewhere's computers/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Let Seer work it out" }));
+    await waitFor(() => expect(sent("POST /v1/repairs/r-1/look")).toHaveLength(1));
+    expect(calls.filter((c) => c.key.startsWith("POST")).map((c) => [c.key.split("/").at(-1), c.body])).toEqual([["words", { words: "It stays dark." }], ["look", { agent: "one", may: true }]]);
+  });
+
+  it("asks what it is only where the words leave it open, and lets one turn from understanding to mending", async () => {
+    answers["GET /v1/repairs/r-1"] = { ...NEW, want: "understand", find: null, which: [{ kind: "wifi router", say: "a Wi-Fi router" }, { kind: "other power tool", say: "a power tool" }] };
+    answers["POST /v1/repairs/r-1/words"] = { ...answers["GET /v1/repairs/r-1"], which: [] };
+    render(<RepairPage id="r-1" />);
+    fireEvent.click(within(await screen.findByRole("group", { name: "What is it?" })).getByRole("button", { name: "a Wi-Fi router" }));
+    await waitFor(() => expect(sent("POST /v1/repairs/r-1/words").map((c) => c.body)).toEqual([{ kind: "wifi router" }]));
+    await waitFor(() => expect(screen.getByRole("button", { name: "It does not work" }).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "It does not work" }));
+    await waitFor(() => expect(sent("POST /v1/repairs/r-1/words").at(-1).body).toEqual({ want: "repair" }));
   });
 });
 

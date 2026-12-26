@@ -8,6 +8,9 @@ const LIVE = { working: "running", asking: "problems", waiting: "unknown" };
 const kindOf = (b) => (b.kept ? null : b.status?.kind ?? (b.state === "running" ? "working" : b.stage === "question" ? "asking" : null));
 const bare = (name) => name.replace(/\s*\[made by HS.*\]$/, "").replace(/\s*\(.*\)\s*$/, "");
 
+/** What a thing on the table is called: by its name, else by what it is. */
+export const nameOf = (r) => r.name || (r.say ? `${r.say.replace(/^an? /i, "")[0].toUpperCase()}${r.say.replace(/^an? /i, "").slice(1)}` : r.want === "repair" ? "Something broken" : "Something to understand");
+
 /** What one can open, in the order it is reached for. ``list``: it has a list of its own beside the work; the others are places. */
 export const VIEWS = [
   { key: "projects", name: "Projects", icon: "projects", list: true },
@@ -40,26 +43,27 @@ export function projectRows(builds, now) {
   }).sort((a, b) => b.live - a.live || a.first - b.first);
 }
 
-function Projects({ builds, now, onOpen, saved, onOpenSaved }) {
+function Projects({ builds, reads, now, onOpen, saved, onOpenSaved, boards, onOpenBoard }) {
   const rows = projectRows(builds, now);
   const line = (r) => <Row key={r.id} on={r.on} tone={r.tone} name={r.title} title={`${r.title}. ${r.says}, ${r.when}`} says={r.live ? "now" : r.versions.length > 1 ? `v${r.versions.length}` : null} onOpen={() => onOpen(r.id)} />;
   const drafts = rows.filter((r) => !r.stands);
   return <>
     <ul>{rows.filter((r) => r.stands).map(line)}</ul>
-    {!rows.length && <p className="ide-none">What you design stands here.</p>}
+    {!rows.length && (reads ? <p className="ide-none" role="status">Reading your projects…</p> : !boards.length && <p className="ide-none">What you design stands here.</p>)}
+    {boards.length > 0 && <details open><summary>Boards<small>{boards.length}</small></summary><ul>{boards.map((r) => <Row key={r.id} on={now === r.id} mark={<Icon name="board" size={14} />} name={nameOf(r)} onOpen={() => onOpenBoard(r.id)} />)}</ul></details>}
     {drafts.length > 0 && <details open={drafts.some((r) => r.on) || undefined}><summary>Drafts<small>{drafts.length}</small></summary><ul>{drafts.map(line)}</ul></details>}
     {saved?.length > 0 && <details><summary>Older workspace<small>{saved.length}</small></summary><ul>{groupProjectsByName(saved).map(({ key, name, latest }) => <Row key={key} name={name} onOpen={() => onOpenSaved?.(latest)} />)}</ul></details>}
   </>;
 }
 
 /** The list beside the work. ``slot`` takes what the open place puts there itself: the parts, joins or steps of a project. */
-export function Side({ view, place, list, saved, repairs, maps, records, onOpen, onOpenSaved, onRepair, onOpenRepair, onMap, onExample, slot }) {
+export function Side({ view, place, list, reads, saved, boards, repairs, maps, records, onOpen, onOpenSaved, onRepair, onOpenRepair, onMap, onExample, slot }) {
   const now = place.id;
   const examples = view === "examples" ? exampleCards({ jobs: records.jobs, boards: records.boards }) : [];
   return <aside className="ide-side" aria-label={VIEWS.find((v) => v.key === view)?.name} data-view={view} data-with={view === "projects" && place.at === "project" ? "" : undefined}>
     <section className="ide-list"><h2>{VIEWS.find((v) => v.key === view)?.name}</h2><div>
-      {view === "projects" && <Projects builds={list.builds} now={place.at === "project" ? now : null} onOpen={onOpen} saved={saved} onOpenSaved={onOpenSaved} />}
-      {view === "repairs" && <><ul>{repairs.map((r) => <Row key={r.id} on={place.at === "repair" && r.id === now} mark={<Icon name="mend" size={14} />} name={r.name || (r.want === "repair" ? "Something broken" : "Something to understand")} onOpen={() => onOpenRepair(r.id)} />)}</ul>
+      {view === "projects" && <Projects builds={list.builds} reads={reads} now={["project", "repair"].includes(place.at) ? now : null} onOpen={onOpen} saved={saved} onOpenSaved={onOpenSaved} boards={boards} onOpenBoard={onOpenRepair} />}
+      {view === "repairs" && <><ul>{repairs.map((r) => <Row key={r.id} on={place.at === "repair" && r.id === now} mark={<Icon name={r.want === "repair" ? "mend" : "search"} size={14} />} name={nameOf(r)} onOpen={() => onOpenRepair(r.id)} />)}</ul>
         {!repairs.length && <p className="ide-none">Nothing lies on the table.</p>}<button type="button" className="ide-more" onClick={() => onRepair()}><Icon name="plus" size={14} />Something is broken</button></>}
       {view === "devices" && <ul>{maps.map((m) => <Row key={m.id} on={place.at === "map" && m.id === now} mark={<Icon name="device" size={14} />} name={bare(m.name)} says={String(m.gives?.length ?? "")} title={`${m.gives?.length ?? 0} parts, ${m.splices} things it can become`} onOpen={() => onMap(m.id)} />)}</ul>}
       {view === "examples" && <ul>{examples.map((x) => <Row key={`${x.kind} ${x.id}`} on={place.at === "example" && x.id === now && x.kind === place.kind} mark={<Icon name={{ board: "board", example: "cube" }[x.kind] ?? "job"} size={14} />} name={x.title} title={x.line ?? undefined} onOpen={() => onExample(x)} />)}</ul>}

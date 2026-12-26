@@ -24,8 +24,8 @@
 .rp-ask input { margin-bottom: 0; max-width: 360px; }
 .rp-ask textarea { font: inherit; font-size: var(--b-fs-4); color: var(--b-text); background: #fff; border: 1px solid var(--b-line-strong); border-radius: 8px; padding: 12px 14px; resize: vertical; margin-bottom: 8px; }
 .rp-ask textarea:focus-visible { outline: 2px solid var(--b-accent); outline-offset: 1px; }
-.rp-add { display: grid; gap: 12px; border: 1px dashed var(--b-line-strong); border-radius: 8px; padding: 18px; background: #fff; }
-.rp-add[data-over] { border-color: var(--b-accent); background: var(--b-accent-soft); }
+.rp-add { display: grid; gap: 10px; }
+.rp-start[data-over] { outline: 2px dashed var(--b-accent); outline-offset: -8px; }
 .rp-add > p { color: var(--b-text-2); max-width: 64ch; }
 .rp-add > div { display: flex; flex-wrap: wrap; gap: 8px; }
 .rp-file { position: relative; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
@@ -174,3 +174,13 @@
   .rp-flows li { grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); } .rp-flows em { grid-column: 1 / -1; margin-top: -4px; }
   .bd-mended button { width: 100%; } .bd-mended li { flex: 1 1 100%; }
 }
+
+/* Beside a board: the walk through it, then what one can do with it. */
+.bs { display: grid; gap: 14px; align-content: start; }
+.bs .wk { padding: 0; border: 0; background: none; } .bs .wk-says { min-height: 104px; } .bs .wk-says h2 { margin: 0 0 4px; font-size: var(--b-fs-4); font-weight: 600; } .bs .wk-says p { margin: 0; line-height: 1.5; }
+.bs .wk-bar { display: flex; align-items: center; gap: 8px; margin-top: 8px; } .bs .wk-bar ol { display: flex; flex: 1; gap: 3px; margin: 0 0 0 6px; padding: 0; list-style: none; } .bs .wk-bar li { flex: 1; }
+.bs .wk-bar li button { display: block; width: 100%; height: 24px; border: 0; padding: 0; background: none; cursor: pointer; } .bs .wk-bar li button::before { content: ""; display: block; height: 4px; border-radius: 2px; background: var(--b-line-strong); }
+.bs .wk-bar li button:hover::before { background: var(--b-text-3); } .bs .wk-bar li button[aria-current]::before { background: var(--b-text); }
+.bs-found { display: grid; gap: 8px; } .bs-found ul { display: grid; gap: 8px; } .bs-found li { background: var(--b-raised); border-radius: var(--b-radius); padding: 8px 12px; }
+.bs-silent { display: grid; gap: 4px; } .bs-silent p + p { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.rp-tell .rp-ask { margin: 0; } .rp-tell .rp-want { width: 100%; } .rp-tell .rp-want button { flex: 1 1 auto; padding-inline: 8px; } .hs-bench .rp-tell .rp-ask input { max-width: none; width: 100%; box-sizing: border-box; } .rp-which { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

@@ -192,7 +192,7 @@ describe("the workbench", () => {
     expect(within(dock).getByText("Never reach in.")).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Photographs" }));
     expect(screen.getByText(/None yet/)).toBeTruthy();
-    fireEvent.click(within(todo).getByRole("button", { name: "Delete this and its photographs" }));
+    fireEvent.click(within(todo).getByRole("button", { name: "Delete this" }));
     expect(within(todo).getByRole("button", { name: "Delete it" })).toBeTruthy(); // asked once more, nothing is gone yet
   });
 

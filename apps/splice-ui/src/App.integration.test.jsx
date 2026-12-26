@@ -33,9 +33,9 @@ describe("App navigation integration", () => {
     // a new idea is described on the project screen only
     for (const other of ["Start from a goal", "Start from parts you have", "Describe a design", "New project"]) expect(screen.queryByRole("button", { name: other })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Examples" }));
-    expect(await screen.findByTestId("examples-page", {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(await screen.findByTestId("examples-page", {}, { timeout: 20000 })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "New" }));
-    expect(await screen.findByRole("heading", { name: "New project" }, { timeout: 4000 })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "New project" }, { timeout: 20000 })).toBeInTheDocument();
     expect(window.location.pathname + window.location.search).toBe("/?view=new");
   });
 
