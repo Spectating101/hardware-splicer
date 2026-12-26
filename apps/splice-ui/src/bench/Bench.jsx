@@ -96,7 +96,7 @@ export default function Bench({ onNavigate, onOpenSaved, initialAiSeed, onConsum
     const ctrl = new AbortController();
     const { signal } = ctrl;
     const mine = staticRequested() ? Promise.reject(new Error("recorded copy")) : listBuilds(signal).then((l) => { if (!signal.aborted) { setList(l); setEngine("connected"); } });
-    if (!staticRequested()) listRepairs(signal).then((got) => { if (signal.aborted) return; setRepairs((r) => ({ ...r, rows: got.repairs })); setEngine((e) => (e === "connecting" ? "connected" : e)); }).catch(() => { /* the projects say what is wrong */ }); // the list of projects can take seconds: nobody has to wait for it to open a file
+    if (!staticRequested()) listRepairs(signal).then((got) => { if (signal.aborted) return; setRepairs((r) => ({ ...r, rows: got.repairs ?? [] })); setEngine((e) => (e === "connecting" ? "connected" : e)); }).catch(() => { /* the projects say what is wrong */ }); // the list of projects can take seconds: nobody has to wait for it to open a file
     const jobs = fetchJobs(signal);
     jobs.then((j) => { if (!signal.aborted) setRecords((r) => ({ ...r, jobs: j.jobs ?? [], archive: j.heldout_jobs ?? [] })); })
       .catch(() => { if (!signal.aborted) setRecords((r) => ({ ...r, jobs: [], archive: [] })); });
@@ -157,7 +157,7 @@ export default function Bench({ onNavigate, onOpenSaved, initialAiSeed, onConsum
   useEffect(() => { // what lies on the table: a thing that is broken, or to be understood
     if (!live || !wide && place.at !== "home") return undefined;
     const ctrl = new AbortController();
-    listRepairs(ctrl.signal).then((got) => { if (!ctrl.signal.aborted) setRepairs((r) => ({ ...r, rows: got.repairs })); }).catch(() => { /* an engine from before this has none */ });
+    listRepairs(ctrl.signal).then((got) => { if (!ctrl.signal.aborted) setRepairs((r) => ({ ...r, rows: got.repairs ?? [] })); }).catch(() => { /* an engine from before this has none */ });
     return () => ctrl.abort();
   }, [live, wide, place.at, place.id]);
 
