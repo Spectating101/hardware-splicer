@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import struct
+import subprocess
 import sys
 import time
 
@@ -20,10 +22,12 @@ FAKE = '''#!%s
 import json, sys, pathlib
 here = pathlib.Path(%r)
 (here / "asked").open("a").write(json.dumps(sys.argv[1:]) + "\\n")
-if sys.argv[1] == "run" and (here / "full").exists():
-    (here / "full").unlink(); print(json.dumps({"ok": False, "error": "2 jobs are already going; wait for one or cancel it"})); sys.exit(1)
-if sys.argv[1] == "run": print(json.dumps({"ok": True, "id": "job12345"}))
+if sys.argv[1] == "run" and ((here / "full").exists() or (here / "busy").exists()):
+    (here / "full").unlink(missing_ok=True); print(json.dumps({"ok": False, "error": "2 jobs are already going; wait for one or cancel it"})); sys.exit(1)
+if sys.argv[1] == "run":
+    (here / "sent").open("ab").write(pathlib.Path(sys.argv[sys.argv.index("--file") + 1]).read_bytes()); print(json.dumps({"ok": True, "id": "job12345"}))
 elif sys.argv[1] == "show": print((here / "show.json").read_text())
+elif sys.argv[1] == "list": print((here / "list.json").read_text() if (here / "list.json").exists() else "[]")
 else: print(json.dumps({"ok": True}))
 '''
 
@@ -157,3 +161,150 @@ def test_a_shape_that_is_not_what_the_photograph_shows_is_all_a_guess(card):
     (card / "photo.jpg").write_bytes(_photo())
     data, seen = photo_skin.dressed(card / "shape.glb", card / "photo.jpg", card / "mask.png")
     assert seen["seen"] == 0.0 and seen["outline"] is None and photo_skin.SHOWN.encode() not in data
+
+
+# ---------------------------------------------------------------------------------------- a photograph or a thing that is taken away
+
+@pytest.fixture
+def quick(monkeypatch):
+    """The photograph is laid on the shape in no time: what is tested here is what becomes of the files."""
+    monkeypatch.setattr(photo_skin, "dressed", lambda shape, photo, mask: (b"glTF with the photograph", {"seen": 0.3, "outline": None}))
+    monkeypatch.setattr(photo_skin, "sides", lambda at: [1, 0.5, 0.3])
+    monkeypatch.setattr(photo_skin, "sized", lambda data, mm: data)
+
+
+def _until(true):
+    for _ in range(1500):
+        if true():
+            return
+        time.sleep(0.02)
+    raise AssertionError("it never came to that")
+
+
+def _copies(at):
+    """Every file below ``at`` that could show the photograph."""
+    return [p for p in at.rglob("*") if p.is_file() and (p.suffix in (".jpg", ".glb") or p.name in ("mask.png", "photo.jpg"))]
+
+
+def _makes(web, at):
+    return lambda: (web.get(at).json()["work"] or {}).get("does") == "makes the shape"
+
+
+@pytest.mark.parametrize("another", [False, True])
+def test_a_photograph_that_is_taken_away_while_the_job_waits_is_never_sent(thing, card, quick, another):
+    web, at = thing
+    (card / "busy").touch()
+    web.post(f"{at}/shape", json={"picture": 1, "may": True})
+    _until(lambda: len(_asked(card)) >= 1)
+    web.delete(f"{at}/pictures/1")
+    if another:  # it gets the number that is free again, and nobody said that this one may go
+        web.post(f"{at}/pictures", content=_photo())
+    (card / "busy").unlink()
+    got = _done(web, at)
+    assert not (card / "sent").exists() and got["shape"] is None
+    assert got["work"]["failed"] == "You took the photograph away, so no shape is made of it."
+
+
+def test_a_photograph_that_is_taken_away_while_its_shape_is_made_does_not_come_back_in_it(thing, card, quick, monkeypatch):
+    web, at = thing
+    done = photo_skin.dressed
+
+    def dressed(*files):
+        assert web.delete(f"{at}/pictures/1").status_code == 200
+        return done(*files)
+    monkeypatch.setattr(photo_skin, "dressed", dressed)
+    web.post(f"{at}/shape", json={"picture": 1, "may": True})
+    got = _done(web, at)
+    assert got["shape"] is None and web.get(f"{at}/shape").status_code == 404
+    assert _copies(store.root()) == []
+
+
+def test_a_photograph_that_is_taken_away_stops_the_card(thing, card, quick):
+    web, at = thing
+    (card / "show.json").write_text(json.dumps({"state": "running", "log_tail": "HS: makes the shape\n"}))
+    web.post(f"{at}/shape", json={"picture": 1, "may": True})
+    _until(_makes(web, at))
+    web.delete(f"{at}/pictures/1")
+    assert _copies(store.root()) == []  # at once, and not when the job looks next
+    _done(web, at)
+    assert _asked(card)[-1] == ["cancel", "job12345"]
+
+
+def test_a_thing_that_is_deleted_while_its_shape_is_made_stays_deleted(thing, card, quick, monkeypatch):
+    web, at = thing
+    done = photo_skin.dressed
+
+    def dressed(*files):
+        assert web.delete(at).status_code == 200
+        return done(*files)
+    monkeypatch.setattr(photo_skin, "dressed", dressed)
+    web.post(f"{at}/shape", json={"picture": 1, "may": True})
+    _until(lambda: not store._GOING)
+    assert list(store.root().iterdir()) == []
+
+
+def test_nothing_of_a_finished_job_stays_outside(thing, card, quick, monkeypatch):
+    web, at = thing
+    outside = card / "outside"
+    outside.mkdir()
+    monkeypatch.setattr("tempfile.tempdir", str(outside))
+    seen = []
+    done = photo_skin.dressed
+    monkeypatch.setattr(photo_skin, "dressed", lambda *files: (seen.extend(_copies(outside)), done(*files))[1])
+    web.post(f"{at}/shape", json={"picture": 1, "may": True})
+    assert _done(web, at)["shape"] and seen == []  # the copy that is sent lies with the thing, and goes with it
+    assert not (card / "shape.glb").exists() and not (card / "mask.png").exists()
+
+
+def test_hs_that_was_ended_in_the_middle_gives_the_card_back_when_it_starts_again(card, monkeypatch):
+    (card / "show.json").write_text(json.dumps({"state": "running", "log_tail": "HS: makes the shape\n", "outputs": [str(card / "mask.png")]}))
+    (card / "photo").write_bytes(_photo())
+    ended = f"""
+import os, sys, time
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from hardware_splicer import photo_shape
+from hardware_splicer.photo_api import create_repair_router
+photo_shape.POLL_S = 0.01
+app = FastAPI(); app.include_router(create_repair_router())
+web = TestClient(app, client=("127.0.0.1", 5000), base_url="http://127.0.0.1:8799")
+at = "/v1/repairs/" + web.post("/v1/repairs", json={{"want": "understand", "name": "A box"}}).json()["id"]
+web.post(at + "/pictures", content=open({str(card / "photo")!r}, "rb").read())
+web.post(at + "/shape", json={{"picture": 1, "may": True}})
+while (web.get(at).json()["work"] or {{}}).get("does") != "makes the shape": time.sleep(0.02)
+print(at); sys.stdout.flush(); os._exit(9)
+"""
+    run = subprocess.run([sys.executable, "-c", ended], capture_output=True, text=True, timeout=120, env={**os.environ, "TMPDIR": str(card)})
+    assert run.returncode == 9, run.stderr
+    at = run.stdout.strip()
+    assert ["cancel", "job12345"] not in _asked(card)
+    app = FastAPI()
+    app.include_router(create_repair_router())
+    web = TestClient(app)
+    _until(lambda: ["cancel", "job12345"] in _asked(card) and not (card / "mask.png").exists())
+    got = web.get(at).json()
+    assert got["work"]["does"] is None and got["work"]["failed"].startswith("HS was ended in the middle of it.")
+    assert [p.name for p in _copies(store.root())] == ["1.jpg"] and not list(card.glob("hs-shape-*"))
+    asked = len(_asked(card))
+    create_repair_router()  # once is enough
+    time.sleep(0.3)
+    assert len(_asked(card)) == asked
+
+
+def test_a_job_whose_number_was_never_heard_is_found_by_its_note(card):
+    rows = [{"id": "other111", "note": "somebody's own work"}, {"id": "job12345", "note": "HS: a 3D shape from one photograph, ab12"}]
+    (card / "list.json").write_text(json.dumps(rows))
+    photo_shape.give_back({"id": None, "note": "HS: a 3D shape from one photograph, ab12"})
+    assert [a for a in _asked(card) if a[0] == "cancel"] == [["cancel", "job12345"]] and not (card / "mask.png").exists()
+
+
+def test_another_hs_on_the_same_folder_leaves_a_job_that_is_going_alone(thing, card, quick):
+    web, at = thing
+    (card / "show.json").write_text(json.dumps({"state": "running", "log_tail": "HS: makes the shape\n"}))
+    web.post(f"{at}/shape", json={"picture": 1, "may": True})
+    _until(_makes(web, at))
+    create_repair_router()
+    time.sleep(0.2)
+    assert web.get(at).json()["going"] and ["cancel", "job12345"] not in _asked(card)
+    web.post(f"{at}/stop")
+    assert _done(web, at)["work"]["failed"] == "You stopped it."

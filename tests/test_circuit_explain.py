@@ -391,3 +391,18 @@ def test_two_parts_of_one_name_are_both_listed_each_with_its_own_wires(tmp_path)
     model = ce.model_of_board(board)
     assert {r: c["value"] for r, c in model["components"].items()} == {"R1": "1k", "R1 (2)": "2k", "V1": "via"}  # a hole of the same name on the same wire is no other part
     assert sorted((n["ref"], n["pin"]) for n in model["nets"]["OUT"]) == [("R1", "2"), ("R1 (2)", "1")]
+
+
+def test_the_drawing_of_an_example_is_asked_for_anew_when_its_board_changed(tmp_path, monkeypatch):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from hardware_splicer import builds
+    from hardware_splicer.bench_api import create_bench_router
+
+    (tmp_path / "b.glb").write_bytes(b"glTF")
+    monkeypatch.setattr(builds, "board_glb", lambda *_: tmp_path / "b.glb")
+    app = FastAPI()
+    app.include_router(create_bench_router())
+    got = TestClient(app).get("/v1/bench/circuits/board/catsink-usbc-pd/model", params={"path": "catsink-usbc-pd.kicad_pcb"})
+    assert got.status_code == 200 and got.headers["cache-control"] == "no-cache"

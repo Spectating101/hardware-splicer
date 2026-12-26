@@ -5,7 +5,10 @@ Pictures stay in the state folder (``photo_store``) and go to nobody but the age
 """
 from __future__ import annotations
 
+import contextlib
+import subprocess
 import tempfile
+import threading
 import time
 from pathlib import Path
 from typing import Any, Callable
@@ -79,7 +82,7 @@ def view(record: dict[str, Any], going: bool | None = None) -> dict[str, Any]:
     kinds = device_names.names()["kinds"]
     answered = [{**a, "say": (ways.get(a.get("step")) or {}).get("say"), "do": (ways.get(a.get("step")) or {}).get("do"), "at": (ways.get(a.get("step")) or {}).get("at"),
                  "means": f"You wrote it already: {a['words']}" if a.get("words") else ff.means(ways.get(a.get("step")), a)} for a in record.get("answers") or []]
-    return {**{k: record.get(k) for k in ("id", "at", "changed_at", "want", "words", "name", "kind", "pictures", "files", "look", "work", "when", "let")}, "known": known, "board": board_alone(record), "which": [{"kind": k, "say": kinds[k]["say"]} for k in open_["choices"]] if open_ and not open_["sure"] else [], "going": store.going(record["id"]) if going is None else going,
+    return {**{k: record.get(k) for k in ("id", "at", "changed_at", "want", "words", "name", "kind", "pictures", "files", "look", "when", "let")}, "work": {k: v for k, v in record["work"].items() if k not in ("job", "by")} if record.get("work") else None, "known": known, "board": board_alone(record), "which": [{"kind": k, "say": kinds[k]["say"]} for k in open_["choices"]] if open_ and not open_["sure"] else [], "going": store.going(record["id"]) if going is None else going,
             "inside": [{"id": m["id"], "name": ff.short(m["name"]), "function": m.get("function") or "", "gone": m["id"] in absent, "stays": (m.get("stays") or {}).get("say")} for m in whole.get("modules") or []], "feeds": feeds(whole, absent), "seen_joins": seen_joins(record.get("look") or {}),
             "map": whole.get("id") if not whole.get("seen") else None, "said": said_of(record, whole), "strange": [{"what": k, "say": say, "on": k in strange_of(record), "words": strange_of(record).get(k) or None} for k, say in ff.STRANGE.items()], "find": found, "answered": answered, "asked": bool((record.get("causes") or {}).get("for") == whole.get("id") and record.get("causes")), "left_out": (record.get("causes") or {}).get("left_out") or [],
             "never": [{"rule": h["rule"], "say": h["say"]} for h in whole.get("hazards") or []], "onward": onward(record, whole, known, found), "cost": record.get("cost"), "circuits": record.get("circuits") or [], "shape": record.get("shape")}
@@ -168,8 +171,20 @@ FORM = {"look": {"form": pl.FORM.format(), "rules": "The rules stand in the ques
         "causes": {"form": asks.FORM, "rules": "GET /v1/repairs/{id}/question?of=causes. Hand in with PUT /v1/repairs/{id}/causes."}}
 
 
+def take_up() -> None:
+    """When HS starts: what one that was ended in the middle of its work left behind. The page is not kept waiting for the graphics card's answer."""
+    def back(repair: str, job: dict[str, Any]) -> None:
+        with contextlib.suppress(RuntimeError, OSError, subprocess.SubprocessError):  # then the next start tries again
+            photo_shape.give_back(job)
+            store.note_job(repair, None)
+    with contextlib.suppress(OSError):
+        for row in store.broken_off():
+            threading.Thread(target=back, args=row, daemon=True, name="hs-give-back").start()
+
+
 def create_repair_router() -> APIRouter:
     router = APIRouter(prefix="/v1/repairs", tags=["repairs"])
+    take_up()
     here = [Depends(_from_here)]
 
     def held(call: Callable[..., Any], *args: Any, **how: Any) -> Any:
@@ -221,7 +236,7 @@ def create_repair_router() -> APIRouter:
             repair = store.new("understand", name=unquote(x_title))["id"]
             try:
                 put_file(repair, name, data) if store.is_file(name) else held(store.add_picture, repair, data)
-            except HTTPException:
+            except BaseException:  # whatever went wrong: an empty thing says nothing to anybody
                 store.drop(repair)
                 raise
             return repair
@@ -295,7 +310,7 @@ def create_repair_router() -> APIRouter:
     def boards(repair: str) -> dict[str, Any]:
         """The circuits among its files: what each component does, where its pins go, and how the power runs."""
         held(store.load, repair)
-        return {"circuits": photo_circuit.told(store.folder(repair) / "files")}
+        return {"circuits": held(photo_circuit.told, store.folder(repair) / "files")}
 
     def board_of(repair: str, name: str) -> Path:
         record = held(store.load, repair)
@@ -316,7 +331,7 @@ def create_repair_router() -> APIRouter:
 
         board = board_of(repair, name)
         try:
-            return FileResponse(builds.board_glb(board, store.folder(repair) / "made"), media_type="model/gltf-binary")
+            return FileResponse(builds.board_glb(board, store.folder(repair) / "made"), media_type="model/gltf-binary", headers={"Cache-Control": "no-cache"})  # another board may come under the same name
         except Exception as exc:  # noqa: BLE001 - without KiCad, or with a file it does not read, the table stays
             raise HTTPException(status_code=502, detail=f"The board could not be drawn: {str(exc)[:200]}") from exc
 
@@ -326,13 +341,16 @@ def create_repair_router() -> APIRouter:
         from . import board_page
 
         board = board_of(repair, name)
-        known = next((c for c in photo_circuit.told(board.parent) if c.get("board") == name and not c.get("failed")), None)
+        told = held(photo_circuit.told, board.parent)
+        known = next((c for c in told if c.get("board") == name and not c.get("failed")), None)
+        if known is None:
+            raise HTTPException(status_code=502, detail=f"The page could not be made: {next((c['failed'] for c in told if c.get('failed')), 'there is no circuit in this board that could be told.')}")
         return board_page.answer(board, circuit=known, keep=store.folder(repair) / "made")
 
     @router.get("/{repair}/boards/check")
     def board_check(repair: str, name: str = Query(...)) -> dict[str, Any]:
         """What is wrong on the board under anybody's rules, found by KiCad on this computer."""
-        return photo_circuit.check_board(board_of(repair, name), store.folder(repair) / "made")
+        return held(photo_circuit.check_board, board_of(repair, name), store.folder(repair) / "made")
 
     @router.post("/{repair}/shape", dependencies=here)
     def make_shape(repair: str, asked: dict[str, Any] = Body(...)) -> dict[str, Any]:
@@ -346,10 +364,17 @@ def create_repair_router() -> APIRouter:
         if not photo_shape.maker()["ready"]:
             raise HTTPException(status_code=409, detail=photo_shape.maker()["why"])
 
+        row = next(p for p in record["pictures"] if p["n"] == n)
+
         def work(doing: Callable[[str], None], stopped: Callable[[], bool]) -> None:
-            got = photo_shape.make(store.cut(repair, n, None, 1600), store.folder(repair) / "made", doing, stopped)
-            with store.change(repair) as r:
-                r["shape"] = {**got, "picture": n, "at": time.time(), "longest_mm": None}
+            try:
+                with store.job_folder(repair, n) as at:
+                    glb, seen = photo_shape.make(store.cut(repair, n, None, 1600), at, doing, lambda: stopped() or not store.holds(repair, [row]), lambda job: store.note_job(repair, job))
+                store.keep_shape(repair, row, glb, seen)
+            except (RuntimeError, OSError):
+                if not stopped() and not store.holds(repair, [row]):
+                    raise store.Refused(store.TAKEN) from None
+                raise
         held(store.begin, repair, work, "HS")
         return shown(repair)
 
@@ -386,7 +411,12 @@ def create_repair_router() -> APIRouter:
         again = more or bool(asked.get("again"))
 
         def work(doing: Callable[[str], None], stopped: Callable[[], bool]) -> None:
-            ask = pl.asker(agent, model, stopped)
+            asked_of = pl.asker(agent, model, stopped)
+
+            def ask(*what: Any, **how: Any) -> str:
+                if not store.holds(repair, record["pictures"]):  # it still has a copy of each to send
+                    raise RuntimeError("You took a photograph away while it was looked at. Have it looked at anew.")
+                return asked_of(*what, **how)
             if not again:
                 seen = pl.look(repair, ask, doing)
                 with store.change(repair) as r:

@@ -1227,7 +1227,8 @@ def _cached(job: Path, source: Path, suffix: str, make: Callable[[Path], None], 
         return out
     with lock:
         if not out.is_file():
-            out.parent.mkdir(parents=True, exist_ok=True)
+            for at in (job, out.parent):  # never the folder above: where that is gone somebody took it away, and it does not come back by this
+                at.mkdir(exist_ok=True)
             with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
                 part = Path(tmp) / f"out{suffix}"
                 make(part)
@@ -1241,6 +1242,8 @@ def board_glb(source: Path, keep: Path) -> Path:
     """A circuit board with the published shapes of its parts, kept under ``keep``."""
     from . import model3d, part_shapes
 
+    if keep.parent == state_dir():  # HS's own folder may be new; the folder of a thing that somebody deleted is not made again
+        keep.parent.mkdir(parents=True, exist_ok=True)
     text = source.read_text(encoding="utf-8")
     shapes = part_shapes.for_board(text)
     # of a board with very much copper only the plate, its pads and the parts are drawn: with every track in it the model would be too large to show

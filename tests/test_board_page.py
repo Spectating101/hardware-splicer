@@ -84,12 +84,13 @@ def test_a_board_somebody_brings_to_understand_is_told_drawn_and_handed_over_to_
 def test_a_shape_under_its_old_name_is_drawn_where_the_new_file_is_there(tmp_path, monkeypatch):
     monkeypatch.setenv("HARDWARE_SPLICER_KICAD_3DMODELS", str(tmp_path / "shapes"))
     monkeypatch.setattr(part_shapes, "_fetch", lambda rel, target: "Odd" not in rel)
+    monkeypatch.setattr(part_shapes, "published", lambda rel: True)
     text = ('(model "${KICAD6_3DMODEL_DIR}/R.3dshapes/R_0603.wrl" (at 0))(model ${KISYS3DMOD}/D.3dshapes/D_0402.wrl\n (at 0))'
             '(model "${KISYS3DMOD}/X.3dshapes/Odd.wrl" (at 0))(model "${KIPRJMOD}/own.wrl" (at 0))')
     got = part_shapes.for_board(text)
     assert (got["wanted"], got["have"], got["variables"]) == (3, 2, ["KICAD6_3DMODEL_DIR", "KISYS3DMOD"])
     assert '"${KICAD6_3DMODEL_DIR}/R.3dshapes/R_0603.step" (at 0)' in got["text"] and '"${KISYS3DMOD}/D.3dshapes/D_0402.step"\n' in got["text"]
-    assert "Odd.wrl" in got["text"] and '"${KIPRJMOD}/own.wrl"' in got["text"]
+    assert "Odd.wrl" in got["text"] and "own.wrl" not in got["text"]  # a file beside the board is not in the library
 
 
 def test_the_rules_that_a_browser_gets_are_all_it_needs_to_read_a_board(tmp_path):

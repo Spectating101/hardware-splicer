@@ -528,7 +528,7 @@ def create_bench_router() -> APIRouter:
 
         board = _example_board(kind, name, path)
         try:
-            return FileResponse(builds.board_glb(board, state_dir() / "examples"), media_type="model/gltf-binary")
+            return FileResponse(builds.board_glb(board, state_dir() / "examples"), media_type="model/gltf-binary", headers={"Cache-Control": "no-cache"})
         except Exception as exc:  # noqa: BLE001 - without KiCad, or with a file it does not read, the picture stays
             raise HTTPException(status_code=502, detail=f"The board could not be drawn: {str(exc)[:200]}") from exc
 

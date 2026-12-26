@@ -247,12 +247,23 @@ def test_a_used_up_account_hands_the_build_to_the_next_one(client):
     assert "refused" in build_flow.Relay(["m:c", "m:b"], broken, moved.append)(Path("."), "x")["error"] and moved == ["m:b"]
 
 
+def _kicads_list(tmp_path, monkeypatch, *names):
+    """A footprint library as KiCad installs it: what it names is published, and no secret of anybody's board."""
+    for name in names:
+        lib, part = name.split("/")
+        at = tmp_path / "footprints" / f"{lib}.pretty" / f"{part}.kicad_mod"
+        at.parent.mkdir(parents=True, exist_ok=True)
+        at.write_text(f'(footprint "{part}" (model "${{KICAD9_3DMODEL_DIR}}/{lib}.3dshapes/{part}.step" (offset (xyz 0 0 0))))')
+    monkeypatch.setenv("KICAD9_FOOTPRINT_DIR", str(tmp_path / "footprints"))
+
+
 def test_a_boards_part_shapes_are_fetched_once_from_kicads_library_only(tmp_path, monkeypatch):
     import io as _io
 
     from hardware_splicer import part_shapes
 
-    monkeypatch.setenv("HARDWARE_SPLICER_KICAD_3DMODELS", str(tmp_path))
+    monkeypatch.setenv("HARDWARE_SPLICER_KICAD_3DMODELS", str(tmp_path / "shapes"))
+    _kicads_list(tmp_path, monkeypatch, "R/R_0603", "R/Odd")
     asked = []
 
     def answer(url, timeout):
@@ -260,13 +271,51 @@ def test_a_boards_part_shapes_are_fetched_once_from_kicads_library_only(tmp_path
         return _io.BytesIO(b"<html>" if "Odd" in url else b"ISO-10303-21;")
 
     monkeypatch.setattr(part_shapes.urllib.request, "urlopen", answer)
-    board = "".join(f'(model "{m}"' for m in ("${KICAD9_3DMODEL_DIR}/R.3dshapes/R_0603.wrl", "${KICAD9_3DMODEL_DIR}/R.3dshapes/Odd.step",
-                                              "${KICAD9_3DMODEL_DIR}/../../etc/x.step", "/home/me/secret.step"))
+    board = "".join(f'(model "{m}")' for m in ("${KICAD9_3DMODEL_DIR}/R.3dshapes/R_0603.wrl", "${KICAD9_3DMODEL_DIR}/R.3dshapes/Odd.step",
+                                               "${KICAD9_3DMODEL_DIR}/../../etc/x.step", "/home/me/secret.step"))
     first = part_shapes.for_board(board)
     assert (first["wanted"], first["have"], first["variables"]) == (2, 1, ["KICAD9_3DMODEL_DIR"])
     assert all(u.startswith("https://gitlab.com/kicad/libraries/") for u in asked) and len(asked) == 2
     part_shapes.for_board(board)
     assert len(asked) == 3  # the one it has is not asked for again
+
+
+def test_a_name_that_is_somebodys_own_is_asked_of_nobody(tmp_path, monkeypatch):
+    from hardware_splicer import part_shapes
+
+    monkeypatch.setenv("HARDWARE_SPLICER_KICAD_3DMODELS", str(tmp_path / "shapes"))
+    _kicads_list(tmp_path, monkeypatch, "R/R_0603")
+    asked = []
+    monkeypatch.setattr(part_shapes.urllib.request, "urlopen", lambda url, timeout: (asked.append(url), (_ for _ in ()).throw(OSError()))[1])
+    board = "".join(f'(footprint "x" (model "${{KICAD9_3DMODEL_DIR}}/{m}.step"))' for m in ("R.3dshapes/R_0603", "R.3dshapes/Secret_Project_Rev7", "My_Client.3dshapes/R_0603"))
+    got = part_shapes.for_board(board)
+    assert [u.rsplit("/", 1)[1] for u in asked] == ["R_0603.step"]
+    assert (got["wanted"], got["have"]) == (3, 0)  # they are counted as shapes that could not be had
+    monkeypatch.setenv("KICAD9_FOOTPRINT_DIR", str(tmp_path / "none"))
+    asked.clear()
+    part_shapes.for_board(board)
+    assert asked == []  # without KiCad's list nobody can tell which names are its own
+
+
+def test_a_strangers_board_brings_no_file_of_this_computer_into_its_drawing(tmp_path, monkeypatch):
+    from hardware_splicer import builds as b, model3d, part_shapes
+
+    monkeypatch.setattr(part_shapes, "_fetch", lambda rel, target: True)
+    own, foreign = '(model "${KICAD9_3DMODEL_DIR}/R.3dshapes/R_0603.step" (offset (xyz 0 0 0)) (scale (xyz 1 1 1)))', ("/etc/secret.step", "file:///etc/secret.step", "${HOME}/secret.step", "${KIPRJMOD}/../../secret.step", ":LIB:secret.step",
+        "secret.step", "${KICAD9_3DMODEL_DIR}/../../../secret.step", "${KICAD9_3DMODEL_DIR}/R.3dshapes/../../secret.step", "${KICAD9_3DMODEL_DIR}/R.3dshapes/a.step/../../../secret.step", "/a\\\"b/secret.step")
+    hidden = ('( model "/etc/secret.step")', '(\nmodel /etc/secret.step (at (xyz 0 0 0)))', '(\n# a remark\nmodel "/etc/secret.step")', '\n# "\n(model "/etc/secret.step")', '(descr a"b)(model "/etc/secret.step")(tags c"d)',
+              '(descr a\u00a0"b)(model "/etc/secret.step")(tags c"d)', '(MODEL "/etc/secret.step")')
+    note = '(property "Note" "(model \\"kept\\") and ) this")'
+    text = f'(kicad_pcb (footprint "a" {note} {own}' + "".join(f'(model "{f}" (offset (xyz 0 0 0)) (note "a ) b"))' for f in foreign) + "".join(hidden) + ' (pad "1")))'
+    (tmp_path / "x.kicad_pcb").write_text(text)
+    given = []
+    monkeypatch.setattr(model3d, "generate_glb", lambda pcb, **how: (given.append(pcb), b"glTF")[1])
+    (tmp_path / "job").mkdir()
+    assert b.board_glb(tmp_path / "x.kicad_pcb", tmp_path / "job").is_file()
+    assert "secret" not in given[0]
+    assert given[0].startswith(f'(kicad_pcb (footprint "a" {note} {own}') and given[0].endswith(' (pad "1")))')
+    lone = '(kicad_pcb (footprint "a" (model "kicad-embed://mine.step" (offset (xyz 0 0 0)))))'
+    assert part_shapes.library_only(lone) == lone  # it lies in the board itself
 
 
 def test_a_person_measures_their_own_part_and_hears_whether_the_design_holds(client, monkeypatch):
