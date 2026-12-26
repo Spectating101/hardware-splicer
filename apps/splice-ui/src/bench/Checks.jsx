@@ -13,6 +13,17 @@ export function FaultList({ faults, chosen, onPick }) {
       <ul>{rows.map((f) => <li key={f.key}><button type="button" className="dk-join" data-drawn="" data-state={f.stops ? "refused" : "open"} aria-pressed={chosen === f.key} onClick={() => onPick(f.key)}><i className="dk-mark" aria-hidden="true">{f.stops ? "!" : "?"}</i><span>{brief(f.says, 90)}</span></button></li>)}</ul></div>)}</div></section>;
 }
 
+/** The same as a table: what it is, what it is about, who found it. The worst first. */
+export function FaultTable({ faults, model, chosen, onPick }) {
+  const rows = [...faults].sort((a, b) => Boolean(b.first) - Boolean(a.first) || b.stops - a.stops);
+  const about = (f) => f.on.map((k) => (model.devices.find((d) => d.key === k) ?? model.parts.find((x) => x.key === k))?.name).filter(Boolean);
+  if (!rows.length) return <p className="ide-none">Nothing is written down as wrong or open. That is not a check.</p>;
+  return <table className="ide-table"><thead><tr><th scope="col">What</th><th scope="col">On</th><th scope="col">Found by</th><th scope="col">When</th></tr></thead>
+    <tbody>{rows.map((f) => { const on = about(f); return <tr key={f.key} data-on={chosen === f.key || undefined} onClick={() => onPick(f.key)}>
+      <td><i className={`dk-flag${f.stops ? " is-stop" : ""}`} aria-hidden="true">{f.stops ? "!" : "?"}</i><button type="button" aria-pressed={chosen === f.key} onClick={(e) => { e.stopPropagation(); onPick(f.key); }}>{brief(f.says, 170)}</button></td>
+      <td>{on[0]}{on.length > 1 && <small> and {on.length - 1} more</small>}</td><td>{["Can wait", "Settle before you build", "Settle before you buy"].includes(f.by) ? "The design's own notes" : f.by}</td><td>{f.stops ? "Settle first" : "Can wait"}</td></tr>; })}</tbody></table>;
+}
+
 /** One finding in full, with the parts it is about and what to do. */
 export function FaultSheet({ fault, model, onPick, onClose, onPanel }) {
   const on = fault.on.map((k) => model.devices.find((d) => d.key === k) ?? model.parts.find((p) => p.key === k)).filter(Boolean);

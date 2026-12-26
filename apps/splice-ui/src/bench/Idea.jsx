@@ -1,3 +1,4 @@
+import { PlaceHead } from "./ide.jsx";
 import { useState } from "react";
 import { answerBuild, changeBuild, goOnNow, handBack, stopBuild, toOwnAgent } from "./buildsApi.js";
 import { thingNames } from "./buildWords.js";
@@ -161,7 +162,7 @@ export function Between({ build, versions, onMoved, onAgain, onOpen, children })
   const { goal, have = [] } = build.request;
   return (
     <div className="bd-page bd-one" data-testid="project">
-      <header className="bd-head"><h1>{build.title}</h1>{versions}<Standing of={build} /></header>
+      <PlaceHead><h1>{build.title}</h1>{versions}<Standing of={build} /></PlaceHead>
       <div className="bd-between">
         <div className="bd-between-says"><p className="bd-goal">{asking && idea.understood ? idea.understood : status.says}</p>{asking ? idea.understood && <p>{status.says}</p> : status.next && <p className="bd-quiet">{status.next}</p>}</div>
         {!asking && <Actions build={build} onMoved={onMoved} onAgain={onAgain} />}

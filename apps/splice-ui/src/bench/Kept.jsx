@@ -111,7 +111,7 @@ function Older({ build, newest, onOpen }) {
 }
 
 /** A finished design made outside HS's own designers: what it is, what is still open, and how to build it. */
-export function KeptPage({ build, made, action, newest, onOpen, panel, onPanel, onTools, onRead, onAgain, onSaved }) {
+export function KeptPage({ paper, build, made, action, newest, onOpen, panel, onPanel, onTools, onRead, onAgain, onSaved }) {
   const { project } = made;
   const [show, setShow] = useState(null); // without a model the large view follows the step
   const [step, setStep] = useState(null); // the step that stands open, so that the model shows what is mounted by then
@@ -136,7 +136,7 @@ export function KeptPage({ build, made, action, newest, onOpen, panel, onPanel, 
   ];
   const older = newest && newest !== build.id;
   if (older) panels[0][2] = <><Older build={build} newest={newest} onOpen={onOpen} />{panels[0][2]}</>;
-  return <Desk key={build.id} build={build} made={made} title={build.title} action={action} standing={<Standing of={build} made={made} />} panels={panels} panel={panel} onPanel={onPanel} onTools={onTools} onSaved={onSaved} onOpen={onOpen} foot={made.claim_boundary}
+  return <Desk key={build.id} paper={paper} onRead={onRead} build={build} made={made} title={build.title} action={action} standing={<Standing of={build} made={made} />} panels={panels} panel={panel} onPanel={onPanel} onTools={onTools} onSaved={onSaved} onOpen={onOpen} foot={made.claim_boundary}
     pictures={pictures} show={show} step={step} onAgain={onAgain} steps={project.steps} guide={project.slug ?? build.id} onStep={(step) => { setAsk({ step }); onPanel("steps"); }}
     howFar={<div className="bd-drawn"><div className="bd-far"><h2>There is no picture of this one</h2><p>What it does have is under Files.</p></div></div>} />;
 }

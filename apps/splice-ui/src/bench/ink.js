@@ -107,7 +107,7 @@ const lay = `
     vec4 lines = mix(full, thin * 0.8, crowd) * vec4(1.0, 0.92, 0.85, 0.62);
     float dark = max(max(lines.r, lines.g), max(lines.b, lines.a));
     vec3 ink = mark > 1.5 ? failed : mark > 0.5 ? accent : INK;
-    if (clear_ > 0.5) { dark *= mark > 0.5 ? 0.9 : 0.42; float a = max(cover, dark); if (a < 0.004) discard; gl_FragColor = vec4(mix(fill, ink, dark / a), a); }
+    if (clear_ > 0.5) { dark *= mark > 0.5 ? 0.9 : 0.30; float a = max(cover, dark); if (a < 0.004) discard; gl_FragColor = vec4(mix(fill, ink, dark / a), a); }
     else gl_FragColor = vec4(mix(fill, ink, dark), 1.0);
     #ifdef DEEP
       gl_FragDepth = w.w > 0.0 ? clamp((far_ - near_ * far_ * w.w) / (far_ - near_), 0.0, 1.0) : 1.0;

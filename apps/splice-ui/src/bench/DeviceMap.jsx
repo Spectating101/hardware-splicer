@@ -1,8 +1,11 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { Bay } from "./Bay.jsx";
+import { InTitle, useIde } from "./ide.jsx";
 import { thingNames } from "./buildWords.js";
 import { getDeviceMap, howFarIsMap, lookUpDevice } from "./buildsApi.js";
 import { addressOf } from "./address.js";
 
+const DeviceView = lazy(() => import("../stage/DeviceView.jsx"));
 const KIND = { measured: "Measured", maker: "From the maker", teardown: "Seen in a teardown", reported: "Reported", inferred: "Reasoned, not shown" };
 const ORDER = Object.keys(KIND);
 const ALONE = { yes: "Works by itself", "with its own board": "Keep it with its board", "with a bought driver": "Needs a bought driver", no: "Not outside the device" };
@@ -78,13 +81,11 @@ function Tests({ rows }) {
     <p className="bd-quiet">About {q.minutes} minutes{q.ntd ? `, NT$${q.ntd}` : ", nothing to buy"}. If yes: {q.if_yes} If no: {q.if_no}</p></details></li>)}</ul>;
 }
 
-function Module({ map, m }) {
+function ModuleBody({ map, m }) {
   const without = map.without.filter((w) => w.remove.includes(m.id));
   const tests = map.open.filter((q) => q.matters_for.includes(m.id));
   const name = (id) => map.modules.find((x) => x.id === id)?.name ?? id;
   return (
-    <details className="bd-module" data-testid={`module-${m.id}`}>
-      <summary><strong>{m.name}</strong><span>{m.function}</span><em data-alone={m.alone}>{ALONE[m.alone]}</em></summary>
       <div className="bd-module-body">
         <p>{m.say}</p>
         <h3>What it needs</h3>{m.needs.length ? <Asked rows={m.needs} /> : <p className="bd-quiet">Nothing is noted.</p>}
@@ -96,12 +97,45 @@ function Module({ map, m }) {
         {tests.length > 0 && <><h3>Find out first</h3><Tests rows={tests} /></>}
         <Proof map={map} refs={m.evidence} />
       </div>
-    </details>
   );
+}
+
+function Module({ map, m }) {
+  return <details className="bd-module" data-testid={`module-${m.id}`}><summary><strong>{m.name}</strong><span>{m.function}</span><em data-alone={m.alone}>{ALONE[m.alone]}</em></summary><ModuleBody map={map} m={m} /></details>;
+}
+
+function SpliceBody({ map, s, name, onStart }) {
+  return <div className="bd-module-body"><dl className="bd-asks">{[["Keep", list(s.keep.map(name))], ["Leave out", list(s.leave_out.map(name))], ["Power", s.supply], ["Control", s.control], ["Limits", s.limits], ["Done by", s.done_before]].filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+          {onStart && <div><button type="button" className="wb-btn" onClick={() => onStart(seedOf(map, s))}>Start from this</button></div>}
+          <Proof map={map} refs={s.evidence} /></div>;
+}
+
+const cap = (t = "") => `${t[0]?.toUpperCase() ?? ""}${t.slice(1)}`;
+/** The device on the workbench: itself in the middle, its parts and what it can become in the dock, what is chosen beside it. */
+function MapBay({ map, name, onStart }) {
+  const [chosen, setChosen] = useState(null);
+  const [dock, setDock] = useState("parts");
+  const part = map.modules.find((m) => m.id === chosen); const splice = map.splices.find((x) => x.function === chosen);
+  const row = (key, cells) => <tr key={key} data-on={chosen === key || undefined} onClick={() => setChosen(key)}>{cells.map((c, i) => <td key={i}>{i ? c : <button type="button" aria-pressed={chosen === key} onClick={(e) => { e.stopPropagation(); setChosen(key); }}>{c}</button>}</td>)}</tr>;
+  const short = (n) => n.split(":")[0].split(",")[0]; // the whole name stands beside it once it is chosen
+  const table = (heads, rows) => <table className="ide-table is-plain"><thead><tr>{heads.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{rows}</tbody></table>;
+  const bodies = {
+    parts: table(["Part", "What it does", "By itself", "Needs"], map.modules.map((m) => row(m.id, [short(m.name), m.function, ALONE[m.alone], [...new Set(m.needs.map((n) => ASKS[n.what] ?? n.what))].join(", ")]))),
+    becomes: table(["What it can become", "Keeps", "Effort", "Done before"], map.splices.map((x) => row(x.function, [cap(x.function), list(x.keep.map(name).map(short)), x.effort, x.done_before ? "Yes" : "Nobody found who did it"]))),
+    never: <ul className="bd-never ide-pad">{map.hazards.map((h, i) => <li key={i}><strong>{h.rule}</strong> {h.say}</li>)}</ul>,
+    open: <div className="ide-pad">{map.open.length ? <Tests rows={[...map.open].sort((a, b) => a.ntd - b.ntd || a.minutes - b.minutes)} /> : <p className="bd-quiet">Nothing is noted.</p>}</div>,
+  };
+  return <Bay className="bd-page" data-testid="device-map" sideName="What is chosen"
+    work={<Suspense fallback={<p className="ide-none">Opening the device…</p>}><DeviceView map={map} chosen={part ? chosen : null} onPick={setChosen} /></Suspense>}
+    dock={{ tabs: [["parts", "Parts", map.modules.length], ["becomes", "Can become", map.splices.length], ["never", "Never do", map.hazards.length], ["open", "Not known", map.open.length]], at: dock, onPick: setDock, body: bodies[dock] }}
+    side={part ? <><h2 className="ide-head">{part.name}<button type="button" className="ide-icon" aria-label="Close" onClick={() => setChosen(null)}>×</button></h2><div className="bd-side-body"><p>{part.function}</p><p><em className="ide-alone" data-alone={part.alone}>{ALONE[part.alone]}</em></p><ModuleBody map={map} m={part} /></div></>
+      : splice ? <><h2 className="ide-head">{cap(splice.function)}<button type="button" className="ide-icon" aria-label="Close" onClick={() => setChosen(null)}>×</button></h2><div className="bd-side-body"><SpliceBody map={map} s={splice} name={(m) => short(name(m))} onStart={onStart} /></div></>
+      : <><h2 className="ide-head">About it</h2><div className="bd-side-body">{map.made_by && <p className="bd-wrong"><strong>{cap(map.made_by)}.</strong> A Claude read about it and HS opened the pages again. Check what your design rests on.</p>}<p>{map.covers}</p><p className="bd-quiet">Seen on {list(map.examined.map((e) => e.model))}. Yours may differ, and HS has tried none of this itself.</p><p className="bd-quiet">Choose a part in the device or in the table.</p></div></>} />;
 }
 
 /** One device from the inside: its modules, what each needs, what happens without it, and what nobody has shown. */
 export function DeviceMap({ id, onStart }) {
+  const { wide } = useIde();
   const [state, setState] = useState({ map: null, error: "" });
   useEffect(() => {
     const ctrl = new AbortController();
@@ -112,6 +146,7 @@ export function DeviceMap({ id, onStart }) {
   const { map, error } = state;
   if (!map) return <div className="bd-page bd-one">{error ? <p className="bd-error" role="alert">{error}</p> : <p className="bd-quiet" role="status">Opening…</p>}</div>;
   const name = (m) => map.modules.find((x) => x.id === m)?.name ?? m;
+  if (wide) return <><InTitle><h1>{map.name.replace(/\s*\[made by HS.*\]$/, "")}</h1>{onStart && <button type="button" className="ide-begin" onClick={() => onStart(seedOf(map))}>Start from this</button>}</InTitle><MapBay map={map} name={name} onStart={onStart} /></>;
   return (
     <div className="bd-page bd-map" data-testid="device-map">
       <header className="bd-plain-head"><h1>{map.name.replace(/\s*\[made by HS.*\]$/, "")}</h1>{map.made_by && <p className="bd-wrong"><strong>{map.made_by[0].toUpperCase()}{map.made_by.slice(1)}.</strong> A Claude read about it and HS opened the pages again. Check what your design rests on.</p>}<p>{map.covers}</p>
@@ -120,9 +155,7 @@ export function DeviceMap({ id, onStart }) {
       <section><h2>What is inside</h2>{map.modules.map((m) => <Module key={m.id} map={map} m={m} />)}</section>
       <section><h2>What it can become</h2>{map.splices.map((s) => <details className="bd-module" key={s.function}>
         <summary><strong>{s.function[0].toUpperCase() + s.function.slice(1)}</strong><span>{s.effort}</span><em>{s.done_before ? "Done before" : "Nobody found who did it"}</em></summary>
-        <div className="bd-module-body"><dl className="bd-asks">{[["Keep", list(s.keep.map(name))], ["Leave out", list(s.leave_out.map(name))], ["Power", s.supply], ["Control", s.control], ["Limits", s.limits], ["Done by", s.done_before]].filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-          {onStart && <div><button type="button" className="wb-btn" onClick={() => onStart(seedOf(map, s))}>Start from this</button></div>}
-          <Proof map={map} refs={s.evidence} /></div></details>)}</section>
+        <SpliceBody map={map} s={s} name={name} onStart={onStart} /></details>)}</section>
       <section><h2>What is never done</h2><ul className="bd-never">{map.hazards.map((h, i) => <li key={i}><strong>{h.rule}</strong> {h.say}</li>)}</ul></section>
       <section><h2>What nobody knows yet</h2>{map.open.length ? <Tests rows={[...map.open].sort((a, b) => a.ntd - b.ntd || a.minutes - b.minutes)} /> : <p className="bd-quiet">Nothing is noted.</p>}</section>
     </div>

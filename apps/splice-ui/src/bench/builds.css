@@ -17,7 +17,7 @@
 .bd-page :is(input, select):focus-visible { outline: 2px solid var(--b-accent); outline-offset: 1px; }
 .bd-page summary { cursor: pointer; width: fit-content; }
 .bd-page summary:hover { color: var(--b-accent); }
-.hs-bench .bd-link { border: 0; background: none; padding: 0; color: var(--b-accent); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; justify-self: start; text-align: left; }
+.hs-bench .bd-link { border: 0; background: none; padding: 0; color: var(--b-link); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; justify-self: start; text-align: left; }
 .hs-bench .bd-link:hover { color: var(--b-text); }
 
 /* where a thing stands: a mark and words. Green only where nothing that was asked for was left untested; half a ring where something was. */

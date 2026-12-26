@@ -263,3 +263,9 @@ export function pathOf({ made, model, faults, joins = [], stepCount = 0, stepsDo
     { key: "build", name: "Build and change", state: stepCount && stepsDone >= stepCount ? "done" : stepsDone ? "open" : "none", says: stepCount ? (stepsDone ? `${stepsDone} of ${stepCount} done` : `${many(stepCount, "step")}, none done`) : "no steps yet" },
   ];
 }
+
+/** How the letter of an old device stands on its colour: white where that can be read, else ink. ``colour``: #rrggbb. */
+export function chipStyle(colour) {
+  const [r, g, b] = [1, 3, 5].map((i) => { const v = parseInt(colour.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return { background: colour, color: 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05) >= 4.5 ? "#ffffff" : "#15171a" };
+}

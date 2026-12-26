@@ -1,4 +1,5 @@
 import { Icon } from "./icons.jsx";
+import { PlaceHead } from "./ide.jsx";
 import { outcome } from "./buildWords.js";
 
 /** Where a design stands, how many serious faults are known in it, and how much of what was asked for nothing was run on. Only one with nothing left out is green. */
@@ -23,7 +24,7 @@ export function Frame({ title, standing, action, look, panels, panel, onPanel, o
   };
   return (
     <div className="bd-page bd-one" data-testid="project">
-      <header className="bd-head"><h1>{title}</h1>{action}{standing}</header>
+      <PlaceHead><h1>{title}</h1>{action}{standing}</PlaceHead>
       <div className={`bd-made${wide ? " is-wide" : ""}`} data-panel={at[0]}>
         <section className="bd-look" aria-label="What it looks like">{look}</section>
         <section className="bd-side" aria-label="About this project">

@@ -25,7 +25,7 @@ describe("sceneTheme", () => {
     expect(theme.grid2.getHex()).toBe(0x1d2127);
     expect(theme.hemiSky.getHex()).toBe(0xdfe5ec);
     expect(theme.edge.getHex()).toBe(0x090b0e);
-    expect(theme.accent.getHex()).toBe(0x3ebd86);
+    expect(theme.accent.getHex()).toBe(0xe0a800);
     expect(theme.failed.getHex()).toBe(0xf0645c);
     expect(theme.power.getHex()).toBe(0xe0a43e);
     expect(theme.part.getHex()).toBe(0xc9c3b7);
@@ -40,7 +40,7 @@ describe("sceneTheme", () => {
     const bench = document.createElement("div");
     bench.className = "hs-bench";
     bench.style.setProperty("--b-scene", "#ffffff");
-    bench.style.setProperty("--b-accent", "#2550f5");
+    bench.style.setProperty("--b-chosen", "#e6ac00");
     bench.style.setProperty("--b-failed", "#cf2f35");
     bench.style.setProperty("--b-unknown", "#9a6200");
     bench.style.setProperty("--b-scene-part", "#b4ada0");
@@ -59,7 +59,7 @@ describe("sceneTheme", () => {
     expect(theme.bg.getHex()).toBe(0xffffff);
     expect(theme.floor.getHex()).toBe(0x15181c);
     expect(theme.edge.getHex()).toBe(0x090b0e);
-    expect(theme.accent.getHex()).toBe(0x2550f5);
+    expect(theme.accent.getHex()).toBe(0xe6ac00);
     expect(theme.failed.getHex()).toBe(0xcf2f35);
     expect(theme.power.getHex()).toBe(0x9a6200);
     expect(theme.part.getHex()).toBe(0xb4ada0);

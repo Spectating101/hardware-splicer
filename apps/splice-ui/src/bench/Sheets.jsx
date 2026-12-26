@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { brief, FATES } from "./splice.js";
+import { brief, FATES, chipStyle } from "./splice.js";
 import { getDeviceMap } from "./buildsApi.js";
 import { day } from "./buildWords.js";
 import { mapAddress } from "./DeviceMap.jsx";
@@ -56,7 +56,7 @@ export function Asks({ rows }) {
   return <ul className="dk-asks">{rows.map((n, i) => <li key={i}><details><summary>{n.by ? cap(n.by) : cap(n.what)}: {first(n.say)}</summary><p>{n.say}</p></details></li>)}</ul>;
 }
 
-const Chip = ({ device, from }) => <i className={`dk-chip${device ? "" : ` is-${from}`}`} style={device ? { background: device.colour } : undefined} aria-hidden="true">{device?.letter}</i>;
+const Chip = ({ device, from }) => <i className={`dk-chip${device ? "" : ` is-${from}`}`} style={device ? chipStyle(device.colour) : undefined} aria-hidden="true">{device?.letter}</i>;
 
 /** What a part hangs on inside its own device, as the map has it. That is how it was built, and no join of this design. */
 function InsideIt({ module, parts }) {

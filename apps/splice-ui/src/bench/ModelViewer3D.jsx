@@ -117,15 +117,17 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
       }
       let paths = "";
       const lineTo = (t, x, y, [ex, ey]) => { paths += `<path class="bd-tag-line" data-kind="${t.dataset.kind}" d="M${x.toFixed(1)} ${y.toFixed(1)} L${ex.toFixed(1)} ${ey.toFixed(1)}"/><circle data-kind="${t.dataset.kind}" cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="3.2"/>`; };
+      const keep = el.closest(".ide-bay") ? 112 : 0; // the ways to look at it stand at the right edge there
+      tags.style.width = `calc(100% - ${keep}px)`;
       const row = w < WIDE; // too narrow for figures at both sides: they stand in one row over the thing, which then keeps the width
       tags.toggleAttribute("data-row", row);
       if (row) {
-        const most = Math.floor((w - 24 - 10 * (shown.length - 1)) / Math.max(1, shown.length)); // together never wider than the picture
+        const most = Math.floor((w - keep - 24 - 10 * (shown.length - 1)) / Math.max(1, shown.length)); // together never wider than the picture
         for (const x of shown) { x.t.style.top = ""; x.t.style.maxWidth = `${Math.min(200, most)}px`; x.near = x.ends.reduce((m, e) => (e[1] < m[1] ? e : m)); x.wide = x.t.offsetWidth; }
         shown.sort((p, q) => p.near[0] - q.near[0]);
         const gap = 10;
         shown.forEach((x, i) => { x.x = Math.max(i ? shown[i - 1].x + shown[i - 1].wide + gap : 12, x.near[0] - x.wide / 2); });
-        for (let i = shown.length - 1; i >= 0; i -= 1) shown[i].x = Math.max(12, Math.min(shown[i].x, (i < shown.length - 1 ? shown[i + 1].x - gap : w - 12) - shown[i].wide));
+        for (let i = shown.length - 1; i >= 0; i -= 1) shown[i].x = Math.max(12, Math.min(shown[i].x, (i < shown.length - 1 ? shown[i + 1].x - gap : w - keep - 12) - shown[i].wide));
         for (const { t, x, wide, near } of shown) { t.style.left = `${x.toFixed(1)}px`; lineTo(t, Math.max(x + 8, Math.min(x + wide - 8, near[0])), 12 + t.offsetHeight, near); }
         lines.innerHTML = paths;
         return;
@@ -142,7 +144,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
         for (let i = list.length - 1, low = h - 90; i >= 0; i -= 1) { list[i].y = Math.min(list[i].y, low); if (i) low = list[i].y - apart(i); }
         for (const { t, near, y } of list) {
           t.dataset.side = side; t.style.left = ""; t.style.maxWidth = ""; t.style.top = `${y.toFixed(1)}px`;
-          const x = side === "left" ? 14 + t.offsetWidth : w - 14 - t.offsetWidth;
+          const x = side === "left" ? 14 + t.offsetWidth : w - keep - 14 - t.offsetWidth;
           lineTo(t, x, y, near);
         }
       }
@@ -155,6 +157,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
     let last = 0;
     const tick = (now = 0) => {
       frame = requestAnimationFrame(tick);
+      if (!el.clientWidth) return; // a table lies over it: nothing is drawn that nobody sees
       controls.update();
       const flows = pulses.length > 0 && !calm && now < flowUntil && !document.hidden; // the current is seen to flow for a while; then the picture comes to rest
       if (flows && now - last > 33) { last = now; for (const p of pulses) p.uniforms.now.value = now / 1000; dirty = Math.max(dirty, 1); }

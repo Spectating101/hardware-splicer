@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./desk.css";
 import { getBuyCheck, getJoins, getSizes, getSplice, getWiring, saveSplice, sayTo } from "./buildsApi.js";
-import { Checks, FaultList, FaultSheet } from "./Checks.jsx";
+import { Bay } from "./Bay.jsx";
+import { Checks, FaultList, FaultSheet, FaultTable } from "./Checks.jsx";
+import { FileTree } from "./FileTree.jsx";
+import { InSide, InStatus, InTitle, Tabs, useIde } from "./ide.jsx";
 import { Chip, PartList, Path } from "./DeskParts.jsx";
 import { Icon } from "./icons.jsx";
 import { Have, JoinList, joinRows, Joins, JoinSheet, KnownSoFar } from "./Joins.jsx";
@@ -32,11 +35,16 @@ function OpenStrip({ faults, onFault, joins, onNeeds }) {
   );
 }
 
+// where the pages of a project stand in the workbench: tables and papers over the work, what one keeps an eye on in the dock, the rest beside it
+const OVER = ["parts", "worth", "buy", "files"];
+const BESIDE = { have: "have", joins: "joins", design: "overview", checks: "checks", build: "steps" };
+
 /**
  * The one screen of a project. The 3D work stands in the middle; the five steps along the top change what the list holds and what the
  * middle lights up; what is chosen is told on the right; what is open stands at the foot. ``panels`` is [[key, name, content]].
  */
-export function Desk({ build, made, title, standing, action, panels: given, panel, onPanel, onTools, onSaved, pictures = [], show, steps = [], guide, step: open = null, onStep, onAgain, foot, drawn, howFar, live = null, look = null, together = false, testing = false, onOpen }) {
+export function Desk({ build, made, title, standing, action, panels: given, panel, onPanel, onTools, onSaved, pictures = [], show, steps = [], guide, step: open = null, onStep, onAgain, foot, drawn, howFar, live = null, look = null, together = false, testing = false, onOpen, paper = null, onRead }) {
+  const ide = useIde();
   const [{ units, skins, facts }, setDrawn] = useState({ units: [], skins: {}, facts: {} });
   const setUnits = useCallback((keys, sizes, said) => setDrawn({ units: keys, skins: sizes ?? {}, facts: said ?? {} }), []);
   const [splice, setSplice] = useState(null);
@@ -107,6 +115,15 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
     return { colourOf: model.colourOf, chosen: one.size || now == null ? one : mounted((k) => k === now), bad: wrong, later: now == null ? null : mounted((k) => k > now) };
   }, [model, units, chosen, join, fault, step, at, open, mounts, faults]);
 
+  const [dock, setDock] = useState("problems");
+  useEffect(() => { if (at === "tests") setDock("tests"); else if (at === "checks") setDock("problems"); }, [at]);
+  useEffect(() => { // what the jump box can go to in here
+    const jump = ide.jump?.current; if (!jump) return undefined;
+    jump.set("project", [...given.filter(([k]) => k !== "overview").map(([k, name]) => ({ key: `page ${k}`, name, kind: "this project", icon: "result", go: () => goTo(k) })), { key: "page worth", name: "Worth", kind: "this project", icon: "result", go: () => goTo("worth") },
+      ...model.devices.map((d) => ({ key: d.key, name: d.name, kind: "old device", icon: "device", go: () => setChosen(d.key) })), ...model.parts.map((x) => ({ key: x.key, name: x.name, kind: "part", icon: "cube", go: () => setChosen(x.key) })),
+      ...faults.map((f) => ({ key: f.key, name: brief(f.says, 110), kind: f.stops ? "to settle" : "open", icon: "check", go: () => setChosen(f.key) }))]);
+    return () => { jump.delete("project"); };
+  }); // eslint-disable-line react-hooks/exhaustive-deps -- the list is read only when the box opens
   const panels = [["have", "Old devices", <Have model={model} onPick={setChosen} chip={Chip} />], ["joins", "Joins", <Joins found={found} rows={rows} />], ["checks", "Checks", <Checks judged={session?.judged} faults={faults} check={check} wiring={wiring} bill={made.parts?.bill} made={made} rows={rows} onPanel={goTo} onStep={(k) => goTo(FIRST[k])} onPick={setChosen} onMend={session?.who && session.state !== "working" && toMend(faults) ? () => sayTo(build.id, toMend(faults)).then(() => look_()).catch((err) => setError(err.message)) : null} />], ...given, ["worth", "Worth", <Worth key="w" id={build.id} turn={turn} onParts={() => goTo("parts")} onAsk={live == null && session?.state !== "working" ? (text) => sayTo(build.id, text).then(() => look_()) : null} />], ...(sizes ? [["sizes", "Sizes", <Sizes key="s" id={build.id} found={sizes} onVersion={onOpen} />]] : [])];
   const side = useRef(null);
   useEffect(() => { if (chosen && window.matchMedia?.("(max-width: 900px)").matches) side.current?.scrollIntoView?.({ block: "start", behavior: "smooth" }); }, [chosen]); // on a phone it stands under the model
@@ -115,6 +132,42 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
   const desk = useMemo(() => ({ model, faults, pick: setChosen }), [model, faults]);
   const confirm = () => saveSplice(build.id, { ...splice, confirmed: new Date().toISOString().slice(0, 10) }).then(setSplice);
   const toStep = (n) => { setChosen(null); onStep?.(n); };
+  const working = session?.state === "working";
+  const stands = working ? <span className="bd-standing is-running">{session.who?.say ?? "Somebody"} is at work{began ? `, since ${began}` : ""}</span> : standing;
+  const sheetOf = fault ? <FaultSheet fault={fault} model={model} onPick={setChosen} onClose={() => setChosen(null)} onPanel={goTo} /> : join ? <JoinSheet key={join.key} row={join} busy={busy} error={error} onClose={() => setChosen(null)} onPart={() => write({ joins: (splice.joins ?? []).filter((j) => j.need !== join.need.key) })}
+    onJoin={(s) => write({ joins: [...(splice.joins ?? []), { a: s.name, b: join.need.part, need: join.need.key, state: s.state, says: s.why }] })}
+    onAdd={(piece) => write({ made: [...(splice.made ?? []), { ...piece, buy: true }] })} />
+    : part ? <PartSheet onTake={take} busy={busy} part={part} model={model} faults={faults} step={mounts.get(part.key)} steps={steps} joins={rows} onJoin={(key) => { onPanel("joins"); setChosen(key); }} onStep={toStep} onPick={setChosen} onClose={() => setChosen(null)} onPanel={goTo} />
+    : device ? <DeviceSheet key={device.key} device={device} model={model} record={splice} onConfirm={confirm} onTake={take} busy={busy} error={error} onPanel={goTo} faults={faults} onPick={setChosen} onClose={() => setChosen(null)} /> : null;
+  const known = together ? <KnownSoFar goal={build.request.goal} rows={rows} bought={made?.buy_instead} onPick={(k) => { onPanel("joins"); setChosen(k); }} /> : howFar;
+  const talk = <Talk id={build.id} designing={build.state === "running" && !testing} testing={testing} session={session} look={look_} answer={made?.buy_instead?.answer} about={part ? { kind: "part", key: part.key, name: part.name } : device ? { kind: "device", key: device.key, name: device.name } : join ? { kind: "join", key: join.key, name: join.title } : fault ? { kind: "fault", key: fault.key, name: fault.says } : null}
+    onKept={onOpen} onAbout={(name) => { const x = model.parts.find((p) => p.name === name) ?? model.devices.find((d) => d.name === name); if (x) setChosen(x.key); }} onStopped={onSaved} />;
+  if (ide.wide) {
+    const named = new Map(panels.map((x) => [x[0], x]));
+    const beside = named.get(OVER.includes(at) || at === "tests" ? BESIDE[step] : at) ?? named.get("overview");
+    const alike = [beside[0], ...(step === "build" && named.has("sizes") ? ["steps", "sizes"] : [])].filter((k, i, all) => named.has(k) && all.indexOf(k) === i);
+    const sheets = [...OVER.map((k) => named.get(k)).filter(Boolean), ...(paper ? [["paper", paper.name, paper.node]] : [])];
+    const stops = faults.filter((f) => f.stops).length;
+    const tested = made.project?.tests ?? made.tested ?? [];
+    const cost = made.project?.cost?.total_ntd ?? made.parts?.bill?.total_ntd;
+    return <DeskContext.Provider value={desk}>
+      <InTitle><h1>{title}</h1>{action}<Path path={path} at={step} onStep={(k) => goTo(FIRST[k])} /></InTitle>
+      <InSide>{step === "build" ? <StepList steps={steps} done={did} at={open} panel={at} files={made.files.length} edits={made.files.filter((f) => f.edits).length} sizes={Boolean(sizes)} onAgain={onAgain} onStep={(n) => { setChosen(null); onStep(n); }} onPanel={(k) => (k === "shape" ? setWant({ way: "edit" }) : goTo(k))} />
+        : step === "joins" ? <JoinList rows={rows} chosen={chosen} onPick={pick} /> : <PartList model={model} faults={faults} chosen={chosen} onPick={pick} />}
+        <FileTree files={made.files} docs={made.project?.docs} at={paper?.path} onRead={onRead} onAll={() => goTo("files")} /></InSide>
+      <Bay className="bd-page dk" data-testid="project" data-panel={at} data-chosen={chosen ? "" : undefined} data-wide={wide ? "" : undefined} sideName="About this project"
+        work={<div className="dk-middle"><Middle build={build} made={made} pictures={pictures} show={show} paint={paint} onPick={pickUnit} onUnits={setUnits} source={source} onSaved={onSaved} drawn={drawn} howFar={known} want={want} look={look} leads={lit} joins={step === "joins"} wide={wide} onWide={setWide}
+          bay={{ sheets, at: paper ? "paper" : OVER.includes(at) ? at : null, onPick: (k) => (k === "paper" ? null : goTo(k ?? BESIDE[step])), onClose: paper ? { paper: paper.onClose } : undefined }} /></div>}
+        dock={{ tabs: [["problems", "Problems", faults.length, stops ? "bad" : undefined], ["tests", "Tests", tested.length]], at: dock, onPick: setDock, body: dock === "tests" ? named.get("tests")?.[2] : <FaultTable faults={faults} model={model} chosen={chosen} onPick={pick} /> }}
+        strip={talk}
+        side={sheetOf ?? <>{alike.length > 1 ? <Tabs label="This step" tabs={alike.map((k) => [k, named.get(k)[1]])} at={beside[0]} onPick={goTo} /> : <h2 className="ide-head">{beside[1]}</h2>}
+          <div className="bd-side-body" key={beside[0]} tabIndex={0}>{beside[0] === "overview" && <LastSaid session={session} />}{beside[2]}{beside[0] === "overview" && <LastSaid old session={session} now={made.parts?.bill?.total_ntd} />}{foot && <p className="bd-boundary">{foot}</p>}</div></>} />
+      <InStatus><button type="button" onClick={() => goTo("overview")}>{stands}</button>
+        <button type="button" data-tone={stops ? "bad" : undefined} onClick={() => { goTo("checks"); if (faults[0]) setChosen((faults.find((f) => f.stops) ?? faults[0]).key); }}>{faults.length ? <>{stops > 0 && <b>{stops} to settle</b>}{faults.length - stops > 0 && <span>{faults.length - stops} can wait</span>}</> : "Nothing noted as open"}</button>
+        {cost != null && <button type="button" onClick={() => goTo("parts")}>NT${Math.round(cost).toLocaleString("en-US")}</button>}
+        <button type="button" onClick={() => goTo("joins")}>{rows.length ? joinsSay(rows) : "No joins written down"}</button></InStatus>
+    </DeskContext.Provider>;
+  }
   return (
     <DeskContext.Provider value={desk}><div className="bd-page bd-one dk" data-testid="project" data-panel={at} data-chosen={chosen ? "" : undefined} data-wide={wide ? "" : undefined}>
       <header className="bd-head"><h1>{title}</h1>{action}{session?.state === "working" ? <span className="bd-standing is-running">{session.who?.say ?? "Somebody"} is at work{began ? `, since ${began}` : ""}</span> : standing}</header>
@@ -135,7 +188,7 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
                 <h2 className="sr-only">{now[1]}</h2>{now[0] === "overview" && <LastSaid session={session} />}{now[2]}{now[0] === "overview" && <LastSaid old session={session} now={made.parts?.bill?.total_ntd} />}{foot && <p className="bd-boundary">{foot}</p>}</div></>}
         </section>
       </div>
-      <Talk id={build.id} testing={testing} session={session} look={look_} answer={made?.buy_instead?.answer} about={part ? { kind: "part", key: part.key, name: part.name } : device ? { kind: "device", key: device.key, name: device.name } : join ? { kind: "join", key: join.key, name: join.title } : fault ? { kind: "fault", key: fault.key, name: fault.says } : null}
+      <Talk id={build.id} designing={build.state === "running" && !testing} testing={testing} session={session} look={look_} answer={made?.buy_instead?.answer} about={part ? { kind: "part", key: part.key, name: part.name } : device ? { kind: "device", key: device.key, name: device.name } : join ? { kind: "join", key: join.key, name: join.title } : fault ? { kind: "fault", key: fault.key, name: fault.says } : null}
         onKept={onOpen} onAbout={(name) => { const x = model.parts.find((p) => p.name === name) ?? model.devices.find((d) => d.name === name); if (x) setChosen(x.key); }} onStopped={onSaved} />
       <OpenStrip joins={rows} onNeeds={() => goTo("joins")} faults={faults} onFault={(f) => { onPanel("checks"); setChosen(f.key); }} />
     </div></DeskContext.Provider>

@@ -55,7 +55,7 @@ export function LastSaid({ session, now = null, old = false }) {
 }
 
 /** The strip at the foot: what is being done now, and a sentence to whoever works on it, about the thing that is chosen. */
-export function Talk({ id, session, look, answer, about, onAbout, onKept, onStopped, testing = false }) {
+export function Talk({ id, session, look, answer, about, onAbout, onKept, onStopped, testing = false, designing = false }) {
   const [text, setText] = useState("");
   const [chosen, setChosen] = useState(null); // open while somebody is at work or has asked something, until the person closes it
   const [busy, setBusy] = useState(false);
@@ -90,7 +90,7 @@ export function Talk({ id, session, look, answer, about, onAbout, onKept, onStop
   const working = session.state === "working";
   const kept = says.at(-1)?.by === "hs" && [...says].reverse().find((x) => x.kind === "state")?.text; // the last word on what was kept, until somebody says something again
   const none = session.choices?.length > 0 && !session.choices.some((c) => c.ready);
-  const nobody = `Nobody is at work on it.${none ? ` ${session.choices[0].why ?? ""}` : ""}`;
+  const nobody = designing ? "HS is designing it alone. How far it is stands beside the work." : `Nobody is at work on it.${none ? ` ${session.choices[0].why ?? ""}` : ""}`;
   return (
     <section ref={whole} className="dk-talk" data-open={open || undefined} data-rest={working ? undefined : ""} aria-label="The work on it">
       {open && <ol ref={list} className="dk-said">{gathered(says).map((s) => (s.many ? <li key={s.n} data-by="changes"><time>{time(s.many.at(-1).at)}</time><details><summary>{s.many.length === 1 ? s.many[0].text : `${s.many.length} changes`}</summary><ul>{s.many.map((x) => <li key={x.n}>{x.text}</li>)}</ul></details></li>

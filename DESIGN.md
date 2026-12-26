@@ -4,14 +4,20 @@ One product, in `apps/splice-ui/src/bench/` (`.hs-bench`): a start page, one pag
 
 ## 1. Direction
 
-Hardware Splicer is a light "Studio" tool in the manner of Onshape or Fusion's web app, for a person who builds things and is not an engineer. The picture leads and words are few. The owner rejected an earlier dark theme as "dark and gaudy" because it hid the layout's structure behind dark panels and bright decoration.
+Hardware Splicer is a workbench: one screen that a person never leaves, for somebody who builds and mends things and is not an engineer. The work lies on it like a drawing on a table, the tools and lists stand round it, and words are few. No place of it may look like a shop or a web page: a list is rows, not cards, and everything one does to a thing happens beside the thing. (The owner on the version before, 26 Dec 2026: some pages "look like catalogue".) An earlier theme that was dark all over was rejected as "dark and gaudy"; here only the frame is dark.
 
-Colour and weight encode structure:
+Three planes, told apart by their ground:
 
-- Neutral greys carry regions, dividers, and groups.
-- The cobalt accent (`--b-accent`) marks only the current selection, the active tab or step, the current subject in 3D, the primary action, and keyboard focus.
-- Status colours mark only status (`--b-clean`, `--b-failed`, `--b-unknown`, `--b-notrun`, `--b-recorded`).
-- Hierarchy comes from the type scale and spacing, not from boxed cards.
+- **The frame** (`--b-chrome`, ink): title bar, rail and status bar. It holds still on every page.
+- **The panels** (`--b-side`, `--b-panel`, warm grey): lists, inspector, dock.
+- **The work** (`--b-paper`): the 3D view, drawings, tables and papers. The brightest thing on the screen.
+
+Colour:
+
+- **Marker yellow** says "this one", as one marks a drawing: solid (`--b-mark`) in the frame, thin (`--b-accent-soft`) in a list or a control, as a body in 3D (`--b-chosen`). The words on it stay black.
+- **Ink** (`--b-accent`) is the primary action, of which there is one at a time.
+- **Status colours** mark only status (`--b-clean`, `--b-failed`, `--b-unknown`, `--b-notrun`, `--b-recorded`), and every one can be read as text on `--b-side`.
+- **All other colour belongs to the devices**: what a part is made of, which old device it came from, which wire carries what.
 
 ## 2. Tokens
 
@@ -19,46 +25,59 @@ Every `--b-*` custom property defined on `.hs-bench` in `apps/splice-ui/src/benc
 
 | Token | Value | Role |
 | --- | --- | --- |
-| `--b-ground` | `#e7e9ed` | Shell background behind docked panes |
-| `--b-panel` | `#fbfbfc` | Docked panels, tab strip, rails, Measured/Result pages, floating surfaces (95%) |
-| `--b-raised` | `#f1f2f5` | Stepped controls: jump box, search input, chips, active segment, iteration blocks |
-| `--b-hover` | `#eaecf0` | Hover fill for rows, buttons, chips, and top-bar links |
-| `--b-line` | `#e0e3e8` | 1px hairlines inside panels, tables, and borders |
-| `--b-line-strong` | `#cdd2d9` | Stronger 1px rules: top bar, splitters, table heads, floating borders, rail connectors |
-| `--b-text` | `#121418` | Primary text |
-| `--b-text-2` | `#474e58` | Secondary text: descriptions, inactive tabs and steps, notes |
-| `--b-text-3` | `#5f6670` | Tertiary text: region heads, eyebrows, table heads, units, timestamps, record paths |
-| `--b-accent` | `#2550f5` | Cobalt accent: selection bar, active underline, Run button, focus, 3D subject |
-| `--b-accent-ink` | `#ffffff` | Text on solid accent fills (`.wb-mark`, `.wb-btn.is-primary`) |
-| `--b-accent-soft` | `rgba(37, 80, 245, 0.08)` | Accent wash: selected rows, active revision column, pressed toggles, active palette row |
-| `--b-accent-line` | `rgba(37, 80, 245, 0.45)` | Accent border: splitter hover, focused inputs, pressed toggles, selected iteration |
-| `--b-clean` | `#0f7d52` | Status: clean, ok, connected, integrated, checked |
-| `--b-failed` | `#cf2f35` | Status: failed, fails, error, offline, bad table cells |
-| `--b-unknown` | `#9a6200` | Status: unknown, stale, problems, candidate |
-| `--b-notrun` | `#5f6670` | Status: not run, idle dot |
+| `--b-ground` | `#d3d6d0` | Behind docked panes |
+| `--b-paper` | `#fefefb` | The work itself: 3D, drawings, tables opened over it. The brightest thing on the screen |
+| `--b-side` | `#dcdeda` | Lists at the side, the inspector, tab rows |
+| `--b-chrome` | `#17191c` | The frame: title bar, rail, status bar |
+| `--b-chrome-line` | `#0c0d0f` | Lines inside the frame |
+| `--b-chrome-on` | `#2a2e34` | What is open, in the frame |
+| `--b-chrome-ink` | `#f4f4f1` | Text in the frame |
+| `--b-chrome-2` | `#a3a7ab` | Quiet text in the frame |
+| `--b-mark` | `#ffcf33` | Marker yellow: the mark of HS, New, and what is open in the frame. Nowhere else |
+| `--b-mark-ink` | `#17191c` | Text on marker yellow |
+| `--b-link` | `#1f4fa8` | Links in running text |
+| `--b-chosen` | `#e6ac00` | A chosen part in the 3D view |
+| `--b-alarm` | `#e5484d` | A fault, in the frame |
+| `--b-alarm-ink` | `#ff8f8f` | A fault as words, in the frame |
+| `--b-panel` | `#f1f2ee` | The dock, forms and pages that are read |
+| `--b-raised` | `#e6e8e3` | Stepped controls: jump box, search input, chips, active segment, iteration blocks |
+| `--b-hover` | `#cfd2cc` | Hover fill for rows, buttons, chips, and top-bar links |
+| `--b-line` | `#d2d5cf` | 1px hairlines inside panels, tables, and borders |
+| `--b-line-strong` | `#b9bdb6` | Stronger 1px rules: top bar, splitters, table heads, floating borders, rail connectors |
+| `--b-text` | `#15171a` | Primary text |
+| `--b-text-2` | `#40454a` | Secondary text: descriptions, inactive tabs and steps, notes |
+| `--b-text-3` | `#575c61` | Tertiary text: region heads, eyebrows, table heads, units, timestamps, record paths |
+| `--b-accent` | `#16181b` | Ink: the primary action, the bar beside a chosen row, focus |
+| `--b-accent-ink` | `#ffffff` | Text on ink |
+| `--b-accent-soft` | `#ffe58a` | Marker yellow, thin: what is chosen. The words on it stay black |
+| `--b-accent-line` | `#8a6d00` | The border of a chosen or focused field |
+| `--b-clean` | `#0b6b45` | Status: clean, ok, connected, integrated, checked |
+| `--b-failed` | `#b8232b` | Status: failed, fails, error, offline, bad table cells |
+| `--b-unknown` | `#7f5000` | Status: unknown, stale, problems, candidate |
+| `--b-notrun` | `#575c61` | Status: not run, idle dot |
 | `--b-recorded` | `#3d444d` | Status: recorded outcome |
 | `--b-flow-data` | `#2550f5` | Board tour data flow colour |
 | `--b-flow-power` | `#c27c00` | Board tour power flow colour |
 | `--b-flow-usb` | `#0e7490` | Board tour USB flow colour |
-| `--b-fs-6` | `30px` | The start page's question and the Examples title; nowhere else |
-| `--b-pad` | `#c9a24b` | The contact edge of a controller in the wiring picture |
 | `--b-radius` | `6px` | Default radius for buttons, inputs, and inner blocks |
 | `--b-gap` | `0px` | Gutter between docked panes (splitters clamp to `max(1px, var(--b-gap))`) |
 | `--b-font` | `"IBM Plex Sans", system-ui, sans-serif` | Interface sans-serif stack |
 | `--b-mono` | `"IBM Plex Mono", ui-monospace, monospace` | Monospace stack |
-| `--b-scene` | `#eceef1` | 3D canvas clear colour, fog, and viewport background |
-| `--b-scene-floor` | `#e4e7eb` | 3D ground plane colour |
-| `--b-scene-grid` | `#cfd4da` | 3D grid major lines and 2D board-stage dot grid |
-| `--b-scene-grid-2` | `#dadee3` | 3D grid minor lines |
+| `--b-scene` | `#f6f7f3` | 3D canvas clear colour, fog, and viewport background |
+| `--b-scene-floor` | `#ecede8` | 3D ground plane colour |
+| `--b-scene-grid` | `#d3d6cf` | 3D grid major lines and 2D board-stage dot grid |
+| `--b-scene-grid-2` | `#e0e2dc` | 3D grid minor lines |
 | `--b-scene-sky` | `#ffffff` | 3D hemisphere light sky colour |
 | `--b-scene-edge` | `#2b3038` | 3D arm crease edge lines |
 | `--b-scene-part` | `#b4ada0` | 3D printed arm part colour |
 | `--b-scene-servo` | `#2b2f35` | 3D servo housing colour |
+| `--b-pad` | `#c9a24b` | The contact edge of a controller in the wiring picture |
 | `--b-fs-1` | `12px` | Floor size: eyebrows, metadata, table heads, units, mono text, chips, tags, region heads |
 | `--b-fs-2` | `13px` | Base body (`line-height: 1.45`), tabs, rail steps, table cells, descriptions |
 | `--b-fs-3` | `14px` | Fact values, tour descriptions, command palette input, summary text |
 | `--b-fs-4` | `16px` | Tool heading, Result heading, the project page's one sentence, Measured section headings |
 | `--b-fs-5` | `20px` | Measured page heading and headline figure, floating 3D card title |
+| `--b-fs-6` | `30px` | The start page's question and the Examples title; nowhere else |
 | `--b-shadow-float` | `0 1px 2px rgba(16, 18, 24, 0.06), 0 8px 24px rgba(16, 18, 24, 0.08)` | Shadow for floating cards, tooltips, 3D tags, and command palette |
 
 ## 3. Typography
@@ -69,7 +88,22 @@ Tabular numerals (`font-variant-numeric: tabular-nums`) are enabled across `.hs-
 
 ## 4. Layout
 
-`.hs-bench` is a 48px bar over one scrolling place (`.hs-main`, container `wbview`, which every responsive rule asks). `address.js` says which place an address means and rewrites addresses from when the workbench was a second app.
+From 1180px on, `.hs-bench.ide` is the workbench (`ide.jsx`, `ide.css`). A place puts its own things into the frame through `InTitle`, `InSide` and `InStatus`, and lays out the rest with `Bay`.
+
+| Part | File | Holds |
+| --- | --- | --- |
+| Title bar, 42px | `TitleBar` | the mark, what is open and its version, the five steps of a project, `Go to` (Ctrl K), `New` |
+| Rail, 62px | `Explorer: Rail` | Projects, Repairs, Devices, Examples, Tools, Help |
+| List, 190 to 460px | `Explorer: Side`, `FileTree` | the list of that place; for a project also its parts, joins or steps, and its papers |
+| Work | `Bay` `work` | the thing itself; its tables and papers open as tabs over it |
+| Dock | `Bay` `dock` | tables one keeps an eye on: problems, tests; for a device its parts; for a repair what works and what can be at fault |
+| Inspector, 260 to 620px | `Bay` `side` | what is chosen, else what the thing is; for a repair the next step |
+| Strip | `Bay` `strip` | the line to whoever works on it |
+| Status bar, 25px | `InStatus` | where it stands, what is open, the price, and whether the engine runs |
+
+Every edge (`Edge`) moves with the mouse and the arrow keys and is kept in `localStorage` under `hs.ide.*`. Ctrl B puts the list away. `/` opens the project one was in.
+
+Below 1180px, and on a phone, there is no frame: `.hs-bench` is a 48px bar over one scrolling place (`.hs-main`, container `wbview`, which every responsive rule asks). `address.js` says which place an address means and rewrites addresses from when the workbench was a second app. These are its places:
 
 - **Bar** (`TopBar`, `.hs-bar`): the mark, `My projects`, `Examples`, `Help` (the text of `docs/HOW_TO_USE.md`, at `/?view=help`), `+ New`. Nothing else goes in it. It says something about the engine only when HS is not running.
 - **Start** (`Home`): the question at 30px over one white box with two halves, what it should do and what the person has; one line high until somebody goes to it once there are projects to show, so that eight of them stand on the first screen; then what is being designed or waits for an answer (`Now`), `My projects` as 16:10 picture cards, four across (two on a phone, without their summary), drafts that are not finished as a list with small pictures (older ones folded), and four examples. This is the only place a project is described.

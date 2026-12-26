@@ -49,7 +49,7 @@ summary.dk-group-head { list-style: none; } summary.dk-group-head::-webkit-detai
 .dk-group button[aria-pressed="true"] { background: var(--b-accent-soft); color: var(--b-accent); box-shadow: inset 2px 0 var(--b-accent); }
 .dk-group b { color: var(--b-unknown); font-weight: 700; } .dk-group b[data-stops] { color: var(--b-failed); }
 .dk-none { padding: 2px 14px 4px 40px; color: var(--b-text-3); font-size: var(--b-fs-2); }
-.dk-chip { width: 18px; height: 18px; flex: none; border-radius: 4px; display: grid; place-items: center; font: 600 11px/1 var(--b-font); color: #fff; text-shadow: 0 0 2px rgb(0 0 0 / 0.55); }
+.dk-chip { width: 18px; height: 18px; flex: none; border-radius: 4px; display: grid; place-items: center; font: 600 11px/1 var(--b-font); color: #fff; }
 .dk-chip:is(.is-buy) { background: #a3a8af; } .dk-chip:is(.is-own, .is-none) { background: #c6c9ce; } .dk-chip.is-made { background: #dfe1e5; border: 1px solid var(--b-line-strong); }
 
 .dk-sheet { display: flex; flex-direction: column; min-height: 0; flex: 1; }

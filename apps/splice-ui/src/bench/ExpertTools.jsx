@@ -5,6 +5,7 @@ import { getBoard, modelUrl, readText } from "./buildsApi.js";
 import { outcome, whatIsWrong } from "./buildWords.js";
 import { EXAMPLES } from "./catalog.js";
 import { Icon } from "./icons.jsx";
+import { PlaceHead } from "./ide.jsx";
 import { JobsView } from "./JobsView.jsx";
 import { Catalogue, PluginSheet, RunList, ToolSheet } from "./panels.jsx";
 import { PreflightView } from "./PreflightView.jsx";
@@ -146,10 +147,10 @@ export function ExpertTools({ place, subject, waiting, box, engine, runs, runId,
   const names = useMemo(() => new Set((plugins ?? []).map((p) => p.name)), [plugins]);
   return (
     <div className="bd-page bd-one bd-expert" data-testid="expert-tools">
-      <header className="bd-head bd-trail">
+      <PlaceHead className="bd-head bd-trail">
         {subject && <><button type="button" className={`bd-link${at && !waiting ? " is-far" : ""}`} onClick={onBack}>{subject.title}</button><Icon name="chevron" size={12} /></>}
         {at && !waiting ? <><button type="button" className="bd-link" onClick={() => onPick("list")}>Expert tools</button><Icon name="chevron" size={12} /><h1>{at[2]}</h1></> : <h1>Expert tools</h1>}
-      </header>
+      </PlaceHead>
       <div className={`bd-tool is-${key}`}>
         {key === "wait" && <p className="bd-quiet bd-pad" role="status">Opening the project…</p>}
         {key === "list" && <div className="bd-tool-page"><ToolList offered={offered} onPick={onPick} />

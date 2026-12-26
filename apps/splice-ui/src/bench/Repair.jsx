@@ -3,6 +3,8 @@ import "./repair.css";
 import { HaveItLookedUp, mapAddress } from "./DeviceMap.jsx";
 import { getDeviceMap } from "./buildsApi.js";
 import { Icon } from "./icons.jsx";
+import { Bay } from "./Bay.jsx";
+import { InTitle, Tabs, useIde } from "./ide.jsx";
 import { addFile, addPicture, answerStep, begin, changeWords, contactsOf, costOf, dropPicture, dropRepair, getRepair, isPicture, listRepairs, lookAt, pictureUrl, sayOf, sayStrange, sayWhen, stopLooking, takeBack } from "./repairApi.js";
 
 const DeviceView = lazy(() => import("../stage/DeviceView.jsx"));
@@ -68,7 +70,7 @@ export function RepairStart({ seed, onStarted }) {
   const ready = pictures > 0 || Boolean(name.trim() || words.trim());
   return (
     <form className="bd-page rp rp-start" data-testid="repair-start" onSubmit={go}>
-      <header><h1>{want === "repair" ? "What does not work?" : "What do you want to understand?"}</h1>
+      <header><InTitle><h1>{want === "repair" ? "What does not work?" : "What do you want to understand?"}</h1></InTitle>
         <div className="rp-want" role="group" aria-label="What you want">{[["repair", "It does not work"], ["understand", "I want to understand it"]].map(([k, say]) => <button key={k} type="button" aria-pressed={want === k} onClick={() => setWant(k)}>{say}</button>)}</div></header>
       <div className="rp-ask">
         <label htmlFor="rp-words">{want === "repair" ? "What it does, what it does not do any more, and what happened before" : "What you want to know about it"}</label>
@@ -290,8 +292,23 @@ function Answer({ rows, onPart }) {
   return <section className="rp-answer"><h2>How it works</h2><ol>{rows.map((a, i) => <li key={i} data-rests={a.rests_on}><p>{a.says}</p><small>{a.rests_on === "picture" ? `Seen in photograph ${a.picture}` : RESTS[a.rests_on]}{a.rests_on === "map" && <>. <button type="button" className="bd-link" onClick={() => onPart(a.module)}>Show the part</button></>}</small></li>)}</ol></section>;
 }
 
+/** One part of the thing: what it does, and what a meter shows at its contacts. */
+function PartSheet({ repair, part, onPick }) {
+  return <div className="rp-part"><h3>{part.name}</h3><p>{part.function}</p>{part.stays ? <p className="rp-shut">{part.stays}</p> : <Contacts map={repair.map} module={part.id} />}<button type="button" className="bd-link" onClick={() => onPick(null)}>Show everything again</button></div>;
+}
+
+/** What goes from where to where: seen in the photographs, or known from the map. */
+function Flows({ repair, chosen, open = false }) {
+  const name = (m) => repair.inside.find((x) => x.id === m)?.name ?? m;
+  const flows = repair.feeds.filter((f) => !chosen || f.from === chosen || f.to === chosen);
+  return <>
+      {repair.seen_joins?.length > 0 && !chosen && <details className="rp-flows" open={open || repair.want === "understand" || undefined}><summary>What is joined to what, seen in your photographs</summary><ul>{repair.seen_joins.map((f, i) => <li key={i} data-what={f.what}><span>{cap(f.from)}</span><i aria-hidden="true" /><span>{cap(f.to)}</span><em>{f.what === "holds it" ? "holds it" : f.what}{f.sure === "sure" ? "" : f.sure === "guess" ? ", a guess" : ", probably"}</em></li>)}</ul></details>}
+      {flows.length > 0 && <details className="rp-flows" open={open || Boolean(chosen) || !repair.map || repair.want === "understand" || undefined}><summary>What feeds what{repair.map ? ", by the map" : ""}</summary><ul>{flows.map((f, i) => <li key={i} data-what={f.what.split(" ")[0]}><span>{name(f.from)}</span><i aria-hidden="true" /><span>{name(f.to)}</span><em>{f.what}</em></li>)}</ul></details>}
+  </>;
+}
+
 /** The thing from the inside, by HS's map of its kind, with what is suspected and what is cleared. */
-function Inside({ repair, marks, chosen, onPick }) {
+function Inside({ repair, marks, chosen, onPick, bare = false }) {
   const [map, setMap] = useState(null);
   const gone = repair.inside.filter((m) => m.gone).map((m) => m.id).join(" ");
   useEffect(() => {
@@ -302,18 +319,15 @@ function Inside({ repair, marks, chosen, onPick }) {
     return () => ctrl.abort();
   }, [repair.map, gone]);
   const part = repair.inside.find((m) => m.id === chosen);
-  const name = (m) => repair.inside.find((x) => x.id === m)?.name ?? m;
-  const flows = repair.feeds.filter((f) => !chosen || f.from === chosen || f.to === chosen);
   return (
-    <section className="rp-inside" aria-labelledby="rp-inside-title"><h2 id="rp-inside-title">From the inside</h2>
+    <section className="rp-inside" data-bare={bare || undefined} aria-labelledby="rp-inside-title"><h2 id="rp-inside-title">From the inside</h2>
       {repair.map ? <><p>{repair.known.near ? "HS has no map of such a thing. This is the nearest kind it knows, so its figures are not yours:" : "What HS knows of this kind of device, not of yours:"} {low(repair.known.map_name?.replace(/\s*\[made by HS.*\]$/, "").replace(/\s*\([^)]*\)\s*$/, "") ?? "")}. <a href={mapAddress(repair.map)}>Everything on this map</a></p>
         <div className="rp-stage" data-drawn={Boolean(map?.drawn?.glb) || undefined}>{map ? <Suspense fallback={<p className="bd-quiet">Loading…</p>}><DeviceView map={map} marks={marks} chosen={chosen} onPick={onPick} /></Suspense> : <p className="bd-quiet">Loading…</p>}</div></>
         : <p>HS has no map of such a thing. This is what the photographs show.</p>}
       {(!repair.map || repair.known.near) && /\d/.test(repair.known.name) && <HaveItLookedUp name={repair.known.name} kind={repair.known.kind} />}
       {repair.map && !map?.drawn?.glb && <ul className="rp-list" aria-label="Its parts">{repair.inside.filter((m) => !m.gone).map((m) => <li key={m.id}><button type="button" aria-pressed={m.id === chosen} data-mark={marks[m.id]} onClick={() => onPick(m.id === chosen ? null : m.id)}><strong>{m.name}</strong><span>{MARK[marks[m.id]] ?? ""}</span></button></li>)}</ul>}
-      {part && <div className="rp-part"><h3>{part.name}</h3><p>{part.function}</p>{part.stays ? <p className="rp-shut">{part.stays}</p> : <Contacts map={repair.map} module={part.id} />}<button type="button" className="bd-link" onClick={() => onPick(null)}>Show everything again</button></div>}
-      {repair.seen_joins?.length > 0 && !chosen && <details className="rp-flows" open={repair.want === "understand" || undefined}><summary>What is joined to what, seen in your photographs</summary><ul>{repair.seen_joins.map((f, i) => <li key={i} data-what={f.what}><span>{cap(f.from)}</span><i aria-hidden="true" /><span>{cap(f.to)}</span><em>{f.what === "holds it" ? "holds it" : f.what}{f.sure === "sure" ? "" : f.sure === "guess" ? ", a guess" : ", probably"}</em></li>)}</ul></details>}
-      {flows.length > 0 && <details className="rp-flows" open={Boolean(chosen) || !repair.map || repair.want === "understand" || undefined}><summary>What feeds what{repair.map ? ", by the map" : ""}</summary><ul>{flows.map((f, i) => <li key={i} data-what={f.what.split(" ")[0]}><span>{name(f.from)}</span><i aria-hidden="true" /><span>{name(f.to)}</span><em>{f.what}</em></li>)}</ul></details>}
+      {part && !bare && <PartSheet repair={repair} part={part} onPick={onPick} />}
+      {!bare && <Flows repair={repair} chosen={chosen} />}
     </section>
   );
 }
@@ -385,6 +399,8 @@ export function RepairPage({ id, told, onGone, onNew, onBuild }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [chosen, setChosen] = useState(null);
+  const { wide } = useIde();
+  const [at, setAt] = useState("inside"); const [dock, setDock] = useState(""); // what the work and the dock show in the workbench
   const [sure, setSure] = useState(false);
   const [doing, setDoing] = useState(""); // what takes longer than a moment, said where the person waits for it
   const load = useCallback((signal) => getRepair(id, signal).then((r) => { if (!signal?.aborted) { setRepair(r); setError(""); } }).catch((err) => { if (!signal?.aborted) setError(err.message); }), [id]);
@@ -412,33 +428,67 @@ export function RepairPage({ id, told, onGone, onNew, onBuild }) {
   const agent = lookers?.find((l) => l.id === repair.let);
   const first = going && !repair.asked; // it is being worked out for the first time: nothing to press or to say until then
   const let_ = (say, how, big) => <LetLook repair={repair} lookers={lookers} busy={busy || going} say={say} how={how} big={big} act={act} />;
+  const remove = sure ? <><span>With its photographs, for good?</span><button type="button" className="wb-btn rp-danger" onClick={() => act(async () => { await dropRepair(id); onGone(); })}>Delete it</button><button type="button" className="wb-btn" onClick={() => setSure(false)}>Keep it</button></> : <button type="button" className="bd-link" onClick={() => setSure(true)}>Delete this and its photographs</button>;
+  const doubt = known.doubt && <p className="rp-doubt">{known.doubt} <button type="button" className="bd-link" disabled={busy} onClick={() => act(() => changeWords(id, { kind: look.thing.kind }))}>Take what the photographs show</button></p>;
+  const news = <>
+    {told?.length > 0 && <p className="bd-error" role="alert">{told.join(" ")}</p>}
+    {error && <p className="bd-error" role="alert">{error}</p>}
+    {going && <p className="rp-going" role="status"><i aria-hidden="true" />{agent?.label ?? "The agent"} {work?.does ?? "begins"}. It takes a few minutes; you can leave this page. <button type="button" className="bd-link" onClick={() => act(() => stopLooking(id))}>Stop</button></p>}
+    {!going && work?.failed && <p className="bd-error" role="alert">{work.failed}</p>}
+    {doing === "add" && <p className="rp-wait" role="status"><i aria-hidden="true" />HS takes your photographs in.</p>}
+    {!going && !look && !find && <section className="rp-end" data-testid="have-it-looked-at"><h2>Have it looked at</h2><p>HS then says what is in it, what feeds what, and answers what you want to know.</p>{let_(repair.pictures.length ? "Look at it" : "Read what I wrote", {}, true)}</section>}</>;
+  const said = <Said repair={repair} busy={busy || going} onSay={(m, is) => act(() => sayOf(id, m, is))} onWhen={(w) => act(() => sayWhen(id, w))} onStrange={(x, on) => act(() => sayStrange(id, x, on))} />;
+  const pictures = <Pictures repair={repair} busy={busy || going} onAdd={add} onDrop={(n) => act(() => dropPicture(id, n))} />;
+  const again = look && !going && <div className="rp-again"><LetLook repair={repair} lookers={lookers} busy={busy} say={repair.pictures.length ? "Have it all looked at anew" : "Have it read anew"} act={act} /><p>The steps are then worked out anew.</p></div>;
+  const never = <ul>{repair.never.map((h, i) => <li key={i}><strong>{h.rule}</strong> {h.say}</li>)}</ul>;
+  if (wide) {
+    const views = [(repair.inside.length > 0 || look) && ["inside", "From the inside"], ["pictures", "Photographs", repair.pictures.length || null], repair.circuits?.length > 0 && ["circuits", "Circuits", repair.circuits.length]].filter(Boolean);
+    const view = views.some(([k]) => k === at) ? at : views[0][0];
+    const tables = [
+      find && repair.asked && find.end !== "stop" && ["faults", "At fault", find.left.length, <Faults key="f" find={find} chosen={chosen} />],
+      find && !first && ["said", "What works", Object.keys(repair.said).length || null, said],
+      !find && look?.answer?.length > 0 && ["answer", "How it works", null, <Answer key="a" rows={look.answer} onPart={setChosen} />],
+      repair.answered.length > 0 && ["done", "What you found", repair.answered.length, <Done key="d" answered={repair.answered} busy={busy || going} onBack={(n) => act(() => takeBack(id, n))} />],
+      (repair.feeds.length > 0 || repair.seen_joins?.length > 0) && ["flows", "What feeds what", null, <Flows key="w" repair={repair} chosen={chosen} open />],
+      repair.never.length > 0 && ["never", "Never do", repair.never.length, never],
+    ].filter(Boolean);
+    const open = tables.find(([k]) => k === dock) ?? tables[0];
+    const part = repair.inside.find((m) => m.id === chosen);
+    return <><InTitle><h1>{known.name || "Your thing"}</h1></InTitle>
+      <Bay className="rp" data-testid="repair" data-want={repair.want} sideName="What to do"
+        work={<div className="rp-work"><Tabs label="Ways to see it" tabs={views} at={view} onPick={setAt} />
+          <div className="rp-view" data-view={view}>{view === "inside" ? <Inside bare repair={repair} marks={marks} chosen={chosen} onPick={setChosen} /> : view === "circuits" ? <Circuits rows={repair.circuits} /> : pictures}</div></div>}
+        dock={tables.length > 0 && { tabs: tables.map(([k, name, n]) => [k, name, n]), at: open[0], onPick: setDock, body: <div className="rp-dock">{open[3]}</div> }}
+        side={<><h2 className="ide-head">{repair.want === "repair" ? "What to do" : "What it is"}</h2><div className="bd-side-body rp-next">
+          {part && <PartSheet repair={repair} part={part} onPick={setChosen} />}
+          {news}
+          {find && !first && <Search repair={repair} busy={busy || going} doing={doing} lookers={lookers} act={act} />}
+          <Onward thing={going ? null : repair.onward} onBuild={onBuild} />
+          <div className="rp-told">{(look?.thing?.say || known.say) && <p>{look?.thing?.say || `${cap(known.say)}.`}</p>}{doubt}{known.note && <p className="rp-doubt">{known.note}</p>}{repair.words && <blockquote>{repair.words}</blockquote>}</div>
+          <Closer repair={repair} busy={busy || going} onAdd={add} />{again}<div className="rp-tools">{remove}</div></div></>} /></>;
+  }
   return (
     <div className="bd-page rp rp-page" data-testid="repair" data-want={repair.want}>
-      <header className="rp-head"><div><h1>{known.name || "Your thing"}</h1><p>{look?.thing?.say || (known.say && `${cap(known.say)}.`)}</p>{known.doubt && <p className="rp-doubt">{known.doubt} <button type="button" className="bd-link" disabled={busy} onClick={() => act(() => changeWords(id, { kind: look.thing.kind }))}>Take what the photographs show</button></p>}{known.note && <p className="rp-doubt">{known.note}</p>}{repair.words && <blockquote>{repair.words}</blockquote>}</div>
-        <div className="rp-tools">{sure ? <><span>With its photographs, for good?</span><button type="button" className="wb-btn rp-danger" onClick={() => act(async () => { await dropRepair(id); onGone(); })}>Delete it</button><button type="button" className="wb-btn" onClick={() => setSure(false)}>Keep it</button></> : <button type="button" className="bd-link" onClick={() => setSure(true)}>Delete this and its photographs</button>}</div></header>
-      {told?.length > 0 && <p className="bd-error" role="alert">{told.join(" ")}</p>}
-      {error && <p className="bd-error" role="alert">{error}</p>}
-      {going && <p className="rp-going" role="status"><i aria-hidden="true" />{agent?.label ?? "The agent"} {work?.does ?? "begins"}. It takes a few minutes; you can leave this page. <button type="button" className="bd-link" onClick={() => act(() => stopLooking(id))}>Stop</button></p>}
-      {!going && work?.failed && <p className="bd-error" role="alert">{work.failed}</p>}
-      {doing === "add" && <p className="rp-wait" role="status"><i aria-hidden="true" />HS takes your photographs in.</p>}
-      {!going && !look && !find && <section className="rp-end" data-testid="have-it-looked-at"><h2>Have it looked at</h2><p>HS then says what is in it, what feeds what, and answers what you want to know.</p>{let_(repair.pictures.length ? "Look at it" : "Read what I wrote", {}, true)}</section>}
+      <header className="rp-head"><div><h1>{known.name || "Your thing"}</h1><p>{look?.thing?.say || (known.say && `${cap(known.say)}.`)}</p>{doubt}{known.note && <p className="rp-doubt">{known.note}</p>}{repair.words && <blockquote>{repair.words}</blockquote>}</div>
+        <div className="rp-tools">{remove}</div></header>
+      {news}
       <div className="rp-cols">
         <div className="rp-main">
           {find && <><Done answered={repair.answered} busy={busy || going} onBack={(n) => act(() => takeBack(id, n))} />{!first && <Search repair={repair} busy={busy || going} doing={doing} lookers={lookers} act={act} />}
             <Onward thing={going ? null : repair.onward} onBuild={onBuild} />
             {find.end !== "stop" && repair.asked && <Faults find={find} chosen={chosen} />}
-            {!first && <Said repair={repair} busy={busy || going} onSay={(m, is) => act(() => sayOf(id, m, is))} onWhen={(w) => act(() => sayWhen(id, w))} onStrange={(s, on) => act(() => sayStrange(id, s, on))} />}</>}
+            {!first && said}</>}
           {!find && <Answer rows={look?.answer} onPart={setChosen} />}
           {!find && <Onward thing={going ? null : repair.onward} onBuild={onBuild} />}
-          {!find && <Pictures repair={repair} busy={busy || going} onAdd={add} onDrop={(n) => act(() => dropPicture(id, n))} />}
-          {repair.never.length > 0 && <details className="rp-never"><summary>What is never done with such a thing</summary><ul>{repair.never.map((h, i) => <li key={i}><strong>{h.rule}</strong> {h.say}</li>)}</ul></details>}
+          {!find && pictures}
+          {repair.never.length > 0 && <details className="rp-never"><summary>What is never done with such a thing</summary>{never}</details>}
         </div>
         <div className="rp-side">
           {(repair.inside.length > 0 || look) && <Inside repair={repair} marks={marks} chosen={chosen} onPick={setChosen} />}
           {repair.circuits?.length > 0 && <Circuits rows={repair.circuits} />}
           <Closer repair={repair} busy={busy || going} onAdd={add} />
-          {find && <Pictures repair={repair} busy={busy || going} onAdd={add} onDrop={(n) => act(() => dropPicture(id, n))} />}
-          {look && !going && <div className="rp-again"><LetLook repair={repair} lookers={lookers} busy={busy} say={repair.pictures.length ? "Have it all looked at anew" : "Have it read anew"} act={act} /><p>The steps are then worked out anew.</p></div>}
+          {find && pictures}
+          {again}
         </div>
       </div>
     </div>

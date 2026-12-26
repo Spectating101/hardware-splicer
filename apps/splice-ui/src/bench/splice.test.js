@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { faultsOf, joinsSay, matcher, pathOf, sourceView, spliceOf, stepsOf, toMend } from "./splice.js";
+import { chipStyle, faultsOf, joinsSay, matcher, pathOf, sourceView, spliceOf, stepsOf, toMend } from "./splice.js";
 
 const row = (name, from, more = {}) => ({ name, qty: 1, from, ...more });
 const project = { parts: [row("12 V adapter of a scrapped router", "salvage", { donor: "a scrapped router" }), row("Arduino Nano controller board", "buy"), row("LCD display 16 x 2 characters, blue", "buy"),
@@ -127,5 +127,11 @@ describe("the splice of a project", () => {
     const said = toMend([{ says: "Lamp holder needs a 6 mm hole", by: "Check before I buy", instead: "Drill 6 mm." }, { says: "x", by: "Not tested" }]);
     expect(said).toBe("Please settle what was found, or say why it stays:\n1. Lamp holder needs a 6 mm hole Instead: Drill 6 mm. (Check before I buy)");
     expect(toMend([])).toBe("");
+  });
+});
+
+describe("the letter of an old device", () => {
+  it("is white on a dark colour and ink on a light one", () => {
+    expect([chipStyle("#5b4636").color, chipStyle("#e3a4c0").color]).toEqual(["#ffffff", "#15171a"]);
   });
 });

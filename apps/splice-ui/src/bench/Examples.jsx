@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { InTitle, useIde } from "./ide.jsx";
 import { FittedPicture } from "./FittedPicture.jsx";
 import { jobKitUrl, designBoardPreviewUrl, renderUrl } from "./benchApi.js";
 
@@ -18,6 +19,12 @@ export function Card({ outlined, picture: lit, look, title, line, foot, onOpen, 
       {foot && <span className="bd-card-foot">{foot}</span>}
     </button>
   );
+}
+
+/** The small picture in a row; an empty frame where there is none or it cannot be shown. */
+function Small({ src }) {
+  const [gone, setGone] = useState(false);
+  return src && !gone ? <img src={src} alt="" loading="lazy" onError={() => setGone(true)} /> : <span />;
 }
 
 /** Two designs with a guided 3D view of their own. */
@@ -50,6 +57,13 @@ export function ExampleGrid({ cards, onOpen }) {
 
 export function ExamplesPage({ jobs, boards, archive, onOpen, onReferences }) {
   const rest = (jobs ?? []).filter((j) => j.ok == null);
+  const { wide } = useIde();
+  if (wide) return <div className="bd-page ide-examples" data-testid="examples-page"><InTitle><h1>Examples</h1></InTitle>
+    <p className="ide-pad">Designs HS made earlier, many for real requests. All were designed and tested on the computer; none has been built.</p>
+    <table className="ide-table"><thead><tr><th scope="col">Design</th><th scope="col">What it is</th><th scope="col">Kind</th></tr></thead><tbody>
+      {exampleCards({ jobs, boards }).map((x) => <tr key={`${x.kind} ${x.id}`} onClick={() => onOpen(x)}><td><Small src={x.picture} /><button type="button" onClick={(e) => { e.stopPropagation(); onOpen(x); }}>{x.title}</button></td><td>{x.line ?? "Not quoted"}</td><td>{{ board: "Circuit board", example: "Explained step by step" }[x.kind] ?? "Machine, for a request"}</td></tr>)}
+      {(archive ?? []).map((j) => <tr key={j.name} onClick={() => onOpen({ kind: "heldout", id: j.name })}><td><span /><button type="button" onClick={(e) => { e.stopPropagation(); onOpen({ kind: "heldout", id: j.name }); }}>{j.title}</button></td><td>No picture: only what worked and what did not</td><td>HS testing itself</td></tr>)}
+      {rest.map((j) => <tr key={j.name} onClick={() => onOpen({ kind: "job", id: j.name })}><td><span /><button type="button" onClick={(e) => { e.stopPropagation(); onOpen({ kind: "job", id: j.name }); }}>{cap(j.title)}</button></td><td>A request with no design yet</td><td>Request</td></tr>)}</tbody></table></div>;
   return (
     <div className="bd-page bd-home" data-testid="examples-page">
       <header className="bd-plain-head"><h1>Examples</h1>
