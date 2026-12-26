@@ -6,7 +6,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { arch, coversOf, partList, plainPart, pullApart, unitOf } from "./parts3d.js";
 import { blocksOf } from "./circuit.js";
-import { between, cornerNear, edgesOf, planeOf, said, stepOf, VIEWS } from "./tools3d.js";
+import { between, cornerNear, edgesOf, plainText, planeOf, said, stepOf, VIEWS } from "./tools3d.js";
 import { Readout, Toolbar } from "./Tools3D.jsx";
 import { sceneTheme } from "./sceneTheme.js";
 import { glassOf, studio } from "./studio.js";
@@ -536,7 +536,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
       const restOf = (p) => { const m = new THREE.Matrix4().compose(p.home, p.turned, p.size).premultiply(p.under); const bend = wires.userData.bend; return bend && bends.has(p) ? m.premultiply(bend) : m; };
       const metres = stepOf(span);
       const flat = (v) => { const p = v.clone().project(camera); return [((p.x + 1) / 2) * el.clientWidth, ((1 - p.y) / 2) * el.clientHeight]; };
-      const told_ = (x, y, text, way) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${way}" dominant-baseline="middle" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="13" font-weight="600" fill="#15171a" stroke="#fefefb" stroke-width="5" stroke-linejoin="round" paint-order="stroke">${text}</text>`;
+      const told_ = (x, y, text, way) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${way}" dominant-baseline="middle" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="13" font-weight="600" fill="#15171a" stroke="#fefefb" stroke-width="5" stroke-linejoin="round" paint-order="stroke">${plainText(text)}</text>`;
       const line = ([x1, y1], [x2, y2], colour) => { const long = Math.hypot(x2 - x1, y2 - y1) || 1; const [u, w] = [((y2 - y1) / long) * 5, (-(x2 - x1) / long) * 5]; const bar = (x, y) => `M${(x - u).toFixed(1)} ${(y - w).toFixed(1)}L${(x + u).toFixed(1)} ${(y + w).toFixed(1)}`; return `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}${bar(x1, y1)}${bar(x2, y2)}" fill="none" stroke="${colour}" stroke-width="1.6"/>`; };
       mark = () => {
         let out = "";

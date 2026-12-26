@@ -39,3 +39,6 @@ export function edgesOf(box, from) {
   const other = from.x >= mid.x ? min.x - air : max.x + air; const v = (x, y, z) => new THREE.Vector3(x, y, z);
   return [["x", v(min.x, min.y, front), v(max.x, min.y, front)], ["z", v(right, min.y, min.z), v(right, min.y, max.z)], ["y", v(other, min.y, front), v(other, max.y, front)]];
 }
+
+/** Names come out of files by strangers; here they are written into a drawing as text, never as part of it. */
+export const plainText = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
