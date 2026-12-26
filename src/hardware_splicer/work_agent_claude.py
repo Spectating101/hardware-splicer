@@ -32,7 +32,7 @@ class ClaudeCode(Plug):
 
     def ready(self) -> tuple[bool, str]:
         if not plan.is_on():
-            return False, "Claude is switched off here. Let it in on the first page."
+            return False, plan.OFF
         may, why = plan.enough()
         return (False, why) if not may else plan.certain()
 

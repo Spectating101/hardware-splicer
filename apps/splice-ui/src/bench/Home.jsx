@@ -87,7 +87,7 @@ export function plainNames(designers) {
 export const clock = (at) => { const t = new Date(at * 1000); const time = t.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }); return t.toDateString() === new Date().toDateString() ? `at ${time}` : `on ${t.toLocaleDateString("en-GB", { weekday: "long" })} at ${time}`; };
 
 /** Claude Code on the person's own plan as a designer: off until they turn it on, with what that means said first. */
-function OwnClaude() {
+function OwnClaude({ onSet }) {
   const [at, setAt] = useState(null);
   const [error, setError] = useState("");
   useEffect(() => { const ctrl = new AbortController(); claudeDesigner(ctrl.signal).then(setAt).catch(() => { /* an engine from before this has none */ }); return () => ctrl.abort(); }, []);
@@ -95,7 +95,7 @@ function OwnClaude() {
   if (typeof at?.on !== "boolean") return null;
   const keep = () => { const n = Number(floor); if (floor == null || String(floor).trim() === "" || n === at.floor) { setFloor(null); return; }
     setError(""); claudeFloor(n).then((got) => { setAt(got); setFloor(null); }).catch((err) => setError(err.message)); };
-  return <div className="bd-own-claude"><label><input type="checkbox" checked={at.on} disabled={!at.can && !at.on} onChange={(e) => { setError(""); letClaudeDesign(e.target.checked).then(setAt).catch((err) => setError(err.message)); }} />Let Claude Code design too, on my own plan</label>
+  return <div className="bd-own-claude"><label><input type="checkbox" checked={at.on} disabled={!at.can && !at.on} onChange={(e) => { setError(""); letClaudeDesign(e.target.checked).then((got) => { setAt(got); onSet?.(); }).catch((err) => setError(err.message)); }} />Let Claude Code design too, on my own plan</label>
     {at.on && typeof at.floor === "number" && <div className="bd-floor"><label>Keep <input type="number" min={0} max={95} value={floor ?? at.floor} onChange={(e) => setFloor(e.target.value)} onBlur={keep} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); keep(); } }} aria-label="Per cent of my five hours that stay mine" />% of my five hours for me</label>
       <p>{at.rests || `${at.left}% is left now, ${at.week}% of the week.`}</p></div>}
     <p className="bd-quiet">{at.can || at.on ? at.explain : at.why}</p>{error && <p className="bd-error" role="alert">{error}</p>}</div>;
@@ -132,7 +132,8 @@ export function useAsk({ seed, live, onStarted }) {
   const [kinds, setKinds] = useState([]);
   const [who, setWho] = useState(TOGETHER);
   const [agents, setAgents] = useState([]); const [named, setNamed] = useState(""); // who can work on it here, and whom the person has chosen
-  useEffect(() => { if (!live) return undefined; const stop = new AbortController(); getAgents(stop.signal).then((got) => setAgents(got?.agents ?? [])).catch(() => { /* then HS takes the first that is ready, as it says itself */ }); return () => stop.abort(); }, [live]);
+  const [asked, setAsked] = useState(0); const askAgain = () => setAsked((n) => n + 1); // somebody was let in, or shut out
+  useEffect(() => { if (!live) return undefined; const stop = new AbortController(); getAgents(stop.signal).then((got) => { if (!stop.signal.aborted) setAgents(got?.agents ?? []); }).catch(() => { /* then HS takes the first that is ready, as it says itself */ }); return () => stop.abort(); }, [live, asked]);
   const worker = agents.find((a) => a.id === named) ?? agents.find((a) => a.ready) ?? null;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -175,14 +176,15 @@ export function useAsk({ seed, live, onStarted }) {
   }
   const foundOf = (h) => found[`${h.name.trim()}\t${h.kind || ""}`] ?? null;
   const putBack = mine ? () => { setDraft(mine); setMine(null); } : null;
-  return { putBack, draft, setDraft, names, foundOf, kinds, who, setWho, agents, worker, setWorker: setNamed, busy, error, setError, setItem, dropItem, go };
+  return { putBack, draft, setDraft, names, foundOf, kinds, who, setWho, agents, worker, setWorker: setNamed, askAgain, busy, error, setError, setItem, dropItem, go };
 }
 
 /** Who will work on it, by name, beside the button that begins it; another one is a press away. */
-export function WhoWorks({ agents, worker, onWorker, busy }) {
+export function WhoWorks({ agents, worker, onWorker, onAgents, busy }) {
   const [open, setOpen] = useState(false); const field = useRef(null); useEffect(() => { if (open) field.current?.focus(); }, [open]);
   if (!agents.length) return null; const change = agents.length > 1 && !open && <button type="button" className="bd-link" disabled={busy} onClick={() => setOpen(true)}>Change</button>;
-  if (open) return <label className="dk-who"><span>Who works on it</span><select ref={field} value={worker?.id ?? ""} disabled={busy} onChange={(e) => { onWorker(e.target.value); setOpen(false); }}>{!worker && <option value="">Nobody is ready</option>}{agents.map((a) => <option key={a.id} value={a.id} disabled={!a.ready}>{a.say}{a.ready ? "" : `: ${a.why ?? "not ready"}`}</option>)}</select></label>;
+  const claude = open && agents.some((a) => a.id === "claude-code" && !a.ready) && <OwnClaude onSet={onAgents} />;
+  if (open) return <div className="dk-choose"><label className="dk-who"><span>Who works on it</span><select ref={field} value={worker?.id ?? ""} disabled={busy} onChange={(e) => { onWorker(e.target.value); setOpen(false); }}>{!worker && <option value="">Nobody is ready</option>}{agents.map((a) => <option key={a.id} value={a.id} disabled={!a.ready}>{a.say}{a.ready ? "" : `: ${a.why ?? "not ready"}`}</option>)}</select></label>{claude}</div>;
   return <p className="dk-who">{worker ? <><strong>{worker.say}</strong> works on it.</> : `Nobody can work on it now. ${agents[0].why ?? ""} The project opens and waits.`} {change}</p>;
 }
 

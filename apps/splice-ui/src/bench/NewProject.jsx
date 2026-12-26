@@ -45,7 +45,7 @@ export function NewProject({ designers, takes, startAt, seed, focus, live, maps:
   const field = useRef(null); const ide = useIde();
   const [begun, setBegun] = useState(() => (seed && seed !== sown ? seed : null)); useEffect(() => { if (seed && seed !== sown) { sown = seed; setBegun(seed); } }, [seed]);
   const ask = useAsk({ seed: begun, live, onStarted });
-  const { draft, setDraft, setItem, dropItem, foundOf, kinds, who, setWho, agents, worker, setWorker, busy, error, go, putBack } = ask;
+  const { draft, setDraft, setItem, dropItem, foundOf, kinds, who, setWho, agents, worker, setWorker, askAgain, busy, error, go, putBack } = ask;
   const [record, setRecord] = useState(kept);
   const [before, setBefore] = useState(null); // what stood here when somebody began anew, to be brought back
   const [step, setStep] = useState("have");
@@ -153,7 +153,7 @@ export function NewProject({ designers, takes, startAt, seed, focus, live, maps:
               <p className="bd-quiet">{!live ? "Start hs-serve to design something." : who === TOGETHER ? "The project opens at once, and you can say something at any time." : who === OWN ? "You get one line to paste. HS tests what comes back." : startAt ? `Every designer is used up. Your request is kept and starts by itself ${clock(startAt)}.` : `${takes ?? "It can take from half an hour to more than two hours."} You can watch it here, or leave.`}</p>
               {(error || wrong) && <p className="bd-error" role="alert">{error || wrong}</p>}
               <div className="dk-begin"><button type="submit" className="wb-btn is-primary" disabled={busy || !live || draft.goal.trim().length < 2}>{busy ? "Starting…" : who === OWN ? "Write the job" : who === TOGETHER ? "Begin" : "Design it"}</button>
-                {live && !busy && draft.goal.trim().length < 2 ? <p className="dk-who">Say first what it should do.</p> : who === TOGETHER && live && <WhoWorks agents={agents} worker={worker} onWorker={setWorker} busy={busy} />}</div>
+                {live && !busy && draft.goal.trim().length < 2 ? <p className="dk-who">Say first what it should do.</p> : who === TOGETHER && live && <WhoWorks agents={agents} worker={worker} onWorker={setWorker} onAgents={askAgain} busy={busy} />}</div>
             </div>}
         </section>
       </div>

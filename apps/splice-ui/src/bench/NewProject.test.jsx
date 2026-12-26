@@ -67,6 +67,17 @@ describe("A new project on the project screen", () => {
     expect(screen.getByText(mending.says)).toHaveAttribute("data-worth", "yes"); await user.type(screen.getByLabelText("Condition of thing 1"), " at all"); expect(screen.getByText(mending.says)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Begin" })); expect(sent.find(([at]) => at === "/v1/builds")[1].have[0]).toEqual({ name: "my printer", condition: "takes no paper at all", mending });
   });
+  it("lets one's own Claude in where one chooses who works on it, and knows it at once", async () => {
+    const user = userEvent.setup(); const was = global.fetch; let on = false; const mine = (more) => ({ on, can: true, why: null, explain: "It uses your plan.", ...more });
+    vi.stubGlobal("fetch", vi.fn(async (url, init = {}) => { const at = String(url).replace(/^\/api/, "");
+      if (at === "/v1/builds/designers/claude") { if (init.body) on = JSON.parse(init.body).on; return { ok: true, status: 200, json: async () => mine() }; }
+      if (at === "/v1/builds/agents") return { ok: true, status: 200, json: async () => ({ agents: [{ id: "claude-code", say: "Claude Code", ready: on, why: on ? null : "Claude is switched off here." }, { id: "bob", say: "Bob", ready: true, why: null }] }) };
+      return was(url, init); }));
+    render(<NewProject designers={[]} live seed={{ goal: "Run it", nonce: 21 }} onStarted={vi.fn()} />);
+    expect(await screen.findByText("Bob")).toBeInTheDocument(); await user.click(screen.getByRole("button", { name: "Change" }));
+    await user.click(await screen.findByRole("checkbox", { name: "Let Claude Code design too, on my own plan" }));
+    await vi.waitFor(() => expect([...screen.getByLabelText("Who works on it").options].map((o) => [o.textContent, o.disabled])).toEqual([["Claude Code", false], ["Bob", false]]));
+  });
   it("names who will work on it before anything begins, lets one take another, and sends the one it named", async () => {
     const user = userEvent.setup(); render(<NewProject designers={[]} live seed={{ goal: "Run it without its battery", nonce: 9 }} onStarted={vi.fn()} />);
     expect(await screen.findByText("Ann")).toBeInTheDocument(); expect(screen.getByText("Ann").closest("p")).toHaveTextContent("Ann works on it. Change"); await user.click(screen.getByRole("button", { name: "Change" }));
