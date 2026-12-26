@@ -185,7 +185,7 @@ export function WhoWorks({ agents, worker, onWorker, onAgents, busy }) {
   if (!agents.length) return null; const change = agents.length > 1 && !open && <button type="button" className="bd-link" disabled={busy} onClick={() => setOpen(true)}>Change</button>;
   const claude = open && agents.some((a) => a.id === "claude-code" && !a.ready) && <OwnClaude onSet={onAgents} />;
   if (open) return <div className="dk-choose"><label className="dk-who"><span>Who works on it</span><select ref={field} value={worker?.id ?? ""} disabled={busy} onChange={(e) => { onWorker(e.target.value); setOpen(false); }}>{!worker && <option value="">Nobody is ready</option>}{agents.map((a) => <option key={a.id} value={a.id} disabled={!a.ready}>{a.say}{a.ready ? "" : `: ${a.why ?? "not ready"}`}</option>)}</select></label>{claude}</div>;
-  return <p className="dk-who">{worker ? <><strong>{worker.say}</strong> works on it.</> : `Nobody can work on it now. ${agents[0].why ?? ""} The project opens and waits.`} {change}</p>;
+  return <p className="dk-who">{worker ? <><strong>{worker.say}</strong> works on it.{worker.goes_to ? ` What you wrote here goes to it, on ${worker.goes_to}'s computers, when you begin.` : ""}</> : `Nobody can work on it now. ${agents[0].why ?? ""} The project opens and waits.`} {change}</p>;
 }
 
 /** Budget and who does the work. */
