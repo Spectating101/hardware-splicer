@@ -1,0 +1,908 @@
+{
+ "schema": "hs.worked_out.v1",
+ "note": "Worked out once by the agent named, through HS's own questions and rules. Nobody tried it on a printer.",
+ "answers": [
+  {
+   "id": "inkjet-printer-20261227",
+   "model": "Epson L3110 printer",
+   "dead": [
+    "paper_feed"
+   ],
+   "by": "Claude Code",
+   "on": "2026-12-27",
+   "faults": [
+    {
+     "on": "paper_feed",
+     "between": null,
+     "what": "the rubber of the pick-up roller at the back is dirty or worn smooth",
+     "way": "dirty or worn",
+     "likely": "often",
+     "why": "The head moves and the power is fine, but a slippery pick-up roller turns without gripping the sheet, so no paper is taken.",
+     "page": null,
+     "mend": {
+      "do": "clean",
+      "steps": [
+       {
+        "say": "Wipe the rubber of the pick-up roller with a damp cloth that leaves no fluff, and let it dry.",
+        "minutes": 10,
+        "step": "ask:s4"
+       },
+       {
+        "say": "If it still slips, take the case off and fit a new pick-up roller.",
+        "minutes": 40,
+        "step": null
+       }
+      ],
+      "opens": [],
+      "power": "off",
+      "danger": "none",
+      "most_v": 0,
+      "minutes": 15,
+      "skill": "anyone",
+      "buy": {
+       "what": "pick-up roller for Epson L3110",
+       "words": [
+        "Epson L3110 搓紙輪",
+        "L3110 進紙滾輪",
+        "Epson L3110 取紙輪"
+       ]
+      }
+     },
+     "id": "f1",
+     "stops": [
+      "paper_feed"
+     ],
+     "may": [],
+     "shown": [],
+     "by": "agent"
+    },
+    {
+     "on": "paper_feed",
+     "between": null,
+     "what": "something has fallen into the rear paper slot and blocks it (clip, torn paper, packing tape)",
+     "way": "stuck",
+     "likely": "often",
+     "why": "A small object in the slot stops the sheet before the rollers get hold of it, while the head still moves.",
+     "page": {
+      "url": "https://epson.com/faq/SPT_C211001~faq-32811",
+      "quote": "and make sure all of the packing materials are removed."
+     },
+     "mend": {
+      "do": "free",
+      "steps": [
+       {
+        "say": "Unplug the printer, then lift the object out with tweezers while you shine a torch into the slot.",
+        "minutes": 5,
+        "step": "ask:s1"
+       }
+      ],
+      "opens": [],
+      "power": "off",
+      "danger": "none",
+      "most_v": 0,
+      "minutes": 10,
+      "skill": "anyone",
+      "buy": null
+     },
+     "id": "f2",
+     "stops": [
+      "paper_feed"
+     ],
+     "may": [],
+     "shown": [],
+     "by": "agent"
+    },
+    {
+     "on": "paper_feed",
+     "between": null,
+     "what": "paper is loaded badly: stacked above the arrow, curled or damp, or the edge guide pinches it",
+     "way": "stuck",
+     "likely": "often",
+     "why": "Badly loaded or curled paper is a common reason why a printer that otherwise runs takes no sheet.",
+     "page": {
+      "url": "https://epson.com/faq/SPT_C211001~faq-32811",
+      "quote": "If no paper loads, make sure the paper isn't curled or creased, isn't too old, isn't loaded above the arrow"
+     },
+     "mend": {
+      "do": "none",
+      "steps": [
+       {
+        "say": "Load a few fresh, flat sheets below the arrow and slide the edge guide up to them without pressing.",
+        "minutes": 3,
+        "step": "ask:s2"
+       }
+      ],
+      "opens": [],
+      "power": "on",
+      "danger": "none",
+      "most_v": 0,
+      "minutes": 5,
+      "skill": "anyone",
+      "buy": null
+     },
+     "id": "f3",
+     "stops": [
+      "paper_feed"
+     ],
+     "may": [],
+     "shown": [],
+     "by": "agent"
+    },
+    {
+     "on": "paper_feed",
+     "between": null,
+     "what": "the gear on the left side that passes the feed motor's turn to the pick-up roller is cracked, jumped out, or its lever sticks",
+     "way": "broken",
+     "likely": "sometimes",
+     "why": "The feed motor and the inner roller can turn while the pick-up roller at the back stands still, so no sheet is taken in.",
+     "page": null,
+     "mend": {
+      "do": "swap",
+      "steps": [
+       {
+        "say": "Unplug the printer and take off the case and the scanner unit.",
+        "minutes": 20,
+        "step": null
+       },
+       {
+        "say": "Put the jumped gear back on its pin, or fit a new one with its spring.",
+        "minutes": 20,
+        "step": null
+       },
+       {
+        "say": "Put the case back on and test with one sheet.",
+        "minutes": 15,
+        "step": null
+       }
+      ],
+      "opens": [
+       "paper_feed"
+      ],
+      "power": "off",
+      "danger": "sharp",
+      "most_v": 42,
+      "minutes": 60,
+      "skill": "screwdriver",
+      "buy": {
+       "what": "paper pick-up gear set for Epson L3110",
+       "words": [
+        "Epson L3110 進紙齒輪",
+        "L3110 搓紙齒輪",
+        "Epson L3110 齒輪組"
+       ]
+      }
+     },
+     "id": "f4",
+     "stops": [
+      "paper_feed"
+     ],
+     "may": [],
+     "shown": [],
+     "by": "agent"
+    },
+    {
+     "on": "feed_encoder",
+     "between": null,
+     "what": "the clear disc on the feed shaft is smeared with ink or dust, so the board loses count and stops the motor",
+     "way": "dirty or worn",
+     "likely": "sometimes",
+     "why": "With no counts from the disc, the board stops the feed motor after a short jerk, while the head still moves.",
+     "page": null,
+     "mend": {
+      "do": "clean",
+      "steps": [
+       {
+        "say": "Unplug the printer and open the case.",
+        "minutes": 20,
+        "step": null
+       },
+       {
+        "say": "Wipe both faces of the clear disc gently with a cotton bud dipped in a little water, then let it dry.",
+        "minutes": 10,
+        "step": null
+       }
+      ],
+      "opens": [
+       "paper_feed"
+      ],
+      "power": "off",
+      "danger": "sharp",
+      "most_v": 42,
+      "minutes": 40,
+      "skill": "screwdriver",
+      "buy": null
+     },
+     "id": "f5",
+     "stops": [
+      "paper_feed"
+     ],
+     "may": [],
+     "shown": [],
+     "by": "agent"
+    },
+    {
+     "on": "paper_sensors",
+     "between": null,
+     "what": "the small paper-detecting lever behind the slot is stuck or its light barrier is covered with dust",
+     "way": "stuck",
+     "likely": "sometimes",
+     "why": "If the printer never sees the sheet arrive, it gives up feeding and shows a paper error, although the motors work.",
+     "page": null,
+     "mend": {
+      "do": "free",
+      "steps": [
+       {
+        "say": "Unplug the printer, open it and free the lever so that it springs back on its own.",
+        "minutes": 30,
+        "step": "ask:s7"
+       },
+       {
+        "say": "Blow the dust out of the light barrier.",
+        "minutes": 5,
+        "step": null
+       }
+      ],
+      "opens": [
+       "paper_sensors"
+      ],
+      "power": "off",
+      "danger": "sharp",
+      "most_v": 42,
+      "minutes": 40,
+      "skill": "screwdriver",
+      "buy": null
+     },
+     "id": "f6",
+     "stops": [],
+     "may": [
+      "paper_feed"
+     ],
+     "shown": [],
+     "by": "agent"
+    },
+    {
+     "on": null,
+     "between": [
+      "main_board",
+      "paper_feed"
+     ],
+     "what": "the plug of the feed motor lead has worked loose at the main board or at the motor",
+     "way": "no signal",
+     "likely": "sometimes",
+     "why": "A loose motor plug leaves the feed motor silent while the head motor, on its own lead, still runs.",
+     "page": null,
+     "mend": {
+      "do": "reseat",
+      "steps": [
+       {
+        "say": "Unplug the printer, open it and push the feed motor's plug firmly home at both ends.",
+        "minutes": 30,
+        "step": "ask:s8"
+       }
+      ],
+      "opens": [
+       "main_board"
+      ],
+      "power": "off",
+      "danger": "sharp",
+      "most_v": 42,
+      "minutes": 40,
+      "skill": "screwdriver",
+      "buy": null
+     },
+     "id": "f7",
+     "stops": [
+      "paper_feed"
+     ],
+     "may": [],
+     "shown": [],
+     "by": "agent"
+    },
+    {
+     "on": "paper_feed",
+     "between": null,
+     "what": "the feed motor itself is burnt or its brushes are worn out",
+     "way": "broken",
+     "likely": "rare",
+     "why": "A dead feed motor turns nothing at all, while the carriage motor still moves the head.",
+     "page": null,
+     "mend": {
+      "do": "swap",
+      "steps": [
+       {
+        "say": "Unplug the printer and open the case.",
+        "minutes": 20,
+        "step": null
+       },
+       {
+        "say": "Undo the two screws of the feed motor, take it off its gear and fit the new one.",
+        "minutes": 30,
+        "step": null
+       },
+       {
+        "say": "Plug its lead back in and close the case.",
+        "minutes": 15,
+        "step": null
+       }
+      ],
+      "opens": [
+       "paper_feed"
+      ],
+      "power": "off",
+      "danger": "sharp",
+      "most_v": 42,
+      "minutes": 70,
+      "skill": "screwdriver",
+      "buy": {
+       "what": "paper feed motor for Epson L3110",
+       "words": [
+        "Epson L3110 進紙馬達",
+        "L3110 送紙馬達",
+        "Epson L3110 PF馬達"
+       ]
+      }
+     },
+     "id": "f8",
+     "stops": [
+      "paper_feed"
+     ],
+     "may": [],
+     "shown": [],
+     "by": "agent"
+    },
+    {
+     "on": "main_board",
+     "between": null,
+     "what": "the chip on the main board that drives the feed motor has failed",
+     "way": "broken",
+     "likely": "rare",
+     "why": "The board still drives the head, but with the feed motor driver gone the paper feed stays still.",
+     "page": null,
+     "mend": {
+      "do": "swap",
+      "steps": [
+       {
+        "say": "Unplug the printer, wait a minute and open the case.",
+        "minutes": 20,
+        "step": null
+       },
+       {
+        "say": "Note every plug, swap in a main board of the same model and plug everything back in.",
+        "minutes": 40,
+        "step": null
+       }
+      ],
+      "opens": [
+       "main_board"
+      ],
+      "power": "off",
+      "danger": "sharp",
+      "most_v": 42,
+      "minutes": 70,
+      "skill": "screwdriver",
+      "buy": {
+       "what": "main board for Epson L3110",
+       "words": [
+        "Epson L3110 主機板",
+        "L3110 主板",
+        "Epson L3110 機板"
+       ]
+      }
+     },
+     "id": "f9",
+     "stops": [
+      "paper_feed"
+     ],
+     "may": [],
+     "shown": [],
+     "by": "agent"
+    }
+   ],
+   "steps": [
+    {
+     "do": "look",
+     "say": "Pull the plug out and take all the paper out. Shine a torch down into the rear slot and look for anything that is not part of the printer.",
+     "power": "off",
+     "opens": [],
+     "danger": "none",
+     "most_v": 0,
+     "minutes": 3,
+     "needs": [
+      "torch",
+      "tweezers"
+     ],
+     "should": null,
+     "id": "ask:s1",
+     "at": {
+      "module": "paper_feed",
+      "contact": "the rear paper slot, with all paper taken out",
+      "entry": false
+     },
+     "side": null,
+     "loaded": true,
+     "outcomes": [
+      {
+       "id": "a",
+       "say": "A clip, a scrap of paper, tape or some other loose thing lies in the slot.",
+       "when": null,
+       "clears": [],
+       "points": [
+        "f2"
+       ],
+       "works_again": false,
+       "runs": []
+      },
+      {
+       "id": "b",
+       "say": "Nothing can be seen in the slot.",
+       "when": null,
+       "clears": [],
+       "points": [],
+       "works_again": false,
+       "runs": []
+      }
+     ],
+     "by": "agent"
+    },
+    {
+     "do": "try",
+     "say": "Put in about ten fresh, flat sheets, well below the arrow on the guide. Slide the guide up to the paper without pressing. Switch on and press the paper button.",
+     "power": "on",
+     "opens": [],
+     "danger": "none",
+     "most_v": 0,
+     "minutes": 5,
+     "needs": [
+      "fresh plain paper"
+     ],
+     "should": null,
+     "id": "ask:s2",
+     "at": {
+      "module": "paper_feed",
+      "contact": "the rear paper slot and its left edge guide",
+      "entry": false
+     },
+     "side": null,
+     "loaded": true,
+     "outcomes": [
+      {
+       "id": "a",
+       "say": "A sheet is pulled in and comes out at the front.",
+       "when": null,
+       "clears": [],
+       "points": [
+        "f3"
+       ],
+       "works_again": true,
+       "runs": [
+        "paper_feed"
+       ]
+      },
+      {
+       "id": "b",
+       "say": "The paper still stays where it is.",
+       "when": null,
+       "clears": [
+        "f3"
+       ],
+       "points": [],
+       "works_again": false,
+       "runs": []
+      }
+     ],
+     "by": "agent"
+    },
+    {
+     "do": "listen",
+     "say": "Leave one sheet in the slot and press the paper button. Shine a torch down at the rubber roller behind the paper and listen to the printer.",
+     "power": "on",
+     "opens": [],
+     "danger": "none",
+     "most_v": 0,
+     "minutes": 5,
+     "needs": [
+      "torch"
+     ],
+     "should": null,
+     "id": "ask:s3",
+     "at": {
+      "module": "paper_feed",
+      "contact": "the pick-up roller seen from above through the rear slot",
+      "entry": false
+     },
+     "side": null,
+     "loaded": true,
+     "outcomes": [
+      {
+       "id": "a",
+       "say": "The rubber roller at the back turns, but the paper does not move under it.",
+       "when": null,
+       "clears": [
+        "f4",
+        "f7",
+        "f8",
+        "f9",
+        "signal:main_board>paper_feed",
+        "part:main_board"
+       ],
+       "points": [
+        "f1"
+       ],
+       "works_again": false,
+       "runs": [
+        "paper_feed"
+       ]
+      },
+      {
+       "id": "b",
+       "say": "You hear a motor whirr inside, but the rubber roller at the back stays still.",
+       "when": null,
+       "clears": [],
+       "points": [
+        "f4"
+       ],
+       "works_again": false,
+       "runs": [
+        "paper_feed"
+       ],
+       "less": [
+        "f1",
+        "f7",
+        "f8",
+        "f9",
+        "signal:main_board>paper_feed",
+        "part:main_board"
+       ]
+      },
+      {
+       "id": "c",
+       "say": "There is a short jerk or click, then everything stops and a warning light blinks.",
+       "when": null,
+       "clears": [],
+       "points": [
+        "f5",
+        "part:feed_encoder",
+        "signal:main_board>feed_encoder",
+        "power:main_board>feed_encoder"
+       ],
+       "works_again": false,
+       "runs": []
+      },
+      {
+       "id": "d",
+       "say": "No motor sound at all, only the head moves, and nothing at the back turns.",
+       "when": null,
+       "clears": [],
+       "points": [
+        "f7",
+        "f8",
+        "f9"
+       ],
+       "works_again": false,
+       "runs": [],
+       "less": [
+        "f1"
+       ]
+      },
+      {
+       "id": "e",
+       "say": "The paper is taken in a little, then stops or is pushed back, and the paper light comes on.",
+       "when": null,
+       "clears": [],
+       "points": [
+        "f6",
+        "f1"
+       ],
+       "works_again": false,
+       "runs": [
+        "paper_feed"
+       ],
+       "less": [
+        "f4",
+        "f7",
+        "f8",
+        "f9"
+       ]
+      }
+     ],
+     "by": "agent"
+    },
+    {
+     "do": "clean",
+     "say": "Pull the plug out. Reach down through the slot and wipe the rubber roller with a damp cloth that leaves no fluff, turning it bit by bit with your finger. Let it dry, plug in and try one sheet.",
+     "power": "off",
+     "opens": [],
+     "danger": "none",
+     "most_v": 0,
+     "minutes": 10,
+     "needs": [
+      "lint-free cloth",
+      "water"
+     ],
+     "should": null,
+     "id": "ask:s4",
+     "at": {
+      "module": "paper_feed",
+      "contact": "the rubber face of the pick-up roller behind the rear slot",
+      "entry": false
+     },
+     "side": null,
+     "loaded": true,
+     "outcomes": [
+      {
+       "id": "a",
+       "say": "The sheet is now taken in and printed.",
+       "when": null,
+       "clears": [],
+       "points": [
+        "f1"
+       ],
+       "works_again": true,
+       "runs": [
+        "paper_feed"
+       ]
+      },
+      {
+       "id": "b",
+       "say": "The roller still slips on the paper.",
+       "when": null,
+       "clears": [],
+       "points": [],
+       "works_again": false,
+       "runs": []
+      }
+     ],
+     "by": "agent"
+    },
+    {
+     "do": "look",
+     "say": "Pull the plug out, wait a minute, then take off the case and scanner unit. Look at the gears on the left side for broken teeth, a gear off its pin or a stuck lever.",
+     "power": "off",
+     "opens": [
+      "paper_feed"
+     ],
+     "danger": "sharp",
+     "most_v": 42,
+     "minutes": 30,
+     "needs": [
+      "screwdriver",
+      "torch",
+      "gloves"
+     ],
+     "should": null,
+     "id": "ask:s5",
+     "at": {
+      "module": "paper_feed",
+      "contact": "the gears on the left side beside the feed motor, with the case off",
+      "entry": false
+     },
+     "side": null,
+     "loaded": true,
+     "outcomes": [
+      {
+       "id": "a",
+       "say": "A gear is cracked, has lost teeth, sits loose off its pin, or a small lever hangs without its spring.",
+       "when": null,
+       "clears": [],
+       "points": [
+        "f4"
+       ],
+       "works_again": false,
+       "runs": []
+      },
+      {
+       "id": "b",
+       "say": "All gears sit tight on their pins with whole teeth.",
+       "when": null,
+       "clears": [],
+       "points": [],
+       "works_again": false,
+       "runs": []
+      }
+     ],
+     "by": "agent"
+    },
+    {
+     "do": "look",
+     "say": "With the case still off and the plug out, look at the clear disc on the end of the feed shaft. Shine the torch through it.",
+     "power": "off",
+     "opens": [
+      "paper_feed"
+     ],
+     "danger": "sharp",
+     "most_v": 42,
+     "minutes": 5,
+     "needs": [
+      "torch"
+     ],
+     "should": null,
+     "id": "ask:s6",
+     "at": {
+      "module": "feed_encoder",
+      "contact": "the clear disc on the end of the feed roller shaft and the reader around its edge",
+      "entry": false
+     },
+     "side": null,
+     "loaded": true,
+     "outcomes": [
+      {
+       "id": "a",
+       "say": "The disc has ink spots, smears or dust on it, or it is scratched.",
+       "when": null,
+       "clears": [],
+       "points": [
+        "f5"
+       ],
+       "works_again": false,
+       "runs": []
+      },
+      {
+       "id": "b",
+       "say": "The disc is clean and clear all round.",
+       "when": null,
+       "clears": [
+        "f5"
+       ],
+       "points": [],
+       "works_again": false,
+       "runs": []
+      }
+     ],
+     "by": "agent"
+    },
+    {
+     "do": "feel",
+     "say": "With the plug out, push the small paper lever with a finger. Let go and watch it.",
+     "power": "off",
+     "opens": [
+      "paper_sensors"
+     ],
+     "danger": "sharp",
+     "most_v": 42,
+     "minutes": 5,
+     "needs": [
+      "torch"
+     ],
+     "should": null,
+     "id": "ask:s7",
+     "at": {
+      "module": "paper_sensors",
+      "contact": "the small plastic lever behind the rear slot that the paper pushes down",
+      "entry": false
+     },
+     "side": null,
+     "loaded": true,
+     "outcomes": [
+      {
+       "id": "a",
+       "say": "The lever sticks, does not move, or does not spring back by itself.",
+       "when": null,
+       "clears": [],
+       "points": [
+        "f6"
+       ],
+       "works_again": false,
+       "runs": []
+      },
+      {
+       "id": "b",
+       "say": "The lever moves freely and springs back at once.",
+       "when": null,
+       "clears": [],
+       "points": [],
+       "works_again": false,
+       "runs": []
+      }
+     ],
+     "by": "agent"
+    },
+    {
+     "do": "reseat",
+     "say": "With the plug out, pull the feed motor's plug and the disc reader's plug from the main board and push them firmly back. Put the case on loosely, plug in and try one sheet.",
+     "power": "off",
+     "opens": [
+      "main_board"
+     ],
+     "danger": "sharp",
+     "most_v": 42,
+     "minutes": 15,
+     "needs": [
+      "screwdriver"
+     ],
+     "should": null,
+     "id": "ask:s8",
+     "at": {
+      "module": "main_board",
+      "contact": "the plugs of the feed motor and of the feed disc reader on the main board",
+      "entry": false
+     },
+     "side": null,
+     "loaded": true,
+     "outcomes": [
+      {
+       "id": "a",
+       "say": "Paper is now taken in.",
+       "when": null,
+       "clears": [],
+       "points": [
+        "f7",
+        "signal:main_board>feed_encoder"
+       ],
+       "works_again": true,
+       "runs": [
+        "paper_feed"
+       ]
+      },
+      {
+       "id": "b",
+       "say": "Nothing has changed.",
+       "when": null,
+       "clears": [],
+       "points": [],
+       "works_again": false,
+       "runs": []
+      }
+     ],
+     "by": "agent"
+    },
+    {
+     "do": "ohms",
+     "say": "With the plug out, pull the feed motor's lead off the main board. Hold the meter's probes on the two pins of that lead.",
+     "power": "off",
+     "opens": [
+      "main_board"
+     ],
+     "danger": "sharp",
+     "most_v": 42,
+     "minutes": 10,
+     "needs": [
+      "multimeter"
+     ],
+     "should": null,
+     "id": "ask:s9",
+     "at": {
+      "module": "paper_feed",
+      "contact": "the two pins of the feed motor's plug, pulled off the main board",
+      "entry": false
+     },
+     "side": null,
+     "loaded": true,
+     "outcomes": [
+      {
+       "id": "a",
+       "say": "The meter shows no connection at all, as with the probes in the air.",
+       "when": "open",
+       "clears": [],
+       "points": [
+        "f8",
+        "part:paper_feed"
+       ],
+       "works_again": false,
+       "runs": []
+      },
+      {
+       "id": "b",
+       "say": "The meter shows some steady reading.",
+       "when": "some",
+       "clears": [],
+       "points": [
+        "f9"
+       ],
+       "works_again": false,
+       "runs": []
+      }
+     ],
+     "by": "agent"
+    }
+   ],
+   "whole": {
+    "what": "a used, working Epson L3110 ink-tank printer",
+    "words": [
+     "Epson L3110 二手",
+     "L3110 中古 印表機",
+     "Epson L3110 連續供墨 二手"
+    ]
+   }
+  }
+ ]
+}

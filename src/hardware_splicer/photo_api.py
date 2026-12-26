@@ -18,7 +18,7 @@ from fastapi import APIRouter, Body, Depends, Header, HTTPException, Query, Requ
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, Response
 
-from . import device_names, find_fault as ff, find_fault_ask as asks, find_fault_cost as cost, photo_circuit, photo_look as pl, photo_shape, photo_store as store, splice_facts, splice_map
+from . import device_names, find_fault as ff, find_fault_ask as asks, find_fault_cost as cost, photo_circuit, photo_look as pl, photo_shape, photo_store as store, splice_facts, splice_map, worked_out
 from .work_api import _from_here
 
 
@@ -72,6 +72,10 @@ def said_of(record: dict[str, Any], whole: dict[str, Any]) -> dict[str, dict[str
     return {k: v for k, v in {**read, **own}.items() if v["is"] in (ff.DEAD, ff.WORKS)}
 
 
+UNREAD = [{"rule": "Do not open anything that plugs into the wall.", "say": "Inside, parts can hold a dangerous voltage even with the plug out, and some stay hot. HS does not know this kind of thing from the inside, so try only what can be tried from the outside."},
+          {"rule": "Do not open, press or charge a battery that is bulged, hot or leaking.", "say": "Lay it on something that does not burn and take it to a battery collection."}]  # of a thing without a map: an air fryer once stood there without a word of warning
+
+
 def view(record: dict[str, Any], going: bool | None = None) -> dict[str, Any]:
     """Everything the page shows of one repair. ``going``: whether it was still being looked at when the record was read."""
     whole, known = whole_of(record)
@@ -84,8 +88,8 @@ def view(record: dict[str, Any], going: bool | None = None) -> dict[str, Any]:
                  "means": f"You wrote it already: {a['words']}" if a.get("words") else ff.means(ways.get(a.get("step")), a)} for a in record.get("answers") or []]
     return {**{k: record.get(k) for k in ("id", "at", "changed_at", "want", "words", "name", "kind", "pictures", "files", "look", "when", "let")}, "work": {k: v for k, v in record["work"].items() if k not in ("job", "by")} if record.get("work") else None, "known": known, "board": board_alone(record), "which": [{"kind": k, "say": kinds[k]["say"]} for k in open_["choices"]] if open_ and not open_["sure"] else [], "going": store.going(record["id"]) if going is None else going,
             "inside": [{"id": m["id"], "name": ff.short(m["name"]), "function": m.get("function") or "", "gone": m["id"] in absent, "stays": (m.get("stays") or {}).get("say")} for m in whole.get("modules") or []], "feeds": feeds(whole, absent), "seen_joins": seen_joins(record.get("look") or {}),
-            "map": whole.get("id") if not whole.get("seen") else None, "said": said_of(record, whole), "strange": [{"what": k, "say": say, "on": k in strange_of(record), "words": strange_of(record).get(k) or None} for k, say in ff.STRANGE.items()], "find": found, "answered": answered, "asked": bool((record.get("causes") or {}).get("for") == whole.get("id") and record.get("causes")), "left_out": (record.get("causes") or {}).get("left_out") or [],
-            "never": [{"rule": h["rule"], "say": h["say"]} for h in whole.get("hazards") or []], "onward": onward(record, whole, known, found), "cost": record.get("cost"), "circuits": record.get("circuits") or [], "shape": record.get("shape")}
+            "map": whole.get("id") if not whole.get("seen") else None, "said": said_of(record, whole), "strange": [{"what": k, "say": say, "on": k in strange_of(record), "words": strange_of(record).get(k) or None} for k, say in ff.STRANGE.items()], "find": found, "answered": answered, "asked": bool((record.get("causes") or {}).get("for") == whole.get("id") and record.get("causes") and not record["causes"].get("remembered")), "remembered": (record.get("causes") or {}).get("remembered"), "left_out": (record.get("causes") or {}).get("left_out") or [],
+            "never": [{"rule": h["rule"], "say": h["say"]} for h in whole.get("hazards") or ([] if board_alone(record) else UNREAD)], "onward": onward(record, whole, known, found), "cost": record.get("cost"), "circuits": record.get("circuits") or [], "shape": record.get("shape")}
 
 
 def onward(record: dict[str, Any], whole: dict[str, Any], known: dict[str, Any], found: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -159,7 +163,18 @@ def work_out(repair: str, ask: pl.Ask, web: bool, doing: Callable[[str], None], 
             now["causes"] = {**was, "faults": [*was["faults"], *got["faults"]], "steps": [*was["steps"], *({**s, "id": s["id"] if s["id"] not in new else f"{s['id']}-{len(new)}"} for s in got["steps"])], "left_out": [*was["left_out"], *got["left_out"]], "rounds": was.get("rounds", 1) + 1}
             return
         now["causes"] = {**got, "for": whole["id"]}
+        if not files and not record["pictures"] and not whole.get("seen") and not state["strange"]:  # nothing of the person's is in it
+            by = next((a["label"] for a in pl.lookers() if a["id"] == record.get("let")), "") or "an agent"
+            worked_out.keep(whole.get("id"), known["name"], [k for k, v in state["said"].items() if v == ff.DEAD], got, by)
         now["answers"] = [*_lasting(now["answers"]), *({**k, "by": "words"} for k in got.get("known") or [])]
+
+
+def _remember(repair: str) -> None:
+    """What HS already worked out for such a thing with these parts dead, as long as nobody was asked about this one."""
+    with store.change(repair) as r:
+        whole, known = whole_of(r)
+        dead = [k for k, v in said_of(r, whole).items() if v["is"] == ff.DEAD] if r["want"] == "repair" else []
+        worked_out.adopt(r, whole.get("id") if not whole.get("seen") else None, f"{known['name']} {known['printed']}", dead, _lasting)
 
 
 def _lasting(answers: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -213,7 +228,7 @@ def create_repair_router() -> APIRouter:
     def every() -> dict[str, Any]:
         """The repairs so far, and who can look at pictures here."""
         rows = [{**{k: r.get(k) for k in ("id", "at", "changed_at", "want", "name", "words")}, "pictures": len(r["pictures"]), "first": r["pictures"][0]["n"] if r["pictures"] else None, "board": board_alone(r), "say": "" if r["name"] else whole_of(r)[1]["say"], "looked": bool(r.get("look")), "going": store.going(r["id"])} for r in store.every()]
-        return {"repairs": rows, "lookers": pl.lookers(), "shaper": photo_shape.maker()}
+        return {"repairs": rows, "lookers": pl.lookers(), "shaper": photo_shape.maker(), "kinds": sorted(({"kind": k, "say": v["say"]} for k, v in device_names.names()["kinds"].items()), key=lambda r: r["say"].split(" ", 1)[-1])}
 
     @router.get("/form")
     def form() -> dict[str, Any]:
@@ -222,7 +237,13 @@ def create_repair_router() -> APIRouter:
     @router.post("")
     def new(asked: dict[str, Any] = Body(...)) -> dict[str, Any]:
         """``want``: repair or understand; ``words``, ``name``, and ``kind`` where the person picked it. ``agent``: the one that may see it, "" for nobody."""
-        return view(held(store.new, str(asked.get("want") or ""), str(asked.get("words") or ""), str(asked.get("name") or ""), str(asked.get("kind") or ""), str(asked["agent"])[:40] if isinstance(asked.get("agent"), str) else None))
+        made = held(store.new, str(asked.get("want") or ""), str(asked.get("words") or ""), str(asked.get("name") or ""), str(asked.get("kind") or ""), str(asked["agent"])[:40] if isinstance(asked.get("agent"), str) else None)
+        if isinstance(asked.get("said"), dict):  # what the person chose with the trouble they began from
+            modules = {m["id"] for m in whole_of(made)[0].get("modules") or []}
+            with store.change(made["id"]) as r:
+                r["said"] = {k: v for k, v in asked["said"].items() if k in modules and v in (ff.DEAD, ff.WORKS)}
+            _remember(made["id"])
+        return shown(made["id"])
 
     @router.post("/open")
     async def open_file(request: Request, x_file_name: str = Header(min_length=1, max_length=600), x_title: str = Header("", max_length=600)) -> dict[str, Any]:
@@ -268,6 +289,7 @@ def create_repair_router() -> APIRouter:
                 if asked.get("want") in store.WANTS:
                     r["want"] = asked["want"]
         held(put)
+        _remember(repair)
         return shown(repair)
 
     @router.post("/{repair}/pictures")
@@ -488,6 +510,7 @@ def create_repair_router() -> APIRouter:
                         raise store.Refused("is must be works, dead or empty")
                     r["said"] = {**r["said"], module: asked["is"]}
         held(put)
+        _remember(repair)
         return shown(repair)
 
     @router.post("/{repair}/answer")

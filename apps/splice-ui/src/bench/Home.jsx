@@ -201,7 +201,7 @@ export function AskSettings({ draft, setDraft, designers, who, setWho, busy, liv
 }
 
 // a thing on somebody's table, in the words they would use
-const BROKEN = [{ say: "A printer that takes no paper", name: "", words: "It switches on and the head moves, but it does not take the paper any more." }, { say: "A router that stays dark", name: "", words: "The router does not light up any more when I plug it in." },
+const BROKEN = [{ say: "A printer that takes no paper", name: "", kind: "inkjet printer", said: { paper_feed: "dead", carriage_axis: "works" }, words: "It switches on and the head moves, but it does not take the paper any more." }, { say: "A router that stays dark", name: "", words: "The router does not light up any more when I plug it in." },
   { say: "A phone that does not charge", name: "", words: "The phone does not charge any more. It still works until the battery is empty." }];
 
 /** The other way in: a thing one has that does not work, or that one wants to understand. */
@@ -210,7 +210,7 @@ function Mend({ live, repairs, onRepair, onOpenRepair, onTake }) {
     <button type="button" className="bd-begin-field" disabled={!live} onClick={() => onRepair()}>Add photographs from any side, and say what it does not do</button>
     {onTake && <PickFile onTake={onTake}>Open a circuit board file</PickFile>}
     <div className="bd-try" role="group" aria-label="Start from something that does not work"><span>Or start from</span>
-      {BROKEN.map((x) => <button key={x.say} type="button" disabled={!live} onClick={() => onRepair({ want: "repair", name: x.name, words: x.words })}>{x.say}</button>)}</div>
+      {BROKEN.map((x) => <button key={x.say} type="button" disabled={!live} onClick={() => onRepair({ want: "repair", ...x })}>{x.say}</button>)}</div>
     {repairs?.length > 0 && <ul className="bd-mended" aria-label="On your table">{repairs.slice(0, 4).map((r) => <li key={r.id}><button type="button" onClick={() => onOpenRepair(r.id)}>{r.first ? <img src={repairPicture(r.id, r.first, { side: 120 })} alt="" /> : <Icon name={r.board ? "board" : "mend"} size={18} />}<span>{nameOf(r)}<small>{r.going ? "Being looked at" : ago(r.changed_at)}</small></span></button></li>)}</ul>}</section>;
 }
 
