@@ -17,7 +17,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `outside_tools_setup` | 632 | 5 | product | TMRC | Install and check the outside programs HS drives (routers, checkers, solvers, slicers), pinned and in one place. Each integrated tool in ``data/external_tools.json`` is either bundled with HS (data sn... |
 | `module_picker` | 584 | 8 | product | TMRC | Concrete module selection with an explicitly isolated legacy regex picker. ``MODULE_HINTS`` remains for offline/regression compatibility, but model-enabled product paths must not compute or prefer the... |
 | `codex_exec_trace` | 567 | 2 | research | - | Normalize Codex exec JSONL into Hardware-Splicer's external MCP audit shape. |
-| `worth` | 529 | 2 | product | TMRC | What a thing is worth: what one costs, what a finished one fetches, who asked for it, what is left, and one verdict by rule. HS said what a design costs and never whether it is worth making. ``reckon`... |
+| `worth` | 536 | 2 | product | TMRC | What a thing is worth: what one costs, what a finished one fetches, who asked for it, what is left, and one verdict by rule. HS said what a design costs and never whether it is worth making. ``reckon`... |
 | `engineering_status` | 520 | 7 | product | TMRC | Compile one coherent engineering status and ranked next-action surface. |
 | `compiler` | 505 | 2 | product | TMRC | (no description) |
 | `build_compiler` | 498 | 20 | product | TMRC | (no description) |
@@ -41,7 +41,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `codex_astra_proof_bundle` | 270 | 1 | research | - | Publish a sanitized, hash-accounted Codex/Astra observer proof bundle. |
 | `splice_facts` | 262 | 3 | product | TMRC | What a splice map says about the very device a person has, for the very thing they want of it. On 24 December 2026 HS's own map held that a Xiaomi 11 Lite 5G starts on a 2 to 14 kohm resistor and 3.6 ... |
 | `codex_astra_case` | 257 | 3 | research | - | Build model-visible Codex/Astra case input without leaking outer evaluator labels. |
-| `not_finished` | 240 | 4 | product | TMRC | What keeps a design from being called finished, though HS's own tests pass. HS's tests find what they look for. On 24 Dec 2026 a box passed them all while a second reader knew of three serious faults,... |
+| `not_finished` | 251 | 5 | product | TMRC | What keeps a design from being called finished, though HS's own tests pass. HS's tests find what they look for. On 24 Dec 2026 a box passed them all while a second reader knew of three serious faults,... |
 | `photo_skin` | 239 | 1 | product | MRC | A shape that was made from one photograph, in two bodies: what the photograph shows, in its own colours, and what it does not show, in grey. A maker of shapes invents the far side of a thing. Drawn in... |
 | `codex_astra_context_profile` | 232 | 1 | research | - | Offline context-material profiling for durable Codex/Astra JSONL traces. The Codex usage report is authoritative for billed/reported tokens. This module only attributes serialized prompt material by b... |
 | `design_quality` | 213 | 12 | product | TMRC | (no description) |
