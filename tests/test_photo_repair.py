@@ -927,3 +927,50 @@ def test_a_name_without_latin_letters_is_taken(web):
         got = web.post(f"/v1/repairs/{first['id']}/files", content=_board(3), headers={"x-file-name": quote(name)}).json()
     assert len(got["files"]) == 2  # the one it had is replaced, the other stands beside it
     assert _open(web, quote("漢.exe"), b"x").status_code == 422
+
+
+# ------------------------------------------------------------------------------------------------------- what was worked out before
+
+NO_PAPER = {"want": "repair", "words": "It takes no paper.", "name": "", "kind": "inkjet printer", "said": {"paper_feed": "dead", "carriage_axis": "works", "no_such_part": "dead"}}
+
+
+def test_a_printer_that_takes_no_paper_has_a_first_step_and_nobody_was_asked(web):
+    got = web.post("/v1/repairs", json=NO_PAPER).json()
+    assert {k: v["is"] for k, v in got["said"].items()} == {"paper_feed": "dead", "carriage_axis": "works"}
+    assert got["asked"] is False and got["let"] is None and got["remembered"]["same"] is False
+    step = got["find"]["next"]
+    assert "roller" in step["say"] and step["opens"] == [] and step["danger"] == "none" and step["outcomes"]
+    assert any("pick-up roller" in f["what"] and "worn" in f["what"] for f in got["find"]["left"])
+    worn = next(o for o in step["outcomes"] if "turns" in o["say"] and "not move" in o["say"])  # "mine is worn smooth" has a place
+    after = web.post(f"/v1/repairs/{got['id']}/answer", json={"step": step["id"], "outcome": worn["id"]}).json()
+    assert len(after["find"]["left"]) < len(got["find"]["left"]) and "roller" in max(after["find"]["left"], key=lambda f: f["points"])["what"]
+    # another part is dead instead: what was known of the paper does not stay
+    web.post(f"/v1/repairs/{got['id']}/said", json={"module": "paper_feed", "is": ""})
+    changed = web.post(f"/v1/repairs/{got['id']}/said", json={"module": "scanner_axis", "is": "dead"}).json()
+    assert changed["remembered"] is None and changed["answered"] == []
+
+
+def test_what_an_agent_works_out_is_there_for_the_next_one_of_its_kind(web, tmp_path):
+    from hardware_splicer import worked_out
+
+    dead = ["scanner_axis"]
+    causes = {**_causes(), "faults": [{**f, "on": "scanner_axis"} for f in _causes()["faults"]]}
+    assert worked_out.of("inkjet-printer", "Canon iP3600", dead) is None
+    assert worked_out.keep("inkjet-printer", "Canon iP3600", dead, causes, "Ann")
+    assert worked_out.of("inkjet-printer", "my Canon iP3600 printer", dead)["same"] is True
+    other = worked_out.of("inkjet-printer", "HP Deskjet 2130", dead)
+    assert not any((f["mend"] or {}).get("buy") for f in other["faults"]) and not other["whole"]  # no part of another model is sent for
+    assert other["same"] is False and other["by"] == "Ann" and all(not s.get("opens") for s in other["steps"])
+    assert worked_out.of("laptop", "x", dead) is None and worked_out.of("../x", "x", dead) is None
+    assert not worked_out.keep("inkjet-printer", "x", [], causes, "Ann")
+    record = {"causes": {"for": "inkjet-printer", "faults": [1], "steps": [2]}, "answers": [{"step": "ask:s1"}]}
+    worked_out.adopt(record, "inkjet-printer", "Canon iP3600", dead, lambda a: [])
+    assert record["causes"]["faults"] == [1] and record["answers"]  # what was worked out for this very thing is not touched
+
+
+def test_a_thing_hs_has_no_map_of_says_so_and_can_be_called_something_else(web):
+    got = web.post("/v1/repairs", json={"want": "repair", "words": "it stays cold", "name": "Philips Airfryer"}).json()
+    assert got["map"] is None and "plugs into the wall" in got["never"][0]["rule"]
+    kinds = {k["kind"] for k in web.get("/v1/repairs").json()["kinds"]}
+    assert {"oven", "kettle", "inkjet printer"} <= kinds
+    assert web.post(f"/v1/repairs/{got['id']}/words", json={"kind": "microwave"}).json()["map"] == "microwave-oven"

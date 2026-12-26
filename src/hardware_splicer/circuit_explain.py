@@ -108,7 +108,7 @@ def kind_of(ref: str, comp: dict[str, Any]) -> str:
     head = head[0].upper() if head else ""
     looks = f"{comp.get('value', '')} {comp.get('footprint', '')}".lower()
     named = f"{comp.get('value', '')} {comp.get('part', '')}"
-    if re.search(r"mounting ?hole|mount-?hole", text) or re.fullmatch(r"(?:mount(?:ing)?[-_ ]?)?hole", str(comp.get("value") or ""), re.I):
+    if re.search(r"(?:^|[: ])(?:mounting[ _]?hole|mount-?hole)", f"{comp.get('lib', '')}:{comp.get('part', '')}".lower()) or re.fullmatch(r"(?:mount(?:ing)?[-_ ]?)?hole", str(comp.get("value") or ""), re.I):
         return "hole"
     if head == "RV" and re.search(r"varistor|\bmov\b", text + " " + looks):
         return "tvs"
@@ -161,7 +161,7 @@ def kind_of(ref: str, comp: dict[str, Any]) -> str:
         return "bridge"
     if head == "K" or "relay" in text:
         return "relay"
-    if head in ("J", "P", "CN", "CON", "USB") or re.search(r"connector|header|receptacle", text) or head not in ("U", "IC") and re.search(r"pin_?hd|\bbnc\b|\bsma\b|micro_?sd|\busd\b|\btrr?s\b|wire_?pad", named, re.I):
+    if head in ("J", "P", "CN", "CON", "USB") or re.search(r"connector|header|receptacle", text) or head not in ("U", "IC", "A", "M") and re.search(r"\bconnect(?:or|eur)\b", str(comp.get("words") or ""), re.I) or head not in ("U", "IC") and re.search(r"pin_?hd|\bbnc\b|\bsma\b|micro_?sd|\busd\b|\btrr?s\b|wire_?pad", named, re.I):
         return "plug"
     if head in ("BT", "BAT"):
         return "battery"
@@ -1451,6 +1451,27 @@ class Circuit:
             return self.fed_by[ref]
         return next((n for _, f, n in self.at[ref] if says(_IN, f) and n in self.supply and n not in made), None) or next((n for _, _, n in self.at[ref] if n in self.supply and n not in made), None)
 
+    def _wires(self, ref: str) -> set[str]:
+        """The wires of a part that carry something other than power."""
+        return {n for _, _, n in self.at[ref] if n not in self.supply and not self.ground(n) and self.on(n, but=ref)}
+
+    def _covers(self, ref: str) -> bool:
+        """Whether what is known of a chip is about more than a corner of it: the parts its sentence names hang on a good part of its wires."""
+        wires, does = self._wires(ref), str(self.does.get(ref) or "")
+        if len(wires) < 9 or not does:
+            return bool(does) or len(wires) < 9
+        named = [r for r in self.comps if r != ref and re.search(rf"\b{re.escape(r)}\b", does)]
+        near = {n for n in wires for r in self.on(n, but=ref) if r in named or self.on(n, "resistor", but=ref) and any(self.across(x, n) in self._wires(r) for x in self.on(n, "resistor", but=ref) for r in named)}
+        return not named or len(near) * 4 >= len(wires)
+
+    def _between(self, name: Any, chip: str) -> list[str]:
+        """A board whose main chip keeps its secret: what it plugs into, by the words of its own file, and that the rest is not known."""
+        plugs = sorted((r for r, k in self.kind.items() if k == "plug" and len(self._wires(r)) > 3), key=lambda r: -len(self._wires(r)))[:3]
+        plain = lambda r: re.split(r"[,;]\s*(?:script )?generated|\s*\(kicad|, odd/even", str(self.comps[r].get("description") or self.comps[r].get("value") or ""))[0].strip()[:70]  # noqa: E731
+        words = [f"{r} ({plain(r)})" if plain(r) else r for r in plugs]
+        return [*([f"It stands between {_and(words)}."] if len(words) > 1 else [f"It works through {words[0]}."] if words else []),
+                f"Its largest chip is {name(chip)}, on {len(self._wires(chip))} wires. What that one does the connections do not say: it is in its program or its data sheet."]
+
     def about(self) -> list[str]:
         """What the whole board is for, as far as its connections show it, in a few short sentences: what runs it and what that does, then where the power comes from."""
         said = []
@@ -1467,9 +1488,12 @@ class Circuit:
         makers = [r for r in dict.fromkeys(self.from_.values()) if str(self.does.get(r) or "").startswith("Makes ")]
         if not said:
             chips = [r for r in sorted((r for r, k in self.kind.items() if k == "chip" and r not in makers), key=lambda r: -len(self.at[r])) if self.does.get(r) or self.what_it_is(r)]
+            most = max((r for r, k in self.kind.items() if k == "chip"), key=lambda r: len(self._wires(r)), default=None)
+            if most and self.does.get(most) and not self._covers(most) and not self.what_it_is(most):  # two lamps on a chip with eighty wires are not what a board is for
+                said, chips = self._between(name, most), []
             for r in chips[:2]:
-                does = self.does.get(r)
-                said.append(f"{name(r)}: {does or self.what_it_is(r)}.")
+                does = self.does.get(r) if self._covers(r) else None
+                said.append(f"{name(r)}: {does or self.what_it_is(r) or self.does[r]}.")
         way = self.way()
         starts = [s for s in way if not s["after"] and s["by"]]
         if starts:

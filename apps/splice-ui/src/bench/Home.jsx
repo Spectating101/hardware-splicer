@@ -185,7 +185,7 @@ export function WhoWorks({ agents, worker, onWorker, onAgents, busy }) {
   if (!agents.length) return null; const change = agents.length > 1 && !open && <button type="button" className="bd-link" disabled={busy} onClick={() => setOpen(true)}>Change</button>;
   const claude = open && agents.some((a) => a.id === "claude-code" && !a.ready) && <OwnClaude onSet={onAgents} />;
   if (open) return <div className="dk-choose"><label className="dk-who"><span>Who works on it</span><select ref={field} value={worker?.id ?? ""} disabled={busy} onChange={(e) => { onWorker(e.target.value); setOpen(false); }}>{!worker && <option value="">Nobody is ready</option>}{agents.map((a) => <option key={a.id} value={a.id} disabled={!a.ready}>{a.say}{a.ready ? "" : `: ${a.why ?? "not ready"}`}</option>)}</select></label>{claude}</div>;
-  return <p className="dk-who">{worker ? <><strong>{worker.say}</strong> works on it.</> : `Nobody can work on it now. ${agents[0].why ?? ""} The project opens and waits.`} {change}</p>;
+  return <p className="dk-who">{worker ? <><strong>{worker.say}</strong> works on it.{worker.goes_to ? ` What you wrote here goes to it, on ${worker.goes_to}'s computers, when you begin.` : ""}</> : `Nobody can work on it now. ${agents[0].why ?? ""} The project opens and waits.`} {change}</p>;
 }
 
 /** Budget and who does the work. */
@@ -201,7 +201,7 @@ export function AskSettings({ draft, setDraft, designers, who, setWho, busy, liv
 }
 
 // a thing on somebody's table, in the words they would use
-const BROKEN = [{ say: "A printer that takes no paper", name: "", words: "It switches on and the head moves, but it does not take the paper any more." }, { say: "A router that stays dark", name: "", words: "The router does not light up any more when I plug it in." },
+const BROKEN = [{ say: "A printer that takes no paper", name: "", kind: "inkjet printer", said: { paper_feed: "dead", carriage_axis: "works" }, words: "It switches on and the head moves, but it does not take the paper any more." }, { say: "A router that stays dark", name: "", words: "The router does not light up any more when I plug it in." },
   { say: "A phone that does not charge", name: "", words: "The phone does not charge any more. It still works until the battery is empty." }];
 
 /** The other way in: a thing one has that does not work, or that one wants to understand. */
@@ -210,7 +210,7 @@ function Mend({ live, repairs, onRepair, onOpenRepair, onTake }) {
     <button type="button" className="bd-begin-field" disabled={!live} onClick={() => onRepair()}>Add photographs from any side, and say what it does not do</button>
     {onTake && <PickFile onTake={onTake}>Open a circuit board file</PickFile>}
     <div className="bd-try" role="group" aria-label="Start from something that does not work"><span>Or start from</span>
-      {BROKEN.map((x) => <button key={x.say} type="button" disabled={!live} onClick={() => onRepair({ want: "repair", name: x.name, words: x.words })}>{x.say}</button>)}</div>
+      {BROKEN.map((x) => <button key={x.say} type="button" disabled={!live} onClick={() => onRepair({ want: "repair", ...x })}>{x.say}</button>)}</div>
     {repairs?.length > 0 && <ul className="bd-mended" aria-label="On your table">{repairs.slice(0, 4).map((r) => <li key={r.id}><button type="button" onClick={() => onOpenRepair(r.id)}>{r.first ? <img src={repairPicture(r.id, r.first, { side: 120 })} alt="" /> : <Icon name={r.board ? "board" : "mend"} size={18} />}<span>{nameOf(r)}<small>{r.going ? "Being looked at" : ago(r.changed_at)}</small></span></button></li>)}</ul>}</section>;
 }
 

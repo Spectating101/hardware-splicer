@@ -205,6 +205,38 @@ def bodies(job: Path) -> list[dict[str, Any]]:
     return out
 
 
+def dropped(record: dict[str, Any], bom: Any) -> list[dict[str, str]]:
+    """What the person took out of a device and the design has no part from: [{device, module, name}]. Read from the fields of the parts list only, and only where every line of it says where it comes
+    from. On 26 Dec 2026 a page went on calling a printer's paper feed "used", with a need still open, in a fan that had nothing of the printer in it."""
+    lines = [q for q in bom or [] if isinstance(q, dict)]
+    if not lines or not all(q.get("origin") for q in lines):
+        return []
+    named = {str(q[k]).removeprefix("donor:").strip().lower() for q in lines for k in ("owned", "source", "donor", "thing") if q.get(k)}
+    held = {str(x) for j in record["joins"] for x in (j.get("need"),) if x}
+    out = []
+    for d in record["devices"]:
+        if {str(d.get(k) or "").strip().lower() for k in ("id", "name", "map")} & named - {""} or d.get("row"):
+            continue
+        rows = [*(d.get("modules") or []), *({"module": t.get("module"), "state": "used", "name": t["name"]} for t in record["taken"] if t.get("device") in (d["name"], d.get("id") or d["name"]))]
+        out += [{"device": d["name"], "module": str(x["module"]), "name": str(x.get("name") or "")} for x in rows
+                if x.get("module") and x.get("state") == "used" and not x.get("line") and not any(h.startswith(f"{d['name']}/{x['module']}/") for h in held)]
+    return list({(x["device"], x["module"]): x for x in out}.values())
+
+
+def as_designed(record: dict[str, Any], bom: Any) -> dict[str, Any]:
+    """The record without what the design leaves out: that asks for nothing any more."""
+    gone = {(x["device"], x["module"]) for x in dropped(record, bom)}
+    if not gone:
+        return record
+    names = {x for x, _ in gone}
+    return {**record, "taken": [t for t in record["taken"] if not any((d["name"], t.get("module")) in gone and t.get("device") in (d["name"], d.get("id") or d["name"]) for d in record["devices"])],
+            "devices": [{**d, "modules": rest, **({} if any(x.get("state") for x in rest) else {"aside": True})} if d["name"] in names else d
+                        for d in record["devices"] for rest in [[x for x in d.get("modules") or [] if (d["name"], x.get("module")) not in gone]]]}
+
+
 def shown(job: Path) -> dict[str, Any]:
     """The record with what the design itself says of its bodies, as the page reads it."""
-    return {**load(job), "drawn": drawn(job), "bodies": bodies(job)}
+    from . import design_papers
+
+    record = load(job)
+    return {**record, "drawn": drawn(job), "bodies": bodies(job), "dropped": dropped(record, design_papers.machine(job).get("bom"))}

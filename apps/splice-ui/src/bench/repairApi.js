@@ -79,8 +79,8 @@ export const isPicture = (file) => /^image\//.test(file.type) || /\.(jpe?g|png|w
 export const openFile = (file, title = "") => ask("/open", { method: "POST", headers: { "content-type": file.type || "application/octet-stream", "x-file-name": encodeURIComponent(file.name), "x-title": encodeURIComponent(title) }, body: file });
 
 /** The start of a repair: the record, then every picture and file. What could not be taken is told and does not stop the rest. Nobody is given anything by it: that is asked on its page. */
-export async function begin({ want, words, name, kind, files }, onStep = () => {}) {
-  const made = await newRepair({ want, words, name, kind });
+export async function begin({ want, words, name, kind, said, files }, onStep = () => {}) {
+  const made = await newRepair({ want, words, name, kind, ...(said ? { said } : {}) });
   const failed = [];
   for (const [i, f] of files.entries()) {
     onStep(`Takes in ${i + 1} of ${files.length}`);

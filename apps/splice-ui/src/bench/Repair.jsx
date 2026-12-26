@@ -46,7 +46,8 @@ export function RepairStart({ seed, onStarted }) {
   const [words, setWords] = useState(seed?.words ?? "");
   const [name, setName] = useState(seed?.name ?? "");
   const [files, setFiles] = useState([]);
-  const kind = seed?.kind && name === seed.name ? seed.kind : "";
+  const said = seed?.said && words === seed.words ? seed.said : null; // chosen with the trouble one began from; other words are read anew
+  const kind = seed?.kind && (name === seed.name || said) ? seed.kind : "";
   const [doing, setDoing] = useState("");
   const [error, setError] = useState("");
   const [over, setOver] = useState(false);
@@ -56,7 +57,7 @@ export function RepairStart({ seed, onStarted }) {
     if (doing) return;
     setError(""); setDoing("Begins");
     try {
-      const got = await begin({ want, words, name, kind, files }, setDoing);
+      const got = await begin({ want, words, name, kind, said: want === "repair" ? said : null, files }, setDoing);
       onStarted(got.id, got.failed);
     } catch (err) { setError(err.message); setDoing(""); }
   }
@@ -390,7 +391,7 @@ function Search({ repair, busy, doing, lookers, act }) {
   if (find.end === "nothing") return <section className="rp-end" data-testid="what-is-wrong"><h2>What is wrong with it?</h2>
     {repair.strange?.some((x) => x.on) ? <><p>{find.says}</p>{let_("Work out what can be behind it", fresh, true)}</>
       : <p>HS did not find in your words what does not work. Say it below, part by part, or what it does that it should not.</p>}</section>;
-  if (find.next) return <><p className="rp-state">{find.says}{find.two ? " One fault alone does not explain it, so HS thinks of two." : ""}</p><Step step={find.next} id={id} inside={repair.inside} busy={busy} onAnswer={answer} />{!asked && !find.next.gate && let_("Work out what usually goes wrong here", fresh)}</>;
+  if (find.next) return <>{repair.remembered && <p className="bd-quiet" data-testid="remembered">Worked out before for {repair.remembered.same ? "this model" : "another one"}{repair.remembered.model ? ` (${repair.remembered.model}` : " ("}, {repair.remembered.by}, {repair.remembered.on}). {repair.remembered.same ? "Nobody has tried it on one." : "Yours may be built differently."}</p>}<p className="rp-state">{find.says}{find.two ? " One fault alone does not explain it, so HS thinks of two." : ""}</p><Step step={find.next} id={id} inside={repair.inside} busy={busy} onAnswer={answer} />{!asked && !find.next.gate && let_("Work out what usually goes wrong here", fresh)}</>;
   if (find.end === "mended") return <section className="rp-end is-good"><h2>It works again</h2>{find.fault && <p>At fault was this: {find.fault.what}.</p>}</section>;
   if (!asked && ["one of", "left", "cannot tell"].includes(find.end)) return <section className="rp-end" data-testid="work-it-out"><h2>Next: what to look at first</h2>
     <p>{find.left.length ? `From what you said it can lie in ${find.left.length} place${find.left.length === 1 ? "" : "s"}, and more HS does not know yet. ` : ""}What usually goes wrong with such a thing, and how to tell it apart at your table, has to be worked out for this one.</p>
@@ -412,9 +413,16 @@ function Onward({ thing, onBuild }) {
     <button type="button" className="wb-btn" onClick={() => onBuild({ goal: "", have: [have] })}>Build something out of it</button></section>;
 }
 
+/** What HS takes the thing for can be wrong: another kind is one press away. */
+function OtherKind({ kinds, kind, busy, onKind }) {
+  const [open, setOpen] = useState(false);
+  if (!open) return <button type="button" className="bd-link" disabled={busy} onClick={() => setOpen(true)}>It is something else</button>;
+  return <select aria-label="What it is" autoFocus disabled={busy} value={kind ?? ""} onChange={(e) => { setOpen(false); onKind(e.target.value); }}>{!kind && <option value="">Choose what it is</option>}{kinds.map((k) => <option key={k.kind} value={k.kind}>{k.say}</option>)}</select>;
+}
+
 export function RepairPage({ id, told, onGone, onNew, onBuild, onSeen, onMissing }) {
   const [repair, setRepair] = useState(null);
-  const [lookers, setLookers] = useState(null); const [shaper, setShaper] = useState(null);
+  const [lookers, setLookers] = useState(null); const [shaper, setShaper] = useState(null); const [kinds, setKinds] = useState([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [chosen, setChosen] = useState(null);
@@ -427,7 +435,7 @@ export function RepairPage({ id, told, onGone, onNew, onBuild, onSeen, onMissing
   useEffect(() => {
     const ctrl = new AbortController();
     setRepair(null); setChosen(null); setSure(false); load(ctrl.signal);
-    listRepairs(ctrl.signal).then((got) => { setLookers(got.lookers); setShaper(got.shaper ?? null); }).catch(() => setLookers((l) => l ?? [])); // the page works without an agent
+    listRepairs(ctrl.signal).then((got) => { setLookers(got.lookers); setShaper(got.shaper ?? null); setKinds(got.kinds ?? []); }).catch(() => setLookers((l) => l ?? [])); // the page works without an agent
     return () => ctrl.abort();
   }, [load]);
   const going = Boolean(repair?.going);
@@ -454,6 +462,8 @@ export function RepairPage({ id, told, onGone, onNew, onBuild, onSeen, onMissing
   const name = known.name || (known.say ? cap(known.say.replace(/^an? /i, "")) : "Your thing");
   const beside = repair.board && <BoardSide boards={boards} busy={busy} check={(file, signal) => checkBoard(id, file, signal)} page={(file) => boardsOf(id).page(file)} onBroken={() => act(() => changeWords(id, { want: "repair" }))} />;
   const remove = sure ? <><span>{repair.pictures.length ? "With its photographs, for good?" : "For good?"}</span><button type="button" className="wb-btn rp-danger" onClick={() => act(async () => { await dropRepair(id); onGone(); })}>Delete it</button><button type="button" className="wb-btn" onClick={() => setSure(false)}>Keep it</button></> : <button type="button" className="bd-link" onClick={() => setSure(true)}>{repair.pictures.length ? "Delete this and its photographs" : "Delete this"}</button>;
+  const unread = !repair.board && !repair.map && !look && repair.never.length > 0 && <p className="rp-unread" role="note">HS does not know this kind of thing from the inside. <strong>{repair.never[0].rule}</strong> {repair.never[0].say.split(". ")[0]}.</p>;
+  const other = !repair.board && kinds.length > 0 && known.say && <OtherKind kinds={kinds} kind={known.kind} busy={busy || going} onKind={(kind) => act(() => changeWords(id, { kind }))} />;
   const doubt = known.doubt && <p className="rp-doubt">{known.doubt} <button type="button" className="bd-link" disabled={busy} onClick={() => act(() => changeWords(id, { kind: look.thing.kind }))}>Take what the photographs show</button></p>;
   const news = <>
     {told?.length > 0 && <p className="bd-error" role="alert">{told.join(" ")}</p>}
@@ -488,10 +498,10 @@ export function RepairPage({ id, told, onGone, onNew, onBuild, onSeen, onMissing
         dock={tables.length > 0 && { tabs: tables.map(([k, name, n]) => [k, name, n]), at: open[0], onPick: setDock, body: <div className="rp-dock">{open[3]}</div> }}
         side={<><h2 className="ide-head">{repair.want === "repair" || !look ? "What to do" : "What it is"}</h2><div className="bd-side-body rp-next">
           {boards.sheet}{beside}{part && <PartSheet repair={repair} part={part} onPick={setChosen} />}
-          {news}
+          {unread}{news}
           {find && !first && <Search repair={repair} busy={busy || going} doing={doing} lookers={lookers} act={act} />}
           <Onward thing={going ? null : repair.onward} onBuild={onBuild} />
-          <div className="rp-told">{(look?.thing?.say || known.say) && <p>{look?.thing?.say || `${cap(known.say)}.`}</p>}{doubt}{known.note && <p className="rp-doubt">{known.note}</p>}{repair.words && <blockquote>{repair.words}</blockquote>}</div>
+          <div className="rp-told">{(look?.thing?.say || known.say) && <p>{look?.thing?.say || `${cap(known.say)}.`} {other}</p>}{doubt}{known.note && <p className="rp-doubt">{known.note}</p>}{repair.words && <blockquote>{repair.words}</blockquote>}</div>
           <Closer repair={repair} busy={busy || going} onAdd={add} />{again}<div className="rp-tools">{remove}</div></div></>} /></>;
   }
   const board = boards.stage && <div className="rp-board">{boards.stage}</div>;
@@ -499,7 +509,7 @@ export function RepairPage({ id, told, onGone, onNew, onBuild, onSeen, onMissing
     {repair.circuits?.length > 0 && <Circuits rows={repair.circuits} />}<div className="rp-tools">{remove}</div></div>;
   return (
     <div className="bd-page rp rp-page" data-testid="repair" data-want={repair.want}>
-      <header className="rp-head"><div><h1>{name}</h1><p>{look?.thing?.say || (known.say && `${cap(known.say)}.`)}</p>{doubt}{known.note && <p className="rp-doubt">{known.note}</p>}{repair.words && <blockquote>{repair.words}</blockquote>}</div></header>
+      <header className="rp-head"><div><h1>{name}</h1><p>{look?.thing?.say || (known.say && `${cap(known.say)}.`)} {other}</p>{unread}{doubt}{known.note && <p className="rp-doubt">{known.note}</p>}{repair.words && <blockquote>{repair.words}</blockquote>}</div></header>
       {news}
       <div className="rp-cols">
         <div className="rp-main">

@@ -406,3 +406,18 @@ def test_the_drawing_of_an_example_is_asked_for_anew_when_its_board_changed(tmp_
     app.include_router(create_bench_router())
     got = TestClient(app).get("/v1/bench/circuits/board/catsink-usbc-pd/model", params={"path": "catsink-usbc-pd.kicad_pcb"})
     assert got.status_code == 200 and got.headers["cache-control"] == "no-cache"
+
+
+def test_two_lamps_are_not_what_a_board_is_for():
+    """A card between a computer's slot and a socket was told as "Lights D2 and D1", and its socket with 25 wires as "A hole for a screw" (27 Dec 2026)."""
+    part = lambda value, name, about="", words="": {"value": value, "lib": "x", "part": name, "description": about, "footprint": f"x:{name}", "fields": {}, "not_fitted": False, "pins": [], "words": words}  # noqa: E731
+    comps = {"U9": part("4003APG120", "PGA120"), "BUS1": part("BUSPC", "BUS_PC", "8-bit ISA-PC bus connector"), "P1": part("DB25", "DSUB-25_Female_MountingHolesOffset11.32mm", "25-pin female D-SUB connector, script generated (kicad)"),
+             "D1": part("LED", "LED_D5.0mm", "Light emitting diode"), "R4": part("330", "R_Axial"), "H1": part("MountingHole", "MountingHole_3.2mm_M3")}
+    end = lambda ref, pin, function="": {"ref": ref, "pin": str(pin), "function": function, "type": "passive"}  # noqa: E731
+    nets = {f"A{i}": [end("U9", i), end("BUS1", i)] for i in range(20)} | {f"D{i}": [end("U9", 30 + i), end("P1", i)] for i in range(18)}
+    nets |= {"LAMP": [end("U9", 60, "DOUT"), end("D1", 2, "A")], "FOOT": [end("D1", 1, "K"), end("R4", 1)], "GND": [end("R4", 2), end("U9", 61, "GND"), end("BUS1", 40, "GND")]}
+    got = ce.explain({"components": comps, "nets": nets})
+    about = " ".join(got["about"])
+    assert "BUS1 (8-bit ISA-PC bus connector) and P1 (25-pin female D-SUB connector)" in about and "U9 (4003APG120)" in about and "do not say" in about and "Lights" not in about
+    kinds = {p["ref"]: p["kind"] for p in got["parts"]}
+    assert kinds["P1"] == "plug" and kinds["H1"] == "hole"

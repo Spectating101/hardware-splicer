@@ -6,7 +6,7 @@ import { NewProject } from "./NewProject.jsx";
 const MAP = { id: "phone", name: "Phone", modules: [{ id: "main_board", name: "Main board: all of it", function: "A small computer", needs: [], gives: ["computer"], alone: "yes" }, { id: "battery", name: "Battery", function: "Power", needs: [], gives: [], alone: "no" }], splices: [], hazards: [] };
 const piece = { name: "Step-down converter, 4 V, 3 A", figures: { v: [3.7, 4.4], a: 3 }, says: "Not chosen yet." };
 const need = (sources) => ({ needs: [{ key: "my phone/main_board/0", device: "my phone", module: "main_board", part: "Main board", what: "power", by: "battery contacts", say: "About 4 V.", sources }], without: [], joins: [], unsaid: [] });
-const AGENTS = [{ id: "ann", say: "Ann", ready: true, why: null }, { id: "bob", say: "Bob", ready: true, why: null }, { id: "cy", say: "Cy", ready: false, why: "not signed in" }];
+const AGENTS = [{ id: "ann", say: "Ann", ready: true, why: null, goes_to: "Example" }, { id: "bob", say: "Bob", ready: true, why: null }, { id: "cy", say: "Cy", ready: false, why: "not signed in" }];
 let sent;
 beforeEach(() => {
   sent = [];
@@ -80,7 +80,7 @@ describe("A new project on the project screen", () => {
   });
   it("names who will work on it before anything begins, lets one take another, and sends the one it named", async () => {
     const user = userEvent.setup(); render(<NewProject designers={[]} live seed={{ goal: "Run it without its battery", nonce: 9 }} onStarted={vi.fn()} />);
-    expect(await screen.findByText("Ann")).toBeInTheDocument(); expect(screen.getByText("Ann").closest("p")).toHaveTextContent("Ann works on it. Change"); await user.click(screen.getByRole("button", { name: "Change" }));
+    expect(await screen.findByText("Ann")).toBeInTheDocument(); expect(screen.getByText("Ann").closest("p")).toHaveTextContent("Ann works on it. What you wrote here goes to it, on Example's computers, when you begin. Change"); await user.click(screen.getByRole("button", { name: "Change" }));
     const list = screen.getByLabelText("Who works on it"); expect([...list.options].map((o) => [o.textContent, o.disabled])).toEqual([["Ann", false], ["Bob", false], ["Cy: not signed in", true]]); await user.selectOptions(list, "bob"); expect(screen.getByText("Bob").closest("p")).toHaveTextContent("Bob works on it.");
     await user.click(screen.getByRole("button", { name: "Begin" })); expect(sent.find(([at]) => at === "/v1/builds")[1]).toMatchObject({ work: "session", who: "bob" });
     cleanup(); render(<NewProject designers={[]} live seed={{ goal: "", nonce: 10 }} onStarted={vi.fn()} />); expect(screen.getByRole("button", { name: "Begin" })).toBeDisabled(); expect(screen.getByText("Say first what it should do.")).toBeInTheDocument(); // a button that does nothing says why

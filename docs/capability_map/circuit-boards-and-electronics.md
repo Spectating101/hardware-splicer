@@ -5,7 +5,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
-| `circuit_explain` | 1753 | 2 | product | TMRC | What each component of a circuit is there for, and how the current and the signals run, worked out from the connections alone. Input is a parsed KiCad netlist (``kicad_design_review.parse_netlist``) a... |
+| `circuit_explain` | 1777 | 2 | product | TMRC | What each component of a circuit is there for, and how the current and the signals run, worked out from the connections alone. Input is a parsed KiCad netlist (``kicad_design_review.parse_netlist``) a... |
 | `part_models` | 1514 | 2 | product | TMRC | Believable solids of the parts machines are built from: motors, pumps, switches, boards, fans, extrusion, tanks and the rest. python -m hardware_splicer.part_models list python -m hardware_splicer.par... |
 | `project_candidates` | 1453 | 7 | product | TMRC | Candidate proposals: apply KiCad edits to a retained revision and open review. A candidate is a proposal. The service never writes a revision, pin, thread, or review decision. Authority is never impli... |
 | `kicad_diff` | 1403 | 8 | product | TMRC | Pure structural diff for KiCad schematic and PCB s-expression files. Read on a board: footprints, straight and curved tracks, vias, zones, free text, text boxes and drawn shapes. Read on a schematic: ... |
