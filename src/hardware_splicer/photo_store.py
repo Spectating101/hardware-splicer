@@ -12,6 +12,7 @@ import os
 import re
 import secrets
 import shutil
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -103,9 +104,13 @@ def every() -> list[dict[str, Any]]:
 
 
 def drop(repair: str) -> None:
-    """The repair with everything in it, pictures first. There is no copy."""
+    """The repair with everything in it. There is no copy. Its folder first gets another name: work that is still going finds nothing under the old one, and cannot put anything back."""
     with _lock(repair):
-        shutil.rmtree(folder(repair))
+        away = root() / f".gone-{repair}-{secrets.token_hex(3)}"
+        folder(repair).rename(away)
+    shutil.rmtree(away, ignore_errors=True)
+    if away.exists():  # something was written into it at that very moment
+        shutil.rmtree(away)
 
 
 # ---------------------------------------------------------------------------------------------------------------- pictures
@@ -161,9 +166,39 @@ def drop_picture(repair: str, n: int) -> None:
             raise FileNotFoundError(str(n))
         record["pictures"] = [p for p in record["pictures"] if p["n"] != n]
         (folder(repair) / "pictures" / f"{n}.jpg").unlink(missing_ok=True)
+        for at in folder(repair).glob(f".job-{int(n)}-*"):  # the copy a job was given
+            shutil.rmtree(at, ignore_errors=True)
         if (record.get("shape") or {}).get("picture") == n:  # the shape has the photograph on it
             record["shape"] = None
             (folder(repair) / "made" / "shape.glb").unlink(missing_ok=True)
+
+
+TAKEN = "You took the photograph away, so no shape is made of it."
+
+
+def holds(repair: str, rows: list[dict[str, Any]]) -> bool:
+    """Whether these very pictures are still there. A number says it not: the next picture may get the number of one that went."""
+    try:
+        there = load(repair)["pictures"]
+    except (OSError, ValueError):
+        return False
+    return all(row in there for row in rows)
+
+
+@contextlib.contextmanager
+def job_folder(repair: str, n: int) -> Iterator[Path]:
+    """A place for the copy of picture ``n`` that a job is given: inside the thing's own folder, so that it goes with the picture, and with the thing."""
+    with tempfile.TemporaryDirectory(dir=folder(repair), prefix=f".job-{int(n)}-", ignore_cleanup_errors=True) as at:
+        yield Path(at)
+
+
+def keep_shape(repair: str, row: dict[str, Any], glb: bytes, told: dict[str, Any]) -> None:
+    """The shape made of the picture ``row``, unless that picture was taken away meanwhile."""
+    with change(repair) as record:
+        if row not in record["pictures"]:
+            raise Refused(TAKEN)
+        _write(_private(folder(repair) / "made") / "shape.glb", glb)
+        record["shape"] = {**told, "picture": row["n"], "at": time.time(), "longest_mm": None}
 
 
 def picture(repair: str, n: int) -> Path:
@@ -270,6 +305,59 @@ def stop(repair: str) -> None:
         row[1]()
 
 
+def _me() -> str:
+    """This process, so that another one, or a later one, can tell whether it still runs: its number, and when it began."""
+    return f"{os.getpid()} {_since(os.getpid())}"
+
+
+def _since(pid: int) -> str:
+    try:
+        return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[19]
+    except (OSError, IndexError):
+        return ""
+
+
+def _runs(who: str) -> bool:
+    pid, _, since = str(who or "").partition(" ")
+    if not pid.isdigit():
+        return False
+    try:
+        os.kill(int(pid), 0)
+    except ProcessLookupError:
+        return False
+    except OSError:
+        pass
+    return _since(int(pid)) == since
+
+
+ENDED = "HS was ended in the middle of it. Begin it again."
+
+
+def broken_off() -> list[tuple[str, dict[str, Any]]]:
+    """What an HS that was ended in the middle of its work left behind is put right: the record says so, and the copies its jobs were given go. [(repair, the job that nobody has given back yet)]."""
+    for at in root().glob(".gone-*") if root().is_dir() else []:
+        shutil.rmtree(at, ignore_errors=True)
+    out = []
+    for r in every():
+        work = r.get("work") or {}
+        if going(r["id"]) or not work.get("since") and not work.get("job") or work.get("since") and _runs(work.get("by")):
+            continue
+        with contextlib.suppress(FileNotFoundError), change(r["id"]) as record:
+            if work.get("since"):
+                record["work"] = {"since": None, "does": None, "failed": ENDED, **({"job": work["job"]} if work.get("job") else {})}
+            for at in folder(r["id"]).glob(".job-*"):
+                shutil.rmtree(at, ignore_errors=True)
+            if work.get("job"):
+                out.append((r["id"], work["job"]))
+    return out
+
+
+def note_job(repair: str, job: dict[str, Any] | None) -> None:
+    """Which job on somebody else's machine works on it, written down before it is needed; None once that is given back."""
+    with contextlib.suppress(FileNotFoundError), change(repair) as record:
+        record["work"] = {k: v for k, v in {**(record.get("work") or {}), "job": job}.items() if v is not None or k != "job"}
+
+
 def begin(repair: str, work: Callable[[Callable[[str], None], Callable[[], bool]], None], who: str | None = None) -> None:
     """Run ``work(doing, stopped)`` beside the page. ``who`` does it, where that is not the agent. What it is at, and why it ended, stands in the record under "work"."""
     key, over = f"{root()}/{repair}", threading.Event()
@@ -280,7 +368,8 @@ def begin(repair: str, work: Callable[[Callable[[str], None], Callable[[], bool]
 
     def doing(what: str) -> None:
         with contextlib.suppress(FileNotFoundError), change(repair) as record:
-            record["work"] = {"since": (record.get("work") or {}).get("since") or time.time(), "does": what, "failed": None, "who": who}
+            was = record.get("work") or {}
+            record["work"] = {**was, "since": was.get("since") or time.time(), "does": what, "failed": None, "who": who}
 
     def run() -> None:
         failed = None
@@ -302,5 +391,5 @@ def begin(repair: str, work: Callable[[Callable[[str], None], Callable[[], bool]
                 _GOING.pop(key, None)
 
     with change(repair) as record:
-        record["work"] = {"since": time.time(), "does": "begins", "failed": None, "who": who}
+        record["work"] = {"since": time.time(), "does": "begins", "failed": None, "who": who, "by": _me()}
     threading.Thread(target=run, daemon=True, name="hs-repair").start()
