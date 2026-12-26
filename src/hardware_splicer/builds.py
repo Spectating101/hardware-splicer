@@ -1335,7 +1335,10 @@ OUTLINED = ".outlined-2.png"  # the number goes up when the drawing's rules chan
 
 def outlined(job: Path, rel: str) -> Path:
     """The model as an outlined drawing for a card, by the rules of the 3D view (``line_drawing``). Seconds, once for each model; no other program is needed."""
-    from . import line_drawing, photo_match
+    try:
+        from . import line_drawing, photo_match
+    except ImportError as exc:
+        raise BuildError("HS cannot draw this model: numpy is not installed.") from exc
 
     source = file_path(job, rel)
 

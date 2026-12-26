@@ -18,7 +18,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-from . import before_buying, buy_reader, claude_designer, engineering_toolbelt, own_fault, photo_match
+from . import before_buying, buy_reader, claude_designer, engineering_toolbelt, own_fault
 from .design_papers import Papers, _json
 
 SCHEMA = "hs.buy_check.v1"
@@ -64,6 +64,10 @@ def _ask(room: Path, prompt: str, what: str, took: dict[str, Any], timeout_s: in
 def _beside(p: Papers, rows: list[dict[str, Any]], model: str | None, home: Path, took: dict[str, Any], does: Callable[[str], None]) -> tuple[list[dict[str, Any]], str]:
     """(each part of the model beside its shop's photograph, why there is none). Whatever goes wrong here, the rest of the check goes on."""
     shutil.rmtree(home / PHOTOS, ignore_errors=True)
+    try:
+        from . import photo_match  # it needs numpy, which HS does without elsewhere
+    except ImportError:
+        return [], "numpy is not installed for Hardware Splicer, and without it HS cannot draw the model beside a photograph."
     source = next((m for m in p.models if m.name == model), None)
     if source is None:
         return [], "There is no STEP model HS could draw."

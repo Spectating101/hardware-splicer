@@ -1,6 +1,7 @@
 """A model as an outlined drawing: what is in front hides what is behind, every body has its line, and a small picture gets finer ones."""
-import numpy as np
 import pytest
+
+np = pytest.importorskip("numpy")
 
 from hardware_splicer import builds, line_drawing as ld, photo_match as pm
 

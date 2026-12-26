@@ -2,8 +2,9 @@
 import json
 import struct
 
-import numpy as np
 import pytest
+
+np = pytest.importorskip("numpy")
 from PIL import Image
 
 from hardware_splicer import agent_job_cli, agent_job_mcp, photo_match as pm

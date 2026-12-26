@@ -4,7 +4,6 @@ import re
 import threading
 import time
 
-import numpy as np
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -244,8 +243,7 @@ def test_the_words_of_a_search_link(link, words):
 @pytest.fixture
 def photos(desk, monkeypatch, tmp_path):
     """The same design with a 3D model of two bodies, and a Claude that is asked twice: which picture, then the whole."""
-    from PIL import Image
-
+    np = pytest.importorskip("numpy")
     from hardware_splicer import photo_match as pm
 
     (desk.home / "model.step").write_text("a model")
