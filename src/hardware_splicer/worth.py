@@ -352,6 +352,13 @@ def _cost_basis(c: dict[str, Any]) -> str:
     return ESTIMATE if ESTIMATE in kinds and c["estimated_ntd"] > 0.2 * max(1, _mid(c["parts"])) else TOLD if TOLD in kinds else SEEN
 
 
+HALF = "the finished ones that were found do only a part of it"
+
+
+def _half(price: dict[str, Any]) -> str:
+    return f", but one that does a part of it from {ntd(min(r['door_ntd'] for r in price['part']))} at the door: whether that is enough, you decide" if price["part"] else ""
+
+
 def _upper(text: str) -> str:
     return text[:1].upper() + text[1:]
 
@@ -366,7 +373,7 @@ def _to_sell(c: dict[str, Any], price: dict[str, Any], want: dict[str, Any], one
         return "no", "Even at the best price too little is left." if ten["ntd"][1] > 0 else "It costs more to make than it fetches."
     if ten["pays"] == "yes" and want["level"] == "market" and price["seen_sold"]:
         return "yes", "Finished ones sold at a price that covers parts, delivery and hours, and several people wanted one."
-    lacks = [w for w in ("no finished one was found" if price["ntd"] is None else "only asking prices were found" if price["at_most"] else "", {"none": "no sign that anybody wants one", "not_looked": "nobody has looked who wants one", "near": "signs only for things like it", "some": "too few who want one"}.get(want["level"], ""),
+    lacks = [w for w in ((HALF if price["part"] else "no finished one was found") if price["ntd"] is None else "only asking prices were found" if price["at_most"] else "", {"none": "no sign that anybody wants one", "not_looked": "nobody has looked who wants one", "near": "signs only for things like it", "some": "too few who want one"}.get(want["level"], ""),
                          "" if ten["an_hour"] or price["ntd"] is None else "nobody has said how long it takes") if w]
     return "open", _upper("; ".join(lacks) or "the figures reach from too little to enough") + "."
 
@@ -390,7 +397,7 @@ def _next(c: dict[str, Any], price: dict[str, Any], want: dict[str, Any], hrs: d
     if any(s["open"] for s in want["offers"]) and not want["customer"]:
         return "Whether the one who asks still waits: open his page, and get his yes and a deposit before you buy a part."
     if price["at_most"]:
-        return "What somebody really paid for one: a listing that shows sales. So far there are only asking prices." if price["ntd"] else "What anybody would pay: no finished one was found, so ask three people who need it for a figure."
+        return "What somebody really paid for one: a listing that shows sales. So far there are only asking prices." if price["ntd"] else f"What anybody would pay: {HALF if price['part'] else 'no finished one was found'}, so ask three people who need it for a figure."
     if want["level"] != "market":
         return "Whether anybody else wants one: requests or sales on a second page."
     if fee["share"] is None:
@@ -438,7 +445,7 @@ def _made(said: dict[str, Any], c: dict[str, Any], price: dict[str, Any], want: 
             for_each = f", {ntd([saves / h for h in reversed(hrs['first'])])} for each hour of work" if hrs["first"] and hrs["first"][0] > 0 else ", for work whose hours nobody has said"
             return _verdict("build_for_yourself", f"It saves {ntd(saves)} against a finished one{for_each}. {also}".strip(), [ready, *makes], next_, sell)
     if not buy and searched and c["one"] and not c["at_least"]:
-        return _verdict("build_for_yourself", f"If you need it: no finished one that does all of it was found. {also}".strip(), makes + ([_why("What does part of it, from", f"What does part of it costs from {ntd(min(r['door_ntd'] for r in price['part']))} at the door", [min(r['door_ntd'] for r in price['part'])] * 2, worst(r["basis"] for r in price["part"]), price["part"])] if price["part"] else []), next_, sell)
+        return _verdict("build_for_yourself", f"If you need all of it: no finished one that does all of it was found{_half(price)}. {also}".strip(), makes + ([_why("What does part of it, from", f"What does part of it costs from {ntd(min(r['door_ntd'] for r in price['part']))} at the door", [min(r['door_ntd'] for r in price['part'])] * 2, worst(r["basis"] for r in price["part"]), price["part"])] if price["part"] else []), next_, sell)
     says = ("The cost can still grow past what a finished one costs." if buy and c["one"] else "What a finished one costs is known, what making one costs is not." if buy else "What making one costs is known, what a finished one costs is not." if c["one"]
             else "Neither what making one costs nor what a finished one costs is known.")
     return _verdict("not_known", says, ([_why("A finished one, at the door", f"A finished one costs {ntd(buy['door_ntd'])} at the door", [buy["door_ntd"]] * 2, buy["basis"], [buy])] if buy else []) + makes, next_, sell)

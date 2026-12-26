@@ -338,6 +338,31 @@ def test_the_first_turn_of_a_new_project_is_one_question_and_the_person_says_go_
     assert "first answer" not in heard[2]
 
 
+def test_what_was_found_finished_is_not_forgotten_when_the_parts_list_is_written_anew(project, monkeypatch):
+    from hardware_splicer import not_finished, price_evidence, work_api, work_judge
+
+    monkeypatch.setattr(work_judge, "look", lambda s: None)
+    monkeypatch.setattr(price_evidence, "look_kept", lambda url, get, cache: price_evidence._record(url, "product", name="A fan with a thermostat", ntd=[315.0, 315.0], delivery_ntd=50.0))
+    work_agents.add(Fake("ann"))
+    state = builds.start({"goal": "A small fan that comes on when it is warm", "work": "session"})
+    s = work_session.of(state)
+    s.set_up(state)
+    s.say(state, """RUN: echo '{"buy_instead": {"answer": "buy", "why": "cheaper", "searched": ["fan"], "found": [{"item": "A fan with a thermostat", "source": "https://shop.example.com/fan", "unit_price_ntd": 315, "does": "all"}]}}' > design/machine.json""")
+    rests(s)
+    until(s, lambda: any("HS opened the 1 page named" in e["says"] for e in s.events))
+    s.say(state, """RUN: echo '{"name": "fan", "bom": [{"item": "a fan", "unit_price_ntd": 100, "origin": "new"}]}' > design/machine.json""")
+    rests(s)
+    for at in (s.desk, s.own / "seen"):  # the agent reads it again too
+        machine = json.loads((at / "design/machine.json").read_text())
+        assert machine["bom"] and machine["buy_instead"]["found"][0]["item"] == "A fan with a thermostat"
+    says = " ".join(p["says"] for p in not_finished.open_points(work_api.live(state)))
+    assert "nobody has looked whether a finished product does this" not in says and "it can be bought finished" in says
+    s.say(state, """RUN: echo '{"name": "fan", "bom": [{"item": "a fan"}], "buy_instead": {"answer": "build", "searched": ["other words"], "found": []}}' > design/machine.json""")
+    rests(s)
+    kept = json.loads((s.own / "seen/design/machine.json").read_text())["buy_instead"]
+    assert kept["answer"] == "build" and len(kept["found"]) == 1  # another opinion is the agent's to have; a page HS has opened stays
+
+
 def test_a_look_that_breaks_is_told_in_the_conversation(project, monkeypatch):
     from hardware_splicer import work_judge
 
