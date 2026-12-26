@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
-import { designBoardPreviewUrl, fetchDesignBoardFile, fetchDesignBoardPricing, fetchJobKitText, fetchSpine, fetchTour, jobKitUrl, renderUrl } from "./benchApi.js";
+import { designBoardPreviewUrl, fetchCircuits, fetchDesignBoardFile, fetchDesignBoardPricing, fetchJobKitText, fetchSpine, fetchTour, jobKitUrl, renderUrl } from "./benchApi.js";
+import { CircuitDock, CircuitSheet } from "./Circuit.jsx";
+import { chosenIn } from "./circuit.js";
 import { Frame, Standing, Ways } from "./Frame.jsx";
+import { useIde } from "./ide.jsx";
 import { HeldoutDeliveryView } from "./HeldoutDeliveryView.jsx";
 import { ProcessPane, splitVerdict } from "./JobsView.jsx";
 import { Markdown } from "./markdown.jsx";
@@ -93,6 +96,7 @@ function JobOverview({ job, onPanel }) {
 
 function JobPage({ record, panel, doc, onPanel, onTools, onRead }) {
   const { job, traces, error } = record;
+  const circuit = useCircuit("job", job?.name);
   const [way, setWay] = useState(null);
   const [which, setWhich] = useState(null);
   const [torn, setTorn] = useState([]); // drawings that cannot be opened
@@ -120,11 +124,29 @@ function JobPage({ record, panel, doc, onPanel, onTools, onRead }) {
     ["steps", "Build steps", <JobSteps job={job} />],
     ["tests", "Tests", <JobTests job={job} onTools={() => onTools("record")} />],
     ["files", "Files", <Files store={ofJob(job.name)} files={files} onRead={onRead} />],
-  ])];
-  return <Frame title={cap(job.title)} standing={<Standing as={standingOf(job)} />} look={look} panels={panels} panel={panel} onPanel={onPanel} onTools={tools} foot={FOOT} />;
+  ]), ...circuit.panels];
+  return <Frame title={cap(job.title)} standing={<Standing as={standingOf(job)} />} look={look} panels={panels} panel={panel} onPanel={onPanel} onTools={tools} foot={FOOT} under={circuit.under} sheet={circuit.sheet} />;
+}
+
+/** The circuit of an example: the table under its picture, and what is chosen in it beside it; on a narrow screen a page of its own. */
+function useCircuit(kind, name) {
+  const { wide } = useIde();
+  const [circuits, setCircuits] = useState([]); const [chosen, setChosen] = useState(null);
+  useEffect(() => {
+    setCircuits([]); setChosen(null); if (!name) return undefined;
+    const ctrl = new AbortController();
+    fetchCircuits(kind, name, ctrl.signal).then((c) => { if (!ctrl.signal.aborted) setCircuits(c?.circuits ?? []); }).catch(() => {}); // an engine from before this has none
+    return () => ctrl.abort();
+  }, [kind, name]);
+  if (!circuits.length) return { panels: [] };
+  const pick = (key) => setChosen((c) => (c === key ? null : key)); const at = chosenIn(circuits, chosen);
+  const sheet = at && <CircuitSheet key={chosen} at={at} onPick={setChosen} onClose={() => setChosen(null)} />;
+  const table = <CircuitDock circuits={circuits} chosen={chosen} onPick={pick} />;
+  return wide ? { panels: [], sheet, under: <section className="ide-dock ct-under" aria-label="Circuit"><h2 className="ide-head">Circuit</h2><div className="ide-dock-body" tabIndex={0}>{table}</div></section> } : { panels: [["circuit", "Circuit", <>{sheet}{table}</>]] };
 }
 
 function BoardPage({ board, panel, onPanel, onTools }) {
+  const circuit = useCircuit("board", board?.name);
   const [text, setText] = useState(null);
   const [prices, setPrices] = useState(null);
   useEffect(() => {
@@ -141,9 +163,9 @@ function BoardPage({ board, panel, onPanel, onTools }) {
       <dl className="bd-facts"><div><dt>Parts</dt><dd>{board.parts_count}</dd></div><div><dt>Connections</dt><dd>{board.nets_count}</dd></div>
         {board.size_mm && <div><dt>Size</dt><dd>{board.size_mm[0]} × {board.size_mm[1]} mm</dd></div>}</dl></>],
     ["parts", "Parts and cost", <BoardPrices prices={prices} />],
-    ["tests", "Tests", board.has_result ? text == null ? <p className="bd-quiet" role="status">Opening…</p> : <Markdown text={text} /> : <p>What was checked on this board was not written down.</p>],
+    ["tests", "Tests", board.has_result ? text == null ? <p className="bd-quiet" role="status">Opening…</p> : <Markdown text={text} /> : <p>What was checked on this board was not written down.</p>], ...circuit.panels,
   ];
-  return <Frame title={short} standing={<Standing as={{ tone: "unknown", label: "Example" }} />} panels={panels} panel={panel} onPanel={onPanel} onTools={() => onTools("list")} foot={FOOT}
+  return <Frame title={short} standing={<Standing as={{ tone: "unknown", label: "Example" }} />} panels={panels} panel={panel} onPanel={onPanel} onTools={() => onTools("list")} foot={FOOT} under={circuit.under} sheet={circuit.sheet}
     look={<><div className="bd-view is-paper">{board.has_preview ? <FittedPicture src={designBoardPreviewUrl(board.name)} alt={`${short}, drawn by KiCad`} /> : <div className="bd-nothing"><p>This board has no picture.</p></div>}</div>
       <div className="bd-view-bar"><p>Computer picture. Nothing has been built, and a part with no published shape shows as bare pads.</p></div></>} />;
 }
@@ -171,6 +193,7 @@ function ShownPage({ id, look, panel, onPanel, onTools }) {
   const [tour, setTour] = useState(null);
   const [way, setWay] = useState(look === "layers" ? "layers" : "tour");
   const arm = id === "robot-arm";
+  const circuit = useCircuit("example", id === "servo-board" ? id : null);
   useEffect(() => {
     const ctrl = new AbortController();
     fetchSpine(ctrl.signal).then(setSpine).catch(() => { if (!ctrl.signal.aborted) setSpine({ steps: [] }); });
@@ -186,9 +209,9 @@ function ShownPage({ id, look, panel, onPanel, onTools }) {
       {tour?.authored && <p className="bd-quiet">{tour.authored}</p>}
       {run?.not_checked?.length > 0 && <section><h3>Not checked</h3><ul>{run.not_checked.map((t) => <li key={t}>{t}</li>)}</ul></section>}</>],
     ["tests", "Tests", <ul className="bd-runs">{(spine?.steps ?? []).map((s) => <li key={s.key} data-result={s.run.outcome === "failed" ? "failed" : s.run.outcome === "clean" ? "passed" : "not tested"}>
-      <span>{s.title}</span><span className="bd-ruling">{STEP_SAYS[s.run.outcome] ?? s.run.outcome}</span>{s.run.line && <span className="bd-quiet">{fileCap(s.run.line)}</span>}</li>)}</ul>]];
+      <span>{s.title}</span><span className="bd-ruling">{STEP_SAYS[s.run.outcome] ?? s.run.outcome}</span>{s.run.line && <span className="bd-quiet">{fileCap(s.run.line)}</span>}</li>)}</ul>], ...circuit.panels];
   return <Frame wide title={arm ? "Desktop robot arm" : "Servo controller board"} standing={<Standing as={{ tone: "unknown", label: "Example" }} />} panels={panels} panel={panel} onPanel={onPanel}
-    onTools={() => onTools("list")} foot={FOOT} look={<><img className="bd-shown" src={renderUrl(arm ? "arm" : "board")} alt="" /><div className="bd-view is-stage">{arm ? <MachineView spine={spine} /> : way === "tour" ? <TourView spine={spine} /> : <BoardView spine={spine} />}</div>
+    onTools={() => onTools("list")} foot={FOOT} under={circuit.under} sheet={circuit.sheet} look={<><img className="bd-shown" src={renderUrl(arm ? "arm" : "board")} alt="" /><div className="bd-view is-stage">{arm ? <MachineView spine={spine} /> : way === "tour" ? <TourView spine={spine} /> : <BoardView spine={spine} />}</div>
       {!arm && <div className="bd-view-bar"><Ways ways={[["tour", "How it works"], ["layers", "Layers"]]} at={way} onPick={setWay} /><p>Computer model. Nothing has been built.</p></div>}</>} />;
 }
 

@@ -145,3 +145,5 @@ export async function tryJoins(record, have, signal) {
   if (!res.ok) throw new Error(typeof body?.detail === "string" ? body.detail : `HS answered ${res.status}.`);
   return body;
 }
+/** The design's circuits: {circuits: [{name, board, parts, nets, blocks, way}]}, worked out by HS from the connections. */
+export const getCircuits = (id, signal) => ask(`/${encodeURIComponent(id)}/circuits`, { signal });

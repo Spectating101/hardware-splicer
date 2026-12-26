@@ -3,11 +3,13 @@ import { Icon } from "./icons.jsx";
 
 /**
  * The work and what stands round it: the work itself, under it a dock of tables one keeps an eye on, beside it the inspector. Every edge can be moved,
- * and stays where it was put. ``dock``: {tabs: [[key, name, count, tone]], at, onPick, body}; ``strip``: a line under everything that is always there.
+ * and stays where it was put. ``dock``: {tabs: [[key, name, count, tone]], at, onPick, body, tall}; ``strip``: a line under everything that is always there.
  */
 export function Bay({ work, dock, side, sideName = "Inspector", strip, className = "", ...rest }) {
   const [right, setRight] = useKept("hs.ide.right", 340);
-  const [low, setLow] = useKept("hs.ide.dock", 206);
+  const [flat, setFlat] = useKept("hs.ide.dock", 206);
+  const [high, setHigh] = useKept("hs.ide.dock.tall", 330); // a long list keeps a height of its own
+  const [low, setLow] = dock?.tall ? [high, setHigh] : [flat, setFlat];
   const [shut, setShut] = useKept("hs.ide.dock.shut", false);
   return (
     <div className={`ide-bay ${className}`} style={{ "--right": `${right}px`, "--dock": `${low}px` }} {...rest}>

@@ -3,7 +3,7 @@ const TOOLS = {
   suite: "ran the full test suite", simulate: "simulated the machine", ask_judge: "asked a second model to review it",
   snapshot: "saved a version", restore: "went back to a saved version", snapshots: "listed saved versions",
   hs_component_board: "drew and routed a circuit board", hs_krt_route: "routed a circuit board", hs_route_copper: "routed a circuit board",
-  hs_review_kicad_schematic: "reviewed the schematic", hs_lint_board_design: "checked the board design", hs_check_board_parts: "checked the board's parts",
+  hs_review_kicad_schematic: "reviewed the schematic", hs_circuit_explain: "read what each component does", hs_lint_board_design: "checked the board design", hs_check_board_parts: "checked the board's parts",
   hs_adapter_bracket: "made a printable bracket", hs_step_fit: "checked that the parts fit", hs_print_check: "checked how it prints",
   hs_printed_part_check: "checked a printed part's strength", hs_fem_screen: "checked a part's strength", hs_harness_check: "checked the wiring",
   hs_firmware_compile: "compiled the firmware", hs_firmware_sim: "ran the firmware in simulation", hs_junk_lookup: "looked for parts to salvage",

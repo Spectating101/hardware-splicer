@@ -173,7 +173,7 @@ export function inker(renderer, scene, theme) {
   };
   return {
     bodies(all) { pieces = all; for (const m of own.values()) m.dispose(); own.clear(); numbers.clear(); },
-    leads(group) { wires = group; },
+    leads(groups) { wires = [groups].flat(); },
     hover(unit) { hover = unit; },
     cutBy(p) { plane = p; },
     draw(camera) {
@@ -183,8 +183,8 @@ export function inker(renderer, scene, theme) {
       renderer.setRenderTarget(null); renderer.clear();
       step(camera, BODIES, shown.filter((p) => !see(p)).map((p) => [p, inkOf(p)]));
       laid(solid, camera);
-      if (wires?.children.length) { // the leads lie in the drawing as themselves: their colour and the current in them is what one looks for
-        wires.traverse((o) => o.layers.enable(LEADS));
+      if (wires?.some((g) => g.children.length)) { // the leads lie in the drawing as themselves: their colour and the current in them is what one looks for
+        for (const g of wires) g.traverse((o) => o.layers.enable(LEADS));
         scene.traverse((o) => { if (o.isLight && !lamps.includes(o)) { lamps.push(o); o.layers.enable(LEADS); } });
         const was = [scene.background, camera.layers.mask, renderer.autoClear]; scene.background = null; camera.layers.set(LEADS); renderer.autoClear = false;
         renderer.render(scene, camera);

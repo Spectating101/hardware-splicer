@@ -224,3 +224,10 @@ export async function readDesign(job, signal) {
 export async function checkCircuit(name, text, others, signal, read = false) {
   return getJsonRaw(`${API_BASE}/v1/bench/circuit-check`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, text, others, ...(read ? { read } : {}) }), signal });
 }
+
+/** The circuits of an example, told as a project's are. ``kind``: board, job or example. */
+export async function fetchCircuits(kind, name, signal) {
+  if (isStaticSnapshot() || staticRequested()) return { circuits: [] };
+  const res = await fetch(`${API_BASE}/v1/bench/circuits/${encodeURIComponent(kind)}/${encodeURIComponent(name)}`, { signal });
+  return res.ok ? res.json() : { circuits: [] };
+}

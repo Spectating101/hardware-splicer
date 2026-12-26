@@ -14,7 +14,7 @@ const WholeStage = lazy(() => import("../stage/WholeStage.jsx"));
 const EXPLODED = /explode|pulled.?apart/i;
 
 /** The work itself: the model in the colours of where its parts come from, pulled apart, its pictures, its wiring, or SolidCraft on it. */
-export function Middle({ build, made, pictures, show, paint, onPick, onUnits, onSaved, howFar, source, want, look, leads, joins = false, wide, onWide, bay = null }) {
+export function Middle({ build, made, pictures, show, paint, onPick, onUnits, onSaved, howFar, source, want, look, leads, joins = false, wide, onWide, bay = null, onShown, copper = null, labels = null }) {
   const models = made.project ? made.project.models : made.files.filter((f) => f.shows && f !== drawnForStage(made)).map((f) => ({ path: f.path, name: f.path.split("/").pop(), at: f.at }));
   const best = models.find((m) => m.path === made.best_model && !EXPLODED.test(m.path)) ?? models.find((m) => /_open\.|assembl/i.test(m.path)) ?? models[0];
   const wired = made.wiring?.controllers?.length > 0;
@@ -36,10 +36,11 @@ export function Middle({ build, made, pictures, show, paint, onPick, onUnits, on
   const inside = view === "inside" && covers > 0;
   const plain = view ? view !== "from" : real || !(source?.share > 0.5);
   useEffect(() => { const n = pictures.findIndex((p) => p.path === show?.path); if (n >= 0) { setAt(n); setWay("pictures"); } }, [show, pictures]);
-  useEffect(() => { if (want) setWay(want.way); }, [want]);
+  useEffect(() => { if (!want) return; setWay(want.way); if (want.path && models.some((m) => m.path === want.path) && want.path !== path) { setPath(want.path); setPieces(null); } }, [want]); // eslint-disable-line react-hooks/exhaustive-deps
   const shade = useMemo(() => (plain ? { ...paint, colourOf: null } : paint), [paint, plain]);
   const step = useCallback((by) => setAt((n) => (n + by + pictures.length) % pictures.length), [pictures.length]);
   const model = models.find((m) => m.path === path) ?? best;
+  useEffect(() => { onShown?.(model?.path ?? null); }, [model?.path, onShown]);
   const edits = made.files.filter((f) => f.edits);
   const edit = edits.find((f) => f.path === model?.path) ?? edits[0];
   const ways = [...(models.length ? [["3d", "3D"], ["apart", "Pull apart", pieces === 1]] : []), ...(pictures.length ? [["pictures", "Pictures"]] : []), ...(wired ? [["wiring", "Wiring"]] : []), ...(edit && !small ? [["edit", "Edit"]] : [])];
@@ -67,7 +68,7 @@ export function Middle({ build, made, pictures, show, paint, onPick, onUnits, on
           {way === "wiring" ? <div className="bd-drawn"><Wiring wiring={made.wiring} hasBoard={false} /></div>
             : way === "pictures" ? <button type="button" className="bd-enlarge" aria-label={`Enlarge: ${now.caption || build.title}`} onClick={() => setLarge(true)}><FittedPicture whole src={pictureUrl(build.id, now.path, now.at)} alt={now.caption || build.title} /></button>
             : <Suspense fallback={<p className="bd-stage-note">Opening the model…</p>}><ModelViewer3D key={`${model.path} ${model.at ?? ""} ${look?.version ?? ""}`} url={`${modelUrl(build.id, model.path, model.at)}${look ? "&draft=true" : ""}`} zUp={!model.path.endsWith(".kicad_pcb")} title={build.title} apart={way === "apart"} still={EXPLODED.test(model.path)}
-              inside={inside} drawn={view !== "looks"} leads={leads} wide={wide} onWide={onWide} onParts={count} onUnits={onUnits} onPick={onPick} tools={bay ? { onApart: pieces === 1 ? undefined : () => setWay(way === "apart" ? "3d" : "apart") } : null} paint={shade} /></Suspense>}
+              inside={inside} drawn={view !== "looks"} leads={leads} wide={wide} onWide={onWide} onParts={count} onUnits={onUnits} onPick={onPick} tools={bay ? { onApart: pieces === 1 ? undefined : () => setWay(way === "apart" ? "3d" : "apart") } : null} paint={shade} copper={copper} labels={labels} /></Suspense>}
         </div>}
       {way === "pictures" && <div className="bd-caption"><p aria-live="polite">{now.caption}</p>{pictures.length > 1 && <span>{at + 1} of {pictures.length}</span>}</div>}
       {way === "pictures" && pictures.length > 1 && <ul className="bd-strip" aria-label="Pictures">{pictures.map((p, i) => <li key={p.path}><button type="button" aria-label={p.caption || `Picture ${i + 1}`} aria-current={i === at ? "true" : undefined} onClick={() => setAt(i)}><img src={cardUrl(build.id, p.path, p.at)} alt="" loading="lazy" /></button></li>)}</ul>}

@@ -12,7 +12,7 @@ export function Standing({ of, made, as }) {
  * The one page of a project, and of an example: its name and standing, the picture large on the left, and beside it
  * what a person can ask of it. ``panels`` is [[key, name, content]]; the way in to the expert tools stands under them.
  */
-export function Frame({ title, standing, action, look, panels, panel, onPanel, onTools, foot, wide = false }) {
+export function Frame({ title, standing, action, look, panels, panel, onPanel, onTools, foot, wide = false, under = null, sheet = null }) {
   const at = panels.find(([k]) => k === panel) ?? panels[0];
   const keys = (e) => {
     const i = panels.indexOf(at);
@@ -26,8 +26,8 @@ export function Frame({ title, standing, action, look, panels, panel, onPanel, o
     <div className="bd-page bd-one" data-testid="project">
       <PlaceHead><h1>{title}</h1>{action}{standing}</PlaceHead>
       <div className={`bd-made${wide ? " is-wide" : ""}`} data-panel={at[0]}>
-        <section className="bd-look" aria-label="What it looks like">{look}</section>
-        <section className="bd-side" aria-label="About this project">
+        <section className="bd-look" aria-label="What it looks like">{look}{under}</section>
+        <section className="bd-side" aria-label="About this project">{sheet ?? <>
           {panels.length > 1 && <div className="bd-side-tabs" role="tablist" aria-label="About this project" onKeyDown={keys}>{panels.map(([k, name]) => (
             <button key={k} id={`bd-tab-${k}`} type="button" role="tab" aria-selected={at[0] === k} aria-controls="bd-side-panel" tabIndex={at[0] === k ? 0 : -1} onClick={() => onPanel(k)}>{name}</button>))}</div>}
           <div className="bd-side-body" id="bd-side-panel" key={at[0]} role={panels.length > 1 ? "tabpanel" : undefined} aria-labelledby={panels.length > 1 ? `bd-tab-${at[0]}` : undefined} tabIndex={0}>
@@ -35,7 +35,7 @@ export function Frame({ title, standing, action, look, panels, panel, onPanel, o
             {at[2]}
             {foot && <p className="bd-boundary">{foot}</p>}
           </div>
-          {onTools && <button type="button" className="bd-to-tools" onClick={onTools}><Icon name="tool" size={14} /> Expert tools<Icon name="chevron" size={14} /></button>}
+          {onTools && <button type="button" className="bd-to-tools" onClick={onTools}><Icon name="tool" size={14} /> Expert tools<Icon name="chevron" size={14} /></button>}</>}
         </section>
       </div>
     </div>

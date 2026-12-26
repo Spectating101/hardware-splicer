@@ -22,6 +22,13 @@ const REPAIR = { id: "r-1", let: "", want: "repair", words: "It takes no paper."
   known: { name: "Epson L3110", say: "an inkjet printer", map_name: "Inkjet printer", doubt: "", near: false }, inside: [{ id: "feed", name: "Paper feed", function: "moves the sheet", gone: false }], feeds: [], said: {}, look: null,
   find: { end: "nothing", says: "", next: null, left: [], out: [], fault: null } };
 
+const CIRCUIT = { name: "board", board: null, parts: [
+  { ref: "U1", value: "ATtiny85", kind: "controller", what: "controller", does: "Runs the program: works J1 (LAMP)", says: "20 MHz AVR", sheet: "https://a.example/t.pdf", number: "ATTINY85", pins: [{ pin: "5", name: "PB0", net: "/G" }, { pin: "8", name: "VCC", net: "/+5V" }, { pin: "2", name: "PB3", net: null }] },
+  { ref: "Q1", value: "AO3400", kind: "nmos", what: "transistor, switches to ground", does: "Switches J1 (LAMP) on, when U1 makes PB0 high", says: null, sheet: null, number: null, pins: [{ pin: "1", name: "G", net: "/G" }] },
+  { ref: "J1", value: "LAMP", kind: "plug", what: "plug", does: null, says: null, sheet: null, number: null, pins: [{ pin: "1", name: "", net: "/+5V" }] }],
+  nets: [{ net: "/+5V", name: "+5V", kind: "power", volts: 5, volts_from: null, says: "Carries power; feeds U1 and J1 (LAMP)", ends: [{ ref: "U1", pin: "8", name: "VCC" }, { ref: "J1", pin: "1", name: "" }] }, { net: "/G", name: "G", kind: "signal", volts: null, volts_from: null, says: "A signal between U1 (PB0) and Q1", ends: [{ ref: "U1", pin: "5", name: "PB0" }, { ref: "Q1", pin: "1", name: "G" }] }],
+  blocks: [{ name: "Controller", parts: ["U1"] }, { name: "Switches LAMP", parts: ["J1", "Q1"] }], way: [{ net: "/+5V", by: "J1", after: null }], not_told: ["J1"], from: "schematic" };
+
 let width; let answers;
 beforeEach(() => {
   width = 1440;
@@ -92,6 +99,30 @@ describe("the workbench", () => {
     expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
     fireEvent.click(within(doing).getByRole("button", { name: "Check before I buy" }));
     expect((await screen.findByRole("tab", { name: "Before I buy" })).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("tells what each component does, where its pins go, and what a wire carries", async () => {
+    answers["/v1/builds/k1/circuits"] = { circuits: [CIRCUIT] };
+    open("?build=k1");
+    fireEvent.click(await screen.findByRole("tab", { name: /^Circuit/ }));
+    const dock = screen.getByRole("region", { name: "Dock" });
+    expect(within(dock).getByRole("row", { name: /^Q1/ }).textContent).toBe("Q1AO3400Switches J1 (LAMP) on, when U1 makes PB0 high");
+    expect(within(dock).getByRole("row", { name: /^J1/ }).textContent).toMatch(/The connections do not say/);
+    fireEvent.click(within(dock).getByRole("button", { name: "U1" }));
+    let beside = screen.getByTestId("circuit-sheet");
+    expect(within(beside).getByRole("heading", { name: "U1, ATtiny85" })).toBeTruthy();
+    expect(within(beside).getByRole("link", { name: "Data sheet" }).getAttribute("href")).toBe("https://a.example/t.pdf");
+    expect(within(beside).getByText("1 pin is not used.")).toBeTruthy();
+    expect(within(beside).getByText(/not measured/)).toBeTruthy();
+    fireEvent.click(within(beside).getByRole("button", { name: "+5V" }));
+    beside = screen.getByTestId("circuit-sheet");
+    expect(within(beside).getByText("Carries power; feeds U1 and J1 (LAMP).")).toBeTruthy();
+    fireEvent.click(within(beside).getByRole("button", { name: "J1" }));
+    expect(within(screen.getByTestId("circuit-sheet")).getByRole("heading", { name: "J1, LAMP" })).toBeTruthy();
+    fireEvent.click(within(dock).getByRole("button", { name: "Wires" }));
+    expect(within(dock).getAllByRole("row").slice(1).map((r) => r.children[2].textContent)).toEqual(["U1, J1", "U1, Q1"]);
+    fireEvent.change(within(dock).getByRole("searchbox"), { target: { value: "pb0" } });
+    expect(within(dock).getAllByRole("row")).toHaveLength(2);
   });
 
   it("holds one version against another", async () => {

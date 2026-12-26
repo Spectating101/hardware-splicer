@@ -25,6 +25,8 @@ HS is one workbench. On a computer screen everything stays in its place:
 
 What is measured is the model, not a thing in your hands: before you cut, hold a caliper to the real part.
 
+**Circuit**, beside Problems and Tests, says how a circuit works: how the power runs from the socket to each part, what every component does there, and what every wire carries. Press a component to see where each of its pins goes; press a wire and it lights up on the board, along its real copper. It works for circuit boards and for things wired by hand. HS works this out from the connections alone, so it says nothing where they do not settle it, and it can be wrong: of 100 statements drawn at random from 148 circuits of other people, 2 were wrong and 2 said little. An AI judged them, and each fault it named was looked up in the circuit. It does not show that a built board works.
+
 **What you can do** beside a project: take the shopping list as a table, check before you buy, compare two versions, edit the shape, change a size, build step by step, take all files. **Settle it** beside a problem gives it to whoever works on the project; that uses your own plan.
 
 Every edge can be moved, and HS remembers it. It opens on the project you were in. On a phone or in a narrow window the same things stand under each other, and the first page asks what you want to do.
