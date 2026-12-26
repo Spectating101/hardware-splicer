@@ -415,6 +415,10 @@ def _called(donor: Any, have: list[dict[str, Any]]) -> Any:
     return f"{name}, number {names[:int(m[1])].count(name)}" if names.count(name) > 1 else name or donor
 
 
+# HS's own line for its test of the parts list, as it stood in papers until 27 Dec 2026: "Checks out: ... and the budget" beside "NT$414 over your budget", because the test counts no delivery
+PARTS_ONCE, PARTS_ALONE = "Parts, prices, salvage and the budget", "Parts, prices and salvage; the parts alone, without delivery, are within the budget"
+
+
 def view(state: dict[str, Any]) -> dict[str, Any]:
     """The project as the page shows it: every path is the one the build routes take, and every old thing has its name."""
     job = Path(state["job_dir"])
@@ -424,6 +428,7 @@ def view(state: dict[str, Any]) -> dict[str, Any]:
     else:
         p["cost"] = cost(p["parts"], whole_bill.bill(design_papers.machine(job).get("bom"), *price_evidence.recorded(job), p["budget_ntd"]))
     p["parts"] = [{**r, "donor": _called(r["donor"], p.get("have") or [])} if r.get("donor") else r for r in with_numbers(job, p["parts"])]
+    p["tests"] = [{**t, "says": PARTS_ALONE} if t["says"] == PARTS_ONCE else t for t in p["tests"]]
     here = lambda row, key="path": {**row, key: f"{FOLDER}/{row[key]}"} if row.get(key) else row  # noqa: E731
     return {**{k: v for k, v in p.items() if k != "files"}, **{k: [here(r) for r in p[k]] for k in ("pictures", "models", "reviews", "docs")},
             "steps": [here(s, "picture") for s in p["steps"]]}

@@ -262,6 +262,13 @@ def test_the_command_says_what_is_wrong_and_keeps_what_is_right(client, folder, 
     assert kept_projects.main(["keep", str(folder)]) == 1 and "- the project: 'goal' is missing" in capsys.readouterr().out
 
 
+def test_an_old_line_does_not_say_that_the_budget_holds(folder):
+    doc = json.loads((folder / "project.json").read_text())
+    (folder / "project.json").write_text(json.dumps({**doc, "tests": [*doc.get("tests", []), {"says": kept_projects.PARTS_ONCE, "result": "passed", "how": "calculated"}]}), encoding="utf-8")
+    says = [t["says"] for t in kept_projects.view(kept_projects.keep(folder))["tests"]]
+    assert kept_projects.PARTS_ALONE in says and kept_projects.PARTS_ONCE not in says
+
+
 def test_a_sum_without_delivery_says_so():
     """A turntable stood at NT$699 under a budget of 700. With nine parcels it costs about 1,240, and only its guide said it."""
     row = lambda name, ntd, **more: {"name": name, "qty": 1, "from": "buy", "unit_ntd": ntd, "price": "shop", **more}  # noqa: E731
