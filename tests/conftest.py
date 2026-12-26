@@ -168,3 +168,11 @@ def assume_clean_kicad_erc(monkeypatch: pytest.MonkeyPatch) -> None:
         "hardware_splicer.netlist.compile.run_kicad_cli_erc",
         lambda *a, **k: {"pass": True, "skipped": False, "errors": 0, "warnings": 0, "violations": [], "report_path": None},
     )
+
+
+@pytest.fixture(autouse=True)
+def _shop_pages_of_its_own(tmp_path_factory, monkeypatch):
+    """No test reads what this machine has opened in shops: HS keeps those pages for three days, and a real page changed what a test's made-up part list came to."""
+    from hardware_splicer import price_evidence
+
+    monkeypatch.setattr(price_evidence, "cache_file", lambda at=tmp_path_factory.getbasetemp() / f"shop_pages_{os.urandom(6).hex()}.json": at)
