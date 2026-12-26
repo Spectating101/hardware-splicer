@@ -22,7 +22,9 @@ export function licencesOf(ids) {
   }).join(RULE);
 }
 
-const OWN = `Hardware Splicer\n\n${text(resolve(import.meta.dirname, "../.."))}\n`;
+const ROOT = resolve(import.meta.dirname, "../..");
+/** Ours, and what we took over into our own files by hand. */
+export const OWN = [`Hardware Splicer\n\n${text(ROOT)}\n`, `${text(join(ROOT, "third_party/teardown"))}\n`].join(RULE);
 
 /** Writes LICENCES.txt beside a page and names it in the page's head. ``more``: what is laid there by other ways than the build. */
 export const licences = (more = "") => ({

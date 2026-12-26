@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { licencesOf, packageOf } from "../../licences.js";
+import { licencesOf, OWN, packageOf } from "../../licences.js";
 
 const lib = (name) => resolve(import.meta.dirname, "../../node_modules", name);
 
@@ -20,6 +20,10 @@ describe("what a page hands on with the libraries in it", () => {
     const said = licencesOf([join(lib("three"), "build/three.module.js"), join(lib("three"), "examples/jsm/loaders/GLTFLoader.js"), join(lib("@fontsource/ibm-plex-sans"), "latin-400.css"), "/own/file.js"]);
     expect(said.match(/^three \d/gm)).toHaveLength(1);
     expect(said).toMatch(/three\.js authors/i); expect(said).toContain("Permission is hereby granted"); expect(said).toContain("SIL Open Font License");
+  });
+
+  it("names HS itself and the code it took over by hand", () => {
+    expect(OWN).toContain("Hardware-Splicer contributors"); expect(OWN).toContain("Copyright (c) 2026 elvarofficial");
   });
 
   it("stops at a library that brings no licence", () => {
