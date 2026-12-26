@@ -191,7 +191,7 @@ export function faultsOf({ build, made, splice = {}, model, check, wiring, judge
   };
   const put = (says, by, stops, more = {}) => out.push({ key: `f${out.length}`, says, by, stops, on: more.lines?.length ? more.lines.map((l) => (l.part_number && (model.listed.find((p) => p.number === l.part_number)?.is?.[0] ?? model.listed.find((p) => p.number === l.part_number)?.key)) ?? model.listed[l.index]?.key).filter(Boolean) : about(`${more.name ?? ""} ${says}`.trim().startsWith(says) ? says : `${more.name} ${says}`), ...more });
   if (made.project) {
-    for (const t of made.project.tests) if (t.result === "failed") put(t.says, "A test of the design", true, { step: "tests" });
+    for (const t of made.project.tests) if (t.result === "failed") put(`Failed: ${t.says}`, "A test of the design", true, { step: "tests", more: t.note }); // a test is named after what should be so
     for (const o of build.open_points ?? []) if (o.kind === "papers") put(o.says.replace(/^./, (c) => c.toUpperCase()), "Papers that are gone", true, { step: "open", instead: o.next });
     const over = made.project.budget_ntd ? made.project.cost.total_ntd - made.project.budget_ntd : 0;
     // over the budget is something to settle, here as under Checks; a page with its own list names it itself among what is open
