@@ -3,8 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import { Middle } from "./Middle.jsx";
 
-const seen = vi.hoisted(() => ({ paint: null }));
-vi.mock("./ModelViewer3D.jsx", () => ({ default: ({ paint }) => { seen.paint = paint; return <p>the model</p>; } }));
+const seen = vi.hoisted(() => ({ paint: null, drawn: null }));
+vi.mock("./ModelViewer3D.jsx", () => ({ default: ({ paint, drawn }) => { seen.paint = paint; seen.drawn = drawn; return <p>the model</p>; } }));
 beforeEach(() => { seen.paint = null; });
 
 const paint = { colourOf: () => "#4a8f89", chosen: new Set() };
@@ -12,16 +12,21 @@ const made = { files: [{ path: "design/cad/assembly.step", shows: true }], best_
 const show = (source) => render(<Middle build={{ id: "1", title: "A light" }} made={made} pictures={[]} paint={paint} source={source} />);
 const on = (name) => screen.getByRole("button", { name }).getAttribute("aria-pressed");
 
-it("shows a thing as it will look, unless most of what is seen comes out of old devices", async () => {
+it("shows a thing as an outlined drawing in its own colours, unless most of what is seen comes out of old devices", async () => {
   const { unmount } = show({ share: 0.43, knows: true });
   await screen.findByText("the model");
-  expect(on("As it looks")).toBe("true");
+  expect(on("Outlined")).toBe("true");
+  expect(seen.paint.colourOf).toBeNull();
+  expect(seen.drawn).toBe(true);
+  await userEvent.click(screen.getByRole("button", { name: "As it looks" }));
+  expect(seen.drawn).toBe(false);
   expect(seen.paint.colourOf).toBeNull();
   unmount();
   show({ share: 0.98, knows: true });
   await screen.findByText("the model");
   expect(on("By source")).toBe("true");
   expect(seen.paint.colourOf).toBe(paint.colourOf);
+  expect(seen.drawn).toBe(true);
 });
 
 it("keeps the coloured view one click away, and says so when nothing is known", async () => {
@@ -51,7 +56,7 @@ it("opens the joins at what comes from where, and leaves the person's own choice
   const at = (joins) => <Middle build={{ id: "1", title: "A light" }} made={made} pictures={[]} paint={paint} source={{ share: 0.2, knows: true }} joins={joins} />;
   const { rerender } = render(at(false));
   await screen.findByText("the model");
-  expect(on("As it looks")).toBe("true");
+  expect(on("Outlined")).toBe("true");
   rerender(at(true));
   expect(on("By source")).toBe("true");
   await userEvent.click(screen.getByRole("button", { name: "As it looks" }));

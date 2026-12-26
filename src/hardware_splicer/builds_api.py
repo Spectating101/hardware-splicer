@@ -97,7 +97,7 @@ def create_builds_router() -> APIRouter:
         pictures = {r["id"]: builds.pictured(r) for r in rows}
         designers, can_start_at = _designers()
         return {"designers": designers, "can_start_at": can_start_at, "takes": build_time.past(rows_by_age)["short"], "unreadable": unreadable,
-                "builds": [{k: r.get(k) for k in ROW} | {"ok": (r.get("result") or {}).get("ok"), **builds.coverage(r), "picture": pictures[r["id"]], "picture_state": builds.picture_state(r), "status": build_flow.status(r),
+                "builds": [{k: r.get(k) for k in ROW} | {"ok": (r.get("result") or {}).get("ok"), **builds.coverage(r), "picture": pictures[r["id"]], "picture_state": builds.picture_state(r), "outlined": builds.outlines(r), "status": build_flow.status(r),
                             "pins": [] if pictures[r["id"]] else builds.glance(r),
                             "have": [h["name"] for h in (r.get("request") or {}).get("have") or []],
                             "fold": kept_projects.folded(r), **(kept_projects.row(r) if r.get("kept") else {})} for r in rows]}
@@ -302,6 +302,14 @@ def create_builds_router() -> APIRouter:
         """The last check before buying of this project, whether it has changed since, and whether one is being made."""
         return buy_check.look_build(_live(build_id), builds.receipts().get)
 
+    @router.get("/{build_id}/before-buying/beside/{name}")
+    def get_beside(build_id: str, name: str) -> FileResponse:
+        """A bought part's shop photograph with our 3D model of it, from the same angle."""
+        at = buy_check.photo_of_build(_live(build_id), name)
+        if at is None:
+            raise HTTPException(status_code=404, detail="There is no such picture.")
+        return FileResponse(at, media_type="image/jpeg", headers={"Cache-Control": "no-cache"})
+
     @router.post("/{build_id}/before-buying")
     def post_before_buying(build_id: str) -> dict[str, Any]:
         """Hold every bought part against its shop page and have a fresh Claude read the design; minutes, in the background."""
@@ -374,6 +382,11 @@ def create_builds_router() -> APIRouter:
     def get_board(build_id: str, path: str = Query(...)) -> dict[str, Any]:
         """A circuit board of the build as drawn geometry, for the view that lifts its layers apart."""
         return _made(builds.board_geometry, _job(build_id), path)
+
+    @router.get("/{build_id}/outlined")
+    def get_outlined(build_id: str, path: str = Query(...)) -> FileResponse:
+        """A model of the build as an outlined drawing, small enough for a page of them."""
+        return FileResponse(_made(builds.outlined, _job(build_id), path), media_type="image/png")
 
     @router.get("/{build_id}/picture")
     def get_picture(build_id: str, path: str = Query(...), small: bool = Query(False)) -> FileResponse:

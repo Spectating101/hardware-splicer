@@ -108,7 +108,7 @@
 .bd-card strong { font-weight: 600; margin-top: 10px; overflow-wrap: anywhere; line-height: 1.35; }
 .bd-card:hover strong { color: var(--b-accent); }
 .bd-card-look { display: grid; aspect-ratio: 4 / 3; border-radius: 8px; overflow: hidden; background: var(--b-scene); border: 1px solid var(--b-line); transition: border-color 160ms ease-out; }
-.bd-card-look.is-drawing { background: #fff; }
+.bd-card-look.is-drawing { background: #fff; } .bd-card-look.is-outlined { background: var(--b-panel); }
 .bd-card:hover .bd-card-look { border-color: var(--b-accent-line); }
 .bd-card-look img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; }
 .bd-card-look.is-drawing img { object-fit: contain; padding: 8px; }
@@ -310,6 +310,8 @@ li[data-is="done"]:not([data-open]) .bd-guide-step strong { color: var(--b-text-
 .bd-stands { margin-top: 4px; }
 .bd-buy { padding-bottom: 20px; border-bottom: 1px solid var(--b-line); } .bd-side-body .bd-buy, .bd-side-body .bd-buy section { gap: 10px; } .bd-buy h4 { margin: 8px 0 0; font-size: var(--b-fs-3); color: var(--b-text-2); }
 .bd-buy-go { display: grid; gap: 6px; justify-items: start; }
+.bd-beside { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); } .bd-beside figure { margin: 0; display: grid; gap: 6px; align-content: start; } .bd-beside a { display: block; border: 1px solid var(--b-line); border-radius: 6px; overflow: hidden; background: #fff; } .bd-beside img { display: block; width: 100%; height: auto; }
+.bd-beside figcaption { display: grid; gap: 3px; overflow-wrap: anywhere; } .bd-beside ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; } .bd-beside li em { display: block; font-style: normal; color: var(--b-text-2); } .bd-beside li.is-real em { color: var(--b-unknown); }
 .bd-buy-list { list-style: none; margin: 0; padding: 0; display: grid; } .bd-buy-list li { display: grid; gap: 2px; padding: 9px 0; border-top: 1px solid var(--b-line); overflow-wrap: anywhere; } .bd-buy-list li:first-child { border-top: 0; } .bd-buy-list strong { font-weight: 500; }
 .bd-buy-more { display: grid; gap: 6px; padding: 0 4px 14px 28px; overflow-wrap: anywhere; } .bd-buy-more dl { margin: 2px 0 0; display: grid; gap: 4px; } .bd-buy-more dl > div { display: grid; grid-template-columns: 62px minmax(0, 60ch); gap: 8px; }
 .bd-buy-more dt { color: var(--b-text-2); } .bd-buy-more dd { margin: 0; } .bd-buy-more q { display: block; color: var(--b-text-2); } .bd-buy-more em { display: block; font-style: normal; color: var(--b-unknown); }

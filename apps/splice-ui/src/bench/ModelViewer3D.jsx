@@ -40,7 +40,7 @@ function Waiting({ since }) {
 /** One model of a design, free to turn, with its parts named under the pointer or finger. ``apart`` pulls the parts away from
     each other, a slider sets how far, and the names stand beside it: pressing one lights the part up. ``inside`` turns the covers to clear
     glass, draws the ``leads`` from contact to contact and lets a cut slide through. */
-export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: pulled = false, still = false, inside = false, leads = null, onParts, paint, onPick, onUnits, wide = false, onWide }) {
+export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: pulled = false, still = false, inside = false, drawn = false, leads = null, onParts, paint, onPick, onUnits, wide = false, onWide }) {
   const host = useRef(null);
   const api = useRef(null);
   const [state, setState] = useState("loading");
@@ -193,7 +193,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
     let kept = new Set(); // what the list has chosen stays lit
     const light = (unit) => {
       if (unit === lit) return;
-      lit = unit;
+      lit = unit; stage.ink?.hover(unit);
       for (const p of pieces) { const on = (unit && p.unit === unit) || kept.has(p.unit); const m = p.mesh.material; if (m.emissive && !m.emissiveMap) m.emissive.set(on ? theme.accent : 0x000000).multiplyScalar(on ? (kept.has(p.unit) ? 0.3 : 0.1) : 0); }
       draw();
     };
@@ -249,6 +249,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
         }
         pieces.push({ mesh, unit: mesh.userData.part, look: mesh.material, hull: hull(mesh.geometry), home: mesh.position.clone(), turned: mesh.quaternion.clone(), size: mesh.scale.clone(), box: new THREE.Box3().setFromObject(mesh) });
       }
+      stage.ink?.bodies(pieces); stage.ink?.leads(wires); stage.ink?.cutBy(knife);
       const boxes = new Map();
       for (const p of pieces) boxes.set(p.unit, (boxes.get(p.unit) ?? new THREE.Box3()).union(p.box));
       const units = [...boxes].map(([key, b]) => ({ key, name: key, box: { min: b.min.toArray(), max: b.max.toArray() }, ...(({ layer = null, axis = null, cover = null } = {}) => ({ layer, axis, cover }))(facts.get(key)) }));
@@ -312,7 +313,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
       const inner = (unit) => (facts.get(unit)?.layer ?? 0) > outmost;
       const wear = () => { for (const p of pieces) { const clear = open && covers.has(p.unit); if (clear && !p.glass) { p.glass = inner(p.unit) ? glassOf(0.001, 0.2) : glassOf(0.02, 0.4); p.glass.clippingPlanes = [knife]; p.thin = p.glass.userData.body.value;
         if (!inner(p.unit)) { p.rim = new THREE.LineSegments(new THREE.EdgesGeometry(p.mesh.geometry, 40), new THREE.LineBasicMaterial({ color: 0x74808e, transparent: true, opacity: 0.4, depthWrite: false, clippingPlanes: [knife] })); p.rim.raycast = () => {}; p.rim.renderOrder = 4; p.mesh.add(p.rim); } }
-        if (p.rim) p.rim.visible = clear; p.mesh.material = clear ? p.glass : p.look; p.mesh.castShadow = p.mesh.receiveShadow = !clear; /* with soft shadows whatever receives one also casts one */ p.mesh.renderOrder = clear ? 3 : 0; } moved = true; draw(); };
+        if (p.rim) p.rim.visible = clear; p.clear = clear; p.wears = clear ? p.glass : p.look; p.mesh.material = p.wears; p.mesh.castShadow = p.mesh.receiveShadow = !clear; /* with soft shadows whatever receives one also casts one */ p.mesh.renderOrder = clear ? 3 : 0; } moved = true; draw(); };
       const about = (point, dir, deg) => new THREE.Matrix4().makeTranslation(...point).multiply(new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(...dir).normalize(), THREE.MathUtils.degToRad(deg))).multiply(new THREE.Matrix4().makeTranslation(...point.map((v) => -v)));
       const turns = (unit) => Boolean(lies?.turn && unit && (unit.endsWith(lies.turn.units) || lies.turn.also?.includes(unit)));
       const bends = new Set(pieces.filter((p) => turns(p.unit)));
@@ -340,6 +341,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
       api.current = { apart: (k) => { put(k); for (const p of pieces) if (p.glass) p.glass.userData.body.value = p.thin + (inner(p.unit) ? 0 : 0.045 * Math.min(1, k / PULLED)); refit(); }, reset: () => (laid > 0.5 ? fit(new THREE.Vector3(...(lies.from ?? looking.toArray())).normalize()) : home()), covers: covers.size,
         lies: Boolean(lies), shuts: Boolean(lies?.turn?.shut), lay: (k, apart_) => { laid = k; put(apart_); const t = Math.max(0, k); fit(looking.clone().lerp(lies?.from ? new THREE.Vector3(...lies.from).normalize() : looking, t).normalize()); },
         inside: (on) => { open = on; const k = lit; wear(); lit = undefined; light(k ?? null); },
+        drawn: (on) => { stage.asDrawing(on); moved = true; draw(); },
         cut: (k) => { // from the far end of its longest side
           const b = whole(); const size = b.getSize(new THREE.Vector3()); const i = size.x >= size.z ? "x" : "z";
           knife.normal.set(i === "x" ? -1 : 0, 0, i === "z" ? -1 : 0);
@@ -408,6 +410,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
           const colour = how?.colourOf?.(p.unit);
           const screen = Boolean(m.emissiveMap); // what stands on a screen stays readable
           const edge = how?.chosen?.has(p.unit) ? theme.accent : how?.bad?.has(p.unit) ? theme.failed : null;
+          p.ink = { chosen: edge && edge === theme.accent, bad: edge && edge === theme.failed };
           const flat = Boolean(colour) && !screen;
           if (Boolean(m.map) !== Boolean(!flat && p.own.map)) m.needsUpdate = true;
           m.map = flat ? null : p.own.map; m.roughnessMap = flat ? null : p.own.rough; m.metalnessMap = flat ? null : p.own.metal;
@@ -535,6 +538,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
   useEffect(() => { if (state === "shown" && paint) api.current?.paint({ ...paint, inside }); }, [paint, inside, state]);
   useEffect(() => { if (state === "shown") api.current?.leads(inside && !(apart > 0) && (laid === 1 || !api.current.lies) ? leads : null); }, [leads, inside, state, apart > 0, laid]);
   useEffect(() => { if (state === "shown") api.current?.cut(cut); }, [cut, state]);
+  useEffect(() => { if (state === "shown") api.current?.drawn(drawn); }, [drawn, state]);
   const shown = !paint && pulled && state === "shown" && names.length > 1;
   const open = shown && (listed ?? (host.current?.clientWidth ?? 0) > 700);
   useEffect(() => { if (state === "shown") api.current?.room(open && (host.current?.clientWidth ?? 0) > 700 ? 230 : 0); }, [open, state]);

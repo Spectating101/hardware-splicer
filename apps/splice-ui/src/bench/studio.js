@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { EffectComposer, EffectPass, RenderPass, SMAAEffect, SMAAPreset, ToneMappingEffect, ToneMappingMode } from "postprocessing";
 import { gatherer, shiftOf } from "./gather.js";
+import { canInk, inker } from "./ink.js";
 import { N8AOPostPass } from "n8ao";
 import { HorizontalBlurShader } from "three/examples/jsm/shaders/HorizontalBlurShader.js";
 import { VerticalBlurShader } from "three/examples/jsm/shaders/VerticalBlurShader.js";
@@ -142,7 +143,8 @@ export function studio(el, theme, { plain = false } = {}) {
 
   const average = gatherer(renderer); const MOST = slow ? 8 : 16; const lamp = key.position.clone(); const nudge = new THREE.Vector3();
   let [wide, high, gathered, eased] = [1, 1, 0, false]; let shifted = null;
-  const paint = () => { if (composer) composer.render(0); else renderer.render(scene, camera); };
+  const ink = canInk(renderer) ? inker(renderer, scene, theme) : null; let drawn = false; // as a drawing, or as it looks
+  const paint = () => { if (drawn) ink.draw(camera); else if (composer) composer.render(0); else renderer.render(scene, camera); };
   const size = (ratio) => { if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio); renderer.setSize(wide, high); composer?.setSize(wide, high); };
   /** Shifts the picture by a part of a point, over whatever shift it has already; ``null`` takes it back. */
   const aim = (by) => {
@@ -155,7 +157,9 @@ export function studio(el, theme, { plain = false } = {}) {
   const settle = () => { aim(null); key.position.copy(lamp); key.shadow.radius = 5; key.shadow.blurSamples = 16; if (!slow) renderer.shadowMap.needsUpdate = true; };
   renderer.domElement.dataset.way = slow ? "light" : plain ? "plain" : "full";
   return {
-    renderer, scene, camera, floor, key, slow, plain,
+    renderer, scene, camera, floor, key, slow, plain, ink,
+    /** As a drawing in ink, or lit as it looks. A card that cannot keep the figures for the lines goes on showing it lit. */
+    asDrawing(on) { drawn = Boolean(on && ink); renderer.domElement.dataset.look = drawn ? "drawn" : "lit"; gathered = 0; },
     /** The card is slow: while something moves the shade in the corners is reckoned with fewer samples. Sharpness is never taken away; at rest everything is there again. */
     lighten() { if (ao) { eased = true; shade(false); } renderer.domElement.dataset.way = "light"; },
     /** What the owner of the picture calls while something moves. */
@@ -179,7 +183,7 @@ export function studio(el, theme, { plain = false } = {}) {
     /** After anything has moved: where the lamp's shadow falls, and where the thing touches the table. */
     shadows(hide = []) { renderer.shadowMap.needsUpdate = true; touch.update(scene, [floor, ...hide]); },
     floorAt(y) { floor.position.y = y; touch.group.position.y = y + 0.002; },
-    dispose() { average.dispose(); composer?.dispose(); touch.dispose(); env.dispose(); floor.geometry.dispose(); floor.material.dispose(); renderer.dispose(); renderer.domElement.remove(); },
+    dispose() { average.dispose(); ink?.dispose(); composer?.dispose(); touch.dispose(); env.dispose(); floor.geometry.dispose(); floor.material.dispose(); renderer.dispose(); renderer.domElement.remove(); },
   };
 }
 
