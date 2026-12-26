@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { loopsOf, partsOf } from "./plate.js";
+import { loopsOf } from "./edge.js";
+import { partsOf } from "./plate.js";
 import { joined } from "./shapes.js";
 
 const box = () => { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.002, 0.001)); m.position.set(0, 0.001, 0); g.add(m); return g; }; // 4 wide, 2 high, 1 deep, on its footprint
