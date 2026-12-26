@@ -46,8 +46,12 @@ an asking price is no sale, and it takes no verdict from you.
 `hs-job before-buying path/to/design` works on any folder with a parts list and steps, no job needed. It opens each bought line's page and writes three things to read: each part beside
 what its page says and shows, the joints, and the order of work. What rules can see it says itself (`WRONG`, `look`); **most real errors are found by reading**, so do that, or give each page to a fresh sub-agent.
 
-`--read` has a fresh Claude read it all, with the shops' pictures (the owner's plan, where he turned that on; about ten to fifteen minutes). It answers with what is wrong, where it was seen and what to do instead, what
+`--read` has a fresh Claude read it all, with the shops' pictures (the owner's plan, where he turned that on; about fifteen to twenty minutes). Before that it draws the design's own model of each bought part beside the shop's photograph, from the same angle, and the reader names every difference. It answers with what is wrong, where it was seen and what to do instead, what
 could not be checked, and the three things most likely to make it fail. In the app the same is the button "Check before I buy" on a project's parts page; over MCP it is `hs_job_before_buying` with `read: true`.
+
+`hs-job photo design/cad/assembly.step picture.jpg "Relay board" "Relay K" --box 0.1,0.2,0.9,0.8` does that for one part while you draw. It writes a sheet: the photograph, then your bodies from the angles that fit
+its outline. Open it and look. The figure for the outline is no verdict: a relay board with its pins in the wrong place had 97 of 100. The part has to stand whole on a plain ground; else it says why it could not.
+Over MCP it is `hs_job_beside_photo`. A 3D shape made by AI from one photograph is no source for a size: its front is right and its depth is guessed.
 
 ## From a sentence to a design somebody has read
 

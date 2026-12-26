@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 const TOKENS = {
   bg: ["--b-scene", "#0f1114"],
+  paper: ["--b-panel", "#fbfbfa"],
   floor: ["--b-scene-floor", "#15181c"],
   grid: ["--b-scene-grid", "#252a31"],
   grid2: ["--b-scene-grid-2", "#1d2127"],
@@ -29,6 +30,7 @@ export function sceneTheme(el) {
 
   return {
     bg: read(TOKENS.bg[0], TOKENS.bg[1]),
+    paper: read(TOKENS.paper[0], TOKENS.paper[1]),
     floor: read(TOKENS.floor[0], TOKENS.floor[1]),
     grid: read(TOKENS.grid[0], TOKENS.grid[1]),
     grid2: read(TOKENS.grid2[0], TOKENS.grid2[1]),

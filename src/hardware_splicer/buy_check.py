@@ -16,13 +16,14 @@ import tempfile
 import threading
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
-from . import before_buying, buy_reader, claude_designer, own_fault
+from . import before_buying, buy_reader, claude_designer, engineering_toolbelt, own_fault
 from .design_papers import Papers, _json
 
 SCHEMA = "hs.buy_check.v1"
 FOLDER = "before_buying"
+PHOTOS = "beside"  # in it: each part's photograph beside our 3D model
 READER = "a fresh Claude, on your plan"
 TIMEOUT_S = 1800
 BOUNDARY = "Read from the design's papers and the shops' pages. Nothing was bought, built or measured. What is not listed here is not thereby right."
@@ -47,25 +48,65 @@ def _about(p: Papers) -> dict[str, Any]:
     return _json(p.folder / "project.json") or _json(p.folder.parent / "project.json")
 
 
-def _read(p: Papers, solids: list[dict[str, Any]], rows: list[dict[str, Any]], request: dict[str, Any], home: Path) -> tuple[dict[str, Any] | None, str, dict[str, Any]]:
-    """(what Claude found with its places looked up, or None; why not; what the call took)."""
-    if why := claude_designer.why_not():
-        return None, why, {}
-    room, took = home / "room", {}
-    buy_reader.write_room(p, solids, rows, {**request, **_about(p)}, room)
-    told = claude_designer.USED.set(took.update)
+def _ask(room: Path, prompt: str, what: str, took: dict[str, Any], timeout_s: int = TIMEOUT_S) -> dict[str, Any]:
+    def add(used: dict[str, Any]) -> None:
+        took.update({k: took.get(k, 0) + used[k] for k in ("seconds", "read", "written") if isinstance(used.get(k), (int, float))})
+    told = claude_designer.USED.set(add)
     try:
         with tempfile.TemporaryDirectory(prefix="hs_buy_check_") as tmp:  # away from the design's own folder, so that nothing else lies near it
             view = Path(tmp) / "design"
             shutil.copytree(room, view)
-            got = claude_designer.claude_designer("opus", TIMEOUT_S, max_turns=120, tools="Read,Glob,Grep", most_chars=120_000, what="a check before buying")(view, buy_reader.PROMPT)
+            return claude_designer.claude_designer("opus", timeout_s, max_turns=120, tools="Read,Glob,Grep", most_chars=120_000, what=what)(view, prompt)
     finally:
         claude_designer.USED.reset(told)
+
+
+def _beside(p: Papers, rows: list[dict[str, Any]], model: str | None, home: Path, took: dict[str, Any], does: Callable[[str], None]) -> tuple[list[dict[str, Any]], str]:
+    """(each part of the model beside its shop's photograph, why there is none). Whatever goes wrong here, the rest of the check goes on."""
+    shutil.rmtree(home / PHOTOS, ignore_errors=True)
+    try:
+        from . import photo_match  # it needs numpy, which HS does without elsewhere
+    except ImportError:
+        return [], "numpy is not installed for Hardware Splicer, and without it HS cannot draw the model beside a photograph."
+    source = next((m for m in p.models if m.name == model), None)
+    if source is None:
+        return [], "There is no STEP model HS could draw."
+    parts = buy_reader.pictured(p, rows)
+    if not parts:
+        return [], "No shop page of a part has a picture HS could get."
+    try:
+        with tempfile.TemporaryDirectory(prefix="hs_photos_") as tmp:
+            glb = Path(tmp) / "model.glb"
+            engineering_toolbelt._native_function("step_fit", "write_glb", {"source": str(source), "out": str(glb)}, timeout=300)
+            bodies = photo_match.bodies(glb)
+            (room := Path(tmp) / "room").mkdir()
+            photo_match.ask_room(parts, bodies, room)
+            does("asks which photograph shows each part")
+            got = _ask(room, photo_match.PROMPT, "photographs of a design's parts", took, 600)
+        if not got["ok"]:
+            return [], f"Claude did not finish: {got['error']}"
+        does("draws the 3D model beside the shops' photographs")
+        said = json.JSONDecoder().raw_decode(got["said"][got["said"].index("{"):])[0]
+        return photo_match.pairs(said if isinstance(said, dict) else {}, parts, bodies, home / PHOTOS), ""
+    except Exception as exc:  # noqa: BLE001 - said on the page; the reading matters more than this
+        expected = isinstance(exc, (ValueError, RuntimeError, OSError))
+        return [], (str(exc)[:300] or type(exc).__name__) if expected else own_fault.said("the photographs of the parts", exc, p.folder.name)
+
+
+def _read(p: Papers, solids: list[dict[str, Any]], rows: list[dict[str, Any]], request: dict[str, Any], home: Path, model: str | None = None, does: Callable[[str], None] = lambda _: None) -> tuple[dict[str, Any] | None, str, dict[str, Any]]:
+    """(what Claude found with its places looked up, or None; why not; what the call took)."""
+    if why := claude_designer.why_not():
+        return None, why, {}
+    room, took = home / "room", {}
+    held, why_none = _beside(p, rows, model, home, took, does)
+    buy_reader.write_room(p, solids, rows, {**request, **_about(p)}, room, held, home / PHOTOS)
+    does("has given it all to a fresh reader")
+    got = _ask(room, buy_reader.PROMPT, "a check before buying", took)
     (home / "answer.txt").write_text(got["said"], encoding="utf-8")
     if not got["ok"]:
         return None, f"Claude did not finish: {got['error']}", took
     try:
-        return buy_reader.settle(buy_reader.answer_json(got["said"]), p, rows, room), "", took
+        return buy_reader.settle(buy_reader.answer_json(got["said"]), p, rows, room, held) | {"no_photos": why_none}, "", took
     except ValueError as exc:
         return None, f"{exc}. Its words are kept in {home / 'answer.txt'}.", took
 
@@ -89,7 +130,7 @@ def _merge(ruled: dict[str, Any], rows: list[dict[str, Any]], p: Papers, read: d
     return sorted(found, key=lambda f: (_RANK[f["harm"]], "claude_thinks" in f, f["sure"] != "certain", not f["found_again"]))
 
 
-def check(design: Path, home: Path, *, also: list[Path] | None = None, request: dict[str, Any] | None = None, ask: bool = True, read: bool = True) -> dict[str, Any]:
+def check(design: Path, home: Path, *, also: list[Path] | None = None, request: dict[str, Any] | None = None, ask: bool = True, read: bool = True, does: Callable[[str], None] = lambda _: None) -> dict[str, Any]:
     """The whole check of ``design``, kept in ``home``. ``also``: what else belongs to the project; a change there makes the answer old."""
     began, watched = time.time(), [design, *(also or [])]
     home.mkdir(parents=True, exist_ok=True)
@@ -97,7 +138,7 @@ def check(design: Path, home: Path, *, also: list[Path] | None = None, request: 
     ruled, p, solids, rows = before_buying.gather(design, ask=ask, into=home)
     if ruled.get("why"):
         raise ValueError(ruled["why"][0].upper() + ruled["why"][1:] + ".")
-    got, why, took = _read(p, solids, rows, request or {}, home) if read else (None, "Nobody asked Claude to read it.", {})
+    got, why, took = _read(p, solids, rows, request or {}, home, ruled.get("model"), does) if read else (None, "Nobody asked Claude to read it.", {})
     unseen = [{"what": q.name, "why": "No shop page is named for it."} for q in p.bought() if not q.link] + [{"what": r["part"], "why": f"Its page could not be read: {r['unread']}."} for r in rows if r.get("unread")]
     dear = buy_reader.dear(p, rows) if ask else {}
     unseen += [{"what": r["part"], "why": " ".join(filter(None, ["The link is a search or a list, so nobody has seen the page of the one that will come.", dear.get(r["part"])]))} for r in rows if any(w.endswith(_UNSEEN) for w in r["wrong"])]
@@ -110,6 +151,7 @@ def check(design: Path, home: Path, *, also: list[Path] | None = None, request: 
     out = {"schema": SCHEMA, "at": time.strftime("%Y-%m-%d %H:%M"), "of": mark, "read_by": READER if got else None, "why_not_read": None if got else why,
            "wrong": _merge(ruled, rows, p, got), "not_checked": unseen + [u for u in (got or {}).get("not_checked", []) if u["what"] not in named],
            "may_fail": (got or {}).get("may_fail") or [{"what": r} for r in ruled["risks"][:3]], "may_fail_by": "Claude" if got and got["may_fail"] else "the guide", "look": ruled["look"],
+           "looks": (got or {}).get("looks", []), "no_photos": (got or {}).get("no_photos") or None,
            "bought": len(p.bought()), "fits": len((got or {}).get("fits", {})), "dropped": (got or {}).get("dropped", 0), "reading": ruled["reading"], "seconds": round(time.time() - began),
            "took": {k: took[k] for k in ("seconds", "read", "written") if k in took}, "claim_boundary": BOUNDARY}
     _write(home / "check.json", out)
@@ -154,7 +196,7 @@ def start(design: Path, home: Path, *, also: list[Path] | None = None, request: 
                     _ONE.acquire()
                 try:
                     _write(home / "going.json", going)
-                    check(design, home, also=also, request=request)
+                    check(design, home, also=also, request=request, does=lambda what: _write(home / "going.json", going | {"does": what}))
                 finally:
                     _ONE.release()
                 (home / "going.json").unlink(missing_ok=True)
@@ -192,6 +234,13 @@ def look_build(state: dict[str, Any], get: Any) -> dict[str, Any]:
         if had := _json(Path(before["job_dir"]) / FOLDER / "check.json"):
             out["older"] = {"id": last, "at": had["at"], "wrong": len(had["wrong"])}
     return out
+
+
+def photo_of_build(state: dict[str, Any], name: str) -> Path | None:
+    """One of the pictures the last answer names, and no other file."""
+    home = _of_build(state)[1]
+    named = {r.get("picture") for r in (_json(home / "check.json") or {}).get("looks") or []}
+    return home / PHOTOS / name if name in named and (home / PHOTOS / name).is_file() else None
 
 
 def start_build(state: dict[str, Any]) -> dict[str, Any]:

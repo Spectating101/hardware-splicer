@@ -1162,8 +1162,9 @@ def _module(p: Part, a: dict[str, Any]) -> None:
     P, S = "Package_TO_SOT_SMD.3dshapes/", "Capacitor_SMD.3dshapes/"
     screw = "TerminalBlock_Phoenix.3dshapes/TerminalBlock_Phoenix_MKDS-1,5-{0}-5.08_1x{0:0>2}_P5.08mm_Horizontal"
     looks: dict[str, tuple[list, tuple]] = {
-        "buck": ([("input_cap", S + "CP_Elec_6.3x7.7", -w / 2 + 4.0, 0, 90), ("chip", P + "TO-263-5_TabPin3", -w * 0.13, d * 0.13, 90), ("inductor", "Inductor_SMD.3dshapes/L_Bourns_SRR1260", w * 0.19, 0, 0), ("output_cap", S + "CP_Elec_6.3x7.7", w / 2 - 3.6, 0, 90),
-                  ("trimmer", "Potentiometer_THT.3dshapes/Potentiometer_Bourns_3296W_Vertical", -w * 0.02, -d * 0.39, 0)], PCB_BLUE),
+        # laid out after shop photographs of the usual 43 x 21 mm module, IN at the left: the screw stands on the edge the chip's legs point away from
+        "buck": ([("input_cap", S + "CP_Elec_6.3x7.7", -w * 0.40, -d * 0.04, 90), ("chip", P + "TO-263-5_TabPin3", -w * 0.16, d * 0.13, 90), ("inductor", "Inductor_SMD.3dshapes/L_Bourns_SRR1260", w * 0.15, -d * 0.11, 0), ("output_cap", S + "CP_Elec_6.3x7.7", w * 0.40, -d * 0.04, 90),
+                  ("trimmer", "Potentiometer_THT.3dshapes/Potentiometer_Bourns_3296W_Vertical", w * 0.15, d * 0.375, 180)], PCB_BLUE),
         "driver": ([("chip", "Package_SO.3dshapes/SOIC-8_3.9x4.9mm_P1.27mm", w * 0.17, 0, 90), ("terminal", screw.format(2), -w * 0.5 + 5.2, 2.54, 270), ("cap1", S + "C_1206_3216Metric", w * 0.14, d * 0.36, 0), ("resistor1", "Resistor_SMD.3dshapes/R_0805_2012Metric", w * 0.14, -d * 0.36, 0)], PCB_BLACK),
         "sensor": ([("chip", "Package_SO.3dshapes/SOIC-8_3.9x4.9mm_P1.27mm", -w * 0.1, 0, 90), ("cap1", S + "C_0805_2012Metric", w * 0.15, d * 0.25, 0), ("resistor1", "Resistor_SMD.3dshapes/R_0805_2012Metric", w * 0.15, -d * 0.25, 0)], PCB_BLUE),
         "relay": ([("relay", "Relay_THT.3dshapes/Relay_SPDT_SANYOU_SRD_Series_Form_C", -w * 0.1 + 7.1, 0, 180), ("terminal", screw.format(3), -w * 0.5 + 5.2, 5.08, 270), ("led", "LED_SMD.3dshapes/LED_0805_2012Metric", w * 0.38, -d * 0.35, 0), ("diode", "Diode_SMD.3dshapes/D_SMA", w * 0.3, d * 0.35, 0)], PCB_BLUE)}
@@ -1171,7 +1172,8 @@ def _module(p: Part, a: dict[str, Any]) -> None:
         raise PartError("look must be one of " + ", ".join(looks))
     on, colour = looks[look]
     corner = min(2.4, w * 0.06)
-    board(p, box(w, d, t, r=1.0), t, _colour(a["colour"]) if a["colour"] else colour, on, [(x * (w / 2 - corner), y * (d / 2 - corner), corner * 1.05) for x, y in (((1, 1), (-1, -1)) if look != "relay" else ((1, 1), (1, -1), (-1, 1), (-1, -1)))])
+    holes = [(-w * 0.34, d * 0.36, 3.0), (w * 0.34, -d * 0.36, 3.0)] if look == "buck" else [(x * (w / 2 - corner), y * (d / 2 - corner), corner * 1.05) for x, y in (((1, 1), (-1, -1)) if look != "relay" else ((1, 1), (1, -1), (-1, 1), (-1, -1)))]
+    board(p, box(w, d, t, r=1.0), t, _colour(a["colour"]) if a["colour"] else colour, on, holes)
     if look in ("driver", "sensor", "relay"):
         n = min(4, max(3, int((d - 4) // 2.54)))
         header(p, n, (w / 2 - 2.2, -(n - 1) * 1.27, t), "header", "Y")

@@ -46,6 +46,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `design_quality` | 213 | 12 | product | TMRC | (no description) |
 | `integrations.qwen_intake_normalize` | 209 | 1 | product | TMRC | Model-first intake normalization with explicit legacy/offline provenance. Natural-language archetype interpretation is semantic reasoning. On model-first paths a failed or unresolved model proposal mu... |
 | `schemas` | 205 | 5 | product | TMRC | (no description) |
+| `line_drawing` | 204 | 1 | product | TMRC | A design's 3D model as a drawing: ink lines, heavy round each body and thin along its edges, over pale fills in the body's own colour. A picture that tries to look like a photograph shows surfaces nob... |
 | `engine_summaries` | 202 | 1 | product | TMRC | One-line summaries for the engine tools, in each tool's own terms. The engine tools (``sdk_tools``) return their SDK payloads unchanged, and the toolbelt used to label them all alike ("18 found"). Eac... |
 | `bounded_process` | 196 | 5 | product | TMRC | Bounded subprocess runner: cap captured output and always reap the group. A flooding child must not fill RAM. stdout/stderr are drained on background threads that keep only a small tail. Timeouts and ... |
 | `codex_astra_identity_conflict_adjudication` | 196 | 1 | research | - | Observer-only structural adjudication for the blinded DUT identity conflict case. |
@@ -89,7 +90,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `suite_failure` | 25 | 0 | product | TMRC | A failure of a job's suite that also says where to look, how far off it is and what would pass. It is a plain string everywhere a failure was one before (a verdict, a log, a comparison); ``hs-job chec... |
 | `route_table` | 19 | 3 | product | MRC | Every route an app answers to, with its whole path. Older FastAPI copied the routes of an included router into ``app.routes``; newer FastAPI keeps the router there as one node without a path. Whoever ... |
 | `file_integrity` | 9 | 0 | product | TMRC | File digests for on-disk engineering artifacts. |
-| `builds_api` (plumbing) | 401 | 14 | product | MRC | ``/v1/builds``: start a build, follow it, and take away what it made. Logic lives in ``builds``. |
+| `builds_api` (plumbing) | 414 | 14 | product | MRC | ``/v1/builds``: start a build, follow it, and take away what it made. Logic lives in ``builds``. |
 | `engineering_plan_store` (plumbing) | 358 | 5 | product | TMRC | Persistence helpers for enriched guided engineering plans. |
 | `cli_entry` (plumbing) | 289 | 6 | product | C | Console entrypoints for pip-installed Hardware-Splicer. |
 | `manufacturing_closure_compat` (plumbing) | 208 | 0 | product | TMRC | Compatibility corrections for manufacturing collection and identity collisions. Guided planning supplies both the raw intake and its normalized copy, so exact rows are deduplicated before evaluation. ... |

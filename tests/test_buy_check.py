@@ -238,3 +238,80 @@ def test_a_like_price_or_another_kind_of_thing_says_nothing(desk, monkeypatch, f
 @pytest.mark.parametrize("link, words", [("https://biggo.com.tw/s/3M%20DP420", "3M DP420"), ("https://shop.example/find?q=brass+rod&page=2", "brass rod"), (R + "1", "")])
 def test_the_words_of_a_search_link(link, words):
     assert br.searched(link) == words
+
+
+@pytest.fixture
+def photos(desk, monkeypatch, tmp_path):
+    """The same design with a 3D model of two bodies, and a Claude that is asked twice: which picture, then the whole."""
+    np = pytest.importorskip("numpy")
+    from hardware_splicer import photo_match as pm
+
+    (desk.home / "model.step").write_text("a model")
+    solids = [{"name": n, "at": [0, 0, 0], "to": [9, 9, 9], "size": [9, 9, 9]} for n in ("Pump", "Lid_of_the_box")]
+    monkeypatch.setattr(bb.design_solids, "longest", lambda models: (desk.home / "model.step", solids))
+    monkeypatch.setattr(bc.engineering_toolbelt, "_native_function", lambda *a, **k: None)
+    tri = np.array([[[0, 0, 0], [9, 0, 0], [0, 9, 0]]], float)
+    monkeypatch.setattr(pm, "bodies", lambda glb: {"Pump": [(tri, np.ones(3))], "Lid_of_the_box": [(tri, np.ones(3))]})
+    white = np.full((pm.SIDE, pm.SIDE, 3), 255, "uint8")
+
+    def beside(pieces, picture, box=None):
+        if box == [0, 0, 0, 0]:
+            raise pm.NoMatch("the ground behind the part is not plain")
+        return {"photo": white, "drawn": [white, white], "outline": [0.95, 0.9]}
+    monkeypatch.setattr(pm, "beside", beside)
+    desk.which = {"pairs": [{"part": 1, "bodies": ["Pump"], "picture": "pictures/01/1.jpg", "box": [0, 0, 1, 1]}, {"part": 3, "bodies": ["Lid of the box"], "picture": "pictures/03/1.jpg", "box": [0, 0, 0, 0]}], "none": []}
+    whole = cd.claude_designer
+
+    def claude(model, timeout_s, **how):
+        def turn(ws, prompt):
+            if prompt != pm.PROMPT:
+                return whole(model, timeout_s, **how)(ws, prompt)
+            desk.first = (ws / "parts.md").read_text()
+            if isinstance(desk.which, Exception):
+                raise desk.which
+            cd.USED.get()({"seconds": 20, "read": 500, "written": 10})
+            return {"ok": True, "said": json.dumps(desk.which), "error": None}
+        return turn
+    monkeypatch.setattr(cd, "claude_designer", claude)
+    return desk
+
+
+LOOKS = [{"n": 1, "angle": 2, "same": "no", "differs": [{"what": "The outlet is on the other side", "matters": "yes", "why": "Step 1 pushes the hose on there"}, {"what": "The body is black", "matters": "no", "why": ""}]}]
+
+
+def test_each_part_stands_beside_its_photograph_and_what_differs_is_told(photos):
+    photos.said = {**SAID, "looks": LOOKS}
+    out = bc.check(photos.home, photos.kept)
+    assert "1. Pump 5 V" in photos.first and "- Lid_of_the_box: 9.0 x 9.0 x 0.0 mm" in photos.first and "Old plate" not in photos.first
+    asked = photos.asked[0]
+    assert "beside/01.jpg" in asked["files"] and "Beside our 3D model: beside/01.jpg (2 angles; bodies Pump)" in asked["all"]
+    pump, lid = out["looks"]
+    assert (pump["same"], pump["picture"], [d["matters"] for d in pump["differs"]]) == ("no", "01-2.jpg", ["yes", "no"]) and (photos.kept / "beside/01-2.jpg").is_file()
+    assert lid["same"] is None and "not plain" in lid["why"] and "picture" not in lid
+    assert out["took"] == {"seconds": 80, "read": 1500, "written": 110}
+
+
+@pytest.mark.parametrize("said, why", [([], "said nothing"), ([{"n": 1, "angle": None, "same": "yes", "differs": []}], "could not tell"), ([{"n": 1, "angle": 9, "same": "yes"}], "could not tell")])
+def test_a_sheet_nobody_settled_is_never_the_same(photos, said, why):
+    photos.said = {**SAID, "looks": said}
+    first = bc.check(photos.home, photos.kept)["looks"][0]
+    assert first["same"] is None and why in first["why"]
+
+
+def test_a_finding_on_the_sheet_leads_to_it(photos):
+    photos.said = {**seen(on="pictures", file="beside/01.jpg", words="the outlet is on the left"), "looks": LOOKS}
+    assert "beside our 3D model" in bc.check(photos.home, photos.kept)["wrong"][0]["where"]["says"]
+
+
+def test_without_photographs_the_rest_of_the_check_goes_on_and_says_so(photos):
+    photos.which = RuntimeError("no room on the disk")
+    out = bc.check(photos.home, photos.kept)
+    assert out["read_by"] and out["looks"] == [] and "no room" in out["no_photos"] and out["wrong"]
+
+
+def test_only_a_picture_the_answer_names_is_shown(photos, monkeypatch, tmp_path):
+    photos.said = {**SAID, "looks": LOOKS}
+    bc.check(photos.home, photos.kept)
+    monkeypatch.setattr(bc, "_of_build", lambda state: (photos.home, photos.kept, []))
+    assert bc.photo_of_build({}, "01-2.jpg").is_file()
+    assert [bc.photo_of_build({}, n) for n in ("01-1.jpg", "../check.json", "check.json")] == [None] * 3

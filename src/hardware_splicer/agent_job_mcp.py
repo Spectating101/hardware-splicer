@@ -96,6 +96,12 @@ def _before_buying(a: dict[str, Any]) -> Any:
     return buy_check.start(folder, home, wait_s=min(float(a.get("wait_s", 45)), 300.0))
 
 
+def _beside_photo(a: dict[str, Any]) -> Any:
+    from . import photo_match
+
+    return photo_match.of_file(a["model"], a["bodies"], a["picture"], a.get("box"), a.get("out"))
+
+
 def _worth(a: dict[str, Any]) -> Any:
     from . import worth_case as wc
 
@@ -159,8 +165,11 @@ TOOLS: dict[str, tuple[str, dict[str, Any], Callable[[dict[str, Any]], Any]]] = 
     "hs_job_check": ("Quick answers about the design, in seconds: where something is wrong, how far off, what would pass. what: files, parts, power, wiring, firmware, fit, model, guide, form, board, rules, or r1. Not a verdict.",
                      _obj({"job": JOB, "what": {"type": "array", "items": {"type": "string"}}}, "job"), _check),
     "hs_job_run": ("The whole suite; only this counts. Repeats only what changed files touch. Waits up to wait_s, then goes on in the background: call again.", _obj({"job": JOB, "wait_s": {"type": "number"}}, "job"), _run),
-    "hs_job_before_buying": ("The last look at a finished design before money is spent, any folder: each bought part beside its shop page, screws, glue, steps. read: true has a fresh Claude read it all (owner's plan, minutes; call again for the answer).",
+    "hs_job_before_buying": ("The last look before money is spent, any folder: each bought part beside its shop page, screws, glue, steps. read: true has a fresh Claude read it all (owner's plan, minutes; call again for the answer).",
                              _obj({"folder": {"type": "string", "description": "the folder with the parts list and the steps"}, "read": {"type": "boolean"}, "again": {"type": "boolean", "description": "read anew although nothing changed"}, "wait_s": {"type": "number"}}, "folder"), _before_buying),
+    "hs_job_beside_photo": ("Your model of a part beside its photograph, same angle; open the sheet.",
+                            _obj({"model": {"type": "string", "description": "STEP or GLB file"}, "bodies": {"type": "array", "items": {"type": "string"}, "description": "names of the bodies that are this part"}, "picture": {"type": "string", "description": "a picture file; the part stands whole on a plain ground"},
+                                  "box": {"type": "array", "items": {"type": "number"}, "description": "where in the picture: left, top, right, bottom, each 0 to 1"}, "out": {"type": "string", "description": "where the sheet goes; else beside the picture"}}, "model", "bodies", "picture"), _beside_photo),
     "hs_job_map_device": ("A device HS has no splice map of, looked up by a fresh reader on the owner's plan (ten to forty minutes): maker's papers, teardowns, forums; every page opened again, not checked by a person. Call again to see how far it is.",
                           _obj({"name": {"type": "string", "description": "the name and number on the device"}, "kind": {"type": "string", "description": "what it is, where the name does not say"}, "look": {"type": "boolean", "description": "only say how far it is"}, "wait_s": {"type": "number"}}, "name"), _map_device),
     "hs_job_worth": ("What it costs, fetches and who wants it, with a verdict by rule. fields: your finds (hs_job_tools {help: 'worth'}). No folder: a wish.",

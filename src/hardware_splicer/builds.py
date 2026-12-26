@@ -1330,6 +1330,49 @@ def card_picture(job: Path, rel: str) -> Path:
     return _cached(job, full, ".card.jpg", shrink)
 
 
+OUTLINED = ".outlined-2.png"  # the number goes up when the drawing's rules change, so that the old ones are not shown
+
+
+def outlined(job: Path, rel: str) -> Path:
+    """The model as an outlined drawing for a card, by the rules of the 3D view (``line_drawing``). Seconds, once for each model; no other program is needed."""
+    try:
+        from . import line_drawing, photo_match
+    except ImportError as exc:
+        raise BuildError("HS cannot draw this model: numpy is not installed.") from exc
+
+    source = file_path(job, rel)
+
+    def take(out: Path) -> None:
+        from PIL import Image
+
+        prints: dict[Any, Any] = {}
+        try:
+            bodies = photo_match.bodies(model_glb(job, rel), prints)
+        except (photo_match.NoMatch, KeyError, ValueError, IndexError) as exc:  # packed in a way HS does not read
+            raise BuildError("HS cannot draw this model.") from exc
+        if source.suffix.lower() == ".kicad_pcb":  # a board stands on its Y axis
+            bodies = {n: [(t[..., [0, 2, 1]] * (1, -1, 1), c) for t, c in rows] for n, rows in bodies.items()}
+        if not bodies or sum(len(t) for rows in bodies.values() for t, _ in rows) > 2_000_000:
+            raise BuildError("HS cannot draw this model.")
+        Image.fromarray(line_drawing.draw(bodies, (760, 470), prints=prints)).save(out)
+    return _cached(job, source, OUTLINED, take, _PICTURE)
+
+
+def outlines(state: dict[str, Any]) -> str | None:
+    """The model a card is drawn from: the first one a kept project names, else the one the build's picture shows."""
+    if state.get("kept"):
+        from . import kept_projects
+
+        try:
+            models = kept_projects.view(state)["models"]
+        except BuildError:
+            return None
+        rel = models[0]["path"] if models else None
+    else:
+        rel = pictured(state)
+    return rel if rel and Path(rel).suffix.lower() in MODEL_SUFFIXES else None
+
+
 def pictured(state: dict[str, Any]) -> str | None:
     """The model a build's picture shows, if it has been taken: at the end of the build, or when somebody first looked."""
     job = Path(state["job_dir"])

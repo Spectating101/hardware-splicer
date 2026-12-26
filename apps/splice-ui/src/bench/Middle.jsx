@@ -22,7 +22,7 @@ export function Middle({ build, made, pictures, show, paint, onPick, onUnits, on
   const first = models.length ? "3d" : wired ? "wiring" : pictures.length ? "pictures" : "none";
   useEffect(() => { setWay((w) => (w === "none" || look && w === "wiring" ? first : w)); }, [first]); // eslint-disable-line react-hooks/exhaustive-deps
   const [small] = useState(() => window.matchMedia?.("(max-width: 900px)").matches ?? false); // the editor needs a wide screen and a mouse
-  const [asked, setAsked] = useState(null); // the person's choice; until then the thing looks as it will, unless most of it is known to come out of old devices
+  const [asked, setAsked] = useState(null); // the person's choice; until then it is a drawing in the parts' own colours, unless most of it is known to come out of old devices
   
   const [filled, setFilled] = useState(false); // the stage over the whole window
   const [at, setAt] = useState(0);
@@ -44,13 +44,13 @@ export function Middle({ build, made, pictures, show, paint, onPick, onUnits, on
   const staged = drawnForStage(made); if (staged && !small) ways.unshift(["whole", "How it came together"]);
   if (way === "none") return <>{howFar}</>;
   const now = pictures[at];
-  const drawnBy = { sketch: "HS's quick sketch, not the finished model.", no_script: "Computer model; the script that drew it is missing." }[made.files.find((f) => f.path === model?.path)?.drawn];
+  const drawnBy = { sketch: made.project ? undefined : "HS's quick sketch, not the finished model.", no_script: "Computer model; the script that drew it is missing." }[made.files.find((f) => f.path === model?.path)?.drawn];
   const says = way === "pictures" ? (now.kind === "drawing" ? "Drawing." : "Computer picture.") : way === "wiring" ? "" : drawnBy ?? "Computer model.";
   return (
     <>
       <div className="dk-bar">
         <Ways ways={ways} at={way} onPick={setWay} />
-        {(way === "3d" || way === "apart") && <Ways ways={[["looks", "As it looks"], ...(covers > 0 ? [["inside", "Inside"]] : []), ["from", "By source"]]} at={inside ? "inside" : plain ? "looks" : "from"} onPick={setAsked} />}
+        {(way === "3d" || way === "apart") && <Ways ways={[["drawn", "Outlined"], ["looks", "As it looks"], ...(covers > 0 ? [["inside", "Inside"]] : []), ["from", "By source"]]} at={inside ? "inside" : view === "looks" ? "looks" : plain ? "drawn" : "from"} onPick={setAsked} />}
         {way !== "pictures" && way !== "wiring" && way !== "edit" && way !== "whole" && models.length > 1 && <select aria-label="Show another part of it" value={model.path} onChange={(e) => { setPath(e.target.value); setPieces(null); }}>
           {made.project ? models.map((m) => <option key={m.path} value={m.path}>{m.name}</option>) : modelGroups(made.files.filter((f) => f.shows)).map((g) => <optgroup key={g.group} label={g.group}>{g.models.map((f) => <option key={f.path} value={f.path}>{f.name}</option>)}</optgroup>)}</select>}
       </div>
@@ -60,7 +60,7 @@ export function Middle({ build, made, pictures, show, paint, onPick, onUnits, on
           {way === "wiring" ? <div className="bd-drawn"><Wiring wiring={made.wiring} hasBoard={false} /></div>
             : way === "pictures" ? <button type="button" className="bd-enlarge" aria-label={`Enlarge: ${now.caption || build.title}`} onClick={() => setLarge(true)}><FittedPicture whole src={pictureUrl(build.id, now.path, now.at)} alt={now.caption || build.title} /></button>
             : <Suspense fallback={<p className="bd-stage-note">Opening the model…</p>}><ModelViewer3D key={`${model.path} ${model.at ?? ""} ${look?.version ?? ""}`} url={`${modelUrl(build.id, model.path, model.at)}${look ? "&draft=true" : ""}`} zUp={!model.path.endsWith(".kicad_pcb")} title={build.title} apart={way === "apart"} still={EXPLODED.test(model.path)}
-              inside={inside} leads={leads} wide={wide} onWide={onWide} onParts={count} onUnits={onUnits} onPick={onPick} paint={plain ? { ...paint, colourOf: null } : paint} /></Suspense>}
+              inside={inside} drawn={view !== "looks"} leads={leads} wide={wide} onWide={onWide} onParts={count} onUnits={onUnits} onPick={onPick} paint={plain ? { ...paint, colourOf: null } : paint} /></Suspense>}
         </div>}
       {way === "pictures" && <div className="bd-caption"><p aria-live="polite">{now.caption}</p>{pictures.length > 1 && <span>{at + 1} of {pictures.length}</span>}</div>}
       {way === "pictures" && pictures.length > 1 && <ul className="bd-strip" aria-label="Pictures">{pictures.map((p, i) => <li key={p.path}><button type="button" aria-label={p.caption || `Picture ${i + 1}`} aria-current={i === at ? "true" : undefined} onClick={() => setAt(i)}><img src={cardUrl(build.id, p.path, p.at)} alt="" loading="lazy" /></button></li>)}</ul>}

@@ -1,6 +1,6 @@
 import { HaveItLookedUp, MapList, mapAddress } from "./DeviceMap.jsx";
 import { useEffect, useRef, useState } from "react";
-import { cardUrl, claudeDesigner, claudeFloor, getAgents, letClaudeDesign, lookUpSalvage, startBuild } from "./buildsApi.js";
+import { cardUrl, claudeDesigner, claudeFloor, getAgents, letClaudeDesign, lookUpSalvage, outlinedUrl, startBuild } from "./buildsApi.js";
 import { ago, draftSays, stands } from "./buildWords.js";
 import { faceOf, families } from "./versions.js";
 import { EXAMPLES } from "./buildExamples.js";
@@ -260,7 +260,7 @@ function MyProjects({ builds, saved, onOpen, onOpenSaved }) {
       <h2 id="bd-list-title">My projects</h2>
       {!cards.length && <p className="bd-quiet">{drafts.length ? "None is finished yet. The drafts are below." : "What you design shows up here."}</p>}
       {listed.length > 0 && <ul className="bd-cards is-mine">{listed.map(({ versions, face, newest }) => <li key={face.id}>
-        <Card fitted whole={Boolean(face.kept)} title={face.title} picture={face.picture ? cardUrl(face.id, face.picture) : null} drawing={!face.picture && face.pins?.length > 0}
+        <Card fitted whole={Boolean(face.kept)} title={face.title} outlined={face.outlined ? outlinedUrl(face.id, face.outlined) : null} picture={face.picture ? cardUrl(face.id, face.picture) : null} drawing={!face.outlined && !face.picture && face.pins?.length > 0}
           look={face.pins?.length ? <PinGlance pins={face.pins} /> : undefined}
           line={face.kept ? face.summary : [face.have?.length > 0 && `From ${counted(face.have)}`, versions.length > 1 && `${versions.length} versions`].filter(Boolean).join(" · ") || null}
           foot={<><Standing of={face} /><time>{ago(newest.started_at)}</time></>} onOpen={() => onOpen(face.id)} /></li>)}</ul>}

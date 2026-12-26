@@ -6,6 +6,7 @@
   hs-job price "MOSFET 模組" "蜂鳴器 5V" [--shop ruten|pchome|lcsc]     products with price and page
   hs-job worth [DESIGN FOLDER] [--fields worth.json]      what one costs, what a finished one fetches, who wants it, and a verdict; a wish too
   hs-job before-buying [DESIGN FOLDER] [--read]                             the last look before money is spent; any folder
+  hs-job photo MODEL.step PICTURE.jpg BODY [BODY ...] [--box 0.1,0.2,0.9,0.8] your model of a real part beside its photograph, same angle
   hs-job check [files parts power wiring firmware fit model rules r1 ...]     seconds; where, how far off, what would pass
   hs-job run                               the whole suite; repeats only what the changed files touch
   hs-job dispute r3 "why the test is wrong"      hs-job ruling D1 answer.json --by "who read it" | --ask
@@ -245,7 +246,13 @@ def say_sizes(o: dict[str, Any]) -> list[str]:
     return ds.say_look(o)
 
 
-SAY = {"worth": say_worth, "set": say_set, "sizes": say_sizes, "price": say_price, "use": say_use, "new": say_new, "check": say_check, "before-buying": say_before, "map-device": say_map, "run": say_run, "status": say_status, "change": say_change, "reading": say_reading}
+def say_photo(o: dict[str, Any]) -> list[str]:
+    if o.get("error"):
+        return [f"NOT DRAWN: {o['error']}", *([f"the model's bodies: {', '.join(o['bodies'])}"] if o.get("bodies") else [])]
+    return [o["sheet"], f"{len(o['outline'])} angle(s); the outlines agree {', '.join(f'{round(v * 100)}' for v in o['outline'])} of 100", o["look"]]
+
+
+SAY = {"photo": say_photo, "worth": say_worth, "set": say_set, "sizes": say_sizes, "price": say_price, "use": say_use, "new": say_new, "check": say_check, "before-buying": say_before, "map-device": say_map, "run": say_run, "status": say_status, "change": say_change, "reading": say_reading}
 
 
 # -------------------------------------------------------------------------------------------------------- the command
@@ -292,6 +299,12 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--offline", action="store_true", help="read only what is written down, open no page")
     p = add("check", "quick answers about the design; never a verdict")
     p.add_argument("what", nargs="*", help="files parts power heat wiring firmware fit model guide form board buying, rules, or r1 r2 ...")
+    p = add("photo", "your 3D model of a bought or real part drawn beside a photograph of it, from the photograph's own angle; open the sheet and look")
+    p.add_argument("model", help="STEP or GLB")
+    p.add_argument("picture", help="the part whole, on a plain ground")
+    p.add_argument("bodies", nargs="+", help="names of the bodies that are this part")
+    p.add_argument("--box", default="", help="where in the picture: left,top,right,bottom, each 0 to 1")
+    p.add_argument("--out", default="", help="where the sheet goes; else beside the picture")
     p = add("before-buying", "the last look at a finished design, any folder, no job needed: what nobody has tried, each bought part beside its shop page, screws, glue, steps")
     p.add_argument("folder", nargs="?", default="", help="the folder with the parts list and the steps (default: this job's design)")
     p.add_argument("--offline", action="store_true", help="read only the shop pages that are kept")
@@ -386,6 +399,10 @@ def do(ns: argparse.Namespace) -> Any:
             raise aj.JobError(str(exc)) from None
     if ns.do == "check":
         return checks.check(ns.job, ns.what)
+    if ns.do == "photo":
+        from . import photo_match
+
+        return photo_match.of_file(ns.model, ns.bodies, ns.picture, ns.box.split(",") if ns.box else None, ns.out or None)
     if ns.do == "before-buying":
         from . import before_buying
 

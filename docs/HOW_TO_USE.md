@@ -25,8 +25,9 @@ HS narrows a fault down; it does not replace somebody who repairs such things. I
 - **Parts and cost**: what comes out of old things, what to buy and where, with delivery.
 - **Worth**: what making one costs you in money and hours, what a finished one costs, and what HS advises: build it, buy it, mend it, or do not.
 - **Checks** and **Tests**: what holds, what does not, and what nobody has tested. Read this before you buy anything.
+- **Before I buy**, under Checks: an AI reads every bought part's shop page, and you see our 3D model beside the shop's photo, from the same angle, with what differs. It takes about fifteen to twenty minutes on your own plan, and only when you press it.
 - **Build and change**: one step at a time, each with how to know that it is right.
-- **3D**, **Pull apart** and, for some, **How it came together**: only what HS worked out moves.
+- **3D** is drawn with outlines, each part in its own colour; **As it looks** shows it lit, **Inside** opens it, **By source** colours it by the old device each part comes from. **Pull apart** and, for some, **How it came together**: only what HS worked out moves.
 
 ## Devices HS knows from the inside
 

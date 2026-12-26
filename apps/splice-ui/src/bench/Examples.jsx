@@ -5,11 +5,13 @@ import { jobKitUrl, designBoardPreviewUrl, renderUrl } from "./benchApi.js";
 const cap = (t = "") => `${t[0]?.toUpperCase() ?? ""}${t.slice(1)}`;
 
 /** A project or an example as a picture. The picture leads; what stands under it is one name and one line. */
-export function Card({ picture, look, title, line, foot, onOpen, drawing, fitted, whole }) {
+export function Card({ outlined, picture: lit, look, title, line, foot, onOpen, drawing, fitted, whole }) {
   const [gone, setGone] = useState(false);
+  const [plain, setPlain] = useState(Boolean(outlined)); // the outlined drawing first; where there is none, the picture
+  const picture = plain ? null : lit;
   return (
     <button type="button" className="bd-card" onClick={onOpen}>
-      <span className={`bd-card-look${drawing ? " is-drawing" : ""}`}>{!picture || gone ? look ?? <span className="bd-card-none">No picture</span>
+      <span className={`bd-card-look${drawing ? " is-drawing" : ""}${plain ? " is-outlined" : ""}`}>{plain ? <img src={outlined} alt="" loading="lazy" onError={() => setPlain(false)} /> : !picture || gone ? look ?? <span className="bd-card-none">No picture</span>
         : fitted || whole ? <FittedPicture crop whole={whole} src={picture} alt="" air={0.08} onError={() => setGone(true)} /> : <img src={picture} alt="" loading="lazy" onError={() => setGone(true)} />}</span>
       <strong>{title}</strong>
       {line && <span className="bd-card-line">{line}</span>}

@@ -36,6 +36,8 @@ export const restoreVersion = (id) => post(`/${encodeURIComponent(id)}/restore`,
 /** The check before buying: {going, failed, check, changed, older, claude: why Claude cannot read now}. */
 export const getBuyCheck = (id, signal) => ask(`/${encodeURIComponent(id)}/before-buying`, { signal });
 export const checkBeforeBuying = (id) => post(`/${encodeURIComponent(id)}/before-buying`, {});
+/** A bought part's shop photograph with our model of it. ``at``: when the check was made, so that a new one is not shown with an old picture. */
+export const besideUrl = (id, name, at) => `${API_BASE}/v1/builds/${encodeURIComponent(id)}/before-buying/beside/${encodeURIComponent(name)}?at=${encodeURIComponent(at ?? "")}`;
 export const stopBuild = (id) => post(`/${encodeURIComponent(id)}/stop`, {});
 export const answerBuild = (id, answers, lines) => post(`/${encodeURIComponent(id)}/answer`, { answers, lines });
 export const changeBuild = (id, lines) => post(`/${encodeURIComponent(id)}/change`, { lines });
@@ -133,6 +135,8 @@ const written = (at) => (at ? `&at=${at}` : "");
 export const modelUrl = (id, path, at) => `${API_BASE}/v1/builds/${encodeURIComponent(id)}/model?path=${encodeURIComponent(path)}${written(at)}`;
 export const pictureUrl = (id, path, at) => `${API_BASE}/v1/builds/${encodeURIComponent(id)}/picture?path=${encodeURIComponent(path)}${written(at)}`;
 export const cardUrl = (id, path, at) => `${pictureUrl(id, path, at)}&small=true`;
+/** A model as an outlined drawing, for a card. */
+export const outlinedUrl = (id, path) => `${API_BASE}/v1/builds/${encodeURIComponent(id)}/outlined?path=${encodeURIComponent(path)}`;
 export const bundleUrl = (id) => `${API_BASE}/v1/builds/${encodeURIComponent(id)}/bundle`;
 /** The same joins before there is a project: ``record`` is what was taken so far, ``have`` the things named. */
 export async function tryJoins(record, have, signal) {
