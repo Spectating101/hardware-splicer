@@ -27,6 +27,7 @@ if sys.argv[1] == "run" and ((here / "full").exists() or (here / "busy").exists(
 if sys.argv[1] == "run":
     (here / "sent").open("ab").write(pathlib.Path(sys.argv[sys.argv.index("--file") + 1]).read_bytes()); print(json.dumps({"ok": True, "id": "job12345"}))
 elif sys.argv[1] == "show": print((here / "show.json").read_text())
+elif sys.argv[1] == "list": print((here / "list.json").read_text() if (here / "list.json").exists() else "[]")
 else: print(json.dumps({"ok": True}))
 '''
 
@@ -288,6 +289,13 @@ print(at); sys.stdout.flush(); os._exit(9)
     create_repair_router()  # once is enough
     time.sleep(0.3)
     assert len(_asked(card)) == asked
+
+
+def test_a_job_whose_number_was_never_heard_is_found_by_its_note(card):
+    rows = [{"id": "other111", "note": "somebody's own work"}, {"id": "job12345", "note": "HS: a 3D shape from one photograph, ab12"}]
+    (card / "list.json").write_text(json.dumps(rows))
+    photo_shape.give_back({"id": None, "note": "HS: a 3D shape from one photograph, ab12"})
+    assert [a for a in _asked(card) if a[0] == "cancel"] == [["cancel", "job12345"]] and not (card / "mask.png").exists()
 
 
 def test_another_hs_on_the_same_folder_leaves_a_job_that_is_going_alone(thing, card, quick):

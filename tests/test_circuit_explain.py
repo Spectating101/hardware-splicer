@@ -377,3 +377,18 @@ def test_an_example_shows_its_own_board_and_no_other_file():
     assert client.get("/v1/bench/circuits/board/nothing-here").json() == {"circuits": []}
     for path in ("../retrowifimodem/retrowifimodem.kicad_pcb", "design.json", "/etc/passwd"):
         assert client.get("/v1/bench/circuits/board/catsink-usbc-pd/geometry", params={"path": path}).status_code == 404
+
+
+def test_the_drawing_of_an_example_is_asked_for_anew_when_its_board_changed(tmp_path, monkeypatch):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from hardware_splicer import builds
+    from hardware_splicer.bench_api import create_bench_router
+
+    (tmp_path / "b.glb").write_bytes(b"glTF")
+    monkeypatch.setattr(builds, "board_glb", lambda *_: tmp_path / "b.glb")
+    app = FastAPI()
+    app.include_router(create_bench_router())
+    got = TestClient(app).get("/v1/bench/circuits/board/catsink-usbc-pd/model", params={"path": "catsink-usbc-pd.kicad_pcb"})
+    assert got.status_code == 200 and got.headers["cache-control"] == "no-cache"
