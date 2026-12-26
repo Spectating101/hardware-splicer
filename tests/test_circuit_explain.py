@@ -70,6 +70,12 @@ def test_a_resistor_that_sets_or_measures_or_stands_in_a_line_is_not_a_pull():
                                                          "With R4 brings +12V_OUT down for U3 (PB3)", "Asks the supply at J1 (USB_C_Receptacle) for 5 V"]
 
 
+def test_a_simulators_net_0_is_ground():
+    model = circuit({"J1": ("12V", "Conn_01x02"), "Q1": ("2N2222", "NPN"), "R1": ("10k", R), "C1": ("1u", C)}, {"/VIN": "Q1.2:B R1.1 C1.1", "0": "R1.2 J1.2 C1.2 Q1.3:E", "+12V": "J1.1 Q1.1:C"})
+    assert "0 high" not in str(does(model, "R1")) and "0 at" not in str(does(model, "R1"))
+    assert next(n["kind"] for n in ce.explain(model)["nets"] if n["net"] == "0") == "ground"
+
+
 def test_what_two_readers_found_wrong_stays_right():
     model = circuit({"U6": ("INA128", "", "amplifier"), "R31": ("3.6k", R), "TH1": ("10k", "Thermistor_NTC"), "U1": ("ATtiny85", "", ""), "U2": ("IP5328", "", "power bank chip"), "L1": ("2.2uH", "L"), "BT1": ("18650", "Battery", ""), "D1": ("1N4148", "D", "diode"), "R5": ("1k", R)},
                     {"Net-(R31-Pad1)": "R31.1 U6.1:RG1", "Net-(R31-Pad2)": "R31.2 U6.8:RG2", "T": "TH1.1 U1.2:PB1", "GND": "TH1.2 BT1.2 U1.4:GND U2.9:GND", "VBAT": "BT1.1 L1.1", "Net-(L1-Pad2)": "L1.2 U2.1:LX", "Net-(U2-VREG)": "U2.2:VREG", "P": "D1.2:A R5.1", "Q": "D1.1:K R5.2"})

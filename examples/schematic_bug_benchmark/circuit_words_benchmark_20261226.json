@@ -3792,5 +3792,39 @@
    ]
   }
  ],
- "since": "Every wrong sentence of the new rules listed here is mended and kept as a test. The mended rules have not been measured."
+ "since": "Every wrong sentence of the new rules listed here is mended and kept as a test. The mended rules have not been measured.",
+ "blind": {
+  "date": "2026-12-26",
+  "what": "120 parts of 22 KiCad demo projects that neither version was made or tried on; the old (85dcf7e8) and the new (395606bf) sentence for each, in random order, judged by Gemini 4 Neon, which did not know which was which. Every sentence it called wrong was looked up in the circuit by Claude afterwards.",
+  "old": {
+   "told": 115,
+   "right": 92,
+   "weak": 19,
+   "wrong": 4,
+   "wrong_after_looking_up": 3
+  },
+  "new": {
+   "told": 113,
+   "right": 93,
+   "weak": 18,
+   "wrong": 2,
+   "wrong_after_looking_up": 1
+  },
+  "clearer_to_a_layman": {
+   "old": 48,
+   "new": 48,
+   "same": 24
+  },
+  "wrong_after_looking_up": {
+   "old": [
+    "a mounting hole: \"Where something is plugged in\"",
+    "a pair of clamping diodes: \"Conducts only when P3V3 is plugged in the wrong way round\"",
+    "a base resistor to the simulator's ground, net 0: \"Holds 0, which V1 reads on E2, at VIN\""
+   ],
+   "new": [
+    "the same resistor: \"Keeps 0 high (VIN) until something pulls it low\" (mended after this measurement)"
+   ]
+  },
+  "decided_beforehand": "The new sentences go in only if they are not wrong more often than the old ones on the same parts."
+ }
 }

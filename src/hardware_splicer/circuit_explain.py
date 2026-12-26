@@ -179,7 +179,7 @@ class Circuit:
         self.comps = {r: c for r, c in model["components"].items() if not c.get("not_fitted") and not _EMPTY.match(str(c.get("value") or "").strip())}
         self.volts = volts
         self.nets = {n: [x for x in nodes if x["ref"] in self.comps] for n, nodes in model["nets"].items()}
-        self.earth = {n for n in self.nets if GROUND.search(n) or re.search(r"(?:^|[/_])VSS\w*$|(?:^|[/_])(?:P?EARTH|CHASSIS|MASSE)$", n, re.I)}
+        self.earth = {n for n in self.nets if GROUND.search(n) or re.search(r"(?:^|[/_])VSS\w*$|(?:^|[/_])(?:P?EARTH|CHASSIS|MASSE)$", n, re.I) or n.strip("/") == "0"}  # a simulator calls ground 0
         self.kind = {r: kind_of(r, c) for r, c in self.comps.items()}
         self.at: dict[str, list[tuple[str, str, str]]] = {r: [] for r in self.comps}  # ref -> [(pin, its function, net)]
         self.type = {(x["ref"], x["pin"]): x["type"] for nodes in self.nets.values() for x in nodes}
