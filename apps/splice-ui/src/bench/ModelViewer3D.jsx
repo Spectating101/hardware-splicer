@@ -5,6 +5,7 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { arch, coversOf, partList, plainPart, pullApart, unitOf } from "./parts3d.js";
+import { blocksOf } from "./circuit.js";
 import { between, cornerNear, edgesOf, planeOf, said, stepOf, VIEWS } from "./tools3d.js";
 import { Readout, Toolbar } from "./Tools3D.jsx";
 import { sceneTheme } from "./sceneTheme.js";
@@ -42,7 +43,7 @@ function Waiting({ since }) {
 /** One model of a design, free to turn, with its parts named under the pointer or finger. ``apart`` pulls the parts away from
     each other, a slider sets how far, and the names stand beside it: pressing one lights the part up. ``inside`` turns the covers to clear
     glass, draws the ``leads`` from contact to contact and lets a cut slide through. */
-export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: pulled = false, still = false, inside = false, drawn = false, leads = null, onParts, paint, onPick, onUnits, wide = false, onWide, tools = null, copper = null, labels = null }) {
+export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: pulled = false, still = false, inside = false, drawn = false, leads = null, onParts, paint, onPick, onUnits, wide = false, onWide, tools = null, copper = null, labels = null, board = null }) {
   const host = useRef(null);
   const api = useRef(null);
   const [state, setState] = useState("loading");
@@ -61,6 +62,8 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
   const [gone, setGone] = useState(() => new Set()); // the bodies put out of sight
   const [slice, setSlice] = useState({ axis: "x", k: 0.35, flip: false });
   const finds = useRef(setFound);
+  const boards = useRef(board);
+  boards.current = board;
   const told = useRef(onParts);
   told.current = onParts;
   const picks = useRef(onPick);
@@ -107,6 +110,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
     const draw = () => { dirty = 2; };
     controls.addEventListener("change", draw);
     const wires = new THREE.Group();
+    const shade = new THREE.Group(); // the shadows of the parts on their board, for the drawn look
     const metal = new THREE.Group(); // the copper of the wire that was asked for
     const knife = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 1e6);
     const lines = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -267,7 +271,21 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
         }
         pieces.push({ mesh, unit: mesh.userData.part, look: mesh.material, hull: hull(mesh.geometry), home: mesh.position.clone(), turned: mesh.quaternion.clone(), size: mesh.scale.clone(), box: new THREE.Box3().setFromObject(mesh) });
       }
-      stage.ink?.bodies(pieces); stage.ink?.leads([wires, metal]); stage.ink?.cutBy(knife);
+      // a part without a published shape stands there as a plain block of its own size, or it would seem to be missing
+      const flat0 = pieces.filter((p) => /_PCB(?:_\d+)?$/i.test(p.mesh.name)); const plate0 = new THREE.Box3(); for (const p of flat0) plate0.union(p.box);
+      if (!zUp && flat0.length && boards.current) {
+        const got = await boards.current().catch(() => null); if (ctrl.signal.aborted) return;
+        const known = new Set(pieces.map((p) => p.unit));
+        for (const b of blocksOf(got).filter((x) => !known.has(x.ref))) {
+          const [w, d, h] = [(b.box[2] - b.box[0]) / 1000, (b.box[3] - b.box[1]) / 1000, b.high / 1000];
+          const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), cuttable(new THREE.MeshStandardMaterial({ color: 0x9a9d9b, roughness: 0.8, metalness: 0 })));
+          mesh.position.set((b.box[0] + b.box[2]) / 2000, b.under ? plate0.min.y - h / 2 : plate0.max.y + h / 2, (b.box[1] + b.box[3]) / 2000);
+          mesh.material.clippingPlanes = [knife]; mesh.castShadow = mesh.receiveShadow = true; mesh.name = b.ref; mesh.userData.part = b.ref; mesh.userData.block = true;
+          model.add(mesh); mesh.updateMatrixWorld(true);
+          pieces.push({ mesh, unit: b.ref, look: mesh.material, hull: hull(mesh.geometry), home: mesh.position.clone(), turned: mesh.quaternion.clone(), size: mesh.scale.clone(), box: new THREE.Box3().setFromObject(mesh) });
+        }
+      }
+      stage.ink?.bodies(pieces); stage.ink?.leads([shade, wires, metal]); stage.ink?.cutBy(knife);
       const boxes = new Map();
       for (const p of pieces) boxes.set(p.unit, (boxes.get(p.unit) ?? new THREE.Box3()).union(p.box));
       const units = [...boxes].map(([key, b]) => ({ key, name: key, box: { min: b.min.toArray(), max: b.max.toArray() }, ...(({ layer = null, axis = null, cover = null } = {}) => ({ layer, axis, cover }))(facts.get(key)) }));
@@ -278,7 +296,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
         p.away = new THREE.Vector3(...moves.get(p.unit)).applyQuaternion(world).divide(p.mesh.parent.getWorldScale(new THREE.Vector3()));
         p.under = p.mesh.parent.matrixWorld.clone(); // a packed file hangs a body's pieces below a parent of its own size
       }
-      holder.add(model, wires, metal);
+      holder.add(model, shade, wires, metal);
       holder.scale.setScalar(7 / span);
       holder.position.copy(centre).multiplyScalar(-7 / span);
       const ground = (y) => { grid.position.y = y; stage.floorAt(y); };
@@ -337,6 +355,22 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
       const only = new Set(pieces.filter((p) => facts.get(p.unit)?.when === "open")); // what lies otherwise as soon as the thing is shut: wires over the edge of an opened lid
       const around = new Set(pieces.filter((p) => facts.get(p.unit)?.around)); // what stands beside it
       let away = new Set(); // the bodies a person has put out of sight
+      // a circuit board: its edge is dark as it is, and every part throws its shadow on it, or small parts seem to lie flat
+      const plate = pieces.filter((p) => /_PCB(?:_\d+)?$/i.test(p.mesh.name)); const slab = new THREE.Box3(); for (const p of plate) slab.union(p.box);
+      let drawn_ = false; let pulled_ = 0; let shadows = [];
+      if (!zUp && plate.length) {
+        stage.ink?.small(true);
+        for (const p of plate) p.look.color.set(0x4c5a48);
+        const top = slab.max.y + span * 0.0011; const [kx, kz] = [-0.95, -0.55]; // the lamp stands behind on the left; a shadow is about as long as the part is high
+        const flat_ = new THREE.Matrix4().set(1, -kx, 0, kx * top, 0, 0, 0, top, 0, -kz, 1, kz * top, 0, 0, 0, 1);
+        holder.updateMatrixWorld(true);
+        const side = (n, at) => new THREE.Plane().setFromNormalAndCoplanarPoint(new THREE.Vector3(...n), new THREE.Vector3(...at).applyMatrix4(holder.matrixWorld));
+        const within = [side([1, 0, 0], slab.min.toArray()), side([0, 0, 1], slab.min.toArray()), side([-1, 0, 0], slab.max.toArray()), side([0, 0, -1], slab.max.toArray()), knife]; // no shadow beside the board
+        const dark = new THREE.MeshBasicMaterial({ color: 0x0c1512, transparent: true, opacity: 0.38, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, clippingPlanes: within, stencilWrite: true, stencilRef: 4, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
+        shadows = pieces.filter((p) => !plate.includes(p) && p.box.max.y > slab.max.y + 0.0002 && !/^(?:board_|=>)/.test(p.unit) && !/board_(?:pad|copper|via|silkscreen|soldermask)/.test(p.mesh.name)).map((p) => { const m = new THREE.Mesh(p.mesh.geometry, dark); m.matrixAutoUpdate = false; m.renderOrder = 5; m.raycast = () => {}; m.of = p; shade.add(m); return m; });
+        shade.lie = () => { for (const m of shadows) { m.of.mesh.updateMatrix(); m.matrix.copy(flat_).multiply(m.of.under).multiply(m.of.mesh.matrix); m.matrixWorldNeedsUpdate = true; m.visible = m.of.mesh.visible; } };
+      }
+      const cast = () => { shade.visible = drawn_ && pulled_ < 0.02; if (shade.visible) shade.lie?.(); };
       const veil = () => { for (const p of pieces) p.mesh.visible = !away.has(p.unit) && (!only.has(p) || laid > 0.97); };
       veil();
       const put = (k) => {
@@ -347,6 +381,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
         }
         holder.rotation.x = lies?.over ? Math.PI * Math.max(0, laid) : 0;
         veil();
+        pulled_ = k; cast();
         wires.userData.bend = bend;
         ground(whole().min.y - 0.01); // the floor goes down with the lowest part
         moved = true;
@@ -361,8 +396,8 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
       api.current = { apart: (k) => { put(k); for (const p of pieces) if (p.glass) p.glass.userData.body.value = p.thin + (inner(p.unit) ? 0 : 0.045 * Math.min(1, k / PULLED)); refit(); }, reset: () => (laid > 0.5 ? fit(new THREE.Vector3(...(lies.from ?? looking.toArray())).normalize()) : home()), covers: covers.size,
         lies: Boolean(lies), shuts: Boolean(lies?.turn?.shut), lay: (k, apart_) => { laid = k; put(apart_); const t = Math.max(0, k); fit(looking.clone().lerp(lies?.from ? new THREE.Vector3(...lies.from).normalize() : looking, t).normalize()); },
         inside: (on) => { open = on; const k = lit; wear(); lit = undefined; light(k ?? null); },
-        drawn: (on) => { stage.asDrawing(on); moved = true; draw(); },
-        hide: (units, look) => { away = units; veil(); ground(whole().min.y - 0.01); moved = true; if (look) refit(); draw(); },
+        drawn: (on) => { stage.asDrawing(on); drawn_ = on; cast(); moved = true; draw(); },
+        hide: (units, look) => { away = units; veil(); cast(); ground(whole().min.y - 0.01); moved = true; if (look) refit(); draw(); },
         zoom: (units) => { const points = pieces.filter((p) => units.has(p.unit) && p.mesh.visible).flatMap((p) => p.hull.map((v) => v.clone().applyMatrix4(p.mesh.matrixWorld))); if (points.length) fit(camera.position.clone().sub(controls.target).normalize(), points); },
         view: (name) => (VIEWS[name] ? fit(new THREE.Vector3(...VIEWS[name]).normalize()) : fit(laid > 0.5 && lies?.from ? new THREE.Vector3(...lies.from).normalize() : looking)),
         ruler: (on) => { ruler = on; ends = []; near = null; finds.current(null); renderer.domElement.style.cursor = on ? "crosshair" : ""; draw(); },
@@ -384,7 +419,6 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
         /** {tracks: [{layer, width, points}], vias: [{at, size}], kind}, in the board's millimetres: laid over the board where that copper runs. */
         copper: (it) => {
           metal.traverse((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); }); metal.clear();
-          const plate = pieces.filter((p) => /_PCB$/i.test(p.unit) || /_PCB$/i.test(p.mesh.name)); const slab = new THREE.Box3(); for (const p of plate) slab.union(p.box);
           if (it && !slab.isEmpty()) {
             const lift = span * 0.0012; const colour = { power: 0xd97a00, ground: 0x4d6a86, signal: 0x1f5fd6 }[it.kind] ?? 0x1f5fd6;
             for (const [on, y, sees] of [[(l) => l !== "F.Cu", slab.min.y - lift, false], [(l) => l === "F.Cu", slab.max.y + lift, true]]) {
@@ -584,7 +618,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
       cancelAnimationFrame(frame);
       seen.disconnect();
       controls.dispose();
-      scene.traverse((o) => { o.geometry?.dispose?.(); (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m?.dispose?.()); });
+      shade.clear(); scene.traverse((o) => { o.geometry?.dispose?.(); (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m?.dispose?.()); });
       for (const p of pieces) { p.look.dispose(); p.glass?.dispose(); }
       tags.remove(); lines.remove(); marks.remove();
       stage.dispose();

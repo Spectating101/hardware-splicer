@@ -231,3 +231,7 @@ export async function fetchCircuits(kind, name, signal) {
   const res = await fetch(`${API_BASE}/v1/bench/circuits/${encodeURIComponent(kind)}/${encodeURIComponent(name)}`, { signal });
   return res.ok ? res.json() : { circuits: [] };
 }
+
+const example = (kind, name, what, path) => `${API_BASE}/v1/bench/circuits/${encodeURIComponent(kind)}/${encodeURIComponent(name)}/${what}?path=${encodeURIComponent(path)}`;
+export const exampleModelUrl = (kind, name, path) => example(kind, name, "model", path);
+export const fetchExampleBoard = (kind, name, path, signal) => getJsonRaw(example(kind, name, "geometry", path), { signal });

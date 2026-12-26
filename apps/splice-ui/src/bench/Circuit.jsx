@@ -13,8 +13,9 @@ function Net({ c, n, net, onPick }) {
 }
 
 /** The circuit under the work: how the power runs, then every component by what it does, or every wire by what it carries. */
-export function CircuitDock({ circuits, chosen, onPick }) {
-  const [n, setN] = useState(0); const [by, setBy] = useState("parts"); const [said, setSaid] = useState("");
+export function CircuitDock({ circuits, chosen, onPick, shown = null, onShow }) {
+  const [own, setOwn] = useState(0); const n = onShow ? shown : own; const setN = onShow ?? setOwn; // where a board is shown beside it, both are of the same one
+  const [by, setBy] = useState("parts"); const [said, setSaid] = useState("");
   const c = circuits[n] ?? circuits[0]; const at = circuits.indexOf(c);
   if (c.failed) return <p className="ide-none">HS could not read {c.name}: {c.failed}</p>;
   const has = (...words) => words.join(" ").toLowerCase().includes(said.trim().toLowerCase());

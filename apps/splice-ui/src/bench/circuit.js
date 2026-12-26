@@ -26,7 +26,12 @@ export function bodiesOf(at, { units, onBoard, parts }) {
 }
 
 /** The copper of one wire on a board, in the board's own millimetres. */
-export const copperOf = (board, net) => (!board || !net ? null : { tracks: board.tracks.filter((t) => t.net === net), vias: board.vias.filter((v) => v.net === net) });
+const same = (a, b) => String(a ?? "").replace(/^\//, "") === String(b ?? "").replace(/^\//, ""); // a wire on the top sheet is "/+5V" in one file and "+5V" in another
+export const copperOf = (board, net) => (!board || !net ? null : { tracks: board.tracks.filter((t) => same(t.net, net)), vias: board.vias.filter((v) => same(v.net, net)) });
+
+const FLAT = /MountingHole|TestPoint|Fiducial|Logo|NetTie|SolderJumper|Symbol:/i;
+/** What a board carries besides the shapes that are published: {ref, box, high, under}, in millimetres. How high such a part is nobody says; it is drawn low, a third as high as it is wide. */
+export const blocksOf = (board) => (board?.parts ?? []).filter((p) => p.box && !FLAT.test(p.footprint ?? "")).map((p) => { const [w, d] = [p.box[2] - p.box[0], p.box[3] - p.box[1]]; return { ref: p.ref, box: p.box, under: p.layer === "B.Cu", high: Math.min(5, Math.max(0.5, Math.min(w, d) * 0.3)) }; });
 
 /** How the power runs, as lines of steps from each socket: [[{ref, net}, ...]]. A branch begins again at the wire it leaves. */
 export function runsOf(way) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bodiesOf, chosenIn, copperOf, keyOf, lineOf, refsOf, runsOf } from "./circuit.js";
+import { blocksOf, bodiesOf, chosenIn, copperOf, keyOf, lineOf, refsOf, runsOf } from "./circuit.js";
 
 const circuit = { parts: [{ ref: "U1", value: "AP63205" }, { ref: "GY-471", value: "GY-471" }, { ref: "R1", value: "10k" }], nets: [{ net: "/+5V", ends: [{ ref: "U1", pin: "3" }, { ref: "R1", pin: "1" }, { ref: "U1", pin: "6" }] }], blocks: [{ name: "Power in", parts: ["R1"] }] };
 
@@ -23,6 +23,11 @@ describe("a circuit on the desk", () => {
     const board = { tracks: [{ net: "/+5V", w: 1 }, { net: "/GND", w: 2 }], vias: [{ net: "/GND" }] };
     expect(copperOf(board, "/+5V")).toEqual({ tracks: [{ net: "/+5V", w: 1 }], vias: [] });
     expect(copperOf(null, "/+5V")).toBeNull();
+  });
+
+  it("knows a wire by its name with or without the sheet it lies on, and what takes room on a board", () => {
+    expect(copperOf({ tracks: [{ net: "/GND" }, { net: "/A/GND" }], vias: [] }, "GND").tracks).toHaveLength(1);
+    expect(blocksOf({ parts: [{ ref: "U1", box: [0, 0, 7, 9], layer: "F.Cu", footprint: "QFP" }, { ref: "H1", box: [0, 0, 3, 3], footprint: "MountingHole:M3" }, { ref: "X", box: null }] })).toEqual([{ ref: "U1", box: [0, 0, 7, 9], under: false, high: 2.1 }]);
   });
 
   it("tells the way of the power in lines, a branch from the wire it leaves", () => {

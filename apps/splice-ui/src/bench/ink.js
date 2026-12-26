@@ -73,13 +73,13 @@ const find = `
     gl_FragColor = out_;
   }`;
 const lay = `
-  uniform sampler2D what; uniform sampler2D colour; uniform sampler2D edge; uniform vec2 dot_; uniform float scale; uniform vec3 paper; uniform vec3 accent; uniform vec3 failed; uniform float clear_; uniform float near_; uniform float far_;
+  uniform sampler2D what; uniform sampler2D colour; uniform sampler2D edge; uniform vec2 dot_; uniform float scale; uniform vec3 paper; uniform vec3 accent; uniform vec3 failed; uniform float clear_; uniform float near_; uniform float far_; uniform float deep;
   varying vec2 vUv;
   const vec3 INK = vec3(0.106, 0.122, 0.149);
   vec3 seen(vec3 c) { return pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)); }
   vec3 tint(vec3 lin) {
     vec3 c = seen(lin); float grey = dot(c, vec3(0.3, 0.59, 0.11)); float vivid = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
-    return 1.0 - (1.0 - (grey + (c - grey) * 1.05)) * (0.50 + 0.32 * clamp(vivid, 0.0, 1.0));
+    return 1.0 - (1.0 - (grey + (c - grey) * 1.05)) * min(1.0, deep + 0.32 * clamp(vivid, 0.0, 1.0));
   }
   void main() {
     vec4 c = texture2D(colour, vUv); vec4 w = texture2D(what, vUv);
@@ -125,9 +125,9 @@ export function inker(renderer, scene, theme) {
   const white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); white.needsUpdate = true;
   const seek = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { ...shared }, vertexShader: quad, fragmentShader: find, depthTest: false, depthWrite: false, toneMapped: false }));
   const put = (clear) => new FullScreenQuad(new THREE.ShaderMaterial({ defines: clear ? { REACH: 2 } : { REACH: 2, DEEP: "" }, vertexShader: quad, fragmentShader: lay, toneMapped: false, transparent: clear, depthTest: false, depthWrite: !clear, depthFunc: THREE.AlwaysDepth,
-    uniforms: { ...shared, edge: { value: null }, scale: { value: 1 }, paper: { value: srgb(theme.paper) }, accent: { value: srgb(theme.accent) }, failed: { value: srgb(theme.failed) }, clear_: { value: clear ? 1 : 0 }, near_: { value: 0.05 }, far_: { value: 200 } } }));
+    uniforms: { ...shared, edge: { value: null }, scale: { value: 1 }, deep: { value: 0.5 }, paper: { value: srgb(theme.paper) }, accent: { value: srgb(theme.accent) }, failed: { value: srgb(theme.failed) }, clear_: { value: clear ? 1 : 0 }, near_: { value: 0.05 }, far_: { value: 200 } } }));
   const solid = put(false); const glass = put(true); solid.material.depthTest = true; // a depth is written only where it is also tested
-  let pieces = []; let wires = null; let plane = null; let hover = null;
+  let fine = 1; let pieces = []; let wires = null; let plane = null; let hover = null;
   const lamps = [];
   const room = () => {
     renderer.getDrawingBufferSize(size);
@@ -166,12 +166,14 @@ export function inker(renderer, scene, theme) {
     [scene.background, , , renderer.shadowMap.enabled, camera.layers.mask] = was; renderer.setRenderTarget(was[1]); renderer.setClearColor(clear, was[2]);
   };
   const laid = (q, camera) => {
-    const r = renderer.getPixelRatio() * weight(size.x / renderer.getPixelRatio()); const reach = Math.min(5, Math.ceil((INK.round * r) / 2 + 0.5)); const auto = renderer.autoClear;
+    const r = renderer.getPixelRatio() * weight(size.x / renderer.getPixelRatio()) * fine; const reach = Math.min(5, Math.ceil((INK.round * r) / 2 + 0.5)); const auto = renderer.autoClear;
     if (q.material.defines.REACH !== reach) { q.material.defines.REACH = reach; q.material.needsUpdate = true; }
     q.material.uniforms.edge.value = found.texture; q.material.uniforms.scale.value = r; q.material.uniforms.near_.value = camera.near; q.material.uniforms.far_.value = camera.far;
     renderer.autoClear = false; q.render(renderer); renderer.autoClear = auto;
   };
   return {
+    /** A circuit board: many small things close together. The lines get finer and the fills keep their depth, or its chips are pale and flat. */
+    small(on) { fine = on ? 0.68 : 1; for (const q of [solid, glass]) q.material.uniforms.deep.value = on ? 0.76 : 0.5; },
     bodies(all) { pieces = all; for (const m of own.values()) m.dispose(); own.clear(); numbers.clear(); },
     leads(groups) { wires = [groups].flat(); },
     hover(unit) { hover = unit; },
