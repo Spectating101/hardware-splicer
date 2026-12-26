@@ -186,6 +186,17 @@ def _points(state: dict[str, Any], reading: dict[str, Any] | None = None) -> lis
     for m in got("whether what is plugged together fits", lambda: unshown_mates(machine, answers, checks), [])[:4]:
         out.append({"kind": "mate", "blocks": True, "part": m["part"], "says": f"nothing shows that \"{m['part']}\" fits {m['to']}" + (f", {m['at']}" if m["at"] else ""),
                     "next": "Measure the one you have, or ask the seller, before you order it.", "parts": [{"part_number": n} for n in m["numbers"]]})
+    def left_out() -> list[dict[str, Any]]:
+        from . import splice_map, splice_record
+
+        at = holder if (holder / splice_record.FILE).is_file() else job
+        record = splice_record.load(at)
+        maps = {d["name"]: splice_map.maps().get(d.get("map") or "") or {} for d in record["devices"]}
+        return [{**x, "name": x["name"] or next((m["name"].split(":")[0] for m in maps[x["device"]].get("modules") or [] if m["id"] == x["module"]), x["module"])} for x in splice_record.dropped(record, bom)]
+
+    if gone_ := got("what you took and the design leaves out", left_out, []):
+        out.append({"kind": "left_out", "blocks": False, "says": "the design uses nothing of what you took out: " + ", ".join(f"{x['name'][:1].lower() + x['name'][1:]} of the {x['device']}" for x in gone_[:3]) + (f" and {len(gone_) - 3} more" if len(gone_) > 3 else ""),
+                    "next": "Say so if you want it used."})
     from .build_draft import with_last_tests
 
     last = ((with_last_tests(state) if holder is job else {"result": {"result": _json(holder / "suite.json").get("verdict")}}).get("result") or {}).get("result") or {}

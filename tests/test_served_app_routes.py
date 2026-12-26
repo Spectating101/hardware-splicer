@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from pathlib import Path
 import re
+import subprocess
+import sys
 
 import pytest
 from fastapi.testclient import TestClient
@@ -31,6 +33,7 @@ BASE_URLS = {
     "/v1/splice-maps/sample-id/drawn.": (
         "bench/NewProject.jsx", ('drawnUrl(d.map, "glb"', 'drawnUrl(d.map, "webp"'), ("glb", "webp"),
     ),
+    "/v1/bench/shapes": ("page/shapes.js", ("`${base}index.json`",), ("/index.json",)),
 }
 
 
@@ -145,3 +148,18 @@ def test_api_routes_win_over_the_spa_and_v1_misses_stay_json(served_app):
             assert response.status_code == 404, path
             assert response.headers["content-type"].startswith("application/json"), path
             assert "served ui" not in response.text
+
+
+def test_the_app_starts_on_a_plain_installation():
+    """What is an extra in pyproject.toml is loaded where it is used. A developer's machine has all of it, and would never notice."""
+    code = (
+        "import sys\n"
+        "class No:\n"
+        "    def find_spec(self, name, path=None, target=None):\n"
+        "        if name.split('.')[0] in ('numpy', 'scipy', 'trimesh', 'cadquery', 'shapely', 'gmsh', 'cryptography', 'mcp'):\n"
+        "            raise ModuleNotFoundError(name, name=name)\n"
+        "sys.meta_path.insert(0, No())\n"
+        "import hardware_splicer.product_api\n"
+    )
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120, cwd=ROOT, env={"PYTHONPATH": str(ROOT / "src"), "PATH": "/usr/bin:/bin"})
+    assert done.returncode == 0, done.stderr[-600:]

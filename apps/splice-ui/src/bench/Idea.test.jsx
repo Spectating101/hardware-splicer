@@ -107,6 +107,7 @@ describe("the question on the project screen", () => {
     window.history.replaceState({}, "", "/?view=new");
     render(<Bench />);
     const user = userEvent.setup();
+    await user.click(await screen.findByText("Budget, and how it is worked on"));
     await user.click(await screen.findByRole("radio", { name: "HS designs it alone" }));
     await user.click(await screen.findByRole("button", { name: "Who designs it" }));
     expect(await screen.findByText("62% is left now, 58% of the week.")).toBeVisible();

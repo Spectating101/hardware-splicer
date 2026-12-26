@@ -5,7 +5,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
-| `api` | 2027 | 31 | product | MRC | (no description) |
+| `api` | 2027 | 32 | product | MRC | (no description) |
 | `design_sizes` | 983 | 1 | product | TMRC | One file of pieces and sizes for a design, so that one changed figure travels: ``hs-job set ring.bore=155``. ``sizes.json`` stands at the top of a design's folder. It holds named figures, formulas tha... |
 | `machine_story` | 826 | 2 | product | MRC | Build the 7-stage machine story for HS-ARM-A (revs A and B) and HS-BUS-A from tracked JSON records. |
 | `module_resolver` | 823 | 5 | product | TMRC | (no description) |
@@ -17,7 +17,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `outside_tools_setup` | 632 | 5 | product | TMRC | Install and check the outside programs HS drives (routers, checkers, solvers, slicers), pinned and in one place. Each integrated tool in ``data/external_tools.json`` is either bundled with HS (data sn... |
 | `module_picker` | 584 | 8 | product | TMRC | Concrete module selection with an explicitly isolated legacy regex picker. ``MODULE_HINTS`` remains for offline/regression compatibility, but model-enabled product paths must not compute or prefer the... |
 | `codex_exec_trace` | 567 | 2 | research | - | Normalize Codex exec JSONL into Hardware-Splicer's external MCP audit shape. |
-| `worth` | 529 | 2 | product | TMRC | What a thing is worth: what one costs, what a finished one fetches, who asked for it, what is left, and one verdict by rule. HS said what a design costs and never whether it is worth making. ``reckon`... |
+| `worth` | 536 | 2 | product | TMRC | What a thing is worth: what one costs, what a finished one fetches, who asked for it, what is left, and one verdict by rule. HS said what a design costs and never whether it is worth making. ``reckon`... |
 | `engineering_status` | 520 | 7 | product | TMRC | Compile one coherent engineering status and ranked next-action surface. |
 | `compiler` | 505 | 2 | product | TMRC | (no description) |
 | `build_compiler` | 498 | 20 | product | TMRC | (no description) |
@@ -41,7 +41,8 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `codex_astra_proof_bundle` | 270 | 1 | research | - | Publish a sanitized, hash-accounted Codex/Astra observer proof bundle. |
 | `splice_facts` | 262 | 3 | product | TMRC | What a splice map says about the very device a person has, for the very thing they want of it. On 24 December 2026 HS's own map held that a Xiaomi 11 Lite 5G starts on a 2 to 14 kohm resistor and 3.6 ... |
 | `codex_astra_case` | 257 | 3 | research | - | Build model-visible Codex/Astra case input without leaking outer evaluator labels. |
-| `not_finished` | 240 | 4 | product | TMRC | What keeps a design from being called finished, though HS's own tests pass. HS's tests find what they look for. On 24 Dec 2026 a box passed them all while a second reader knew of three serious faults,... |
+| `not_finished` | 251 | 5 | product | TMRC | What keeps a design from being called finished, though HS's own tests pass. HS's tests find what they look for. On 24 Dec 2026 a box passed them all while a second reader knew of three serious faults,... |
+| `photo_skin` | 239 | 1 | product | MRC | A shape that was made from one photograph, in two bodies: what the photograph shows, in its own colours, and what it does not show, in grey. A maker of shapes invents the far side of a thing. Drawn in... |
 | `codex_astra_context_profile` | 232 | 1 | research | - | Offline context-material profiling for durable Codex/Astra JSONL traces. The Codex usage report is authoritative for billed/reported tokens. This module only attributes serialized prompt material by b... |
 | `design_quality` | 213 | 12 | product | TMRC | (no description) |
 | `integrations.qwen_intake_normalize` | 209 | 1 | product | TMRC | Model-first intake normalization with explicit legacy/offline provenance. Natural-language archetype interpretation is semantic reasoning. On model-first paths a failed or unresolved model proposal mu... |
@@ -60,12 +61,14 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `integrations.kibot_reference` | 146 | 0 | product | MRC | KiBot-style fab artifact reference — compare build_compilation/ outputs. |
 | `rule_timeline` | 141 | 0 | product | TMRC | One run of a rule's test, laid out to be argued about: what HS did to the machine, what the machine did, what was asked by when. ``behaviour_checks`` says a rule failed. A designer who wants to mend i... |
 | `engineering_execution_capability` | 126 | 2 | product | MRC | Runtime capability truth for bounded engineering execution adapters. |
+| `photo_shape` | 123 | 1 | product | MRC | One photograph of a thing in, a 3D shape of it out: what the photograph shows in its own colours, the rest a guess in grey (``photo_skin``). The shape is made by TripoSG on a graphics card (``data/pho... |
 | `backends.base` | 120 | 0 | product | TMRC | (no description) |
 | `before_buying` | 116 | 3 | product | TMRC | The last look at a finished design before anybody spends money. hs-job before-buying [DESIGN FOLDER] [--offline] It needs only the papers (``design_papers``), so it works on any design folder, with or... |
 | `engineering_execution_plan_update` | 106 | 0 | product | MRC | Apply one bounded execution manifest to a guided engineering plan. |
 | `build_time` | 105 | 1 | product | TMRC | How long a design has been worked on, what past ones took, and who works on it now. The start page said "about an hour" and the design took two (24 Dec 2026). A guess here comes only from designs this... |
 | `integration_stack` | 97 | 1 | product | TMRC | (no description) |
 | `build_draft` | 89 | 1 | product | TMRC | What a design looks like while it is still being made, for the person following it. The designer works in a folder of its own that is gone when the run ends, so nothing of it could be seen before. Aft... |
+| `data.photo_shape.make` | 86 | 0 | product | MRC | Runs on a graphics card, not in HS: photo.jpg in, out/shape.glb and out/mask.png out. Every piece is MIT licensed and fixed to one version. BiRefNet cuts the thing out of its ground; TripoSG makes a c... |
 | `mcp_server` | 80 | 3 | product | MC | MCP server — expose Hardware-Splicer compile engine to any MCP client. Run: PYTHONPATH=src python -m hardware_splicer.mcp_server every tool PYTHONPATH=src python -m hardware_splicer.mcp_server --works... |
 | `file_digest` | 78 | 1 | product | TMRC | SHA-256 of a file, remembered while the file is unchanged. Digital study reads re-verify every artifact against its sealed hash. The check itself never changes: a file's bytes must hash to the sealed ... |
 | `integrations.wireviz` | 77 | 1 | product | TMRC | Optional offline WireViz CLI boundary; accepts only HS-generated documents. |
@@ -90,7 +93,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `suite_failure` | 25 | 0 | product | TMRC | A failure of a job's suite that also says where to look, how far off it is and what would pass. It is a plain string everywhere a failure was one before (a verdict, a log, a comparison); ``hs-job chec... |
 | `route_table` | 19 | 3 | product | MRC | Every route an app answers to, with its whole path. Older FastAPI copied the routes of an included router into ``app.routes``; newer FastAPI keeps the router there as one node without a path. Whoever ... |
 | `file_integrity` | 9 | 0 | product | TMRC | File digests for on-disk engineering artifacts. |
-| `builds_api` (plumbing) | 414 | 14 | product | MRC | ``/v1/builds``: start a build, follow it, and take away what it made. Logic lives in ``builds``. |
+| `builds_api` (plumbing) | 429 | 14 | product | MRC | ``/v1/builds``: start a build, follow it, and take away what it made. Logic lives in ``builds``. |
 | `engineering_plan_store` (plumbing) | 358 | 5 | product | TMRC | Persistence helpers for enriched guided engineering plans. |
 | `cli_entry` (plumbing) | 289 | 6 | product | C | Console entrypoints for pip-installed Hardware-Splicer. |
 | `manufacturing_closure_compat` (plumbing) | 208 | 0 | product | TMRC | Compatibility corrections for manufacturing collection and identity collisions. Guided planning supplies both the raw intake and its normalized copy, so exact rows are deduplicated before evaluation. ... |

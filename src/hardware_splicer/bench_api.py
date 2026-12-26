@@ -16,7 +16,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Body, HTTPException
+from fastapi import APIRouter, Body, HTTPException, Query
 from fastapi.responses import FileResponse, Response
 
 from . import allowance, bench_jobs, salvage_judge
@@ -479,6 +479,79 @@ def create_bench_router() -> APIRouter:
         if not path.is_file():
             raise HTTPException(status_code=404, detail=f"no design board file {rel} in {name}")
         return FileResponse(path, media_type=allowed[rel])
+
+    told: dict[tuple[str, str], list[dict[str, Any]]] = {}  # the examples do not change while HS runs
+
+    def _example(kind: str, name: str) -> Path | None:
+        """The folder an example's boards lie in."""
+        if "/" in name or "\\" in name or name in ("", ".", ".."):
+            raise HTTPException(status_code=404, detail=f"no example {name}")
+        root = repo_root() / "projects"
+        at = {"board": root / "design-loop" / name, "job": root / "make-it-work" / name / "design", "example": root / "hs-bus-a" / "kicad" if name == "servo-board" else None}.get(kind)
+        return at if at is not None and at.is_dir() else None
+
+    def _example_board(kind: str, name: str, path: str) -> Path:
+        folder = _example(kind, name)
+        board = (folder / path).resolve() if folder else None
+        if board is None or folder.resolve() not in board.parents or board.suffix != ".kicad_pcb" or not board.is_file():
+            raise HTTPException(status_code=404, detail=f"no board {path} in {name}")
+        return board
+
+    @router.get("/circuits/{kind}/{name}")
+    def get_example_circuits(kind: str, name: str) -> dict[str, Any]:
+        """The circuits of an example, told as a project's are: a ``board`` of the design loop, a recorded ``job``, or the servo board."""
+        from . import circuit_explain
+
+        folder = _example(kind, name)
+        if folder is None:
+            return {"circuits": []}
+        if (kind, name) not in told:
+            spec = folder / "design.json"
+            if kind == "board" and spec.is_file():
+                board = folder / f"{name}.kicad_pcb"
+                told[kind, name] = [{**circuit_explain.of_spec(json.loads(spec.read_text(encoding="utf-8")), repo_root()), "board": board.name if board.is_file() else None}]
+            else:
+                told[kind, name] = circuit_explain.of_design(folder)
+        return {"circuits": told[kind, name]}
+
+    @router.get("/circuits/{kind}/{name}/geometry")
+    def get_example_geometry(kind: str, name: str, path: str = Query(...)) -> dict[str, Any]:
+        from .board_geometry import read_board
+
+        return read_board(_example_board(kind, name, path))
+
+    @router.get("/circuits/{kind}/{name}/model")
+    def get_example_model(kind: str, name: str, path: str = Query(...)) -> FileResponse:
+        """An example's board in 3D, with the published shapes of its parts."""
+        from . import builds
+        from .state_paths import state_dir
+
+        board = _example_board(kind, name, path)
+        try:
+            return FileResponse(builds.board_glb(board, state_dir() / "examples"), media_type="model/gltf-binary", headers={"Cache-Control": "no-cache"})
+        except Exception as exc:  # noqa: BLE001 - without KiCad, or with a file it does not read, the picture stays
+            raise HTTPException(status_code=502, detail=f"The board could not be drawn: {str(exc)[:200]}") from exc
+
+    @router.get("/shapes/{rel:path}")
+    def get_shape_file(rel: str) -> Response:
+        """The published shapes of common parts, for a board the browser draws by itself (``shape_files``). Without them it gets an empty list, and KiCad draws the board."""
+        from . import shape_files
+
+        at = shape_files.kept() / rel
+        if not re.fullmatch(r"(?:[A-Za-z0-9_.+-]+/)?[A-Za-z0-9_.,+()\- ]+", rel) or ".." in rel or not at.is_file():
+            if rel == "index.json":
+                return Response("{}", media_type="application/json")
+            raise HTTPException(status_code=404, detail="no such shape")
+        return Response(at.read_bytes(), media_type="application/json" if rel.endswith(".json") else "application/octet-stream", headers={"Cache-Control": "private, max-age=86400"})
+
+    @router.get("/circuits/{kind}/{name}/page")
+    def get_example_page(kind: str, name: str, path: str = Query(...)) -> Response:
+        """An example's board as one page that opens anywhere."""
+        from . import board_page
+
+        board = _example_board(kind, name, path)
+        known = next((c for c in get_example_circuits(kind, name)["circuits"] if c.get("board") == path and not c.get("failed")), None)
+        return board_page.answer(board, title=name.replace("-", " ").replace("_", " "), circuit=known)
 
     @router.get("/design-boards/{name}/pricing")
     def get_design_board_pricing(name: str) -> dict[str, Any]:

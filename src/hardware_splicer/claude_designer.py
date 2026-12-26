@@ -39,6 +39,7 @@ RECORD_GOOD_FOR_S = 7 * 86400.0
 FLOOR = 25            # per cent of the plan's five hours that stay the owner's, until he says otherwise
 SEEN_FOR_S = 2700.0   # a reading of the five hours older than this says nothing about now
 WATCH_S = 180.0       # how often they are looked at while a turn is under way; the meter itself is asked no more often than that
+OFF = "Claude is switched off here. To let it in, press New, then Change beside who works on it; it uses your own Claude plan, never more than that."
 SHORT = "Claude's five hours are under the floor"
 # told of every call that was made: the build that is under way keeps the sum for its page
 USED: contextvars.ContextVar[Callable[[dict[str, Any]], None] | None] = contextvars.ContextVar("hs_claude_used", default=None)
@@ -205,7 +206,7 @@ def ready() -> bool:
 def why_not() -> str:
     """Why a fresh Claude cannot read now, in plain words; empty when it can."""
     if not is_on():
-        return "Claude is switched off here. Let it in on the first page (Let Claude Code design too); it reads on your own Claude plan."
+        return OFF
     may, why = enough()
     return why if not may else certain()[1]
 

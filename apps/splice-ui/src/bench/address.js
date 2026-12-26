@@ -16,7 +16,7 @@
  *
  * Addresses from when the workbench was a second app (?tab=jobs, ?tab=tour, ?mode=learn) still land on what they showed.
  */
-export const PANELS = ["have", "joins", "overview", "parts", "worth", "checks", "tests", "buy", "steps", "sizes", "files"];
+export const PANELS = ["have", "joins", "overview", "parts", "worth", "checks", "tests", "buy", "steps", "sizes", "files", "compare", "circuit"];
 export const TOOLS = ["list", "cad", "board", "check", "record", "all", "ask", "measures"];
 export const HOME = { at: "home" };
 

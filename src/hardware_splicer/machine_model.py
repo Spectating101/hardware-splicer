@@ -178,8 +178,9 @@ def _board(path: Path) -> tuple[list[tuple], int]:
     text = path.read_text(encoding="utf-8")
     got = part_shapes.for_board(text)
     with tempfile.TemporaryDirectory(prefix="hs-board-") as tmp:
-        out = Path(tmp) / "board.step"
-        run = subprocess.run(["kicad-cli", "pcb", "export", "step", "-f", "--no-dnp", "-o", str(out), str(path)], capture_output=True, text=True, timeout=300,
+        out, drawn = Path(tmp) / "board.step", Path(tmp) / path.name
+        drawn.write_text(got.get("text", text).replace("${KIPRJMOD}", path.parent.resolve().as_posix()), encoding="utf-8")
+        run = subprocess.run(["kicad-cli", "pcb", "export", "step", "-f", "--no-dnp", "-o", str(out), str(drawn)], capture_output=True, text=True, timeout=300,
                              env={**os.environ, **{v: got["dir"] for v in got["variables"]}})
         if not out.is_file():
             raise pm.PartError(f"KiCad could not export {path.name}: {(run.stderr or run.stdout).strip()[-200:]}")

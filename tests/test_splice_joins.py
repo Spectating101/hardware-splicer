@@ -174,3 +174,32 @@ def test_a_part_behind_a_converter_asks_what_happens_when_it_breaks():
     assert splice_joins.look(r, HAVE, bom=bom)["joins"][0].get("fails") is None
     assert splice_joins.look(r, HAVE, bom=[*bom, {"part_number": "ADAPTER-1", "owned": "own-2"}])["joins"][0]["fails"]["gives_v"] == 12.0
     assert not_finished._joins({"job_dir": "/nowhere"}) == []
+
+
+PRINTER = {"devices": [{"id": "own-1", "name": "dead inkjet printer", "map": "inkjet-printer", "modules": [{"module": "paper_feed", "by": "person", "state": "used"}]}, {"id": "own-2", "name": "a router's plug", "modules": []}]}
+FAN = [{"part_number": "PSU", "item": "router supply", "origin": "salvaged", "owned": "own-2", "source": "donor:own-2"}, {"part_number": "FAN-1", "item": "12 V fan", "origin": "new", "source": "https://shop.example.com/fan"}]
+
+
+def test_what_the_design_leaves_out_asks_for_nothing_any_more(tmp_path):
+    import json
+
+    from hardware_splicer import not_finished, splice_record
+
+    (tmp_path / "design").mkdir()
+    (tmp_path / "splice.json").write_text(json.dumps(PRINTER), encoding="utf-8")
+    state = {"id": "x", "job_dir": str(tmp_path), "state": "done", "stage": "session", "request": {"goal": "a shelf fan"}}
+
+    def after(bom):
+        (tmp_path / "design/machine.json").write_text(json.dumps({"bom": bom, "buy_instead": {"searched": ["fan"], "found": []}}), encoding="utf-8")
+        return splice_joins.of_job(state, ["inkjet-printer", None]), splice_record.shown(tmp_path)["dropped"], [p for p in not_finished.open_points(state) if p["kind"] == "left_out"]
+
+    joins, dropped, points = after([])  # nothing is designed yet: it is taken, and asks
+    assert any(n["module"] == "paper_feed" for n in joins["needs"]) and dropped == [] and points == []
+    joins, dropped, points = after(FAN)
+    assert joins["needs"] == [] and joins["unsaid"] == []
+    assert [(x["device"], x["module"]) for x in dropped] == [("dead inkjet printer", "paper_feed")]
+    assert len(points) == 1 and not points[0]["blocks"] and "paper feed" in points[0]["says"].lower() and "dead inkjet printer" in points[0]["says"]
+    for uses in ({"owned": "own-1"}, {"source": "donor:own-1"}, {"source": "donor:inkjet-printer"}):  # one line from it: then it is not HS's to say that it is left out
+        joins, dropped, points = after([*FAN, {"part_number": "FEED", "item": "roller and motor", "origin": "salvaged", **uses}])
+        assert dropped == [] and points == [] and any(n["module"] == "paper_feed" for n in joins["needs"])
+    assert after([{"item": "something"}, *FAN])[1] == []  # a line that does not say where it comes from: not known

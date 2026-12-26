@@ -280,3 +280,58 @@ def test_a_checked_heading_reaches_the_proof_step_and_a_wrong_one_does_not():
     ask = margin_agent("cannot verify", [])
     fe.settle(FINDING, board_check=AGREES, ask=ask, fetch=fetch, entail=proven)
     assert '"section"' in ask.prompt and "Recommended Operating Conditions" in ask.prompt
+
+
+def test_paid_work_stops_at_a_redirect_to_a_source_that_bars_it(monkeypatch):
+    import httpx
+
+    from hardware_splicer import design_researcher
+
+    monkeypatch.setattr(design_researcher, "_public", lambda url: True)  # made-up names, looked up nowhere
+    asked = []
+
+    def answer(request):
+        asked.append(str(request.url))
+        to = {"https://short.example/a": "/b", "https://short.example/b": "https://www.ifixit.com/Guide/1"}.get(str(request.url))
+        return httpx.Response(302, headers={"location": to}) if to else httpx.Response(200, text="Remove the screw.")
+
+    client = httpx.Client
+    monkeypatch.setattr(httpx, "Client", lambda **how: client(transport=httpx.MockTransport(answer), **how))
+    monkeypatch.delenv("HARDWARE_SPLICER_PAID_WORK", raising=False)
+    assert fe.fetch_text("https://short.example/a") == ("Remove the screw.", "text")
+    asked.clear()
+    monkeypatch.setenv("HARDWARE_SPLICER_PAID_WORK", "1")
+    text, note = fe.fetch_text("https://short.example/a")
+    assert text is None and "iFixit" in note and asked == ["https://short.example/a", "https://short.example/b"]
+
+
+def test_a_page_that_leads_on_without_end_is_left(monkeypatch):
+    import httpx
+
+    from hardware_splicer import design_researcher
+
+    monkeypatch.setattr(design_researcher, "_public", lambda url: True)  # made-up names, looked up nowhere
+    client = httpx.Client
+    monkeypatch.setattr(httpx, "Client", lambda **how: client(transport=httpx.MockTransport(lambda r: httpx.Response(302, headers={"location": "/again"})), **how))
+    assert fe.fetch_text("https://round.example/") == (None, "could not fetch (TooManyRedirects)")
+
+
+def test_no_link_leads_into_this_computer(monkeypatch):
+    import httpx
+
+    from hardware_splicer import design_researcher
+
+    asked = []
+    client = httpx.Client
+
+    def answer(request):
+        asked.append(str(request.url))
+        return httpx.Response(302, headers={"location": "http://127.0.0.1:8799/v1/repairs"})
+
+    monkeypatch.setattr(httpx, "Client", lambda **how: client(transport=httpx.MockTransport(answer), **how))
+    for url in ("http://127.0.0.1:8799/v1/repairs", "http://localhost/", "http://192.168.1.1/", "http://[::1]/"):
+        assert fe.fetch_text(url) == (None, "not an address on the open web")
+    assert asked == []
+    real = design_researcher._public
+    monkeypatch.setattr(design_researcher, "_public", lambda url: "outside.example" in url or real(url))
+    assert fe.fetch_text("http://outside.example/") == (None, "not an address on the open web") and asked == ["http://outside.example/"]

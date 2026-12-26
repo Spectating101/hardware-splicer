@@ -25,6 +25,8 @@ apps/splice-ui/public/snapshot/
 node_modules/
 .next/
 dist/
+dist-page/
+dist-open/
 build/
 coverage/
 test-results/

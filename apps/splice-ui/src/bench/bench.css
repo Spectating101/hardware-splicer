@@ -1,24 +1,37 @@
-/* The expert views, and the tokens every page uses. Light Studio look: neutral greys carry structure, cobalt marks selection/active/primary,
+/* The expert views, and the tokens every page uses. Light Studio look: warm greys carry structure, ink and marker yellow mark selection/active/primary,
    and status colours appear only on status. */
 
 :is(.hs-bench, .hs-bar) {
-  --b-ground: #e7e9ed;
-  --b-panel: #fbfbfc;
-  --b-raised: #f1f2f5;
-  --b-hover: #eaecf0;
-  --b-line: #e0e3e8;
-  --b-line-strong: #cdd2d9;
-  --b-text: #121418;
-  --b-text-2: #474e58;
-  --b-text-3: #5f6670;
-  --b-accent: #2550f5;
+  --b-ground: #d3d6d0;
+  --b-paper: #fefefb;
+  --b-side: #dcdeda;
+  --b-chrome: #17191c;
+  --b-chrome-line: #0c0d0f;
+  --b-chrome-on: #2a2e34;
+  --b-chrome-ink: #f4f4f1;
+  --b-chrome-2: #a3a7ab;
+  --b-mark: #ffcf33;
+  --b-mark-ink: #17191c;
+  --b-link: #1f4fa8;
+  --b-chosen: #e6ac00; /* a chosen body in the drawing: marker yellow, dark enough for a line */
+  --b-alarm: #e5484d;
+  --b-alarm-ink: #ff8f8f;
+  --b-panel: #f1f2ee;
+  --b-raised: #e6e8e3;
+  --b-hover: #cfd2cc;
+  --b-line: #d2d5cf;
+  --b-line-strong: #b9bdb6;
+  --b-text: #15171a;
+  --b-text-2: #40454a;
+  --b-text-3: #575c61;
+  --b-accent: #16181b;
   --b-accent-ink: #ffffff;
-  --b-accent-soft: rgba(37, 80, 245, 0.08);
-  --b-accent-line: rgba(37, 80, 245, 0.45);
-  --b-clean: #0f7d52;
-  --b-failed: #cf2f35;
-  --b-unknown: #9a6200;
-  --b-notrun: #5f6670;
+  --b-accent-soft: #ffe58a;
+  --b-accent-line: #8a6d00;
+  --b-clean: #0b6b45;
+  --b-failed: #b8232b;
+  --b-unknown: #7f5000;
+  --b-notrun: #575c61;
   --b-recorded: #3d444d;
   --b-flow-data: #2550f5;
   --b-flow-power: #c27c00;
@@ -27,10 +40,10 @@
   --b-gap: 0px;
   --b-font: "IBM Plex Sans", system-ui, sans-serif;
   --b-mono: "IBM Plex Mono", ui-monospace, monospace;
-  --b-scene: #eceef1;
-  --b-scene-floor: #e4e7eb;
-  --b-scene-grid: #cfd4da;
-  --b-scene-grid-2: #dadee3;
+  --b-scene: #f6f7f3;
+  --b-scene-floor: #ecede8;
+  --b-scene-grid: #d3d6cf;
+  --b-scene-grid-2: #e0e2dc;
   --b-scene-sky: #ffffff;
   --b-scene-edge: #2b3038;
   --b-scene-part: #b4ada0;
@@ -56,7 +69,7 @@
 .hs-bench ::-webkit-scrollbar { width: 10px; height: 10px; }
 .hs-bench ::-webkit-scrollbar-thumb { background: var(--b-line-strong); border: 3px solid transparent; background-clip: padding-box; border-radius: 6px; }
 .hs-bench .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.hs-bench a { color: var(--b-accent); text-underline-offset: 2px; }
+.hs-bench a { color: var(--b-link); text-underline-offset: 2px; }
 .hs-bench code { font-family: var(--b-mono); font-size: var(--b-fs-1); color: var(--b-text); }
 .hs-bench kbd {
   font: 500 var(--b-fs-1) var(--b-mono);
@@ -1229,7 +1242,7 @@
 .wb-pf-diagram-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; }
 .wb-pf-diagram svg { width: 100%; max-height: 260px; height: auto; display: block; background: var(--b-raised); border-radius: 4px; }
 .wb-diag-board { fill: #f5f7f3; stroke: var(--b-clean); stroke-width: 0.45; }
-.wb-diag-pour rect { fill: rgba(37, 80, 245, 0.14); stroke: var(--b-accent); stroke-width: 0.35; }
+.wb-diag-pour rect { fill: color-mix(in srgb, var(--b-mark) 30%, transparent); stroke: var(--b-accent); stroke-width: 0.35; }
 .wb-diag-pour.is-bad rect { fill: rgba(207, 47, 53, 0.18); stroke: var(--b-failed); stroke-dasharray: 1 0.6; stroke-width: 0.5; }
 .wb-diag-pour.is-selected rect { stroke-width: 0.9; fill: rgba(207, 47, 53, 0.3); }
 .wb-diag-part rect { fill: #ffffff; stroke: var(--b-text-2); stroke-width: 0.35; }

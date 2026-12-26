@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 
 from . import allowance, build_draft, build_flow, build_time, builds, buy_check, claude_designer, design_sizes, device_names, kept_projects, not_finished, own_fault, papers, project_words, second_reading, splice_joins, splice_record, work_api, work_session, worth_api
 from .agent_run_receipts import RunConflict, RunUnavailable
@@ -376,12 +376,27 @@ def create_builds_router() -> APIRouter:
     @router.get("/{build_id}/model")
     def get_model(build_id: str, path: str = Query(...), draft: bool = Query(False)) -> FileResponse:
         job = _job(build_id)
-        return FileResponse(_made(builds.model_glb, job / build_draft.FOLDER if draft else job, path), media_type="model/gltf-binary")
+        return FileResponse(_made(builds.model_glb, job / build_draft.FOLDER if draft else job, path), media_type="model/gltf-binary", headers={"Cache-Control": "no-cache"})  # the file behind an address changes while it is worked on
 
     @router.get("/{build_id}/board")
     def get_board(build_id: str, path: str = Query(...)) -> dict[str, Any]:
         """A circuit board of the build as drawn geometry, for the view that lifts its layers apart."""
         return _made(builds.board_geometry, _job(build_id), path)
+
+    @router.get("/{build_id}/circuits")
+    def get_circuits(build_id: str) -> dict[str, Any]:
+        """The design's circuits: what each component is for, where its pins go, and how the power runs. Worked out from the connections alone."""
+        return _made(builds.circuits, _job(build_id))
+
+    @router.get("/{build_id}/page")
+    def get_page(build_id: str, path: str = Query(...)) -> Response:
+        """A circuit board of the build as one page that opens anywhere: its 3D model, a walk through it, and what every component does."""
+        from . import board_page
+
+        job = _job(build_id)
+        _made(builds.board_geometry, job, path)  # says what is wrong with an address that is no board
+        known = next((c for c in _made(builds.circuits, job)["circuits"] if c.get("board") == path and not c.get("failed")), None)
+        return board_page.answer(builds.file_path(job, path), circuit=known)
 
     @router.get("/{build_id}/outlined")
     def get_outlined(build_id: str, path: str = Query(...)) -> FileResponse:

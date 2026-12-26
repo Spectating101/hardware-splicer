@@ -1,7 +1,7 @@
 /** How the workbench files HS's tools, and inputs that run against files tracked in this repository. */
 
 export const TOOL_GROUPS = [
-  ["Board", ["hs_component_board", "hs_plan_circuit", "hs_review_kicad_schematic", "hs_krt_route", "hs_route_copper", "hs_trace_current",
+  ["Board", ["hs_component_board", "hs_plan_circuit", "hs_review_kicad_schematic", "hs_circuit_explain", "hs_krt_route", "hs_route_copper", "hs_trace_current",
     "hs_check_board_parts", "hs_import_eagle_module", "hs_repair_scenario", "hs_prism_route_metrics", "hs_kicad_live_edit",
     "hs_firmware_c3_check", "hs_harness_check", "hs_lint_board_design", "hs_check_design_brief", "hs_fet_switching_loss",
     "hs_firmware_compile", "hs_firmware_sim", "hs_circuit_acceptance", "hs_buildability_gate"]],
@@ -42,6 +42,7 @@ const BUS_A = "projects/hs-bus-a/kicad/hs_bus_a";
 
 export const EXAMPLES = {
   hs_review_kicad_schematic: { schematic: `${BUS_A}.kicad_sch` },
+  hs_circuit_explain: { file: `${BUS_A}.kicad_sch` },
   hs_trace_current: { pcb: `${BUS_A}.kicad_pcb`, net_currents_a: { "/VIN_12V": 5, "/DXL_VDD1": 2.5, "/DXL_VDD2": 2.5, "/DXL_VDD3": 2.5 } },
   hs_step_fit: { step: "tests/fixtures/step_fit/overlap_demo.step", density_g_cm3: { "*": 1.24 } },
   // HS-ARM-A's gripper jaw at stall: held where the horn and idler grip it, pushed by the object at the fingertip.

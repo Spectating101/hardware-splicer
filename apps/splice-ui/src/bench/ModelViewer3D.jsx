@@ -5,6 +5,9 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { arch, coversOf, partList, plainPart, pullApart, unitOf } from "./parts3d.js";
+import { blocksOf } from "./circuit.js";
+import { between, cornerNear, edgesOf, plainText, planeOf, said, stepOf, VIEWS } from "./tools3d.js";
+import { Readout, Toolbar } from "./Tools3D.jsx";
 import { sceneTheme } from "./sceneTheme.js";
 import { glassOf, studio } from "./studio.js";
 import { canUseWebGL } from "./webgl.js";
@@ -40,7 +43,7 @@ function Waiting({ since }) {
 /** One model of a design, free to turn, with its parts named under the pointer or finger. ``apart`` pulls the parts away from
     each other, a slider sets how far, and the names stand beside it: pressing one lights the part up. ``inside`` turns the covers to clear
     glass, draws the ``leads`` from contact to contact and lets a cut slide through. */
-export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: pulled = false, still = false, inside = false, drawn = false, leads = null, onParts, paint, onPick, onUnits, wide = false, onWide }) {
+export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: pulled = false, still = false, inside = false, drawn = false, leads = null, onParts, paint, onPick, onUnits, wide = false, onWide, tools = null, copper = null, labels = null, board = null }) {
   const host = useRef(null);
   const api = useRef(null);
   const [state, setState] = useState("loading");
@@ -53,6 +56,14 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
   const [chosen, setChosen] = useState(null); // the name pressed in the list or tapped on the model
   const [listed, setListed] = useState(null); // whether the names are shown; null until somebody decides
   const [since, setSince] = useState(() => Date.now());
+  const [tool, setTool] = useState(null); // the ruler or the knife in hand
+  const [found, setFound] = useState(null); // what the ruler shows
+  const [sized, setSized] = useState(false);
+  const [gone, setGone] = useState(() => new Set()); // the bodies put out of sight
+  const [slice, setSlice] = useState({ axis: "x", k: 0.35, flip: false });
+  const finds = useRef(setFound);
+  const boards = useRef(board);
+  boards.current = board;
   const told = useRef(onParts);
   told.current = onParts;
   const picks = useRef(onPick);
@@ -68,7 +79,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
     const el = host.current;
     if (!el) return undefined;
     at.current = 0; lain.current = 0; begun.current = false;
-    setState("loading"); setApart(0); setCut(0); setHover(null); setParts(0); setNames([]); setChosen(null); setSince(Date.now());
+    setState("loading"); setApart(0); setCut(0); setHover(null); setParts(0); setNames([]); setChosen(null); setSince(Date.now()); setTool(null); setFound(null); setSized(false); setGone(new Set());
     if (!canUseWebGL()) { setState("nogl"); return undefined; }
     const ctrl = new AbortController();
     const theme = sceneTheme(el);
@@ -99,10 +110,16 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
     const draw = () => { dirty = 2; };
     controls.addEventListener("change", draw);
     const wires = new THREE.Group();
+    const shade = new THREE.Group(); // the shadows of the parts on their board, for the drawn look
+    const metal = new THREE.Group(); // the copper of the wire that was asked for
     const knife = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 1e6);
     const lines = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     lines.setAttribute("class", "bd-tag-lines");
     el.insertBefore(lines, tags);
+    const marks = document.createElementNS("http://www.w3.org/2000/svg", "svg"); // what was measured, drawn over it
+    marks.setAttribute("class", "bd-marks");
+    el.appendChild(marks);
+    let mark = () => {};
     const place = () => { // the figures stand at the edge of the picture, each with a thin line to its lead; never on the thing itself
       const { clientWidth: w, clientHeight: h } = el;
       const small = w < 640; // a phone: the figures stand in a row over the picture, told apart by the colour of their lead
@@ -117,15 +134,17 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
       }
       let paths = "";
       const lineTo = (t, x, y, [ex, ey]) => { paths += `<path class="bd-tag-line" data-kind="${t.dataset.kind}" d="M${x.toFixed(1)} ${y.toFixed(1)} L${ex.toFixed(1)} ${ey.toFixed(1)}"/><circle data-kind="${t.dataset.kind}" cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="3.2"/>`; };
+      const keep = el.closest(".ide-bay") ? 112 : 0; // the ways to look at it stand at the right edge there
+      tags.style.width = `calc(100% - ${keep}px)`;
       const row = w < WIDE; // too narrow for figures at both sides: they stand in one row over the thing, which then keeps the width
       tags.toggleAttribute("data-row", row);
       if (row) {
-        const most = Math.floor((w - 24 - 10 * (shown.length - 1)) / Math.max(1, shown.length)); // together never wider than the picture
+        const most = Math.floor((w - keep - 24 - 10 * (shown.length - 1)) / Math.max(1, shown.length)); // together never wider than the picture
         for (const x of shown) { x.t.style.top = ""; x.t.style.maxWidth = `${Math.min(200, most)}px`; x.near = x.ends.reduce((m, e) => (e[1] < m[1] ? e : m)); x.wide = x.t.offsetWidth; }
         shown.sort((p, q) => p.near[0] - q.near[0]);
         const gap = 10;
         shown.forEach((x, i) => { x.x = Math.max(i ? shown[i - 1].x + shown[i - 1].wide + gap : 12, x.near[0] - x.wide / 2); });
-        for (let i = shown.length - 1; i >= 0; i -= 1) shown[i].x = Math.max(12, Math.min(shown[i].x, (i < shown.length - 1 ? shown[i + 1].x - gap : w - 12) - shown[i].wide));
+        for (let i = shown.length - 1; i >= 0; i -= 1) shown[i].x = Math.max(12, Math.min(shown[i].x, (i < shown.length - 1 ? shown[i + 1].x - gap : w - keep - 12) - shown[i].wide));
         for (const { t, x, wide, near } of shown) { t.style.left = `${x.toFixed(1)}px`; lineTo(t, Math.max(x + 8, Math.min(x + wide - 8, near[0])), 12 + t.offsetHeight, near); }
         lines.innerHTML = paths;
         return;
@@ -142,7 +161,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
         for (let i = list.length - 1, low = h - 90; i >= 0; i -= 1) { list[i].y = Math.min(list[i].y, low); if (i) low = list[i].y - apart(i); }
         for (const { t, near, y } of list) {
           t.dataset.side = side; t.style.left = ""; t.style.maxWidth = ""; t.style.top = `${y.toFixed(1)}px`;
-          const x = side === "left" ? 14 + t.offsetWidth : w - 14 - t.offsetWidth;
+          const x = side === "left" ? 14 + t.offsetWidth : w - keep - 14 - t.offsetWidth;
           lineTo(t, x, y, near);
         }
       }
@@ -155,6 +174,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
     let last = 0;
     const tick = (now = 0) => {
       frame = requestAnimationFrame(tick);
+      if (!el.clientWidth) return; // a table lies over it: nothing is drawn that nobody sees
       controls.update();
       const flows = pulses.length > 0 && !calm && now < flowUntil && !document.hidden; // the current is seen to flow for a while; then the picture comes to rest
       if (flows && now - last > 33) { last = now; for (const p of pulses) p.uniforms.now.value = now / 1000; dirty = Math.max(dirty, 1); }
@@ -168,6 +188,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
         if (moved) { moved = false; stage.shadows([grid, wires]); }
         stage.render();
         if (tags.childElementCount) place();
+        mark();
       } else { before = 0; if (!flows && !document.hidden && !gathered && now - rested > 150 && now > again) { const from = performance.now(); gathered = stage.gather(); if (stage.slow) again = performance.now() + Math.max(60, performance.now() - from); } }
     };
     let seenAt = 0;
@@ -185,6 +206,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
     resize();
     tick();
 
+    let ruler = false; let ends = []; let near = null; let sizing = null; let names_ = null; let touch = null; // the ruler in hand, its two ends, the point under the finger; whose sizes are shown
     const pieces = [];
     const holder = new THREE.Group();
     scene.add(holder);
@@ -249,7 +271,21 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
         }
         pieces.push({ mesh, unit: mesh.userData.part, look: mesh.material, hull: hull(mesh.geometry), home: mesh.position.clone(), turned: mesh.quaternion.clone(), size: mesh.scale.clone(), box: new THREE.Box3().setFromObject(mesh) });
       }
-      stage.ink?.bodies(pieces); stage.ink?.leads(wires); stage.ink?.cutBy(knife);
+      // a part without a published shape stands there as a plain block of its own size, or it would seem to be missing
+      const flat0 = pieces.filter((p) => /_PCB(?:_\d+)?$/i.test(p.mesh.name)); const plate0 = new THREE.Box3(); for (const p of flat0) plate0.union(p.box);
+      if (!zUp && flat0.length && boards.current) {
+        const got = await boards.current().catch(() => null); if (ctrl.signal.aborted) return;
+        const known = new Set(pieces.map((p) => p.unit));
+        for (const b of blocksOf(got).filter((x) => !known.has(x.ref))) {
+          const [w, d, h] = [(b.box[2] - b.box[0]) / 1000, (b.box[3] - b.box[1]) / 1000, b.high / 1000];
+          const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), cuttable(new THREE.MeshStandardMaterial({ color: 0x9a9d9b, roughness: 0.8, metalness: 0 })));
+          mesh.position.set((b.box[0] + b.box[2]) / 2000, b.under ? plate0.min.y - h / 2 : plate0.max.y + h / 2, (b.box[1] + b.box[3]) / 2000);
+          mesh.material.clippingPlanes = [knife]; mesh.castShadow = mesh.receiveShadow = true; mesh.name = b.ref; mesh.userData.part = b.ref; mesh.userData.block = true;
+          model.add(mesh); mesh.updateMatrixWorld(true);
+          pieces.push({ mesh, unit: b.ref, look: mesh.material, hull: hull(mesh.geometry), home: mesh.position.clone(), turned: mesh.quaternion.clone(), size: mesh.scale.clone(), box: new THREE.Box3().setFromObject(mesh) });
+        }
+      }
+      stage.ink?.bodies(pieces); stage.ink?.leads([shade, wires, metal]); stage.ink?.cutBy(knife);
       const boxes = new Map();
       for (const p of pieces) boxes.set(p.unit, (boxes.get(p.unit) ?? new THREE.Box3()).union(p.box));
       const units = [...boxes].map(([key, b]) => ({ key, name: key, box: { min: b.min.toArray(), max: b.max.toArray() }, ...(({ layer = null, axis = null, cover = null } = {}) => ({ layer, axis, cover }))(facts.get(key)) }));
@@ -260,7 +296,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
         p.away = new THREE.Vector3(...moves.get(p.unit)).applyQuaternion(world).divide(p.mesh.parent.getWorldScale(new THREE.Vector3()));
         p.under = p.mesh.parent.matrixWorld.clone(); // a packed file hangs a body's pieces below a parent of its own size
       }
-      holder.add(model, wires);
+      holder.add(model, shade, wires, metal);
       holder.scale.setScalar(7 / span);
       holder.position.copy(centre).multiplyScalar(-7 / span);
       const ground = (y) => { grid.position.y = y; stage.floorAt(y); };
@@ -274,11 +310,10 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
       const reach = () => { holder.updateMatrixWorld(true); return pieces.filter((p) => p.mesh.visible).flatMap((p) => p.hull.map((v) => v.clone().applyMatrix4(p.mesh.matrixWorld))); };
       const whole = () => new THREE.Box3().setFromPoints(reach());
       /** The whole of it fills most of the picture, whatever its shape and the shape of the window, seen from ``from``. */
-      const fit = (from) => {
-        const points = reach();
+      const fit = (from, points = reach()) => {
         const [w, h] = [el.clientWidth, el.clientHeight];
-        const beside = laid > 0 && w >= WIDE ? 1 - 400 / w : 0.88; // the figures of the leads stand beside it,
-        const [over, under] = laid > 0 && w < WIDE ? w < 640 ? [76, 72] : [84, 58] : [h * 0.07, Math.min(66, h * 0.16)]; // or over it; the controls stand under it
+        const beside = laid > 0 && w >= WIDE ? 1 - 400 / w : sizing ? 0.66 : 0.88; // the figures of the leads stand beside it,
+        const [over, under] = laid > 0 && w < WIDE ? w < 640 ? [76, 72] : [84, 58] : sizing ? [h * 0.1, h * 0.2] : [h * 0.07, Math.min(66, h * 0.16)]; // or over it; the controls stand under it
         const right = new THREE.Vector3(0, 1, 0).cross(from).normalize();
         const up = from.clone().cross(right);
         const room = camera.aspect * (camera.view?.enabled ? 1 - (2 * Math.abs(camera.view.offsetX)) / camera.view.fullWidth : 1);
@@ -319,6 +354,25 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
       const bends = new Set(pieces.filter((p) => turns(p.unit)));
       const only = new Set(pieces.filter((p) => facts.get(p.unit)?.when === "open")); // what lies otherwise as soon as the thing is shut: wires over the edge of an opened lid
       const around = new Set(pieces.filter((p) => facts.get(p.unit)?.around)); // what stands beside it
+      let away = new Set(); // the bodies a person has put out of sight
+      // a circuit board: its edge is dark as it is, and every part throws its shadow on it, or small parts seem to lie flat
+      const plate = pieces.filter((p) => /_PCB(?:_\d+)?$/i.test(p.mesh.name)); const slab = new THREE.Box3(); for (const p of plate) slab.union(p.box);
+      let drawn_ = false; let pulled_ = 0; let shadows = [];
+      if (!zUp && plate.length) {
+        stage.ink?.small(true);
+        for (const p of plate) p.look.color.set(0x4c5a48);
+        const top = slab.max.y + span * 0.0011; const [kx, kz] = [-0.95, -0.55]; // the lamp stands behind on the left; a shadow is about as long as the part is high
+        const flat_ = new THREE.Matrix4().set(1, -kx, 0, kx * top, 0, 0, 0, top, 0, -kz, 1, kz * top, 0, 0, 0, 1);
+        holder.updateMatrixWorld(true);
+        const side = (n, at) => new THREE.Plane().setFromNormalAndCoplanarPoint(new THREE.Vector3(...n), new THREE.Vector3(...at).applyMatrix4(holder.matrixWorld));
+        const within = [side([1, 0, 0], slab.min.toArray()), side([0, 0, 1], slab.min.toArray()), side([-1, 0, 0], slab.max.toArray()), side([0, 0, -1], slab.max.toArray()), knife]; // no shadow beside the board
+        const dark = new THREE.MeshBasicMaterial({ color: 0x0c1512, transparent: true, opacity: 0.38, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, clippingPlanes: within, stencilWrite: true, stencilRef: 4, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
+        shadows = pieces.filter((p) => !plate.includes(p) && p.box.max.y > slab.max.y + 0.0002 && !/^(?:board_|=>)/.test(p.unit) && !/board_(?:pad|copper|via|silkscreen|soldermask)/.test(p.mesh.name)).map((p) => { const m = new THREE.Mesh(p.mesh.geometry, dark); m.matrixAutoUpdate = false; m.renderOrder = 5; m.raycast = () => {}; m.of = p; shade.add(m); return m; });
+        shade.lie = () => { for (const m of shadows) { m.of.mesh.updateMatrix(); m.matrix.copy(flat_).multiply(m.of.under).multiply(m.of.mesh.matrix); m.matrixWorldNeedsUpdate = true; m.visible = m.of.mesh.visible; } };
+      }
+      const cast = () => { shade.visible = drawn_ && pulled_ < 0.02; if (shade.visible) shade.lie?.(); };
+      const veil = () => { for (const p of pieces) p.mesh.visible = !away.has(p.unit) && (!only.has(p) || laid > 0.97); };
+      veil();
       const put = (k) => {
         const bend = laid && lies?.turn ? about(lies.turn.at, lies.turn.dir, laid > 0 ? lies.turn.deg * laid : -laid * (lies.turn.shut ?? 0)) : null;
         for (const p of pieces) {
@@ -326,7 +380,8 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
           if (bend && bends.has(p)) { p.mesh.updateMatrix(); p.mesh.matrix.premultiply(p.under).premultiply(bend).premultiply(p.under.clone().invert()).decompose(p.mesh.position, p.mesh.quaternion, p.mesh.scale); }
         }
         holder.rotation.x = lies?.over ? Math.PI * Math.max(0, laid) : 0;
-        for (const p of only) p.mesh.visible = laid > 0.97;
+        veil();
+        pulled_ = k; cast();
         wires.userData.bend = bend;
         ground(whole().min.y - 0.01); // the floor goes down with the lowest part
         moved = true;
@@ -341,13 +396,43 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
       api.current = { apart: (k) => { put(k); for (const p of pieces) if (p.glass) p.glass.userData.body.value = p.thin + (inner(p.unit) ? 0 : 0.045 * Math.min(1, k / PULLED)); refit(); }, reset: () => (laid > 0.5 ? fit(new THREE.Vector3(...(lies.from ?? looking.toArray())).normalize()) : home()), covers: covers.size,
         lies: Boolean(lies), shuts: Boolean(lies?.turn?.shut), lay: (k, apart_) => { laid = k; put(apart_); const t = Math.max(0, k); fit(looking.clone().lerp(lies?.from ? new THREE.Vector3(...lies.from).normalize() : looking, t).normalize()); },
         inside: (on) => { open = on; const k = lit; wear(); lit = undefined; light(k ?? null); },
-        drawn: (on) => { stage.asDrawing(on); moved = true; draw(); },
-        cut: (k) => { // from the far end of its longest side
-          const b = whole(); const size = b.getSize(new THREE.Vector3()); const i = size.x >= size.z ? "x" : "z";
-          knife.normal.set(i === "x" ? -1 : 0, 0, i === "z" ? -1 : 0);
-          knife.constant = k > 0 ? b.max[i] - k * size[i] : 1e6;
+        drawn: (on) => { stage.asDrawing(on); drawn_ = on; cast(); moved = true; draw(); },
+        hide: (units, look) => { away = units; veil(); cast(); ground(whole().min.y - 0.01); moved = true; if (look) refit(); draw(); },
+        zoom: (units) => { const points = pieces.filter((p) => units.has(p.unit) && p.mesh.visible).flatMap((p) => p.hull.map((v) => v.clone().applyMatrix4(p.mesh.matrixWorld))); if (points.length) fit(camera.position.clone().sub(controls.target).normalize(), points); },
+        view: (name) => (VIEWS[name] ? fit(new THREE.Vector3(...VIEWS[name]).normalize()) : fit(laid > 0.5 && lies?.from ? new THREE.Vector3(...lies.from).normalize() : looking)),
+        ruler: (on) => { ruler = on; ends = []; near = null; finds.current(null); renderer.domElement.style.cursor = on ? "crosshair" : ""; draw(); },
+        sizes: (units) => { const was = Boolean(sizing); sizing = units; if (was !== Boolean(units)) refit(); draw(); }, // null: none; an empty set: of the whole; else of these bodies
+        shot: (name) => { // the picture as it stands, with what was measured in it
+          stage.render(); const gl = renderer.domElement; const sheet = document.createElement("canvas"); sheet.width = gl.width; sheet.height = gl.height;
+          const pen = sheet.getContext("2d"); pen.fillStyle = `#${theme.paper.getHexString()}`; pen.fillRect(0, 0, gl.width, gl.height); pen.drawImage(gl, 0, 0);
+          const save = () => sheet.toBlob((b) => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `${name}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); });
+          const over = marks.cloneNode(true); over.setAttribute("xmlns", "http://www.w3.org/2000/svg"); over.setAttribute("width", el.clientWidth); over.setAttribute("height", el.clientHeight);
+          const img = new Image(); img.onload = () => { pen.drawImage(img, 0, 0, gl.width, gl.height); save(); }; img.onerror = save; img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(over))}`;
+        },
+        cut: (how) => { // a share of it, from the far end of its longest side; or {axis, k, flip}
+          const b = whole(); const size = b.getSize(new THREE.Vector3()); const { k, ...way } = typeof how === "object" ? how : { k: how, axis: size.x >= size.z ? "x" : "z" };
+          knife.copy(planeOf(b, { ...way, k }));
           for (const p of pieces) { const on = k > 0; if (p.look.defines?.HS_CUT !== (on ? "" : undefined)) { p.look.defines = { ...p.look.defines }; if (on) p.look.defines.HS_CUT = ""; else delete p.look.defines.HS_CUT; p.sides ??= p.look.side; p.look.side = on ? THREE.DoubleSide : p.sides; p.look.needsUpdate = true; } }
           moved = true; draw();
+        },
+        names: (list) => { names_ = list; draw(); }, // [{units, text, main}]
+        /** {tracks: [{layer, width, points}], vias: [{at, size}], kind}, in the board's millimetres: laid over the board where that copper runs. */
+        copper: (it) => {
+          metal.traverse((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); }); metal.clear();
+          if (it && !slab.isEmpty()) {
+            const lift = span * 0.0012; const colour = { power: 0xd97a00, ground: 0x4d6a86, signal: 0x1f5fd6 }[it.kind] ?? 0x1f5fd6;
+            for (const [on, y, sees] of [[(l) => l !== "F.Cu", slab.min.y - lift, false], [(l) => l === "F.Cu", slab.max.y + lift, true]]) {
+              const at = []; const quad = (a, b, w) => { const [dx, dz] = [b[0] - a[0], b[1] - a[1]]; const long = Math.hypot(dx, dz) || 1; const [u, v] = [(-dz / long) * w, (dx / long) * w]; const p = [[a[0] + u, a[1] + v], [a[0] - u, a[1] - v], [b[0] - u, b[1] - v], [b[0] + u, b[1] + v]]; for (const i of [0, 1, 2, 0, 2, 3]) at.push(p[i][0] / 1000, y, p[i][1] / 1000); };
+              const disc = (c, r) => { for (let k = 0; k < 14; k += 1) { const [a, b] = [(k / 14) * 2 * Math.PI, ((k + 1) / 14) * 2 * Math.PI]; at.push(c[0] / 1000, y, c[1] / 1000, (c[0] + r * Math.cos(a)) / 1000, y, (c[1] + r * Math.sin(a)) / 1000, (c[0] + r * Math.cos(b)) / 1000, y, (c[1] + r * Math.sin(b)) / 1000); } };
+              for (const t of it.tracks.filter((x) => on(x.layer))) { const w = Math.max(t.width, 0.3) / 2; t.points.slice(1).forEach((p, i) => quad(t.points[i], p, w)); for (const p of t.points) disc(p, w); }
+              if (sees) for (const v of it.vias) disc(v.at, v.size / 2 + 0.1);
+              if (!at.length) continue;
+              const shape = new THREE.BufferGeometry(); shape.setAttribute("position", new THREE.Float32BufferAttribute(at, 3));
+              const m = new THREE.Mesh(shape, new THREE.MeshBasicMaterial({ color: colour, side: THREE.DoubleSide, transparent: !sees, opacity: sees ? 1 : 0.38, depthTest: sees, depthWrite: sees, toneMapped: false })); m.renderOrder = sees ? 7 : 6; m.raycast = () => {};
+              metal.add(m);
+            }
+          }
+          draw();
         },
         /** [{key, units: [a, b], via, kind, state, flows, label, name}]: along the cable the model has for it, else over the top of what lies between. */
         leads: (list) => {
@@ -447,6 +532,47 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
         if (px) camera.setViewOffset(w, h, -px / 2, 0, w, h); else camera.clearViewOffset();
         refit();
       } };
+      // the ruler and the sizes: reckoned in the file's own metres as the thing lies now, however far its parts are pulled away
+      const restOf = (p) => { const m = new THREE.Matrix4().compose(p.home, p.turned, p.size).premultiply(p.under); const bend = wires.userData.bend; return bend && bends.has(p) ? m.premultiply(bend) : m; };
+      const metres = stepOf(span);
+      const flat = (v) => { const p = v.clone().project(camera); return [((p.x + 1) / 2) * el.clientWidth, ((1 - p.y) / 2) * el.clientHeight]; };
+      const told_ = (x, y, text, way) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${way}" dominant-baseline="middle" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="13" font-weight="600" fill="#15171a" stroke="#fefefb" stroke-width="5" stroke-linejoin="round" paint-order="stroke">${plainText(text)}</text>`;
+      const line = ([x1, y1], [x2, y2], colour) => { const long = Math.hypot(x2 - x1, y2 - y1) || 1; const [u, w] = [((y2 - y1) / long) * 5, (-(x2 - x1) / long) * 5]; const bar = (x, y) => `M${(x - u).toFixed(1)} ${(y - w).toFixed(1)}L${(x + u).toFixed(1)} ${(y + w).toFixed(1)}`; return `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}${bar(x1, y1)}${bar(x2, y2)}" fill="none" stroke="${colour}" stroke-width="1.6"/>`; };
+      mark = () => {
+        let out = "";
+        if (sizing) {
+          const these = pieces.filter((p) => p.mesh.visible && (!sizing.size || sizing.has(p.unit)));
+          if (these.length) {
+            const real = new THREE.Box3().setFromPoints(these.flatMap((p) => { const m = restOf(p); return p.hull.map((v) => v.clone().applyMatrix4(m)); }));
+            const drawn_ = new THREE.Box3().setFromPoints(these.flatMap((p) => p.hull.map((v) => v.clone().applyMatrix4(p.mesh.matrixWorld))));
+            for (const [way, a, b] of edgesOf(drawn_, camera.position)) { const [p, q] = [flat(a), flat(b)]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 14) continue; const mid = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; const heart = flat(drawn_.getCenter(new THREE.Vector3())); const right = mid[0] >= heart[0];
+              out += line(p, q, "#15171a") + (way === "y" ? told_(mid[0] + (right ? 10 : -10), mid[1], said((real.max.y - real.min.y) * metres), right ? "start" : "end") : told_(mid[0] + (right ? 8 : -8), mid[1] + 14, said((real.max[way] - real.min[way]) * metres), right ? "start" : "end")); }
+          }
+        }
+        for (const l of names_ ?? []) { // the reference beside a part that may lie hidden behind another
+          const these = pieces.filter((p) => p.mesh.visible && l.units.includes(p.unit)); if (!these.length) continue;
+          const [x, y] = flat(new THREE.Box3().setFromPoints(these.flatMap((p) => p.hull.map((v) => v.clone().applyMatrix4(p.mesh.matrixWorld)))).getCenter(new THREE.Vector3()));
+          if (l.main) out += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13" fill="none" stroke="#fefefb" stroke-width="5"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13" fill="none" stroke="#15171a" stroke-width="2"/><path d="M${(x + 10).toFixed(1)} ${(y - 10).toFixed(1)}l16 -16" stroke="#15171a" stroke-width="2"/>`;
+          out += l.main ? told_(x + 30, y - 30, l.text, "start") : told_(x, y, l.text, "middle").replace('font-size="13"', 'font-size="11.5"');
+        }
+        if (ruler) {
+          const places = ends.map((e) => flat(e.p.mesh.localToWorld(e.v.clone())));
+          if (places.length === 2) { out += line(places[0], places[1], "#b8232b"); out += told_((places[0][0] + places[1][0]) / 2, (places[0][1] + places[1][1]) / 2 - 14, said(measured().whole), "middle"); }
+          for (const [x, y] of places) out += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="#ffcf33" stroke="#15171a" stroke-width="1.5"/>`;
+          if (near) { const [x, y] = flat(near.p.mesh.localToWorld(near.v.clone())); out += near.corner ? `<rect x="${(x - 5).toFixed(1)}" y="${(y - 5).toFixed(1)}" width="10" height="10" fill="none" stroke="#b8232b" stroke-width="2"/>` : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="none" stroke="#b8232b" stroke-width="2"/>`; }
+        }
+        if (marks.innerHTML !== out) marks.innerHTML = out;
+      };
+      const measured = () => between(...ends.map((e) => e.v.clone().applyMatrix4(restOf(e.p))), metres);
+      touch = (hit, finger, press_) => { // a point under the finger; a corner near it is meant
+        const p = hit && pieces.find((x) => x.mesh === hit.object);
+        if (!p) { near = null; draw(); return; }
+        const corners = [hit.face.a, hit.face.b, hit.face.c].map((i) => p.mesh.getVertexPosition(i, new THREE.Vector3()));
+        const i = cornerNear(corners.map((v) => flat(p.mesh.localToWorld(v.clone()))), finger);
+        near = { p, v: i == null ? p.mesh.worldToLocal(hit.point.clone()) : corners[i], corner: i != null };
+        if (press_) { ends = ends.length === 2 ? [near] : [...ends, near]; finds.current(ends.length === 2 ? measured() : {}); }
+        draw();
+      };
       const list = partList(units);
       setNames(list);
       const count = units.length;
@@ -461,12 +587,13 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
 
     const ray = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
-    const at3d = (e) => {
+    const at3d = (e, press_) => {
       const r = renderer.domElement.getBoundingClientRect();
       ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(ndc, camera);
       const reach = ray.intersectObjects(pieces.map((p) => p.mesh), false).filter((x) => knife.distanceToPoint(x.point) >= 0);
       const hit = reach.find((x) => !x.object.material.transparent) ?? reach[0]; // through clear glass the finger means what lies behind it
+      if (ruler) { touch?.(hit, [e.clientX - r.left, e.clientY - r.top], press_); setHover(null); return; }
       const unit = hit ? partName(hit.object) : null;
       light(unit);
       setHover(unit ? { name: plainPart(unit), x: Math.min(e.clientX - r.left, r.width - 150), y: e.clientY - r.top } : null);
@@ -476,6 +603,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
     const press = (e) => { down = [e.clientX, e.clientY]; };
     const tap = (e) => {
       if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) >= 8) return;
+      if (ruler) { if (e.button === 0) at3d(e, true); return; }
       if (e.pointerType === "touch") at3d(e);
       if (picks.current && e.button === 0) { at3d(e); picks.current(lit ?? null); }
     }; // a finger names a part by touching it
@@ -490,9 +618,9 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
       cancelAnimationFrame(frame);
       seen.disconnect();
       controls.dispose();
-      scene.traverse((o) => { o.geometry?.dispose?.(); (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m?.dispose?.()); });
+      shade.clear(); scene.traverse((o) => { o.geometry?.dispose?.(); (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m?.dispose?.()); });
       for (const p of pieces) { p.look.dispose(); p.glass?.dispose(); }
-      tags.remove(); lines.remove();
+      tags.remove(); lines.remove(); marks.remove();
       stage.dispose();
     };
   }, [url, zUp, title, onTouch]);
@@ -537,7 +665,16 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
   }, [inside, pulled && !still, state]);
   useEffect(() => { if (state === "shown" && paint) api.current?.paint({ ...paint, inside }); }, [paint, inside, state]);
   useEffect(() => { if (state === "shown") api.current?.leads(inside && !(apart > 0) && (laid === 1 || !api.current.lies) ? leads : null); }, [leads, inside, state, apart > 0, laid]);
-  useEffect(() => { if (state === "shown") api.current?.cut(cut); }, [cut, state]);
+  useEffect(() => { if (state === "shown") api.current?.cut(tool === "cut" ? slice : cut); }, [cut, state, tool, slice]);
+  useEffect(() => { if (state === "shown") api.current?.copper(copper); }, [copper, state]);
+  useEffect(() => { if (state === "shown") api.current?.names(labels); }, [labels, state]);
+  useEffect(() => { if (state === "shown") api.current?.ruler(tool === "measure"); }, [tool, state]);
+  const picked = paint?.chosen; // the bodies of the part that is chosen beside it
+  useEffect(() => { if (state === "shown") api.current?.sizes(sized ? picked ?? new Set() : null); }, [sized, picked, state]);
+  const veiled = (next, look) => { setGone(next); api.current?.hide(next, look); };
+  const others = () => new Set(names.flatMap((n) => n.keys).filter((k) => !picked.has(k)));
+  const act = { measure: () => setTool((t) => (t === "measure" ? null : "measure")), cut: () => setTool((t) => (t === "cut" ? null : "cut")), sizes: () => setSized((x) => !x), apart: tools?.onApart,
+    hide: () => { veiled(new Set([...gone, ...picked])); onPick?.(null); }, only: () => veiled(others(), true), zoom: () => api.current?.zoom(picked), all: () => veiled(new Set(), true), view: (k) => api.current?.view(k), shot: () => api.current?.shot(title) };
   useEffect(() => { if (state === "shown") api.current?.drawn(drawn); }, [drawn, state]);
   const shown = !paint && pulled && state === "shown" && names.length > 1;
   const open = shown && (listed ?? (host.current?.clientWidth ?? 0) > 700);
@@ -545,7 +682,9 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
   useEffect(() => { if (state === "shown" && !paint) api.current?.light(shown && chosen ? names.find((n) => n.name === chosen)?.keys ?? [] : []); }, [chosen, shown, names, state]);
 
   return (
-    <div className="bd-stage" data-model-state={state}>
+    <div className="bd-stage" data-model-state={state} data-tools={tools ? "" : undefined}>
+      {tools && ["shown", "loading"].includes(state) && <Toolbar on={{ measure: tool === "measure", cut: tool === "cut", sizes: sized, apart: pulled }} chosen={picked?.size > 0} hidden={gone.size} act={state === "shown" ? act : null} />}
+      {tools && state === "shown" && <Readout tool={tool} found={found} cut={slice} onCut={setSlice} onClear={() => { api.current?.ruler(true); }} onClose={() => setTool(null)} />}
       <div className="bd-canvas" ref={host} />
       {state === "loading" && <Waiting since={since} />}
       {state === "error" && <p className="bd-stage-note" role="alert">{error}</p>}
@@ -556,10 +695,10 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
       {state === "shown" && (
         <div className="bd-stage-tools">
           {shown && <button type="button" className="wb-btn" aria-expanded={open} onClick={() => setListed(!open)}>Names</button>}
-          {inside && parts > 1 && <label><span>Cut</span><input type="range" min="0" max="0.98" step="0.01" value={cut} onChange={(e) => setCut(Number(e.target.value))} /></label>}
+          {inside && parts > 1 && !tools && <label><span>Cut</span><input type="range" min="0" max="0.98" step="0.01" value={cut} onChange={(e) => setCut(Number(e.target.value))} /></label>}
           {pulled && parts > 1 && <label><span>How far</span><input type="range" min="0" max="1" step="0.02" value={apart}
             onChange={(e) => { const k = Number(e.target.value); at.current = k; setApart(k); api.current?.apart(k); }} /></label>}
-          <button type="button" className="wb-btn" onClick={() => api.current?.reset()}>Reset view</button>
+          {!tools && <button type="button" className="wb-btn" onClick={() => api.current?.reset()}>Reset view</button>}
           {onWide && <button type="button" className="wb-btn" aria-pressed={wide} title="Key F" onClick={() => onWide(!wide)}>{wide ? "Back to the lists" : "Whole window"}</button>}
         </div>
       )}

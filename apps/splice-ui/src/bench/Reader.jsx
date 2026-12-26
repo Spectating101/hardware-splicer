@@ -6,7 +6,7 @@ import { projectLinks } from "./projectLinks.js";
 import { reviewInWords } from "./reviewWords.js";
 
 /** One of a project's documents, read in the app: its text at reading width, its pictures and tables in place, and what is in it. */
-export function Reader({ title, store, files, path, name, onRead, onBack }) {
+export function Reader({ title, store, files, path, name, onRead, onBack, bare = false }) {
   const [state, setState] = useState({ path: null, text: "", error: "" });
   const [large, setLarge] = useState(null);
   const page = useRef(null);
@@ -20,10 +20,10 @@ export function Reader({ title, store, files, path, name, onRead, onBack }) {
   const links = useMemo(() => projectLinks({ at: store, files, from: path, onRead, onPicture: (src, caption) => setLarge({ src, caption }) }), [store.key, files, path]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="bd-page bd-one" data-testid="reader">
-      <header className="bd-head bd-trail"><button type="button" className="bd-link" onClick={onBack}>{title}</button><Icon name="chevron" size={12} /><h1>{name}</h1>
-        <a className="wb-btn bd-reader-get" href={store.url(path)} download><Icon name="download" size={14} /> <span>Download</span></a></header>
+{!bare && <header className="bd-head bd-trail"><button type="button" className="bd-link" onClick={onBack}>{title}</button><Icon name="chevron" size={12} /><h1>{name}</h1>
+        <a className="wb-btn bd-reader-get" href={store.url(path)} download><Icon name="download" size={14} /> <span>Download</span></a></header>}
       <div className="bd-reader" ref={page}>
-        {heads.length > 2 && <nav className="bd-reader-list" aria-label="In this document"><strong>In this document</strong><ul>{heads.map((h) => <li key={h.n}>
+        {heads.length > 2 && <nav className="bd-reader-list" aria-label="In this document">{bare && <a className="bd-link" href={store.url(path)} download>Download</a>}<strong>In this document</strong><ul>{heads.map((h) => <li key={h.n}>
           <button type="button" onClick={() => page.current?.querySelector(`[data-block="${h.n}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" })}>{plainText(h.text)}</button></li>)}</ul></nav>}
         <article>{!ready ? <p className="bd-quiet" role="status">Opening…</p> : state.error ? <p className="bd-error" role="alert">{state.error}</p>
           : <Markdown text={state.text} links={links} top={1} />}</article>

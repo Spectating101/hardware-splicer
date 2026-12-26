@@ -58,7 +58,7 @@ describe("check before I buy", () => {
     expect(within(part).getAllByRole("img")[0].getAttribute("src")).toMatch(/\/k1\/before-buying\/beside\/02-3\.jpg\?at=2026-12-24/);
     expect(part).toHaveTextContent(/ours in the middleThe design counts on this: step 6 leads the thin wires there/);
     expect(part).toHaveTextContent(/The reader said nothing about it/);
-    expect(part).toHaveTextContent(/1 part could not be held beside a photo.*the ground behind the part is not plain/);
+    expect(part).toHaveTextContent(/1 part could not be held beside a photo\..*Which could not, and why.*the ground behind the part is not plain/);
   });
 
   it("says why no part was held beside a photo, and nothing where the answer is from before that was done", async () => {

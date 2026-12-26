@@ -189,3 +189,11 @@ def test_a_join_is_refused_when_the_piece_between_does_not_stand_its_input(read)
     bad, good = join(12.0), join(3.3)
     assert bad["state"] == "refused" and "gets 12 V and takes 3.45 V at the most" in bad["says"] and bad["input"]["stands_v"] == 3.45
     assert good["state"] != "refused" and good["input"]["gets_v"] == 3.3
+
+
+def test_two_questions_at_once_do_not_take_each_others_rows(tools):
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(12) as pool:
+        got = list(pool.map(lambda i: pc.by_code("C1001") if i % 2 else pc.by_number("QX9102DR"), range(3000)))
+    assert all(r["number"] == "QX9101DR" for r in got[1::2]) and all(how == "exact" and rows[0]["code"] == "C1002" for how, rows in got[::2])

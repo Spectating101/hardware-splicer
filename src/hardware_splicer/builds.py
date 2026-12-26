@@ -35,6 +35,7 @@ MODEL_SUFFIXES = (".step", ".stp", ".stl", ".glb", ".kicad_pcb")
 CAD_SUFFIXES = (".step", ".stp")
 PICTURE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
 MAX_MODEL_BYTES = 48 * 1024 * 1024
+MUCH_COPPER = 5_000_000  # characters of a board file
 KINDS = ((".step .stp .stl .glb .3mf .f3d", "model"), (".kicad_pcb .kicad_sch .kicad_pro .gbr .drl", "board"),
          (".ino .cpp .c .h .py .st", "firmware"), (".cir .net", "circuit"), (".md .txt .pdf", "document"), (".svg .png .jpg .jpeg .dxf", "drawing"))
 # Neon designs on the main account only: on the other it runs through the browser, which allows about 20 calls an hour, and a
@@ -1226,7 +1227,8 @@ def _cached(job: Path, source: Path, suffix: str, make: Callable[[Path], None], 
         return out
     with lock:
         if not out.is_file():
-            out.parent.mkdir(exist_ok=True)
+            for at in (job, out.parent):  # never the folder above: where that is gone somebody took it away, and it does not come back by this
+                at.mkdir(exist_ok=True)
             with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
                 part = Path(tmp) / f"out{suffix}"
                 make(part)
@@ -1236,18 +1238,27 @@ def _cached(job: Path, source: Path, suffix: str, make: Callable[[Path], None], 
     return out
 
 
+def board_glb(source: Path, keep: Path) -> Path:
+    """A circuit board with the published shapes of its parts, kept under ``keep``."""
+    from . import model3d, part_shapes
+
+    if keep.parent == state_dir():  # HS's own folder may be new; the folder of a thing that somebody deleted is not made again
+        keep.parent.mkdir(parents=True, exist_ok=True)
+    text = source.read_text(encoding="utf-8")
+    shapes = part_shapes.for_board(text)
+    # of a board with very much copper only the plate, its pads and the parts are drawn: with every track in it the model would be too large to show
+    flags = tuple(f for f in model3d.DEFAULT_GLB_FLAGS if not re.search("tracks|zones|silkscreen", f)) if len(text) > MUCH_COPPER else None
+    # the count is in the name, so a board drawn while some shapes could not be had is drawn again once they can
+    return _cached(keep, source, f".{shapes['have']}of{shapes['wanted']}.shaped{'.plain' if flags else ''}.glb", lambda out: out.write_bytes(model3d.generate_glb(
+        shapes["text"], timeout_s=180, max_bytes=MAX_MODEL_BYTES, flags=flags, variables={v: shapes["dir"] for v in shapes["variables"]})) and None)
+
+
 def model_glb(job: Path, rel: str) -> Path:
     source = file_path(job, rel)
     if source.suffix.lower() not in MODEL_SUFFIXES:
         raise BuildError("That file is not a 3D model.")
     if source.suffix.lower() == ".kicad_pcb":
-        from . import model3d, part_shapes
-
-        text = source.read_text(encoding="utf-8")
-        shapes = part_shapes.for_board(text)
-        # the count is in the name, so a board drawn while some shapes could not be had is drawn again once they can
-        return _cached(job, source, f".{shapes['have']}of{shapes['wanted']}.glb", lambda out: out.write_bytes(model3d.generate_glb(
-            text, timeout_s=180, max_bytes=MAX_MODEL_BYTES, variables={v: shapes["dir"] for v in shapes["variables"]})) and None)
+        return board_glb(source, job)
 
     if source.suffix.lower() == ".glb":
         return _cached(job, source, ".own.glb", lambda out: _stand_up(source, out))
@@ -1281,6 +1292,28 @@ def _stand_up(source: Path, out: Path) -> None:
     text += b" " * (-len(text) % 4)
     body = len(text).to_bytes(4, "little") + b"JSON" + text + raw[20 + size:]
     out.write_bytes(raw[:8] + (12 + len(body)).to_bytes(4, "little") + body)
+
+
+def circuits(job: Path) -> dict[str, Any]:
+    """What each component of the design's circuits does, and where every pin goes (``circuit_explain``). Kept until a file it rests on changes."""
+    from . import circuit_explain, design_papers
+
+    folder = job / "design"
+    if not folder.is_dir():
+        return {"circuits": []}
+    rests = [p for p in design_papers.files(folder) if p.suffix.lower() in (".kicad_pcb", ".kicad_sch", ".json", ".csv", ".md") and p.stat().st_size < 20_000_000]
+    key = hashlib.sha256(b"".join(f"{p.relative_to(folder)} {p.stat().st_size} {p.stat().st_mtime_ns}\n".encode() for p in rests) + Path(circuit_explain.__file__).read_bytes()).hexdigest()[:24]
+    kept = job / ".view" / f"{key}.circuits.json"
+    if not kept.is_file():
+        found = circuit_explain.of_design(folder)
+        for c in found:  # as the other files of the build are named
+            c["board"] = c["board"] and f"design/{c['board']}"
+        got = json.dumps({"circuits": found}, ensure_ascii=False)
+        kept.parent.mkdir(exist_ok=True)
+        part = kept.with_suffix(f".{os.getpid()}.part")
+        part.write_text(got, encoding="utf-8")
+        part.replace(kept)
+    return json.loads(kept.read_text(encoding="utf-8"))
 
 
 def board_geometry(job: Path, rel: str) -> dict[str, Any]:

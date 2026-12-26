@@ -54,7 +54,7 @@ def _doing(s: work_session.Session) -> str | None:
 
 def may_work() -> list[dict[str, Any]]:
     """The agents of this machine in the order in which HS takes them, each with whether it can begin now, and why not."""
-    return [{"id": a["id"], "say": a["label"], "ready": a["ready"], "why": a["why"], "models": a["models"], "can": a["can"], "pays": a["pays"], "left": a["left"].get("says")} for a in map(work_agents.about, work_agents.every())]
+    return [{"id": a["id"], "say": a["label"], "ready": a["ready"], "why": a["why"], "models": a["models"], "can": a["can"], "pays": a["pays"], "goes_to": a["goes_to"], "left": a["left"].get("says")} for a in map(work_agents.about, work_agents.every())]
 
 
 def _spoken(e: dict[str, Any]) -> dict[str, Any]:

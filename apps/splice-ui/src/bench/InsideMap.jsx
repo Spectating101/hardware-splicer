@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "./icons.jsx";
 import { acrossOf, boardsOf, pathOf, signOf } from "./insideMap.js";
-import { FATES } from "./splice.js";
+import { FATES, chipStyle } from "./splice.js";
 import { figures } from "../stage/offers.js";
 
 const SIGNS = {
@@ -63,7 +63,7 @@ export function InsideMap({ devices, parts, rows, marks = null, chosen, onPick, 
         {leads.map((l) => <path key={l.key} className="im-lead" data-state={l.state} d={l.path} />)}
       </svg>
       {boards.map((b, n) => { const d = devices[n]; return <section key={b.key} aria-label={`Inside ${d.name}`} style={{ "--im": d.colour }}>
-        <h3 className="im-name" style={{ top: b.top }}><i className="dk-chip" style={{ background: d.colour }} aria-hidden="true">{d.letter}</i>{d.name}</h3>
+        <h3 className="im-name" style={{ top: b.top }}><i className="dk-chip" style={chipStyle(d.colour)} aria-hidden="true">{d.letter}</i>{d.name}</h3>
         {d.modules.map((m) => { const p = of.get(`${b.key}/${m.id}`); const r = b.at[m.id]; if (!p || !r) return null; const used = p.fate === "used"; const wants = asks.get(`${b.key}/${m.id}`) ?? [];
           return <div key={m.id} className="im-part" data-hub={m.id !== b.hub ? undefined : signOf(m.gives) === "chip" ? "board" : "middle"} data-fate={p.fate} data-gives={giving.has(`${b.key}/${m.id}`) || undefined} data-chosen={chosen === p.key || undefined} data-mark={marks?.[m.id]} data-shut={m.stays ? "" : undefined} style={{ left: r.x, top: r.y, width: r.w, height: r.h }}>
             <button type="button" className="im-pick" aria-pressed={chosen === p.key} title={m.function} onClick={() => onPick(p.key)}>

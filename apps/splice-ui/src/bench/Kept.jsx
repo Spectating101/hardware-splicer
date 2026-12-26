@@ -8,6 +8,7 @@ import { About } from "./deskContext.jsx";
 import { Standing } from "./Frame.jsx";
 import { Guide, nextStep, readDone } from "./Guide.jsx";
 import { Icon } from "./icons.jsx";
+import { useIde } from "./ide.jsx";
 import { Files, Parts } from "./ProjectPanels.jsx";
 import { named } from "./markdown.jsx";
 import { ofBuild, projectLinks, READS } from "./projectLinks.js";
@@ -87,6 +88,9 @@ function KeptOverview({ build, project, files, links, onPanel, onAgain }) {
     ["files", "Files", `${count(files.length, "file")}${papers ? `, ${count(papers, "document")} to read` : ""}`],
   ].filter(Boolean);
   const have = build.request?.have ?? [];
+  const { wide } = useIde();
+  if (wide) return <><p>{project.summary}</p>{project.standing.why && <p className="bd-quiet">{sentence(project.standing.why)}</p>}{build.reading?.says && <p className="bd-quiet">{build.reading.says}</p>}
+    {project.goal && <section><h3>What you asked for</h3><p>{project.goal}</p><StartingFrom have={have} maps={build.maps} /></section>}<button type="button" className="bd-link" onClick={onAgain}>Begin anew from this request</button></>; // the figures, the ways on and the open points stand beside it
   return (
     <>
       <p className="bd-says">{project.summary}</p>
@@ -111,8 +115,9 @@ function Older({ build, newest, onOpen }) {
 }
 
 /** A finished design made outside HS's own designers: what it is, what is still open, and how to build it. */
-export function KeptPage({ build, made, action, newest, onOpen, panel, onPanel, onTools, onRead, onAgain, onSaved }) {
+export function KeptPage({ versions = [], paper, build, made, action, newest, onOpen, panel, onPanel, onTools, onRead, onAgain, onSaved }) {
   const { project } = made;
+  const { wide } = useIde();
   const [show, setShow] = useState(null); // without a model the large view follows the step
   const [step, setStep] = useState(null); // the step that stands open, so that the model shows what is mounted by then
   const pictures = useMemo(() => {
@@ -135,8 +140,8 @@ export function KeptPage({ build, made, action, newest, onOpen, panel, onPanel, 
     ["files", "Files", <Files store={ofBuild(build.id)} bundle={bundleUrl(build.id)} files={made.files} names={names} onRead={onRead} />],
   ];
   const older = newest && newest !== build.id;
-  if (older) panels[0][2] = <><Older build={build} newest={newest} onOpen={onOpen} />{panels[0][2]}</>;
-  return <Desk key={build.id} build={build} made={made} title={build.title} action={action} standing={<Standing of={build} made={made} />} panels={panels} panel={panel} onPanel={onPanel} onTools={onTools} onSaved={onSaved} onOpen={onOpen} foot={made.claim_boundary}
+  if (older && !wide) panels[0][2] = <><Older build={build} newest={newest} onOpen={onOpen} />{panels[0][2]}</>;
+  return <Desk key={build.id} versions={versions} bundle={bundleUrl(build.id)} notice={older && wide ? <Older build={build} newest={newest} onOpen={onOpen} /> : null} paper={paper} onRead={onRead} build={build} made={made} title={build.title} action={action} standing={<Standing of={build} made={made} />} panels={panels} panel={panel} onPanel={onPanel} onTools={onTools} onSaved={onSaved} onOpen={onOpen} foot={made.claim_boundary}
     pictures={pictures} show={show} step={step} onAgain={onAgain} steps={project.steps} guide={project.slug ?? build.id} onStep={(step) => { setAsk({ step }); onPanel("steps"); }}
     howFar={<div className="bd-drawn"><div className="bd-far"><h2>There is no picture of this one</h2><p>What it does have is under Files.</p></div></div>} />;
 }

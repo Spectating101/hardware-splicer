@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
 import { Icon } from "./icons.jsx";
-import { brief, FATES } from "./splice.js";
+import { brief, FATES, chipStyle } from "./splice.js";
 
 const STATE = { done: "done", open: "open", fault: "fault known", none: "not begun" };
 
 /** A device's colour, and its letter for whoever cannot tell the colours apart. */
 export function Chip({ device, from }) {
-  return <i className={`dk-chip${device ? "" : ` is-${from}`}`} style={device ? { background: device.colour } : undefined} aria-hidden="true">{device?.letter}</i>;
+  return <i className={`dk-chip${device ? "" : ` is-${from}`}`} style={device ? chipStyle(device.colour) : undefined} aria-hidden="true">{device?.letter}</i>;
 }
 
 export function Path({ path, at, onStep, onTools, off = [] }) {

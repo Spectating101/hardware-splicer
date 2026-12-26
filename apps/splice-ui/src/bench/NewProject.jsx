@@ -4,10 +4,11 @@ import { MapList } from "./DeviceMap.jsx";
 import { Path } from "./DeskParts.jsx";
 import { AskSettings, clock, OWN, Salvaged, TOGETHER, useAsk, WhoWorks } from "./Home.jsx";
 import { Icon } from "./icons.jsx";
+import { PlaceHead, useIde } from "./ide.jsx";
 import { InsideMap } from "./InsideMap.jsx";
 import { JoinList, joinRows, JoinSheet } from "./Joins.jsx";
 import { DeviceSheet, PartSheet, useMaps } from "./Sheets.jsx";
-import { FATES, joinsSay, pathOf, spliceOf } from "./splice.js";
+import { FATES, joinsSay, pathOf, spliceOf, chipStyle } from "./splice.js";
 import { WorthLine } from "./Worth.jsx";
 
 const GlassStage = lazy(() => import("../stage/GlassStage.jsx"));
@@ -41,10 +42,10 @@ const BLANK = { goal: "", have: [{ name: "", condition: "" }], budget: "" };
 
 /** A new project on the same screen as every other: what one has on the left, what is inside it in the middle, what is chosen and the start on the right. */
 export function NewProject({ designers, takes, startAt, seed, focus, live, maps: known, onStarted, onMend }) {
-  const field = useRef(null);
+  const field = useRef(null); const ide = useIde();
   const [begun, setBegun] = useState(() => (seed && seed !== sown ? seed : null)); useEffect(() => { if (seed && seed !== sown) { sown = seed; setBegun(seed); } }, [seed]);
   const ask = useAsk({ seed: begun, live, onStarted });
-  const { draft, setDraft, setItem, dropItem, foundOf, kinds, who, setWho, agents, worker, setWorker, busy, error, go, putBack } = ask;
+  const { draft, setDraft, setItem, dropItem, foundOf, kinds, who, setWho, agents, worker, setWorker, askAgain, busy, error, go, putBack } = ask;
   const [record, setRecord] = useState(kept);
   const [before, setBefore] = useState(null); // what stood here when somebody began anew, to be brought back
   const [step, setStep] = useState("have");
@@ -114,15 +115,16 @@ export function NewProject({ designers, takes, startAt, seed, focus, live, maps:
   const taken = model.parts.filter((p) => p.fate === "used");
   const out = model.parts.filter((p) => p.fate === "out");
   const quotes = [...model.parts.filter((p) => p.quote).reduce((by, p) => by.set(p.quote, [...(by.get(p.quote) ?? []), `${p.name.toLowerCase()} ${FATES[p.fate]}`]), new Map())].map(([q, list]) => [q, list.join(", ")]);
+  const path_ = <Path path={path} at={step} onStep={(k) => { setChosen(null); setStep(k === "joins" ? "joins" : "have"); }} off={["design", "checks", "build"]} />;
   return (
     <form className="bd-page bd-one dk dk-new" data-testid="new-project" onSubmit={start}>
-      <header className="bd-head"><h1>{draft.after ? "A new version" : "New project"}</h1>{anything ? <button type="button" className="bd-link" disabled={busy} onClick={startOver}>Start over</button> : before && <button type="button" className="bd-link" onClick={() => { setDraft(before.draft); setRecord(before.record); setBefore(null); }}>Bring back what was here</button>}</header>
-      <Path path={path} at={step} onStep={(k) => { setChosen(null); setStep(k === "joins" ? "joins" : "have"); }} off={["design", "checks", "build"]} />
+      <PlaceHead><h1>{draft.after ? "A new version" : "New project"}</h1>{anything ? <button type="button" className="bd-link" disabled={busy} onClick={startOver}>Start over</button> : before && <button type="button" className="bd-link" onClick={() => { setDraft(before.draft); setRecord(before.record); setBefore(null); }}>Bring back what was here</button>}{ide.wide && path_}</PlaceHead>
+      {!ide.wide && path_}
       <div className="dk-dock">
         {step === "joins" ? <JoinList rows={rows} chosen={chosen} onPick={(k) => setChosen((c) => (c === k ? null : k))} />
           : <section className="dk-list" aria-label="What you have"><h2 className="dk-list-head">What do you have, broken or not?</h2><div className="dk-list-body dk-have" ref={list}>
             {draft.have.map((h, i) => { const d = model.devices.find((x) => x.name === h.name.trim()); return <div key={i} className="dk-thing" data-on={device && d?.key === device.key || undefined}>
-              <div>{d && <i className="dk-chip" style={{ background: d.colour }} aria-hidden="true">{d.letter}</i>}<input aria-label={`Thing ${i + 1}`} value={h.name} maxLength={160} disabled={busy} placeholder={i ? "Another thing" : "Broken inkjet printer"} onChange={(e) => setItem(i, "name", e.target.value)} onFocus={() => d && setChosen(d.key)} />
+              <div>{d && <i className="dk-chip" style={chipStyle(d.colour)} aria-hidden="true">{d.letter}</i>}<input aria-label={`Thing ${i + 1}`} value={h.name} maxLength={160} disabled={busy} placeholder={i ? "Another thing" : "Broken inkjet printer"} onChange={(e) => setItem(i, "name", e.target.value)} onFocus={() => d && setChosen(d.key)} />
                 {(draft.have.length > 1 || h.name) && <button type="button" aria-label={`Remove ${h.name || `thing ${i + 1}`}`} onClick={() => dropItem(i)}><Icon name="close" size={12} /></button>}</div>
               {h.name.trim() && <input aria-label={`Condition of thing ${i + 1}`} value={h.condition} maxLength={240} disabled={busy} placeholder="What works, what does not" onChange={(e) => setItem(i, "condition", e.target.value)} />}
               {h.measured && Object.keys(h.measured).length > 0 && <p className="dk-thing-says">You measured: {Object.entries(h.measured).map(([k, v]) => `${k} ${v}`).join(", ")}.</p>}
@@ -142,16 +144,16 @@ export function NewProject({ designers, takes, startAt, seed, focus, live, maps:
             onJoin={(s) => feed(join, s)} onAdd={add} />
             : part ? <PartSheet planned={false} part={part} model={model} faults={[]} steps={[]} joins={rows} onTake={take} onJoin={(k) => { setStep("joins"); setChosen(k); }} onPick={setChosen} onClose={() => setChosen(null)} onPanel={() => setStep("joins")} />
             : <div className="bd-side-body">
-              <h3>What it starts from</h3>
+              {taken.length + mine.made.length + out.length > 0 && <h3>What it starts from</h3>}
               {taken.length + mine.made.length + out.length > 0 ? <ul className="dk-fates">{taken.map((p) => <li key={p.key}><button type="button" className="bd-link" onClick={() => setChosen(p.key)}>{p.name}</button><span>used</span></li>)}{out.map((p) => <li key={p.key}><button type="button" className="bd-link" onClick={() => setChosen(p.key)}>{p.name}</button><span>left out</span></li>)}{mine.made.map((m) => <li key={m.name}><span>{m.name}</span><button type="button" className="bd-link" onClick={() => setRecord((r) => ({ ...r, made: r.made.filter((x) => x.name !== m.name) }))}>Leave it out</button></li>)}</ul>
-                : <p>Your words and the things on the left. You may also take parts out of a device yourself, and see what they need.</p>}
+                : null}
               {rows.length > 0 && <p>{joinsSay(rows)}. <button type="button" className="bd-link" onClick={() => setStep("joins")}>See the joins</button></p>}
               <WorthLine goal={draft.goal} have={have} live={live} />
               <AskSettings {...{ draft, setDraft, designers, who, setWho, busy, live }} />
-              <p className="bd-quiet">{!live ? "Start hs-serve to design something." : who === TOGETHER ? "The project opens at once. You see each change, and can say something at any time." : who === OWN ? "You get one line to paste. HS tests what comes back." : startAt ? `Every designer is used up. Your request is kept and starts by itself ${clock(startAt)}.` : `${takes ?? "It can take from half an hour to more than two hours."} You can watch it here, or leave.`}</p>
+              <p className="bd-quiet">{!live ? "Start hs-serve to design something." : who === TOGETHER ? "The project opens at once, and you can say something at any time." : who === OWN ? "You get one line to paste. HS tests what comes back." : startAt ? `Every designer is used up. Your request is kept and starts by itself ${clock(startAt)}.` : `${takes ?? "It can take from half an hour to more than two hours."} You can watch it here, or leave.`}</p>
               {(error || wrong) && <p className="bd-error" role="alert">{error || wrong}</p>}
               <div className="dk-begin"><button type="submit" className="wb-btn is-primary" disabled={busy || !live || draft.goal.trim().length < 2}>{busy ? "Starting…" : who === OWN ? "Write the job" : who === TOGETHER ? "Begin" : "Design it"}</button>
-                {who === TOGETHER && live && <WhoWorks agents={agents} worker={worker} onWorker={setWorker} busy={busy} />}</div>
+                {live && !busy && draft.goal.trim().length < 2 ? <p className="dk-who">Say first what it should do.</p> : who === TOGETHER && live && <WhoWorks agents={agents} worker={worker} onWorker={setWorker} onAgents={askAgain} busy={busy} />}</div>
             </div>}
         </section>
       </div>

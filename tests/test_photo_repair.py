@@ -6,14 +6,17 @@ import copy
 import io
 import json
 import stat
+import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
+from urllib.parse import quote
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from hardware_splicer import find_fault as ff, find_fault_ask as asks, find_fault_cost, photo_api, photo_look as pl, photo_store as store, splice_map, work_agents
+from hardware_splicer import find_fault as ff, find_fault_ask as asks, find_fault_cost, photo_api, photo_circuit, photo_look as pl, photo_store as store, splice_map, work_agents
 from hardware_splicer.photo_api import create_repair_router
 
 WORDS = "It switches on and the head moves, but it does not take the paper any more."
@@ -641,6 +644,16 @@ def test_who_chose_nobody_is_asked_before_anything_goes_to_an_agent(web, monkeyp
     _rested(web, id_)
 
 
+def test_a_photograph_that_is_taken_away_is_not_sent_when_the_agent_is_asked_once_more(web, monkeypatch):
+    given = _plugged(monkeypatch, "no form at all")
+    id_ = web.post("/v1/repairs", json={"want": "understand", "name": "Canon iP3600", "agent": "one"}).json()["id"]
+    web.post(f"/v1/repairs/{id_}/pictures", content=_jpeg())
+    think = type(work_agents._MADE["one"]).think
+    monkeypatch.setattr(type(work_agents._MADE["one"]), "think", lambda *a, **k: (web.delete(f"/v1/repairs/{id_}/pictures/1"), think(*a, **k))[1])
+    web.post(f"/v1/repairs/{id_}/look", json={"agent": "one", "web": False})
+    assert _rested(web, id_)["work"]["failed"].startswith("You took a photograph away") and len(given) == 1
+
+
 def test_words_alone_are_read_and_lead_to_a_step(web, monkeypatch):
     look = _look(parts=[])
     look["thing"]["picture"] = None
@@ -731,3 +744,233 @@ def test_why_it_ended_is_written_before_it_counts_as_ended(monkeypatch):
             break
         time.sleep(0.02)
     assert seen == [True] and store.load(id_)["work"]["failed"] == "no luck"
+
+
+# ------------------------------------------------------------------------------------------------------- let go on the page
+
+BOARD = '(kicad_pcb (version 20240108) (generator "pcbnew") (net 0 "") (net 1 "GND"))\n'
+
+
+def _open(web, name, data, title="", kind="application/octet-stream"):
+    return web.post("/v1/repairs/open", content=data, headers={"x-file-name": name, "x-title": title, "content-type": kind})
+
+
+def test_a_file_that_is_here_already_opens_the_thing_it_has(web):
+    first = _open(web, "hub.kicad_pcb", BOARD.encode(), "hub").json()
+    assert first["board"] and first["name"] == "hub" and first["let"] is None  # nobody was asked who may see it, so nobody was chosen
+    assert _open(web, "new-hub.kicad_pcb", BOARD.encode(), "new hub").json()["id"] == first["id"]  # by what is in it, not by its name
+    changed = _open(web, "hub.kicad_pcb", BOARD.replace("GND", "VIN").encode(), "hub").json()
+    assert changed["id"] != first["id"] and len(web.get("/v1/repairs").json()["repairs"]) == 2
+    photo = _open(web, "a.jpg", _jpeg(exif=True), kind="image/jpeg").json()
+    assert not photo["board"] and _open(web, "b.jpg", _jpeg(exif=True), kind="image/jpeg").json()["id"] == photo["id"]
+
+
+@pytest.mark.parametrize("more", [lambda web, r: web.post(f"/v1/repairs/{r}/words", json={"words": "Where does the power come in?"}), lambda web, r: web.post(f"/v1/repairs/{r}/pictures", content=_jpeg())])
+def test_a_thing_somebody_added_to_is_not_taken_for_the_file(web, more):
+    first = _open(web, "hub.kicad_pcb", BOARD.encode(), "hub").json()["id"]
+    assert more(web, first).status_code == 200
+    assert _open(web, "hub.kicad_pcb", BOARD.encode(), "hub").json()["id"] != first
+
+
+def test_a_file_hs_does_not_take_leaves_nothing_behind(web):
+    for name, data in (("a.jpg", b"not a picture"), ("hub.kicad_pcb", b"\xff\xfe\x00bad")):
+        assert _open(web, name, data).status_code == 422
+    assert web.get("/v1/repairs").json()["repairs"] == []
+
+
+def test_the_words_say_what_it_is_until_somebody_names_it(web):
+    def begun(words):
+        return web.post("/v1/repairs", json={"want": "repair", "words": words}).json()
+    phone = begun("The phone does not charge any more.")
+    assert phone["known"]["kind"] == "phone" and phone["inside"] and phone["which"] == []
+    assert next(r for r in web.get("/v1/repairs").json()["repairs"] if r["id"] == phone["id"])["say"] == phone["known"]["say"]
+    asked = begun("The router does not light up any more.")
+    assert not asked["inside"] and "wifi router" in [w["kind"] for w in asked["which"]]
+    assert web.post(f"/v1/repairs/{asked['id']}/words", json={"kind": "wifi router"}).json()["inside"]
+    named = web.post(f"/v1/repairs/{phone['id']}/words", json={"name": "Epson L3110"}).json()
+    assert named["known"]["kind"] == "inkjet printer"  # the name counts before what HS read in the words
+
+
+def test_a_board_check_names_what_is_wrong_for_anybody_and_only_counts_what_is_a_makers_own_rule(web, monkeypatch):
+    from hardware_splicer.pcb import kicad_cli_drc
+
+    item = lambda text: {"description": text}  # noqa: E731
+    runs = []
+
+    def drc(path, **_):
+        runs.append(path)
+        return {"skipped": False, "report_errors": 3, "kicad_version": "9.0.2", "unconnected_items": [{"type": "unconnected_items", "items": [item("PTH pad S1 [Net-(C3-Pad1)] of J15"), item("Track [Net-(C3-Pad1)] on F.Cu, length 4.0000 mm")]}],
+                "violations": [{"type": "shorting_items", "items": [item("Pad 1 [/IN/VIN] of J16 on F.Cu"), item("Track [GND] on F.Cu, length 0.3 mm")]}] * 2 + [{"type": "clearance", "items": []}] * 7 + [{"type": "silk_overlap", "items": []}]}
+    monkeypatch.setattr(kicad_cli_drc, "run_kicad_cli_drc", drc)
+    repair = _open(web, "hub.kicad_pcb", BOARD.encode(), "hub").json()["id"]
+    got = web.get(f"/v1/repairs/{repair}/boards/check", params={"name": "hub.kicad_pcb"}).json()
+    assert [f["says"] for f in got["found"]] == ["Pin 1 of J16 (VIN) and a track (GND) touch each other.", "Pin S1 of J15 (wire at C3) and a track (wire at C3) are not joined, and should be."]
+    assert got["close"] == 7 and got["found"][0]["refs"] == ["J16"]
+    web.get(f"/v1/repairs/{repair}/boards/check", params={"name": "hub.kicad_pcb"})
+    assert len(runs) == 1  # the same file is checked once
+    monkeypatch.setattr(kicad_cli_drc, "run_kicad_cli_drc", lambda *a, **k: {"skipped": True})
+    other = _open(web, "x.kicad_pcb", BOARD.replace("GND", "V").encode()).json()["id"]
+    assert web.get(f"/v1/repairs/{other}/boards/check", params={"name": "x.kicad_pcb"}).json()["failed"]
+
+
+# ----------------------------------------------------------------------------------------------- boards that are not friendly
+
+def _board(pads=2, nets=2):
+    rows = "".join(f'(pad "{i}" smd rect (at {i % 100} {i // 100}) (size 1 1) (layers "F.Cu") (net {i % nets + 1} "N{i % nets}"))' for i in range(pads))
+    return f'(kicad_pcb (version 20240108) (generator "pcbnew") {"".join(f"""(net {i + 1} "N{i}")""" for i in range(nets))}(footprint "L:B" (layer "F.Cu") (at 0 0) (property "Reference" "U1" (at 0 0)) (property "Value" "BIG" (at 0 0)) {rows}))'.encode()
+
+
+def test_a_part_with_thousands_of_pads_is_read_in_a_moment():
+    from hardware_splicer import circuit_explain
+
+    nodes = [{"ref": "U1", "pin": str(i), "function": "", "type": ""} for i in range(1200)]
+    model = {"components": {"U1": {"value": "BIG", "lib": "L", "part": "B", "description": "", "footprint": "", "fields": {}}}, "nets": {"N0": nodes}}
+    began = time.process_time()
+    assert len(circuit_explain.explain(model)["nets"][0]["ends"]) == 1200
+    assert time.process_time() - began < 8  # it was more than a minute
+
+
+def test_a_board_that_is_read_without_end_is_given_up_and_not_begun_again(web, monkeypatch):
+    began = []
+    real = photo_circuit._command
+    monkeypatch.setattr(photo_circuit, "_command", lambda *a: (began.append(a), [sys.executable, "-c", "import time; time.sleep(60)"])[1])
+    monkeypatch.setattr(photo_circuit, "LIMIT_S", 0.5)
+    id_ = _open(web, "hub.kicad_pcb", _board()).json()["id"]
+    at = time.monotonic()
+    with ThreadPoolExecutor(6) as pool:
+        got = list(pool.map(lambda _: web.get(f"/v1/repairs/{id_}/boards").json()["circuits"], range(6)))
+    assert time.monotonic() - at < 20 and len(began) == 1
+    assert all("longer than" in g[0]["failed"] for g in got)
+    assert web.get(f"/v1/repairs/{id_}/boards/page", params={"name": "hub.kicad_pcb"}).status_code == 502  # nor read once more for the page
+    monkeypatch.setattr(photo_circuit, "_command", real)
+    monkeypatch.setattr(photo_circuit, "LIMIT_S", 60)
+    other = _open(web, "small.kicad_pcb", _board(3)).json()["id"]
+    assert web.get(f"/v1/repairs/{other}/boards").json()["circuits"][0]["parts"][0]["ref"] == "U1"
+
+
+def test_a_part_with_more_pads_than_any_part_has_is_refused_at_once(web, monkeypatch):
+    monkeypatch.setattr(photo_circuit, "_command", lambda *_: pytest.fail("it was read"))
+    id_ = _open(web, "hub.kicad_pcb", _board(photo_circuit.MOST_PADS + 1, 1)).json()["id"]
+    assert "pads" in web.get(f"/v1/repairs/{id_}/boards").json()["circuits"][0]["failed"]
+
+
+def _drc(monkeypatch, run):
+    from hardware_splicer.pcb import kicad_cli_drc
+
+    monkeypatch.setattr(kicad_cli_drc, "run_kicad_cli_drc", run)
+
+
+NOTHING = {"skipped": False, "report_errors": 0, "kicad_version": "9", "unconnected_items": [], "violations": []}
+
+
+def test_a_board_is_checked_once_however_often_it_is_asked_for(web, monkeypatch):
+    runs = []
+    _drc(monkeypatch, lambda *a, **k: (runs.append(1), time.sleep(0.3), NOTHING)[2])
+    id_ = _open(web, "hub.kicad_pcb", _board()).json()["id"]
+    with ThreadPoolExecutor(6) as pool:
+        assert {r.status_code for r in pool.map(lambda _: web.get(f"/v1/repairs/{id_}/boards/check", params={"name": "hub.kicad_pcb"}), range(6))} == {200}
+    assert len(runs) == 1
+
+
+def test_a_thing_that_is_deleted_while_its_board_is_worked_on_stays_deleted(web, monkeypatch):
+    from hardware_splicer import model3d, part_shapes
+
+    monkeypatch.setattr(part_shapes, "_fetch", lambda *_: False)
+    here = {}
+
+    def gone(answer):
+        assert web.delete(f"/v1/repairs/{here['id']}").status_code == 200
+        return answer
+    monkeypatch.setattr(model3d, "generate_glb", lambda *a, **k: gone(b"glTF"))
+    _drc(monkeypatch, lambda *a, **k: gone(NOTHING))
+    real = photo_circuit._command
+    monkeypatch.setattr(photo_circuit, "_command", lambda *a: gone(real(*a)))
+    for what in ("/boards/model?name=hub.kicad_pcb", "/boards/check?name=hub.kicad_pcb", "/boards"):
+        here["id"] = _open(web, "hub.kicad_pcb", _board()).json()["id"]
+        assert web.get(f"/v1/repairs/{here['id']}{what}").status_code in (404, 502)
+        assert list(store.root().iterdir()) == [], what
+
+
+def test_copper_areas_that_were_not_filled_are_said_and_not_taken_for_missing_connections(web, monkeypatch):
+    zone = '(zone (net {n}) (net_name "{name}") (layer "F.Cu") (fill{yes} (thermal_gap 0.5)) (polygon (pts (xy 0 0) (xy 9 0) (xy 9 9))){filled})'
+    text = _board().decode()[:-1] + zone.format(n=1, name="N0", yes="", filled="") + zone.format(n=2, name="N1", yes=" yes", filled='(filled_polygon (layer "F.Cu") (pts (xy 0 0) (xy 9 0) (xy 9 9)))') + '(zone (net 0) (net_name "") (layer "F.Cu") (keepout (tracks not_allowed)) (fill (thermal_gap 0.5)) (polygon (pts (xy 0 0) (xy 1 0) (xy 1 1)))))'
+    missing = lambda net: {"type": "unconnected_items", "items": [{"description": f"Pad 1 [{net}] of U1 on F.Cu"}, {"description": f"Pad 2 [{net}] of U1 on F.Cu"}]}  # noqa: E731
+    _drc(monkeypatch, lambda *a, **k: {**NOTHING, "unconnected_items": [missing("N0"), missing("N0"), missing("N1")]})
+    id_ = _open(web, "hub.kicad_pcb", text.encode()).json()["id"]
+    says = [f["says"] for f in web.get(f"/v1/repairs/{id_}/boards/check", params={"name": "hub.kicad_pcb"}).json()["found"]]
+    assert says == ["The copper areas of N0 were not filled when this board was saved, so what they join was not checked. Fill them in KiCad, save it and bring it again.", "Pin 1 of U1 (N1) and pin 2 of U1 (N1) are not joined, and should be."]
+
+
+def test_the_drawing_of_a_board_is_asked_for_anew_when_the_board_is_another(web, monkeypatch, tmp_path):
+    from hardware_splicer import builds
+
+    (tmp_path / "b.glb").write_bytes(b"glTF")
+    monkeypatch.setattr(builds, "board_glb", lambda *_: tmp_path / "b.glb")
+    id_ = _open(web, "hub.kicad_pcb", _board()).json()["id"]
+    got = web.get(f"/v1/repairs/{id_}/boards/model", params={"name": "hub.kicad_pcb"})
+    assert got.status_code == 200 and got.headers["cache-control"] == "no-cache"
+
+
+def test_a_file_that_cannot_be_read_leaves_no_empty_thing_behind(web, monkeypatch):
+    deep = _open(web, "a.net", b"(" * 200_000)
+    assert deep.status_code == 200 and "nested" in deep.json()["circuits"][0]["failed"]
+    monkeypatch.setattr(photo_circuit, "read", lambda *_: 1 / 0)
+    calm = TestClient(web.app, raise_server_exceptions=False)
+    assert _open(calm, "b.net", b"(export)").status_code == 500
+    assert [r["name"] for r in web.get("/v1/repairs").json()["repairs"]] == [deep.json()["name"]]
+
+
+def test_a_name_without_latin_letters_is_taken(web):
+    first = _open(web, quote("漢.kicad_pcb"), _board(), quote("漢")).json()
+    assert first["name"] == "漢" and first["files"][0]["name"].endswith(".kicad_pcb") and web.get(f"/v1/repairs/{first['id']}/boards").json()["circuits"]
+    for name in ("漢.kicad_pcb", "字.kicad_pcb"):
+        got = web.post(f"/v1/repairs/{first['id']}/files", content=_board(3), headers={"x-file-name": quote(name)}).json()
+    assert len(got["files"]) == 2  # the one it had is replaced, the other stands beside it
+    assert _open(web, quote("漢.exe"), b"x").status_code == 422
+
+
+# ------------------------------------------------------------------------------------------------------- what was worked out before
+
+NO_PAPER = {"want": "repair", "words": "It takes no paper.", "name": "", "kind": "inkjet printer", "said": {"paper_feed": "dead", "carriage_axis": "works", "no_such_part": "dead"}}
+
+
+def test_a_printer_that_takes_no_paper_has_a_first_step_and_nobody_was_asked(web):
+    got = web.post("/v1/repairs", json=NO_PAPER).json()
+    assert {k: v["is"] for k, v in got["said"].items()} == {"paper_feed": "dead", "carriage_axis": "works"}
+    assert got["asked"] is False and got["let"] is None and got["remembered"]["same"] is False
+    step = got["find"]["next"]
+    assert "roller" in step["say"] and step["opens"] == [] and step["danger"] == "none" and step["outcomes"]
+    assert any("pick-up roller" in f["what"] and "worn" in f["what"] for f in got["find"]["left"])
+    worn = next(o for o in step["outcomes"] if "turns" in o["say"] and "not move" in o["say"])  # "mine is worn smooth" has a place
+    after = web.post(f"/v1/repairs/{got['id']}/answer", json={"step": step["id"], "outcome": worn["id"]}).json()
+    assert len(after["find"]["left"]) < len(got["find"]["left"]) and "roller" in max(after["find"]["left"], key=lambda f: f["points"])["what"]
+    # another part is dead instead: what was known of the paper does not stay
+    web.post(f"/v1/repairs/{got['id']}/said", json={"module": "paper_feed", "is": ""})
+    changed = web.post(f"/v1/repairs/{got['id']}/said", json={"module": "scanner_axis", "is": "dead"}).json()
+    assert changed["remembered"] is None and changed["answered"] == []
+
+
+def test_what_an_agent_works_out_is_there_for_the_next_one_of_its_kind(web, tmp_path):
+    from hardware_splicer import worked_out
+
+    dead = ["scanner_axis"]
+    causes = {**_causes(), "faults": [{**f, "on": "scanner_axis"} for f in _causes()["faults"]]}
+    assert worked_out.of("inkjet-printer", "Canon iP3600", dead) is None
+    assert worked_out.keep("inkjet-printer", "Canon iP3600", dead, causes, "Ann")
+    assert worked_out.of("inkjet-printer", "my Canon iP3600 printer", dead)["same"] is True
+    other = worked_out.of("inkjet-printer", "HP Deskjet 2130", dead)
+    assert not any((f["mend"] or {}).get("buy") for f in other["faults"]) and not other["whole"]  # no part of another model is sent for
+    assert other["same"] is False and other["by"] == "Ann" and all(not s.get("opens") for s in other["steps"])
+    assert worked_out.of("laptop", "x", dead) is None and worked_out.of("../x", "x", dead) is None
+    assert not worked_out.keep("inkjet-printer", "x", [], causes, "Ann")
+    record = {"causes": {"for": "inkjet-printer", "faults": [1], "steps": [2]}, "answers": [{"step": "ask:s1"}]}
+    worked_out.adopt(record, "inkjet-printer", "Canon iP3600", dead, lambda a: [])
+    assert record["causes"]["faults"] == [1] and record["answers"]  # what was worked out for this very thing is not touched
+
+
+def test_a_thing_hs_has_no_map_of_says_so_and_can_be_called_something_else(web):
+    got = web.post("/v1/repairs", json={"want": "repair", "words": "it stays cold", "name": "Philips Airfryer"}).json()
+    assert got["map"] is None and "plugs into the wall" in got["never"][0]["rule"]
+    kinds = {k["kind"] for k in web.get("/v1/repairs").json()["kinds"]}
+    assert {"oven", "kettle", "inkjet printer"} <= kinds
+    assert web.post(f"/v1/repairs/{got['id']}/words", json={"kind": "microwave"}).json()["map"] == "microwave-oven"

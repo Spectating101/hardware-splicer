@@ -2,13 +2,13 @@ import * as THREE from "three";
 
 const TOKENS = {
   bg: ["--b-scene", "#0f1114"],
-  paper: ["--b-panel", "#fbfbfa"],
+  paper: ["--b-paper", "#fbfbfa"],
   floor: ["--b-scene-floor", "#15181c"],
   grid: ["--b-scene-grid", "#252a31"],
   grid2: ["--b-scene-grid-2", "#1d2127"],
   hemiSky: ["--b-scene-sky", "#dfe5ec"],
   edge: ["--b-scene-edge", "#090b0e"],
-  accent: ["--b-accent", "#3ebd86"],
+  accent: ["--b-chosen", "#e0a800"],
   failed: ["--b-failed", "#f0645c"],
   power: ["--b-unknown", "#e0a43e"],
   part: ["--b-scene-part", "#c9c3b7"],

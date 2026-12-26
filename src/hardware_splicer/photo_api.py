@@ -5,25 +5,40 @@ Pictures stay in the state folder (``photo_store``) and go to nobody but the age
 """
 from __future__ import annotations
 
+import contextlib
+import subprocess
 import tempfile
+import threading
+import time
 from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import unquote
 
 from fastapi import APIRouter, Body, Depends, Header, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import Response
+from fastapi.responses import FileResponse, Response
 
-from . import device_names, find_fault as ff, find_fault_ask as asks, find_fault_cost as cost, photo_circuit, photo_look as pl, photo_store as store, splice_facts, splice_map
+from . import device_names, find_fault as ff, find_fault_ask as asks, find_fault_cost as cost, photo_circuit, photo_look as pl, photo_shape, photo_store as store, splice_facts, splice_map, worked_out
 from .work_api import _from_here
+
+
+def _in_words(record: dict[str, Any]) -> dict[str, Any] | None:
+    """What the person's words say it is, as long as nobody gave it a name, said its kind or looked at it: "the phone does not charge" is about a phone."""
+    return device_names.recognise(record["words"]) if record["words"] and not (record["name"] or record.get("kind") or record.get("look")) else None
 
 
 def whole_of(record: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
     """(the device from the inside: HS's map of its kind, else what the pictures show; the thing as HS knows it)."""
-    known = pl.known_as(record, record.get("look"))
+    got = _in_words(record)
+    known = pl.known_as({**record, "kind": got["kind"]} if got and got["sure"] and got["kind"] != "other" else record, record.get("look"))
     if found := splice_map.maps().get(known["map"] or ""):
         return pl.with_own_parts(found, record["look"]) if record.get("look") else found, known
     return pl.as_map(record["look"]) if record.get("look") else {"id": None, "name": "", "modules": []}, known
+
+
+def board_alone(record: dict[str, Any]) -> bool:
+    """Whether it is a circuit board out of a file, and nothing that lies on a table."""
+    return record["want"] == "understand" and bool(record["files"]) and not record["pictures"] and all(f["kind"] in ("board", "circuit") for f in record["files"])
 
 
 def _seen(record: dict[str, Any]) -> list[dict[str, Any]]:
@@ -57,18 +72,24 @@ def said_of(record: dict[str, Any], whole: dict[str, Any]) -> dict[str, dict[str
     return {k: v for k, v in {**read, **own}.items() if v["is"] in (ff.DEAD, ff.WORKS)}
 
 
+UNREAD = [{"rule": "Do not open anything that plugs into the wall.", "say": "Inside, parts can hold a dangerous voltage even with the plug out, and some stay hot. HS does not know this kind of thing from the inside, so try only what can be tried from the outside."},
+          {"rule": "Do not open, press or charge a battery that is bulged, hot or leaking.", "say": "Lay it on something that does not burn and take it to a battery collection."}]  # of a thing without a map: an air fryer once stood there without a word of warning
+
+
 def view(record: dict[str, Any], going: bool | None = None) -> dict[str, Any]:
     """Everything the page shows of one repair. ``going``: whether it was still being looked at when the record was read."""
     whole, known = whole_of(record)
     found = search(record, whole, known) if record["want"] == "repair" else None
     ways = (found or {}).pop("ways", {})
     absent = set((record.get("look") or {}).get("not_in_it") or [])
+    open_ = _in_words(record)
+    kinds = device_names.names()["kinds"]
     answered = [{**a, "say": (ways.get(a.get("step")) or {}).get("say"), "do": (ways.get(a.get("step")) or {}).get("do"), "at": (ways.get(a.get("step")) or {}).get("at"),
                  "means": f"You wrote it already: {a['words']}" if a.get("words") else ff.means(ways.get(a.get("step")), a)} for a in record.get("answers") or []]
-    return {**{k: record.get(k) for k in ("id", "at", "changed_at", "want", "words", "name", "kind", "pictures", "files", "look", "work", "when", "let")}, "known": known, "going": store.going(record["id"]) if going is None else going,
+    return {**{k: record.get(k) for k in ("id", "at", "changed_at", "want", "words", "name", "kind", "pictures", "files", "look", "when", "let")}, "work": {k: v for k, v in record["work"].items() if k not in ("job", "by")} if record.get("work") else None, "known": known, "board": board_alone(record), "which": [{"kind": k, "say": kinds[k]["say"]} for k in open_["choices"]] if open_ and not open_["sure"] else [], "going": store.going(record["id"]) if going is None else going,
             "inside": [{"id": m["id"], "name": ff.short(m["name"]), "function": m.get("function") or "", "gone": m["id"] in absent, "stays": (m.get("stays") or {}).get("say")} for m in whole.get("modules") or []], "feeds": feeds(whole, absent), "seen_joins": seen_joins(record.get("look") or {}),
-            "map": whole.get("id") if not whole.get("seen") else None, "said": said_of(record, whole), "strange": [{"what": k, "say": say, "on": k in strange_of(record), "words": strange_of(record).get(k) or None} for k, say in ff.STRANGE.items()], "find": found, "answered": answered, "asked": bool((record.get("causes") or {}).get("for") == whole.get("id") and record.get("causes")), "left_out": (record.get("causes") or {}).get("left_out") or [],
-            "never": [{"rule": h["rule"], "say": h["say"]} for h in whole.get("hazards") or []], "onward": onward(record, whole, known, found), "cost": record.get("cost"), "circuits": record.get("circuits") or []}
+            "map": whole.get("id") if not whole.get("seen") else None, "said": said_of(record, whole), "strange": [{"what": k, "say": say, "on": k in strange_of(record), "words": strange_of(record).get(k) or None} for k, say in ff.STRANGE.items()], "find": found, "answered": answered, "asked": bool((record.get("causes") or {}).get("for") == whole.get("id") and record.get("causes") and not record["causes"].get("remembered")), "remembered": (record.get("causes") or {}).get("remembered"), "left_out": (record.get("causes") or {}).get("left_out") or [],
+            "never": [{"rule": h["rule"], "say": h["say"]} for h in whole.get("hazards") or ([] if board_alone(record) else UNREAD)], "onward": onward(record, whole, known, found), "cost": record.get("cost"), "circuits": record.get("circuits") or [], "shape": record.get("shape")}
 
 
 def onward(record: dict[str, Any], whole: dict[str, Any], known: dict[str, Any], found: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -142,7 +163,18 @@ def work_out(repair: str, ask: pl.Ask, web: bool, doing: Callable[[str], None], 
             now["causes"] = {**was, "faults": [*was["faults"], *got["faults"]], "steps": [*was["steps"], *({**s, "id": s["id"] if s["id"] not in new else f"{s['id']}-{len(new)}"} for s in got["steps"])], "left_out": [*was["left_out"], *got["left_out"]], "rounds": was.get("rounds", 1) + 1}
             return
         now["causes"] = {**got, "for": whole["id"]}
+        if not files and not record["pictures"] and not whole.get("seen") and not state["strange"]:  # nothing of the person's is in it
+            by = next((a["label"] for a in pl.lookers() if a["id"] == record.get("let")), "") or "an agent"
+            worked_out.keep(whole.get("id"), known["name"], [k for k, v in state["said"].items() if v == ff.DEAD], got, by)
         now["answers"] = [*_lasting(now["answers"]), *({**k, "by": "words"} for k in got.get("known") or [])]
+
+
+def _remember(repair: str) -> None:
+    """What HS already worked out for such a thing with these parts dead, as long as nobody was asked about this one."""
+    with store.change(repair) as r:
+        whole, known = whole_of(r)
+        dead = [k for k, v in said_of(r, whole).items() if v["is"] == ff.DEAD] if r["want"] == "repair" else []
+        worked_out.adopt(r, whole.get("id") if not whole.get("seen") else None, f"{known['name']} {known['printed']}", dead, _lasting)
 
 
 def _lasting(answers: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -154,8 +186,20 @@ FORM = {"look": {"form": pl.FORM.format(), "rules": "The rules stand in the ques
         "causes": {"form": asks.FORM, "rules": "GET /v1/repairs/{id}/question?of=causes. Hand in with PUT /v1/repairs/{id}/causes."}}
 
 
+def take_up() -> None:
+    """When HS starts: what one that was ended in the middle of its work left behind. The page is not kept waiting for the graphics card's answer."""
+    def back(repair: str, job: dict[str, Any]) -> None:
+        with contextlib.suppress(RuntimeError, OSError, subprocess.SubprocessError):  # then the next start tries again
+            photo_shape.give_back(job)
+            store.note_job(repair, None)
+    with contextlib.suppress(OSError):
+        for row in store.broken_off():
+            threading.Thread(target=back, args=row, daemon=True, name="hs-give-back").start()
+
+
 def create_repair_router() -> APIRouter:
     router = APIRouter(prefix="/v1/repairs", tags=["repairs"])
+    take_up()
     here = [Depends(_from_here)]
 
     def held(call: Callable[..., Any], *args: Any, **how: Any) -> Any:
@@ -183,8 +227,8 @@ def create_repair_router() -> APIRouter:
     @router.get("")
     def every() -> dict[str, Any]:
         """The repairs so far, and who can look at pictures here."""
-        rows = [{**{k: r.get(k) for k in ("id", "at", "changed_at", "want", "name", "words")}, "pictures": len(r["pictures"]), "first": r["pictures"][0]["n"] if r["pictures"] else None, "looked": bool(r.get("look")), "going": store.going(r["id"])} for r in store.every()]
-        return {"repairs": rows, "lookers": pl.lookers()}
+        rows = [{**{k: r.get(k) for k in ("id", "at", "changed_at", "want", "name", "words")}, "pictures": len(r["pictures"]), "first": r["pictures"][0]["n"] if r["pictures"] else None, "board": board_alone(r), "say": "" if r["name"] else whole_of(r)[1]["say"], "looked": bool(r.get("look")), "going": store.going(r["id"])} for r in store.every()]
+        return {"repairs": rows, "lookers": pl.lookers(), "shaper": photo_shape.maker(), "kinds": sorted(({"kind": k, "say": v["say"]} for k, v in device_names.names()["kinds"].items()), key=lambda r: r["say"].split(" ", 1)[-1])}
 
     @router.get("/form")
     def form() -> dict[str, Any]:
@@ -193,7 +237,31 @@ def create_repair_router() -> APIRouter:
     @router.post("")
     def new(asked: dict[str, Any] = Body(...)) -> dict[str, Any]:
         """``want``: repair or understand; ``words``, ``name``, and ``kind`` where the person picked it. ``agent``: the one that may see it, "" for nobody."""
-        return view(held(store.new, str(asked.get("want") or ""), str(asked.get("words") or ""), str(asked.get("name") or ""), str(asked.get("kind") or ""), str(asked["agent"])[:40] if isinstance(asked.get("agent"), str) else None))
+        made = held(store.new, str(asked.get("want") or ""), str(asked.get("words") or ""), str(asked.get("name") or ""), str(asked.get("kind") or ""), str(asked["agent"])[:40] if isinstance(asked.get("agent"), str) else None)
+        if isinstance(asked.get("said"), dict):  # what the person chose with the trouble they began from
+            modules = {m["id"] for m in whole_of(made)[0].get("modules") or []}
+            with store.change(made["id"]) as r:
+                r["said"] = {k: v for k, v in asked["said"].items() if k in modules and v in (ff.DEAD, ff.WORKS)}
+            _remember(made["id"])
+        return shown(made["id"])
+
+    @router.post("/open")
+    async def open_file(request: Request, x_file_name: str = Header(min_length=1, max_length=600), x_title: str = Header("", max_length=600)) -> dict[str, Any]:
+        """One file or picture, to be understood: the thing that holds just this already, else a new one with it. A file HS does not take leaves nothing behind. Names come percent-coded."""
+        name = unquote(x_file_name)
+        data = await body(request, store.MOST_FILE_BYTES if store.is_file(name) else store.MOST_PICTURE_BYTES)
+        if there := await run_in_threadpool(held, store.only_with, name, data):
+            return shown(there)
+
+        def make() -> str:
+            repair = store.new("understand", name=unquote(x_title))["id"]
+            try:
+                put_file(repair, name, data) if store.is_file(name) else held(store.add_picture, repair, data)
+            except BaseException:  # whatever went wrong: an empty thing says nothing to anybody
+                store.drop(repair)
+                raise
+            return repair
+        return shown(await run_in_threadpool(make))
 
     @router.get("/{repair}")
     def one(repair: str) -> dict[str, Any]:
@@ -221,6 +289,7 @@ def create_repair_router() -> APIRouter:
                 if asked.get("want") in store.WANTS:
                     r["want"] = asked["want"]
         held(put)
+        _remember(repair)
         return shown(repair)
 
     @router.post("/{repair}/pictures")
@@ -247,16 +316,114 @@ def create_repair_router() -> APIRouter:
         held(store.drop_picture, repair, n)
         return shown(repair)
 
+    def put_file(repair: str, name: str, data: bytes) -> None:
+        row = held(store.add_file, repair, name, data)
+        if drawn := photo_circuit.read(store.folder(repair) / "files" / row["name"]):
+            with store.change(repair) as r:
+                r["circuits"] = [*(c for c in r.get("circuits") or [] if c["name"] != drawn["name"]), drawn]
+
     @router.post("/{repair}/files")
     async def add_file(repair: str, request: Request, x_file_name: str = Header(min_length=1, max_length=600)) -> dict[str, Any]:
         """A circuit or program of the thing, as the body of the request. Its name comes percent-coded in a header, because addresses are written into logs."""
-        row = held(store.add_file, repair, unquote(x_file_name), await body(request, store.MOST_FILE_BYTES))
-        drawn = await run_in_threadpool(photo_circuit.read, store.folder(repair) / "files" / row["name"])
-        if drawn:
-            def put() -> None:
-                with store.change(repair) as r:
-                    r["circuits"] = [*(c for c in r.get("circuits") or [] if c["name"] != drawn["name"]), drawn]
-            held(put)
+        await run_in_threadpool(put_file, repair, unquote(x_file_name), await body(request, store.MOST_FILE_BYTES))
+        return shown(repair)
+
+    @router.get("/{repair}/boards")
+    def boards(repair: str) -> dict[str, Any]:
+        """The circuits among its files: what each component does, where its pins go, and how the power runs."""
+        held(store.load, repair)
+        return {"circuits": held(photo_circuit.told, store.folder(repair) / "files")}
+
+    def board_of(repair: str, name: str) -> Path:
+        record = held(store.load, repair)
+        if not name.endswith(".kicad_pcb") or name not in {f["name"] for f in record["files"]}:
+            raise HTTPException(status_code=404, detail="There is no such board here.")
+        return store.folder(repair) / "files" / name
+
+    @router.get("/{repair}/boards/geometry")
+    def board_geometry(repair: str, name: str = Query(...)) -> dict[str, Any]:
+        from .board_geometry import read_board
+
+        return read_board(board_of(repair, name))
+
+    @router.get("/{repair}/boards/model")
+    def board_model(repair: str, name: str = Query(...)) -> FileResponse:
+        """The board in 3D, with the published shapes of its parts. It is kept with the repair, and goes when the repair goes."""
+        from . import builds
+
+        board = board_of(repair, name)
+        try:
+            return FileResponse(builds.board_glb(board, store.folder(repair) / "made"), media_type="model/gltf-binary", headers={"Cache-Control": "no-cache"})  # another board may come under the same name
+        except Exception as exc:  # noqa: BLE001 - without KiCad, or with a file it does not read, the table stays
+            raise HTTPException(status_code=502, detail=f"The board could not be drawn: {str(exc)[:200]}") from exc
+
+    @router.get("/{repair}/boards/page")
+    def board_as_page(repair: str, name: str = Query(...)) -> Response:
+        """The board as one page that opens anywhere."""
+        from . import board_page
+
+        board = board_of(repair, name)
+        told = held(photo_circuit.told, board.parent)
+        known = next((c for c in told if c.get("board") == name and not c.get("failed")), None)
+        if known is None:
+            raise HTTPException(status_code=502, detail=f"The page could not be made: {next((c['failed'] for c in told if c.get('failed')), 'there is no circuit in this board that could be told.')}")
+        return board_page.answer(board, circuit=known, keep=store.folder(repair) / "made")
+
+    @router.get("/{repair}/boards/check")
+    def board_check(repair: str, name: str = Query(...)) -> dict[str, Any]:
+        """What is wrong on the board under anybody's rules, found by KiCad on this computer."""
+        return held(photo_circuit.check_board, board_of(repair, name), store.folder(repair) / "made")
+
+    @router.post("/{repair}/shape", dependencies=here)
+    def make_shape(repair: str, asked: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        """Make a 3D shape of photograph ``picture``. It leaves this machine for that, so the person has to say so: ``may``."""
+        record = held(store.load, repair)
+        n = asked.get("picture")
+        if isinstance(n, bool) or n not in {p["n"] for p in record["pictures"]}:
+            raise HTTPException(status_code=422, detail="Say which photograph.")
+        if asked.get("may") is not True:
+            raise HTTPException(status_code=403, detail="The photograph leaves this machine for that. Say first that it may.")
+        if not photo_shape.maker()["ready"]:
+            raise HTTPException(status_code=409, detail=photo_shape.maker()["why"])
+
+        row = next(p for p in record["pictures"] if p["n"] == n)
+
+        def work(doing: Callable[[str], None], stopped: Callable[[], bool]) -> None:
+            try:
+                with store.job_folder(repair, n) as at:
+                    glb, seen = photo_shape.make(store.cut(repair, n, None, 1600), at, doing, lambda: stopped() or not store.holds(repair, [row]), lambda job: store.note_job(repair, job))
+                store.keep_shape(repair, row, glb, seen)
+            except (RuntimeError, OSError):
+                if not stopped() and not store.holds(repair, [row]):
+                    raise store.Refused(store.TAKEN) from None
+                raise
+        held(store.begin, repair, work, "HS")
+        return shown(repair)
+
+    @router.get("/{repair}/shape")
+    def get_shape(repair: str) -> Response:
+        """The shape as a GLB, as long as the person measured the thing."""
+        record = held(store.load, repair)
+        at = store.folder(repair) / "made" / "shape.glb"
+        if not record.get("shape") or not at.is_file():
+            raise HTTPException(status_code=404, detail="No shape was made of it yet.")
+        from . import photo_skin  # it needs numpy, which a plain installation does not have
+
+        return Response(photo_skin.sized(at.read_bytes(), record["shape"].get("longest_mm")), media_type="model/gltf-binary", headers={"Cache-Control": "private, no-store"})
+
+    @router.post("/{repair}/shape/size")
+    def shape_size(repair: str, asked: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        """``longest_mm``: how long the thing is, measured by the person."""
+        mm = asked.get("longest_mm")
+        if mm is not None and (isinstance(mm, bool) or not isinstance(mm, (int, float)) or not 1 <= mm <= 5000):
+            raise HTTPException(status_code=422, detail="Its length is a number of millimetres, from 1 to 5000.")
+
+        def put() -> None:
+            with store.change(repair) as r:
+                if not r.get("shape"):
+                    raise store.Refused("No shape was made of it yet.")
+                r["shape"]["longest_mm"] = mm
+        held(put)
         return shown(repair)
 
     @router.post("/{repair}/look", dependencies=here)
@@ -268,7 +435,12 @@ def create_repair_router() -> APIRouter:
         again = more or bool(asked.get("again"))
 
         def work(doing: Callable[[str], None], stopped: Callable[[], bool]) -> None:
-            ask = pl.asker(agent, model, stopped)
+            asked_of = pl.asker(agent, model, stopped)
+
+            def ask(*what: Any, **how: Any) -> str:
+                if not store.holds(repair, record["pictures"]):  # it still has a copy of each to send
+                    raise RuntimeError("You took a photograph away while it was looked at. Have it looked at anew.")
+                return asked_of(*what, **how)
             if not again:
                 seen = pl.look(repair, ask, doing)
                 with store.change(repair) as r:
@@ -338,6 +510,7 @@ def create_repair_router() -> APIRouter:
                         raise store.Refused("is must be works, dead or empty")
                     r["said"] = {**r["said"], module: asked["is"]}
         held(put)
+        _remember(repair)
         return shown(repair)
 
     @router.post("/{repair}/answer")

@@ -46,7 +46,7 @@ function Beside({ id, at, looks = [], none }) {
   const told = [says(drawn.filter((l) => l.same === "no").length, "differs", "differ"), says(drawn.filter((l) => l.same === "yes").length, "looks the same", "look the same"), says(drawn.filter((l) => l.same === null).length, "could not be told", "could not be told")].filter(Boolean).join(", ");
   return (
     <section aria-label="Our model beside the shop's photos"><h4>Our 3D model beside the shop's photos</h4>
-      {drawn.length > 0 && <p className="bd-quiet">{count(drawn.length, "part")}: {told}.</p>}
+      {drawn.length > 0 && <p>{count(drawn.length, "part")}: {told}.{not.length > 0 && <strong> {count(not.length, "part")} could not be held beside a photo.</strong>}</p>}
       <div className="bd-beside">{[...drawn].sort((a, b) => rank(a) - rank(b)).map((l) => (
         <figure key={l.part}>
           <a href={besideUrl(id, l.picture, at)} target="_blank" rel="noreferrer"><img src={besideUrl(id, l.picture, at)} alt={`${l.name}: the shop's photo, and our model from the same angle`} loading="lazy" width="852" height="466" /></a>
@@ -54,7 +54,7 @@ function Beside({ id, at, looks = [], none }) {
             {l.differs.length > 0 ? <ul>{l.differs.map((d) => <li key={d.what} className={d.matters === "yes" ? "is-real" : undefined}>{d.what}{d.matters === "yes" ? <em>The design counts on this{d.why ? `: ${d.why}` : "."}</em> : d.matters === "no" ? null : <em>Whether it matters is open{d.why ? `: ${d.why}` : "."}</em>}</li>)}</ul>
               : <span className="bd-quiet">{l.same === "yes" ? "The reader sees no difference in form." : l.why}</span>}</figcaption>
         </figure>))}</div>
-      {not.length > 0 && <details><summary>{count(not.length, "part")} could not be held beside a photo</summary><ul className="bd-buy-list">{not.map((l) => <li key={l.part}><strong>{l.name}</strong><span className="bd-quiet">{l.why}</span></li>)}</ul></details>}
+      {not.length > 0 && <details><summary>Which could not, and why</summary><ul className="bd-buy-list">{not.map((l) => <li key={l.part}><strong>{l.name}</strong><span className="bd-quiet">{l.why}</span></li>)}</ul></details>}
     </section>
   );
 }

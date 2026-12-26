@@ -36,7 +36,7 @@ export function SecondReader({ build }) {
   );
 }
 
-const ANSWER = { salvage: "Best made from what you have", buy: "Best bought finished", build: "Has to be built" };
+const ANSWER = { salvage: "The designer would make it from what you have", buy: "The designer would buy one finished", build: "The designer would build it" }; // an opinion: HS's own is under Worth
 const DOES = { all: "Does the job", part: "Does a part of the job", none: "Does not do it" };
 const ntd = (n) => `NT$${Math.round(n).toLocaleString("en-US")}`;
 

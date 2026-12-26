@@ -306,7 +306,9 @@ def shop(url):
     raise OSError("nobody answers")
 
 
-def test_a_job_folder_with_the_finds_that_were_made_before_it_was_drawn(job, tmp_path):
+def test_a_job_folder_with_the_finds_that_were_made_before_it_was_drawn(job, tmp_path, monkeypatch):
+    record = pe._record
+    monkeypatch.setattr(pe, "_record", lambda *a, **k: record(*a, **k) | {"at": f"{TODAY} 12:00"})  # its pages are opened on the test's day, whatever day it is here
     got = wc.of_folder(job, TODAY)
     assert got["cost"]["one"] == [225, 375] and got["cost"]["own"][0]["thing"] == "a dead microwave oven" and got["hours"]["untimed"] == ["Cut the wood", "Fit the motor"]
     assert got["price"]["buy"]["basis"] == "told" and got["not_opened"] == 1

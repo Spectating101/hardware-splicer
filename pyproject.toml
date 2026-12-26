@@ -81,7 +81,7 @@ hs-job = "hardware_splicer.agent_job_cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-hardware_splicer = ["data/*.json", "data/splice_map/*.json", "data/fault_catalogue.md", "data/plc_harness.c", "data/web_part_runner.cjs", "data/donor_geometry/*.step", "data/firmware_application/*", "data/firmware_application/**/*", "ui_dist/*", "ui_dist/**/*", "data/third_party/**/*", "data/actuators/**/*", "data/drive/**/*", "data/propulsion/**/*", "data/parts/**/*", "data/circuit_world/*", "integrations/*.ts"]
+hardware_splicer = ["data/*.json", "data/splice_map/*.json", "data/worked_out/*.json", "data/fault_catalogue.md", "data/plc_harness.c", "data/web_part_runner.cjs", "data/donor_geometry/*.step", "data/firmware_application/*", "data/firmware_application/**/*", "ui_dist/*", "ui_dist/**/*", "data/third_party/**/*", "data/actuators/**/*", "data/drive/**/*", "data/propulsion/**/*", "data/parts/**/*", "data/circuit_world/*", "data/photo_shape/*", "integrations/*.ts"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

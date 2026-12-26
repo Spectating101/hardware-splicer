@@ -1,9 +1,12 @@
-import { useEffect, useState } from "react";
-import { designBoardPreviewUrl, fetchDesignBoardFile, fetchDesignBoardPricing, fetchJobKitText, fetchSpine, fetchTour, jobKitUrl, renderUrl } from "./benchApi.js";
+import { useEffect, useMemo, useState } from "react";
+import { useBoards } from "./BoardStage.jsx";
+import { designBoardPreviewUrl, exampleModelUrl, examplePageUrl, fetchCircuits, fetchDesignBoardFile, fetchDesignBoardPricing, fetchExampleBoard, fetchJobKitText, fetchSpine, fetchTour, jobKitUrl, renderUrl } from "./benchApi.js";
 import { Frame, Standing, Ways } from "./Frame.jsx";
+import { useIde } from "./ide.jsx";
 import { HeldoutDeliveryView } from "./HeldoutDeliveryView.jsx";
 import { ProcessPane, splitVerdict } from "./JobsView.jsx";
 import { Markdown } from "./markdown.jsx";
+import { SHAPES } from "./repairApi.js";
 import { FittedPicture } from "./FittedPicture.jsx";
 import { ofJob } from "./projectLinks.js";
 import { Files, Parts } from "./ProjectPanels.jsx";
@@ -93,6 +96,7 @@ function JobOverview({ job, onPanel }) {
 
 function JobPage({ record, panel, doc, onPanel, onTools, onRead }) {
   const { job, traces, error } = record;
+  const circuit = useCircuit("job", job?.name);
   const [way, setWay] = useState(null);
   const [which, setWhich] = useState(null);
   const [torn, setTorn] = useState([]); // drawings that cannot be opened
@@ -103,16 +107,16 @@ function JobPage({ record, panel, doc, onPanel, onTools, onRead }) {
   const drawings = job.kit.filter((f) => f.type.startsWith("image/") && !torn.includes(f.path));
   const first = drawings.find((f) => f.path === job.picture) ?? drawings[0];
   const drawing = drawings.find((f) => f.path === which) ?? first;
-  const at = way ?? (drawing ? "drawing" : job.traces ? "test" : "none");
-  const ways = [...(drawing ? [["drawing", drawing.type === "image/png" ? "Picture" : "Drawing"]] : []), ...(job.traces ? [["test", "Watch a test"]] : [])];
+  const at = way ?? (circuit.stage ? "3d" : drawing ? "drawing" : job.traces ? "test" : "none");
+  const ways = [...(circuit.stage ? [["3d", "3D"]] : []), ...(drawing ? [["drawing", drawing.type === "image/png" ? "Picture" : "Drawing"]] : []), ...(job.traces ? [["test", "Watch a test"]] : [])];
   const photo = at === "drawing" && /\.png$/i.test(drawing.path);
   const look = at === "none" ? <div className="bd-drawn"><div className="bd-far"><h2>{torn.length ? "Its drawing cannot be opened" : "This one was never drawn"}</h2><p>{torn.length ? `${torn[0]} has a fault in it. It is under Files.` : job.ok == null ? "It is a request nobody has designed yet." : "What it does have is under Files."}</p></div></div> : <>
-    <div className="bd-view is-paper">{at === "drawing" ? photo ? <FittedPicture src={jobKitUrl(job.name, drawing.path)} alt={`Picture of ${job.title}`} onError={() => setTorn((t) => [...t, drawing.path])} />
+    {at === "3d" ? circuit.stage : <div className="bd-view is-paper">{at === "drawing" ? photo ? <FittedPicture src={jobKitUrl(job.name, drawing.path)} alt={`Picture of ${job.title}`} onError={() => setTorn((t) => [...t, drawing.path])} />
       : <img className="bd-drawing" src={jobKitUrl(job.name, drawing.path)} alt={`Drawing of ${job.title}`} onError={() => setTorn((t) => [...t, drawing.path])} />
-      : <ProcessPane job={job} traces={traces} />}</div>
+      : <ProcessPane job={job} traces={traces} />}</div>}
     {(ways.length > 1 || drawings.length > 1) && <div className="bd-view-bar"><Ways ways={ways} at={at} onPick={setWay} />
       <p>{at === "test" ? "Simulated, not measured." : "Drawn by HS. Nothing has been built."}</p>
-      {drawings.length > 1 && <select aria-label="Show another drawing" value={drawing.path} onChange={(e) => { setWhich(e.target.value); setWay("drawing"); }}>{drawings.map((f) => <option key={f.path} value={f.path}>{cap(f.path.split("/").pop().replace(/\.\w+$/, "").replace(/_/g, " "))}</option>)}</select>}</div>}
+      {at !== "3d" && drawings.length > 1 && <select aria-label="Show another drawing" value={drawing.path} onChange={(e) => { setWhich(e.target.value); setWay("drawing"); }}>{drawings.map((f) => <option key={f.path} value={f.path}>{cap(f.path.split("/").pop().replace(/\.\w+$/, "").replace(/_/g, " "))}</option>)}</select>}</div>}
   </>;
   const tools = () => onTools("list");
   const panels = [["overview", "Overview", <JobOverview job={job} onPanel={onPanel} />], ...(job.ok == null ? [] : [
@@ -120,11 +124,22 @@ function JobPage({ record, panel, doc, onPanel, onTools, onRead }) {
     ["steps", "Build steps", <JobSteps job={job} />],
     ["tests", "Tests", <JobTests job={job} onTools={() => onTools("record")} />],
     ["files", "Files", <Files store={ofJob(job.name)} files={files} onRead={onRead} />],
-  ])];
-  return <Frame title={cap(job.title)} standing={<Standing as={standingOf(job)} />} look={look} panels={panels} panel={panel} onPanel={onPanel} onTools={tools} foot={FOOT} />;
+  ]), ...circuit.panels];
+  return <Frame title={cap(job.title)} standing={<Standing as={standingOf(job)} />} look={look} panels={panels} panel={panel} onPanel={onPanel} onTools={tools} foot={FOOT} under={circuit.under} sheet={circuit.sheet} />;
+}
+
+/** The circuit of an example: its board in 3D, the table under it, and what is chosen beside it; on a narrow screen the table is a page of its own. */
+function useCircuit(kind, name) {
+  const { wide } = useIde();
+  const source = useMemo(() => name && ({ shapes: SHAPES, circuits: (signal) => fetchCircuits(kind, name, signal), geometry: (path) => fetchExampleBoard(kind, name, path), model: (path) => exampleModelUrl(kind, name, path), page: (path) => examplePageUrl(kind, name, path) }), [kind, name]);
+  const { sheet, stage, table } = useBoards(source, name);
+  if (!table) return { panels: [] };
+  return { sheet: wide ? sheet : null, stage, panels: wide ? [] : [["circuit", "Circuit", <>{sheet}{table}</>]],
+    under: wide ? <section className="ide-dock ct-under" aria-label="Circuit"><h2 className="ide-head">Circuit</h2><div className="ide-dock-body" tabIndex={0}>{table}</div></section> : null };
 }
 
 function BoardPage({ board, panel, onPanel, onTools }) {
+  const circuit = useCircuit("board", board?.name);
   const [text, setText] = useState(null);
   const [prices, setPrices] = useState(null);
   useEffect(() => {
@@ -141,10 +156,10 @@ function BoardPage({ board, panel, onPanel, onTools }) {
       <dl className="bd-facts"><div><dt>Parts</dt><dd>{board.parts_count}</dd></div><div><dt>Connections</dt><dd>{board.nets_count}</dd></div>
         {board.size_mm && <div><dt>Size</dt><dd>{board.size_mm[0]} × {board.size_mm[1]} mm</dd></div>}</dl></>],
     ["parts", "Parts and cost", <BoardPrices prices={prices} />],
-    ["tests", "Tests", board.has_result ? text == null ? <p className="bd-quiet" role="status">Opening…</p> : <Markdown text={text} /> : <p>What was checked on this board was not written down.</p>],
+    ["tests", "Tests", board.has_result ? text == null ? <p className="bd-quiet" role="status">Opening…</p> : <Markdown text={text} /> : <p>What was checked on this board was not written down.</p>], ...circuit.panels,
   ];
-  return <Frame title={short} standing={<Standing as={{ tone: "unknown", label: "Example" }} />} panels={panels} panel={panel} onPanel={onPanel} onTools={() => onTools("list")} foot={FOOT}
-    look={<><div className="bd-view is-paper">{board.has_preview ? <FittedPicture src={designBoardPreviewUrl(board.name)} alt={`${short}, drawn by KiCad`} /> : <div className="bd-nothing"><p>This board has no picture.</p></div>}</div>
+  return <Frame title={short} standing={<Standing as={{ tone: "unknown", label: "Example" }} />} panels={panels} panel={panel} onPanel={onPanel} onTools={() => onTools("list")} foot={FOOT} under={circuit.under} sheet={circuit.sheet}
+    look={circuit.stage || <><div className="bd-view is-paper">{board.has_preview ? <FittedPicture src={designBoardPreviewUrl(board.name)} alt={`${short}, drawn by KiCad`} /> : <div className="bd-nothing"><p>This board has no picture.</p></div>}</div>
       <div className="bd-view-bar"><p>Computer picture. Nothing has been built, and a part with no published shape shows as bare pads.</p></div></>} />;
 }
 
@@ -171,6 +186,7 @@ function ShownPage({ id, look, panel, onPanel, onTools }) {
   const [tour, setTour] = useState(null);
   const [way, setWay] = useState(look === "layers" ? "layers" : "tour");
   const arm = id === "robot-arm";
+  const circuit = useCircuit("example", id === "servo-board" ? id : null);
   useEffect(() => {
     const ctrl = new AbortController();
     fetchSpine(ctrl.signal).then(setSpine).catch(() => { if (!ctrl.signal.aborted) setSpine({ steps: [] }); });
@@ -186,9 +202,9 @@ function ShownPage({ id, look, panel, onPanel, onTools }) {
       {tour?.authored && <p className="bd-quiet">{tour.authored}</p>}
       {run?.not_checked?.length > 0 && <section><h3>Not checked</h3><ul>{run.not_checked.map((t) => <li key={t}>{t}</li>)}</ul></section>}</>],
     ["tests", "Tests", <ul className="bd-runs">{(spine?.steps ?? []).map((s) => <li key={s.key} data-result={s.run.outcome === "failed" ? "failed" : s.run.outcome === "clean" ? "passed" : "not tested"}>
-      <span>{s.title}</span><span className="bd-ruling">{STEP_SAYS[s.run.outcome] ?? s.run.outcome}</span>{s.run.line && <span className="bd-quiet">{fileCap(s.run.line)}</span>}</li>)}</ul>]];
+      <span>{s.title}</span><span className="bd-ruling">{STEP_SAYS[s.run.outcome] ?? s.run.outcome}</span>{s.run.line && <span className="bd-quiet">{fileCap(s.run.line)}</span>}</li>)}</ul>], ...circuit.panels];
   return <Frame wide title={arm ? "Desktop robot arm" : "Servo controller board"} standing={<Standing as={{ tone: "unknown", label: "Example" }} />} panels={panels} panel={panel} onPanel={onPanel}
-    onTools={() => onTools("list")} foot={FOOT} look={<><img className="bd-shown" src={renderUrl(arm ? "arm" : "board")} alt="" /><div className="bd-view is-stage">{arm ? <MachineView spine={spine} /> : way === "tour" ? <TourView spine={spine} /> : <BoardView spine={spine} />}</div>
+    onTools={() => onTools("list")} foot={FOOT} under={circuit.under} sheet={circuit.sheet} look={<><img className="bd-shown" src={renderUrl(arm ? "arm" : "board")} alt="" /><div className="bd-view is-stage">{arm ? <MachineView spine={spine} /> : way === "tour" ? <TourView spine={spine} /> : <BoardView spine={spine} />}</div>
       {!arm && <div className="bd-view-bar"><Ways ways={[["tour", "How it works"], ["layers", "Layers"]]} at={way} onPick={setWay} /><p>Computer model. Nothing has been built.</p></div>}</>} />;
 }
 

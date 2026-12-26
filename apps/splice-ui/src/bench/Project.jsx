@@ -5,6 +5,7 @@ import { BuyCheck } from "./BuyCheck.jsx";
 import { Desk } from "./Desk.jsx";
 import { Standing } from "./Frame.jsx";
 import { Between } from "./Idea.jsx";
+import { PlaceHead, useIde } from "./ide.jsx";
 import { KeptPage } from "./Kept.jsx";
 import { Making } from "./Making.jsx";
 import { ofBuild } from "./projectLinks.js";
@@ -94,6 +95,7 @@ function Versions({ build, versions, onOpen }) {
 
 export function ProjectPage({ project, versions = [], panel, doc, onPanel, onTools, onAgain, onOpen, onRead }) {
   const { build, made, progress, error, setError, reload, moved } = project;
+  const { wide } = useIde();
   const shown = made?.files.filter((f) => f.shows && !f.edited) ?? [];
   const whole = !made || made.project || build?.state === "running" ? null : (shown.find((f) => f.path === made.best_model && WHOLE.test(f.path)) ?? shown.find((f) => WHOLE.test(f.path)))?.path;
   const drawnYet = usePicture(whole ? pictureUrl(build.id, whole, shown.find((f) => f.path === whole)?.at) : null);
@@ -109,8 +111,8 @@ export function ProjectPage({ project, versions = [], panel, doc, onPanel, onToo
   if (!build || build.stage === "question" || !made) {
     return (
       <div className="bd-page bd-one" data-testid="project">
-        {build && <header className="bd-head"><h1>{build.title}</h1>{other}<Standing of={build} />
-          {build.stage === "question" && <button type="button" className="wb-btn is-primary" onClick={() => onAgain()}>Change it and try again</button>}</header>}
+        {build && <PlaceHead><h1>{build.title}</h1>{other}<Standing of={build} />
+          {build.stage === "question" && <button type="button" className="wb-btn is-primary" onClick={() => onAgain()}>Change it and try again</button>}</PlaceHead>}
         {error && <p className="bd-error" role="alert">{error}</p>}
         {!build && !error && <p className="bd-quiet" role="status">Opening the project…</p>}
         {build?.stage === "question" && <section className="bd-question"><h2>This cannot be built as written</h2>
@@ -118,8 +120,11 @@ export function ProjectPage({ project, versions = [], panel, doc, onPanel, onToo
       </div>
     );
   }
-  if (doc) return <Reader title={build.title} store={ofBuild(build.id)} files={made.files} path={doc} name={made.project?.docs.find((d) => d.path === doc)?.name ?? (made.project?.reviews.some((r) => r.path === doc) ? "What a second reader said" : doc.split("/").pop())} onRead={onRead} onBack={() => onRead(null)} />;
-  if (made.project) return <KeptPage build={build} made={made} action={other} newest={versions.filter((v) => v.kept).at(-1)?.id} onOpen={onOpen} panel={panel} onPanel={onPanel} onTools={onTools} onRead={onRead} onAgain={() => onAgain()} onSaved={() => reload().catch((err) => setError(err.message))} />;
+  const named = doc && (made.project?.docs.find((d) => d.path === doc)?.name ?? (made.project?.reviews.some((r) => r.path === doc) ? "What a second reader said" : doc.split("/").pop()));
+  const reader = doc && <Reader bare={wide} title={build.title} store={ofBuild(build.id)} files={made.files} path={doc} name={named} onRead={onRead} onBack={() => onRead(null)} />;
+  if (doc && !wide) return reader;
+  const paper = doc ? { path: doc, name: named, node: reader, onClose: () => onRead(null) } : null;
+  if (made.project) return <KeptPage versions={versions} paper={paper} build={build} made={made} action={other} newest={versions.filter((v) => v.kept).at(-1)?.id} onOpen={onOpen} panel={panel} onPanel={onPanel} onTools={onTools} onRead={onRead} onAgain={() => onAgain()} onSaved={() => reload().catch((err) => setError(err.message))} />;
   const drawn = !made.files.some((f) => f.shows) && Boolean(made.wiring?.controllers?.length);
   const again = () => reload().catch((err) => setError(err.message));
   const panels = [
@@ -133,7 +138,7 @@ export function ProjectPage({ project, versions = [], panel, doc, onPanel, onToo
   // what whoever worked on it has drawn itself stands first: it shows the thing in use
   const own = made.files.filter((f) => /^design\/pictures\/[^/]+\.(png|jpe?g)$/i.test(f.path)).map((f) => ({ path: f.path, at: f.at, caption: "A picture from the design's own 3D model", kind: "picture" }));
   const picture = drawnYet ? [{ path: whole, caption: `${build.title}, drawn from the design's own parts`, kind: "picture" }] : [];
-  return <Desk key={build.id} build={build} made={made} title={build.title} action={other} testing={testing} standing={testing ? <span className="bd-standing is-running">HS is testing it</span> : <Standing of={build} made={made} />} panels={panels} panel={panel} onPanel={onPanel} onTools={onTools} onSaved={again} onOpen={(id) => { onOpen(id); if (id === build.id) moved(); }} foot={made.claim_boundary}
+  return <Desk key={build.id} versions={versions} bundle={bundleUrl(build.id)} paper={paper} onRead={onRead} build={build} made={made} title={build.title} action={other} testing={testing} standing={testing ? <span className="bd-standing is-running">HS is testing it</span> : <Standing of={build} made={made} />} panels={panels} panel={panel} onPanel={onPanel} onTools={onTools} onSaved={again} onOpen={(id) => { onOpen(id); if (id === build.id) moved(); }} foot={made.claim_boundary}
     pictures={own.length ? own : picture} onAgain={() => onAgain()} steps={stepsIn(made.assembly)} guide={build.id} onStep={() => onPanel("steps")} together={together} howFar={<HowFar build={build} files={made.files.length} />} />;
 }
 

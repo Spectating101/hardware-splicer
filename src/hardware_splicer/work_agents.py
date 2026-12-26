@@ -119,7 +119,7 @@ def get(plug_id: str) -> Plug | None:
 def about(plug: Plug) -> dict[str, Any]:
     """What the page says under "Who works on it"."""
     can, why = plug.ready()
-    return {"id": plug.id, "label": plug.label, "models": list(plug.models), "can": plug.can, "pays": plug.pays, "ready": can, "why": why or None, "left": plug.left() if can else {}}
+    return {"id": plug.id, "label": plug.label, "models": list(plug.models), "can": plug.can, "pays": plug.pays, "goes_to": plug.goes_to, "ready": can, "why": why or None, "left": plug.left() if can else {}}
 
 
 def can_look(plug: Plug) -> bool:

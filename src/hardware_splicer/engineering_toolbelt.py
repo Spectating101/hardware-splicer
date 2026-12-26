@@ -2310,6 +2310,27 @@ def _assembly_quality(args, project):
     return _envelope(res["ok"], f"{len(res['failures'])} things missing or only blocks; {res['bodies']} bodies", res, problems=res["failures"], boundary=res["claim_boundary"])
 
 
+def _circuit_explain(args, project):
+    """What each component of a circuit is there for, and how the power runs, from the connections alone (see ``circuit_explain``)."""
+    from . import circuit_explain as ce
+
+    if args.get("file"):
+        path = _readable(str(args["file"]), project)
+        if path.suffix.lower() not in (".kicad_sch", ".kicad_pcb"):
+            raise ValueError("file is a .kicad_sch or .kicad_pcb; for something wired by hand give parts and connections")
+        res = ce.of_board(path) if path.suffix.lower() == ".kicad_pcb" else ce.of_schematic(path)
+    elif isinstance(args.get("connections"), list) and args["connections"]:
+        parts = [{"item": p} if isinstance(p, str) else p for p in args.get("parts") or []]
+        res = ce.explain(*ce.model_of_wiring(parts, args["connections"]))
+    else:
+        raise ValueError("give file, or connections ([{\"from\": \"Q1 drain\", \"to\": \"F1 side terminal\"}]) with parts")
+    said = {p["ref"]: p["does"] or p["says"] for p in res["parts"]}
+    way = "; ".join(f"{s['by']} {ce.short(s['net'])}" for s in res["way"]) or "not settled by the connections"
+    short = [{"group": b["name"], "parts": {r: said[r] for r in b["parts"]}} for b in res["blocks"]]
+    return _envelope(bool(res["parts"]), f"{len(res['parts'])} parts, {len(res['parts']) - len(res['not_told'])} told{'; not settled by the connections: ' + ', '.join(res['not_told'][:12]) if res['not_told'] else ''}; power: {way}",
+                     {**res, "read_first": short}, boundary=res["claim_boundary"])
+
+
 def _boards_check(args):
     """A parts list and its connections held to what each board's pins give and stand (see ``board_wiring``)."""
     from . import board_wiring as bw
@@ -3094,6 +3115,12 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                                                          "enum": ["kicad_erc", "kicad_happy", "model_read", "settle"]}}},
                   ["schematic"]),
              _review_schematic),
+    ToolSpec("hs_circuit_explain", "Say what every component of a circuit is there for, where each pin goes, what each wire carries and how the power "
+             "runs from the socket on: for a KiCad schematic or board (file), or for something wired by hand (parts and connections). Worked out from the "
+             "connections alone, no model asked; a part whose purpose they do not settle is listed as not told. Read it to understand a board you did not "
+             "draw, and to check your own: a component that is told otherwise than you meant it is wired otherwise. read_first in the result is the short form.",
+             _obj({"file": {"type": "string"}, "parts": {"type": "array"}, "connections": {"type": "array"}}),
+             _circuit_explain),
     ToolSpec("hs_lint_board_design", "Check a component-level JSON design before hs_component_board: every wrong symbol, "
              "footprint or pin comes back with the nearest real names or the symbol's actual pins, symbol pins with no pad "
              "in the footprint, then pin coverage, read-back parity, ERC and how much of the board the parts cover.",

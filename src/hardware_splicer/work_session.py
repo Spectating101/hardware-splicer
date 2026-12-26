@@ -228,6 +228,7 @@ class Session:
                 return
             before = work_words.parts_of(self.copy.seen)
             rows = self.copy.look(whole)
+            self._keep_the_find(whole)
             rows = [r for r in rows if r["path"] not in BOOKS]
             if not rows:
                 return
@@ -247,6 +248,27 @@ class Session:
             what = {"new": "New", "changed": "Changed", "gone": "Taken away"}
             says = "; ".join(f"{what[r['is']]}: {work_words.thing(r['path'])}" for r in shown[:3]) + (f", and {len(rows) - min(3, len(shown))} more files" if len(rows) > min(3, len(shown)) else "")
             self.tell("agent", "file", says, about=work_words.about(" ".join(Path(r["path"]).stem.replace("_", " ").replace("-", " ") for r in shown[:3]), self.names), files=rows[:60])
+
+    def _keep_the_find(self, over: bool) -> None:
+        """What was found finished stays with the project. An agent that writes its parts list anew leaves it out, and the page then said that nobody had looked, although HS had opened the
+        product's page itself (26 Dec 2026). In HS's copy at once, on the desk when nobody writes there any more (``over``)."""
+        from .buy_instead import FIELD
+
+        rel, book = "design/machine.json", self.own / "find.json"
+        machine, had = work_words._json(self.copy.seen / rel), work_words._json(book)
+        if not machine:
+            return
+        said = machine.get(FIELD) if isinstance(machine.get(FIELD), dict) else {}
+        whole = said if said.get("found") or not had else {**had, **said, "found": had.get("found") or []}
+        if whole != had and whole.get("found"):
+            _atomic_write_json(book, whole)
+        if whole == said:
+            return
+        _atomic_write_json(self.copy.seen / rel, {**machine, FIELD: whole})
+        if over and rel in self.copy.known:
+            _atomic_write_json(self.desk / rel, {**machine, FIELD: whole})
+            at = (self.desk / rel).stat()
+            self.copy.known[rel] = self.copy.last[rel] = (at.st_mtime_ns, at.st_size)  # HS's own hand is no news
 
     # ------------------------------------------------------------------------------------------------- what the person does
 

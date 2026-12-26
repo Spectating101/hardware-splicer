@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { faultsOf, joinsSay, matcher, pathOf, sourceView, spliceOf, stepsOf, toMend } from "./splice.js";
+import { chipStyle, faultsOf, joinsSay, matcher, pathOf, sourceView, spliceOf, stepsOf, toMend } from "./splice.js";
 
 const row = (name, from, more = {}) => ({ name, qty: 1, from, ...more });
 const project = { parts: [row("12 V adapter of a scrapped router", "salvage", { donor: "a scrapped router" }), row("Arduino Nano controller board", "buy"), row("LCD display 16 x 2 characters, blue", "buy"),
@@ -104,6 +104,12 @@ describe("the splice of a project", () => {
     expect(m.of("plate")).toMatchObject({ part: "p0", device: "d0" });
   });
 
+  it("says of a part one took that the design leaves it out", () => {
+    const splice = { devices: [{ name: "a printer", map: "printer", modules: [{ module: "feed", by: "person", state: "used" }] }], dropped: [{ device: "a printer", module: "feed" }] };
+    const m = spliceOf({ build, made: { ...made, project: { ...project, parts: [row("A fan", "buy")] } }, splice, maps: { printer: { modules: [{ id: "feed", name: "Paper feed" }] } } });
+    expect(m.parts.find((p) => p.module === "feed")).toMatchObject({ fate: "dropped", says: "You took it. The design has no part out of this device." });
+  });
+
   it("says where the joins stand in one form, and what costs too much is something to settle", () => {
     const j = (...states) => states.map((state) => ({ state }));
     expect([joinsSay(j("not_known", "not_known")), joinsSay(j("open", "not_known")), joinsSay(j("open", "refused")), joinsSay(j("fits", "drawn")), joinsSay([])]).toEqual(["2 joins to be checked", "1 need still open, 1 join to be checked", "1 refused, 2 in all", "2, none measured", "not looked at"]);
@@ -127,5 +133,11 @@ describe("the splice of a project", () => {
     const said = toMend([{ says: "Lamp holder needs a 6 mm hole", by: "Check before I buy", instead: "Drill 6 mm." }, { says: "x", by: "Not tested" }]);
     expect(said).toBe("Please settle what was found, or say why it stays:\n1. Lamp holder needs a 6 mm hole Instead: Drill 6 mm. (Check before I buy)");
     expect(toMend([])).toBe("");
+  });
+});
+
+describe("the letter of an old device", () => {
+  it("is white on a dark colour and ink on a light one", () => {
+    expect([chipStyle("#5b4636").color, chipStyle("#e3a4c0").color]).toEqual(["#ffffff", "#15171a"]);
   });
 });

@@ -1,14 +1,12 @@
-**Latest handoff (5 Dec 2026):** [`docs/HANDOFF_20261205.md`](docs/HANDOFF_20261205.md) — the branch stack, what the consolidation landed, what is open and in what order, and the traps.
-
 # Hardware-Splicer — working notes for agents
 
-**Read first for project direction:** [`docs/HARDWARE_SPLICER_MISSION_FREEZE.md`](docs/HARDWARE_SPLICER_MISSION_FREEZE.md). This is the canonical strategic scope and work-selection contract; do not replace user engineering outcomes with synthetic benchmarks, reference-kit duplication or demo builds. Existing engineering authority/safety contracts still apply.
+**Direction: one place.** The owner's blueprint sets what HS is and what is worked on next; where it is present it is loaded
+from `.claude/rules/hs-blueprint.md` and overrides every plan, handoff and "start here" in this repository. Its public part is
+the amendment of 27 December 2026 at the end of [`docs/HARDWARE_SPLICER_MISSION_FREEZE.md`](docs/HARDWARE_SPLICER_MISSION_FREEZE.md).
+Do not write a new direction file; change the one there is, on the owner's word. Dated handoffs and plans under `docs/` are history.
 
-**Compass (owner, 28 Nov 2026):** Cite-Refinery's atlas decides what is worth building. Before choosing new work, read
-its newest reports (`cite-refinery/research_materials/signals_reports/`, `value-extraction-*.md` first) and HS's landscape
-digest, which now includes the atlas's hardware products (`~/.local/share/hs-landscape/digests/`); see
-[`docs/ATLAS_LEADS_20261128.md`](docs/ATLAS_LEADS_20261128.md). Test results go back to the atlas as records under
-`examples/atlas_feedback/`.
+**Ideas for what to build** come from Cite-Refinery's atlas and HS's landscape digest (`~/.local/share/hs-landscape/digests/`),
+among others. They are advice: the owner chooses.
 
 Orientation: [`docs/GITHUB_START_HERE.md`](docs/GITHUB_START_HERE.md).
 Setup: [`docs/SETUP.md`](docs/SETUP.md) · Tests: [`docs/TESTING.md`](docs/TESTING.md) ·
@@ -53,10 +51,11 @@ lines) and `docs/CAPABILITY_CONSOLIDATION.md` (which module is canonical for eac
 rebuilt pieces of `machine_project`, `sdk` and `device_lab` and called FEM, thermal review and arm kinematics missing
 because it never looked.
 
-## Salvage first: HS turns junk into working hardware
+## Salvage: the hardest input, not the limit
 
-This is the core of HS and the basis of its business and grant case (owner, 2026-11-26). For every objective, try
-strategies in this order and record the reason each earlier one was dropped:
+Junk, cheap parts and new parts are different input to one engine (owner, 2026-05-24, 2026-12-06, 2026-12-27); salvage is the
+proof that the engine works. Where somebody brings old things or wants to spend little, try the strategies in this order and
+record why each earlier one was dropped:
 
 1. **Salvage or adapt** what people already throw away: old phones (camera, Wi-Fi, battery, compute), broken toys and
    RC cars (motors, gearboxes, wheels), dead laptops, routers, power tools, printers, chargers.

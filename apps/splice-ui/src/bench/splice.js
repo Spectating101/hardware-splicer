@@ -58,7 +58,7 @@ export const DEVICE_COLOURS = ["#4a8f89", "#7a5a86", "#a3ad6a", "#6b5548", "#c9a
 export const SOURCE_COLOURS = { buy: "#a3a8af", own: "#c6c9ce", made: "#dfe1e5", none: "#c6c9ce" };
 
 /** What a design does with each module of an old device. Only its own papers say it; where they do not, that is what stands there. */
-export const FATES = { stays: "stays", out: "comes out", used: "used", replaced: "replaced", open: "open", unsaid: "not said" };
+export const FATES = { stays: "stays", out: "comes out", used: "used", replaced: "replaced", open: "open", unsaid: "not said", dropped: "left out" };
 
 /** The few words of a finding: its first clause, cut at a word. */
 export function brief(says = "", most = 64) {
@@ -114,6 +114,7 @@ export function spliceOf({ build, made, splice = {}, units = [], maps = {} }) {
   }));
   const all = [...parts, ...made_, ...taken, ...inner];
   for (const p of all) p.bodies = [];
+  for (const x of splice.dropped ?? []) for (const p of all) if (p.module === x.module && p.fate === "used" && devices.find((d) => d.key === p.device)?.name === x.device) Object.assign(p, { fate: "dropped", says: "You took it. The design has no part out of this device." });
 
   const find = matcher(parts);
   const by = new Map(); // unit -> {part, device, how}
@@ -262,4 +263,10 @@ export function pathOf({ made, model, faults, joins = [], stepCount = 0, stepsDo
     { key: "checks", name: "Checks", state: stops.length ? "fault" : check && !check.wrong?.length && check.read_by ? "done" : parts ? "open" : "none", says: stops.length ? `${stops.length} to settle` : check ? "nothing found" : parts ? "nothing to settle" : "not looked at" },
     { key: "build", name: "Build and change", state: stepCount && stepsDone >= stepCount ? "done" : stepsDone ? "open" : "none", says: stepCount ? (stepsDone ? `${stepsDone} of ${stepCount} done` : `${many(stepCount, "step")}, none done`) : "no steps yet" },
   ];
+}
+
+/** How the letter of an old device stands on its colour: white where that can be read, else ink. ``colour``: #rrggbb. */
+export function chipStyle(colour) {
+  const [r, g, b] = [1, 3, 5].map((i) => { const v = parseInt(colour.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return { background: colour, color: 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05) >= 4.5 ? "#ffffff" : "#15171a" };
 }

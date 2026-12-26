@@ -65,6 +65,8 @@ import re
 import unicodedata
 from typing import Any, Callable, Iterable
 
+from . import source_terms
+
 SCHEMA = "hardware_splicer.finding_evidence.v1"
 AGENT_VERDICTS = ("real defect", "reduced margin", "depends on conditions", "schematic only", "harmless by design",
                   "not a defect", "cannot verify")
@@ -79,6 +81,7 @@ STOPPING = ("confirmed defect", "failed on the bench")
 # the bench and fail later).
 BENCH_CLEARABLE = ("reduced margin", "decide on the bench", "unconfirmed", "probably fine, unproven")
 MAX_SOURCES = 6
+MAX_REDIRECTS = 20
 MAX_FETCH_BYTES = 15_000_000
 BOUNDARY = ("Every quote counted here was found by HS on the page it cites. A verified quote proves the words are there, "
             "not that they were read correctly; nothing was built or measured.")
@@ -230,17 +233,30 @@ def section_found(section: str, quote: str, page_text: str) -> bool:
 
 
 def fetch_text(url: str, *, timeout_s: float = 60.0) -> tuple[str | None, str]:
-    """Fetch a page or PDF and return (text, note). Text is None when it could not be read."""
+    """Fetch a page or PDF and return (text, note). Text is None when it could not be read. Every redirect is held to the same rule as the first address."""
     import httpx
+
+    from .design_researcher import _public
 
     if not re.match(r"^https?://", str(url or "")):
         return None, "not an http(s) URL"
     response = None
     for attempt in range(2):  # some vendor sites drop the first connection
         try:
-            with httpx.Client(follow_redirects=True, timeout=timeout_s,
+            with httpx.Client(follow_redirects=False, timeout=timeout_s,
                               headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) hardware-splicer-evidence-check"}) as client:
-                response = client.get(url)
+                step = client.build_request("GET", url)
+                for _ in range(MAX_REDIRECTS + 1):
+                    if why := source_terms.barred(str(step.url)):
+                        return None, why
+                    if not _public(str(step.url)):
+                        return None, "not an address on the open web"
+                    response = client.send(step)
+                    if response.next_request is None:
+                        break
+                    step = response.next_request
+                else:
+                    raise httpx.TooManyRedirects("led on without end", request=step)
             break
         except httpx.HTTPError as exc:
             if attempt:

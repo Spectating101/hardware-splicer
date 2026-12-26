@@ -1,4 +1,6 @@
 /** Things that do not work, or that somebody wants to understand (/v1/repairs). Every answer is the whole repair as the page shows it. */
+import { answered, SILENT, silent } from "./answering.js";
+
 const API_BASE = import.meta.env.VITE_API_BASE !== undefined
   ? import.meta.env.VITE_API_BASE
   : import.meta.env.DEV ? "/api" : "";
@@ -7,8 +9,10 @@ async function ask(path, init) {
   let res;
   try { res = await fetch(`${API_BASE}/v1/repairs${path}`, init); } catch (err) {
     if (err?.name === "AbortError") throw err;
-    throw new Error("HS is not answering. Check that hs-serve is running, then try again.");
+    silent();
+    throw new Error(SILENT);
   }
+  answered();
   const body = await res.json().catch(() => null);
   if (!res.ok) {
     const err = new Error(typeof body?.detail === "string" ? body.detail : `HS answered ${res.status}.`);
@@ -46,6 +50,23 @@ export const pictureUrl = (id, n, { at, side } = {}) => {
   return `${API_BASE}/v1/repairs/${encodeURIComponent(id)}/pictures/${n}${part}`;
 };
 
+/** Have a 3D shape made of one photograph: it leaves this machine for that, which the person has just been told and agreed to. */
+export const makeShape = (id, picture) => post(`${of(id)}/shape`, { picture, may: true });
+export const sizeShape = (id, longest_mm) => post(`${of(id)}/shape/size`, { longest_mm });
+export const shapeUrl = (id, shape) => `${API_BASE}/v1/repairs/${encodeURIComponent(id)}/shape?of=${Math.round(shape.at)}-${shape.longest_mm ?? 0}`;
+
+/** Where the published shapes of common parts lie, for a board that is drawn in the browser. */
+export const SHAPES = `${API_BASE}/v1/bench/shapes/`;
+
+/** What is wrong on one of its boards, found by KiCad on this computer: {found: [{says, refs}], more, close, ran, failed}. It can take a minute. */
+export const checkBoard = (id, name, signal) => ask(`${of(id)}/boards/check?name=${encodeURIComponent(name)}`, { signal });
+
+/** The boards among its files, each with its circuit: what ``useBoards`` shows. ``names``: the board files. */
+export const boardsOf = (id, names = []) => {
+  const named = (name) => `?name=${encodeURIComponent(name)}`;
+  return { boards: names, beside: true, shapes: SHAPES, circuits: (signal) => ask(`${of(id)}/boards`, { signal }), geometry: (name) => ask(`${of(id)}/boards/geometry${named(name)}`), model: (name) => `${API_BASE}/v1/repairs/${encodeURIComponent(id)}/boards/model${named(name)}`, page: (name) => `${API_BASE}/v1/repairs/${encodeURIComponent(id)}/boards/page${named(name)}` };
+};
+
 /** What a meter shows at the contacts of a part, by HS's map of its kind, and who says so. */
 export async function contactsOf(map, module, signal) {
   const res = await fetch(`${API_BASE}/v1/splice-maps/${encodeURIComponent(map)}/meter/${encodeURIComponent(module)}`, { signal });
@@ -54,16 +75,16 @@ export async function contactsOf(map, module, signal) {
 
 export const isPicture = (file) => /^image\//.test(file.type) || /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name);
 
-/** The start of a repair: the record, then every picture and file, then the look. What could not be taken is told and does not stop the rest. */
-export async function begin({ want, words, name, kind, files, agent }, onStep = () => {}) {
-  const made = await newRepair({ want, words, name, kind, ...(agent == null ? {} : { agent }) }); // "" is an answer too: nobody may see it; without one the person was not asked
+/** One file that is let go on HS, to be understood: the thing that holds just this already, else a new one. The answer is the thing. */
+export const openFile = (file, title = "") => ask("/open", { method: "POST", headers: { "content-type": file.type || "application/octet-stream", "x-file-name": encodeURIComponent(file.name), "x-title": encodeURIComponent(title) }, body: file });
+
+/** The start of a repair: the record, then every picture and file. What could not be taken is told and does not stop the rest. Nobody is given anything by it: that is asked on its page. */
+export async function begin({ want, words, name, kind, said, files }, onStep = () => {}) {
+  const made = await newRepair({ want, words, name, kind, ...(said ? { said } : {}) });
   const failed = [];
   for (const [i, f] of files.entries()) {
     onStep(`Takes in ${i + 1} of ${files.length}`);
     try { await (isPicture(f) ? addPicture : addFile)(made.id, f); } catch (err) { failed.push(`${f.name}: ${err.message}`); }
-  }
-  if (agent && (!files.length || failed.length < files.length)) {
-    try { await lookAt(made.id, agent); } catch (err) { failed.push(err.message); }
   }
   return { id: made.id, failed };
 }
