@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { checkBeforeBuying, getBuyCheck } from "./buildsApi.js";
+import { besideUrl, checkBeforeBuying, getBuyCheck } from "./buildsApi.js";
 import { READS } from "./projectLinks.js";
 
 import { About } from "./deskContext.jsx";
@@ -36,13 +36,37 @@ function Wrong({ f, files, onRead }) {
   );
 }
 
-function Answer({ check, files, onRead }) {
+const says = (n, one, many) => (n ? `${n} ${n === 1 ? one : many}` : null);
+
+/** Each bought part's shop photograph with our own model of it from the same angle. What differs in looks alone is told as that; what the design counts on comes first. */
+function Beside({ id, at, looks = [], none }) {
+  const drawn = looks.filter((l) => l.picture), not = looks.filter((l) => !l.picture);
+  if (!looks.length) return none ? <p className="bd-quiet">No part was held beside its shop's photo: {none}</p> : null; // an answer from before this has neither
+  const rank = (l) => (l.differs.some((d) => d.matters === "yes") ? 0 : l.same === "no" ? 1 : l.same === null ? 2 : 3);
+  const told = [says(drawn.filter((l) => l.same === "no").length, "differs", "differ"), says(drawn.filter((l) => l.same === "yes").length, "looks the same", "look the same"), says(drawn.filter((l) => l.same === null).length, "could not be told", "could not be told")].filter(Boolean).join(", ");
+  return (
+    <section aria-label="Our model beside the shop's photos"><h4>Our 3D model beside the shop's photos</h4>
+      {drawn.length > 0 && <p className="bd-quiet">{count(drawn.length, "part")}: {told}.</p>}
+      <div className="bd-beside">{[...drawn].sort((a, b) => rank(a) - rank(b)).map((l) => (
+        <figure key={l.part}>
+          <a href={besideUrl(id, l.picture, at)} target="_blank" rel="noreferrer"><img src={besideUrl(id, l.picture, at)} alt={`${l.name}: the shop's photo, and our model from the same angle`} loading="lazy" width="852" height="466" /></a>
+          <figcaption><strong>{l.name}</strong>
+            {l.differs.length > 0 ? <ul>{l.differs.map((d) => <li key={d.what} className={d.matters === "yes" ? "is-real" : undefined}>{d.what}{d.matters === "yes" ? <em>The design counts on this{d.why ? `: ${d.why}` : "."}</em> : d.matters === "no" ? null : <em>Whether it matters is open{d.why ? `: ${d.why}` : "."}</em>}</li>)}</ul>
+              : <span className="bd-quiet">{l.same === "yes" ? "The reader sees no difference in form." : l.why}</span>}</figcaption>
+        </figure>))}</div>
+      {not.length > 0 && <details><summary>{count(not.length, "part")} could not be held beside a photo</summary><ul className="bd-buy-list">{not.map((l) => <li key={l.part}><strong>{l.name}</strong><span className="bd-quiet">{l.why}</span></li>)}</ul></details>}
+    </section>
+  );
+}
+
+function Answer({ id, check, files, onRead }) {
   const { wrong, not_checked: open, may_fail: risks, look } = check;
   return (
     <>
       <h3>{wrong.length ? `${count(wrong.length, "thing")} to put right before you buy` : check.read_by ? "The reader found nothing wrong, which is not a promise" : "The rules found nothing, and nobody has read it"}</h3>
       {HARMS.map(([harm, title]) => [title, wrong.filter((f) => f.harm === harm)]).filter(([, rows]) => rows.length).map(([title, rows]) => (
         <section key={title}><h4>{title}</h4><div className="bd-way">{rows.map((f, i) => <Wrong key={i} f={f} files={files} onRead={onRead} />)}</div></section>))}
+      <Beside id={id} at={check.at} looks={check.looks} none={check.no_photos} />
       {open.length > 0 && <details open={open.length < 6 || undefined}><summary>{count(open.length, "thing")} could not be checked</summary>
         <ul className="bd-buy-list">{open.map((u, i) => <li key={i}><strong>{u.what}</strong><span className="bd-quiet">{u.why}</span></li>)}</ul></details>}
       {risks.length > 0 && <section><h4>Most likely to make it fail{check.read_by && check.may_fail_by && !/guide/i.test(check.may_fail_by) ? "" : ", by its own guide"}</h4>
@@ -79,16 +103,16 @@ export function BuyCheck({ id, files, onRead }) {
   return (
     <section className="bd-buy" aria-label="Check before I buy">
       {check ? <p className="bd-quiet">Checked {when(check.at)}. {check.read_by ? `HS held the parts against their shop pages, and a fresh reader read the design (${check.read_by}).` : "Only HS's rules looked at it."}</p>
-        : !going && <p>Before you spend money: HS holds every part against its shop page, and a fresh reader reads the whole design for mistakes.</p>}
+        : !going && <p>Before you spend money: HS holds every part against its shop page and draws our 3D model beside the shop's photo, and a fresh reader reads the whole design for mistakes.</p>}
       {check && changed && <p className="bd-wrong"><strong>The project has changed since then.</strong> What stands here is about the older design. Check it again before you buy.</p>}
       {check && !check.read_by && <p className="bd-wrong"><strong>Nobody read it.</strong> {check.why_not_read} Most mistakes are found by reading, so this is not enough to buy on.</p>}
       {!check && older && <p className="bd-quiet">An older version was checked on {when(older.at)}{older.wrong ? `, with ${count(older.wrong, "thing")} to put right` : ""}. This one was not.</p>}
-      {going ? <p role="status">Checking, begun {minutes(going.since)}: HS {going.does}, then a fresh reader reads. It takes about ten to fifteen minutes. You can leave this page.</p>
+      {going ? <p role="status">Checking, begun {minutes(going.since)}: HS {going.does}. The whole check takes about fifteen to twenty minutes. You can leave this page.</p>
         : <div className="bd-buy-go"><button type="button" className={`wb-btn${check && !changed && check.read_by ? "" : " is-primary"}`} onClick={() => look(checkBeforeBuying)}>{check ? "Check it again" : "Check before I buy"}</button>
-          <span className="bd-quiet">{claude ? `No reader can read just now: ${claude} Only the rules would look, and they see few of the mistakes.` : "About ten to fifteen minutes, on your own plan. Nothing is bought."}</span></div>}
+          <span className="bd-quiet">{claude ? `No reader can read just now: ${claude} Only the rules would look, and they see few of the mistakes.` : "About fifteen to twenty minutes, on your own plan. Nothing is bought."}</span></div>}
       {failed && !going && <p className="bd-error" role="alert">The last check did not end: {failed}</p>}
       {error && <p className="bd-error" role="alert">{error}</p>}
-      {check && <Answer check={check} files={files} onRead={onRead} />}
+      {check && <Answer id={id} check={check} files={files} onRead={onRead} />}
     </section>
   );
 }

@@ -25,7 +25,7 @@ describe("check before I buy", () => {
     await open();
     expect(fetch.mock.calls.every(([, init]) => init?.method !== "POST")).toBe(true);
     await userEvent.setup().click(screen.getByRole("button", { name: "Check before I buy" }));
-    expect(await screen.findByRole("status")).toHaveTextContent(/HS reads the shop pages, then a fresh reader reads/);
+    expect(await screen.findByRole("status")).toHaveTextContent(/HS reads the shop pages\. The whole check takes about fifteen to twenty minutes/);
     expect(screen.queryByRole("button")).toBeNull();
   });
 
@@ -43,6 +43,30 @@ describe("check before I buy", () => {
     expect(page).toHaveTextContent(/1 thing could not be checked.*no size on the page/);
     expect(page).toHaveTextContent(/It leaks.*Fill it in the sink/);
     expect(page).toHaveTextContent(/24 December 2026, 16:05/);
+  });
+
+  it("shows each part beside its shop's photo, what the design counts on first, and never calls one the same that nobody settled", async () => {
+    const looks = [
+      { part: 1, name: "Pump 5 V", same: "yes", differs: [], picture: "01-1.jpg" },
+      { part: 2, name: "Relay board", same: "no", differs: [{ what: "The pin row is at the right corner, ours in the middle", matters: "yes", why: "step 6 leads the thin wires there" }, { what: "The board is lighter blue", matters: "no", why: "" }], picture: "02-3.jpg" },
+      { part: 4, name: "Socket", same: null, differs: [], picture: "04-1.jpg", why: "The reader said nothing about it." },
+      { part: 5, name: "Resistor", same: null, why: "the ground behind the part is not plain" }];
+    serve({ ...NONE, check: { ...CHECK, looks } });
+    const part = within(await open()).getByRole("region", { name: "Our model beside the shop's photos" });
+    expect(part).toHaveTextContent(/3 parts: 1 differs, 1 looks the same, 1 could not be told\./);
+    expect(within(part).getAllByRole("figure").map((f) => within(f).getByRole("img").getAttribute("alt").split(":")[0])).toEqual(["Relay board", "Socket", "Pump 5 V"]);
+    expect(within(part).getAllByRole("img")[0].getAttribute("src")).toMatch(/\/k1\/before-buying\/beside\/02-3\.jpg\?at=2026-12-24/);
+    expect(part).toHaveTextContent(/ours in the middleThe design counts on this: step 6 leads the thin wires there/);
+    expect(part).toHaveTextContent(/The reader said nothing about it/);
+    expect(part).toHaveTextContent(/1 part could not be held beside a photo.*the ground behind the part is not plain/);
+  });
+
+  it("says why no part was held beside a photo, and nothing where the answer is from before that was done", async () => {
+    serve({ ...NONE, check: { ...CHECK, looks: [], no_photos: "There is no STEP model HS could draw." } });
+    expect(await open()).toHaveTextContent(/No part was held beside its shop's photo: There is no STEP model/);
+    cleanup();
+    serve({ ...NONE, check: CHECK });
+    expect(await open()).not.toHaveTextContent(/held beside its shop's photo/);
   });
 
   it("says that an answer is old when the project has changed", async () => {
