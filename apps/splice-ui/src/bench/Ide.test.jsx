@@ -79,6 +79,32 @@ describe("the workbench", () => {
     await waitFor(() => expect(screen.queryByText("Two phones.")).toBeNull());
   });
 
+  it("says what it is in figures and what one can do, and keeps the prose folded", async () => {
+    open("?build=k1");
+    const beside = await screen.findByRole("region", { name: "About this project" });
+    expect(within(beside).getByRole("button", { name: /Cost/ }).textContent).toBe("CostNT$2,550");
+    expect(within(beside).getByRole("button", { name: /^Tests/ }).textContent).toBe("Tests1 hold, 1 fail, 1 not tested");
+    expect(beside.querySelector(".ide-about").open).toBe(false);
+    const doing = within(beside).getByRole("group", { name: "What you can do" });
+    expect(within(doing).queryByRole("button", { name: "Compare versions" })).toBeNull(); // there is only one
+    URL.createObjectURL = vi.fn(() => "blob:x"); URL.revokeObjectURL = () => {};
+    fireEvent.click(within(doing).getByRole("button", { name: "Shopping list" }));
+    expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
+    fireEvent.click(within(doing).getByRole("button", { name: "Check before I buy" }));
+    expect((await screen.findByRole("tab", { name: "Before I buy" })).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("holds one version against another", async () => {
+    answers["/v1/builds"].builds = [{ ...DECK, id: "k3", after: "k1", version: 2, started_at: 9 }, DECK, BOX];
+    answers["/v1/builds/k3"] = { ...answers["/v1/builds/k1"], id: "k3", version: 2 };
+    const next = project("Slim deck"); next.parts = [{ ...next.parts[0], unit_ntd: 20 }, next.parts[1]]; next.cost = { ...next.cost, total_ntd: 2566 };
+    answers["/v1/builds/k3/made"] = { ...answers["/v1/builds/k1/made"], project: next };
+    open("?build=k3&panel=compare");
+    const line = await screen.findByRole("row", { name: /Glass fuse/ });
+    expect([...line.children].map((c) => c.textContent)).toEqual(["~Glass fuse", "2 × NT$12", "2 × NT$20"]);
+    expect(document.querySelector(".ide-compare header").textContent).toMatch(/Version 2 against.*NT\$2,566\+16/);
+  });
+
   it("goes anywhere by a few letters", async () => {
     const user = userEvent.setup();
     open("?build=k1");

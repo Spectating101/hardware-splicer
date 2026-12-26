@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./desk.css";
-import { getBuyCheck, getJoins, getSizes, getSplice, getWiring, saveSplice, sayTo } from "./buildsApi.js";
+import { getBuyCheck, getJoins, getSizes, getSplice, getWiring, saveSplice, sayTo, whoWorks } from "./buildsApi.js";
 import { Bay } from "./Bay.jsx";
 import { Checks, FaultList, FaultSheet, FaultTable } from "./Checks.jsx";
 import { FileTree } from "./FileTree.jsx";
@@ -16,11 +16,14 @@ import { Worth } from "./Worth.jsx";
 import { readDone } from "./Guide.jsx";
 import { drawnRows, leadsOf } from "./leads.js";
 import { DeskContext } from "./deskContext.jsx";
+import { Do, Figures, save } from "./AtAGlance.jsx";
+import { Compare } from "./Compare.jsx";
+import { rowsOf, shoppingList } from "./lists.js";
 import { DeviceSheet, PartSheet, useMaps } from "./Sheets.jsx";
 import { brief, faultsOf, joinsOpen, joinsSay, pathOf, sourceView, spliceOf, stepsOf, toMend } from "./splice.js";
 
 /** Which step of the way each page belongs to; the addresses of the old tabs still open what they showed. */
-export const STEP_OF = { have: "have", joins: "joins", overview: "design", parts: "design", worth: "design", checks: "checks", tests: "checks", buy: "checks", steps: "build", sizes: "build", files: "build" };
+export const STEP_OF = { have: "have", joins: "joins", overview: "design", parts: "design", worth: "design", compare: "design", checks: "checks", tests: "checks", buy: "checks", steps: "build", sizes: "build", files: "build" };
 const FIRST = { have: "have", joins: "joins", design: "overview", checks: "checks", build: "steps" };
 
 /** How much is open, and the most serious of it in a few words. The whole text stands in one place, and this leads there. */
@@ -36,14 +39,14 @@ function OpenStrip({ faults, onFault, joins, onNeeds }) {
 }
 
 // where the pages of a project stand in the workbench: tables and papers over the work, what one keeps an eye on in the dock, the rest beside it
-const OVER = ["parts", "worth", "buy", "files"];
+const OVER = ["parts", "worth", "buy", "compare", "files"];
 const BESIDE = { have: "have", joins: "joins", design: "overview", checks: "checks", build: "steps" };
 
 /**
  * The one screen of a project. The 3D work stands in the middle; the five steps along the top change what the list holds and what the
  * middle lights up; what is chosen is told on the right; what is open stands at the foot. ``panels`` is [[key, name, content]].
  */
-export function Desk({ build, made, title, standing, action, panels: given, panel, onPanel, onTools, onSaved, pictures = [], show, steps = [], guide, step: open = null, onStep, onAgain, foot, drawn, howFar, live = null, look = null, together = false, testing = false, onOpen, paper = null, onRead }) {
+export function Desk({ build, made, title, standing, action, panels: given, panel, onPanel, onTools, onSaved, pictures = [], show, steps = [], guide, step: open = null, onStep, onAgain, foot, drawn, howFar, live = null, look = null, together = false, testing = false, onOpen, paper = null, onRead, versions = [], notice = null, bundle = null }) {
   const ide = useIde();
   const [{ units, skins, facts }, setDrawn] = useState({ units: [], skins: {}, facts: {} });
   const setUnits = useCallback((keys, sizes, said) => setDrawn({ units: keys, skins: sizes ?? {}, facts: said ?? {} }), []);
@@ -129,7 +132,11 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
   useEffect(() => { if (chosen && window.matchMedia?.("(max-width: 900px)").matches) side.current?.scrollIntoView?.({ block: "start", behavior: "smooth" }); }, [chosen]); // on a phone it stands under the model
   const mine = panels.filter(([k]) => STEP_OF[k] === step);
   const now = mine.find(([k]) => k === at) ?? mine[0] ?? [at, "", <p key="none">{live != null ? "There is nothing here yet. It comes with the design." : "There is nothing here."}</p>];
-  const desk = useMemo(() => ({ model, faults, pick: setChosen }), [model, faults]);
+  const nextUp = session?.who?.id ?? session?.choices?.find((c) => c.ready !== false)?.id; // who would work on it
+  const ask = session && nextUp && session.state !== "working" && !testing && build.state !== "running" ? async (text, about) => { setError(""); try { if (!session.who) await whoWorks(build.id, nextUp); await sayTo(build.id, text, about); await look_(); } catch (err) { setError(err.message); } } : null;
+  const askRef = useRef(null); askRef.current = ask;
+  const asks = Boolean(ask);
+  const desk = useMemo(() => ({ model, faults, pick: setChosen, ask: asks ? (...a) => askRef.current?.(...a) : null }), [model, faults, asks]);
   const confirm = () => saveSplice(build.id, { ...splice, confirmed: new Date().toISOString().slice(0, 10) }).then(setSplice);
   const toStep = (n) => { setChosen(null); onStep?.(n); };
   const working = session?.state === "working";
@@ -144,8 +151,27 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
     onKept={onOpen} onAbout={(name) => { const x = model.parts.find((p) => p.name === name) ?? model.devices.find((d) => d.name === name); if (x) setChosen(x.key); }} onStopped={onSaved} />;
   if (ide.wide) {
     const named = new Map(panels.map((x) => [x[0], x]));
+    if (versions.length > 1) named.set("compare", ["compare", "Compare", <Compare key={build.id} versions={versions} id={build.id} made={made} onPick={(name) => { const x = model.parts.find((p) => p.name === name); if (x) setChosen(x.key); }} />]);
     const beside = named.get(OVER.includes(at) || at === "tests" ? BESIDE[step] : at) ?? named.get("overview");
     const alike = [beside[0], ...(step === "build" && named.has("sizes") ? ["steps", "sizes"] : [])].filter((k, i, all) => named.has(k) && all.indexOf(k) === i);
+    const list = rowsOf(made); const buys = list.filter((r) => r.buy).length; const over = build.request?.budget_ntd ?? made.project?.budget_ntd; const by = (k) => tests_.filter((t) => t.result === k).length;
+    const tests_ = made.project?.tests ?? (made.tested ?? []).map((t) => ({ result: t.passed === t.runs ? "passed" : "failed" })).concat((made.not_tested ?? []).map(() => ({ result: "not_tested" })));
+    const paid = made.project?.cost?.total_ntd ?? made.parts?.bill?.total_ntd;
+    const glance = <><Figures rows={[
+      paid != null && ["Cost", `NT$${Math.round(paid).toLocaleString("en-US")}${over ? ` of ${Math.round(over).toLocaleString("en-US")}` : ""}`, over && paid > over ? "bad" : "", () => goTo("parts")],
+      list.length > 0 && ["Parts", `${list.length}, ${buys} to buy`, "", () => goTo("parts")],
+      tests_.length > 0 && ["Tests", [by("passed") && `${by("passed")} hold`, by("failed") && `${by("failed")} fail`, by("not_tested") && `${by("not_tested")} not tested`].filter(Boolean).join(", "), by("failed") ? "bad" : "", () => goTo("tests")],
+      steps.length > 0 && ["Steps", done ? `${done} of ${steps.length} done` : `${steps.length}`, "", () => goTo("steps")],
+      made.project && ["Read by another", made.project.reviews.length ? `${made.project.reviews.length} times` : "never", made.project.reviews.length ? "" : "open", () => goTo("tests")]]} />
+      <Do items={[
+        buys > 0 && ["cart", "Shopping list", () => save(`${build.title}, shopping list.csv`, shoppingList(made))],
+        list.length > 0 && ["check", "Check before I buy", () => goTo("buy")],
+        versions.length > 1 && ["compare", "Compare versions", () => goTo("compare")],
+        made.files.some((f) => f.edits) && ["cube", "Edit the shape", () => { goTo(BESIDE[step]); setWant({ way: "edit" }); }],
+        sizes && ["sizes", "Change a size", () => goTo("sizes")],
+        steps.length > 0 && ["play", "Build it step by step", () => goTo("steps")],
+        ["result", "Is it worth it?", () => goTo("worth")],
+        bundle && ["download", "Take all files", bundle]]} /></>;
     const sheets = [...OVER.map((k) => named.get(k)).filter(Boolean), ...(paper ? [["paper", paper.name, paper.node]] : [])];
     const stops = faults.filter((f) => f.stops).length;
     const tested = made.project?.tests ?? made.tested ?? [];
@@ -158,10 +184,11 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
       <Bay className="bd-page dk" data-testid="project" data-panel={at} data-chosen={chosen ? "" : undefined} data-wide={wide ? "" : undefined} sideName="About this project"
         work={<div className="dk-middle"><Middle build={build} made={made} pictures={pictures} show={show} paint={paint} onPick={pickUnit} onUnits={setUnits} source={source} onSaved={onSaved} drawn={drawn} howFar={known} want={want} look={look} leads={lit} joins={step === "joins"} wide={wide} onWide={setWide}
           bay={{ sheets, at: paper ? "paper" : OVER.includes(at) ? at : null, onPick: (k) => (k === "paper" ? null : goTo(k ?? BESIDE[step])), onClose: paper ? { paper: paper.onClose } : undefined }} /></div>}
-        dock={{ tabs: [["problems", "Problems", faults.length, stops ? "bad" : undefined], ["tests", "Tests", tested.length]], at: dock, onPick: setDock, body: dock === "tests" ? named.get("tests")?.[2] : <FaultTable faults={faults} model={model} chosen={chosen} onPick={pick} /> }}
+        dock={{ tabs: [["problems", "Problems", faults.length, stops ? "bad" : undefined], ["tests", "Tests", tested.length]], at: dock, onPick: setDock, body: dock === "tests" ? named.get("tests")?.[2] : <FaultTable faults={faults} model={model} chosen={chosen} onPick={pick} onSettle={ask ? (f) => { setChosen(f.key); ask(toMend([f]), { kind: "fault", key: f.key, name: f.says }); } : null} /> }}
         strip={talk}
         side={sheetOf ?? <>{alike.length > 1 ? <Tabs label="This step" tabs={alike.map((k) => [k, named.get(k)[1]])} at={beside[0]} onPick={goTo} /> : <h2 className="ide-head">{beside[1]}</h2>}
-          <div className="bd-side-body" key={beside[0]} tabIndex={0}>{beside[0] === "overview" && <LastSaid session={session} />}{beside[2]}{beside[0] === "overview" && <LastSaid old session={session} now={made.parts?.bill?.total_ntd} />}{foot && <p className="bd-boundary">{foot}</p>}</div></>} />
+          <div className="bd-side-body" key={beside[0]} tabIndex={0}>{beside[0] === "overview" ? <>{notice}{glance}<LastSaid session={session} />
+            <details className="ide-about" open={!made.project || undefined}><summary>About it</summary>{beside[2]}<LastSaid old session={session} now={made.parts?.bill?.total_ntd} />{foot && <p className="bd-boundary">{foot}</p>}</details></> : beside[2]}{error && <p className="bd-error" role="alert">{error}</p>}</div></>} />
       <InStatus><button type="button" onClick={() => goTo("overview")}>{stands}</button>
         <button type="button" data-tone={stops ? "bad" : undefined} onClick={() => { goTo("checks"); if (faults[0]) setChosen((faults.find((f) => f.stops) ?? faults[0]).key); }}>{faults.length ? <>{stops > 0 && <b>{stops} to settle</b>}{faults.length - stops > 0 && <span>{faults.length - stops} can wait</span>}</> : "Nothing noted as open"}</button>
         {cost != null && <button type="button" onClick={() => goTo("parts")}>NT${Math.round(cost).toLocaleString("en-US")}</button>}

@@ -101,6 +101,8 @@ From 1180px on, `.hs-bench.ide` is the workbench (`ide.jsx`, `ide.css`). A place
 | Strip | `Bay` `strip` | the line to whoever works on it |
 | Status bar, 25px | `InStatus` | where it stands, what is open, the price, and whether the engine runs |
 
+**Functions before words** (the owner, 26 Dec 2026: "the text is way too much exposition when functions and features would do wonders"). The inspector opens with figures (`Figures`), each the way to what it counts, and with what one can do (`Do`); prose stands folded under `About it`. A fact nobody knows is not a row of its own: what is not known is said once, in one line. A problem has a button that acts on it. The model has tools over it (`Toolbar`, `tools3d.js`), each with a key, and every tool gives a true figure or changes what is seen; nothing there is decoration.
+
 Every edge (`Edge`) moves with the mouse and the arrow keys and is kept in `localStorage` under `hs.ide.*`. Ctrl B puts the list away. `/` opens the project one was in.
 
 Below 1180px, and on a phone, there is no frame: `.hs-bench` is a 48px bar over one scrolling place (`.hs-main`, container `wbview`, which every responsive rule asks). `address.js` says which place an address means and rewrites addresses from when the workbench was a second app. These are its places:

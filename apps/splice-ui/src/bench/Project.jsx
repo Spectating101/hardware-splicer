@@ -124,7 +124,7 @@ export function ProjectPage({ project, versions = [], panel, doc, onPanel, onToo
   const reader = doc && <Reader bare={wide} title={build.title} store={ofBuild(build.id)} files={made.files} path={doc} name={named} onRead={onRead} onBack={() => onRead(null)} />;
   if (doc && !wide) return reader;
   const paper = doc ? { path: doc, name: named, node: reader, onClose: () => onRead(null) } : null;
-  if (made.project) return <KeptPage paper={paper} build={build} made={made} action={other} newest={versions.filter((v) => v.kept).at(-1)?.id} onOpen={onOpen} panel={panel} onPanel={onPanel} onTools={onTools} onRead={onRead} onAgain={() => onAgain()} onSaved={() => reload().catch((err) => setError(err.message))} />;
+  if (made.project) return <KeptPage versions={versions} paper={paper} build={build} made={made} action={other} newest={versions.filter((v) => v.kept).at(-1)?.id} onOpen={onOpen} panel={panel} onPanel={onPanel} onTools={onTools} onRead={onRead} onAgain={() => onAgain()} onSaved={() => reload().catch((err) => setError(err.message))} />;
   const drawn = !made.files.some((f) => f.shows) && Boolean(made.wiring?.controllers?.length);
   const again = () => reload().catch((err) => setError(err.message));
   const panels = [
@@ -138,7 +138,7 @@ export function ProjectPage({ project, versions = [], panel, doc, onPanel, onToo
   // what whoever worked on it has drawn itself stands first: it shows the thing in use
   const own = made.files.filter((f) => /^design\/pictures\/[^/]+\.(png|jpe?g)$/i.test(f.path)).map((f) => ({ path: f.path, at: f.at, caption: "A picture from the design's own 3D model", kind: "picture" }));
   const picture = drawnYet ? [{ path: whole, caption: `${build.title}, drawn from the design's own parts`, kind: "picture" }] : [];
-  return <Desk key={build.id} paper={paper} onRead={onRead} build={build} made={made} title={build.title} action={other} testing={testing} standing={testing ? <span className="bd-standing is-running">HS is testing it</span> : <Standing of={build} made={made} />} panels={panels} panel={panel} onPanel={onPanel} onTools={onTools} onSaved={again} onOpen={(id) => { onOpen(id); if (id === build.id) moved(); }} foot={made.claim_boundary}
+  return <Desk key={build.id} versions={versions} bundle={bundleUrl(build.id)} paper={paper} onRead={onRead} build={build} made={made} title={build.title} action={other} testing={testing} standing={testing ? <span className="bd-standing is-running">HS is testing it</span> : <Standing of={build} made={made} />} panels={panels} panel={panel} onPanel={onPanel} onTools={onTools} onSaved={again} onOpen={(id) => { onOpen(id); if (id === build.id) moved(); }} foot={made.claim_boundary}
     pictures={own.length ? own : picture} onAgain={() => onAgain()} steps={stepsIn(made.assembly)} guide={build.id} onStep={() => onPanel("steps")} together={together} howFar={<HowFar build={build} files={made.files.length} />} />;
 }
 

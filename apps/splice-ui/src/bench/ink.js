@@ -179,7 +179,7 @@ export function inker(renderer, scene, theme) {
     draw(camera) {
       room();
       const there = (p) => { for (let o = p.mesh; o; o = o.parent) if (!o.visible) return false; return true; };
-      const shown = pieces.filter(there); const see = (p) => p.clear || (p.look.transparent && p.look.opacity < 0.95 && !p.look.map);
+      const shown = pieces.filter(there); /* the green coat of a circuit board lets a little through and is still what one sees */ const see = (p) => p.clear || (p.look.transparent && p.look.opacity < 0.7 && !p.look.map);
       renderer.setRenderTarget(null); renderer.clear();
       step(camera, BODIES, shown.filter((p) => !see(p)).map((p) => [p, inkOf(p)]));
       laid(solid, camera);

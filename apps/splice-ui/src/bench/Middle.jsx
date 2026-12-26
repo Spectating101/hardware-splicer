@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { cardUrl, modelUrl, pictureUrl } from "./buildsApi.js";
 import { FittedPicture } from "./FittedPicture.jsx";
 import { Ways } from "./Frame.jsx";
@@ -37,6 +37,7 @@ export function Middle({ build, made, pictures, show, paint, onPick, onUnits, on
   const plain = view ? view !== "from" : real || !(source?.share > 0.5);
   useEffect(() => { const n = pictures.findIndex((p) => p.path === show?.path); if (n >= 0) { setAt(n); setWay("pictures"); } }, [show, pictures]);
   useEffect(() => { if (want) setWay(want.way); }, [want]);
+  const shade = useMemo(() => (plain ? { ...paint, colourOf: null } : paint), [paint, plain]);
   const step = useCallback((by) => setAt((n) => (n + by + pictures.length) % pictures.length), [pictures.length]);
   const model = models.find((m) => m.path === path) ?? best;
   const edits = made.files.filter((f) => f.edits);
@@ -59,14 +60,14 @@ export function Middle({ build, made, pictures, show, paint, onPick, onUnits, on
         : <div className="dk-bar"><Ways ways={ways} at={way} onPick={setWay} />{looks}{other}</div>}
       {sheet && <section className="ide-sheet bd-side-body" data-sheet={sheet[0]} aria-label={sheet[1]}>{sheet[2]}</section>}
       <div className="ide-stage" hidden={Boolean(sheet)}>
-      {bay && looks && <div className="ide-looks">{looks}{pieces !== 1 && <button type="button" className="ide-apart" aria-pressed={way === "apart"} onClick={() => setWay(way === "apart" ? "3d" : "apart")}>Pull apart</button>}</div>}
+      {bay && looks && <div className="ide-looks">{looks}</div>}
       {way === "none" ? howFar : way === "whole" ? <Suspense fallback={<p className="bd-stage-note">Opening what it is made of…</p>}><div className="dk-glass"><WholeStage build={build} made={made} wide={filled} onWide={setFilled} /></div></Suspense>
         : way === "edit" ? <Suspense fallback={<p className="bd-stage-note">Opening SolidCraft…</p>}><CadEditor key={edit.path} buildId={build.id} path={edit.path} onSaved={onSaved} onClose={() => setWay("3d")} /></Suspense>
         : <div className="bd-view">
           {way === "wiring" ? <div className="bd-drawn"><Wiring wiring={made.wiring} hasBoard={false} /></div>
             : way === "pictures" ? <button type="button" className="bd-enlarge" aria-label={`Enlarge: ${now.caption || build.title}`} onClick={() => setLarge(true)}><FittedPicture whole src={pictureUrl(build.id, now.path, now.at)} alt={now.caption || build.title} /></button>
             : <Suspense fallback={<p className="bd-stage-note">Opening the model…</p>}><ModelViewer3D key={`${model.path} ${model.at ?? ""} ${look?.version ?? ""}`} url={`${modelUrl(build.id, model.path, model.at)}${look ? "&draft=true" : ""}`} zUp={!model.path.endsWith(".kicad_pcb")} title={build.title} apart={way === "apart"} still={EXPLODED.test(model.path)}
-              inside={inside} drawn={view !== "looks"} leads={leads} wide={wide} onWide={onWide} onParts={count} onUnits={onUnits} onPick={onPick} paint={plain ? { ...paint, colourOf: null } : paint} /></Suspense>}
+              inside={inside} drawn={view !== "looks"} leads={leads} wide={wide} onWide={onWide} onParts={count} onUnits={onUnits} onPick={onPick} tools={bay ? { onApart: pieces === 1 ? undefined : () => setWay(way === "apart" ? "3d" : "apart") } : null} paint={shade} /></Suspense>}
         </div>}
       {way === "pictures" && <div className="bd-caption"><p aria-live="polite">{now.caption}</p>{pictures.length > 1 && <span>{at + 1} of {pictures.length}</span>}</div>}
       {way === "pictures" && pictures.length > 1 && <ul className="bd-strip" aria-label="Pictures">{pictures.map((p, i) => <li key={p.path}><button type="button" aria-label={p.caption || `Picture ${i + 1}`} aria-current={i === at ? "true" : undefined} onClick={() => setAt(i)}><img src={cardUrl(build.id, p.path, p.at)} alt="" loading="lazy" /></button></li>)}</ul>}

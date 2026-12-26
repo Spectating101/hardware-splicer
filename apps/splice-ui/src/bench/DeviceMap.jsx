@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import { Do, Figures } from "./AtAGlance.jsx";
 import { Bay } from "./Bay.jsx";
 import { InTitle, useIde } from "./ide.jsx";
 import { thingNames } from "./buildWords.js";
@@ -130,7 +131,8 @@ function MapBay({ map, name, onStart }) {
     dock={{ tabs: [["parts", "Parts", map.modules.length], ["becomes", "Can become", map.splices.length], ["never", "Never do", map.hazards.length], ["open", "Not known", map.open.length]], at: dock, onPick: setDock, body: bodies[dock] }}
     side={part ? <><h2 className="ide-head">{part.name}<button type="button" className="ide-icon" aria-label="Close" onClick={() => setChosen(null)}>×</button></h2><div className="bd-side-body"><p>{part.function}</p><p><em className="ide-alone" data-alone={part.alone}>{ALONE[part.alone]}</em></p><ModuleBody map={map} m={part} /></div></>
       : splice ? <><h2 className="ide-head">{cap(splice.function)}<button type="button" className="ide-icon" aria-label="Close" onClick={() => setChosen(null)}>×</button></h2><div className="bd-side-body"><SpliceBody map={map} s={splice} name={(m) => short(name(m))} onStart={onStart} /></div></>
-      : <><h2 className="ide-head">About it</h2><div className="bd-side-body">{map.made_by && <p className="bd-wrong"><strong>{cap(map.made_by)}.</strong> A Claude read about it and HS opened the pages again. Check what your design rests on.</p>}<p>{map.covers}</p><p className="bd-quiet">Seen on {list(map.examined.map((e) => e.model))}. Yours may differ, and HS has tried none of this itself.</p><p className="bd-quiet">Choose a part in the device or in the table.</p></div></>} />;
+      : <><h2 className="ide-head">About it</h2><div className="bd-side-body"><Figures rows={[["Parts", String(map.modules.length), "", () => setDock("parts")], ["Work by themselves", String(map.modules.filter((m) => m.alone === "yes").length), "", () => setDock("parts")], ["Never do", String(map.hazards.length), "", () => setDock("never")], map.open.length > 0 && ["Not known", String(map.open.length), "open", () => setDock("open")]]} />
+        {map.splices.length > 0 && <section><h3>Make of it</h3><Do label="Make of it" items={map.splices.map((x) => ["cube", cap(x.function), () => { setDock("becomes"); setChosen(x.function); }])} /></section>}{map.made_by && <p className="bd-wrong"><strong>{cap(map.made_by)}.</strong> A Claude read about it and HS opened the pages again. Check what your design rests on.</p>}<details className="ide-about"><summary>Which models</summary><p>{map.covers}</p><p className="bd-quiet">Seen on {list(map.examined.map((e) => e.model))}. Yours may differ, and HS has tried none of this itself.</p></details></div></>} />;
 }
 
 /** One device from the inside: its modules, what each needs, what happens without it, and what nobody has shown. */

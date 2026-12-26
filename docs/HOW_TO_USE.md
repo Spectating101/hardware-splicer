@@ -11,6 +11,22 @@ HS is one workbench. On a computer screen everything stays in its place:
 - **The middle** is the thing itself, with tabs for its pictures, wiring, parts, cost and files. **Under it** stand its problems and tests. **Beside it** is whatever you chose.
 - **The line under the work** is for whoever works on it: say what should be different, or ask.
 
+**Tools for the model** stand over it, each with a key:
+
+| Tool | Key | What it does |
+| --- | --- | --- |
+| Measure | M | press two points; a corner near the pointer is taken exactly |
+| Sizes | S | how wide, deep and high the whole is, or the part you chose |
+| Cut | C | cuts it open across, deep or high, from either side |
+| Pull apart | X | moves the parts away from each other |
+| Hide, Only this, Zoom | H, I, Z | for the part you chose; A shows all again |
+| Front, Side, Top, Corner | 1, 2, 3, 0 | looks at it square on, or as it began |
+| The camera | | saves the picture with what was measured in it |
+
+What is measured is the model, not a thing in your hands: before you cut, hold a caliper to the real part.
+
+**What you can do** beside a project: take the shopping list as a table, check before you buy, compare two versions, edit the shape, change a size, build step by step, take all files. **Settle it** beside a problem gives it to whoever works on the project; that uses your own plan.
+
 Every edge can be moved, and HS remembers it. It opens on the project you were in. On a phone or in a narrow window the same things stand under each other, and the first page asks what you want to do.
 
 ## Something is broken, or you want to understand it

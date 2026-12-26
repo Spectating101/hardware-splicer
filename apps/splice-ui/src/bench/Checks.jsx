@@ -1,7 +1,7 @@
 import { noDelivery } from "./buildWords.js";
 import { Icon } from "./icons.jsx";
 import { Markdown } from "./markdown.jsx";
-import { brief } from "./splice.js";
+import { brief, toMend } from "./splice.js";
 
 /** Everything that is wrong or open, by who found it, the worst first. */
 export function FaultList({ faults, chosen, onPick }) {
@@ -14,14 +14,14 @@ export function FaultList({ faults, chosen, onPick }) {
 }
 
 /** The same as a table: what it is, what it is about, who found it. The worst first. */
-export function FaultTable({ faults, model, chosen, onPick }) {
+export function FaultTable({ faults, model, chosen, onPick, onSettle = null }) {
   const rows = [...faults].sort((a, b) => Boolean(b.first) - Boolean(a.first) || b.stops - a.stops);
   const about = (f) => f.on.map((k) => (model.devices.find((d) => d.key === k) ?? model.parts.find((x) => x.key === k))?.name).filter(Boolean);
   if (!rows.length) return <p className="ide-none">Nothing is written down as wrong or open. That is not a check.</p>;
-  return <table className="ide-table"><thead><tr><th scope="col">What</th><th scope="col">On</th><th scope="col">Found by</th><th scope="col">When</th></tr></thead>
+  return <table className="ide-table"><thead><tr><th scope="col">What</th><th scope="col">On</th><th scope="col">Found by</th><th scope="col"><span className="sr-only">Do</span></th></tr></thead>
     <tbody>{rows.map((f) => { const on = about(f); return <tr key={f.key} data-on={chosen === f.key || undefined} onClick={() => onPick(f.key)}>
       <td><i className={`dk-flag${f.stops ? " is-stop" : ""}`} aria-hidden="true">{f.stops ? "!" : "?"}</i><button type="button" aria-pressed={chosen === f.key} onClick={(e) => { e.stopPropagation(); onPick(f.key); }}>{brief(f.says, 170)}</button></td>
-      <td>{on[0]}{on.length > 1 && <small> and {on.length - 1} more</small>}</td><td>{["Can wait", "Settle before you build", "Settle before you buy"].includes(f.by) ? "The design's own notes" : f.by}</td><td>{f.stops ? "Settle first" : "Can wait"}</td></tr>; })}</tbody></table>;
+      <td>{on[0]}{on.length > 1 && <small> and {on.length - 1} more</small>}</td><td>{["Can wait", "Settle before you build", "Settle before you buy"].includes(f.by) ? "The design's own notes" : f.by}</td><td>{onSettle && toMend([f]) ? <button type="button" className="ide-act" title="It goes to whoever works on this, who mends it or says why it stays" onClick={(e) => { e.stopPropagation(); onSettle(f); }}>Settle it</button> : f.stops ? "Settle first" : "Can wait"}</td></tr>; })}</tbody></table>;
 }
 
 /** One finding in full, with the parts it is about and what to do. */
@@ -87,6 +87,6 @@ export function Checks({ faults, check, wiring, bill, made, rows, onPanel, onSte
     const said = own.includes(name) && state === "done" ? against(name, check?.wrong) : [];
     return said.length ? [name, "open", `${says}. The reader before buying says otherwise: ${said[0].title}`, () => onPanel("buy")] : [name, state, says, go];
   });
-  return <><ul className="dk-rows">{shown.map(([name, state, says, go]) => <li key={name}><button type="button" disabled={!go} onClick={go ?? undefined}><i className="dk-mark dk-check" data-state={MARK[state]} aria-hidden="true">{state === "fault" ? "!" : state === "done" ? <Icon name="tick" size={12} /> : ""}</i><span><strong>{name}</strong><small>{says}</small></span>{go && <Icon name="chevron" size={14} />}</button></li>)}</ul>
+  return <><ul className="dk-rows">{shown.map(([name, state, says, go]) => <li key={name}><button type="button" disabled={!go} onClick={go ?? undefined}><i className="dk-mark dk-check" data-state={MARK[state]} aria-hidden="true">{state === "fault" ? "!" : state === "done" ? <Icon name="tick" size={12} /> : ""}</i><span><strong>{name}</strong><small title={says}>{says}</small></span>{go && <Icon name="chevron" size={14} />}</button></li>)}</ul>
     {onMend && <div className="dk-mend"><button type="button" className="wb-btn is-primary" onClick={onMend}>Have this settled</button><span className="bd-quiet">What was found goes to whoever works on it, point by point.</span></div>}</>;
 }
