@@ -1,6 +1,6 @@
 # Hardware Splicer — Mission and Engineering Operating Contract
 
-**Frozen 2026-10-20. Status: CANONICAL DIRECTION.**
+**Frozen 2026-10-20. Its rules on evidence and on solving the person's problem stand; what HS is and the order of work are in the amendment of 2026-12-27 at the end.**
 
 This document exists because multiple implementation rounds drifted from the user's engineering objective into isolated reasoning benchmarks, template assembly exercises and narrow component-compatibility checkers. Read this before selecting work, proposing a milestone, designing an agent, or interpreting a test result. Changes to the mission require an explicit user direction; implementation refinements do not.
 
@@ -99,4 +99,18 @@ materials are materials, so they shouldn't be treated differently so long as the
   (Added later the same day: the adapter-bracket generator `hs_adapter_bracket`; the per-parameter record with
   `hs_measurements_needed` and `hs_record_readings`. Still open: the part-substitution check and the module resolver
   do not read these records.)
+
+## Amendment 2026-12-27: a program to make machines in
+
+The owner's words set what HS is; this replaces the "first active practical proving ground" and the order of strategies above.
+
+* **HS is a fabricator:** a program one opens and works in, as one works in an image editor or an IDE, but for machines and
+  electronics. The program is the finished product. What is made with it is worth something of its own.
+* **Four equal ways in, one engine:** repair a broken thing, understand a thing, splice old things into something new, build a
+  machine from cheap parts. Each also answers whether it is worth doing; "buy one" and "do not" are good answers.
+* **A person and any strong agent work on the same thing on one screen.** HS adds what the agent cannot know by itself: what is
+  inside a thing, whether a join destroys a part, what it costs, and what has been shown and what has not.
+* **Order of work:** the workbench into daily use; then true answers from the four ways in; then one real machine taken all the
+  way, and with it the tools it needs, one at a time: change a circuit by hand, run, undo, see the cost change.
+* Nothing designed with HS has been built yet, and it is not called finished before it was.
 
