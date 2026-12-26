@@ -18,7 +18,7 @@ from . import line_drawing, photo_match as pm
 SHOWN, GUESSED = "What the photograph shows", "Guessed, not in the photograph"
 GREY = (0.56, 0.58, 0.60)
 FRONT = 75.0  # degrees: the makers of shapes turn a thing to face the camera, some of them only roughly
-SPECK = 0.01  # of the largest piece's faces: smaller loose pieces are crumbs of the making, not parts of the thing
+SPECK = 0.03  # of the largest piece's faces: smaller loose pieces are crumbs of the making, not parts of the thing
 
 
 def whole(tri: np.ndarray) -> tuple[np.ndarray, np.ndarray]:

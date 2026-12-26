@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import "./shell.css";
+import { PickFile } from "./Dropped.jsx";
 import { Icon } from "./icons.jsx";
 
 /** Two ways to begin, for two kinds of question. */
@@ -21,13 +22,14 @@ function NewMenu({ live, onNew, onMend }) {
 }
 
 /** The top of the workbench: which project, which stage of it, and the way to anything else. */
-export function TitleBar({ slot, note, live, onHome, onNew, onMend, onJump }) {
+export function TitleBar({ slot, note, live, onHome, onNew, onMend, onTake, onJump }) {
   const mac = /Mac|iPhone|iPad/.test(navigator.platform ?? "");
   return <header className="ide-title">
     <button type="button" className="hs-bar-mark" aria-label="Hardware Splicer, back to the last project" onClick={onHome}><span aria-hidden="true">HS</span></button>
     <div className="ide-title-slot" ref={slot} />
     {note && <span className="hs-bar-note" role="status">{note}</span>}
     <button type="button" className="ide-find" onClick={onJump}><Icon name="search" size={14} /><span>Go to</span><kbd>{mac ? "⌘" : "Ctrl"} K</kbd></button>
+    {onTake && <PickFile onTake={onTake} className="ide-find ide-open"><Icon name="file" size={14} /><span>Open a file</span></PickFile>}
     <NewMenu live={live} onNew={onNew} onMend={onMend} />
   </header>;
 }

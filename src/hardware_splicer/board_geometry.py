@@ -100,20 +100,51 @@ def _room(fp: list[Any], at: tuple[float, float], turned: float) -> list[float] 
     return None
 
 
+_SHAPE = re.compile(r"\$\{(?:KICAD\d+_3DMODEL_DIR|KISYS3DMOD)\}/([A-Za-z0-9_.+-]+)\.3dshapes/([A-Za-z0-9_.,+()\- ]+)\.(?:step|stp|wrl)$", re.I)
+
+
+def _shapes(fp: list[Any]) -> list[dict[str, Any]]:
+    """The published shapes a part names, each with how it is moved and turned on its footprint; its own files are not looked for."""
+    out = []
+    for m in _kids(fp, "model"):
+        named = _SHAPE.match(str(m[1])) if len(m) > 1 else None
+        if named and not _one(m, "hide") and "hide" not in m:
+            how = {k: [float(v) for v in (_one(_one(m, k) or [k], "xyz") or ["xyz", *([1, 1, 1] if k == "scale" else [0, 0, 0])])[1:4]] for k in ("offset", "scale", "rotate")}
+            out.append({"name": f"{named[1]}/{named[2]}", **how})
+    return out
+
+
+def _edges(root: list[Any]) -> list[list[tuple[float, float]]]:
+    """The board's edge and its cut-outs as lines of points, in the order they are written; what belongs together shares an end."""
+    out: list[list[tuple[float, float]]] = []
+    for kind in ("gr_line", "gr_rect", "gr_arc", "gr_poly", "gr_circle", "gr_curve"):
+        for g in _kids(root, kind):
+            if _layer(g) != "Edge.Cuts":
+                continue
+            a, m, b, c = (_xy(_one(g, k)) for k in ("start", "mid", "end", "center"))
+            if kind in ("gr_poly", "gr_curve"):
+                spots = [_xy(p) for p in _kids(_one(g, "pts") or ["pts"], "xy")]
+                line = [*spots, spots[0]] if kind == "gr_poly" and spots else spots
+            elif kind == "gr_circle":
+                r = math.dist(c, b) if c and b else 0
+                line = [(c[0] + r * math.cos(math.pi * i / 16), c[1] + r * math.sin(math.pi * i / 16)) for i in range(33)] if r else []
+            elif not a or not b:
+                line = []
+            elif kind == "gr_rect":
+                line = [a, (b[0], a[1]), b, (a[0], b[1]), a]
+            else:
+                line = _arc_points(a, m, b) if kind == "gr_arc" and m else [a, b]
+            if len(line) > 1:
+                out.append([(round(x, 4), round(y, 4)) for x, y in line])
+    return out
+
+
 def read_board(pcb_path: Path) -> dict[str, Any]:
     root = parse_sexp(Path(pcb_path).read_text(encoding="utf-8", errors="replace"))
     names = {n[1]: n[2] for n in _kids(root, "net") if len(n) >= 3}
 
-    outline: list[tuple[float, float]] = []
-    for kind in ("gr_line", "gr_rect", "gr_arc", "gr_poly"):
-        for g in _kids(root, kind):
-            if _layer(g) != "Edge.Cuts":
-                continue
-            if kind == "gr_poly":
-                pts = _one(g, "pts")
-                outline += [_xy(p) for p in _kids(pts, "xy")] if pts else []
-            else:
-                outline += [p for p in (_xy(_one(g, "start")), _xy(_one(g, "end")), _xy(_one(g, "mid"))) if p]
+    edges = _edges(root)
+    outline = [p for e in edges for p in e]
     if not outline:
         raise ValueError(f"{pcb_path} has no Edge.Cuts outline")
     xs, ys = [p[0] for p in outline], [p[1] for p in outline]
@@ -155,8 +186,8 @@ def read_board(pcb_path: Path) -> dict[str, Any]:
         if at and ref:
             turned = float(at[3]) if len(at) > 3 else 0.0
             parts.append({"ref": ref, "at": [float(at[1]), float(at[2])], "rotation": turned, "box": _room(fp, (float(at[1]), float(at[2])), turned),
-                          "layer": _layer(fp), "footprint": fp[1] if len(fp) > 1 and isinstance(fp[1], str) else None})
+                          "shapes": _shapes(fp), "layer": _layer(fp), "footprint": fp[1] if len(fp) > 1 and isinstance(fp[1], str) else None})
 
     return {"schema": "hardware_splicer.board_geometry.v1", "units": "mm", "frame": "KiCad (y down)",
-            "bbox": bbox, "tracks": tracks, "vias": vias, "pours": pours, "parts": parts,
+            "bbox": bbox, "edges": edges, "tracks": tracks, "vias": vias, "pours": pours, "parts": parts,
             "counts": {"tracks": len(tracks), "vias": len(vias), "pours": len(pours), "parts": len(parts)}}

@@ -136,6 +136,9 @@ def test_what_went_wrong_on_the_card_is_said_plainly_and_a_stop_gives_the_card_b
     (card / "show.json").write_text(json.dumps({"state": "failed", "log_tail": "HS: cuts the thing out\nHS-NO: no single thing stands out in this photograph\n"}))
     web.post(f"{at}/shape", json={"picture": 1, "may": True})
     assert "no single thing stands out" in _done(web, at)["work"]["failed"]
+    (card / "show.json").write_text(json.dumps({"state": "error", "error": "ColabFault: colab new failed: [colab] Allocation refused (precondition failed). Run `colab stop`"}))
+    web.post(f"{at}/shape", json={"picture": 1, "may": True})
+    assert _done(web, at)["work"]["failed"].startswith("Google has no graphics card free")
     (card / "show.json").write_text(json.dumps({"state": "running", "log_tail": "HS: makes the shape\n"}))
     web.post(f"{at}/shape", json={"picture": 1, "may": True})
     for _ in range(200):

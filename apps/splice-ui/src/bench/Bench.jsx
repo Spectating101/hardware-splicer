@@ -11,6 +11,7 @@ import { useJob } from "./JobsView.jsx";
 import { ProjectPage, requestOf, useBuild } from "./Project.jsx";
 import { families } from "./versions.js";
 import { listRepairs } from "./repairApi.js";
+import { useDropped } from "./Dropped.jsx";
 import { TopBar } from "./TopBar.jsx";
 import "./ide.css";
 import { projectRows, Rail, Side, viewOf, VIEWS } from "./Explorer.jsx";
@@ -170,6 +171,7 @@ export default function Bench({ onNavigate, onOpenSaved, initialAiSeed, onConsum
   const versions = useMemo(() => families(list.builds).find((v) => v.some((b) => b.id === place.id)) ?? [], [list.builds, place.id]);
   const describe = (seed = null) => { setForm((f) => ({ seed: seed ? { ...seed, nonce: Date.now() } : f.seed, focus: f.focus + 1 })); go({ at: "new" }); };
   const mend = (seed = null) => { setRepairs((r) => ({ ...r, seed, told: [] })); go({ at: "repair" }); };
+  const dropped = useDropped(live, (id, told) => { setRepairs((r) => ({ ...r, told })); go({ at: "repair", id }); });
   const toProjects = () => {
     if (place.at === "home") { const el = document.getElementById("my-projects"); el?.scrollIntoView?.({ block: "start", behavior: "smooth" }); }
     else go(HOME);
@@ -217,11 +219,11 @@ export default function Bench({ onNavigate, onOpenSaved, initialAiSeed, onConsum
         : place.at === "examples" ? <Suspense fallback={<p className="bd-stage-note">Loading…</p>}><ExamplesPage {...records} onOpen={openExample} onReferences={live && onNavigate ? () => onNavigate("library") : undefined} /></Suspense>
         : wide && engine !== "offline" ? <p className="bd-stage-note" role="status">Opening your last project…</p>
         : <Home engine={engine} maps={maps} list={list} saved={saved} repairs={repairs.rows} onRepair={mend} onOpenRepair={(id) => go({ at: "repair", id })} error={error} jobs={records.jobs} boards={records.boards} onNew={(s) => describe(s ?? null)}
-          onOpen={(id) => go({ at: "project", id })} onOpenSaved={onOpenSaved} onExample={openExample} onExamples={() => go({ at: "examples" })} onTools={() => go({ at: "tools", tool: "check" })} />}
+          onOpen={(id) => go({ at: "project", id })} onOpenSaved={onOpenSaved} onExample={openExample} onExamples={() => go({ at: "examples" })} onTools={() => go({ at: "tools", tool: "check" })} onTake={live ? dropped.take : undefined} />}
     </main>;
   if (wide) return (
     <Ide.Provider value={ide}><div className="hs-bench ide" data-testid="bench" data-at={place.at}>
-      <TitleBar slot={slot.title} note={note} live={live} onHome={() => go(HOME)} onNew={() => describe()} onMend={() => mend()} onJump={() => setJumping(true)} />
+      <TitleBar slot={slot.title} note={note} live={live} onHome={() => go(HOME)} onNew={() => describe()} onMend={() => mend()} onTake={live ? dropped.take : null} onJump={() => setJumping(true)} />
       <div className="ide-body" style={{ "--side": `${across}px` }}>
         <Rail at={place.tool ? "tools" : view} open={listed && !shut} onPick={onView} counts={{ projects: projectRows(list.builds).filter((r) => r.live && r.tone === "problems").length }} />
         {listed && !shut && <><Side view={view} place={place} list={list} saved={saved} repairs={repairs.rows} maps={maps} records={records} slot={slot.side} onOpen={(id) => go({ at: "project", id })} onOpenSaved={onOpenSaved} onRepair={() => mend()} onOpenRepair={(id) => go({ at: "repair", id })} onMap={(id) => go({ at: "map", id })} onExample={openExample} />
@@ -229,14 +231,14 @@ export default function Bench({ onNavigate, onOpenSaved, initialAiSeed, onConsum
         {main_}
       </div>
       <footer className="ide-status"><div ref={slot.status} /><span data-is={engine}>{live ? "Engine running" : engine === "connecting" ? "Connecting" : note}</span></footer>
-      {jumping && <Palette things={things()} onClose={() => setJumping(false)} />}
+      {jumping && <Palette things={things()} onClose={() => setJumping(false)} />}{dropped.veil}
     </div></Ide.Provider>
   );
   return (
     <div className="hs-bench" data-testid="bench" data-at={place.at}>
       <TopBar here={["home", "examples", "help"].includes(place.at) ? place.at : null} onProjects={toProjects} onExamples={() => go({ at: "examples" })} onHelp={() => go({ at: "help" })} onNew={() => describe()}
         note={engine === "static" ? "Recorded copy: examples only" : engine === "offline" ? "HS is not running" : null} />
-      {main_}
+      {main_}{dropped.veil}
     </div>
   );
 }

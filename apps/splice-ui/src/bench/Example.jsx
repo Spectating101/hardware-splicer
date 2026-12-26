@@ -6,6 +6,7 @@ import { useIde } from "./ide.jsx";
 import { HeldoutDeliveryView } from "./HeldoutDeliveryView.jsx";
 import { ProcessPane, splitVerdict } from "./JobsView.jsx";
 import { Markdown } from "./markdown.jsx";
+import { SHAPES } from "./repairApi.js";
 import { FittedPicture } from "./FittedPicture.jsx";
 import { ofJob } from "./projectLinks.js";
 import { Files, Parts } from "./ProjectPanels.jsx";
@@ -130,7 +131,7 @@ function JobPage({ record, panel, doc, onPanel, onTools, onRead }) {
 /** The circuit of an example: its board in 3D, the table under it, and what is chosen beside it; on a narrow screen the table is a page of its own. */
 function useCircuit(kind, name) {
   const { wide } = useIde();
-  const source = useMemo(() => name && ({ circuits: (signal) => fetchCircuits(kind, name, signal), geometry: (path) => fetchExampleBoard(kind, name, path), model: (path) => exampleModelUrl(kind, name, path), page: (path) => examplePageUrl(kind, name, path) }), [kind, name]);
+  const source = useMemo(() => name && ({ shapes: SHAPES, circuits: (signal) => fetchCircuits(kind, name, signal), geometry: (path) => fetchExampleBoard(kind, name, path), model: (path) => exampleModelUrl(kind, name, path), page: (path) => examplePageUrl(kind, name, path) }), [kind, name]);
   const { sheet, stage, table } = useBoards(source, name);
   if (!table) return { panels: [] };
   return { sheet: wide ? sheet : null, stage, panels: wide ? [] : [["circuit", "Circuit", <>{sheet}{table}</>]],

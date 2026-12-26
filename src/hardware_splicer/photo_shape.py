@@ -86,6 +86,8 @@ def make(photo: bytes, to: Path, doing: Callable[[str], None], stopped: Callable
         if no := re.search(r"HS-NO: (.+)", log):
             raise RuntimeError(f"There is no shape: {no[1].strip()[:160]}. Take it alone, whole, on a plain ground.")
         files = {Path(p).name: Path(p) for p in got.get("outputs") or []}
+        if "llocation refused" in f"{got.get('error')} {log}":
+            raise RuntimeError("Google has no graphics card free for you just now. Nothing was made and next to nothing was used. Try again later.")
         if got.get("state") != "succeeded" or not {"shape.glb", "mask.png"} <= files.keys():
             raise RuntimeError(f"The shape was not finished ({got.get('state')}). {str(got.get('error') or '')[:200]}".strip())
         doing("lays the photograph on the shape")

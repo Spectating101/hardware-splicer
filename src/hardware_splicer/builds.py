@@ -35,6 +35,7 @@ MODEL_SUFFIXES = (".step", ".stp", ".stl", ".glb", ".kicad_pcb")
 CAD_SUFFIXES = (".step", ".stp")
 PICTURE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
 MAX_MODEL_BYTES = 48 * 1024 * 1024
+MUCH_COPPER = 5_000_000  # characters of a board file
 KINDS = ((".step .stp .stl .glb .3mf .f3d", "model"), (".kicad_pcb .kicad_sch .kicad_pro .gbr .drl", "board"),
          (".ino .cpp .c .h .py .st", "firmware"), (".cir .net", "circuit"), (".md .txt .pdf", "document"), (".svg .png .jpg .jpeg .dxf", "drawing"))
 # Neon designs on the main account only: on the other it runs through the browser, which allows about 20 calls an hour, and a
@@ -1242,9 +1243,11 @@ def board_glb(source: Path, keep: Path) -> Path:
 
     text = source.read_text(encoding="utf-8")
     shapes = part_shapes.for_board(text)
+    # of a board with very much copper only the plate, its pads and the parts are drawn: with every track in it the model would be too large to show
+    flags = tuple(f for f in model3d.DEFAULT_GLB_FLAGS if not re.search("tracks|zones|silkscreen", f)) if len(text) > MUCH_COPPER else None
     # the count is in the name, so a board drawn while some shapes could not be had is drawn again once they can
-    return _cached(keep, source, f".{shapes['have']}of{shapes['wanted']}.shaped.glb", lambda out: out.write_bytes(model3d.generate_glb(
-        shapes["text"], timeout_s=180, max_bytes=MAX_MODEL_BYTES, variables={v: shapes["dir"] for v in shapes["variables"]})) and None)
+    return _cached(keep, source, f".{shapes['have']}of{shapes['wanted']}.shaped{'.plain' if flags else ''}.glb", lambda out: out.write_bytes(model3d.generate_glb(
+        shapes["text"], timeout_s=180, max_bytes=MAX_MODEL_BYTES, flags=flags, variables={v: shapes["dir"] for v in shapes["variables"]})) and None)
 
 
 def model_glb(job: Path, rel: str) -> Path:

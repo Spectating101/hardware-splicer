@@ -532,6 +532,18 @@ def create_bench_router() -> APIRouter:
         except Exception as exc:  # noqa: BLE001 - without KiCad, or with a file it does not read, the picture stays
             raise HTTPException(status_code=502, detail=f"The board could not be drawn: {str(exc)[:200]}") from exc
 
+    @router.get("/shapes/{rel:path}")
+    def get_shape_file(rel: str) -> Response:
+        """The published shapes of common parts, for a board the browser draws by itself (``shape_files``). Without them it gets an empty list, and KiCad draws the board."""
+        from . import shape_files
+
+        at = shape_files.kept() / rel
+        if not re.fullmatch(r"(?:[A-Za-z0-9_.+-]+/)?[A-Za-z0-9_.,+()\- ]+", rel) or ".." in rel or not at.is_file():
+            if rel == "index.json":
+                return Response("{}", media_type="application/json")
+            raise HTTPException(status_code=404, detail="no such shape")
+        return Response(at.read_bytes(), media_type="application/json" if rel.endswith(".json") else "application/octet-stream", headers={"Cache-Control": "private, max-age=86400"})
+
     @router.get("/circuits/{kind}/{name}/page")
     def get_example_page(kind: str, name: str, path: str = Query(...)) -> Response:
         """An example's board as one page that opens anywhere."""

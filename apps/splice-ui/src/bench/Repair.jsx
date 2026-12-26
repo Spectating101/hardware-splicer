@@ -69,7 +69,7 @@ export function RepairStart({ seed, onStarted }) {
       onStarted(got.id, got.failed);
     } catch (err) { setError(err.message); setDoing(""); }
   }
-  const ready = pictures > 0 || Boolean(name.trim() || words.trim());
+  const ready = files.length > 0 || Boolean(name.trim() || words.trim());
   return (
     <form className="bd-page rp rp-start" data-testid="repair-start" onSubmit={go}>
       <header><InTitle><h1>{want === "repair" ? "What does not work?" : "What do you want to understand?"}</h1></InTitle>
@@ -91,7 +91,7 @@ export function RepairStart({ seed, onStarted }) {
       <Who lookers={lookers} who={who} setWho={setWho} pictures={pictures} />
       {error && <p className="bd-error" role="alert">{error}</p>}
       <div className="rp-go"><button type="submit" className="wb-btn is-primary" disabled={Boolean(doing) || !ready}>{doing || (!who ? "Begin" : pictures ? "Look at it" : "Work it out")}</button>
-        {!ready ? <span className="bd-quiet">Say what is wrong, give its name, or add a photograph.</span> : who && !pictures && <span className="bd-quiet">It works without photographs too. With some, HS sees more.</span>}</div>
+        {!ready ? <span className="bd-quiet">Say what is wrong, give its name, or add a photograph or a board file.</span> : who && !pictures && <span className="bd-quiet">It works without photographs too. With some, HS sees more.</span>}</div>
     </form>
   );
 }

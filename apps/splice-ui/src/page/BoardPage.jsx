@@ -9,7 +9,7 @@ import { walkOf } from "../bench/walk.js";
 const still = () => window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
 
 /** One board on a page of its own: it walks through itself until somebody touches it, then it is theirs. ``board``: {title, from, at, circuit, geometry, size_mm}. */
-export function BoardPage({ board, model }) {
+export function BoardPage({ board, model, says = "Computer model. A plain block stands for a part whose shape nobody published.", onBack = null }) {
   const wide = useWide();
   const { circuit, geometry } = board;
   const circuits = useMemo(() => [circuit], [circuit]);
@@ -22,9 +22,9 @@ export function BoardPage({ board, model }) {
   const at = open ? chosenIn(circuits, chosen) : null;
   const figures = [[circuit.parts.length, "components"], [circuit.nets.length, "wires"], ...(board.size_mm ? [[board.size_mm.map((v) => Math.round(v * 10) / 10).join(" × "), "mm"]] : [])];
   return <Ide.Provider value={{ wide, title: null, side: null, status: null, jump: null }}><div className="hs-bench ide pg" data-wide={wide || undefined}>
-    <header className="pg-head"><h1>{board.title}</h1><ul>{figures.map(([n, of]) => <li key={of}><strong>{n}</strong> {of}</li>)}</ul></header>
+    <header className="pg-head"><h1>{board.title}</h1><ul>{figures.map(([n, of]) => <li key={of}><strong>{n}</strong> {of}</li>)}</ul>{onBack && <button type="button" className="wb-btn" onClick={onBack}>Open another</button>}</header>
     <main className="pg-look" onPointerDown={(e) => { if (e.target.tagName === "CANVAS") setTaken((t) => t + 1); }}>
-      <BoardStage circuits={circuits} n={0} chosen={chosen} onPick={pick} url={model} geometry={fetched} title={board.title} />
+      <BoardStage circuits={circuits} n={0} chosen={chosen} onPick={pick} url={model} geometry={fetched} title={board.title} says={says} />
       {steps.length > 1 && <Walk steps={steps} playing={!still()} taken={taken} onStep={(key) => { setChosen(key); setOpen(false); }} />}
     </main>
     <aside className="pg-side" aria-label="The circuit">{at ? <CircuitSheet key={chosen} at={at} onPick={pick} onClose={() => { setOpen(false); setChosen(null); }} /> : <CircuitDock circuits={circuits} chosen={chosen} onPick={pick} />}</aside>

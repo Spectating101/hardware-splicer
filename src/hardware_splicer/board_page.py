@@ -49,24 +49,31 @@ def fill(empty: str, board: dict[str, Any], model: bytes) -> str:
     return re.sub(r">(HS-TITLE|HS-BOARD|HS-MODEL)<", lambda m: f">{put[m.group(1)]}<", empty)
 
 
-def page(board: Path, *, title: str = "", circuit: dict[str, Any] | None = None, keep: Path | None = None) -> str:
-    """The page of a ``.kicad_pcb``. ``circuit``: what was already worked out of it."""
-    from . import builds, circuit_explain
+def told(board: Path, *, title: str = "", circuit: dict[str, Any] | None = None) -> dict[str, Any]:
+    """What the page says of a ``.kicad_pcb``: its circuit, its copper and its size. Python alone does this, so a browser can (``apps/splice-ui/open-board.html``)."""
+    from . import circuit_explain
     from .board_geometry import read_board
-    from .state_paths import state_dir
 
     board = Path(board)
     circuit = circuit or circuit_explain.of_board(board)
     if not circuit.get("parts"):
         raise NoPage("There is no circuit in this board that could be told.")
     geometry = read_board(board)
-    model = builds.board_glb(board, keep or state_dir() / "board-pages").read_bytes()
+    title = " ".join(title.split())[:120] or board.stem.replace("_", " ").replace("-", " ")
+    return {"title": title, "from": board.name, "at": f"{int(time.strftime('%d'))} {time.strftime('%B %Y')}", "size_mm": _size(geometry),
+            "circuit": {**circuit, "name": title, "board": board.name}, "geometry": {k: v for k, v in geometry.items() if k != "source"}}
+
+
+def page(board: Path, *, title: str = "", circuit: dict[str, Any] | None = None, keep: Path | None = None) -> str:
+    """The page of a ``.kicad_pcb``. ``circuit``: what was already worked out of it."""
+    from . import builds
+    from .state_paths import state_dir
+
+    says = told(board, title=title, circuit=circuit)
+    model = builds.board_glb(Path(board), keep or state_dir() / "board-pages").read_bytes()
     if len(model) > MOST_BYTES:
         raise NoPage("The 3D model of this board is too large for a page.")
-    title = " ".join(title.split())[:120] or board.stem.replace("_", " ").replace("-", " ")
-    told = {"title": title, "from": board.name, "at": f"{int(time.strftime('%d'))} {time.strftime('%B %Y')}", "size_mm": _size(geometry),
-            "circuit": {**circuit, "name": title, "board": board.name}, "geometry": {k: v for k, v in geometry.items() if k != "source"}}
-    return fill(_empty(), told, model)
+    return fill(_empty(), says, model)
 
 
 def answer(board: Path, **how: Any) -> Any:

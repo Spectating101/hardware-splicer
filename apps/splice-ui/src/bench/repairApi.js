@@ -51,10 +51,13 @@ export const makeShape = (id, picture) => post(`${of(id)}/shape`, { picture, may
 export const sizeShape = (id, longest_mm) => post(`${of(id)}/shape/size`, { longest_mm });
 export const shapeUrl = (id, shape) => `${API_BASE}/v1/repairs${of(id)}/shape?of=${Math.round(shape.at)}-${shape.longest_mm ?? 0}`;
 
+/** Where the published shapes of common parts lie, for a board that is drawn in the browser. */
+export const SHAPES = `${API_BASE}/v1/bench/shapes/`;
+
 /** The boards among its files, each with its circuit: what ``useBoards`` shows. */
 export const boardsOf = (id) => {
   const to = (what, name) => `/boards${what}?name=${encodeURIComponent(name)}`;
-  return { circuits: (signal) => ask(`${of(id)}/boards`, { signal }), geometry: (name) => ask(`${of(id)}${to("/geometry", name)}`), model: (name) => `${API_BASE}/v1/repairs${of(id)}${to("/model", name)}`, page: (name) => `${API_BASE}/v1/repairs${of(id)}${to("/page", name)}` };
+  return { shapes: SHAPES, circuits: (signal) => ask(`${of(id)}/boards`, { signal }), geometry: (name) => ask(`${of(id)}${to("/geometry", name)}`), model: (name) => `${API_BASE}/v1/repairs${of(id)}${to("/model", name)}`, page: (name) => `${API_BASE}/v1/repairs${of(id)}${to("/page", name)}` };
 };
 
 /** What a meter shows at the contacts of a part, by HS's map of its kind, and who says so. */
