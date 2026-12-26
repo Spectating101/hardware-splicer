@@ -6,6 +6,7 @@ Pictures stay in the state folder (``photo_store``) and go to nobody but the age
 from __future__ import annotations
 
 import tempfile
+import time
 from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import unquote
@@ -14,7 +15,7 @@ from fastapi import APIRouter, Body, Depends, Header, HTTPException, Query, Requ
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, Response
 
-from . import device_names, find_fault as ff, find_fault_ask as asks, find_fault_cost as cost, photo_circuit, photo_look as pl, photo_store as store, splice_facts, splice_map
+from . import device_names, find_fault as ff, find_fault_ask as asks, find_fault_cost as cost, photo_circuit, photo_look as pl, photo_shape, photo_skin, photo_store as store, splice_facts, splice_map
 from .work_api import _from_here
 
 
@@ -68,7 +69,7 @@ def view(record: dict[str, Any], going: bool | None = None) -> dict[str, Any]:
     return {**{k: record.get(k) for k in ("id", "at", "changed_at", "want", "words", "name", "kind", "pictures", "files", "look", "work", "when", "let")}, "known": known, "going": store.going(record["id"]) if going is None else going,
             "inside": [{"id": m["id"], "name": ff.short(m["name"]), "function": m.get("function") or "", "gone": m["id"] in absent, "stays": (m.get("stays") or {}).get("say")} for m in whole.get("modules") or []], "feeds": feeds(whole, absent), "seen_joins": seen_joins(record.get("look") or {}),
             "map": whole.get("id") if not whole.get("seen") else None, "said": said_of(record, whole), "strange": [{"what": k, "say": say, "on": k in strange_of(record), "words": strange_of(record).get(k) or None} for k, say in ff.STRANGE.items()], "find": found, "answered": answered, "asked": bool((record.get("causes") or {}).get("for") == whole.get("id") and record.get("causes")), "left_out": (record.get("causes") or {}).get("left_out") or [],
-            "never": [{"rule": h["rule"], "say": h["say"]} for h in whole.get("hazards") or []], "onward": onward(record, whole, known, found), "cost": record.get("cost"), "circuits": record.get("circuits") or []}
+            "never": [{"rule": h["rule"], "say": h["say"]} for h in whole.get("hazards") or []], "onward": onward(record, whole, known, found), "cost": record.get("cost"), "circuits": record.get("circuits") or [], "shape": record.get("shape")}
 
 
 def onward(record: dict[str, Any], whole: dict[str, Any], known: dict[str, Any], found: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -184,7 +185,7 @@ def create_repair_router() -> APIRouter:
     def every() -> dict[str, Any]:
         """The repairs so far, and who can look at pictures here."""
         rows = [{**{k: r.get(k) for k in ("id", "at", "changed_at", "want", "name", "words")}, "pictures": len(r["pictures"]), "first": r["pictures"][0]["n"] if r["pictures"] else None, "looked": bool(r.get("look")), "going": store.going(r["id"])} for r in store.every()]
-        return {"repairs": rows, "lookers": pl.lookers()}
+        return {"repairs": rows, "lookers": pl.lookers(), "shaper": photo_shape.maker()}
 
     @router.get("/form")
     def form() -> dict[str, Any]:
@@ -296,6 +297,49 @@ def create_repair_router() -> APIRouter:
         board = board_of(repair, name)
         known = next((c for c in photo_circuit.told(board.parent) if c.get("board") == name and not c.get("failed")), None)
         return board_page.answer(board, circuit=known, keep=store.folder(repair) / "made")
+
+    @router.post("/{repair}/shape", dependencies=here)
+    def make_shape(repair: str, asked: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        """Make a 3D shape of photograph ``picture``. It leaves this machine for that, so the person has to say so: ``may``."""
+        record = held(store.load, repair)
+        n = asked.get("picture")
+        if isinstance(n, bool) or n not in {p["n"] for p in record["pictures"]}:
+            raise HTTPException(status_code=422, detail="Say which photograph.")
+        if asked.get("may") is not True:
+            raise HTTPException(status_code=403, detail="The photograph leaves this machine for that. Say first that it may.")
+        if not photo_shape.maker()["ready"]:
+            raise HTTPException(status_code=409, detail=photo_shape.maker()["why"])
+
+        def work(doing: Callable[[str], None], stopped: Callable[[], bool]) -> None:
+            got = photo_shape.make(store.cut(repair, n, None, 1600), store.folder(repair) / "made", doing, stopped)
+            with store.change(repair) as r:
+                r["shape"] = {**got, "picture": n, "at": time.time(), "longest_mm": None}
+        held(store.begin, repair, work, "HS")
+        return shown(repair)
+
+    @router.get("/{repair}/shape")
+    def get_shape(repair: str) -> Response:
+        """The shape as a GLB, as long as the person measured the thing."""
+        record = held(store.load, repair)
+        at = store.folder(repair) / "made" / "shape.glb"
+        if not record.get("shape") or not at.is_file():
+            raise HTTPException(status_code=404, detail="No shape was made of it yet.")
+        return Response(photo_skin.sized(at.read_bytes(), record["shape"].get("longest_mm")), media_type="model/gltf-binary", headers={"Cache-Control": "private, no-store"})
+
+    @router.post("/{repair}/shape/size")
+    def shape_size(repair: str, asked: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        """``longest_mm``: how long the thing is, measured by the person."""
+        mm = asked.get("longest_mm")
+        if mm is not None and (isinstance(mm, bool) or not isinstance(mm, (int, float)) or not 1 <= mm <= 5000):
+            raise HTTPException(status_code=422, detail="Its length is a number of millimetres, from 1 to 5000.")
+
+        def put() -> None:
+            with store.change(repair) as r:
+                if not r.get("shape"):
+                    raise store.Refused("No shape was made of it yet.")
+                r["shape"]["longest_mm"] = mm
+        held(put)
+        return shown(repair)
 
     @router.post("/{repair}/look", dependencies=here)
     def look(repair: str, asked: dict[str, Any] = Body(...)) -> dict[str, Any]:

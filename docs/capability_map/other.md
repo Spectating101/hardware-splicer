@@ -42,6 +42,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `splice_facts` | 262 | 3 | product | TMRC | What a splice map says about the very device a person has, for the very thing they want of it. On 24 December 2026 HS's own map held that a Xiaomi 11 Lite 5G starts on a 2 to 14 kohm resistor and 3.6 ... |
 | `codex_astra_case` | 257 | 3 | research | - | Build model-visible Codex/Astra case input without leaking outer evaluator labels. |
 | `not_finished` | 240 | 4 | product | TMRC | What keeps a design from being called finished, though HS's own tests pass. HS's tests find what they look for. On 24 Dec 2026 a box passed them all while a second reader knew of three serious faults,... |
+| `photo_skin` | 239 | 1 | product | MRC | A shape that was made from one photograph, in two bodies: what the photograph shows, in its own colours, and what it does not show, in grey. A maker of shapes invents the far side of a thing. Drawn in... |
 | `codex_astra_context_profile` | 232 | 1 | research | - | Offline context-material profiling for durable Codex/Astra JSONL traces. The Codex usage report is authoritative for billed/reported tokens. This module only attributes serialized prompt material by b... |
 | `design_quality` | 213 | 12 | product | TMRC | (no description) |
 | `integrations.qwen_intake_normalize` | 209 | 1 | product | TMRC | Model-first intake normalization with explicit legacy/offline provenance. Natural-language archetype interpretation is semantic reasoning. On model-first paths a failed or unresolved model proposal mu... |
@@ -65,7 +66,9 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `engineering_execution_plan_update` | 106 | 0 | product | MRC | Apply one bounded execution manifest to a guided engineering plan. |
 | `build_time` | 105 | 1 | product | TMRC | How long a design has been worked on, what past ones took, and who works on it now. The start page said "about an hour" and the design took two (24 Dec 2026). A guess here comes only from designs this... |
 | `integration_stack` | 97 | 1 | product | TMRC | (no description) |
+| `photo_shape` | 97 | 1 | product | MRC | One photograph of a thing in, a 3D shape of it out: what the photograph shows in its own colours, the rest a guess in grey (``photo_skin``). The shape is made by TripoSG on a graphics card (``data/pho... |
 | `build_draft` | 89 | 1 | product | TMRC | What a design looks like while it is still being made, for the person following it. The designer works in a folder of its own that is gone when the run ends, so nothing of it could be seen before. Aft... |
+| `data.photo_shape.make` | 86 | 0 | product | MRC | Runs on a graphics card, not in HS: photo.jpg in, out/shape.glb and out/mask.png out. Every piece is MIT licensed and fixed to one version. BiRefNet cuts the thing out of its ground; TripoSG makes a c... |
 | `mcp_server` | 80 | 3 | product | MC | MCP server — expose Hardware-Splicer compile engine to any MCP client. Run: PYTHONPATH=src python -m hardware_splicer.mcp_server every tool PYTHONPATH=src python -m hardware_splicer.mcp_server --works... |
 | `file_digest` | 78 | 1 | product | TMRC | SHA-256 of a file, remembered while the file is unchanged. Digital study reads re-verify every artifact against its sealed hash. The check itself never changes: a file's bytes must hash to the sealed ... |
 | `integrations.wireviz` | 77 | 1 | product | TMRC | Optional offline WireViz CLI boundary; accepts only HS-generated documents. |

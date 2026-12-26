@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./repair.css";
 import { useBoards } from "./BoardStage.jsx";
+import { RepairShape } from "./RepairShape.jsx";
 import { HaveItLookedUp, mapAddress } from "./DeviceMap.jsx";
 import { getDeviceMap } from "./buildsApi.js";
 import { Icon } from "./icons.jsx";
@@ -396,7 +397,7 @@ function Onward({ thing, onBuild }) {
 
 export function RepairPage({ id, told, onGone, onNew, onBuild }) {
   const [repair, setRepair] = useState(null);
-  const [lookers, setLookers] = useState(null);
+  const [lookers, setLookers] = useState(null); const [shaper, setShaper] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [chosen, setChosen] = useState(null);
@@ -408,7 +409,7 @@ export function RepairPage({ id, told, onGone, onNew, onBuild }) {
   useEffect(() => {
     const ctrl = new AbortController();
     setRepair(null); setChosen(null); setSure(false); load(ctrl.signal);
-    listRepairs(ctrl.signal).then((got) => setLookers(got.lookers)).catch(() => setLookers((l) => l ?? [])); // the page works without an agent
+    listRepairs(ctrl.signal).then((got) => { setLookers(got.lookers); setShaper(got.shaper ?? null); }).catch(() => setLookers((l) => l ?? [])); // the page works without an agent
     return () => ctrl.abort();
   }, [load]);
   const going = Boolean(repair?.going);
@@ -436,16 +437,17 @@ export function RepairPage({ id, told, onGone, onNew, onBuild }) {
   const news = <>
     {told?.length > 0 && <p className="bd-error" role="alert">{told.join(" ")}</p>}
     {error && <p className="bd-error" role="alert">{error}</p>}
-    {going && <p className="rp-going" role="status"><i aria-hidden="true" />{agent?.label ?? "The agent"} {work?.does ?? "begins"}. It takes a few minutes; you can leave this page. <button type="button" className="bd-link" onClick={() => act(() => stopLooking(id))}>Stop</button></p>}
+    {going && <p className="rp-going" role="status"><i aria-hidden="true" />{work?.who ?? agent?.label ?? "The agent"} {work?.does ?? "begins"}. It takes {work?.who ? "about ten" : "a few"} minutes; you can leave this page. <button type="button" className="bd-link" onClick={() => act(() => stopLooking(id))}>Stop</button></p>}
     {!going && work?.failed && <p className="bd-error" role="alert">{work.failed}</p>}
     {doing === "add" && <p className="rp-wait" role="status"><i aria-hidden="true" />HS takes your photographs in.</p>}
     {!going && !look && !find && <section className="rp-end" data-testid="have-it-looked-at"><h2>Have it looked at</h2><p>HS then says what is in it, what feeds what, and answers what you want to know.</p>{let_(repair.pictures.length ? "Look at it" : "Read what I wrote", {}, true)}</section>}</>;
   const said = <Said repair={repair} busy={busy || going} onSay={(m, is) => act(() => sayOf(id, m, is))} onWhen={(w) => act(() => sayWhen(id, w))} onStrange={(x, on) => act(() => sayStrange(id, x, on))} />;
   const pictures = <Pictures repair={repair} busy={busy || going} onAdd={add} onDrop={(n) => act(() => dropPicture(id, n))} />;
   const again = look && !going && <div className="rp-again"><LetLook repair={repair} lookers={lookers} busy={busy} say={repair.pictures.length ? "Have it all looked at anew" : "Have it read anew"} act={act} /><p>The steps are then worked out anew.</p></div>;
+  const shape = repair.pictures.length > 0 && (repair.shape || shaper?.ready) && <RepairShape key={repair.shape?.at ?? "none"} repair={repair} shaper={shaper} busy={busy} act={act} />;
   const never = <ul>{repair.never.map((h, i) => <li key={i}><strong>{h.rule}</strong> {h.say}</li>)}</ul>;
   if (wide) {
-    const views = [boards.stage && ["board", "Board"], (repair.inside.length > 0 || look) && ["inside", "From the inside"], ["pictures", "Photographs", repair.pictures.length || null], repair.circuits?.length > 0 && ["circuits", "Circuits", repair.circuits.length]].filter(Boolean);
+    const views = [boards.stage && ["board", "Board"], (repair.inside.length > 0 || look) && ["inside", "From the inside"], ["pictures", "Photographs", repair.pictures.length || null], shape && ["shape", "3D shape"], repair.circuits?.length > 0 && ["circuits", "Circuits", repair.circuits.length]].filter(Boolean);
     const view = views.some(([k]) => k === at) ? at : views[0][0];
     const tables = [
       boards.table && ["circuit", "Circuit", null, boards.table],
@@ -461,7 +463,7 @@ export function RepairPage({ id, told, onGone, onNew, onBuild }) {
     return <><InTitle><h1>{known.name || "Your thing"}</h1></InTitle>
       <Bay className="rp" data-testid="repair" data-want={repair.want} sideName="What to do"
         work={<div className="rp-work"><Tabs label="Ways to see it" tabs={views} at={view} onPick={setAt} />
-          <div className="rp-view" data-view={view}>{view === "board" ? boards.stage : view === "inside" ? <Inside bare repair={repair} marks={marks} chosen={chosen} onPick={setChosen} /> : view === "circuits" ? <Circuits rows={repair.circuits} /> : pictures}</div></div>}
+          <div className="rp-view" data-view={view}>{view === "board" ? boards.stage : view === "shape" ? shape : view === "inside" ? <Inside bare repair={repair} marks={marks} chosen={chosen} onPick={setChosen} /> : view === "circuits" ? <Circuits rows={repair.circuits} /> : pictures}</div></div>}
         dock={tables.length > 0 && { tabs: tables.map(([k, name, n]) => [k, name, n]), at: open[0], onPick: setDock, body: <div className="rp-dock">{open[3]}</div> }}
         side={<><h2 className="ide-head">{repair.want === "repair" ? "What to do" : "What it is"}</h2><div className="bd-side-body rp-next">
           {boards.sheet}{part && <PartSheet repair={repair} part={part} onPick={setChosen} />}
@@ -493,6 +495,7 @@ export function RepairPage({ id, told, onGone, onNew, onBuild }) {
           {repair.circuits?.length > 0 && <Circuits rows={repair.circuits} />}
           <Closer repair={repair} busy={busy || going} onAdd={add} />
           {find && pictures}
+          {shape && <div className="rp-shaped">{shape}</div>}
           {again}
         </div>
       </div>

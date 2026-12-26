@@ -234,8 +234,9 @@ def _middle(tri: np.ndarray) -> tuple[np.ndarray, float]:
     return (lo + hi) / 2, float(np.linalg.norm(tri.reshape(-1, 3) - (lo + hi) / 2, axis=1).max())
 
 
-def angles(pieces: list[tuple[np.ndarray, np.ndarray]], mask: np.ndarray, picture: Any = None, tries: int = 24_000, want: int = SHOWN) -> list[dict[str, Any]]:
-    """From where the bodies have the outline ``mask``, the likeliest first: {turn, far, outline}. ``picture`` settles between outlines that agree alike."""
+def angles(pieces: list[tuple[np.ndarray, np.ndarray]], mask: np.ndarray, picture: Any = None, tries: int = 24_000, want: int = SHOWN, front: float | None = None) -> list[dict[str, Any]]:
+    """From where the bodies have the outline ``mask``, the likeliest first: {turn, far, outline}. ``picture`` settles between outlines that agree alike.
+    ``front``: the bodies are known to face the camera to within so many degrees, so no angle from further round is taken."""
     rng = np.random.default_rng(0)
     tri = np.concatenate([t for t, _ in pieces])
     c, r = _middle(tri)
@@ -243,6 +244,11 @@ def angles(pieces: list[tuple[np.ndarray, np.ndarray]], mask: np.ndarray, pictur
     small, large = _framed(mask, 48)[0], _framed(mask, 112)[0]
     q, far = rng.normal(size=(tries, 4)), 1 / rng.uniform(0.03, 0.40, tries)
     q /= np.linalg.norm(q, axis=1, keepdims=True)
+    least = 0.0 if front is None else float(np.cos(np.radians(front) / 2))
+    if front is not None:  # as evenly as before, over that much of a turn only
+        half = np.arccos(rng.uniform(least, 1, tries))
+        axis = q[:, 1:] / np.linalg.norm(q[:, 1:], axis=1, keepdims=True).clip(1e-9)
+        q = np.concatenate([np.cos(half)[:, None], np.sin(half)[:, None] * axis], 1)
     good = np.concatenate([_agree(_outlines(few, q[i:i + 400], far[i:i + 400], 48), small) for i in range(0, tries, 400)])
     top = np.argsort(-good)[:160]
     q, far = q[top], far[top]
@@ -251,7 +257,7 @@ def angles(pieces: list[tuple[np.ndarray, np.ndarray]], mask: np.ndarray, pictur
         q2, far2 = q + rng.normal(size=q.shape) * step, (far * np.exp(rng.normal(size=far.shape) * step * 2)).clip(1.8, 40)
         q2 /= np.linalg.norm(q2, axis=1, keepdims=True)
         new = _agree(_outlines(many, q2, far2, 112), large)
-        better = new > good
+        better = (new > good) & (np.abs(q2[:, 0]) >= least)
         q, far, good, step = np.where(better[:, None], q2, q), np.where(better, far2, far), np.where(better, new, good), step * 0.91
     kept: list[int] = []
     for i in np.argsort(-good):

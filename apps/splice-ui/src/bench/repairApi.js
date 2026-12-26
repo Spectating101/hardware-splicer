@@ -46,6 +46,11 @@ export const pictureUrl = (id, n, { at, side } = {}) => {
   return `${API_BASE}/v1/repairs/${encodeURIComponent(id)}/pictures/${n}${part}`;
 };
 
+/** Have a 3D shape made of one photograph: it leaves this machine for that, which the person has just been told and agreed to. */
+export const makeShape = (id, picture) => post(`${of(id)}/shape`, { picture, may: true });
+export const sizeShape = (id, longest_mm) => post(`${of(id)}/shape/size`, { longest_mm });
+export const shapeUrl = (id, shape) => `${API_BASE}/v1/repairs${of(id)}/shape?of=${Math.round(shape.at)}-${shape.longest_mm ?? 0}`;
+
 /** The boards among its files, each with its circuit: what ``useBoards`` shows. */
 export const boardsOf = (id) => {
   const to = (what, name) => `/boards${what}?name=${encodeURIComponent(name)}`;

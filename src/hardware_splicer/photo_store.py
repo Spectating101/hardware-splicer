@@ -155,6 +155,9 @@ def drop_picture(repair: str, n: int) -> None:
             raise FileNotFoundError(str(n))
         record["pictures"] = [p for p in record["pictures"] if p["n"] != n]
         (folder(repair) / "pictures" / f"{n}.jpg").unlink(missing_ok=True)
+        if (record.get("shape") or {}).get("picture") == n:  # the shape has the photograph on it
+            record["shape"] = None
+            (folder(repair) / "made" / "shape.glb").unlink(missing_ok=True)
 
 
 def picture(repair: str, n: int) -> Path:
@@ -232,8 +235,8 @@ def stop(repair: str) -> None:
         row[1]()
 
 
-def begin(repair: str, work: Callable[[Callable[[str], None], Callable[[], bool]], None]) -> None:
-    """Run ``work(doing, stopped)`` beside the page. What it is at, and why it ended, stands in the record under "work"."""
+def begin(repair: str, work: Callable[[Callable[[str], None], Callable[[], bool]], None], who: str | None = None) -> None:
+    """Run ``work(doing, stopped)`` beside the page. ``who`` does it, where that is not the agent. What it is at, and why it ended, stands in the record under "work"."""
     key, over = f"{root()}/{repair}", threading.Event()
     with _GUARD:
         if key in _GOING:
@@ -242,7 +245,7 @@ def begin(repair: str, work: Callable[[Callable[[str], None], Callable[[], bool]
 
     def doing(what: str) -> None:
         with contextlib.suppress(FileNotFoundError), change(repair) as record:
-            record["work"] = {"since": (record.get("work") or {}).get("since") or time.time(), "does": what, "failed": None}
+            record["work"] = {"since": (record.get("work") or {}).get("since") or time.time(), "does": what, "failed": None, "who": who}
 
     def run() -> None:
         failed = None
@@ -264,5 +267,5 @@ def begin(repair: str, work: Callable[[Callable[[str], None], Callable[[], bool]
                 _GOING.pop(key, None)
 
     with change(repair) as record:
-        record["work"] = {"since": time.time(), "does": "begins", "failed": None}
+        record["work"] = {"since": time.time(), "does": "begins", "failed": None, "who": who}
     threading.Thread(target=run, daemon=True, name="hs-repair").start()
