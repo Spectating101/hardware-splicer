@@ -1,0 +1,3796 @@
+{
+ "schema": "hardware_splicer.circuit_words_benchmark.v1",
+ "date": "2026-12-26",
+ "what": "How many parts of circuits by other people circuit_explain tells, and how many of its sentences are right, before (85dcf7e8) and after new rules.",
+ "judge": "Judge and author of the new rules are one and the same: no second reader has checked the verdicts. Wrong: the netlist or the data sheet contradicts it. Weak: true, but misleading or empty about what the part is for. Doubtful ones count against the new rules.",
+ "verdict": "By the bar set beforehand (no more wrong sentences than the old rules on circuits not looked at) the new rules FAILED both times: 3 against 1, then 6 against 3. Samples of 100 are too small to tell such figures apart for certain.",
+ "told": {
+  "two thirds the rules were worked on (92 circuits)": {
+   "before": "3855 of 4895 (78.8%)",
+   "after": "4229 of 4891 (86.5%)"
+  },
+  "third set aside (55)": {
+   "before": "2457 of 3321 (74.0%)",
+   "after": "2658 of 3321 (80.0%)",
+   "note": "eaec534b, before anything was mended against this third: 2653 (79.9%)"
+  },
+  "never opened (54, KiCad 10)": {
+   "before": "2143 of 2526 (84.8%)",
+   "after": "2300 of 2526 (91.1%)"
+  }
+ },
+ "note_on_the_netlists": "30 of the 147 circuits read with KiCad 9 are sheets read without the sheet above them; KiCad then leaves out every wire without a name. Of the parts in complete circuits of the first two thirds 84.0% were told before and 92.6% after.",
+ "samples": [
+  {
+   "on": "third set aside, first look",
+   "seed": 20261226,
+   "new_rules": "eaec534b",
+   "new": {
+    "sentences": 100,
+    "right": 90,
+    "weak": 7,
+    "wrong": 3
+   },
+   "old": {
+    "sentences": 100,
+    "right": 94,
+    "weak": 5,
+    "wrong": 1
+   },
+   "new_sentences": [
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "ML1",
+     "says": "Switches T12 and also gives +BATT",
+     "verdict": "weak",
+     "why": "Could not be confirmed"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "R56",
+     "says": "Limits the current through CANRXLED1",
+     "verdict": "right"
+    },
+    {
+     "circuit": "wvianna_mcp-kicad-vscode",
+     "ref": "R5",
+     "says": "Limits the current through LED4",
+     "verdict": "right"
+    },
+    {
+     "circuit": "HelloItzAlex_KiCAD-Designs",
+     "ref": "C1",
+     "says": "Stores PWR for moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "C102",
+     "says": "Takes short spikes off +1V35",
+     "verdict": "right"
+    },
+    {
+     "circuit": "windnerd-labs_Windnerd-Core",
+     "ref": "U2",
+     "says": "Runs the program: reads J2, works D4 and D3 and speaks with U3",
+     "verdict": "weak",
+     "why": "J2 is only partly read: one of the wires is a transmit line"
+    },
+    {
+     "circuit": "smvumbaco_Sensify-FA24",
+     "ref": "R4",
+     "says": "In line between U1 (BATTS) and BAT1+",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "C39",
+     "says": "Sets how steadily IC4 regulates (pin COMP)",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "R38",
+     "says": "Keeps the wire to PM2 low until something pulls it high",
+     "verdict": "weak",
+     "why": "Bottom resistor of a trimmer"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "R11",
+     "says": "Asks the supply at J2 (USB_C_Receptacle_USB2.0) for 5 V",
+     "verdict": "right"
+    },
+    {
+     "circuit": "greatscottgadgets_urti-mainboard",
+     "ref": "R82",
+     "says": "Sets the currents U18 works with inside (pin REXT)",
+     "verdict": "right"
+    },
+    {
+     "circuit": "transistorfet_retroverse",
+     "ref": "C43",
+     "says": "Takes short spikes off +5V",
+     "verdict": "right"
+    },
+    {
+     "circuit": "asterics_FABI",
+     "ref": "C1",
+     "says": "Passes changes between VBUS and U1, but no steady voltage",
+     "verdict": "weak",
+     "why": "The other wire is ground by another name: it is a decoupling capacitor"
+    },
+    {
+     "circuit": "transistorfet_retroverse",
+     "ref": "C36",
+     "says": "Takes short spikes off +5V",
+     "verdict": "right"
+    },
+    {
+     "circuit": "PTALTS-LK_RKD-OLD",
+     "ref": "C13",
+     "says": "Takes short spikes off +3V3",
+     "verdict": "right"
+    },
+    {
+     "circuit": "storycraft_diy-sdvx-con",
+     "ref": "J4",
+     "says": "A connector with 7 pins in use",
+     "verdict": "right"
+    },
+    {
+     "circuit": "GuitarML_GuitarPedalSTM32",
+     "ref": "C5",
+     "says": "Takes short spikes off +5V",
+     "verdict": "right"
+    },
+    {
+     "circuit": "TheOpenCalc_OpenCalc",
+     "ref": "SW17",
+     "says": "Joins C3 and L8 while pressed",
+     "verdict": "right"
+    },
+    {
+     "circuit": "wvianna_mcp-kicad-vscode",
+     "ref": "C14",
+     "says": "Stores VBAT for moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "wayri_SPIKE",
+     "ref": "R52",
+     "says": "Keeps GPIO35 low until something pulls it high",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "R57",
+     "says": "In line between DDR_A4 and DDR_A4_T",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "R36",
+     "says": "In line between JP3 and R34, and JP3 and R38",
+     "verdict": "weak",
+     "why": "Lies across a solder jumper"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "C35",
+     "says": "Stores LDO5.5V_IN for moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "R11",
+     "says": "Keeps ETH_PHY_RXD1 high (+1V8) until something pulls it low",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "R105",
+     "says": "Limits the current from U21 (Q8) into the base of T16",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "D2",
+     "says": "Leads voltage peaks on VBUS, Data- and Data+ to ground",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Vaaarad07_PCB_Designs",
+     "ref": "C52",
+     "says": "Takes short spikes off +3V3",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "C8",
+     "says": "Stores VIN for moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "R151",
+     "says": "In line between Q28 and J7 (.)",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "C22",
+     "says": "Takes short spikes off 25MHz_1V8",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "C130",
+     "says": "Takes short spikes off +VCCO_13",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "C26",
+     "says": "Stores VIN for moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "C125",
+     "says": "Takes short spikes off +0V675_REF",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "C13",
+     "says": "Smooths STM32_NRST: short spikes do not get through",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "C29",
+     "says": "Takes short spikes off STBY",
+     "verdict": "right"
+    },
+    {
+     "circuit": "tops4u_Ram-Tester",
+     "ref": "J1",
+     "says": "A connector with 17 pins in use",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "U1",
+     "says": "Runs the program: reads BOOTJUMPER1 and J9 (ST1W008S4TR2000), works Q1, CANRXLED1, CANTXLED1 and TXLED1 and speaks with IC5, U6 and U7",
+     "verdict": "wrong",
+     "why": "CANRXLED1 is worked by the CAN transceiver, not by U1"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "SW23",
+     "says": "Joins KBD_3 and KBD_4 while pressed",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "D30",
+     "says": "Keeps J4 (.), Q18 and 2 more from going below ground",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "C27",
+     "says": "Takes short spikes off +3V3",
+     "verdict": "right"
+    },
+    {
+     "circuit": "tinyboxxx_TiBoard",
+     "ref": "U2",
+     "says": "Makes nRF_VDD (3.3 V) out of the supply behind D31",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "SW15",
+     "says": "Joins KBD_5 and KBD_4 while pressed",
+     "verdict": "right"
+    },
+    {
+     "circuit": "TheOpenCalc_OpenCalc",
+     "ref": "SW24",
+     "says": "Joins C3 and L1 while pressed",
+     "verdict": "right"
+    },
+    {
+     "circuit": "TheOpenCalc_OpenCalc",
+     "ref": "SW26",
+     "says": "Joins C4 and L7 while pressed",
+     "verdict": "right"
+    },
+    {
+     "circuit": "ErichStyger_mcuoneclipse",
+     "ref": "J8",
+     "says": "A connector. Pins: 1 to R8, 2 ground",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "C43",
+     "says": "Takes short spikes off VCCPLL",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "SW_ENC2",
+     "says": "Joins ENC2 to ground while closed; U15 reads it on 1A2",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "CN2",
+     "says": "A connector with 39 pins in use, to H2, H13, H1 and 24 more",
+     "verdict": "right"
+    },
+    {
+     "circuit": "solderparty_rp2040_stamp_hw",
+     "ref": "D1",
+     "says": "Lets current flow from +5V to VIN, never back",
+     "verdict": "right"
+    },
+    {
+     "circuit": "scrapcomputing_MCEBlaster",
+     "ref": "U2",
+     "says": "Runs the program: reads PXL_CLK1 and AUTO_ADJUST1",
+     "verdict": "right"
+    },
+    {
+     "circuit": "akita11_TinyDMM",
+     "ref": "J8",
+     "says": "A connector. Pins: 1 +3V3, 2 G22, 3 G19, 4 BZ, 5 G33",
+     "verdict": "right"
+    },
+    {
+     "circuit": "GuitarML_GuitarPedalSTM32",
+     "ref": "C28",
+     "says": "Passes changes between AUDIO_OUT_BUFFER_LEFT, and R2 and R7, but no steady voltage",
+     "verdict": "right"
+    },
+    {
+     "circuit": "tinyboxxx_TiBoard",
+     "ref": "J4",
+     "says": "A connector. Pins: 1 ground, 2 DATA+, 3 DATA-, 4 VBUS (5 V)",
+     "verdict": "right"
+    },
+    {
+     "circuit": "vd-rd_sbc_allwinner_v3s",
+     "ref": "C141",
+     "says": "Helps the crystal Y101 keep its beat",
+     "verdict": "right"
+    },
+    {
+     "circuit": "tops4u_Ram-Tester",
+     "ref": "R7",
+     "says": "Keeps Q1 on until something pulls its base low",
+     "verdict": "wrong",
+     "why": "470k over 22k to ground: a divider, which does not keep Q1 on"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "R77",
+     "says": "Keeps I_LIMIT high (STBY) until something pulls it low",
+     "verdict": "right"
+    },
+    {
+     "circuit": "tops4u_Ram-Tester",
+     "ref": "C8",
+     "says": "Takes short spikes off -5V",
+     "verdict": "right"
+    },
+    {
+     "circuit": "khill25_Dreamdrive",
+     "ref": "R3",
+     "says": "Asks the supply at J1 (USB_C_Receptacle_USB2.0) for 5 V",
+     "verdict": "right"
+    },
+    {
+     "circuit": "funkeleinhorn_sc14cvmdect-devboard",
+     "ref": "C4",
+     "says": "Passes changes between R4, and R3 and R6, but no steady voltage",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Vaaarad07_PCB_Designs",
+     "ref": "C43",
+     "says": "Keeps U12 steady at its pin DVDD",
+     "verdict": "right"
+    },
+    {
+     "circuit": "YuTaoV5_YuEEG",
+     "ref": "C143",
+     "says": "Belongs to U1, between its pins IN4N and IN4P",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "CN2B1",
+     "says": "A connector with 7 pins in use, to SWR1",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Vaaarad07_PCB_Designs",
+     "ref": "C37",
+     "says": "Takes short spikes off +3V3",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pablov55_Beginner-s-Guide-to-KiCad",
+     "ref": "Q1",
+     "says": "Switches J3 (Output) on",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "R100",
+     "says": "Keeps ZYNQ_PS_POR high (+3V3) until something pulls it low",
+     "verdict": "right"
+    },
+    {
+     "circuit": "yumagulovrn_dao-choc-ble",
+     "ref": "D24",
+     "says": "Lights up when U4 sets STAT low",
+     "verdict": "right"
+    },
+    {
+     "circuit": "sedlons_lr-hudiy-rpi-hat",
+     "ref": "R20",
+     "says": "In line between ARD_AUX, and D10, R21 and R24",
+     "verdict": "right"
+    },
+    {
+     "circuit": "GuitarML_GuitarPedalSTM32",
+     "ref": "C46",
+     "says": "Stores +9V for moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "tinyboxxx_TiBoard",
+     "ref": "TP4",
+     "says": "A place to measure nRF_VDD",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "R13",
+     "says": "Holds QSPI_CLK low",
+     "verdict": "wrong",
+     "why": "The clock of a flash chip: its controller works it through R95"
+    },
+    {
+     "circuit": "joelspadin_NumBLE",
+     "ref": "U3",
+     "says": "Single cell, Li-Ion/Li-Po charge management controller: lights D13",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "U4",
+     "says": "8-bit Buffer/Line Driver 3-state: switches Q10",
+     "verdict": "right"
+    },
+    {
+     "circuit": "I-CAN-hack_flexray-harness",
+     "ref": "D6",
+     "says": "Keeps RELAY from going below ground",
+     "verdict": "right"
+    },
+    {
+     "circuit": "transistorfet_retroverse",
+     "ref": "R26",
+     "says": "Keeps TD- high (the supply behind L2) until something pulls it low",
+     "verdict": "weak",
+     "why": "50 ohm termination of a fast line"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "JP1",
+     "says": "Joins Vref and C17, R10 and R9 once it is closed by hand",
+     "verdict": "right"
+    },
+    {
+     "circuit": "I-CAN-hack_flexray-harness",
+     "ref": "D3",
+     "says": "Leads voltage peaks on CANL and CANH to ground",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "R32",
+     "says": "Keeps SD_DET high (+3V3) until something pulls it low",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Jopolle_INZYNIERKA",
+     "ref": "J26",
+     "says": "A connector. Pins: 1 ground, 3 ground",
+     "verdict": "right"
+    },
+    {
+     "circuit": "akseliahonpera_embedded_systems_course_26",
+     "ref": "C9",
+     "says": "Takes the fastest changes off the wire to U10 and U2",
+     "verdict": "right"
+    },
+    {
+     "circuit": "transistorfet_retroverse",
+     "ref": "R11",
+     "says": "In line between U2 (PG12) and RMII_TXD1",
+     "verdict": "right"
+    },
+    {
+     "circuit": "TheOpenCalc_OpenCalc",
+     "ref": "SW54",
+     "says": "Joins C7 and L3 while pressed",
+     "verdict": "right"
+    },
+    {
+     "circuit": "windnerd-labs_Windnerd-Core",
+     "ref": "J1",
+     "says": "A connector. Pins: 1 to R1, 2 ground, 3 to D2",
+     "verdict": "right"
+    },
+    {
+     "circuit": "basicallysource_sorter-v2",
+     "ref": "J12",
+     "says": "A connector. Pins: 1 AO_1, 2 AO_2",
+     "verdict": "right"
+    },
+    {
+     "circuit": "TheOpenCalc_OpenCalc",
+     "ref": "SW23",
+     "says": "Joins C3 and L2 while pressed",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "R67",
+     "says": "Keeps U6 (OE) low until something pulls it high",
+     "verdict": "right"
+    },
+    {
+     "circuit": "mulcmu_esphome-usb-grow-lights",
+     "ref": "TP2",
+     "says": "A place to measure ground",
+     "verdict": "right"
+    },
+    {
+     "circuit": "transistorfet_retroverse",
+     "ref": "R13",
+     "says": "In line between U3 and CLK_25M",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "C28",
+     "says": "Takes short spikes off STBY",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Vaaarad07_PCB_Designs",
+     "ref": "X5",
+     "says": "A connector. Pins: R1 pwm_r, R2 ground, T pwm_l",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "R187",
+     "says": "In line between T20 and OP5 (pin 4)",
+     "verdict": "right"
+    },
+    {
+     "circuit": "vd-rd_sbc_allwinner_v3s",
+     "ref": "C127",
+     "says": "Keeps U102 steady at its pin VDD-SYS",
+     "verdict": "right"
+    },
+    {
+     "circuit": "TheOpenCalc_OpenCalc",
+     "ref": "SW16",
+     "says": "Joins C2 and L1 while pressed",
+     "verdict": "right"
+    },
+    {
+     "circuit": "HelloItzAlex_KiCAD-Designs",
+     "ref": "J4",
+     "says": "A connector with 7 pins in use",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "CN_LCD3",
+     "says": "A connector with 10 pins in use",
+     "verdict": "right"
+    },
+    {
+     "circuit": "PTALTS-LK_RKD-OLD",
+     "ref": "C14",
+     "says": "Takes short spikes off +3V3",
+     "verdict": "right"
+    },
+    {
+     "circuit": "wvianna_mcp-kicad-vscode",
+     "ref": "J1",
+     "says": "A connector. Pins: 1 OUT1, 2 ground, 3 IO17, 4 IO18, 5 +3V3, 6 OUT2",
+     "verdict": "right"
+    },
+    {
+     "circuit": "transistorfet_retroverse",
+     "ref": "JP5",
+     "says": "Set by hand: joins J10 (SPI1) to +5V or to +3.3V",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "C49",
+     "says": "Stores +1V8 for moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "RobertGawron_IonizationChamber",
+     "ref": "C5",
+     "says": "Keeps U2 from amplifying the fastest changes",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "R209",
+     "says": "Keeps the wire to CN3_L1 (Headset) and C56 high (VDD) until something pulls it low",
+     "verdict": "weak",
+     "why": "Feeds a microphone"
+    }
+   ],
+   "old_sentences": [
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "R155",
+     "says": "Stands in line between the wire at J7 Pin_9 and the wire at Q29 B",
+     "verdict": "right"
+    },
+    {
+     "circuit": "joelspadin_NumBLE",
+     "ref": "R7",
+     "says": "Holds the current through D14 down to what it stands",
+     "verdict": "right"
+    },
+    {
+     "circuit": "PTALTS-LK_RKD-OLD",
+     "ref": "SW5",
+     "says": "Joins RUN to ground while it is pressed; U2 reads it on RUN",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Nekraus_PARKSIDE_PMRA",
+     "ref": "R2",
+     "says": "Stands in line between the wire at R2 pin 1 and Buzzer_PE15",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "R37",
+     "says": "With R38 sets how much U10 gives out",
+     "verdict": "right"
+    },
+    {
+     "circuit": "GuitarML_GuitarPedalSTM32",
+     "ref": "D1",
+     "says": "Lets current pass only from POWER_JACK_PWR to the wire at D1 K",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "C6",
+     "says": "Takes short spikes off the wire at C6 pin 1 (3.3 V), close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "SW_ENC3",
+     "says": "Joins ENC3 to ground while it is closed; U15 reads it on 1A3",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "R54",
+     "says": "Stands in line between ADS_CLK and the wire at U1 GPIO35",
+     "verdict": "right"
+    },
+    {
+     "circuit": "swetland_appleii-vga",
+     "ref": "U5",
+     "says": "Besides its own work it gives 3V3",
+     "verdict": "weak",
+     "why": "Names a side matter of a controller"
+    },
+    {
+     "circuit": "asterics_FABI",
+     "ref": "C17",
+     "says": "Takes short spikes off +3.3VADC, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "funkeleinhorn_sc14cvmdect-devboard",
+     "ref": "C12",
+     "says": "Lets only changes pass between Left and the wire at J1 Pin_8",
+     "verdict": "right"
+    },
+    {
+     "circuit": "GuitarML_GuitarPedalSTM32",
+     "ref": "R15",
+     "says": "Holds the current through D3 and LED1 down to what they stand",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Vaaarad07_PCB_Designs",
+     "ref": "C38",
+     "says": "A store on +3V3: covers the moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "TheOpenCalc_OpenCalc",
+     "ref": "SW18",
+     "says": "Joins C3 and L7 while it is pressed",
+     "verdict": "right"
+    },
+    {
+     "circuit": "PTALTS-LK_RKD-OLD",
+     "ref": "C10",
+     "says": "Takes short spikes off +3V3, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "transistorfet_retroverse",
+     "ref": "R3",
+     "says": "Holds UB2, which U2 reads on PD10, at +3.3V while nothing pulls it low",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "USBLED1",
+     "says": "A light that is on while VBUS (5 V) is there",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "C56",
+     "says": "Takes short spikes off +3V3, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "transistorfet_retroverse",
+     "ref": "C4",
+     "says": "Takes short spikes off the wire at U2D VDDA (3.3 V), close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "R195",
+     "says": "Between ML2 (I_LIMIT) and the base of T24: lets only the little current through that it needs",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "R12",
+     "says": "Tells the supply at J2 (USB_C_Receptacle_USB2.0) that something is plugged in and wants 5 V",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "C138",
+     "says": "Takes short spikes off +1V8, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "tops4u_Ram-Tester",
+     "ref": "R12",
+     "says": "Pulls the gate of Q2 up to -5V: it stays off until something pulls it down",
+     "verdict": "wrong",
+     "why": "Pulls the gate of a P-channel transistor below ground: that switches it on, not off"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "R39",
+     "says": "Stands in line between the wire at CN1_L Pin_24 and PHOTO_RET_TRAY_PWR",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "R80",
+     "says": "With R81 takes +1V8 to SENSE_1V8, where it can be measured",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "R62",
+     "says": "Stands in line between DDR_A9 and DDR_A9_T",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "R84",
+     "says": "With R85 takes +1V35 to SENSE_1V35, where it can be measured",
+     "verdict": "weak",
+     "why": "Halves the voltage, which is not said"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "R57",
+     "says": "Stands in line between DDR_A4 and DDR_A4_T",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "R61",
+     "says": "Stands in line between DDR_A8 and DDR_A8_T",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "CN8",
+     "says": "Where something is plugged in. Pins: 1 the wire at CN8 Pin_1, 2 the wire at CN8 Pin_2, 3 ground, 4 the wire at CN8 Pin_2, 5 the wire at CN1_L1 Pin_22, 6 STBY",
+     "verdict": "right"
+    },
+    {
+     "circuit": "wayri_SPIKE",
+     "ref": "D81",
+     "says": "Leads voltage peaks on USBE_DP and USBE_DM to ground before they reach the other parts",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "C16",
+     "says": "Smooths SAFE_SW2 together with AR1: a short bounce or spike does not get through",
+     "verdict": "right"
+    },
+    {
+     "circuit": "sedlons_lr-hudiy-rpi-hat",
+     "ref": "Q4",
+     "says": "Joins the wire at Q4 D to ground, when A1 makes D9 high",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "R127",
+     "says": "Stands in line between the wire at Q17 B and the wire at Q21 C",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "C48",
+     "says": "A store on +3V3: covers the moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Nekraus_PARKSIDE_PMRA",
+     "ref": "C129",
+     "says": "Lets only changes pass between the wire at C121 pin 2 and B-",
+     "verdict": "right"
+    },
+    {
+     "circuit": "sedlons_lr-hudiy-rpi-hat",
+     "ref": "J5",
+     "says": "Where something is plugged in. Pins: 1 ground, 2 5V_EXTERNAL, 3 12V_PWR_OUT, 4 12V_PERMANENT, 5 ground",
+     "verdict": "right"
+    },
+    {
+     "circuit": "TheOpenCalc_OpenCalc",
+     "ref": "SW25",
+     "says": "Joins C4 and L8 while it is pressed",
+     "verdict": "right"
+    },
+    {
+     "circuit": "TheOpenCalc_OpenCalc",
+     "ref": "SW27",
+     "says": "Joins C4 and L6 while it is pressed",
+     "verdict": "right"
+    },
+    {
+     "circuit": "ErichStyger_mcuoneclipse",
+     "ref": "J8",
+     "says": "Where something is plugged in. Pins: 1 the wire at J8 Pin_1, 2 ground",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "TP11",
+     "says": "A place for a probe, on QSPI_CLK",
+     "verdict": "right"
+    },
+    {
+     "circuit": "sedlons_lr-hudiy-rpi-hat",
+     "ref": "R2",
+     "says": "Stands in line between AMPF_SHUTDOWN and the wire at J4 Pin_2",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "Q12",
+     "says": "Joins the wire at Q12 C to ground, when U22 makes pin 11 high",
+     "verdict": "right"
+    },
+    {
+     "circuit": "EIectron_RadioNoob",
+     "ref": "R8",
+     "says": "Holds ICE_DAT, which U12 reads on PF.0, at VDD while nothing pulls it low",
+     "verdict": "right"
+    },
+    {
+     "circuit": "solderparty_rp2040_stamp_hw",
+     "ref": "Y1",
+     "says": "Gives U1 its beat, XYDBPCNANF-12MHZ",
+     "verdict": "right"
+    },
+    {
+     "circuit": "asterics_FABI",
+     "ref": "C1",
+     "says": "Lets only changes pass between VBUS and the wire at U1 GND",
+     "verdict": "weak",
+     "why": "The other wire is ground by another name"
+    },
+    {
+     "circuit": "RobertGawron_IonizationChamber",
+     "ref": "J1",
+     "says": "Where something is plugged in. Pins: 1 ground",
+     "verdict": "right"
+    },
+    {
+     "circuit": "I-CAN-hack_flexray-harness",
+     "ref": "R13",
+     "says": "With R12 sets how much U9 gives out",
+     "verdict": "right"
+    },
+    {
+     "circuit": "wayri_SPIKE",
+     "ref": "R54",
+     "says": "Holds GPIO37 at ground while nothing pulls it high",
+     "verdict": "right"
+    },
+    {
+     "circuit": "scrapcomputing_MCEBlaster",
+     "ref": "R2",
+     "says": "Stands in line between BOUT and the wire at U2 GP14",
+     "verdict": "right"
+    },
+    {
+     "circuit": "wayri_SPIKE",
+     "ref": "C83",
+     "says": "Takes short spikes off +5VUSB, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "CN2B",
+     "says": "Where something is plugged in: 7 pins",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "C75",
+     "says": "A store on +VCCO_34: covers the moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "C13",
+     "says": "Smooths STM32_NRST together with R3: a short bounce or spike does not get through",
+     "verdict": "right"
+    },
+    {
+     "circuit": "YuTaoV5_YuEEG",
+     "ref": "R115",
+     "says": "A bridge: joins REF_RAW and E1N",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "Q18",
+     "says": "Switches J4 (.) on: it joins the wire at D29 A to ground",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "C124",
+     "says": "Takes short spikes off +0V675_REF, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "R30",
+     "says": "Holds 1V8_EN, which U4 reads on EN, at ground while nothing pulls it high",
+     "verdict": "right"
+    },
+    {
+     "circuit": "transistorfet_retroverse",
+     "ref": "C39",
+     "says": "Takes short spikes off +5V, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Nekraus_PARKSIDE_PMRA",
+     "ref": "CN1",
+     "says": "Where something is plugged in: 31 pins",
+     "verdict": "right"
+    },
+    {
+     "circuit": "yumagulovrn_dao-choc-ble",
+     "ref": "R8",
+     "says": "With R5 divides VBAT down on VSENSE",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Vaaarad07_PCB_Designs",
+     "ref": "C32",
+     "says": "Takes short spikes off VBUS (5 V), close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Nekraus_PARKSIDE_PMRA",
+     "ref": "C121",
+     "says": "Lets only changes pass between B+ and the wire at C121 pin 2",
+     "verdict": "right"
+    },
+    {
+     "circuit": "transistorfet_retroverse",
+     "ref": "C41",
+     "says": "Takes short spikes off +3.3V, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "C58",
+     "says": "Works with U29, between its pins MIC_IN",
+     "verdict": "right"
+    },
+    {
+     "circuit": "solderparty_rp2040_stamp_hw",
+     "ref": "C16",
+     "says": "A store on VBAT: covers the moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Nekraus_PARKSIDE_PMRA",
+     "ref": "TVS2",
+     "says": "Leads voltage peaks on C+ to ground before they reach the other parts",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "R28",
+     "says": "With R65 sets how much IC3 gives out",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Nekraus_PARKSIDE_PMRA",
+     "ref": "R94",
+     "says": "Stands in line between the wire at R270 pin 2 and the wire at D1 K",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "TXLED1",
+     "says": "A light that U1 works by U0TXD/PROG/GPIO43: on when that is low",
+     "verdict": "right"
+    },
+    {
+     "circuit": "akseliahonpera_embedded_systems_course_26",
+     "ref": "L4",
+     "says": "The store of the switching converter U8: turns its fast switching into a steady +3.3V",
+     "verdict": "right"
+    },
+    {
+     "circuit": "rendick_winzig",
+     "ref": "SW1",
+     "says": "Joins the wire at J1 GND and the wire at A2 GPIO15 while it is pressed",
+     "verdict": "weak",
+     "why": "The other wire is ground by another name"
+    },
+    {
+     "circuit": "TheOpenCalc_OpenCalc",
+     "ref": "SW55",
+     "says": "Joins C7 and L2 while it is pressed",
+     "verdict": "right"
+    },
+    {
+     "circuit": "smvumbaco_Sensify-FA24",
+     "ref": "J1",
+     "says": "Where something is plugged in. Pins: 1 BAT1+, 2 BAT1-/BAT2+, 3 BAT2-",
+     "verdict": "right"
+    },
+    {
+     "circuit": "TheOpenCalc_OpenCalc",
+     "ref": "SW24",
+     "says": "Joins C3 and L1 while it is pressed",
+     "verdict": "right"
+    },
+    {
+     "circuit": "rukai_dpedal",
+     "ref": "SW4",
+     "says": "Joins dpad_left to ground while it is pressed; A1 reads it on GPIO17",
+     "verdict": "right"
+    },
+    {
+     "circuit": "wvianna_mcp-kicad-vscode",
+     "ref": "R18",
+     "says": "Holds IO21, which U1 reads on IO21, at ground while nothing pulls it high",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "CN7",
+     "says": "Where the power comes in. Pins: 1 ground, 2 the wire at CN7 Pin_2",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "C58",
+     "says": "A store on +1V0: covers the moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "R75",
+     "says": "Holds PC5 at STBY while nothing pulls it low",
+     "verdict": "right"
+    },
+    {
+     "circuit": "TheOpenCalc_OpenCalc",
+     "ref": "SW17",
+     "says": "Joins C3 and L8 while it is pressed",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Nekraus_PARKSIDE_PMRA",
+     "ref": "R24",
+     "says": "Lies across F1, between B+ and B+",
+     "verdict": "weak",
+     "why": "A fuse in place of a resistor, between two wires of one name"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "R121",
+     "says": "Pulls the base of Q16 to ground",
+     "verdict": "right"
+    },
+    {
+     "circuit": "funkeleinhorn_sc14cvmdect-devboard",
+     "ref": "C4",
+     "says": "Lets only changes pass between the wire at C4 pin 1 and the wire at C4 pin 2",
+     "verdict": "right"
+    },
+    {
+     "circuit": "PTALTS-LK_RKD-OLD",
+     "ref": "C9",
+     "says": "Takes short spikes off +3V3, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "TP2",
+     "says": "A place for a probe, on ZYNQ_PL_INITB",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "C1",
+     "says": "A store on +3V3: covers the moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "R99",
+     "says": "Pulls the base of T14 to ground",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "C101",
+     "says": "Takes short spikes off +1V35, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "khill25_Dreamdrive",
+     "ref": "R3",
+     "says": "Tells the supply at J1 (USB_C_Receptacle_USB2.0) that something is plugged in and wants 5 V",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "C4",
+     "says": "Takes short spikes off +3V3, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "TheOpenCalc_OpenCalc",
+     "ref": "SW62",
+     "says": "Joins C8 and L3 while it is pressed",
+     "verdict": "right"
+    },
+    {
+     "circuit": "solderparty_rp2040_stamp_hw",
+     "ref": "R5",
+     "says": "Holds QSPI_CS, which U1 reads on QSPI_CS, at +3V3 while nothing pulls it low",
+     "verdict": "right"
+    },
+    {
+     "circuit": "I-CAN-hack_flexray-harness",
+     "ref": "C2",
+     "says": "Lifts the drive of the upper switch inside U9 above its supply",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "R67",
+     "says": "Holds the wire at D24 K, which U6 reads on OE, at ground while nothing pulls it high",
+     "verdict": "right"
+    },
+    {
+     "circuit": "solderparty_rp2040_stamp_hw",
+     "ref": "C15",
+     "says": "Belongs to the crystal Y1: with it the crystal starts and keeps its beat",
+     "verdict": "right"
+    },
+    {
+     "circuit": "vd-rd_sbc_allwinner_v3s",
+     "ref": "C122",
+     "says": "Takes short spikes off +3V3_RTC, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "wvianna_mcp-kicad-vscode",
+     "ref": "C8",
+     "says": "Smooths the wire at C8 pin 2 together with R27: a short bounce or spike does not get through",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "R28",
+     "says": "Holds 1V0_PG, which U8 reads on PG, at +3V3_SC while nothing pulls it low",
+     "verdict": "right"
+    }
+   ]
+  },
+  {
+   "on": "the same third, second look at other parts, after mending: no longer unseen",
+   "seed": 20261227,
+   "new_rules": "d2e95b55",
+   "new": {
+    "sentences": 109,
+    "right": 98,
+    "weak": 7,
+    "wrong": 4
+   },
+   "old": {
+    "sentences": 100,
+    "right": 89,
+    "weak": 8,
+    "wrong": 3
+   },
+   "new_sentences": [
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "C30",
+     "says": "Takes short spikes off STBY",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "C2",
+     "says": "Smooths CHIP_PU: short spikes do not get through",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pa3gsb_Radioberry-2.x",
+     "ref": "C205",
+     "says": "Smooths dot: short spikes do not get through",
+     "verdict": "right"
+    },
+    {
+     "circuit": "khill25_Dreamdrive",
+     "ref": "JP4",
+     "says": "Joins PMOD_4_SCLK and N64_NMI once it is closed by hand",
+     "verdict": "right"
+    },
+    {
+     "circuit": "sedlons_lr-hudiy-rpi-hat",
+     "ref": "A1",
+     "says": "Switches Q1, Q3, Q4 and Q7 and also gives +3V3 and +5V",
+     "verdict": "right"
+    },
+    {
+     "circuit": "EIectron_RadioNoob",
+     "ref": "R21",
+     "says": "Keeps nRESET high (VDD) until something pulls it low",
+     "verdict": "right"
+    },
+    {
+     "circuit": "wvianna_mcp-kicad-vscode",
+     "ref": "U8",
+     "says": "Lights LED5 and LED6",
+     "verdict": "right"
+    },
+    {
+     "circuit": "tinyboxxx_TiBoard",
+     "ref": "D18",
+     "says": "Keeps SW18 apart from the other keys on row2",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "R2",
+     "says": "Limits the current through TXLED1",
+     "verdict": "right"
+    },
+    {
+     "circuit": "sedlons_lr-hudiy-rpi-hat",
+     "ref": "R22",
+     "says": "In line between ARD_ILUM, and D11, R23 and R26",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Nekraus_PARKSIDE_PMRA",
+     "ref": "Q15",
+     "says": "Joins R17 to ground when U? sets + high",
+     "verdict": "wrong",
+     "why": "The pin called + is an input and works nothing"
+    },
+    {
+     "circuit": "wvianna_mcp-kicad-vscode",
+     "ref": "LED2",
+     "says": "Lights up when U1 sets IO6 high",
+     "verdict": "right"
+    },
+    {
+     "circuit": "sedlons_lr-hudiy-rpi-hat",
+     "ref": "J10",
+     "says": "A connector. Pins: 1 ground, 2 +5V, 3 A1 (D13), 4 A1 (D4), 5 A1 (A6)",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "R54",
+     "says": "In line between DDR_A1 and DDR_A1_T",
+     "verdict": "right"
+    },
+    {
+     "circuit": "smvumbaco_Sensify-FA24",
+     "ref": "U2",
+     "says": "Charges PACK+ from USB_9V+",
+     "verdict": "right"
+    },
+    {
+     "circuit": "joelspadin_NumBLE",
+     "ref": "J3",
+     "says": "A connector. Pins: 1 PACK+, 2 PACK-",
+     "verdict": "right"
+    },
+    {
+     "circuit": "tinyboxxx_TiBoard",
+     "ref": "JP8",
+     "says": "A place to join J3 (OLED) and JP4 and ground by hand",
+     "verdict": "right"
+    },
+    {
+     "circuit": "GuitarML_GuitarPedalSTM32",
+     "ref": "C14",
+     "says": "Takes short spikes off +3V3_A",
+     "verdict": "right"
+    },
+    {
+     "circuit": "akseliahonpera_embedded_systems_course_26",
+     "ref": "C27",
+     "says": "Stores +3.3V for moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "RobertGawron_IonizationChamber",
+     "ref": "C1",
+     "says": "Belongs to the pin 1 of V31",
+     "verdict": "weak",
+     "why": "Empty"
+    },
+    {
+     "circuit": "RobertGawron_IonizationChamber",
+     "ref": "U1",
+     "says": "Precision CMOS Dual Micropower Operational Amplifier: amplifies what comes through C46",
+     "verdict": "wrong",
+     "why": "C46 is the feedback: the signal comes from V31"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "R152",
+     "says": "Keeps Q28 off until something switches it on",
+     "verdict": "right"
+    },
+    {
+     "circuit": "hansrune_BallValveController",
+     "ref": "U1",
+     "says": "Makes +5V out of PwrIn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "maniekx86_M8SBC-486",
+     "ref": "C27",
+     "says": "Takes short spikes off +5V",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "C33",
+     "says": "Takes short spikes off +1V8",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "R30",
+     "says": "Sets how much current IC4 allows (pin ILIM)",
+     "verdict": "right"
+    },
+    {
+     "circuit": "funkeleinhorn_sc14cvmdect-devboard",
+     "ref": "R7",
+     "says": "Leads ground to MK1 (+)",
+     "verdict": "weak",
+     "why": "Bias of a microphone"
+    },
+    {
+     "circuit": "greatscottgadgets_urti-mainboard",
+     "ref": "C130",
+     "says": "Takes short spikes off 3V3RX",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "C94",
+     "says": "Smooths PS_MIO_VREF_501: short spikes do not get through",
+     "verdict": "right"
+    },
+    {
+     "circuit": "TheOpenCalc_OpenCalc",
+     "ref": "SW61",
+     "says": "Joins C8 and L4 while pressed",
+     "verdict": "right"
+    },
+    {
+     "circuit": "sedlons_lr-hudiy-rpi-hat",
+     "ref": "R39",
+     "says": "Keeps Q9 off until something switches it on",
+     "verdict": "right"
+    },
+    {
+     "circuit": "yumagulovrn_dao-choc-ble",
+     "ref": "R2",
+     "says": "Asks the supply at J1 (USB) for 5 V",
+     "verdict": "right"
+    },
+    {
+     "circuit": "tops4u_Ram-Tester",
+     "ref": "D4",
+     "says": "Leads voltage peaks on 12V to ground",
+     "verdict": "right"
+    },
+    {
+     "circuit": "GuitarML_GuitarPedalSTM32",
+     "ref": "C40",
+     "says": "Stores +5V for moments when much current is drawn",
+     "verdict": "weak",
+     "why": "100NF was read as a large value"
+    },
+    {
+     "circuit": "tops4u_Ram-Tester",
+     "ref": "FB1",
+     "says": "Blocks fast noise between the supply at F1 and 12V",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "CN2L1",
+     "says": "A connector with 9 pins in use, to U21 and SUR2",
+     "verdict": "right"
+    },
+    {
+     "circuit": "solderparty_rp2040_stamp_hw",
+     "ref": "C10",
+     "says": "Takes short spikes off +3V3",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Nekraus_PARKSIDE_PMRA",
+     "ref": "R25",
+     "says": "Keeps Q5 off until U? switches it on",
+     "verdict": "weak",
+     "why": "Several parts are numbered U?"
+    },
+    {
+     "circuit": "akseliahonpera_embedded_systems_course_26",
+     "ref": "R21",
+     "says": "Holds U13 (ENV_SDA) high (+3.3V)",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "SW_ENC4",
+     "says": "Joins ENC4 to ground while closed; U15 reads it on 2A3",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "J2",
+     "says": "A connector with 100 pins in use, to U2",
+     "verdict": "right"
+    },
+    {
+     "circuit": "wayri_SPIKE",
+     "ref": "C87",
+     "says": "Takes short spikes off +3.3VUSB",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Vaaarad07_PCB_Designs",
+     "ref": "U16",
+     "says": "Audio Amp Speaker 1-CH Mono Class-D 16-Pin TQFN EP: speaks with U12 over I2S sound",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "C68",
+     "says": "Stores +3V3 for moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "R13",
+     "says": "Limits the current through USBLED1",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "C64",
+     "says": "Stores +1V0 for moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "SW14",
+     "says": "Joins KBD_5 and KBD_2 while pressed",
+     "verdict": "right"
+    },
+    {
+     "circuit": "YuTaoV5_YuEEG",
+     "ref": "R111",
+     "says": "In line between E1P and CLAMP1P",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "C113",
+     "says": "Takes short spikes off between +1V35 and +0V675_REF",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "R220",
+     "says": "In line between CN1_L1 and CN2_L1 (Front panel)",
+     "verdict": "right"
+    },
+    {
+     "circuit": "asterics_FABI",
+     "ref": "R8",
+     "says": "In line between Audio_Signal, and C10 and R10",
+     "verdict": "right"
+    },
+    {
+     "circuit": "yumagulovrn_dao-choc-ble",
+     "ref": "J1",
+     "says": "A connector with 15 pins in use, to U1",
+     "verdict": "right"
+    },
+    {
+     "circuit": "tinyboxxx_TiBoard",
+     "ref": "D9",
+     "says": "Keeps SW9 apart from the other keys on row1",
+     "verdict": "right"
+    },
+    {
+     "circuit": "wvianna_mcp-kicad-vscode",
+     "ref": "LED4",
+     "says": "Lights up when U1 sets IO3 high",
+     "verdict": "right"
+    },
+    {
+     "circuit": "smvumbaco_Sensify-FA24",
+     "ref": "R14",
+     "says": "Keeps U1 (PCKP) high (PACK+) until something pulls it low",
+     "verdict": "weak",
+     "why": "A sense line: nothing pulls it"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "OP5",
+     "says": "DC Optocoupler Base Connected: passes a signal on by light, so that no current runs across and switches T22, T21, T23 and T19 and lights DL4",
+     "verdict": "wrong",
+     "why": "Doubtful: DL4 stands at the base of T23"
+    },
+    {
+     "circuit": "greatscottgadgets_urti-mainboard",
+     "ref": "C118",
+     "says": "Takes the fastest changes off MIX_CTRL.EN",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Vaaarad07_PCB_Designs",
+     "ref": "C54",
+     "says": "Stores +3V3 for moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "tinyboxxx_TiBoard",
+     "ref": "R7",
+     "says": "Limits the current through D33",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "R153",
+     "says": "In line between the base of Q28 and J7",
+     "verdict": "right"
+    },
+    {
+     "circuit": "HelloItzAlex_KiCAD-Designs",
+     "ref": "R5",
+     "says": "With R3 brings +BATT down, to BATT_PWR_SENSE",
+     "verdict": "right"
+    },
+    {
+     "circuit": "smvumbaco_Sensify-FA24",
+     "ref": "L2",
+     "says": "The store of the switching converter U4: smooths its fast switching into +5V",
+     "verdict": "right"
+    },
+    {
+     "circuit": "bleroy_3d-junkyard",
+     "ref": "U1",
+     "says": "Runs the program: reads J1 and SW1",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "Q13",
+     "says": "Joins R119 to ground",
+     "verdict": "right"
+    },
+    {
+     "circuit": "PTALTS-LK_RKD-OLD",
+     "ref": "C4",
+     "says": "Helps the crystal Y1 keep its beat",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "SW12",
+     "says": "Joins KBD_5 and KBD_6 while pressed",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "R48",
+     "says": "In line between JP11, JP12 and JP15, and AIN1P",
+     "verdict": "right"
+    },
+    {
+     "circuit": "transistorfet_retroverse",
+     "ref": "C27",
+     "says": "Helps the crystal Y1 keep its beat",
+     "verdict": "right"
+    },
+    {
+     "circuit": "YuTaoV5_YuEEG",
+     "ref": "R132",
+     "says": "In line between AFE_RET_3P and AIN3P",
+     "verdict": "right"
+    },
+    {
+     "circuit": "PTALTS-LK_RKD-OLD",
+     "ref": "R1",
+     "says": "In line between RP+ and R+",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "TP6",
+     "says": "A place to measure +3V3",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "D23",
+     "says": "Keeps U5 (O1) from going below ground",
+     "verdict": "right"
+    },
+    {
+     "circuit": "solderparty_rp2040_stamp_hw",
+     "ref": "J4",
+     "says": "A connector with 10 pins in use, to U1",
+     "verdict": "right"
+    },
+    {
+     "circuit": "storycraft_diy-sdvx-con",
+     "ref": "J1",
+     "says": "A connector with 7 pins in use",
+     "verdict": "right"
+    },
+    {
+     "circuit": "EIectron_RadioNoob",
+     "ref": "C21",
+     "says": "Keeps the voltage that U12 measures against steady (pin VREF)",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "C59",
+     "says": "Belongs to U29, between its pins LINE_+ and INPUT_+",
+     "verdict": "right"
+    },
+    {
+     "circuit": "smvumbaco_Sensify-FA24",
+     "ref": "C22",
+     "says": "Belongs to U3, between its pins INPUT and GND",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Nekraus_PARKSIDE_PMRA",
+     "ref": "C82",
+     "says": "Passes changes between Q3, Q6 and 2 more, and Q3, Q6 and 2 more, but no steady voltage",
+     "verdict": "weak",
+     "why": "Gate to source: slows the switching"
+    },
+    {
+     "circuit": "Nekraus_PARKSIDE_PMRA",
+     "ref": "F1",
+     "says": "Cuts the current from J12 (Battery_connector) when it gets too high",
+     "verdict": "right"
+    },
+    {
+     "circuit": "akseliahonpera_embedded_systems_course_26",
+     "ref": "C11",
+     "says": "Takes short spikes off +3.3V",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "C54",
+     "says": "Passes changes between U29 (MUTING) and VDD, but no steady voltage",
+     "verdict": "right"
+    },
+    {
+     "circuit": "swetland_appleii-vga",
+     "ref": "R2",
+     "says": "In line between U5 (GP15) and VGA_B",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "CNC",
+     "says": "A connector with 29 pins in use, to U3, U4, H2 and 4 more",
+     "verdict": "right"
+    },
+    {
+     "circuit": "baranovskiykonstantin_eskd-templates",
+     "ref": "C3",
+     "says": "Passes changes between VT1 and R3, and Общ., but no steady voltage",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "R53",
+     "says": "In line between TC2 and U7, and U7 (T-)",
+     "verdict": "right"
+    },
+    {
+     "circuit": "I-CAN-hack_flexray-harness",
+     "ref": "C1",
+     "says": "Stores +12V for moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "vd-rd_sbc_allwinner_v3s",
+     "ref": "C112",
+     "says": "Takes short spikes off +3V0",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "R29",
+     "says": "Holds IC4 (EN) high (+3V3)",
+     "verdict": "right"
+    },
+    {
+     "circuit": "sedlons_lr-hudiy-rpi-hat",
+     "ref": "J9",
+     "says": "A connector. Pins: 1 ground, 2 to F3",
+     "verdict": "right"
+    },
+    {
+     "circuit": "sedlons_lr-hudiy-rpi-hat",
+     "ref": "F2",
+     "says": "Cuts the current between OUT_THREEWAY_VALVE and the supply behind Q6 when it gets too high, and lets it flow again once cool",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "IC4",
+     "says": "Makes LDO12V_IN out of +3V3",
+     "verdict": "right"
+    },
+    {
+     "circuit": "PTALTS-LK_RKD-OLD",
+     "ref": "J15",
+     "says": "A connector. Pins: 1 ground, 2 K3, 3 K4, 4 ground",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "Q35",
+     "says": "Joins J8 to ground",
+     "verdict": "weak",
+     "why": "J8 has many wires; which one is not said"
+    },
+    {
+     "circuit": "hansrune_BallValveController",
+     "ref": "D7",
+     "says": "Lights up when Q2 is on",
+     "verdict": "right"
+    },
+    {
+     "circuit": "smvumbaco_Sensify-FA24",
+     "ref": "R41",
+     "says": "Feeds U2 (GND) from USB_9V+",
+     "verdict": "wrong",
+     "why": "BAT2- is ground: 10k across the input feeds nothing"
+    },
+    {
+     "circuit": "mulcmu_esphome-usb-grow-lights",
+     "ref": "R2",
+     "says": "Carries the command of U3 (IO12) to the gate of Q3",
+     "verdict": "right"
+    },
+    {
+     "circuit": "asterics_FABI",
+     "ref": "R5",
+     "says": "Keeps Q1 off until something switches it on",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "TP3",
+     "says": "A place to measure ZYNQ_PL_DONE",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "D2",
+     "says": "Lights up when Q3 is on",
+     "verdict": "right"
+    },
+    {
+     "circuit": "smvumbaco_Sensify-FA24",
+     "ref": "R17",
+     "says": "With R16 sets how much U2 gives out",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "R219",
+     "says": "In line between CN3_L1 (Headset) and U29 (REC_OUT)",
+     "verdict": "right"
+    },
+    {
+     "circuit": "GuitarML_GuitarPedalSTM32",
+     "ref": "C30",
+     "says": "Takes short spikes off +3V3",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "CN_LCD1",
+     "says": "A connector with 13 pins in use, to H1, H12, U6 and U18",
+     "verdict": "right"
+    },
+    {
+     "circuit": "EIectron_RadioNoob",
+     "ref": "C17",
+     "says": "Helps the crystal Y1 keep its beat",
+     "verdict": "right"
+    },
+    {
+     "circuit": "solderparty_rp2040_stamp_hw",
+     "ref": "R6",
+     "says": "Empties +5V once the power is off",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "C17",
+     "says": "Smooths the wire to JP1, R10 and R9: short spikes do not get through",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Nekraus_PARKSIDE_PMRA",
+     "ref": "C110",
+     "says": "Passes changes between C+ and C124, but no steady voltage",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "R85",
+     "says": "With R84 brings +1V35 down for U9 (PB0)",
+     "verdict": "right"
+    },
+    {
+     "circuit": "ErichStyger_mcuoneclipse",
+     "ref": "R7",
+     "says": "In line between LEDLane6 and J7",
+     "verdict": "right"
+    }
+   ],
+   "old_sentences": [
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "C30",
+     "says": "Takes short spikes off STBY, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "C2",
+     "says": "Smooths CHIP_PU together with R1: a short bounce or spike does not get through",
+     "verdict": "right"
+    },
+    {
+     "circuit": "transistorfet_retroverse",
+     "ref": "R25",
+     "says": "Holds TD+, which U4 reads on TXP, at the wire at J9 RCT (3.3 V) while nothing pulls it low",
+     "verdict": "weak",
+     "why": "50 ohm termination"
+    },
+    {
+     "circuit": "pa3gsb_Radioberry-2.x",
+     "ref": "C205",
+     "says": "Smooths dot together with R202: a short bounce or spike does not get through",
+     "verdict": "right"
+    },
+    {
+     "circuit": "sedlons_lr-hudiy-rpi-hat",
+     "ref": "A1",
+     "says": "Besides its own work it gives +3V3 and +5V",
+     "verdict": "right"
+    },
+    {
+     "circuit": "EIectron_RadioNoob",
+     "ref": "R21",
+     "says": "Holds nRESET, which U12 reads on nRESET, at VDD while nothing pulls it low",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "R2",
+     "says": "Holds the current through TXLED1 down to what it stands",
+     "verdict": "right"
+    },
+    {
+     "circuit": "sedlons_lr-hudiy-rpi-hat",
+     "ref": "R22",
+     "says": "Stands in line between ARD_ILUM and the wire at D11 K-Pad3",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Nekraus_PARKSIDE_PMRA",
+     "ref": "Q15",
+     "says": "Joins the wire at Q15 C to ground, when U? makes + high",
+     "verdict": "wrong",
+     "why": "The pin called + is an input and works nothing"
+    },
+    {
+     "circuit": "wvianna_mcp-kicad-vscode",
+     "ref": "LED2",
+     "says": "A light that U1 works by IO6: on when that is high",
+     "verdict": "right"
+    },
+    {
+     "circuit": "sedlons_lr-hudiy-rpi-hat",
+     "ref": "J10",
+     "says": "Where something is plugged in. Pins: 1 ground, 2 +5V, 3 the wire at A1 D13, 4 the wire at A1 D4, 5 the wire at A1 A6",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "R54",
+     "says": "Stands in line between DDR_A1 and DDR_A1_T",
+     "verdict": "right"
+    },
+    {
+     "circuit": "smvumbaco_Sensify-FA24",
+     "ref": "U2",
+     "says": "Makes PACK+ out of USB_9V+",
+     "verdict": "right"
+    },
+    {
+     "circuit": "joelspadin_NumBLE",
+     "ref": "J3",
+     "says": "Where something is plugged in. Pins: 1 PACK+, 2 PACK-",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "R73",
+     "says": "Holds the wire at CN3 Pin_40 at +BATT while nothing pulls it low",
+     "verdict": "weak",
+     "why": "100 ohm feed"
+    },
+    {
+     "circuit": "GuitarML_GuitarPedalSTM32",
+     "ref": "C14",
+     "says": "Takes short spikes off +3V3_A, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "akseliahonpera_embedded_systems_course_26",
+     "ref": "C27",
+     "says": "A store on +3.3V: covers the moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "RobertGawron_IonizationChamber",
+     "ref": "C1",
+     "says": "Holds the pin 1 of V31 steady against ground",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "R152",
+     "says": "Stands in line between the wire at J7 Pin_9 and the wire at Q28 B",
+     "verdict": "right"
+    },
+    {
+     "circuit": "hansrune_BallValveController",
+     "ref": "U1",
+     "says": "Makes +5V out of PwrIn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "maniekx86_M8SBC-486",
+     "ref": "C27",
+     "says": "Takes short spikes off +5V, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "C33",
+     "says": "Takes short spikes off +1V8, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "R30",
+     "says": "Sets how much current IC4 allows, by its pin ILIM",
+     "verdict": "right"
+    },
+    {
+     "circuit": "funkeleinhorn_sc14cvmdect-devboard",
+     "ref": "R7",
+     "says": "Holds the wire at MK1 +, which MK1 reads on +, at ground while nothing pulls it high",
+     "verdict": "weak",
+     "why": "Bias of a microphone"
+    },
+    {
+     "circuit": "greatscottgadgets_urti-mainboard",
+     "ref": "C130",
+     "says": "Takes short spikes off 3V3RX, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "C94",
+     "says": "Smooths PS_MIO_VREF_501 together with R92: a short bounce or spike does not get through",
+     "verdict": "right"
+    },
+    {
+     "circuit": "TheOpenCalc_OpenCalc",
+     "ref": "SW61",
+     "says": "Joins C8 and L4 while it is pressed",
+     "verdict": "right"
+    },
+    {
+     "circuit": "sedlons_lr-hudiy-rpi-hat",
+     "ref": "R39",
+     "says": "Pulls the gate of Q9 to ground",
+     "verdict": "right"
+    },
+    {
+     "circuit": "yumagulovrn_dao-choc-ble",
+     "ref": "R2",
+     "says": "Tells the supply at J1 (USB) that something is plugged in and wants 5 V",
+     "verdict": "right"
+    },
+    {
+     "circuit": "tops4u_Ram-Tester",
+     "ref": "D4",
+     "says": "Leads voltage peaks on 12V to ground before they reach the other parts",
+     "verdict": "right"
+    },
+    {
+     "circuit": "GuitarML_GuitarPedalSTM32",
+     "ref": "C40",
+     "says": "A store on +5V: covers the moments when much current is drawn",
+     "verdict": "weak",
+     "why": "100NF was read as a large value"
+    },
+    {
+     "circuit": "tops4u_Ram-Tester",
+     "ref": "FB1",
+     "says": "Keeps fast noise from passing between the wire at F1 pin 2 and 12V",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "CN2L1",
+     "says": "Where something is plugged in: 9 pins",
+     "verdict": "right"
+    },
+    {
+     "circuit": "solderparty_rp2040_stamp_hw",
+     "ref": "C10",
+     "says": "Takes short spikes off +3V3, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Nekraus_PARKSIDE_PMRA",
+     "ref": "R25",
+     "says": "Pulls the base of Q5 to ground: it stays off until U? switches it on",
+     "verdict": "weak",
+     "why": "Several parts are numbered U?"
+    },
+    {
+     "circuit": "akseliahonpera_embedded_systems_course_26",
+     "ref": "R21",
+     "says": "Holds the wire at U13 ENV_SDA, which U13 reads on ENV_SDA, at +3.3V while nothing pulls it low",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "SW_ENC4",
+     "says": "Joins ENC4 to ground while it is closed; U15 reads it on 2A3",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "J2",
+     "says": "Where something is plugged in: 100 pins",
+     "verdict": "right"
+    },
+    {
+     "circuit": "wayri_SPIKE",
+     "ref": "C87",
+     "says": "Takes short spikes off +3.3VUSB, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "C68",
+     "says": "A store on +3V3: covers the moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "R13",
+     "says": "Holds the current through USBLED1 down to what it stands",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "C64",
+     "says": "A store on +1V0: covers the moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "SW14",
+     "says": "Joins KBD_5 and KBD_2 while it is pressed",
+     "verdict": "right"
+    },
+    {
+     "circuit": "YuTaoV5_YuEEG",
+     "ref": "R111",
+     "says": "Stands in line between E1P and CLAMP1P",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "C113",
+     "says": "Works with U1, between its pins VDDQ, VDD, VREFDQ and VREFCA",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "R220",
+     "says": "Stands in line between the wire at CN1_L1 Pin_24 and the wire at CN2_L1 Pin_7",
+     "verdict": "right"
+    },
+    {
+     "circuit": "asterics_FABI",
+     "ref": "R8",
+     "says": "Stands in line between Audio_Signal and the wire at C10 pin 1",
+     "verdict": "right"
+    },
+    {
+     "circuit": "yumagulovrn_dao-choc-ble",
+     "ref": "J1",
+     "says": "Where something is plugged in: 15 pins",
+     "verdict": "right"
+    },
+    {
+     "circuit": "wvianna_mcp-kicad-vscode",
+     "ref": "LED4",
+     "says": "A light that U1 works by IO3: on when that is high",
+     "verdict": "right"
+    },
+    {
+     "circuit": "smvumbaco_Sensify-FA24",
+     "ref": "R14",
+     "says": "Holds the wire at U1 PCKP, which U1 reads on PCKP, at PACK+ while nothing pulls it low",
+     "verdict": "weak",
+     "why": "A sense line"
+    },
+    {
+     "circuit": "greatscottgadgets_urti-mainboard",
+     "ref": "C118",
+     "says": "Smooths MIX_CTRL.EN together with R80: a short bounce or spike does not get through",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Vaaarad07_PCB_Designs",
+     "ref": "C54",
+     "says": "A store on +3V3: covers the moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "tinyboxxx_TiBoard",
+     "ref": "R7",
+     "says": "Holds the current through D33 down to what it stands",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "R153",
+     "says": "Stands in line between the wire at Q28 B and the wire at J7 Pin_2",
+     "verdict": "right"
+    },
+    {
+     "circuit": "HelloItzAlex_KiCAD-Designs",
+     "ref": "R5",
+     "says": "With R3 divides +BATT down on BATT_PWR_SENSE",
+     "verdict": "right"
+    },
+    {
+     "circuit": "smvumbaco_Sensify-FA24",
+     "ref": "L2",
+     "says": "The store of the switching converter U4: turns its fast switching into a steady +5V",
+     "verdict": "right"
+    },
+    {
+     "circuit": "bleroy_3d-junkyard",
+     "ref": "U1",
+     "says": "Runs the program: reads J1 and SW1",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "Q13",
+     "says": "Joins the wire at Q13 C to ground, when U22 makes pin 12 high",
+     "verdict": "wrong",
+     "why": "Pin 12 of a 4001 is an input"
+    },
+    {
+     "circuit": "PTALTS-LK_RKD-OLD",
+     "ref": "C4",
+     "says": "Belongs to the crystal Y1: with it the crystal starts and keeps its beat",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "SW12",
+     "says": "Joins KBD_5 and KBD_6 while it is pressed",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "R48",
+     "says": "Stands in line between the wire at JP11 C and AIN1P",
+     "verdict": "right"
+    },
+    {
+     "circuit": "transistorfet_retroverse",
+     "ref": "C27",
+     "says": "Belongs to the crystal Y1: with it the crystal starts and keeps its beat",
+     "verdict": "right"
+    },
+    {
+     "circuit": "YuTaoV5_YuEEG",
+     "ref": "R132",
+     "says": "Stands in line between AFE_RET_3P and AIN3P",
+     "verdict": "right"
+    },
+    {
+     "circuit": "PTALTS-LK_RKD-OLD",
+     "ref": "R1",
+     "says": "Stands in line between RP+ and R+",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "TP6",
+     "says": "A place for a probe, on +3V3",
+     "verdict": "right"
+    },
+    {
+     "circuit": "solderparty_rp2040_stamp_hw",
+     "ref": "J4",
+     "says": "Where something is plugged in: 10 pins",
+     "verdict": "right"
+    },
+    {
+     "circuit": "storycraft_diy-sdvx-con",
+     "ref": "J1",
+     "says": "Where something is plugged in: 7 pins",
+     "verdict": "right"
+    },
+    {
+     "circuit": "EIectron_RadioNoob",
+     "ref": "C21",
+     "says": "Keeps the voltage that U12 measures against (VREF) quiet",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "C59",
+     "says": "Works with U29, between its pins LINE_+ and INPUT_+",
+     "verdict": "right"
+    },
+    {
+     "circuit": "smvumbaco_Sensify-FA24",
+     "ref": "C22",
+     "says": "Works with U3, between its pins INPUT and GND",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Nekraus_PARKSIDE_PMRA",
+     "ref": "C82",
+     "says": "Lets only changes pass between the wire at D18 K and the wire at D18 A",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Nekraus_PARKSIDE_PMRA",
+     "ref": "F1",
+     "says": "Breaks the way from J12 (Battery_connector) when too much current is drawn (it is marked Fuse)",
+     "verdict": "right"
+    },
+    {
+     "circuit": "akseliahonpera_embedded_systems_course_26",
+     "ref": "C11",
+     "says": "Takes short spikes off +3.3V, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "C54",
+     "says": "Works with U29, between its pins MUTING, LINE_- and VDD",
+     "verdict": "right"
+    },
+    {
+     "circuit": "swetland_appleii-vga",
+     "ref": "R2",
+     "says": "Stands in line between the wire at U5 GP15 and VGA_B",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "CNC",
+     "says": "Where something is plugged in: 29 pins",
+     "verdict": "right"
+    },
+    {
+     "circuit": "baranovskiykonstantin_eskd-templates",
+     "ref": "C3",
+     "says": "Lets only changes pass between the wire at VT1 E and Общ.",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "R53",
+     "says": "Stands in line between the wire at TC2 - and the wire at U7 T-",
+     "verdict": "right"
+    },
+    {
+     "circuit": "I-CAN-hack_flexray-harness",
+     "ref": "C1",
+     "says": "A store on +12V: covers the moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "vd-rd_sbc_allwinner_v3s",
+     "ref": "C112",
+     "says": "Takes short spikes off +3V0, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "R29",
+     "says": "Holds the wire at IC4 EN, which IC4 reads on EN, at +3V3 while nothing pulls it low",
+     "verdict": "right"
+    },
+    {
+     "circuit": "sedlons_lr-hudiy-rpi-hat",
+     "ref": "J9",
+     "says": "Where something is plugged in. Pins: 1 ground, 2 the wire at J9 Pin_2",
+     "verdict": "right"
+    },
+    {
+     "circuit": "sedlons_lr-hudiy-rpi-hat",
+     "ref": "F2",
+     "says": "Breaks the way when too much current is drawn (it is marked Polyfuse); it closes again once it has cooled",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "IC4",
+     "says": "Makes LDO12V_IN out of +3V3",
+     "verdict": "right"
+    },
+    {
+     "circuit": "PTALTS-LK_RKD-OLD",
+     "ref": "J15",
+     "says": "Where something is plugged in. Pins: 1 ground, 2 K3, 3 K4, 4 ground",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "Q35",
+     "says": "Switches J8 (.) on: it joins the wire at J8 Pin_9 to ground",
+     "verdict": "weak",
+     "why": "One wire of a large plug"
+    },
+    {
+     "circuit": "smvumbaco_Sensify-FA24",
+     "ref": "R41",
+     "says": "Holds BAT2-, which U1 reads on GND, at USB_9V+ while nothing pulls it low",
+     "verdict": "wrong",
+     "why": "BAT2- is ground"
+    },
+    {
+     "circuit": "mulcmu_esphome-usb-grow-lights",
+     "ref": "R2",
+     "says": "Between U3 (IO12) and the gate of Q3: softens the short rush of current when it switches",
+     "verdict": "right"
+    },
+    {
+     "circuit": "asterics_FABI",
+     "ref": "R5",
+     "says": "Pulls the gate of Q1 to ground",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "TP3",
+     "says": "A place for a probe, on ZYNQ_PL_DONE",
+     "verdict": "right"
+    },
+    {
+     "circuit": "smvumbaco_Sensify-FA24",
+     "ref": "R17",
+     "says": "With R16 sets how much U2 gives out",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "R219",
+     "says": "Stands in line between the wire at CN3_L1 pin 2 and the wire at R219 pin 2",
+     "verdict": "right"
+    },
+    {
+     "circuit": "GuitarML_GuitarPedalSTM32",
+     "ref": "C30",
+     "says": "Takes short spikes off +3V3, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "phaseseeker_RotorRE",
+     "ref": "CN_LCD1",
+     "says": "Where something is plugged in: 13 pins",
+     "verdict": "right"
+    },
+    {
+     "circuit": "EIectron_RadioNoob",
+     "ref": "C17",
+     "says": "Belongs to the crystal Y1: with it the crystal starts and keeps its beat",
+     "verdict": "right"
+    },
+    {
+     "circuit": "solderparty_rp2040_stamp_hw",
+     "ref": "R6",
+     "says": "Lets +5V run empty when the power is off",
+     "verdict": "right"
+    },
+    {
+     "circuit": "icl-rocketry_Ricardo-Kermit",
+     "ref": "C17",
+     "says": "Smooths the wire at JP1 B together with R10: a short bounce or spike does not get through",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Nekraus_PARKSIDE_PMRA",
+     "ref": "C110",
+     "says": "Lets only changes pass between C+ and the wire at C110 pin 2",
+     "verdict": "right"
+    },
+    {
+     "circuit": "pinguz97_Zynq-SoM",
+     "ref": "R85",
+     "says": "With R84 takes +1V35 to SENSE_1V35, where it can be measured",
+     "verdict": "weak",
+     "why": "Halves the voltage, which is not said"
+    },
+    {
+     "circuit": "ErichStyger_mcuoneclipse",
+     "ref": "R7",
+     "says": "Stands in line between LEDLane6 and the wire at J7 Pin_1",
+     "verdict": "right"
+    }
+   ]
+  },
+  {
+   "on": "54 circuits never opened by either set of rules",
+   "seed": 20261226,
+   "new_rules": "cbff3ffb",
+   "new": {
+    "sentences": 100,
+    "right": 93,
+    "weak": 1,
+    "wrong": 6
+   },
+   "old": {
+    "sentences": 100,
+    "right": 93,
+    "weak": 4,
+    "wrong": 3
+   },
+   "afterwards": "Read on the same 190 parts of both samples, the old rules say 9 wrong sentences and the new 7: this was not planned beforehand. In four of the six the new rules say of the same part what the old ones said, and are wrong with them.",
+   "new_sentences": [
+    {
+     "circuit": "AbdulAjadi1_FPGA-Board",
+     "ref": "C85",
+     "says": "Stores +1V5 for moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "card-io-ecg_card-io-hw",
+     "ref": "C21",
+     "says": "Takes short spikes off +BATT",
+     "verdict": "right"
+    },
+    {
+     "circuit": "enkhbold470_neuromouse26",
+     "ref": "TP5",
+     "says": "A place to measure DC-VM",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Koppar-AI_koppar-lte-modem",
+     "ref": "C7",
+     "says": "Helps the crystal Y1 keep its beat",
+     "verdict": "right"
+    },
+    {
+     "circuit": "molanocortes_takto-one",
+     "ref": "J32",
+     "says": "A connector. Pins: 1 SCL7",
+     "verdict": "right"
+    },
+    {
+     "circuit": "enkhbold470_neuromouse26",
+     "ref": "C17",
+     "says": "Belongs to U8, between its pins VCP and VM",
+     "verdict": "right"
+    },
+    {
+     "circuit": "alvgaona_balancio-board",
+     "ref": "C1",
+     "says": "Belongs to the pin CPOUT of IC1",
+     "verdict": "right"
+    },
+    {
+     "circuit": "LNauiz_2627_ESE_Projet_Inhibot",
+     "ref": "R304",
+     "says": "Keeps Q302 on until something pulls its gate up",
+     "verdict": "right"
+    },
+    {
+     "circuit": "bl4dereaper_KAIRO",
+     "ref": "RA11",
+     "says": "Keeps Q11 off until something switches it on",
+     "verdict": "right"
+    },
+    {
+     "circuit": "commaai_PCBGolf",
+     "ref": "J8",
+     "says": "A connector with 30 pins in use, to U16",
+     "verdict": "right"
+    },
+    {
+     "circuit": "MarioC05_Mecatronica",
+     "ref": "J5",
+     "says": "A connector. Pins: 1 OUT_1, 2 ground",
+     "verdict": "right"
+    },
+    {
+     "circuit": "ikajdan_katia",
+     "ref": "SW17",
+     "says": "Joins KEY8 to ground while pressed; U1 reads it on GPIO8",
+     "verdict": "right"
+    },
+    {
+     "circuit": "enkhbold470_neuromouse26",
+     "ref": "C34",
+     "says": "Takes short spikes off 3V3",
+     "verdict": "right"
+    },
+    {
+     "circuit": "h0lad_SolarMeshtasticNode",
+     "ref": "R4",
+     "says": "Sets how much current U1 allows (pin ISET)",
+     "verdict": "right"
+    },
+    {
+     "circuit": "FATHEY12352_robot-i",
+     "ref": "C_VIN_LOG2",
+     "says": "Takes short spikes off VBAT_LOGIC",
+     "verdict": "right"
+    },
+    {
+     "circuit": "enkhbold470_neuromouse26",
+     "ref": "J1",
+     "says": "A connector. Pins: 1 ground, 2 BAT_MID",
+     "verdict": "right"
+    },
+    {
+     "circuit": "bl4dereaper_KAIRO",
+     "ref": "RB6",
+     "says": "Carries the command of U4 (O6) to the gate of Q6",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Wudker_DC_Converter",
+     "ref": "TP2",
+     "says": "A place to measure Vin",
+     "verdict": "right"
+    },
+    {
+     "circuit": "roepkefeller_air-quality-sensor",
+     "ref": "TP11",
+     "says": "A place to measure U8 (IO2)",
+     "verdict": "right"
+    },
+    {
+     "circuit": "AndreiVladescu_Vector-UGV",
+     "ref": "C304",
+     "says": "Helps IC301 drive its upper switch",
+     "verdict": "right"
+    },
+    {
+     "circuit": "alvgaona_balancio-board",
+     "ref": "U1",
+     "says": "Runs the program: works Q4 and LED1 and speaks with IC1",
+     "verdict": "right"
+    },
+    {
+     "circuit": "maxisimonazzi_Azukar-FPGA",
+     "ref": "C42",
+     "says": "Takes short spikes off +3V3",
+     "verdict": "right"
+    },
+    {
+     "circuit": "roepkefeller_air-quality-sensor",
+     "ref": "C5",
+     "says": "Takes short spikes off +3V3_SENS",
+     "verdict": "right"
+    },
+    {
+     "circuit": "AndreiVladescu_Vector-UGV",
+     "ref": "R101",
+     "says": "Keeps Q101 off until IC103 switches it on",
+     "verdict": "right"
+    },
+    {
+     "circuit": "rmingon_Cogless",
+     "ref": "D1",
+     "says": "Lights up when U1 sets PC4 high",
+     "verdict": "right"
+    },
+    {
+     "circuit": "molanocortes_takto-one",
+     "ref": "U1",
+     "says": "Low voltage 8-channel I2C switch with reset: speaks with U2 over I2C",
+     "verdict": "wrong",
+     "why": "Both are TCA9548A switches, which only answer on the bus: neither speaks with the other"
+    },
+    {
+     "circuit": "rmingon_Cogless",
+     "ref": "NT1",
+     "says": "Joins A- and GND at one place",
+     "verdict": "right"
+    },
+    {
+     "circuit": "molanocortes_takto-one",
+     "ref": "J8",
+     "says": "A connector. Pins: 1 SCL1",
+     "verdict": "right"
+    },
+    {
+     "circuit": "molanocortes_takto-one",
+     "ref": "R6",
+     "says": "Holds U1 (RESET) high (+3.3V)",
+     "verdict": "right"
+    },
+    {
+     "circuit": "goktalay_Operfly",
+     "ref": "R7",
+     "says": "Keeps CAN_B_S low until something pulls it high",
+     "verdict": "right"
+    },
+    {
+     "circuit": "card-io-ecg_card-io-hw",
+     "ref": "R12",
+     "says": "With R13 brings +5V down, to VBUS_DETECT",
+     "verdict": "right"
+    },
+    {
+     "circuit": "cmu-argus-2_Avionics-Mainboard",
+     "ref": "C47",
+     "says": "Takes short spikes off VDD_P",
+     "verdict": "right"
+    },
+    {
+     "circuit": "AbdulAjadi1_FPGA-Board",
+     "ref": "C111",
+     "says": "Takes short spikes off +1V0",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Wudker_DC_Converter",
+     "ref": "R3",
+     "says": "Limits how far RV1 can be turned",
+     "verdict": "wrong",
+     "why": "It is the fixed part of an adjustable resistance; the knob turns as far as ever"
+    },
+    {
+     "circuit": "tact1m4n3_eprinter",
+     "ref": "R19",
+     "says": "With R22 sets how much U2 gives out",
+     "verdict": "right"
+    },
+    {
+     "circuit": "cmu-argus-2_Avionics-Mainboard",
+     "ref": "C37",
+     "says": "Stores +3V3_MS for moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "FATHEY12352_robot-i",
+     "ref": "C_VM2_3",
+     "says": "Takes short spikes off VMOT",
+     "verdict": "right"
+    },
+    {
+     "circuit": "FATHEY12352_robot-i",
+     "ref": "D_CHG",
+     "says": "Lights up when U2 sets LED low",
+     "verdict": "right"
+    },
+    {
+     "circuit": "FATHEY12352_robot-i",
+     "ref": "C_FB2",
+     "says": "Smooths SERVO2_FB: short spikes do not get through",
+     "verdict": "right"
+    },
+    {
+     "circuit": "rmingon_Cogless",
+     "ref": "R4",
+     "says": "With R16 passes a part of what comes from Q11 on to U1 (L02(PA2/T1C2N))",
+     "verdict": "wrong",
+     "why": "15 ohm in series with the gate of Q11, no divider (inherited from the old rules)"
+    },
+    {
+     "circuit": "cmu-argus-2_Avionics-Mainboard",
+     "ref": "R51",
+     "says": "Lets U9 measure the current between +3V3_P and +3V3_PS",
+     "verdict": "right"
+    },
+    {
+     "circuit": "jason-watkins_nixie-clock",
+     "ref": "J3",
+     "says": "A connector. Pins: 1 ground, 2 to R7",
+     "verdict": "right"
+    },
+    {
+     "circuit": "rplanier_feedme-pcb",
+     "ref": "C11",
+     "says": "Smooths BATT_SENSE: short spikes do not get through",
+     "verdict": "right"
+    },
+    {
+     "circuit": "coconnor55_adeptbt",
+     "ref": "PWR1",
+     "says": "Lights up while +3V3 is on",
+     "verdict": "right"
+    },
+    {
+     "circuit": "MarioC05_Mecatronica",
+     "ref": "C6",
+     "says": "Passes changes between BOOT1_1 and SW1_1, but no steady voltage",
+     "verdict": "weak",
+     "why": "True, but it is the bootstrap capacitor of the upper switch"
+    },
+    {
+     "circuit": "h0lad_SolarMeshtasticNode",
+     "ref": "C8",
+     "says": "Takes short spikes off +3V0",
+     "verdict": "right"
+    },
+    {
+     "circuit": "shmoergh_moduleur",
+     "ref": "U5",
+     "says": "Dual Low-Noise JFET-Input Operational Amplifiers: amplifies what comes through R15",
+     "verdict": "right"
+    },
+    {
+     "circuit": "UMass-Rocket-Team_Payload26_27_Deployment_PCB",
+     "ref": "Q7",
+     "says": "Switches BZ1 on when U2 sets PA0 high",
+     "verdict": "right"
+    },
+    {
+     "circuit": "goktalay_Operfly",
+     "ref": "C5",
+     "says": "Stores +5V for moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "mgwalkerjr95_logic-boole-16",
+     "ref": "C33",
+     "says": "Takes short spikes off +1V2",
+     "verdict": "right"
+    },
+    {
+     "circuit": "maxisimonazzi_Azukar-FPGA",
+     "ref": "C33",
+     "says": "Takes short spikes off +3V3",
+     "verdict": "right"
+    },
+    {
+     "circuit": "FATHEY12352_robot-i",
+     "ref": "U2",
+     "says": "2S Synchronous Boost Li-ion Battery Charger: lights D_STAT and D_CHG",
+     "verdict": "right"
+    },
+    {
+     "circuit": "jason-watkins_nixie-clock",
+     "ref": "J5",
+     "says": "A connector. Pins: 1 +3V3, 2 ENHV, 3 VBUS, 4 ground, 5 PGOODHV, 6 ground",
+     "verdict": "right"
+    },
+    {
+     "circuit": "lonesoulsurfer_Acid_Drip_Bassline_and_Drum_Synth",
+     "ref": "R2",
+     "says": "In line between level1 and AUDIO_B",
+     "verdict": "right"
+    },
+    {
+     "circuit": "molanocortes_takto-one",
+     "ref": "J22",
+     "says": "A connector. Pins: 1 SCL12",
+     "verdict": "right"
+    },
+    {
+     "circuit": "roepkefeller_air-quality-sensor",
+     "ref": "TP10",
+     "says": "A place to measure U8 (IO1)",
+     "verdict": "right"
+    },
+    {
+     "circuit": "tact1m4n3_eprinter",
+     "ref": "R6",
+     "says": "Keeps BOOT high (+3V3) until something pulls it low",
+     "verdict": "right"
+    },
+    {
+     "circuit": "mwdmwd_lsw5-esp32",
+     "ref": "C2",
+     "says": "Stores +3V3 for moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "h0lad_SolarMeshtasticNode",
+     "ref": "R14",
+     "says": "With R13 brings VBUS down for U2 (GPIO0)",
+     "verdict": "right"
+    },
+    {
+     "circuit": "tact1m4n3_eprinter",
+     "ref": "R14",
+     "says": "With R15 brings VIN down for U1 (IO1)",
+     "verdict": "right"
+    },
+    {
+     "circuit": "roepkefeller_air-quality-sensor",
+     "ref": "TP2",
+     "says": "A place to measure VBUS",
+     "verdict": "right"
+    },
+    {
+     "circuit": "goktalay_Operfly",
+     "ref": "C10",
+     "says": "Takes short spikes off +3V3",
+     "verdict": "right"
+    },
+    {
+     "circuit": "coconnor55_adeptbt",
+     "ref": "C4",
+     "says": "Stores USB_5V for moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Koppar-AI_koppar-lte-modem",
+     "ref": "TP16",
+     "says": "A place to measure ground",
+     "verdict": "right"
+    },
+    {
+     "circuit": "bl4dereaper_KAIRO",
+     "ref": "D2",
+     "says": "Passes each push of the coil L2 on to V24, and lets nothing back",
+     "verdict": "wrong",
+     "why": "AL8860 is a step-down lamp driver fed from V24: the diode carries the coil current on, V24 is not its output (inherited)"
+    },
+    {
+     "circuit": "Koppar-AI_koppar-lte-modem",
+     "ref": "TP13",
+     "says": "A place to measure RP_USB_DP",
+     "verdict": "right"
+    },
+    {
+     "circuit": "bl4dereaper_KAIRO",
+     "ref": "RB2",
+     "says": "Carries the command of U4 (O8) to the gate of Q2",
+     "verdict": "right"
+    },
+    {
+     "circuit": "anticitizn_p4eregrine",
+     "ref": "C17",
+     "says": "Takes short spikes off +3V3",
+     "verdict": "right"
+    },
+    {
+     "circuit": "buganini_Kikakuka",
+     "ref": "C2",
+     "says": "Stores VIN for moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "FATHEY12352_robot-i",
+     "ref": "J_SERVO5",
+     "says": "A connector. Pins: 1 ground, 2 +6V, 3 SRV5_PWM_OUT, 4 SRV5_FB_IN",
+     "verdict": "right"
+    },
+    {
+     "circuit": "cajunpanda_gameboy-hifi-audio",
+     "ref": "C33",
+     "says": "Stores +3V3 for moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "FATHEY12352_robot-i",
+     "ref": "C_VM2_2",
+     "says": "Stores VMOT for moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "UMass-Rocket-Team_Payload26_27_Deployment_PCB",
+     "ref": "C16",
+     "says": "Helps the crystal Y1 keep its beat",
+     "verdict": "right"
+    },
+    {
+     "circuit": "commaai_PCBGolf",
+     "ref": "R76",
+     "says": "Limits the current through LED8",
+     "verdict": "right"
+    },
+    {
+     "circuit": "goktalay_Operfly",
+     "ref": "R4",
+     "says": "Keeps CAN_A_S low until something pulls it high",
+     "verdict": "right"
+    },
+    {
+     "circuit": "maxisimonazzi_Azukar-FPGA",
+     "ref": "SW2",
+     "says": "Joins the wire to R34 and R42 to ground while pressed",
+     "verdict": "right"
+    },
+    {
+     "circuit": "AndreiVladescu_Vector-UGV",
+     "ref": "R304",
+     "says": "In line between REGN and CHG_TS",
+     "verdict": "right"
+    },
+    {
+     "circuit": "FATHEY12352_robot-i",
+     "ref": "C_VIN_LOG1",
+     "says": "Stores VBAT_LOGIC for moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Koppar-AI_koppar-lte-modem",
+     "ref": "J2",
+     "says": "A connector with 8 pins in use, to U8",
+     "verdict": "right"
+    },
+    {
+     "circuit": "AbdulAjadi1_FPGA-Board",
+     "ref": "C105",
+     "says": "Takes short spikes off +3V3",
+     "verdict": "right"
+    },
+    {
+     "circuit": "ikajdan_katia",
+     "ref": "SW18",
+     "says": "Joins KEY4 to ground while pressed; U1 reads it on GPIO24",
+     "verdict": "right"
+    },
+    {
+     "circuit": "enkhbold470_neuromouse26",
+     "ref": "R11",
+     "says": "Limits the current through D2",
+     "verdict": "right"
+    },
+    {
+     "circuit": "rmingon_Cogless",
+     "ref": "SWIO1",
+     "says": "A place to measure SWIO",
+     "verdict": "right"
+    },
+    {
+     "circuit": "jsanpe_c2c-64",
+     "ref": "SW4",
+     "says": "Joins PLUS_BTN to ground while pressed; U5 reads it on PD7",
+     "verdict": "right"
+    },
+    {
+     "circuit": "AndreiVladescu_Vector-UGV",
+     "ref": "TP403",
+     "says": "A place to measure CHG_SYS",
+     "verdict": "right"
+    },
+    {
+     "circuit": "jsanpe_c2c-64",
+     "ref": "U4",
+     "says": "Makes +3.3V out of VCC_IN",
+     "verdict": "right"
+    },
+    {
+     "circuit": "card-io-ecg_card-io-hw",
+     "ref": "NT1",
+     "says": "Joins GND and GNDA at one place",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Wudker_DC_Converter",
+     "ref": "C5",
+     "says": "Passes changes between L1 and D2, and Q2 and L2, but no steady voltage",
+     "verdict": "right"
+    },
+    {
+     "circuit": "FATHEY12352_robot-i",
+     "ref": "L_LOGIC",
+     "says": "The store of the switching converter U4: smooths its fast switching into +3V3_PRE",
+     "verdict": "right"
+    },
+    {
+     "circuit": "coconnor55_adeptbt",
+     "ref": "J_DC1",
+     "says": "Power comes in here. Pins: 1 VIN_RAW, 2 ground, MP ground",
+     "verdict": "right"
+    },
+    {
+     "circuit": "shmoergh_moduleur",
+     "ref": "C10",
+     "says": "Belongs to U4, between its pins 1 and -",
+     "verdict": "right"
+    },
+    {
+     "circuit": "AndreiVladescu_Vector-UGV",
+     "ref": "R215",
+     "says": "Keeps BAT- low until something pulls it high",
+     "verdict": "wrong",
+     "why": "CSS2H-2512R-1L00FE is a 1 milliohm current shunt, no pull-down (inherited)"
+    },
+    {
+     "circuit": "coconnor55_adeptbt",
+     "ref": "C31",
+     "says": "Stores VIN for moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "commaai_PCBGolf",
+     "ref": "R115",
+     "says": "In line between Q6 and CH1_SBU2",
+     "verdict": "right"
+    },
+    {
+     "circuit": "molanocortes_takto-one",
+     "ref": "J2",
+     "says": "A connector. Pins: 1 +3.3V",
+     "verdict": "right"
+    },
+    {
+     "circuit": "goktalay_Operfly",
+     "ref": "U3",
+     "says": "Runs the program: works D3 and speaks with U4, U5 and U6",
+     "verdict": "right"
+    },
+    {
+     "circuit": "enkhbold470_neuromouse26",
+     "ref": "TP10",
+     "says": "A place to measure ENCL_B",
+     "verdict": "right"
+    },
+    {
+     "circuit": "enkhbold470_neuromouse26",
+     "ref": "C6",
+     "says": "Stores +5V for moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "AndreiVladescu_Vector-UGV",
+     "ref": "R201",
+     "says": "Belongs to the pin VC0 of IC201, that sets how steadily it regulates",
+     "verdict": "wrong",
+     "why": "VC0 of a BQ76942 feels the lowest cell and regulates nothing (inherited)"
+    },
+    {
+     "circuit": "bl4dereaper_KAIRO",
+     "ref": "RA16",
+     "says": "Keeps Q16 off until something switches it on",
+     "verdict": "right"
+    }
+   ],
+   "old_sentences": [
+    {
+     "circuit": "AndreiVladescu_Vector-UGV",
+     "ref": "C318",
+     "says": "Smooths PACK+ together with R203: a short bounce or spike does not get through",
+     "verdict": "right"
+    },
+    {
+     "circuit": "card-io-ecg_card-io-hw",
+     "ref": "R7",
+     "says": "With R8 sets how much U3 gives out",
+     "verdict": "right"
+    },
+    {
+     "circuit": "ikajdan_katia",
+     "ref": "SW18",
+     "says": "Joins KEY4 to ground while it is pressed; U1 reads it on GPIO24",
+     "verdict": "right"
+    },
+    {
+     "circuit": "anticitizn_p4eregrine",
+     "ref": "C29",
+     "says": "Holds the pin VDD_PSRAM_0 of U1 steady against ground",
+     "verdict": "right"
+    },
+    {
+     "circuit": "roepkefeller_air-quality-sensor",
+     "ref": "TP4",
+     "says": "A place for a probe, on +5V",
+     "verdict": "right"
+    },
+    {
+     "circuit": "enkhbold470_neuromouse26",
+     "ref": "TP9",
+     "says": "A place for a probe, on ENCL_A",
+     "verdict": "right"
+    },
+    {
+     "circuit": "alvgaona_balancio-board",
+     "ref": "J8",
+     "says": "Where something is plugged in. Pins: 1 ground, 2 BAT-",
+     "verdict": "right"
+    },
+    {
+     "circuit": "cmu-argus-2_Avionics-Mainboard",
+     "ref": "C36",
+     "says": "Sets how gently U6 starts, by its pin SS/TR",
+     "verdict": "right"
+    },
+    {
+     "circuit": "bl4dereaper_KAIRO",
+     "ref": "RB2",
+     "says": "Between U4 (O8) and the gate of Q2: softens the short rush of current when it switches",
+     "verdict": "right"
+    },
+    {
+     "circuit": "ctresb_hardware-design-toolkit",
+     "ref": "TP4",
+     "says": "A place for a probe, on PZ_DIN",
+     "verdict": "right"
+    },
+    {
+     "circuit": "MarioC05_Mecatronica",
+     "ref": "R102",
+     "says": "Holds FB_2 at ground while nothing pulls it high",
+     "verdict": "weak",
+     "why": "Lower resistor of the feedback divider"
+    },
+    {
+     "circuit": "maxisimonazzi_Azukar-FPGA",
+     "ref": "R41",
+     "says": "Stands in line between the wire at R33 pin 2 and BTN7_",
+     "verdict": "right"
+    },
+    {
+     "circuit": "h0lad_SolarMeshtasticNode",
+     "ref": "C6",
+     "says": "Takes short spikes off VLIPO (3.7 V), close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "jsanpe_c2c-64",
+     "ref": "R22",
+     "says": "Holds PLUS_BTN, which U5 reads on PD7, at DVDDIO while nothing pulls it low",
+     "verdict": "right"
+    },
+    {
+     "circuit": "FATHEY12352_robot-i",
+     "ref": "C_VIN_LOG2",
+     "says": "Takes short spikes off VBAT_LOGIC, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "ikajdan_katia",
+     "ref": "C27",
+     "says": "Takes short spikes off +3V3, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "card-io-ecg_card-io-hw",
+     "ref": "C4",
+     "says": "Takes short spikes off +3V3, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "alvgaona_balancio-board",
+     "ref": "J4",
+     "says": "Where something is plugged in. Pins: 1 the wire at J4 Pin_1, 2 BAT-",
+     "verdict": "right"
+    },
+    {
+     "circuit": "AndreiVladescu_Vector-UGV",
+     "ref": "R203",
+     "says": "Stands in line between BMS_PACK and PACK+",
+     "verdict": "right"
+    },
+    {
+     "circuit": "bl4dereaper_KAIRO",
+     "ref": "J1",
+     "says": "Where something is plugged in: 16 pins",
+     "verdict": "right"
+    },
+    {
+     "circuit": "molanocortes_takto-one",
+     "ref": "J39",
+     "says": "Where something is plugged in. Pins: 1 SDA9",
+     "verdict": "right"
+    },
+    {
+     "circuit": "AndreiVladescu_Vector-UGV",
+     "ref": "TP405",
+     "says": "A place for a probe, on CHG_STAT",
+     "verdict": "right"
+    },
+    {
+     "circuit": "jason-watkins_nixie-clock",
+     "ref": "R5",
+     "says": "Holds TXD0, which U1 reads on pin 2, at +3V3 while nothing pulls it low",
+     "verdict": "right"
+    },
+    {
+     "circuit": "goktalay_Operfly",
+     "ref": "C11",
+     "says": "Takes short spikes off +3V3, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "coconnor55_adeptbt",
+     "ref": "J_SWD1",
+     "says": "Where something is plugged in. Pins: 1 SWDIO, 2 SWDCLK, 3 ground, 4 +3V3, 5 nRESET",
+     "verdict": "right"
+    },
+    {
+     "circuit": "AndreiVladescu_Vector-UGV",
+     "ref": "C202",
+     "says": "Works with IC201, between its pins VC1 and VC0",
+     "verdict": "right"
+    },
+    {
+     "circuit": "alvgaona_balancio-board",
+     "ref": "C4",
+     "says": "Takes short spikes off +3V3, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Koppar-AI_koppar-lte-modem",
+     "ref": "R18",
+     "says": "A bridge: joins the wire at U8 ANT_DIV and ANT_DIV_CONN",
+     "verdict": "right"
+    },
+    {
+     "circuit": "coconnor55_adeptbt",
+     "ref": "F1",
+     "says": "Breaks the way from J_DC1 (DC-005C-20A) when too much current is drawn (it is marked PPTC_2A)",
+     "verdict": "right"
+    },
+    {
+     "circuit": "FATHEY12352_robot-i",
+     "ref": "C_VM2_3",
+     "says": "Takes short spikes off VMOT, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "FATHEY12352_robot-i",
+     "ref": "D_CLAMP1",
+     "says": "Conducts only when +3V3 is plugged in the wrong way round",
+     "verdict": "wrong",
+     "why": "BAT54S clamps SERVO1_FB between ground and +3V3"
+    },
+    {
+     "circuit": "FATHEY12352_robot-i",
+     "ref": "C_FB2",
+     "says": "Smooths SERVO2_FB together with R_SFB2: a short bounce or spike does not get through",
+     "verdict": "right"
+    },
+    {
+     "circuit": "coconnor55_adeptbt",
+     "ref": "RSA1",
+     "says": "Holds BRA_1, which U2 reads on BRA, at ground while nothing pulls it high",
+     "verdict": "wrong",
+     "why": "0.10 ohm sense resistor of a TMC2209, no pull-down"
+    },
+    {
+     "circuit": "AbdulAjadi1_FPGA-Board",
+     "ref": "C128",
+     "says": "A store on +1V0: covers the moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "tact1m4n3_eprinter",
+     "ref": "R12",
+     "says": "Pulls the gate of Q2 to ground",
+     "verdict": "right"
+    },
+    {
+     "circuit": "mwdmwd_lsw5-esp32",
+     "ref": "U1",
+     "says": "Runs the program: reads J1 and works D4, D3 and D2",
+     "verdict": "right"
+    },
+    {
+     "circuit": "MarioC05_Mecatronica",
+     "ref": "J4",
+     "says": "Where something is plugged in. Pins: 1 OUT_1, 2 ground",
+     "verdict": "right"
+    },
+    {
+     "circuit": "jsanpe_c2c-64",
+     "ref": "C29",
+     "says": "Smooths MINUS_BTN together with R30: a short bounce or spike does not get through",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Koppar-AI_koppar-lte-modem",
+     "ref": "C36",
+     "says": "A store on +3V8: covers the moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "cmu-argus-2_Avionics-Mainboard",
+     "ref": "U6",
+     "says": "Makes +3V3_MS out of VSYS",
+     "verdict": "right"
+    },
+    {
+     "circuit": "jason-watkins_nixie-clock",
+     "ref": "C3",
+     "says": "Smooths EN_{MCU}: a short bounce or spike does not get through",
+     "verdict": "right"
+    },
+    {
+     "circuit": "rmingon_Cogless",
+     "ref": "VSV1",
+     "says": "A place for a probe, on VSV",
+     "verdict": "right"
+    },
+    {
+     "circuit": "molanocortes_takto-one",
+     "ref": "J27",
+     "says": "Where something is plugged in. Pins: 1 SDA6",
+     "verdict": "right"
+    },
+    {
+     "circuit": "MarioC05_Mecatronica",
+     "ref": "C10",
+     "says": "Smooths OUT_1 together with R1: a short bounce or spike does not get through",
+     "verdict": "right"
+    },
+    {
+     "circuit": "AbdulAjadi1_FPGA-Board",
+     "ref": "C130",
+     "says": "A store on VCC1V8_IO: covers the moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "molanocortes_takto-one",
+     "ref": "J2",
+     "says": "Where something is plugged in. Pins: 1 +3.3V",
+     "verdict": "right"
+    },
+    {
+     "circuit": "roepkefeller_air-quality-sensor",
+     "ref": "SW2",
+     "says": "Joins ESP32_BOOT_SEL to ground while it is pressed; U8 reads it on IO9",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Koppar-AI_koppar-lte-modem",
+     "ref": "R3",
+     "says": "Holds HUB_UNUSED_DP3, which U2 reads on DP3, at ground while nothing pulls it high",
+     "verdict": "right"
+    },
+    {
+     "circuit": "shmoergh_moduleur",
+     "ref": "R14",
+     "says": "With R16 divides the wire at R12 pin 2 down, so that U4 can read it on +",
+     "verdict": "right"
+    },
+    {
+     "circuit": "jsanpe_c2c-64",
+     "ref": "J1",
+     "says": "Where something is plugged in: 8 pins",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Koppar-AI_koppar-lte-modem",
+     "ref": "R13",
+     "says": "Stands in line between USIM_RST and SIM_RST_S",
+     "verdict": "right"
+    },
+    {
+     "circuit": "gutbomb_MacPicoModem",
+     "ref": "C4",
+     "says": "Takes short spikes off +5V, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "mwdmwd_lsw5-esp32",
+     "ref": "C8",
+     "says": "A store on +5V_ISO: covers the moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "aronreid_ups-to-esp32",
+     "ref": "R2",
+     "says": "Stands in line between RTS and Q2B",
+     "verdict": "right"
+    },
+    {
+     "circuit": "bl4dereaper_KAIRO",
+     "ref": "R20",
+     "says": "Holds DE, which U1 reads on D8, at ground while nothing pulls it high",
+     "verdict": "right"
+    },
+    {
+     "circuit": "aronreid_ups-to-esp32",
+     "ref": "R10",
+     "says": "Tells the supply at J1 (USB-C sink) that something is plugged in and wants 5 V",
+     "verdict": "right"
+    },
+    {
+     "circuit": "card-io-ecg_card-io-hw",
+     "ref": "C21",
+     "says": "Takes short spikes off +BATT, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "bitshiftcrazy_d20_pcb",
+     "ref": "R4",
+     "says": "Holds the current through D13, D14, D15 and 5 more down to what they stand",
+     "verdict": "right"
+    },
+    {
+     "circuit": "commaai_PCBGolf",
+     "ref": "J7",
+     "says": "Where something is plugged in: 30 pins",
+     "verdict": "right"
+    },
+    {
+     "circuit": "FATHEY12352_robot-i",
+     "ref": "J_SERVO6",
+     "says": "Where something is plugged in. Pins: 1 ground, 2 +6V, 3 SRV6_PWM_OUT, 4 SRV6_FB_IN",
+     "verdict": "right"
+    },
+    {
+     "circuit": "commaai_PCBGolf",
+     "ref": "R125",
+     "says": "Holds CH4_SBU2_RELAY at ground while nothing pulls it high",
+     "verdict": "right"
+    },
+    {
+     "circuit": "FATHEY12352_robot-i",
+     "ref": "C_VM2_2",
+     "says": "A store on VMOT: covers the moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "cmu-argus-2_Avionics-Mainboard",
+     "ref": "R71",
+     "says": "Holds the wire at Q12A B1 at VSYS while nothing pulls it low",
+     "verdict": "weak",
+     "why": "R74 of 20k divides it as well"
+    },
+    {
+     "circuit": "enkhbold470_neuromouse26",
+     "ref": "C38",
+     "says": "Takes short spikes off 3V3, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "jason-watkins_nixie-clock",
+     "ref": "R4",
+     "says": "Holds the current through D2 down to what it stands",
+     "verdict": "right"
+    },
+    {
+     "circuit": "rmingon_Cogless",
+     "ref": "R17",
+     "says": "With R6 divides the wire at Q10 pin 1 down, so that U1 can read it on L03(PD0/T1C3N)",
+     "verdict": "wrong",
+     "why": "15 ohm in series with a gate, no divider"
+    },
+    {
+     "circuit": "LNauiz_2627_ESE_Projet_Inhibot",
+     "ref": "R315",
+     "says": "Pulls the gate of Q303 to ground",
+     "verdict": "right"
+    },
+    {
+     "circuit": "FATHEY12352_robot-i",
+     "ref": "C_VIN_LOG1",
+     "says": "A store on VBAT_LOGIC: covers the moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "anticitizn_p4eregrine",
+     "ref": "C7",
+     "says": "Smooths the wire at U1 CHIP_PU together with R1: a short bounce or spike does not get through",
+     "verdict": "right"
+    },
+    {
+     "circuit": "AndreiVladescu_Vector-UGV",
+     "ref": "C107",
+     "says": "A store on BAT+: covers the moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "maxisimonazzi_Azukar-FPGA",
+     "ref": "R42",
+     "says": "Stands in line between the wire at R34 pin 2 and BTN6_",
+     "verdict": "right"
+    },
+    {
+     "circuit": "ikajdan_katia",
+     "ref": "C8",
+     "says": "Takes short spikes off +3V3, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "mgwalkerjr95_logic-boole-16",
+     "ref": "R20",
+     "says": "With R21 divides VBUS down to about 3 V on FX3_RESET_N",
+     "verdict": "right"
+    },
+    {
+     "circuit": "UMass-Rocket-Team_Payload26_27_Deployment_PCB",
+     "ref": "J3",
+     "says": "Where something is plugged in. Pins: 1 +3V3, 2 SWCLK, 3 ground, 4 SWDIO, 5 NRST, 6 SWO",
+     "verdict": "right"
+    },
+    {
+     "circuit": "mgwalkerjr95_logic-boole-16",
+     "ref": "R25",
+     "says": "Holds FX3_SPI_MISO, which U12 reads on UART_TX/SPI_MISO/GPIO55, at ground while nothing pulls it high",
+     "verdict": "right"
+    },
+    {
+     "circuit": "dwengovzw_Dwenguino_v3",
+     "ref": "R23",
+     "says": "Holds IO34 at +3V3 while nothing pulls it low",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Wudker_DC_Converter",
+     "ref": "R9",
+     "says": "With C8 makes a filter: it lets some frequencies pass better than others",
+     "verdict": "right"
+    },
+    {
+     "circuit": "FATHEY12352_robot-i",
+     "ref": "L_SERVO",
+     "says": "The store of the switching converter U3: turns its fast switching into a steady +6V_BUCK",
+     "verdict": "right"
+    },
+    {
+     "circuit": "mwdmwd_lsw5-esp32",
+     "ref": "R2",
+     "says": "Holds the wire at U1 IO3, which U1 reads on IO3, at +3V3 while nothing pulls it low",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Koppar-AI_koppar-lte-modem",
+     "ref": "C1",
+     "says": "A store on +5V: covers the moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "LNauiz_2627_ESE_Projet_Inhibot",
+     "ref": "R307",
+     "says": "Holds the wire at U303 GPOUT, which U303 reads on GPOUT, at +3.3V while nothing pulls it low",
+     "verdict": "right"
+    },
+    {
+     "circuit": "mwdmwd_lsw5-esp32",
+     "ref": "C7",
+     "says": "Takes short spikes off +5V_ISO, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "enkhbold470_neuromouse26",
+     "ref": "C19",
+     "says": "A store on DC-VM: covers the moments when much current is drawn",
+     "verdict": "weak",
+     "why": "100 nF is no store for heavy current"
+    },
+    {
+     "circuit": "roepkefeller_air-quality-sensor",
+     "ref": "R8",
+     "says": "With R7 sets how much U1 gives out",
+     "verdict": "right"
+    },
+    {
+     "circuit": "jason-watkins_nixie-clock",
+     "ref": "SW2",
+     "says": "Joins EN_{MCU} to ground while it is pressed; U3 reads it on EN",
+     "verdict": "right"
+    },
+    {
+     "circuit": "ikajdan_katia",
+     "ref": "SW11",
+     "says": "Joins KEY11 to ground while it is pressed; U1 reads it on GPIO4",
+     "verdict": "right"
+    },
+    {
+     "circuit": "h0lad_SolarMeshtasticNode",
+     "ref": "SW4",
+     "says": "Joins the wire at R17 pin 1 to ground while it is pressed",
+     "verdict": "right"
+    },
+    {
+     "circuit": "LNauiz_2627_ESE_Projet_Inhibot",
+     "ref": "C312",
+     "says": "Takes short spikes off SYS, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "bl4dereaper_KAIRO",
+     "ref": "RB7",
+     "says": "Between U3 (O5) and the gate of Q7: softens the short rush of current when it switches",
+     "verdict": "right"
+    },
+    {
+     "circuit": "anticitizn_p4eregrine",
+     "ref": "R6",
+     "says": "Holds the wire at U1 GPIO36, which U1 reads on GPIO36, at +3V3 while nothing pulls it low",
+     "verdict": "right"
+    },
+    {
+     "circuit": "buganini_Kikakuka",
+     "ref": "C2",
+     "says": "A store on VIN: covers the moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "maxisimonazzi_Azukar-FPGA",
+     "ref": "SW6",
+     "says": "Joins the wire at R38 pin 2 to ground while it is pressed",
+     "verdict": "right"
+    },
+    {
+     "circuit": "roepkefeller_air-quality-sensor",
+     "ref": "C15",
+     "says": "A store on +5V: covers the moments when much current is drawn",
+     "verdict": "right"
+    },
+    {
+     "circuit": "SySch415_MITE-ESC",
+     "ref": "D_L_2",
+     "says": "A light that is on while +3.3V is there",
+     "verdict": "right"
+    },
+    {
+     "circuit": "commaai_PCBGolf",
+     "ref": "R79",
+     "says": "Holds CH2_SBU1_IGN at ground while nothing pulls it high",
+     "verdict": "right"
+    },
+    {
+     "circuit": "jsanpe_c2c-64",
+     "ref": "C43",
+     "says": "Takes short spikes off DVDDIO, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "Koppar-AI_koppar-lte-modem",
+     "ref": "C16",
+     "says": "Takes short spikes off +3V3, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "card-io-ecg_card-io-hw",
+     "ref": "C1",
+     "says": "Works with U1, between its pins C2P and C2N",
+     "verdict": "right"
+    },
+    {
+     "circuit": "cajunpanda_gameboy-hifi-audio",
+     "ref": "C5",
+     "says": "Takes short spikes off +3V3, close to the chips that make them",
+     "verdict": "right"
+    },
+    {
+     "circuit": "cajunpanda_gameboy-hifi-audio",
+     "ref": "U1",
+     "says": "Runs the program: reads J1 (TC2030-IDC-NL)",
+     "verdict": "weak",
+     "why": "J1 is the programming connector: it is not only read"
+    }
+   ]
+  }
+ ],
+ "since": "Every wrong sentence of the new rules listed here is mended and kept as a test. The mended rules have not been measured."
+}

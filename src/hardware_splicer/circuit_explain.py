@@ -34,7 +34,7 @@ _IN = re.compile(r"^(?:V?IN\d*\+?|VI|VS|VCC|VDD|VBUS|PVIN|AVIN)$", re.I)
 _CONTROLLER = re.compile(r"\b(?:MCU|microcontroller|microprocessor|Z80|SRAM|ATmega|ATtiny|STM32|ESP32|ESP8266|RP2040|RP2350|nRF5|SAMD\d|PIC\d\d|CH32V)", re.I)
 # pins whose resistor or capacitor sets something of the chip, and what that is
 _SETS = [(re.compile(r"^(?:ILIM|OCSET|IPROG|PROG|ISET\w*|ICHG|IREF|ITERM|RLIM|CL)\d*$", re.I), "how much current it allows"), (re.compile(r"^(?:(?:FSW|RT|FREQ|OSC|ROSC|RT/CLK|TON)\d*|RC|RT/?CT)$", re.I), "how fast it switches"),
-         (re.compile(r"^(?:SS|SS/TR|TR/SS|CSS)\d*$", re.I), "how gently it starts"), (re.compile(r"^(?:COMP|VC|ITH|EAO)\d*$", re.I), "how steadily it regulates"), (re.compile(r"^(?:TS|NTC|THM|TEMP)\d*$", re.I), "when it takes something for too hot or too cold"), (re.compile(r"^(?:REXT|RBIAS|RREF|R_?EXT|BIAS)\d*$", re.I), "the currents it works with inside"), (re.compile(r"^(?:RSET|SET|VSET|MODE\d*|CFG\d*|ADDR?\d*)$", re.I), "one of its settings")]
+         (re.compile(r"^(?:SS|SS/TR|TR/SS|CSS)\d*$", re.I), "how gently it starts"), (re.compile(r"^(?:(?:COMP|ITH|EAO)\d*|VC)$", re.I), "how steadily it regulates"), (re.compile(r"^(?:TS|NTC|THM|TEMP)\d*$", re.I), "when it takes something for too hot or too cold"), (re.compile(r"^(?:REXT|RBIAS|RREF|R_?EXT|BIAS)\d*$", re.I), "the currents it works with inside"), (re.compile(r"^(?:RSET|SET|VSET|MODE\d*|CFG\d*|ADDR?\d*)$", re.I), "one of its settings")]
 _FED = re.compile(r"^(?:V\+|V?IN\+|[AD]?V(?:CC|DD|IN|S|SYS|M|BAT|BUS)[A-Z]*\d*|VDD\w*|VCC\w*|PVIN|AVIN)$", re.I)
 _RAIL = re.compile(r"(?:^|[/_-])V(?:BUS|BAT|CC|DD|IN|SYS)\w*$", re.I)
 _WATCHES = re.compile(r"(?:^|[/_])(?:V?SENSE|V?SNS|MON|MEAS|ADC|FB|DET|PG|PGOOD|EN)[_-]|(?:^|[/_])(?:SDA|SCL|[RT]XD?\d?|MOSI|MISO|COPI|CIPO|SCK|S?CLK|CS|DIN|DOUT|DATA|INT|RST|RESET|PWM)\d?[_-]", re.I)  # SENSE_1V35 is not the 1.35 V, nor SDA_5V the 5 V
@@ -752,7 +752,7 @@ class Circuit:
                 continue
             for w in who if kind == "controller" else []:
                 self.talks.setdefault(w, []).append(ref)
-            if kind == "chip" and len(who) > 1:
+            if kind == "chip" and (len(who) > 1 or name == "I2C" or any(self.on(n, "plug") for n in nets)):  # two sensors on one pair of wires do not speak with each other
                 said.append(f"shares {name} with {_and(who, 3)}")
             else:
                 said.append(f"speaks with {'what is plugged in at ' if kind == 'plug' else ''}{_and([self.call(w) for w in who], 3)} over {name}")
@@ -872,7 +872,7 @@ class Circuit:
         if self.ground(a) and coil and (chip := next((r for r in self.on(k, "chip", "controller") if k in self.nodes(r)), None)):
             self.block[ref] = chip
             return f"Carries the current of the coil {coil} on while {chip} pauses"
-        if any(says(_SWITCH, f) for r in self.on(a, "chip", "controller") for _, f, n in self.at[r] if n == a) and k in self.from_ and (coil := next(iter(self.on(a, "coil")), None)):
+        if any(says(_SWITCH, f) for r in self.on(a, "chip", "controller") if self.from_.get(k) == r for _, f, n in self.at[r] if n == a) and (coil := next(iter(self.on(a, "coil")), None)):
             self.block[ref] = self.from_[k]
             return f"Passes each push of the coil {coil} on to {self.say(k, ref)}, and lets nothing back"
         if (coil := next(iter(self.on(a, "coil")), None)) and self.stores.get(coil, ("", 1))[1] == "" and any(n == k and says(_IN, f) for _, f, n in self.at[self.stores[coil][0]]):
@@ -1225,7 +1225,7 @@ class Circuit:
             down = self.on(n, "resistor", but=ref)
             foot = ref if self.ground(other) else next((x for x in down if (t := self.across(x, n)) and self.ground(t)), None)
             tops = [x for x in [ref, *down] if x != foot and (t := self.across(x, n)) and not self.ground(t)]
-            if foot and len(tops) == 1 and self.chip_pins(n) and not self.chip_pins(self.across(tops[0], n)) and not self._gates(self.across(tops[0], n)) and not self.on(self.across(tops[0], n), "led"):  # two resistors from a voltage to ground, with a pin at their middle
+            if foot and len(tops) == 1 and self.chip_pins(n) and not self.chip_pins(self.across(tops[0], n)) and all(self.across(tops[0], n) in self.legs(q)[1:] for q in self.on(self.across(tops[0], n), "transistor", *TRANSISTORS)) and not self.on(self.across(tops[0], n), "led"):  # two resistors from a voltage to ground, with a pin at their middle
                 return self._divides(ref, tops[0] if ref == foot else foot, n, self.across(tops[0], n))
             for r in self.on(n, "plug", "button", "switch"):
                 self.block.setdefault(ref, r)
@@ -1234,7 +1234,7 @@ class Circuit:
             if not any(self.kind[x] not in ("capacitor", "probe point") for x in self.on(n, but=ref)) and (caps := self.on(n, "capacitor")):
                 return f"Works with {_and(caps)} as a filter"
             if (other in self.supply or self.ground(other)) and (how := self._holds(n, ref)):
-                return how if how[0] == "L" else f"{how} high ({self.say(other, ref)}){' until something pulls it low' if how[0] == 'K' else ''}" if other in self.supply else f"{how} low{' until something pulls it high' if how[0] == 'K' else ''}"
+                return how if how[0] == "A" else f"{how} high ({self.say(other, ref)}){' until something pulls it low' if how[0] == 'K' else ''}" if other in self.supply else f"{how} low{' until something pulls it high' if how[0] == 'K' else ''}"
             if other in self.supply or self.ground(other):  # what for is not to be seen from here; that it does so is
                 return f"Ties {self.say(n, ref, wire=len(self.chip_pins(n)) != 1)} to {self._or_ground(other, ref)}" if self.chip_pins(n) and not any(re.match(r"[ADPS]?GND|VSS|V-", f, re.I) for _, f in self.chip_pins(n)) else None
         if self.ground(a) != self.ground(b) and (b if self.ground(a) else a) in self.supply:
@@ -1252,10 +1252,10 @@ class Circuit:
         if any(f in ("+", "-") for _, f in self.chip_pins(n)):
             return ""  # what an amplifier listens to is neither high nor low
         chips, high = {r for r, _ in self.chip_pins(n)}, self.across(ref, n) in self.supply
-        if (ohms(str(self.comps[ref].get("value") or "")) or 1000) <= 120:
-            return ""  # so small a one ends a fast line, or feeds something: it is no pull
+        if (ohms(str(self.comps[ref].get("value") or "")) or 0) <= 120:
+            return ""  # so small a one ends a fast line, or feeds or measures something: it is no pull. Nor is it known of one whose value cannot be read
         if self.on(n, but=ref) == self.on(n, "knob"):
-            return f"Limits how far {_and(self.on(n, 'knob'))} can be turned"
+            return f"Adds a fixed part to what {_and(self.on(n, 'knob'))} is turned to"
         chips |= {r for r in self._reach(n, ref) if chips and self.kind[r] in ("chip", "controller")}
         name = self.say(n, ref, wire=len(chips) != 1)
         ways = [d for d in self.on(n, "diode", "led") if (self.pin(d, "A", "+") if high else self.pin(d, "K", "C", "-")) == n]  # a diode pulls one way only

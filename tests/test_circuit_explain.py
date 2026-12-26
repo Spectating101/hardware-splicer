@@ -267,7 +267,7 @@ def test_what_the_unseen_circuits_showed():
     assert does(model, "U1", "R7", "R12", "R13", "R9") == ["Runs the program: speaks with what is plugged in at J3 (QWIIC)", "With R8 sets the voltage at the base of Q1", "Pulls the gate of Q2 down to -5V", "Keeps QSPI_CLK low until something pulls it high", "In line between X and J7"]
     other = circuit({"R80": ("100k", R), "R81": ("100k", R), "U9": ("STM32G431", "", ""), "PM2": ("100K", "Potentiometer", ""), "R38": ("150K", R), "U3": ("X", "", ""), "R26": ("50", R), "U4": ("LAN8742A", "", ""), "A2": ("Pico", "", ""), "SW1": ("SW_Push", "SW_Push", ""), "JP3": ("SolderJumper_3_Open", "", ""), "R36": ("14k", R), "C1": ("100n", C)},
                     {"+1V35": "R80.1 R26.1 U9.1:VDD:power_in C1.1", "SENSE_1V35": "R80.2 R81.1 U9.2:PB0", "GND": "R81.2 R38.2", "Net-(PM2-Pad1)": "PM2.1 R38.1", "SET": "PM2.2 U3.1", "V": "PM2.3 U3.2", "TD-": "R26.2 U4.3:TXN", "Net-(A2-GND)": "A2.3:GND A2.8:GND SW1.1 C1.2", "Net-(A2-GPIO15)": "A2.20:GPIO15 SW1.2", "P": "JP3.1:A R36.1", "Q": "JP3.3:B R36.2", "S": "JP3.2:C U3.3"})
-    assert does(other, "R80", "R38", "R26", "SW1", "R36", "C1") == ["With R81 brings +1V35 down for U9 (PB0)", "Limits how far PM2 can be turned", "Ties TD- to +1V35", "Joins A2 (GPIO15) to ground while pressed", "Lies across JP3", "Takes short spikes off +1V35"]
+    assert does(other, "R80", "R38", "R26", "SW1", "R36", "C1") == ["With R81 brings +1V35 down for U9 (PB0)", "Adds a fixed part to what PM2 is turned to", "Ties TD- to +1V35", "Joins A2 (GPIO15) to ground while pressed", "Lies across JP3", "Takes short spikes off +1V35"]
 
 
 def test_a_port_called_rc3_sets_nothing_and_a_photodiode_is_told_by_its_own_wire():
@@ -294,6 +294,22 @@ def test_a_minus_that_every_chip_calls_ground_is_ground_whatever_its_name():
     model = circuit({"U1": ("MAX17320", "", ""), "U2": ("BQ25306", "", ""), "U3": ("LD29150", "", ""), "R41": ("10k", R), "C22": ("1u", C), "J2": ("USB_9V", "Conn", "connector")},
                     {"BAT2-": "U1.1:GND U2.11:GND:power_in U3.3:GND R41.2 C22.2 J2.2", "USB_9V+": "R41.1 J2.1 U2.1:VBUS:power_in C22.1"})
     assert does(model, "R41", "C22") == ["Empties USB_9V+ once the power is off", "Takes short spikes off USB_9V+"]
+
+
+def test_the_six_sentences_that_were_wrong_on_54_circuits_nobody_had_opened():
+    mux = circuit({"U1": ("TCA9548APWR", "", "Low voltage 8-channel I2C switch with reset"), "U2": ("TCA9548APWR", "", "Low voltage 8-channel I2C switch with reset"), "J47": ("SCL", "Conn", "connector"), "J50": ("SDA", "Conn", "connector")},
+                  {"SCL_Main": "U1.22:SCL U2.22:SCL J47.1", "SDA_Main": "U1.23:SDA U2.23:SDA J50.1"})
+    assert does(mux, "U1") == ["Low voltage 8-channel I2C switch with reset: shares I2C with U2"]  # neither of them leads the bus
+    knob = circuit({"RV1": ("10k", "R_Potentiometer", ""), "R3": ("1k", R), "U1": ("TPS5430", "", "")}, {"GND": "R3.1", "Net-(R3-Pad2)": "R3.2 RV1.2 RV1.3", "Feedback": "RV1.1 U1.4:FB"})
+    assert does(knob, "R3") == ["Adds a fixed part to what RV1 is turned to"]  # the knob turns as far as ever
+    gate = circuit({"Q11": ("AOD514", "", "N-Channel 30V 17A"), "R4": ("15", R), "R16": ("100k", R), "U1": ("CH32M007", "MCU", "")}, {"LGV": "R16.1 R4.1 U1.5:PA2", "Net-(Q11-Pad1)": "Q11.1 R4.2", "GND": "R16.2 Q11.2"})
+    assert does(gate, "R4", "R16") == ["In line between LGV and Q11", "Keeps LGV low until something pulls it high"]  # 15 ohms on the way to a transistor whose legs have no names divide nothing
+    lamp = circuit({"U7": ("AL8860WT-7", "", "Buck LED Driver IC"), "D2": ("B240A", "D", "Diode"), "L2": ("100uH", "L"), "F1": ("2A", "Fuse", ""), "J1": ("24V_IN", "Conn", "connector"), "R1": ("0.1", R), "J2": ("LEDS", "Conn", "connector")},
+                   {"+24V": "J1.1 F1.1", "V24": "F1.2 U7.5:VIN D2.1:K R1.1", "SWB": "U7.1:SW D2.2:A L2.2", "KB": "L2.1 J2.2", "LEDP": "R1.2 U7.4:SET J2.1", "GND": "J1.2 U7.2:GND"})
+    assert does(lamp, "D2") == ["Carries the current of the coil L2 on while U7 pauses"]
+    cells = circuit({"R215": ("CSS2H-2512R-1L00FE", R), "IC201": ("BQ7694202", "", ""), "J201": ("BATTERY", "Conn", "connector"), "R201": ("20", R), "C201": ("220n", C), "J202": ("CELLS", "Conn", "connector")},
+                    {"BAT-": "R215.1 IC201.17:VSS J201.1", "GND": "R215.2", "CELL0": "R201.1 J202.1", "VC0": "R201.2 IC201.16:VC0 C201.1"})
+    assert does(cells, "R215", "R201") == [None, "In line between CELL0 and VC0"]  # a shunt of 1 milliohm pulls nothing, and VC0 feels a cell
 
 
 def test_a_transistor_the_wrong_way_round_guards_nothing_and_the_wire_vbusg_is_no_supply():
