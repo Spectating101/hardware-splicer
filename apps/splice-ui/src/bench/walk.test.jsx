@@ -17,10 +17,35 @@ describe("a walk through a circuit", () => {
   it("follows the power, takes what is alike in one step, then every group of parts", () => {
     const steps = walkOf(circuit);
     expect(steps.map((s) => s.title)).toEqual(["The whole board", "Power in: 5V", "Then M1", "Drives motors"]);
-    expect(steps[0].says).toBe("6 components, 4 wires. The power comes in at J1 (USB).");
+    expect(steps[0].says).toBe("The power comes in at J1 (USB). 6 components, 4 wires.");
     expect(steps[2]).toEqual({ key: keyOf(0, "net", "/M1"), title: "Then M1", says: "F1 (2A): Breaks the way when too much current is drawn. F2 and F3 do the same." });
     expect(steps[3].says).toBe("U1: Drives motors. C1 belongs to it.");
     expect(walkOf({ failed: "x", parts: [] })).toEqual([]);
+  });
+
+  const many = (kind, head, k, does) => Array.from({ length: k }, (_, i) => ({ ref: `${head}${i + 1}`, value: `${head} type`, kind, what: kind, does: does(i + 1) }));
+  const alone = (parts) => parts.map((p) => ({ name: `${p.ref} ${p.value}`, parts: [p.ref] }));
+  const runs = "Runs the program: reads 20 buttons and works 8 lights";
+
+  it("says first what the board is for, and does not say it twice", () => {
+    const parts = [{ ref: "U1", value: "Pico", kind: "controller", does: runs }, { ref: "C1", value: "100n", kind: "capacitor", does: "Takes short spikes off +5V" }];
+    const steps = walkOf({ parts, nets: [], way: [], blocks: [{ name: "Controller", parts: ["U1", "C1"] }], about: ["U1 (Pico) runs the program: it reads 20 buttons and works 8 lights."] });
+    expect(steps.map((s) => s.says)).toEqual(["U1 (Pico) runs the program: it reads 20 buttons and works 8 lights. 2 components, 0 wires.", "U1 (Pico) is what runs the program. C1 belongs to it."]);
+  });
+
+  it("never takes more than 14 steps: twenty buttons are one, plugs and lights come last, and a group of resistors alone is none", () => {
+    const parts = [...many("led", "D", 3, (i) => `Lights up when U1 sets P${i} high`), ...many("plug", "J", 9, () => "A connector"), ...many("button", "SW", 20, (i) => `Joins B${i} to ground while pressed`),
+      ...Array.from({ length: 20 }, (_, i) => ({ ref: `U${i + 1}`, value: `T${i}`, kind: "chip", does: "Speaks with U99 over I2C" })), { ref: "R1", value: "10k", kind: "resistor", does: "Keeps Q9 on until something pulls its gate up" }];
+    const few = walkOf({ parts: parts.filter((p) => p.kind !== "chip"), nets: [], way: [], blocks: alone(parts.filter((p) => p.kind !== "chip")) });
+    expect(few.map((s) => s.title)).toEqual(["The whole board", "The buttons", "The lights", "The connectors"]);
+    expect(few[1].says).toBe("SW1 (SW type): Joins B1 to ground while pressed. SW2, SW3, SW4 and 16 more are of the same kind.");
+    expect(walkOf({ parts, nets: [], way: [], blocks: alone(parts) })).toHaveLength(14);
+  });
+
+  it("puts the supplies that are left after the first steps into one", () => {
+    const parts = ["U2", "U3"].map((ref) => ({ ref, value: ref, kind: "chip", does: `Makes +${ref[1]}V out of +12V` }));
+    const steps = walkOf({ parts, nets: [], way: [], blocks: parts.map((p) => ({ name: `Makes +${p.ref[1]}V`, parts: [p.ref] })) });
+    expect(steps.slice(1)).toEqual([{ key: keyOf(0, "block", "Makes +2V"), title: "The other supplies", says: "U2 makes +2V out of +12V. U3 makes +3V out of +12V." }]);
   });
 });
 
