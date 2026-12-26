@@ -20,7 +20,7 @@ from typing import Any
 from . import agent_job as aj, loads_and_supplies, run_cache, splice_lines
 from .suite_failure import failure, row
 
-WHAT = {"files": "the files asked for are there and can be read", "parts": "parts, prices, salvage and the budget", "power": "the supply, runtime, what each rail carries, and the volts each input stands",
+WHAT = {"files": "the files asked for are there and can be read", "parts": "parts, prices and salvage; the parts alone, without delivery, are within the budget", "power": "the supply, runtime, what each rail carries, and the volts each input stands",
         "heat": "the heat estimate", "wiring": "each signal has a pin, a part and a use in the sketch, and no pin carries a load", "firmware": "the sketch is what ships and compiles",
         "fit": "size, weight, clashes and loose parts, in every position", "hinge": "the hinge", "board": "circuit boards", "form": "size and shape beside real products", "model": "the 3D model shows the machine, and there is room at its sockets and buttons",
         "guide": "the build papers and machine.json give the same measurements, pins and sums", "buying": "the last look before money is spent: risks nobody tried, each bought part beside its page, screws, glue, steps"}
