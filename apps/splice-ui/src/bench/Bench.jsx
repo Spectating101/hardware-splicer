@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import "./bench.css";
 import "./builds.css";
 import { addressOf, HOME, readAddress } from "./address.js";
+import { useHeartbeat, useSilence } from "./answering.js";
 import { fetchAiStatus, fetchDesignBoards, fetchJobs, fetchMeasures, fetchOutsideTools, fetchSpine, fetchTools, isStaticSnapshot, runToolJob, staticRequested } from "./benchApi.js";
 import { listBuilds, listDeviceMaps, listSaved } from "./buildsApi.js";
 import { ExpertTools, subjectOf } from "./ExpertTools.jsx";
@@ -110,6 +111,7 @@ export default function Bench({ onNavigate, onOpenSaved, initialAiSeed, onConsum
     return () => ctrl.abort();
   }, []);
   const live = engine === "connected";
+  useHeartbeat(live); const silence = useSilence();
   const wide = useWide();
   const [slots, setSlots] = useState({ title: null, side: null, status: null });
   const slot = useMemo(() => Object.fromEntries(["title", "side", "status"].map((k) => [k, (el) => setSlots((s) => (s[k] === el ? s : { ...s, [k]: el }))])), []);
@@ -241,7 +243,7 @@ export default function Bench({ onNavigate, onOpenSaved, initialAiSeed, onConsum
           <Edge label="Width of the list" size={across} onSize={setAcross} min={190} max={460} /></>}
         {main_}
       </div>
-      <footer className="ide-status"><div ref={slot.status} /><span data-is={engine}>{live ? "Engine running" : engine === "connecting" ? "Connecting" : note}</span></footer>
+      <footer className="ide-status"><div ref={slot.status} /><span data-is={live && silence ? "offline" : engine}>{live ? silence ? `HS is not answering, since ${silence}` : "Engine running" : engine === "connecting" ? "Connecting" : note}</span></footer>
       {jumping && <Palette things={things()} onClose={() => setJumping(false)} />}{dropped.veil}
     </div></Ide.Provider>
   );

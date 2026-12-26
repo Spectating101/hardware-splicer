@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { answered, silent } from "./answering.js";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Bench from "./Bench.jsx";
@@ -194,6 +195,23 @@ describe("the workbench", () => {
     expect(screen.getByText(/None yet/)).toBeTruthy();
     fireEvent.click(within(todo).getByRole("button", { name: "Delete this" }));
     expect(within(todo).getByRole("button", { name: "Delete it" })).toBeTruthy(); // asked once more, nothing is gone yet
+  });
+
+  it("asks of a board what a board does, not what a printer does", async () => {
+    answers["/v1/repairs/r-1"] = { ...REPAIR, board: false, want: "repair", words: "", name: "hub", files: [{ name: "hub.kicad_pcb", bytes: 1, kind: "board" }], find: { end: "nothing", left: [], out: [] } };
+    open("?repair=r-1");
+    const field = await screen.findByLabelText("What does it not do any more?", { selector: "textarea" });
+    expect(field.placeholder).toBe("It has power, but no light comes on.");
+  });
+
+  it("says at the foot that HS is not answering once it is not, and that it runs again", async () => {
+    open("?build=k1");
+    await screen.findByText("Engine running");
+    act(() => silent());
+    expect(screen.queryByText("Engine running")).toBeNull();
+    expect(screen.getByRole("contentinfo").textContent).toMatch(/HS is not answering, since \d\d:\d\d/);
+    act(() => answered());
+    expect(screen.getByText("Engine running")).toBeTruthy();
   });
 
   it("lists the examples as rows", async () => {

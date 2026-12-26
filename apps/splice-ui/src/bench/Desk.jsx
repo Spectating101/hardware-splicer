@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./desk.css";
+import { useSilence } from "./answering.js";
 import { getBoard, getBuyCheck, getCircuits, getJoins, getSizes, getSplice, getWiring, saveSplice, sayTo, whoWorks } from "./buildsApi.js";
 import { Bay } from "./Bay.jsx";
 import { Checks, FaultList, FaultSheet, FaultTable } from "./Checks.jsx";
@@ -157,8 +158,8 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
   const desk = useMemo(() => ({ model, faults, pick: setChosen, ask: asks ? (...a) => askRef.current?.(...a) : null }), [model, faults, asks]);
   const confirm = () => saveSplice(build.id, { ...splice, confirmed: new Date().toISOString().slice(0, 10) }).then(setSplice);
   const toStep = (n) => { setChosen(null); onStep?.(n); };
-  const working = session?.state === "working";
-  const stands = working ? <span className="bd-standing is-running">{session.who?.say ?? "Somebody"} is at work{began ? `, since ${began}` : ""}</span> : standing;
+  const working = session?.state === "working"; const silence = useSilence();
+  const stands = working && silence ? <span className="bd-standing is-problems">Not known: HS is not answering</span> : working ? <span className="bd-standing is-running">{session.who?.say ?? "Somebody"} is at work{began ? `, since ${began}` : ""}</span> : standing;
   const wired = part && circuits.map((c, n) => ({ c, n, part: c.parts.find((x) => lineOf(x, model.parts) === part) })).find((x) => x.part); // the same part in the circuit
   const probed = probe && <CircuitSheet key={chosen} at={probe} onPick={probeCircuit} onClose={() => setChosen(null)} />;
   const sheetOf = probed ? probed : fault ? <FaultSheet fault={fault} model={model} onPick={setChosen} onClose={() => setChosen(null)} onPanel={goTo} /> : join ? <JoinSheet key={join.key} row={join} busy={busy} error={error} onClose={() => setChosen(null)} onPart={() => write({ joins: (splice.joins ?? []).filter((j) => j.need !== join.need.key) })}
@@ -217,7 +218,7 @@ export function Desk({ build, made, title, standing, action, panels: given, pane
   }
   return (
     <DeskContext.Provider value={desk}><div className="bd-page bd-one dk" data-testid="project" data-panel={at} data-chosen={chosen ? "" : undefined} data-wide={wide ? "" : undefined}>
-      <header className="bd-head"><h1>{title}</h1>{action}{session?.state === "working" ? <span className="bd-standing is-running">{session.who?.say ?? "Somebody"} is at work{began ? `, since ${began}` : ""}</span> : standing}</header>
+      <header className="bd-head"><h1>{title}</h1>{action}{stands}</header>
       <Path path={path} at={step} onStep={(k) => goTo(FIRST[k])} onTools={onTools} />
       <div className="dk-dock">
         {step === "build" ? <StepList steps={steps} done={did} at={open} panel={at} files={made.files.length} edits={made.files.filter((f) => f.edits).length} sizes={Boolean(sizes)} onAgain={onAgain} onStep={(n) => { setChosen(null); onStep(n); }} onPanel={(k) => (k === "shape" ? setWant({ way: "edit" }) : goTo(k))} />

@@ -1,4 +1,6 @@
 /** The builds a person starts from this screen (/v1/builds). Live engine only: a build runs tools on this machine. */
+import { answered, SILENT, silent } from "./answering.js";
+
 const API_BASE = import.meta.env.VITE_API_BASE !== undefined
   ? import.meta.env.VITE_API_BASE
   : import.meta.env.DEV ? "/api" : "";
@@ -7,8 +9,10 @@ async function ask(path, init) {
   let res;
   try { res = await fetch(`${API_BASE}/v1/builds${path}`, init); } catch (err) {
     if (err?.name === "AbortError") throw err;
-    throw new Error("HS is not answering. Check that hs-serve is running, then try again.");
+    silent();
+    throw new Error(SILENT);
   }
+  answered();
   const body = await res.json().catch(() => null);
   if (!res.ok) {
     const err = new Error(typeof body?.detail === "string" ? body.detail : `HS answered ${res.status}.`);
