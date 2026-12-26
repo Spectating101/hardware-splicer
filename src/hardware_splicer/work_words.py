@@ -22,7 +22,7 @@ _PAPERS = {"project.json": "the project's papers: parts, steps, prices", "machin
 # A command line is known by the programs it starts. In this order: the first that fits says it. (program, what it is doing in one word, the line)
 _COMMANDS = (
     (r"kicad-cli\s+pcb\s+drc", "check", "Having KiCad check the board"), (r"kicad-cli\s+sch\s+erc", "check", "Having KiCad check the circuit"), (r"kicad-cli\s+(?:pcb|sch)\s+export", "draw", "Taking a drawing out of KiCad"),
-    (r"hs-ask\s+look-over|hs-job\s+before-buying", "buy", "Holding every part against its shop page"), (r"hs-ask\s+map|hs-job\s+map-device", "learn", "Looking up what is inside a device"), (r"hs-ask\s+(?:check|judged)|hs-job\s+(?:check|run)", "check", "Asking HS to test it"),
+    (r"hs-ask\s+look-over|hs-job\s+before-buying", "buy", "Holding every part against its shop page"), (r"hs-job\s+photo", "check", "Holding the 3D model against a photograph"), (r"hs-ask\s+map|hs-job\s+map-device", "learn", "Looking up what is inside a device"), (r"hs-ask\s+(?:check|judged)|hs-job\s+(?:check|run)", "check", "Asking HS to test it"),
     (r"hs-job\s+use\s+hs_price\w*|hs-job\s+price", "buy", "Looking for prices"), (r"hs-job\s+(?:use\s+)?hs_splice_map", "learn", "Reading the map of an old device"), (r"hs-job\s+(?:help|tools)|hs-ask\s+form", "learn", "Reading how HS wants a design written"),
     (r"hs-job\s+use", "calculate", "Working something out with HS's tools"), (r"hs-project\s+check", "check", "Checking the project's papers"),
     (r"kicad-cli|pcbnew", "draw", "Working on the circuit in KiCad"), (r"freerouting", "draw", "Laying the tracks of the board"), (r"blender", "draw", "Making a picture in Blender"), (r"prusa-slicer", "check", "Trying how a part prints"),
@@ -31,7 +31,7 @@ _COMMANDS = (
     (r"python3?", "calculate", "Working something out"), (r"cat|ls|head|tail|less|find|grep|rg|sed\s+-n|jq|wc|stat|file|tree|pdftotext", "look", "Looking through the project"))
 _START = r"(?:^|[;&|(\n]\s*|\$\(\s*|\b(?:then|do|else|exec|nice|time|timeout\s+\S+|xargs)\s+)(?:\S*/)?(?:%s)(?![\w-])"
 _KNOWN = tuple((re.compile(_START % program), doing, line) for program, doing, line in _COMMANDS)
-_TOOLS = {"hs_job_check": ("check", "Asking HS to test it"), "hs_job_run": ("check", "Asking HS to test it"), "hs_job_before_buying": ("buy", "Holding every part against its shop page"), "hs_job_map_device": ("learn", "Looking up what is inside a device"),
+_TOOLS = {"hs_job_check": ("check", "Asking HS to test it"), "hs_job_run": ("check", "Asking HS to test it"), "hs_job_before_buying": ("buy", "Holding every part against its shop page"), "hs_job_beside_photo": ("check", "Holding the 3D model against a photograph"), "hs_job_map_device": ("learn", "Looking up what is inside a device"),
           "hs_job_tools": ("learn", "Reading how HS wants a design written"), "hs_job_use": ("calculate", "Working something out with HS's tools"), "hs_splice_map": ("learn", "Reading the map of an old device")}
 DOING = ("learn", "look", "search", "write", "draw", "calculate", "simulate", "check", "buy", "other")
 _DRAWN = (".kicad_pcb", ".kicad_sch", ".svg", ".dxf", ".scad")
