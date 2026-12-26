@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BoardBody, BoardPage, Frame } from "./BoardPage.jsx";
 import { addressOf, fetched, Plain, refused } from "./bring.js";
+import { NotDrawn } from "./edge.js";
 import { Invite } from "./Invite.jsx";
 import { saveAsPage } from "./save.js";
 
@@ -12,10 +13,10 @@ const ownReader = () => new Worker(new URL("./reader.worker.js", import.meta.url
 let tools = null;
 /** What draws a board: three.js, the shapes that lie beside the page, and the 3D view that will want the same. Fetched while something else is waited for. */
 const drawing = () => (tools ??= Promise.all([import("./plate.js"), import("./shapes.js"), import("../bench/ModelViewer3D.jsx").catch(() => null)]).then(([plate, { shapesAt }]) => ({ ...plate, shapes: shapesAt(beside("shapes/")) })));
-/** The model of a board, drawn out of its geometry. */
+/** The model of a board, drawn out of its geometry; null where its edge does not make one board. */
 async function modelOf(geometry) {
   const { partsOf, plateOf, shapes } = await drawing();
-  return plateOf(geometry, await partsOf(geometry, shapes));
+  return plateOf(geometry, await partsOf(geometry, shapes)).catch((err) => { if (err instanceof NotDrawn) return null; throw err; });
 }
 
 /** The Python that reads boards. It is made when it is first wanted, and once more after it was stopped. */
@@ -77,10 +78,10 @@ export function OpenBoard({ reader = ownReader }) {
       const said = await read(name, bytes); if (mine.signal.aborted) return;
       if (said.failed) throw new Plain(said.failed);
       now("draw");
-      const model = await modelOf(said.board.geometry); if (mine.signal.aborted) { URL.revokeObjectURL(model); return; }
+      const model = await modelOf(said.board.geometry); if (mine.signal.aborted) { if (model) URL.revokeObjectURL(model); return; }
       const was = asked() ? addressOf(asked()).url ?? "" : "";
       if (url ? url !== was : was || !window.history.state?.own) window.history.pushState({ own: !url }, "", url ? `?board=${encodeURIComponent(url).replace(/%2F/g, "/").replace(/%3A/g, ":")}` : window.location.pathname);
-      setShown({ board: { ...said.board, host }, model }); setBusy(null);
+      setShown({ board: { ...said.board, host }, model, at: Date.now() }); setBusy(null);
     } catch (err) { if (!mine.signal.aborted) { if (!(err instanceof Plain)) console.warn(err); setFailed(err instanceof Plain ? err.message : "This board could not be drawn."); setBusy(null); setLinked(false); } }
   };
   const file = (f) => {
@@ -106,11 +107,11 @@ export function OpenBoard({ reader = ownReader }) {
     return () => { for (const [k, f] of Object.entries(on)) window.removeEventListener(k, f); };
   }, []);
   useEffect(() => { document.title = shown ? `${shown.board.title}: what does this board do?` : "What does this board do?"; }, [shown]);
-  useEffect(() => () => { if (shown) URL.revokeObjectURL(shown.model); }, [shown]);
+  useEffect(() => () => { if (shown?.model) URL.revokeObjectURL(shown.model); }, [shown]);
 
   const says = !busy ? "" : busy.step === "fetch" ? `Fetching ${busy.name} from ${busy.host}…` : busy.step === "draw" ? `Drawing ${busy.name}…` : ready ? `Reading ${busy.name}…` : `Getting ready to read ${busy.name}: 13 MB, only the first time…`;
-  if (shown) return <><BoardPage key={shown.model} board={shown.board} model={shown.model} says={DRAWN} credits={beside("CREDITS.txt")}
-    acts={<>{busy ? <span role="status" className="pg-busy">{says}</span> : failed && <span role="alert" className="pg-busy">{failed}</span>}<Save board={shown.board} model={shown.model} /><button type="button" className="wb-btn is-primary" onClick={() => { window.history.pushState(null, "", window.location.pathname); halt(); }}>Open another</button></>} />
+  if (shown) return <><BoardPage key={shown.at} board={shown.board} model={shown.model} says={DRAWN} credits={beside("CREDITS.txt")}
+    acts={<>{busy ? <span role="status" className="pg-busy">{says}</span> : failed && <span role="alert" className="pg-busy">{failed}</span>}{shown.model && <Save board={shown.board} model={shown.model} />}<button type="button" className="wb-btn is-primary" onClick={() => { window.history.pushState(null, "", window.location.pathname); halt(); }}>Open another</button></>} />
     {over && <p className="op-over">Drop it to open it</p>}</>;
   if (linked) return <div className="hs-bench op-wait"><p role="status">{says || "Opening the board…"}</p><progress aria-label="Working" /><button type="button" className="wb-btn" onClick={() => { window.history.replaceState(null, "", window.location.pathname); halt(); }}>Stop</button></div>;
   return <Frame plain><header className="op-head"><h1>What does this board do?</h1><p>See a KiCad board in 3D, follow its power, and read what every part is there for.</p></header>

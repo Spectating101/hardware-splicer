@@ -1515,14 +1515,18 @@ def model_of_board(path: Path) -> dict[str, Any]:
     from .board_geometry import _kids, _one, parse_sexp
 
     tree = parse_sexp(Path(path).read_text(encoding="utf-8", errors="replace"))
-    comps, nets = {}, {}
+    comps, nets, wired = {}, {}, {}
     for fp in _kids(tree, "footprint") + _kids(tree, "module"):
         said = {str(p[1]): str(p[2]) for p in _kids(fp, "property") if len(p) > 2} | {{"reference": "Reference", "value": "Value"}.get(str(t[1]), str(t[1])): str(t[2]) for t in _kids(fp, "fp_text") if len(t) > 2 and t[1] in ("reference", "value")}
         ref = said.get("Reference", "")
         if not ref or ref == "REF**":
             continue
         words = str((_one(fp, "descr") or ["", ""])[1])
-        comps[ref] = {"value": said.get("Value", ""), "lib": str(fp[1]).split(":")[0], "part": str(fp[1]).split(":")[-1], "description": said.get("Description") or said.get("ki_description") or "", "footprint": str(fp[1]), "fields": said, "not_fitted": False, "pins": [], "words": words}
+        wires, had = {str(net[-1]) for pad in _kids(fp, "pad") if (net := _one(pad, "net")) and net[-1]}, wired.setdefault(ref, set())
+        if ref in comps and (len(wires) > 1 or not wires <= had):  # another part of that name, and not one more hole of it on the same wire
+            ref = next(name for n in range(2, len(comps) + 3) if (name := f"{ref} ({n})") not in comps)
+        had |= wires
+        comps[ref] = comps.get(ref) or {"value": said.get("Value", ""), "lib": str(fp[1]).split(":")[0], "part": str(fp[1]).split(":")[-1], "description": said.get("Description") or said.get("ki_description") or "", "footprint": str(fp[1]), "fields": said, "not_fitted": False, "pins": [], "words": words}
         for pad in _kids(fp, "pad"):
             net = _one(pad, "net")
             name = str(net[-1]) if net else ""

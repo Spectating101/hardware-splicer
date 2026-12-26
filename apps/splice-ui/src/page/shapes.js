@@ -20,7 +20,7 @@ export function joined(scene) {
   return out;
 }
 
-/** The published shapes that lie beside the page, each fetched once: a function from a name to a copy of the shape, or null. */
+/** The published shapes that lie beside the page, each fetched once: a function from a name to a copy of the shape, or null. ``none()``: whether not one was prepared. */
 export function shapesAt(base, get = fetch) {
   const index = get(`${base}index.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   const had = new Map();
@@ -32,5 +32,5 @@ export function shapesAt(base, get = fetch) {
     const data = new Uint8Array(packed, 0, 2)[0] === 0x1f ? await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer() : packed;
     return joined((await new GLTFLoader().parseAsync(data, "")).scene);
   };
-  return async (name) => { if (!had.has(name)) had.set(name, load(name)); const got = await had.get(name); if (!got) return null; const own = got.clone(true); own.traverse((o) => { o.name = ""; }); return own; };
+  return Object.assign(async (name) => { if (!had.has(name)) had.set(name, load(name)); const got = await had.get(name); if (!got) return null; const own = got.clone(true); own.traverse((o) => { o.name = ""; }); return own; }, { none: async () => !Object.keys(await index).length });
 }

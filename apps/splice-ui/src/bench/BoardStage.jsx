@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { CircuitDock, CircuitSheet } from "./Circuit.jsx";
-import { bodiesOf, chosenIn, copperOf, keyOf, refsOf } from "./circuit.js";
+import { written } from "../page/edge.js";
+import { chosenIn, copperOf, keyOf, refsOf } from "./circuit.js";
 import { useIde } from "./ide.jsx";
 import { Toolbar } from "./Tools3D.jsx";
 
@@ -14,7 +15,7 @@ function useQuick(geometry, shapes) {
     let here = true; let url = null;
     (async () => {
       const [{ partsOf, plateOf }, board, shapeOf] = await Promise.all([import("../page/plate.js"), geometry(), import("../page/shapes.js").then((m) => m.shapesAt(shapes))]);
-      if (!board.edges?.length) throw new Error("no edge");
+      if (await shapeOf.none()) throw new Error("no shapes were prepared here"); // each part would be a grey block, though KiCad has its shape
       url = await plateOf(board, await partsOf(board, shapeOf));
       if (here) setQuick(url); else URL.revokeObjectURL(url);
     })().catch((err) => { console.warn(`HS draws this board with KiCad: ${err.message}`); if (here) setQuick(null); });
@@ -32,10 +33,11 @@ export function BoardStage({ circuits, n, chosen, onPick, url, geometry, title, 
   const board = useCallback(() => once().then((b) => { setPlate(b); return b; }), [once]);
   const quick = useQuick(once, shapes); const from = lit || quick === null ? url : quick; // as it looks, copper and print and all, is KiCad's to draw
   const at = chosenIn(circuits, chosen); const here = Boolean(at) && at.n === n;
-  const bodies = useMemo(() => (here ? bodiesOf(at, { units, onBoard: true, parts: [] }) : []), [chosen, here, units]); // eslint-disable-line react-hooks/exhaustive-deps
+  const refs = useMemo(() => (here ? [...new Set(refsOf(at).map(written))] : []), [chosen, here]); // eslint-disable-line react-hooks/exhaustive-deps
+  const bodies = useMemo(() => units.filter((u) => refs.includes(u)), [refs, units]);
   const paint = useMemo(() => ({ colourOf: null, chosen: new Set(bodies), bad: new Set(), later: null }), [bodies]);
   const copper = useMemo(() => (here && at.kind === "net" && plate ? { ...copperOf(plate, at.id), kind: at.thing.kind } : null), [chosen, here, plate]); // eslint-disable-line react-hooks/exhaustive-deps
-  const labels = useMemo(() => { const refs = here ? refsOf(at) : []; return !refs.length || refs.length > 24 ? null : refs.filter((r) => units.includes(r)).map((r) => ({ units: [r], text: r, main: at.kind === "part" })); }, [chosen, here, units]); // eslint-disable-line react-hooks/exhaustive-deps
+  const labels = useMemo(() => (!refs.length || refs.length > 24 ? null : bodies.map((r) => ({ units: [r], text: r, main: at.kind === "part" }))), [refs, bodies]); // eslint-disable-line react-hooks/exhaustive-deps
   const looks = <span className="bd-ways" role="group" aria-label="How it is drawn"><button type="button" aria-pressed={!lit} onClick={() => setLit(false)}>Outlined</button><button type="button" aria-pressed={lit} onClick={() => setLit(true)}>As it looks</button></span>;
   const opens = <div className="bd-stage" data-tools={wide ? "" : undefined}>{wide && <Toolbar />}<p className="bd-stage-note" role="status">Opening the board…</p></div>;
   return <div className="ide-stage"><div className="bd-view"><Suspense fallback={opens}>{!from ? opens : <ModelViewer3D key={from} url={from} zUp={false} title={title} drawn={!lit} paint={paint} board={board} copper={copper} labels={labels}
