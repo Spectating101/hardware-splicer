@@ -90,7 +90,7 @@ describe("the splice of a project", () => {
     expect(m.guessed).toBe(0);
     expect(spliceOf({ build, made: own, units }).guessed).toBeGreaterThan(0); // the same project before it had numbers
     const faults = faultsOf({ build, made: own, splice, model: m, wiring: { rows: [{ says: "too high", level: "wrong", at: [{ line: 0, number: "N-2" }] }] } });
-    expect(faults.map((f) => [f.says, f.on])).toEqual([["The supply holds", []], ["Whether the Arduino Nano starts first", ["p1"]], ["The colour", []], ["Too high", ["p2"]]]);
+    expect(faults.map((f) => [f.says, f.on])).toEqual([["Failed: The supply holds", []], ["Whether the Arduino Nano starts first", ["p1"]], ["The colour", []], ["Too high", ["p2"]]]);
     const steps = [{ title: "Read about the Arduino Nano controller board" }, { title: "Wire it" }];
     expect([...stepsOf({ steps, splice, model: m })]).toEqual([["p1", 1], ["p4", 1]]);
   });
