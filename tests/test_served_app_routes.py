@@ -31,6 +31,7 @@ BASE_URLS = {
     "/v1/splice-maps/sample-id/drawn.": (
         "bench/NewProject.jsx", ('drawnUrl(d.map, "glb"', 'drawnUrl(d.map, "webp"'), ("glb", "webp"),
     ),
+    "/v1/bench/shapes": ("page/shapes.js", ("`${base}index.json`",), ("/index.json",)),
 }
 
 

@@ -49,7 +49,7 @@ export const pictureUrl = (id, n, { at, side } = {}) => {
 /** Have a 3D shape made of one photograph: it leaves this machine for that, which the person has just been told and agreed to. */
 export const makeShape = (id, picture) => post(`${of(id)}/shape`, { picture, may: true });
 export const sizeShape = (id, longest_mm) => post(`${of(id)}/shape/size`, { longest_mm });
-export const shapeUrl = (id, shape) => `${API_BASE}/v1/repairs${of(id)}/shape?of=${Math.round(shape.at)}-${shape.longest_mm ?? 0}`;
+export const shapeUrl = (id, shape) => `${API_BASE}/v1/repairs/${encodeURIComponent(id)}/shape?of=${Math.round(shape.at)}-${shape.longest_mm ?? 0}`;
 
 /** Where the published shapes of common parts lie, for a board that is drawn in the browser. */
 export const SHAPES = `${API_BASE}/v1/bench/shapes/`;
@@ -59,8 +59,8 @@ export const checkBoard = (id, name, signal) => ask(`${of(id)}/boards/check?name
 
 /** The boards among its files, each with its circuit: what ``useBoards`` shows. ``names``: the board files. */
 export const boardsOf = (id, names = []) => {
-  const to = (what, name) => `/boards${what}?name=${encodeURIComponent(name)}`;
-  return { boards: names, beside: true, shapes: SHAPES, circuits: (signal) => ask(`${of(id)}/boards`, { signal }), geometry: (name) => ask(`${of(id)}${to("/geometry", name)}`), model: (name) => `${API_BASE}/v1/repairs${of(id)}${to("/model", name)}`, page: (name) => `${API_BASE}/v1/repairs${of(id)}${to("/page", name)}` };
+  const named = (name) => `?name=${encodeURIComponent(name)}`;
+  return { boards: names, beside: true, shapes: SHAPES, circuits: (signal) => ask(`${of(id)}/boards`, { signal }), geometry: (name) => ask(`${of(id)}/boards/geometry${named(name)}`), model: (name) => `${API_BASE}/v1/repairs/${encodeURIComponent(id)}/boards/model${named(name)}`, page: (name) => `${API_BASE}/v1/repairs/${encodeURIComponent(id)}/boards/page${named(name)}` };
 };
 
 /** What a meter shows at the contacts of a part, by HS's map of its kind, and who says so. */
