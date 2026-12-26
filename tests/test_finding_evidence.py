@@ -285,6 +285,9 @@ def test_a_checked_heading_reaches_the_proof_step_and_a_wrong_one_does_not():
 def test_paid_work_stops_at_a_redirect_to_a_source_that_bars_it(monkeypatch):
     import httpx
 
+    from hardware_splicer import design_researcher
+
+    monkeypatch.setattr(design_researcher, "_public", lambda url: True)  # made-up names, looked up nowhere
     asked = []
 
     def answer(request):
@@ -305,6 +308,30 @@ def test_paid_work_stops_at_a_redirect_to_a_source_that_bars_it(monkeypatch):
 def test_a_page_that_leads_on_without_end_is_left(monkeypatch):
     import httpx
 
+    from hardware_splicer import design_researcher
+
+    monkeypatch.setattr(design_researcher, "_public", lambda url: True)  # made-up names, looked up nowhere
     client = httpx.Client
     monkeypatch.setattr(httpx, "Client", lambda **how: client(transport=httpx.MockTransport(lambda r: httpx.Response(302, headers={"location": "/again"})), **how))
     assert fe.fetch_text("https://round.example/") == (None, "could not fetch (TooManyRedirects)")
+
+
+def test_no_link_leads_into_this_computer(monkeypatch):
+    import httpx
+
+    from hardware_splicer import design_researcher
+
+    asked = []
+    client = httpx.Client
+
+    def answer(request):
+        asked.append(str(request.url))
+        return httpx.Response(302, headers={"location": "http://127.0.0.1:8799/v1/repairs"})
+
+    monkeypatch.setattr(httpx, "Client", lambda **how: client(transport=httpx.MockTransport(answer), **how))
+    for url in ("http://127.0.0.1:8799/v1/repairs", "http://localhost/", "http://192.168.1.1/", "http://[::1]/"):
+        assert fe.fetch_text(url) == (None, "not an address on the open web")
+    assert asked == []
+    real = design_researcher._public
+    monkeypatch.setattr(design_researcher, "_public", lambda url: "outside.example" in url or real(url))
+    assert fe.fetch_text("http://outside.example/") == (None, "not an address on the open web") and asked == ["http://outside.example/"]

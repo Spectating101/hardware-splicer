@@ -236,6 +236,8 @@ def fetch_text(url: str, *, timeout_s: float = 60.0) -> tuple[str | None, str]:
     """Fetch a page or PDF and return (text, note). Text is None when it could not be read. Every redirect is held to the same rule as the first address."""
     import httpx
 
+    from .design_researcher import _public
+
     if not re.match(r"^https?://", str(url or "")):
         return None, "not an http(s) URL"
     response = None
@@ -247,6 +249,8 @@ def fetch_text(url: str, *, timeout_s: float = 60.0) -> tuple[str | None, str]:
                 for _ in range(MAX_REDIRECTS + 1):
                     if why := source_terms.barred(str(step.url)):
                         return None, why
+                    if not _public(str(step.url)):
+                        return None, "not an address on the open web"
                     response = client.send(step)
                     if response.next_request is None:
                         break
