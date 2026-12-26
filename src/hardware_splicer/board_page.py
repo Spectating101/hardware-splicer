@@ -4,6 +4,7 @@ The page needs neither HS nor a network, so it can be sent to somebody or put on
 and nothing about the thing on a table. The interface's build makes the empty page (``board-page.html``, beside the app); here the board is put into it.
 
     PYTHONPATH=src python -m hardware_splicer.board_page board.kicad_pcb [--out board.html] [--title "Motor driver"]
+    ... --data board.json        only what the page says of the board, without its 3D model: Python alone makes it, and the stand-alone page shows it as its example
 """
 from __future__ import annotations
 
@@ -13,6 +14,7 @@ import html
 import json
 import re
 import sys
+import tempfile
 import time
 from pathlib import Path
 from typing import Any
@@ -49,19 +51,57 @@ def fill(empty: str, board: dict[str, Any], model: bytes) -> str:
     return re.sub(r">(HS-TITLE|HS-BOARD|HS-MODEL)<", lambda m: f">{put[m.group(1)]}<", empty)
 
 
+PARTS_ARE_FOOTPRINTS = 20201115  # the board format from which on a part is written as a "footprint"; KiCad 5 and older call it a "module"
+
+
+def _geometry(board: Path, text: str, version: int) -> dict[str, Any]:
+    from .board_geometry import read_board
+
+    try:
+        if version >= PARTS_ARE_FOOTPRINTS:
+            return read_board(board)
+        with tempfile.TemporaryDirectory() as folder:
+            as_now = Path(folder) / "board.kicad_pcb"
+            as_now.write_text(re.sub(r"\(module(?=\s)", "(footprint", text), encoding="utf-8")
+            return read_board(as_now)
+    except ValueError as exc:
+        if "Edge.Cuts" in str(exc):
+            raise NoPage("This board has no edge yet: nothing is drawn on its layer Edge.Cuts. Draw the edge in KiCad and save it again.") from exc
+        raise
+
+
 def told(board: Path, *, title: str = "", circuit: dict[str, Any] | None = None) -> dict[str, Any]:
     """What the page says of a ``.kicad_pcb``: its circuit, its copper and its size. Python alone does this, so a browser can (``apps/splice-ui/open-board.html``)."""
     from . import circuit_explain
-    from .board_geometry import read_board
 
     board = Path(board)
+    text = board.read_text(encoding="utf-8", errors="replace")
+    began = re.match(r"\ufeff?\s*\(kicad_pcb\s*(?:\(version\s+(\d+))?", text)
+    if not began:
+        raise NoPage("This is not a KiCad board, whatever its name says.")
+    if not text.rstrip().endswith(")"):
+        raise NoPage("This file stops in the middle. Copy or save it once more.")
     circuit = circuit or circuit_explain.of_board(board)
     if not circuit.get("parts"):
-        raise NoPage("There is no circuit in this board that could be told.")
-    geometry = read_board(board)
+        raise NoPage("There are no components on this board, so there is nothing to explain.")
+    geometry = _geometry(board, text, int(began[1] or 0))
+    chips = [p for p in circuit["parts"] if len(p["pins"]) > 3 and p["kind"] in ("chip", "controller")]
+    unnamed = bool(chips) and not any(x["name"] and x["name"] != x["pin"] for p in chips for x in p["pins"])
     title = " ".join(title.split())[:120] or board.stem.replace("_", " ").replace("-", " ")
-    return {"title": title, "from": board.name, "at": f"{int(time.strftime('%d'))} {time.strftime('%B %Y')}", "size_mm": _size(geometry),
+    return {"title": title, "from": board.name, "at": f"{int(time.strftime('%d'))} {time.strftime('%B %Y')}", "size_mm": _size(geometry), "unnamed": unnamed,
             "circuit": {**circuit, "name": title, "board": board.name}, "geometry": {k: v for k, v in geometry.items() if k != "source"}}
+
+
+def answered(board: Path) -> str:
+    """``told`` for the page that reads a board in the browser: {"board"}, or {"failed"} with a sentence for the person and, for whoever looks into it, {"why"}."""
+    try:
+        return json.dumps({"board": told(board)})
+    except NoPage as exc:
+        return json.dumps({"failed": str(exc)})
+    except MemoryError:
+        return json.dumps({"failed": "This board is too large for a browser."})
+    except Exception as exc:  # noqa: BLE001 - whatever is wrong with a stranger's file, a stranger reads a sentence
+        return json.dumps({"failed": "This board could not be read. The file may be damaged. Open it in KiCad, save it and try again.", "why": f"{type(exc).__name__}: {exc}"[:300]})
 
 
 def page(board: Path, *, title: str = "", circuit: dict[str, Any] | None = None, keep: Path | None = None) -> str:
@@ -95,14 +135,15 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="A circuit board as one page that opens anywhere.")
     ap.add_argument("board", type=Path)
     ap.add_argument("--out", type=Path)
+    ap.add_argument("--data", type=Path)
     ap.add_argument("--title", default="")
     n = ap.parse_args(argv)
     if n.board.suffix.lower() != ".kicad_pcb" or not n.board.is_file():
         print("Give a KiCad board (.kicad_pcb).", file=sys.stderr)
         return 2
-    out = n.out or n.board.with_suffix(".html")
+    out = n.data or n.out or n.board.with_suffix(".html")
     try:
-        out.write_text(page(n.board, title=n.title), encoding="utf-8")
+        out.write_text(json.dumps(told(n.board, title=n.title), separators=(",", ":")) if n.data else page(n.board, title=n.title), encoding="utf-8")
     except (NoPage, RuntimeError, OSError) as exc:
         print(f"No page: {exc}", file=sys.stderr)
         return 1

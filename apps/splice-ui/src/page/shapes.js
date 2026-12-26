@@ -12,7 +12,7 @@ export function joined(scene) {
     const g = new THREE.BufferGeometry(); for (const k of ["position", "normal"]) if (o.geometry.attributes[k]) g.setAttribute(k, o.geometry.attributes[k].clone());
     if (!g.attributes.normal) g.computeVertexNormals();
     g.setIndex(o.geometry.index ? o.geometry.index.clone() : [...Array(g.attributes.position.count).keys()]);
-    g.applyMatrix4(o.matrixWorld);
+    g.applyMatrix4(o.matrixWorld); g.normalizeNormals();
     if (!by.has(key)) by.set(key, [m, []]); by.get(key)[1].push(g);
   });
   const out = new THREE.Group();
