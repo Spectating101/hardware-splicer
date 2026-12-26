@@ -236,7 +236,7 @@ def create_repair_router() -> APIRouter:
             repair = store.new("understand", name=unquote(x_title))["id"]
             try:
                 put_file(repair, name, data) if store.is_file(name) else held(store.add_picture, repair, data)
-            except HTTPException:
+            except BaseException:  # whatever went wrong: an empty thing says nothing to anybody
                 store.drop(repair)
                 raise
             return repair
@@ -310,7 +310,7 @@ def create_repair_router() -> APIRouter:
     def boards(repair: str) -> dict[str, Any]:
         """The circuits among its files: what each component does, where its pins go, and how the power runs."""
         held(store.load, repair)
-        return {"circuits": photo_circuit.told(store.folder(repair) / "files")}
+        return {"circuits": held(photo_circuit.told, store.folder(repair) / "files")}
 
     def board_of(repair: str, name: str) -> Path:
         record = held(store.load, repair)
@@ -331,7 +331,7 @@ def create_repair_router() -> APIRouter:
 
         board = board_of(repair, name)
         try:
-            return FileResponse(builds.board_glb(board, store.folder(repair) / "made"), media_type="model/gltf-binary")
+            return FileResponse(builds.board_glb(board, store.folder(repair) / "made"), media_type="model/gltf-binary", headers={"Cache-Control": "no-cache"})  # another board may come under the same name
         except Exception as exc:  # noqa: BLE001 - without KiCad, or with a file it does not read, the table stays
             raise HTTPException(status_code=502, detail=f"The board could not be drawn: {str(exc)[:200]}") from exc
 
@@ -341,13 +341,16 @@ def create_repair_router() -> APIRouter:
         from . import board_page
 
         board = board_of(repair, name)
-        known = next((c for c in photo_circuit.told(board.parent) if c.get("board") == name and not c.get("failed")), None)
+        told = held(photo_circuit.told, board.parent)
+        known = next((c for c in told if c.get("board") == name and not c.get("failed")), None)
+        if known is None:
+            raise HTTPException(status_code=502, detail=f"The page could not be made: {next((c['failed'] for c in told if c.get('failed')), 'there is no circuit in this board that could be told.')}")
         return board_page.answer(board, circuit=known, keep=store.folder(repair) / "made")
 
     @router.get("/{repair}/boards/check")
     def board_check(repair: str, name: str = Query(...)) -> dict[str, Any]:
         """What is wrong on the board under anybody's rules, found by KiCad on this computer."""
-        return photo_circuit.check_board(board_of(repair, name), store.folder(repair) / "made")
+        return held(photo_circuit.check_board, board_of(repair, name), store.folder(repair) / "made")
 
     @router.post("/{repair}/shape", dependencies=here)
     def make_shape(repair: str, asked: dict[str, Any] = Body(...)) -> dict[str, Any]:

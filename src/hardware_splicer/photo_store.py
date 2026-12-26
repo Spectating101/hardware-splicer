@@ -6,6 +6,7 @@ leave this folder in one way, to the agent the person chose, when they press the
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import io
 import json
 import os
@@ -245,8 +246,10 @@ def is_file(name: str) -> bool:
 
 def _readable(name: str, data: bytes) -> tuple[str, str]:
     """(its name as HS keeps it, its kind); Refused where HS does not take it."""
-    clean = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(name).name).strip("._")[:80]
-    kind = FILES.get(Path(clean).suffix.lower())
+    end = Path(name).suffix
+    stem = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(name).name.removesuffix(end)).strip("._")[:60] or f"file-{hashlib.sha256(name.encode()).hexdigest()[:6]}"  # a name in no Latin letter gets one of its own, always the same
+    clean = f"{stem}{end.lower()}"
+    kind = FILES.get(end.lower())
     if not kind:
         raise Refused(f"HS takes these files here: {', '.join(FILES)}.")
     if len(data) > MOST_FILE_BYTES:

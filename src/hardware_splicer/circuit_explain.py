@@ -183,12 +183,26 @@ class Circuit:
         self.kind = {r: kind_of(r, c) for r, c in self.comps.items()}
         self.at: dict[str, list[tuple[str, str, str]]] = {r: [] for r in self.comps}  # ref -> [(pin, its function, net)]
         self.type = {(x["ref"], x["pin"]): x["type"] for nodes in self.nets.values() for x in nodes}
+        drawn: dict[tuple[str, str], str] = {}
+        for r, c in self.comps.items():
+            for p in c.get("pins", []):
+                drawn.setdefault((r, p["num"]), p["name"])
         for n, nodes in self.nets.items():
             for x in nodes:
-                name = x["function"] or next((p["name"] for p in self.comps[x["ref"]].get("pins", []) if p["num"] == x["pin"]), "")
+                name = x["function"] or drawn.get((x["ref"], x["pin"]), "")
                 self.at[x["ref"]].append((x["pin"], "" if name == "~" else re.sub(r"[~_^]\{([^}]*)\}", r"\1", name), n))
         for ends in self.at.values():
             ends.sort(key=lambda e: (not e[0].isdigit(), int(e[0]) if e[0].isdigit() else 0, e[0]))
+        # asked of every end of every wire: looked up, because a part may have thousands of pins
+        self.fns: dict[tuple[str, str], list[str]] = {}  # (ref, pin) -> what it is called, each name once, in the order of ``at``
+        self.fn_on: dict[tuple[str, str, str], list[str]] = {}  # the same on one wire
+        for r, ends in self.at.items():
+            for p, f, n in ends:
+                for key, by in (((r, p), self.fns), ((r, p, n), self.fn_on)):
+                    if f not in (names := by.setdefault(key, [])):
+                        names.append(f)
+        self.refs = {n: list(dict.fromkeys(x["ref"] for x in nodes)) for n, nodes in self.nets.items()}
+        self.chips: dict[str, list[tuple[str, str]]] | None = None  # wire -> the pins of chips on it, kept once it is settled what each part is
         # KiCad leaves the wires nobody named out of its netlist where a sheet is read without the sheets above it: what such a part is joined to is then not known, and not "nothing"
         self.torn = {r for r, c in self.comps.items() if {p["num"] for p in c.get("pins", [])} - {p for p, _, _ in self.at[r]}}
         self.does: dict[str, str] = {}
@@ -199,12 +213,12 @@ class Circuit:
         for r, k in list(self.kind.items()):
             self.kind[r] = self._by_pins(r, k)
         for n in [n for n in self.nets if nameless(n) and n not in self.earth]:  # ground by another way: every pin GND of a module on one wire that nobody named
-            if any(re.fullmatch(r"(?:USB_?)?[ADPS]?GND\d*|VSS", f, re.I) for x in self.nets[n] if self.kind[x["ref"]] in ("chip", "controller") for p, f, m in self.at[x["ref"]] if p == x["pin"] and m == n) and not self.on(n, "battery", "transistor", "coil", "resistor", *TRANSISTORS):
+            if any(re.fullmatch(r"(?:USB_?)?[ADPS]?GND\d*|VSS", f, re.I) for x in self.nets[n] if self.kind[x["ref"]] in ("chip", "controller") for f in self.fn_on[x["ref"], x["pin"], n]) and not self.on(n, "battery", "transistor", "coil", "resistor", *TRANSISTORS):
                 self.earth.add(n)
         for n in [n for n in self.nets if n not in self.earth and not nameless(n)]:  # and a minus that is called otherwise, where every chip has its pin GND on it
-            if len({x["ref"] for x in self.nets[n] if self.kind[x["ref"]] in ("chip", "controller") and any(p == x["pin"] and re.fullmatch(r"[ADPS]?GND\d*|VSS", f, re.I) for p, f, _ in self.at[x["ref"]])}) > 2:
+            if len({x["ref"] for x in self.nets[n] if self.kind[x["ref"]] in ("chip", "controller") and any(re.fullmatch(r"[ADPS]?GND\d*|VSS", f, re.I) for f in self.fns[x["ref"], x["pin"]])}) > 2:
                 self.earth.add(n)
-        fed = {n for n, nodes in self.nets.items() if not self.ground(n) and any(self.kind[x["ref"]] in ("chip", "controller", "clock") and x["type"] == "power_in" and any(p == x["pin"] and says(_FED, f) for p, f, _ in self.at[x["ref"]]) for x in nodes)}
+        fed = {n for n, nodes in self.nets.items() if not self.ground(n) and any(self.kind[x["ref"]] in ("chip", "controller", "clock") and x["type"] == "power_in" and any(says(_FED, f) for f in self.fns[x["ref"], x["pin"]]) for x in nodes)}
         lone = {n for n in self.nets if len({x["ref"] for x in self.nets[n] if self.kind[x["ref"]] not in ("capacitor", "probe point")}) < 2}  # one chip and its capacitor: what the chip makes for itself
         self.fed_by: dict[str, str] = {}  # converter -> the net it steps up
         self.supply = {n for n, v in volts.items() if v.get("v") and not _WATCHES.search(n) and v.get("kind") in ("rail", "battery", "regulator")} | (fed - lone) | {n for n in self.nets if n not in lone and (SUPPLY.search(n) or _RAIL.search(n)) and not SIGNAL_SUFFIX.search(n.split("/")[-1]) and not _WATCHES.search(n) and not n.startswith(("Net-(", "unconnected-"))}
@@ -214,6 +228,7 @@ class Circuit:
         names = {short(n) for n in self.nets}
         self.supply -= {n for n in self.supply if short(n)[-1:] == "G" and short(n)[:-1].rstrip("_") in names and any(self.legs(q)[0] == n for q in self.on(n, *TRANSISTORS))}  # VBUSG works the transistor in VBUS
         self.kind.update({r: "loose" for r, ends in self.at.items() if not ends and self.kind[r] != "hole"})
+        self.chips = {}
         self.entry: set[str] = set()      # plugs that no words call a supply, and that can only be one
         self.from_: dict[str, str] = {}   # supply net -> what makes it
         self._supplies()
@@ -303,7 +318,7 @@ class Circuit:
         return n in self.earth
 
     def on(self, net: str, *kinds: str, but: str = "") -> list[str]:
-        return list(dict.fromkeys(x["ref"] for x in self.nets[net] if x["ref"] != but and (not kinds or self.kind[x["ref"]] in kinds)))
+        return [r for r in self.refs[net] if r != but and (not kinds or self.kind[r] in kinds)]
 
     def pin(self, ref: str, *names: str) -> str | None:
         """The net on the first pin with one of these names."""
@@ -336,7 +351,16 @@ class Circuit:
         return name if re.search(r"\d ?V|V\d", name, re.I) or v.get("kind") not in ("rail", "battery", "regulator") or not v.get("v") else f"{name} ({v['v']:g} V)"
 
     def chip_pins(self, net: str) -> list[tuple[str, str]]:
-        return [(x["ref"], next((f for p, f, _ in self.at[x["ref"]] if p == x["pin"]), "") or f"pin {x['pin']}") for x in self.nets[net] if self.kind[x["ref"]] in ("chip", "controller")]
+        if self.chips is not None and net in self.chips:
+            return self.chips[net]
+        pins = [(x["ref"], self.fn(x) or f"pin {x['pin']}") for x in self.nets[net] if self.kind[x["ref"]] in ("chip", "controller")]
+        if self.chips is not None:
+            self.chips[net] = pins
+        return pins
+
+    def fn(self, end: dict[str, str]) -> str:
+        """What the pin at this end of a wire is called."""
+        return self.fns[end["ref"], end["pin"]][0]
 
     def driver(self, net: str | None, but: str = "") -> tuple[str, str, str | None] | None:
         """(chip, its pin, the resistor between) that works a gate or a light, straight or through one resistor."""
@@ -347,12 +371,12 @@ class Circuit:
             if there is None or there in self.supply or self.ground(there):
                 continue
             can = [x for x in self.nets[there] if x["ref"] != but and not x["ref"].endswith("?") and self.kind[x["ref"]] in ("chip", "controller") and x["type"] not in ("input", "power_in", "power_out")
-                   and not any(says(_FED, f) or f in ("+", "-") or re.fullmatch(r"\+?(?:\d+V\d*|\dV\d)(?:_?OUT)?", f, re.I) for p, f, _ in self.at[x["ref"]] if p == x["pin"])]  # a pin that gives 3.3 V works nothing, nor does one that listens
+                   and not any(says(_FED, f) or f in ("+", "-") or re.fullmatch(r"\+?(?:\d+V\d*|\dV\d)(?:_?OUT)?", f, re.I) for f in self.fns[x["ref"], x["pin"]])]  # a pin that gives 3.3 V works nothing, nor does one that listens
             if len({x["ref"] for x in can}) > 1:  # which of them works the wire is known only where just one of them can
                 can = [x for x in can if x["type"] in ("output", "open_collector", "open_emitter")]
             if len({x["ref"] for x in can}) == 1:
                 x = can[0]
-                return x["ref"], next((f for p, f, _ in self.at[x["ref"]] if p == x["pin"]), "") or f"its pin {x['pin']}", r
+                return x["ref"], self.fn(x) or f"its pin {x['pin']}", r
         return None
 
     def _told(self, net: str) -> str:
@@ -392,7 +416,7 @@ class Circuit:
             return True  # KiCad's own power symbol
         for x in self.nets[n]:
             kind = self.kind[x["ref"]]
-            f = next((f for p, f, m in self.at[x["ref"]] if p == x["pin"] and m == n), "")
+            f = next(iter(self.fn_on.get((x["ref"], x["pin"], n), [])), "")
             if kind in ("plug", "battery", "coil", "fuse", "ferrite bead", "relay", "relay contact", "transistor") or kind in ("chip", "controller", "clock") and (not f or x["type"] in ("power_in", "power_out") or says(_FED, f) or says(_IN, f) or says(_OUT, f)) or kind in TRANSISTORS and n != self.legs(x["ref"])[0]:
                 return True
         return False
@@ -1180,7 +1204,7 @@ class Circuit:
                     return f"Pulls the {self.works(q)} of {q} down to {self.say(other, ref)}"
                 if other in self.supply:
                     return f"Keeps {q} {'on' if low else 'off'} until something pulls its {self.works(q)} low" if known else f"Pulls the {self.works(q)} of {q} up to {self.level(other, ref)}"
-                if (pin := next(((x["ref"], next((f for p, f, _ in self.at[x["ref"]] if p == x["pin"]), "") or f"pin {x['pin']}") for x in self.nets[other] if self.kind[x["ref"]] in ("chip", "controller") and x["type"] != "power_in"), None)):
+                if (pin := next(((x["ref"], self.fn(x) or f"pin {x['pin']}") for x in self.nets[other] if self.kind[x["ref"]] in ("chip", "controller") and x["type"] != "power_in"), None)):
                     return f"Limits the current from {pin[0]} ({pin[1]}) into the base of {q}" if self.works(q) == "base" else f"Carries the command of {pin[0]} ({pin[1]}) to the gate of {q}"
         measured = next((r for r in self.comps if value is not None and value < 1 and self.kind[r] in ("chip", "controller") and any(says(_SENSE, f) for n in ends for _, f, m in self.at[r] if m == n)), None)
         if measured:
@@ -1189,7 +1213,7 @@ class Circuit:
             if self.ground(other) and value is not None and value <= 1 and n not in self.supply and (feet := [q for q in self.on(n, *TRANSISTORS) if self.legs(q)[2] == n]):
                 self.block[ref] = feet[0]
                 return f"Turns the current of {_and(feet, 3)} into a small voltage, to measure it by"
-            fed = next(((x["ref"], f) for x in self.nets[n] if self.kind[x["ref"]] in ("chip", "controller") and x["type"] == "power_in" for f in [next((f for p, f, _ in self.at[x["ref"]] if p == x["pin"]), "")] if not re.match(r"[ADPS]?GND|VSS|VEE|V-|EP", f, re.I)), None) if other in self.supply and n not in self.supply and not self.ground(n) else None
+            fed = next(((x["ref"], f) for x in self.nets[n] if self.kind[x["ref"]] in ("chip", "controller") and x["type"] == "power_in" for f in [self.fn(x)] if not re.match(r"[ADPS]?GND|VSS|VEE|V-|EP", f, re.I)), None) if other in self.supply and n not in self.supply and not self.ground(n) else None
             if fed:
                 self.block[ref] = fed[0]
                 return f"Feeds {fed[0]}{f' ({fed[1]})' if fed[1] else ''} from {self.level(other, ref)}"
@@ -1264,7 +1288,7 @@ class Circuit:
         x = next((x for x in self.nets[n] if self.kind[x["ref"]] in ("chip", "controller")), None)
         if x is None:
             return ""
-        f = next((f for p, f, _ in self.at[x["ref"]] if p == x["pin"]), "")
+        f = self.fn(x)
         if says(_SENSE, f):
             return ""
         if x["type"] == "input" or self.kind[x["ref"]] == "chip" and _STRAP.search(f):
@@ -1475,7 +1499,7 @@ class Circuit:
             made = [self.level(n, at) for n, r in self.from_.items() if r == at]
             value = str(self.comps.get(at, {}).get("value") or at)
             live = [n for _, _, n in self.at.get(at, []) if not self.ground(n) and n not in self.supply]
-            does = "in" if any(q for _, _, n in self.at.get(at, []) if (q := self._switched(n))) else "reads" if any(self.chip_pins(n) and any(self.across(r, n) in self.supply for r in self.on(n, "resistor")) for _, _, n in self.at.get(at, []) if n not in self.supply and not self.ground(n)) and len(set(live)) <= 2 else ""
+            does = "in" if any(q for n in dict.fromkeys(n for _, _, n in self.at.get(at, [])) if (q := self._switched(n))) else "reads" if any(self.chip_pins(n) and any(self.across(r, n) in self.supply for r in self.on(n, "resistor")) for n in dict.fromkeys(live)) and len(set(live)) <= 2 else ""
             value = "" if value == at else value
             makes = bool(made) and str(self.does.get(at, "")).startswith("Makes")
             name = "Power in" if at == "power" else "The keys" if at == "keys" else f"Makes {_and(made)}" if makes else "Controller" if kind == "controller" else f"Switches {value or at}" if kind in ("plug", "relay", "buzzer") and does == "in" else f"Reads {value or at}" if kind in ("plug", "button", "switch") and does == "reads" else f"Light {at}" if kind == "led" else f"Plug {value or at}" if kind == "plug" else "Other parts" if not at else f"{at} {value}".strip()
@@ -1505,7 +1529,7 @@ def explain(model: dict[str, Any], volts: dict[str, dict[str, Any]] | None = Non
               "sheet": next((v for k, v in comp.get("fields", {}).items() if k.lower() == "datasheet" and str(v).startswith("http")), None), "number": next((v for k, v in comp.get("fields", {}).items() if k.upper() in ("MPN", "MANUFACTURER_PART_NUMBER") and v), None),
               "pins": [{"pin": p, "name": f, "net": None if n.startswith("unconnected-") else n} for p, f, n in c.at[r]]} for r, comp in c.comps.items()]
     nets = [{"net": n, "name": c.called[n], "kind": "ground" if c.ground(n) else "power" if n in c.supply else "signal", "volts": (volts.get(n) or {}).get("v"), "volts_from": net_voltages.describe(model, n, volts) or None, "says": c.net_says(n),
-             "ends": [{"ref": x["ref"], "pin": x["pin"], "name": next((f for p, f, _ in c.at[x["ref"]] if p == x["pin"]), "")} for x in nodes]} for n, nodes in c.nets.items() if len(nodes) > 1]
+             "ends": [{"ref": x["ref"], "pin": x["pin"], "name": c.fn(x)} for x in nodes]} for n, nodes in c.nets.items() if len(nodes) > 1]
     nets.sort(key=lambda n: ({"power": 0, "signal": 1, "ground": 2}[n["kind"]], -len(n["ends"]) if n["kind"] == "power" else 0, n["name"]))
     return {"schema": SCHEMA, "parts": parts, "nets": nets, "blocks": c.blocks(), "way": c.way(), "about": c.about(), "torn": sorted(c.torn), "not_told": sorted(p["ref"] for p in parts if not p["does"] and p["kind"] != "loose"), "claim_boundary": BOUNDARY}
 
@@ -1515,7 +1539,7 @@ def model_of_board(path: Path) -> dict[str, Any]:
     from .board_geometry import _kids, _one, parse_sexp
 
     tree = parse_sexp(Path(path).read_text(encoding="utf-8", errors="replace"))
-    comps, nets = {}, {}
+    comps, nets, there = {}, {}, set()
     for fp in _kids(tree, "footprint") + _kids(tree, "module"):
         said = {str(p[1]): str(p[2]) for p in _kids(fp, "property") if len(p) > 2} | {{"reference": "Reference", "value": "Value"}.get(str(t[1]), str(t[1])): str(t[2]) for t in _kids(fp, "fp_text") if len(t) > 2 and t[1] in ("reference", "value")}
         ref = said.get("Reference", "")
@@ -1529,8 +1553,9 @@ def model_of_board(path: Path) -> dict[str, Any]:
             if name:
                 fn, kind = _one(pad, "pinfunction"), _one(pad, "pintype")
                 node = {"ref": ref, "pin": str(pad[1]), "function": str(fn[1]) if fn else "", "type": str(kind[1]) if kind else ""}
-                if node not in nets.setdefault(name, []):
-                    nets[name].append(node)
+                if (key := (name, *node.values())) not in there:  # a pin may have several pads
+                    there.add(key)
+                    nets.setdefault(name, []).append(node)
     return {"components": comps, "nets": nets}
 
 

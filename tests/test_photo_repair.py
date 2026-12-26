@@ -6,14 +6,17 @@ import copy
 import io
 import json
 import stat
+import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
+from urllib.parse import quote
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from hardware_splicer import find_fault as ff, find_fault_ask as asks, find_fault_cost, photo_api, photo_look as pl, photo_store as store, splice_map, work_agents
+from hardware_splicer import find_fault as ff, find_fault_ask as asks, find_fault_cost, photo_api, photo_circuit, photo_look as pl, photo_store as store, splice_map, work_agents
 from hardware_splicer.photo_api import create_repair_router
 
 WORDS = "It switches on and the head moves, but it does not take the paper any more."
@@ -641,6 +644,16 @@ def test_who_chose_nobody_is_asked_before_anything_goes_to_an_agent(web, monkeyp
     _rested(web, id_)
 
 
+def test_a_photograph_that_is_taken_away_is_not_sent_when_the_agent_is_asked_once_more(web, monkeypatch):
+    given = _plugged(monkeypatch, "no form at all")
+    id_ = web.post("/v1/repairs", json={"want": "understand", "name": "Canon iP3600", "agent": "one"}).json()["id"]
+    web.post(f"/v1/repairs/{id_}/pictures", content=_jpeg())
+    think = type(work_agents._MADE["one"]).think
+    monkeypatch.setattr(type(work_agents._MADE["one"]), "think", lambda *a, **k: (web.delete(f"/v1/repairs/{id_}/pictures/1"), think(*a, **k))[1])
+    web.post(f"/v1/repairs/{id_}/look", json={"agent": "one", "web": False})
+    assert _rested(web, id_)["work"]["failed"].startswith("You took a photograph away") and len(given) == 1
+
+
 def test_words_alone_are_read_and_lead_to_a_step(web, monkeypatch):
     look = _look(parts=[])
     look["thing"]["picture"] = None
@@ -791,10 +804,126 @@ def test_a_board_check_names_what_is_wrong_for_anybody_and_only_counts_what_is_a
     monkeypatch.setattr(kicad_cli_drc, "run_kicad_cli_drc", drc)
     repair = _open(web, "hub.kicad_pcb", BOARD.encode(), "hub").json()["id"]
     got = web.get(f"/v1/repairs/{repair}/boards/check", params={"name": "hub.kicad_pcb"}).json()
-    assert [f["says"] for f in got["found"]] == ["Pin 1 of J16 (VIN) and a track (GND) touch each other.", "Pin S1 of J15 (the wire at C3 pin 1) and a track (the wire at C3 pin 1) are not joined, and should be."]
+    assert [f["says"] for f in got["found"]] == ["Pin 1 of J16 (VIN) and a track (GND) touch each other.", "Pin S1 of J15 (wire at C3) and a track (wire at C3) are not joined, and should be."]
     assert got["close"] == 7 and got["found"][0]["refs"] == ["J16"]
     web.get(f"/v1/repairs/{repair}/boards/check", params={"name": "hub.kicad_pcb"})
     assert len(runs) == 1  # the same file is checked once
     monkeypatch.setattr(kicad_cli_drc, "run_kicad_cli_drc", lambda *a, **k: {"skipped": True})
     other = _open(web, "x.kicad_pcb", BOARD.replace("GND", "V").encode()).json()["id"]
     assert web.get(f"/v1/repairs/{other}/boards/check", params={"name": "x.kicad_pcb"}).json()["failed"]
+
+
+# ----------------------------------------------------------------------------------------------- boards that are not friendly
+
+def _board(pads=2, nets=2):
+    rows = "".join(f'(pad "{i}" smd rect (at {i % 100} {i // 100}) (size 1 1) (layers "F.Cu") (net {i % nets + 1} "N{i % nets}"))' for i in range(pads))
+    return f'(kicad_pcb (version 20240108) (generator "pcbnew") {"".join(f"""(net {i + 1} "N{i}")""" for i in range(nets))}(footprint "L:B" (layer "F.Cu") (at 0 0) (property "Reference" "U1" (at 0 0)) (property "Value" "BIG" (at 0 0)) {rows}))'.encode()
+
+
+def test_a_part_with_thousands_of_pads_is_read_in_a_moment():
+    from hardware_splicer import circuit_explain
+
+    nodes = [{"ref": "U1", "pin": str(i), "function": "", "type": ""} for i in range(1200)]
+    model = {"components": {"U1": {"value": "BIG", "lib": "L", "part": "B", "description": "", "footprint": "", "fields": {}}}, "nets": {"N0": nodes}}
+    began = time.process_time()
+    assert len(circuit_explain.explain(model)["nets"][0]["ends"]) == 1200
+    assert time.process_time() - began < 8  # it was more than a minute
+
+
+def test_a_board_that_is_read_without_end_is_given_up_and_not_begun_again(web, monkeypatch):
+    began = []
+    real = photo_circuit._command
+    monkeypatch.setattr(photo_circuit, "_command", lambda *a: (began.append(a), [sys.executable, "-c", "import time; time.sleep(60)"])[1])
+    monkeypatch.setattr(photo_circuit, "LIMIT_S", 0.5)
+    id_ = _open(web, "hub.kicad_pcb", _board()).json()["id"]
+    at = time.monotonic()
+    with ThreadPoolExecutor(6) as pool:
+        got = list(pool.map(lambda _: web.get(f"/v1/repairs/{id_}/boards").json()["circuits"], range(6)))
+    assert time.monotonic() - at < 20 and len(began) == 1
+    assert all("longer than" in g[0]["failed"] for g in got)
+    assert web.get(f"/v1/repairs/{id_}/boards/page", params={"name": "hub.kicad_pcb"}).status_code == 502  # nor read once more for the page
+    monkeypatch.setattr(photo_circuit, "_command", real)
+    monkeypatch.setattr(photo_circuit, "LIMIT_S", 60)
+    other = _open(web, "small.kicad_pcb", _board(3)).json()["id"]
+    assert web.get(f"/v1/repairs/{other}/boards").json()["circuits"][0]["parts"][0]["ref"] == "U1"
+
+
+def test_a_part_with_more_pads_than_any_part_has_is_refused_at_once(web, monkeypatch):
+    monkeypatch.setattr(photo_circuit, "_command", lambda *_: pytest.fail("it was read"))
+    id_ = _open(web, "hub.kicad_pcb", _board(photo_circuit.MOST_PADS + 1, 1)).json()["id"]
+    assert "pads" in web.get(f"/v1/repairs/{id_}/boards").json()["circuits"][0]["failed"]
+
+
+def _drc(monkeypatch, run):
+    from hardware_splicer.pcb import kicad_cli_drc
+
+    monkeypatch.setattr(kicad_cli_drc, "run_kicad_cli_drc", run)
+
+
+NOTHING = {"skipped": False, "report_errors": 0, "kicad_version": "9", "unconnected_items": [], "violations": []}
+
+
+def test_a_board_is_checked_once_however_often_it_is_asked_for(web, monkeypatch):
+    runs = []
+    _drc(monkeypatch, lambda *a, **k: (runs.append(1), time.sleep(0.3), NOTHING)[2])
+    id_ = _open(web, "hub.kicad_pcb", _board()).json()["id"]
+    with ThreadPoolExecutor(6) as pool:
+        assert {r.status_code for r in pool.map(lambda _: web.get(f"/v1/repairs/{id_}/boards/check", params={"name": "hub.kicad_pcb"}), range(6))} == {200}
+    assert len(runs) == 1
+
+
+def test_a_thing_that_is_deleted_while_its_board_is_worked_on_stays_deleted(web, monkeypatch):
+    from hardware_splicer import model3d, part_shapes
+
+    monkeypatch.setattr(part_shapes, "_fetch", lambda *_: False)
+    here = {}
+
+    def gone(answer):
+        assert web.delete(f"/v1/repairs/{here['id']}").status_code == 200
+        return answer
+    monkeypatch.setattr(model3d, "generate_glb", lambda *a, **k: gone(b"glTF"))
+    _drc(monkeypatch, lambda *a, **k: gone(NOTHING))
+    real = photo_circuit._command
+    monkeypatch.setattr(photo_circuit, "_command", lambda *a: gone(real(*a)))
+    for what in ("/boards/model?name=hub.kicad_pcb", "/boards/check?name=hub.kicad_pcb", "/boards"):
+        here["id"] = _open(web, "hub.kicad_pcb", _board()).json()["id"]
+        assert web.get(f"/v1/repairs/{here['id']}{what}").status_code in (404, 502)
+        assert list(store.root().iterdir()) == [], what
+
+
+def test_copper_areas_that_were_not_filled_are_said_and_not_taken_for_missing_connections(web, monkeypatch):
+    zone = '(zone (net {n}) (net_name "{name}") (layer "F.Cu") (fill{yes} (thermal_gap 0.5)) (polygon (pts (xy 0 0) (xy 9 0) (xy 9 9))){filled})'
+    text = _board().decode()[:-1] + zone.format(n=1, name="N0", yes="", filled="") + zone.format(n=2, name="N1", yes=" yes", filled='(filled_polygon (layer "F.Cu") (pts (xy 0 0) (xy 9 0) (xy 9 9)))') + '(zone (net 0) (net_name "") (layer "F.Cu") (keepout (tracks not_allowed)) (fill (thermal_gap 0.5)) (polygon (pts (xy 0 0) (xy 1 0) (xy 1 1)))))'
+    missing = lambda net: {"type": "unconnected_items", "items": [{"description": f"Pad 1 [{net}] of U1 on F.Cu"}, {"description": f"Pad 2 [{net}] of U1 on F.Cu"}]}  # noqa: E731
+    _drc(monkeypatch, lambda *a, **k: {**NOTHING, "unconnected_items": [missing("N0"), missing("N0"), missing("N1")]})
+    id_ = _open(web, "hub.kicad_pcb", text.encode()).json()["id"]
+    says = [f["says"] for f in web.get(f"/v1/repairs/{id_}/boards/check", params={"name": "hub.kicad_pcb"}).json()["found"]]
+    assert says == ["The copper areas of N0 were not filled when this board was saved, so what they join was not checked. Fill them in KiCad, save it and bring it again.", "Pin 1 of U1 (N1) and pin 2 of U1 (N1) are not joined, and should be."]
+
+
+def test_the_drawing_of_a_board_is_asked_for_anew_when_the_board_is_another(web, monkeypatch, tmp_path):
+    from hardware_splicer import builds
+
+    (tmp_path / "b.glb").write_bytes(b"glTF")
+    monkeypatch.setattr(builds, "board_glb", lambda *_: tmp_path / "b.glb")
+    id_ = _open(web, "hub.kicad_pcb", _board()).json()["id"]
+    got = web.get(f"/v1/repairs/{id_}/boards/model", params={"name": "hub.kicad_pcb"})
+    assert got.status_code == 200 and got.headers["cache-control"] == "no-cache"
+
+
+def test_a_file_that_cannot_be_read_leaves_no_empty_thing_behind(web, monkeypatch):
+    deep = _open(web, "a.net", b"(" * 200_000)
+    assert deep.status_code == 200 and "nested" in deep.json()["circuits"][0]["failed"]
+    monkeypatch.setattr(photo_circuit, "read", lambda *_: 1 / 0)
+    calm = TestClient(web.app, raise_server_exceptions=False)
+    assert _open(calm, "b.net", b"(export)").status_code == 500
+    assert [r["name"] for r in web.get("/v1/repairs").json()["repairs"]] == [deep.json()["name"]]
+
+
+def test_a_name_without_latin_letters_is_taken(web):
+    first = _open(web, quote("漢.kicad_pcb"), _board(), quote("漢")).json()
+    assert first["name"] == "漢" and first["files"][0]["name"].endswith(".kicad_pcb") and web.get(f"/v1/repairs/{first['id']}/boards").json()["circuits"]
+    for name in ("漢.kicad_pcb", "字.kicad_pcb"):
+        got = web.post(f"/v1/repairs/{first['id']}/files", content=_board(3), headers={"x-file-name": quote(name)}).json()
+    assert len(got["files"]) == 2  # the one it had is replaced, the other stands beside it
+    assert _open(web, quote("漢.exe"), b"x").status_code == 422
