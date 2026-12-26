@@ -169,7 +169,7 @@ def look(record: dict[str, Any], have: list[dict[str, Any]] | None = None, have_
     needs, without, unsaid, shut = [], [], [], []
     for d in devices:
         m = maps().get(d.get("map") or "")
-        if not m:
+        if not m or d.get("aside"):  # the design takes nothing out of it
             continue
         fate = {x.get("module"): x.get("state") for x in d.get("modules") or []}
         kept = [x for x in m["modules"] if fate.get(x["id"]) in KEPT]
@@ -234,7 +234,8 @@ def of_job(state: dict[str, Any], have_maps: list[str | None], home: Any = None)
 
     job, request = Path(state["job_dir"]), state.get("request") or {}
     owned = next((found for at in (job, Path(home or job)) if (found := read(at / "owned.json"))), None)
-    return look(splice_record.load(job), request.get("have"), have_maps, design_papers.machine(job).get("bom"), owned, str(request.get("goal") or ""))
+    bom = design_papers.machine(job).get("bom")
+    return look(splice_record.as_designed(splice_record.load(job), bom), request.get("have"), have_maps, bom, owned, str(request.get("goal") or ""))
 
 
 def judged(record: dict[str, Any], needs: list[dict[str, Any]]) -> list[dict[str, Any]]:

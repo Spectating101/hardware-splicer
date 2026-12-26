@@ -58,7 +58,7 @@ export const DEVICE_COLOURS = ["#4a8f89", "#7a5a86", "#a3ad6a", "#6b5548", "#c9a
 export const SOURCE_COLOURS = { buy: "#a3a8af", own: "#c6c9ce", made: "#dfe1e5", none: "#c6c9ce" };
 
 /** What a design does with each module of an old device. Only its own papers say it; where they do not, that is what stands there. */
-export const FATES = { stays: "stays", out: "comes out", used: "used", replaced: "replaced", open: "open", unsaid: "not said" };
+export const FATES = { stays: "stays", out: "comes out", used: "used", replaced: "replaced", open: "open", unsaid: "not said", dropped: "left out" };
 
 /** The few words of a finding: its first clause, cut at a word. */
 export function brief(says = "", most = 64) {
@@ -114,6 +114,7 @@ export function spliceOf({ build, made, splice = {}, units = [], maps = {} }) {
   }));
   const all = [...parts, ...made_, ...taken, ...inner];
   for (const p of all) p.bodies = [];
+  for (const x of splice.dropped ?? []) for (const p of all) if (p.module === x.module && p.fate === "used" && devices.find((d) => d.key === p.device)?.name === x.device) Object.assign(p, { fate: "dropped", says: "You took it. The design has no part out of this device." });
 
   const find = matcher(parts);
   const by = new Map(); // unit -> {part, device, how}
