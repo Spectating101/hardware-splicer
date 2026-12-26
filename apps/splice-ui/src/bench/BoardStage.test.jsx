@@ -23,6 +23,7 @@ describe("who draws a board", () => {
   afterEach(() => vi.restoreAllMocks());
 
   it("is this page where it has the shapes and the edge is whole", async () => { show(); expect(await drawn()).toBe("blob:own"); });
+  it("is KiCad where no shapes were prepared: every part would be a grey block", async () => { mocks.none = true; show(); expect(await drawn()).toBe("/kicad.glb"); });
   it("is KiCad where the edge cannot be read as one board", async () => { mocks.why = "not closed"; show(); expect(await drawn()).toBe("/kicad.glb"); });
   it("lights the second part of a name under the name that is written on it", async () => {
     show(keyOf(0, "part", "R1 (2)")); await waitFor(() => expect(screen.getByTestId("model").dataset.lit).toBe("R1")); expect(screen.getByTestId("model").textContent).toBe("R1");

@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { outlineOf } from "./edge.js";
 import { partsOf, plateOf } from "./plate.js";
-import { joined } from "./shapes.js";
+import { joined, shapesAt } from "./shapes.js";
 
 const box = () => { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.002, 0.001)); m.position.set(0, 0.001, 0); g.add(m); return g; }; // 4 wide, 2 high, 1 deep, on its footprint
 const how = { name: "A/b", offset: [0, 0, 0], rotate: [0, 0, 0], scale: [1, 1, 1] };
@@ -37,6 +37,11 @@ describe("a board that the browser draws by itself", () => {
   it("leaves a part without a shape to be drawn as a block, and one that cannot be fetched too", async () => {
     const parts = [{ ref: "A", at: [0, 0], rotation: 0, layer: "F.Cu", shapes: [] }, { ref: "B", at: [0, 0], rotation: 0, layer: "F.Cu", shapes: [how] }];
     expect(await partsOf({ parts }, async () => { throw new Error("gone"); })).toEqual([]);
+  });
+
+  it("knows when no shapes were prepared at all", async () => {
+    const at = (answer) => shapesAt("x/", async () => answer);
+    expect(await at({ ok: true, json: async () => ({}) }).none()).toBe(true); expect(await at({ ok: false }).none()).toBe(true); expect(await at({ ok: true, json: async () => ({ "A/b": 5 }) }).none()).toBe(false);
   });
 
   it("makes one piece of all that has one colour, without moving it", () => {

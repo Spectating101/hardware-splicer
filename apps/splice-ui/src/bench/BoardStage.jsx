@@ -15,6 +15,7 @@ function useQuick(geometry, shapes) {
     let here = true; let url = null;
     (async () => {
       const [{ partsOf, plateOf }, board, shapeOf] = await Promise.all([import("../page/plate.js"), geometry(), import("../page/shapes.js").then((m) => m.shapesAt(shapes))]);
+      if (await shapeOf.none()) throw new Error("no shapes were prepared here"); // each part would be a grey block, though KiCad has its shape
       url = await plateOf(board, await partsOf(board, shapeOf));
       if (here) setQuick(url); else URL.revokeObjectURL(url);
     })().catch((err) => { console.warn(`HS draws this board with KiCad: ${err.message}`); if (here) setQuick(null); });
