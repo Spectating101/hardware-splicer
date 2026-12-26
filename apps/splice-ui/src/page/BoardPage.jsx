@@ -24,7 +24,7 @@ export function Frame({ plain = false, children }) {
   return <Ide.Provider value={{ wide: wide && !plain, title: null, side: null, status: null, jump: null }}><div className="hs-bench ide pg" data-first={plain || undefined}>{children}</div></Ide.Provider>;
 }
 
-/** The board, the walk through it, its components and where all of it comes from. ``named``: its name stands over its components, not over the page. */
+/** The board, the walk through it, its components and where all of it comes from. ``model``: null where its edge does not make one board; the rest stands all the same. ``named``: its name stands over its components, not over the page. */
 export function BoardBody({ board, model, says = board.says ?? "Computer model. A plain block stands for a part whose shape nobody published.", named = false, credits = null }) {
   const { circuit, geometry } = board;
   const circuits = useMemo(() => [circuit], [circuit]);
@@ -38,7 +38,7 @@ export function BoardBody({ board, model, says = board.says ?? "Computer model. 
   const at = open ? chosenIn(circuits, chosen) : null;
   return <>
     <main className="pg-look" onPointerDown={(e) => { if (e.target.tagName === "CANVAS") setTaken((t) => t + 1); }}>
-      {solid ? <BoardStage circuits={circuits} n={0} chosen={chosen} onPick={pick} url={model} geometry={fetched} title={board.title} says={says} /> : <Flat circuit={circuit} geometry={fetched} chosen={chosen} onPick={pick} title={board.title} />}
+      {solid && model ? <BoardStage circuits={circuits} n={0} chosen={chosen} onPick={pick} url={model} geometry={fetched} title={board.title} says={says} /> : <Flat circuit={circuit} geometry={fetched} chosen={chosen} onPick={pick} title={board.title} />}
       {steps.length > 1 && <Walk steps={steps} playing={!still()} taken={taken} onStep={(key) => { setChosen(key); setOpen(false); }} />}
     </main>
     <aside className="pg-side" aria-label="The circuit">
