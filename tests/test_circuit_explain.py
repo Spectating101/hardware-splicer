@@ -247,7 +247,7 @@ def test_resistors_that_look_like_a_pull_or_a_divider_and_are_none():
                      "U2": ("DRV8874", "", ""), "R14": ("1.5k", R), "R10": ("4.7k", R), "D2": ("ES2D", "D", "Diode"), "C15": ("10n", C), "R33": ("100k", R), "U8": ("MCP602", "", "op amp")},
                     {"GND": "R61.2 R52.1 R9.2 MK1.1 R14.2 U1.9:GND", "ADC1": "Q10.2:S R61.1 U1.31:GPIO26", "Net-(Q10-D)": "Q10.3:D J4.1", "+5V": "R38.1 R9.1 J4.2 Q50.2:S R10.2 R33.1", "Net-(U6-IN+)": "R38.2 U6.10:IN+:input", "CTRL": "R52.2 R54.2 U1.20:GPIO15", "Net-(Q50-G)": "Q50.1:G R54.1", "VSENS": "Q50.3:D MK1.2",
                      "Net-(U2-IPROPI)": "U2.6:IPROPI:output R14.1", "CLAMP": "R10.1 D2.1:K C15.1", "SW": "D2.2:A", "VREF2": "R33.2 U8.3:+ U8.9:A"})
-    assert does(model, "R61", "R38", "R52", "R9", "R14", "R10", "R33") == ["Turns the current of Q10 into a small voltage, to measure it by", "Leads +5V to U6 (IN+)", "Keeps CTRL low until something pulls it high", "Empties +5V once the power is off", None, None, None]
+    assert does(model, "R61", "R38", "R52", "R9", "R14", "R10", "R33") == ["Turns the current of Q10 into a small voltage, to measure it by", "Ties U6 (IN+) to +5V", "Keeps CTRL low until something pulls it high", "Empties +5V once the power is off", "Ties U2 (IPROPI) to ground", None, "Ties VREF2 to +5V"]
 
 
 def test_small_things_that_were_said_wrong():
@@ -267,7 +267,7 @@ def test_what_the_unseen_circuits_showed():
     assert does(model, "U1", "R7", "R12", "R13", "R9") == ["Runs the program: speaks with what is plugged in at J3 (QWIIC)", "With R8 sets the voltage at the base of Q1", "Pulls the gate of Q2 down to -5V", "Keeps QSPI_CLK low until something pulls it high", "In line between X and J7"]
     other = circuit({"R80": ("100k", R), "R81": ("100k", R), "U9": ("STM32G431", "", ""), "PM2": ("100K", "Potentiometer", ""), "R38": ("150K", R), "U3": ("X", "", ""), "R26": ("50", R), "U4": ("LAN8742A", "", ""), "A2": ("Pico", "", ""), "SW1": ("SW_Push", "SW_Push", ""), "JP3": ("SolderJumper_3_Open", "", ""), "R36": ("14k", R), "C1": ("100n", C)},
                     {"+1V35": "R80.1 R26.1 U9.1:VDD:power_in C1.1", "SENSE_1V35": "R80.2 R81.1 U9.2:PB0", "GND": "R81.2 R38.2", "Net-(PM2-Pad1)": "PM2.1 R38.1", "SET": "PM2.2 U3.1", "V": "PM2.3 U3.2", "TD-": "R26.2 U4.3:TXN", "Net-(A2-GND)": "A2.3:GND A2.8:GND SW1.1 C1.2", "Net-(A2-GPIO15)": "A2.20:GPIO15 SW1.2", "P": "JP3.1:A R36.1", "Q": "JP3.3:B R36.2", "S": "JP3.2:C U3.3"})
-    assert does(other, "R80", "R38", "R26", "SW1", "R36", "C1") == ["With R81 brings +1V35 down for U9 (PB0)", "Limits how far PM2 can be turned", None, "Joins A2 (GPIO15) to ground while pressed", "Lies across JP3", "Takes short spikes off +1V35"]
+    assert does(other, "R80", "R38", "R26", "SW1", "R36", "C1") == ["With R81 brings +1V35 down for U9 (PB0)", "Limits how far PM2 can be turned", "Ties TD- to +1V35", "Joins A2 (GPIO15) to ground while pressed", "Lies across JP3", "Takes short spikes off +1V35"]
 
 
 def test_a_port_called_rc3_sets_nothing_and_a_photodiode_is_told_by_its_own_wire():
@@ -278,7 +278,22 @@ def test_a_port_called_rc3_sets_nothing_and_a_photodiode_is_told_by_its_own_wire
 
 def test_two_wires_of_a_resistor_network_are_not_the_two_ends_of_one_resistor():
     model = circuit({"RN1": ("10k", "R_Pack04", ""), "Q1": ("DMG1023", PMOS, "P-Channel"), "U1": ("RP2040", "", ""), "R26": ("10k", R)}, {"SEL": "RN1.5:R4.2 Q1.1:G R26.1", "+3V3": "RN1.6:R3.2 R26.2 Q1.2:S", "A": "RN1.3:R3.1 U1.4:GPIO3", "OUT": "Q1.3:D"})
-    assert does(model, "RN1", "R26") == ["Keeps A high (+3V3) until something pulls it low", "Keeps Q1 off until something pulls its gate low"]
+    assert does(model, "RN1", "R26") == ["Keeps A high (+3V3) until something pulls it low", "Keeps Q1 off until something switches it on"]
+
+
+def test_what_the_second_look_at_unseen_circuits_showed():
+    model = circuit({"U1": ("LMC6062", "", "Dual Micropower Operational Amplifier"), "V31": ("Chamber", "", ""), "R38": ("100G", R), "C46": ("1p", C), "R40": ("120k", R), "R39": ("10k", R), "R1": ("1k", R), "Q15": ("MMBT5551", "Q_NPN", "NPN transistor"), "R17": ("1k", R), "Q3": ("Si7141", PMOS, "P-Channel"), "C82": ("10n", C), "R41": ("10k", R),
+                     "OP5": ("CNY17", "", "DC Optocoupler Base Connected"), "J1": ("X", "Conn", "connector"), "R5": ("330", R), "DL4": ("red", LED), "J8": ("PORT", "Conn", "connector"), "Q35": ("BC847", "Q_NPN", "NPN transistor"), "C40": ("100NF", C)},
+                    {"Net-(U1B-+)": "U1.1 U1.5:+ C46.1 R38.1", "Net-(U1A--)": "U1.2:- C46.2 R38.2 V31.2", "GND": "U1.3:+ U1.4:V- R39.2 Q15.2:E OP5.2 DL4.1:K C40.2 Q35.2:E", "Net-(U1B--)": "U1.6:- R40.2 R39.1 R1.1", "OUT": "U1.7 R40.1", "+5V": "U1.8:V+ Q3.2:S C82.1 C40.1",
+                     "Net-(Q15-B)": "Q15.1:B R1.2", "Net-(Q15-C)": "Q15.3:C R17.1", "Net-(Q3-G)": "Q3.1:G C82.2 R17.2", "D": "Q3.3:D J8.1", "AS_DOUT": "OP5.1 J1.1 R5.1", "Net-(DL4-A)": "R5.2 DL4.2:A", "Net-(J8-Pin_9)": "J8.9 Q35.3:C", "B": "Q35.1:B J8.2", "E": "J8.3 J1.2"})
+    assert does(model, "U1", "Q15", "C82", "Q35", "C40") == ["Dual Micropower Operational Amplifier: amplifies the current of V31", "Joins R17 to ground", "Slows the switching of Q3", "Joins J8 pin 9 to ground while B is high", "Takes short spikes off +5V"]
+    assert does(model, "OP5") == ["DC Optocoupler Base Connected: passes a signal on by light, so that no current runs across"]
+
+
+def test_a_minus_that_every_chip_calls_ground_is_ground_whatever_its_name():
+    model = circuit({"U1": ("MAX17320", "", ""), "U2": ("BQ25306", "", ""), "U3": ("LD29150", "", ""), "R41": ("10k", R), "C22": ("1u", C), "J2": ("USB_9V", "Conn", "connector")},
+                    {"BAT2-": "U1.1:GND U2.11:GND:power_in U3.3:GND R41.2 C22.2 J2.2", "USB_9V+": "R41.1 J2.1 U2.1:VBUS:power_in C22.1"})
+    assert does(model, "R41", "C22") == ["Empties USB_9V+ once the power is off", "Takes short spikes off USB_9V+"]
 
 
 def test_a_transistor_the_wrong_way_round_guards_nothing_and_the_wire_vbusg_is_no_supply():
