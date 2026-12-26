@@ -959,6 +959,7 @@ def test_what_an_agent_works_out_is_there_for_the_next_one_of_its_kind(web, tmp_
     assert worked_out.keep("inkjet-printer", "Canon iP3600", dead, causes, "Ann")
     assert worked_out.of("inkjet-printer", "my Canon iP3600 printer", dead)["same"] is True
     other = worked_out.of("inkjet-printer", "HP Deskjet 2130", dead)
+    assert not any((f["mend"] or {}).get("buy") for f in other["faults"]) and not other["whole"]  # no part of another model is sent for
     assert other["same"] is False and other["by"] == "Ann" and all(not s.get("opens") for s in other["steps"])
     assert worked_out.of("laptop", "x", dead) is None and worked_out.of("../x", "x", dead) is None
     assert not worked_out.keep("inkjet-printer", "x", [], causes, "Ann")

@@ -57,7 +57,8 @@ def of(map_id: str | None, model: str, dead: list[str]) -> dict[str, Any] | None
         return {**same, "same": True}
     row = rows[0]
     steps = [s for s in row["steps"] if not s.get("opens")]
-    return {**row, "steps": steps, "same": False} if steps else None
+    faults = [{**f, "mend": {**f["mend"], "buy": None}} if (f.get("mend") or {}).get("buy") else f for f in row["faults"]]  # the part it names is for the other model
+    return {**row, "faults": faults, "whole": {}, "steps": steps, "same": False} if steps else None
 
 
 def adopt(record: dict[str, Any], map_id: str | None, model: str, dead: list[str], lasting: Any) -> None:
