@@ -12,12 +12,15 @@ import { Standing } from "./Frame.jsx";
 import { Icon } from "./icons.jsx";
 import { PinGlance } from "./Wiring.jsx";
 import { Card, ExampleGrid, exampleCards } from "./Examples.jsx";
+import { nameOf } from "./Explorer.jsx";
 import { SavedProjects } from "../projectSession/SavedProjects.jsx";
 
 const DRAFT = "hs.build.draft.v1";
 const EMPTY = { goal: "", have: [{ name: "", condition: "" }], budget: "" };
 const GIVES = { used_whole: "itself, used whole", drive_motors: "drive motors", drive_motors_encoded: "motors with encoders", battery_pack: "battery pack, used whole", wifi_compute: "Wi-Fi computer",
-  psu_24v: "24 V supply", psu_12v: "12 V supply", charger_5v: "5 V charger", speaker_mic: "speaker and mic", lidar_2d: "laser scanner", stepper_linear: "stepper motors", dc_motor_axis: "a motor axis with an encoder" };
+  psu_24v: "24 V supply", psu_12v: "12 V supply", charger_5v: "5 V charger", speaker_mic: "speaker and mic", lidar_2d: "laser scanner", stepper_linear: "stepper motors", dc_motor_axis: "a motor axis with an encoder",
+  router_linux: "a small computer that is always on", linux_host: "a computer", power_supply_mains: "a supply fed from the wall", bump_cliff_sensors: "bump and edge sensors", heater_element: "a heater", thermal_cutoff: "a switch that opens when it gets too hot", high_power_drive: "strong drive motors", ac_motor: "a motor fed from the wall",
+  servo_actuators: "servo motors", high_current_dc_12v: "a strong 12 V supply", high_current_dc_24v: "a strong 24 V supply", aluminum_frame: "aluminium frame", ups_enclosure_inverter: "a case with an inverter", industrial_controller_surplus: "a machine controller", reflow_heater_chamber: "a heated chamber", worm_gear_motor_12v: "a slow, strong 12 V motor", brushed_gearmotor_tool: "a geared motor", level_switch: "a level switch" };
 const word = (key) => GIVES[key] || key.replace(/_/g, " ");
 const sentence = (t = "") => `${t[0]?.toUpperCase() ?? ""}${t.slice(1).replace(/\.$/, "")}.`;
 
@@ -186,13 +189,13 @@ export function WhoWorks({ agents, worker, onWorker, busy }) {
 /** Budget and who does the work. */
 export function AskSettings({ draft, setDraft, designers, who, setWho, busy, live }) {
   const named = plainNames(designers);
-  return <div className="dk-ask-set"><div className="bd-inline"><label htmlFor="bd-budget">Budget, NT$ (optional)</label>
+  return <details className="dk-more"><summary>Budget, and how it is worked on</summary><div className="dk-ask-set"><div className="bd-inline"><label htmlFor="bd-budget">Budget, NT$ (optional)</label>
     <input id="bd-budget" inputMode="numeric" value={draft.budget} disabled={busy} onChange={(e) => setDraft((d) => ({ ...d, budget: e.target.value }))} placeholder="2500" /></div>
     <fieldset className="bd-by" disabled={busy}><legend className="sr-only">Who does the work</legend>
       <label><input type="radio" name="by" checked={who === TOGETHER} onChange={() => setWho(TOGETHER)} />Work on it here, with me</label>
       <label><input type="radio" name="by" checked={who !== OWN && who !== TOGETHER} onChange={() => setWho("")} />HS designs it alone</label>
       <label><input type="radio" name="by" checked={who === OWN} onChange={() => setWho(OWN)} />My own agent does</label></fieldset>
-    {named.length > 0 && who !== OWN && who !== TOGETHER && <Settings named={named} who={who} setWho={setWho} busy={busy} live={live} />}</div>;
+    {named.length > 0 && who !== OWN && who !== TOGETHER && <Settings named={named} who={who} setWho={setWho} busy={busy} live={live} />}</div></details>;
 }
 
 // a thing on somebody's table, in the words they would use
@@ -206,7 +209,7 @@ function Mend({ live, repairs, onRepair, onOpenRepair, onTake }) {
     {onTake && <PickFile onTake={onTake}>Open a circuit board file</PickFile>}
     <div className="bd-try" role="group" aria-label="Start from something that does not work"><span>Or start from</span>
       {BROKEN.map((x) => <button key={x.say} type="button" disabled={!live} onClick={() => onRepair({ want: "repair", name: x.name, words: x.words })}>{x.say}</button>)}</div>
-    {repairs?.length > 0 && <ul className="bd-mended" aria-label="On your table">{repairs.slice(0, 4).map((r) => <li key={r.id}><button type="button" onClick={() => onOpenRepair(r.id)}>{r.first ? <img src={repairPicture(r.id, r.first, { side: 120 })} alt="" /> : <Icon name="tool" size={18} />}<span>{r.name || (r.want === "repair" ? "Something broken" : "Something to understand")}<small>{r.going ? "Being looked at" : ago(r.changed_at)}</small></span></button></li>)}</ul>}</section>;
+    {repairs?.length > 0 && <ul className="bd-mended" aria-label="On your table">{repairs.slice(0, 4).map((r) => <li key={r.id}><button type="button" onClick={() => onOpenRepair(r.id)}>{r.first ? <img src={repairPicture(r.id, r.first, { side: 120 })} alt="" /> : <Icon name={r.board ? "board" : "mend"} size={18} />}<span>{nameOf(r)}<small>{r.going ? "Being looked at" : ago(r.changed_at)}</small></span></button></li>)}</ul>}</section>;
 }
 
 /** The way in: the same project screen, still empty. There is one place where a project is described, and it is the place it is worked on. */
@@ -257,6 +260,7 @@ function MyProjects({ builds, saved, onOpen, onOpenSaved }) {
   const older = drafts.filter(({ face }) => face.fold);
   const rows = (list) => <ul>{list.map(({ versions, face, newest }) => <DraftRow key={face.id} face={face} newest={newest} tries={versions.length} onOpen={onOpen} />)}</ul>;
   const listed = every ? cards : cards.slice(0, FIRST);
+  if (!groups.length && !saved?.length) return null; // nothing was made yet: the ways to begin stand above
   return (
     <section className="bd-list" id="my-projects" aria-labelledby="bd-list-title">
       <h2 id="bd-list-title">My projects</h2>

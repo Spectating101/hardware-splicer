@@ -136,14 +136,20 @@ def _jpeg(im: Any, quality: int = 92) -> bytes:
     return out.getvalue()
 
 
-def add_picture(repair: str, data: bytes) -> dict[str, Any]:
+def _anew(data: bytes) -> tuple[Any, bytes]:
+    """A picture as HS keeps it: opened and written anew."""
     im = _opened(data)
     im.thumbnail((SIDE, SIDE))
+    return im, _jpeg(im)
+
+
+def add_picture(repair: str, data: bytes) -> dict[str, Any]:
+    im, clean = _anew(data)
     with change(repair) as record:
         if len(record["pictures"]) >= MOST_PICTURES:
             raise Refused(f"HS takes {MOST_PICTURES} pictures of one thing. Take one away first.")
         n = max((p["n"] for p in record["pictures"]), default=0) + 1
-        _write(folder(repair) / "pictures" / f"{n}.jpg", _jpeg(im))
+        _write(folder(repair) / "pictures" / f"{n}.jpg", clean)
         row = {"n": n, "w": im.width, "h": im.height, "at": time.time()}
         record["pictures"].append(row)
     return row
@@ -197,7 +203,13 @@ def cut(repair: str, n: int, at: list[float] | None = None, side: int = 0, margi
 
 # ------------------------------------------------------------------------------------------------------------------- files
 
-def add_file(repair: str, name: str, data: bytes) -> dict[str, Any]:
+def is_file(name: str) -> bool:
+    """Whether a file of this name is taken as a file; anything else has to be a picture."""
+    return Path(name).suffix.lower() in FILES
+
+
+def _readable(name: str, data: bytes) -> tuple[str, str]:
+    """(its name as HS keeps it, its kind); Refused where HS does not take it."""
     clean = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(name).name).strip("._")[:80]
     kind = FILES.get(Path(clean).suffix.lower())
     if not kind:
@@ -208,6 +220,11 @@ def add_file(repair: str, name: str, data: bytes) -> dict[str, Any]:
         data.decode("utf-8")
     except UnicodeDecodeError as exc:
         raise Refused("This file is not a text file, though its name says so.") from exc
+    return clean, kind
+
+
+def add_file(repair: str, name: str, data: bytes) -> dict[str, Any]:
+    clean, kind = _readable(name, data)
     with change(repair) as record:
         if len([f for f in record["files"] if f["name"] != clean]) >= MOST_FILES:
             raise Refused(f"HS takes {MOST_FILES} files of one thing.")
@@ -215,6 +232,24 @@ def add_file(repair: str, name: str, data: bytes) -> dict[str, Any]:
         row = {"name": clean, "kind": kind, "bytes": len(data)}
         record["files"] = [*(f for f in record["files"] if f["name"] != clean), row]
     return row
+
+
+def only_with(name: str, data: bytes) -> str | None:
+    """The thing that holds this one file or picture and nothing else, neither words nor answers, whatever it is called. None where there is none; Refused where HS does not take the file."""
+    is_picture = not is_file(name)
+    if is_picture:
+        data = _anew(data)[1]
+    else:
+        _readable(name, data)
+    for r in every():
+        rows, others = (r["pictures"], r["files"]) if is_picture else (r["files"], r["pictures"])
+        if len(rows) != 1 or any((others, r["words"], r["said"], r["answers"])) or r["want"] != "understand" or not is_picture and rows[0]["bytes"] != len(data):
+            continue
+        at = root() / r["id"] / ("pictures" if is_picture else "files") / (f"{rows[0]['n']}.jpg" if is_picture else rows[0]["name"])
+        with contextlib.suppress(OSError):
+            if at.read_bytes() == data:
+                return r["id"]
+    return None
 
 
 def files(repair: str) -> list[Path]:

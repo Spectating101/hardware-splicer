@@ -731,3 +731,70 @@ def test_why_it_ended_is_written_before_it_counts_as_ended(monkeypatch):
             break
         time.sleep(0.02)
     assert seen == [True] and store.load(id_)["work"]["failed"] == "no luck"
+
+
+# ------------------------------------------------------------------------------------------------------- let go on the page
+
+BOARD = '(kicad_pcb (version 20240108) (generator "pcbnew") (net 0 "") (net 1 "GND"))\n'
+
+
+def _open(web, name, data, title="", kind="application/octet-stream"):
+    return web.post("/v1/repairs/open", content=data, headers={"x-file-name": name, "x-title": title, "content-type": kind})
+
+
+def test_a_file_that_is_here_already_opens_the_thing_it_has(web):
+    first = _open(web, "hub.kicad_pcb", BOARD.encode(), "hub").json()
+    assert first["board"] and first["name"] == "hub" and first["let"] is None  # nobody was asked who may see it, so nobody was chosen
+    assert _open(web, "new-hub.kicad_pcb", BOARD.encode(), "new hub").json()["id"] == first["id"]  # by what is in it, not by its name
+    changed = _open(web, "hub.kicad_pcb", BOARD.replace("GND", "VIN").encode(), "hub").json()
+    assert changed["id"] != first["id"] and len(web.get("/v1/repairs").json()["repairs"]) == 2
+    photo = _open(web, "a.jpg", _jpeg(exif=True), kind="image/jpeg").json()
+    assert not photo["board"] and _open(web, "b.jpg", _jpeg(exif=True), kind="image/jpeg").json()["id"] == photo["id"]
+
+
+@pytest.mark.parametrize("more", [lambda web, r: web.post(f"/v1/repairs/{r}/words", json={"words": "Where does the power come in?"}), lambda web, r: web.post(f"/v1/repairs/{r}/pictures", content=_jpeg())])
+def test_a_thing_somebody_added_to_is_not_taken_for_the_file(web, more):
+    first = _open(web, "hub.kicad_pcb", BOARD.encode(), "hub").json()["id"]
+    assert more(web, first).status_code == 200
+    assert _open(web, "hub.kicad_pcb", BOARD.encode(), "hub").json()["id"] != first
+
+
+def test_a_file_hs_does_not_take_leaves_nothing_behind(web):
+    for name, data in (("a.jpg", b"not a picture"), ("hub.kicad_pcb", b"\xff\xfe\x00bad")):
+        assert _open(web, name, data).status_code == 422
+    assert web.get("/v1/repairs").json()["repairs"] == []
+
+
+def test_the_words_say_what_it_is_until_somebody_names_it(web):
+    def begun(words):
+        return web.post("/v1/repairs", json={"want": "repair", "words": words}).json()
+    phone = begun("The phone does not charge any more.")
+    assert phone["known"]["kind"] == "phone" and phone["inside"] and phone["which"] == []
+    assert next(r for r in web.get("/v1/repairs").json()["repairs"] if r["id"] == phone["id"])["say"] == phone["known"]["say"]
+    asked = begun("The router does not light up any more.")
+    assert not asked["inside"] and "wifi router" in [w["kind"] for w in asked["which"]]
+    assert web.post(f"/v1/repairs/{asked['id']}/words", json={"kind": "wifi router"}).json()["inside"]
+    named = web.post(f"/v1/repairs/{phone['id']}/words", json={"name": "Epson L3110"}).json()
+    assert named["known"]["kind"] == "inkjet printer"  # the name counts before what HS read in the words
+
+
+def test_a_board_check_names_what_is_wrong_for_anybody_and_only_counts_what_is_a_makers_own_rule(web, monkeypatch):
+    from hardware_splicer.pcb import kicad_cli_drc
+
+    item = lambda text: {"description": text}  # noqa: E731
+    runs = []
+
+    def drc(path, **_):
+        runs.append(path)
+        return {"skipped": False, "report_errors": 3, "kicad_version": "9.0.2", "unconnected_items": [{"type": "unconnected_items", "items": [item("PTH pad S1 [Net-(C3-Pad1)] of J15"), item("Track [Net-(C3-Pad1)] on F.Cu, length 4.0000 mm")]}],
+                "violations": [{"type": "shorting_items", "items": [item("Pad 1 [/IN/VIN] of J16 on F.Cu"), item("Track [GND] on F.Cu, length 0.3 mm")]}] * 2 + [{"type": "clearance", "items": []}] * 7 + [{"type": "silk_overlap", "items": []}]}
+    monkeypatch.setattr(kicad_cli_drc, "run_kicad_cli_drc", drc)
+    repair = _open(web, "hub.kicad_pcb", BOARD.encode(), "hub").json()["id"]
+    got = web.get(f"/v1/repairs/{repair}/boards/check", params={"name": "hub.kicad_pcb"}).json()
+    assert [f["says"] for f in got["found"]] == ["Pin 1 of J16 (VIN) and a track (GND) touch each other.", "Pin S1 of J15 (the wire at C3 pin 1) and a track (the wire at C3 pin 1) are not joined, and should be."]
+    assert got["close"] == 7 and got["found"][0]["refs"] == ["J16"]
+    web.get(f"/v1/repairs/{repair}/boards/check", params={"name": "hub.kicad_pcb"})
+    assert len(runs) == 1  # the same file is checked once
+    monkeypatch.setattr(kicad_cli_drc, "run_kicad_cli_drc", lambda *a, **k: {"skipped": True})
+    other = _open(web, "x.kicad_pcb", BOARD.replace("GND", "V").encode()).json()["id"]
+    assert web.get(f"/v1/repairs/{other}/boards/check", params={"name": "x.kicad_pcb"}).json()["failed"]
