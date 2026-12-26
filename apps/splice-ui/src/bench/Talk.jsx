@@ -55,11 +55,12 @@ export function LastSaid({ session, now = null, old = false }) {
 }
 
 /** The strip at the foot: what is being done now, and a sentence to whoever works on it, about the thing that is chosen. */
-export function Talk({ id, session, look, answer, about, onAbout, onKept, onStopped }) {
+export function Talk({ id, session, look, answer, about, onAbout, onKept, onStopped, testing = false }) {
   const [text, setText] = useState("");
   const [chosen, setChosen] = useState(null); // open while somebody is at work or has asked something, until the person closes it
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [held, setHeld] = useState(null); // said while HS tests, and sent when it has
   const [without, setWithout] = useState(null); // the chosen thing somebody does not mean
   const list = useRef(null);
   const whole = useRef(null);
@@ -68,24 +69,33 @@ export function Talk({ id, session, look, answer, about, onAbout, onKept, onStop
   const open = chosen ?? (session?.state === "working" || asked);
   useEffect(() => { if (open && list.current) list.current.scrollTop = list.current.scrollHeight; }, [open, says.length]); // the list only: the page stays where the person reads
   useEffect(() => { if (asked) whole.current?.scrollIntoView?.({ block: "end" }); }, [asked]); // a question with two buttons has to be seen, on a phone too
+  const go = useRef(null);
+  useEffect(() => { if (!testing && held) go.current?.(held); }, [testing, held]);
+  const tested = useRef(testing);
+  useEffect(() => { if (tested.current && !testing) look()?.catch?.(() => {}); tested.current = testing; }, [testing]); // eslint-disable-line react-hooks/exhaustive-deps -- how the tests ended is said in the conversation
   if (!session) return null;
   const meant = about && without !== about.name ? about : null;
   const act = async (call) => { setBusy(true); setError(""); try { await call(); await look(); return true; } catch (err) { setError(err.message); return false; } finally { setBusy(false); } };
   // nobody has to choose before they can speak: the first that is ready stands there, and is told to begin with the first word
   const offered = session.who?.id ?? session.choices?.find((c) => c.ready !== false)?.id ?? "";
+  const send = (words, of) => act(async () => { if (!session.who && offered) await whoWorks(id, offered); await sayTo(id, words, of); });
   const say = async (e) => {
     e.preventDefault();
     const words = text.trim();
-    if (words && await act(async () => { if (!session.who && offered) await whoWorks(id, offered); await sayTo(id, words, meant); })) setText("");
+    if (!words) return;
+    if (testing) { setHeld({ words: [held?.words, words].filter(Boolean).join("\n"), of: meant }); setText(""); } // nobody can begin while HS tests what was kept; the words wait here
+    else if (await send(words, meant)) setText("");
   };
+  go.current = async (h) => { setHeld(null); if (!await send(h.words, h.of)) setText((t) => [h.words, t].filter(Boolean).join("\n")); };
   const working = session.state === "working";
+  const kept = says.at(-1)?.by === "hs" && [...says].reverse().find((x) => x.kind === "state")?.text; // the last word on what was kept, until somebody says something again
   const none = session.choices?.length > 0 && !session.choices.some((c) => c.ready);
   const nobody = `Nobody is at work on it.${none ? ` ${session.choices[0].why ?? ""}` : ""}`;
   return (
     <section ref={whole} className="dk-talk" data-open={open || undefined} data-rest={working ? undefined : ""} aria-label="The work on it">
       {open && <ol ref={list} className="dk-said">{gathered(says).map((s) => (s.many ? <li key={s.n} data-by="changes"><time>{time(s.many.at(-1).at)}</time><details><summary>{s.many.length === 1 ? s.many[0].text : `${s.many.length} changes`}</summary><ul>{s.many.map((x) => <li key={x.n}>{x.text}</li>)}</ul></details></li>
         : <li key={s.n} data-by={s.by}><time>{time(s.at)}</time><div><strong>{BY[s.by] ?? session.who?.say ?? "Who works on it"}</strong>{s.by === "agent" ? <Markdown text={s.text} /> : <p>{s.text}</p>}{s.about?.name && <button type="button" className="bd-link" onClick={() => onAbout?.(s.about.name)}>{s.about.name}</button>}</div></li>))}</ol>}
-      <div className="dk-now"><div className="dk-now-line"><i data-is={session.state} aria-hidden="true" /><p role="status">{working ? session.now || "At work." : asked ? "Salvage, buy or build? Read the answer, then say whether it goes on." : session.state === "waiting" ? session.waiting?.says ?? session.now ?? "It is your turn." : session.unkept ? "Changed, and not kept yet." : nobody}</p></div><div className="dk-now-do">
+      <div className="dk-now"><div className="dk-now-line"><i data-is={testing ? "working" : session.state} aria-hidden="true" /><p role="status">{working ? session.now || "At work." : testing ? "HS is testing what you kept. That takes one to three minutes; the design stays here." : asked ? "Salvage, buy or build? Read the answer, then say whether it goes on." : session.state === "waiting" ? session.waiting?.says ?? session.now ?? (!session.unkept && /^Kept/.test(kept || "") ? kept : "It is your turn.") : session.unkept ? "Changed, and not kept yet." : nobody}</p></div><div className="dk-now-do">
         {session.choices?.length > 0 && <label><span>Who works on it</span><select value={offered} disabled={busy} onChange={(e) => act(() => whoWorks(id, e.target.value))}>{!offered && <option value="">Nobody is ready</option>}{session.choices.map((c) => <option key={c.id} value={c.id} disabled={c.ready === false} title={c.why ?? undefined}>{c.say}</option>)}</select></label>}
         {says.length > 0 && <button type="button" className="wb-btn" aria-expanded={open} onClick={() => setChosen(!open)}>{open ? "Hide what was said" : "What was said"}</button>}
         {asked && <><button type="button" className={`wb-btn${answer === "buy" ? "" : " is-primary"}`} disabled={busy} onClick={() => act(() => sayTo(id, answer === "buy" ? "Build it anyway: go on and design it." : "Go on with what you propose."))}>{answer === "buy" ? "Build it anyway" : "Go on with it"}</button><button type="button" className={`wb-btn${answer === "buy" ? " is-primary" : ""}`} disabled={busy} onClick={() => act(async () => { await stopBuild(id); onStopped?.(); })}>Stop here</button></>}
@@ -96,6 +106,7 @@ export function Talk({ id, session, look, answer, about, onAbout, onKept, onStop
         {meant && <span className="dk-this"><span>{shortName(meant.name, 30)}</span><button type="button" aria-label={`Not about ${meant.name}`} onClick={() => setWithout(meant.name)}><Icon name="close" size={10} /></button></span>}
         <input aria-label="Say something about the work" value={text} disabled={busy} maxLength={4000} placeholder={meant ? "What about this one?" : "Say what should be different, or ask"} onChange={(e) => setText(e.target.value)} />
         <button type="submit" className="wb-btn is-primary" disabled={busy || !text.trim()}>Send</button></form>
+      {held && <p className="bd-quiet" role="status">Goes out when HS has tested it: “{held.words}” <button type="button" className="bd-link" onClick={() => { setText(held.words); setHeld(null); }}>Take it back</button></p>}
       {error && <p className="bd-error" role="alert">{error}</p>}
     </section>
   );

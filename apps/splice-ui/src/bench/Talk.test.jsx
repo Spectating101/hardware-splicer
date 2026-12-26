@@ -37,6 +37,23 @@ describe("the conversation of a project", () => {
     expect(JSON.stringify(sent[0][1])).toContain('"x"');
   });
 
+  it("keeps a sentence while HS tests what was kept, sends it afterwards, and says how the tests ended", async () => {
+    const sent = []; const look = vi.fn(async () => {});
+    serve(sent);
+    const user = userEvent.setup();
+    const kept = { ...session, state: "waiting", now: null, unkept: false, says: [{ n: 1, at: 1, by: "hs", kind: "state", text: "Kept. HS tests it now." }] };
+    const { rerender } = render(<Talk id="b1" session={kept} look={look} testing />);
+    expect(screen.getByRole("status")).toHaveTextContent("HS is testing what you kept");
+    await user.type(screen.getByLabelText("Say something about the work"), "Yes, reword it{Enter}");
+    expect(sent).toHaveLength(0);
+    expect(screen.getByText(/Goes out when HS has tested it: “Yes, reword it”/)).toBeInTheDocument();
+    rerender(<Talk id="b1" session={{ ...kept, says: [...kept.says, { n: 2, at: 2, by: "hs", kind: "state", text: "Kept and tested: HS's tests find no fault on the computer." }] }} look={look} />);
+    await vi.waitFor(() => expect(sent).toEqual([["/v1/builds/b1/session/say", { text: "Yes, reword it" }]]));
+    expect(look).toHaveBeenCalled();
+    expect(screen.queryByText(/Goes out when/)).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent("Kept and tested");
+  });
+
   it("is open while somebody is at work, and closes when the person closes it", async () => {
     serve([]);
     const user = userEvent.setup();

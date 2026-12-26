@@ -236,16 +236,50 @@ def _kicad(folder: Path) -> list[dict[str, Any]]:
 BY_THE_DESIGNER = "whoever designed it"
 
 
-def _rules(folder: Path, job: Path) -> str:
-    """Rules of behaviour the agent wrote for the request, taken into HS's own tests: HS keeps only those whose words and figures are in what the person asked. Nobody
-    else's rules are ever replaced by them, and the answer says who wrote them. Returns what was wrong with them."""
+def said_by_person(session: Any) -> list[str]:
+    """What the person wrote in the conversation, each time in their own words."""
+    return [str(e.get("says") or "") for e in session.events if e["kind"] == "person" and e.get("by") == "person"]
+
+
+def _later_words(folder: Path, job: Path, said: list[str], rules: dict[str, Any]) -> str:
+    """The sentences the person wrote after the request that HS's own tests do not know yet: those the agent put into the request on its desk, and those its rules quote. Only what the person
+    did write counts, word for word; an agent cannot put a wish into their mouth. (26 Dec 2026: "I want one button to start and stop it" was said in the conversation, and HS tested without it.)"""
+    from . import agent_job as aj
+    from .request_reader import _flat
+
+    meta = aj.load(job / aj.META) or {}
+    known, theirs = _flat(str(meta.get("goal") or "")), [x for t in said for x in aj.sentences(t)]
+    try:
+        on_desk = _flat((folder / aj.REQUEST).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        on_desk = ""
+    quoted = [_flat(str(r.get("quote") or "")) for key in ("rules", "not_testable") for r in rules.get(key) or [] if isinstance(r, dict)]
+    main = rules.get("main_job")
+    quoted.append(_flat(str((main.get("quote") if isinstance(main, dict) else main) or "")))
+    out: list[str] = []
+    for sentence in theirs:
+        flat = _flat(sentence)
+        if len(flat) > 2 and flat not in known and sentence not in out and (flat in on_desk or any(len(q) > 2 and q in flat and q not in known for q in quoted)):
+            out.append(sentence)
+    return " ".join(x if x[-1] in ".!?;" else f"{x}." for x in out)
+
+
+def _rules(folder: Path, job: Path, said: list[str] | None = None) -> str:
+    """Rules of behaviour the agent wrote for the request, taken into HS's own tests: HS keeps only those whose words and figures are in what the person asked, then or in the conversation (``said``).
+    Nobody else's rules are ever replaced by them, and the answer says who wrote them. Returns what was wrong with them."""
     from . import agent_job as aj
 
     new, meta = aj.load(folder / aj.RULES) or aj.load(design_papers.home(folder).parent / aj.RULES), aj.load(job / aj.META) or {}
-    if not isinstance(new, dict) or not any(new.get(k) for k in ("rules", "main_job", "not_testable")) or not meta or new == aj.load(job / aj.RULES) or meta.get("rules_by") not in (None, "", BY_THE_DESIGNER):
+    if not meta:
+        return ""
+    new = new if isinstance(new, dict) and any(new.get(k) for k in ("rules", "main_job", "not_testable")) and meta.get("rules_by") in (None, "", BY_THE_DESIGNER) else None
+    words = _later_words(folder, job, said or [], new or {})
+    if new == aj.load(job / aj.RULES):
+        new = None if not words else new
+    if new is None and not words:
         return ""
     try:
-        aj.change(job, rules=new, rules_by=BY_THE_DESIGNER)
+        aj.change(job, add=words, rules=new, rules_by=BY_THE_DESIGNER if new else "")
     except aj.JobError as exc:
         return f"HS could not use the rules on the desk: {str(exc)[:200]}"
     return ""
@@ -264,11 +298,11 @@ def set_aside(job: Path) -> dict[str, Any] | None:
     return {"by": meta.get("rules_by") or None, "main_job": main, "rows": rows} if rows or main else None
 
 
-def _suite(folder: Path, job: Path) -> tuple[dict[str, Any], dict[str, Any] | None]:
+def _suite(folder: Path, job: Path, said: list[str] | None = None) -> tuple[dict[str, Any], dict[str, Any] | None]:
     """HS's own copy of the job's tests on the design; the one on the desk is not run."""
     from . import agent_job, build_flow, machine_agent_loop as al
 
-    unusable, design = _rules(folder, job), design_papers.home(folder)
+    unusable, design = _rules(folder, job, said), design_papers.home(folder)
     if not (design / "machine.json").is_file():
         return _unknown("Tests", "There is no parts list to test yet."), None
     al.ask_shops(job, design)  # HS opens the pages itself: what the desk says of them was within the agent's reach
@@ -278,7 +312,8 @@ def _suite(folder: Path, job: Path) -> tuple[dict[str, Any], dict[str, Any] | No
         return _unknown("Tests", f"HS's own tools were not found: {gone[:160]}"), None
     ruled = (agent_job.load(job / agent_job.SPEC) or {}).get("rules")
     theirs = (agent_job.load(job / agent_job.META) or {}).get("rules_by") == BY_THE_DESIGNER
-    about = unusable or ("what it does is not tested: nobody has written rules for that" if not ruled else "the rules for what it does were written by the one who designed it, from the person's words" if theirs else "")
+    written = (agent_job.load(job / agent_job.RULES) or {}).get("rules")
+    about = unusable or (("what it does is not tested: the rules for it rest on words you did not write, so HS left them out" if written else "what it does is not tested: nobody has written rules for that") if not ruled else "the rules for what it does were written by the one who designed it, from the person's words" if theirs else "")
     return _row("Tests", failed, "all of HS's tests pass on the computer" + (f"; {about}" if about else ""), f"{len(failed)} fault{'' if len(failed) == 1 else 's'}; {about}" if failed and about else ""), verdict
 
 
@@ -293,7 +328,7 @@ def look(session: Any) -> dict[str, Any]:
             rows = own_fault.rows("Papers", "the project's papers", lambda: _papers(folder), about) if state.get("kept") else []
             if (job / "acceptance.py").is_file() or not rows:  # what was kept before 26 Dec 2026 lost its tests on the way
                 try:
-                    tests, verdict = _suite(folder, job) if (job / "acceptance.py").is_file() else (_unknown("Tests", "HS has no tests for this one."), None)
+                    tests, verdict = _suite(folder, job, said_by_person(session)) if (job / "acceptance.py").is_file() else (_unknown("Tests", "HS has no tests for this one."), None)
                 except Exception as exc:  # noqa: BLE001 - told as a fault of HS
                     tests = own_fault.row("Tests", "what the design must do", exc, about)
                 rows.append(tests)
@@ -347,6 +382,18 @@ def honest(before: dict[str, Any], now: dict[str, Any], version: int, verdict: d
     return {**now, "schema": before.get("schema"), "slug": kept_projects.slug_of(before), "goal": before.get("goal"), "tests": tests, "reviews": before.get("reviews") or [], "open": left, "standing": standing}
 
 
+def _tested(session: Any, state: dict[str, Any]) -> None:
+    """Says in the conversation how the tests of what was kept ended."""
+    faults = [str(f) for f in ((state.get("result") or {}).get("result") or {}).get("failures") or []]
+    if state.get("state") != "done":
+        says = str(state.get("error") or "HS could not take the design in.")
+    elif faults:
+        says = f"Kept and tested. {len(faults)} of HS's tests {'finds' if len(faults) == 1 else 'find'} a fault: {faults[0][:200]}"
+    else:
+        says = "Kept and tested: HS's tests find no fault on the computer. Nothing has been built."
+    session.tell("hs", "state", says, state="resting", build=state["id"])
+
+
 def keep(session: Any) -> dict[str, Any]:
     """What lies on the desk as a new version of the project; the state of the build it became. Raises ``builds.BuildError`` with what is missing."""
     from . import build_flow, builds
@@ -373,9 +420,14 @@ def keep(session: Any) -> dict[str, Any]:
             new = kept_projects.keep(folder, job)
         kept_projects.warm(new)
     else:
-        new = build_flow.hand_back(state["id"], wait=False, folder=session.own / "seen", by=str(session.about()["agent"]["label"] if session.about()["agent"] else "an agent"))
+        said, own = said_by_person(session), session.own / "seen"
+
+        def words(job: Path) -> None:
+            with _ONE:  # a look may still be going on, and it writes the same tests
+                _rules(own, job, said)
+        new = build_flow.hand_back(state["id"], wait=False, folder=own, by=str(session.about()["agent"]["label"] if session.about()["agent"] else "an agent"), before=words, after=lambda done: _tested(session, done))
     with session.lock:
         session.meta.update(build=new["id"], changed=False)
         session.save()
-        session.tell("hs", "state", f"Kept as version {new['version']}." if new.get("version") else "Taken into the project; HS tests it now.", state="resting", build=new["id"])
+        session.tell("hs", "state", f"Kept as version {new['version']}." if new.get("version") else "Kept. HS tests it now; that takes one to three minutes.", state="resting", build=new["id"])
     return new

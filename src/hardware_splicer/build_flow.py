@@ -557,8 +557,9 @@ def write_handoff(state: dict[str, Any]) -> Path:
     return folder
 
 
-def hand_back(build_id: str, wait: bool = True, folder: Path | None = None, by: str = "your own agent") -> dict[str, Any]:
-    """Take the design out of the handed-over folder (or out of ``folder``), run HS's own copy of the whole suite on it, and finish the build."""
+def hand_back(build_id: str, wait: bool = True, folder: Path | None = None, by: str = "your own agent", before: Any = None, after: Any = None) -> dict[str, Any]:
+    """Take the design out of the handed-over folder (or out of ``folder``), run HS's own copy of the whole suite on it, and finish the build. ``before``: called with the build's
+    folder before the suite runs. ``after``: called with the state it ended in."""
     b = _builds()
     state = _get(build_id)
     folder = folder or handoff_folder(state)
@@ -573,16 +574,16 @@ def hand_back(build_id: str, wait: bool = True, folder: Path | None = None, by: 
     journal.save(state)
     if not wait:
         first = json.loads(json.dumps(state))
-        threading.Thread(target=_check, args=(state, journal, lease, folder, by), daemon=True, name=f"hs-build-{build_id}").start()
+        threading.Thread(target=_check, args=(state, journal, lease, folder, by, before, after), daemon=True, name=f"hs-build-{build_id}").start()
         return first
-    _check(state, journal, lease, folder, by)
+    _check(state, journal, lease, folder, by, before, after)
     return state
 
 
 NO_TOOL = re.compile(r"(?:arduino-cli|step harness) not found|this simavr step harness is older")
 
 
-def _check(state: dict[str, Any], journal: Any, lease: int, folder: Path, by: str = "your own agent") -> None:
+def _check(state: dict[str, Any], journal: Any, lease: int, folder: Path, by: str = "your own agent", before: Any = None, after: Any = None) -> None:
     from . import buildability_gate, machine_agent_loop as al, papers, splice_record
 
     job = Path(state["job_dir"])
@@ -594,6 +595,8 @@ def _check(state: dict[str, Any], journal: Any, lease: int, folder: Path, by: st
             splice_record.save(job, splice_record.load(folder))
         if (folder / "reviews").is_dir():  # the readings its agent had made are part of what is known of this design
             papers.copy_readings(folder / "reviews", job)
+        if before:
+            before(job)
         al.ask_shops(job, job / "design")
         verdict = al.run_suite(job, job / "design")
         papers.looked_anew(job, "prices", "tests", "design")
@@ -608,9 +611,13 @@ def _check(state: dict[str, Any], journal: Any, lease: int, folder: Path, by: st
     except Exception as exc:  # noqa: BLE001 - the folder is untouched, so it can be mended and brought back again
         state.update(state="waiting", stage="own_agent", error=f"HS could not take the design in: {str(exc)[:300]}")
         journal.save(state)
+        if after:
+            after(state)
         return
     finally:
         os.close(lease)
+    if after:
+        after(state)
     _builds()._take_picture(state, journal)
 
 

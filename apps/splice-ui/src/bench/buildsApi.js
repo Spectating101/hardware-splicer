@@ -128,9 +128,11 @@ export async function listSaved(signal) {
   return res.ok ? (await res.json()).projects ?? [] : [];
 }
 export const fileUrl = (id, path) => `${API_BASE}/v1/builds/${encodeURIComponent(id)}/file?path=${encodeURIComponent(path)}`;
-export const modelUrl = (id, path) => `${API_BASE}/v1/builds/${encodeURIComponent(id)}/model?path=${encodeURIComponent(path)}`;
-export const pictureUrl = (id, path) => `${API_BASE}/v1/builds/${encodeURIComponent(id)}/picture?path=${encodeURIComponent(path)}`;
-export const cardUrl = (id, path) => `${pictureUrl(id, path)}&small=true`;
+/** ``at``: when the file was written. While somebody works on a design its pictures and models change under the same name, and a browser would go on showing the old ones. */
+const written = (at) => (at ? `&at=${at}` : "");
+export const modelUrl = (id, path, at) => `${API_BASE}/v1/builds/${encodeURIComponent(id)}/model?path=${encodeURIComponent(path)}${written(at)}`;
+export const pictureUrl = (id, path, at) => `${API_BASE}/v1/builds/${encodeURIComponent(id)}/picture?path=${encodeURIComponent(path)}${written(at)}`;
+export const cardUrl = (id, path, at) => `${pictureUrl(id, path, at)}&small=true`;
 export const bundleUrl = (id) => `${API_BASE}/v1/builds/${encodeURIComponent(id)}/bundle`;
 /** The same joins before there is a project: ``record`` is what was taken so far, ``have`` the things named. */
 export async function tryJoins(record, have, signal) {

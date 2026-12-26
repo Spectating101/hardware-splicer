@@ -18,7 +18,7 @@ import urllib.request
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
-FORM = {"schema": "hs.splice_record.v2", "devices": [{"name": "Xiaomi 11 Lite 5G", "map": "id of HS's map or null", "row": "number of its line in the parts list, where the device is bought or used whole", "bodies": ["names in the 3D model, * for anything"],
+FORM = {"schema": "hs.splice_record.v2", "devices": [{"name": "Xiaomi 11 Lite 5G", "map": "id of HS's map or null", "row": "number of its line in the parts list (its part_number, such as MCU-1; never how many lines down it stands), where the device is bought or used whole", "bodies": ["names in the 3D model, * for anything"],
         "modules": [{"module": "id in the map", "state": "used | stays | out | replaced | open", "says": "one sentence", "from": "Step 1", "line": "number of its line, where the parts list has one", "bodies": []}]}], "made": [{"name": "what is sawn, drilled, cast or soldered by hand", "says": "", "of": ["numbers of the lines it is made of"], "bodies": []}],
         "taken": [{"name": "", "map": "", "module": "", "device": ""}], "joins": [{"a": "number of a line, or the name of a device", "b": "", "state": "fits | refused | missing | not_known", "says": "", "missing": "", "from": "", "kind": "radio, where two whole devices only talk by air; else power, signal, data, light or motion", "short": "what is passed on, with its figures: 5 V, up to 1 A"}],
         "links": {"body in the model": "number of its line in the parts list, or - for what is drawn and in no list"}, "steps": [{"step": "start of its title", "parts": ["numbers of the lines it puts in"]}],

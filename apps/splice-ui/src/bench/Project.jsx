@@ -61,6 +61,7 @@ export function useBuild(id, live) {
         if (ctrl.signal.aborted) return;
         setBuild(next); setError("");
         if (next.state === "running") {
+          if (next.stage === "checking") await reload(ctrl.signal).catch(() => null); // what is being tested lies there whole, and is shown meanwhile
           const seen = await getProgress(id, ctrl.signal).catch(() => null); // an engine from before this has none
           if (ctrl.signal.aborted) return;
           setProgress(seen);
@@ -95,9 +96,10 @@ export function ProjectPage({ project, versions = [], panel, doc, onPanel, onToo
   const { build, made, progress, error, setError, reload, moved } = project;
   const shown = made?.files.filter((f) => f.shows && !f.edited) ?? [];
   const whole = !made || made.project || build?.state === "running" ? null : (shown.find((f) => f.path === made.best_model && WHOLE.test(f.path)) ?? shown.find((f) => WHOLE.test(f.path)))?.path;
-  const drawnYet = usePicture(whole ? pictureUrl(build.id, whole) : null);
+  const drawnYet = usePicture(whole ? pictureUrl(build.id, whole, shown.find((f) => f.path === whole)?.at) : null);
   const other = build && <Versions build={build} versions={versions} onOpen={onOpen} />;
-  if (build?.state === "running") return <Making key={build.id} panel={panel} onPanel={onPanel} build={build} progress={progress} error={error} versions={other} onOpen={onOpen} onStop={() => stopBuild(build.id).catch((err) => { setError(err.message); throw err; })} />;
+  const testing = build?.state === "running" && build.stage === "checking" && made?.files.length > 0; // kept a moment ago: the design is all there, only HS's tests are still going
+  if (build?.state === "running" && !testing) return <Making key={build.id} panel={panel} onPanel={onPanel} build={build} progress={progress} error={error} versions={other} onOpen={onOpen} onStop={() => stopBuild(build.id).catch((err) => { setError(err.message); throw err; })} />;
   // an engine that says in words where a request stands; without a design there is nothing else to show
   const together = build?.status?.kind === "working_together"; // the empty desk is where it begins, and what is there grows on it
   if (build?.status && !build.kept && !together && (["asking", "refused"].includes(build.status.kind) || made && !made.files.length)) {
@@ -129,9 +131,9 @@ export function ProjectPage({ project, versions = [], panel, doc, onPanel, onToo
     ["files", "Files", <Files store={ofBuild(build.id)} bundle={bundleUrl(build.id)} files={made.files} onRead={onRead} />],
   ];
   // what whoever worked on it has drawn itself stands first: it shows the thing in use
-  const own = made.files.filter((f) => /^design\/pictures\/[^/]+\.(png|jpe?g)$/i.test(f.path)).map((f) => ({ path: f.path, caption: "A picture from the design's own 3D model", kind: "picture" }));
+  const own = made.files.filter((f) => /^design\/pictures\/[^/]+\.(png|jpe?g)$/i.test(f.path)).map((f) => ({ path: f.path, at: f.at, caption: "A picture from the design's own 3D model", kind: "picture" }));
   const picture = drawnYet ? [{ path: whole, caption: `${build.title}, drawn from the design's own parts`, kind: "picture" }] : [];
-  return <Desk key={build.id} build={build} made={made} title={build.title} action={other} standing={<Standing of={build} made={made} />} panels={panels} panel={panel} onPanel={onPanel} onTools={onTools} onSaved={again} onOpen={onOpen} foot={made.claim_boundary}
+  return <Desk key={build.id} build={build} made={made} title={build.title} action={other} testing={testing} standing={testing ? <span className="bd-standing is-running">HS is testing it</span> : <Standing of={build} made={made} />} panels={panels} panel={panel} onPanel={onPanel} onTools={onTools} onSaved={again} onOpen={(id) => { onOpen(id); if (id === build.id) moved(); }} foot={made.claim_boundary}
     pictures={own.length ? own : picture} onAgain={() => onAgain()} steps={stepsIn(made.assembly)} guide={build.id} onStep={() => onPanel("steps")} together={together} howFar={<HowFar build={build} files={made.files.length} />} />;
 }
 

@@ -1292,7 +1292,7 @@
  "hazards": [
   {
    "say": "The supply is mains inside and holds its charge after unplugging.",
-   "rule": "Never open it, never use one that comes out as a bare board, never probe its mains side. Take the plug out before the case comes off.",
+   "rule": "Never open the power supply itself, never use one that comes out as a bare board, never probe its mains side. Take the plug out before the printer's case comes off.",
    "first": true,
    "evidence": [
     "e16",
