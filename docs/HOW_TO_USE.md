@@ -31,10 +31,14 @@ What is measured is the model, not a thing in your hands: before you cut, hold a
 
 Every edge can be moved, and HS remembers it. It opens on the project you were in. On a phone or in a narrow window the same things stand under each other, and the first page asks what you want to do.
 
+## You have a circuit board file
+
+Let a KiCad board (.kicad_pcb) go anywhere on HS, or press **Open a file**. It stands there in 3D with how its power runs and what each part is for. Beside it: walk through it, check it for faults, save it as one page that opens anywhere, see what is not explained, or say that yours does not work. HS works the sentences out of the connections by rules; in a blind test 1 of 113 was wrong. The board stays on this computer. Where the 3D shape of one of KiCad's own standard parts is not here yet, HS fetches that shape by its library name.
+
 ## Something is broken, or you want to understand it
 
-1. Press **New**, then **Mend or understand something**. On a phone it is on the first page. Say what it does and what it does not do any more. Photographs help and are not needed.
-2. Choose who looks at it. **Nobody** keeps everything on this computer, and HS asks before anything goes to an AI later.
+1. Press **New**, then **Mend or understand something**. Say what it is and what it does not do any more; one of the two is enough. Photographs help and are not needed.
+2. **Begin** keeps everything on this computer. On the page of the thing HS asks who may look at it; nothing goes to an AI before you have said so there.
 3. The device stands in the middle, with what is in doubt marked on it. HS names what may be at fault and gives you one thing to try or measure at a time: where to hold the probes, what should be there, and who says so. It never leads you to the mains, into a battery cell, or to more than 60 V.
 4. It ends in a part, in "cannot tell", or at a workshop. Then it says what mending costs, and whether that is worth it against a used one.
 5. **Build something out of it** takes the thing and its fault into a new project, without the part that is dead.

@@ -61,11 +61,11 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `integrations.kibot_reference` | 146 | 0 | product | MRC | KiBot-style fab artifact reference — compare build_compilation/ outputs. |
 | `rule_timeline` | 141 | 0 | product | TMRC | One run of a rule's test, laid out to be argued about: what HS did to the machine, what the machine did, what was asked by when. ``behaviour_checks`` says a rule failed. A designer who wants to mend i... |
 | `engineering_execution_capability` | 126 | 2 | product | MRC | Runtime capability truth for bounded engineering execution adapters. |
+| `photo_shape` | 123 | 1 | product | MRC | One photograph of a thing in, a 3D shape of it out: what the photograph shows in its own colours, the rest a guess in grey (``photo_skin``). The shape is made by TripoSG on a graphics card (``data/pho... |
 | `backends.base` | 120 | 0 | product | TMRC | (no description) |
 | `before_buying` | 116 | 3 | product | TMRC | The last look at a finished design before anybody spends money. hs-job before-buying [DESIGN FOLDER] [--offline] It needs only the papers (``design_papers``), so it works on any design folder, with or... |
 | `engineering_execution_plan_update` | 106 | 0 | product | MRC | Apply one bounded execution manifest to a guided engineering plan. |
 | `build_time` | 105 | 1 | product | TMRC | How long a design has been worked on, what past ones took, and who works on it now. The start page said "about an hour" and the design took two (24 Dec 2026). A guess here comes only from designs this... |
-| `photo_shape` | 99 | 1 | product | MRC | One photograph of a thing in, a 3D shape of it out: what the photograph shows in its own colours, the rest a guess in grey (``photo_skin``). The shape is made by TripoSG on a graphics card (``data/pho... |
 | `integration_stack` | 97 | 1 | product | TMRC | (no description) |
 | `build_draft` | 89 | 1 | product | TMRC | What a design looks like while it is still being made, for the person following it. The designer works in a folder of its own that is gone when the run ends, so nothing of it could be seen before. Aft... |
 | `data.photo_shape.make` | 86 | 0 | product | MRC | Runs on a graphics card, not in HS: photo.jpg in, out/shape.glb and out/mask.png out. Every piece is MIT licensed and fixed to one version. BiRefNet cuts the thing out of its ground; TripoSG makes a c... |

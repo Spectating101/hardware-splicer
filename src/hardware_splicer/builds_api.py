@@ -376,7 +376,7 @@ def create_builds_router() -> APIRouter:
     @router.get("/{build_id}/model")
     def get_model(build_id: str, path: str = Query(...), draft: bool = Query(False)) -> FileResponse:
         job = _job(build_id)
-        return FileResponse(_made(builds.model_glb, job / build_draft.FOLDER if draft else job, path), media_type="model/gltf-binary")
+        return FileResponse(_made(builds.model_glb, job / build_draft.FOLDER if draft else job, path), media_type="model/gltf-binary", headers={"Cache-Control": "no-cache"})  # the file behind an address changes while it is worked on
 
     @router.get("/{build_id}/board")
     def get_board(build_id: str, path: str = Query(...)) -> dict[str, Any]:
