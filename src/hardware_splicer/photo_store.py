@@ -22,7 +22,7 @@ from .state_paths import state_dir
 SCHEMA = "hs.repair.v1"
 WANTS = ("repair", "understand")
 MOST_PICTURES, MOST_PICTURE_BYTES, MOST_PIXELS, SIDE = 12, 30_000_000, 120_000_000, 4000
-MOST_FILES, MOST_FILE_BYTES = 6, 8_000_000
+MOST_FILES, MOST_FILE_BYTES = 6, 25_000_000
 FILES = {".kicad_sch": "circuit", ".kicad_pcb": "board", ".net": "circuit", ".ino": "program", ".c": "program", ".cpp": "program", ".h": "program", ".py": "program", ".st": "program", ".txt": "text", ".md": "text", ".csv": "text"}
 _ID = re.compile(r"r-\d{8}-\d{6}-[0-9a-f]{6}\Z")
 _LOCKS: dict[str, threading.RLock] = {}
@@ -200,7 +200,7 @@ def add_file(repair: str, name: str, data: bytes) -> dict[str, Any]:
     if not kind:
         raise Refused(f"HS takes these files here: {', '.join(FILES)}.")
     if len(data) > MOST_FILE_BYTES:
-        raise Refused("This file is larger than 8 MB.")
+        raise Refused("This file is larger than 25 MB.")
     try:
         data.decode("utf-8")
     except UnicodeDecodeError as exc:

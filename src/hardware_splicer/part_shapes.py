@@ -18,7 +18,8 @@ from pathlib import Path
 RELEASE = "9.0.2"
 SOURCE = f"https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/{RELEASE}"
 MAX_SHAPES, MAX_BYTES = 120, 12 * 1024 * 1024
-_MODEL = re.compile(r'\(model\s+"\$\{(KICAD\d+_3DMODEL_DIR)\}/([A-Za-z0-9_.+-]+\.3dshapes)/([A-Za-z0-9_.,+()\- ]+)\.(?:step|stp|wrl)"', re.I)
+# KISYS3DMOD is what KiCad 5 and older call the folder; before version 6 the name of a file needs no quotes
+_MODEL = re.compile(r'\(model\s+("?)\$\{(KICAD\d+_3DMODEL_DIR|KISYS3DMOD)\}/([A-Za-z0-9_.+-]+\.3dshapes)/([A-Za-z0-9_.,+()\- ]+?)\.(step|stp|wrl)\1(?=[\s()]|$)', re.I)
 
 
 def folder() -> Path:
@@ -47,10 +48,15 @@ def _fetch(rel: str, target: Path) -> bool:
 
 
 def for_board(pcb_text: str) -> dict:
-    """{dir, variables, wanted, have}: the folder to give KiCad, the variable names the board uses for it, and the counts."""
-    found = {(lib, name) for _, lib, name in _MODEL.findall(pcb_text) if ".." not in name}
-    variables = sorted({v for v, _, _ in _MODEL.findall(pcb_text)})
+    """{dir, variables, wanted, have, text}: the folder to give KiCad, the variable names the board uses for it, the counts, and the board's text to draw:
+    a shape it names as .wrl is named as the .step that was fetched, because KiCad puts the one for the other only where both lie in the folder."""
+    found = {(m[2], m[3]) for m in _MODEL.findall(pcb_text) if ".." not in m[3]}
+    variables = sorted({m[1] for m in _MODEL.findall(pcb_text)})
     base, wanted = folder(), sorted(f"{lib}/{name}.step" for lib, name in found)[:MAX_SHAPES]
     with ThreadPoolExecutor(max_workers=6) as pool:
-        have = sum(pool.map(lambda rel: _fetch(rel, base / rel), wanted))
-    return {"dir": str(base), "variables": variables, "wanted": len(wanted), "have": have}
+        there = {rel for rel, ok in zip(wanted, pool.map(lambda rel: _fetch(rel, base / rel), wanted)) if ok}
+
+    def named(m: re.Match[str]) -> str:
+        rel = f"{m[3]}/{m[4]}.step"
+        return f'(model "${{{m[2]}}}/{rel}"' if rel in there else m[0]
+    return {"dir": str(base), "variables": variables, "wanted": len(wanted), "have": len(there), "text": _MODEL.sub(named, pcb_text)}

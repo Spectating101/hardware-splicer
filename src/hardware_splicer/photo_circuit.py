@@ -4,6 +4,8 @@ A fault in the drawing is in every board made from it. A drawing in which nothin
 """
 from __future__ import annotations
 
+import json
+import os
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -25,3 +27,26 @@ def read(path: Path) -> dict[str, Any] | None:
     rows = [{"severity": f.get("severity"), "says": str(f.get("message") or f.get("says") or "")[:400], "refs": list(f.get("refs") or [])[:8]} for f in got.get("findings") or [] if f.get("severity") in ("error", "warning")]
     rows.sort(key=lambda r: r["severity"] != "error")
     return {"name": path.name, "parts": got.get("components"), "nets": got.get("nets"), "findings": rows[:MOST], "more": max(0, len(rows) - MOST), "failed": None}
+
+
+def told(files: Path) -> list[dict[str, Any]]:
+    """The circuits among somebody's files, each component with what it does (``circuit_explain``). Worked out once for the files as they are."""
+    from . import circuit_explain
+
+    if not files.is_dir():
+        return []
+    has = [[p.name, p.stat().st_size, p.stat().st_mtime_ns] for p in sorted(files.iterdir()) if p.suffix in (".kicad_pcb", ".kicad_sch")]
+    if not has:
+        return []
+    kept = files.parent / "circuits.json"
+    try:
+        was = json.loads(kept.read_text(encoding="utf-8"))
+        if was["of"] == [circuit_explain.SCHEMA, *has]:
+            return was["circuits"]
+    except (OSError, ValueError, KeyError):
+        pass
+    found = circuit_explain.of_design(files)
+    part = kept.with_suffix(f".{os.getpid()}.part")
+    part.write_text(json.dumps({"of": [circuit_explain.SCHEMA, *has], "circuits": found}, ensure_ascii=False), encoding="utf-8")
+    part.replace(kept)
+    return found

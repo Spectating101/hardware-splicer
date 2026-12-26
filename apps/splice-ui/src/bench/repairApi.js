@@ -46,6 +46,12 @@ export const pictureUrl = (id, n, { at, side } = {}) => {
   return `${API_BASE}/v1/repairs/${encodeURIComponent(id)}/pictures/${n}${part}`;
 };
 
+/** The boards among its files, each with its circuit: what ``useBoards`` shows. */
+export const boardsOf = (id) => {
+  const to = (what, name) => `/boards${what}?name=${encodeURIComponent(name)}`;
+  return { circuits: (signal) => ask(`${of(id)}/boards`, { signal }), geometry: (name) => ask(`${of(id)}${to("/geometry", name)}`), model: (name) => `${API_BASE}/v1/repairs${of(id)}${to("/model", name)}`, page: (name) => `${API_BASE}/v1/repairs${of(id)}${to("/page", name)}` };
+};
+
 /** What a meter shows at the contacts of a part, by HS's map of its kind, and who says so. */
 export async function contactsOf(map, module, signal) {
   const res = await fetch(`${API_BASE}/v1/splice-maps/${encodeURIComponent(map)}/meter/${encodeURIComponent(module)}`, { signal });

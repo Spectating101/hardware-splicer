@@ -532,6 +532,15 @@ def create_bench_router() -> APIRouter:
         except Exception as exc:  # noqa: BLE001 - without KiCad, or with a file it does not read, the picture stays
             raise HTTPException(status_code=502, detail=f"The board could not be drawn: {str(exc)[:200]}") from exc
 
+    @router.get("/circuits/{kind}/{name}/page")
+    def get_example_page(kind: str, name: str, path: str = Query(...)) -> Response:
+        """An example's board as one page that opens anywhere."""
+        from . import board_page
+
+        board = _example_board(kind, name, path)
+        known = next((c for c in get_example_circuits(kind, name)["circuits"] if c.get("board") == path and not c.get("failed")), None)
+        return board_page.answer(board, title=name.replace("-", " ").replace("_", " "), circuit=known)
+
     @router.get("/design-boards/{name}/pricing")
     def get_design_board_pricing(name: str) -> dict[str, Any]:
         """Cached JLCPCB/LCSC real part stock & unit-pricing audit for a Design-Loop board."""

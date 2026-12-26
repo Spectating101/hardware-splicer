@@ -1243,8 +1243,8 @@ def board_glb(source: Path, keep: Path) -> Path:
     text = source.read_text(encoding="utf-8")
     shapes = part_shapes.for_board(text)
     # the count is in the name, so a board drawn while some shapes could not be had is drawn again once they can
-    return _cached(keep, source, f".{shapes['have']}of{shapes['wanted']}.glb", lambda out: out.write_bytes(model3d.generate_glb(
-        text, timeout_s=180, max_bytes=MAX_MODEL_BYTES, variables={v: shapes["dir"] for v in shapes["variables"]})) and None)
+    return _cached(keep, source, f".{shapes['have']}of{shapes['wanted']}.shaped.glb", lambda out: out.write_bytes(model3d.generate_glb(
+        shapes["text"], timeout_s=180, max_bytes=MAX_MODEL_BYTES, variables={v: shapes["dir"] for v in shapes["variables"]})) and None)
 
 
 def model_glb(job: Path, rel: str) -> Path:

@@ -12,7 +12,7 @@ from urllib.parse import unquote
 
 from fastapi import APIRouter, Body, Depends, Header, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import Response
+from fastapi.responses import FileResponse, Response
 
 from . import device_names, find_fault as ff, find_fault_ask as asks, find_fault_cost as cost, photo_circuit, photo_look as pl, photo_store as store, splice_facts, splice_map
 from .work_api import _from_here
@@ -258,6 +258,44 @@ def create_repair_router() -> APIRouter:
                     r["circuits"] = [*(c for c in r.get("circuits") or [] if c["name"] != drawn["name"]), drawn]
             held(put)
         return shown(repair)
+
+    @router.get("/{repair}/boards")
+    def boards(repair: str) -> dict[str, Any]:
+        """The circuits among its files: what each component does, where its pins go, and how the power runs."""
+        held(store.load, repair)
+        return {"circuits": photo_circuit.told(store.folder(repair) / "files")}
+
+    def board_of(repair: str, name: str) -> Path:
+        record = held(store.load, repair)
+        if not name.endswith(".kicad_pcb") or name not in {f["name"] for f in record["files"]}:
+            raise HTTPException(status_code=404, detail="There is no such board here.")
+        return store.folder(repair) / "files" / name
+
+    @router.get("/{repair}/boards/geometry")
+    def board_geometry(repair: str, name: str = Query(...)) -> dict[str, Any]:
+        from .board_geometry import read_board
+
+        return read_board(board_of(repair, name))
+
+    @router.get("/{repair}/boards/model")
+    def board_model(repair: str, name: str = Query(...)) -> FileResponse:
+        """The board in 3D, with the published shapes of its parts. It is kept with the repair, and goes when the repair goes."""
+        from . import builds
+
+        board = board_of(repair, name)
+        try:
+            return FileResponse(builds.board_glb(board, store.folder(repair) / "made"), media_type="model/gltf-binary")
+        except Exception as exc:  # noqa: BLE001 - without KiCad, or with a file it does not read, the table stays
+            raise HTTPException(status_code=502, detail=f"The board could not be drawn: {str(exc)[:200]}") from exc
+
+    @router.get("/{repair}/boards/page")
+    def board_as_page(repair: str, name: str = Query(...)) -> Response:
+        """The board as one page that opens anywhere."""
+        from . import board_page
+
+        board = board_of(repair, name)
+        known = next((c for c in photo_circuit.told(board.parent) if c.get("board") == name and not c.get("failed")), None)
+        return board_page.answer(board, circuit=known, keep=store.folder(repair) / "made")
 
     @router.post("/{repair}/look", dependencies=here)
     def look(repair: str, asked: dict[str, Any] = Body(...)) -> dict[str, Any]:

@@ -1,7 +1,6 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
-import { designBoardPreviewUrl, exampleModelUrl, fetchCircuits, fetchDesignBoardFile, fetchDesignBoardPricing, fetchExampleBoard, fetchJobKitText, fetchSpine, fetchTour, jobKitUrl, renderUrl } from "./benchApi.js";
-import { CircuitDock, CircuitSheet } from "./Circuit.jsx";
-import { bodiesOf, chosenIn, copperOf, keyOf, refsOf } from "./circuit.js";
+import { useEffect, useMemo, useState } from "react";
+import { useBoards } from "./BoardStage.jsx";
+import { designBoardPreviewUrl, exampleModelUrl, examplePageUrl, fetchCircuits, fetchDesignBoardFile, fetchDesignBoardPricing, fetchExampleBoard, fetchJobKitText, fetchSpine, fetchTour, jobKitUrl, renderUrl } from "./benchApi.js";
 import { Frame, Standing, Ways } from "./Frame.jsx";
 import { useIde } from "./ide.jsx";
 import { HeldoutDeliveryView } from "./HeldoutDeliveryView.jsx";
@@ -13,7 +12,6 @@ import { Files, Parts } from "./ProjectPanels.jsx";
 import { Reader } from "./Reader.jsx";
 import { BoardView, MachineView, TourView } from "./views.jsx";
 
-const ModelViewer3D = lazy(() => import("./ModelViewer3D.jsx"));
 const ntd = (v) => `NT$${Math.round(Number(v)).toLocaleString("en-US")}`;
 const cap = (t = "") => `${t[0]?.toUpperCase() ?? ""}${t.slice(1)}`;
 const fileCap = (t = "") => (/^\S+\.\w{2,}/.test(t) ? t : cap(t)); // a file keeps its own letters
@@ -132,32 +130,9 @@ function JobPage({ record, panel, doc, onPanel, onTools, onRead }) {
 /** The circuit of an example: its board in 3D, the table under it, and what is chosen beside it; on a narrow screen the table is a page of its own. */
 function useCircuit(kind, name) {
   const { wide } = useIde();
-  const [circuits, setCircuits] = useState([]); const [chosen, setChosen] = useState(null);
-  const [path, setPath] = useState(null); const [plate, setPlate] = useState(null); // the board that is shown, and its copper
-  const [which, setWhich] = useState(0); // the circuit in the table
-  const [units, setUnits] = useState([]); const [lit, setLit] = useState(false);
-  useEffect(() => {
-    setCircuits([]); setChosen(null); setPath(null); if (!name) return undefined;
-    const ctrl = new AbortController();
-    fetchCircuits(kind, name, ctrl.signal).then((c) => { if (ctrl.signal.aborted) return; setCircuits(c?.circuits ?? []); const i = Math.max(0, (c?.circuits ?? []).findIndex((x) => x.board)); setWhich(i); setPath(c?.circuits?.[i]?.board ?? null); }).catch(() => {}); // an engine from before this has none
-    return () => ctrl.abort();
-  }, [kind, name]);
-  const geometry = useCallback(() => fetchExampleBoard(kind, name, path).then((b) => { setPlate({ ...b, path }); return b; }), [kind, name, path]);
-  const at = chosenIn(circuits, chosen); const here = Boolean(at) && at.circuit.board === path;
-  const bodies = useMemo(() => (here ? bodiesOf(at, { units, onBoard: true, parts: [] }) : []), [chosen, here, units]); // eslint-disable-line react-hooks/exhaustive-deps
-  const paint = useMemo(() => ({ colourOf: null, chosen: new Set(bodies), bad: new Set(), later: null }), [bodies]);
-  const copper = useMemo(() => (here && at.kind === "net" && plate?.path === path ? { ...copperOf(plate, at.id), kind: at.thing.kind } : null), [chosen, here, plate, path]); // eslint-disable-line react-hooks/exhaustive-deps
-  const labels = useMemo(() => { const refs = here ? refsOf(at) : []; return !refs.length || refs.length > 24 ? null : refs.filter((r) => units.includes(r)).map((r) => ({ units: [r], text: r, main: at.kind === "part" })); }, [chosen, here, units]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!circuits.length) return { panels: [] };
-  const pick = (key) => { const to = chosenIn(circuits, key); if (to?.circuit.board) setPath(to.circuit.board); setChosen((c) => (c === key ? null : key)); };
-  const n = circuits.findIndex((c) => c.board === path);
-  const sheet = at && <CircuitSheet key={chosen} at={at} onPick={pick} onClose={() => setChosen(null)} />;
-  const show = (i) => { setWhich(i); setChosen(null); if (circuits[i].board) setPath(circuits[i].board); };
-  const table = <CircuitDock circuits={circuits} chosen={chosen} onPick={pick} shown={which} onShow={show} />;
-  const stage = path && <div className="ide-stage"><div className="bd-view"><Suspense fallback={<p className="bd-stage-note">Opening the board…</p>}><ModelViewer3D key={path} url={exampleModelUrl(kind, name, path)} zUp={false} title={name} drawn={!lit} paint={paint} board={geometry} copper={copper} labels={labels}
-    tools={wide ? {} : null} onUnits={setUnits} onPick={(unit) => setChosen(unit && circuits[n]?.parts.some((p) => p.ref === unit) ? keyOf(n, "part", unit) : null)} /></Suspense></div>
-    {wide && <div className="ide-looks"><Ways ways={[["drawn", "Outlined"], ["lit", "As it looks"]]} at={lit ? "lit" : "drawn"} onPick={(k) => setLit(k === "lit")} /></div>}
-    <p className="dk-says">Computer model. Nothing has been built. A plain block stands for a part whose shape nobody published.</p></div>;
+  const source = useMemo(() => name && ({ circuits: (signal) => fetchCircuits(kind, name, signal), geometry: (path) => fetchExampleBoard(kind, name, path), model: (path) => exampleModelUrl(kind, name, path), page: (path) => examplePageUrl(kind, name, path) }), [kind, name]);
+  const { sheet, stage, table } = useBoards(source, name);
+  if (!table) return { panels: [] };
   return { sheet: wide ? sheet : null, stage, panels: wide ? [] : [["circuit", "Circuit", <>{sheet}{table}</>]],
     under: wide ? <section className="ide-dock ct-under" aria-label="Circuit"><h2 className="ide-head">Circuit</h2><div className="ide-dock-body" tabIndex={0}>{table}</div></section> : null };
 }

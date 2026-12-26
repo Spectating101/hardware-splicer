@@ -1,11 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./repair.css";
+import { useBoards } from "./BoardStage.jsx";
 import { HaveItLookedUp, mapAddress } from "./DeviceMap.jsx";
 import { getDeviceMap } from "./buildsApi.js";
 import { Icon } from "./icons.jsx";
 import { Bay } from "./Bay.jsx";
 import { InTitle, Tabs, useIde } from "./ide.jsx";
-import { addFile, addPicture, answerStep, begin, changeWords, contactsOf, costOf, dropPicture, dropRepair, getRepair, isPicture, listRepairs, lookAt, pictureUrl, sayOf, sayStrange, sayWhen, stopLooking, takeBack } from "./repairApi.js";
+import { addFile, addPicture, answerStep, begin, boardsOf, changeWords, contactsOf, costOf, dropPicture, dropRepair, getRepair, isPicture, listRepairs, lookAt, pictureUrl, sayOf, sayStrange, sayWhen, stopLooking, takeBack } from "./repairApi.js";
 
 const DeviceView = lazy(() => import("../stage/DeviceView.jsx"));
 const TAKES = "image/jpeg,image/png,image/webp,.kicad_sch,.kicad_pcb,.net,.ino,.c,.cpp,.h,.py,.st,.txt,.md,.csv";
@@ -400,7 +401,7 @@ export function RepairPage({ id, told, onGone, onNew, onBuild }) {
   const [busy, setBusy] = useState(false);
   const [chosen, setChosen] = useState(null);
   const { wide } = useIde();
-  const [at, setAt] = useState("inside"); const [dock, setDock] = useState(""); // what the work and the dock show in the workbench
+  const [at, setAt] = useState(""); const [dock, setDock] = useState(""); // what the work and the dock show in the workbench
   const [sure, setSure] = useState(false);
   const [doing, setDoing] = useState(""); // what takes longer than a moment, said where the person waits for it
   const load = useCallback((signal) => getRepair(id, signal).then((r) => { if (!signal?.aborted) { setRepair(r); setError(""); } }).catch((err) => { if (!signal?.aborted) setError(err.message); }), [id]);
@@ -421,6 +422,8 @@ export function RepairPage({ id, told, onGone, onNew, onBuild }) {
     setBusy(true); setDoing(what); setError("");
     try { const got = await call(); if (got?.id) setRepair(got); } catch (err) { setError(err.message); } finally { setBusy(false); setDoing(""); }
   };
+  const boardFiles = (repair?.files ?? []).filter((f) => /\.kicad_(pcb|sch)$/.test(f.name)).map((f) => `${f.name} ${f.bytes}`).join("\n");
+  const boards = useBoards(useMemo(() => (boardFiles ? boardsOf(id) : null), [id, boardFiles]), repair?.known?.name || "the board");
   const add = (files) => act(async () => { let last = null; for (const f of files) last = await (isPicture(f) ? addPicture : addFile)(id, f); return last; }, "add");
   const marks = useMemo(() => marksOf(repair?.find), [repair?.find]);
   if (!repair) return <div className="bd-page bd-one">{error ? <p className="bd-error" role="alert">{error} <button type="button" className="bd-link" onClick={onNew}>Begin a new one</button></p> : <p className="bd-quiet" role="status">Opening…</p>}</div>;
@@ -442,9 +445,10 @@ export function RepairPage({ id, told, onGone, onNew, onBuild }) {
   const again = look && !going && <div className="rp-again"><LetLook repair={repair} lookers={lookers} busy={busy} say={repair.pictures.length ? "Have it all looked at anew" : "Have it read anew"} act={act} /><p>The steps are then worked out anew.</p></div>;
   const never = <ul>{repair.never.map((h, i) => <li key={i}><strong>{h.rule}</strong> {h.say}</li>)}</ul>;
   if (wide) {
-    const views = [(repair.inside.length > 0 || look) && ["inside", "From the inside"], ["pictures", "Photographs", repair.pictures.length || null], repair.circuits?.length > 0 && ["circuits", "Circuits", repair.circuits.length]].filter(Boolean);
+    const views = [boards.stage && ["board", "Board"], (repair.inside.length > 0 || look) && ["inside", "From the inside"], ["pictures", "Photographs", repair.pictures.length || null], repair.circuits?.length > 0 && ["circuits", "Circuits", repair.circuits.length]].filter(Boolean);
     const view = views.some(([k]) => k === at) ? at : views[0][0];
     const tables = [
+      boards.table && ["circuit", "Circuit", null, boards.table],
       find && repair.asked && find.end !== "stop" && ["faults", "At fault", find.left.length, <Faults key="f" find={find} chosen={chosen} />],
       find && !first && ["said", "What works", Object.keys(repair.said).length || null, said],
       !find && look?.answer?.length > 0 && ["answer", "How it works", null, <Answer key="a" rows={look.answer} onPart={setChosen} />],
@@ -457,10 +461,10 @@ export function RepairPage({ id, told, onGone, onNew, onBuild }) {
     return <><InTitle><h1>{known.name || "Your thing"}</h1></InTitle>
       <Bay className="rp" data-testid="repair" data-want={repair.want} sideName="What to do"
         work={<div className="rp-work"><Tabs label="Ways to see it" tabs={views} at={view} onPick={setAt} />
-          <div className="rp-view" data-view={view}>{view === "inside" ? <Inside bare repair={repair} marks={marks} chosen={chosen} onPick={setChosen} /> : view === "circuits" ? <Circuits rows={repair.circuits} /> : pictures}</div></div>}
+          <div className="rp-view" data-view={view}>{view === "board" ? boards.stage : view === "inside" ? <Inside bare repair={repair} marks={marks} chosen={chosen} onPick={setChosen} /> : view === "circuits" ? <Circuits rows={repair.circuits} /> : pictures}</div></div>}
         dock={tables.length > 0 && { tabs: tables.map(([k, name, n]) => [k, name, n]), at: open[0], onPick: setDock, body: <div className="rp-dock">{open[3]}</div> }}
         side={<><h2 className="ide-head">{repair.want === "repair" ? "What to do" : "What it is"}</h2><div className="bd-side-body rp-next">
-          {part && <PartSheet repair={repair} part={part} onPick={setChosen} />}
+          {boards.sheet}{part && <PartSheet repair={repair} part={part} onPick={setChosen} />}
           {news}
           {find && !first && <Search repair={repair} busy={busy || going} doing={doing} lookers={lookers} act={act} />}
           <Onward thing={going ? null : repair.onward} onBuild={onBuild} />
@@ -485,6 +489,7 @@ export function RepairPage({ id, told, onGone, onNew, onBuild }) {
         </div>
         <div className="rp-side">
           {(repair.inside.length > 0 || look) && <Inside repair={repair} marks={marks} chosen={chosen} onPick={setChosen} />}
+          {boards.stage && <div className="rp-board">{boards.stage}</div>}{boards.sheet}{boards.table}
           {repair.circuits?.length > 0 && <Circuits rows={repair.circuits} />}
           <Closer repair={repair} busy={busy || going} onAdd={add} />
           {find && pictures}

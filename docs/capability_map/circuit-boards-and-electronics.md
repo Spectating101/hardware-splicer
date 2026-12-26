@@ -134,6 +134,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `pcb.geometry_hygiene` | 111 | 1 | product | TMRC | Post-process cosmetic PCB preview geometry before KiCad serialization. This does not perform routing. It only removes a specific impossible artifact class from the preview router: duplicate vias at a ... |
 | `integrations.jlcsearch_client` | 110 | 1 | product | TMRC | JLC/LCSC parts search via jlcsearch.tscircuit.com JSON API. |
 | `settle_findings` | 108 | 0 | product | C | Settle every upheld model-read finding in a folder of boards, and score the verdicts against judged answers. PYTHONPATH=src python -m hardware_splicer.settle_findings BOARDS_DIR --out RESULT.json [--a... |
+| `board_page` | 107 | 1 | product | MRC | A circuit board as one page: its 3D model, a walk through how it works, and what every component does, in a single file. The page needs neither HS nor a network, so it can be sent to somebody or put o... |
 | `kicad_registered_source_check` | 105 | 1 | product | TMRC | Opt-in KiCad CLI analysis of hash-verified registered engineering files. Returns bounded diagnostics and netlist counts; never certifies a design or a physical operation. This examines real third-part... |
 | `integrations.qwen_compose_retry` | 100 | 0 | product | TMRC | One-shot Qwen compose retry when compile/DRC fails on first netlist. |
 | `pcb.netlist_pcb_parity` | 99 | 1 | product | TMRC | Netlist-to-PCB connectivity parity. KiCad's own ``--schematic-parity`` cannot judge generated boards (reference designators and footprint ids are assigned independently of the schematic symbols), so t... |
@@ -155,18 +156,18 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `netlist.ingest` | 65 | 2 | product | MRC | Load netlist files — shared by CLI and API (netlist-compile parity). |
 | `spice_runner` | 64 | 0 | product | TMRC | Batch ngspice runner for electrical simulation gates. |
 | `engineering_cad_carrier` | 63 | 1 | product | TMRC | Design a bounded editable board-envelope carrier from registered PCB geometry. |
+| `part_shapes` | 62 | 2 | product | TMRC | The 3D shapes of the parts on one KiCad board, fetched one by one from KiCad's own library and kept. KiCad's full model library is several gigabytes; a board uses a few dozen files of it. They come fr... |
 | `tool_workers.pcb_carrier_worker` | 59 | 0 | product | TMRC | Parametric board-only carrier: a fabricated-design CANDIDATE, not approved fit. |
-| `part_shapes` | 56 | 1 | product | TMRC | The 3D shapes of the parts on one KiCad board, fetched one by one from KiCad's own library and kept. KiCad's full model library is several gigabytes; a board uses a few dozen files of it. They come fr... |
 | `restoration_board_action_correction` | 53 | 1 | research | - | One explicit source-preserving correction of unverified-board pin advice. |
 | `pcb.arbitrary_placement` | 52 | 0 | product | TMRC | Place components that are not in the module catalog (KiCad netlist / arbitrary IR). |
+| `photo_circuit` | 52 | 0 | product | MRC | What a circuit file shows by itself, where somebody has one of the board that does not work: how many parts it has, and what HS's review finds wrong in the drawing. A fault in the drawing is in every ... |
 | `_pcbnew_helpers.decoupling_report` | 50 | 0 | product | TMRC | Distance from each IC supply pad to its nearest small capacitor on the same net (KiCad's pcbnew; KiCad 9 or 10). <kicad python> decoupling_report.py board.kicad_pcb [--max-mm 5] Prints JSON: one row p... |
 | `pcb.placement_hpwl` | 44 | 0 | product | TMRC | Reorder build-graph nodes to shorten approximate HPWL before grid placement. |
 | `_pcbnew_helpers.import_ses` | 39 | 0 | product | TMRC | Import a Specctra SES into a KiCad board. Runs under a pcbnew-capable interpreter. |
 | `pcb.footprint_sizes` | 38 | 0 | product | TMRC | Infer footprint body size from KiCad library name (minimal engine port). |
 | `_pcbnew_helpers.export_dsn` | 35 | 0 | product | TMRC | Export a KiCad board to Specctra DSN. Runs under a pcbnew-capable interpreter. |
 | `fixture_reference` | 34 | 0 | product | TMRC | Recover bare-board fixture dimensions from the retained, checked PCB layouts. |
-| `photo_circuit` | 27 | 0 | product | MRC | What a circuit file shows by itself, where somebody has one of the board that does not work: how many parts it has, and what HS's review finds wrong in the drawing. A fault in the drawing is in every ... |
-| `bench_api` (plumbing) | 941 | 9 | product | MRC | Read-only data for the workbench screen: HS's board pipeline (the spine), one recorded run through it, and the measured comparisons against outside tools. Everything here is read from tracked records;... |
+| `bench_api` (plumbing) | 950 | 9 | product | MRC | Read-only data for the workbench screen: HS's board pipeline (the spine), one recorded run through it, and the measured comparisons against outside tools. Everything here is read from tracked records;... |
 | `github_signal_task_router` (plumbing) | 644 | 4 | product | MRC | HS GitHub-source-native engineering task router, with three *reviewed* adapters. The deterministic selection is transparent capability matching, NOT an LLM or general-purpose automatic installation of... |
 | `bom_pricing_audit` (plumbing) | 431 | 4 | product | TMRC | Audit industrial BOMs and Design-Loop PCBs against distributor pricing, stock, and lifecycle data. For industrial machine/PLC jobs (NTD), checks each BOM line against the source-cited distributor refe... |
 | `catalog_recipe_pin_audit` (plumbing) | 227 | 1 | script | - | Deterministic catalog-recipe pin integrity audit. A catalog recipe is not electrically meaningful if a declared wire endpoint exists only in recipe prose/JSON but is absent from the module contract or... |
