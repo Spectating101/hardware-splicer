@@ -15,6 +15,7 @@ import json
 import os
 import re
 import sqlite3
+import threading
 import sys
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -114,6 +115,14 @@ def build(to: Path | None = None, say: Any = print) -> Path:
     return to
 
 
+_ONE = threading.Lock()  # one connection serves every thread, and two questions at once would take each other's rows
+
+
+def _ask(db: sqlite3.Connection, say: str, about: tuple[Any, ...]) -> list[tuple[Any, ...]]:
+    with _ONE:
+        return db.execute(say, about).fetchall()
+
+
 @functools.lru_cache(maxsize=4)
 def _open(at: str) -> tuple[sqlite3.Connection, str] | None:
     if not Path(at).is_file():
@@ -130,8 +139,8 @@ def by_code(code: str, at: Path | None = None) -> dict[str, Any] | None:
     got = _open(str(at or path()))
     if got is None:
         return None
-    hit = got[0].execute("SELECT code, number, sheet, figures FROM part WHERE code=?", (str(code).strip().upper(),)).fetchone()
-    return _row(hit, got[1]) if hit else None
+    hit = _ask(got[0], "SELECT code, number, sheet, figures FROM part WHERE code=?", (str(code).strip().upper(),))
+    return _row(hit[0], got[1]) if hit else None
 
 
 def by_number(number: str, at: Path | None = None) -> tuple[str, list[dict[str, Any]]]:
@@ -141,7 +150,7 @@ def by_number(number: str, at: Path | None = None) -> tuple[str, list[dict[str, 
         return "none", []
     db, created = got
     ask = "SELECT DISTINCT p.code, p.number, p.sheet, p.figures, c.key FROM called c JOIN part p ON p.code = c.code WHERE c.key >= ? AND c.key < ? LIMIT ?"
-    rows = db.execute(ask, (k, k + "\x7f", TOO_MANY + 1)).fetchall()
+    rows = _ask(db, ask, (k, k + "\x7f", TOO_MANY + 1))
     if exact := [r for r in rows if r[4] == k]:
         return "exact", [_row(r, created) for r in exact]
     near = [r for r in rows if len(r[4]) - len(k) <= LONGEST_TAIL]
