@@ -66,7 +66,7 @@ def _settled(tri: np.ndarray, picture: Any, mask: np.ndarray, starts: list[dict[
     from PIL import Image, ImageFilter
 
     def soft(a: np.ndarray, by: float) -> np.ndarray:
-        return np.asarray(Image.fromarray(a).filter(ImageFilter.GaussianBlur(by)), float)
+        return np.asarray(Image.fromarray(a).filter(ImageFilter.GaussianBlur(float(by))), float)
 
     def edges(a: np.ndarray, by: float) -> np.ndarray:
         g = soft(a, 0.8)
