@@ -99,6 +99,9 @@ jlcsearch's free community API needs no key; every record carries its source and
 non-commercial use, and its teardowns are CC BY-NC-SA, so only titles and links are returned, with their credit, and only links on
 `www.ifixit.com`. A teardown often names the chips on a board.
 
+With `HARDWARE_SPLICER_PAID_WORK=1` HS leaves alone the sources whose own terms bar paid work or programs: iFixit, Ruten and PChome's product
+interface. It then says that it left them alone. `python -m hardware_splicer.source_terms` lists them with their terms.
+
 ## Looked at and not used
 
 - **Chip detection from a photo** (open YOLO models and CC BY 4.0 datasets exist for capacitors, ICs, connectors and so on): needs a heavy

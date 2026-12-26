@@ -1,6 +1,6 @@
 """Find teardowns of the device a board came from, on iFixit, and link to them.
 
-iFixit's public search needs no key and is free for non-commercial use. Its teardowns are licensed CC BY-NC-SA, so this only returns
+iFixit's public search needs no key and is free for non-commercial use; for paid work it is left alone (``source_terms``). Its teardowns are licensed CC BY-NC-SA, so this only returns
 titles and links, with credit, and never copies their content. A teardown often names the chips on a board, which is what a person
 holding an unknown board wants to know.
 """
@@ -14,6 +14,7 @@ import urllib.parse
 import urllib.request
 from typing import Any, Callable
 
+from . import source_terms
 from .text_safety import has_hidden_characters
 
 SEARCH_URL = "https://www.ifixit.com/api/2.0/search/{query}?filter=guide&limit=10"
@@ -63,6 +64,8 @@ def search_teardowns(query: Any, *, fetch: Callable[[str, float], bytes] | None 
         raise TeardownSearchError(f"the search may be at most {MAX_QUERY} characters")
     if has_hidden_characters(text):
         raise TeardownSearchError("the search may not contain control or invisible characters")
+    if why := source_terms.barred(SEARCH_URL):
+        return {"query": text, "attribution": ATTRIBUTION, "available": False, "results": [], "note": why + "."}
     key = text.lower()
     cached = _CACHE.get(key)
     if cached and now() - cached[0] < CACHE_TTL_S:

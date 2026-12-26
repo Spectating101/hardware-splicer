@@ -32,7 +32,7 @@ from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import parse_qs, quote, urljoin, urlsplit
 
-from . import asked_and_sold
+from . import asked_and_sold, source_terms
 from .state_paths import scratch_dir
 
 SCHEMA = "hardware_splicer.price_evidence.v1"
@@ -109,6 +109,8 @@ def web_get(url: str) -> tuple[int, str, str]:
         try:
             with httpx.Client(timeout=25, follow_redirects=False, headers={"User-Agent": UA, "Accept-Language": "zh-TW,zh;q=0.9,en;q=0.8"}) as client:
                 for _ in range(6):
+                    if why := source_terms.barred(url):
+                        raise OSError(why)
                     if not _public(url):
                         raise OSError("the address cannot be reached from here")
                     time.sleep(max(0.0, _LAST[0] + 1.0 - time.monotonic()))
