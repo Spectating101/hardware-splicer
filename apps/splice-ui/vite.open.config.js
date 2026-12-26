@@ -2,6 +2,7 @@ import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { licences, pyodideNote } from "./licences.js";
 
 const here = import.meta.dirname; const OUT = resolve(here, "dist-open"); const RULES = resolve(here, "../../src/hardware_splicer");
 /** HS's own files that a browser needs to read a board; tests/test_board_page.py runs them alone, so none is missing. */
@@ -18,5 +19,5 @@ const site = () => ({
   },
 });
 
-export default defineConfig({ base: "./", publicDir: false, plugins: [react(), site()], worker: { format: "es" },
+export default defineConfig({ base: "./", publicDir: false, plugins: [react(), site(), licences(process.env.HS_PYODIDE ? pyodideNote(process.env.HS_PYODIDE) : "")], worker: { format: "es" },
   build: { outDir: OUT, emptyOutDir: true, chunkSizeWarningLimit: 2000, rollupOptions: { input: resolve(here, "open-board.html") } } });

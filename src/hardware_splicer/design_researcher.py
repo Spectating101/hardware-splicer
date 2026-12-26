@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import quote, urljoin, urlsplit
 
+from . import source_terms
 from .request_reader import _DOLLAR, _flat, _loads
 from .state_paths import scratch_dir
 
@@ -98,7 +99,7 @@ def fetch(url: str, timeout_s: float = 20.0) -> str | None:
     try:
         with httpx.Client(timeout=timeout_s, follow_redirects=False, headers={"User-Agent": "Mozilla/5.0 (compatible; design-research/1.0)", "Accept-Language": "en"}) as client:
             for _ in range(5):
-                if not _public(url):
+                if source_terms.barred(url) or not _public(url):
                     return None
                 with client.stream("GET", url, headers=_introduce(url)) as r:
                     if r.is_redirect:

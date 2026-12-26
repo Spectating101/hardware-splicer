@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urljoin
 
-from . import price_evidence as pe
+from . import price_evidence as pe, source_terms
 from .state_paths import scratch_dir
 
 SCHEMA = 2
@@ -145,7 +145,7 @@ def pictures(card: dict[str, Any], folder: Path, most: int = PICTURES) -> list[P
         at = folder / (hashlib.sha256(url.encode()).hexdigest()[:20] + ".jpg")
         if not at.is_file():
             try:
-                if not pe.allowed() or not _public(url):
+                if not pe.allowed() or source_terms.barred(card["url"]) or source_terms.barred(url) or not _public(url):
                     continue
                 r = httpx.get(url, timeout=20, headers={"User-Agent": pe.UA, "Referer": card["url"]}, follow_redirects=False)
                 if r.status_code != 200 or len(r.content) > 12_000_000:

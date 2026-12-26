@@ -65,6 +65,8 @@ import re
 import unicodedata
 from typing import Any, Callable, Iterable
 
+from . import source_terms
+
 SCHEMA = "hardware_splicer.finding_evidence.v1"
 AGENT_VERDICTS = ("real defect", "reduced margin", "depends on conditions", "schematic only", "harmless by design",
                   "not a defect", "cannot verify")
@@ -235,6 +237,8 @@ def fetch_text(url: str, *, timeout_s: float = 60.0) -> tuple[str | None, str]:
 
     if not re.match(r"^https?://", str(url or "")):
         return None, "not an http(s) URL"
+    if why := source_terms.barred(url):
+        return None, why
     response = None
     for attempt in range(2):  # some vendor sites drop the first connection
         try:
