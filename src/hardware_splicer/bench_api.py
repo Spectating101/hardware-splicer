@@ -480,6 +480,23 @@ def create_bench_router() -> APIRouter:
             raise HTTPException(status_code=404, detail=f"no design board file {rel} in {name}")
         return FileResponse(path, media_type=allowed[rel])
 
+    told: dict[tuple[str, str], list[dict[str, Any]]] = {}  # the examples do not change while HS runs
+
+    @router.get("/circuits/{kind}/{name}")
+    def get_example_circuits(kind: str, name: str) -> dict[str, Any]:
+        """The circuits of an example, told as a project's are: a ``board`` of the design loop, a recorded ``job``, or the servo board."""
+        from . import circuit_explain
+
+        if "/" in name or "\\" in name or name in ("", ".", ".."):
+            raise HTTPException(status_code=404, detail=f"no example {name}")
+        root = repo_root()
+        at = {"board": root / "projects" / "design-loop" / name / "design.json", "job": root / "projects" / "make-it-work" / name / "design", "example": root / "projects" / "hs-bus-a" / "kicad" if name == "servo-board" else None}.get(kind)
+        if at is None or not at.exists():
+            return {"circuits": []}
+        if (kind, name) not in told:
+            told[kind, name] = [circuit_explain.of_spec(json.loads(at.read_text(encoding="utf-8")), root)] if kind == "board" else [{**c, "board": None} for c in circuit_explain.of_design(at)]
+        return {"circuits": told[kind, name]}
+
     @router.get("/design-boards/{name}/pricing")
     def get_design_board_pricing(name: str) -> dict[str, Any]:
         """Cached JLCPCB/LCSC real part stock & unit-pricing audit for a Design-Loop board."""

@@ -140,7 +140,7 @@ def _faults(job: Path | None) -> str:
 
 def _board(job: Path | None) -> str:
     return ("A circuit board, only where the design needs one (a perfboard with a wiring table needs none).\n\n`hs_component_board` draws and lays it out from a parts-and-nets list (`hs_lint_board_design` first), `hs_krt_route` or `hs_route_copper` "
-            "routes it, `hs_review_kicad_schematic` reads it. Any .kicad_pcb under design/electrical/ must be routed, with no rule or connection error, its controller able to start, and its parts in the parts list.\n")
+            "routes it, `hs_review_kicad_schematic` reads it, `hs_circuit_explain` says what each component does there: one that is told otherwise than you meant it is wired otherwise. Any .kicad_pcb under design/electrical/ must be routed, with no rule or connection error, its controller able to start, and its parts in the parts list.\n")
 
 
 SIZES = """One file of pieces and sizes, `sizes.json` at the top of the design, so that a changed figure travels: `hs-job set ring.bore=155`.

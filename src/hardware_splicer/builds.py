@@ -1283,6 +1283,28 @@ def _stand_up(source: Path, out: Path) -> None:
     out.write_bytes(raw[:8] + (12 + len(body)).to_bytes(4, "little") + body)
 
 
+def circuits(job: Path) -> dict[str, Any]:
+    """What each component of the design's circuits does, and where every pin goes (``circuit_explain``). Kept until a file it rests on changes."""
+    from . import circuit_explain, design_papers
+
+    folder = job / "design"
+    if not folder.is_dir():
+        return {"circuits": []}
+    rests = [p for p in design_papers.files(folder) if p.suffix.lower() in (".kicad_pcb", ".kicad_sch", ".json", ".csv", ".md") and p.stat().st_size < 20_000_000]
+    key = hashlib.sha256(b"".join(f"{p.relative_to(folder)} {p.stat().st_size} {p.stat().st_mtime_ns}\n".encode() for p in rests) + Path(circuit_explain.__file__).read_bytes()).hexdigest()[:24]
+    kept = job / ".view" / f"{key}.circuits.json"
+    if not kept.is_file():
+        found = circuit_explain.of_design(folder)
+        for c in found:  # as the other files of the build are named
+            c["board"] = c["board"] and f"design/{c['board']}"
+        got = json.dumps({"circuits": found}, ensure_ascii=False)
+        kept.parent.mkdir(exist_ok=True)
+        part = kept.with_suffix(f".{os.getpid()}.part")
+        part.write_text(got, encoding="utf-8")
+        part.replace(kept)
+    return json.loads(kept.read_text(encoding="utf-8"))
+
+
 def board_geometry(job: Path, rel: str) -> dict[str, Any]:
     from .board_geometry import read_board
 

@@ -6,7 +6,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
 | `prompt_to_job` | 1790 | 25 | product | TMRC | Prompt-to-Job Agent Orchestrator: turn a plain-English hardware prompt into a verified HS job, self-tested acceptance suite, and live tool-using agent build run. Workflow (authority is never implicitl... |
-| `machine_agent_loop` | 1186 | 18 | product | TMRC | Drive a design to working with a designer that explores: it calls tools between turns, HS alone judges the result. ``machine_loop`` is a fixed cycle: the designer writes, HS runs the whole acceptance ... |
+| `machine_agent_loop` | 1187 | 18 | product | TMRC | Drive a design to working with a designer that explores: it calls tools between turns, HS alone judges the result. ``machine_loop`` is a fixed cycle: the designer writes, HS runs the whole acceptance ... |
 | `vision_evidence_assistant` | 743 | 5 | product | TMRC | (no description) |
 | `work_session` | 715 | 2 | product | TMRC | One project that a person and an agent work on together, live. Whichever agent it is: HS owns the folder, the conversation, the events and the memory. ``<state>/work/<project>/desk`` is the project as... |
 | `auto_wire` | 712 | 23 | product | TMRC | Heuristic auto-wiring for inventory-composed module sets (Python engine port). |

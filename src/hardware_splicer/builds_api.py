@@ -383,6 +383,11 @@ def create_builds_router() -> APIRouter:
         """A circuit board of the build as drawn geometry, for the view that lifts its layers apart."""
         return _made(builds.board_geometry, _job(build_id), path)
 
+    @router.get("/{build_id}/circuits")
+    def get_circuits(build_id: str) -> dict[str, Any]:
+        """The design's circuits: what each component is for, where its pins go, and how the power runs. Worked out from the connections alone."""
+        return _made(builds.circuits, _job(build_id))
+
     @router.get("/{build_id}/outlined")
     def get_outlined(build_id: str, path: str = Query(...)) -> FileResponse:
         """A model of the build as an outlined drawing, small enough for a page of them."""
