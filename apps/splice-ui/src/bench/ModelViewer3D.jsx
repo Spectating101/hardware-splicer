@@ -683,7 +683,7 @@ export default function ModelViewer3D({ url, zUp = true, title, onTouch, apart: 
 
   return (
     <div className="bd-stage" data-model-state={state} data-tools={tools ? "" : undefined}>
-      {tools && state === "shown" && <Toolbar on={{ measure: tool === "measure", cut: tool === "cut", sizes: sized, apart: pulled }} chosen={picked?.size > 0} hidden={gone.size} act={act} />}
+      {tools && ["shown", "loading"].includes(state) && <Toolbar on={{ measure: tool === "measure", cut: tool === "cut", sizes: sized, apart: pulled }} chosen={picked?.size > 0} hidden={gone.size} act={state === "shown" ? act : null} />}
       {tools && state === "shown" && <Readout tool={tool} found={found} cut={slice} onCut={setSlice} onClear={() => { api.current?.ruler(true); }} onClose={() => setTool(null)} />}
       <div className="bd-canvas" ref={host} />
       {state === "loading" && <Waiting since={since} />}

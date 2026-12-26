@@ -72,6 +72,7 @@ describe("A new project on the project screen", () => {
     expect(await screen.findByText("Ann")).toBeInTheDocument(); expect(screen.getByText("Ann").closest("p")).toHaveTextContent("Ann works on it. Change"); await user.click(screen.getByRole("button", { name: "Change" }));
     const list = screen.getByLabelText("Who works on it"); expect([...list.options].map((o) => [o.textContent, o.disabled])).toEqual([["Ann", false], ["Bob", false], ["Cy: not signed in", true]]); await user.selectOptions(list, "bob"); expect(screen.getByText("Bob").closest("p")).toHaveTextContent("Bob works on it.");
     await user.click(screen.getByRole("button", { name: "Begin" })); expect(sent.find(([at]) => at === "/v1/builds")[1]).toMatchObject({ work: "session", who: "bob" });
-    cleanup(); render(<NewProject designers={[]} live onStarted={vi.fn()} />); await screen.findByText("Ann"); await user.click(screen.getByRole("radio", { name: "My own agent does" })); expect(screen.queryByText("Ann")).toBeNull(); // then nobody of HS's works on it
+    cleanup(); render(<NewProject designers={[]} live seed={{ goal: "", nonce: 10 }} onStarted={vi.fn()} />); expect(screen.getByRole("button", { name: "Begin" })).toBeDisabled(); expect(screen.getByText("Say first what it should do.")).toBeInTheDocument(); // a button that does nothing says why
+    await user.type(screen.getByLabelText("What it should do"), "Run it"); await screen.findByText("Ann"); await user.click(screen.getByRole("radio", { name: "My own agent does" })); expect(screen.queryByText("Ann")).toBeNull(); // then nobody of HS's works on it
   });
 });
