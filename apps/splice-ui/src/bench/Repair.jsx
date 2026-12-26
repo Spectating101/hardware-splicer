@@ -38,6 +38,7 @@ function Shots({ files, onDrop }) {
 
 const Want = ({ want, busy, onWant }) => <div className="rp-want" role="group" aria-label="What you want">{[["repair", "It does not work"], ["understand", "I want to understand it"]].map(([k, say]) => <button key={k} type="button" aria-pressed={want === k} disabled={busy} onClick={() => want !== k && onWant(k)}>{say}</button>)}</div>;
 const ASKS = { repair: ["What does it not do any more?", "It switches on and the head moves, but it takes no paper. It began after a paper jam."], understand: ["What do you want to know?", "Where does the picture come from?"] };
+const OF_A_BOARD = "It has power, but no light comes on."; // a board out of a file is nobody's printer
 
 /** The way in for a thing one has: it does not work, or one wants to know how it works. One thing about it is enough to begin; HS asks for the rest on its page, where one sees what it knows already. Nothing is sent to anybody from here. */
 export function RepairStart({ seed, onStarted }) {
@@ -371,7 +372,7 @@ function Tell({ repair, lookers, busy, act }) {
     {which.length > 0 && <div className="rp-which" role="group" aria-label="What is it?"><span>Is it</span>{which.map((k) => <button key={k.kind} type="button" className="wb-btn" disabled={busy} onClick={() => act(() => changeWords(id, { kind: k.kind }))}>{k.say}</button>)}</div>}
     <form className="rp-ask" onSubmit={(e) => { e.preventDefault(); kept(); }}>
       {asks.name && <><label htmlFor="rp-name">Name and number on it</label><input id="rp-name" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} onBlur={kept} placeholder="Epson L3110 printer" /></>}
-      {asks.words && <>{(find || asks.want) && <label htmlFor="rp-words">{ASKS[want][0]}</label>}<textarea id="rp-words" aria-label={ASKS[want][0]} rows={3} value={words} maxLength={6000} onChange={(e) => setWords(e.target.value)} onBlur={kept} placeholder={ASKS[want][1]} /></>}</form>
+      {asks.words && <>{(find || asks.want) && <label htmlFor="rp-words">{ASKS[want][0]}</label>}<textarea id="rp-words" aria-label={ASKS[want][0]} rows={3} value={words} maxLength={6000} onChange={(e) => setWords(e.target.value)} onBlur={kept} placeholder={want === "repair" && !pictures.length && repair.files?.some((f) => /\.kicad_(pcb|sch)$/.test(f.name)) ? OF_A_BOARD : ASKS[want][1]} /></>}</form>
     {something && <LetLook repair={repair} lookers={lookers} busy={busy} say={pictures.length ? "Look at it" : want === "repair" ? "Work it out" : "Answer it"} big first={words.trim() || name.trim() ? keep : null} act={act} />}
     {find && inside.length > 0 && <p>Or press below what works and what does not.</p>}</section>;
 }

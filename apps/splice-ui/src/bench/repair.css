@@ -49,7 +49,7 @@
 .rp-go { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
 .rp-go .wb-btn { height: 40px; padding: 0 24px; }
 
-.rp-page { display: grid; gap: 20px; align-content: start; }
+.rp-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-content: start; }
 .rp-head { display: flex; gap: 24px; justify-content: space-between; align-items: start; }
 .rp-head > div:first-child { display: grid; gap: 6px; max-width: 80ch; }
 .rp-head p { color: var(--b-text-2); }
