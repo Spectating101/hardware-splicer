@@ -33,7 +33,7 @@ _SENSE = re.compile(r"^(?:I?SENSE?\w*|CS[+-PN]?|IS[+-PN]?|ISNS\w*|SNS\w*|IN[+-]|
 _IN = re.compile(r"^(?:V?IN\d*\+?|VI|VS|VCC|VDD|VBUS|PVIN|AVIN)$", re.I)
 _CONTROLLER = re.compile(r"\b(?:MCU|microcontroller|microprocessor|Z80|SRAM|ATmega|ATtiny|STM32|ESP32|ESP8266|RP2040|RP2350|nRF5|SAMD\d|PIC\d\d|CH32V)", re.I)
 # pins whose resistor or capacitor sets something of the chip, and what that is
-_SETS = [(re.compile(r"^(?:ILIM|OCSET|IPROG|PROG|ISET\w*|ICHG|IREF|ITERM|RLIM|CL)\d*$", re.I), "how much current it allows"), (re.compile(r"^(?:FSW|RT|RC|RT/?CT|FREQ|OSC|ROSC|RT/CLK|TON)\d*$", re.I), "how fast it switches"),
+_SETS = [(re.compile(r"^(?:ILIM|OCSET|IPROG|PROG|ISET\w*|ICHG|IREF|ITERM|RLIM|CL)\d*$", re.I), "how much current it allows"), (re.compile(r"^(?:(?:FSW|RT|FREQ|OSC|ROSC|RT/CLK|TON)\d*|RC|RT/?CT)$", re.I), "how fast it switches"),
          (re.compile(r"^(?:SS|SS/TR|TR/SS|CSS)\d*$", re.I), "how gently it starts"), (re.compile(r"^(?:COMP|VC|ITH|EAO)\d*$", re.I), "how steadily it regulates"), (re.compile(r"^(?:TS|NTC|THM|TEMP)\d*$", re.I), "when it takes something for too hot or too cold"), (re.compile(r"^(?:REXT|RBIAS|RREF|R_?EXT|BIAS)\d*$", re.I), "the currents it works with inside"), (re.compile(r"^(?:RSET|SET|VSET|MODE\d*|CFG\d*|ADDR?\d*)$", re.I), "one of its settings")]
 _FED = re.compile(r"^(?:V\+|V?IN\+|[AD]?V(?:CC|DD|IN|S|SYS|M|BAT|BUS)[A-Z]*\d*|VDD\w*|VCC\w*|PVIN|AVIN)$", re.I)
 _RAIL = re.compile(r"(?:^|[/_-])V(?:BUS|BAT|CC|DD|IN|SYS)\w*$", re.I)
@@ -49,6 +49,7 @@ _SDA, _SCL = re.compile(r"^(?:I2C\d?_)?SD[AX]\d?$", re.I), re.compile(r"^(?:I2C\
 _CLOCK, _DATA = re.compile(r"^(?:SPI_?)?(?:S?CLK|SCK|SPC|SCL|CK)$", re.I), re.compile(r"^(?:SPI_?)?(?:MOSI|MISO|COPI|CIPO|S?D[IO]|S[IO]|SDA|DIN|DOUT|CMD|DAT0|SER)$", re.I)
 _SELECT = re.compile(r"^(?:SPI_?)?(?:N?CS[NB#]?|N?SS|SCS|CE0?|CSN|N?SEL)$", re.I)
 _TX, _RX = re.compile(r"^(?:U\d?)?TXD?\d?$", re.I), re.compile(r"^(?:U\d?)?RXD?\d?$", re.I)
+_WIRE_I2C, _WIRE_TX = re.compile(r"(?:^|[^A-Za-z])(?:SDA|SCL)(?![A-Za-z])", re.I), re.compile(r"(?:^|[^A-Za-z])TXD?\d?(?![A-Za-z])", re.I)
 _BITS, _FRAME = re.compile(r"^(?:I2S_)?(?:BCK|BCLK|BCKI?|SCLK)$", re.I), re.compile(r"^(?:I2S_)?(?:LRCK|LRCLK|LRC|WS|WCLK|LRCKI)$", re.I)
 _STRAP = re.compile(r"(?:^|/)N?(?:EN\w*|CS[BN]?|CE|OE|WE|WP|HOLD|RESET|RST|BOOT\d?|ADDR?\d*|SA0|A\d|SEL\d?|MODE\d?|SHDN|SLEEP|STBY|INT\d?|ALERT|IRQ|SD_MODE|DIR)(?:$|/)", re.I)  # pins that are only ever high or low
 _USB = re.compile(r"^(?:USB_?|U)?D(?:[+-]|_?[PMN])\d?$", re.I)
@@ -197,6 +198,9 @@ class Circuit:
         self.keys: list[str] = []  # buttons read in rows and columns
         for r, k in list(self.kind.items()):
             self.kind[r] = self._by_pins(r, k)
+        for n in [n for n in self.nets if nameless(n) and n not in self.earth]:  # ground by another way: every pin GND of a module on one wire that nobody named
+            if any(re.fullmatch(r"(?:USB_?)?[ADPS]?GND\d*|VSS", f, re.I) for x in self.nets[n] if self.kind[x["ref"]] in ("chip", "controller") for p, f, m in self.at[x["ref"]] if p == x["pin"] and m == n) and not self.on(n, "battery", "transistor", "coil", "resistor", *TRANSISTORS):
+                self.earth.add(n)
         fed = {n for n, nodes in self.nets.items() if not self.ground(n) and any(self.kind[x["ref"]] in ("chip", "controller", "clock") and x["type"] == "power_in" and any(p == x["pin"] and says(_FED, f) for p, f, _ in self.at[x["ref"]]) for x in nodes)}
         lone = {n for n in self.nets if len({x["ref"] for x in self.nets[n] if self.kind[x["ref"]] not in ("capacitor", "probe point")}) < 2}  # one chip and its capacitor: what the chip makes for itself
         self.fed_by: dict[str, str] = {}  # converter -> the net it steps up
@@ -303,7 +307,11 @@ class Circuit:
 
     def two(self, ref: str) -> tuple[str, str] | None:
         ends = list(dict.fromkeys(n for _, _, n in self.at[ref]))
-        return (ends[0], ends[1]) if len(ends) == 2 else None
+        return (ends[0], ends[1]) if len(ends) == 2 and ref not in self.torn and not self._many(ref) else None
+
+    def _many(self, ref: str) -> bool:
+        """Whether several resistors lie in this one case."""
+        return self.kind[ref] == "resistor" and any(re.fullmatch(r"R\d\.\d|common", f, re.I) for _, f, _ in self.at[ref])
 
     def across(self, ref: str, net: str) -> str | None:
         ends = self.two(ref)
@@ -312,6 +320,7 @@ class Circuit:
     def call(self, ref: str) -> str:
         """A part as one speaks of it: a plug or a button by what is written beside it."""
         value = str(self.comps[ref].get("value") or "")
+        value = value if len(re.findall(r"\w", value)) > 1 else ""  # a full stop in the place of a name says nothing
         marked = self.kind[ref] in ("plug", "relay") and value and not re.match(r"Conn_|~", value) or self.kind[ref] in ("button", "switch") and re.fullmatch(r"(?!SW)[A-Z][A-Za-z ]{1,11}", value)
         return f"{ref} ({value})" if marked and value != ref else ref
 
@@ -765,17 +774,19 @@ class Circuit:
 
     def _controller(self, ref: str) -> str | None:
         self.block[ref] = ref
-        reads, works = [], []
+        reads, works, buses = [], [], []
         for _, f, n in self.at[ref]:
             if n in self.supply or self.ground(n) or n.startswith("unconnected-") or len(self.nets[n]) < 2 or _RESET.search(f):
                 continue
             ends = [n, *(g for r in self.on(n, "resistor") if (g := self.across(r, n)) and g not in self.supply and not self.ground(g))]
             gates = [q for g in ends for q in self._gates(g)]
             lights = [x for g in ends for x in self.on(g, "led")]
-            if (gates or lights) and len({r for r, _ in self.chip_pins(n)}) > 1 and self.driver(n, "") is None:
-                continue  # another chip is on the wire too: which of them works it is not said
+            if (gates or lights) and len({r for r, _ in self.chip_pins(n)}) > 1 and (self.driver(n) or ("",))[0] != ref:
+                continue  # another chip is on the wire too, and works it, or it is not known which does
             if gates or lights:
                 works += [x for q in gates if (d := self.legs(q)[1]) for x in self._hangs(d, q) or [q]] + lights
+            elif self.on(n, "plug") and any(p.search(x) for x in ("" if f.count("/") > 2 else f, short(n)) for p in (_WIRE_I2C, _WIRE_TX)):  # it speaks there, and does not read
+                buses += self.on(n, "plug") if _WIRE_I2C.search(short(n) if f.count("/") > 2 else f"{f} {short(n)}") else []
             elif self.on(n, "button", "switch", "knob") or self.on(n, "plug") and any((t := self.across(r, n)) and t in self.supply for r in self.on(n, "resistor")):
                 reads += [self.call(r) for r in self.on(n, "button", "switch", "knob", "plug")]
         reads, works = list(dict.fromkeys(reads)), list(dict.fromkeys(works))
@@ -786,7 +797,9 @@ class Circuit:
         if len(lights) > 4:
             works = [*(r for r in works if r not in lights), f"{len(lights)} lights"]
         works = [self.call(r) if r in self.kind else r for r in works]
-        said = [f"reads {_and(reads, 6)}" if reads else "", f"works {_and(works, 6)}" if works else "", f"speaks with {_and(self.talks[ref], 6)}" if ref in self.talks else ""]
+        sockets = [self.call(p) for p in dict.fromkeys(buses) if buses.count(p) > 1]
+        talks = [*dict.fromkeys(self.talks.get(ref, [])), *([f"what is plugged in at {_and(sockets)}"] if sockets else [])]
+        said = [f"reads {_and(reads, 6)}" if reads else "", f"works {_and(works, 6)}" if works else "", f"speaks with {_and(talks, 6)}" if talks else ""]
         return f"Runs the program: {_and([s for s in said if s], 9)}" if any(said) else "Runs the program"
 
     def _crystal(self, ref: str) -> str | None:
@@ -857,8 +870,7 @@ class Circuit:
             return f"Carries the current of the coil {coil} on while {self.stores[coil][0]} pauses"
         if self.on(a, "coil") or self.on(k, "coil") and k not in self.supply:
             return None
-        low = a.rsplit("/", 1)[-1].startswith("-") or ((self.volts.get(a) or {}).get("v") or 0) < 0
-        if low and k not in self.supply and not self.ground(k):
+        if self._below(a) and k not in self.supply and not self.ground(k):
             return f"Keeps {self.say(k, ref)} from going below {self.say(a, ref)}" if self.on(k, "chip", "controller", "plug", "resistor") else None
         if self.ground(a):
             if k in self.supply:
@@ -884,7 +896,7 @@ class Circuit:
         return None
 
     def _photodiode(self, ref: str) -> str | None:
-        reads = next((p for _, _, n in self.at[ref] if not self.ground(n) and n not in self.supply for p in self.chip_pins(n)), None)
+        reads = next((p for n in sorted({n for _, _, n in self.at[ref]}, key=lambda n: (len(self.nets[n]), n)) if not self.ground(n) and n not in self.supply for p in self.chip_pins(n)), None)  # its own wire, not the one that all of them share
         return f"Turns light into a small current, for {reads[0]} ({reads[1]})" if reads else None
 
     def _rectifier(self, ref: str) -> str | None:
@@ -1112,21 +1124,21 @@ class Circuit:
             return None
         held = [(b, a) if a in self.supply or self.ground(a) else (a, b) for a, b in pairs]
         rests = {b for _, b in held}
-        names = _and([self.say(a, ref) for a, _ in held], 4)
+        names, them = _and([self.say(a, ref) for a, _ in held], 4), "them" if len(held) > 1 else "it"
         if len(rests) == 1 and not {a for a, _ in held} & (self.supply | rests):
             rest = rests.pop()
             if rest in self.supply:
-                return f"Keeps {names} high ({self.level(rest, ref)}) until something pulls them low"
+                return f"Keeps {names} high ({self.level(rest, ref)}) until something pulls {them} low"
             if self.ground(rest):
-                return f"Keeps {names} low until something pulls them high"
+                return f"Keeps {names} low until something pulls {them} high"
         if not any(n in self.supply or self.ground(n) for p in pairs for n in p):
             return f"{len(pairs)} resistors in line, one in each of {len(pairs)} wires" if len(pairs) > 1 else None
         return None
 
     def _resistor(self, ref: str) -> str | None:
         ends = self.two(ref)
-        if not ends or len(self.at[ref]) > 2 and any(re.fullmatch(r"R\d\.\d|common", f, re.I) for _, f, _ in self.at[ref]):
-            return self._network(ref)
+        if not ends:
+            return self._network(ref) if self._many(ref) else None
         a, b = ends
         if re.search(r"thermistor|\bntc\b|\bptc\b", f"{self.comps[ref].get('value')} {self.comps[ref].get('part')} {self.comps[ref].get('description')}", re.I):
             reads = next((self._reads(n) for n in ends if not self.ground(n) and self._reads(n)), "")
@@ -1144,6 +1156,9 @@ class Circuit:
                 low = self.kind[q] in ("nmos", "npn")
                 known = bool(foot) and (bool(self._foot(q)) if low else foot in self.supply)  # on or off can be said only where its foot stands on ground, or on the supply
                 self.block[ref] = self.block.get(q, q)
+                pair = next((x for x in self.on(n, "resistor", but=ref) if (t := self.across(x, n)) and t != other and (t in self.supply or self.ground(t))), None)
+                if pair and (other in self.supply or self.ground(other)):
+                    return f"With {pair} sets the voltage at the {self.works(q)} of {q}"
                 if other == foot and not self.ground(other):
                     return f"Keeps {q} off until something switches it on"
                 if self.ground(other):
@@ -1151,6 +1166,8 @@ class Circuit:
                     if not known:
                         return f"Pulls the {self.works(q)} of {q} to ground"
                     return f"Keeps {q} off until {works[0] if works else 'something'} switches it on" if low else f"Keeps {q} on until something pulls its {self.works(q)} up"
+                if self._below(other):
+                    return f"Pulls the {self.works(q)} of {q} down to {self.say(other, ref)}"
                 if other in self.supply:
                     return f"Keeps {q} {'on' if low else 'off'} until something pulls its {self.works(q)} low" if known else f"Pulls the {self.works(q)} of {q} up to {self.level(other, ref)}"
                 if (pin := next(((x["ref"], next((f for p, f, _ in self.at[x["ref"]] if p == x["pin"]), "") or f"pin {x['pin']}") for x in self.nets[other] if self.kind[x["ref"]] in ("chip", "controller") and x["type"] != "power_in"), None)):
@@ -1209,7 +1226,7 @@ class Circuit:
             if (pin := next(iter(self.chip_pins(n)), None)) and len(self.chip_pins(n)) == 1 and (says(_SENSE, pin[1]) or pin[1] in "+-") and (other in self.supply or self.ground(other)):
                 return f"Leads {self._or_ground(other, ref)} to {pin[0]} ({pin[1]})"
             if (other in self.supply or self.ground(other)) and (how := self._holds(n, ref)):
-                return f"{how} high ({self.say(other, ref)}){' until something pulls it low' if how[0] == 'K' else ''}" if other in self.supply else f"{how} low{' until something pulls it high' if how[0] == 'K' else ''}"
+                return how if how[0] == "L" else f"{how} high ({self.say(other, ref)}){' until something pulls it low' if how[0] == 'K' else ''}" if other in self.supply else f"{how} low{' until something pulls it high' if how[0] == 'K' else ''}"
             if other in self.supply or self.ground(other):
                 return None
         if self.ground(a) != self.ground(b) and (b if self.ground(a) else a) in self.supply:
@@ -1219,7 +1236,7 @@ class Circuit:
             self.block[ref] = both
             names = [f for _, f, n in self.at[both] if n in ends]
             return f"Sets how strongly {both} amplifies (pins {_and(names)})" if all(re.match(r"R_?G", f, re.I) for f in names) else f"Belongs to {both}, between its pins {_and(names)}"
-        beside = [x for x in self.on(a, but=ref) if x in self.on(b) and self.two(x)]
+        beside = [x for x in self.on(a, but=ref) if x in self.on(b) and (self.two(x) or self.kind[x] == "bridge")]
         return f"Lies across {_and(beside)}" if beside else f"In line {self.between(a, b, ref)}"
 
     def _holds(self, n: str, ref: str) -> str:
@@ -1227,6 +1244,11 @@ class Circuit:
         if any(f in ("+", "-") for _, f in self.chip_pins(n)):
             return ""  # what an amplifier listens to is neither high nor low
         chips, high = {r for r, _ in self.chip_pins(n)}, self.across(ref, n) in self.supply
+        if (ohms(str(self.comps[ref].get("value") or "")) or 1000) <= 120:
+            return ""  # so small a one ends a fast line, or feeds something: it is no pull
+        if self.on(n, but=ref) == self.on(n, "knob"):
+            return f"Limits how far {_and(self.on(n, 'knob'))} can be turned"
+        chips |= {r for r in self._reach(n, ref) if chips and self.kind[r] in ("chip", "controller")}
         name = self.say(n, ref, wire=len(chips) != 1)
         ways = [d for d in self.on(n, "diode", "led") if (self.pin(d, "A", "+") if high else self.pin(d, "K", "C", "-")) == n]  # a diode pulls one way only
         if ways or self.on(n, "plug", "button", "switch", "bridge", "relay", "relay contact", "knob", "transistor", *TRANSISTORS) or len(chips) > 1:
@@ -1241,6 +1263,10 @@ class Circuit:
             return f"Holds {name}"
         return f"Keeps {name}" if x["type"] in ("bidirectional", "tri_state", "open_collector") or _PORT.match(f) or self.kind[x["ref"]] == "controller" else ""
 
+    def _below(self, n: str) -> bool:
+        """Whether a supply lies below ground, as -12V does."""
+        return short(n).startswith("-") or ((self.volts.get(n) or {}).get("v") or 0) < 0
+
     def _divides(self, ref: str, partner: str, n: str, up: str) -> str:
         """Two resistors, one above the other, with a wire at their middle."""
         pin = next(iter(self.chip_pins(n)), None)
@@ -1248,10 +1274,11 @@ class Circuit:
             self.block[ref] = pin[0]
         if pin and re.match(r"(?:EN|ENABLE|UVLO|EN/UVLO|RUN|SHDN)\w*$", pin[1], re.I):
             return f"With {partner} sets the voltage at which {pin[0]} starts (pin {pin[1]})" if up in self.supply else f"With {partner} works the pin {pin[1]} of {pin[0]}"
-        v, full = (self.volts.get(n) or {}).get("v"), (self.volts.get(up) or {}).get("v")
+        found = self.volts.get(n) or {}
+        v, full = found.get("v") if found.get("kind") != "rail" else None, (self.volts.get(up) or {}).get("v")  # SENSE_1V8 is called after what it measures
         if v and full and v > 0.97 * full:
             return f"With {partner} passes nearly all of {self.level(up, ref)} on to {self.say(n, ref)}"
-        return f"With {partner} brings {self.level(up, ref)} down{f' to about {v:.3g} V' if v else ''}{f' for {pin[0]} ({pin[1]})' if pin else f', to {short(n)}' if not nameless(n) else ''}" if up in self.supply else f"With {partner} passes a part of {self.say(up, ref) if not nameless(up) else 'what comes from ' + self.say(up, partner)} on{f' to {pin[0]} ({pin[1]})' if pin else f' to {short(n)}' if not nameless(n) else ''}"
+        return f"With {partner} brings {self.level(up, ref)} down{f' to about {v:.3g} V' if v else ''}{f' for {pin[0]} ({pin[1]})' if pin else f', to {short(n)}' if not nameless(n) else ''}" if up in self.supply else f"With {partner} passes a part of {short(up) if not nameless(up) else 'what comes from ' + (_and([x for x in self.on(up, but=ref) if x != partner], 3) or partner)} on{f' to {pin[0]} ({pin[1]})' if pin else f' to {short(n)}' if not nameless(n) else ''}"
 
     def _capacitor(self, ref: str) -> str | None:
         ends = self.two(ref)
@@ -1273,7 +1300,7 @@ class Circuit:
             both = next((q for q in dict.fromkeys(q for q, _ in names) if sum(m in ends for _, _, m in self.at[q]) == 2 and {m for q2, f, m in ((q, f, m) for _, f, m in self.at[q]) if m in ends} == set(ends)), None)
             if both:
                 self.block[ref] = both
-                return f"Belongs to {both}, between its pins {_and([f or f'pin {p}' for p, f, m in self.at[both] if m in ends])}"
+                return f"Belongs to {both}, between its pins {_and([f or p for p, f, m in self.at[both] if m in ends])}"
             if set(ends) <= self.supply:
                 return f"Takes short spikes off {self.between(ends[0], ends[1], ref)}"
             return f"Passes changes {self.between(ends[0], ends[1], ref)}, but no steady voltage"
@@ -1298,7 +1325,8 @@ class Circuit:
             if big is not None and big <= 1e-10:
                 return f"Tunes the radio of {pin[0]} (pin {pin[1]})" if re.match(r"(?:ANT|RF|LNA)", pin[1], re.I) else f"Takes the fastest changes off {self.say(n, ref, wire=True)}"
             if not self.on(n, "plug", "button", "switch", "resistor"):
-                return f"Keeps {pin[0]} steady at {pin[1] if pin[1].startswith('pin ') else 'its pin ' + pin[1]}"
+                at = pin[1] if pin[1].startswith("pin ") else "pin " + pin[1]
+                return f"Keeps {pin[0]} steady at its {at}" if re.match(r"[AD]?V|LDO|BYP|N?CAP|C?REF|REG|DEC|DCC|NR|BP\b|[AD]?VDD", pin[1], re.I) or _PORT.match(pin[1]) or re.search(r"RESET|RST", pin[1], re.I) else f"Belongs to the {at} of {pin[0]}"
             if any(says(_OUT, f) or says(_FED, f) for _, f in self.chip_pins(n)):
                 return f"Stores {self.say(n, ref)} for moments when much current is drawn" if not nameless(n) else None
         with_ = self.on(n, "resistor")
