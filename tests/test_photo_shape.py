@@ -9,12 +9,12 @@ import subprocess
 import sys
 import time
 
-import numpy as np
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw
 
+np = pytest.importorskip("numpy")  # shapes are an extra (``pictures``); everything else of HS runs without it
 from hardware_splicer import photo_match as pm, photo_shape, photo_skin, photo_store as store
 from hardware_splicer.photo_api import create_repair_router
 

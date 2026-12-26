@@ -18,7 +18,7 @@ from fastapi import APIRouter, Body, Depends, Header, HTTPException, Query, Requ
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, Response
 
-from . import device_names, find_fault as ff, find_fault_ask as asks, find_fault_cost as cost, photo_circuit, photo_look as pl, photo_shape, photo_skin, photo_store as store, splice_facts, splice_map
+from . import device_names, find_fault as ff, find_fault_ask as asks, find_fault_cost as cost, photo_circuit, photo_look as pl, photo_shape, photo_store as store, splice_facts, splice_map
 from .work_api import _from_here
 
 
@@ -385,6 +385,8 @@ def create_repair_router() -> APIRouter:
         at = store.folder(repair) / "made" / "shape.glb"
         if not record.get("shape") or not at.is_file():
             raise HTTPException(status_code=404, detail="No shape was made of it yet.")
+        from . import photo_skin  # it needs numpy, which a plain installation does not have
+
         return Response(photo_skin.sized(at.read_bytes(), record["shape"].get("longest_mm")), media_type="model/gltf-binary", headers={"Cache-Control": "private, no-store"})
 
     @router.post("/{repair}/shape/size")
