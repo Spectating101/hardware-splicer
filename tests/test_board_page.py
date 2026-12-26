@@ -5,6 +5,9 @@ import base64
 import gzip
 import json
 import re
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -87,3 +90,20 @@ def test_a_shape_under_its_old_name_is_drawn_where_the_new_file_is_there(tmp_pat
     assert (got["wanted"], got["have"], got["variables"]) == (3, 2, ["KICAD6_3DMODEL_DIR", "KISYS3DMOD"])
     assert '"${KICAD6_3DMODEL_DIR}/R.3dshapes/R_0603.step" (at 0)' in got["text"] and '"${KISYS3DMOD}/D.3dshapes/D_0402.step"\n' in got["text"]
     assert "Odd.wrl" in got["text"] and '"${KIPRJMOD}/own.wrl"' in got["text"]
+
+
+def test_the_rules_that_a_browser_gets_are_all_it_needs_to_read_a_board(tmp_path):
+    """``open-board.rules.txt`` names HS's own files for the page without a server: they alone, in a Python that has nothing else, tell a board as HS does."""
+    listed = (ROOT / "apps/splice-ui/open-board.rules.txt").read_text(encoding="utf-8").split()
+    for name in listed:
+        to = tmp_path / "alone/hardware_splicer" / name
+        to.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(ROOT / "src/hardware_splicer" / name, to)
+    boards = [shutil.copy(b, tmp_path) for b in (BOARD, *sorted((ROOT / "examples/kicad_pcb_fixtures/kicad_demos_9_0_2").glob("*.kicad_pcb"))[:4])]  # without the schematics beside them
+    ask = "import sys; sys.path.insert(0, sys.argv[1])\nfrom pathlib import Path\nfrom hardware_splicer import board_page\nfor at in sys.argv[2:]: print(board_page.answered(Path(at)))"
+    run = subprocess.run([sys.executable, "-I", "-S", "-c", ask, str(tmp_path / "alone"), *map(str, boards)], capture_output=True, text=True, timeout=120, check=True)
+    said = [json.loads(line) for line in run.stdout.splitlines()]
+    assert len(said) == len(boards) > 1
+    for board, got in zip(boards, said):
+        here = json.loads(board_page.answered(Path(board)))
+        assert "why" not in got and got == here, f"{Path(board).name}: {got.get('why')}"
